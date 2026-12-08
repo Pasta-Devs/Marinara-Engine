@@ -343,4 +343,58 @@ assert.equal(
     false,
     "Export must strip stale zTXt chara chunks instead of shipping outdated data",
   );
+
+  // Issue #10438 — Batch ZIP exports (including binary PNG cards) round-trip through client ZIP unpacking,
+  // while single .marinara packages (with data.json at root) are detected as packages rather than batch archives.
+  const { singleChunk, streamExportZip } = await import("../../../packages/server/src/utils/export-stream.js");
+  const { isMarinaraPackageZip, readFilesFromZip } = await import("../../../packages/client/src/lib/read-zip-text.js");
+  const collectStream = async (readable: NodeJS.ReadableStream) => {
+    const chunks: Buffer[] = [];
+    for await (const chunk of readable) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+    return Buffer.concat(chunks);
+  };
+
+  const batchZipBuffer = await collectStream(
+    streamExportZip(
+      (async function* () {
+        yield { stem: "Alice", extension: "png", content: singleChunk(ztxtPng) };
+        yield { stem: "Bob", extension: "json", content: singleChunk(JSON.stringify({ name: "Bob" })) };
+      })(),
+    ),
+  );
+  const batchZipFile = new File([new Uint8Array(batchZipBuffer)], "compatible-png-characters.zip", {
+    type: "application/zip",
+  });
+  assert.equal(
+    await isMarinaraPackageZip(batchZipFile),
+    false,
+    "A batch export ZIP without data.json at root must not be mistaken for a single .marinara package",
+  );
+  const unpacked = await readFilesFromZip(batchZipFile, [".json", ".png", ".charx", ".marinara"]);
+  assert.deepEqual(
+    unpacked.map((file) => file.name),
+    ["Alice.png", "Bob.json"],
+  );
+  assert.deepEqual(
+    Buffer.from(await unpacked[0]!.arrayBuffer()),
+    ztxtPng,
+    "Binary PNG card bytes must survive batch ZIP export and client unpack intact",
+  );
+  assert.deepEqual(JSON.parse(await unpacked[1]!.text()), { name: "Bob" });
+
+  const packageZipBuffer = await collectStream(
+    streamExportZip(
+      (async function* () {
+        yield { stem: "data", extension: "json", content: singleChunk(JSON.stringify({ type: "marinara_character" })) };
+      })(),
+    ),
+  );
+  const packageZipFile = new File([new Uint8Array(packageZipBuffer)], "Alice.marinara", {
+    type: "application/zip",
+  });
+  assert.equal(
+    await isMarinaraPackageZip(packageZipFile),
+    true,
+    "A single .marinara package with data.json at root must be recognized as a package",
+  );
 }

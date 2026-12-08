@@ -1,12 +1,21 @@
 const ZIP_END_OF_CENTRAL_DIRECTORY = 0x06054b50;
 const ZIP_CENTRAL_DIRECTORY_FILE_HEADER = 0x02014b50;
 const ZIP_LOCAL_FILE_HEADER = 0x04034b50;
-const MAX_ZIP_BYTES = 32 * 1024 * 1024;
+const MAX_ZIP_BYTES = 128 * 1024 * 1024;
 // Engine exports can contain several files per agent/function. Keep the parser
 // bounded without rejecting large archives produced by Marinara itself.
 const MAX_ZIP_ENTRIES = 8_192;
 const MAX_TEXT_ENTRY_BYTES = 2 * 1024 * 1024;
 const MAX_TOTAL_TEXT_BYTES = 16 * 1024 * 1024;
+const MAX_BINARY_ENTRY_BYTES = 48 * 1024 * 1024;
+const MAX_TOTAL_BINARY_BYTES = 128 * 1024 * 1024;
+
+const EXT_TO_MIME: Record<string, string> = {
+  ".json": "application/json",
+  ".png": "image/png",
+  ".md": "text/markdown",
+  ".csv": "text/csv",
+};
 
 type ZipTextEntry = {
   path: string;
@@ -65,6 +74,58 @@ export async function readTextFilesFromZip(file: File): Promise<ZipTextEntry[]> 
   return textEntries;
 }
 
+/**
+ * Checks whether a ZIP archive looks like a single Marinara native `.marinara` package
+ * (`data.json` at root) rather than a batch export archive containing multiple item files.
+ */
+export async function isMarinaraPackageZip(file: File): Promise<boolean> {
+  try {
+    const { entries } = await readZipCentralDirectory(file);
+    return entries.some((entry) => entry.filename.replace(/^\/+/, "").toLowerCase() === "data.json");
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Unpacks files matching `allowedExtensions` (e.g. `[".json", ".png", ".charx", ".marinara"]`)
+ * from a batch-exported `.zip` archive into `File` objects, preserving each entry's basename.
+ */
+export async function readFilesFromZip(
+  file: File,
+  allowedExtensions: readonly string[],
+  options?: { maxEntryBytes?: number; maxTotalBytes?: number },
+): Promise<File[]> {
+  const normalizedExts = allowedExtensions.map((ext) => ext.toLowerCase());
+  const maxEntryBytes = options?.maxEntryBytes ?? MAX_BINARY_ENTRY_BYTES;
+  const maxTotalBytes = options?.maxTotalBytes ?? MAX_TOTAL_BINARY_BYTES;
+  const { bytes, entries } = await readZipCentralDirectory(file);
+  const unpacked: File[] = [];
+  let totalBytes = 0;
+
+  for (const entry of entries) {
+    const cleanPath = entry.filename.replace(/^\/+/, "");
+    if (!cleanPath || cleanPath.endsWith("/") || cleanPath.startsWith("__MACOSX/")) continue;
+    const lower = cleanPath.toLowerCase();
+    const matchedExt = normalizedExts.find((ext) => lower.endsWith(ext));
+    if (!matchedExt) continue;
+    if (entry.uncompressedSize > maxEntryBytes) throw new Error(`Zip entry ${entry.filename} is too large.`);
+    const decoded = await decodeZipEntry(bytes, entry, Math.min(maxEntryBytes, maxTotalBytes - totalBytes));
+    totalBytes += decoded.byteLength;
+    if (totalBytes > maxTotalBytes) throw new Error("Zip content is too large.");
+    const basename = cleanPath.split("/").pop() || cleanPath;
+    const copy = new Uint8Array(decoded.byteLength);
+    copy.set(decoded);
+    unpacked.push(
+      new File([copy.buffer], basename, {
+        type: EXT_TO_MIME[matchedExt] ?? "application/octet-stream",
+        lastModified: file.lastModified,
+      }),
+    );
+  }
+  return unpacked;
+}
+
 async function readZipCentralDirectory(file: File) {
   if (file.size > MAX_ZIP_BYTES) throw new Error("Zip file is too large.");
   const bytes = new Uint8Array(await file.arrayBuffer());
@@ -103,8 +164,8 @@ async function readZipCentralDirectory(file: File) {
   return { bytes, entries };
 }
 
-async function readZipTextEntry(bytes: Uint8Array, entry: ZipCentralDirectoryEntry, maxBytes: number) {
-  if (maxBytes <= 0) throw new Error("Zip text content is too large.");
+async function decodeZipEntry(bytes: Uint8Array, entry: ZipCentralDirectoryEntry, maxBytes: number) {
+  if (maxBytes <= 0) throw new Error("Zip content is too large.");
   const headerOffset = entry.localHeaderOffset;
   if (readUint32(bytes, headerOffset) !== ZIP_LOCAL_FILE_HEADER) throw new Error("Invalid zip local file header");
   const filenameLength = readUint16(bytes, headerOffset + 26);
@@ -126,6 +187,11 @@ async function readZipTextEntry(bytes: Uint8Array, entry: ZipCentralDirectoryEnt
     throw new Error(`Zip entry ${entry.filename} has an unexpected size.`);
   }
   if (crc32(decoded) !== entry.crc32) throw new Error(`Zip entry ${entry.filename} failed its checksum.`);
+  return decoded;
+}
+
+async function readZipTextEntry(bytes: Uint8Array, entry: ZipCentralDirectoryEntry, maxBytes: number) {
+  const decoded = await decodeZipEntry(bytes, entry, maxBytes);
   return { text: new TextDecoder().decode(decoded), byteLength: decoded.byteLength };
 }
 

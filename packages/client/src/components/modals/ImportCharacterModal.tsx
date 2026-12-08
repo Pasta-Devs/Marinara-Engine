@@ -10,7 +10,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { characterKeys } from "../../hooks/use-characters";
 import { lorebookKeys } from "../../hooks/use-lorebooks";
 import { regexKeys } from "../../hooks/use-regex-scripts";
-import { api } from "../../lib/api-client";
+import { api, formatFirstApiValidationIssue } from "../../lib/api-client";
+import { isMarinaraPackageZip, readFilesFromZip } from "../../lib/read-zip-text";
 import {
   inspectCharacterFiles,
   isOversizedMarinaraJson,
@@ -37,6 +38,8 @@ import { Checkbox } from "../ui/Checkbox";
 interface Props {
   open: boolean;
   onClose: () => void;
+  /** Which library imported cards land in (defaults to "character"). */
+  library?: "character" | "persona";
 }
 
 type ImportResultRow = {
@@ -92,8 +95,9 @@ const REGEX_SCOPE_OPTIONS: Array<{ value: RegexScriptScope; label: string; descr
   },
 ];
 
-export function ImportCharacterModal({ open, onClose }: Props) {
+export function ImportCharacterModal({ open, onClose, library = "character" }: Props) {
   const { t: localizeUi } = useUiTranslation();
+  const isPersona = library === "persona";
   const fileRef = useRef<HTMLInputElement>(null);
   const [status, setStatus] = useState<"idle" | "loading" | "done">("idle");
   const [results, setResults] = useState<ImportResultRow[]>([]);
@@ -148,8 +152,40 @@ export function ImportCharacterModal({ open, onClose }: Props) {
       const stCharacterFiles: File[] = [];
       const marinaraPayloads: Array<{ file: File; payload: Record<string, unknown> }> = [];
       const marinaraPackages: File[] = [];
+      const compatiblePersonaPayloads: Array<{ file: File; payload: Record<string, unknown> }> = [];
+      const zipErrors: ImportResultRow[] = [];
 
+      // Unpack batch-exported .zip archives into their constituent card files while keeping single .marinara / .charx
+      // packages intact.
+      const expandedFiles: File[] = [];
       for (const file of files) {
+        const lower = file.name.toLowerCase();
+        if (lower.endsWith(".zip") && !(await isMarinaraPackageZip(file))) {
+          try {
+            const unpacked = await readFilesFromZip(file, [".json", ".png", ".charx", ".marinara"]);
+            if (unpacked.length === 0) {
+              zipErrors.push({
+                filename: file.name,
+                success: false,
+                message: localizeUi("ui.modals.import.zipNoMatchingFiles"),
+              });
+            } else {
+              expandedFiles.push(...unpacked);
+            }
+          } catch (error) {
+            zipErrors.push({
+              filename: file.name,
+              success: false,
+              message:
+                error instanceof Error ? error.message : localizeUi("ui.modals.importcharactermodal.parseFailed"),
+            });
+          }
+          continue;
+        }
+        expandedFiles.push(file);
+      }
+
+      for (const file of expandedFiles) {
         const lower = file.name.toLowerCase();
         if (lower.endsWith(".png") || lower.endsWith(".charx")) {
           stCharacterFiles.push(file);
@@ -172,6 +208,8 @@ export function ImportCharacterModal({ open, onClose }: Props) {
 
         if (isMarinaraEnvelope) {
           marinaraPayloads.push({ file, payload: json });
+        } else if (isPersona && !("spec" in json) && !("data" in json)) {
+          compatiblePersonaPayloads.push({ file, payload: json });
         } else {
           stCharacterFiles.push(file);
         }
@@ -179,10 +217,12 @@ export function ImportCharacterModal({ open, onClose }: Props) {
 
       // Card files are inspected once: cards you may already have (newer releases) are asked about first, then
       // embedded lorebooks. The files keep their positions, so a choice stays with its file.
-      const stKeys = new Map(stCharacterFiles.map((file) => [file, fileKey(file, files.indexOf(file))] as const));
+      const stKeys = new Map(
+        stCharacterFiles.map((file) => [file, fileKey(file, expandedFiles.indexOf(file))] as const),
+      );
       let inspections = knownInspections;
       if (stCharacterFiles.length > 0 && (updatePlan === undefined || importEmbeddedLorebook === undefined)) {
-        inspections ??= await inspectCharacterFiles(stCharacterFiles);
+        inspections ??= await inspectCharacterFiles(stCharacterFiles, library);
       }
       if (inspections && updatePlan === undefined) {
         const rows: CardUpdateRow[] = stCharacterFiles.flatMap((file, index) => {
@@ -243,11 +283,14 @@ export function ImportCharacterModal({ open, onClose }: Props) {
           : [];
       });
 
-      const nextResults: ImportResultRow[] = skippedFiles.map((file) => ({
-        filename: file.name,
-        success: true,
-        message: localizeUi("ui.cardUpdate.skipped"),
-      }));
+      const nextResults: ImportResultRow[] = [
+        ...zipErrors,
+        ...skippedFiles.map((file) => ({
+          filename: file.name,
+          success: true,
+          message: localizeUi("ui.cardUpdate.skipped"),
+        })),
+      ];
       let importedLorebook = false;
 
       if (filesToImport.length > 0) {
@@ -269,6 +312,7 @@ export function ImportCharacterModal({ open, onClose }: Props) {
         form.append("tagImportMode", tagImportMode);
         form.append("regexScriptScope", regexScriptScope);
         form.append("splitDescription", String(splitDescription));
+        form.append("library", library);
 
         const batchResult = await api.upload<{
           success: boolean;
@@ -285,7 +329,7 @@ export function ImportCharacterModal({ open, onClose }: Props) {
             usesDecisions?: boolean;
             descriptionSplit?: DescriptionSplitResult;
           }>;
-        }>("/import/st-character/batch", form);
+        }>(`/import/st-character/batch?library=${library}`, form);
 
         for (const result of batchResult.results) {
           decisionImports.mark(result.filename, result.usesDecisions);
@@ -376,6 +420,27 @@ export function ImportCharacterModal({ open, onClose }: Props) {
         }
       }
 
+      for (const item of compatiblePersonaPayloads) {
+        try {
+          const persona = await api.post<{ id: string; name: string }>("/characters/personas", {
+            ...item.payload,
+            createdAt: item.file.lastModified,
+            updatedAt: item.file.lastModified,
+          });
+          nextResults.push({
+            filename: item.file.name,
+            success: true,
+            message: localizeUi("ui.modals.importcharactermodal.importedName", { name: persona.name }),
+          });
+        } catch (error) {
+          nextResults.push({
+            filename: item.file.name,
+            success: false,
+            message: formatFirstApiValidationIssue(error, localizeUi("ui.modals.importcharactermodal.importFailed")),
+          });
+        }
+      }
+
       setResults(nextResults);
       decisionImports.notify(nextResults, localizeUi);
       setStatus("done");
@@ -387,6 +452,7 @@ export function ImportCharacterModal({ open, onClose }: Props) {
       if (nextResults.some((result) => result.success)) {
         // An update changes an existing character's card, versions and lorebook link, not only the list.
         qc.invalidateQueries({ queryKey: updateTargets.length > 0 ? characterKeys.all : characterKeys.list() });
+        qc.invalidateQueries({ queryKey: characterKeys.personas });
         // A card can bring regex scripts: the Regex list, the character's Advanced card and Chat settings read them.
         qc.invalidateQueries({ queryKey: regexKeys.all });
       }
@@ -456,7 +522,9 @@ export function ImportCharacterModal({ open, onClose }: Props) {
         reset();
         onClose();
       }}
-      title={localizeUi("ui.modals.importcharactermodal.importCharacter")}
+      title={localizeUi(
+        isPersona ? "ui.modals.importpersonamodal.importPersona" : "ui.modals.importcharactermodal.importCharacter",
+      )}
       footer={
         <button
           onClick={() => {
@@ -703,7 +771,7 @@ export function ImportCharacterModal({ open, onClose }: Props) {
               {localizeUi("ui.modals.importcharactermodal.supportsJsonPngCharacterCardsCharxAndMarinaraExports")}
             </p>
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap justify-center gap-2">
             <span className="flex items-center gap-1 rounded-full bg-[var(--secondary)] px-2.5 py-1 text-xs text-[var(--muted-foreground)]">
               <FileJson size="0.75rem" /> {localizeUi("ui.modals.importcharactermodal.json")}
             </span>
@@ -716,13 +784,16 @@ export function ImportCharacterModal({ open, onClose }: Props) {
             <span className="flex items-center gap-1 rounded-full bg-[var(--secondary)] px-2.5 py-1 text-xs text-[var(--muted-foreground)]">
               <FileJson size="0.75rem" /> {localizeUi("ui.modals.importcharactermodal.marinara")}
             </span>
+            <span className="flex items-center gap-1 rounded-full bg-[var(--secondary)] px-2.5 py-1 text-xs text-[var(--muted-foreground)]">
+              <FileJson size="0.75rem" /> {localizeUi("ui.modals.import.zip")}
+            </span>
           </div>
         </div>
 
         <input
           ref={fileRef}
           type="file"
-          accept=".json,.png,.marinara,.charx"
+          accept=".json,.png,.marinara,.charx,.zip"
           multiple
           className="hidden"
           onChange={(e) => {

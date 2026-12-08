@@ -226,7 +226,10 @@ export interface CharacterFileInspection extends EmbeddedLorebookImportPreview {
 }
 
 /** Inspect card files before importing, in the order given. */
-export async function inspectCharacterFiles(files: File[]): Promise<CharacterFileInspection[]> {
+export async function inspectCharacterFiles(
+  files: File[],
+  library?: "character" | "persona",
+): Promise<CharacterFileInspection[]> {
   if (files.length === 0) return [];
 
   const form = new FormData();
@@ -234,10 +237,11 @@ export async function inspectCharacterFiles(files: File[]): Promise<CharacterFil
     form.append("files", file);
   }
 
+  const endpoint = library ? `/import/st-character/inspect?library=${library}` : "/import/st-character/inspect";
   const result = await api.upload<{
     success: boolean;
     results: CharacterFileInspection[];
-  }>("/import/st-character/inspect", form);
+  }>(endpoint, form);
   return result.results;
 }
 

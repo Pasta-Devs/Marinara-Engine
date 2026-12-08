@@ -81,6 +81,7 @@ import {
 import type { CharacterCatalogSummaryEntry } from "@marinara-engine/shared";
 import { cn, getAvatarCropStyle } from "../../lib/utils";
 import { formatEstimatedTokens } from "../../lib/character-token-count";
+import { ExportFormatDialog, type ExportFormatChoice } from "../ui/ExportFormatDialog";
 import { SelectionActionBar } from "../ui/SelectionActionBar";
 import { SmoothFolderContent } from "../ui/SmoothFolderContent";
 import { buildFolderCollapseActions, LibraryToolbar, useFolderExpansion } from "../ui/LibraryToolbar";
@@ -342,6 +343,7 @@ export function CharactersPanel() {
   const [selectionMode, setSelectionMode] = useState(false);
   const [selectedCharacterIds, setSelectedCharacterIds] = useState<Set<string>>(new Set());
   const [exportingSelected, setExportingSelected] = useState(false);
+  const [exportDialogOpen, setExportDialogOpen] = useState(false);
   const [movingSelected, setMovingSelected] = useState(false);
   const [bulkTagsOpen, setBulkTagsOpen] = useState(false);
 
@@ -829,31 +831,47 @@ export function CharactersPanel() {
     });
   }, []);
 
-  const handleExportSelected = useCallback(async () => {
-    if (selectedCharacterIds.size === 0) return;
-    setExportingSelected(true);
-    try {
-      const saveStatus = await api.downloadPost(
-        "/characters/export-bulk",
-        { ids: [...selectedCharacterIds], format: "native" },
-        "marinara-characters.zip",
-      );
-      if (saveStatus === "saved")
-        toast.success(
-          localizeUi("ui.panels.characterspanel.exportedValue1CharacterValue2", {
-            value1: selectedCharacterIds.size,
-            value2: selectedCharacterIds.size === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-          }),
+  const handleExportSelected = useCallback(
+    async (format: ExportFormatChoice) => {
+      const ids = [...selectedCharacterIds];
+      if (ids.length === 0) return;
+      setExportDialogOpen(false);
+      setExportingSelected(true);
+      try {
+        let saveStatus: string;
+        if (ids.length === 1) {
+          const singleId = ids[0]!;
+          saveStatus =
+            format === "compatible-png"
+              ? await api.download(`/characters/${singleId}/export-png`, "character.png")
+              : await api.download(`/characters/${singleId}/export?format=${format}`);
+        } else {
+          const fallbackName =
+            format === "compatible-png"
+              ? "compatible-png-characters.zip"
+              : format === "compatible"
+                ? "compatible-characters.zip"
+                : "marinara-characters.zip";
+          saveStatus = await api.downloadPost("/characters/export-bulk", { ids, format }, fallbackName);
+        }
+        if (saveStatus === "saved")
+          toast.success(
+            localizeUi("ui.panels.characterspanel.exportedValue1CharacterValue2", {
+              value1: ids.length,
+              value2: ids.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
+            }),
+          );
+      } catch (error) {
+        toast.error(
+          error instanceof Error ? error.message : localizeUi("ui.panels.characterspanel.failedToExportCharacters"),
+          { id: EXPORT_FAILED_TOAST_ID },
         );
-    } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : localizeUi("ui.panels.characterspanel.failedToExportCharacters"),
-        { id: EXPORT_FAILED_TOAST_ID },
-      );
-    } finally {
-      setExportingSelected(false);
-    }
-  }, [selectedCharacterIds, localizeUi]);
+      } finally {
+        setExportingSelected(false);
+      }
+    },
+    [selectedCharacterIds, localizeUi],
+  );
 
   const handleMoveSelected = useCallback(async () => {
     const ids = [...selectedCharacterIds];
@@ -1932,11 +1950,22 @@ export function CharactersPanel() {
               </button>
             </>
           }
-          onExport={() => void handleExportSelected()}
+          onExport={() => setExportDialogOpen(true)}
           onDelete={handleDeleteSelected}
           exporting={exportingSelected}
         />
       )}
+      <ExportFormatDialog
+        open={exportDialogOpen}
+        title={localizeUi("ui.characters.charactereditor.exportCharacter_cdcda78")}
+        description={localizeUi(
+          "ui.characters.charactereditor.nativeKeepsMarinaraMetadataSpritesGalleryImagesAndAttached",
+        )}
+        compatibleDescription={localizeUi("ui.modals.export.characterCompatibleDescription")}
+        showPngOption
+        onClose={() => setExportDialogOpen(false)}
+        onSelect={(format) => void handleExportSelected(format)}
+      />
       <CharacterBulkTagsModal
         open={bulkTagsOpen}
         onClose={() => setBulkTagsOpen(false)}
