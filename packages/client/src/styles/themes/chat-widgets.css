@@ -697,12 +697,6 @@
 .mari-window__header .mari-tracker-drawer-tools {
   gap: 0.125rem;
 }
-.mari-window__header .mari-tracker-drawer-tools > button {
-  width: auto;
-  min-width: 1.375rem;
-  height: 1.375rem;
-  min-height: 1.375rem;
-}
 .mari-window[data-window="echo-chamber"] > .mari-window__header > .mari-window__title-row {
   min-width: max-content;
 }
@@ -723,11 +717,19 @@
 :root[data-marinara-touch-device="true"] .mari-window__header .mari-tracker-drawer-tools {
   gap: 0.125rem;
 }
-:root[data-marinara-touch-device="true"] .mari-window__header .mari-tracker-drawer-tools > button {
+:root[data-marinara-touch-device="true"] .mari-window__header .mari-tracker-drawer-tools > button::after {
+  content: none;
+}
+
+/* The tracker's buttons and the window's are one size in a title bar, icons included. */
+.mari-window:has(> .mari-window__header .mari-tracker-drawer-tools) > .mari-window__header .mari-window__controls svg {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+.mari-window__header .mari-tracker-drawer-tools button {
+  width: 1.5rem;
   min-width: 1.5rem;
   height: 1.5rem;
   min-height: 1.5rem;
-}
-:root[data-marinara-touch-device="true"] .mari-window__header .mari-tracker-drawer-tools > button::after {
-  content: none;
+  padding: 0;
 }

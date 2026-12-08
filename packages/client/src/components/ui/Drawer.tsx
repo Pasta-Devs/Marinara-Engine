@@ -68,6 +68,8 @@ export interface DrawerProps {
   actions?: ReactNode;
   /** Controls for the window a popped-out drawer opens in (its title bar), not shown in the drawer header. */
   detachedHeaderControls?: ReactNode;
+  /** The popped-out window's Lock goes into its window menu (its own controls include a lock of another kind). */
+  detachedLockInMenu?: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** A chat control keeps its existing window id and content owner when leaving its docked section. */
@@ -174,6 +176,7 @@ export function Drawer({
   banner,
   actions,
   detachedHeaderControls,
+  detachedLockInMenu,
   open,
   onOpenChange,
   onPopOut,
@@ -223,6 +226,7 @@ export function Drawer({
         banner={banner}
         help={help}
         headerControls={detachedHeaderControls}
+        lockInMenu={detachedLockInMenu}
         className={className}
         bodyClassName={bodyClassName}
         fill={fill}
@@ -529,6 +533,7 @@ interface DetachedDrawerWindowProps {
   help?: string;
   /** Buttons for this window's title bar, before minimize, pin, lock and close. */
   headerControls?: ReactNode;
+  lockInMenu?: boolean;
   className?: string;
   bodyClassName?: string;
   fill: boolean;
@@ -562,6 +567,7 @@ function DetachedDrawerWindow({
   banner,
   help,
   headerControls,
+  lockInMenu,
   className,
   bodyClassName,
   fill,
@@ -624,6 +630,7 @@ function DetachedDrawerWindow({
               ) : undefined
             }
             headerControls={headerControls}
+            lockInMenu={lockInMenu}
             closeLabel={t("window.controls.close")}
             closeAccessory={
               <button

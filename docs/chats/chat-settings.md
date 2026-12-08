@@ -155,7 +155,7 @@ Each side holds up to three columns. The chat always keeps at least 480 pixels o
 
 On a touch screen, hold a tab for a moment before dragging it, so a quick swipe still scrolls the tabs. Hold it a little longer to open its menu. On ultrawide screens, the columns sit right beside the chat instead of at the far edges of the screen.
 
-Docked Chat settings gets its own column on the right when there is room for it next to the chat. Otherwise it docks as the panel at the right edge, as before. The dock layout is saved on this device. Docked windows keep your chat widget style, such as Dottore or Professor Mari. Phones and upright tablets don't dock; their windows open as full-width panels.
+Docked Chat settings gets its own column on the right when there is room for it next to the chat. Otherwise it docks as the panel at the right edge, as before. The dock layout is saved on this device. Docked windows keep your chat widget style, such as Dottore or Professor Mari: the tabs sit inside the window's own frame, in its colours and font. Phones and upright tablets don't dock; their windows open as full-width panels.
 
 ## The phone's Chat tools menu
 

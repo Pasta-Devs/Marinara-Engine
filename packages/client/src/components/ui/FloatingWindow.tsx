@@ -122,6 +122,11 @@ export interface FloatingWindowProps {
    */
   poppable?: { title: string };
   /**
+   * With docking on, Lock moves from the title bar into the window menu (beside the dock choices), for a window whose
+   * own buttons already include a lock of another kind (a tracker's value lock), so two padlocks never sit side by side.
+   */
+  lockInMenu?: boolean;
+  /**
    * The window can shrink to a small button you place anywhere (its bubble), showing `icon`; `label`
    * names it. Closing it, Escape and, while unpinned, a press elsewhere shrink it back too.
    * `getDefaultLayout` says whether it starts minimized and where its bubble starts. On a phone
@@ -496,6 +501,7 @@ export function FloatingWindow({
   hidden = false,
   drawerHost,
   poppable,
+  lockInMenu,
   minimizable,
   className,
   sheetClassName,
@@ -532,6 +538,20 @@ export function FloatingWindow({
     dockedPane?.active ? state.hosts[`tools:${dockedPane.paneId}`] : undefined,
   );
   const docked = dockOn && !!dockedPane && !!dockHost;
+  // A docked window's tab row is drawn in its own frame, where its title bar was, so the chat widget skin (Dottore,
+  // Professor Mari, a theme's --mari-window-* hooks) dresses the tabs too. The pane shows its tab row here.
+  const [dockHead, setDockHead] = useState<HTMLDivElement | null>(null);
+  const dockHeadPaneId = docked && dockedPane?.active ? dockedPane.paneId : null;
+  useEffect(() => {
+    if (!dockHeadPaneId || !dockHead) return;
+    const { registerHost } = useWindowDockStore.getState();
+    registerHost(`head:${dockHeadPaneId}`, dockHead);
+    return () => {
+      if (useWindowDockStore.getState().hosts[`head:${dockHeadPaneId}`] === dockHead) {
+        useWindowDockStore.getState().registerHost(`head:${dockHeadPaneId}`, null);
+      }
+    };
+  }, [dockHead, dockHeadPaneId]);
   const savedLayout = useFloatingWindowStore((state) => state.layouts[id]);
   const savedDesktopBubble = useFloatingWindowStore((state) => state.bubbles[id]);
   const resetRevision = useFloatingWindowStore((state) => state.resetRevision);
@@ -1169,6 +1189,9 @@ export function FloatingWindow({
       onKeyDown={handleRootKeyDown}
     >
       <WindowTitle title={title} where="window" />
+      {dockHeadPaneId ? (
+        <div ref={setDockHead} data-dock-head="" className="mari-window__header mari-window__header--dock" />
+      ) : null}
       <div
         className={cn(
           "mari-window__header flex shrink-0 items-center justify-between gap-2",
@@ -1193,7 +1216,25 @@ export function FloatingWindow({
         </span>
         <div className="mari-window__controls flex shrink-0 items-center">
           {!docked && headerControls}
-          {dockOn && !docked && frameControls ? <DockMenuButton windowId={id} /> : null}
+          {dockOn && !docked && frameControls ? (
+            <DockMenuButton
+              windowId={id}
+              extraItems={
+                lockInMenu
+                  ? [
+                      {
+                        label: t("window.controls.lock"),
+                        hint: t(locked ? "window.controls.unlockHint" : "window.controls.lockHint"),
+                        icon: locked ? <Lock size="0.9rem" /> : <Unlock size="0.9rem" />,
+                        toggle: true,
+                        checked: locked,
+                        onSelect: () => commitLayout({ locked: !locked }),
+                      },
+                    ]
+                  : undefined
+              }
+            />
+          ) : null}
           {!docked && popOutButton}
           {frameControls && (
             <button
@@ -1208,7 +1249,7 @@ export function FloatingWindow({
               <Pin size="0.875rem" fill={pinned ? "currentColor" : "none"} />
             </button>
           )}
-          {!poppedOut && (
+          {!poppedOut && !(lockInMenu && dockOn && !docked && frameControls) && (
             <button
               type="button"
               data-window-control="lock"

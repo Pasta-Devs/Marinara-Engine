@@ -21804,26 +21804,100 @@ button.ov-conn-card__name:hover b {
 .mari-window--docked[hidden] {
   display: none !important;
 }
-.mari-window--docked > .mari-window__header {
+.mari-window--docked > .mari-window__header:not(.mari-window__header--dock) {
   display: none !important;
+}
+/* The pane's tabs, drawn where the active window's title bar was: inside its frame, in the chat widget skin's
+   colours, font and button shapes (Dottore, Professor Mari, custom styles and themes' --mari-window-* hooks). */
+.mari-window__header--dock {
+  display: flex;
+  align-items: center;
+  min-height: 0;
+  padding: 0.375rem 0.625rem 0.25rem;
+  cursor: default;
+}
+.mari-window__header--dock .mari-dock-pane__head {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 2rem;
+  padding: 0;
+  border-bottom: 0;
+  background: none;
+}
+.mari-window__header--dock .mari-dock-tab {
+  border-radius: var(--mari-window-control-radius, var(--radius));
+  color: var(
+    --mari-window-control-color,
+    var(--mari-widget-custom-border-solid, var(--mari-widget-muted, var(--marinara-chat-chrome-panel-muted)))
+  );
+  font-family: inherit;
+}
+.mari-window__header--dock .mari-dock-tab:hover,
+.mari-window__header--dock .mari-dock-tab__close:hover,
+.mari-window__header--dock .mari-dock-pane__more:hover {
+  background: var(
+    --mari-window-control-bg-hover,
+    color-mix(in srgb, var(--mari-widget-soft, var(--marinara-chat-chrome-highlight-bg)) 60%, transparent)
+  );
+  color: var(
+    --mari-window-header-text,
+    var(--mari-widget-custom-text-solid, var(--mari-widget-accent, var(--marinara-chat-chrome-panel-title)))
+  );
+}
+.mari-window__header--dock .mari-dock-tab[data-active="true"] {
+  background: var(
+    --mari-window-control-bg-active,
+    var(--mari-widget-custom-background, var(--mari-widget-soft, var(--marinara-chat-chrome-highlight-bg)))
+  );
+  color: var(
+    --mari-window-header-text,
+    var(--mari-widget-custom-text-solid, var(--mari-widget-accent, var(--marinara-chat-chrome-panel-title)))
+  );
+  font-weight: 600;
+}
+.mari-window__header--dock .mari-dock-tab__close,
+.mari-window__header--dock .mari-dock-pane__more {
+  border-radius: var(--mari-window-control-radius, var(--radius));
+  color: var(
+    --mari-window-control-color,
+    var(--mari-widget-custom-border-solid, var(--mari-widget-accent, var(--marinara-chat-chrome-panel-muted)))
+  );
+}
+.mari-window__header--dock .mari-dock-pane__more {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+/* Every button in the tab row has one size: the window's own and the tracker's (re-run, lock, edit). */
+.mari-dock-pane__window-tools .mari-window__control,
+.mari-dock-pane__window-tools .mari-tracker-drawer-tools button {
+  width: 1.5rem;
+  min-width: 1.5rem;
+  height: 1.5rem;
+  min-height: 1.5rem;
+  padding: 0;
+}
+.mari-dock-pane__window-tools svg {
+  width: 0.875rem;
+  height: 0.875rem;
 }
 /* The active docked window's own buttons, in its pane's tab row between the tabs and the ⋯. */
 .mari-dock-pane__tools {
   display: flex;
-  flex: 0 1 auto;
-  min-width: 0;
+  flex: none;
   align-items: center;
 }
-/* The tabs keep room for the active window's name; when the buttons don't fit beside it they wrap onto a second row
-   at the right instead of squeezing the name to a letter. */
+/* The window's buttons keep one row; the tabs give way: the others show their icon only (hover names them), the
+   active one keeps at least a short name, and a row still too full scrolls its tabs. */
 .mari-dock-pane__head:has(.mari-dock-pane__tools:not(:empty)) .mari-dock-tabs {
-  min-width: min(8.5rem, 45%);
+  min-width: min(9rem, 40%);
 }
-.mari-dock-pane__tools > .mari-dock-pane__window-tools {
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  min-width: 0;
+.mari-dock-pane__head:has(.mari-dock-pane__tools:not(:empty)) .mari-dock-tab:not([data-active="true"]) .mari-dock-tab__label {
+  display: none;
 }
+.mari-dock-tab[data-active="true"] {
+  min-width: min(7rem, 100%);
+}
+
 .mari-dock-pane__tools:empty {
   display: none;
 }

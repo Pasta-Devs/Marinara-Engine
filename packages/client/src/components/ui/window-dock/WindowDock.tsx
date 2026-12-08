@@ -280,6 +280,7 @@ function DockPaneSlot({ column, pane, index }: { column: DockColumn; pane: DockP
     (element: HTMLDivElement | null) => registerHost(pane.id, element),
     [pane.id, registerHost],
   );
+  const headHost = useWindowDockStore((state) => state.hosts[`head:${pane.id}`]);
   const split = useRef<{ y: number; sizes: number[]; heights: number[]; pointerId: number } | null>(null);
   const paneRef = useRef<HTMLDivElement | null>(null);
 
@@ -351,7 +352,7 @@ function DockPaneSlot({ column, pane, index }: { column: DockColumn; pane: DockP
           onKeyDown={onSplitKey}
         />
       ) : null}
-      <DockTabRow pane={pane} />
+      {headHost ? createPortal(<DockTabRow pane={pane} />, headHost) : <DockTabRow pane={pane} />}
       <div ref={setBody} className="mari-dock-pane__body" />
     </div>
   );
@@ -615,7 +616,7 @@ function DockTabRow({ pane }: { pane: DockPane }) {
 }
 
 /** The dock's title bar button on a floating window: the same menu, for keyboard and touch. */
-export function DockMenuButton({ windowId }: { windowId: string }) {
+export function DockMenuButton({ windowId, extraItems }: { windowId: string; extraItems?: ContextMenuItem[] }) {
   const { t } = useEngineTranslation();
   const menuItems = useDockMenuItems();
   const [menu, setMenu] = useState<MenuState>(null);
@@ -630,7 +631,10 @@ export function DockMenuButton({ windowId }: { windowId: string }) {
         className="mari-window__control"
         onClick={(event) => {
           const rect = event.currentTarget.getBoundingClientRect();
-          setMenu({ x: rect.right, y: rect.bottom + 4, items: menuItems(windowId), autoFocus: event.detail === 0 });
+          const items = menuItems(windowId);
+          // Extra window choices (Lock) go before the last item, Close.
+          if (extraItems?.length) items.splice(items.length - 1, 0, ...extraItems);
+          setMenu({ x: rect.right, y: rect.bottom + 4, items, autoFocus: event.detail === 0 });
         }}
       >
         <PanelRight size="0.875rem" />
