@@ -4,8 +4,10 @@
 // window around it (PickerWindow) and the data (useLibraryFolders) belong to the caller.
 // ──────────────────────────────────────────────
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { X } from "lucide-react";
 import { useEngineTranslation } from "../../localization/use-engine-translation";
 import { includesTextForMatch } from "@marinara-engine/shared";
+import { PanelVirtualList } from "../panels/PanelVirtualList";
 import { cn } from "../../lib/utils";
 import { groupSelectOptions } from "../../lib/select-options";
 import { folderTree } from "../../lib/folder-tree";
@@ -17,10 +19,12 @@ import {
   pickerFolderContents,
   pickerFoldersToOpen,
   PickerSearch,
+  PickerSelectedPills,
   PickRow,
   scrollPickedRow,
   UNGROUPED_FOLDER_MIN,
   usePickerKeyboard,
+  type PickerSelectedPill,
 } from "./PickerParts";
 
 export type PickerFolderItem = {
@@ -53,8 +57,10 @@ export type PickerFolderListProps = {
   items: readonly PickerFolderItem[];
   folders: readonly LibraryFolder[];
   selectedIds: readonly string[];
+  /** Multi-pick lists with a NOT / exclude state pass excluded ids here. */
+  excludedIds?: readonly string[];
   multiple?: boolean;
-  /** Single pick: picks the row. Multiple: toggles it. */
+  /** Single pick: picks the row. Multiple: toggles or cycles it. */
   onToggle: (id: string) => void;
   /** Multiple only: "Add all (N)" on a folder header, with the ids in that folder and its subfolders not yet selected. */
   onPickGroup?: (ids: string[]) => void;
@@ -70,11 +76,22 @@ export type PickerFolderListProps = {
   searchable?: boolean;
   /** Names the list when it has no search box (the field's label). */
   listLabel?: string;
+  /** Optional control bar rendered below the search box and above the list (e.g. All/Any toggle). */
+  headerSlot?: ReactNode;
+  /** Show a selected-pills strip above the list (matches CharacterPickerList). */
+  showSelectedPills?: boolean;
+  /** Custom pills strip (used when callers need custom tones/clear button, such as TagFilterPicker). */
+  selectedPills?: readonly PickerSelectedPill[];
+  /** Optional trailing control inside the selected-pills strip (e.g. Clear). */
+  selectedPillsTrailing?: ReactNode;
+  /** Optional trailing sibling action rendered next to each row (e.g. delete tag). */
+  renderRowAction?: (item: PickerFolderItem) => ReactNode;
 };
 
 type Group = { id: string; name: string };
 
 const UNGROUPED_ID = "__ungrouped__";
+const VIRTUAL_MIN = 60;
 
 // The panels' folder order, at every level.
 const sortByOrder = (siblings: LibraryFolder[]) =>
@@ -84,6 +101,7 @@ export function PickerFolderList({
   items,
   folders,
   selectedIds,
+  excludedIds,
   multiple = false,
   onToggle,
   onPickGroup,
@@ -93,6 +111,11 @@ export function PickerFolderList({
   leadingItems,
   searchable = true,
   listLabel,
+  headerSlot,
+  showSelectedPills = false,
+  selectedPills,
+  selectedPillsTrailing,
+  renderRowAction,
 }: PickerFolderListProps) {
   const { t } = useEngineTranslation();
   const [search, setSearch] = useState("");
@@ -102,6 +125,7 @@ export function PickerFolderList({
   const searchRef = useRef<HTMLInputElement>(null);
   const listId = useId();
   const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds]);
+  const excludedSet = useMemo(() => new Set(excludedIds ?? []), [excludedIds]);
   // Without a search box the list holds focus and the keyboard ring.
   const onSearchKey = usePickerKeyboard({ listRef, searchRef: searchable ? searchRef : listRef, listId, query });
 
@@ -155,26 +179,45 @@ export function PickerFolderList({
     setTouchedExpanded(next);
   };
 
-  const itemRow = (item: PickerFolderItem, indented: boolean) => (
-    <PickRow
-      key={item.id}
-      picked={selectedSet.has(item.id)}
-      multiple={multiple}
-      onClick={() => onToggle(item.id)}
-      art={item.icon}
-      title={item.label}
-      subtitle={item.subtitle}
-      disabledReason={item.disabledReason}
-      badge={item.badge}
-      indented={indented}
-      option={!searchable}
-    />
-  );
+  const itemRow = (item: PickerFolderItem, indented: boolean) => {
+    const isIncluded = selectedSet.has(item.id);
+    const isExcluded = excludedSet.has(item.id);
+    return (
+      <PickRow
+        key={item.id}
+        picked={isIncluded}
+        pickState={excludedIds ? (isExcluded ? "exclude" : isIncluded ? "include" : "off") : undefined}
+        multiple={multiple}
+        onClick={() => onToggle(item.id)}
+        art={item.icon}
+        title={item.label}
+        subtitle={item.subtitle}
+        disabledReason={item.disabledReason}
+        badge={item.badge}
+        action={renderRowAction?.(item)}
+        indented={indented}
+        option={!searchable}
+      />
+    );
+  };
 
   // Flat rows, with a header over each run that has a group. Grouped after the search, so a header
-  // shows only while one of its rows matches.
-  const flatRows = (rows: readonly PickerFolderItem[]) =>
-    groupSelectOptions(rows).map((run, index) =>
+  // shows only while one of its rows matches. Large ungrouped flat lists virtualize so 400+ tags stay instant.
+  const flatRows = (rows: readonly PickerFolderItem[]) => {
+    const runs = groupSelectOptions(rows);
+    if (runs.length === 1 && runs[0]!.group === undefined && rows.length >= VIRTUAL_MIN) {
+      return (
+        <PanelVirtualList
+          asList={false}
+          listKey={`picker-folder:${listId}`}
+          count={rows.length}
+          getItemKey={(index) => rows[index]!.id}
+          renderRow={(index) => itemRow(rows[index]!, false)}
+          estimateSize={36}
+        />
+      );
+    }
+    return runs.map((run, index) =>
       run.group === undefined ? (
         run.options.map((item) => itemRow(item, false))
       ) : (
@@ -189,6 +232,7 @@ export function PickerFolderList({
         </div>
       ),
     );
+  };
 
   // A folder: its subfolders above its own rows; the count and "Add all" cover them too. Closed, it hides them all.
   const groupBlock = (group: Group, nested = false): ReactNode => {
@@ -223,6 +267,20 @@ export function PickerFolderList({
 
   const nothingMatches = query !== "" && visibleLeading.length === 0 && visibleItems.length === 0;
   const empty = items.length === 0 && (leadingItems?.length ?? 0) === 0;
+  const derivedPills = useMemo((): readonly PickerSelectedPill[] => {
+    if (selectedPills) return selectedPills;
+    if (!showSelectedPills || !multiple) return [];
+    const byId = new Map(items.map((item) => [item.id, item]));
+    return selectedIds
+      .map((id) => byId.get(id))
+      .filter((item): item is PickerFolderItem => Boolean(item))
+      .map((item) => ({
+        id: item.id,
+        label: item.label,
+        removeLabel: t("ui.characterselect.remove", { name: item.label }),
+        onRemove: () => onToggle(item.id),
+      }));
+  }, [selectedPills, showSelectedPills, multiple, items, selectedIds, t, onToggle]);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -237,6 +295,9 @@ export function PickerFolderList({
         />
       )}
 
+      {headerSlot}
+      <PickerSelectedPills pills={derivedPills} trailing={selectedPillsTrailing} />
+
       <div
         ref={listRef}
         id={listId}
@@ -250,13 +311,23 @@ export function PickerFolderList({
         onKeyDown={searchable ? undefined : (event) => event.target === event.currentTarget && onSearchKey(event)}
         className={cn(
           "min-h-0 flex-1 overflow-y-auto overscroll-contain p-1 outline-none",
-          searchable && "mt-2 border-t border-foreground/10",
+          (searchable || headerSlot || derivedPills.length > 0) && "mt-2 border-t border-foreground/10",
         )}
       >
         {empty ? (
           <div className="px-5 py-8 text-center text-xs text-foreground/55">{emptyLabel}</div>
         ) : nothingMatches ? (
-          <div className="px-5 py-8 text-center text-xs text-foreground/55">{noMatchesLabel}</div>
+          <div className="flex flex-col items-center gap-2 px-5 py-8 text-center text-xs text-foreground/55">
+            {noMatchesLabel}
+            <button
+              type="button"
+              onClick={() => setSearch("")}
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-foreground/20 px-3 text-xs text-foreground hover:bg-foreground/[0.06]"
+            >
+              <X size="0.875rem" />
+              {t("ui.characterselect.clearSearch")}
+            </button>
+          </div>
         ) : query !== "" || !hasFolders ? (
           <>
             {visibleLeading.map((item) => itemRow(item, false))}

@@ -4,7 +4,7 @@
 // PickerFolderList (presets, lorebooks) only bring their data; a change here reaches all of them.
 // ──────────────────────────────────────────────
 import { useEffect, useReducer, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
-import { Check, ChevronDown, ChevronRight, Folder, FolderOpen, Search } from "lucide-react";
+import { Check, ChevronDown, ChevronRight, Folder, FolderOpen, Search, X } from "lucide-react";
 import type { FolderTreeItem } from "@marinara-engine/shared";
 import { useEngineTranslation } from "../../localization/use-engine-translation";
 import { cn } from "../../lib/utils";
@@ -292,20 +292,81 @@ export function scrollPickedRow(list: HTMLElement | null) {
   list.scrollTop += rowBox.top - listBox.top - (listBox.height - rowBox.height) / 2;
 }
 
+export type PickRowState = "off" | "include" | "exclude";
+
+export type PickerSelectedPill = {
+  id: string;
+  label: string;
+  /** Optional leading visual (avatar, icon, or exclude mark). */
+  leading?: ReactNode;
+  /** Visual tone: default neutral pill, primary include, or destructive exclude. */
+  tone?: "default" | "include" | "exclude";
+  removeLabel: string;
+  onRemove: () => void;
+};
+
+/** Wrap strip of currently picked items at the top of a multi-pick window, shared by character, lorebook, and tag pickers. */
+export function PickerSelectedPills({
+  pills,
+  disabled,
+  trailing,
+}: {
+  pills: readonly PickerSelectedPill[];
+  disabled?: boolean;
+  trailing?: ReactNode;
+}) {
+  if (pills.length === 0 && !trailing) return null;
+  return (
+    <div className="flex max-h-24 shrink-0 flex-wrap items-center gap-1.5 overflow-y-auto px-2 py-2">
+      {pills.map((pill) => (
+        <span
+          key={pill.id}
+          className={cn(
+            "inline-flex h-7 max-w-full items-center gap-1.5 rounded-full text-[0.6875rem] max-sm:h-9 max-sm:text-[13px]",
+            pill.leading ? "pl-0.5 pr-1" : "pl-2.5 pr-1",
+            pill.tone === "include"
+              ? "bg-[var(--primary)]/15 text-foreground ring-1 ring-[var(--primary)]/35"
+              : pill.tone === "exclude"
+                ? "bg-[var(--destructive)]/15 text-[var(--destructive)] ring-1 ring-[var(--destructive)]/35"
+                : "bg-foreground/10",
+          )}
+        >
+          {pill.leading}
+          <span className="truncate">{pill.label}</span>
+          <button
+            type="button"
+            disabled={disabled}
+            onClick={pill.onRemove}
+            aria-label={pill.removeLabel}
+            className="relative after:absolute after:-inset-3 after:content-[''] flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-foreground/55 hover:bg-foreground/10 hover:text-foreground disabled:opacity-50"
+          >
+            <X size="0.6875rem" />
+          </button>
+        </span>
+      ))}
+      {trailing}
+    </div>
+  );
+}
+
 export function PickRow({
   picked,
+  pickState,
   multiple,
   onClick,
   art,
   title,
   subtitle,
   badge,
+  action,
   indented,
   disabledReason,
   busy,
   option,
 }: {
   picked: boolean;
+  /** Tri-state override for multi-pick lists that support exclude (NOT). Defaults to include/off from `picked`. */
+  pickState?: PickRowState;
   multiple?: boolean;
   onClick: () => void;
   /** The avatar or picture at the start of the row. */
@@ -313,6 +374,8 @@ export function PickRow({
   title: string;
   subtitle?: string | null;
   badge?: ReactNode;
+  /** Optional trailing sibling control (e.g. a subtle delete-tag button), kept outside the row button for valid HTML. */
+  action?: ReactNode;
   indented?: boolean;
   /** Greys the row out, with this as the subtitle. */
   disabledReason?: string;
@@ -321,7 +384,10 @@ export function PickRow({
   option?: boolean;
 }) {
   const disabled = disabledReason !== undefined;
-  return (
+  const state: PickRowState = pickState ?? (picked ? "include" : "off");
+  const isIncluded = state === "include";
+  const isExcluded = state === "exclude";
+  const button = (
     <button
       type="button"
       data-pick-row
@@ -329,14 +395,15 @@ export function PickRow({
       disabled={disabled || busy}
       onClick={onClick}
       role={option ? "option" : undefined}
-      aria-selected={option ? picked : undefined}
-      aria-pressed={multiple && !option ? picked : undefined}
-      aria-current={!multiple && picked ? "true" : undefined}
+      aria-selected={option ? isIncluded : undefined}
+      aria-pressed={multiple && !option ? (isExcluded ? "mixed" : isIncluded) : undefined}
+      aria-current={!multiple && isIncluded ? "true" : undefined}
       className={cn(
         ROW,
         "relative",
+        action && "min-w-0 flex-1",
         ACTIVE_RING,
-        picked && !multiple ? "bg-foreground/10 text-foreground" : "hover:bg-foreground/[0.06]",
+        isIncluded && !multiple ? "bg-foreground/10 text-foreground" : "hover:bg-foreground/[0.06]",
         indented && "pl-6",
         disabled && "cursor-default opacity-45 hover:bg-transparent",
       )}
@@ -346,17 +413,28 @@ export function PickRow({
           aria-hidden="true"
           className={cn(
             "flex h-[1.125rem] w-[1.125rem] shrink-0 items-center justify-center rounded-[0.3125rem] border-[1.5px]",
-            picked
+            isIncluded
               ? "border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]"
-              : "border-foreground/35",
+              : isExcluded
+                ? "border-[var(--destructive)] bg-[var(--destructive)] text-[var(--destructive-foreground,white)]"
+                : "border-foreground/35",
           )}
         >
-          {picked && <Check size="0.75rem" strokeWidth={3} />}
+          {isIncluded && <Check size="0.75rem" strokeWidth={3} />}
+          {isExcluded && <X size="0.75rem" strokeWidth={3} />}
         </span>
       )}
       {art}
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className={cn("truncate text-xs font-medium", picked && "text-foreground")}>{title}</span>
+        <span
+          className={cn(
+            "truncate text-xs font-medium",
+            isIncluded && "text-foreground",
+            isExcluded && "text-[var(--destructive)]",
+          )}
+        >
+          {title}
+        </span>
         {(disabledReason ?? subtitle) && (
           // Two lines before it cuts off, so a short hint (a sort's keyboard tip) reads in full.
           <span className="line-clamp-2 break-words text-[0.6875rem] leading-tight text-foreground/50">
@@ -365,8 +443,15 @@ export function PickRow({
         )}
       </span>
       {badge}
-      {picked && !multiple && <Check size="0.875rem" className="ml-auto shrink-0 text-[var(--primary)]" />}
+      {isIncluded && !multiple && <Check size="0.875rem" className="ml-auto shrink-0 text-[var(--primary)]" />}
     </button>
+  );
+  if (!action) return button;
+  return (
+    <div className="group/pick-row flex items-center gap-0.5">
+      {button}
+      {action}
+    </div>
   );
 }
 
