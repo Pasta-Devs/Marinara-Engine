@@ -49,8 +49,8 @@
     },
     {
       "path": "agents/built-in-agents.md",
-      "sha256": "08459c236baaf9ecaae94e22fb2f124b14038c9249167c6ea49083f33541b297",
-      "bytes": 45295
+      "sha256": "b9cdd4a1d33ae0ea41645343264386a4090026d6f61a6ed6283f5d9704e7b2a6",
+      "bytes": 45289
     },
     {
       "path": "agents/custom-agents.md",
@@ -124,8 +124,8 @@
     },
     {
       "path": "characters/creating-and-editing-characters.md",
-      "sha256": "925ee1ba13eedb27c59086256394006dd2d305a5ebf2d2fe82da6476846c18ed",
-      "bytes": 43593
+      "sha256": "feb43d90b6e313117354a4592220365882b051b862b9dbc7a8f356c018cbfbd6",
+      "bytes": 43577
     },
     {
       "path": "characters/galleries.md",
@@ -149,8 +149,8 @@
     },
     {
       "path": "characters/personas.md",
-      "sha256": "99fa7ed682041ee22f014fcccbcbf8326c85a236900e3727fc4023418f2c4d19",
-      "bytes": 15671
+      "sha256": "4a80e9e6cc5e36179008509ae740c2f1878769329221cc2ad1606c67f1d99004",
+      "bytes": 15683
     },
     {
       "path": "characters/sprites.md",
@@ -164,8 +164,8 @@
     },
     {
       "path": "chats/chat-settings.md",
-      "sha256": "c6e9a14d126748655d7727ca6eeb2eb4ebd1286c1cf9f9b26cae4ef4600e7fb4",
-      "bytes": 23548
+      "sha256": "ed812894bb723d7e7c9f85addb501e58a4059cf77525821f9e49a66d7f36bbca",
+      "bytes": 23549
     },
     {
       "path": "chats/connected-chats.md",
@@ -664,8 +664,8 @@
     },
     {
       "path": "media/image-providers.md",
-      "sha256": "411ced96cc2de83ff927fa7edbd2f71ed27303373c5a12e99eb5218b1a1231ae",
-      "bytes": 30139
+      "sha256": "6b177fb6a6bc140edff1c769bbd4aa13a56e703f97e59ed6b0ed9c1fa967a2ae",
+      "bytes": 30141
     },
     {
       "path": "media/music.md",
@@ -759,8 +759,8 @@
     },
     {
       "path": "settings/settings-overview.md",
-      "sha256": "ad3fb5657fdbaa601a0b85a6eba12152906cc82ef97ba2dc37f0bad09776e981",
-      "bytes": 26826
+      "sha256": "041aba1c60c9a784d960333e151021f43eb6ff07d80c2811b2c214dd2a018ad9",
+      "bytes": 26859
     }
   ]
 }

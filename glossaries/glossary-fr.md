@@ -709,3 +709,30 @@ These are translation choices, not a new native-reader review.
 - `ui/fr.json` has no `ui.folders.*` value yet, so **New subfolder** (nouveau sous-dossier), **Move folder** (déplacer le dossier) and **Top level** (premier niveau) are coined after **New Folder** (nouveau dossier) and **Move to folder** (déplacer vers un dossier). The renamed dialog **Delete folder** stays bare in `chats/managing-chats.md`, as **Delete Folder** was; elsewhere the button keeps (supprimer le dossier). Recheck when the UI pack ships those keys.
 
 These are translation choices, not a new native-reader review.
+
+## Wardrobe, cards and floating panels (2026-12-08)
+
+New glosses accepted in the independent AI-assisted review for #10070, #10079 and #10086. These current guide precedents supersede older UI-coverage notes where the shipped UI now supplies the labels. Existing per-file gloss frequency and established terms still apply.
+
+| English label | Accepted gloss | Guide evidence |
+| --- | --- | --- |
+| **Add image** | (ajouter une image) | `characters/creating-and-editing-characters.md:248` |
+| **Add outfit** | (ajouter une tenue) | `characters/creating-and-editing-characters.md:242` |
+| **Add transformation** | (ajouter une transformation) | `characters/creating-and-editing-characters.md:242` |
+| **Adjust crop** | (ajuster le recadrage) | `characters/creating-and-editing-characters.md:275` |
+| **Avatar while worn** | (avatar quand l'élément est porté) | `characters/creating-and-editing-characters.md:275` |
+| **Change outfits and forms from the story** | (changer les tenues et les formes selon l'histoire) | `agents/built-in-agents.md:198` |
+| **Character references without their art style** | (références de personnage sans leur style artistique) | `media/image-providers.md:261` |
+| **Current Wardrobe** | (garde-robe actuelle) | `characters/creating-and-editing-characters.md:269` |
+| **Default (name)** | (par défaut (nom)) | `characters/creating-and-editing-characters.md:253` |
+| **Edit in card** | (modifier dans la fiche) | `chats/chat-settings.md:50` |
+| **Form** | (forme) | `characters/creating-and-editing-characters.md:257` |
+| **Move to Characters** | (déplacer vers Characters) | `characters/personas.md:55` |
+| **Move to Personas** | (déplacer vers Personas) | `characters/creating-and-editing-characters.md:36` |
+| **Only the outfit** | (uniquement la tenue) | `characters/creating-and-editing-characters.md:273` |
+| **Prefer same outfit** | (préférer la même tenue) | `media/image-providers.md:259` |
+| **Reference for image generation** | (référence pour la génération d'images) | `characters/creating-and-editing-characters.md:273` |
+| **Reference pictures per image** | (images de référence par image) | `media/image-providers.md:257` |
+| **Show White Raven in Sprites** | (afficher White Raven dans Sprites) | `characters/creating-and-editing-characters.md:271` |
+| **Wardrobe** | (garde-robe) | `agents/built-in-agents.md:198` |
+| **Wardrobe instruction** | (consigne de garde-robe) | `agents/built-in-agents.md:198` |

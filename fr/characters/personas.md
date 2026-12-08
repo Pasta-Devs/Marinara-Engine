@@ -148,7 +148,7 @@ Pour supprimer, clique sur **Delete** dans une ligne ou sur **Delete persona** d
 - Un message propose **Undo** (annuler) pendant quelques secondes. Il remet la fiche dans sa bibliothèque et dans les dossiers qu'elle a quittés.
 - Professor Mari reste un personnage.
 - Dans un chat où tu incarnes la fiche, tu continues à l'incarner, maintenant depuis sa nouvelle bibliothèque. Ses lorebooks, sa tenue et l'historique de ses messages dans ce chat restent avec elle.
-- Une partie Game garde son joueur après un déplacement. Le joueur d'une nouvelle partie Game doit toujours venir de tes personas.
+- Une partie Game garde son joueur après un déplacement. Un nouveau joueur pour une partie Game doit toujours être choisi parmi tes personas.
 
 Pour garder la fiche et créer plutôt une copie indépendante dans l'autre bibliothèque, utilise **Add persona as character** ou **Import character as persona** (importer le personnage comme persona).
 
