@@ -130,9 +130,9 @@ Der Abschnitt **Backgrounds** (Hintergründe) enthält die Auswahl **Chat Backgr
 | **Chat-Position** | Wo Nachrichten und Eingabefeld auf breiten Bildschirmen stehen: **Links**, **Mitte** oder **Rechts**. Eine offene Seitenleiste oder ein Tracker Panel auf derselben Seite verschiebt sie entsprechend (siehe **Position der Seitenleiste**). Smartphones nutzen weiterhin die volle Breite. | **Mitte** |
 | **Visual Novel display** | Zeigt jeweils einen fertigen Absatz mit Dialogporträt und deinen Sprites. Die Einstellung ändert den aktuellen Roleplay-Chat und den Standard für Chats ohne gespeicherten Stil. | Aus |
 | **Roleplay Messages Background Opacity** | Ein Schieberegler von 0 % bis 100 %. Senke den Wert, damit der Hintergrund durch die Sprechblasen scheint. | 90 % |
-| **Roleplay Avatars** | Der Avatar-Stil neben jeder Nachricht: **None**, **Small Circles**, **Small Rectangles** oder **Glued Side Panel**. | **Small Circles** |
+| **Roleplay Avatars** | Der Avatar-Stil neben jeder Nachricht: **None**, **Small Circles**, **Small Rectangles** oder **Glued Side Panel**. Nur auf diesem Gerät gespeichert. | **Small Circles** |
 | **Scrollable Avatars** | Hält die Avatare sichtbar, während du durch eine lange Nachricht scrollst. | Aus |
-| **Message avatar scale** | Ein Schieberegler von 75 % bis 250 %. | 100 % |
+| **Message avatar scale** | Ein Schieberegler von 75 % bis 250 %. Nur auf diesem Gerät gespeichert. | 100 % |
 | **Default sprite scale** | Ein Schieberegler von 50 % bis 175 %. Eine eigene Sprite-Größe des Chats hat weiterhin Vorrang. | 100 % |
 
 Dieser Abschnitt enthält außerdem **Custom chat width**, **Always display swipe menu**, **Reduced paint effects** (vereinfacht aufwendige Transparenz und Schatten, damit die Navigation flüssig bleibt), **Show Thinking In Messages**, **Don't Collapse Thinking** und **Narrator's Cycling Avatars**. Ist **Visual Novel display** an, erscheinen zusätzlich **Auto-play VN paragraphs** mit einem **Paragraph delay**, **Dialogue portrait scale** und **Full-body sprite scale**.
@@ -150,7 +150,7 @@ In **Game Presentation** hat **Game VN Art** zwei Schieberegler: **Dialogue port
 
 ## Einstellungen, die nur auf diesem Gerät gelten
 
-Die meisten Appearance-Einstellungen werden mit deinen anderen Geräten synchronisiert. **Display Size** und **Chat Font Size** nicht. Sie werden im Browser gespeichert, den du gerade nutzt. Was synchronisiert wird, steht unter [Überblick über die Einstellungen](../settings/settings-overview.md).
+Die meisten Appearance-Einstellungen werden mit deinen anderen Geräten synchronisiert. **Display Size**, **Chat Font Size**, **Roleplay Avatars** und **Message avatar scale** nicht. Sie werden im Browser gespeichert, den du gerade nutzt. Was synchronisiert wird, steht unter [Überblick über die Einstellungen](../settings/settings-overview.md).
 
 ## Verwandte Anleitungen
 
