@@ -9,7 +9,7 @@ Professor Mari é a assistente integrada da tela inicial. Ela explica o aplicati
 1. Vá para a tela inicial. Ela aparece quando nenhum chat está aberto.
 2. Clique em **Ask Professor Mari** (falar com a Professor Mari) no widget **Professor Mari**, ou clique na aba **Professor**.
 
-A janela dela se abre. Você também chega até ela de qualquer tela: digite na busca e escolha **Ask Prof. Mari**, pressione <kbd>Ctrl</kbd>+<kbd>J</kbd> (<kbd>⌘</kbd>+<kbd>J</kbd> no Mac) ou, no celular, puxe a barra superior para baixo. O cabeçalho dela mostra **Ready to help** quando ela está parada e **Working on it...** enquanto ela trabalha.
+A janela dela se abre. Você também chega até ela de qualquer tela: digite na busca e escolha **Ask Prof. Mari**, pressione <kbd>Ctrl</kbd>+<kbd>J</kbd> (<kbd>⌘</kbd>+<kbd>J</kbd> no Mac) ou puxe para baixo a partir da barra superior (no computador, arraste para baixo a partir de um espaço vazio da barra). O cabeçalho dela mostra **Ready to help** quando ela está parada e **Working on it...** enquanto ela trabalha.
 
 Digite a sua mensagem em linguagem comum e pressione <kbd>Enter</kbd>. <kbd>Shift</kbd>+<kbd>Enter</kbd> quebra a linha. Se você desligar **Enter sends to Professor Mari** (Enter envia para a Professor Mari) nas configurações dela, <kbd>Enter</kbd> quebra a linha e <kbd>Ctrl</kbd>+<kbd>Enter</kbd> envia. Você também pode enviar pelo botão de envio. O botão liga/desliga é salvo por dispositivo, então você pode desligá-lo no celular e mantê-lo ligado no computador. A sua primeira mensagem desbloqueia a conquista **Hello World**.
 
@@ -27,7 +27,7 @@ A janela dela se abre no meio da tela, sobre o aplicativo escurecido. Para conti
 - Ela flutua por cima dos painéis encaixados. Solte-a em uma borda onde há um painel encaixado, e ela mantém a borda e o painel se move para o lado dela. Enquanto ela paira sobre essa borda, o painel desliza um pouco para dentro para mostrá-la.
 - Ao lado de um editor, soltá-la na borda esquerda a encaixa como companheira do editor. Puxe o cabeçalho dela com firmeza para destacá-la de novo como janela flutuante: no começo ela resiste e volta ao lugar se você soltar cedo demais. Destacou sem querer? Leve-a de volta ao ponto onde começou a puxar e solte, e ela volta para onde estava.
 - Ela reabre flutuando, onde você a deixou.
-- Pressione <kbd>Esc</kbd> dentro da janela dela, ou clique em **X**, para fechá-la. Clique em **Dock Prof. Mari back** (acoplar Prof. Mari de volta), o mesmo botão, para voltar à janela centralizada.
+- Pressione <kbd>Esc</kbd> dentro da janela dela, ou clique em **X**, para fechá-la. No computador, ela se dobra para dentro do retrato dela e sobe de volta para a barra superior, da mesma forma que puxar para baixo a traz para fora (também quando centralizada, com **X** ou um clique ao lado dela). Clique em **Dock Prof. Mari back** (acoplar Prof. Mari de volta), o mesmo botão, para voltar à janela centralizada.
 - Abrir a busca, com <kbd>Ctrl</kbd>+<kbd>J</kbd> dentro dela ou com **Back to Search** (voltar para a busca), mostra a busca centralizada de sempre. Quando você volta para ela, a Mari fica onde estava flutuando.
 
 ## Criar um personagem com a Mari

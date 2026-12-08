@@ -91,6 +91,8 @@ Se você vir o aviso, remova os agentes de que não precisa ou mova alguns para 
 
 Abra o painel **Agents** (o ícone de estrelinhas nas abas do lado direito) e clique em **Agent Organizer**. Ele funciona no computador e no celular.
 
+No computador, o painel **Agents** pode flutuar em uma janela própria, para continuar aberto ao lado do chat enquanto Chats mantém a barra lateral. Uma janela larga mostra seus cartões em colunas. Abra um agente ou **Browse agents** (navegar pelos agentes) pela janela, e ela vai para a barra lateral até você fechar o que abriu, depois voa de volta. Veja [Deixar um painel flutuando ao lado do seu trabalho](../settings/settings-overview.md#float-a-panel-beside-your-work-computer).
+
 - A **Home** (início) mostra agentes em destaque e uma prateleira para cada seção: **Apps**, **Chat games**, **Trackers** e **Writing help**.
 - **Updates** (atualizações) lista os agentes instalados que têm uma versão mais nova. **Installed** (instalados) lista tudo o que você tem, com a versão e o tamanho.
 - A busca e o filtro de modo restringem todas as listas.

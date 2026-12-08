@@ -1,6 +1,6 @@
 {
   "language": "pt-br",
-  "sourceCommit": "3ed8ddba255886c315db38d3a1ddf02fbd3a5b54",
+  "sourceCommit": "89aa65e8585090f751b32c2be6872b25caa9fdad",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -34,8 +34,8 @@
     },
     {
       "path": "agents/agents-overview.md",
-      "sha256": "c13732eb59f1716eb9ed444aa1f751f40f7b17e8c86ed970f84d2bbcb78f37e7",
-      "bytes": 14024
+      "sha256": "28de8dceb303eb3fbd292acacdd61baa0d3c670a6233e678d39503b4e93ea946",
+      "bytes": 14514
     },
     {
       "path": "agents/approvals-and-agent-suite.md",
@@ -189,8 +189,8 @@
     },
     {
       "path": "chats/managing-chats.md",
-      "sha256": "d4acf5e932d47873ebf0653bf36334dd29e4eb295c48515e328249beee3ef7cf",
-      "bytes": 8826
+      "sha256": "0597bfd1ec9ddb1f29f20c139837017c0d63504961ad92cab1393503fa132c43",
+      "bytes": 9298
     },
     {
       "path": "chats/messages.md",
@@ -244,8 +244,8 @@
     },
     {
       "path": "connections/organizing-connections.md",
-      "sha256": "80852262e0b29dcf238a38cc1088306b4db957497004b41868fec7b16432931e",
-      "bytes": 11391
+      "sha256": "eb97c14c8afd30c92e68810ce9b23356a62521cdf943d9e8b128facbe8b32999",
+      "bytes": 13047
     },
     {
       "path": "connections/providers-reference.md",
@@ -559,8 +559,8 @@
     },
     {
       "path": "home/professor-mari.md",
-      "sha256": "cb675245b5203ce4e41a1e644f0228533767f3d3172605890650ee6a0cf4493f",
-      "bytes": 32224
+      "sha256": "979ac6431ae58647b2b01ee4116fcb2145aef2dd0b6ac7794a187e4e95b3615f",
+      "bytes": 32511
     },
     {
       "path": "home/tutorial.md",
@@ -759,8 +759,8 @@
     },
     {
       "path": "settings/settings-overview.md",
-      "sha256": "a1c0ae45391be369e2931e805674b50ad777413cf6a6d640e36ed7fb220e5a8b",
-      "bytes": 23453
+      "sha256": "fd86afe08e354772b24cdf5747b0c3e6c088f7f085fb619ff54116b7b4e56d92",
+      "bytes": 25155
     }
   ]
 }

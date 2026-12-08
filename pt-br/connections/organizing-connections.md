@@ -2,9 +2,11 @@
 
 Neste guia você aprende a manter as contas e os modelos em ordem no painel **Connections** (Conexões): recolher, dar estrela, mover, remover, pastas, Shuffle e exportação. Para adicionar uma conta, veja [Conectando a um provedor de IA](connecting-to-a-provider.md).
 
+No computador, o painel **Connections** pode flutuar em uma janela própria. Ele abre com largura suficiente para mostrar a página **Jobs** (tarefas), um dispositivo ou outra lista de modelos ao lado da lista de contas. Veja [Deixar um painel flutuando ao lado do seu trabalho](../settings/settings-overview.md#float-a-panel-beside-your-work-computer).
+
 ## A lista de contas
 
-Abaixo do resumo **Jobs** (tarefas), o painel lista as suas contas. Cada conta mostra a imagem, o nome, o número de modelos e o endereço. Quando algo precisa da sua atenção, a conta avisa ao lado do nome: **Off**, **Needs key**, **Low balance** (saldo baixo: resta menos de 1 na moeda da conta) ou **No credit left** (sem crédito). Quando Marinara consegue ler o saldo ou o uso do plano de uma conta, mostra esses dados em **Edit account** (editar conta), em **Usage and balance** (uso e saldo). Uma linha de modelo mostra a imagem do modelo, o nome dele e selos como a tarefa que ele faz (**Main**, **Agents**, **Images**), **Custom settings**, o preço ou **Plan**, para os modelos incluídos em uma assinatura. O card **Built-in model** (modelo embutido) fica abaixo do resumo **Jobs**. Veja [Como configurar o Built-in model](local-model.md).
+Abaixo do resumo **Jobs**, o painel lista as suas contas. Cada conta mostra a imagem, o nome, o número de modelos e o endereço. Quando algo precisa da sua atenção, a conta avisa ao lado do nome: **Off**, **Needs key**, **Low balance** (saldo baixo: resta menos de 1 na moeda da conta) ou **No credit left** (sem crédito). Quando Marinara consegue ler o saldo ou o uso do plano de uma conta, mostra esses dados em **Edit account** (editar conta), em **Usage and balance** (uso e saldo). Uma linha de modelo mostra a imagem do modelo, o nome dele e selos como a tarefa que ele faz (**Main**, **Agents**, **Images**), **Custom settings**, o preço ou **Plan**, para os modelos incluídos em uma assinatura. O card **Built-in model** (modelo embutido) fica abaixo do resumo **Jobs**. Veja [Como configurar o Built-in model](local-model.md).
 
 Clique na linha de uma conta para recolher os modelos dela e clique de novo para mostrá-los. Marinara lembra quais contas você recolheu. **More actions** (mais ações, o botão de três pontos), no topo do painel, tem estes itens:
 
@@ -70,6 +72,16 @@ Clique em **⋯** na linha de um modelo:
 Quando você move um modelo, o nome, a imagem, as tarefas e os chats dele vão junto, e as opções do serviço voltam ao padrão.
 
 No computador, você pode arrastar a linha de um modelo para cima de um chat para usar aquele modelo no chat.
+
+### A janela de configurações de um modelo (computador)
+
+No computador, as configurações de um modelo abrem em uma janela flutuante, sem escurecer a tela atrás dela. Você pode continuar usando o restante do Marinara enquanto ela está aberta.
+
+- Arraste a janela pelo cabeçalho e mude o tamanho pelas bordas. Solte-a na borda esquerda ou direita da tela para encaixá-la ali, ou na borda superior para preencher a tela. Ela abre onde você a deixou, para qualquer modelo.
+- Abra um modelo por uma janela flutuante de **Connections**, e essa janela vai para a barra lateral enquanto as configurações estão abertas. A lista continua ali, para você trocar de modelo.
+- Clique em outro modelo na lista para mostrar as configurações dele. Se houver mudanças não salvas, Marinara pergunta antes: **Keep editing** (continuar editando), **Discard** (descartar) ou **Save & close** (salvar e fechar).
+- Quando a janela é larga, as configurações ficam em duas colunas, para você precisar rolar menos.
+- **Escape** ou o **×** fecha a janela, como antes. Se a janela de **Connections** foi para a barra lateral, ela voa de volta para a janela dela, aberta onde você a deixou, e a barra lateral mostra o que mostrava antes. No celular, as configurações de um modelo continuam abrindo como um painel.
 
 <a id="folders"></a>
 
