@@ -147,6 +147,8 @@ type Entry = {
   variants?: { key: string; count: number; open: boolean };
   /** A variant under its base model's line: its tags are its name, the full id line 2. */
   variantOf?: string;
+  /** The typed-id line: picking it saves the id as a model of its Connection first. */
+  addsModel?: boolean;
   /** A model family's line in a long list ("Claude · 38 models"): its models open under it. */
   family?: { key: string; count: number; open: boolean };
   /** A line inside an open family, set in one step. */
@@ -782,11 +784,18 @@ export function ConnectionSwitcherBody({
     return () => window.cancelAnimationFrame(frame);
   }, [autoFocusSearch, listsReady]);
 
-  const apply = async (entry: Entry) => {
+  const apply = async (picked: Entry) => {
+    let entry = picked;
     if (busy) return;
     if (entry.group && unavailableOf(entry.group)) return fix(entry.group);
     setBusy(true);
     try {
+      // "Add this ID to …" saves the typed id as one of the Connection's models, also while its server is
+      // unreachable, so it shows under the Connection and the picker opens on it next time (QC panel 6 p4-02).
+      if (entry.addsModel && entry.group?.account && entry.model) {
+        const { connectionId } = await saveModel.mutateAsync({ accountId: entry.group.account.id, model: entry.model });
+        entry = { ...entry, choice: { connectionId } };
+      }
       const keeps = isNow(entry) || sameChoice(entry.choice, current);
       let applied: void | false = undefined;
       if (!keeps || (confirmCurrent && current)) applied = await onApply(entry.choice);
@@ -1161,6 +1170,9 @@ export function ConnectionSwitcherBody({
         title: t("connections.switcher.useModelId", { model: typed }),
         subtitle: t("connections.switcher.useModelIdOn", { connection: target.name }),
         choice: { connectionId: anchorOf(target).id, model: typed },
+        group: target,
+        model: typed,
+        addsModel: true,
       });
     }
     return { saved, extra: added };
