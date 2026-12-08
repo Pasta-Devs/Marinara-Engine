@@ -267,8 +267,10 @@ export function toastPlacement(args: {
 export const TOAST_BOTTOM_VARIABLE = "--mari-toast-bottom";
 
 // The chat's composer and Jump to latest, and the Chats list's status row at the side panel's foot.
-const BOTTOM_OBSTACLES =
-  '[data-mari-part="composer"], .mari-jump-to-latest, .mari-status-footer, [data-toast-bottom-obstacle]';
+// A failed reply's "Failed · Retry" line too, while it sits in the lower half, just above the composer: the error toast
+// covered its Retry on a phone (QC panel 6, p4-16).
+const FAILED_REPLY_LINE = ".mari-send-failed";
+const BOTTOM_OBSTACLES = `[data-mari-part="composer"], .mari-jump-to-latest, .mari-status-footer, [data-toast-bottom-obstacle], ${FAILED_REPLY_LINE}`;
 
 /** The clearance in px a bottom-right toast needs from the bottom of the window: above whatever sits under it. */
 export function toastBottom(toastLeft: number, toastRight: number): number {
@@ -277,6 +279,7 @@ export function toastBottom(toastLeft: number, toastRight: number): number {
     const rect = element.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0 || rect.right <= toastLeft || rect.left >= toastRight) continue;
     if (rect.bottom <= 0 || rect.top >= window.innerHeight) continue;
+    if (element.matches(FAILED_REPLY_LINE) && rect.top < window.innerHeight / 2) continue;
     if (getComputedStyle(element).visibility !== "visible") continue;
     top = Math.min(top, rect.top);
   }

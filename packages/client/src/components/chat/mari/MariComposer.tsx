@@ -473,6 +473,8 @@ export function MariComposer({
   return (
     <form
       ref={attachComposerDock}
+      // Bottom toasts keep above it, as they do above a chat's composer (QC panel 6, p1-10: one covered Send).
+      data-toast-bottom-obstacle
       className={cn(
         // Positioned in every layout, so "Jump to the latest message" sits just above the composer instead of
         // anchoring to a far ancestor and covering the header's icons in the tab (QC panel 2, p6-05).
