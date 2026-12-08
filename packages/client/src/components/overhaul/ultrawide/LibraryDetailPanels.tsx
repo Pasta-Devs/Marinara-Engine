@@ -24,6 +24,7 @@ import { useChats } from "../../../hooks/use-chats";
 import { useLorebook, useLorebookEntries, useLorebooks } from "../../../hooks/use-lorebooks";
 import { useLocalizedUiText } from "../../../localization/use-localized-ui-text";
 import { formatRelativeContact } from "../../../lib/relative-time";
+import { renderMarkdownBlocks } from "../../../lib/markdown";
 import { avatarInitial } from "../../../lib/avatar-initial";
 import { avatarPreviewSrc } from "../../../lib/avatar-preview";
 import { openChatAtMessage } from "../../../lib/chat-insights";
@@ -263,7 +264,8 @@ export function CharacterDetail({
           title={localize("First message")}
           aside={greetings.length ? t("ui.overhaul.ultrawide.moreGreetings", { count: greetings.length }) : undefined}
         >
-          <p className="uw-text uw-quote">{firstMessage}</p>
+          {/* Formatted like the Inspector and the chat (*italics*, **bold**), not raw asterisks (QC panel 6 p9-15). */}
+          <div className="uw-text uw-quote">{renderMarkdownBlocks(firstMessage, undefined, "uw-first")}</div>
         </UwSection>
       ) : null}
       <UwSection title={t("ui.overhaul.ultrawide.chatsWith", { name: card.name })}>
