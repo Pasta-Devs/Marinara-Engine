@@ -47,10 +47,7 @@ export function TagFilterPicker({
   const { open, triggerRef, close, toggle } = useFieldWindow(disabled);
   const activeCount = includedTags.length + excludedTags.length;
 
-  const items = useMemo(
-    (): PickerFolderItem[] => tags.map((tag) => ({ id: tag, label: tag })),
-    [tags],
-  );
+  const items = useMemo((): PickerFolderItem[] => tags.map((tag) => ({ id: tag, label: tag })), [tags]);
 
   const selectedPills = useMemo((): PickerSelectedPill[] => {
     const includePills: PickerSelectedPill[] = includedTags.map((tag) => ({
@@ -58,14 +55,16 @@ export function TagFilterPicker({
       label: tag,
       tone: "include",
       removeLabel: t("ui.tagfilter.removeFilter", { tag }),
-      onRemove: () => onChange({ includedTags: includedTags.filter((item) => item !== tag), excludedTags: [...excludedTags] }),
+      onRemove: () =>
+        onChange({ includedTags: includedTags.filter((item) => item !== tag), excludedTags: [...excludedTags] }),
     }));
     const excludePills: PickerSelectedPill[] = excludedTags.map((tag) => ({
       id: `ex:${tag}`,
-      label: `− ${tag}`,
+      label: t("ui.tagfilter.excludedTagLabel", { tag }),
       tone: "exclude",
       removeLabel: t("ui.tagfilter.removeFilter", { tag }),
-      onRemove: () => onChange({ includedTags: [...includedTags], excludedTags: excludedTags.filter((item) => item !== tag) }),
+      onRemove: () =>
+        onChange({ includedTags: [...includedTags], excludedTags: excludedTags.filter((item) => item !== tag) }),
     }));
     return [...includePills, ...excludePills];
   }, [includedTags, excludedTags, onChange, t]);
@@ -78,7 +77,7 @@ export function TagFilterPicker({
   const handleClear = () => onChange({ includedTags: [], excludedTags: [] });
 
   const windowTitle =
-    activeCount > 0 ? `${t("ui.characters.metadatatab.tags")} · ${activeCount}` : t("ui.characters.metadatatab.tags");
+    activeCount > 0 ? t("ui.tagfilter.activeTagsCount", { count: activeCount }) : t("ui.characters.metadatatab.tags");
 
   const matchModeBar = (
     <div className="mx-2 mt-2 flex items-center gap-1.5">
@@ -135,7 +134,7 @@ export function TagFilterPicker({
         <Tag size="0.625rem" className="shrink-0" />
         <span>
           {activeCount > 0
-            ? `${t("ui.characters.metadatatab.tags")} · ${activeCount}`
+            ? t("ui.tagfilter.activeTagsCount", { count: activeCount })
             : t("ui.panels.backgroundpicker.tagsValue1", { value1: tags.length })}
         </span>
         <PickerChevron open={open} />
@@ -244,7 +243,7 @@ export function TagFilterActiveChips({
           aria-label={t("ui.tagfilter.removeFilter", { tag })}
           className="mari-chrome-control mari-chrome-control--compact mari-chrome-control--danger gap-1"
         >
-          <span className="max-w-36 truncate">− {tag}</span>
+          <span className="max-w-36 truncate">{t("ui.tagfilter.excludedTagLabel", { tag })}</span>
           <X size="0.625rem" className="shrink-0 opacity-75" />
         </button>
       ))}

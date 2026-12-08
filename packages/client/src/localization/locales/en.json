@@ -19247,6 +19247,8 @@
   "ui.stateEditor.sections.invalid": "Invalid JSON",
   "ui.stateEditor.sections.readOnly": "Read-only",
   "ui.stateEditor.sections.title": "Sections",
+  "ui.tagfilter.activeTagsCount": "Tags · {{count}}",
+  "ui.tagfilter.excludedTagLabel": "− {{tag}}",
   "ui.tagfilter.matchAll": "Match all (AND)",
   "ui.tagfilter.matchAny": "Match any (OR)",
   "ui.tagfilter.matchModeLabel": "Tag match mode",

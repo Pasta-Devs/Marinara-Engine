@@ -38,7 +38,10 @@ export function filterAndSortBackgrounds<T extends SortableBackgroundLibraryItem
   const excludedTags = options.excludedTags ? [...options.excludedTags] : [];
   const tagMode: TagMatchMode = options.tagMode ?? "any";
   const filtered = backgrounds.filter((background) => {
-    if ((includedTags.length > 0 || excludedTags.length > 0) && !matchesTagFilter(background.tags, includedTags, excludedTags, tagMode)) {
+    if (
+      (includedTags.length > 0 || excludedTags.length > 0) &&
+      !matchesTagFilter(background.tags, includedTags, excludedTags, tagMode)
+    ) {
       return false;
     }
     if (!query) return true;

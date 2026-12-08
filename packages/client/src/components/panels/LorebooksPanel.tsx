@@ -313,7 +313,15 @@ export function LorebooksPanel() {
         toast.error(localizeUi("ui.panels.lorebookspanel.failedToRemoveTagFromSomeLorebooks"));
       }
     },
-    [sort, updateLorebook, includedTagValues, excludedTagValues, setIncludedTagValues, setExcludedTagValues, localizeUi],
+    [
+      sort,
+      updateLorebook,
+      includedTagValues,
+      excludedTagValues,
+      setIncludedTagValues,
+      setExcludedTagValues,
+      localizeUi,
+    ],
   );
 
   // Filter by search
