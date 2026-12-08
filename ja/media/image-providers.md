@@ -250,7 +250,13 @@ NovelAIには、専用のタグ`transparent background, alpha transparency`を�
 | Venice.ai、Z.AI | text-to-imageでは非対応 |
 | Together AI、Pollinations、Stable Horde、fal.ai | 非対応 |
 
-NovelAIの精密な参照画像は、`nai-diffusion-4-5-full`や`nai-diffusion-5-full`のようなV4.5とV5のモデルで動作します。それより古いモデルでは、Marinaraは参照画像なしで画像を生成し、サーバーに警告を記録します。V5にはスタイルの忠実度がないため、**Style fidelity (V4.5 only)**は無視されます。参照画像には1枚ごとに、NovelAI自身の料金として5 Anlasがかかります。
+NovelAIの精密な参照画像は、`nai-diffusion-4-5-full`や`nai-diffusion-5-full`のようなV4.5とV5のモデルで動作します。それより古いモデルでは、Marinaraは参照画像なしで画像を生成し、サーバーに警告を記録します。V5にはスタイルの忠実度がないため、**Style fidelity (V4.5 only)**は無視されます。参照画像には、画像を生成するたびに1枚ごとに、NovelAI自身の料金として5 Anlasがかかります。
+
+この料金に上限を設けるには、接続のNovelAI設定で**Reference pictures per image**(画像1枚あたりの参照画像数)を設定します。空欄のままなら無制限です。スタイルの参照画像も数に含まれます。チャットの画像(Illustrator、自撮り写真、Regenerate)の参照画像が上限を超えると、Marinaraはロアブックの画像、Mapsの場所の画像、衣装の画像の順に外し、キャラクター自身の画像を最も長く残します。Game Modeやエージェントパッケージなど、同じ接続へ送るほかの機能では、先頭の画像を残します。0にすると参照画像をまったく送りません。
+
+V5では、チャットの画像(Illustrator、自撮り写真、Regenerate)で、それぞれの参照画像の用途をNovelAIに伝えます。アバター、Character Sheet、変身の画像はキャラクターが誰かを示すため、**Prefer same outfit**(同じ衣装を優先)をオフにして送り、プロンプトの服装を優先します。着用中の衣装の画像ではオンにして、衣装を保ちます。ワードローブで**Only the outfit**(衣装のみ)と指定した画像は、NovelAIのOutfit referenceとして送り、顔ではなく服を取り込みます。プロンプトに1語か2語でも服装を記すと、よりうまく働きます。プロンプトに服装がない場合でも、NovelAIは参照画像から衣装をコピーします。場所とロアブックの画像は、これまでどおり送ります。
+
+**Character references without their art style**(画風を含めずにキャラクターを参照)は、これらの画像をNovelAIのCharacter & StyleではなくCharacter referenceとして送ります。画像はキャラクターの特徴と服装を伝え、プロンプトのスタイルタグで画風を決められます。デフォルトはオフで、V5だけに適用されます。
 
 ## メディア生成リクエストを順番に処理
 

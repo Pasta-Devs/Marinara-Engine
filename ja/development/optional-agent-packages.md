@@ -1191,6 +1191,66 @@ for (const book of books) {
 }
 ```
 
+### Capability API 1.845: 姿とデフォルトの衣装、姿のキーワード
+
+- 着用中の姿の文章がAppearanceを置き換える場合、カードのデフォルトの衣装を外します。その場合、`wardrobe.active(ownerId, { chatId })`は、チャットでその姿に重ねる衣装を選んでいなければ、`outfit: null`を返し、`outfitIsDefault`は含めません。文章のない姿はデフォルトを残します。もともとデフォルトを着る状態でその衣装を選んだ場合は、`outfitIsDefault: true`を返します。
+- 姿もキーワードタグを使えます。`wardrobe.list`は姿にも`triggerTags`を返し、`wardrobe.setTags`はそれを保ちます。古いEngineは姿のキーワードを除きます。
+
+### Capability API 1.843: キーワードタグ
+
+衣装のタグはキーワードとして使えます(1.845以降は姿のタグも同様です)。直近2件のメッセージのどちらかにキーワードが出ると(単語全体が一致し、大文字と小文字は区別しません)、`<current_wardrobe>`が、その持ち主にその衣装や姿があることをナレーターに知らせます。1人につき各ターン最大3件です。タグ自体はモデルに送られません。
+
+- `wardrobe.list(ownerId)`は各アイテムに`triggerTags`を返します。キーワードになっているタグで、`tags`の部分集合です。なければ空です(1.845より前の姿でも空です)。古いEngineはこのフィールドを含めません。
+- `wardrobe.setTags(ownerId, itemId, tags, { triggerTags })`は、どのタグをキーワードにするかを設定します。`tags`にないものは除かれます。姿では1.845以降に使えます。`triggerTags`を渡さなければ、保存済みのキーワードは対応するタグが残る限り保たれるため、タグを削除するとキーワードも消えます。呼び出しは引き続き保存されたタグを返すので、キーワードは`list`で読んでください。古いEngineはオプションを無視します。
+
+```ts
+const { wardrobe } = context.api.runtime;
+// Make "party" bring up the club outfit when the chat mentions it.
+await wardrobe?.setTags(villagerId, "club", ["party", "night"], { triggerTags: ["party"] });
+```
+
+### Capability API 1.842: デフォルトの衣装
+
+カードは、衣装を選んでいないチャットで着るデフォルトの衣装を1つ指定できます。プロンプト、画像、スプライトでは選んだ衣装と同じように働きますが、履歴の後にリマインダーを追加しません。
+
+- `wardrobe.list(ownerId)`はそのアイテムに`default: true`を付けます。ほかのアイテムや古いEngineでは、このフィールドを含めません。
+- `wardrobe.active(ownerId, { chatId })`は、チャットで衣装を選んでいない場合、デフォルトを`outfit`として、`outfitIsDefault: true`とともに返します。チャットでデフォルトも含めて衣装を外した場合は、`outfit`が`null`で、`outfitOff: true`になります。
+- `wardrobe.setActive(ownerId, { chatId, outfitId: null })`は選択を解除し、デフォルトを着直します。`setActive(ownerId, { chatId, outfitOff: true })`はデフォルトも含めて衣装を外します。`outfitOff`と`outfitId`を両方渡すと例外になります。古いEngineは`outfitOff`を無視するので、それが問題になる場合は先に`capabilityApi`を確認してください。
+
+```ts
+const { wardrobe } = context.api.runtime;
+const now = await wardrobe?.active(villagerId, { chatId });
+// Swimming: take everything off, even the usual clothes, until the scene puts something on.
+if (now?.outfit) await wardrobe?.setActive(villagerId, { chatId, outfitOff: true });
+```
+
+### Capability API 1.841: ワードローブのタグ
+
+ワードローブのアイテムには、`date`、`formal`、`sportswear`などのタグを付けられます。利用者がカードエディターで衣装のラベルとして追加します。モデルには送られないので、パッケージはモデルを呼び出さずにタグで衣装を選んだり並べ替えたりできます。
+
+- `wardrobe.list(ownerId)`のアイテムには`tags`があります。文字列の配列で、タグがないアイテムでは空です。古いEngineはこのフィールドを含めません。
+- `wardrobe.setTags(ownerId, itemId, tags)`は、1つのアイテムのタグを置き換え、カードのほかの部分はそのままにします。保存された状態のタグを返します。前後の空白を取り除き、各40文字、アイテムごとに20個までで、大文字と小文字を区別せずに重複を除きます(最初の表記が残ります)。`[]`で消去します。同じカードのエディターの保存と順番に処理され、カードのバージョンは作りません。`character-write`が必要で、持ち主やアイテムが不明なら例外になります。古いEngineにはないので、存在を確認してください。
+
+パッケージからカードへのほかの書き込みと同じように、タグ変更前に開いていたカードの下書きを利用者が保存すると、タグの変更が上書きされることがあります。エディターはワードローブ全体を送るためです。タグには`resources.updateCharacterExtensions`ではなく`setTags`を使ってください。前者は`wardrobe`の値全体を置き換えるので、パッケージが送り返さなかったアイテムはすべて失われます。
+
+たとえば、アプリエージェントが2人の村人にそれぞれの`date`の衣装の1つを着せてデートに送り出し、管理パッケージがタグのないワードローブに一度だけタグを付けます。
+
+```ts
+const { wardrobe } = context.api.runtime;
+const items = (await wardrobe?.list(villagerId)) ?? [];
+// Tags keep the spelling the user typed, so compare without case.
+const dateOutfits = items.filter(
+  (item) => item.kind === "outfit" && item.tags?.some((tag) => tag.toLowerCase() === "date"),
+);
+const outfit = dateOutfits[Math.floor(Math.random() * dateOutfits.length)];
+if (outfit) save.villagers[villagerId].outfitId = outfit.id;
+
+// A manager with character-write: one model run suggests tags, then each item is written alone.
+for (const [itemId, tags] of Object.entries(suggestedTags)) {
+  await wardrobe?.setTags?.(villagerId, itemId, tags);
+}
+```
+
 <a id="capability-api-1840-package-calls-follow-the-connections-prompt-caching"></a>
 
 ### Capability API 1.840: パッケージの呼び出しが接続のプロンプトキャッシュ設定に従う
@@ -1198,6 +1258,35 @@ for (const book of books) {
 `api.runtime.languageModels`を通じた`chatComplete`の呼び出しは、その接続でのほかの呼び出しと同じように、接続の**Enable prompt caching**(プロンプトキャッシュを有効にする)、**Cache depth**(キャッシュの深さ)、**Extended token caching (1 hour)**(1時間の拡張トークンキャッシュ)に従います。各設定がパッケージの呼び出しにどう作用するかは、1.814と1.815のセクションで説明しています。
 
 1.840より前は、Anthropicは接続のキャッシュがオフでも印を付けた呼び出しをキャッシュしましたが、印のない呼び出しは一切キャッシュしませんでした。OpenRouterでは、パッケージの呼び出しに`cache_control`が付きませんでした。Claude (Subscription)が接続の1時間のキャッシュを使うのは印を付けた呼び出しだけで、`"5m"`は反映されませんでした。また、`cacheTtl`が接続の1時間のキャッシュより優先されていました。パッケージを変更する必要はありません。この動作に依存する場合にだけ、1.840を宣言してください。
+
+### Capability API 1.839: ワードローブ
+
+`api.runtime.wardrobe`は、キャラクターやペルソナのカードに書かれたワードローブを読みます。`wardrobe`がなければ古いEngineです。アプリエージェントは、チャットの選択を変えずに、衣装の選択を独自のセーブに保存できます。
+
+- `list(ownerId)`は`{ id, name, kind, description, spriteFolder, pictures }`のアイテムを返します。`kind`は`"outfit"`か`"form"`、`description`はアイテムの文章、`spriteFolder`は結び付いたフォルダーの名前で、未接続または削除済みならnullです。画像には`index`と、保存済みのキャプションから取った任意の`label`があり、ストレージのパスは含みません。持ち主が不明なら空の一覧を返します。
+- `readPicture(ownerId, itemId, index)`は`{ base64, mimeType }`を、画像がなければnullを返します。これらの読み取りには権限は不要です。
+- `active(ownerId, { chatId })`は、`chat-read`でチャットの`{ outfit, form }`を読みます。チャットがない場合やアイテムIDが古い場合は、対応する枠がnullになります。
+- `setActive(ownerId, { chatId, outfitId?, formId? })`は、`chat-write`でチャットの選択を変更します。省略した枠はそのままで、nullは枠を解除します。各IDは、種類が一致する既存のアイテムを指す必要があります。ナレーター、Illustrator、スプライトは、次の返信から新しい選択に従います。開いているチャットには、返信のたびに行うチャットの再読み込み後に表示されます。そのため、ターン中に行った変更(トラッカーエージェントなど)はその返信とともに、待機中に行った変更は次の返信で表示されます。
+
+`sprites.resolve`は、アイテムのIDである`wardrobeItem`も受け取ります。有効なフォルダーは`outfit`より優先されます。アイテムが不明だったりフォルダーが削除済みだったりする場合は、通常の衣装の一致判定がそのまま使われます。チャットと同じフォルダーのルールに従います。衣装は欠けている表情の代わりを使えますが、姿では、そのフォルダーに含まれるスプライトの種類についてはフォルダー内だけを使います。クライアントの`/api/sprites/:ownerId/match`ルートも同じパラメーターを受け取ります。
+
+たとえば、アプリエージェントが独自のセーブ内で村人に「Rain gear」を着せ、その衣装のうれしい表情のスプライトを表示します。保存済みの一致するスプライトがなければ、ワードローブの画像を画像生成の参照画像として読みます。
+
+```ts
+const { wardrobe, sprites } = context.api.runtime;
+const item = (await wardrobe?.list(villagerId))?.find((entry) => entry.name === "Rain gear");
+if (item) {
+  save.villagers[villagerId].outfitId = item.id;
+  const picture = await sprites?.resolve(villagerId, {
+    kind: "expression", expression: "happy", wardrobeItem: item.id,
+  });
+  if (picture?.source === "selected" || picture?.source === "library") return picture.sprite.url;
+  const references = (await Promise.all(item.pictures.map(({ index }) =>
+    wardrobe!.readPicture(villagerId, item.id, index),
+  ))).filter((image) => image !== null).map((image) => image.base64);
+  // Pass `referenceImages: references` when generating the missing happy picture.
+}
+```
 
 <a id="capability-api-1838-persona-records-carry-the-card"></a>
 
