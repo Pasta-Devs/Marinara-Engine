@@ -81,6 +81,8 @@ export async function resolveConversationPresenceRuntime(args: {
   regenerateMessageId?: string | null;
   impersonate?: boolean;
   skipPresenceDelay?: boolean;
+  /** Reply now and Reply all end this generation's wait early (#10413). */
+  presenceSkips?: ConversationPresenceSkips;
   deferPresenceDelayToResponders?: boolean;
   supportsHiddenFromAI: boolean;
   contextMessageLimit: number | null | undefined;
@@ -263,7 +265,11 @@ export async function resolveConversationPresenceRuntime(args: {
         status: worstStatus,
         delayMs,
       });
-      await waitForConversationPresenceDelay(delayMs, args.abortSignal);
+      await waitForConversationPresenceDelay(
+        delayMs,
+        args.abortSignal,
+        args.presenceSkips && { skips: args.presenceSkips, characterIds: respondingCharacterIds },
+      );
       if (args.abortSignal.aborted) {
         return buildPresenceResult({
           ended: false,
@@ -438,21 +444,52 @@ async function resolveSeatedTurnGameCharacterIds(db: DB, chatId: string): Promis
     : new Set<string>();
 }
 
-export async function waitForConversationPresenceDelay(delayMs: number, abortSignal: AbortSignal): Promise<void> {
+/**
+ * Reply now and Reply all (#10413): they end a running generation's presence waits early instead of cancelling it, so
+ * the characters still waiting keep their replies. Reply now ends the waits that include its character, Reply all
+ * every wait.
+ */
+export class ConversationPresenceSkips {
+  private all = false;
+  private readonly characterIds = new Set<string>();
+  private readonly listeners = new Set<() => void>();
+
+  /** Ends the waits of `characterId`, or every wait when it is null. */
+  skip(characterId: string | null): void {
+    if (characterId) this.characterIds.add(characterId);
+    else this.all = true;
+    for (const listener of [...this.listeners]) listener();
+  }
+
+  skips(characterIds: readonly string[]): boolean {
+    return this.all || characterIds.some((id) => this.characterIds.has(id));
+  }
+
+  /** Calls `listener` on each skip until the returned function is called. */
+  watch(listener: () => void): () => void {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+}
+
+/** Waits `delayMs`, or less when the generation is aborted or a skip covers one of `skip.characterIds`. */
+export async function waitForConversationPresenceDelay(
+  delayMs: number,
+  abortSignal: AbortSignal,
+  skip?: { skips: ConversationPresenceSkips; characterIds: readonly string[] },
+): Promise<void> {
+  if (abortSignal.aborted || skip?.skips.skips(skip.characterIds)) return;
   await new Promise<void>((resolve) => {
-    if (abortSignal.aborted) {
+    let unwatch = () => {};
+    const done = () => {
+      clearTimeout(timeout);
+      abortSignal.removeEventListener("abort", done);
+      unwatch();
       resolve();
-      return;
-    }
-    const timeout = setTimeout(resolve, delayMs);
-    abortSignal.addEventListener(
-      "abort",
-      () => {
-        clearTimeout(timeout);
-        resolve();
-      },
-      { once: true },
-    );
+    };
+    const timeout = setTimeout(done, delayMs);
+    abortSignal.addEventListener("abort", done, { once: true });
+    if (skip) unwatch = skip.skips.watch(() => skip.skips.skips(skip.characterIds) && done());
   });
 }
 

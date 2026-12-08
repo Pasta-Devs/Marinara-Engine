@@ -23,7 +23,7 @@ import { characterKeys, useUpdateCharacter } from "../../hooks/use-characters";
 import { useGenerate } from "../../hooks/use-generate";
 import { api } from "../../lib/api-client";
 import { cn, getAvatarCropStyle } from "../../lib/utils";
-import { cancelDelayedReply, useChatStore } from "../../stores/chat.store";
+import { cancelDelayedReply, useChatStore, type DelayedCharacterInfo } from "../../stores/chat.store";
 import { useUIStore } from "../../stores/ui.store";
 import { isDesktopShellNavigationTarget } from "../../lib/chat-floating-ui-events";
 import { Popover } from "../ui/Popover";
@@ -147,7 +147,8 @@ export function ConversationPresenceCard({
   const [editingCharacterId, setEditingCharacterId] = useState<string | null>(null);
   const [statusMenuCharacterId, setStatusMenuCharacterId] = useState<string | null>(null);
   const [pendingStatuses, setPendingStatuses] = useState<Record<string, ConversationPresenceStatus>>({});
-  const [replyNowCharacterId, setReplyNowCharacterId] = useState<string | null>(null);
+  // The Reply now (a character) or Reply all (null) running for the wait it was pressed in.
+  const [replying, setReplying] = useState<{ characterId: string | null; delayed: DelayedCharacterInfo } | null>(null);
   const [draftActivity, setDraftActivity] = useState("");
   const buttonRef = useRef<HTMLButtonElement | null>(null);
   const popoverRef = useRef<HTMLDivElement | null>(null);
@@ -447,26 +448,42 @@ export function ConversationPresenceCard({
     }
   };
 
-  const replyNow = async (characterId: string) => {
-    if (replyNowCharacterId || !delayedInfo?.characterIds?.includes(characterId)) return;
-    setReplyNowCharacterId(characterId);
+  // It lasts until the wait it ended gives way to the reply, or to the next character's wait.
+  const activeReply = replying && replying.delayed === delayedInfo ? replying : null;
+  /**
+   * Reply now for `characterId`, or Reply all without one: the running reply stops waiting, and the characters still
+   * waiting keep their replies (#10413).
+   */
+  const replyNow = async (characterId: string | null) => {
+    if (activeReply || !delayedInfo?.characterIds?.length) return;
+    if (characterId && !delayedInfo.characterIds.includes(characterId)) return;
+    const delayed = delayedInfo;
+    const controller = activeAbortController;
+    setReplying({ characterId, delayed });
     try {
-      await cancelDelayedReply(chatId);
-      const produced = await generate({
-        chatId,
-        connectionId: null,
-        forCharacterId: characterId,
-        skipPresenceDelay: true,
-      });
-      if (!produced) toast.info(localizeUi("ui.chat.conversationpresencecard.noReplyWasGenerated"));
+      const { skipped } = await api.post<{ skipped: boolean }>("/generate/skip-delay", { chatId, characterId });
+      if (skipped) return;
+      // The server has no reply running for this chat any more: ask for one now, unless that reply stopped and
+      // another one took its place while the request ran.
+      const now = useChatStore.getState();
+      if ((now.abortControllers.get(chatId) ?? null) === controller && now.perChatDelayed.get(chatId) === delayed) {
+        await cancelDelayedReply(chatId);
+        const produced = await generate({
+          chatId,
+          connectionId: null,
+          ...(characterId && { forCharacterId: characterId }),
+          skipPresenceDelay: true,
+        });
+        if (!produced) toast.info(localizeUi("ui.chat.conversationpresencecard.noReplyWasGenerated"));
+      }
     } catch (error) {
       toast.error(
         error instanceof Error ? error.message : localizeUi("ui.chat.conversationpresencecard.failedToReplyNow"),
       );
-    } finally {
-      setReplyNowCharacterId(null);
     }
+    setReplying(null);
   };
+  const canReplyAll = characters.length > 1 && !!activeAbortController && !!delayedInfo?.characterIds?.length;
 
   const beginEditing = (character: (typeof characters)[number]) => {
     setEditingCharacterId(character.id);
@@ -659,6 +676,18 @@ export function ConversationPresenceCard({
                 "max-h-[min(28rem,calc(100vh-12rem))] space-y-2 overflow-y-auto p-2",
               )}
             >
+              {canReplyAll && (
+                <button
+                  type="button"
+                  disabled={!!activeReply}
+                  className="inline-flex w-full items-center justify-center rounded-md bg-[var(--foreground)]/8 px-2.5 py-1.5 text-[0.6875rem] font-medium text-[var(--foreground)]/78 ring-1 ring-[var(--border)] transition-colors hover:bg-[var(--foreground)]/12 hover:text-[var(--foreground)] disabled:cursor-wait disabled:opacity-60"
+                  onClick={() => void replyNow(null)}
+                >
+                  {activeReply && activeReply.characterId === null
+                    ? localizeUi("ui.chat.conversationpresencecard.replyingNow")
+                    : localizeUi("ui.chat.conversationpresencecard.replyAll")}
+                </button>
+              )}
               {characters.map((character) => {
                 const activity = character.override?.activity ?? character.activity;
                 const isManual = !!character.override;
@@ -669,7 +698,7 @@ export function ConversationPresenceCard({
                   statusesQuery.data?.statuses[character.id]?.lastContact ?? lastContactByCharacterId[character.id];
                 const lastContactLabel = lastContact ? formatRelativeContact(lastContact) : null;
                 const canReplyNow = !!activeAbortController && !!delayedInfo?.characterIds?.includes(character.id);
-                const isReplyNowPending = replyNowCharacterId === character.id;
+                const isReplyNowPending = activeReply?.characterId === character.id;
 
                 return (
                   <div
@@ -810,7 +839,7 @@ export function ConversationPresenceCard({
                       {canReplyNow && (
                         <button
                           type="button"
-                          disabled={!!replyNowCharacterId}
+                          disabled={!!activeReply}
                           className="mt-2 inline-flex w-full items-center justify-center rounded-md bg-[var(--foreground)]/8 px-2.5 py-1.5 text-[0.6875rem] font-medium text-[var(--foreground)]/78 ring-1 ring-[var(--border)] transition-colors hover:bg-[var(--foreground)]/12 hover:text-[var(--foreground)] disabled:cursor-wait disabled:opacity-60"
                           onClick={() => void replyNow(character.id)}
                         >

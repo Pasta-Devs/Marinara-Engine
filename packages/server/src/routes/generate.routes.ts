@@ -784,6 +784,7 @@ import {
 } from "./generate/conversation-context-block.js";
 import { prepareConversationPromptHistory } from "./generate/conversation-history-runtime.js";
 import {
+  ConversationPresenceSkips,
   orderConversationRespondersByDelay,
   remainingConversationPresenceDelay,
   resolveConversationPresenceRuntime,
@@ -1660,12 +1661,14 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
     const agentSignal = AbortSignal.any([generationSignal, agentAbortController.signal]);
     const generationId = randomUUID();
     const customLorebookReadBehindRunKeys = new Set<string>();
+    const presenceSkips = new ConversationPresenceSkips();
     const activeGenerationRecord: ActiveGeneration = {
       abortController,
       agentAbortController,
       backendUrl: null,
       messageId: null,
       swipeIndex: null,
+      presenceSkips,
     };
     activeGenerations.set(input.chatId, activeGenerationRecord);
     const releaseActiveGeneration = () => {
@@ -4537,6 +4540,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             regenerateMessageId: input.regenerateMessageId,
             impersonate: input.impersonate,
             skipPresenceDelay: input.skipPresenceDelay,
+            presenceSkips,
             deferPresenceDelayToResponders,
             supportsHiddenFromAI,
             contextMessageLimit,
@@ -13005,7 +13009,10 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                   status: responderDelay.status,
                   delayMs: remainingDelayMs,
                 });
-                await waitForConversationPresenceDelay(remainingDelayMs, generationSignal);
+                await waitForConversationPresenceDelay(remainingDelayMs, generationSignal, {
+                  skips: presenceSkips,
+                  characterIds: [charId],
+                });
                 if (generationSignal.aborted) break;
               }
 
@@ -17099,6 +17106,22 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
     active: activeGenerations.has(req.params.chatId) || (activeAgentRuns.get(req.params.chatId)?.size ?? 0) > 0,
     translating: pendingTranslations.has(req.params.chatId),
   }));
+
+  /**
+   * POST /api/generate/skip-delay
+   * Reply now (`characterId`) or Reply all (no `characterId`): ends the running Conversation reply's presence wait
+   * early without cancelling it, so the characters still waiting keep their replies (#10413). `skipped` is false when
+   * the chat has no running reply.
+   */
+  app.post("/skip-delay", async (req, reply) => {
+    const body = req.body as { chatId?: unknown; characterId?: unknown } | null;
+    const chatId = typeof body?.chatId === "string" ? body.chatId : "";
+    if (!chatId) return reply.status(400).send({ error: "chatId is required" });
+    const presenceSkips = activeGenerations.get(chatId)?.presenceSkips;
+    if (!presenceSkips) return reply.send({ skipped: false });
+    presenceSkips.skip(typeof body?.characterId === "string" && body.characterId ? body.characterId : null);
+    return reply.send({ skipped: true });
+  });
 
   /**
    * POST /api/generate/abort

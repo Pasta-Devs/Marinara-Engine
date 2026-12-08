@@ -11716,6 +11716,7 @@
   "ui.chat.conversationpresencecard.openValue1Profile": "Open {{value1}} profile",
   "ui.chat.conversationpresencecard.override": "Override",
   "ui.chat.conversationpresencecard.refreshStatus": "Refresh status",
+  "ui.chat.conversationpresencecard.replyAll": "Reply all",
   "ui.chat.conversationpresencecard.replyingNow": "Replying now...",
   "ui.chat.conversationpresencecard.replyNow": "Reply now",
   "ui.chat.conversationpresencecard.seeWhoIsFollowingScheduleAndStepInManually": "See who is following schedule and step in manually only when needed.",
