@@ -6481,6 +6481,7 @@
   "generation.errors.plain.quota": "Couldn't get a reply: your AI connection is out of credit or quota.",
   "generation.errors.plain.rateLimit": "Couldn't get a reply: your AI connection is busy. Try again in a moment.",
   "generation.errors.plain.timeout": "Couldn't get a reply: your AI connection took too long to answer.",
+  "generation.errors.serverUnreachable": "Couldn't reach the server. Check your connection, then use Retry on the reply.",
   "generation.fallback.agents_one": "Agent: {{agents}}.",
   "generation.fallback.agents_other": "Agents: {{agents}}.",
   "generation.fallback.agentSettings": "Agent settings",
