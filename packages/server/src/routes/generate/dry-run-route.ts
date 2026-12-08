@@ -2816,6 +2816,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
         scopedToUserRole?: boolean;
         historyCacheBreakpoint?: boolean;
         summaryCacheSegment?: boolean;
+        historyPart?: "past" | "recent";
         images?: string[];
         files?: Array<{ type: string; data: string; filename?: string }>;
         providerMetadata?: Record<string, unknown>;
@@ -2828,6 +2829,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
         ...(message.scopedToUserRole ? { scopedToUserRole: true } : {}),
         ...(message.historyCacheBreakpoint ? { historyCacheBreakpoint: true } : {}),
         ...(message.summaryCacheSegment ? { summaryCacheSegment: true } : {}),
+        ...(message.historyPart ? { historyPart: message.historyPart } : {}),
         ...(message.images?.length ? { images: message.images } : {}),
         ...(message.files?.length ? { files: message.files } : {}),
         ...(message.providerMetadata ? { providerMetadata: message.providerMetadata } : {}),

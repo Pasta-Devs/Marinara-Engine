@@ -740,9 +740,17 @@ function appendPromptMessageContent(target: PromptRoleMessage, source: PromptRol
 export function appendNonLeadingSystemMessagesToLastUser<T extends PromptRoleMessage>(messages: T[]): T[] {
   const result: T[] = [];
   let pastLeadingSystem = false;
+  // The last message of the older history part (Recent History) keeps its own text: a block between the parts is
+  // never joined onto it.
+  let lastPast = -1;
+  messages.forEach((message, index) => {
+    if (message.historyPart === "past") lastPast = index;
+  });
+  let lastPastClone: T | undefined;
 
-  for (const message of messages) {
+  for (const [index, message] of messages.entries()) {
     const cloned = clonePromptRoleMessage(message);
+    if (index === lastPast) lastPastClone = cloned;
     if (!pastLeadingSystem) {
       if (cloned.role !== "system") pastLeadingSystem = true;
       result.push(cloned);
@@ -758,7 +766,8 @@ export function appendNonLeadingSystemMessagesToLastUser<T extends PromptRoleMes
         (landedOn.role === "user" || landedOn.role === "assistant") &&
         !landedOn.tool_calls?.length &&
         !(landedOn.role === "assistant" && landedOn.providerMetadata) &&
-        landedOn.historyCacheBreakpoint !== true;
+        landedOn.historyCacheBreakpoint !== true &&
+        landedOn !== lastPastClone;
       if (canJoin) appendPromptMessageContent(landedOn!, converted);
       else result.push(converted as T);
       continue;

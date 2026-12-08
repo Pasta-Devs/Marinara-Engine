@@ -9951,6 +9951,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               ...(message.scopedToUserRole ? { scopedToUserRole: true } : {}),
               ...(message.historyCacheBreakpoint ? { historyCacheBreakpoint: true } : {}),
               ...(message.summaryCacheSegment ? { summaryCacheSegment: true } : {}),
+              ...(message.historyPart ? { historyPart: message.historyPart } : {}),
               ...(message.images?.length ? { images: message.images } : {}),
               ...(message.files?.length ? { files: message.files } : {}),
               ...(message.providerMetadata ? { providerMetadata: message.providerMetadata } : {}),
