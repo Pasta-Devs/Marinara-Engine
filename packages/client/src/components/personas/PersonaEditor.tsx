@@ -159,6 +159,7 @@ import {
   openSpriteGenerator,
   SpriteGeneratorSlot,
   useSpriteGeneratorOpen,
+  useSpriteLibraryReturn,
   type SpriteGeneratorProps,
 } from "../ui/SpriteGeneratorHost";
 import {
@@ -2644,6 +2645,7 @@ export function PersonaEditor() {
                     )}
                     defaultAvatarUrl={avatarPreview}
                     characterSheetImageId={formData.characterSheetImageId}
+                    characterSheetIsReference={formData.useCharacterSheetAsReference}
                     wardrobe={wardrobeJumps.sprites(formData.wardrobe.items)}
                   />
                 }
@@ -2733,6 +2735,7 @@ function PersonaSpritesTab({
   defaultAppearance,
   defaultAvatarUrl,
   characterSheetImageId,
+  characterSheetIsReference,
   wardrobe,
 }: {
   personaId: string;
@@ -2740,6 +2743,7 @@ function PersonaSpritesTab({
   defaultAppearance?: string;
   defaultAvatarUrl?: string | null;
   characterSheetImageId?: string | null;
+  characterSheetIsReference?: boolean;
   /** Wardrobe badges on folders and the wardrobe's "Show folder" request (#10095). */
   wardrobe?: SpriteLibraryWardrobe;
 }) {
@@ -2780,6 +2784,7 @@ function PersonaSpritesTab({
   // The generator's run lives at the app root, so leaving this tab mid-run doesn't stop it (SpriteGeneratorHost).
   const spriteGenKey = `persona:${personaId}`;
   const spriteGenOpen = useSpriteGeneratorOpen(spriteGenKey);
+  const spriteLibraryRef = useSpriteLibraryReturn<HTMLDivElement>(spriteGenOpen);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const folderInputRef = useRef<HTMLInputElement>(null);
   const pendingExpressionRef = useRef("");
@@ -3184,6 +3189,7 @@ function PersonaSpritesTab({
     defaultAppearance: defaultAppearance,
     defaultAvatarUrl: defaultAvatarUrl,
     characterSheetUrl: characterSheetUrl,
+    characterSheetIsReference,
     onSpritesGenerated: () => {
       queryClient.invalidateQueries({ queryKey: spriteKeys.list(personaId) });
     },
@@ -3204,7 +3210,7 @@ function PersonaSpritesTab({
   }
 
   return (
-    <div className="space-y-6">
+    <div ref={spriteLibraryRef} className="space-y-6">
       <SectionHeader
         title={localizeUi("ui.personas.personaspritestab.personaSprites")}
         subtitle={localizeUi("ui.personas.personaspritestab.uploadVnStyleSpritesForYourPersonaTheseAre")}

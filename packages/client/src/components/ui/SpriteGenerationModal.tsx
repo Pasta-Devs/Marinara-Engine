@@ -42,7 +42,6 @@ import {
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { Spinner } from "./Spinner";
-import { Select } from "./Select";
 import { Checkbox } from "./Checkbox";
 import { VisionDecisionHint } from "./VisionDecisionHint";
 import { useDecisionReadsPictures } from "../../hooks/use-decision-model";
@@ -64,6 +63,8 @@ interface SpriteGenerationModalProps {
   defaultAvatarUrl?: string | null;
   /** The saved character sheet's picture, offered as a reference beside the avatar */
   characterSheetUrl?: string | null;
+  /** The card's "Use Character Sheet as Reference": the sheet then starts chosen for portrait faces too. */
+  characterSheetIsReference?: boolean;
   /** Callback after sprites are saved, with the label each was saved as and the face it was drawn as */
   onSpritesGenerated?: (saved: Array<{ label: string; drawnAs?: string }>) => void;
   /** Expressions offered instead of the full list, in order; grids larger than the list are hidden. The
@@ -667,6 +668,7 @@ export function SpriteGenerationModal({
   defaultAppearance,
   defaultAvatarUrl,
   characterSheetUrl,
+  characterSheetIsReference = false,
   onSpritesGenerated,
   expressionChoices,
   expressionGroups,
@@ -841,6 +843,7 @@ export function SpriteGenerationModal({
       selectedExpressions,
     ],
   );
+  const assignmentListId = useId();
   const assignmentOptions = useMemo(() => {
     const fallbackOptions =
       spriteType === "full-body" && !fullBodyExpressionMode
@@ -955,7 +958,10 @@ export function SpriteGenerationModal({
           role: "likeness",
         });
       }
-      if (characterSheetUrl && characterSheetReferenceStartsOn(forType, characterSheetUrl, defaultAvatarUrl)) {
+      if (
+        characterSheetUrl &&
+        characterSheetReferenceStartsOn(forType, characterSheetUrl, defaultAvatarUrl, characterSheetIsReference)
+      ) {
         starting.push({
           key: SHEET_REFERENCE,
           url: characterSheetUrl,
@@ -974,7 +980,7 @@ export function SpriteGenerationModal({
       }
       return starting;
     },
-    [characterSheetUrl, defaultAvatarUrl, localizeUi, savedSpriteReferenceUrl],
+    [characterSheetIsReference, characterSheetUrl, defaultAvatarUrl, localizeUi, savedSpriteReferenceUrl],
   );
   const changeReferences = useCallback((next: PickedImageReference[]) => {
     referencesTouchedRef.current = true;
@@ -3542,6 +3548,11 @@ export function SpriteGenerationModal({
               <p className="mb-3 text-[0.625rem] max-sm:text-[13px] text-[var(--muted-foreground)]">
                 {localizeUi("ui.ui.spritegenerationmodal.clickAnItemToToggleSelectionAssignOrEdit")}
               </p>
+              <datalist id={assignmentListId}>
+                {assignmentOptions.map((option) => (
+                  <option key={option} value={option} />
+                ))}
+              </datalist>
               <div
                 className="grid gap-3"
                 style={{
@@ -3549,12 +3560,6 @@ export function SpriteGenerationModal({
                 }}
               >
                 {cells.map((cell, i) => {
-                  const normalizedExpression = normalizeSpriteLabel(cell.expression);
-                  const cellAssignmentOptions =
-                    normalizedExpression && !assignmentOptions.includes(normalizedExpression)
-                      ? [normalizedExpression, ...assignmentOptions]
-                      : assignmentOptions;
-
                   return (
                     <div
                       key={i}
@@ -3597,25 +3602,16 @@ export function SpriteGenerationModal({
 
                       {/* Expression label */}
                       <div className="space-y-1.5 p-1.5">
-                        <Select
-                          value={normalizedExpression}
-                          onChange={(next) => handleCellRename(i, next)}
-                          className="w-full rounded bg-[var(--secondary)] px-2 py-1 text-center text-[0.6875rem] max-sm:text-[13px] capitalize text-[var(--foreground)] outline-none focus:ring-1 focus:ring-[var(--primary)]/40"
-                          label={localizeUi("ui.ui.spritegenerationmodal.assignExpressionForSpriteValue1", {
-                            value1: i + 1,
-                          })}
-                          options={cellAssignmentOptions.map((option) => ({
-                            value: option,
-                            label: option.replace(/_/g, " "),
-                          }))}
-                        />
+                        {/* One field: type a name, or pick a listed expression (a dropdown beside it showed the
+                            same name twice, "Neutral" and "neutral"). */}
                         <input
                           value={cell.expression}
+                          list={assignmentListId}
                           onChange={(e) => handleCellRename(i, e.target.value)}
                           onBlur={() => handleCellRenameBlur(i)}
-                          className="w-full rounded bg-[var(--secondary)]/70 px-2 py-1 text-center text-[0.625rem] max-sm:text-[13px] text-[var(--muted-foreground)] outline-none focus:text-[var(--foreground)] focus:ring-1 focus:ring-[var(--primary)]/40"
-                          aria-label={localizeUi("ui.ui.spritegenerationmodal.spriteFilenameForValue1", {
-                            value1: cell.expression,
+                          className="w-full rounded bg-[var(--secondary)] px-2 py-1 text-center text-[0.6875rem] max-sm:text-[13px] text-[var(--foreground)] outline-none focus:ring-1 focus:ring-[var(--primary)]/40"
+                          aria-label={localizeUi("ui.ui.spritegenerationmodal.assignExpressionForSpriteValue1", {
+                            value1: i + 1,
                           })}
                         />
                         {!animatedExpressionMode && (

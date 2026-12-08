@@ -18,6 +18,15 @@ import type { WardrobeItem } from "@marinara-engine/shared";
 
 const button = "mari-editor-action min-h-[44px]! min-w-[44px]! px-3 md:min-h-9! md:min-w-9!";
 
+function isNeutralSprite(sprite: SpriteInfo) {
+  return (
+    (sprite.label ?? sprite.expression)
+      .replace(/^full_/, "")
+      .trim()
+      .toLowerCase() === "neutral"
+  );
+}
+
 export function useSpriteLibrary(ownerId: string, sprites: SpriteInfo[], category: "expressions" | "full-body") {
   const query = useSpriteCatalog(ownerId);
   const mutation = useMutateSpriteCatalog(ownerId);
@@ -31,9 +40,10 @@ export function useSpriteLibrary(ownerId: string, sprites: SpriteInfo[], categor
     setSearch("");
   }, [category]);
   const folderIds = new Set(folders.map((folder) => folder.id));
-  const available = sprites.map((sprite) =>
-    sprite.folderId && !folderIds.has(sprite.folderId) ? { ...sprite, folderId: null } : sprite,
-  );
+  // Neutral leads: it is the face the others are judged against (and the one shown when nothing is set).
+  const available = sprites
+    .map((sprite) => (sprite.folderId && !folderIds.has(sprite.folderId) ? { ...sprite, folderId: null } : sprite))
+    .sort((a, b) => Number(isNeutralSprite(b)) - Number(isNeutralSprite(a)));
   const counts = new Map<string, number>();
   for (const sprite of available) {
     if (sprite.folderId) counts.set(sprite.folderId, (counts.get(sprite.folderId) ?? 0) + 1);
