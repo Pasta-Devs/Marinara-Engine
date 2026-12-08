@@ -1,5 +1,6 @@
 // Agent retries: which failed results are retried automatically, a retry cancelled during setup stops before it
-// writes anything, and Character Tracker retries preserve historical disabled fields and enforce global field toggles.
+// writes anything, Character Tracker retries preserve historical disabled fields and enforce global field toggles,
+// and a Guided CYOA re-roll's direction is checked, trimmed and bounded before it reaches the CYOA prompt.
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -14,13 +15,15 @@ process.env.MARINARA_LITE = "true";
 process.env.LOG_LEVEL = "silent";
 
 const require = createRequire(new URL("../../../packages/server/package.json", import.meta.url));
-const { runRetrySetupPhase } = await import("../../../packages/server/src/routes/generate/retry-agents-route.js");
+const { parseCyoaGuidance, runRetrySetupPhase } =
+  await import("../../../packages/server/src/routes/generate/retry-agents-route.js");
 const { shouldAutomaticallyRetryAgentResult } =
   await import("../../../packages/server/src/routes/generate/agent-result-capabilities.js");
 const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
 const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
-const { createConnectionsStorage } = await import("../../../packages/server/src/services/storage/connections.storage.js");
+const { createConnectionsStorage } =
+  await import("../../../packages/server/src/services/storage/connections.storage.js");
 const { createAgentsStorage } = await import("../../../packages/server/src/services/storage/agents.storage.js");
 const { createGameStateStorage } = await import("../../../packages/server/src/services/storage/game-state.storage.js");
 const { generateRoutes } = await import("../../../packages/server/src/routes/generate.routes.js");
@@ -73,12 +76,32 @@ await assert.rejects(
   "A retry cancelled during setup must stop before the next write or event",
 );
 
+// #10425: a Guided re-roll's direction is a string, trimmed, bounded, and only for a re-roll of CYOA alone.
+assert.equal(parseCyoaGuidance(undefined, ["cyoa"]), undefined);
+assert.equal(parseCyoaGuidance(" \n\t ", ["cyoa"]), undefined, "blank guidance means none");
+assert.equal(parseCyoaGuidance("  Sneak past.  ", ["cyoa"]), "Sneak past.");
+assert.equal(parseCyoaGuidance("x".repeat(2500), ["cyoa"])?.length, 2000, "guidance is capped at 2,000 characters");
+assert.equal(parseCyoaGuidance(42, ["cyoa"]), null, "non-string guidance is rejected");
+assert.equal(parseCyoaGuidance("Sneak past.", ["character-tracker"]), null, "guidance needs a CYOA re-roll");
+assert.equal(
+  parseCyoaGuidance("Sneak past.", ["cyoa", "expression"]),
+  null,
+  "guidance is refused when another agent re-rolls with CYOA and could share its batch prompt",
+);
+
 replaceBuiltInAgentDefinitions([
   {
     id: "character-tracker",
     name: "Character Tracker",
     description: "Retry fixture",
     category: "tracker",
+    phase: "post_processing",
+  },
+  {
+    id: "cyoa",
+    name: "CYOA Choices",
+    description: "Retry fixture",
+    category: "misc",
     phase: "post_processing",
   },
 ]);
@@ -315,6 +338,54 @@ try {
     false,
     "custom-agent-only retry must recognize a returning NPC from history instead of adding default custom fields",
   );
+
+  // Case 3 (#10425): a Guided CYOA re-roll sends the trimmed, bounded direction to the CYOA prompt;
+  // a direction that is not text, or comes with anything but a CYOA-only re-roll, is refused before anything runs.
+  await agents.create({
+    type: "cyoa",
+    name: "CYOA Choices",
+    phase: "post_processing",
+    connectionId: connection.id,
+    promptTemplate: "CYOA_FIXTURE Return JSON choices.",
+    settings: { resultType: "cyoa_choices", batchWithOtherAgents: false },
+  });
+  await chats.patchMetadata(chat.id, { activeAgentIds: ["character-tracker", "custom-char-tracker", "cyoa"] });
+  prompts.length = 0;
+  for (const payload of [
+    { chatId: chat.id, agentTypes: ["cyoa"], cyoaGuidance: 42 },
+    { chatId: chat.id, agentTypes: ["character-tracker"], cyoaGuidance: "Sneak past." },
+    { chatId: chat.id, agentTypes: ["cyoa", "character-tracker"], cyoaGuidance: "Sneak past." },
+  ]) {
+    const refused = await app.inject({ method: "POST", url: "/api/generate/retry-agents", payload });
+    assert.equal(refused.statusCode, 400, refused.body);
+  }
+  assert.equal(prompts.length, 0, "a refused guided re-roll runs no agent");
+
+  nextAgentResponse = JSON.stringify({ choices: [{ label: "Sneak", text: "I slip past the guard." }] });
+  const guidedRetry = await app.inject({
+    method: "POST",
+    url: "/api/generate/retry-agents",
+    payload: { chatId: chat.id, agentTypes: ["cyoa"], cyoaGuidance: `  GUIDED_START${"x".repeat(2500)}  ` },
+  });
+  assert.equal(guidedRetry.statusCode, 200, guidedRetry.body);
+  assert(!guidedRetry.body.includes('"type":"error"'), guidedRetry.body);
+  assert.equal(prompts.length, 1);
+  const guidance =
+    /<cyoa_guidance>\nThe player wants this set of choices to follow their guidance:\n([^\n]*)\n<\/cyoa_guidance>/u.exec(
+      prompts[0]!,
+    )?.[1];
+  assert.ok(guidance?.startsWith("GUIDED_START"), "the CYOA prompt gets the trimmed direction");
+  assert.equal(guidance?.length, 2000, "the CYOA prompt gets at most 2,000 characters of it");
+
+  prompts.length = 0;
+  const plainRetry = await app.inject({
+    method: "POST",
+    url: "/api/generate/retry-agents",
+    payload: { chatId: chat.id, agentTypes: ["cyoa"], cyoaGuidance: "   " },
+  });
+  assert.equal(plainRetry.statusCode, 200, plainRetry.body);
+  assert.equal(prompts.length, 1);
+  assert.doesNotMatch(prompts[0]!, /cyoa_guidance/u, "blank guidance is a plain re-roll");
 } finally {
   await app.close();
   await closeDB();

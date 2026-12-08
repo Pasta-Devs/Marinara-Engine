@@ -301,6 +301,40 @@ const cases: RegressionCase[] = [
     },
   },
   {
+    name: "a Guided re-roll's direction reaches only the CYOA agent, and never as an empty block (#10425)",
+    async run() {
+      const guided = () => canaryContext({ memory: { _cyoaGuidance: "  GUIDED_DIRECTION  " } });
+      const trackerCapture = makeCapturingProvider(`{}`);
+      await executeAgent(
+        tracker("character-tracker", "character_tracker_update") as any,
+        guided(),
+        trackerCapture.provider as any,
+        "m",
+      );
+      assert.doesNotMatch(requestText(trackerCapture.calls), /cyoa_guidance|GUIDED_DIRECTION/u);
+
+      const cyoa = tracker("cyoa", "cyoa_choices");
+      const cyoaCapture = makeCapturingProvider(`{}`);
+      await executeAgent(cyoa as any, guided(), cyoaCapture.provider as any, "m");
+      assert.ok(
+        requestText(cyoaCapture.calls).includes(
+          "<cyoa_guidance>\nThe player wants this set of choices to follow their guidance:\nGUIDED_DIRECTION\n</cyoa_guidance>",
+        ),
+      );
+
+      for (const blank of ["", " \n\t "]) {
+        const blankCapture = makeCapturingProvider(`{}`);
+        await executeAgent(
+          cyoa as any,
+          canaryContext({ memory: { _cyoaGuidance: blank } }),
+          blankCapture.provider as any,
+          "m",
+        );
+        assert.doesNotMatch(requestText(blankCapture.calls), /cyoa_guidance/u);
+      }
+    },
+  },
+  {
     name: "the manual Illustrator prompt gets the compacted state and follows Tracker Data",
     async run() {
       const text = buildManualIllustratorPromptMessages({ context: canaryContext(), contextSize: 5 })
@@ -504,9 +538,7 @@ const cases: RegressionCase[] = [
     async run() {
       const context = canaryContext();
       context.loadPreviousOutput = async () => ({
-        presentCharacters: [
-          { name: "Mira", mood: "PREV_MOOD", outfit: "PREV_OUTFIT", thoughts: "PREV_THOUGHT" },
-        ],
+        presentCharacters: [{ name: "Mira", mood: "PREV_MOOD", outfit: "PREV_OUTFIT", thoughts: "PREV_THOUGHT" }],
       });
       omitCharacterTrackerFieldsFromAgentContext(context, ["mood", "outfit", "thoughts"]);
       const capture = makeCapturingProvider(`{}`);
@@ -519,12 +551,7 @@ const cases: RegressionCase[] = [
           contextSources: { trackerData: true, previousOutput: true },
         },
       });
-      await executeAgent(
-        trackerWithPrevious as any,
-        context,
-        capture.provider as any,
-        "m",
-      );
+      await executeAgent(trackerWithPrevious as any, context, capture.provider as any, "m");
       const text = requestText(capture.calls);
       assert.match(text, /<current_game_state>[\s\S]*Mira/u);
       assert.match(text, /<character_tracker_history>[\s\S]*Old Tobin/u);
