@@ -10,7 +10,7 @@ import { cn } from "../../lib/utils";
 import { api } from "../../lib/api-client";
 import { WorldCalendarIcon } from "../ui/WorldCalendarIcon";
 import { WorldClockIcon, WorldThermometerIcon } from "../ui/WorldStateInstruments";
-import { isGameStateLoaded, noteGameStateLoaded, useGameStateStore } from "../../stores/game-state.store";
+import { isGameStateLoaded, loadGameStateOnce, useGameStateStore } from "../../stores/game-state.store";
 import { useAgentStore } from "../../stores/agent.store";
 import { useGameStatePatcher } from "../../hooks/use-game-state-patcher";
 import { useUIStore } from "../../stores/ui.store";
@@ -229,11 +229,9 @@ export function RoleplayHUD({
     if (isGameStateLoaded(chatId)) return;
 
     let cancelled = false;
-    api
-      .get<GameState | null>(`/chats/${chatId}/game-state`)
+    loadGameStateOnce(chatId, () => api.get<GameState | null>(`/chats/${chatId}/game-state`))
       .then((gs) => {
-        noteGameStateLoaded(chatId, gs ?? null);
-        if (!cancelled) setGameState(gs ?? null);
+        if (!cancelled) setGameState(gs);
       })
       .catch(() => {});
     return () => {
