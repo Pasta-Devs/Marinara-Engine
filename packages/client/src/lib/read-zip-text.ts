@@ -1,14 +1,16 @@
 const ZIP_END_OF_CENTRAL_DIRECTORY = 0x06054b50;
 const ZIP_CENTRAL_DIRECTORY_FILE_HEADER = 0x02014b50;
 const ZIP_LOCAL_FILE_HEADER = 0x04034b50;
-const MAX_ZIP_BYTES = 128 * 1024 * 1024;
+const MAX_ZIP_BYTES = 256 * 1024 * 1024;
 // Engine exports can contain several files per agent/function. Keep the parser
 // bounded without rejecting large archives produced by Marinara itself.
 const MAX_ZIP_ENTRIES = 8_192;
 const MAX_TEXT_ENTRY_BYTES = 2 * 1024 * 1024;
 const MAX_TOTAL_TEXT_BYTES = 16 * 1024 * 1024;
-const MAX_BINARY_ENTRY_BYTES = 48 * 1024 * 1024;
-const MAX_TOTAL_BINARY_BYTES = 128 * 1024 * 1024;
+// Align binary ZIP entry/archive caps with the server's 256 MiB import body limit so
+// bulk-exported PNG cards with embedded wardrobe/reference images round-trip without rejection.
+const MAX_BINARY_ENTRY_BYTES = 128 * 1024 * 1024;
+const MAX_TOTAL_BINARY_BYTES = 256 * 1024 * 1024;
 
 const EXT_TO_MIME: Record<string, string> = {
   ".json": "application/json",
@@ -119,7 +121,13 @@ export async function isMarinaraPackageZip(file: File): Promise<boolean> {
   try {
     const { bytes, entries } = await readZipCentralDirectory(file);
     const dataEntry = entries.find((entry) => entry.filename.replace(/^\/+/, "").toLowerCase() === "data.json");
-    if (!dataEntry || dataEntry.uncompressedSize > MAX_TEXT_ENTRY_BYTES) return false;
+    if (!dataEntry) return false;
+    // Large native packages (e.g. embedded gallery/wardrobe images) can exceed MAX_TEXT_ENTRY_BYTES;
+    // if data.json is the only JSON file in the archive, keep it intact as a native package instead of unpacking.
+    if (dataEntry.uncompressedSize > MAX_TEXT_ENTRY_BYTES) {
+      const jsonEntries = entries.filter((entry) => entry.filename.replace(/^\/+/, "").toLowerCase().endsWith(".json"));
+      return jsonEntries.length === 1;
+    }
     const { text } = await readZipTextEntry(bytes, dataEntry, MAX_TEXT_ENTRY_BYTES);
     const parsed = JSON.parse(text) as Record<string, unknown>;
     return (

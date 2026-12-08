@@ -7,7 +7,7 @@ import { Modal } from "../ui/Modal";
 import { SHEET_BUTTON_PRIMARY, SHEET_BUTTON_SECONDARY } from "../ui/neutral-surface-styles";
 import { Download, FileJson, Image, CheckCircle, XCircle, BookOpen, Scissors, RefreshCw } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { characterKeys } from "../../hooks/use-characters";
+import { characterKeys, fetchAllCharacterPages, fetchPersonaList } from "../../hooks/use-characters";
 import { lorebookKeys } from "../../hooks/use-lorebooks";
 import { regexKeys } from "../../hooks/use-regex-scripts";
 import { api, formatFirstApiValidationIssue } from "../../lib/api-client";
@@ -73,10 +73,34 @@ function isStructuredCharacterCardJson(json: Record<string, unknown>): boolean {
   ) {
     return true;
   }
-  if (json.type === "risu" && json.data && typeof json.data === "object" && !Array.isArray(json.data)) {
+  if (
+    (json.type === "character" || json.type === "risu") &&
+    json.data &&
+    typeof json.data === "object" &&
+    !Array.isArray(json.data)
+  ) {
     return true;
   }
   return false;
+}
+
+function readCardTags(entry: Record<string, unknown>): string[] {
+  if (Array.isArray(entry.tags)) {
+    return entry.tags.filter((tag): tag is string => typeof tag === "string");
+  }
+  const rawData = entry.data;
+  if (rawData && typeof rawData === "object" && !Array.isArray(rawData)) {
+    const tags = (rawData as Record<string, unknown>).tags;
+    if (Array.isArray(tags)) return tags.filter((tag): tag is string => typeof tag === "string");
+  } else if (typeof rawData === "string") {
+    try {
+      const parsed = JSON.parse(rawData) as Record<string, unknown>;
+      if (Array.isArray(parsed?.tags)) return parsed.tags.filter((tag): tag is string => typeof tag === "string");
+    } catch {
+      // Ignore malformed cached payloads.
+    }
+  }
+  return [];
 }
 
 const TAG_IMPORT_OPTIONS: Array<{ value: TagImportMode; label: string; description: string }> = [
@@ -346,48 +370,60 @@ export function ImportCharacterModal({ open, onClose, library = "character" }: P
           form.append("splitDescription", String(splitDescription));
           form.append("library", library);
 
-          const batchResult = await api.upload<{
-            success: boolean;
-            results: Array<{
-              filename: string;
+          try {
+            const batchResult = await api.upload<{
               success: boolean;
-              characterId?: string;
-              name?: string;
-              error?: string;
-              updated?: boolean;
-              lorebookError?: string;
-              lorebook?: { lorebookId?: string };
-              embeddedLorebook?: { hasEmbeddedLorebook?: boolean; skipped?: boolean; entries?: number };
-              usesDecisions?: boolean;
-              descriptionSplit?: DescriptionSplitResult;
-            }>;
-          }>(`/import/st-character/batch?library=${library}`, form);
+              results: Array<{
+                filename: string;
+                success: boolean;
+                characterId?: string;
+                name?: string;
+                error?: string;
+                updated?: boolean;
+                lorebookError?: string;
+                lorebook?: { lorebookId?: string };
+                embeddedLorebook?: { hasEmbeddedLorebook?: boolean; skipped?: boolean; entries?: number };
+                usesDecisions?: boolean;
+                descriptionSplit?: DescriptionSplitResult;
+              }>;
+            }>(`/import/st-character/batch?library=${library}`, form);
 
-          for (const result of batchResult.results) {
-            decisionImports.mark(result.filename, result.usesDecisions);
-            if (result.lorebook?.lorebookId) importedLorebook = true;
-            nextResults.push({
-              filename: result.filename,
-              success: result.success,
-              message: result.success
-                ? result.updated
-                  ? localizeUi(
-                      result.lorebookError ? "ui.cardUpdate.updatedLorebookFailed" : "ui.cardUpdate.updatedName",
-                      { name: result.name ?? result.filename, error: result.lorebookError },
-                    )
-                  : localizeUi(
-                      result.embeddedLorebook?.skipped
-                        ? "ui.modals.importcharactermodal.importedNameWithoutLorebook"
-                        : result.lorebook?.lorebookId
-                          ? "ui.modals.importcharactermodal.importedNameWithLorebook"
-                          : "ui.modals.importcharactermodal.importedName",
-                      { name: result.name ?? result.filename },
-                    )
-                : (result.error ?? localizeUi("ui.modals.importcharactermodal.importFailed")),
-              characterId: result.characterId,
-              name: result.name,
-              descriptionSplit: result.success ? result.descriptionSplit : undefined,
-            });
+            for (const result of batchResult.results) {
+              decisionImports.mark(result.filename, result.usesDecisions);
+              if (result.lorebook?.lorebookId) importedLorebook = true;
+              nextResults.push({
+                filename: result.filename,
+                success: result.success,
+                message: result.success
+                  ? result.updated
+                    ? localizeUi(
+                        result.lorebookError ? "ui.cardUpdate.updatedLorebookFailed" : "ui.cardUpdate.updatedName",
+                        { name: result.name ?? result.filename, error: result.lorebookError },
+                      )
+                    : localizeUi(
+                        result.embeddedLorebook?.skipped
+                          ? "ui.modals.importcharactermodal.importedNameWithoutLorebook"
+                          : result.lorebook?.lorebookId
+                            ? "ui.modals.importcharactermodal.importedNameWithLorebook"
+                            : "ui.modals.importcharactermodal.importedName",
+                        { name: result.name ?? result.filename },
+                      )
+                  : (result.error ?? localizeUi("ui.modals.importcharactermodal.importFailed")),
+                characterId: result.characterId,
+                name: result.name,
+                descriptionSplit: result.success ? result.descriptionSplit : undefined,
+              });
+            }
+          } catch (error) {
+            const message =
+              error instanceof Error ? error.message : localizeUi("ui.modals.importcharactermodal.importFailed");
+            for (const file of chunk) {
+              nextResults.push({
+                filename: file.name,
+                success: false,
+                message,
+              });
+            }
           }
         }
       }
@@ -455,15 +491,17 @@ export function ImportCharacterModal({ open, onClose, library = "character" }: P
 
       let existingPersonaTagKeys: Set<string> | undefined;
       if (compatiblePersonaPayloads.length > 0 && tagImportMode === "existing") {
-        const cachedChars = qc.getQueryData<Array<{ tags?: string[] }>>(characterKeys.list());
-        const cachedPersonas = qc.getQueryData<Array<{ tags?: string[] }>>(characterKeys.personas);
+        const cachedChars = qc.getQueryData<Array<Record<string, unknown>>>(characterKeys.list());
+        const cachedPersonas = qc.getQueryData<Array<Record<string, unknown>>>(characterKeys.personas);
         const [charList, personaList] = await Promise.all([
-          cachedChars ?? api.get<Array<{ tags?: string[] }>>("/characters").catch(() => []),
-          cachedPersonas ?? api.get<Array<{ tags?: string[] }>>("/characters/personas").catch(() => []),
+          Array.isArray(cachedChars) ? cachedChars : fetchAllCharacterPages().catch(() => []),
+          Array.isArray(cachedPersonas)
+            ? cachedPersonas
+            : (fetchPersonaList().catch(() => []) as Promise<Array<Record<string, unknown>>>),
         ]);
         existingPersonaTagKeys = new Set(
           [...charList, ...personaList]
-            .flatMap((entry) => (Array.isArray(entry.tags) ? entry.tags : []))
+            .flatMap((entry) => readCardTags(entry))
             .map((tag) => tag.trim().toLowerCase())
             .filter(Boolean),
         );
