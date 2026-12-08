@@ -250,7 +250,13 @@ Obraz referencyjny to gotowy obrazek wysyłany razem z promptem, dzięki którem
 | Venice.ai, Z.AI | Nieobsługiwane przy zamianie tekstu na obraz |
 | Together AI, Pollinations, Stable Horde, fal.ai | Nieobsługiwane |
 
-Precyzyjne obrazy referencyjne w usłudze NovelAI działają na modelach V4.5 i V5, na przykład `nai-diffusion-4-5-full` lub `nai-diffusion-5-full`. Na starszym modelu Marinara wygeneruje obraz bez obrazów referencyjnych i zapisze ostrzeżenie w logu serwera. V5 nie ma wierności stylu, więc ignoruje ustawienie **Style fidelity (V4.5 only)**. Każdy obraz referencyjny kosztuje tyle, ile pobiera sama usługa NovelAI: 5 Anlas za obraz.
+Precyzyjne obrazy referencyjne w usłudze NovelAI działają na modelach V4.5 i V5, na przykład `nai-diffusion-4-5-full` lub `nai-diffusion-5-full`. Na starszym modelu Marinara generuje obraz bez obrazów referencyjnych i zapisuje ostrzeżenie w logu serwera. V5 nie ma wierności stylu, więc ignoruje ustawienie **Style fidelity (V4.5 only)**. Każdy obraz referencyjny kosztuje tyle, ile pobiera sama usługa NovelAI: 5 Anlas za obraz, przy każdym generowanym obrazie.
+
+Żeby ograniczyć ten koszt, ustaw **Reference pictures per image** (obrazy referencyjne na obraz) w ustawieniach NovelAI połączenia. Puste pole oznacza brak limitu. Obraz referencyjny stylu też się do niego wlicza. Gdy obraz czatu (Illustrator, selfie, Regenerate) ma więcej obrazów referencyjnych niż limit, Marinara pomija najpierw obrazy lorebooków, potem lokalizację z Maps, następnie obrazy strojów, a najdłużej zachowuje własne obrazy postaci. Inne funkcje wysyłające do tego połączenia, na przykład tryb Game i pakiety agentów, zachowują pierwsze obrazy. Limit 0 nie wysyła żadnych obrazów referencyjnych.
+
+Na V5 obrazy czatu (Illustrator, selfie, Regenerate) informują usługę NovelAI o roli każdego obrazu referencyjnego. Awatar, Character Sheet albo obraz przemiany pokazuje, kim jest postać, więc trafia z wyłączonym **Prefer same outfit** (preferowanie tego samego stroju), a ubrania z promptu mają pierwszeństwo. Obraz używanego stroju trafia z tą opcją włączoną, żeby zachować strój. Obraz oznaczony w garderobie jako **Only the outfit** (tylko strój) trafia jako obraz referencyjny Outfit usługi NovelAI, który bierze ubranie, a nie twarz. Działa to najlepiej, gdy prompt wymienia ubranie, choćby w jednym lub dwóch słowach: bez ubrania w prompcie NovelAI nadal kopiuje strój z obrazów referencyjnych. Obrazy lokalizacji i lorebooków trafiają jak wcześniej.
+
+**Character references without their art style** (obrazy referencyjne postaci bez ich stylu graficznego) wysyła te obrazy jako obraz referencyjny Character usługi NovelAI zamiast Character & Style, więc obrazy przekazują tożsamość postaci i jej ubranie, a tagi stylu w prompcie ustalają wygląd grafiki. Opcja jest domyślnie wyłączona i dotyczy tylko V5.
 
 ## Kolejkowanie żądań generowania mediów
 
