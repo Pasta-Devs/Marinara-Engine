@@ -444,6 +444,25 @@ export function CharactersPanel() {
     ],
   );
 
+  const toggleIncludedTag = useCallback(
+    (tag: string) => {
+      const nextIncluded = new Set(includedTags);
+      if (nextIncluded.has(tag)) {
+        nextIncluded.delete(tag);
+      } else {
+        nextIncluded.add(tag);
+      }
+      setCharacterPanelIncludedTags([...nextIncluded]);
+
+      if (excludedTags.has(tag)) {
+        const nextExcluded = new Set(excludedTags);
+        nextExcluded.delete(tag);
+        setCharacterPanelExcludedTags([...nextExcluded]);
+      }
+    },
+    [excludedTags, includedTags, setCharacterPanelExcludedTags, setCharacterPanelIncludedTags],
+  );
+
   const handleTagFilterChange = useCallback(
     (next: { includedTags: string[]; excludedTags: string[] }) => {
       setCharacterPanelIncludedTags(next.includedTags);

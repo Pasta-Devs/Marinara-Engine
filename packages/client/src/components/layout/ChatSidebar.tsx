@@ -370,8 +370,8 @@ export function ChatSidebar() {
     handledShortcutRef.current = chatModeShortcutRequest;
     setActiveTab(chatModeShortcutRequest.mode);
     setSearchQuery("");
-    setActiveTag(null);
-    setTagsExpanded(false);
+    setIncludedTags([]);
+    setExcludedTags([]);
     exitMultiSelect();
   }, [chatModeShortcutRequest, exitMultiSelect]);
 
@@ -381,8 +381,8 @@ export function ChatSidebar() {
     if (shownTabRef.current === activeTab) return;
     shownTabRef.current = activeTab;
     exitMultiSelect();
-    setActiveTag(null);
-    setTagsExpanded(false);
+    setIncludedTags([]);
+    setExcludedTags([]);
   }, [activeTab, exitMultiSelect]);
 
   const modeChats = useMemo(
@@ -710,8 +710,8 @@ export function ChatSidebar() {
       // user is actively browsing search results and shouldn't lose them).
       if (!internalNavRef.current) {
         setSearchQuery("");
-        setActiveTag(null);
-        setTagsExpanded(false);
+        setIncludedTags([]);
+        setExcludedTags([]);
       }
       internalNavRef.current = false;
       s.tabSynced = true;
