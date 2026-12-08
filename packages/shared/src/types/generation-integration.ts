@@ -54,6 +54,11 @@ export interface ChatMessage {
    * through `api.runtime.languageModels` drops it when its connection's caching is off (1.840).
    */
   cacheBreakpoint?: boolean;
+  /**
+   * Internal: the last message of the older history part when a preset splits the history with Recent History. When
+   * the connection caches, its history cache breakpoint goes here instead of Cache depth messages back.
+   */
+  historyCacheBreakpoint?: boolean;
 }
 
 export interface ChatMediaAttachment {

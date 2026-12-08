@@ -171,6 +171,7 @@ import { applyAllSegmentEdits } from "../../services/game/segment-edits.js";
 import { applyRegexScriptsToPromptMessages } from "../../services/regex/regex-application.js";
 import { sendSseEvent, startSseReply } from "./sse.js";
 import {
+  keepsHistoryCacheBoundary,
   postProcessMessages,
   buildGenerationGuideInstruction,
   capSummarizedHistory,
@@ -233,7 +234,7 @@ import {
   readChatModelOverride,
   resolveChatConnectionOrFallback,
 } from "../../services/generation/connection-resolution.js";
-import { visionCaptionSettings } from "../../services/generation/job-fallback.js";
+import { readJobFallback, visionCaptionSettings } from "../../services/generation/job-fallback.js";
 import { readFeatureModelConnections } from "../../services/storage/feature-model-connections.js";
 import {
   DISABLED_IMAGE_CAPTIONING,
@@ -335,12 +336,14 @@ function wrapConversationHistoryAndLastMessageInPlace(
           c.includes("<last_message>") ||
           c.includes("</last_message>") ||
           c.includes("<chat_history>") ||
-          c.includes("</chat_history>")
+          c.includes("</chat_history>") ||
+          c.includes("<recent_history>")
         ) {
           return true;
         }
       } else {
-        if (c.includes("## Last Message") || c.includes("## Chat History")) return true;
+        if (c.includes("## Last Message") || c.includes("## Chat History") || c.includes("## Recent History"))
+          return true;
       }
     }
     return false;
@@ -2583,6 +2586,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
         content: string;
         contextKind?: "prompt" | "history" | "injection";
         scopedToUserRole?: boolean;
+        historyCacheBreakpoint?: boolean;
         images?: string[];
         files?: Array<{ type: string; data: string; filename?: string }>;
         providerMetadata?: Record<string, unknown>;
@@ -2593,11 +2597,24 @@ export async function registerDryRunRoute(app: FastifyInstance) {
         content: message.content,
         ...(message.contextKind ? { contextKind: message.contextKind } : {}),
         ...(message.scopedToUserRole ? { scopedToUserRole: true } : {}),
+        ...(message.historyCacheBreakpoint ? { historyCacheBreakpoint: true } : {}),
         ...(message.images?.length ? { images: message.images } : {}),
         ...(message.files?.length ? { files: message.files } : {}),
         ...(message.providerMetadata ? { providerMetadata: message.providerMetadata } : {}),
       }));
 
+    // The fallback the send path would use (Impersonate's own first, else the Main fallback), so Peek keeps the older
+    // history part's end apart exactly when the request does. A failed read only loses that, not the preview.
+    const impersonateFallbackConnection = impersonateConnectionOverride
+      ? await readFeatureModelConnections(app.db)
+          .then((features) =>
+            readJobFallback(connections, features, "impersonateFallbackConnectionId", impersonateConnectionOverride),
+          )
+          .catch(() => null)
+      : null;
+    const mainFallbackConnection =
+      impersonateFallbackConnection ?? (await connections.getFallbackForMain().catch(() => null));
+    const keepHistoryCacheBoundary = keepsHistoryCacheBoundary(conn, mainFallbackConnection);
     const prepareProviderMessages = (messages: ChatMessage[]): ChatMessage[] => {
       return postProcessMessages(
         messages,
@@ -2609,6 +2626,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
           ...chatParams,
         },
         prefillTurn.endsOnPrefill,
+        { keepHistoryCacheBoundary },
       );
     };
 

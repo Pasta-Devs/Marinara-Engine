@@ -65,7 +65,16 @@ assert.match(
 );
 const presetEditor = source("components/presets/PresetEditor.tsx");
 assert.equal((presetEditor.match(/tokenCountFooter=\{positionControls\}/gu) ?? []).length, 2);
-assert.match(presetEditor, /!hasContentTextarea && positionControls/u, "generated markers must keep position controls");
+// Chat History and Recent History always send in preset order, so only they drop the position controls.
+assert.match(
+  presetEditor,
+  /!hasContentTextarea && !isHistoryMarker && positionControls/u,
+  "generated markers other than the history markers must keep position controls",
+);
+assert.match(
+  presetEditor,
+  /const isHistoryMarker = markerConfig\?\.type === "chat_history" \|\| markerConfig\?\.type === "recent_history";/u,
+);
 for (const path of [
   "components/characters/CharacterAdvancedTab.tsx",
   "components/chat/ChatRoleplayPanels.tsx",
