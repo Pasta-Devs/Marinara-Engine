@@ -17326,6 +17326,8 @@
   "ui.import.streport.param.topK": "Top K",
   "ui.import.streport.param.topP": "Top P",
   "ui.import.streport.persona": "Persona: {{name}}.",
+  "ui.import.streport.createPersona": "Create persona “{{name}}”",
+  "ui.import.streport.createPersonaDone": "“{{name}}” is now this chat's persona.",
   "ui.import.streport.personaMissing": "No persona named “{{name}}”, so the chat has none. Make a persona with that name, then pick it in Chat settings.",
   "ui.import.streport.postHistoryRole": "Post-History goes to the AI inside the last message of the chat (yours or the AI's), not as its own system message as in SillyTavern. To send it on its own, set Post-processing messages to Don't apply in the preset's parameters.",
   "ui.import.streport.preset": "It uses your default prompt preset, {{name}}, like a new chat. Pick another in Chat settings > Prompt Preset.",
