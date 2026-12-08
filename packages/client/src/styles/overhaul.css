@@ -11330,10 +11330,16 @@ input.ov-edhead__title:focus {
   white-space: nowrap;
 }
 @media (hover: hover) {
-  .ov-cs .ov-persona-reassign:hover {
+  .ov-cs .ov-persona-reassign:not(:disabled):hover {
     color: var(--ov-text);
     text-decoration: underline;
   }
+}
+/* With no persona picked there is nothing to apply: it reads as unavailable, not as a link (QC panel 6, p2-12). */
+.ov-cs .ov-persona-reassign:disabled {
+  color: var(--ov-muted);
+  cursor: not-allowed;
+  opacity: 0.6;
 }
 
 /* ─── Connections landing (board "ConnList"): accounts table with nested models ─── */
