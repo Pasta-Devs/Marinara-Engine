@@ -3361,7 +3361,9 @@ export function useGenerate() {
                 imageUrl: string;
                 reason?: string;
               };
-              toast(illData.reason ? `🎨 ${illData.reason}` : "🎨 Scene illustration generated");
+              // One line: the writer's reasoning ran to a paragraph (QC Dec 8 p10-18); it stays in the console.
+              if (illData.reason) console.info("[illustrator] %s", illData.reason);
+              toast(translate("generation.illustrationAdded"), { icon: "🎨" });
               // Roleplay can already have handed off to the durable row while other
               // agents still own this stream. Show its saved image immediately;
               // only defer when the live message presentation still owns the row.
@@ -4556,7 +4558,9 @@ export function useGenerate() {
                 galleryId?: unknown;
               };
               if (typeof illData.galleryId === "string") options?.onIllustration?.(illData.galleryId);
-              toast(illData.reason ? `🎨 ${illData.reason}` : "🎨 Scene illustration generated");
+              // One line: the writer's reasoning ran to a paragraph (QC Dec 8 p10-18); it stays in the console.
+              if (illData.reason) console.info("[illustrator] %s", illData.reason);
+              toast(translate("generation.illustrationAdded"), { icon: "🎨" });
               // Refresh messages so the illustration attachment appears
               if (isActiveChat()) {
                 qc.invalidateQueries({ queryKey: chatKeys.messages(chatId) });
