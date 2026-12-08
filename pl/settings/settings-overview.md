@@ -65,7 +65,7 @@ Zakładka **Advanced** (zaawansowane) zawiera te sekcje, w tej kolejności. Zoba
 
 ### Pływające okno panelu obok twojej pracy (komputer)
 
-Settings, **Chats** (Czaty), **Characters**, **Personas**, **Lorebooks**, **Presets**, **Connections** (Połączenia) i **Agents** (agenci) mogą unosić się każdy we własnym oknie. Wszystkie działają tak samo; tutaj przykładem jest Settings.
+Każdy z paneli Settings, **Chats** (Czaty), **Characters**, **Personas**, **Lorebooks**, **Presets**, **Connections** (Połączenia) i **Agents** (agenci) może działać we własnym pływającym oknie. Wszystkie działają tak samo; tutaj przykładem jest Settings.
 
 Panel Settings otwiera się na pasku bocznym. Żeby dać mu więcej miejsca, kliknij w jego nagłówku **Float Settings** (pływające okno ustawień), czyli przycisk obrazu w obrazie. Przycisk pojawia się, gdy okno aplikacji ma co najmniej 1024 piksele szerokości, a aplikacja nie działa w układzie na telefon. Panel Settings otwiera się we własnym oknie: za pierwszym razem blisko środka ekranu, a później tam, gdzie go ostatnio przesunięto. Przez kilka sekund w jego nagłówku widać napis **Drag and drop it** (przeciągnij i upuść).
 

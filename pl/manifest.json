@@ -124,8 +124,8 @@
     },
     {
       "path": "characters/creating-and-editing-characters.md",
-      "sha256": "1613d811044aa34db29818ca12bf03f672aac195ebe23fe731a13ab0116e2fb5",
-      "bytes": 40440
+      "sha256": "17b458b47f217eb3288180462e685582e69bbd6af0e03fa8b5666b8188120f9e",
+      "bytes": 40445
     },
     {
       "path": "characters/galleries.md",
@@ -164,8 +164,8 @@
     },
     {
       "path": "chats/chat-settings.md",
-      "sha256": "61659e00195efe5e5d325bdc8560b2da1cf40eb08671c03cd2cfb32b1ca9e6f9",
-      "bytes": 22319
+      "sha256": "863396d7f0b1a2aa00c89f9bdc9c34f338b8d28497b82253c5b8f7fd46160234",
+      "bytes": 22313
     },
     {
       "path": "chats/connected-chats.md",
@@ -759,8 +759,8 @@
     },
     {
       "path": "settings/settings-overview.md",
-      "sha256": "89eb5c1b8c6fca5e616b342f9ad2c560647f60769cbda2137076fc15312b8300",
-      "bytes": 27600
+      "sha256": "31ee846d84495d8f3fe42ea8a62373144bc83bc6f1cc56ed8e0cc5d9dad6e4d7",
+      "bytes": 27619
     }
   ]
 }
