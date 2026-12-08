@@ -355,6 +355,42 @@ function readSillyTavernAuthorsNote(meta: Record<string, unknown>) {
   return { metadata, note };
 }
 
+/**
+ * The chat's Author's Note in SillyTavern's `chat_metadata.note_*` keys, for a JSONL export, so SillyTavern keeps it.
+ * A note imported with another placement (or turned off) goes back as it came; otherwise it is SillyTavern's
+ * "In-chat @ depth", every message, system role, which is how it is sent here.
+ */
+export function sillyTavernAuthorsNoteKeys(metadata: Record<string, unknown>): Record<string, unknown> {
+  const prompt = typeof metadata.authorNotes === "string" ? metadata.authorNotes : "";
+  const kept = isRecord(metadata.sillyTavernAuthorsNote) ? metadata.sillyTavernAuthorsNote : null;
+  if (!prompt.trim()) {
+    // A note SillyTavern had turned off (frequency 0) was kept aside, not sent here: it goes back still off.
+    if (kept && kept.interval === 0 && typeof kept.prompt === "string" && kept.prompt.trim()) {
+      return {
+        note_prompt: kept.prompt,
+        note_depth: kept.depth,
+        note_interval: 0,
+        note_position: kept.position,
+        note_role: kept.role,
+      };
+    }
+    return {};
+  }
+  const depth =
+    typeof metadata.authorNotesDepth === "number" && Number.isFinite(metadata.authorNotesDepth)
+      ? Math.max(0, Math.floor(metadata.authorNotesDepth))
+      : 4;
+  const sameNote = kept && kept.prompt === prompt && kept.interval !== 0;
+  const number = (value: unknown, fallback: number) => (typeof value === "number" ? value : fallback);
+  return {
+    note_prompt: prompt,
+    note_depth: depth,
+    note_interval: sameNote ? number(kept.interval, 1) : 1,
+    note_position: sameNote ? number(kept.position, ST_NOTE_IN_CHAT) : ST_NOTE_IN_CHAT,
+    note_role: sameNote ? number(kept.role, 0) : 0,
+  };
+}
+
 /** The SillyTavern user's name: the header's, else the first user message's. */
 function sillyTavernUserName(header: STChatHeader, lines: string[]): string | null {
   // SillyTavern 1.16+ writes "unused" in the header; the user's name then lives on their messages.
@@ -614,6 +650,8 @@ async function importSTChatInto(
           ? { kind: "persona", name: linked?.data.name || stUserName }
           : { kind: "personaMissing", name: stUserName },
       );
+      // With no persona of that name, a JSONL export still names the user as the file did.
+      if (!personaId) sillyTavernMetadata.sillyTavernUserName = stUserName;
     }
   }
 
