@@ -5929,6 +5929,11 @@ input.ov-edhead__title:focus {
 .ov-rpf__btn.is-accent {
   color: var(--ov-accent-text);
 }
+/* Regenerate that the message box's draft will steer (QC panel 6, p5-03). */
+.ov-rpf__btn.is-guided {
+  background: color-mix(in srgb, var(--ov-accent-text) 15%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ov-accent-text) 35%, transparent);
+}
 /* The message's tool row and footer clip what is drawn outside them (the footer folds to no height), which cut
    a button's focus ring to two brackets (QC panel 3 p6-07, p7-01): the ring is drawn inside the button. */
 .ov-rpf :is(button, [role="button"]):focus-visible {

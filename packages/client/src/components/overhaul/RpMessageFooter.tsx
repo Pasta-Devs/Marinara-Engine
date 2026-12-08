@@ -28,6 +28,8 @@ import {
 import type { MessageSwipe } from "@marinara-engine/shared";
 import { api } from "../../lib/api-client";
 import { chatKeys } from "../../hooks/use-chats";
+import { useChatStore } from "../../stores/chat.store";
+import { useUIStore } from "../../stores/ui.store";
 import { cn } from "../../lib/utils";
 import { OvMarksMenuContext } from "./marks-menu-context";
 import { DEFAULT_MESSAGE_BUTTONS, type MessageButtonId } from "./message-buttons";
@@ -349,17 +351,7 @@ export function OvRpMessageFooter({
     >
       {part === "generate" ? speak : null}
       {part === "generate" ? generateExtra : null}
-      {part === "generate" && regenerate ? (
-        <button
-          type="button"
-          className="ov-rpf__btn is-accent"
-          title={localizeUi("ui.agents.secretplotpanel.regenerate")}
-          aria-label={localizeUi("ui.agents.secretplotpanel.regenerate")}
-          onClick={onRegenerate}
-        >
-          <RefreshCw size={14} />
-        </button>
-      ) : null}
+      {part === "generate" && regenerate ? <RegenerateButton onClick={onRegenerate} /> : null}
       {part !== "tools" && swipesOnBar ? (
         <span className="ov-rpf__swipes">
           <button
@@ -543,5 +535,30 @@ export function OvRpMessageFooter({
         </FooterPopover>
       ) : null}
     </div>
+  );
+}
+
+/**
+ * Regenerate, which says when the message box's draft will steer it ("Guide swipes/regens with chat input" on and
+ * something typed), as the classic message's button does (QC panel 6, p5-03).
+ */
+function RegenerateButton({ onClick }: { onClick: () => void }) {
+  const { t: localizeUi } = useUiTranslation();
+  const hasDraft = useChatStore((state) => state.hasCurrentInput);
+  const guideGenerations = useUIStore((state) => state.guideGenerations);
+  const guided = hasDraft && guideGenerations;
+  const label = guided
+    ? localizeUi("ui.chat.chatmessage.regenerateGuided")
+    : localizeUi("ui.agents.secretplotpanel.regenerate");
+  return (
+    <button
+      type="button"
+      className={cn("ov-rpf__btn is-accent", guided && "is-guided")}
+      title={label}
+      aria-label={label}
+      onClick={onClick}
+    >
+      <RefreshCw size={14} />
+    </button>
   );
 }
