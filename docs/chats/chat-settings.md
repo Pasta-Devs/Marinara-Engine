@@ -140,6 +140,23 @@ Pop out a section to give it its own window.
 
 On a phone, popping out closes Chat settings and adds the section to the **Chat tools** three-dot menu. Tap the dots, then the section's round icon. Tap **Put back in Chat settings** to return it.
 
+## Docking windows beside the chat
+
+On a computer or an iPad held sideways, a window can dock in a column beside the chat instead of floating over it. The chat gets narrower to make room, and the Chats | Library sidebar stays where it is. Windows that dock include popped-out sections, the Trackers window and single trackers, and control windows.
+
+- Dock a window: Click **Dock this window** in its title bar, then **Dock on the left** or **Dock on the right**. Or drag the window by its title bar to the left or right edge of the chat, or over the sidebar. A highlighted area shows where it will land.
+- Stack or group windows: Drag a window over a docked one. Drop it on the top or bottom part of the docked window to stack it above or below, or on the middle to add it as a tab. The **Dock this window** menu also lists **Stack below** and **Add as a tab beside** for each docked window.
+- Switch tabs: Click a tab. Each tab has its window's icon and name.
+- Resize: Drag the edge of a column toward the chat to make it wider, or the line between two stacked windows to share the height. Or focus the edge and use the arrow keys.
+- Undock: Double-click a tab, drag it away from the dock, or choose **Make it a window again** from its **⋯** menu.
+- Undo: Press <kbd>Ctrl</kbd>+<kbd>Z</kbd> (<kbd>⌘</kbd>+<kbd>Z</kbd> on a Mac) while you are not typing, or click **Undo** on the message that appears. <kbd>Esc</kbd> while dragging leaves the window where it was.
+
+Each side holds up to three columns. The chat always keeps at least 480 pixels on screens 1280 pixels wide or wider (352 pixels on smaller ones). When a new column doesn't fit, the window stacks below the nearest docked window, and the message tells you so. When the window gets narrower, columns fold into their neighbours. They come back when there is room again.
+
+On a touch screen, hold a tab for a moment before dragging it, so a quick swipe still scrolls the tabs. Hold it a little longer to open its menu. On ultrawide screens, the columns sit right beside the chat instead of at the far edges of the screen.
+
+Docked Chat settings gets its own column on the right when there is room for it next to the chat. Otherwise it docks as the panel at the right edge, as before. The dock layout is saved on this device. Docked windows keep your chat widget style, such as Dottore or Professor Mari. Phones and upright tablets don't dock; their windows open as full-width panels.
+
 ## The phone's Chat tools menu
 
 The movable three-dot button holds the tools you took out of Chat settings. Tap it to roll out round icon buttons, then tap a tool. Tap the dots again to fold them away. Tracker buttons, the Game Map button and Character Profiles stay separate.

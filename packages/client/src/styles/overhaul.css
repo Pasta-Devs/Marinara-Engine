@@ -21603,3 +21603,283 @@ button.ov-conn-card__name:hover b {
 .ov-kit-folder[data-drag-source="true"] {
   opacity: 0.5;
 }
+
+/* ─── Windows docked beside the chat (components/ui/window-dock) ───
+   A row holds the chat and the columns; the Chats | Library sidebar stays outside it at the edge.
+   Physical left/right only (css-lang-selector-guard), with [dir="rtl"] left alone: the columns follow the screen. */
+.mari-dock-row {
+  position: relative;
+  display: flex;
+  flex: 1 1 0%;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+.mari-dock-row[data-dock-columns] {
+  container: mari-dock-row / inline-size;
+  justify-content: center;
+}
+/* Ultrawide: docked columns sit right beside the chat instead of at the far screen edges (panel round 2), so the
+   eyes don't cross the whole screen each turn. The chat keeps room for its own column setting plus its gutters. */
+@container mari-dock-row (min-width: 1800px) {
+  .mari-dock-row__chat {
+    max-width: max(
+      70rem,
+      calc(var(--mari-roleplay-custom-column-width, var(--mari-chat-column, 58rem)) + 10rem)
+    );
+  }
+}
+.mari-dock-row__chat {
+  position: relative;
+  display: flex;
+  flex: 1 1 0%;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+}
+.mari-dock-column {
+  position: relative;
+  display: flex;
+  flex: none;
+  min-height: 0;
+  flex-direction: column;
+  background: var(--background);
+}
+.mari-dock-column--left {
+  border-right: 1px solid var(--ov-line);
+}
+.mari-dock-column--right {
+  border-left: 1px solid var(--ov-line);
+}
+.mari-dock-column__grip {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 3;
+  width: 8px;
+  cursor: col-resize;
+  touch-action: none;
+}
+.mari-dock-column--left > .mari-dock-column__grip {
+  right: -4px;
+}
+.mari-dock-column--right > .mari-dock-column__grip {
+  left: -4px;
+}
+.mari-dock-column__grip:hover,
+.mari-dock-column__grip:focus-visible {
+  background: color-mix(in srgb, var(--ov-accent) 45%, transparent);
+  outline: none;
+}
+.mari-dock-pane {
+  position: relative;
+  display: flex;
+  min-height: 6rem;
+  flex-direction: column;
+}
+.mari-dock-pane + .mari-dock-pane {
+  border-top: 1px solid var(--ov-line);
+}
+.mari-dock-pane__split {
+  position: absolute;
+  top: -5px;
+  right: 0;
+  left: 0;
+  z-index: 3;
+  height: 9px;
+  cursor: row-resize;
+  touch-action: none;
+}
+.mari-dock-pane__split:hover,
+.mari-dock-pane__split:focus-visible {
+  background: color-mix(in srgb, var(--ov-accent) 45%, transparent);
+  outline: none;
+}
+.mari-dock-pane__head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 2.5rem;
+  padding: 0.25rem 0.25rem 0.25rem 0.375rem;
+  border-bottom: 1px solid var(--ov-line);
+}
+.mari-dock-tabs {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  gap: 0.125rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.mari-dock-tabs::-webkit-scrollbar {
+  display: none;
+}
+.mari-dock-tab {
+  display: inline-flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 0.375rem;
+  min-width: 2.25rem;
+  max-width: 14rem;
+  height: 2rem;
+  padding: 0 0.5rem;
+  border-radius: 0.375rem;
+  color: var(--ov-muted);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  touch-action: pan-x;
+}
+.mari-dock-tab:hover {
+  background: var(--ov-hover);
+  color: var(--ov-text);
+}
+.mari-dock-tab[data-active="true"] {
+  background: var(--mari-selected-bg);
+  color: var(--ov-accent-text);
+}
+.mari-dock-tab:focus-visible {
+  outline: 2px solid var(--ov-accent);
+  outline-offset: -2px;
+}
+.mari-dock-tab__icon {
+  display: inline-flex;
+  flex: none;
+}
+.mari-dock-tab__icon svg {
+  width: 0.9rem;
+  height: 0.9rem;
+}
+.mari-dock-tab__label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Inactive tabs give way first: icon only when the row is short of room. */
+.mari-dock-tab:not([data-active="true"]) {
+  flex-shrink: 3;
+}
+.mari-dock-tab__close,
+.mari-dock-pane__more {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 0.375rem;
+  color: var(--ov-muted);
+}
+.mari-dock-pane__more {
+  width: 2rem;
+  height: 2rem;
+}
+.mari-dock-tab__close:hover,
+.mari-dock-pane__more:hover {
+  background: var(--ov-hover);
+  color: var(--ov-text);
+}
+.mari-dock-pane__body {
+  position: relative;
+  display: flex;
+  flex: 1 1 0%;
+  min-height: 0;
+  flex-direction: column;
+  overflow: hidden;
+}
+/* The docked window fills its pane, with no move or resize; its tab carries the title and close. It keeps its own
+   frame, so the chat widget skins (Dottore, Professor Mari, a theme's --mari-window-* hooks) dress it as before. */
+.mari-window.mari-window--docked {
+  position: relative !important;
+  inset: auto !important;
+  flex: 1 1 0%;
+  width: auto !important;
+  height: auto !important;
+  min-height: 0;
+  margin: 0.375rem;
+  box-shadow: none;
+}
+.mari-window--docked[hidden] {
+  display: none !important;
+}
+.mari-window--docked > .mari-window__header .mari-window__title-row,
+.mari-window--docked > .mari-window__header [data-window-control="close"],
+.mari-window--docked > .mari-window__header [data-window-control="pin"],
+.mari-window--docked > .mari-window__header [data-window-control="lock"] {
+  display: none !important;
+}
+.mari-window--docked > .mari-window__header {
+  justify-content: flex-end;
+  min-height: 0;
+  cursor: default !important;
+}
+.mari-window--docked
+  > .mari-window__header:not(
+    :has(
+        .mari-window__controls
+          > :not([data-window-control="close"], [data-window-control="pin"], [data-window-control="lock"])
+      )
+  ) {
+  display: none !important;
+}
+.mari-dock-hint {
+  position: fixed;
+  z-index: 9500;
+  display: flex;
+  justify-content: center;
+  padding-top: 1.25rem;
+  border: 2px dashed var(--ov-accent);
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--ov-accent) 14%, transparent);
+  pointer-events: none;
+}
+.mari-dock-hint__label {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 0.375rem;
+  max-width: calc(100% - 1rem);
+  padding: 0.375rem 0.75rem;
+  border: 1px solid var(--ov-accent);
+  border-radius: 999px;
+  background: var(--background);
+  color: var(--ov-text);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mari-dock-ghost {
+  position: fixed;
+  z-index: 9501;
+  padding: 0.25rem 0.625rem;
+  border: 1px solid var(--ov-accent);
+  border-radius: 0.375rem;
+  background: var(--background);
+  color: var(--ov-text);
+  font-size: 0.8125rem;
+  pointer-events: none;
+}
+:root[data-marinara-touch-device="true"] .mari-dock-tab {
+  min-width: 2.75rem;
+  height: 2.75rem;
+}
+:root[data-marinara-touch-device="true"] .mari-dock-tab__close {
+  width: 2.25rem;
+  height: 2.25rem;
+}
+:root[data-marinara-touch-device="true"] .mari-dock-pane__more {
+  width: 2.75rem;
+  height: 2.75rem;
+}
+:root[data-marinara-touch-device="true"] .mari-dock-column__grip {
+  width: 24px;
+}
+:root[data-marinara-touch-device="true"] .mari-dock-column--left > .mari-dock-column__grip {
+  right: -12px;
+}
+:root[data-marinara-touch-device="true"] .mari-dock-column--right > .mari-dock-column__grip {
+  left: -12px;
+}

@@ -101,6 +101,7 @@ import { requestPromptViewerTabClose } from "./prompt-viewer/close-guard";
 import { PancakeIcon } from "../../lib/pancake-icon";
 import { deletedChatTabs } from "./deleted-chat-tabs";
 import { CHAT_MODE_KIND_KEYS, ChatTabMode } from "./ChatTabMode";
+import { chatSettingsUsesDock } from "../ui/window-dock/dock-actions";
 // Its own chunk, so the app shell stays under the bundle budget.
 const DesktopTabStrip = lazy(() => import("./DesktopTabStrip").then((module) => ({ default: module.DesktopTabStrip })));
 
@@ -1096,7 +1097,8 @@ export const OverhaulTopBar = memo(function OverhaulTopBar({ tabRowSlot }: { tab
     }
     // The person opened the sidebar themselves: nothing to bring back later.
     if (rightPanelOpen && !before.library) reopenLibraryRef.current = false;
-    if (chatSettingsFloating || !rightPanelOpen || !chatSettingsOpen) return;
+    // Docked windows (components/ui/window-dock) give Chat settings a column of its own beside the Library.
+    if (chatSettingsFloating || chatSettingsUsesDock() || !rightPanelOpen || !chatSettingsOpen) return;
     if (!before.settings) {
       reopenLibraryRef.current = true;
       useUIStore.getState().closeRightPanel();

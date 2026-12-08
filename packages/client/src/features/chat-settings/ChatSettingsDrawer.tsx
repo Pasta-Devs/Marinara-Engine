@@ -324,6 +324,8 @@ import {
   WEATHER_ART_LABELS,
 } from "./agents/use-chat-agents";
 import { useAddBasicHud } from "../tracker-panel/hooks/use-add-basic-hud";
+import { useWindowDockStore } from "../../stores/window-dock.store";
+import { chatSettingsUsesDock } from "../../components/ui/window-dock/dock-actions";
 
 const QuickPresetSectionsEditor = lazy(() =>
   import("../../components/presets/PresetEditor").then((module) => ({ default: module.QuickPresetSectionsEditor })),
@@ -660,7 +662,9 @@ export function ChatSettingsDrawer({
     // initialSection is read once as the sheet opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [overhaulMobile, ovEditing, windowOpen]);
-  const ovDocked = overhaulDesktop && !ovFloating;
+  // With docking on, the dock gives Chat settings its column (components/ui/window-dock), not the fixed side pane.
+  const inWindowDock = useWindowDockStore(chatSettingsUsesDock);
+  const ovDocked = overhaulDesktop && !ovFloating && !inWindowDock;
   // Docked Chat settings narrows the chat beside it instead of covering it. In Game Mode it slides over
   // the game instead: squeezing the scene and the game pane left the narration unreadable (user panel 2, N2).
   useChatSettingsReflow(panelRef, ovDocked && windowOpen && (chat as unknown as { mode?: unknown }).mode !== "game");

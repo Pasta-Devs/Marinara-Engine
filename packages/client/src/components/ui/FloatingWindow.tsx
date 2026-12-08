@@ -70,6 +70,10 @@ import {
 import { WindowTitle } from "../../lib/theme-slots";
 import { isOpaqueColor } from "../../lib/opaque-color";
 import { afterNextPaint } from "../../lib/after-paint";
+import { useDockedPane, useWindowDockStore, type DockWindowInfo } from "../../stores/window-dock.store";
+import { cancelDockDrag, endDockDrag, moveDockDrag } from "./window-dock/dock-drag";
+import { dropOnTarget } from "./window-dock/dock-actions";
+import { DockMenuButton } from "./window-dock/WindowDock";
 
 export type FloatingWindowCloseReason = "close-button" | "escape" | "outside-pointer";
 
@@ -517,6 +521,12 @@ export function FloatingWindow({
   const mountedRef = useRef(false);
   // Popped out, it is a window in its own right, whatever the app's layout does meanwhile.
   const sheet = presentation === "sheet" && !poppedOut;
+  // On a computer (the new UI, chat showing) a chat window can dock beside the chat (lib/window-dock-layout.ts).
+  const dockAvailable = useWindowDockStore((state) => state.available);
+  const dockOn = dockAvailable && presentation === "window" && layer === "chat" && !poppedOut;
+  const dockedPane = useDockedPane(id);
+  const dockHost = useWindowDockStore((state) => (dockedPane ? state.hosts[dockedPane.paneId] : undefined));
+  const docked = dockOn && !!dockedPane && !!dockHost;
   const savedLayout = useFloatingWindowStore((state) => state.layouts[id]);
   const savedDesktopBubble = useFloatingWindowStore((state) => state.bubbles[id]);
   const resetRevision = useFloatingWindowStore((state) => state.resetRevision);
@@ -618,8 +628,8 @@ export function FloatingWindow({
   );
   const layout = savedLayout ?? defaultLayout;
   // Popped out it stays up like a pinned window: presses in the app and Escape never close it.
-  const pinned = !!poppedOut || (!sheet && layout.pinned);
-  const frameControls = !sheet && !poppedOut;
+  const pinned = !!poppedOut || docked || (!sheet && layout.pinned);
+  const frameControls = !sheet && !poppedOut && !docked;
   const locked = layout.locked;
   const geometry = clampWindowGeometry(liveGeometry ?? layout, bounds, limits);
   // The visible resize corner faces the open screen: a window on the right half (Chat settings beside
@@ -632,6 +642,29 @@ export function FloatingWindow({
       ...(defaultLayout.bubble ?? { x: bounds.right - bubbleSize, y: bounds.top }),
       automatic: true as const,
     };
+
+  // An open window offers itself to the dock: its name and icon for the tab, and its own close.
+  const dockName =
+    typeof title === "string" ? title : (minimizable?.label ?? poppable?.title ?? drawerHost?.title ?? closeLabel);
+  const dockLookRef = useRef({ name: dockName, title, icon: titleIcon ?? minimizable?.icon });
+  dockLookRef.current = { name: dockName, title, icon: titleIcon ?? minimizable?.icon };
+  useEffect(() => {
+    if (!dockOn || hidden || minimized) return;
+    const look = dockLookRef;
+    const info: DockWindowInfo = {
+      get name() {
+        return look.current.name;
+      },
+      get title() {
+        return look.current.title;
+      },
+      get icon() {
+        return look.current.icon;
+      },
+      close: () => requestCloseRef.current("close-button"),
+    };
+    return useWindowDockStore.getState().registerWindow(id, info);
+  }, [dockOn, hidden, id, minimized]);
 
   // A phone bubble with no saved place and no default (a popped-out drawer) takes the first free spot.
   const needsPhonePlace =
@@ -861,7 +894,9 @@ export function FloatingWindow({
       if (isBrowserExtensionUi(target)) return;
       // The window's own toggle closes it on click; closing here too would let that click reopen it.
       if (target.closest(`[data-window-opener="${id}"]`)) return;
-      if (target.closest(".mari-window, [data-chat-help-overlay], [role='dialog'][aria-modal='true']")) return;
+      // A menu opened from a window (its dock menu, say) is part of using it, not a press elsewhere.
+      if (target.closest(".mari-window, [data-chat-help-overlay], [role='dialog'][aria-modal='true'], [role='menu']"))
+        return;
       if (ignoreOutsidePointerRef.current?.(target)) return;
       requestClose("outside-pointer");
     };
@@ -870,6 +905,21 @@ export function FloatingWindow({
   }, [id, pinned, hidden, minimized, requestClose]);
 
   useEffect(() => () => cancelAnimationFrame(frameRef.current), []);
+
+  // Escape while moving or resizing: the window goes back to where it was, and nothing docks.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || !pointerSessionRef.current) return;
+      event.preventDefault();
+      event.stopPropagation();
+      pointerSessionRef.current = null;
+      cancelAnimationFrame(frameRef.current);
+      setLiveGeometry(null);
+      cancelDockDrag();
+    };
+    document.addEventListener("keydown", onKeyDown, true);
+    return () => document.removeEventListener("keydown", onKeyDown, true);
+  }, []);
 
   // Drag and keyboard pass geometry that is already clamped. Pin and lock keep the saved geometry, so a
   // window squeezed by a small viewport still returns to its place when the viewport grows again.
@@ -899,7 +949,10 @@ export function FloatingWindow({
     const next = session.edge
       ? resizeWindowGeometry(session.start, session.edge, dx, dy, bounds, limits)
       : moveWindowGeometry(session.start, dx, dy, bounds, limits);
-    if (!session.edge) onDragMoveRef.current?.({ x: event.clientX, y: event.clientY }, "move");
+    if (!session.edge) {
+      onDragMoveRef.current?.({ x: event.clientX, y: event.clientY }, "move");
+      if (dockOn) moveDockDrag(id, { x: event.clientX, y: event.clientY }, false);
+    }
     cancelAnimationFrame(frameRef.current);
     frameRef.current = requestAnimationFrame(() => setLiveGeometry(next));
   };
@@ -915,7 +968,16 @@ export function FloatingWindow({
       ? resizeWindowGeometry(session.start, session.edge, dx, dy, bounds, limits)
       : moveWindowGeometry(session.start, dx, dy, bounds, limits);
     setLiveGeometry(null);
-    if (!session.edge && onDragMoveRef.current?.({ x: event.clientX, y: event.clientY }, "end") === true) return;
+    if (!session.edge && onDragMoveRef.current?.({ x: event.clientX, y: event.clientY }, "end") === true) {
+      cancelDockDrag();
+      return;
+    }
+    // Dropped where it docks: the window keeps its floating place for when it floats again.
+    const dockTarget = !session.edge && dockOn ? endDockDrag() : null;
+    if (dockTarget) {
+      dropOnTarget(id, dockTarget);
+      return;
+    }
     if (!sameGeometry(next, session.start)) commitLayout(next);
   };
 
@@ -1045,17 +1107,18 @@ export function FloatingWindow({
     ) : null;
   if (minimized && minimizable && !hidden && !drawerHost) return minimizedBubble;
 
-  const rootStyle: CSSProperties | undefined = poppedOut
-    ? undefined
-    : sheet
-      ? sheetStyle
-      : {
-          left: geometry.x,
-          top: geometry.y,
-          width: geometry.width,
-          height: geometry.height,
-          zIndex: layer === "top" ? TOP_LAYER_WINDOW_Z_INDEX : FLOATING_WINDOW_Z_BASE + 1 + Math.max(0, stackIndex),
-        };
+  const rootStyle: CSSProperties | undefined =
+    poppedOut || docked
+      ? undefined
+      : sheet
+        ? sheetStyle
+        : {
+            left: geometry.x,
+            top: geometry.y,
+            width: geometry.width,
+            height: geometry.height,
+            zIndex: layer === "top" ? TOP_LAYER_WINDOW_Z_INDEX : FLOATING_WINDOW_Z_BASE + 1 + Math.max(0, stackIndex),
+          };
 
   const movable = frameControls && !locked;
   const windowElement = (
@@ -1065,8 +1128,9 @@ export function FloatingWindow({
       aria-modal={modalSheet ? "true" : "false"}
       aria-labelledby={titleId}
       tabIndex={-1}
-      hidden={hidden || minimized}
+      hidden={hidden || minimized || (docked && !dockedPane?.active)}
       data-window={id}
+      data-docked={docked ? "true" : undefined}
       data-pinned={pinned ? "true" : "false"}
       data-locked={locked ? "true" : "false"}
       data-detached="false"
@@ -1077,7 +1141,7 @@ export function FloatingWindow({
       className={cn(
         "mari-window flex min-h-0 flex-col outline-none",
         className,
-        sheet ? sheetClassName : poppedOut ? "fixed inset-0" : "fixed",
+        sheet ? sheetClassName : poppedOut ? "fixed inset-0" : docked ? "mari-window--docked" : "fixed",
       )}
       style={rootStyle}
       onPointerDownCapture={() => bringToFront(id)}
@@ -1109,6 +1173,7 @@ export function FloatingWindow({
         </span>
         <div className="mari-window__controls flex shrink-0 items-center">
           {headerControls}
+          {dockOn && !docked && frameControls ? <DockMenuButton windowId={id} /> : null}
           {poppable && !minimizable && !sheet && (
             <button
               type="button"
@@ -1201,6 +1266,8 @@ export function FloatingWindow({
         )}
     </div>
   );
+
+  if (docked && dockHost) return createPortal(windowElement, dockHost);
 
   if (poppedOut) {
     return (

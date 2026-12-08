@@ -19,6 +19,7 @@ import {
   type WindowPoint,
   type PhoneMenuLayout,
 } from "../lib/floating-window-layout";
+import { isWindowDocked } from "./window-dock.store";
 
 export const CHAT_SETTINGS_WINDOW_ID = "chat-settings";
 /** The Chat Settings button in the chat, the way into Chat Settings (its place saves as a standalone bubble). */
@@ -279,6 +280,8 @@ export function isPhoneWindowLayout() {
 /** Pinned windows ignore outside presses and other panels. Phones show windows as sheets, which never pin. */
 export function isFloatingWindowPinned(id: FloatingWindowId): boolean {
   if (isPhoneWindowLayout()) return false;
+  // Docked beside the chat it stays up like a pinned window.
+  if (isWindowDocked(id)) return true;
   return useFloatingWindowStore.getState().layouts[id]?.pinned === true;
 }
 

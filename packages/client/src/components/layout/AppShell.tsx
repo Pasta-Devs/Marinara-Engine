@@ -128,6 +128,8 @@ import {
 } from "../../lib/tracker-panel-surface";
 import { isModalOverlayOpen } from "../../lib/layer-stack";
 import { useCardEditorLibraryRouting } from "../../hooks/use-card-editor-library-routing";
+import { DockRow } from "../ui/window-dock/WindowDock";
+import { useShownDockLayout } from "../../stores/window-dock.store";
 
 const SpotifyMobileWidget = lazy(() =>
   import("../spotify/SpotifyMiniPlayer").then((module) => ({ default: module.SpotifyMobileWidget })),
@@ -2224,6 +2226,15 @@ export function AppShell({
       trackerPanelHost,
     );
 
+  // Windows docked beside the chat (components/ui/window-dock): a computer layout of the new UI, one app per window.
+  const chatHiddenByPage = botBrowserOpen || gameAssetsBrowserOpen || (!shellOverlayMode && hasDetailView);
+  const dockEnabled = overhaulActive && !overhaulMobile && !SPLIT_PANE && !chatHiddenByPage;
+  const shownDock = useShownDockLayout();
+  const dockWidth = (side: "left" | "right") =>
+    shownDock.columns.filter((column) => column.side === side).reduce((sum, column) => sum + column.width, 0);
+  const leftDockWidth = dockWidth("left");
+  const rightDockWidth = dockWidth("right");
+
   const trackerPanelDesktop = (side: "left" | "right") =>
     trackerPanelVisible && trackerPanelWidthMeasured && trackerPanelSide === side ? (
       <motion.aside
@@ -2271,9 +2282,9 @@ export function AppShell({
             Math.min(56, (trackerPanelToggleAnchorY ?? trackerPanelTop) - trackerPanelTop),
           )}px`,
           ...(side === "left"
-            ? { left: sidebarOpen ? liveSidebarWidth : 0 }
+            ? { left: (sidebarOpen ? liveSidebarWidth : 0) + leftDockWidth }
             : {
-                right: `calc(${rightPanelOpen ? liveRightPanelWidth : 0}px + var(${CS_DOCK_COVER_PROPERTY}, 0px))`,
+                right: `calc(${(rightPanelOpen ? liveRightPanelWidth : 0) + rightDockWidth}px + var(${CS_DOCK_COVER_PROPERTY}, 0px))`,
                 // Kept current between renders by use-chat-settings-reflow, which writes it on this element.
                 [CS_DOCK_COVER_PROPERTY]: `${readDockCover()}px`,
               }),
@@ -2455,46 +2466,49 @@ export function AppShell({
                   <GameAssetsBrowserView />
                 </MountOnceWhenOpened>
                 {/* Overlay mode keeps the chat mounted under panels and editors; globals.css hides its windows then. */}
-                <div
-                  data-chat-covered={chatSurfaceActive ? undefined : "true"}
-                  // New layout on phones/tablets: a page (Settings, an editor) covers Home or the chat completely, so
-                  // a theme's see-through page colour never shows them through it.
-                  data-under-page={pageCoversScreen ? "true" : undefined}
-                  // Hidden under the page, so VoiceOver swipes and a keyboard's Tab can't land on its buttons either
-                  // (QC Nov 21, MOB missed A). Painting is untouched: `inert` doesn't hide anything.
-                  // The Chats/Library page (MobileSidePage) and All tabs cover it the same way (QC Nov 22 K6, #21).
-                  inert={pageCoversScreen || sheetCoversScreen || undefined}
-                  className={cn(
-                    "mari-app-background-paint flex flex-1 flex-col overflow-hidden",
-                    (botBrowserOpen || gameAssetsBrowserOpen || (!shellOverlayMode && hasDetailView)) && "hidden",
-                  )}
-                  style={
-                    {
-                      "--tracker-panel-hud-clear-left": `${trackerPanelSide === "left" ? trackerPanelHudClearance : 0}px`,
-                      "--tracker-panel-hud-clear-right": `${trackerPanelSide === "right" ? trackerPanelHudClearance : 0}px`,
-                      "--tracker-panel-overlay-clearance": `${trackerPanelOverlayClearance}px`,
-                      "--tracker-panel-chat-clearance": `${trackerPanelChatClearance}px`,
-                      "--tracker-panel-column-room": `${trackerPanelColumnRoom}px`,
-                      "--tracker-panel-reflow-left": `${trackerPanelSide === "left" ? trackerPanelReflowRoom : 0}px`,
-                      "--tracker-panel-reflow-right": `${trackerPanelSide === "right" ? trackerPanelReflowRoom : 0}px`,
-                    } as CSSProperties
-                  }
-                >
-                  <Suspense fallback={<MainPaneFallback />}>
-                    {/* Home (no chat open) stays mounted under a page on wide screens too, so coming back to it
-                    doesn't rebuild the whole Home screen (~1 s of long frames on an iPad, Nov 15). */}
-                    {(shellOverlayMode || !hasDetailView || !activeChatId) && (
-                      <ChatArea
-                        chatWindowIntroAllowed={
-                          chatWindowIntroAllowed &&
-                          !chatWindowIntroNavigationBlocked &&
-                          (!shellOverlayMode || (!mobileNavigationPanel && !trackerPanelVisible))
-                        }
-                        onChatWindowIntroOpenChange={onChatWindowIntroOpenChange}
-                      />
+                {/* On a computer, windows docked beside the chat sit in this row with it (components/ui/window-dock). */}
+                <DockRow enabled={dockEnabled} className={cn(chatHiddenByPage && "hidden")}>
+                  <div
+                    data-chat-covered={chatSurfaceActive ? undefined : "true"}
+                    // New layout on phones/tablets: a page (Settings, an editor) covers Home or the chat completely, so
+                    // a theme's see-through page colour never shows them through it.
+                    data-under-page={pageCoversScreen ? "true" : undefined}
+                    // Hidden under the page, so VoiceOver swipes and a keyboard's Tab can't land on its buttons either
+                    // (QC Nov 21, MOB missed A). Painting is untouched: `inert` doesn't hide anything.
+                    // The Chats/Library page (MobileSidePage) and All tabs cover it the same way (QC Nov 22 K6, #21).
+                    inert={pageCoversScreen || sheetCoversScreen || undefined}
+                    className={cn(
+                      "mari-app-background-paint flex flex-1 flex-col overflow-hidden",
+                      chatHiddenByPage && "hidden",
                     )}
-                  </Suspense>
-                </div>
+                    style={
+                      {
+                        "--tracker-panel-hud-clear-left": `${trackerPanelSide === "left" ? trackerPanelHudClearance : 0}px`,
+                        "--tracker-panel-hud-clear-right": `${trackerPanelSide === "right" ? trackerPanelHudClearance : 0}px`,
+                        "--tracker-panel-overlay-clearance": `${trackerPanelOverlayClearance}px`,
+                        "--tracker-panel-chat-clearance": `${trackerPanelChatClearance}px`,
+                        "--tracker-panel-column-room": `${trackerPanelColumnRoom}px`,
+                        "--tracker-panel-reflow-left": `${trackerPanelSide === "left" ? trackerPanelReflowRoom : 0}px`,
+                        "--tracker-panel-reflow-right": `${trackerPanelSide === "right" ? trackerPanelReflowRoom : 0}px`,
+                      } as CSSProperties
+                    }
+                  >
+                    <Suspense fallback={<MainPaneFallback />}>
+                      {/* Home (no chat open) stays mounted under a page on wide screens too, so coming back to it
+                    doesn't rebuild the whole Home screen (~1 s of long frames on an iPad, Nov 15). */}
+                      {(shellOverlayMode || !hasDetailView || !activeChatId) && (
+                        <ChatArea
+                          chatWindowIntroAllowed={
+                            chatWindowIntroAllowed &&
+                            !chatWindowIntroNavigationBlocked &&
+                            (!shellOverlayMode || (!mobileNavigationPanel && !trackerPanelVisible))
+                          }
+                          onChatWindowIntroOpenChange={onChatWindowIntroOpenChange}
+                        />
+                      )}
+                    </Suspense>
+                  </div>
+                </DockRow>
                 {/* Keep the detail host at one React tree position across the mobile breakpoint.
               Moving an editor between separate desktop/mobile branches remounts it and
               discards component-local unsaved form state. */}

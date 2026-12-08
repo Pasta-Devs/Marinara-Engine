@@ -34,6 +34,8 @@ import { useOverhaulActive, useOverhaulMobile, useOverhaulStore } from "../../st
 import { useRoleplaySheetStore } from "../../stores/roleplay-sheet.store";
 import { Spinner } from "../ui/Spinner";
 import { scheduleBackgroundPreload } from "../../lib/background-preload";
+import { useWindowDockStore } from "../../stores/window-dock.store";
+import { chatSettingsUsesDock } from "../ui/window-dock/dock-actions";
 
 const loadChatSettingsDrawer = async () => {
   // The summary and the roleplay panels (Author's notes, active lorebook entries) come with it: opening
@@ -526,7 +528,9 @@ function ChatSettingsLoadingFallback({
   const overhaulMobile = useOverhaulMobile();
   const overhaulActive = overhaulDesktop || overhaulMobile;
   const ovFloating = useOverhaulStore((state) => state.chatSettingsFloating);
-  const ovDocked = overhaulDesktop && !ovFloating;
+  // With docking on, the dock gives Chat settings its column (components/ui/window-dock), not the fixed side pane.
+  const inWindowDock = useWindowDockStore(chatSettingsUsesDock);
+  const ovDocked = overhaulDesktop && !ovFloating && !inWindowDock;
   useLayoutEffect(() => {
     markChatSettingsEnterStart();
     if (overhaulMobile) applySheetHeight(chatMode);
