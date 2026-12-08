@@ -457,19 +457,25 @@ export function ConversationPresenceCard({
   const replyNow = async (characterId: string | null) => {
     if (activeReply || !delayedInfo?.characterIds?.length) return;
     if (characterId && !delayedInfo.characterIds.includes(characterId)) return;
-    setReplying({ characterId, delayed: delayedInfo });
+    const delayed = delayedInfo;
+    const controller = activeAbortController;
+    setReplying({ characterId, delayed });
     try {
       const { skipped } = await api.post<{ skipped: boolean }>("/generate/skip-delay", { chatId, characterId });
       if (skipped) return;
-      // The server has no reply running for this chat any more: ask for one now.
-      await cancelDelayedReply(chatId);
-      const produced = await generate({
-        chatId,
-        connectionId: null,
-        ...(characterId && { forCharacterId: characterId }),
-        skipPresenceDelay: true,
-      });
-      if (!produced) toast.info(localizeUi("ui.chat.conversationpresencecard.noReplyWasGenerated"));
+      // The server has no reply running for this chat any more: ask for one now, unless that reply stopped and
+      // another one took its place while the request ran.
+      const now = useChatStore.getState();
+      if ((now.abortControllers.get(chatId) ?? null) === controller && now.perChatDelayed.get(chatId) === delayed) {
+        await cancelDelayedReply(chatId);
+        const produced = await generate({
+          chatId,
+          connectionId: null,
+          ...(characterId && { forCharacterId: characterId }),
+          skipPresenceDelay: true,
+        });
+        if (!produced) toast.info(localizeUi("ui.chat.conversationpresencecard.noReplyWasGenerated"));
+      }
     } catch (error) {
       toast.error(
         error instanceof Error ? error.message : localizeUi("ui.chat.conversationpresencecard.failedToReplyNow"),
