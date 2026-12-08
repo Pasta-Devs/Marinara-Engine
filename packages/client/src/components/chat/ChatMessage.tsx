@@ -2152,7 +2152,7 @@ export const ChatMessage = memo(function ChatMessage({
   const isNarrator = message.role === "narrator";
   const isRoleplay = chatMode === "roleplay";
   const vnPortraitScale = useUIStore((state) => (visualNovel ? state.roleplayVnPortraitScale : 1));
-  // Settings › Chatting › Show message timestamps: the date on every message, not only on another day's.
+  // Settings › Chatting › Show the date on every message: the date on every message, not only on another day's.
   const showTimestampDates = useUIStore((state) => state.showTimestamps);
   const overhaulActive = useOverhaulActive();
   // Phones and tablets with the overhaul: no action row on messages; long-press opens the action sheet.
@@ -2830,15 +2830,23 @@ export const ChatMessage = memo(function ChatMessage({
 
   // Resolve character info from characters that actually belong to this chat.
   const charInfo = message.characterId && scopedCharacterMap ? scopedCharacterMap.get(message.characterId) : null;
+  // A reply written while the chat had no character saved no character and an empty roster: it stays the
+  // narrator's ("Assistant") instead of taking the first character added later (QC panel 6, p1-06). Older replies
+  // without a roster still fall back to the chat's character, as before.
+  const writtenWithoutCharacter =
+    !isUser &&
+    !message.characterId &&
+    Array.isArray(extra.mergedRosterCharacterIds) &&
+    extra.mergedRosterCharacterIds.length === 0;
   const fallbackChatCharacterEntry = useMemo(() => {
-    if (!scopedCharacterMap) return null;
+    if (!scopedCharacterMap || writtenWithoutCharacter) return null;
     const orderedIds = chatCharacterIds?.length ? chatCharacterIds : Array.from(scopedCharacterMap.keys());
     for (const id of orderedIds) {
       const info = scopedCharacterMap.get(id);
       if (info) return { id, info };
     }
     return null;
-  }, [chatCharacterIds, scopedCharacterMap]);
+  }, [chatCharacterIds, scopedCharacterMap, writtenWithoutCharacter]);
   const resolvedCharacterInfo = charInfo ?? fallbackChatCharacterEntry?.info ?? null;
   const resolvedCharacterId = charInfo ? message.characterId : (fallbackChatCharacterEntry?.id ?? message.characterId);
   // Speaker for portable card://self/gallery refs. The isUser/isSystem gate is
@@ -2850,7 +2858,7 @@ export const ChatMessage = memo(function ChatMessage({
   const galleryIndex = useChatGalleryFilenameIndex(chatCharacterIds);
   const primaryCharInfo =
     resolvedCharacterInfo ??
-    (scopedCharacterMap
+    (scopedCharacterMap && !writtenWithoutCharacter
       ? (Array.from(scopedCharacterMap.values()).find(
           (candidate): candidate is NonNullable<typeof candidate> => !!candidate,
         ) ?? null)
@@ -4184,6 +4192,19 @@ export const ChatMessage = memo(function ChatMessage({
       noticeDisplay={roleplayCommandNoticeDisplay}
     />
   );
+  // A reply the user stopped part way says so, with Continue when it is the chat's last message (p11-04).
+  const stoppedNotice =
+    !isUser && !isStreaming && extra.stoppedByUser === true ? (
+      <div className="mari-msg-stopped">
+        <span className="mari-msg-stopped__tag">{localizeUi("ui.chat.chatmessage.stoppedTag")}</span>
+        {onContinueMessage ? (
+          <button type="button" className="mari-msg-stopped__continue" onClick={onContinueMessage}>
+            <FastForward size={12} aria-hidden="true" />
+            {localizeUi("ui.chat.chatmessage.continue")}
+          </button>
+        ) : null}
+      </div>
+    ) : null;
   const roleplayBubbleContent = isHiddenCollapsed ? (
     <HiddenFromAIMessageSummary
       roleplay={isRoleplay}
@@ -4242,6 +4263,7 @@ export const ChatMessage = memo(function ChatMessage({
           </>
         )}
       </div>
+      {stoppedNotice}
       {roleplayCommandResults}
       {(translatedText || isTranslating) && !showTranslationOnly && (
         <div className="mt-2 border-t border-white/10 pt-2">
@@ -5789,6 +5811,7 @@ export const ChatMessage = memo(function ChatMessage({
                     </>
                   )}
                 </div>
+                {stoppedNotice}
                 {/* Translation */}
                 {(translatedText || isTranslating) && !showTranslationOnly && (
                   <div className="mt-2 border-t border-[var(--border)] pt-2">

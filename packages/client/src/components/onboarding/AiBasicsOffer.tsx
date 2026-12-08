@@ -1,19 +1,20 @@
 // ──────────────────────────────────────────────
 // AI basics offer: one small window after the welcome tutorial asking whether the person is new to AI
-// chat. Skipping the tutorial puts it off, not away: it asks once, after the first Main model is set (CA-5). An
-// answer in one browser counts for every browser. "Teach me the basics" starts the AI basics tour in the docs
+// chat. It never opens in the session a tour ended in, and not for someone already chatting with a working Main
+// model; skipping the tutorial answers it (one onboarding prompt at most, QC panel 6). An answer in one browser counts for every browser. "Teach me the basics" starts the AI basics tour in the docs
 // viewer; "I know this, skip" hides it for good. Either way the tour stays in Home's Things to try, See all.
 // Phones get it as a bottom sheet (the Modal's phone form). It respects Feature tips being off.
 // ──────────────────────────────────────────────
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AI_BASICS_QUESTS } from "../../lib/guide-quests";
-import { answerAiBasicsOffer, isAiBasicsOfferHeld } from "../../lib/guide-quests-progress";
+import { aiBasicsOfferDue, answerAiBasicsOffer, isAiBasicsOfferHeld } from "../../lib/guide-quests-progress";
 import { FEATURE_TIP_FACE } from "../../lib/feature-tips";
 import { useGuideQuestsState, useHasMainModel } from "../../hooks/use-guide-quests";
 import { useDeviceWalkthroughDue } from "../../hooks/use-device-walkthrough-due";
 import { startGuideQuest } from "../../stores/guide-card.store";
 import { useUIStore } from "../../stores/ui.store";
+import { useChats } from "../../hooks/use-chats";
 import { Modal } from "../ui/Modal";
 import { claimFirstRunSlot, releaseFirstRunSlot, useFirstRunSlotTaken } from "../../lib/first-run-queue";
 import { SHEET_BUTTON_PRIMARY, SHEET_BUTTON_SECONDARY } from "../ui/neutral-surface-styles";
@@ -33,6 +34,9 @@ export function AiBasicsOffer({
   const state = useGuideQuestsState();
   const answeredElsewhere = useUIStore((s) => s.aiBasicsOfferAnswered);
   const hasMain = useHasMainModel();
+  // Someone already chatting (a reply came back in some chat) knows the basics: the offer stays in Things to try.
+  const { data: chats } = useChats();
+  const hasChatted = (chats ?? []).some((chat) => (chat.messageCount ?? 0) >= 3);
   // Put off by a skipped tour: asks once a Main model is set, when the basics have something to build on.
   const later = state.offer === "later";
   const [open, setOpen] = useState(false);
@@ -43,7 +47,7 @@ export function AiBasicsOffer({
   useEffect(() => {
     if (
       open ||
-      (state.offer && !(later && hasMain)) ||
+      !aiBasicsOfferDue({ offer: state.offer, hasMain, hasChatted, held: isAiBasicsOfferHeld() }) ||
       answeredElsewhere ||
       !presentationAllowed ||
       !hasCompletedOnboarding ||
@@ -51,7 +55,6 @@ export function AiBasicsOffer({
     )
       return;
     if (!tipsEnabled || walkthroughDue || slotTaken) return;
-    if (later && isAiBasicsOfferHeld()) return;
     if (claimFirstRunSlot("ai-basics-offer")) {
       setOpen(true);
       return;
@@ -66,9 +69,9 @@ export function AiBasicsOffer({
     return () => window.clearInterval(timer);
   }, [
     answeredElsewhere,
+    hasChatted,
     hasCompletedOnboarding,
     hasMain,
-    later,
     open,
     presentationAllowed,
     settingsSyncReady,

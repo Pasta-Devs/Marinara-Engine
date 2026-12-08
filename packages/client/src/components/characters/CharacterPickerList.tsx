@@ -67,8 +67,11 @@ export interface CharacterPickerListProps {
   unavailable?: Readonly<Record<string, string>>;
   /** Small mark after a row's name, such as the onboarding badge. */
   badge?: (id: string) => ReactNode;
-  /** Shows a "New character" / "New persona" button when the library is empty. */
-  onCreate?: () => void;
+  /**
+   * "New character" / "New persona": in an empty library, under the list, and beside Clear search when nothing
+   * matches, where it gets the typed words as the new card's name.
+   */
+  onCreate?: (name?: string) => void;
   /** Buttons shown when the library is empty, in place of `onCreate` (a new chat's ways to get a character). */
   emptyActions?: ReadonlyArray<{ key: string; icon: ReactNode; label: string; run: () => void }>;
   autoFocusSearch?: boolean;
@@ -492,8 +495,15 @@ export function CharacterPickerList({
         autoFocus={autoFocusSearch}
       />
 
+      {/* A multiple pick keeps the row's room from the start, so the first pick doesn't push the list down under the
+          pointer and the next tap land on another row (QC panel 6, p11-12). */}
+      {multiple && picked.length === 0 && (
+        <div className="flex min-h-11 shrink-0 items-center px-3 py-2 text-[0.6875rem] text-foreground/45 max-sm:min-h-[3.25rem]">
+          {t(isPersona ? "ui.characterselect.noPersonaPicked" : "ui.characterselect.noCharacterPicked")}
+        </div>
+      )}
       {picked.length > 0 && (
-        <div className="flex max-h-24 shrink-0 flex-wrap gap-1.5 overflow-y-auto px-2 py-2">
+        <div className="flex max-h-24 min-h-11 shrink-0 flex-wrap gap-1.5 overflow-y-auto px-2 py-2 max-sm:min-h-[3.25rem]">
           {picked.map((item) => (
             <span
               key={item.id}
@@ -564,7 +574,7 @@ export function CharacterPickerList({
                 onCreate && (
                   <button
                     type="button"
-                    onClick={onCreate}
+                    onClick={() => onCreate()}
                     className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-foreground/20 px-3 text-xs text-foreground hover:bg-foreground/[0.06]"
                   >
                     <Plus size="0.875rem" />
@@ -577,6 +587,21 @@ export function CharacterPickerList({
         ) : nothingMatches ? (
           <div className="flex flex-col items-center gap-2 px-5 py-8 text-center text-xs text-foreground/55">
             {t("ui.characterselect.noMatch", { query })}
+            {/* Not there yet: make it, named as typed (QC panel 6, p11-11). */}
+            {onCreate && (
+              <button
+                type="button"
+                onClick={() => onCreate(query.trim())}
+                className="inline-flex h-9 max-w-full items-center gap-1.5 rounded-lg border border-foreground/20 px-3 text-xs text-foreground hover:bg-foreground/[0.06]"
+              >
+                <Plus size="0.875rem" className="shrink-0" />
+                <span className="truncate">
+                  {isPersona
+                    ? t("ui.characterselect.newPersona")
+                    : t("ui.characterselect.newCharacterNamed", { name: query.trim() })}
+                </span>
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setSearch("")}
@@ -596,7 +621,7 @@ export function CharacterPickerList({
             {onCreate && !multiple && query === "" && (
               <PickRow
                 picked={false}
-                onClick={onCreate}
+                onClick={() => onCreate()}
                 art={
                   <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-dashed border-foreground/35 text-foreground/40">
                     <Plus size="0.8rem" />
@@ -622,6 +647,19 @@ export function CharacterPickerList({
           <>
             {noneRow}
             {characterList}
+            {/* Making one stays a choice once the library has some (QC panel 6, p11-11: it was only in an empty one). */}
+            {onCreate && query === "" && (
+              <PickRow
+                picked={false}
+                onClick={() => onCreate()}
+                art={
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-dashed border-foreground/35 text-foreground/40">
+                    <Plus size="0.8rem" />
+                  </span>
+                }
+                title={t("ui.characterselect.newCharacter")}
+              />
+            )}
           </>
         )}
       </div>

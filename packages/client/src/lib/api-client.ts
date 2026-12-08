@@ -277,9 +277,61 @@ export function isJsonRepairApiError(error: unknown): boolean {
   return getJsonRepairRequest(error) !== null;
 }
 
+/** How many times a read waits out "Too many requests" before it gives up. */
+const RATE_LIMIT_RETRIES = 3;
+/** The longest one wait, whatever Retry-After says: the rest of a one-minute window can pass in a few waits. */
+const RATE_LIMIT_MAX_WAIT_MS = 15_000;
+const RATE_LIMIT_NOTICE_ID = "api-rate-limited";
+let rateLimitNoticeShown = false;
+
+/** Milliseconds to wait before asking again, from a 429's Retry-After (seconds), with a little spread. */
+export function rateLimitRetryDelayMs(retryAfter: string | null): number {
+  const seconds = Number(retryAfter);
+  const base = Number.isFinite(seconds) && seconds > 0 ? seconds * 1000 : 1000;
+  return Math.min(RATE_LIMIT_MAX_WAIT_MS, base) + Math.floor(Math.random() * 250);
+}
+
+function waitUnlessAborted(ms: number, signal?: AbortSignal | null): Promise<boolean> {
+  return new Promise((resolve) => {
+    if (signal?.aborted) return resolve(false);
+    const timer = setTimeout(() => {
+      signal?.removeEventListener("abort", onAbort);
+      resolve(true);
+    }, ms);
+    const onAbort = () => {
+      clearTimeout(timer);
+      resolve(false);
+    };
+    signal?.addEventListener("abort", onAbort, { once: true });
+  });
+}
+
+/**
+ * A read the server turned away for too many requests (one cold load of a lived-in install makes ~60 calls, and
+ * several tabs or a reload loop can pass 600 a minute) waits as the server asks and tries again, with one notice,
+ * instead of leaving endless placeholders and "Untitled" tabs with nothing said (QC panel 6, p10-09/p11-10). Writes
+ * are not repeated: the caller decides.
+ */
+async function fetchWaitingOutRateLimit(path: string, init: RequestInit): Promise<Response> {
+  let res = await apiFetch(path, init);
+  const method = (init.method ?? "GET").toUpperCase();
+  if (method !== "GET" && method !== "HEAD") return res;
+  for (let attempt = 0; res.status === 429 && attempt < RATE_LIMIT_RETRIES; attempt++) {
+    rateLimitNoticeShown = true;
+    toast.info(i18n.t("api.rateLimited"), { id: RATE_LIMIT_NOTICE_ID, duration: 8000 });
+    if (!(await waitUnlessAborted(rateLimitRetryDelayMs(res.headers.get("Retry-After")), init.signal))) return res;
+    res = await apiFetch(path, init);
+  }
+  if (res.ok && rateLimitNoticeShown) {
+    rateLimitNoticeShown = false;
+    toast.dismiss(RATE_LIMIT_NOTICE_ID);
+  }
+  return res;
+}
+
 async function request<T>(path: string, apiInit?: ApiRequestInit): Promise<T> {
   const { sync = true, ...init } = apiInit ?? {};
-  const res = await apiFetch(path, init);
+  const res = await fetchWaitingOutRateLimit(path, init);
   showGenerationFallbackHeader(res);
 
   if (!res.ok) {

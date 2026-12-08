@@ -386,6 +386,14 @@ assert.equal(
 bottomObstacles = [header(700, 890, 300, 1400, "hidden", '[data-mari-part="composer"]')];
 assert.equal(toastBottom(1044, 1424), 8, "a hidden composer does not lift the toast");
 
+// A failed reply's Retry line just above the composer is cleared too (QC panel 6, p4-16); one higher up is not.
+bottomObstacles = [composer, header(740, 770, 300, 1400, "visible", ".mari-send-failed")];
+composer.rect.left = 300;
+composer.rect.right = 1400;
+assert.equal(toastBottom(1044, 1424), 168, "a toast clears a failed reply's Retry above the composer");
+bottomObstacles = [composer, header(200, 230, 300, 1400, "visible", ".mari-send-failed")];
+assert.equal(toastBottom(1044, 1424), 128, "a Retry line in the upper half doesn't pull the toast up");
+
 // Notification position applies on every layout, bottom by default: the bottom-right corner on a computer or tablet and
 // the bottom edge on a phone. Top is top-centre, below the header rows. The open omnibar keeps a phone's toasts at
 // the top and a computer's in the corner.

@@ -178,3 +178,33 @@ assert.equal(typeof locales["ui.chat.chatarea.serverUnreachable"], "string");
 assert.equal(typeof locales["ui.chat.chatarea.serverUnreachableHint"], "string");
 
 console.log("Frozen-server client timeout regression checks passed.");
+
+// ── QC panel 6, p10-09: a read turned away with 429 waits as asked and tries again; a write is not repeated ──
+{
+  const { api } = await import("../../../packages/client/src/lib/api-client");
+  const realFetch = globalThis.fetch;
+  // The notice's toast library dismisses on the next frame.
+  globalThis.requestAnimationFrame ??= ((callback: FrameRequestCallback) =>
+    setTimeout(() => callback(0), 0) as unknown as number) as typeof requestAnimationFrame;
+  const calls: string[] = [];
+  let tooMany = 1;
+  globalThis.fetch = (async (_url: string, init?: RequestInit) => {
+    calls.push(String(init?.method ?? "GET"));
+    if (tooMany-- > 0)
+      return new Response(JSON.stringify({ error: "Too many requests" }), {
+        status: 429,
+        headers: { "Retry-After": "0", "Content-Type": "application/json" },
+      });
+    return new Response(JSON.stringify({ ok: true }), { status: 200, headers: { "Content-Type": "application/json" } });
+  }) as typeof fetch;
+  try {
+    assert.deepEqual(await api.get("/things"), { ok: true }, "the read succeeds after one wait");
+    assert.deepEqual(calls, ["GET", "GET"]);
+    calls.length = 0;
+    tooMany = 1;
+    await assert.rejects(api.post("/things", {}), (error: { status?: number }) => error.status === 429);
+    assert.deepEqual(calls, ["POST"], "a write is asked once");
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+}

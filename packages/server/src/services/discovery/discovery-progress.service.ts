@@ -145,8 +145,11 @@ export function createDiscoveryProgressService(db: DB) {
     // Started means talked in, not only made (her call, Nov 30): the app ticks these when the first reply comes
     // back. Messages aren't read here, so for chats from before that, one whose last message came well after it
     // was made counts (a greeting alone is written when the chat is made).
+    // A chat holding more than a greeting and one line (a reply came back) counts too, whatever its times say:
+    // imported or seeded chats were written all at once (QC panel 6, p5-02).
     const talkedIn = (mode: string) =>
       started(mode).filter(({ chat }) => {
+        if (typeof chat.messageCount === "number" && chat.messageCount >= 3) return true;
         if (!chat.lastMessageAt) return false;
         const made = Date.parse(chat.createdAt);
         const last = Date.parse(chat.lastMessageAt);

@@ -2,6 +2,7 @@ import { scrollBehavior } from "../lib/reduced-motion";
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { hasActiveTextSelection } from "../lib/text-selection";
 import { readTabPlace, tabPlaceKey } from "../lib/tab-place";
+import { CHAT_MESSAGE_JUMP_EVENT } from "../lib/chat-scroll-events";
 
 /** Closer than this to the newest message counts as reading the bottom (the chat's other follow rules use it too). */
 const NEAR_BOTTOM_PX = 150;
@@ -88,6 +89,14 @@ export function useChatStickToBottom(
         remember();
         showAway();
       };
+      // A jump to an older message leaves the bottom before its smooth scroll's first step: rows still mounting
+      // then pulled the view straight back down (QC panel 6, p5-05).
+      const onJump = (event: Event) => {
+        if ((event as CustomEvent<{ chatId?: string }>).detail?.chatId !== chatId) return;
+        pinnedRef.current = false;
+        jumpingRef.current = false;
+      };
+      window.addEventListener(CHAT_MESSAGE_JUMP_EVENT, onJump);
       const observer = new ResizeObserver(onResize);
       observer.observe(element);
       for (const child of element.children) observer.observe(child);
@@ -103,6 +112,7 @@ export function useChatStickToBottom(
         observer.disconnect();
         rows.disconnect();
         element.removeEventListener("scroll", onScroll);
+        window.removeEventListener(CHAT_MESSAGE_JUMP_EVENT, onJump);
       };
     };
     attach();

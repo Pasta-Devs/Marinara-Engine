@@ -501,6 +501,8 @@ export const CHAT_SETTINGS_CATALOG: readonly ChatSettingsCatalogEntry[] = [
     label: "ui.chat.chatsettingsdrawer.longTermMemory",
     description: "ui.chat.chatsettingsdrawer.enableLongTermMemoryForThisConversation",
   },
+  // QC panel 6, p2-04: "export" found only the Docs page; Search and Find a setting land on the Export button.
+  { section: "chat-branches", label: "chat.branches.exportChat", description: "chat.branches.exportChatTitle" },
 ];
 
 /** A section registered by its id; `help` is its help tip. */

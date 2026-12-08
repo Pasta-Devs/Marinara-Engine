@@ -36,6 +36,7 @@ import { PendingTypingDots } from "./PendingTypingDots";
 import { HISTORY_PAGER_BUTTON_CLASS, TranscriptWindowControls } from "./TranscriptWindowControls";
 import { PinnedImageOverlay } from "./PinnedImageOverlay";
 import { useChatStore } from "../../stores/chat.store";
+import { useConversationRevealStore } from "../../stores/conversation-reveal.store";
 import { hasActiveTextSelection } from "../../lib/text-selection";
 import { useConversationGamesStore } from "../../stores/conversation-games.store";
 import { useUIStore } from "../../stores/ui.store";
@@ -1092,6 +1093,12 @@ export function ConversationView({
   // Persist stagger timers in a ref so they survive effect re-runs caused by
   // query refetches arriving shortly after the initial message_saved upsert.
   const staggerTimersRef = useRef<Record<string, ReturnType<typeof setTimeout>[]>>({});
+  // Each staggered message's full count, so Stop can show the rest at once.
+  const staggerTargetsRef = useRef<Record<string, { kind: "part" | "segment"; count: number }>>({});
+  // The message box keeps Stop while lines still wait to show (p11-04).
+  const syncRevealing = useCallback(() => {
+    useConversationRevealStore.getState().setRevealing(chatId, Object.keys(staggerTimersRef.current).length > 0);
+  }, [chatId]);
 
   // Reset stagger state when the active chat changes so no cross-chat leakage
   const prevChatIdRef = useRef(chatId);
@@ -1103,6 +1110,7 @@ export function ConversationView({
     pendingPostProcessingKeysRef.current = new Set();
     Object.values(staggerTimersRef.current).forEach((timers) => timers.forEach(clearTimeout));
     staggerTimersRef.current = {};
+    staggerTargetsRef.current = {};
     setVisiblePartCounts({});
     setVisibleSegmentCounts({});
   }
@@ -1118,8 +1126,10 @@ export function ConversationView({
       if (!currentKeys.has(key)) {
         staggerTimersRef.current[key]?.forEach(clearTimeout);
         delete staggerTimersRef.current[key];
+        delete staggerTargetsRef.current[key];
       }
     }
+    syncRevealing();
     setVisiblePartCounts((prev) => {
       let changed = false;
       const next: Record<string, number> = {};
@@ -1235,6 +1245,8 @@ export function ConversationView({
       return next;
     });
 
+    for (const { key, count } of newPartMessages) staggerTargetsRef.current[key] = { kind: "part", count };
+    for (const { key, count } of newSegmentMessages) staggerTargetsRef.current[key] = { kind: "segment", count };
     newPartMessages.forEach(({ key, count }) => {
       for (let partIndex = 2; partIndex <= count; partIndex++) {
         const delay = (partIndex - 1) * 1500;
@@ -1242,6 +1254,8 @@ export function ConversationView({
           if (!renderedMessageKeysRef.current.has(key)) {
             staggerTimersRef.current[key]?.forEach(clearTimeout);
             delete staggerTimersRef.current[key];
+            delete staggerTargetsRef.current[key];
+            syncRevealing();
             // Reveal fully so an interrupted stagger never leaves the message
             // permanently truncated at a part boundary (#4039).
             setVisiblePartCounts((prev) => ({ ...prev, [key]: count }));
@@ -1256,6 +1270,8 @@ export function ConversationView({
           if (partIndex === count) {
             staggerTimersRef.current[key]?.forEach(clearTimeout);
             delete staggerTimersRef.current[key];
+            delete staggerTargetsRef.current[key];
+            syncRevealing();
           }
         }, delay);
         (staggerTimersRef.current[key] ??= []).push(timer);
@@ -1268,6 +1284,8 @@ export function ConversationView({
           if (!renderedMessageKeysRef.current.has(key)) {
             staggerTimersRef.current[key]?.forEach(clearTimeout);
             delete staggerTimersRef.current[key];
+            delete staggerTargetsRef.current[key];
+            syncRevealing();
             // Reveal fully so an interrupted stagger never leaves the message
             // permanently truncated at a speaker-segment boundary (#4039).
             setVisibleSegmentCounts((prev) => ({ ...prev, [key]: count }));
@@ -1282,21 +1300,50 @@ export function ConversationView({
           if (segmentIndex === count) {
             staggerTimersRef.current[key]?.forEach(clearTimeout);
             delete staggerTimersRef.current[key];
+            delete staggerTargetsRef.current[key];
+            syncRevealing();
           }
         }, delay);
         (staggerTimersRef.current[key] ??= []).push(timer);
       }
     });
+    syncRevealing();
     // No cleanup return here — timers are managed via staggerTimersRef and
     // must survive effect re-runs caused by query refetches. Cleanup on
     // unmount is handled by a separate effect below.
-  }, [renderedItems]);
+  }, [renderedItems, syncRevealing]);
+
+  // Leaving the chat (or closing it) ends its lines' wait: the next visit shows the message whole.
+  useEffect(() => () => useConversationRevealStore.getState().setRevealing(chatId, false), [chatId]);
+
+  // Stop: every line still waiting shows now, and no more appear one by one.
+  const revealFlushRequest = useConversationRevealStore((state) => state.flushRequests[chatId] ?? 0);
+  useEffect(() => {
+    if (!revealFlushRequest) return;
+    const targets = staggerTargetsRef.current;
+    Object.values(staggerTimersRef.current).forEach((timers) => timers.forEach(clearTimeout));
+    staggerTimersRef.current = {};
+    staggerTargetsRef.current = {};
+    const parts = Object.entries(targets).filter(([, target]) => target.kind === "part");
+    const segments = Object.entries(targets).filter(([, target]) => target.kind === "segment");
+    if (parts.length) {
+      setVisiblePartCounts((prev) => ({ ...prev, ...Object.fromEntries(parts.map(([key, t]) => [key, t.count])) }));
+    }
+    if (segments.length) {
+      setVisibleSegmentCounts((prev) => ({
+        ...prev,
+        ...Object.fromEntries(segments.map(([key, t]) => [key, t.count])),
+      }));
+    }
+    syncRevealing();
+  }, [revealFlushRequest, syncRevealing]);
 
   // Clean up stagger timers on unmount only (empty deps = unmount cleanup)
   useEffect(() => {
     return () => {
       Object.values(staggerTimersRef.current).forEach((timers) => timers.forEach(clearTimeout));
       staggerTimersRef.current = {};
+      staggerTargetsRef.current = {};
     };
   }, []);
 

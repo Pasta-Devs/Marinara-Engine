@@ -57,3 +57,14 @@ export function newChatName(
   const base = chatNameForCharacters(names, "");
   return base ? numberedChatName(base, chats, own) : fallback;
 }
+
+/**
+ * Whether a chat still has the name it was made with before any character joined ("New Roleplay", "New Conversation"
+ * or a numbered one of them), so the first character to join may name it as the setup would (QC panel 6, p1-06). A
+ * name the user typed is never one of these.
+ */
+export function isPlaceholderChatName(name: string | null | undefined, placeholders: ReadonlyArray<string>): boolean {
+  const trimmed = name?.trim().replace(/\s+\(\d+\)$/u, "");
+  if (!trimmed) return true;
+  return placeholders.some((placeholder) => placeholder.trim().toLocaleLowerCase() === trimmed.toLocaleLowerCase());
+}

@@ -21,6 +21,7 @@ import {
 import { toast } from "sonner";
 import { useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import { cancelDelayedReply, useChatStore } from "../../stores/chat.store";
+import { useConversationRevealing } from "../../stores/conversation-reveal.store";
 import { hasActiveTextSelection } from "../../lib/text-selection";
 import { useAgentStore } from "../../stores/agent.store";
 import { useUIStore } from "../../stores/ui.store";
@@ -587,7 +588,11 @@ export function ConversationInput({
   const showRetrySendState = canRetry && !hasInput && attachments.length === 0;
   // Words typed while a reply is coming: Send waits for it rather than turning into Stop (AC13).
   const queueOnSend = isActuallyGenerating && hasInput;
-  const sendButtonTitle = isActuallyGenerating
+  // The reply is saved but its lines still show one by one: Stop stays until the last one shows (p11-04).
+  const revealingLines = useConversationRevealing(activeChatId);
+  const revealStop = revealingLines && !isActuallyGenerating && !delayedCharacterInfo;
+  const stopOnSendButton = isActuallyGenerating || (revealStop && !hasInput);
+  const sendButtonTitle = stopOnSendButton
     ? t("chat.input.stopGenerating")
     : isSendBlocked
       ? t("chat.input.waitForAgents")
@@ -2574,7 +2579,7 @@ export function ConversationInput({
             />
           )}
 
-          {queueOnSend ? (
+          {queueOnSend || (revealStop && hasInput) ? (
             // Typing during a reply: Send queues the words, so Stop moves to a button of its own (AC13).
             <button
               type="button"
@@ -2599,7 +2604,7 @@ export function ConversationInput({
             onClick={
               queueOnSend
                 ? queueSend
-                : isActuallyGenerating
+                : stopOnSendButton
                   ? () => {
                       if (Date.now() - lastSendAtRef.current < 1200) return;
                       useChatStore.getState().stopGeneration(activeChatId ?? undefined);
@@ -2609,11 +2614,11 @@ export function ConversationInput({
                       void handleSend();
                     }
             }
-            disabled={!isActuallyGenerating && (isSendBlocked || isReadingAttachments || !activeChatId || !canSubmit)}
+            disabled={!stopOnSendButton && (isSendBlocked || isReadingAttachments || !activeChatId || !canSubmit)}
             aria-label={queueOnSend ? t("chat.input.send") : sendButtonTitle}
             className={cn(
               "flex h-9 w-9 items-center justify-center rounded-xl transition-all duration-200 sm:h-8 sm:w-8",
-              isActuallyGenerating
+              stopOnSendButton
                 ? "text-foreground/75 hover:bg-foreground/10 hover:text-foreground/90"
                 : canSubmit && !isSendBlocked && !isReadingAttachments
                   ? "text-foreground/75 hover:bg-foreground/10 hover:text-foreground/90 active:scale-90"
@@ -2623,7 +2628,7 @@ export function ConversationInput({
           >
             {queueOnSend ? (
               <Send size="1rem" />
-            ) : isActuallyGenerating ? (
+            ) : stopOnSendButton ? (
               <StopCircle size="1rem" />
             ) : showRetrySendState ? (
               <RefreshCw size="0.9375rem" />

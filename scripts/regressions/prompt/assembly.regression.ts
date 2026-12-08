@@ -19,7 +19,9 @@ import { passThroughLeaf } from "../../../packages/server/src/services/prompt/pr
 import {
   appendContinuationMessageContent,
   CONTINUE_ASSISTANT_MESSAGE_DIRECT_PROMPT,
+  CONTINUE_ASSISTANT_MESSAGE_MID_SENTENCE_PROMPT,
 } from "../../../packages/server/src/services/generation/roleplay-summary-runtime.js";
+import { continuationStartsNewParagraph } from "../../../packages/shared/src/utils/message-continuation.js";
 import { resolveGenerationPromptPresetChoices } from "../../../packages/server/src/routes/generate/prompt-preset-selection.js";
 import { fitMessagesForModelAccess } from "../../../packages/server/src/services/generation/model-access-policy.js";
 import {
@@ -43,13 +45,32 @@ const cases: RegressionCase[] = [
         appendContinuationMessageContent("The experiment", "\ncontinues.", false),
         "The experimentcontinues.",
       );
-      assert.equal(appendContinuationMessageContent("The experiment", "continues."), "The experiment\n\ncontinues.");
+      assert.equal(appendContinuationMessageContent("The experiment.", "It continues."), "The experiment.\n\nIt continues.");
       assert.equal(
         appendContinuationMessageContent("  The experiment \r\n", "\n continues.\t"),
         "  The experiment\n\ncontinues.\t",
       );
       assert.match(CONTINUE_ASSISTANT_MESSAGE_DIRECT_PROMPT, /appended directly/i);
       assert.match(CONTINUE_ASSISTANT_MESSAGE_DIRECT_PROMPT, /no newline or separator/i);
+    },
+  },
+  {
+    name: "Continue after a reply stopped mid-sentence goes on in the same line (p11-05)",
+    run: () => {
+      // The separator preference adds a paragraph break, but a cut-off sentence is finished in place.
+      assert.equal(
+        appendContinuationMessageContent("She turned toward", " the door and smiled."),
+        "She turned toward the door and smiled.",
+      );
+      assert.equal(appendContinuationMessageContent("She turned toward", "\n\n the door."), "She turned toward the door.");
+      // A finished sentence, a closing quote or an action still starts a new paragraph.
+      assert.equal(appendContinuationMessageContent("\"Hello.\"", "She waves."), "\"Hello.\"\n\nShe waves.");
+      assert.equal(appendContinuationMessageContent("*She waves*", "Then she sits."), "*She waves*\n\nThen she sits.");
+      assert.equal(continuationStartsNewParagraph("She turned toward"), false);
+      assert.equal(continuationStartsNewParagraph("Done!"), true);
+      assert.equal(continuationStartsNewParagraph("A list\n"), true);
+      assert.match(CONTINUE_ASSISTANT_MESSAGE_MID_SENTENCE_PROMPT, /mid-sentence/i);
+      assert.match(CONTINUE_ASSISTANT_MESSAGE_MID_SENTENCE_PROMPT, /begin with a space/i);
     },
   },
   {

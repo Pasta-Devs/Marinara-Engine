@@ -309,11 +309,15 @@
 .ov-tab:has(.ov-tab__mode):has(.ov-tab__label--split) {
   min-width: max(11rem, 14em);
 }
-/* A full strip (DesktopTabStrip sets data-crowded): chat tabs drop their CO / RP / GM letters, keeping the mode's
-   symbol (and its name for screen readers), and squeeze to the symbol and the name's first letters, so more tabs fit
-   before any move to the overflow menu (QC Nov 28, panel 7 H2). */
-.ov-tabs[data-crowded] .ov-tab__mode-code {
+/* A full strip (DesktopTabStrip sets data-crowded): chat tabs keep their CO / RP / GM letters, which tell two chats
+   of the same name apart, and drop the mode's symbol next to them instead (p1-08). The tabs share the room evenly,
+   all squeezing alike down to the letters and the name's first letters, so more tabs fit before any move to the
+   overflow menu and no gap is left before it (QC Nov 28, panel 7 H2). */
+.ov-tabs[data-crowded] .ov-tab__mode:has(.ov-tab__mode-code) .ov-tab__mode-icon {
   display: none;
+}
+.ov-tabs[data-crowded] > .ov-tab {
+  flex: 1 1 0;
 }
 .ov-tabs[data-crowded] .ov-tab:has(.ov-tab__mode) {
   min-width: 9.5em;
@@ -5949,6 +5953,11 @@ input.ov-edhead__title:focus {
 .ov-rpf__btn.is-accent {
   color: var(--ov-accent-text);
 }
+/* Regenerate that the message box's draft will steer (QC panel 6, p5-03). */
+.ov-rpf__btn.is-guided {
+  background: color-mix(in srgb, var(--ov-accent-text) 15%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ov-accent-text) 35%, transparent);
+}
 /* The message's tool row and footer clip what is drawn outside them (the footer folds to no height), which cut
    a button's focus ring to two brackets (QC panel 3 p6-07, p7-01): the ring is drawn inside the button. */
 .ov-rpf :is(button, [role="button"]):focus-visible {
@@ -11355,10 +11364,16 @@ input.ov-edhead__title:focus {
   white-space: nowrap;
 }
 @media (hover: hover) {
-  .ov-cs .ov-persona-reassign:hover {
+  .ov-cs .ov-persona-reassign:not(:disabled):hover {
     color: var(--ov-text);
     text-decoration: underline;
   }
+}
+/* With no persona picked there is nothing to apply: it reads as unavailable, not as a link (QC panel 6, p2-12). */
+.ov-cs .ov-persona-reassign:disabled {
+  color: var(--ov-muted);
+  cursor: not-allowed;
+  opacity: 0.6;
 }
 
 /* ─── Connections landing (board "ConnList"): accounts table with nested models ─── */
@@ -21715,6 +21730,7 @@ button.ov-conn-card__name:hover b {
   min-height: 0;
   min-width: 0;
   overflow: hidden;
+  overflow: clip;
 }
 .mari-dock-row[data-dock-columns] {
   container: mari-dock-row / inline-size;
@@ -21932,6 +21948,10 @@ button.ov-conn-card__name:hover b {
   min-height: 0;
   flex-direction: column;
   overflow: hidden;
+  /* clip, not hidden: a hidden box still scrolls from code, and scrollIntoView inside Chat settings (Find a setting,
+     Add a basic HUD) scrolled the whole pane, title and search out of view with a dead strip below (QC panel 6,
+     p2-06/p5-08/p9-07). Only the list inside scrolls. */
+  overflow: clip;
 }
 /* The docked window fills its pane, with no move or resize; its tab carries the title and close. It keeps its own
    frame, so the chat widget skins (Dottore, Professor Mari, a theme's --mari-window-* hooks) dress it as before. */
@@ -21944,6 +21964,10 @@ button.ov-conn-card__name:hover b {
   min-height: 0;
   margin: 0.375rem;
   box-shadow: none;
+}
+/* Same reason as the pane body: a docked window never scrolls as a whole. */
+.mari-window.mari-window--docked {
+  overflow: clip;
 }
 .mari-window--docked[hidden] {
   display: none !important;

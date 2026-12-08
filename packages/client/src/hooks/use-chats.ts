@@ -517,6 +517,13 @@ function hasLocalGeneration(state: ReturnType<typeof useChatStore.getState>, cha
   );
 }
 
+/** How many older messages the next Load more brings in, for a message jump that must reach far back. */
+const olderPageLimits = new Map<string, number>();
+/** The next older page of this chat reaches back `count` messages at least (a /goto or Search all chats jump). */
+export function loadOlderMessagesTo(chatId: string, count: number) {
+  olderPageLimits.set(chatId, count);
+}
+
 /** One definition for the transcript query, so a row can prefetch exactly what the chat view reads. */
 function chatMessagesQueryOptions(chatId: string, pageSize: number) {
   return infiniteQueryOptions({
@@ -525,7 +532,9 @@ function chatMessagesQueryOptions(chatId: string, pageSize: number) {
       // A fetch (or refetch) starts from the newest page; Load more only adds older ones.
       (pageParam ? loadMoreStarts : transcriptFetchStarts).set(chatId, Date.now());
       const params = new URLSearchParams();
-      if (pageSize > 0) params.set("limit", String(pageSize));
+      const reach = pageParam ? (olderPageLimits.get(chatId) ?? 0) : 0;
+      if (pageParam) olderPageLimits.delete(chatId);
+      if (pageSize > 0) params.set("limit", String(Math.max(pageSize, reach)));
       if (pageParam) params.set("before", pageParam);
       const qs = params.toString();
       return api

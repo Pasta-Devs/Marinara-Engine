@@ -1015,9 +1015,11 @@ export function AppShell({
       useUIStore.setState({ sidebarOpen: false });
     }
     // A touch screen can turn into the other shell at any moment: have the phone stylesheet ready, so the
-    // first rotation doesn't show a blank frame while it downloads.
+    // first rotation doesn't show a blank frame while it downloads. Holding a message uses it too (its actions
+    // sheet), so it loads first thing (tier 0): queued behind a busy app's requests, the first hold waited seconds
+    // for it (p2-20).
     if (!isMobile && overhaulEnabled && window.matchMedia?.("(hover: none) and (pointer: coarse)").matches) {
-      scheduleBackgroundPreload("styles:mobile", () => loadOverhaulStyles("mobile"));
+      scheduleBackgroundPreload("styles:mobile", () => loadOverhaulStyles("mobile"), 0);
     }
   }, [isMobile, overhaulEnabled]);
   // New layout: the Library pages, the editors they open and the chat surfaces come in the background

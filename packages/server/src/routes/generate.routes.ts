@@ -34,6 +34,7 @@ import {
   selfieFollowsImagesDefault,
   AUDIO_MIME_MAP,
   getRoleplaySoundSource,
+  continuationStartsNewParagraph,
 } from "@marinara-engine/shared";
 import {
   GAME_STARTING_GEAR_TAKEN_KEY,
@@ -1007,6 +1008,7 @@ import {
 import {
   CONTINUE_ASSISTANT_MESSAGE_PROMPT,
   CONTINUE_ASSISTANT_MESSAGE_DIRECT_PROMPT,
+  CONTINUE_ASSISTANT_MESSAGE_MID_SENTENCE_PROMPT,
   clampRoleplaySummaryContextSize,
   clampRoleplaySummaryInterval,
   clampRoleplaySummaryMaxTokens,
@@ -6749,9 +6751,11 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
         if (input.continueMessageId) {
           finalMessages.push({
             role: "user" as const,
-            content: input.continueAddsNewline
-              ? CONTINUE_ASSISTANT_MESSAGE_PROMPT
-              : CONTINUE_ASSISTANT_MESSAGE_DIRECT_PROMPT,
+            content: !input.continueAddsNewline
+              ? CONTINUE_ASSISTANT_MESSAGE_DIRECT_PROMPT
+              : continuationStartsNewParagraph(continueTargetMessage?.content)
+                ? CONTINUE_ASSISTANT_MESSAGE_PROMPT
+                : CONTINUE_ASSISTANT_MESSAGE_MID_SENTENCE_PROMPT,
           });
           logger.debug("[generate] Injected continuation prompt for assistant message %s", input.continueMessageId);
         }

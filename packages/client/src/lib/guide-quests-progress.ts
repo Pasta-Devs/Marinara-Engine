@@ -97,14 +97,30 @@ export function unskipGuideQuest(id: string) {
 
 let aiBasicsOfferHeld = false;
 /**
- * A skipped tour holds the "New to AI chat?" offer until the app next opens, so it never opens right after the tour
- * as a second layer, even when a Main model is already set (QC panel 5, p8-20).
+ * A tour that ended (either kind, skipped or finished) holds the "New to AI chat?" offer until the app next opens,
+ * so it never opens right after the tour as a second layer (QC panel 5, p8-20; QC panel 6, p4-14).
  */
 export function holdAiBasicsOfferThisSession() {
   aiBasicsOfferHeld = true;
 }
 export function isAiBasicsOfferHeld() {
   return aiBasicsOfferHeld;
+}
+
+/**
+ * Whether the "New to AI chat?" window may open now. One onboarding prompt at most (QC panel 6, p2-15/p4-14/p5-02):
+ * never in the session a tour closed in, and never for someone already chatting with a working Main model.
+ */
+export function aiBasicsOfferDue(input: {
+  offer: AiBasicsOfferAnswer | null;
+  hasMain: boolean;
+  /** A chat that holds a real exchange (more than a greeting and one line). */
+  hasChatted: boolean;
+  held: boolean;
+}): boolean {
+  if (input.held || (input.hasMain && input.hasChatted)) return false;
+  if (input.offer === null) return true;
+  return input.offer === "later" && input.hasMain;
 }
 
 export function answerAiBasicsOffer(answer: AiBasicsOfferAnswer) {

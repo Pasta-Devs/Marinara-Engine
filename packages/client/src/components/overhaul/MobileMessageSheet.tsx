@@ -105,6 +105,9 @@ export function useLongPress(onLongPress: () => void, enabled: boolean) {
       if (target.closest("button, a, input, textarea, select, [contenteditable='true']")) return;
       start.current = { x: event.clientX, y: event.clientY };
       lastPressPoint = start.current;
+      // The sheet needs the phone stylesheet (a tablet's desktop layout only preloads it): fetch it while the
+      // finger is still down, so the sheet shows as the hold ends instead of after the download (p2-20).
+      if (!overhaulStylesReady("mobile")) void loadOverhaulStyles("mobile");
       timer.current = setTimeout(() => {
         // Only a finger hold is followed by a click (on release), which must not also run the tap handler.
         fired.current = true;

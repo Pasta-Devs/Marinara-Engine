@@ -233,6 +233,9 @@ export function ChatBranchesPanel({
                 className="ov-cb-io__btn"
                 aria-haspopup="menu"
                 aria-expanded={exportMenuOpen}
+                // Named when a narrow window drops the label too (QC panel 6, p2-04), and found by Find a setting.
+                aria-label={localizeUi("chat.branches.exportChat")}
+                title={localizeUi("chat.branches.exportChatTitle")}
                 disabled={exportChat.isPending}
                 onClick={() => setExportMenuOpen((open) => !open)}
               >

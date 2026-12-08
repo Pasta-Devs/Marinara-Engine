@@ -180,6 +180,14 @@ console.log("things to try: OK");
     assert.ok(!greetingTicks.done.includes(id), `${id} doesn't tick from a chat nobody talked in`);
   }
 
+  // A chat written all at once (imported or seeded) with a real exchange in it counts as talked in (p5-02).
+  const importedTicks = await progressFor(
+    new Map<unknown, unknown[]>([
+      [schema.chats, [{ ...chat("roleplay", {}, greetingOnly), messageCount: 30 }]],
+    ]),
+  );
+  assert.ok(importedTicks.done.includes("C3"), "a 30-message Roleplay ticks C3 even when its times are close");
+
   const realTicks = await progressFor(
     new Map<unknown, unknown[]>([
       [

@@ -140,6 +140,10 @@ function plainNetworkError(msg: string): string | null {
   return null;
 }
 
+/** The browser could not reach Marinara's own server (a dropped network, the server stopped): its raw words were
+ *  "Failed to fetch" or "NetworkError when attempting to fetch resource" (QC panel 6, p11-13). */
+const BROWSER_FETCH_FAILURE = /^(?:Failed to fetch|NetworkError when attempting to fetch resource\.?|Load failed)$/i;
+
 /** Show a persistent, copyable error toast and log to console */
 function showError(msg: string, options?: Pick<ExternalToast, "action" | "id" | "duration">) {
   const formatted = plainNetworkError(msg) ?? formatGenerationParameterError(msg);
@@ -156,6 +160,13 @@ function showError(msg: string, options?: Pick<ExternalToast, "action" | "id" | 
  */
 function showReplyError(msg: string, mode: string | null | undefined, connectionId?: string | null) {
   // Marinara's own access checks and a provider's concurrency limit already have their own, more specific wording.
+  // The reply's own "Failed · Retry" line is the way back; the connection is not at fault, so no Open connection.
+  if (BROWSER_FETCH_FAILURE.test(msg.trim())) {
+    const plain = translate("generation.errors.serverUnreachable");
+    console.error("[Generation]", msg);
+    toast.error(plain, mode === "game" ? {} : { duration: 6000 });
+    return plain;
+  }
   const specific = isPrivilegedAccessError(msg) || isConcurrencyLimitError(msg);
   // A dead server, a refused key or an empty balance is fixed on the connection's page, so the toast leads there.
   const connectionTrouble = !specific && (!!plainNetworkError(msg) || !!combatSetupFailureKind(msg));
@@ -4000,8 +4011,16 @@ export function useGenerate() {
                   createdAt,
                   updatedAt: createdAt,
                 }));
-              unpersistedPartialMessage = created;
-              persistedMessages.set(created.id, created);
+              // A reply the user stopped is marked, so it does not read as finished (p11-04).
+              const stoppedReply =
+                abortController.signal.aborted && !replyErrorSeen && partialRole === "assistant"
+                  ? await api
+                      .patch<Message>(`/chats/${params.chatId}/messages/${created.id}/extra`, { stoppedByUser: true })
+                      .catch(() => null)
+                  : null;
+              const savedReply = stoppedReply ?? created;
+              unpersistedPartialMessage = savedReply;
+              persistedMessages.set(savedReply.id, savedReply);
             } catch (error) {
               console.warn(
                 "[use-generate] Failed to persist stopped partial message; keeping cache-only fallback",

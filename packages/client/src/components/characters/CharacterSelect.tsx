@@ -323,7 +323,13 @@ export function CharacterSelect(props: CharacterSelectProps) {
               setOpen(false);
               props.onCreate?.();
             }
-          : undefined
+          : getCharactersFor
+            ? // A new chat's character picker: the new card is picked here once it is made (QC panel 6, p11-11).
+              (name?: string) =>
+                getCharacter(() =>
+                  useUIStore.getState().openModal("create-character", name ? { defaultName: name } : undefined),
+                )()
+            : undefined
       }
       emptyActions={emptyActions}
       autoFocusSearch={typeof window !== "undefined" && !!window.matchMedia?.("(pointer: fine)").matches}

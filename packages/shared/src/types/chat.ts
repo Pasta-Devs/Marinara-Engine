@@ -1099,6 +1099,8 @@ export interface MessageExtra {
   tokenCount: number | null;
   /** Generation metadata */
   generationInfo: GenerationInfo | null;
+  /** The user pressed Stop before this reply finished; cleared once it is continued. */
+  stoppedByUser?: boolean | null;
   /** User-uploaded or generated attachments associated with this message. */
   attachments?: MessageAttachment[] | null;
   /**

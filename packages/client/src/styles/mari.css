@@ -2065,6 +2065,45 @@ html[data-marinara-effects-paused="true"] .mari-pull-overlay[data-mari-edge] .ma
   color: var(--marinara-chat-chrome-text);
 }
 
+/* A reply the user stopped part way (p11-04): a small muted tag, then Continue. */
+.mari-msg-stopped {
+  display: flex;
+  width: fit-content;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.35rem;
+  color: var(--muted-foreground);
+  font-size: 0.6875rem;
+  line-height: 1.4;
+}
+
+.mari-msg-stopped__tag {
+  padding: 0 0.35rem;
+  border: 1px solid var(--mari-hairline, var(--border));
+  border-radius: 0.25rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.mari-msg-stopped__continue {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--foreground);
+  text-decoration: underline 1px var(--mari-hairline, var(--border));
+  text-underline-offset: 3px;
+}
+
+[data-chat-mode] .mari-msg-stopped__continue {
+  color: var(--marinara-chat-chrome-text, var(--foreground));
+}
+
+@media (pointer: coarse) {
+  .mari-msg-stopped__continue {
+    min-height: 2.75rem;
+  }
+}
+
 /* R14: the newest unresolved failure. No box: a red label, the provider's words muted, then the actions. */
 .mari-run-error {
   display: grid;

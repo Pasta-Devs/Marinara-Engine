@@ -451,7 +451,7 @@ export const FEATURE_FINDER_ENTRIES: readonly FeatureEntry[] = [
     id: "exportChat",
     name: "Export a chat",
     summary:
-      "Chat settings > Chat Branches has the export buttons: JSONL, Text, Markdown or Story. Export a range saves only some messages.",
+      "A chat's ⋯ menu in the chat list has Export…, and so does Chat settings > Chat Branches: JSONL, Text, Markdown or Story. Export a range saves only some messages.",
     sillyTavern: [],
     plain: ["export chat", "export a chat", "save chat", "download chat", "chat export"],
     guide: "chats/export-import.md#export-a-single-chat",

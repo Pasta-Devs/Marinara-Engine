@@ -296,6 +296,7 @@ import {
   rulesetCombatStyles,
 } from "@marinara-engine/shared";
 import type { Chat, GameCombatStyle, Lorebook } from "@marinara-engine/shared";
+import { isPlaceholderChatName, newChatName } from "../../lib/chat-naming";
 import { normalizeSpritePlacements } from "../../components/chat/sprite-placement";
 import { type LocalSpriteVisualSettings } from "../../components/chat/local-sprite-visual-settings";
 import {
@@ -1394,12 +1395,25 @@ export function ChatSettingsDrawer({
       setPendingAddedCards((pending) => pending.filter((card) => card.charId !== charId));
     } else {
       current.push(charId);
+      const char = characters.find((c) => c.id === charId);
+      // A chat started with nobody in it ("New Roleplay") takes the first character's name, as the setup names it;
+      // a name the user gave it stays (QC panel 6, p1-06).
+      const named =
+        chatCharIds.length === 0 &&
+        char &&
+        isPlaceholderChatName(chat.name, [
+          localizeUi("navigation.chatSidebar.new.roleplay"),
+          localizeUi("navigation.chatSidebar.new.conversation"),
+          "New Roleplay",
+          "New Conversation",
+        ])
+          ? newChatName([charName(char)], chat.name, qc.getQueryData<Chat[]>(chatKeys.list()), chat)
+          : null;
       updateChat.mutate(
-        { id: chat.id, characterIds: current },
+        { id: chat.id, characterIds: current, ...(named ? { name: named } : {}) },
         {
           onSuccess: () => {
             syncGamePartyMetadata(current);
-            const char = characters.find((c) => c.id === charId);
             if (!char) return;
             // A DM has no greeting, but the card's questions are still asked.
             const { greetings, dialogueColor } = isConversation
