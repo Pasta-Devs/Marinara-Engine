@@ -20,6 +20,9 @@ const MAX_SUMMARY_CONTEXT_SIZE = 500;
 export const CONTINUE_ASSISTANT_MESSAGE_PROMPT = "Your last message got cut off! Please, continue!";
 export const CONTINUE_ASSISTANT_MESSAGE_DIRECT_PROMPT =
   "Your last message got cut off. Continue it exactly from where it stopped. Your output will be appended directly to the final character of that message with no newline or separator. Do not restart, repeat, or add leading whitespace.";
+/** For a message stopped mid-sentence: the continuation is joined to it with no line break. */
+export const CONTINUE_ASSISTANT_MESSAGE_MID_SENTENCE_PROMPT =
+  "Your last message got cut off mid-sentence. Continue it exactly from where it stopped, finishing that sentence first. Your output will be appended directly to the final character of that message with no newline, so begin with a space when your first word is a new word. Do not restart or repeat it.";
 
 export function formatRoleplaySummaryChatLog(
   messages: readonly { role: string; content: string }[],
