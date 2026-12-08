@@ -7,7 +7,7 @@
  * Tags (#10142) copy the character Metadata tab's Tags field (WardrobeItemTags).
  */
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Camera, ChevronRight, Crop, Plus, Star, Trash2, User } from "lucide-react";
+import { ArrowUpDown, Camera, ChevronRight, Crop, Plus, Star, Trash2, User } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import {
   WARDROBE_ITEM_DESCRIPTION_MAX,
@@ -44,11 +44,13 @@ import {
   type AppearanceTab,
 } from "./AppearanceImageTags";
 import { CardProseSectionHeader, type CardProseVariant } from "./CardProse";
+import { WardrobeImportExportModal } from "./WardrobeImportExportModal";
 import { WardrobeItemTagChips, WardrobeItemTags } from "./WardrobeItemTags";
 
 type Props = {
   variant: CardProseVariant;
   entityId: string | null;
+  entityName?: string;
   items: WardrobeItem[];
   onChange: (items: WardrobeItem[]) => void;
   /** A sprite folder badge asked for this item (#10095): it unfolds and reports its element once. */
@@ -65,6 +67,7 @@ const TEXTAREA_CLASS =
 export function CardWardrobe({
   variant,
   entityId,
+  entityName,
   items,
   onChange,
   focusItem,
@@ -74,6 +77,7 @@ export function CardWardrobe({
   const { t } = useTranslation();
   // New items open; saved ones start folded so a long wardrobe stays scannable.
   const [openIds, setOpenIds] = useState<Set<string>>(() => new Set());
+  const [transferOpen, setTransferOpen] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
   const latestOnItemFocused = useRef(onItemFocused);
   latestOnItemFocused.current = onItemFocused;
@@ -109,10 +113,30 @@ export function CardWardrobe({
   // The same frame as the card's prose fields (CardProseTextarea), so it reads as Appearance's sibling.
   return (
     <div className="mari-editor-panel space-y-3 p-3">
-      <CardProseSectionHeader
-        title={t("ui.cards.wardrobe.title")}
-        subtitle={t("ui.cards.wardrobe.subtitle")}
-        helpText={t("ui.cards.wardrobe.help")}
+      <div className="flex items-start justify-between gap-3">
+        <CardProseSectionHeader
+          className="min-w-0 flex-1"
+          title={t("ui.cards.wardrobe.title")}
+          subtitle={t("ui.cards.wardrobe.subtitle")}
+          helpText={t("ui.cards.wardrobe.help")}
+        />
+        <button
+          type="button"
+          onClick={() => setTransferOpen(true)}
+          className="mari-editor-action inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-xs md:min-h-9"
+        >
+          <ArrowUpDown size="0.875rem" aria-hidden />
+          {t("ui.cards.wardrobe.importExport")}
+        </button>
+      </div>
+      <WardrobeImportExportModal
+        open={transferOpen}
+        onClose={() => setTransferOpen(false)}
+        variant={variant}
+        entityId={entityId}
+        entityName={entityName}
+        items={items}
+        onImport={onChange}
       />
       <div ref={listRef} className="space-y-3">
         {items.map((item) => (
