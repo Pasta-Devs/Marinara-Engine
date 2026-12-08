@@ -73,3 +73,39 @@ export function parseNpcStoryProfiles(raw: string, names: string[]): Map<string,
   }
   return profiles;
 }
+
+/** The profiles a prompt review was built from, under the names asked for, to come back with the confirmed prompts. */
+export function npcStoryProfilesForReview(
+  npcs: Array<{ name: string }>,
+  profiles: ReadonlyMap<string, NpcStoryProfile>,
+): Array<NpcStoryProfile & { name: string }> | undefined {
+  const rows: Array<NpcStoryProfile & { name: string }> = [];
+  const seen = new Set<string>();
+  for (const npc of npcs) {
+    const key = normalizeCharacterLookupName(npc.name);
+    const profile = profiles.get(key);
+    if (!profile || seen.has(key)) continue;
+    seen.add(key);
+    rows.push({ name: npc.name, ...profile });
+  }
+  return rows.length > 0 ? rows : undefined;
+}
+
+/** The reviewed profiles a confirmed `generate-assets` request carries, by normalized name. */
+export function npcStoryProfilesFromRequest(
+  rows:
+    Array<{ name: string; description: string; gender?: string | null; pronouns?: string | null }> | null | undefined,
+): Map<string, NpcStoryProfile> {
+  const profiles = new Map<string, NpcStoryProfile>();
+  for (const row of rows ?? []) {
+    const key = normalizeCharacterLookupName(row.name);
+    const description = text(row.description, 500);
+    if (!key || !description || profiles.has(key)) continue;
+    profiles.set(key, {
+      description,
+      gender: text(row.gender, 80) || null,
+      pronouns: text(row.pronouns, 80) || null,
+    });
+  }
+  return profiles;
+}
