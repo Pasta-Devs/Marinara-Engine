@@ -14216,6 +14216,11 @@ input.ov-edhead__title:not(#ov-x) {
   right: 0;
   max-width: min(20rem, calc(100vw - 1rem));
 }
+/* An open header menu (Chat, ⋯) paints over the section rail below it, which sits on the same layer and comes later
+   in the page: on a tablet the Chat menu opened under the rail (QC panel 6, p6-01). */
+.ov-edhead:has(.ov-rail__more) {
+  z-index: 7;
+}
 
 /* Settings action buttons ("Open", "Manage"...) read as buttons: full text colour, not the dimmed pink link tint
    that measured 2.85:1 (panel 2). Primary actions too: Settings > Data showed pink "Download backup" and "Check
