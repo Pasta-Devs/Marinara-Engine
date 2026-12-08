@@ -65,7 +65,7 @@ Fordert dein Gerät reduzierte Bewegung an, entfallen beide Animationen.
 - **Reduce Ambient Animations & Effects** (Umgebungsanimationen und Effekte reduzieren) stoppt dekorative Animationen, Umgebungspartikel, rotierende Vorschauen und das schrittweise Einblenden von Text. Marinara tut das auch, wenn dein Gerät reduzierte Bewegung anfordert.
 - **Show Dice Rolls as Text** (Würfe als Text anzeigen, standardmäßig aus) zeigt jeden Wurf als kurze Textzeile mit den Würfeln, ihren Ergebnissen und der Summe statt als animierte Würfel. Gewürfelt wird trotzdem, und das Modell und das Game bekommen weiterhin die Ergebnisse. Die Option gilt in jedem Chat-Modus, auch für die Würfel in Fertigkeitsproben.
 - **Breite der Desktop-Seitenleiste** legt die Breite der Seitenleiste auf einem Computer fest, von 280 bis 480 px. **Chats** und die Panels, etwa **Charaktere** und **Einstellungen**, öffnen sich alle in dieser einen Seitenleiste. **Breite zurücksetzen** setzt sie auf 320 px zurück. Du kannst auch den inneren Rand der Seitenleiste ziehen. Auf Smartphones und Tablets bleiben die Panels im Vollbild.
-- **Position der Desktop-Seitenleiste** dockt die Seitenleiste **Rechts** (Standard) oder **Links** im Fenster an. Bei **Links** wird die obere Leiste gespiegelt: **Chats** und die Panel-Schaltflächen wandern nach links, **Startseite** nach rechts. Das gilt nur auf einem Computer. Auf Smartphones und Tablets bleibt das Layout unverändert.
+- **Position der Seitenleiste** dockt die Seitenleiste **Rechts** (Standard) oder **Links** im Fenster an. Bei **Links** wird die obere Leiste gespiegelt: **Chats** und die Panel-Schaltflächen wandern nach links, **Startseite** nach rechts. Auf Smartphones und Tablets wird die obere Leiste ebenfalls gespiegelt: Auf einem Smartphone im Hochformat wandert die Schaltfläche **Mehr** nach links, und ihr Menü öffnet sich von dort. Die Panels öffnen sich dort weiterhin im Vollbild.
 
 ### Chat widget style
 
@@ -127,7 +127,7 @@ Der Abschnitt **Backgrounds** (Hintergründe) enthält die Auswahl **Chat Backgr
 
 | Einstellung | Was sie tut | Standard |
 | --- | --- | --- |
-| **Chat-Position** | Wo Nachrichten und Eingabefeld auf breiten Bildschirmen stehen: **Links**, **Mitte** oder **Rechts**. Eine offene Seitenleiste oder ein Tracker Panel auf derselben Seite verschiebt sie entsprechend (siehe **Position der Desktop-Seitenleiste**). Smartphones nutzen weiterhin die volle Breite. | **Mitte** |
+| **Chat-Position** | Wo Nachrichten und Eingabefeld auf breiten Bildschirmen stehen: **Links**, **Mitte** oder **Rechts**. Eine offene Seitenleiste oder ein Tracker Panel auf derselben Seite verschiebt sie entsprechend (siehe **Position der Seitenleiste**). Smartphones nutzen weiterhin die volle Breite. | **Mitte** |
 | **Visual Novel display** | Zeigt jeweils einen fertigen Absatz mit Dialogporträt und deinen Sprites. Die Einstellung ändert den aktuellen Roleplay-Chat und den Standard für Chats ohne gespeicherten Stil. | Aus |
 | **Roleplay Messages Background Opacity** | Ein Schieberegler von 0 % bis 100 %. Senke den Wert, damit der Hintergrund durch die Sprechblasen scheint. | 90 % |
 | **Roleplay Avatars** | Der Avatar-Stil neben jeder Nachricht: **None**, **Small Circles**, **Small Rectangles** oder **Glued Side Panel**. | **Small Circles** |

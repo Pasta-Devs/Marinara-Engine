@@ -67,7 +67,7 @@
 - **Reduce Ambient Animations & Effects**(减少环境动画和特效) 会停止装饰性动画、环境粒子、轮换预览和文字逐渐显现的效果。设备要求减少动态效果时，Marinara 也会这样做。
 - **Show Dice Rolls as Text**(以文字显示掷骰，默认关闭) 把每次掷骰显示成一行简短的文字，列出骰子、各自的结果和总数，而不是播放骰子动画。掷骰仍然照常进行，模型和游戏也照样会拿到结果。它在所有聊天模式下都生效，包括技能检定里的掷骰。
 - **Desktop sidebar width**(桌面端侧边栏宽度) 设置电脑上侧边栏的宽度，范围为 280 到 480 px。**Chats**(聊天) 以及 **Characters**(角色)、**Settings**(设置) 等面板都在这一个侧边栏里打开。**Reset width**(重置宽度) 会把宽度恢复为 320 px。也可以拖动侧边栏的内侧边缘调整。手机和平板保持全屏面板。
-- **Desktop sidebar side**(桌面端侧边栏位置) 把侧边栏固定在窗口的 **Right**(右侧，默认) 或 **Left**(左侧)。选择 **Left** 时，顶栏也会镜像排列：**Chats** 和面板按钮移到左侧，**Home**(主页) 移到右侧。这只在电脑上生效，手机和平板保持原有布局。
+- **Sidebar side**(侧边栏位置) 把侧边栏固定在窗口的 **Right**(右侧，默认) 或 **Left**(左侧)。选择 **Left** 时，顶栏也会镜像排列：**Chats** 和面板按钮移到左侧，**Home**(主页) 移到右侧。手机和平板上的顶栏同样会镜像排列：在竖屏手机上，**More**(更多) 按钮移到左侧，它的菜单也从左侧打开。面板仍以全屏方式打开。
 
 ### 聊天组件样式
 
@@ -129,7 +129,7 @@
 
 | 设置 | 作用 | 默认值 |
 | --- | --- | --- |
-| **Chat position**(聊天位置) | 宽屏时消息和输入框的位置：**Left**、**Center**(居中) 或 **Right**。同一侧打开了侧边栏或 Tracker Panel 时，它们会随之移开（见 **Desktop sidebar side**）。手机上聊天始终占满整个宽度。 | **Center** |
+| **Chat position**(聊天位置) | 宽屏时消息和输入框的位置：**Left**、**Center**(居中) 或 **Right**。同一侧打开了侧边栏或 Tracker Panel 时，它们会随之移开（见 **Sidebar side**）。手机上聊天始终占满整个宽度。 | **Center** |
 | **Visual Novel display**(视觉小说显示) | 每次显示一个写完的段落，配上对白半身像和你的立绘。它会改变当前的 Roleplay 聊天，也会改变尚未保存样式的聊天所用的默认值。 | 关闭 |
 | **Roleplay Messages Background Opacity**(Roleplay 消息背景不透明度) | 0% 到 100% 的滑块。调低它，背景就会透过消息气泡显出来。 | 90% |
 | **Roleplay Avatars**(Roleplay 头像) | 每条消息旁边的头像样式：**None**(无)、**Small Circles**(小圆形)、**Small Rectangles**(小矩形) 或 **Glued Side Panel**(贴边侧面板)。 | **Small Circles** |

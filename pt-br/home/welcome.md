@@ -25,7 +25,7 @@ Na primeira vez que você abre Marinara, começa um tour guiado curto. Veja [O t
 
 A tela inicial aparece quando nenhum chat está aberto. Ela lembra um navegador da web: abas e favoritos no topo e widgets abaixo.
 
-- **Abas.** **Professor** abre a Professor Mari. Alguns agentes instalados acrescentam uma aba própria. Para voltar à página principal de qualquer aba, clique em **Home**, no canto superior esquerdo da barra superior. No computador, com a barra lateral acoplada à esquerda, **Home** fica no canto superior direito.
+- **Abas.** **Professor** abre a Professor Mari. Alguns agentes instalados acrescentam uma aba própria. Para voltar à página principal de qualquer aba, clique em **Home**, no canto superior esquerdo da barra superior. Com **Sidebar side** (lado da barra lateral) definido como **Left** (esquerda) em **Settings → Appearance → App**, **Home** fica no canto superior direito.
 - **Barra de busca.** No computador, clique na barra abaixo das abas, ou pressione <kbd>Ctrl</kbd>+<kbd>K</kbd> (<kbd>⌘</kbd>+<kbd>K</kbd> no Mac), para encontrar chats, personagens, configurações e mais. Celulares, tablets e janelas estreitas não mostram essa barra.
 - **Favoritos.** Atalhos para **Discord**, **Support**, **Credits**, **Documentation**, **Tutorial**, **FAQ**, **Achievements** e **Widgets**. **Achievements** só aparece quando a configuração Achievements está ativada. Os favoritos só aparecem na página principal. No celular, no tablet ou em uma janela estreita, toque no botão de favoritos (**Open bookmarks**: abrir os favoritos) à esquerda das abas para vê-los como uma lista.
 
