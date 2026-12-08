@@ -2830,15 +2830,23 @@ export const ChatMessage = memo(function ChatMessage({
 
   // Resolve character info from characters that actually belong to this chat.
   const charInfo = message.characterId && scopedCharacterMap ? scopedCharacterMap.get(message.characterId) : null;
+  // A reply written while the chat had no character saved no character and an empty roster: it stays the
+  // narrator's ("Assistant") instead of taking the first character added later (QC panel 6, p1-06). Older replies
+  // without a roster still fall back to the chat's character, as before.
+  const writtenWithoutCharacter =
+    !isUser &&
+    !message.characterId &&
+    Array.isArray(extra.mergedRosterCharacterIds) &&
+    extra.mergedRosterCharacterIds.length === 0;
   const fallbackChatCharacterEntry = useMemo(() => {
-    if (!scopedCharacterMap) return null;
+    if (!scopedCharacterMap || writtenWithoutCharacter) return null;
     const orderedIds = chatCharacterIds?.length ? chatCharacterIds : Array.from(scopedCharacterMap.keys());
     for (const id of orderedIds) {
       const info = scopedCharacterMap.get(id);
       if (info) return { id, info };
     }
     return null;
-  }, [chatCharacterIds, scopedCharacterMap]);
+  }, [chatCharacterIds, scopedCharacterMap, writtenWithoutCharacter]);
   const resolvedCharacterInfo = charInfo ?? fallbackChatCharacterEntry?.info ?? null;
   const resolvedCharacterId = charInfo ? message.characterId : (fallbackChatCharacterEntry?.id ?? message.characterId);
   // Speaker for portable card://self/gallery refs. The isUser/isSystem gate is
@@ -2850,7 +2858,7 @@ export const ChatMessage = memo(function ChatMessage({
   const galleryIndex = useChatGalleryFilenameIndex(chatCharacterIds);
   const primaryCharInfo =
     resolvedCharacterInfo ??
-    (scopedCharacterMap
+    (scopedCharacterMap && !writtenWithoutCharacter
       ? (Array.from(scopedCharacterMap.values()).find(
           (candidate): candidate is NonNullable<typeof candidate> => !!candidate,
         ) ?? null)

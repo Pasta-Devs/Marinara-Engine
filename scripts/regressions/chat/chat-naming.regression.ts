@@ -1,7 +1,12 @@
 // One naming rule for new chats (QC panel 3 #12): a chat started from Home or from a character's page is named after
 // its characters, and a name another chat already has is numbered, so Recent chats no longer reads "Luna, Luna, Luna".
 import assert from "node:assert/strict";
-import { chatNameForCharacters, newChatName, numberedChatName } from "../../../packages/client/src/lib/chat-naming";
+import {
+  chatNameForCharacters,
+  isPlaceholderChatName,
+  newChatName,
+  numberedChatName,
+} from "../../../packages/client/src/lib/chat-naming";
 
 assert.equal(chatNameForCharacters(["Luna"], "New Roleplay"), "Luna");
 assert.equal(chatNameForCharacters(["Luna", null, " Sam "], "New Roleplay"), "Luna, Sam");
@@ -50,3 +55,13 @@ assert.equal(newChatName(["Luna"], "New Conversation", mixed, { mode: "conversat
 assert.equal(newChatName(["Luna"], "New Game", mixed, { mode: "game" }), "Luna");
 assert.equal(newChatName(["Luna"], "New Roleplay", mixed), "Luna (2)", "without a mode every chat counts");
 console.log("New chats share one naming rule and number duplicates within their mode.");
+
+// QC panel 6, p1-06: a chat still named "New Roleplay" takes its first character's name; a name the user gave it stays.
+{
+  const placeholders = ["New Roleplay", "New Conversation"];
+  assert.equal(isPlaceholderChatName("New Roleplay", placeholders), true);
+  assert.equal(isPlaceholderChatName("new roleplay (2)", placeholders), true);
+  assert.equal(isPlaceholderChatName("  ", placeholders), true);
+  assert.equal(isPlaceholderChatName("Kai's harbor night", placeholders), false);
+  assert.equal(isPlaceholderChatName("New Roleplay with Kai", placeholders), false);
+}
