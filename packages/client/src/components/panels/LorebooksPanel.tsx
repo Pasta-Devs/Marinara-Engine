@@ -303,25 +303,19 @@ export function LorebooksPanel() {
           const newTags = parseTags(lb).filter((t) => t !== tag);
           await updateLorebook.mutateAsync({ id: lb.id, tags: newTags });
         }
-        if (includedTagValues.includes(tag)) {
-          setIncludedTagValues(includedTagValues.filter((item) => item !== tag));
+        const { lorebookPanelIncludedTags: latestIncluded, lorebookPanelExcludedTags: latestExcluded } =
+          useUIStore.getState();
+        if (latestIncluded.includes(tag)) {
+          setIncludedTagValues(latestIncluded.filter((item) => item !== tag));
         }
-        if (excludedTagValues.includes(tag)) {
-          setExcludedTagValues(excludedTagValues.filter((item) => item !== tag));
+        if (latestExcluded.includes(tag)) {
+          setExcludedTagValues(latestExcluded.filter((item) => item !== tag));
         }
       } catch {
         toast.error(localizeUi("ui.panels.lorebookspanel.failedToRemoveTagFromSomeLorebooks"));
       }
     },
-    [
-      sort,
-      updateLorebook,
-      includedTagValues,
-      excludedTagValues,
-      setIncludedTagValues,
-      setExcludedTagValues,
-      localizeUi,
-    ],
+    [sort, updateLorebook, setIncludedTagValues, setExcludedTagValues, localizeUi],
   );
 
   // Filter by search

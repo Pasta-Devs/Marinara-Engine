@@ -206,6 +206,7 @@ export function PickerFolderList({
   const flatRows = (rows: readonly PickerFolderItem[]) => {
     const runs = groupSelectOptions(rows);
     if (runs.length === 1 && runs[0]!.group === undefined && rows.length >= VIRTUAL_MIN) {
+      const pickedIndex = picked ? rows.findIndex((item) => item.id === picked) : -1;
       return (
         <PanelVirtualList
           asList={false}
@@ -214,6 +215,7 @@ export function PickerFolderList({
           getItemKey={(index) => rows[index]!.id}
           renderRow={(index) => itemRow(rows[index]!, false)}
           estimateSize={36}
+          scrollToIndex={pickedIndex >= 0 ? pickedIndex : undefined}
         />
       );
     }

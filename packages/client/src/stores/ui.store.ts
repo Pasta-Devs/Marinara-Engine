@@ -5157,9 +5157,24 @@ export const useUIStore = create<UIState>()(
           persistedState && typeof persistedState === "object" ? (persistedState as Record<string, unknown>) : {};
         const savedPanelFloats = normalizePanelFloats(persisted);
         for (const key of LEGACY_SETTINGS_FLOAT_KEYS) delete persisted[key];
+        const legacyLorebookTag =
+          typeof persisted.lorebookPanelActiveTag === "string" && persisted.lorebookPanelActiveTag.trim()
+            ? persisted.lorebookPanelActiveTag.trim()
+            : null;
+        const hydratedLorebookIncluded = normalizePanelStringArray(persisted.lorebookPanelIncludedTags);
         return {
           ...currentState,
           ...persisted,
+          characterPanelTagMode: persisted.characterPanelTagMode === "any" ? "any" : "all",
+          lorebookPanelActiveTag: legacyLorebookTag,
+          lorebookPanelIncludedTags:
+            hydratedLorebookIncluded.length > 0
+              ? hydratedLorebookIncluded
+              : legacyLorebookTag
+                ? [legacyLorebookTag]
+                : [],
+          lorebookPanelExcludedTags: normalizePanelStringArray(persisted.lorebookPanelExcludedTags),
+          lorebookPanelTagMode: persisted.lorebookPanelTagMode === "any" ? "any" : "all",
           mariFloating: persisted.mariFloating === true,
           mariFloatRect: normalizeMariFloatRect(persisted.mariFloatRect),
           mariFloatZone: isMariFloatZone(persisted.mariFloatZone) ? persisted.mariFloatZone : null,

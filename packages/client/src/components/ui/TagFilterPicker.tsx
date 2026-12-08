@@ -49,6 +49,16 @@ export function TagFilterPicker({
 
   const items = useMemo((): PickerFolderItem[] => tags.map((tag) => ({ id: tag, label: tag })), [tags]);
 
+  // Match row state case-insensitively so variants like "action" and "Action" stay consistent with cycleTagFilter.
+  const { rowSelectedIds, rowExcludedIds } = useMemo(() => {
+    const lowerIncluded = new Set(includedTags.map((tag) => tag.toLowerCase()));
+    const lowerExcluded = new Set(excludedTags.map((tag) => tag.toLowerCase()));
+    return {
+      rowSelectedIds: tags.filter((tag) => lowerIncluded.has(tag.toLowerCase())),
+      rowExcludedIds: tags.filter((tag) => lowerExcluded.has(tag.toLowerCase())),
+    };
+  }, [tags, includedTags, excludedTags]);
+
   const selectedPills = useMemo((): PickerSelectedPill[] => {
     const includePills: PickerSelectedPill[] = includedTags.map((tag) => ({
       id: `in:${tag}`,
@@ -145,8 +155,8 @@ export function TagFilterPicker({
           <PickerFolderList
             items={items}
             folders={NO_FOLDERS}
-            selectedIds={includedTags}
-            excludedIds={excludedTags}
+            selectedIds={rowSelectedIds}
+            excludedIds={rowExcludedIds}
             multiple
             onToggle={handleToggleTag}
             searchLabel={t("ui.botBrowser.botbrowserview.searchTags")}
