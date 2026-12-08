@@ -237,10 +237,10 @@ Marinara guarda la mayor parte de tu configuración en el servidor, así que te 
 
 Gana el cambio más reciente. Si abres Marinara en un segundo dispositivo poco después de un cambio, su copia más antigua puede reemplazar tu cambio. Espera un momento antes de cambiar de dispositivo.
 
-Dos ajustes nunca se sincronizan. Configúralos de nuevo en cada dispositivo, en **Settings → Appearance → Text & Scale**:
+Algunos ajustes de Appearance nunca se sincronizan porque dependen del tamaño de la pantalla. Configúralos de nuevo en cada dispositivo:
 
-- **Display Size**, el tamaño del texto de la interfaz
-- **Chat Font Size**, el tamaño del texto del chat
+- **Display Size** y **Chat Font Size**, en **Settings → Appearance → Text & Scale**
+- **Roleplay Avatars** y **Message avatar scale**, en **Settings → Appearance → Roleplay**
 
 Mira [Configuración de apariencia](../appearance/appearance-settings.md). Si el servidor no está disponible, la app sigue funcionando con tu configuración local y lo reintenta la próxima vez que cambies algo.
 
