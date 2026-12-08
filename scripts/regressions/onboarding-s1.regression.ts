@@ -358,7 +358,7 @@ assert.match(
 );
 assert.match(
   editorSource,
-  /if \(unreadableOnboarding\) \{\s*toast\.error\(localizeUi\("ui\.characters\.onboarding\.unreadable"\)\);\s*return "failed";/,
+  /if \(unreadableOnboarding\) \{\s*onFailure\(localizeUi\("ui\.characters\.onboarding\.unreadable"\)\);\s*return "failed";/,
   "a save (including the leave-page save) explains why instead of sending a card the server rejects",
 );
 const wizardSource = readFileSync(
