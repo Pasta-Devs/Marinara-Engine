@@ -2337,7 +2337,9 @@ export const ChatSidebar = memo(function ChatSidebar() {
               <span
                 // A narrow drawer gives the time's place to the ⋯ on hover (overhaul.css).
                 data-chat-row-time={rowMenuOn && canHover ? "hover-hide" : ""}
-                className="mari-chrome-accent-text-muted shrink-0 text-[0.625rem] tabular-nums"
+                // A set width ("now" and "12m ago" alike), so the name beside it doesn't rewrap as the time ticks
+                // (QC panel 6, p9-16).
+                className="mari-chrome-accent-text-muted min-w-[4em] shrink-0 text-right text-[0.625rem] tabular-nums"
                 aria-hidden="true"
               >
                 {relativeTime}
@@ -2508,10 +2510,59 @@ export const ChatSidebar = memo(function ChatSidebar() {
           {overhaulMobile && !libraryLeft ? <MobileLibraryButton tour={false} /> : null}
           {overhaulDesktop ? (
             <>
+              {/* A touch screen's narrow sidebar folds these four into ⋯ (CSS), so the row stays one line. */}
+              <button
+                type="button"
+                className="ov-chats-fold-more ov-icon-btn ov-icon-btn--sm"
+                aria-label={localize("More actions")}
+                title={localize("More actions")}
+                aria-haspopup="menu"
+                onClick={(event) =>
+                  rowMenu.openFromEvent(
+                    event,
+                    localize("Chats"),
+                    [
+                      {
+                        key: "import",
+                        label: localize(isImportingChat ? "Importing chat" : "Import SillyTavern or Marinara chat JSONL"),
+                        icon: <Download size="1rem" />,
+                        disabled: isImportingChat,
+                        onSelect: openChatImport,
+                      },
+                      ...(activeModeHasChats
+                        ? [
+                            {
+                              key: "folder",
+                              label: localize("New folder"),
+                              icon: <FolderPlus size="1rem" />,
+                              onSelect: handleCreateFolder,
+                            },
+                          ]
+                        : []),
+                      {
+                        key: "refresh",
+                        label: localizeUi("chatList.refresh"),
+                        icon: <RefreshCw size="1rem" />,
+                        disabled: listRefreshing,
+                        onSelect: () => void refreshChatList(),
+                      },
+                      {
+                        key: "trash",
+                        label: localizeUi("chat.trash.title"),
+                        icon: <ArchiveRestore size="1rem" />,
+                        onSelect: openDeletedChatsPage,
+                      },
+                    ],
+                    "button",
+                  )
+                }
+              >
+                <MoreHorizontal size="0.8125rem" aria-hidden="true" />
+              </button>
               <button
                 onClick={openChatImport}
                 disabled={isImportingChat}
-                className="ov-icon-btn ov-icon-btn--sm"
+                className="ov-chats-fold ov-icon-btn ov-icon-btn--sm"
                 title={localize(isImportingChat ? "Importing chat" : "Import SillyTavern or Marinara chat JSONL")}
                 aria-label={localize(isImportingChat ? "Importing chat" : "Import SillyTavern or Marinara chat JSONL")}
               >
@@ -2520,7 +2571,7 @@ export const ChatSidebar = memo(function ChatSidebar() {
               {activeModeHasChats ? (
                 <button
                   onClick={handleCreateFolder}
-                  className="ov-icon-btn ov-icon-btn--sm"
+                  className="ov-chats-fold ov-icon-btn ov-icon-btn--sm"
                   title={localize("New folder")}
                   aria-label={localize("New folder")}
                 >
@@ -2530,7 +2581,7 @@ export const ChatSidebar = memo(function ChatSidebar() {
               <button
                 onClick={() => void refreshChatList()}
                 disabled={listRefreshing}
-                className="ov-icon-btn ov-icon-btn--sm"
+                className="ov-chats-fold ov-icon-btn ov-icon-btn--sm"
                 title={localizeUi("chatList.refresh")}
                 aria-label={localizeUi("chatList.refresh")}
               >
@@ -2549,7 +2600,7 @@ export const ChatSidebar = memo(function ChatSidebar() {
               <button
                 type="button"
                 onClick={openDeletedChatsPage}
-                className="ov-icon-btn ov-icon-btn--sm"
+                className="ov-chats-fold ov-icon-btn ov-icon-btn--sm"
                 title={localizeUi("chat.trash.title")}
                 aria-label={localizeUi("chat.trash.title")}
               >
@@ -3357,8 +3408,9 @@ function BranchRow({
           isActive ? "mari-chrome-text-strong font-medium" : "mari-chrome-text",
         )}
       >
-        {/* A long name gives way; its "· branch N" end stays (QC panel 3, F3). */}
-        <span className="line-clamp-2 min-w-0 [overflow-wrap:anywhere]">{nameHead}</span>
+        {/* A long name gives way on one line; its "· branch N" end stays right after it (QC panel 3, F3; panel 6,
+            p5-01: two lines left "Wren -", a gap, "· branch 2" and the rest of the name under it). */}
+        <span className="min-w-0 truncate">{nameHead}</span>
         {nameTail ? <span className="shrink-0 whitespace-nowrap">{nameTail}</span> : null}
       </span>
       {isBusy && <Spinner size="sm" className="shrink-0 text-[var(--muted-foreground)]" />}
@@ -3368,7 +3420,10 @@ function BranchRow({
         </span>
       )}
       {relativeTime && (
-        <span className="mari-chrome-accent-text-muted shrink-0 text-[0.625rem] tabular-nums" aria-hidden="true">
+        <span
+          className="mari-chrome-accent-text-muted min-w-[4em] shrink-0 text-right text-[0.625rem] tabular-nums"
+          aria-hidden="true"
+        >
           {relativeTime}
         </span>
       )}

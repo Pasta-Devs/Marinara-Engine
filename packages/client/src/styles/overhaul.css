@@ -14720,8 +14720,18 @@ input.ov-edhead__title:not(#ov-x) {
   display: inline-flex;
 }
 /* The selected mode reads in the normal text colour with an accent icon: accent text on the grey
-   selected fill fell to 1.9-2.6:1 (theme nitpick audit DD3). */
+   selected fill fell to 1.9-2.6:1 (theme nitpick audit DD3). The others are neutral and the selected one carries the
+   accent tint and ring, so the chosen mode is the one that looks on (QC panel 6, p8-15: the bright pink unselected
+   modes looked chosen beside a plain grey selected one). */
+:root[data-overhaul] [data-tour="chat-modes"] .mari-chrome-segmented__button {
+  color: var(--ov-muted);
+}
+:root[data-overhaul] [data-tour="chat-modes"] .mari-chrome-segmented__button:not([aria-pressed="true"]) :is(svg, small) {
+  color: inherit;
+}
 :root[data-overhaul] [data-tour="chat-modes"] .mari-chrome-segmented__button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--ov-accent) 16%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ov-accent) 60%, transparent);
   color: var(--ov-text);
 }
 :root[data-overhaul]
@@ -16131,6 +16141,35 @@ input.ov-edhead__title:not(#ov-x) {
 }
 :root[data-overhaul]:not([data-overhaul="mobile"]) .mari-status-footer > .flex > .flex-1 {
   flex: 1 1 7rem;
+}
+/* QC panel 6 (p1-09, p6-11, p5-10): a tablet held sideways has 44 px buttons in the same 340 px sidebar, so the
+   Chats buttons and the status line wrapped onto second lines. Below 360 px the header folds Import, New folder,
+   Refresh and Deleted chats into ⋯, and the status line drops its "Active" word (the dot and the button's name stay)
+   so the field keeps its placeholder. */
+:root[data-overhaul]:not([data-overhaul="mobile"])[data-marinara-touch-device="true"]
+  [data-component="ChatSidebar"]
+  :is(.mari-sidebar-header, .mari-status-footer) {
+  container-type: inline-size;
+}
+.ov-chats-fold-more {
+  display: none;
+}
+@container (max-width: 360px) {
+  :root[data-marinara-touch-device="true"] [data-component="ChatSidebar"] .ov-chats-fold {
+    display: none;
+  }
+  :root[data-marinara-touch-device="true"] [data-component="ChatSidebar"] .ov-chats-fold-more {
+    display: inline-flex;
+  }
+  :root[data-marinara-touch-device="true"] .mari-status-footer > .flex {
+    flex-wrap: nowrap;
+  }
+  :root[data-marinara-touch-device="true"] .mari-status-footer > .flex > button {
+    margin-left: 0;
+  }
+  :root[data-marinara-touch-device="true"] .mari-status-footer > .flex > button:first-child .mari-chrome-text {
+    display: none;
+  }
 }
 
 /* ─── Theme nitpick audit round 2, batch 4: no square strips inside rounded popovers ─── */
