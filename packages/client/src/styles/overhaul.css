@@ -17889,8 +17889,10 @@ input.ov-edhead__title:not(#ov-x) {
 :root[data-overhaul="on"] .ov-viewer__stage > div {
   padding: 1.25rem;
 }
+/* The strip sits on the stage's own backdrop: bare, the chat's composer showed through it (QC Dec 8 p10-19). */
 :root[data-overhaul] .ov-viewer__strip {
   grid-area: strip;
+  background: color-mix(in srgb, var(--background) 82%, black);
 }
 :root[data-overhaul] .ov-viewer__head,
 :root[data-overhaul] .ov-viewer__body {
