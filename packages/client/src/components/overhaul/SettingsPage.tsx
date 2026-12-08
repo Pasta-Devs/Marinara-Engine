@@ -114,13 +114,21 @@ function scrollToSection(id: SettingsSectionId, attempt = 0, controlId?: string 
     // computer or tablet (on a tablet the scroller is the page around `.ov-settings__scroll`), and a phone section
     // page's own title bar, which hid the row the first time a phone jumped to it.
     const pinned = pinnedHeight(scroller);
+    // A setting near the top of its section lands with the section's title in view too, instead of the title sitting
+    // under the tab strip (QC panel 6, p1-05); one further down lands on itself.
+    const section = target.closest<HTMLElement>('[id^="settings-section-"]');
+    const anchor = () => {
+      if (!section || section === target) return target;
+      const below = target.getBoundingClientRect().top - section.getBoundingClientRect().top;
+      return below < (scroller.clientHeight - pinned) / 3 ? section : target;
+    };
     // Held to what the list can scroll: WebKit drops a smooth scroll asked to go past the end (TB-7 on an iPad).
     const targetTop = () =>
       Math.min(
         scroller.scrollHeight - scroller.clientHeight,
         Math.max(
           0,
-          target.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - 8 - pinned,
+          anchor().getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - 8 - pinned,
         ),
       );
     scroller.scrollTo({ top: targetTop(), behavior: scrollBehavior() });
@@ -171,7 +179,10 @@ function followTargetWhileLoading(scroller: HTMLElement, target: HTMLElement, ta
   const settle = () => {
     cancelAnimationFrame(frame);
     frame = requestAnimationFrame(() => {
-      if (target.isConnected && Math.abs(scroller.scrollTop - targetTop()) > 4) scroller.scrollTop = targetTop();
+      if (!target.isConnected || Math.abs(scroller.scrollTop - targetTop()) <= 4) return;
+      scroller.scrollTop = targetTop();
+      // Moved after the flash may have played off screen: flash again where it is now seen (QC panel 6, p1-04).
+      highlightJumpTarget(target, scroller);
     });
   };
   const observer = new ResizeObserver(() => {
@@ -183,12 +194,13 @@ function followTargetWhileLoading(scroller: HTMLElement, target: HTMLElement, ta
   });
   // The smooth scroll can also stop short with nothing resizing (WebKit, while the tab is still drawing),
   // so the row is checked once more after the scroll should have finished.
-  const late = window.setTimeout(settle, 900);
+  // An iPad drew the rest of a long tab for over 3 s (QC panel 6, p1-04: the jump ended ~530px past the row).
+  const late = [900, 2000, 3500].map((ms) => window.setTimeout(settle, ms));
   const stop = () => {
     observer.disconnect();
     cancelAnimationFrame(frame);
     window.clearTimeout(timer);
-    window.clearTimeout(late);
+    for (const id of late) window.clearTimeout(id);
     for (const type of ["wheel", "touchstart", "keydown", "pointerdown"] as const)
       scroller.removeEventListener(type, stop);
   };
@@ -196,7 +208,7 @@ function followTargetWhileLoading(scroller: HTMLElement, target: HTMLElement, ta
   observer.observe(target);
   for (const type of ["wheel", "touchstart", "keydown", "pointerdown"] as const)
     scroller.addEventListener(type, stop, { passive: true, once: true });
-  const timer = window.setTimeout(stop, 2500);
+  const timer = window.setTimeout(stop, 5000);
 }
 
 /**

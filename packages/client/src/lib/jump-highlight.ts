@@ -58,13 +58,25 @@ export function scrollingAncestorOf(target: HTMLElement): HTMLElement {
 const FOCUSABLE =
   'input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), button:not([disabled]), [role="switch"], [tabindex]:not([tabindex="-1"])';
 
+/** A setting's value control, as opposed to the buttons around it. */
+const CONTROL =
+  'input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [role="switch"], [role="combobox"], [role="slider"], [role="radio"][aria-checked="true"]';
+/** The "?" beside a setting's label (components/ui/HelpTooltip.tsx). */
+const HELP_BUTTON = "[data-help-button]";
+
 /**
  * Puts the keyboard on what a jump landed on: its own control, else the first control inside it, else the block
  * itself (QC panel 3 p6-08: Settings search left focus on the page title). Not when the user already moved on to
  * something else inside the page.
  */
 export function focusJumpTarget(target: HTMLElement) {
-  const control = target.matches(FOCUSABLE) ? target : target.querySelector<HTMLElement>(FOCUSABLE);
+  // The setting's own control first: a row's "?" help button comes before it in the DOM, and focusing it opened the
+  // help instead, so Enter never reached the dropdown (QC panel 6, p7-14).
+  const control = target.matches(FOCUSABLE)
+    ? target
+    : (target.querySelector<HTMLElement>(CONTROL) ??
+      Array.from(target.querySelectorAll<HTMLElement>(FOCUSABLE)).find((el) => !el.matches(HELP_BUTTON)) ??
+      null);
   if (control) {
     control.focus({ preventScroll: true });
     return;
