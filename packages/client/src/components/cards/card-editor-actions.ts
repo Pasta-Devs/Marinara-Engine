@@ -56,6 +56,7 @@ export type CardEditorLibraryProps<T extends string> = Omit<
   | "saveButtonClassName"
   | "onSave"
   | "saveState"
+  | "saveError"
   | "contentRef"
   | "workingOffscreen"
   | "onRevealWorkingField"
@@ -64,8 +65,11 @@ export type CardEditorLibraryProps<T extends string> = Omit<
 
 export interface CardActions<T extends string> {
   tabs: readonly EditorTabItem<T>[];
-  /** The library's save: its own guards and error copy, sending the session's changed fields. */
-  save: () => Promise<CardSaveOutcome>;
+  /**
+   * The library's save: its own guards and error copy, sending the session's changed fields. It reports why a save
+   * failed to `onFailure`, or in a toast without one.
+   */
+  save: (onFailure?: (message: string) => void) => Promise<CardSaveOutcome>;
   /** Prof. Mari's fields by her ids: read from a draft, write into the session. */
   mari: {
     read: (draft: CardDraft | null, fieldId: string) => string;
