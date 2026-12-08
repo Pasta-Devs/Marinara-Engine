@@ -1,6 +1,7 @@
 import { allowsDefaultChatModel } from "../../services/llm/local-context-limit.js";
 import { applyChatModelOverride, readChatModelOverride } from "../../services/generation/connection-resolution.js";
 import type { FastifyInstance } from "fastify";
+import type { ConversationPresenceSkips } from "./conversation-presence-runtime.js";
 import { randomUUID } from "crypto";
 import { logger, logDebugOverride } from "../../lib/logger.js";
 import {
@@ -4972,6 +4973,8 @@ export type ActiveAgentRun = {
   swipeIndex: number | null;
   /** #9999: a retry that has read the chat but not yet named its message and swipe; a swipe delete waits for it. */
   targetPending?: boolean;
+  /** #10413: a Conversation reply's presence waits, which Reply now and Reply all end early. */
+  presenceSkips?: ConversationPresenceSkips;
 };
 
 export async function runRetrySetupPhase<T>(signal: AbortSignal, operation: () => Promise<T>): Promise<T> {
