@@ -11021,6 +11021,7 @@
   "ui.agents.organizer.agentCount_other": "{{count}} agents",
   "ui.agents.organizer.agentMissing": "This agent is not in the catalog any more.",
   "ui.agents.organizer.backToSection": "Back to {{section}}",
+  "ui.agents.organizer.cost.agentsJobModel": "{{model}} (Agents job)",
   "ui.agents.organizer.cost.afterReply": "Runs after each reply: one extra model call, on {{model}}.",
   "ui.agents.organizer.cost.afterReplyOnChatModel": "Runs after each reply: one extra model call, on your chat model.",
   "ui.agents.organizer.cost.alongsideReply": "Runs alongside each reply: one extra model call, on {{model}}.",

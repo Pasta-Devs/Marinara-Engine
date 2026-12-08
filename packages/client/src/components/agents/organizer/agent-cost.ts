@@ -5,6 +5,33 @@ export function howToSteps<T>(steps: readonly T[], installed: boolean): readonly
   return installed ? steps.slice(1) : steps;
 }
 
+/**
+ * The model an installed agent runs on, as the server picks it (agent-resolution.ts): its own pick, else the Agents
+ * job's model (the on-device model when that is the Agents job), else none, which is the chat's model.
+ */
+export function agentRunsOn(args: {
+  ownConnectionId: string | null | undefined;
+  connections: ReadonlyArray<{ id: string; name?: unknown; model?: unknown; defaultForAgents?: unknown }> | undefined;
+  sidecarAsAgentsDefault: boolean;
+  sidecarModelName: string | null | undefined;
+}): { name: string; agentsJob: boolean } | null {
+  const label = (connection: { name?: unknown; model?: unknown } | undefined) =>
+    (typeof connection?.name === "string" && connection.name.trim()) ||
+    (typeof connection?.model === "string" && connection.model.trim()) ||
+    null;
+  if (args.ownConnectionId) {
+    const name = label(args.connections?.find((connection) => connection.id === args.ownConnectionId));
+    return name ? { name, agentsJob: false } : null;
+  }
+  if (args.sidecarAsAgentsDefault && args.sidecarModelName) return { name: args.sidecarModelName, agentsJob: true };
+  const name = label(
+    args.connections?.find(
+      (connection) => connection.defaultForAgents === true || connection.defaultForAgents === "true",
+    ),
+  );
+  return name ? { name, agentsJob: true } : null;
+}
+
 export type AgentCostLine = { key: string; params: Record<string, string | number> };
 
 /**

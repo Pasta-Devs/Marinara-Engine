@@ -30,7 +30,8 @@ import { OvAgentAction } from "../../overhaul/OvAgentOrganizer";
 import { useCapabilityAgentRegistry, useCapabilityPackageReleaseNotes } from "../../../hooks/use-capability-packages";
 import { useAgentConfigs } from "../../../hooks/use-agents";
 import { useConnections } from "../../../hooks/use-connections";
-import { agentCostLine, howToSteps } from "./agent-cost";
+import { agentCostLine, agentRunsOn, howToSteps } from "./agent-cost";
+import { useSidecarStore } from "../../../stores/sidecar.store";
 
 const HOW_TO_STEPS = [1, 2, 3] as const;
 
@@ -97,13 +98,25 @@ export function AgentPage({
   const isAgent = type === "agent";
   const registryAgents = useCapabilityAgentRegistry(isAgent && !!installed).data;
   const agentConfigs = useAgentConfigs(isAgent && !!installed).data;
-  const connections = useConnections().data as Array<{ id: string; name?: string }> | undefined;
+  const connections = useConnections().data as
+    Array<{ id: string; name?: string; model?: string; defaultForAgents?: unknown }> | undefined;
+  const sidecarAsAgentsDefault = useSidecarStore((state) => state.config.useAsAgentsDefault);
+  const sidecarModelName = useSidecarStore((state) => state.modelDisplayName);
   const packagedAgent = registryAgents?.find((agent) => agent.packageId === manifest.id);
   const agentConnectionId = packagedAgent
     ? agentConfigs?.find((config) => config.type === packagedAgent.id)?.connectionId
     : null;
-  const agentModelName = agentConnectionId
-    ? (connections?.find((connection) => connection.id === agentConnectionId)?.name ?? null)
+  // With no model of its own, an agent runs on the Agents job's model, as the server picks it (QC panel 6 p4-01).
+  const runsOn = agentRunsOn({
+    ownConnectionId: agentConnectionId,
+    connections,
+    sidecarAsAgentsDefault,
+    sidecarModelName,
+  });
+  const agentModelName = runsOn
+    ? runsOn.agentsJob
+      ? localizeUi("ui.agents.organizer.cost.agentsJobModel", { model: runsOn.name })
+      : runsOn.name
     : null;
   const cost = isAgent ? agentCostLine(installed ? packagedAgent : undefined, agentModelName) : null;
   const costLine = cost ? localizeUi(cost.key, cost.params) : null;
