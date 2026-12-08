@@ -133,9 +133,30 @@ export function floatDockedWindow(windowId: string, point?: { x: number; y: numb
       minimized: false,
     });
   }
+  // Floated from its menu or from inside it, focus stays with the window: it used to drop to the page's hidden
+  // title as the window moved out of the dock (QC panel 6 p6-04).
+  const active = document.activeElement;
+  const focusWasHere =
+    active instanceof Element && active.closest(`[data-window="${CSS.escape(windowId)}"], [role="menu"]`) !== null;
   state.setLayout(removeDockedWindow(state.layout, windowId));
   rememberChatSettingsPlace(windowId, true);
   announce(translate("window.dock.floating", { name: dockWindowName(windowId) }));
+  if (focusWasHere) keepFocusInWindow(windowId);
+}
+
+/** Puts focus on the window once it is drawn again, unless focus already went into it. */
+function keepFocusInWindow(windowId: string) {
+  let frames = 10;
+  const step = () => {
+    const element = document.querySelector<HTMLElement>(`[data-window="${CSS.escape(windowId)}"]:not([hidden])`);
+    if (element?.contains(document.activeElement)) return;
+    if (element && element.getClientRects().length > 0) {
+      element.focus({ preventScroll: true });
+      return;
+    }
+    if (frames-- > 0) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
 }
 
 export function isDocked(windowId: string): boolean {
