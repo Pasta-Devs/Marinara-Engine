@@ -15369,7 +15369,7 @@ function GameSurfaceComponent({
                           <button
                             type="button"
                             onClick={() => setCombatLogsOpen(false)}
-                            className="rounded-lg p-1 text-[var(--muted-foreground)] transition-colors hover:bg-zinc-800/80 hover:text-[var(--foreground)]"
+                            className="flex items-center justify-center rounded-lg p-1 touch:h-11 touch:w-11 text-[var(--muted-foreground)] transition-colors hover:bg-zinc-800/80 hover:text-[var(--foreground)]"
                             title={localizeUi("ui.game.gamesurfacecomponent.closeLogs")}
                           >
                             <X size={16} />

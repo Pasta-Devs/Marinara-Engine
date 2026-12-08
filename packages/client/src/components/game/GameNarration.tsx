@@ -4317,8 +4317,9 @@ export function GameNarration({
   const ACTIVE_SEGMENT_ACTIONS_ROW =
     "absolute right-1.5 top-1.5 z-10 flex items-center gap-0.5 max-sm:static max-sm:mt-1 max-sm:justify-end max-sm:gap-2 touch:static touch:mt-1 touch:justify-end touch:gap-2";
   const ACTIVE_SEGMENT_ACTIONS_CLEARANCE = "pr-16 max-sm:pr-3 touch:pr-3";
+  // A touch screen: 36 px buttons with 44 px hit areas, a little apart (QC panel 6, p8-03: 20 px).
   const LOG_SEGMENT_ACTION_BTN =
-    "mari-chat-style-control mari-game-log-action rounded p-1 text-[var(--foreground)]/45 opacity-100 transition-all hover:bg-[var(--muted)]/35 hover:text-[var(--foreground)]/70 md:opacity-0 md:group-hover/logseg:opacity-100 dark:text-white/45 dark:hover:bg-white/10 dark:hover:text-white/70";
+    "mari-chat-style-control mari-game-log-action mari-touch-hit relative touch:flex touch:h-9 touch:w-9 touch:items-center touch:justify-center rounded p-1 text-[var(--foreground)]/45 opacity-100 transition-all hover:bg-[var(--muted)]/35 hover:text-[var(--foreground)]/70 md:opacity-0 md:group-hover/logseg:opacity-100 dark:text-white/45 dark:hover:bg-white/10 dark:hover:text-white/70";
   const LOG_DELETE_ACTION_BTN =
     "text-[var(--marinara-chat-message-action-text)] hover:bg-[var(--marinara-chat-message-action-bg-hover)] hover:text-[var(--marinara-chat-message-action-text-hover)] dark:text-[var(--marinara-chat-message-action-text)] dark:hover:bg-[var(--marinara-chat-message-action-bg-hover)] dark:hover:text-[var(--marinara-chat-message-action-text-hover)]";
   const combatMetaButton = onRequestCombatStart ? (
@@ -4364,7 +4365,7 @@ export function GameNarration({
                 {/* The provider's own words (a status, a request id) stay one tap away (game panel 6, M7). */}
                 {localizeUi(plainCombatFailureKey)}{" "}
                 <details className="inline">
-                  <summary className="inline cursor-pointer underline">
+                  <summary className="mari-touch-hit relative inline cursor-pointer underline">
                     {localizeUi("game.combat.setupFailed.details")}
                   </summary>
                   <span className="mt-1 block break-words opacity-80">{combatGenerationReason?.trim()}</span>
@@ -4383,7 +4384,7 @@ export function GameNarration({
           <button
             type="button"
             onClick={onRetryCombatGeneration}
-            className="shrink-0 rounded-md border border-[var(--destructive)]/30 bg-[var(--destructive)]/10 px-2 py-1 font-semibold text-[var(--destructive)] transition-colors hover:bg-[var(--destructive)]/20"
+            className="shrink-0 rounded-md border border-[var(--destructive)]/30 bg-[var(--destructive)]/10 px-2 py-1 font-semibold text-[var(--destructive)] transition-colors hover:bg-[var(--destructive)]/20 touch:min-h-11 touch:px-3"
           >
             {localizeUi("ui.game.gamesurfacecomponent.retry")}
           </button>
@@ -4692,7 +4693,8 @@ export function GameNarration({
   const showReplay = replayOffered && narrationComplete && !reviewingPast && !interruptPending;
   const navControls =
     !showInterruptControls && !showNav && !showReplay ? null : (
-      <div className="flex h-8 items-stretch gap-1">
+      // 44 px on a touch screen (QC panel 6, p8-03: 34 px).
+      <div className="flex h-8 items-stretch gap-1 touch:h-11">
         {showReplay && (
           <button
             type="button"
@@ -4708,7 +4710,7 @@ export function GameNarration({
         {showInterruptControls && !interruptCommitted && (
           <button
             onClick={handleInterrupt}
-            className="mari-chat-style-control mari-game-nav flex h-full w-8 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--muted)]/20 text-[var(--foreground)]/75 transition-colors hover:bg-[var(--muted)]/40 hover:text-[var(--foreground)] dark:border-white/10 dark:bg-white/5 dark:text-white/75 dark:hover:bg-white/10 dark:hover:text-white"
+            className="mari-chat-style-control mari-game-nav flex h-full w-8 items-center justify-center rounded-lg touch:w-11 border border-[var(--border)] bg-[var(--muted)]/20 text-[var(--foreground)]/75 transition-colors hover:bg-[var(--muted)]/40 hover:text-[var(--foreground)] dark:border-white/10 dark:bg-white/5 dark:text-white/75 dark:hover:bg-white/10 dark:hover:text-white"
             title={localizeUi("ui.game.gamenarration.pauseTheGmSoYouCanWriteBackNothing")}
             aria-label={localizeUi("ui.game.gamenarration.interrupt")}
           >
@@ -4733,7 +4735,7 @@ export function GameNarration({
                 onClick={() => setAutoPlay((v) => !v)}
                 aria-pressed={autoPlay}
                 className={cn(
-                  "mari-chat-style-control mari-game-nav mari-game-autoplay-control flex w-8 items-center justify-center self-stretch rounded-lg border text-xs transition-colors",
+                  "mari-chat-style-control mari-game-nav mari-game-autoplay-control flex w-8 items-center touch:w-11 justify-center self-stretch rounded-lg border text-xs transition-colors",
                   autoPlay
                     ? "border-[var(--primary)]/40 bg-[var(--primary)]/20 text-[var(--primary)]"
                     : "border-[var(--border)] bg-[var(--muted)]/20 text-[var(--foreground)]/70 hover:bg-[var(--muted)]/40 dark:border-white/10 dark:bg-white/5 dark:text-white/70 dark:hover:bg-white/10",
@@ -5143,7 +5145,7 @@ export function GameNarration({
         <div
           onPointerDown={stopLogActionPointerDown}
           onClick={(event) => event.stopPropagation()}
-          className="absolute right-1.5 top-1.5 z-10 flex items-center gap-0.5"
+          className="absolute right-1.5 top-1.5 z-10 flex items-center gap-0.5 touch:gap-1"
         >
           {branchButton}
           {peekPromptButton}
@@ -6221,7 +6223,7 @@ export function GameNarration({
                       logScrolledRef.current = false;
                     }}
                     aria-label={localizeUi("ui.game.gamesurfacecomponent.closeLogs")}
-                    className="rounded-lg p-1 text-[var(--muted-foreground)] transition-colors hover:bg-[var(--muted)] hover:text-[var(--foreground)]"
+                    className="flex items-center justify-center rounded-lg p-1 touch:h-11 touch:w-11 text-[var(--muted-foreground)] transition-colors hover:bg-[var(--muted)] hover:text-[var(--foreground)]"
                   >
                     <X size={16} />
                   </button>
@@ -6634,7 +6636,7 @@ export function GameNarration({
                             <div
                               onPointerDown={stopLogActionPointerDown}
                               onClick={(event) => event.stopPropagation()}
-                              className="absolute right-1.5 top-1.5 z-10 flex items-center gap-0.5"
+                              className="absolute right-1.5 top-1.5 z-10 flex items-center gap-0.5 touch:gap-1"
                             >
                               {branchButton}
                               {peekPromptButton}
