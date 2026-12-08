@@ -707,7 +707,7 @@
   min-width: max-content;
 }
 /* In a title bar the tracker's buttons match the window's own buttons (and so the chat widget skin). */
-.mari-window__header .mari-tracker-drawer-tools > button:not([aria-pressed="true"]) {
+.mari-window__header .mari-tracker-drawer-tools button:not([aria-pressed="true"]) {
   color: var(
     --mari-window-control-color,
     var(--mari-widget-custom-border-solid, var(--mari-widget-accent, var(--marinara-chat-chrome-panel-muted)))
