@@ -2447,8 +2447,7 @@ export function pickSyncedSettings(state: UIState) {
     showRoleplayThinkingInMessages: state.showRoleplayThinkingInMessages,
     keepRoleplayThinkingExpanded: state.keepRoleplayThinkingExpanded,
     gameTextEffectsEnabled: state.gameTextEffectsEnabled,
-    roleplayAvatarStyle: state.roleplayAvatarStyle,
-    roleplayAvatarScale: state.roleplayAvatarScale,
+    // roleplayAvatarStyle and roleplayAvatarScale are device-only (screen width): omitted here, kept in partialize.
     roleplayAvatarsScrollable: state.roleplayAvatarsScrollable,
     roleplayStretchMessages: state.roleplayStretchMessages,
     roleplayNarratorAvatarCycling: state.roleplayNarratorAvatarCycling,
@@ -2761,6 +2760,7 @@ export function pickPersistedUIState(state: UIState) {
     showRoleplayThinkingInMessages: state.showRoleplayThinkingInMessages,
     keepRoleplayThinkingExpanded: state.keepRoleplayThinkingExpanded,
     gameTextEffectsEnabled: state.gameTextEffectsEnabled,
+    // This device only: pickSyncedSettings leaves them out.
     roleplayAvatarStyle: state.roleplayAvatarStyle,
     roleplayAvatarScale: state.roleplayAvatarScale,
     roleplayAvatarsScrollable: state.roleplayAvatarsScrollable,

@@ -194,6 +194,8 @@ try {
       // ui/kolacheee: folders carry an icon colour and a cover picture.
       color: null,
       cover: null,
+      // Nested folders (#10402): a group at the top level has no parent.
+      parentId: null,
       createdAt: "<createdAt>",
       updatedAt: "<updatedAt>",
     });

@@ -584,6 +584,71 @@ try {
       },
     },
     {
+      name: "character tracker avatar enrichment ignores library cards not added to the chat (#10398)",
+      run: async () => {
+        const charactersStore = createCharactersStorage(db);
+        const wolfCard = await charactersStore.create(
+          characterDataSchema.parse({ name: "Lyra Sharpfang" }) as never,
+          "/api/avatars/file/lyra-sharpfang.png",
+        );
+        const exactCard = await charactersStore.create(
+          characterDataSchema.parse({ name: "Bram" }) as never,
+          "/api/avatars/file/bram-library.png",
+        );
+        try {
+          for (const origin of ["generate", "retry"] as const) {
+            const tracker = await trackerChat();
+            const { deps } = fakeDeps({ origin }, { chatId: tracker.chatId });
+            deps.trackers.characters.gameNpcs = [
+              {
+                id: "npc-mira",
+                name: "Mira",
+                emoji: "👤",
+                description: "",
+                location: "",
+                reputation: 0,
+                notes: [],
+                avatarUrl: `/api/avatars/npc/${tracker.chatId}/mira-stored.png`,
+              },
+            ];
+            const res = result({
+              ...characterResult,
+              data: {
+                presentCharacters: [
+                  { characterId: "card-alice", name: "Alice", mood: "calm" },
+                  { characterId: "npc-lyra", name: "Lyra", mood: "polite", appearance: "human guild receptionist" },
+                  { characterId: "npc-bram", name: "Bram", mood: "gruff", appearance: "dockhand" },
+                  { characterId: "npc-mira", name: "Mira", mood: "curious" },
+                ],
+              },
+            });
+            assert.equal(await applyAgentResultEffect(res, deps), true, origin);
+            const saved = await presentCharactersOf(tracker);
+            const byName = new Map(saved.map((character) => [character.name, character]));
+            assert.equal(byName.get("Alice")?.avatarPath, "/api/avatars/alice.png", `${origin}: chat card avatar`);
+            assert.equal(
+              byName.get("Lyra")?.avatarPath,
+              undefined,
+              `${origin}: unrelated library card with shared first name must not leak avatar`,
+            );
+            assert.equal(
+              byName.get("Bram")?.avatarPath,
+              undefined,
+              `${origin}: unrelated library card with exact name must not leak avatar`,
+            );
+            assert.equal(
+              byName.get("Mira")?.avatarPath,
+              `/api/avatars/npc/${tracker.chatId}/mira-stored.png`,
+              `${origin}: stored chat NPC avatar still fills`,
+            );
+          }
+        } finally {
+          if (wolfCard?.id) await charactersStore.remove(wolfCard.id);
+          if (exactCard?.id) await charactersStore.remove(exactCard.id);
+        }
+      },
+    },
+    {
       name: "a snapshot whose stored character list is not a list still takes the new characters",
       run: async () => {
         const tracker = await trackerChat();
@@ -958,7 +1023,8 @@ try {
               ...characterResult,
               data: { presentCharacters: [{ name: "Mira", mood: "wary", thoughts: "Kept thought" }] },
             }),
-            fakeDeps({ origin: "generate" }, { chatId: tracker.chatId, portraitSettings: { characterFieldsOff: [] } }).deps,
+            fakeDeps({ origin: "generate" }, { chatId: tracker.chatId, portraitSettings: { characterFieldsOff: [] } })
+              .deps,
           );
           // Toggle Thoughts off in DB mid-run while the in-flight run still holds pre-run target.settings.
           await agentsStore.update(trackerAgent.id, { settings: { characterFieldsOff: ["thoughts"] } });
@@ -967,7 +1033,8 @@ try {
               ...characterResult,
               data: { presentCharacters: [{ name: "Mira", mood: "focused", thoughts: "Mid-run thought" }] },
             }),
-            fakeDeps({ origin: "generate" }, { chatId: tracker.chatId, portraitSettings: { characterFieldsOff: [] } }).deps,
+            fakeDeps({ origin: "generate" }, { chatId: tracker.chatId, portraitSettings: { characterFieldsOff: [] } })
+              .deps,
           );
           const [afterMidRun] = await presentCharactersOf(tracker);
           assert.equal(afterMidRun!.mood, "focused");
@@ -994,8 +1061,10 @@ try {
               ...characterResult,
               data: { presentCharacters: [{ name: "Mira", mood: "relieved" }] },
             }),
-            fakeDeps({ origin: "generate" }, { chatId: tracker.chatId, portraitSettings: { characterFieldsOff: ["thoughts"] } })
-              .deps,
+            fakeDeps(
+              { origin: "generate" },
+              { chatId: tracker.chatId, portraitSettings: { characterFieldsOff: ["thoughts"] } },
+            ).deps,
           );
           const [afterReenable] = await presentCharactersOf(tracker);
           assert.equal(afterReenable!.mood, "relieved");
@@ -1035,13 +1104,19 @@ try {
       run: async () => {
         const tracker = await trackerChat();
         await chatsStore.patchMetadata(tracker.chatId, {
-          gameNpcs: [{ id: "npc-mira", name: "Mira", emoji: "👤", description: "", location: "", reputation: 0, notes: [] }],
+          gameNpcs: [
+            { id: "npc-mira", name: "Mira", emoji: "👤", description: "", location: "", reputation: 0, notes: [] },
+          ],
         });
         const first = fakeDeps(
           { origin: "generate" },
           {
             chatId: tracker.chatId,
-            portraitSettings: { characterFieldsOff: ["appearance"], autoGenerateAvatars: true, imageConnectionId: "img-1" },
+            portraitSettings: {
+              characterFieldsOff: ["appearance"],
+              autoGenerateAvatars: true,
+              imageConnectionId: "img-1",
+            },
             history: [{ characterId: "npc-mira", name: "Mira", mood: "calm", appearance: "Tall silver-haired scout" }],
           },
         );
@@ -1057,7 +1132,9 @@ try {
         assert.deepEqual(first.portraitCalls, [], "disabled Look must not trigger automatic NPC portrait generation");
         const chatAfterOff = await chatsStore.getById(tracker.chatId);
         const metaAfterOff =
-          typeof chatAfterOff?.metadata === "string" ? JSON.parse(chatAfterOff.metadata) : (chatAfterOff?.metadata ?? {});
+          typeof chatAfterOff?.metadata === "string"
+            ? JSON.parse(chatAfterOff.metadata)
+            : (chatAfterOff?.metadata ?? {});
         assert.equal(
           (metaAfterOff.gameNpcs as Array<{ description: string }>)[0]!.description,
           "",

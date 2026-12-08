@@ -338,7 +338,7 @@ import { processReputationActions } from "../services/game/reputation.service.js
 import {
   addNameLookupEntry,
   findCharAvatarFuzzy,
-  loadCharacterLibraryAvatarLookup,
+  loadScopedCharacterAvatarLookup,
   nameLookupWithoutLeadingPrefix,
   normalizeAvatarLookupName,
   npcAvatarSlug,
@@ -6600,8 +6600,9 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
       chatCharacterIds,
     );
     const characters = createCharactersStorage(app.db);
-    return loadCharacterLibraryAvatarLookup(
-      async () => (await Promise.all(ids.map((id) => characters.getById(id)))).filter((row) => row != null),
+    return loadScopedCharacterAvatarLookup(
+      ids,
+      (scopedIds) => characters.getByIds(scopedIds),
       (error) => logger.warn(error, "[game] Failed to load active character portraits"),
     );
   };

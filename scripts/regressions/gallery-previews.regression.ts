@@ -16,14 +16,21 @@ const sharp = requireServer("sharp");
 const Fastify = requireServer("fastify");
 const { getDB, closeDB } = await import("../../packages/server/src/db/connection.js");
 const { galleryRoutes } = await import("../../packages/server/src/routes/gallery.routes.js");
+const { charactersRoutes } = await import("../../packages/server/src/routes/characters.routes.js");
+const { createCharactersStorage } = await import("../../packages/server/src/services/storage/characters.storage.js");
+const { createCharacterGalleryStorage } =
+  await import("../../packages/server/src/services/storage/character-gallery.storage.js");
+const { characterDataSchema } = await import("../../packages/shared/dist/index.js");
 const { createGalleryStorage } = await import("../../packages/server/src/services/storage/gallery.storage.js");
 const { parseThumbnailWidth, resolveThumbPath } =
   await import("../../packages/server/src/services/image/image-thumbnail.js");
+const { validateImageAssetFile } = await import("../../packages/server/src/utils/media-file-security.js");
 const db = await getDB();
 const storage = createGalleryStorage(db);
 const app = Fastify();
 app.decorate("db", db);
 await app.register(galleryRoutes, { prefix: "/api/gallery" });
+await app.register(charactersRoutes, { prefix: "/api/characters" });
 
 async function seed(chatId: string, filePath: string, bytes: Buffer) {
   const absolute = join(fixtureDir, "gallery", filePath);
@@ -193,6 +200,80 @@ try {
   }
   assert.deepEqual((await app.inject("/api/gallery/file/large-metadata/image.png")).rawPayload, largeMetadata);
   for (const width of ["123", "NaN", undefined]) assert.equal(parseThumbnailWidth(width), null);
+
+  // A character's gallery grid asks for the same 320px preview (#10400): a gallery of hundreds of originals decoded
+  // gigabytes and froze the page. The original still serves without ?w= (the lightbox, downloads).
+  const character = await createCharactersStorage(db).create(characterDataSchema.parse({ name: "Gallery owner" }));
+  mkdirSync(join(fixtureDir, "gallery", "characters"), { recursive: true });
+  writeFileSync(join(fixtureDir, "gallery", "characters", "portrait.png"), original);
+  await createCharacterGalleryStorage(db).create({ characterId: character!.id, filePath: "characters/portrait.png" });
+  const cardUrl = `/api/characters/${character!.id}/gallery/file/portrait.png`;
+  const cardPreview = await app.inject(`${cardUrl}?w=320`);
+  assert.equal(cardPreview.statusCode, 200);
+  assert.equal(cardPreview.headers["content-type"], "image/webp", "The card gallery serves the downscaled preview");
+  const cardPreviewSize = await sharp(cardPreview.rawPayload).metadata();
+  assert.equal(cardPreviewSize.height, 320);
+  assert.equal(cardPreviewSize.width, Math.round(320 / 1.5));
+  assert.deepEqual((await app.inject(cardUrl)).rawPayload, original, "Without ?w= the card gallery keeps the original");
+  assert.deepEqual((await app.inject(`${cardUrl}?w=4096`)).rawPayload, original);
+
+  // A route's preview is made from the file it validated, never from its name again: a link put at the name after the
+  // check would otherwise show another picture through the preview. Here the name already leads to another picture.
+  const swapDir = join(fixtureDir, "gallery", "swap");
+  mkdirSync(swapDir, { recursive: true });
+  const solid = (background: string) =>
+    sharp({ create: { width: 64, height: 96, channels: 3, background } })
+      .png()
+      .toBuffer();
+  writeFileSync(join(swapDir, "checked.png"), await solid("#ff0000"));
+  writeFileSync(join(swapDir, "elsewhere.png"), await solid("#0000ff"));
+  const checked = await validateImageAssetFile(join(swapDir, "checked.png"));
+  assert.ok(checked);
+  try {
+    const swapped = await resolveThumbPath(join(swapDir, "elsewhere.png"), 320, checked);
+    assert.ok(swapped);
+    const [red, , blue] = await sharp(swapped).raw().toBuffer();
+    assert.ok(red > 200 && blue < 50, "The preview shows the validated picture, not the one the name leads to now");
+    assert.ok((await checked.handle.stat()).isFile(), "The route's validated file stays open for it to close");
+  } finally {
+    await checked.handle.close();
+  }
+
+  // Requests for the same new preview share one making, and at most four previews are made at once, so a gallery of
+  // hundreds opened at once holds a few originals in memory, not one per tile.
+  const shared = join(swapDir, "shared.png");
+  writeFileSync(shared, await solid("#00ff00"));
+  const many = [];
+  for (let i = 1; i <= 8; i += 1) {
+    many.push(join(swapDir, `many-${i}.png`));
+    writeFileSync(many.at(-1)!, await solid(`#${String(i).repeat(6)}`));
+  }
+  const metadataOf = appSharp.prototype.metadata;
+  let made = 0;
+  let making = 0;
+  let mostMaking = 0;
+  appSharp.prototype.metadata = async function (this: unknown, ...args: unknown[]) {
+    made += 1;
+    making += 1;
+    mostMaking = Math.max(mostMaking, making);
+    try {
+      await new Promise((resolve) => setTimeout(resolve, 25));
+      return await metadataOf.apply(this, args);
+    } finally {
+      making -= 1;
+    }
+  };
+  try {
+    const sameAnswers = await Promise.all(Array.from({ length: 5 }, () => resolveThumbPath(shared, 320)));
+    assert.ok(sameAnswers[0]);
+    assert.equal(new Set(sameAnswers).size, 1);
+    assert.equal(made, 1, "Five requests for one new preview make it once");
+    const manyAnswers = await Promise.all(many.map((file) => resolveThumbPath(file, 320)));
+    assert.ok(manyAnswers.every(Boolean));
+    assert.ok(mostMaking <= 4 && mostMaking >= 2, `At most four previews are made at once (saw ${mostMaking})`);
+  } finally {
+    appSharp.prototype.metadata = metadataOf;
+  }
   console.info(
     "Gallery preview sizes, original downloads, animation fallbacks, ownership and media validation passed.",
   );

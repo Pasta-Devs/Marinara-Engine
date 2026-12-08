@@ -360,6 +360,8 @@ export interface CharacterGroup {
   characterIds: string[];
   /** The library this group belongs to, like `Character.library`. */
   library?: CardLibrary;
+  /** The folder this one sits inside (#10402); null at the top level. */
+  parentId?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -371,6 +373,8 @@ export interface PersonaGroup {
   description: string;
   /** IDs of personas belonging to this group */
   personaIds: string[];
+  /** The folder this one sits inside (#10402); null at the top level. */
+  parentId?: string | null;
   createdAt: string;
   updatedAt: string;
 }

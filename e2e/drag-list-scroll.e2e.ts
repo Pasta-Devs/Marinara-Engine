@@ -3,6 +3,7 @@ import { expect, test, type Locator } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { seedUIState } from "./ui-state-fixture.js";
 import { hideExistingItems } from "./connections-panel.js";
+import { chooseOption } from "./select-field.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 type Finger = { identifier: number; clientX: number; clientY: number };
@@ -555,22 +556,10 @@ test("connection cards sort and move, and folders keep their saved drag order", 
     await page.goto("/");
     await clickTopbarPanel(page, "connections");
     const panel = page.locator(`[data-component="RightPanel${mobile ? "Mobile" : "Desktop"}"]`);
-    // A narrow panel keeps the search full width, so the sort choice lives in the more-actions menu there. The choices
-    // read "Sort: A–Z" (#9760).
-    const sortLabels: Record<string, RegExp> = {
-      "name-asc": /^Sort: A.Z$/,
-      "name-desc": /^Sort: Z.A$/,
-      custom: /^Sort: Custom$/,
-    };
+    // The sort choice is the toolbar's Sort field beside the search at every width since the shared toolbar (#10353).
+    const sortSelect = panel.getByRole("combobox", { name: "Sort accounts", exact: true });
+    const expectSort = (value: string) => expect(sortSelect).toHaveAttribute("data-value", value);
     const openMenu = () => panel.getByRole("button", { name: /more actions/i }).click();
-    const expectSort = async (value: string) => {
-      await openMenu();
-      await expect(page.getByRole("menuitemradio", { name: sortLabels[value] })).toHaveAttribute(
-        "aria-checked",
-        "true",
-      );
-      await page.keyboard.press("Escape");
-    };
     await expectSort("name-asc");
     await openMenu();
     // Menu keys: arrows wrap, Home and End jump.
@@ -580,7 +569,9 @@ test("connection cards sort and move, and folders keep their saved drag order", 
     await expect(page.locator('[role="menu"] button:not(:disabled)').first()).toBeFocused();
     await page.keyboard.press("ArrowUp");
     await expect(page.locator('[role="menu"] button').last()).toBeFocused();
-    await page.getByRole("menuitemradio", { name: sortLabels["name-desc"] }).click();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("menu")).toHaveCount(0);
+    await chooseOption(page, sortSelect, "Z-A");
     const cards = panel.locator('[data-drag-kind="connection"]');
     await expect
       .poll(() => cards.evaluateAll((nodes) => nodes.map((node) => (node as HTMLElement).dataset.dragId)))

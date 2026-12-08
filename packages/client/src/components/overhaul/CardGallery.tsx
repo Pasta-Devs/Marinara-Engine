@@ -455,9 +455,12 @@ export function CardGallery({
   };
   const uwPicked = uwOn && !selection.on ? picked : null;
   const openFolder = folderView.flat ? null : opened.open;
-  const { groups, loose } = openFolder
-    ? { groups: [], loose: [] as GalleryCard[] }
-    : groupByFolder(visible, folderView.flat ? null : folders, searching || filtering);
+  const grouped = groupByFolder(visible, folderView.flat ? null : folders, searching || filtering);
+  // Nested folders (#10402): the Folders view shows the top-level folders; an open folder shows its own subfolders
+  // above its cards. A search lists every folder with a match, in tree order, stepped in by depth.
+  const groups = openFolder ? [] : searching ? grouped.groups : grouped.groups.filter((group) => group.depth === 0);
+  const loose = openFolder ? ([] as GalleryCard[]) : grouped.loose;
+  const childGroups = openFolder ? grouped.groups.filter((group) => group.folder.parentId === openFolder.id) : [];
   const openRows = openFolder
     ? (() => {
         const ids = new Set(openFolder.itemIds);
@@ -738,12 +741,13 @@ export function CardGallery({
     </div>
   );
   const viewSwitch = <ViewSwitch gallery={!listView} onChange={(gallery) => setListView(!gallery)} />;
-  const folderRow = (folder: (typeof groups)[number]["folder"], count: number, open: boolean) => (
+  const folderRow = (folder: (typeof groups)[number]["folder"], count: number, open: boolean, depth = 0) => (
     <tr key={`folder:${folder.id}`} className="ov-table__folder">
       <td colSpan={listColumns}>
         <KitFolderHead
           folder={folder}
           count={count}
+          depth={depth}
           dragKind={singular}
           collapsed={!open}
           mode={open ? "toggle" : "open"}
@@ -754,7 +758,7 @@ export function CardGallery({
     </tr>
   );
   const listColumns = (selection.on ? 1 : 0) + (isCharacters ? 7 : 6);
-  const nothingShown = openRows.length + groups.length + loose.length === 0;
+  const nothingShown = openRows.length + childGroups.length + groups.length + loose.length === 0;
   // A search with a tag or Favorites filter on says which filters narrowed it, with one button to clear them
   // (the filter button alone was easy to miss: Nov 30 panel p3-12).
   const activeFilterNames = [
@@ -808,7 +812,7 @@ export function CardGallery({
   );
   // An open folder with nothing in it says so and how to fill it, instead of a bare page (QC panel 3, p3-17a).
   const folderEmptyNote =
-    openFolder && openRows.length === 0 && !searching && !loading ? (
+    openFolder && openRows.length === 0 && childGroups.length === 0 && !searching && !loading ? (
       <p className="ov-gallery__note" data-folder-empty="">
         {localizeUi("ui.overhaul.gallery.folderEmpty", {
           kind: localize(isCharacters ? "characters" : "personas"),
@@ -820,9 +824,9 @@ export function CardGallery({
       {openFolder ? (
         <div className="ov-cl__crumb">
           <KitFolderCrumb
-            backLabel={title}
+            backLabel={opened.parent?.name ?? title}
             folder={openFolder}
-            count={openRows.length}
+            count={openRows.length + childGroups.reduce((sum, group) => sum + group.total, 0)}
             onBack={opened.close}
             onMenu={(event, anchor) =>
               menu.openFromEvent(event, openFolder.name, folderActions(folders, openFolder), anchor)
@@ -861,15 +865,16 @@ export function CardGallery({
               </tr>
             </thead>
             <tbody>
+              {childGroups.map(({ folder, total }) => folderRow(folder, total, false))}
               {openRows.map((card) => renderRow(card, openFolder?.id ?? null, false))}
-              {groups.map(({ folder, rows: members }) =>
+              {groups.map(({ folder, rows: members, total, depth }) =>
                 searching ? (
                   <Fragment key={`folder:${folder.id}`}>
-                    {folderRow(folder, members.length, true)}
+                    {folderRow(folder, total, true, depth)}
                     {members.map((card) => renderRow(card, folder.id, true))}
                   </Fragment>
                 ) : (
-                  folderRow(folder, members.length, false)
+                  folderRow(folder, total, false)
                 ),
               )}
               {loose.map((card) => renderRow(card, null))}
@@ -1043,9 +1048,9 @@ export function CardGallery({
           {openFolder ? (
             <div className="ov-kit-folder-cell">
               <KitFolderCrumb
-                backLabel={title}
+                backLabel={opened.parent?.name ?? title}
                 folder={openFolder}
-                count={openRows.length}
+                count={openRows.length + childGroups.reduce((sum, group) => sum + group.total, 0)}
                 onBack={opened.close}
                 onMenu={(event, anchor) =>
                   menu.openFromEvent(event, openFolder.name, folderActions(folders, openFolder), anchor)
@@ -1054,15 +1059,27 @@ export function CardGallery({
             </div>
           ) : null}
           {folderEmptyNote ? <div className="ov-kit-folder-cell">{folderEmptyNote}</div> : null}
+          {childGroups.map(({ folder, rows: members, total }) => (
+            <KitFolderTile
+              key={`folder:${folder.id}`}
+              folder={folder}
+              count={total}
+              dragKind={singular}
+              previews={members.slice(0, 4).map(renderPeek)}
+              onOpen={() => opened.openFolder(folder)}
+              onMenu={(event, anchor) => menu.openFromEvent(event, folder.name, folderActions(folders, folder), anchor)}
+            />
+          ))}
           {openRows.map((card) => renderCard(card, openFolder?.id ?? null))}
-          {groups.map(({ folder, rows: members }) =>
+          {groups.map(({ folder, rows: members, total, depth }) =>
             searching ? (
               // A search shows each folder's matches in place, under its name.
               <Fragment key={`folder:${folder.id}`}>
                 <div className="ov-kit-folder-cell">
                   <KitFolderHead
                     folder={folder}
-                    count={members.length}
+                    count={total}
+                    depth={depth}
                     dragKind={singular}
                     collapsed={false}
                     onToggle={() => opened.openFolder(folder)}
@@ -1078,7 +1095,7 @@ export function CardGallery({
               <KitFolderTile
                 key={`folder:${folder.id}`}
                 folder={folder}
-                count={members.length}
+                count={total}
                 dragKind={singular}
                 previews={members.slice(0, 4).map(renderPeek)}
                 onOpen={() => opened.openFolder(folder)}

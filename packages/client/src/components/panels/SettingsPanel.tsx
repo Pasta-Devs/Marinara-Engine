@@ -5687,6 +5687,11 @@ function AppearanceSettings({
                 onChange={setRoleplayNarratorAvatarBorders}
                 help={localizeUi("settings.controls.narratorAvatarBorders.help")}
               />
+              {/* Avatar style and scale stay on this device: a PC fits a side panel, a phone needs room for text. */}
+              <p className="flex items-baseline gap-1 text-xs font-medium text-[var(--foreground)]">
+                {localizeUi("ui.panels.appearancesettings.roleplayAvatars")}
+                <DeviceScopeTag />
+              </p>
               <div
                 id={getSettingsControlAnchorId("roleplay-avatar-style")}
                 className="grid scroll-mt-3 grid-cols-1 gap-2 sm:grid-cols-2"
@@ -5798,8 +5803,9 @@ function AppearanceSettings({
                       id={getSettingsControlAnchorId("roleplay-avatar-scale")}
                       className="flex scroll-mt-3 min-w-0 flex-col gap-1"
                     >
-                      <span className="text-xs font-medium text-[var(--foreground)]">
+                      <span className="flex items-baseline gap-1 text-xs font-medium text-[var(--foreground)]">
                         {localizeUi("ui.panels.appearancesettings.messageAvatarScale")}
+                        <DeviceScopeTag />
                       </span>
                       <div className="flex items-center gap-2">
                         <input

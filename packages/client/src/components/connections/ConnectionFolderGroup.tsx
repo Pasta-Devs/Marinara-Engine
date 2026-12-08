@@ -1,7 +1,8 @@
 // ──────────────────────────────────────────────
 // ConnectionFolderGroup — "Group by: Folder" in the Connections list: one card per folder in the same box and well
-// as a Connection's card (icon in the folder's colour, name, count, ⋯, fold), and "Not in a folder" last. Also the one folder
-// chooser the row ⋯ menu and multi-select share.
+// as a Connection's card (icon in the folder's colour, name, count, ⋯, fold), and "Not in a folder" last. A folder's
+// subfolders (#10402) are cards inside its well, above its Models. Also the one folder chooser the row ⋯ menu and
+// multi-select share.
 // ──────────────────────────────────────────────
 import { useEffect, useMemo, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
 import {
@@ -10,6 +11,8 @@ import {
   ChevronDown,
   Code,
   Folder,
+  FolderInput,
+  FolderPlus,
   Gamepad2,
   Heart,
   Image as ImageIcon,
@@ -37,7 +40,14 @@ import {
   useUpdateConnectionFolder,
 } from "../../hooks/use-connection-folders";
 import { useCachedCatalogFacts, type CachedCatalogFacts } from "../../hooks/use-connections";
-import { showChoiceDialog, showConfirmDialog, showPromptDialog } from "../../lib/app-dialogs";
+import {
+  promptFolderParent,
+  promptNewSubfolderName,
+  showChoiceDialog,
+  showConfirmDialog,
+  showPromptDialog,
+} from "../../lib/app-dialogs";
+import { folderPathLabel, folderTree, folderTreeRows, MAX_FOLDER_DEPTH, nestFolders } from "../../lib/folder-tree";
 import { cn } from "../../lib/utils";
 import { ContextMenu } from "../ui/ContextMenu";
 import { Modal } from "../ui/Modal";
@@ -121,6 +131,11 @@ export function useFolderChooser() {
   const shared = pendingRows?.every((row) => row.folderId === pendingRows[0]?.folderId)
     ? (pendingRows[0]?.folderId ?? null)
     : undefined;
+  // Nested folders (#10402): the folders in tree order, each named by its path.
+  const choices = useMemo(
+    () => (pendingRows ? folderTreeRows(folderTree(folders ?? [])).map(({ folder }) => folder) : []),
+    [folders, pendingRows],
+  );
   return Object.assign(choose, {
     dialog: (
       <Modal
@@ -131,9 +146,9 @@ export function useFolderChooser() {
       >
         <p className="mb-3 text-sm text-[var(--muted-foreground)]">{t("connections.folders.chooseMessage")}</p>
         <div className="flex flex-col gap-1">
-          {[...(folders ?? []), null].map((folder) => {
+          {[...choices, null].map((folder) => {
             const Icon = folder ? (FOLDER_ICONS[folder.icon ?? "folder"] ?? Folder) : Shapes;
-            const name = folder?.name ?? t("connections.folders.noFolder");
+            const name = folder ? folderPathLabel(folders ?? [], folder.id) : t("connections.folders.noFolder");
             return (
               <button
                 key={folder?.id ?? NO_FOLDER}
@@ -178,6 +193,7 @@ export function ConnectionFolderGroup({
   renderRow,
   children,
   dragBindings,
+  onExpand,
 }: {
   /** null: the Models in no folder. */
   folder: ConnectionFolder | null;
@@ -188,8 +204,13 @@ export function ConnectionFolderGroup({
   renderRow: (row: ConnectionRowData, catalog?: CachedCatalogFacts) => ReactNode;
   children?: ReactNode;
   dragBindings?: HTMLAttributes<HTMLDivElement> & Record<`data-${string}`, string | undefined>;
+  /** Opens a folder and every folder above it: the one a subfolder was made in or a folder moved into. */
+  onExpand?: (folderId: string) => void;
 }) {
   const { t } = useTranslation();
+  const { data: folders = [] } = useConnectionFolders();
+  const tree = useMemo(() => folderTree(folders), [folders]);
+  const createFolder = useCreateConnectionFolder();
   const updateFolder = useUpdateConnectionFolder();
   const deleteFolder = useDeleteConnectionFolder();
   const [menu, setMenu] = useState<MenuAt | null>(null);
@@ -236,11 +257,52 @@ export function ConnectionFolderGroup({
     });
     if (key) updateFolder.mutate({ id: folder.id, color: FOLDER_COLOURS[key as keyof typeof FOLDER_COLOURS] });
   };
+  // Nested folders (#10402): a subfolder goes inside this one; Move folder puts this one inside another or at the top.
+  // Each opens its destination once the server has saved it.
+  const saveFailed = (error: unknown) =>
+    toast.error(t("ui.folders.saveFailed", { error: error instanceof Error ? error.message : String(error) }));
+  const addSubfolder = async () => {
+    if (!folder) return;
+    const name = await promptNewSubfolderName(folder.name);
+    if (!name) return;
+    try {
+      await createFolder.mutateAsync({ name, parentId: folder.id });
+      onExpand?.(folder.id);
+    } catch (error) {
+      saveFailed(error);
+    }
+  };
+  const move = async () => {
+    if (!folder) return;
+    const parentId = await promptFolderParent({ folders, folderId: folder.id, folderName: folder.name });
+    if (parentId === undefined) return;
+    const saves: Array<Promise<unknown>> = [];
+    const ok = nestFolders(folders, [folder.id], parentId, (id, next) => {
+      saves.push(updateFolder.mutateAsync({ id, parentId: next }));
+    });
+    if (!ok) return;
+    try {
+      await Promise.all(saves);
+      if (parentId) onExpand?.(parentId);
+    } catch (error) {
+      saveFailed(error);
+    }
+  };
   const remove = async () => {
     if (!folder) return;
+    // Its Models and subfolders move to its parent; a top-level folder's subfolders move to the top level.
+    const parent = folders.find((entry) => entry.id === tree.parentOf(folder.id));
+    const hasSubfolders = tree.childrenOf(folder.id).length > 0;
     const ok = await showConfirmDialog({
-      title: t("connections.folders.deleteTitle", { name: folder.name }),
-      message: t("connections.folders.deleteMessage"),
+      title:
+        parent || hasSubfolders
+          ? t("connections.folders.delete")
+          : t("connections.folders.deleteTitle", { name: folder.name }),
+      message: parent
+        ? t("ui.folders.deleteNestedMessage", { name: folder.name, parent: parent.name })
+        : hasSubfolders
+          ? t("ui.folders.deleteTopWithSubfoldersMessage", { name: folder.name })
+          : t("connections.folders.deleteMessage"),
       confirmLabel: t("connections.folders.delete"),
       cancelLabel: t("connections.accounts.editor.cancel"),
       tone: "destructive",
@@ -324,6 +386,21 @@ export function ConnectionFolderGroup({
                 label: t("connections.folders.colour"),
                 icon: <Palette size="0.75rem" />,
                 onSelect: () => void recolour(),
+              },
+              // A folder at the sixth level holds no more subfolders.
+              ...(folder && tree.depthOf(folder.id) < MAX_FOLDER_DEPTH - 1
+                ? [
+                    {
+                      label: t("ui.folders.newSubfolder"),
+                      icon: <FolderPlus size="0.75rem" />,
+                      onSelect: () => void addSubfolder(),
+                    },
+                  ]
+                : []),
+              {
+                label: t("ui.folders.moveFolder"),
+                icon: <FolderInput size="0.75rem" />,
+                onSelect: () => void move(),
               },
               {
                 label: t("connections.folders.delete"),

@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useMutationState, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   migrateLibraryFolderSchema,
   type LibraryFolderScope,
@@ -9,6 +9,7 @@ import { toolKeys } from "./use-custom-tools";
 import { LIBRARY_LIST_QUERY_OPTIONS } from "../lib/query-client";
 import { api } from "../lib/api-client";
 import { libraryFolderKeys } from "../lib/library-folder-keys";
+import { commitFolderParent, withPendingParents, type PendingFolderMove } from "../lib/folder-tree";
 
 export type { LibraryFolderScope } from "@marinara-engine/shared";
 export { libraryFolderKeys } from "../lib/library-folder-keys";
@@ -20,6 +21,8 @@ export type LibraryFolder = {
   collapsed: boolean;
   paused?: boolean;
   sortOrder: number;
+  /** The folder this one sits inside (#10402); null or absent at the top level. Saved sets never nest. */
+  parentId?: string | null;
   itemIds: string[];
   /** The folder icon's colour ("#rrggbb"); null = the theme's own. */
   color?: string | null;
@@ -113,7 +116,14 @@ export function getNextUnnamedLibraryFolderName(folders: Array<{ name: string }>
   return `unnamed ${index}`;
 }
 
+/** Mutation key of a scope's folder updates, so useLibraryFolders can show a move while it is saving (#10402). */
+const libraryFolderUpdateKey = (scope: LibraryFolderScope) => ["library-folder-update", scope] as const;
+
 export function useLibraryFolders(scope: LibraryFolderScope) {
+  const pending = useMutationState({
+    filters: { mutationKey: libraryFolderUpdateKey(scope), status: "pending" },
+    select: (mutation) => mutation.state.variables as PendingFolderMove,
+  });
   return useQuery({
     queryKey: libraryFolderKeys.list(scope),
     queryFn: async () => {
@@ -122,13 +132,14 @@ export function useLibraryFolders(scope: LibraryFolderScope) {
     },
     // A Library list like the others: every folder edit refetches it.
     ...LIBRARY_LIST_QUERY_OPTIONS,
+    select: (folders) => withPendingParents(folders, pending),
   });
 }
 
 export function useCreateLibraryFolder(scope: LibraryFolderScope) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (data: { name: string }) => {
+    mutationFn: async (data: { name: string; parentId?: string | null }) => {
       return api.post<LibraryFolder>(`/library-folders/${scope}`, data);
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: libraryFolderKeys.list(scope) }),
@@ -138,6 +149,8 @@ export function useCreateLibraryFolder(scope: LibraryFolderScope) {
 export function useUpdateLibraryFolder(scope: LibraryFolderScope) {
   const qc = useQueryClient();
   return useMutation({
+    // One at a time per scope, so quick successive moves (#10402) are saved in the order they were made.
+    scope: { id: `library-folder-update:${scope}` },
     mutationFn: async ({
       id,
       ...data
@@ -146,6 +159,7 @@ export function useUpdateLibraryFolder(scope: LibraryFolderScope) {
       name?: string;
       collapsed?: boolean;
       paused?: boolean;
+      parentId?: string | null;
       itemIds?: string[];
       color?: string | null;
       cover?: string | null;
@@ -154,16 +168,19 @@ export function useUpdateLibraryFolder(scope: LibraryFolderScope) {
     }) => {
       return api.patch<LibraryFolder>(`/library-folders/${scope}/${id}`, data);
     },
-    onSuccess: (_folder, input) =>
-      Promise.all([
+    mutationKey: libraryFolderUpdateKey(scope),
+    onSuccess: async (_folder, input) => {
+      await commitFolderParent(qc, libraryFolderKeys.list(scope), input);
+      return Promise.all([
         qc.invalidateQueries({ queryKey: libraryFolderKeys.list(scope) }),
         scope === "regex" &&
-          (input.paused !== undefined || input.itemIds !== undefined) &&
+          (input.paused !== undefined || input.itemIds !== undefined || input.parentId !== undefined) &&
           qc.invalidateQueries({ queryKey: regexKeys.all }),
         scope === "functions" &&
-          (input.paused !== undefined || input.itemIds !== undefined) &&
+          (input.paused !== undefined || input.itemIds !== undefined || input.parentId !== undefined) &&
           qc.invalidateQueries({ queryKey: toolKeys.all }),
-      ]),
+      ]);
+    },
   });
 }
 

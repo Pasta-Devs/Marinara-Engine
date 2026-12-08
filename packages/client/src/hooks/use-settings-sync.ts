@@ -114,6 +114,9 @@ const LOCAL_ONLY_SETTING_KEYS = [
   // The background on screen is the open chat's (its metadata has the saved one). Another device's would be
   // saved to whatever chat is open here when it arrives.
   "chatBackground",
+  // Roleplay message avatar layout and scale depend on screen width: a PC fits a side panel, a phone needs text room.
+  "roleplayAvatarStyle",
+  "roleplayAvatarScale",
 ] as const;
 
 export function omitLocalOnlySettings(settings: ParsedSettings): ParsedSettings {
