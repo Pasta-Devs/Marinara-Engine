@@ -1429,6 +1429,7 @@ const IMAGE_GEN_MODELS: KnownModel[] = [
     context: 0,
     maxOutput: 0,
   },
+  { id: "google/gemini-nano-banana-3", name: "Nano Banana 3 (OpenRouter)", context: 0, maxOutput: 0 },
   { id: "black-forest-labs/flux.2-pro", name: "FLUX 2 Pro (OpenRouter)", context: 0, maxOutput: 0 },
   { id: "black-forest-labs/flux.2-flex", name: "FLUX 2 Flex (OpenRouter)", context: 0, maxOutput: 0 },
   {

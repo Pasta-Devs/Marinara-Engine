@@ -177,6 +177,18 @@ try {
       imageConfig: { aspectRatio: "1:4", imageSize: "2K" },
     });
   }
+  // #10428: Google's own Nano Banana 3 takes the size tiers and the extended shapes too.
+  await generateImage("gemini_image", nativeEndpoint, "fixture-key", "gemini_image", {
+    ...geminiInput,
+    model: "gemini-nano-banana-3",
+    width: 2048,
+    height: 256,
+  });
+  assert.equal(geminiRequests.at(-1)?.path, "/v1beta/models/gemini-nano-banana-3:generateContent");
+  assert.deepEqual(geminiRequests.at(-1)?.body.generationConfig, {
+    responseModalities: ["IMAGE", "TEXT"],
+    imageConfig: { aspectRatio: "8:1", imageSize: "2K" },
+  });
 
   const imageConnection = await createConnectionsStorage(db).create({
     name: "Image dimensions fixture",
