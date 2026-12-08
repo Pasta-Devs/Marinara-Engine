@@ -22,6 +22,7 @@ import {
 } from "@marinara-engine/shared";
 
 import { uploadReferenceImage } from "../../hooks/use-lorebooks";
+import { api } from "../../lib/api-client";
 import { downloadJsonFile, sanitizeExportFilenamePart } from "../../lib/download-json";
 import { cn, generateClientId } from "../../lib/utils";
 import { useUIStore } from "../../stores/ui.store";
@@ -158,12 +159,8 @@ export function WardrobeImportExportModal({ open, onClose, variant, entityId, en
           const converted: WardrobeExportImage[] = [];
           for (const image of item.images) {
             try {
-              const response = await fetch(image.path);
-              if (!response.ok) {
-                failedPictures += 1;
-                continue;
-              }
-              const dataUrl = await blobToDataUrl(await response.blob());
+              const apiPath = image.path.startsWith("/api/") ? image.path.slice(4) : image.path;
+              const dataUrl = await blobToDataUrl(await api.blob(apiPath));
               converted.push({
                 dataUrl,
                 caption: image.caption,
@@ -218,6 +215,7 @@ export function WardrobeImportExportModal({ open, onClose, variant, entityId, en
   };
 
   const handleParseText = (raw: string) => {
+    readSessionRef.current += 1;
     const trimmed = raw.trim();
     if (!trimmed) {
       setError(t("ui.cards.wardrobe.transfer.errorEmptyPaste"));
@@ -303,10 +301,15 @@ export function WardrobeImportExportModal({ open, onClose, variant, entityId, en
     setError("");
     try {
       const picked = review.items.filter((_, index) => selectedIndexes.has(index));
+      const initialMode = replaceExisting && items.length > 0 ? "replace" : "append";
+      const remainingCapacity =
+        initialMode === "replace" ? WARDROBE_ITEMS_MAX : Math.max(0, WARDROBE_ITEMS_MAX - items.length);
+      const toImport = picked.slice(0, remainingCapacity);
+      const preDroppedForCap = picked.length - toImport.length;
       const built: WardrobeItem[] = [];
       let failedPictures = 0;
 
-      for (const entry of picked) {
+      for (const entry of toImport) {
         let uploadedImages: LorebookEntryImage[] | undefined;
         if (entry.images?.length) {
           const images: LorebookEntryImage[] = [];
@@ -361,6 +364,7 @@ export function WardrobeImportExportModal({ open, onClose, variant, entityId, en
 
       const mode = replaceExisting && current.items.length > 0 ? "replace" : "append";
       const merged = mergeImportedWardrobeItems(current.items, built, mode);
+      const totalDroppedForCap = preDroppedForCap + merged.droppedForCap;
       const importedCount = built.length - merged.droppedForCap;
       current.onImport(merged.items);
 
@@ -371,11 +375,11 @@ export function WardrobeImportExportModal({ open, onClose, variant, entityId, en
             failed: failedPictures,
           }),
         );
-      } else if (merged.droppedForCap > 0) {
+      } else if (totalDroppedForCap > 0) {
         toast.warning(
           t("ui.cards.wardrobe.transfer.importCappedToast", {
             count: importedCount,
-            dropped: merged.droppedForCap,
+            dropped: totalDroppedForCap,
             max: WARDROBE_ITEMS_MAX,
           }),
         );
@@ -441,6 +445,7 @@ export function WardrobeImportExportModal({ open, onClose, variant, entityId, en
           type="button"
           disabled={busy}
           onClick={() => {
+            readSessionRef.current += 1;
             setError("");
             setView("choose");
           }}
@@ -471,6 +476,7 @@ export function WardrobeImportExportModal({ open, onClose, variant, entityId, en
           type="button"
           disabled={busy}
           onClick={() => {
+            readSessionRef.current += 1;
             setError("");
             setView("import-source");
           }}
@@ -573,7 +579,7 @@ export function WardrobeImportExportModal({ open, onClose, variant, entityId, en
           </div>
 
           {error && (
-            <p className="rounded-lg bg-[var(--destructive)]/10 px-3 py-2 text-xs text-[var(--destructive)] max-sm:text-[13px]">
+            <p className="rounded-lg bg-[var(--marinara-app-accent-static)]/10 px-3 py-2 text-xs text-[var(--marinara-app-accent-static)] max-sm:text-[13px]">
               {error}
             </p>
           )}
@@ -587,6 +593,7 @@ export function WardrobeImportExportModal({ open, onClose, variant, entityId, en
             label={t("ui.cards.wardrobe.transfer.sourceTabsLabel")}
             value={sourceTab}
             onChange={(next) => {
+              readSessionRef.current += 1;
               setSourceTab(next as SourceTab);
               setError("");
             }}
@@ -672,7 +679,7 @@ export function WardrobeImportExportModal({ open, onClose, variant, entityId, en
           )}
 
           {error && (
-            <p className="rounded-lg bg-[var(--destructive)]/10 px-3 py-2 text-xs text-[var(--destructive)] max-sm:text-[13px]">
+            <p className="rounded-lg bg-[var(--marinara-app-accent-static)]/10 px-3 py-2 text-xs text-[var(--marinara-app-accent-static)] max-sm:text-[13px]">
               {error}
             </p>
           )}
@@ -810,7 +817,7 @@ export function WardrobeImportExportModal({ open, onClose, variant, entityId, en
           )}
 
           {error && (
-            <p className="rounded-lg bg-[var(--destructive)]/10 px-3 py-2 text-xs text-[var(--destructive)] max-sm:text-[13px]">
+            <p className="rounded-lg bg-[var(--marinara-app-accent-static)]/10 px-3 py-2 text-xs text-[var(--marinara-app-accent-static)] max-sm:text-[13px]">
               {error}
             </p>
           )}

@@ -37,6 +37,8 @@ const sourceItems: WardrobeItem[] = [
     prose: "A large silver wolf.",
     tags: ["beast"],
     triggerTags: ["wolf"], // not in tags -> stripped by normalizeWardrobeItems
+    imageTags: "silver wolf",
+    imageTagsEnabled: false,
   },
 ];
 
@@ -68,6 +70,8 @@ assert.deepEqual(reparsedPlain.items[1], {
   mode: "transformation",
   prose: "A large silver wolf.",
   tags: ["beast"],
+  imageTags: "silver wolf",
+  imageTagsEnabled: false,
 });
 
 // 2. Export with embedded images preserves avatar/reference metadata and validates data URLs on import.

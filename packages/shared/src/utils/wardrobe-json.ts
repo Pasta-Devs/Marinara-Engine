@@ -138,7 +138,11 @@ export function buildWardrobeJsonExport(
         if (item.default === true && item.mode === "outfit") exported.default = true;
         if (item.imageTags) exported.imageTags = item.imageTags;
         if (item.imageNegativeTags) exported.imageNegativeTags = item.imageNegativeTags;
-        if (item.imageTagsEnabled === true) exported.imageTagsEnabled = true;
+        if (item.imageTags || item.imageNegativeTags) {
+          exported.imageTagsEnabled = item.imageTagsEnabled === true;
+        } else if (item.imageTagsEnabled === true) {
+          exported.imageTagsEnabled = true;
+        }
         const images = embeddedImages?.get(item.id);
         if (images?.length) exported.images = images;
         return exported;
