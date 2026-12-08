@@ -117,6 +117,7 @@ Um **Prompt Block** é um texto que você escreve: instruções de sistema, regr
 | **Character Info** | Os detalhes do card de personagem ativo. |
 | **Persona** | Os detalhes da sua persona ativa. |
 | **Chat History** | As mensagens do chat. |
+| **Recent History** (histórico recente) | As mensagens mais recentes do chat, tiradas de **Chat History**. Veja [Dividir o histórico com Recent History](#split-the-history-with-recent-history). |
 | **Chat Summary** | O resumo compilado do chat. |
 | **Dialogue Examples** | Os diálogos de exemplo do personagem. |
 | **Lorebook Marker (All)** | Todas as entradas de lorebook ativas. |
@@ -208,6 +209,26 @@ Os chats de Game acrescentam mais controles. **Story style**, **Violence**, **Co
 O cache de prompts permite que um serviço reutilize o começo de um prompt que já leu, para que chats longos custem menos e recebam respostas mais rápido. O serviço reutiliza o prompt só até o primeiro texto que mudou desde a última mensagem. As memórias recuperadas mudam a cada mensagem, ou quase, então, antes do histórico do chat, impedem que o histórico inteiro entre no cache.
 
 Para posicioná-las, adicione um marcador **Recuperação de memórias** ao preset. Arraste-o para baixo de **Histórico do chat**, ou defina sua **Posição** como **Profundidade (a partir do fim do chat)** para colocá-lo dentro do histórico. Memórias lidas antes da história mantêm as respostas mais próximas delas, então o padrão continua sendo antes do histórico.
+
+<a id="split-the-history-with-recent-history"></a>
+
+## Dividir o histórico com Recent History
+
+**Recent History** envia as mensagens mais recentes do chat na posição em que está, e **Chat History** envia as mais antigas. As seções que você coloca entre os dois marcadores ficam entre as mensagens mais antigas e as mais recentes. Use para detalhes que mudam durante a história, como o local da cena ou quem está presente. Detalhes que nunca mudam ficam acima de **Chat History**.
+
+1. Na aba **Sections**, clique em **Add Section** e depois em **Recent History**. Ele é colocado logo depois de **Chat History**.
+2. Expanda o marcador e defina **Recent messages** (mensagens recentes). O padrão é 4.
+3. Arraste as seções que mudam, como um **Lorebook Marker** ou uma seção de agente, para entre **Chat History** e **Recent History**.
+4. Clique em **Save**.
+
+Isso ajuda de duas formas. O modelo lê os detalhes que mudam perto das mensagens mais recentes, então os mantém em mente. As mensagens mais antigas continuam iguais de uma mensagem para a seguinte, então um serviço com cache de prompts pode reutilizá-las. Com Claude e o cache ativado, o ponto de cache do histórico fica no fim das mensagens mais antigas.
+
+- **Max messages** (máximo de mensagens) em **Chat History** conta as duas partes juntas. Deixe vazio para enviar todas as mensagens.
+- Quando há menos mensagens do que o valor de **Recent messages**, todas vão para **Recent History**.
+- Uma seção com **Depth (from end of chat)** conta apenas mensagens do chat. Uma profundidade maior que **Recent messages** coloca a seção entre as mensagens mais antigas e impede que elas sejam reutilizadas.
+- Sem **Chat History**, **Recent History** envia o histórico inteiro. Um **Recent History** acima de **Chat History**, ou um segundo marcador desse tipo, não envia nada. A linha mostra um aviso em cada caso.
+- Com **XML**, as mensagens mais antigas ficam entre marcações `<chat_history>`, as mais recentes entre `<recent_history>`, e a última mensagem entre `<last_message>`.
+- Versões mais antigas do Marinara não reconhecem **Recent History** e podem recusar um preset que o contenha quando você o importa.
 
 <a id="decision-blocks-and-prompt-caching"></a>
 

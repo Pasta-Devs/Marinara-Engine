@@ -115,6 +115,7 @@ W zakładce **Sections** budujesz prompt. Sekcje składają się w całość od 
 | **Character Info** | Szczegóły karty aktywnej postaci. |
 | **Persona** | Szczegóły twojej aktywnej persony. |
 | **Chat History** | Wiadomości czatu. |
+| **Recent History** (najnowsza historia) | Najnowsze wiadomości czatu, wydzielone z **Chat History**. Zobacz [Podział historii za pomocą Recent History](#split-the-history-with-recent-history). |
 | **Chat Summary** | Zebrane podsumowanie czatu. |
 | **Dialogue Examples** | Przykładowe dialogi postaci. |
 | **Lorebook Marker (All)** | Wszystkie aktywne wpisy z lorebooków. |
@@ -206,6 +207,26 @@ Czaty Game mają więcej kontrolek. **Story style**, **Violence**, **Content bou
 Pamięć podręczna promptów pozwala usłudze ponownie wykorzystać już odczytany początek promptu, dzięki czemu długie czaty kosztują mniej i szybciej odpowiadają. Usługa wykorzystuje prompt tylko do pierwszego tekstu, który zmienił się od poprzedniej wiadomości. Przywołane wspomnienia zmieniają się niemal z każdą wiadomością, więc umieszczone przed historią czatu uniemożliwiają zapisanie całej historii w pamięci podręcznej.
 
 Aby samodzielnie wybrać ich miejsce, dodaj do presetu znacznik **Przywoływanie pamięci**. Przeciągnij go pod sekcję **Historia czatu** albo ustaw jego pole **Pozycja** na **Głębokość (od końca czatu)**, aby umieścić go wewnątrz historii. Wspomnienia odczytane przed historią pomagają zachować większą zgodność odpowiedzi z nimi, więc domyślnie pozostają przed historią.
+
+<a id="split-the-history-with-recent-history"></a>
+
+## Podział historii za pomocą Recent History
+
+**Recent History** wysyła najnowsze wiadomości czatu w miejscu tego znacznika, a **Chat History** wysyła starsze. Sekcje umieszczone między tymi dwoma znacznikami trafiają między starsze i nowsze wiadomości. Wykorzystaj to do szczegółów, które zmieniają się w trakcie historii, takich jak miejsce sceny lub obecne osoby. Szczegóły, które nigdy się nie zmieniają, pozostają nad **Chat History**.
+
+1. W zakładce **Sections** kliknij **Add Section**, a potem **Recent History**. Znacznik trafia tuż za **Chat History**.
+2. Rozwiń go i ustaw **Recent messages** (ostatnie wiadomości). Domyślna wartość to 4.
+3. Przeciągnij sekcje, które się zmieniają, takie jak **Lorebook Marker** (znacznik lorebooka) lub sekcja agenta, między **Chat History** a **Recent History**.
+4. Kliknij **Save**.
+
+Pomaga to na dwa sposoby. Model czyta zmieniające się szczegóły blisko najnowszych wiadomości, więc o nich pamięta. Starsze wiadomości pozostają takie same przy każdej kolejnej wiadomości, więc usługa z pamięcią podręczną promptów może je ponownie wykorzystać. W przypadku modelu Claude z włączoną pamięcią podręczną punkt zapisu historii w pamięci podręcznej trafia na koniec starszych wiadomości.
+
+- **Max messages** (maksymalna liczba wiadomości) w **Chat History** liczy obie części razem. Zostaw to pole puste, żeby wysłać wszystkie wiadomości.
+- Jeśli wiadomości jest mniej niż wartość **Recent messages**, wszystkie trafiają do **Recent History**.
+- Sekcja z ustawieniem **Depth (from end of chat)** liczy tylko wiadomości czatu. Głębokość większa niż **Recent messages** umieszcza ją wśród starszych wiadomości i uniemożliwia ich ponowne wykorzystanie.
+- Bez **Chat History** znacznik **Recent History** wysyła całą historię. Znacznik **Recent History** nad **Chat History** lub drugi taki znacznik niczego nie wysyła. W każdym z tych przypadków wiersz pokazuje ostrzeżenie.
+- Przy formacie **XML** starsze wiadomości są opakowane w `<chat_history>`, nowsze w `<recent_history>`, a najnowsza wiadomość w `<last_message>`.
+- Starsze wersje aplikacji Marinara Engine nie rozpoznają **Recent History** i mogą odrzucić preset z tym znacznikiem podczas importu.
 
 <a id="decision-blocks-and-prompt-caching"></a>
 
