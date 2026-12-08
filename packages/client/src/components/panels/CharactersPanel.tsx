@@ -52,7 +52,6 @@ import {
   Check,
   FolderInput,
   FolderPlus,
-  ChevronDown,
   ChevronRight,
   Copy,
   Users,

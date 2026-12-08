@@ -21,16 +21,25 @@ export function getNextBackgroundFolderName(folders: Array<{ name: string }>): s
   return `unnamed ${index}`;
 }
 
+import { matchesTagFilter, type TagMatchMode } from "./tag-filter";
+
 export function filterAndSortBackgrounds<T extends SortableBackgroundLibraryItem>(
   backgrounds: T[],
-  options: { search: string; includedTags: ReadonlySet<string>; sort: BackgroundLibrarySort },
+  options: {
+    search: string;
+    includedTags: ReadonlySet<string> | readonly string[];
+    excludedTags?: ReadonlySet<string> | readonly string[];
+    tagMode?: TagMatchMode;
+    sort: BackgroundLibrarySort;
+  },
 ): T[] {
   const query = options.search.trim().toLowerCase();
-  const includedTags = new Set(Array.from(options.includedTags, (tag) => tag.toLowerCase()));
+  const includedTags = [...options.includedTags];
+  const excludedTags = options.excludedTags ? [...options.excludedTags] : [];
+  const tagMode: TagMatchMode = options.tagMode ?? "any";
   const filtered = backgrounds.filter((background) => {
-    if (includedTags.size > 0) {
-      const backgroundTags = new Set(background.tags.map((tag) => tag.toLowerCase()));
-      if (![...includedTags].some((tag) => backgroundTags.has(tag))) return false;
+    if ((includedTags.length > 0 || excludedTags.length > 0) && !matchesTagFilter(background.tags, includedTags, excludedTags, tagMode)) {
+      return false;
     }
     if (!query) return true;
     return [

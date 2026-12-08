@@ -1,6 +1,8 @@
 import { useLibraryFolderDrag } from "../../hooks/use-library-folder-drag";
 import { useAsideOpener } from "../../hooks/use-panel-aside";
 import { useLibraryOrder } from "../../hooks/use-library-order";
+import { TagFilterActiveChips, TagFilterPicker } from "../ui/TagFilterPicker";
+import { matchesTagFilter } from "../../lib/tag-filter";
 // ──────────────────────────────────────────────
 // Panel: Lorebooks (overhauled)
 // Category tabs, search, click-to-edit, AI generate
@@ -23,11 +25,7 @@ import {
   BookOpen,
   Library,
   UserRound,
-  Tag,
-  ChevronDown,
   ChevronRight,
-  ChevronUp,
-  X,
   Trash2,
   Camera,
   FolderInput,
@@ -172,10 +170,12 @@ export function LorebooksPanel() {
   const setSearchQuery = useUIStore((s) => s.setLorebookPanelSearch);
   const sort = useUIStore((s) => s.lorebookPanelSort);
   const setSort = useUIStore((s) => s.setLorebookPanelSort);
-  const activeTag = useUIStore((s) => s.lorebookPanelActiveTag);
-  const setActiveTag = useUIStore((s) => s.setLorebookPanelActiveTag);
-  const tagsExpanded = useUIStore((s) => s.lorebookPanelTagsExpanded);
-  const setTagsExpanded = useUIStore((s) => s.setLorebookPanelTagsExpanded);
+  const includedTagValues = useUIStore((s) => s.lorebookPanelIncludedTags);
+  const setIncludedTagValues = useUIStore((s) => s.setLorebookPanelIncludedTags);
+  const excludedTagValues = useUIStore((s) => s.lorebookPanelExcludedTags);
+  const setExcludedTagValues = useUIStore((s) => s.setLorebookPanelExcludedTags);
+  const tagMode = useUIStore((s) => s.lorebookPanelTagMode);
+  const setTagMode = useUIStore((s) => s.setLorebookPanelTagMode);
   const [selectionMode, setSelectionMode] = useState(false);
   const [selectedLorebookIds, setSelectedLorebookIds] = useState<Set<string>>(new Set());
   const [exportingSelected, setExportingSelected] = useState(false);
@@ -274,8 +274,15 @@ export function LorebooksPanel() {
     }
     return Array.from(tagSet).sort();
   }, [lorebooks]);
-  const categoryTagActive = activeCategory !== "all" && activeCategory !== "active";
-  const tagFilterActive = categoryTagActive || !!activeTag;
+  const hasTagFilter = includedTagValues.length > 0 || excludedTagValues.length > 0;
+
+  const handleTagFilterChange = useCallback(
+    (next: { includedTags: string[]; excludedTags: string[] }) => {
+      setIncludedTagValues(next.includedTags);
+      setExcludedTagValues(next.excludedTags);
+    },
+    [setExcludedTagValues, setIncludedTagValues],
+  );
 
   const handleDeleteTag = useCallback(
     async (tag: string) => {
@@ -296,12 +303,17 @@ export function LorebooksPanel() {
           const newTags = parseTags(lb).filter((t) => t !== tag);
           await updateLorebook.mutateAsync({ id: lb.id, tags: newTags });
         }
-        if (activeTag === tag) setActiveTag(null);
+        if (includedTagValues.includes(tag)) {
+          setIncludedTagValues(includedTagValues.filter((item) => item !== tag));
+        }
+        if (excludedTagValues.includes(tag)) {
+          setExcludedTagValues(excludedTagValues.filter((item) => item !== tag));
+        }
       } catch {
         toast.error(localizeUi("ui.panels.lorebookspanel.failedToRemoveTagFromSomeLorebooks"));
       }
     },
-    [sort, updateLorebook, activeTag, setActiveTag, localizeUi],
+    [sort, updateLorebook, includedTagValues, excludedTagValues, setIncludedTagValues, setExcludedTagValues, localizeUi],
   );
 
   // Filter by search
@@ -321,8 +333,8 @@ export function LorebooksPanel() {
             (lb.chatId && lb.chatId === activeChatId)),
       );
     }
-    if (activeTag) {
-      list = list.filter((lb) => parseTags(lb).includes(activeTag));
+    if (hasTagFilter) {
+      list = list.filter((lb) => matchesTagFilter(parseTags(lb), includedTagValues, excludedTagValues, tagMode));
     }
     if (!searchQuery) return list;
     const q = searchQuery.toLowerCase();
@@ -342,7 +354,10 @@ export function LorebooksPanel() {
     activePersonaId,
     activeChatId,
     searchQuery,
-    activeTag,
+    hasTagFilter,
+    includedTagValues,
+    excludedTagValues,
+    tagMode,
     getCharacterNames,
     getPersonaNames,
   ]);
@@ -389,7 +404,7 @@ export function LorebooksPanel() {
   const orderFolders = folderDrag.orderItems;
   const lorebookFolderTree = useMemo(() => folderTree(orderFolders(sortedFolders)), [orderFolders, sortedFolders]);
 
-  const folderFilterActive = searchQuery.trim().length > 0 || activeCategory !== "all" || activeTag !== null;
+  const folderFilterActive = searchQuery.trim().length > 0 || activeCategory !== "all" || hasTagFilter;
 
   const folderedLorebookIds = useMemo(() => {
     const ids = new Set<string>();
@@ -1160,22 +1175,19 @@ export function LorebooksPanel() {
             options={CATEGORIES.map((cat) => ({ value: cat.id, label: cat.label }))}
           />
         </div>
-        <button
-          onClick={() => setTagsExpanded(!tagsExpanded)}
-          className={cn(
-            "mari-chrome-control mari-chrome-control--small shrink-0 whitespace-nowrap px-2 text-[0.6875rem]",
-            tagFilterActive && "mari-chrome-control--selected",
-          )}
-          title={
-            tagsExpanded
-              ? localizeUi("ui.panels.lorebookspanel.collapseTags")
-              : localizeUi("ui.panels.lorebookspanel.expandTags")
-          }
-        >
-          <Tag size="0.6875rem" />
-          {localizeUi("ui.characters.metadatatab.tags")}
-          {tagsExpanded ? <ChevronUp size="0.625rem" /> : <ChevronDown size="0.625rem" />}
-        </button>
+        {allTags.length > 0 && (
+          <TagFilterPicker
+            tags={allTags}
+            includedTags={includedTagValues}
+            excludedTags={excludedTagValues}
+            matchMode={tagMode}
+            onChange={handleTagFilterChange}
+            onMatchModeChange={setTagMode}
+            onDeleteTag={handleDeleteTag}
+            triggerClassName="mari-chrome-control mari-chrome-control--small shrink-0 whitespace-nowrap px-2 text-[0.6875rem]"
+            triggerData={{ "data-lorebook-tag-filter-trigger": "" }}
+          />
+        )}
       </div>
 
       <div className="hidden flex-wrap gap-1 md:flex">
@@ -1194,86 +1206,46 @@ export function LorebooksPanel() {
             </button>
           );
         })}
-        <button
-          onClick={() => setTagsExpanded(!tagsExpanded)}
-          className={cn(
-            "mari-chrome-control mari-chrome-control--small whitespace-nowrap text-[0.6875rem]",
-            tagFilterActive && "mari-chrome-control--selected",
-          )}
-          title={
-            tagsExpanded
-              ? localizeUi("ui.panels.lorebookspanel.collapseTags")
-              : localizeUi("ui.panels.lorebookspanel.expandTags")
-          }
-        >
-          <Tag size="0.6875rem" />
-          {localizeUi("ui.characters.metadatatab.tags")}
-          {tagsExpanded ? <ChevronUp size="0.625rem" /> : <ChevronDown size="0.625rem" />}
-        </button>
+        {allTags.length > 0 && (
+          <TagFilterPicker
+            tags={allTags}
+            includedTags={includedTagValues}
+            excludedTags={excludedTagValues}
+            matchMode={tagMode}
+            onChange={handleTagFilterChange}
+            onMatchModeChange={setTagMode}
+            onDeleteTag={handleDeleteTag}
+            triggerClassName="mari-chrome-control mari-chrome-control--small whitespace-nowrap text-[0.6875rem]"
+            triggerData={{ "data-lorebook-tag-filter-trigger": "" }}
+          />
+        )}
       </div>
 
-      {tagsExpanded && (
-        <div className="flex flex-wrap items-center gap-1">
-          {tagFilterActive && (
+      <div className="hidden flex-wrap items-center gap-1 border-t border-[var(--border)]/50 pt-1.5 md:flex">
+        {TAGGED_CATEGORIES.map((cat) => {
+          const isActive = activeCategory === cat.id;
+          return (
             <button
-              onClick={() => {
-                setActiveCategory("all");
-                setActiveTag(null);
-              }}
-              className="mari-chrome-control mari-chrome-control--compact mari-chrome-control--danger"
-            >
-              <X size="0.5rem" /> {localizeUi("lorebook.editor.batch.clear")}
-            </button>
-          )}
-          {TAGGED_CATEGORIES.map((cat) => {
-            const isActive = activeCategory === cat.id;
-            return (
-              <button
-                key={cat.id}
-                type="button"
-                onClick={() => setActiveCategory(isActive ? "all" : cat.id)}
-                className={cn(
-                  "mari-chrome-control mari-chrome-control--compact hidden cursor-pointer md:inline-flex",
-                  isActive && "mari-chrome-control--selected",
-                )}
-              >
-                {cat.label}
-              </button>
-            );
-          })}
-          {allTags.map((tag) => (
-            <div
-              key={tag}
-              role="button"
-              tabIndex={0}
-              onClick={() => setActiveTag(activeTag === tag ? null : tag)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  setActiveTag(activeTag === tag ? null : tag);
-                }
-              }}
+              key={cat.id}
+              type="button"
+              onClick={() => setActiveCategory(isActive ? "all" : cat.id)}
               className={cn(
-                "mari-chrome-control mari-chrome-control--compact group/tag cursor-pointer whitespace-nowrap",
-                activeTag === tag && "mari-chrome-control--selected",
+                "mari-chrome-control mari-chrome-control--compact cursor-pointer",
+                isActive && "mari-chrome-control--selected",
               )}
             >
-              {tag}
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleDeleteTag(tag);
-                }}
-                className="ml-0.5 rounded-full p-0.5 transition-colors hover:bg-[var(--destructive)]/20 hover:text-[var(--destructive)]"
-                title={localizeUi("ui.panels.characterspanel.deleteTagValue1", { value1: tag })}
-              >
-                <X size="0.5rem" />
-              </button>
-            </div>
-          ))}
-        </div>
-      )}
+              {cat.label}
+            </button>
+          );
+        })}
+      </div>
+
+      <TagFilterActiveChips
+        includedTags={includedTagValues}
+        excludedTags={excludedTagValues}
+        matchMode={tagMode}
+        onChange={handleTagFilterChange}
+      />
 
       <LorebookSetsSection />
 

@@ -1,6 +1,8 @@
 import { useLibraryFolderDrag } from "../../hooks/use-library-folder-drag";
 import { useAsideOpener } from "../../hooks/use-panel-aside";
 import { useLibraryOrder } from "../../hooks/use-library-order";
+import { TagFilterActiveChips, TagFilterPicker } from "../ui/TagFilterPicker";
+import { matchesTagFilter, type TagMatchMode } from "../../lib/tag-filter";
 // ──────────────────────────────────────────────
 // Panel: User Personas
 // ──────────────────────────────────────────────
@@ -28,15 +30,12 @@ import {
   User,
   VenetianMask,
   Camera,
-  ChevronDown,
   ChevronRight,
   Copy,
-  X,
   Check,
   FolderInput,
   FolderPlus,
   UserMinus,
-  Tag,
   Bot,
   Hash,
 } from "lucide-react";
@@ -169,13 +168,14 @@ export function PersonasPanel() {
   const [avatarTargetId, setAvatarTargetId] = useState<string | null>(null);
   const [sort, setSort] = useState<SortOption>("name-asc");
   const [search, setSearch] = useState("");
-  const [activeTag, setActiveTag] = useState<string | null>(null);
-  const [tagsExpanded, setTagsExpanded] = useState(false);
+  const [includedTags, setIncludedTags] = useState<string[]>([]);
+  const [excludedTags, setExcludedTags] = useState<string[]>([]);
+  const [tagMode, setTagMode] = useState<TagMatchMode>("all");
   const [selectionMode, setSelectionMode] = useState(false);
   const [selectedPersonaIds, setSelectedPersonaIds] = useState<Set<string>>(new Set());
   const [exportingSelected, setExportingSelected] = useState(false);
   const [movingSelected, setMovingSelected] = useState(false);
-  const clientOnlyPersonaFilterActive = activeTag !== null;
+  const clientOnlyPersonaFilterActive = includedTags.length > 0 || excludedTags.length > 0;
   const [completeFilteredPersonas, setCompleteFilteredPersonas] = useState<Persona[] | null>(null);
   const [completePersonasLoading, setCompletePersonasLoading] = useState(false);
   const serverSearch = useMemo(() => parseCardLibrarySearchQuery(search).text, [search]);
@@ -288,12 +288,13 @@ export function PersonasPanel() {
           const newTags = p.tags.filter((t) => t !== tag);
           await updatePersona.mutateAsync({ id: p.id, tags: newTags });
         }
-        if (activeTag === tag) setActiveTag(null);
+        setIncludedTags((prev) => prev.filter((item) => item !== tag));
+        setExcludedTags((prev) => prev.filter((item) => item !== tag));
       } catch {
         toast.error(localizeUi("ui.panels.personaspanel.failedToRemoveTagFromSomePersonas"));
       }
     },
-    [sort, updatePersona, activeTag, localizeUi],
+    [sort, updatePersona, localizeUi],
   );
 
   const personaMap = useMemo(() => {
@@ -545,12 +546,12 @@ export function PersonasPanel() {
         query,
       );
     });
-    // Filter by active tag
-    if (activeTag) {
-      arr = arr.filter((p) => p.tags.includes(activeTag));
+    // Filter by included/excluded tags
+    if (includedTags.length > 0 || excludedTags.length > 0) {
+      arr = arr.filter((p) => matchesTagFilter(p.tags, includedTags, excludedTags, tagMode));
     }
     return arr;
-  }, [personas, search, activeTag]);
+  }, [personas, search, includedTags, excludedTags, tagMode]);
 
   const listBySort = useMemo(() => {
     const arr = [...filteredList];
@@ -591,7 +592,7 @@ export function PersonasPanel() {
   // Only the root cards near the viewport are in the DOM; a dragged card stays mounted (see PanelVirtualList).
   const draggedRootIndex = draggedPersonaId ? visibleRootPersonas.findIndex((p) => p.id === draggedPersonaId) : -1;
   const personaOrder = useMemo(() => new Map(list.map((persona, index) => [persona.id, index])), [list]);
-  const folderFilterActive = search.trim().length > 0 || activeTag !== null;
+  const folderFilterActive = search.trim().length > 0 || includedTags.length > 0 || excludedTags.length > 0;
   // A folder counts the personas in it and in its subfolders, once each; while filtering, the matching ones.
   const folderCounts = useMemo(
     () =>
@@ -1139,63 +1140,31 @@ export function PersonasPanel() {
       >
         {allTags.length > 0 && (
           <div className="flex flex-wrap gap-1">
-            <button
-              onClick={() => setTagsExpanded(!tagsExpanded)}
-              className={cn(
-                "mari-chrome-control mari-chrome-control--compact",
-                activeTag && "mari-chrome-control--selected",
-              )}
-            >
-              <Tag size="0.625rem" />
-              {localizeUi("ui.panels.backgroundpicker.tagsValue1", { value1: allTags.length })}
-              <ChevronDown size="0.625rem" className={cn("transition-transform", tagsExpanded && "rotate-180")} />
-            </button>
+            <TagFilterPicker
+              tags={allTags}
+              includedTags={includedTags}
+              excludedTags={excludedTags}
+              matchMode={tagMode}
+              onChange={(next) => {
+                setIncludedTags(next.includedTags);
+                setExcludedTags(next.excludedTags);
+              }}
+              onMatchModeChange={setTagMode}
+              onDeleteTag={handleDeleteTag}
+              triggerData={{ "data-persona-tag-filter-trigger": "" }}
+            />
           </div>
         )}
 
-        {allTags.length > 0 && tagsExpanded && (
-          <div className="flex flex-wrap gap-1">
-            {activeTag && (
-              <button
-                onClick={() => setActiveTag(null)}
-                className="mari-chrome-control mari-chrome-control--compact mari-chrome-control--danger"
-              >
-                <X size="0.5rem" /> {localizeUi("lorebook.editor.batch.clear")}
-              </button>
-            )}
-            {allTags.map((tag) => (
-              <div
-                key={tag}
-                role="button"
-                tabIndex={0}
-                onClick={() => setActiveTag(activeTag === tag ? null : tag)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    setActiveTag(activeTag === tag ? null : tag);
-                  }
-                }}
-                className={cn(
-                  "mari-chrome-control mari-chrome-control--compact group/tag cursor-pointer",
-                  activeTag === tag && "mari-chrome-control--selected",
-                )}
-              >
-                {tag}
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleDeleteTag(tag);
-                  }}
-                  className="ml-0.5 rounded-full p-0.5 transition-colors hover:bg-[var(--destructive)]/20 hover:text-[var(--destructive)]"
-                  title={localizeUi("ui.panels.characterspanel.deleteTagValue1", { value1: tag })}
-                >
-                  <X size="0.5rem" />
-                </button>
-              </div>
-            ))}
-          </div>
-        )}
+        <TagFilterActiveChips
+          includedTags={includedTags}
+          excludedTags={excludedTags}
+          matchMode={tagMode}
+          onChange={(next) => {
+            setIncludedTags(next.includedTags);
+            setExcludedTags(next.excludedTags);
+          }}
+        />
       </LibraryToolbar>
 
       {/* Hidden file input for avatar uploads */}
