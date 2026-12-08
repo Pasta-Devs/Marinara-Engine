@@ -486,7 +486,8 @@ function DockTabRow({ pane }: { pane: DockPane }) {
   // wide the row had to be, so it steps back once there is room again.
   const [fit, setFit] = useState<"names" | "icons" | "menu">("names");
   const needed = useRef<{ names?: number; icons?: number }>({});
-  const tabsKey = pane.tabs.filter((tab) => windows[tab]).join("\n") + "\n" + pane.active;
+  // Switching tabs keeps the current step (resetting to names made the row scroll sideways and hide a tab).
+  const tabsKey = pane.tabs.filter((tab) => windows[tab]).join("\n");
   useLayoutEffect(() => {
     needed.current = {};
     setFit("names");
@@ -497,6 +498,12 @@ function DockTabRow({ pane }: { pane: DockPane }) {
     const check = () => {
       const room = list.clientWidth;
       const content = list.scrollWidth;
+      // A row that fits never stays scrolled; one that doesn't (yet) keeps the shown tab in view.
+      if (content <= room + 1) list.scrollLeft = 0;
+      else
+        list
+          .querySelector<HTMLElement>('[data-dock-tab][data-active="true"]')
+          ?.scrollIntoView({ block: "nearest", inline: "nearest" });
       setFit((current) => {
         if (current === "names") {
           if (content <= room + 1) return current;
@@ -517,8 +524,10 @@ function DockTabRow({ pane }: { pane: DockPane }) {
     if (typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(check);
     observer.observe(list);
+    // A tab can grow on its own (a theme's font loading, a name changing): that must step the row down too.
+    for (const tab of list.children) observer.observe(tab);
     return () => observer.disconnect();
-  }, [fit, tabsKey]);
+  }, [fit, tabsKey, pane.active]);
 
   const openTabList = (x: number, y: number, autoFocus: boolean) =>
     setMenu({
