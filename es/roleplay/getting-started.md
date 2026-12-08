@@ -202,7 +202,7 @@ Para recuperar el original, abre la información de comandos de la respuesta y e
 
 ## Opciones CYOA
 
-CYOA significa Choose Your Own Adventure (Elige tu propia aventura). El agente CYOA Choices está desactivado de forma predeterminada y solo funciona en Roleplay. Cuando está activado, añade botones de opción en los que puedes hacer clic después de una respuesta, y al hacer clic en uno se envía como tu siguiente mensaje. Para combinar opciones o editar una antes, activa **Add CYOA choices to the message box instead of sending them** (Añadir las opciones CYOA al cuadro de mensaje en lugar de enviarlas) en **Settings → General → Input & Editing** (Configuración → General → Entrada y edición). Entonces, al hacer clic en una opción, su texto se añade a tu cuadro de mensaje.
+CYOA significa Choose Your Own Adventure (Elige tu propia aventura). El agente CYOA Choices está desactivado de forma predeterminada y solo funciona en Roleplay. Cuando está activado, añade botones de opción en los que puedes hacer clic después de una respuesta, y al hacer clic en uno se envía como tu siguiente mensaje. Haz clic en **Re-roll** (volver a generar) para obtener un nuevo conjunto de opciones, o en **Guided** (Guiado) para escribir qué debe hacer el nuevo conjunto. Para combinar opciones o editar una antes, activa **Add CYOA choices to the message box instead of sending them** (Añadir las opciones CYOA al cuadro de mensaje en lugar de enviarlas) en **Settings → General → Input & Editing** (Configuración → General → Entrada y edición). Entonces, al hacer clic en una opción, su texto se añade a tu cuadro de mensaje.
 
 ## Solución de problemas
 

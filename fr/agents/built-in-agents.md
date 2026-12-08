@@ -350,7 +350,7 @@ Ajoute après chaque réponse des boutons de choix cliquables "What will you do?
 
 - **Phase** : Post-Processing.
 - **Où ça marche** : Roleplay.
-- **Réglages clés** : **Edit** (modifier) pour réécrire les choix et **Re-roll** (relancer) pour en générer de nouveaux. Active **Add CYOA choices to the message box instead of sending them** (ajouter les choix CYOA à la zone de saisie au lieu de les envoyer) dans **Settings → General → Input & Editing** (Paramètres → Général → Saisie et édition) pour que les choix cliqués aillent dans ta zone de saisie.
+- **Réglages clés** : **Edit** (modifier) pour réécrire les choix et **Re-roll** (relancer) pour en générer de nouveaux. **Guided** (guidé) ouvre une fenêtre où tu écris ce que doivent faire les nouveaux choix, puis les relance en suivant tes indications. Active **Add CYOA choices to the message box instead of sending them** (ajouter les choix CYOA à la zone de saisie au lieu de les envoyer) dans **Settings → General → Input & Editing** (Paramètres → Général → Saisie et édition) pour que les choix cliqués aillent dans ta zone de saisie.
 
 ### Storyboard
 

@@ -352,7 +352,7 @@ Knowledge Retrieval 的省钱替代方案。它读取世界书条目的简短描
 
 - **阶段**：Post-Processing。
 - **适用范围**：Roleplay。
-- **主要设置**：**Edit**(编辑) 用来改写选项，**Re-roll**(重掷) 用来生成一批新的。在 **Settings → General → Input & Editing**(设置 → 常规 → 输入与编辑) 中开启 **Add CYOA choices to the message box instead of sending them**(把 CYOA 选项放进消息框，而不是直接发送)，点击的选项就会进入你的消息框。
+- **主要设置**：**Edit**(编辑) 用来改写选项，**Re-roll**(重掷) 用来生成一批新的。**Guided**(引导) 会打开一个窗口，让你输入新选项要做什么，然后按你写的内容生成一批新的选项。在 **Settings → General → Input & Editing**(设置 → 常规 → 输入与编辑) 中开启 **Add CYOA choices to the message box instead of sending them**(把 CYOA 选项放进消息框，而不是直接发送)，点击的选项就会进入你的消息框。
 
 ### Storyboard
 

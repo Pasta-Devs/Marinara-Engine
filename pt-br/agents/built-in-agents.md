@@ -350,7 +350,7 @@ Acrescenta botões de escolha clicáveis, no estilo "What will you do?", depois 
 
 - **Fase**: Post-Processing.
 - **Onde funciona**: Roleplay.
-- **Configurações principais**: **Edit** para reescrever as opções e **Re-roll** para gerar opções novas. Ative **Add CYOA choices to the message box instead of sending them** (adicionar as escolhas CYOA à caixa de mensagem em vez de enviá-las) em **Settings → General → Input & Editing** (Configurações → Geral → Entrada e edição) para que as escolhas clicadas vão para a sua caixa de mensagem.
+- **Configurações principais**: **Edit** para reescrever as opções e **Re-roll** para gerar opções novas. **Guided** (guiado) abre uma janela em que você digita o que as novas opções devem fazer e depois gera as opções de novo seguindo o que você escreveu. Ative **Add CYOA choices to the message box instead of sending them** (adicionar as escolhas CYOA à caixa de mensagem em vez de enviá-las) em **Settings → General → Input & Editing** (Configurações → Geral → Entrada e edição) para que as escolhas clicadas vão para a sua caixa de mensagem.
 
 ### Storyboard
 

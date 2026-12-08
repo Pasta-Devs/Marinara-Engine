@@ -350,7 +350,7 @@ Hängt nach jeder Antwort anklickbare Auswahlschaltflächen „What will you do?
 
 - **Phase**: Post-Processing.
 - **Einsatzbereich**: Roleplay.
-- **Wichtige Einstellungen**: **Edit** schreibt die Auswahlmöglichkeiten um, **Re-roll** erzeugt neue. Sollen angeklickte Auswahlmöglichkeiten in deinem Nachrichtenfeld landen, schalte unter **Settings → General → Input & Editing** (Einstellungen → Allgemein → Eingabe und Bearbeitung) die Einstellung **Add CYOA choices to the message box instead of sending them** (CYOA-Auswahlmöglichkeiten ins Nachrichtenfeld einfügen, statt sie abzuschicken) ein.
+- **Wichtige Einstellungen**: **Edit** schreibt die Auswahlmöglichkeiten um, **Re-roll** erzeugt neue. **Guided** (geführt) öffnet ein Fenster, in dem du eingibst, was die neuen Auswahlmöglichkeiten tun sollen, und erzeugt sie dann passend dazu neu. Sollen angeklickte Auswahlmöglichkeiten in deinem Nachrichtenfeld landen, schalte unter **Settings → General → Input & Editing** (Einstellungen → Allgemein → Eingabe und Bearbeitung) die Einstellung **Add CYOA choices to the message box instead of sending them** (CYOA-Auswahlmöglichkeiten ins Nachrichtenfeld einfügen, statt sie abzuschicken) ein.
 
 ### Storyboard
 
