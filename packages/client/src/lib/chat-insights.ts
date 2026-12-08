@@ -34,26 +34,45 @@ export function openChatAtMessage(chatId: string, messageNumber?: number) {
   if (isMobileShellViewport()) ui.setSidebarOpen(false);
 }
 
-/** The query parameter a push notification's tap opens a chat with: `/?chat=<id>` (#9752). */
+/** The query parameter that names the open chat: `/?chat=<id>`, also a push notification's tap target (#9752). */
 export const CHAT_LAUNCH_PARAM = "chat";
-let launchChatId: string | null | undefined;
+
+/** Show the open chat in the address bar (#10436). It replaces the current entry, so Back is unchanged. */
+function showChatInAddress(chatId: string | null) {
+  const url = new URL(window.location.href);
+  if (chatId) url.searchParams.set(CHAT_LAUNCH_PARAM, chatId);
+  else url.searchParams.delete(CHAT_LAUNCH_PARAM);
+  if (url.href === window.location.href) return;
+  try {
+    window.history.replaceState(window.history.state, "", url);
+  } catch {
+    // Safari refuses more than 100 replaceState calls in 30 seconds; the next switch writes it again.
+  }
+}
 
 /**
- * Read and remove the chat a launch URL names, synchronously, so history entries made later (an open panel's
- * back entry) never copy the parameter and a reload does not open the chat again. Null when there is none
- * or the id is malformed.
+ * Open the chat the address names, when it exists, then keep the address on the open chat, so a reload,
+ * bookmark or shared link opens that chat. After every Back the address is written again: Back can land on an
+ * entry written before a chat switch, such as the one under an overlay's back entry. Returns the stop function.
  */
-export function consumeChatLaunchParam(): string | null {
-  // Kept for the page's life: React's development double render calls this twice.
-  if (launchChatId !== undefined) return launchChatId;
-  const url = new URL(window.location.href);
-  const chatId = url.searchParams.get(CHAT_LAUNCH_PARAM)?.trim();
-  if (chatId !== undefined) {
-    url.searchParams.delete(CHAT_LAUNCH_PARAM);
-    window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
-  }
-  launchChatId = chatId && /^[\w-]{1,128}$/.test(chatId) ? chatId : null;
-  return launchChatId;
+export function syncChatAddress(): () => void {
+  const named = new URL(window.location.href).searchParams.get(CHAT_LAUNCH_PARAM)?.trim();
+  const launchChatId = named && /^[\w-]{1,128}$/.test(named) ? named : null;
+  const showActiveChat = () => showChatInAddress(useChatStore.getState().activeChatId);
+  let stopped = false;
+  // A reload names the chat that is already open: opening it again would close the user's panels.
+  const launched =
+    launchChatId && launchChatId !== useChatStore.getState().activeChatId ? openLaunchedChat(launchChatId) : null;
+  void Promise.resolve(launched).then(() => {
+    if (!stopped) showActiveChat();
+  });
+  const unsubscribe = useChatStore.subscribe((state) => state.activeChatId, showChatInAddress);
+  window.addEventListener("popstate", showActiveChat);
+  return () => {
+    stopped = true;
+    unsubscribe();
+    window.removeEventListener("popstate", showActiveChat);
+  };
 }
 
 /** Open a launched chat once it is known to exist, unless the user picked another chat meanwhile. */
