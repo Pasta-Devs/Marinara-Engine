@@ -5402,33 +5402,6 @@
   position: absolute;
   inset: -0.25rem;
 }
-/* A phone at large text: once something is typed, the message box takes the composer's whole width and the attach,
-   model and persona and send buttons line up under it, so the words aren't squeezed into a 130 px column four words
-   wide (QC panel 5, p7-05). An empty composer stays one row. */
-@media (max-width: 599px) {
-  :root[data-overhaul="mobile"][data-mari-large-text]
-    .mari-chat-input-box:has(> textarea:not(:placeholder-shown)):not(#ovm-x) {
-    flex-wrap: wrap;
-    row-gap: 0.25rem;
-  }
-  :root[data-overhaul="mobile"][data-mari-large-text]
-    .mari-chat-input-box:has(> textarea:not(:placeholder-shown))
-    > textarea:not(#ovm-x) {
-    order: -1;
-    flex-basis: 100%;
-  }
-  :root[data-overhaul="mobile"][data-mari-large-text]
-    .mari-chat-input-box:has(> textarea:not(:placeholder-shown))
-    > .mari-chat-send-btn:not(#ovm-x) {
-    margin-left: auto;
-  }
-  :root[data-overhaul="mobile"][data-mari-large-text][dir="rtl"]
-    .mari-chat-input-box:has(> textarea:not(:placeholder-shown))
-    > .mari-chat-send-btn:not(#ovm-x) {
-    margin-left: 0;
-    margin-right: auto;
-  }
-}
 /* Editing a message: Cancel and Save are real buttons, side by side at the right. */
 :root[data-overhaul="mobile"] .mari-edit-actions:not(#ovm-x) {
   justify-content: flex-end;

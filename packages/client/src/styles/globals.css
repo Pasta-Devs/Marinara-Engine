@@ -8472,6 +8472,26 @@ strong {
   }
 }
 
+/* A composer whose buttons leave the message box under 10rem (hooks/use-composer-stack.ts marks it): the box takes a
+   full-width row above the buttons, the left-hand buttons stay left and the rest go right (QC panel 6, p8-01, p7-12). */
+.mari-chat-input-box[data-composer-stacked]:not(#mari-stack) {
+  flex-wrap: wrap;
+  row-gap: 0.25rem;
+}
+.mari-chat-input-box[data-composer-stacked] > textarea:not(#mari-stack) {
+  order: -1;
+  flex-basis: 100%;
+}
+.mari-chat-input-box[data-composer-stacked] > :is(:has(+ textarea), :has(+ .hidden + textarea)):not(#mari-stack) {
+  margin-right: auto;
+}
+[dir="rtl"]
+  .mari-chat-input-box[data-composer-stacked]
+  > :is(:has(+ textarea), :has(+ .hidden + textarea)):not(#mari-stack) {
+  margin-right: 0;
+  margin-left: auto;
+}
+
 @media (max-width: 479px) {
   .mari-topbar {
     padding-left: 2px !important;

@@ -8,7 +8,7 @@ import { openAddConnection } from "../../lib/add-connection";
 // place; a pick applies to this chat only.
 // ──────────────────────────────────────────────
 import { useState, useRef, useCallback, useMemo } from "react";
-import { Link, CircleUser, UserRound } from "lucide-react";
+import { Cpu, CircleUser, UserRound } from "lucide-react";
 import { Modal } from "../ui/Modal";
 import { useCharacterListRows, usePersonas } from "../../hooks/use-characters";
 import { useUIStore } from "../../stores/ui.store";
@@ -179,7 +179,7 @@ export function QuickSwitcherMobile({ contextBudget }: { contextBudget?: Profess
                     : "text-foreground/50 hover:text-foreground/80",
                 )}
               >
-                <Link size="0.75rem" />
+                <Cpu size="0.75rem" />
                 {localizeUi("navigation.quickSwitcher.models")}
               </button>
               <button

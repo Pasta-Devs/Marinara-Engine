@@ -6,7 +6,7 @@
 import { openAddConnection } from "../../lib/add-connection";
 import { useState, useRef, useCallback, useEffect } from "react";
 import { createPortal } from "react-dom";
-import { Dices, Link, X } from "lucide-react";
+import { Cpu, Dices, X } from "lucide-react";
 import { useUpdateChat, useChat } from "../../hooks/use-chats";
 import { useChatStore } from "../../stores/chat.store";
 import { useDismiss } from "../../hooks/use-dismiss";
@@ -260,7 +260,7 @@ export function QuickConnectionSwitcher({
       >
         <span className="relative flex h-[1.875rem] w-[1.875rem] items-center justify-center">
           {contextBudget && <ContextBudgetGauge percentage={contextBudget.percentage} />}
-          <Link size="1rem" />
+          <Cpu size="1rem" aria-hidden="true" />
         </span>
         {unavailable && (
           <span className="mari-chrome-muted-badge shrink-0 rounded px-1 py-px text-[0.5625rem] leading-4">

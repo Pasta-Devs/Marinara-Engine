@@ -4,7 +4,8 @@
 // Each mode starts its placeholder with the same words on every device ("Message @Wren", "Write your response").
 // The send-key hint is added when a keyboard is there to press it (a computer, or a touch screen with a keyboard or
 // trackpad) and Enter does not send, whatever the width or zoom. Only "/ for commands" is left out where the box is
-// too narrow for it.
+// too narrow for it, and a box too narrow even for the send keys keeps only the first words. The parts are joined
+// with " · " in every mode (QC panel 6, p1-12).
 // ──────────────────────────────────────────────
 
 type Translate = (key: string, options?: Record<string, unknown>) => string;
@@ -19,6 +20,8 @@ export type ComposerPlaceholderInput = {
   mod: string;
   /** The box is too narrow for "/ for commands". */
   narrow: boolean;
+  /** The box is too narrow for the send keys as well: only the first words are shown. */
+  tight?: boolean;
 };
 
 export function composerPlaceholder(t: Translate, input: ComposerPlaceholderInput): string {
@@ -28,6 +31,7 @@ export function composerPlaceholder(t: Translate, input: ComposerPlaceholderInpu
       : input.names
         ? t("chat.input.placeholder.conversation", { names: input.names })
         : t("chat.input.placeholder.conversationNobody");
+  if (input.tight) return base;
   if (input.sendHint) {
     return input.narrow
       ? t("chat.input.placeholder.withSendKey", { base, mod: input.mod })

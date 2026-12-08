@@ -98,6 +98,7 @@ import { CapabilityElement } from "../capabilities/CapabilityElement";
 import type { PendingSpatialTransitionDraft } from "../../stores/chat.store";
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
 import { Spinner } from "../ui/Spinner";
+import { useComposerPlaceholderFit, useComposerStack } from "../../hooks/use-composer-stack";
 
 interface Attachment {
   type: string; // MIME type
@@ -273,6 +274,7 @@ export const ChatInput = memo(function ChatInput({
   const lastSendTapAtRef = useRef(0);
   const emojiButtonRef = useRef<HTMLButtonElement>(null);
   const inputBarRef = useRef<HTMLDivElement>(null);
+  useComposerStack(inputBarRef, textareaRef);
   const draftTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const resizeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const resizeFrameRef = useRef(0);
@@ -360,18 +362,8 @@ export const ChatInput = memo(function ChatInput({
   const [enterTipRequested, setEnterTipRequested] = useState(false);
   const closeEnterTip = useCallback(() => setEnterTipRequested(false), []);
   // A narrow composer (a split view's side, a narrow window) cut the hint mid-word ("Ctrl+Enter to se"): "/ for
-  // commands" is left out there (QC panel 3, p6-01).
-  const [narrowComposer, setNarrowComposer] = useState(false);
-  useEffect(() => {
-    const textarea = textareaRef.current;
-    if (!textarea || typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(() => {
-      const width = textarea.clientWidth;
-      if (width > 0) setNarrowComposer(width < 420);
-    });
-    observer.observe(textarea);
-    return () => observer.disconnect();
-  }, []);
+  // commands" is left out there (QC panel 3, p6-01), and the send keys too where even they don't fit (p11-17).
+  const placeholderFit = useComposerPlaceholderFit(textareaRef);
   const inputPlaceholder = useMemo(() => {
     if (!activeChatId) return t("chat.input.selectChat");
     // One wording per mode on every device (QC panel 5, X14): only "/ for commands" drops out where it doesn't fit.
@@ -381,9 +373,10 @@ export const ChatInput = memo(function ChatInput({
       names,
       sendHint: mode === "roleplay" && rpSendHintShown,
       mod: isApplePlatform() ? "⌘" : "Ctrl",
-      narrow: narrowComposer || isMobileComposerViewport,
+      narrow: placeholderFit !== "wide" || isMobileComposerViewport,
+      tight: placeholderFit === "tight",
     });
-  }, [activeCharacterNames, activeChatId, isMobileComposerViewport, mode, narrowComposer, rpSendHintShown, t]);
+  }, [activeCharacterNames, activeChatId, isMobileComposerViewport, mode, placeholderFit, rpSendHintShown, t]);
   // A theme can set its own text with --mari-composer-placeholder (hooks/use-themed-placeholder.ts).
   const themedPlaceholder = useThemedPlaceholder("roleplay", inputPlaceholder);
   const { generate } = useGenerate();
@@ -2326,11 +2319,7 @@ export const ChatInput = memo(function ChatInput({
           <RpEnterTip requested={enterTipRequested} composer={textareaRef.current} onClosed={closeEnterTip} />
         ) : null}
 
-        {showQuickRepliesMenu && quickReplyActions.length > 0 && (
-          <QuickReplyMenu actions={quickReplyActions} disabled={!activeChatId || isInputBusy || isReadingAttachments} />
-        )}
-
-        {/* Emoji picker */}
+        {/* Emoji, then Quick replies, then Send: the same order as the Conversation composer (QC panel 6, p1-12). */}
         <div className="relative hidden shrink-0 sm:block">
           <button
             ref={emojiButtonRef}
@@ -2355,6 +2344,10 @@ export const ChatInput = memo(function ChatInput({
             containerRef={inputBarRef}
           />
         </div>
+
+        {showQuickRepliesMenu && quickReplyActions.length > 0 && (
+          <QuickReplyMenu actions={quickReplyActions} disabled={!activeChatId || isInputBusy || isReadingAttachments} />
+        )}
 
         {/* Character picker — shown in group chats for manual response triggering */}
         {showCharPicker && (
