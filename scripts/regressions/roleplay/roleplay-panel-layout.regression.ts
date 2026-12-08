@@ -5,6 +5,7 @@ import { resolveEchoChamberTopLayout } from "../../../packages/client/src/lib/ec
 import {
   resolveTrackerPanelContentScale,
   resolveTrackerPanelDesktopWidth,
+  resolveTrackerPanelReflow,
 } from "../../../packages/client/src/lib/tracker-panel-layout.js";
 
 const unstackedEchoLayout = resolveEchoChamberTopLayout({
@@ -102,4 +103,43 @@ assert.equal(
   resolveTrackerPanelContentScale(420, 128),
   0.65,
   "Severely constrained Tracker contents should reflow before their text becomes unreadably small",
+);
+
+// A Tracker panel with no readable room beside the chat column makes the chat narrower instead of covering the ends
+// of messages (QC panel 5, call 19), unless the chat would get narrower than a phone's.
+assert.equal(
+  resolveTrackerPanelReflow({
+    areaWidth: 1060,
+    gutter: 104,
+    readableWidth: 280,
+    panelWidth: 340,
+    gap: 8,
+    minChatWidth: 420,
+  }),
+  true,
+  "1440 with the sidebar open: a 104 px gutter makes the chat room for the panel",
+);
+assert.equal(
+  resolveTrackerPanelReflow({
+    areaWidth: 3440,
+    gutter: 1256,
+    readableWidth: 280,
+    panelWidth: 340,
+    gap: 8,
+    minChatWidth: 420,
+  }),
+  false,
+  "ultrawide: the panel fits beside the column and nothing moves",
+);
+assert.equal(
+  resolveTrackerPanelReflow({
+    areaWidth: 700,
+    gutter: 40,
+    readableWidth: 300,
+    panelWidth: 340,
+    gap: 8,
+    minChatWidth: 420,
+  }),
+  false,
+  "a chat too narrow to give the room keeps its width; the panel floats over its edge",
 );

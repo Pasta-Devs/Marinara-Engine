@@ -7371,6 +7371,16 @@ strong {
   background: var(--background);
 }
 
+/* A Tracker panel with no readable room beside the chat column: the chat makes room on its side instead of the
+   panel covering the ends of messages (AppShell sets the room; docked Chat settings adds its own, overhaul.css). */
+.rpg-chat-area {
+  margin-left: var(--tracker-panel-reflow-left, 0px);
+  margin-right: var(--tracker-panel-reflow-right, 0px);
+  transition:
+    margin-left 160ms ease,
+    margin-right 160ms ease;
+}
+
 [data-chat-mode="roleplay"] {
   /* 100cqw is the chat pane (CenterContent is a container). A docked Tracker Panel needs room on each
      side of the column (AppShell sets it), so a pane too narrow for both narrows the column instead of
