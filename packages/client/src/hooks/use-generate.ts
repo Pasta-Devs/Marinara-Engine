@@ -4826,7 +4826,8 @@ function formatAgentBubble(agentType: string, agentName: string, data: unknown):
 
     case "background": {
       const chosen = d.chosen as string | null;
-      if (!chosen) return null;
+      // No listed picture fits the scene, so the agent keeps the current one: say so instead of staying silent.
+      if (!chosen) return `🖼️ ${translate("generation.background.kept")}`;
       return `🖼️ ${chosen}`;
     }
 
