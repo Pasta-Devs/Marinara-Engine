@@ -14595,6 +14595,7 @@
   "ui.chat.peekpromptmodal.ov.character": "Character",
   "ui.chat.peekpromptmodal.ov.characters": "Replies",
   "ui.chat.peekpromptmodal.ov.system": "System",
+  "ui.chat.peekpromptmodal.ov.tokensSentCached": "{{count}} tokens sent ({{fresh}} new + {{cached}} cached)",
   "ui.chat.peekpromptmodal.ov.tokensSentHint": "Counted by the provider. The parts below are estimates, so their sum can differ.",
   "ui.chat.peekpromptmodal.ov.you": "You",
   "ui.chat.peekpromptmodal.plannerUsage": "{{input}} input / {{output}} output tokens",
