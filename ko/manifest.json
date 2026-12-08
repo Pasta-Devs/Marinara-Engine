@@ -84,8 +84,8 @@
     },
     {
       "path": "appearance/appearance-settings.md",
-      "sha256": "0c4ab3a6071f5836b3097c57254b7c410031d4c97d8bb7dfb6420251a8f47d57",
-      "bytes": 15612
+      "sha256": "bdf1b626a0bb6fbfd08b44288dd55bf54e46227fc1940ba47d956d92ba45e428",
+      "bytes": 15741
     },
     {
       "path": "appearance/card-css-theming.md",
@@ -189,8 +189,8 @@
     },
     {
       "path": "chats/managing-chats.md",
-      "sha256": "76c21b19fde8c2867cf9af1e00d889add23432ae21495295aeb249ff3eda2ca9",
-      "bytes": 9970
+      "sha256": "976e92e400a0f5eea31e020c5c31884b8abe4aee55f3514502e4b185a00784fa",
+      "bytes": 9949
     },
     {
       "path": "chats/messages.md",
@@ -344,8 +344,8 @@
     },
     {
       "path": "development/frontend.md",
-      "sha256": "3251a56ded761b0762e6ed94cfc63a27eb0ee356fde3773e8f838c9163d56fa5",
-      "bytes": 56767
+      "sha256": "b02765f895dc10517826fe2a443e2e55f7297ea803a74e97161c68ab89080d59",
+      "bytes": 56828
     },
     {
       "path": "development/game-combat-ai.md",
@@ -569,8 +569,8 @@
     },
     {
       "path": "home/welcome.md",
-      "sha256": "eff4b8314e6ef5415bde9bc88d964ad826560958014dcf544eb2ce3cc3fcfe9a",
-      "bytes": 8556
+      "sha256": "a9f196fbe0f7bb6f0a32db4502eb68c274cbf8d68319b1340a8f6c6a9c83fa55",
+      "bytes": 8644
     },
     {
       "path": "installation/android-termux.md",

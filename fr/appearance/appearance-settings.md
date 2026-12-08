@@ -65,7 +65,7 @@ Si ton appareil demande de réduire les animations, les deux effets sont ignoré
 - **Reduce Ambient Animations & Effects** (réduire les animations et effets d'ambiance) arrête les animations décoratives, les particules d'ambiance, les aperçus qui tournent et l'apparition progressive du texte. Marinara le fait aussi quand ton appareil demande de réduire les animations.
 - **Show Dice Rolls as Text** (afficher les jets de dés en texte, désactivé par défaut) affiche chaque jet de dés sous forme d'une courte ligne de texte avec les dés, leurs résultats et le total, au lieu de dés animés. Les jets ont toujours lieu, et le modèle et le jeu en reçoivent toujours les résultats. Cela s'applique dans tous les modes de chat, y compris aux dés des jets de compétence.
 - **Largeur de la barre latérale sur ordinateur** règle la largeur de la barre latérale sur un ordinateur, de 280 à 480 px. **Chats** et les panneaux, comme **Personnages** et **Réglages**, s'ouvrent tous dans cette même barre latérale. **Réinitialiser la largeur** la remet à 320 px. Tu peux aussi faire glisser le bord intérieur de la barre latérale. Les téléphones et les tablettes gardent leurs panneaux en plein écran.
-- **Côté de la barre latérale sur ordinateur** ancre la barre latérale à **Droite** (par défaut) ou à **Gauche** de la fenêtre. Avec **Gauche**, la barre du haut s'inverse : **Chats** et les boutons des panneaux passent à gauche, et **Accueil** passe à droite. Cela fonctionne uniquement sur ordinateur. Les téléphones et les tablettes gardent leur disposition.
+- **Côté de la barre latérale** ancre la barre latérale à **Droite** (par défaut) ou à **Gauche** de la fenêtre. Avec **Gauche**, la barre du haut s'inverse : **Chats** et les boutons des panneaux passent à gauche, et **Accueil** passe à droite. Sur les téléphones et les tablettes, la barre du haut s'inverse aussi : sur un téléphone tenu à la verticale, le bouton **Plus** passe à gauche et son menu s'ouvre de ce côté. Les panneaux s'y ouvrent toujours en plein écran.
 
 ### Chat widget style
 
@@ -127,7 +127,7 @@ La section **Backgrounds** (arrière-plans) contient le sélecteur **Chat Backgr
 
 | Réglage | Rôle | Par défaut |
 | --- | --- | --- |
-| **Position du chat** | L'emplacement des messages et du champ de saisie sur les écrans larges : **Gauche**, **Centre** ou **Droite**. Une barre latérale ouverte ou un Tracker Panel du même côté les décale (voir **Côté de la barre latérale sur ordinateur**). Les téléphones gardent toute la largeur. | **Centre** |
+| **Position du chat** | L'emplacement des messages et du champ de saisie sur les écrans larges : **Gauche**, **Centre** ou **Droite**. Une barre latérale ouverte ou un Tracker Panel du même côté les décale (voir **Côté de la barre latérale**). Les téléphones gardent toute la largeur. | **Centre** |
 | **Visual Novel display** (affichage visual novel) | Affiche un paragraphe terminé à la fois, avec un portrait de dialogue et tes sprites (les images des personnages sur le plateau). Il change le Roleplay en cours et la valeur par défaut des chats sans style enregistré. | Désactivé |
 | **Roleplay Messages Background Opacity** | Un curseur de 0 % à 100 %. Baisse-le pour laisser l'arrière-plan transparaître à travers les bulles de message. | 90 % |
 | **Roleplay Avatars** | Le style d'avatar affiché à côté de chaque message : **None**, **Small Circles**, **Small Rectangles** ou **Glued Side Panel**. | **Small Circles** |

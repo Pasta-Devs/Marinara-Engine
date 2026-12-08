@@ -65,7 +65,7 @@ Si tu dispositivo pide reducir el movimiento, ambas animaciones se omiten.
 - **Reduce Ambient Animations & Effects** (reducir animaciones y efectos ambientales) detiene la animación decorativa, las partículas ambientales, las vistas previas giratorias y la aparición gradual del texto. Marinara también lo hace cuando tu dispositivo pide reducir el movimiento.
 - **Show Dice Rolls as Text** (mostrar las tiradas de dados como texto, desactivado de forma predeterminada) muestra cada tirada de dados como una línea corta de texto con los dados, sus resultados y el total, en lugar de dados animados. Las tiradas se siguen haciendo, y el modelo y el juego siguen recibiendo sus resultados. Se aplica en todos los modos de chat, incluidos los dados de las pruebas de habilidad.
 - **Ancho de las barras laterales en el escritorio** fija el ancho de la barra lateral en una computadora, de 280 a 480 px. **Chats** y los paneles, como **Personajes** y **Configuración**, se abren todos en esta única barra lateral. **Restablecer el ancho** lo restablece a 320 px. También puedes arrastrar el borde interior de la barra lateral. Los teléfonos y las tabletas conservan sus paneles a pantalla completa.
-- **Lado de la barra lateral en el escritorio** coloca la barra lateral a la **Derecha** (la opción predeterminada) o a la **Izquierda** de la ventana. Con **Izquierda**, la barra superior se invierte: **Chats** y los botones de los paneles pasan a la izquierda, e **Inicio** pasa a la derecha. Esto funciona solo en una computadora. Los teléfonos y las tabletas conservan su distribución.
+- **Lado de la barra lateral** coloca la barra lateral a la **Derecha** (la opción predeterminada) o a la **Izquierda** de la ventana. Con **Izquierda**, la barra superior se invierte: **Chats** y los botones de los paneles pasan a la izquierda, e **Inicio** pasa a la derecha. En los teléfonos y las tabletas, la barra superior también se invierte: en un teléfono en vertical, el botón **Más** pasa a la izquierda y su menú se abre desde ahí. Los paneles se siguen abriendo ahí a pantalla completa.
 
 ### Chat widget style
 
@@ -127,7 +127,7 @@ La sección **Backgrounds** (fondos) contiene el selector **Chat Background** (f
 
 | Ajuste | Qué hace | Predeterminado |
 | --- | --- | --- |
-| **Posición del chat** | Dónde se ubican los mensajes y el cuadro de entrada en pantallas anchas: **Izquierda**, **Centro** o **Derecha**. Una barra lateral abierta o un Tracker Panel del mismo lado los desplaza (consulta **Lado de la barra lateral en el escritorio**). Los teléfonos conservan todo el ancho. | **Centro** |
+| **Posición del chat** | Dónde se ubican los mensajes y el cuadro de entrada en pantallas anchas: **Izquierda**, **Centro** o **Derecha**. Una barra lateral abierta o un Tracker Panel del mismo lado los desplaza (consulta **Lado de la barra lateral**). Los teléfonos conservan todo el ancho. | **Centro** |
 | **Visual Novel display** (visualización de novela visual) | Muestra un párrafo terminado a la vez, con un retrato de diálogo y tus sprites (imágenes del personaje). Cambia el Roleplay actual y el predeterminado de los chats que no tienen un estilo guardado. | Desactivado |
 | **Roleplay Messages Background Opacity** | Un control deslizante de 0% a 100%. Bájalo para dejar que el fondo se vea a través de las burbujas de mensaje. | 90% |
 | **Roleplay Avatars** | El estilo del avatar junto a cada mensaje: **None**, **Small Circles**, **Small Rectangles** o **Glued Side Panel**. | **Small Circles** |

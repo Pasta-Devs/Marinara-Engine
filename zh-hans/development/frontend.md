@@ -34,10 +34,10 @@ Marinara Engine 是一个 AI 聊天应用，提供 Conversation(对话模式)、
 - 侧边栏（`AppShell.tsx` 中的 `[data-component="SidebarSlot"]`）：桌面端只有一个插槽。它的滑动容器（`SidebarSlotPanel`）内有两个叠放的层。`ChatSidebarPanel` 渲染 `components/layout/ChatSidebar.tsx`，即带文件夹和模式选项卡（Conversation、Roleplay、Game）的聊天列表。桌面端始终挂载它，因为未读计数和通知气泡由它加载。`RightPanelDesktop` 渲染 `components/layout/RightPanel.tsx`，首次打开面板时才挂载。隐藏的层带有 `invisible`、`inert` 和 `aria-hidden`。聊天和面板之间的切换即时完成，侧边栏的打开和关闭则有滑动动画。
 - 宽度：侧边栏内侧边缘的分隔条（aria-label 为“Resize sidebar”）设置共用宽度，范围从 `SHARED_SIDEBAR_WIDTH_MIN`(280) 到 `SHARED_SIDEBAR_WIDTH_MAX`(480)。用 `selectSharedSidebarWidth` 读取；store 会保持 `sidebarWidth` 和 `rightPanelWidth` 相等。
 - 停靠侧：设为 `sidebarSide: "left"` 时，插槽会获得 CSS `order: -1`。它在 React 树中的位置不变，因此切换左右侧不会重新挂载面板。`--mari-chat-ui-inset-left` / `--mari-chat-ui-inset-right`、停靠的追踪器面板偏移量，以及非模态 `Modal` 的内缩边距，都会随停靠侧调整。
-- 手机和平板：当 `isMobileShellViewport()` 为 true 时（满足 `MOBILE_SHELL_MEDIA_QUERY`，或窗口窄到无法容纳停靠布局），侧边栏是从右侧滑入的全屏浮层，以 `ChatSidebarPanel` 或 `RightPanelMobile` 渲染。这里不应用 `sidebarSide`。
+- 手机和平板：当 `isMobileShellViewport()` 为 true 时（满足 `MOBILE_SHELL_MEDIA_QUERY`，或窗口窄到无法容纳停靠布局），侧边栏是从右侧滑入的全屏浮层，以 `ChatSidebarPanel` 或 `RightPanelMobile` 渲染。这里 `sidebarSide` 只会让顶栏镜像排列。
 - 中间区域：要么是当前聊天界面，要么是某个完整编辑器（角色、世界书、预设等）。同一时刻只显示一个，编辑器会顶掉聊天区域。
 - 面板（`components/layout/RightPanel.tsx`）：将 `rightPanel` 路由到面板组件，并保持访问过的面板处于挂载状态。见[面板系统](#panel-system-componentspanels)。
-- 顶栏（`components/layout/TopBar.tsx`）：主页和聊天信息在一侧。在侧边栏所在的另一侧，`[data-tour="panel-buttons"]` 先放聊天按钮（`[data-tour="sidebar-toggle"]`），再放各个面板的按钮。设为 `sidebarSide: "left"` 时，顶栏镜像排列（`flex-row-reverse`）：面板按钮在左侧，主页在最右侧。在所有设备上，聊天按钮都和面板按钮放在一起；在竖屏手机上，聊天和面板按钮会移入**更多**菜单。主页浏览器的标签栏里没有主页自己的标签页：无论在哪个标签页，顶栏的主页按钮都能回到主页的主页面，标签栏里的意面标志也挪到了这个按钮正下方居中的位置。
+- 顶栏（`components/layout/TopBar.tsx`）：主页和聊天信息在一侧。在侧边栏所在的另一侧，`[data-tour="panel-buttons"]` 先放聊天按钮（`[data-tour="sidebar-toggle"]`），再放各个面板的按钮。设为 `sidebarSide: "left"` 时，顶栏在所有设备上都镜像排列（`flex-row-reverse`）：面板按钮（或**更多**及其菜单）在左侧，主页在最右侧。在所有设备上，聊天按钮都和面板按钮放在一起；在竖屏手机上，聊天和面板按钮会移入**更多**菜单。主页浏览器的标签栏里没有主页自己的标签页：无论在哪个标签页，顶栏的主页按钮都能回到主页的主页面，标签栏里的意面标志也挪到了这个按钮正下方居中的位置。
 
 ### 导航
 

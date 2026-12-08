@@ -25,7 +25,7 @@ Beim ersten Öffnen von Marinara startet eine kurze geführte Tour. Siehe [Das T
 
 Der Home-Bildschirm erscheint, solange kein Chat geöffnet ist. Er sieht aus wie ein Webbrowser: oben Tabs und Lesezeichen, darunter Widgets.
 
-- **Tabs.** **Professor** öffnet Professor Mari. Manche installierten Agenten fügen einen eigenen Tab hinzu. Um von einem Tab zurück zur Hauptseite zu kommen, klick oben links in der oberen Leiste auf **Home** (Startseite). Auf dem Computer mit links angedockter Seitenleiste ist **Home** stattdessen oben rechts.
+- **Tabs.** **Professor** öffnet Professor Mari. Manche installierten Agenten fügen einen eigenen Tab hinzu. Um von einem Tab zurück zur Hauptseite zu kommen, klick oben links in der oberen Leiste auf **Home** (Startseite). Steht **Sidebar side** (Position der Seitenleiste) unter **Settings → Appearance → App** (Einstellungen → Darstellung → App) auf **Left** (Links), ist **Home** stattdessen oben rechts.
 - **Suchleiste.** Am Computer klickst du auf die Leiste unter den Tabs oder drückst <kbd>Strg</kbd>+<kbd>K</kbd> (<kbd>⌘</kbd>+<kbd>K</kbd> auf dem Mac), um Chats, Charaktere, Einstellungen und mehr zu finden. Auf Handys, Tablets und in schmalen Fenstern fehlt diese Leiste.
 - **Lesezeichen.** Schnelllinks zu **Discord**, **Support**, **Credits**, **Documentation** (Dokumentation), **Tutorial**, **FAQ**, **Achievements** (Errungenschaften) und **Widgets**. **Achievements** erscheint nur, wenn die Achievements-Einstellung eingeschaltet ist. Lesezeichen erscheinen nur auf der Hauptseite. Auf dem Handy, dem Tablet oder in einem schmalen Fenster tippst du links neben den Tabs auf die Lesezeichen-Schaltfläche **Open bookmarks** (Lesezeichen öffnen), um sie als Liste zu sehen.
 
