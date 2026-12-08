@@ -59,6 +59,11 @@ export interface InjectAtDepthOptions {
   minIndex?: number;
   /** Index considered "after the last message" for depth 0. Defaults to the full prompt length. */
   anchorIndex?: number;
+  /**
+   * Indexes of the chat messages, oldest first, when other blocks sit between them (a history split by Recent
+   * History). Depth then counts these messages only: depth N goes right before the Nth newest one.
+   */
+  historyIndexes?: readonly number[];
 }
 
 /**
@@ -182,10 +187,16 @@ export function injectAtDepth(
   const byIndex = new Map<number, Array<{ content: string; role: LorebookRole; depth: number; order: number }>>();
   for (const [order, entry] of depthEntries.entries()) {
     const depth = Number.isFinite(entry.depth) ? Math.max(0, Math.floor(entry.depth)) : 0;
+    // A split history (Recent History) passes its chat message indexes: depth 0 stays at the anchor.
+    const splitHistory = options.historyIndexes;
     const insertionIndex =
-      historyIndexes.length > 0 && depth > 0
-        ? historyIndexes[Math.max(0, historyIndexes.length - depth)]!
-        : Math.max(minIndex, anchorIndex - depth);
+      splitHistory && splitHistory.length > 0
+        ? depth === 0
+          ? anchorIndex
+          : splitHistory[Math.max(0, splitHistory.length - depth)]!
+        : historyIndexes.length > 0 && depth > 0
+          ? historyIndexes[Math.max(0, historyIndexes.length - depth)]!
+          : Math.max(minIndex, anchorIndex - depth);
     const list = byIndex.get(insertionIndex) ?? [];
     list.push({ content: entry.content, role: entry.role, depth, order });
     byIndex.set(insertionIndex, list);
