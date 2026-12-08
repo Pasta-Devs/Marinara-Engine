@@ -2460,17 +2460,21 @@ export function useGenerate() {
               if (!isActiveChat() || !ownsVisibleSwipe) break;
 
               // Store the result
-              addResult(result.agentType, {
-                agentId: result.agentType,
-                agentType: result.agentType,
-                type: result.resultType as any,
-                data: result.data,
-                tokensUsed: result.tokensUsed ?? 0,
-                durationMs: result.durationMs,
-                success: result.success,
-                error: result.error,
-                messageId: result.messageId ?? null,
-              });
+              addResult(
+                result.agentType,
+                {
+                  agentId: result.agentType,
+                  agentType: result.agentType,
+                  type: result.resultType as any,
+                  data: result.data,
+                  tokensUsed: result.tokensUsed ?? 0,
+                  durationMs: result.durationMs,
+                  success: result.success,
+                  error: result.error,
+                  messageId: result.messageId ?? null,
+                },
+                { chatId: params.chatId, agentName: result.agentName },
+              );
 
               const bubble = result.success ? formatAgentBubble(result.agentType, result.agentName, result.data) : null;
               if (bubble) {
@@ -4307,17 +4311,21 @@ export function useGenerate() {
               }
 
               if (shouldApplyVisibleResult) {
-                addResult(result.agentType, {
-                  agentId: result.agentType,
-                  agentType: result.agentType,
-                  type: result.resultType as any,
-                  data: result.data,
-                  tokensUsed: result.tokensUsed ?? 0,
-                  durationMs: result.durationMs,
-                  success: result.success,
-                  error: result.error,
-                  messageId: result.messageId ?? null,
-                });
+                addResult(
+                  result.agentType,
+                  {
+                    agentId: result.agentType,
+                    agentType: result.agentType,
+                    type: result.resultType as any,
+                    data: result.data,
+                    tokensUsed: result.tokensUsed ?? 0,
+                    durationMs: result.durationMs,
+                    success: result.success,
+                    error: result.error,
+                    messageId: result.messageId ?? null,
+                  },
+                  { chatId, agentName: result.agentName },
+                );
               }
               const writeApproval = result.success
                 ? readAgentWriteApprovalProposal(

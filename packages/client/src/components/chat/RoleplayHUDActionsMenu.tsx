@@ -104,6 +104,15 @@ export function RoleplayHUDActionsMenu({
     [chatId, taskProgress],
   );
   const hasTaskProgress = reportedAgentTypes.size > 0;
+  // Finished runs the live progress no longer lists (or never did): the latest per agent (QC panel 6 p11-06).
+  const recentRuns = useAgentStore((state) => state.recentRuns);
+  const latestRuns = useMemo(() => {
+    const byAgent = new Map<string, (typeof recentRuns)[number]>();
+    for (const run of recentRuns) {
+      if (run.chatId === chatId && !reportedAgentTypes.has(run.agentType)) byAgent.set(run.agentType, run);
+    }
+    return [...byAgent.values()].sort((left, right) => right.at - left.at);
+  }, [chatId, recentRuns, reportedAgentTypes]);
   const [tab, setTab] = useState<AgentsMenuTab>("activity");
   const [stoppingAgents, setStoppingAgents] = useState(false);
   const uniqueAgentCount = new Set(thoughtBubbles.map((bubble) => bubble.agentId)).size;
@@ -154,6 +163,7 @@ export function RoleplayHUDActionsMenu({
     advancedMemoryStatus ||
     isAgentProcessing ||
     hasTaskProgress ||
+    latestRuns.length > 0 ||
     thoughtBubbles.length > 0 ||
     hasCustomRuns ||
     customAgentRunsLoading;
@@ -294,6 +304,44 @@ export function RoleplayHUDActionsMenu({
               </>
             )}
           />
+          {latestRuns.length > 0 && (
+            <section
+              aria-label={localizeUi("ui.chat.roleplayhudactionsmenu.latestRuns")}
+              className={cn(
+                "space-y-1 border-b border-[var(--border)] px-3 py-2 text-[0.625rem]",
+                trackerPanel && cn(TRACKER_TEXT_ROW, "px-1 py-1"),
+              )}
+              data-agent-latest-runs=""
+            >
+              <h4 className="text-xs font-semibold">{localizeUi("ui.chat.roleplayhudactionsmenu.latestRuns")}</h4>
+              {latestRuns.map((run) => (
+                <p key={run.agentType} className="flex min-w-0 flex-wrap items-baseline gap-x-1.5">
+                  <span className="font-medium text-[var(--foreground)]">{run.agentName}</span>
+                  <span className={run.success ? "text-[var(--muted-foreground)]" : "text-[var(--destructive)]"}>
+                    {localizeUi(
+                      run.success
+                        ? "ui.chat.roleplayhudactionsmenu.runDone"
+                        : "ui.chat.roleplayhudactionsmenu.runFailed",
+                    )}
+                  </span>
+                  <span className="text-[var(--muted-foreground)]">
+                    {[
+                      `${(Math.max(0, run.durationMs) / 1000).toFixed(1)}s`,
+                      run.tokensUsed > 0
+                        ? localizeUi("ui.chat.roleplayhudactionsmenu.runTokens", { count: run.tokensUsed })
+                        : null,
+                      new Date(run.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </span>
+                  {!run.success && run.error ? (
+                    <span className="w-full break-words text-[var(--muted-foreground)]">{run.error}</span>
+                  ) : null}
+                </p>
+              ))}
+            </section>
+          )}
           {isAgentProcessing && (
             <div className="flex items-center gap-2 border-b border-[var(--border)] px-3 py-2">
               <Sparkles size="0.75rem" className="animate-pulse text-[var(--muted-foreground)]" />

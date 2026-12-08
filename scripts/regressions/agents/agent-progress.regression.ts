@@ -163,6 +163,33 @@ try {
   );
   const generation = readFileSync(new URL("../../../packages/client/src/hooks/use-generate.ts", import.meta.url), "utf8");
   assert.equal((generation.match(/case "agent_progress"/g) ?? []).length, 2, "main and manual retry consume progress");
+  // QC panel 6 p11-06: a finished run is kept for its chat's Agents activity, with its time and tokens.
+  useAgentStore.getState().reset();
+  const finished = (agentType: string, success: boolean) => ({
+    agentId: agentType,
+    agentType,
+    type: "game_state_update" as never,
+    data: null,
+    tokensUsed: 312,
+    durationMs: 2300,
+    success,
+    error: success ? null : "Timed out",
+  });
+  useAgentStore.getState().addResult("world-state", finished("world-state", true), {
+    chatId: "chat-a",
+    agentName: "World tracker",
+  });
+  useAgentStore.getState().addResult("expression", finished("expression", false), { chatId: "chat-b" });
+  useAgentStore.getState().addResult("echo", finished("echo", true));
+  const runs = useAgentStore.getState().recentRuns;
+  assert.deepEqual(
+    runs.map((run) => [run.chatId, run.agentName, run.success, run.tokensUsed, run.durationMs]),
+    [
+      ["chat-a", "World tracker", true, 312, 2300],
+      ["chat-b", "expression", false, 312, 2300],
+    ],
+    "a result with no chat (an old caller) adds no run",
+  );
   console.info("Agent progress: throttling, TTFT, usage truth, privacy, batches, stop and chat isolation passed.");
 } finally {
   Date.now = originalNow;

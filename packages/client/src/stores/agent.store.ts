@@ -122,11 +122,25 @@ export interface PackageActivitySignal {
   alert: boolean;
 }
 
+/** One finished agent run, as Chat settings > Agents activity lists it. */
+export interface AgentRunRecord {
+  chatId: string;
+  agentType: string;
+  agentName: string;
+  success: boolean;
+  error: string | null;
+  durationMs: number;
+  tokensUsed: number;
+  at: number;
+}
+
 interface AgentState {
   taskProgress: AgentProgressEntry[];
   updateTaskProgress: (chatId: string, runId: string, progress: AgentTaskProgress) => void;
   activeAgents: string[];
   lastResults: Map<string, AgentResult>;
+  /** The latest finished agent runs, newest last, for Chat settings > Agents activity (QC panel 6 p11-06). */
+  recentRuns: AgentRunRecord[];
   isProcessing: boolean;
   /** Chat IDs with agent work currently in flight. Keeps active-chat UI from flashing for background runs. */
   processingChatIds: string[];
@@ -192,7 +206,7 @@ interface AgentState {
   setActiveAgents: (agents: string[]) => void;
   setProcessing: (processing: boolean, chatId?: string | null) => void;
   setProcessingRun: (runId: string, processing: boolean, chatId: string) => void;
-  addResult: (agentId: string, result: AgentResult) => void;
+  addResult: (agentId: string, result: AgentResult, run?: { chatId: string; agentName?: string }) => void;
   addDebugEntry: (entry: Omit<AgentDebugEntry, "timestamp"> & { timestamp?: number }) => void;
   setFailedAgentTypes: (types: string[], chatId?: string | null) => void;
   setFailedAgentFailures: (failures: AgentFailure[], chatId?: string | null) => void;
@@ -242,6 +256,7 @@ type AgentDataState = Pick<
   | "activeAgents"
   | "taskProgress"
   | "lastResults"
+  | "recentRuns"
   | "isProcessing"
   | "processingChatIds"
   | "legacyProcessingChatIds"
@@ -279,6 +294,7 @@ function createInitialAgentDataState(): AgentDataState {
   return {
     activeAgents: [],
     lastResults: new Map(),
+    recentRuns: [],
     taskProgress: [],
     isProcessing: false,
     processingChatIds: [],
@@ -405,8 +421,23 @@ export const useAgentStore = create<AgentState>((set, get) => ({
       };
     }),
 
-  addResult: (agentId, result) =>
+  addResult: (agentId, result, run) =>
     set((s) => {
+      const recentRuns = run
+        ? [
+            ...s.recentRuns,
+            {
+              chatId: run.chatId,
+              agentType: result.agentType,
+              agentName: run.agentName || result.agentType,
+              success: result.success,
+              error: result.error,
+              durationMs: result.durationMs,
+              tokensUsed: result.tokensUsed,
+              at: Date.now(),
+            },
+          ].slice(-30)
+        : s.recentRuns;
       const results = new Map(s.lastResults);
       results.set(agentId, result);
       // Cap at 50 entries — evict oldest
@@ -414,7 +445,7 @@ export const useAgentStore = create<AgentState>((set, get) => ({
         const first = results.keys().next().value;
         if (first !== undefined) results.delete(first);
       }
-      return { lastResults: results };
+      return { lastResults: results, recentRuns };
     }),
 
   addDebugEntry: (entry) => {
