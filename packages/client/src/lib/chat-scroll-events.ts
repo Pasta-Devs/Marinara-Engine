@@ -5,6 +5,13 @@ export type ChatScrollToBottomDetail = {
   behavior?: ScrollBehavior;
 };
 
+/** A message jump (/goto, Search all chats) is about to move this chat's view: it stops following the bottom. */
+export const CHAT_MESSAGE_JUMP_EVENT = "marinara:chat-message-jump";
+
+export function announceChatMessageJump(chatId: string): void {
+  window.dispatchEvent(new CustomEvent<{ chatId: string }>(CHAT_MESSAGE_JUMP_EVENT, { detail: { chatId } }));
+}
+
 export function requestChatScrollToBottom(detail: ChatScrollToBottomDetail): void {
   window.dispatchEvent(
     new CustomEvent<ChatScrollToBottomDetail>(CHAT_SCROLL_TO_BOTTOM_EVENT, {

@@ -44,8 +44,10 @@ import {
   useChats,
   useExportChat,
   chatKeys,
+  loadOlderMessagesTo,
   type ChatExportFormat,
 } from "../../hooks/use-chats";
+import { highlightJumpTarget, scrollingAncestorOf } from "../../lib/jump-highlight";
 import { useSavedMessageRegex } from "../../hooks/use-saved-message-regex";
 
 import { getCurrentInputSnapshot, useChatStore } from "../../stores/chat.store";
@@ -170,7 +172,11 @@ import {
   type TTSAutoplayMessageReadyDetail,
   type TTSAutoplayVoiceDetail,
 } from "../../lib/tts-autoplay";
-import { CHAT_SCROLL_TO_BOTTOM_EVENT, type ChatScrollToBottomDetail } from "../../lib/chat-scroll-events";
+import {
+  announceChatMessageJump,
+  CHAT_SCROLL_TO_BOTTOM_EVENT,
+  type ChatScrollToBottomDetail,
+} from "../../lib/chat-scroll-events";
 import { CHAT_RESOURCE_AGENT_SETUP_EVENT, hasPendingChatAgentSetup } from "../../lib/chat-resource-drag";
 import {
   blurActiveChatFloatingUiControl,
@@ -4600,7 +4606,10 @@ const LocalChatArea = memo(function LocalChatArea({
         const el = document.querySelector(`[data-message-id="${CSS.escape(targetId)}"]`);
         if (el instanceof HTMLElement) {
           openedAtBottomChatIdRef.current = activeChatId;
+          announceChatMessageJump(activeChatId);
           el.scrollIntoView({ behavior: scrollBehavior(), block: "center" });
+          // Marks where the jump landed, once (QC panel 6, p5-05: nothing showed which message was meant).
+          highlightJumpTarget(el, scrollingAncestorOf(el));
           userScrolledAwayRef.current = true; // suppress auto-scroll-to-bottom hijacking the jump
           useChatStore.getState().clearGotoRequest();
           return;
@@ -4626,6 +4635,9 @@ const LocalChatArea = memo(function LocalChatArea({
         prevScrollHeightRef.current = scrollRef.current.scrollHeight;
         isLoadingMoreRef.current = true;
       }
+      // Everything back to the target (and a few above it) in one request, not a page at a time: 20 per page took
+      // about 14 s to reach message 4 of 260, and the chat sat at its newest message meanwhile (QC panel 6, p5-05).
+      loadOlderMessagesTo(activeChatId, messageOffset - targetIndex + 5);
       fetchNextPage();
     } else if (!hasNextPage) {
       // Nothing more to load but we still didn't reach the target — give up.

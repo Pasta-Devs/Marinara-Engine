@@ -475,6 +475,8 @@ export const useChatStore = create<ChatState>()(
       // An editor page with unsaved edits (Chat settings' State editor…) asks before the chat changes under it.
       if (id !== prev && deferChatSwitch(() => get().setActiveChatId(id))) return;
       if (id !== prev) {
+        // A message jump meant for another chat is dropped, so it never yanks that chat's view later (p5-05).
+        if (get().gotoRequest && get().gotoRequest?.chatId !== id) set({ gotoRequest: null });
         currentInputSnapshot = "";
         clearCurrentInputPresenceTimer();
         clearChatAnnouncements();
