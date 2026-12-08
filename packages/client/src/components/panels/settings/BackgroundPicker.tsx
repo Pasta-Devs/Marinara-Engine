@@ -5,7 +5,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowUpDown,
   Check,
-  ChevronDown,
   Folder,
   FolderInput,
   FolderPlus,
@@ -35,6 +34,8 @@ import { saveExportUrl } from "../../../lib/file-download";
 import { cn, getAvatarCropStyle } from "../../../lib/utils";
 import { librarySortOptions } from "../../../lib/library-sort-options";
 import { avatarPreviewSrc } from "../../../lib/avatar-preview";
+import { TagFilterActiveChips, TagFilterPicker } from "../../ui/TagFilterPicker";
+import type { TagMatchMode } from "../../../lib/tag-filter";
 import {
   filterAndSortBackgrounds,
   getBackgroundLibraryTitle,
@@ -363,7 +364,8 @@ export function BackgroundPicker({
   const showAllCharacters = !hasChat || characterScope === "all";
   const [folderFilter, setFolderFilter] = useState<string>("all");
   const [includedTagValues, setIncludedTagValues] = useState<string[]>([]);
-  const [tagsExpanded, setTagsExpanded] = useState(false);
+  const [excludedTagValues, setExcludedTagValues] = useState<string[]>([]);
+  const [tagMode, setTagMode] = useState<TagMatchMode>("all");
   const [draggedBackgroundId, setDraggedBackgroundId] = useState<string | null>(null);
   const { data: assetManifest, refetch: refreshGameAssetManifest } = useGameAssetManifest();
   const qc = useQueryClient();
@@ -508,7 +510,6 @@ export function BackgroundPicker({
     onSettled: () => qc.invalidateQueries({ queryKey: BACKGROUND_QUERY_KEY }),
   });
 
-  const includedTags = useMemo(() => new Set(includedTagValues), [includedTagValues]);
   const allTags = useMemo(() => {
     const values = new Set<string>();
     for (const background of backgrounds) {
@@ -527,7 +528,13 @@ export function BackgroundPicker({
   }, [backgrounds]);
   const hasVersions = versionCounts.size > 0;
   const visibleBackgrounds = useMemo(() => {
-    const filtered = filterAndSortBackgrounds(backgrounds, { search: searchQuery, includedTags, sort });
+    const filtered = filterAndSortBackgrounds(backgrounds, {
+      search: searchQuery,
+      includedTags: includedTagValues,
+      excludedTags: excludedTagValues,
+      tagMode,
+      sort,
+    });
     return orderLibraryItems(
       filtered.filter((background) => {
         if (!showVersions && background.versionOf) return false;
@@ -538,7 +545,18 @@ export function BackgroundPicker({
         return true;
       }),
     );
-  }, [backgrounds, folderFilter, includedTags, searchQuery, showVersions, sort, sourceFilter, orderLibraryItems]);
+  }, [
+    backgrounds,
+    folderFilter,
+    includedTagValues,
+    excludedTagValues,
+    tagMode,
+    searchQuery,
+    showVersions,
+    sort,
+    sourceFilter,
+    orderLibraryItems,
+  ]);
   const activeFolder = folders.find((folder) => folder.id === folderFilter) ?? null;
   const previewUrl =
     selected ?? (sceneBackgroundTag ? gameAssetFileUrl(assetManifest?.assets[sceneBackgroundTag]?.path) : null);
@@ -860,10 +878,9 @@ export function BackgroundPicker({
     [defaultRoleplayBackground, deleteBackground, onDefaultChange, onSelect, selected, localizeUi],
   );
 
-  const toggleIncludedTag = useCallback((tag: string) => {
-    setIncludedTagValues((current) =>
-      current.includes(tag) ? current.filter((value) => value !== tag) : [...current, tag],
-    );
+  const handleTagFilterChange = useCallback((next: { includedTags: string[]; excludedTags: string[] }) => {
+    setIncludedTagValues(next.includedTags);
+    setExcludedTagValues(next.excludedTags);
   }, []);
 
   const renderCard = (background: BackgroundLibraryItem) => {
@@ -1669,46 +1686,32 @@ export function BackgroundPicker({
               <div className="flex flex-wrap gap-1">
                 <button
                   type="button"
-                  onClick={() => setIncludedTagValues([])}
+                  onClick={() => handleTagFilterChange({ includedTags: [], excludedTags: [] })}
                   className={cn(SETTINGS_BUTTON_CLASS, "max-sm:!min-h-11 max-sm:!text-[13px]")}
-                  aria-pressed={includedTags.size === 0}
+                  aria-pressed={includedTagValues.length === 0 && excludedTagValues.length === 0}
                 >
                   {localizeUi("ui.noodle.stageprofilesourcepicker.all")}
                 </button>
                 {allTags.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => setTagsExpanded((expanded) => !expanded)}
-                    // Selected while a tag filter is active: the counterpart of the pressed All chip.
-                    className={cn(
-                      SETTINGS_BUTTON_CLASS,
-                      "max-sm:!min-h-11 max-sm:!text-[13px]",
-                      includedTags.size > 0 && "mari-chrome-control--selected",
-                    )}
-                    aria-expanded={tagsExpanded}
-                  >
-                    <Tag size="0.75rem" />
-                    {localizeUi("ui.panels.backgroundpicker.tagsValue1", { value1: allTags.length })}
-                    <ChevronDown size="0.75rem" className={cn("transition-transform", tagsExpanded && "rotate-180")} />
-                  </button>
+                  <TagFilterPicker
+                    tags={allTags}
+                    includedTags={includedTagValues}
+                    excludedTags={excludedTagValues}
+                    matchMode={tagMode}
+                    onChange={handleTagFilterChange}
+                    onMatchModeChange={setTagMode}
+                    triggerClassName={cn(SETTINGS_BUTTON_CLASS, "max-sm:!min-h-11 max-sm:!text-[13px]")}
+                    triggerData={{ "data-background-tag-filter-trigger": "" }}
+                  />
                 )}
               </div>
 
-              {tagsExpanded && allTags.length > 0 && (
-                <div className="flex flex-wrap gap-1">
-                  {allTags.map((tag) => (
-                    <button
-                      key={tag}
-                      type="button"
-                      onClick={() => toggleIncludedTag(tag)}
-                      className={cn(SETTINGS_BUTTON_CLASS, "max-sm:!min-h-11 max-sm:!text-[13px]")}
-                      aria-pressed={includedTags.has(tag)}
-                    >
-                      {tag}
-                    </button>
-                  ))}
-                </div>
-              )}
+              <TagFilterActiveChips
+                includedTags={includedTagValues}
+                excludedTags={excludedTagValues}
+                matchMode={tagMode}
+                onChange={handleTagFilterChange}
+              />
 
               <div className="flex min-h-7 flex-wrap items-center justify-between gap-2 text-[0.625rem] max-sm:!text-[13px] text-[var(--muted-foreground)]">
                 <span className="flex flex-wrap items-center gap-2">

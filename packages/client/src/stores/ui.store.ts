@@ -1054,6 +1054,8 @@ export interface UIState {
   characterPanelIncludedTags: string[];
   /** Excluded tag filters for the compact Characters panel */
   characterPanelExcludedTags: string[];
+  /** Tag match mode ("all" = AND, "any" = OR) for the compact Characters panel */
+  characterPanelTagMode: "all" | "any";
   /** Whether the compact Characters panel tag filter shelf is expanded */
   characterPanelTagsExpanded: boolean;
   /** Favorite filter for the compact Characters panel */
@@ -1072,8 +1074,14 @@ export interface UIState {
   lorebookPanelSearch: string;
   /** Sort order for the compact Lorebooks panel */
   lorebookPanelSort: LorebookPanelSort;
-  /** Selected tag filter for the compact Lorebooks panel */
+  /** Selected tag filter for the compact Lorebooks panel (legacy single tag) */
   lorebookPanelActiveTag: string | null;
+  /** Included tag filters for the compact Lorebooks panel */
+  lorebookPanelIncludedTags: string[];
+  /** Excluded tag filters for the compact Lorebooks panel */
+  lorebookPanelExcludedTags: string[];
+  /** Tag match mode ("all" = AND, "any" = OR) for the compact Lorebooks panel */
+  lorebookPanelTagMode: "all" | "any";
   /** Whether the compact Lorebooks panel tag/category shelf is expanded */
   lorebookPanelTagsExpanded: boolean;
   /** Sort order for imported characters in the Browser panel */
@@ -1584,6 +1592,7 @@ export interface UIState {
   setCharacterPanelSearch: (search: string) => void;
   setCharacterPanelIncludedTags: (tags: string[]) => void;
   setCharacterPanelExcludedTags: (tags: string[]) => void;
+  setCharacterPanelTagMode: (mode: "all" | "any") => void;
   setCharacterPanelTagsExpanded: (expanded: boolean) => void;
   setCharacterPanelFavoriteFilter: (filter: CharacterPanelFavoriteFilter) => void;
   setCharacterPanelScrollTop: (scrollTop: number) => void;
@@ -1594,6 +1603,9 @@ export interface UIState {
   setLorebookPanelSearch: (search: string) => void;
   setLorebookPanelSort: (sort: LorebookPanelSort) => void;
   setLorebookPanelActiveTag: (tag: string | null) => void;
+  setLorebookPanelIncludedTags: (tags: string[]) => void;
+  setLorebookPanelExcludedTags: (tags: string[]) => void;
+  setLorebookPanelTagMode: (mode: "all" | "any") => void;
   setLorebookPanelTagsExpanded: (expanded: boolean) => void;
   setBotBrowserPanelSort: (sort: ResourcePanelSort) => void;
   setPresetPanelSort: (sort: LibrarySort) => void;
@@ -2656,6 +2668,9 @@ export function pickPersistedUIState(current: UIState) {
     lorebookPanelSearch: state.lorebookPanelSearch,
     lorebookPanelSort: state.lorebookPanelSort,
     lorebookPanelActiveTag: state.lorebookPanelActiveTag,
+    lorebookPanelIncludedTags: state.lorebookPanelIncludedTags,
+    lorebookPanelExcludedTags: state.lorebookPanelExcludedTags,
+    lorebookPanelTagMode: state.lorebookPanelTagMode,
     lorebookPanelTagsExpanded: state.lorebookPanelTagsExpanded,
     botBrowserPanelSort: state.botBrowserPanelSort,
     presetPanelSort: state.presetPanelSort,
@@ -3068,6 +3083,7 @@ export const useUIStore = create<UIState>()(
         characterPanelSearch: "",
         characterPanelIncludedTags: [],
         characterPanelExcludedTags: [],
+        characterPanelTagMode: "all" as "all" | "any",
         characterPanelTagsExpanded: false,
         characterPanelFavoriteFilter: "all" as CharacterPanelFavoriteFilter,
         characterPanelScrollTop: 0,
@@ -3078,6 +3094,9 @@ export const useUIStore = create<UIState>()(
         lorebookPanelSearch: "",
         lorebookPanelSort: "name-asc" as LorebookPanelSort,
         lorebookPanelActiveTag: null,
+        lorebookPanelIncludedTags: [],
+        lorebookPanelExcludedTags: [],
+        lorebookPanelTagMode: "all" as "all" | "any",
         lorebookPanelTagsExpanded: false,
         botBrowserPanelSort: "name-asc" as ResourcePanelSort,
         presetPanelSort: "name-asc" as LibrarySort,
@@ -3660,6 +3679,7 @@ export const useUIStore = create<UIState>()(
         setCharacterPanelSearch: (search) => set({ characterPanelSearch: normalizePanelText(search) }),
         setCharacterPanelIncludedTags: (tags) => set({ characterPanelIncludedTags: normalizePanelStringArray(tags) }),
         setCharacterPanelExcludedTags: (tags) => set({ characterPanelExcludedTags: normalizePanelStringArray(tags) }),
+        setCharacterPanelTagMode: (mode) => set({ characterPanelTagMode: mode === "any" ? "any" : "all" }),
         setCharacterPanelTagsExpanded: (expanded) => set({ characterPanelTagsExpanded: expanded }),
         setCharacterPanelFavoriteFilter: (filter) =>
           set({ characterPanelFavoriteFilter: normalizeCharacterPanelFavoriteFilter(filter) }),
@@ -3672,6 +3692,10 @@ export const useUIStore = create<UIState>()(
         setLorebookPanelSearch: (search) => set({ lorebookPanelSearch: normalizePanelText(search) }),
         setLorebookPanelSort: (sort) => set({ lorebookPanelSort: normalizeLorebookPanelSort(sort) }),
         setLorebookPanelActiveTag: (tag) => set({ lorebookPanelActiveTag: tag ? tag.trim() || null : null }),
+        setLorebookPanelIncludedTags: (tags) =>
+          set({ lorebookPanelIncludedTags: normalizePanelStringArray(tags), lorebookPanelActiveTag: null }),
+        setLorebookPanelExcludedTags: (tags) => set({ lorebookPanelExcludedTags: normalizePanelStringArray(tags) }),
+        setLorebookPanelTagMode: (mode) => set({ lorebookPanelTagMode: mode === "any" ? "any" : "all" }),
         setLorebookPanelTagsExpanded: (expanded) => set({ lorebookPanelTagsExpanded: expanded }),
         setBotBrowserPanelSort: (sort) => set({ botBrowserPanelSort: normalizeBasicPanelSort(sort) }),
         setPresetPanelSort: (sort) => set({ presetPanelSort: normalizeLibrarySort(sort) }),
@@ -4927,6 +4951,7 @@ export const useUIStore = create<UIState>()(
         persisted.characterPanelSearch = normalizePanelText(persisted.characterPanelSearch);
         persisted.characterPanelIncludedTags = normalizePanelStringArray(persisted.characterPanelIncludedTags);
         persisted.characterPanelExcludedTags = normalizePanelStringArray(persisted.characterPanelExcludedTags);
+        persisted.characterPanelTagMode = persisted.characterPanelTagMode === "any" ? "any" : "all";
         persisted.characterPanelTagsExpanded = persisted.characterPanelTagsExpanded === true;
         persisted.characterPanelFavoriteFilter = normalizeCharacterPanelFavoriteFilter(
           persisted.characterPanelFavoriteFilter,
@@ -4942,6 +4967,15 @@ export const useUIStore = create<UIState>()(
           typeof persisted.lorebookPanelActiveTag === "string" && persisted.lorebookPanelActiveTag.trim()
             ? persisted.lorebookPanelActiveTag.trim()
             : null;
+        const normalizedLorebookIncluded = normalizePanelStringArray(persisted.lorebookPanelIncludedTags);
+        persisted.lorebookPanelIncludedTags =
+          normalizedLorebookIncluded.length > 0
+            ? normalizedLorebookIncluded
+            : persisted.lorebookPanelActiveTag
+              ? [persisted.lorebookPanelActiveTag]
+              : [];
+        persisted.lorebookPanelExcludedTags = normalizePanelStringArray(persisted.lorebookPanelExcludedTags);
+        persisted.lorebookPanelTagMode = persisted.lorebookPanelTagMode === "any" ? "any" : "all";
         persisted.lorebookPanelTagsExpanded = persisted.lorebookPanelTagsExpanded === true;
         persisted.botBrowserPanelSort = normalizeBasicPanelSort(persisted.botBrowserPanelSort);
         persisted.presetPanelSort = normalizeLibrarySort(persisted.presetPanelSort);
@@ -5123,9 +5157,24 @@ export const useUIStore = create<UIState>()(
           persistedState && typeof persistedState === "object" ? (persistedState as Record<string, unknown>) : {};
         const savedPanelFloats = normalizePanelFloats(persisted);
         for (const key of LEGACY_SETTINGS_FLOAT_KEYS) delete persisted[key];
+        const legacyLorebookTag =
+          typeof persisted.lorebookPanelActiveTag === "string" && persisted.lorebookPanelActiveTag.trim()
+            ? persisted.lorebookPanelActiveTag.trim()
+            : null;
+        const hydratedLorebookIncluded = normalizePanelStringArray(persisted.lorebookPanelIncludedTags);
         return {
           ...currentState,
           ...persisted,
+          characterPanelTagMode: persisted.characterPanelTagMode === "any" ? "any" : "all",
+          lorebookPanelActiveTag: legacyLorebookTag,
+          lorebookPanelIncludedTags:
+            hydratedLorebookIncluded.length > 0
+              ? hydratedLorebookIncluded
+              : legacyLorebookTag
+                ? [legacyLorebookTag]
+                : [],
+          lorebookPanelExcludedTags: normalizePanelStringArray(persisted.lorebookPanelExcludedTags),
+          lorebookPanelTagMode: persisted.lorebookPanelTagMode === "any" ? "any" : "all",
           mariFloating: persisted.mariFloating === true,
           mariFloatRect: normalizeMariFloatRect(persisted.mariFloatRect),
           mariFloatZone: isMariFloatZone(persisted.mariFloatZone) ? persisted.mariFloatZone : null,

@@ -52,11 +52,9 @@ import {
   Check,
   FolderInput,
   FolderPlus,
-  ChevronDown,
   ChevronRight,
   Copy,
   Users,
-  X,
   UserMinus,
   Tag,
   Hash,
@@ -66,6 +64,8 @@ import {
   UserPlus,
 } from "lucide-react";
 import { getCharacterTitle } from "../../lib/character-display";
+import { TagFilterActiveChips, TagFilterPicker } from "../ui/TagFilterPicker";
+import { matchesTagFilter } from "../../lib/tag-filter";
 import { parseCardLibrarySearchQuery } from "../../lib/card-library-search";
 import { useUIStore, type CharacterLibrarySort } from "../../stores/ui.store";
 import { sortFoldersByTokens, sortPanelFolders } from "../../lib/panel-sort";
@@ -221,8 +221,8 @@ export function CharactersPanel() {
   const setCharacterPanelIncludedTags = useUIStore((s) => s.setCharacterPanelIncludedTags);
   const excludedTagValues = useUIStore((s) => s.characterPanelExcludedTags);
   const setCharacterPanelExcludedTags = useUIStore((s) => s.setCharacterPanelExcludedTags);
-  const tagsExpanded = useUIStore((s) => s.characterPanelTagsExpanded);
-  const setTagsExpanded = useUIStore((s) => s.setCharacterPanelTagsExpanded);
+  const tagMode = useUIStore((s) => s.characterPanelTagMode);
+  const setTagMode = useUIStore((s) => s.setCharacterPanelTagMode);
   const favFilter = useUIStore((s) => s.characterPanelFavoriteFilter);
   const setFavFilter = useUIStore((s) => s.setCharacterPanelFavoriteFilter);
   const setCharacterPanelScrollTop = useUIStore((s) => s.setCharacterPanelScrollTop);
@@ -241,6 +241,7 @@ export function CharactersPanel() {
     sort,
     favoriteFilter: serverFavoriteFilter,
     tags: includedTagValues,
+    tagMode,
     excludeTags: [...excludedTagValues, ...parsedSearch.excludedTags],
   };
   const characterCatalog = useCharacterPanelCatalog({ ...serverFilters, folder: "none" });
@@ -379,26 +380,12 @@ export function CharactersPanel() {
     } else if (favFilter === "non-favorites") {
       list = list.filter((c) => !c.parsed.extensions?.fav);
     }
-    // Filter by included tags (OR logic)
-    if (includedTags.size > 0) {
-      const lowerIncludedTags = new Set([...includedTags].map((t) => t.toLowerCase()));
-      list = list.filter((c) => {
-        const tags = new Set(getCharacterTags(c).map((t) => t.toLowerCase()));
-        return [...lowerIncludedTags].some((tag) => tags.has(tag));
-      });
-    }
-    const excludedTagFilters = new Set(Array.from(excludedTags, (tag) => tag.toLowerCase()));
-    if (excludedTagFilters.size > 0) {
-      list = list.filter((c) => {
-        const tags = new Set(getCharacterTags(c).map((tag) => tag.toLowerCase()));
-        for (const tag of excludedTagFilters) {
-          if (tags.has(tag)) return false;
-        }
-        return true;
-      });
+    // Filter by included/excluded tags (All/Any)
+    if (includedTagValues.length > 0 || excludedTagValues.length > 0) {
+      list = list.filter((c) => matchesTagFilter(getCharacterTags(c), includedTagValues, excludedTagValues, tagMode));
     }
     return list;
-  }, [parsedCharacters, includedTags, excludedTags, favFilter]);
+  }, [parsedCharacters, includedTagValues, excludedTagValues, tagMode, favFilter]);
 
   // Collect all unique tags across characters for the filter bar
   const allTags = useMemo(() => {
@@ -474,6 +461,14 @@ export function CharactersPanel() {
       }
     },
     [excludedTags, includedTags, setCharacterPanelExcludedTags, setCharacterPanelIncludedTags],
+  );
+
+  const handleTagFilterChange = useCallback(
+    (next: { includedTags: string[]; excludedTags: string[] }) => {
+      setCharacterPanelIncludedTags(next.includedTags);
+      setCharacterPanelExcludedTags(next.excludedTags);
+    },
+    [setCharacterPanelExcludedTags, setCharacterPanelIncludedTags],
   );
 
   const clearTagFilters = useCallback(() => {
@@ -1542,69 +1537,26 @@ export function CharactersPanel() {
             </button>
           ))}
           {allTags.length > 0 && (
-            <button
-              type="button"
-              onClick={() => setTagsExpanded(!tagsExpanded)}
-              aria-expanded={tagsExpanded}
-              className={cn(
-                "mari-chrome-control mari-chrome-control--compact",
-                (includedTags.size > 0 || excludedTags.size > 0) && "mari-chrome-control--selected",
-              )}
-            >
-              <Tag size="0.625rem" />
-              {localizeUi("ui.panels.backgroundpicker.tagsValue1", { value1: allTags.length })}
-              <ChevronDown size="0.625rem" className={cn("transition-transform", tagsExpanded && "rotate-180")} />
-            </button>
+            <TagFilterPicker
+              tags={allTags}
+              includedTags={includedTagValues}
+              excludedTags={excludedTagValues}
+              matchMode={tagMode}
+              onChange={handleTagFilterChange}
+              onMatchModeChange={setTagMode}
+              onDeleteTag={handleDeleteTag}
+              triggerData={{ "data-character-tag-filter-trigger": "" }}
+            />
           )}
         </div>
 
-        {allTags.length > 0 && tagsExpanded && (
-          <div className="flex flex-wrap gap-1">
-            {(includedTags.size > 0 || excludedTags.size > 0) && (
-              <button
-                type="button"
-                onClick={clearTagFilters}
-                className="mari-chrome-control mari-chrome-control--compact mari-chrome-control--danger"
-              >
-                <X size="0.5rem" /> {localizeUi("lorebook.editor.batch.clear")}
-              </button>
-            )}
-            {allTags.map((tag) => {
-              const included = includedTags.has(tag);
-              const excluded = excludedTags.has(tag);
-              return (
-                <div
-                  key={tag}
-                  className={cn(
-                    "mari-chrome-control mari-chrome-control--compact group/tag gap-0 p-0",
-                    included ? "mari-chrome-control--selected" : excluded ? "mari-chrome-control--danger" : "",
-                  )}
-                >
-                  <button
-                    type="button"
-                    onClick={() => toggleIncludedTag(tag)}
-                    aria-pressed={included}
-                    className="px-2 py-1"
-                  >
-                    {tag}
-                  </button>
-                  <button
-                    type="button"
-                    aria-label={localizeUi("ui.panels.characterspanel.deleteTagValue1", { value1: tag })}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleDeleteTag(tag);
-                    }}
-                    className="mr-1 rounded-full p-0.5 transition-colors hover:bg-[var(--destructive)]/20 hover:text-[var(--destructive)]"
-                    title={localizeUi("ui.panels.characterspanel.deleteTagValue1", { value1: tag })}
-                  >
-                    <X size="0.5rem" />
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-        )}
+        <TagFilterActiveChips
+          includedTags={includedTagValues}
+          excludedTags={excludedTagValues}
+          matchMode={tagMode}
+          onChange={handleTagFilterChange}
+          onClear={clearTagFilters}
+        />
       </LibraryToolbar>
 
       <div className="flex flex-col gap-0.5">

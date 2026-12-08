@@ -75,7 +75,7 @@ export const characterKeys = {
     search: string,
     sort: string,
     favoriteFilter: string,
-    filters: { tags?: string[]; excludeTags?: string[]; folder?: string } = {},
+    filters: { tags?: string[]; tagMode?: "all" | "any"; excludeTags?: string[]; folder?: string } = {},
   ) => [...characterKeys.list(), "page", includeBuiltIn, search, sort, favoriteFilter, filters] as const,
   summariesRoot: () => [...characterKeys.all, "summaries"] as const,
   summaries: (idsKey: string) => [...characterKeys.all, "summaries", idsKey] as const,
@@ -138,8 +138,9 @@ export function useCharacterPages(options: {
   search?: string;
   sort?: string;
   favoriteFilter?: string;
-  /** Any of these tags. Sent to the server so filters cover cards that are not loaded yet. */
+  /** Included tags. Sent to the server so filters cover cards that are not loaded yet. */
   tags?: string[];
+  tagMode?: "all" | "any";
   excludeTags?: string[];
   /** A folder id, or "none" for cards that are in no folder. */
   folder?: string;
@@ -153,6 +154,7 @@ export function useCharacterPages(options: {
   return useInfiniteQuery({
     queryKey: characterKeys.page(includeBuiltIn, search, sort, favoriteFilter, {
       tags: options.tags,
+      tagMode: options.tagMode,
       excludeTags: options.excludeTags,
       folder: options.folder,
     }),
@@ -167,6 +169,7 @@ export function useCharacterPages(options: {
       if (sort) params.set("sort", sort);
       if (favoriteFilter) params.set("favoriteFilter", favoriteFilter);
       for (const tag of options.tags ?? []) params.append("tag", tag);
+      if (options.tagMode) params.set("tagMode", options.tagMode);
       for (const tag of options.excludeTags ?? []) params.append("excludeTag", tag);
       if (options.folder) params.set("folder", options.folder);
       return api.get<CharacterCatalogPage>(`/characters/catalog?${params.toString()}`, { signal });
@@ -184,6 +187,7 @@ export function useCharacterPanelCatalog(options: {
   sort: string;
   favoriteFilter: string;
   tags: string[];
+  tagMode?: "all" | "any";
   excludeTags: string[];
   /** A folder id or several comma-separated (their own cards), "none" (cards in no folder) or "any". */
   folder: string;
@@ -197,6 +201,7 @@ export function useCharacterPanelCatalog(options: {
       if (options.sort) params.set("sort", options.sort);
       if (options.favoriteFilter) params.set("favoriteFilter", options.favoriteFilter);
       for (const tag of options.tags) params.append("tag", tag);
+      if (options.tagMode) params.set("tagMode", options.tagMode);
       for (const tag of options.excludeTags) params.append("excludeTag", tag);
       return api.get<CharacterCatalogSummaryPage>(`/characters/catalog?${params.toString()}`, { signal });
     },

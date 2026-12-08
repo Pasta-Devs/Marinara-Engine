@@ -22,11 +22,9 @@ import {
   FolderPlus,
   ChevronDown,
   ChevronRight,
-  ChevronUp,
   CheckSquare,
   Square as SquareIcon,
   ArrowUpDown,
-  Tag,
   Loader2,
   PhoneIncoming,
   CalendarClock,
@@ -111,6 +109,8 @@ import {
 } from "../../lib/chat-recency";
 import { sortPanelFolders } from "../../lib/panel-sort";
 import { getCurrentGameGroupRepresentative } from "../../lib/game-session-resolution";
+import { TagFilterActiveChips, TagFilterPicker } from "../ui/TagFilterPicker";
+import { matchesTagFilter, type TagMatchMode } from "../../lib/tag-filter";
 import { api } from "../../lib/api-client";
 import { EXPORT_FAILED_TOAST_ID } from "../../lib/file-download";
 import { describeChatImportNotes, type STChatImportNote } from "../../lib/st-import-report";
@@ -317,8 +317,9 @@ export function ChatSidebar() {
   const manualOrder = useLibraryOrder("chat");
   const { active: manualOrderActive, orderItems: orderLibraryItems } = manualOrder;
   const [sort, setSort] = useState<ChatSortOption>("recent");
-  const [activeTag, setActiveTag] = useState<string | null>(null);
-  const [tagsExpanded, setTagsExpanded] = useState(false);
+  const [includedTags, setIncludedTags] = useState<string[]>([]);
+  const [excludedTags, setExcludedTags] = useState<string[]>([]);
+  const [tagMode, setTagMode] = useState<TagMatchMode>("all");
   const [activeTab, setActiveTab] = useState<"conversation" | "roleplay" | "game">("conversation");
   const [scheduleManagerOpen, setScheduleManagerOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<{
@@ -369,8 +370,8 @@ export function ChatSidebar() {
     handledShortcutRef.current = chatModeShortcutRequest;
     setActiveTab(chatModeShortcutRequest.mode);
     setSearchQuery("");
-    setActiveTag(null);
-    setTagsExpanded(false);
+    setIncludedTags([]);
+    setExcludedTags([]);
     exitMultiSelect();
   }, [chatModeShortcutRequest, exitMultiSelect]);
 
@@ -380,8 +381,8 @@ export function ChatSidebar() {
     if (shownTabRef.current === activeTab) return;
     shownTabRef.current = activeTab;
     exitMultiSelect();
-    setActiveTag(null);
-    setTagsExpanded(false);
+    setIncludedTags([]);
+    setExcludedTags([]);
   }, [activeTab, exitMultiSelect]);
 
   const modeChats = useMemo(
@@ -432,17 +433,25 @@ export function ChatSidebar() {
   }, [modeChats]);
 
   useEffect(() => {
-    if (activeTag && !allTags.includes(activeTag)) {
-      setActiveTag(null);
-    }
-  }, [activeTag, allTags]);
+    const tagSet = new Set(allTags);
+    setIncludedTags((prev) => {
+      const next = prev.filter((tag) => tagSet.has(tag));
+      return next.length === prev.length ? prev : next;
+    });
+    setExcludedTags((prev) => {
+      const next = prev.filter((tag) => tagSet.has(tag));
+      return next.length === prev.length ? prev : next;
+    });
+  }, [allTags]);
+
+  const hasTagFilter = includedTags.length > 0 || excludedTags.length > 0;
 
   const filtered = useMemo(() => {
     const query = normalizeTextForMatch(searchQuery);
 
     return modeChats.filter((chat) => {
       const tags = getChatTags(chat);
-      if (activeTag && !tags.includes(activeTag)) return false;
+      if (hasTagFilter && !matchesTagFilter(tags, includedTags, excludedTags, tagMode)) return false;
       if (!query) return true;
 
       const characterNames = normalizeChatCharacterIds((chat as { characterIds?: unknown }).characterIds)
@@ -458,7 +467,7 @@ export function ChatSidebar() {
         characterNames.some((name) => includesTextForMatch(name, query))
       );
     });
-  }, [modeChats, searchQuery, activeTag, charLookup]);
+  }, [modeChats, searchQuery, hasTagFilter, includedTags, excludedTags, tagMode, charLookup]);
 
   // ── Branch trees ──
   // A group's branches already know their parents (metadata.branchParentChatId), so this only decides
@@ -617,7 +626,7 @@ export function ChatSidebar() {
     }
     return new Map(Array.from(map, ([folderId, ids]) => [folderId, ids.size]));
   }, [modeChats]);
-  const chatListFilterActive = searchQuery.trim().length > 0 || activeTag !== null;
+  const chatListFilterActive = searchQuery.trim().length > 0 || hasTagFilter;
 
   const [localFolderOrder, setLocalFolderOrder] = useState<string[]>([]);
   useEffect(() => {
@@ -701,8 +710,8 @@ export function ChatSidebar() {
       // user is actively browsing search results and shouldn't lose them).
       if (!internalNavRef.current) {
         setSearchQuery("");
-        setActiveTag(null);
-        setTagsExpanded(false);
+        setIncludedTags([]);
+        setExcludedTags([]);
       }
       internalNavRef.current = false;
       s.tabSynced = true;
@@ -1892,60 +1901,30 @@ export function ChatSidebar() {
         </div>
 
         {allTags.length > 0 && (
-          <div className="flex max-w-full flex-wrap items-center gap-1">
-            <button
-              onClick={() => setTagsExpanded((prev) => !prev)}
-              className={cn(
-                "flex max-w-full items-center gap-1 rounded-lg px-1.5 py-1 text-[0.625rem] transition-colors",
-                activeTag
-                  ? "mari-chrome-accent-surface mari-accent-animated"
-                  : "mari-chrome-text-muted hover:bg-[var(--marinara-chat-chrome-highlight-bg)] hover:text-[var(--marinara-chat-chrome-button-text-hover)]",
-              )}
-              title={localize(tagsExpanded ? "Collapse tags" : "Expand tags")}
-            >
-              <Tag size="0.6875rem" className="shrink-0" />
-              <span className="max-w-full truncate">
-                {activeTag
-                  ? localizeUi("ui.layout.chatsidebar.tagValue1", { value1: activeTag })
-                  : localizeUi("ui.layout.chatsidebar.tagsValue1", { value1: allTags.length })}
-              </span>
-              {tagsExpanded ? (
-                <ChevronUp size="0.625rem" className="shrink-0" />
-              ) : (
-                <ChevronDown size="0.625rem" className="shrink-0" />
-              )}
-            </button>
-            {activeTag && (
-              <button
-                onClick={() => setActiveTag(null)}
-                className="mari-chrome-control mari-chrome-control--compact mari-chrome-control--danger"
-              >
-                {localize("Clear")}
-              </button>
-            )}
-            {(tagsExpanded ? allTags : allTags.slice(0, 4)).map((tag) => (
-              <button
-                key={tag}
-                onClick={() => setActiveTag((prev) => (prev === tag ? null : tag))}
-                className={cn(
-                  "max-w-full truncate rounded-lg px-2 py-1 text-[0.625rem] font-medium transition-all",
-                  activeTag === tag
-                    ? "mari-chrome-accent-surface mari-accent-animated"
-                    : "mari-chrome-muted-badge hover:bg-[var(--marinara-chat-chrome-highlight-bg)] hover:text-[var(--marinara-chat-chrome-button-text-hover)]",
-                )}
-                title={tag}
-              >
-                {tag}
-              </button>
-            ))}
-            {!tagsExpanded && allTags.length > 4 && (
-              <button
-                onClick={() => setTagsExpanded(true)}
-                className="mari-chrome-control mari-chrome-control--compact"
-              >
-                +{allTags.length - 4} {localizeUi("ui.layout.chatsidebar.more")}
-              </button>
-            )}
+          <div className="space-y-1">
+            <div className="flex max-w-full flex-wrap items-center gap-1">
+              <TagFilterPicker
+                tags={allTags}
+                includedTags={includedTags}
+                excludedTags={excludedTags}
+                matchMode={tagMode}
+                onChange={(next) => {
+                  setIncludedTags(next.includedTags);
+                  setExcludedTags(next.excludedTags);
+                }}
+                onMatchModeChange={setTagMode}
+                triggerData={{ "data-chat-tag-filter-trigger": "" }}
+              />
+            </div>
+            <TagFilterActiveChips
+              includedTags={includedTags}
+              excludedTags={excludedTags}
+              matchMode={tagMode}
+              onChange={(next) => {
+                setIncludedTags(next.includedTags);
+                setExcludedTags(next.excludedTags);
+              }}
+            />
           </div>
         )}
       </div>
@@ -2009,7 +1988,7 @@ export function ChatSidebar() {
             </div>
             <p className="mari-chrome-text-muted text-xs">
               {t(
-                `navigation.chatSidebar.empty.${searchQuery.trim() || activeTag ? "filtered" : "initial"}.${activeTab}`,
+                `navigation.chatSidebar.empty.${searchQuery.trim() || hasTagFilter ? "filtered" : "initial"}.${activeTab}`,
               )}
             </p>
             <button
