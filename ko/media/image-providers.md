@@ -250,7 +250,13 @@ NovelAI에는 전용 태그인 `transparent background, alpha transparency`로 �
 | Venice.ai, Z.AI | 텍스트-이미지 생성에서는 지원하지 않음 |
 | Together AI, Pollinations, Stable Horde, fal.ai | 지원하지 않음 |
 
-NovelAI 정밀 참조는 `nai-diffusion-4-5-full`이나 `nai-diffusion-5-full` 같은 V4.5와 V5 모델에서 작동합니다. 그보다 오래된 모델에서는 Marinara가 참조 없이 이미지를 생성하고 서버에 경고 로그를 남깁니다. V5에는 스타일 충실도가 없으므로 **Style fidelity (V4.5 only)** 설정을 무시합니다. 참조 이미지마다 NovelAI 자체 요금인 5 Anlas가 듭니다.
+NovelAI 정밀 참조는 `nai-diffusion-4-5-full`이나 `nai-diffusion-5-full` 같은 V4.5와 V5 모델에서 작동합니다. 그보다 오래된 모델에서는 Marinara가 참조 없이 이미지를 생성하고 서버에 경고 로그를 남깁니다. V5에는 스타일 충실도가 없으므로 **Style fidelity (V4.5 only)** 설정을 무시합니다. 이미지마다 참조 그림 한 장에 NovelAI 자체 요금인 5 Anlas가 듭니다.
+
+이 비용을 제한하려면 연결의 NovelAI 설정에서 **Reference pictures per image**(이미지당 참조 이미지 수)를 설정하세요. 비워 두면 제한이 없습니다. 스타일 참조도 이 수에 포함됩니다. 채팅 그림(Illustrator, 셀카, Regenerate)의 참조가 한도보다 많으면 Marinara는 로어북 그림, Maps 장소, 의상 그림 순으로 제외하고 캐릭터 자체 그림을 가장 오래 유지합니다. Game Mode나 에이전트 패키지처럼 같은 연결로 보내는 다른 기능은 앞쪽 그림을 유지합니다. 한도가 0이면 참조 이미지를 전혀 보내지 않습니다.
+
+V5에서는 채팅 그림(Illustrator, 셀카, Regenerate)이 각 참조의 용도를 NovelAI에 알려 줍니다. 아바타, Character Sheet, 변신 그림은 캐릭터가 누구인지 보여 주므로 **Prefer same outfit**을 끄고 보내며 프롬프트의 옷차림이 우선합니다. 착용한 의상의 그림은 이를 켜고 보내므로 의상이 유지됩니다. 옷장에서 **Only the outfit**(의상만)으로 지정한 그림은 NovelAI의 Outfit 참조로 보내 얼굴이 아니라 옷만 가져옵니다. 프롬프트에 한두 단어라도 옷차림을 적으면 가장 잘 작동합니다. 프롬프트에 옷차림이 없으면 NovelAI는 여전히 참조 이미지에서 의상을 복사합니다. 장소와 로어북 그림은 이전처럼 보냅니다.
+
+**Character references without their art style**(그림체를 제외한 캐릭터 참조)는 이 그림을 Character & Style 대신 NovelAI의 Character 참조로 보내므로 그림은 캐릭터의 정체성과 옷차림을 전달하고, 프롬프트의 스타일 태그가 그림체를 정합니다. 기본값은 꺼짐이며 V5에만 적용됩니다.
 
 ## 미디어 생성 요청을 순서대로 처리하기
 

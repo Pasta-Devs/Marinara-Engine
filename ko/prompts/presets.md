@@ -125,9 +125,10 @@
 
 마커 행에는 **MARKER**(마커) 배지가 붙습니다. 대부분의 마커에는 직접 입력할 수 없습니다. 로어북 항목을 앞과 뒤로 나누려는 것이 아니라면 **Lorebook Marker (All)**을 쓰세요.
 
-드물게 쓰는 마커가 세 가지 더 있습니다.
+드물게 쓰는 마커가 네 가지 더 있습니다.
 
 - **Current Scene Summary**(현재 장면 요약)와 **Recalled Scenes**(회상된 장면)는 Advanced Memory Recall이 만든 요약을 배치합니다. **Recalled Scenes** 마커가 없으면 요약은 채팅 기록 앞에 나타납니다. [Memory Recall과 채팅 요약](../agents/memory.md)을 참고하세요.
+- **Current Wardrobe**(현재 옷장)는 이 채팅에서 모두가 착용하는 옷차림에 관한 메모를 배치합니다. 이 마커가 없으면 채팅 기록 바로 뒤에 들어갑니다. 메모를 빼려면 마커를 숨기세요. [캐릭터 만들기와 편집](../characters/creating-and-editing-characters.md)을 참고하세요.
 - **ID Macro Cards**(ID 매크로 카드)는 캐릭터의 카드 ID를 이중 중괄호 안에 입력해 프롬프트로 불러온 캐릭터 카드를 배치합니다. 이 마커가 없으면 기본 위치에 들어갑니다. [프롬프트 매크로](macros.md)를 참고하세요.
 
 활성화된 **Dialogue Examples** 마커가 없으면, 비어 있지 않은 예시 대화가 프리셋의 래핑 형식에 맞춰 **Character Info**의 시나리오 뒤에 덧붙습니다. 위치를 직접 정하려면 이 마커를 추가하세요. Marinara가 예시 대화를 두 번 넣는 일은 없습니다.
