@@ -6128,3 +6128,8 @@ html[data-mari-software-keyboard-open]
     justify-content: flex-end;
   }
 }
+
+/* On a phone the top bar already says "Professor Mari"; her header keeps the picture and status only (QC p9-08). */
+:root[data-overhaul="mobile"] [data-mari-window-header] [data-mari-header-name] {
+  display: none;
+}
