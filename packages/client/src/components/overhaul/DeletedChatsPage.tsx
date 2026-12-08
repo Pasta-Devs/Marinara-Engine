@@ -150,8 +150,9 @@ export function DeletedChatsPage() {
                     <td className="ov-deleted-chats__mode">
                       {t(MODE_LABEL_KEYS[row.chat.mode] ?? MODE_LABEL_KEYS.roleplay)}
                     </td>
-                    <td className="ov-table__num">{formatRelativeContact(row.chat.deletedAt) ?? ""}</td>
-                    <td className="ov-table__num ov-deleted-chats__expires">{expires}</td>
+                    {/* Dates, not counts: they start under their headings like the text columns (QC panel 6, p5-06). */}
+                    <td>{formatRelativeContact(row.chat.deletedAt) ?? ""}</td>
+                    <td className="ov-deleted-chats__expires">{expires}</td>
                     <td className="ov-deleted-chats__actions">
                       <button
                         type="button"
