@@ -1819,7 +1819,8 @@ function defaultGameName(
   localize: (key: string, options?: Record<string, unknown>) => string,
 ): string {
   const setting = config.setting?.replace(/\s+/g, " ").trim() ?? "";
-  if (setting) return setting.length > 48 ? `${setting.slice(0, 47).trimEnd()}…` : setting;
+  // "Surprise me, go wild!" is an instruction to the Game Master, not a name (QC panel 6, p8-08).
+  if (setting && setting !== SURPRISE_SETUP_TEXT) return setting.length > 48 ? `${setting.slice(0, 47).trimEnd()}…` : setting;
   const genre = config.genre?.trim();
   return genre ? localize("game.defaultName", { genre }) : localize("navigation.chatSidebar.new.game");
 }
@@ -2228,6 +2229,7 @@ import { Spinner } from "@/components/ui/Spinner";
 import { ReplyWritingStatus } from "@/components/chat/ReplyWritingStatus";
 import { CombatNarrationFrame } from "../../lib/combat-narration";
 import { readCombatNarrationMode } from "@marinara-engine/shared";
+import { SURPRISE_SETUP_TEXT, generatedWorldName } from "../../lib/game-setup-suggestions";
 
 /** Randomly sample up to `max` items from an array (Fisher-Yates shuffle). */
 function sampleTags(tags: string[], max: number): string[] {
@@ -13275,7 +13277,13 @@ function GameSurfaceComponent({
                     keepSetupActive: Boolean(mapPlan),
                   },
                   {
-                    onSuccess: () => {
+                    onSuccess: (res) => {
+                      // A game the player left unnamed takes its new world's name instead of the setting's words or
+                      // "Surprise me, go wild!" (QC panel 6, p8-08).
+                      const worldName = generatedWorldName(res.setup);
+                      if (worldName && !wizardGameName && !namedGame(chat?.name, localizeUi)) {
+                        updateChat.mutate({ id: chatId, name: worldName });
+                      }
                       if (mapPlan) void completePostSetupMapPlan(chatId);
                     },
                     onError: (error) => {

@@ -179,6 +179,8 @@ import {
   SUGGESTION_SETTINGS,
   allSetupSuggestionKeys,
   setupSuggestionKeys,
+  setupSuggestionKitForGenres,
+  SURPRISE_SETUP_TEXT,
 } from "../../lib/game-setup-suggestions";
 import { restoredRulesetLayers, rulesetLayerOptions, toggleRulesetLayer } from "../../lib/ruleset-layers";
 import { Spinner } from "../ui/Spinner";
@@ -414,7 +416,7 @@ function filterLearnedOptions(options: string[] | undefined, excluded: string[])
 }
 
 function filterCustomLearnedValues(values: string[], builtIns: string[]) {
-  const excluded = new Set([...builtIns, "Surprise me, go wild!"].map(optionKey));
+  const excluded = new Set([...builtIns, SURPRISE_SETUP_TEXT].map(optionKey));
   return values.map((value) => value.trim()).filter((value) => value && !excluded.has(optionKey(value)));
 }
 
@@ -1110,13 +1112,19 @@ export function GameSetupWizard({
   draftHasInputRef.current = draftHasInput;
   // Leaving by any other route (Ctrl+K, a tab, Home) asks this wizard whether there is work to keep.
   useEffect(() => registerSetupInputProbe(activeChatId, () => draftHasInputRef.current()), [activeChatId]);
-  // The page picks the only text model there is, so a one-model setup can start at once. Still `required`:
-  // with several models nothing is picked for the player (a weak model makes a poor world).
+  // The page picks the Main model, as a new Conversation or Roleplay does, or the only text model there is, so a
+  // setup can start at once (QC panel 6, p11-07). Still `required`: with several models and no Main, nothing is
+  // picked for the player (a weak model makes a poor world).
   const gmPreselectedRef = useRef(false);
   useEffect(() => {
     if (!pageMode || !isNewGame || gmPreselectedRef.current || connectionsLoading) return;
     gmPreselectedRef.current = true;
-    if (!gmConnectionId && languageConnections.length === 1) setGmConnectionId(languageConnections[0]!.id);
+    if (gmConnectionId) return;
+    const main = languageConnections.find(
+      (connection) => connection.isDefault === true || connection.isDefault === "true",
+    );
+    const only = languageConnections.length === 1 ? languageConnections[0] : undefined;
+    if (main ?? only) setGmConnectionId((main ?? only)!.id);
   }, [pageMode, isNewGame, connectionsLoading, gmConnectionId, languageConnections]);
   const cancelSetup = useCallback(async () => {
     if (draftHasInputRef.current()) {
@@ -1193,12 +1201,11 @@ export function GameSetupWizard({
     (keys: string[]) => [SURPRISE_SUGGESTION, ...keys.map((key) => localizeUi(key))],
     [localizeUi],
   );
-  const settingSuggestions = suggestionText(
-    setupSuggestionKeys("setting", overworldChosen ? effectiveWorldKit?.id : undefined, suggestionOffset),
-  );
-  const goalSuggestions = suggestionText(
-    setupSuggestionKeys("goal", overworldChosen ? effectiveWorldKit?.id : undefined, suggestionOffset),
-  );
+  // The ideas follow the picked setting kit, else the first chosen genre that has starter ideas: Fantasy offered
+  // cyberpunk and sci-fi settings (QC panel 6, p8-07).
+  const suggestionKitId = overworldChosen ? effectiveWorldKit?.id : setupSuggestionKitForGenres(genres);
+  const settingSuggestions = suggestionText(setupSuggestionKeys("setting", suggestionKitId, suggestionOffset));
+  const goalSuggestions = suggestionText(setupSuggestionKeys("goal", suggestionKitId, suggestionOffset));
   const allSettingSuggestions = useMemo(() => suggestionText(allSetupSuggestionKeys("setting")), [suggestionText]);
   const allGoalSuggestions = useMemo(() => suggestionText(allSetupSuggestionKeys("goal")), [suggestionText]);
   const learnedSettings = useMemo(
@@ -1289,7 +1296,7 @@ export function GameSetupWizard({
 
   const applySuggestion = useCallback((setter: (v: string) => void, value: string) => {
     if (value === SURPRISE_SUGGESTION) {
-      setter("Surprise me, go wild!");
+      setter(SURPRISE_SETUP_TEXT);
     } else {
       setter(value);
     }
@@ -1844,8 +1851,19 @@ export function GameSetupWizard({
       return;
     }
     try {
+      // The lists can load after the player has started: a draft fills only what is still empty, and the party it
+      // had joins the one already picked (QC panel 6, p11-07: a typed goal was replaced; p10-11: a member was lost).
+      const typed = { gameName, setting, playerGoals, preferences, party: partyCharacterIds };
       applySetupShareFile(parseGameSetupShareFileJson(JSON.stringify(stored.file)));
-      setGameName(typeof stored.gameName === "string" ? stored.gameName : "");
+      setGameName(typed.gameName.trim() ? typed.gameName : typeof stored.gameName === "string" ? stored.gameName : "");
+      if (typed.setting.trim()) setSetting(typed.setting);
+      if (typed.playerGoals.trim() && typed.playerGoals !== rememberedSetupText.playerGoals) {
+        setPlayerGoals(typed.playerGoals);
+      }
+      if (typed.preferences.trim() && typed.preferences !== rememberedSetupText.preferences) {
+        setPreferences(typed.preferences);
+      }
+      if (typed.party.length > 0) setPartyCharacterIds((ids) => Array.from(new Set([...ids, ...typed.party])));
       if (typeof stored.step === "number") setStep(Math.max(0, Math.min(GAME_SETUP_STEPS.length - 1, stored.step)));
       setImportedSetupNotice(
         localizeUi("ui.game.gamesetupwizard.draftRestored", {
