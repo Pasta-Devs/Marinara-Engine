@@ -6025,6 +6025,25 @@
     font-size: 0.75rem;
   }
 }
+/* Phones: the action buttons are one row that scrolls sideways; wrapped, they left "Widgets" alone on a third line
+   (QC panel 6, p9-12). */
+@media (max-width: 767px) {
+  :root[data-overhaul="mobile"] .ov-home-hero-actions {
+    flex-wrap: nowrap;
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+    /* Room for the buttons' 44 px tap areas, which the scroller would otherwise cut. */
+    padding: 0.25rem 0;
+    margin: -0.25rem 0;
+  }
+  :root[data-overhaul="mobile"] .ov-home-hero-actions::-webkit-scrollbar {
+    display: none;
+  }
+  :root[data-overhaul="mobile"] .ov-home-hero-actions > * {
+    flex: none;
+  }
+}
 
 /* Chat settings sheet: the first row sits one row gap (8px) under the header line, like the gaps between rows
    (it touched the line; nitpick audit 2 DM3). */
