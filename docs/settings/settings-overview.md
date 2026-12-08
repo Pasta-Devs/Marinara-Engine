@@ -232,10 +232,10 @@ Marinara saves most settings on the server, so they follow you between browsers 
 
 The newest change wins. If you open Marinara on a second device soon after a change, its older copy can replace your change. Wait a moment before you switch devices.
 
-Two settings never sync. Set them again on each device, at **Settings → Appearance → Text & Scale**:
+Some Appearance settings never sync because they depend on screen size. Set them again on each device:
 
-- **Display Size**, the interface text size
-- **Chat Font Size**, the chat text size
+- **Display Size** and **Chat Font Size**, at **Settings → Appearance → Text & Scale**
+- **Roleplay Avatars** and **Message avatar scale**, at **Settings → Appearance → Roleplay**
 
 See [Appearance Settings](../appearance/appearance-settings.md). If the server cannot be reached, the app keeps working from your local settings and tries again at your next change.
 
