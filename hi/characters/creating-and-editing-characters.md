@@ -33,6 +33,7 @@ Character Editor चैट वाली जगह हटाकर पूरे �
 - **…** (**More actions**, और कार्रवाइयाँ) मेन्यू में ये विकल्प हैं:
   - **Ask Professor Mari** से इस कार्ड के बारे में Professor Mari से पूछें।
   - **Export character**. देखें [कैरेक्टर कार्ड इंपोर्ट और एक्सपोर्ट करना](import-export.md)।
+  - **Move to Personas** (Personas में ले जाएँ), जो इसी कार्ड को आपके पर्सोना में रखता है। [कार्ड को Characters और Personas के बीच ले जाना](personas.md#move-a-card-between-characters-and-personas) देखें।
   - **Import character as persona**, जो इस कार्ड को कॉपी करके एक नया पर्सोना बनाता है। देखें [पर्सोना](personas.md)।
   - **Duplicate character**.
   - **Delete character**.

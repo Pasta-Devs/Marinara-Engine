@@ -1201,6 +1201,17 @@ for (const book of books) {
 - पहना हुआ Form, जिसका गद्य टेक्स्ट Appearance की जगह लेता है, कार्ड की डिफ़ॉल्ट पोशाक उतार देता है। तब `wardrobe.active(ownerId, { chatId })` बिना `outfitIsDefault` के `outfit: null` लौटाता है, जब तक चैट ने Form के ऊपर पहनने के लिए पोशाक न चुनी हो। गद्य टेक्स्ट के बिना Form डिफ़ॉल्ट पोशाक पहनी रहने देता है। जहाँ डिफ़ॉल्ट पोशाक वैसे भी पहनी जाती, वहाँ उसे चुनने पर `outfitIsDefault: true` मिलता है।
 - Form भी कीवर्ड टैग लेते हैं: `wardrobe.list` Form के लिए `triggerTags` देता है, और `wardrobe.setTags` उन्हें रखता है। पुराने Engine Form के कीवर्ड हटा देते हैं।
 
+### Capability API 1.844: चैट का खिलाड़ी
+
+चैट का खिलाड़ी Personas का कार्ड या Characters से खेला जाने वाला कार्ड हो सकता है, और कार्ड अपनी चैट छोड़े बिना दोनों लाइब्रेरी के बीच जा सकता है। अब `getChat` और `listChats` हर चैट को `player` देते हैं: कार्ड की `id` और वह `library` जहाँ वह अब रहता है, या चैट में कोई खिलाड़ी न हो या उसका कार्ड अब मौजूद न हो तो `null`।
+
+`personaId` सेव की हुई Personas फ़ील्ड बनी रहती है। यूज़र Characters का कार्ड खेलता हो, तो यह खाली है, और पर्सोना के Characters में जाने के बाद भी उसकी id इसमें रहती है, इसलिए यूज़र किसे खेलता है यह जानने के लिए `player` पढ़ें। पुराने Engine `player` नहीं देते; वहाँ `personaId` पर लौटें।
+
+```ts
+const chat = await api.runtime.persistence.getChat(chatId);
+const playerId = chat?.player !== undefined ? (chat.player?.id ?? null) : (chat?.personaId ?? null);
+```
+
 ### Capability API 1.843: कीवर्ड टैग
 
 पोशाक के टैग कीवर्ड का काम कर सकते हैं (1.845 से Form के भी)। आखिरी दो संदेशों में से कोई कीवर्ड का नाम ले (पूरा शब्द, बड़े-छोटे अक्षरों का फ़र्क किए बिना), तो `<current_wardrobe>` नैरेटर को याद दिलाता है कि मालिक के पास वह पोशाक या Form है, हर व्यक्ति और बारी के लिए ज़्यादा से ज़्यादा तीन। टैग खुद मॉडल को कभी नहीं भेजे जाते।
