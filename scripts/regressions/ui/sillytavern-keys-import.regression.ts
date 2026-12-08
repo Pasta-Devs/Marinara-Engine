@@ -1,6 +1,6 @@
 // "Use SillyTavern keys" on the SillyTavern import: the defaults stay as they are (Enter adds a line in Roleplay,
-// arrow-key swipes off), and applying it turns on exactly Enter sends in Roleplay and Left/Right Arrow swipes,
-// leaving every other mode's Send on Enter alone.
+// arrow-key swipes off), and applying it turns on exactly Enter sends in Roleplay, Left/Right Arrow swipes and Right
+// Arrow past the newest swipe making a new one (QC panel 5, M3), leaving every other mode's Send on Enter alone.
 import assert from "node:assert/strict";
 
 const uiStorage = new Map<string, string>();
@@ -24,12 +24,14 @@ const keys = () => {
     enterToSendGame: s.enterToSendGame,
     enterToSendProfessorMari: s.enterToSendProfessorMari,
     intuitiveSwipeNavigation: s.intuitiveSwipeNavigation,
+    intuitiveSwipeRerollLatest: s.intuitiveSwipeRerollLatest,
   };
 };
 
 const before = keys();
 assert.equal(before.enterToSendRP, false, "Enter adds a line in Roleplay by default");
 assert.equal(before.intuitiveSwipeNavigation, false, "Arrow-key swipes are off by default");
+assert.equal(before.intuitiveSwipeRerollLatest, false, "Right Arrow past the newest swipe does nothing by default");
 
 // Someone who turned Enter off in Conversation keeps that choice.
 useUIStore.getState().setEnterToSendConvo(false);
@@ -39,6 +41,7 @@ assert.deepEqual(keys(), {
   enterToSendConvo: false,
   enterToSendRP: true,
   intuitiveSwipeNavigation: true,
+  intuitiveSwipeRerollLatest: true,
 });
 
 // Applying it twice changes nothing more.
@@ -56,12 +59,13 @@ const { OMNIBAR_SETTINGS_TOGGLE_BINDINGS } =
 const { getOmnibarSettingsDestinations } = await import("../../../packages/client/src/lib/omnibar-settings.js");
 const { searchOmnibar } = await import("../../../packages/client/src/lib/omnibar-search.js");
 
-assert.equal(sillyTavernKeysOn(useUIStore.getState()), true, "on once both are set");
+assert.equal(sillyTavernKeysOn(useUIStore.getState()), true, "on once all three are set");
 useUIStore.getState().setIntuitiveSwipeNavigation(false);
-assert.equal(sillyTavernKeysOn(useUIStore.getState()), false, "off while only one of the two is set");
+assert.equal(sillyTavernKeysOn(useUIStore.getState()), false, "off while one of them is not set");
 clearSillyTavernKeys();
 assert.equal(keys().enterToSendRP, false, "off: Enter adds a line in Roleplay again");
 assert.equal(keys().intuitiveSwipeNavigation, false, "off: arrow-key swipes off again");
+assert.equal(keys().intuitiveSwipeRerollLatest, false, "off: Right Arrow past the newest swipe off again");
 assert.equal(keys().enterToSendConvo, false, "off leaves the other modes alone");
 
 const control = SETTINGS_SEARCHABLE_CONTROLS.find((entry) => entry.id === "sillytavern-keys");
@@ -139,8 +143,12 @@ assert.equal(keys().enterToSendRP || keys().intuitiveSwipeNavigation, false);
     row = undefined;
     // Server rendering reads a store's first state rather than its current one, so the page is drawn with the
     // current state copied there.
-    const { enterToSendRP, intuitiveSwipeNavigation } = useUIStore.getState();
-    Object.assign(useUIStore.getInitialState(), { enterToSendRP, intuitiveSwipeNavigation });
+    const { enterToSendRP, intuitiveSwipeNavigation, intuitiveSwipeRerollLatest } = useUIStore.getState();
+    Object.assign(useUIStore.getInitialState(), {
+      enterToSendRP,
+      intuitiveSwipeNavigation,
+      intuitiveSwipeRerollLatest,
+    });
     const html: string = renderToStaticMarkup(
       React.createElement(
         I18nextProvider,
@@ -161,14 +169,21 @@ assert.equal(keys().enterToSendRP || keys().intuitiveSwipeNavigation, false);
   assert.equal(row?.checked, false, "off with neither key set");
   useUIStore.getState().setEnterToSendRP(true);
   draw();
-  assert.equal(row?.checked, false, "off while only one of the two is set");
+  assert.equal(row?.checked, false, "off while one of them is not set");
   useUIStore.getState().setIntuitiveSwipeNavigation(true);
   draw();
-  assert.equal(row?.checked, true, "on once both are set");
+  assert.equal(row?.checked, false, "off until Right Arrow past the newest swipe is on too");
+  useUIStore.getState().setIntuitiveSwipeRerollLatest(true);
+  draw();
+  assert.equal(row?.checked, true, "on once all three are set");
   row!.onChange!(false);
   assert.equal(keys().enterToSendRP || keys().intuitiveSwipeNavigation, false, "turning it off clears both");
   row!.onChange!(true);
-  assert.equal(keys().enterToSendRP && keys().intuitiveSwipeNavigation, true, "turning it on sets both");
+  assert.equal(
+    keys().enterToSendRP && keys().intuitiveSwipeNavigation && keys().intuitiveSwipeRerollLatest,
+    true,
+    "turning it on sets all three",
+  );
   assert.equal(keys().enterToSendConvo, false, "and leaves the other modes alone");
 }
 

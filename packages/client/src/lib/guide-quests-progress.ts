@@ -95,6 +95,18 @@ export function unskipGuideQuest(id: string) {
   });
 }
 
+let aiBasicsOfferHeld = false;
+/**
+ * A skipped tour holds the "New to AI chat?" offer until the app next opens, so it never opens right after the tour
+ * as a second layer, even when a Main model is already set (QC panel 5, p8-20).
+ */
+export function holdAiBasicsOfferThisSession() {
+  aiBasicsOfferHeld = true;
+}
+export function isAiBasicsOfferHeld() {
+  return aiBasicsOfferHeld;
+}
+
 export function answerAiBasicsOffer(answer: AiBasicsOfferAnswer) {
   update((state) => {
     if (state.offer === answer) return false;

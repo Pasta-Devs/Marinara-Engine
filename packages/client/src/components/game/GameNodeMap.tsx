@@ -180,10 +180,8 @@ export function GameNodeMap({
               const isAdjacent = adjacentIds.has(node.id);
               const isDiscovered = !!node.discovered;
               const isClickable = !disabled && (isCurrent || isAdjacent || isDiscovered);
-              const isHovered = hoveredNodeId === node.id;
               const name = isDiscovered ? node.label : localizeUi("ui.game.gamegridmap.undiscovered");
               const { x: nodeX, y: nodeY } = positionOf(node);
-              const label = layout.labels.get(node.id);
 
               return (
                 <g
@@ -233,27 +231,37 @@ export function GameNodeMap({
                   >
                     {node.discovered ? node.emoji : "❓"}
                   </text>
-                  {/* Place name by every discovered node, not only on hover (panel p8-02): below it, or above when a
-                      close neighbour's name sits below, shortened to the room between them. */}
-                  {isDiscovered && label && (
-                    <text
-                      x={label.x}
-                      y={label.y}
-                      data-placement={label.placement}
-                      textAnchor="middle"
-                      dominantBaseline="central"
-                      fontSize={labelFontSize}
-                      fontWeight={isCurrent || isHovered ? 600 : 400}
-                      fill="var(--marinara-chat-chrome-panel-text, currentColor)"
-                      stroke="var(--marinara-chat-chrome-input-bg, transparent)"
-                      strokeWidth={3 * visualScale}
-                      paintOrder="stroke"
-                      className="pointer-events-none"
-                    >
-                      {label.text}
-                    </text>
-                  )}
                 </g>
+              );
+            })}
+
+            {/* Place names, drawn over every line and circle, each on a backing halo as wide as a letter gap, so a
+                road running behind a name never shows through it (phone panel p8-09). Below the node, or above when
+                a close neighbour's name sits below, shortened only when the neighbours leave no room. */}
+            {nodes.map((node) => {
+              const label = layout.labels.get(node.id);
+              if (!node.discovered || !label) return null;
+              const isCurrent = node.id === currentNodeId;
+              const isHovered = hoveredNodeId === node.id;
+              return (
+                <text
+                  key={`label-${node.id}`}
+                  x={label.x}
+                  y={label.y}
+                  data-placement={label.placement}
+                  textAnchor="middle"
+                  dominantBaseline="central"
+                  fontSize={labelFontSize}
+                  fontWeight={isCurrent || isHovered ? 600 : 400}
+                  fill="var(--marinara-chat-chrome-panel-text, currentColor)"
+                  stroke="var(--marinara-chat-chrome-input-bg, #111)"
+                  strokeWidth={labelFontSize * 0.7}
+                  strokeLinejoin="round"
+                  paintOrder="stroke"
+                  className="pointer-events-none"
+                >
+                  {label.text}
+                </text>
               );
             })}
           </svg>

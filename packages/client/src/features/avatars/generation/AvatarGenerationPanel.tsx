@@ -181,6 +181,7 @@ export function AvatarGenerationPanel({ owner, config, onChanged }: AvatarKindSe
   const facesProps: SpriteGeneratorProps | null = seed?.avatarUrl
     ? {
         entityId: owner.ownerId,
+        referenceGallery: { kind: owner.ownerType, id: owner.ownerId },
         initialSpriteType: "expressions",
         existingExpressionSprites: portraitSprites,
         defaultAppearance: seed.appearance,

@@ -21782,8 +21782,9 @@ export type RulesetCombatDistanceSource = z.infer<typeof combatDistanceSourceSch
 export type RulesetCombatConcentration = NonNullable<RulesetCombat["concentration"]>;
 export type RulesetCombatDying = RulesetCombatDyingSaves;
 export type RulesetCombatThreatTier = NonNullable<RulesetCombat["threat"]>["tiers"][number];
-/** Where a community ruleset was imported from. `url` is null for a file the user picked. */
-export type CommunityRulesetSource = { kind: "repository" | "local"; url: string | null };
+/** Where a community ruleset was imported from. `url` is null for a file the user picked. `builtHere`
+ *  is set when its newest version was saved from the ruleset builder rather than imported. */
+export type CommunityRulesetSource = { kind: "repository" | "local"; url: string | null; builtHere?: boolean };
 
 /** One installed ruleset as the API lists it: the whole definition plus the package that supplied
  *  it. A community ruleset has no package and carries `source` instead, which is what lets the

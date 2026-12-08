@@ -16,7 +16,6 @@ import {
   CheckCircle2,
   Circle,
   Clock,
-  CloudSun,
   ImagePlus,
   Lock,
   MapPin,
@@ -25,7 +24,6 @@ import {
   Scroll,
   Sparkles,
   SlidersHorizontal,
-  Swords,
   Target,
   Thermometer,
   Trash2,
@@ -160,7 +158,6 @@ interface CombinedPlayerPanelProps {
   onUpdateInventory: (rows: InventoryTrackerRow[]) => void;
   customTrackerFields: CustomTrackerField[];
   onUpdateCustomTracker: (fields: CustomTrackerField[]) => void;
-  onClose: () => void;
   onRerunSingleTracker?: (agentType: string) => void;
   isTrackerRetryBusy?: boolean;
 }
@@ -187,7 +184,7 @@ function TrackerSectionRefresh({
       }}
       disabled={busy}
       title={title ?? `Re-run ${agentType} only`}
-      className="rounded p-0.5 text-[var(--muted-foreground)]/50 transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)] disabled:opacity-40"
+      className="mari-hit-24 rounded p-0.5 text-[var(--muted-foreground)]/50 transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)] disabled:opacity-40"
     >
       <RefreshCw size="0.625rem" className={busy ? "animate-spin" : ""} />
     </button>
@@ -270,7 +267,7 @@ function HudLockModeToggle() {
       }
       aria-pressed={!!lockMode}
       className={cn(
-        "flex h-5 w-5 shrink-0 items-center justify-center rounded p-0.5 transition-all active:scale-90",
+        "mari-hit-24 flex h-5 w-5 shrink-0 items-center justify-center rounded p-0.5 transition-all active:scale-90",
         lockMode
           ? "bg-[var(--foreground)]/12 text-[var(--foreground)] ring-1 ring-[var(--foreground)]/24"
           : "text-[var(--muted-foreground)]/50 ring-1 ring-transparent hover:bg-[var(--accent)] hover:text-[var(--foreground)] hover:ring-[var(--border)]",
@@ -321,7 +318,6 @@ export function CombinedPlayerPanel({
   onUpdateInventory,
   customTrackerFields,
   onUpdateCustomTracker,
-  onClose,
   onRerunSingleTracker,
   isTrackerRetryBusy,
 }: CombinedPlayerPanelProps) {
@@ -444,19 +440,10 @@ export function CombinedPlayerPanel({
 
   return (
     <>
-      <div className={cn(NEUTRAL_PANEL_HEADER, "flex items-center justify-between")}>
-        <span className={NEUTRAL_PANEL_TITLE}>
-          <Swords size="0.625rem" className="text-[var(--marinara-chat-chrome-accent)]" />{" "}
-          {localizeUi("ui.chat.combinedplayerpanel.trackers")}
-        </span>
+      {/* Its window's title bar names it and closes it (QC panel 5: the name and close showed twice). */}
+      <div className={cn(NEUTRAL_PANEL_HEADER, "flex items-center justify-end")}>
         <span className="flex items-center gap-1">
           <HudLockModeToggle />
-          <button
-            onClick={onClose}
-            className="text-[var(--muted-foreground)]/50 transition-colors hover:text-[var(--foreground)]"
-          >
-            <X size="0.75rem" />
-          </button>
         </span>
       </div>
       <div className="overflow-y-auto max-h-[min(calc(75vh-2rem),30rem)] divide-y divide-[var(--border)]">
@@ -515,7 +502,7 @@ export function CombinedPlayerPanel({
                 <Users size="0.5625rem" className="text-[var(--marinara-chat-chrome-accent)]" />
                 {localizeUi("navigation.topbar.characters")}
               </span>
-              <span className="flex items-center gap-1">
+              <span className="mari-hud-head-tools flex items-center gap-1">
                 <TrackerSectionRefresh
                   agentType="character-tracker"
                   onRerunSingleTracker={onRerunSingleTracker}
@@ -687,7 +674,7 @@ export function CombinedPlayerPanel({
                 <Scroll size="0.5625rem" className="text-[var(--marinara-chat-chrome-accent)]" />{" "}
                 {localizeUi("ui.chat.questspanel.quests")}
               </span>
-              <span className="flex items-center gap-1">
+              <span className="mari-hud-head-tools flex items-center gap-1">
                 <TrackerSectionRefresh
                   agentType="quest"
                   onRerunSingleTracker={onRerunSingleTracker}
@@ -754,7 +741,7 @@ export function CombinedPlayerPanel({
                 <SlidersHorizontal size="0.5625rem" className="text-[var(--marinara-chat-chrome-accent)]" />{" "}
                 {localizeUi("ui.trackerPanel.customtrackerpanel.customStats")}
               </span>
-              <span className="flex items-center gap-1">
+              <span className="mari-hud-head-tools flex items-center gap-1">
                 <TrackerSectionRefresh
                   agentType="custom-tracker"
                   onRerunSingleTracker={onRerunSingleTracker}
@@ -877,7 +864,7 @@ export function PersonaStatsPanel({
           <BarChart3 size="0.625rem" className="text-[var(--marinara-chat-chrome-accent)]" />
           {localizeUi("ui.chat.personastatswidget.personaStats")}
         </span>
-        <span className="flex items-center gap-1">
+        <span className="mari-hud-head-tools flex items-center gap-1">
           <TrackerSectionRefresh
             agentType="persona-stats"
             onRerunSingleTracker={onRerunSingleTracker}
@@ -1057,7 +1044,7 @@ export function CharactersPanel({
           <Users size="0.625rem" className="text-sky-400/80" />{" "}
           {localizeUi("ui.chat.characterswidget.presentCharacters")}
         </span>
-        <div className="flex items-center gap-2">
+        <div className="mari-hud-head-tools flex items-center gap-2">
           <TrackerSectionRefresh
             agentType="character-tracker"
             onRerunSingleTracker={onRerunSingleTracker}
@@ -1323,7 +1310,7 @@ export function QuestsPanel({ quests, onUpdate, onRerunSingleTracker, isTrackerR
           <Scroll size="0.625rem" className="text-[var(--marinara-chat-chrome-accent)]" />{" "}
           {localizeUi("ui.chat.questspanel.quests")}
         </span>
-        <span className="flex items-center gap-1">
+        <span className="mari-hud-head-tools flex items-center gap-1">
           <TrackerSectionRefresh
             agentType="quest"
             onRerunSingleTracker={onRerunSingleTracker}
@@ -1404,7 +1391,7 @@ export function CustomTrackerPanel({
           <SlidersHorizontal size="0.625rem" className="text-[var(--marinara-chat-chrome-accent)]" />{" "}
           {localizeUi("ui.chat.customtrackerwidget.customTracker")}
         </span>
-        <span className="flex items-center gap-1">
+        <span className="mari-hud-head-tools flex items-center gap-1">
           <TrackerSectionRefresh
             agentType="custom-tracker"
             onRerunSingleTracker={onRerunSingleTracker}
@@ -1498,7 +1485,6 @@ interface CombinedWorldPanelProps {
   timeColor: string;
   weatherColor: string;
   tempColor: string;
-  onClose: () => void;
   onRerunSingleTracker?: (agentType: string) => void;
   isTrackerRetryBusy?: boolean;
 }
@@ -1522,7 +1508,6 @@ export function CombinedWorldPanel({
   timeColor,
   weatherColor,
   tempColor,
-  onClose,
   onRerunSingleTracker,
   isTrackerRetryBusy,
 }: CombinedWorldPanelProps) {
@@ -1536,12 +1521,9 @@ export function CombinedWorldPanel({
 
   return (
     <>
-      <div className={cn(NEUTRAL_PANEL_HEADER, "flex items-center justify-between")}>
-        <span className={NEUTRAL_PANEL_TITLE}>
-          <CloudSun size="0.625rem" className="text-sky-400/80" />{" "}
-          {localizeUi("ui.panels.appearancesettings.worldState")}
-        </span>
-        <span className="flex items-center gap-1">
+      {/* Its window or drawer header names it and closes it (QC panel 5: the name and close showed twice). */}
+      <div className={cn(NEUTRAL_PANEL_HEADER, "flex items-center justify-end")}>
+        <span className="mari-hud-head-tools flex items-center gap-1">
           <TrackerSectionRefresh
             agentType="world-state"
             onRerunSingleTracker={onRerunSingleTracker}
@@ -1549,12 +1531,6 @@ export function CombinedWorldPanel({
             title={localizeUi("ui.chat.combinedworldpanel.reRunWorldStateTrackerOnly")}
           />
           <HudLockModeToggle />
-          <button
-            onClick={onClose}
-            className="text-[var(--muted-foreground)]/50 hover:text-[var(--foreground)] transition-colors"
-          >
-            <X size="0.75rem" />
-          </button>
         </span>
       </div>
       <div className="divide-y divide-[var(--border)]">
@@ -2337,7 +2313,7 @@ function WorldFieldRow({
               locked && HUD_LOCKED_FIELD_INSET_CLASS,
             )}
           >
-            {value || `Set ${label.toLowerCase()}…`}
+            {value || localizeUi("ui.trackerPanel.empty.notSetYet")}
           </button>
         )}
       </div>

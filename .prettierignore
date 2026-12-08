@@ -9,3 +9,5 @@ coverage
 pnpm-lock.yaml
 # Claude Code writes its mod API types here each time a Claude (Subscription) chat loads the plugin.
 packages/server/src/assets/claude-code-plugin/.claude-plugin/types
+# Guides are edited by hand; reformatting them rewraps tables and lists into noisy diffs.
+docs/**/*.md

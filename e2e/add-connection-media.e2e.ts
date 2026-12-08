@@ -325,7 +325,7 @@ test("a fresh ComfyUI connection can finish as video without leaving its image p
       openAddConnection();
     });
 
-    const dialog = page.getByRole("dialog", { name: "Add account", exact: true });
+    const dialog = page.getByRole("dialog", { name: "New connection", exact: true });
     await dialog.locator('[data-add-connection-service="media:comfyui"]').click();
     const connectSecond = dialog.getByRole("button", { name: "Make a new connection", exact: true });
     if (await connectSecond.isVisible()) await connectSecond.click();
@@ -408,7 +408,7 @@ test("an OpenAI-compatible address can be used for Images with a typed model", a
       const { openAddConnection } = await import("/src/lib/add-connection.ts" as string);
       openAddConnection();
     });
-    const dialog = page.getByRole("dialog", { name: "Add account", exact: true });
+    const dialog = page.getByRole("dialog", { name: "New connection", exact: true });
     await dialog.locator('[data-add-connection-service="custom"]').click();
     const connectSecond = dialog.getByRole("button", { name: "Make a new connection" });
     if (await connectSecond.isVisible()) await connectSecond.click();
@@ -543,7 +543,7 @@ test("switching kinds keeps a fresh connection's chat catalog available", async 
       const { openAddConnection } = await import("/src/lib/add-connection.ts" as string);
       openAddConnection({ provider: "openai" });
     });
-    const setupDialog = page.getByRole("dialog", { name: "Add account", exact: true });
+    const setupDialog = page.getByRole("dialog", { name: "New connection", exact: true });
     const second = setupDialog.getByRole("button", { name: "Make a new connection", exact: true });
     if (await second.isVisible()) await second.click();
     await setupDialog.getByLabel("API key", { exact: true }).fill("fixture-not-real");

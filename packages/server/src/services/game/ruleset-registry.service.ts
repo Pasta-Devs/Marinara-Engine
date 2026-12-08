@@ -44,6 +44,7 @@ export type CommunityRulesetRow = {
   version: number;
   sourceKind: CommunityRulesetSource["kind"];
   sourceUrl: string | null;
+  origin?: "builder" | null;
   definition: string;
 };
 export type RegisteredRuleset = {
@@ -245,7 +246,11 @@ export function buildRulesetRegistry(
     registry.set(rulesetId, {
       definition: newest.definition,
       packageId: null,
-      source: { kind: newest.row.sourceKind, url: newest.row.sourceUrl },
+      source: {
+        kind: newest.row.sourceKind,
+        url: newest.row.sourceUrl,
+        ...(newest.row.origin === "builder" ? { builtHere: true } : {}),
+      },
       versions: new Map([...versions].map(([version, entry]) => [version, entry.definition])),
     });
   }
@@ -423,6 +428,7 @@ export async function readRulesetRegistry(db?: DB): Promise<RulesetRegistry> {
         version: row.version,
         sourceKind: row.sourceKind,
         sourceUrl: row.sourceUrl,
+        origin: row.origin ?? null,
         definition: row.definition,
       })),
     ),

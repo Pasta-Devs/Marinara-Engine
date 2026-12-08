@@ -30,6 +30,7 @@ export type SettingsSectionId =
   | "game-presentation"
   | "motion-backgrounds"
   | "conversation-theme"
+  | "conversation-schedules"
   | "chat-backgrounds"
   | "prompt-overrides"
   | "personal-extensions"
@@ -290,6 +291,13 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionMeta[] = [
     ],
   },
   {
+    id: "conversation-schedules",
+    tab: "appearance",
+    label: "Schedules & Time Zone",
+    description: "The time zone every character's schedule follows, and the Character schedules page.",
+    aliases: ["schedule", "schedules", "time zone", "timezone", "availability", "autonomous", "calendar", "routine"],
+  },
+  {
     id: "roleplay-tracker",
     tab: "appearance",
     label: "Tracker Panel",
@@ -355,9 +363,10 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionMeta[] = [
   {
     id: "profile-marinara",
     tab: "import",
-    label: "Profile & Marinara",
-    description: "Restore full profiles or import individual Marinara files.",
-    aliases: ["profile", "import", "restore", "marinara", "json", "zip"],
+    // The Import profile button inside Backup & restore: named as it reads there (QC panel 5 p6-24).
+    label: "Import profile",
+    description: "Restore a full backup ZIP or a profile JSON file, in Backup & restore.",
+    aliases: ["profile", "import", "restore", "marinara", "json", "zip", "backup", "backup & restore"],
   },
   {
     id: "sillytavern-import",

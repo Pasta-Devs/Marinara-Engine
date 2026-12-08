@@ -21,6 +21,7 @@ import {
   type LorebookEntryTimingState,
 } from "@marinara-engine/shared";
 import type { ExportEnvelope } from "@marinara-engine/shared";
+import { buildSillyTavernPreset } from "../services/prompt/st-preset-export.js";
 import { createPromptsStorage } from "../services/storage/prompts.storage.js";
 import { createRegexScriptsStorage } from "../services/storage/regex-scripts.storage.js";
 import type { DB } from "../db/connection.js";
@@ -314,7 +315,26 @@ export async function promptsRoutes(app: FastifyInstance) {
 
   // ── Export ──
 
-  app.get<{ Params: { id: string } }>("/:id/export", async (req, reply) => {
+  app.get<{ Params: { id: string }; Querystring: { format?: string } }>("/:id/export", async (req, reply) => {
+    if (req.query.format === "compatible") {
+      // A SillyTavern chat-completion preset, with the preset's own regex scripts in it.
+      const preset = await storage.getById(req.params.id);
+      if (!preset) return notFound(reply, "Preset not found");
+      const [sections, groups, choiceBlocks, regexScripts] = await Promise.all([
+        storage.listSections(preset.id),
+        storage.listGroups(preset.id),
+        storage.listChoiceBlocksForPreset(preset.id),
+        presetRegexScriptsForExport(regexStorage, preset.id),
+      ]);
+      const { file } = buildSillyTavernPreset({ preset, sections, groups, choiceBlocks, regexScripts });
+      const name = preset.name || "preset";
+      return reply
+        .header(
+          "Content-Disposition",
+          `attachment; filename="${safeAsciiDownloadName(name)}.json"; filename*=UTF-8''${encodeURIComponent(`${name}.json`)}`,
+        )
+        .send(file);
+    }
     const result = await buildPresetExportEnvelope(storage, req.params.id, regexStorage);
     if (!result) return notFound(reply, "Preset not found");
     const originalFilename = `${result.preset.name || "preset"}.marinara.json`;

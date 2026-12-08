@@ -1,4 +1,5 @@
 import { scrollBehavior } from "../../lib/reduced-motion";
+import { defaultAvatarCropFor, focusAvatarCrop } from "../../lib/avatar-default-crop";
 import { cardGalleryTileSrc } from "../../lib/card-gallery-tile-src";
 import { Images as VersionImagesIcon } from "lucide-react";
 import { CardProseSectionHeader as SectionHeader, CardProseTextarea as TextareaTab } from "../cards/CardProse";
@@ -174,7 +175,6 @@ import {
   Check,
   Volume2,
   Sparkles,
-  ImagePlus,
   ChevronUp,
 } from "lucide-react";
 import { PresetVariablesEditor } from "../presets/PresetVariablesEditor";
@@ -292,6 +292,7 @@ import { GameModeSheet } from "../overhaul/GameModeSheet";
 import { ClassicCardSection } from "../overhaul/ClassicCardSection";
 import { AddFieldChips, EditorRail } from "../overhaul/EditorRail";
 import { CardInspector } from "../overhaul/ultrawide/CardInspector";
+import { CardTokenTotal } from "../overhaul/CardTokenTotal";
 import { OvEditorHead } from "../overhaul/EditorChrome";
 import { CopyIdLine } from "../overhaul/CopyIdLine";
 import { openLibrarySection } from "../overhaul/library-navigation";
@@ -329,7 +330,7 @@ const OVERHAUL_SECTION_LABELS: Record<TabId, string> = {
   card: "Card",
   onboarding: "Player Setup",
   convo: "Conversation profile",
-  lorebook: "Lorebook",
+  lorebook: "Character lorebook",
   images: "Images",
   colors: "Colors",
   voice: "Voice",
@@ -1037,7 +1038,8 @@ export function CharacterEditor() {
       const uploaded = await uploadCharacterSheet.mutateAsync({ files: [file], ...metadata });
       const image = uploaded[0];
       if (!image) throw new Error(localizeUi("ui.characters.charactersheet.generatedSaveFailed"));
-      await updateCharacterSheet({ characterSheetImageId: image.id });
+      // "Created and selected": a new sheet is also the one used as the likeness reference.
+      await updateCharacterSheet({ characterSheetImageId: image.id, useCharacterSheetAsReference: true });
       toast.success(localizeUi("ui.characters.charactersheet.created"));
     },
     [formData?.name, localizeUi, updateCharacterSheet, uploadCharacterSheet],
@@ -1260,24 +1262,31 @@ export function CharacterEditor() {
     reader.onload = async () => {
       if (!isCurrentAvatarUpload(uploadToken, uploadCharacterId)) return;
       const dataUrl = reader.result as string;
+      // A tall picture starts framed near its top (QC panel 5, p3-14); the server keeps that crop with the picture.
+      const startCrop = await defaultAvatarCropFor(dataUrl);
+      if (!isCurrentAvatarUpload(uploadToken, uploadCharacterId)) return;
       setAvatarPreview(dataUrl);
-      // Clear any saved avatarCrop — the new image almost certainly has different
+      // Replace any saved avatarCrop — the new image almost certainly has different
       // framing, so the prior normalized crop coords are meaningless and would
       // produce a stale framing on the new file.
-      if (shouldClearAvatarCrop) {
-        setExtensionValue("avatarCrop", null);
+      if (shouldClearAvatarCrop || startCrop) {
+        setExtensionValue("avatarCrop", startCrop);
       }
       if (fallbackDirty || shouldClearAvatarCrop) {
         setDirtyState(true);
       }
       try {
         // Image only: an embedded card is applied through the card update instead (askAboutEmbeddedCard).
-        await uploadAvatar.mutateAsync({ id: uploadCharacterId, avatar: dataUrl });
+        await uploadAvatar.mutateAsync({
+          id: uploadCharacterId,
+          avatar: dataUrl,
+          ...(startCrop ? { data: { extensions: { avatarCrop: startCrop } } } : {}),
+        });
       } catch {
         if (!isCurrentAvatarUpload(uploadToken, uploadCharacterId)) return;
         setAvatarPreview(fallbackAvatarPreview);
-        if (shouldClearAvatarCrop) {
-          setExtensionValue("avatarCrop", fallbackAvatarCrop);
+        if (shouldClearAvatarCrop || startCrop) {
+          setExtensionValue("avatarCrop", fallbackAvatarCrop ?? null);
         }
         if (editRevisionRef.current === editRevisionAtUploadStart) {
           setDirtyState(fallbackDirty);
@@ -1736,39 +1745,9 @@ export function CharacterEditor() {
     setOverhaulAddedSections((prev) => (prev.includes(id) ? prev : [...prev, id]));
     window.setTimeout(() => scrollToSection(id as TabId), 60);
   };
-  // Phones: the picture's Crop / Replace / Generate move to ⋯ and Professor Mari's two helpers to one button in the
-  // header row, so the first field shows without scrolling (QC panel 4 #23a). Tablets upright keep the rail as it is.
+  // Phones: Professor Mari's two helpers become one button in the header row, so the first field shows without
+  // scrolling (QC panel 4 #23a). Crop and Replace stay under the picture, as on the persona editor (QC panel 5, p3-03).
   const phoneEditor = overhaulMobile && narrowEditor;
-  const phonePictureMenu = phoneEditor
-    ? [
-        ...(avatarPreview
-          ? [
-              {
-                label: localizeUi("ui.overhaul.cropPicture"),
-                icon: <Crop size={14} />,
-                onSelect: () =>
-                  document
-                    .getElementById("ov-avatar-crop")
-                    ?.scrollIntoView({ behavior: scrollBehavior(), block: "center" }),
-              },
-            ]
-          : []),
-        {
-          label: localizeUi(avatarPreview ? "ui.overhaul.replacePicture" : "ui.overhaul.addPicture"),
-          icon: <ImagePlus size={14} />,
-          onSelect: () => fileInputRef.current?.click(),
-        },
-        ...(imageGenerationAvailable
-          ? [
-              {
-                label: localizeUi("ui.overhaul.generatePicture"),
-                icon: <Sparkles size={14} />,
-                onSelect: () => setAvatarGeneratorOpen(true),
-              },
-            ]
-          : []),
-      ]
-    : [];
   const overhaulHead = overhaulActive ? (
     <OvEditorHead
       phoneOneRow={phoneEditor}
@@ -1778,6 +1757,7 @@ export function CharacterEditor() {
       title={formData.name}
       onTitleChange={(value) => updateField("name", value)}
       titlePlaceholder={localizeUi("ui.characters.charactereditor.characterName")}
+      meta={<CardTokenTotal kind="character" data={formData} />}
       actions={
         characterId ? (
           <>
@@ -1803,7 +1783,6 @@ export function CharacterEditor() {
       }
       save={{ dirty, onSave: handleSave, disabled: saveDisabled }}
       menu={[
-        ...phonePictureMenu,
         {
           label: favoriteLabel,
           icon: formData.extensions.fav ? <Star size={14} fill="currentColor" /> : <StarOff size={14} />,
@@ -1831,11 +1810,7 @@ export function CharacterEditor() {
             <button
               type="button"
               className="ov-chip-btn"
-              onClick={() =>
-                document
-                  .getElementById("ov-avatar-crop")
-                  ?.scrollIntoView({ behavior: scrollBehavior(), block: "center" })
-              }
+              onClick={() => focusAvatarCrop()}
             >
               {localizeUi("ui.overhaul.crop", { defaultValue: "Crop" })}
             </button>
@@ -3356,7 +3331,8 @@ function MetadataTab({
   return (
     <div className="space-y-5">
       <SectionHeader
-        title={localizeUi("editor.tabs.metadata")}
+        // The new layout's rail calls this section Details; its title says the same (QC panel 5, p3-09).
+        title={localizeUi(overhaulMeta ? "editor.tabs.details" : "editor.tabs.metadata")}
         subtitle={localizeUi("ui.characters.metadatatab.basicCharacterInfoAvatarNameTitleCreatorVersionTags")}
         helpText={CHARACTER_METADATA_HELP}
       />
@@ -3935,7 +3911,9 @@ function CharacterVersionHistoryPanel({
                 </span>
                 <span className="block break-words text-[0.625rem] text-[var(--muted-foreground)] [overflow-wrap:anywhere]">
                   {cardVersionRowLines(version, localizeUi).detail}
-                  {!version.isCurrent && version.source
+                  {/* "manual" is every saved edit, automatic versioning or not: it says nothing, so only a restore
+                      is named (QC panel 5, p3-15). */}
+                  {!version.isCurrent && version.source && version.source !== "manual"
                     ? localizeUi("ui.characters.characterversionhistorypanel.value1", { value1: version.source })
                     : ""}
                   {!version.isCurrent && version.reason
@@ -6859,6 +6837,8 @@ function SpritesTab({
 
   const spriteGenProps: SpriteGeneratorProps = {
     entityId: characterId,
+    entityName: characterName,
+    referenceGallery: { kind: "character", id: characterId },
     initialSpriteType: category === "full-body" ? "full-body" : "expressions",
     existingExpressionSprites: portraitExpressionSprites,
     defaultAppearance: defaultAppearance,
@@ -6890,7 +6870,7 @@ function SpritesTab({
         subtitle={localizeUi("sprites.library.intro")}
         helpText={localizeUi("sprites.library.help")}
       />
-      {allSprites.length > 0 && <SpritesInChats characterId={characterId} characterName={characterName} />}
+      <SpritesInChats characterId={characterId} characterName={characterName} hasSprites={allSprites.length > 0} />
       <SpriteLibraryShell
         library={library}
         busy={spriteBusy}

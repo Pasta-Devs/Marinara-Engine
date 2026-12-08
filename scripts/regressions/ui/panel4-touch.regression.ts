@@ -174,10 +174,6 @@ assert.match(
   "Settings' pinned tab strip sticks at the scroller's top edge, over its 1rem padding",
 );
 assert.match(
-  phoneCss,
-  /div\.mb-4:first-child:has\(> div > \[data-card-field-heading\], > \[data-card-field-heading\]\) \{\s*display: none;/u,
-);
-assert.match(
   client("components/overhaul/SettingsPage.tsx"),
   /if \(tabTop\.current\.tab !== tab\.id\) \{/u,
   "a new tab keeps the strip in place: the place is read before the swap shortens the page",

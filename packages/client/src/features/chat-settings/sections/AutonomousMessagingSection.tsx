@@ -290,7 +290,7 @@ export function AutonomousMessagingSection({
                       ? localizeUi("ui.chat.chatsettingsdrawer.schedulesGeneratedStatusIsDerivedFromCharacterRoutines")
                       : localizeUi("ui.chat.chatsettingsdrawer.schedulesEnabledGenerateRoutinesWhenYouReReady")}
               </span>
-              <p className="text-[0.59375rem] mt-0.5 text-[var(--muted-foreground)]/60">
+              <p className="text-[0.625rem] mt-0.5 text-[var(--muted-foreground)]/60">
                 {conversationSchedulesEnabled
                   ? localizeUi("schedule.sharedRoutines.help")
                   : localizeUi("ui.chat.chatsettingsdrawer.turnSchedulesOnIfYouWantAvailabilityAndBusy")}

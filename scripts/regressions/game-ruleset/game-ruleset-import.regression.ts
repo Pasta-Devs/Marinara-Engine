@@ -168,6 +168,32 @@ try {
     assert.ok(imported, "the imported ruleset is listed");
     assert.deepEqual(imported.versions, [1, 2], "the UI can say which versions removing it would take");
     assert.equal(imported.definition.version, 2, "the listed definition is the highest stored version");
+    assert.equal(
+      (imported as { source?: { builtHere?: boolean } }).source?.builtHere,
+      undefined,
+      "an imported file is not listed as made by the user",
+    );
+  }
+
+  // ── A save from the ruleset builder is listed as the user's own ──
+  {
+    const built = ruleset((doc) => {
+      doc.id = "built-rules";
+      doc.name = "Built Rules";
+    });
+    const saved = await app.inject({
+      method: "POST",
+      url: "/api/game-rulesets/import",
+      payload: { definition: built, origin: "builder" },
+    });
+    assert.equal(saved.statusCode, 200, saved.body);
+    const entries = (await listRulesets()).json() as Array<{
+      definition: { id: string };
+      source?: { kind: string; url: string | null; builtHere?: boolean };
+    }>;
+    const listed = entries.find((entry) => entry.definition.id === "local/built-rules");
+    assert.deepEqual(listed?.source, { kind: "local", url: null, builtHere: true });
+    assert.equal(await rulesets.removeAll("local/built-rules"), 1);
   }
 
   // ── A game on the ruleset makes removal a two-step act ──

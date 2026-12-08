@@ -236,18 +236,19 @@ export interface ToastPlacement {
 }
 
 /**
- * Notification position picks the edge on computers, tablets and phones alike; top (the default) is top-centre. A top
- * toast sits below the top bar and the page head, toolbar or chat buttons under it, never over them: over them it
- * covered the next control you need (QC panel Dec 1, #25). At the bottom a computer or tablet uses the bottom-right
- * corner; a phone spans the bottom edge. While the omnibar is open a phone keeps toasts at the top, under the omnibar's
- * header, and a computer keeps them in the corner, out of its search field.
+ * Notification position picks the edge on computers, tablets and phones alike. Bottom (the default, QC panel 5 L6:
+ * top toasts still covered headers and the first lines of content) is the bottom-right corner on a computer or tablet
+ * and the bottom edge on a phone, kept above the composer and a dialog's buttons (watchToastBottom). A top toast sits
+ * top-centre below the top bar and the page head, toolbar or chat buttons under it, never over them (QC panel Dec 1,
+ * #25). While the omnibar is open a phone keeps toasts at the top, under the omnibar's header, and a computer keeps
+ * them in the corner, out of its search field.
  */
 export function toastPlacement(args: {
   isMobileShell: boolean;
   omnibarOpen: boolean;
-  notificationPosition: "top" | "bottom" | string | null | undefined;
+  toastPosition: "top" | "bottom" | string | null | undefined;
 }): ToastPlacement {
-  const atTop = args.omnibarOpen ? args.isMobileShell : args.notificationPosition !== "bottom";
+  const atTop = args.omnibarOpen ? args.isMobileShell : args.toastPosition === "top";
   const corner = !args.isMobileShell && !atTop;
   return {
     position: atTop ? "top-center" : corner ? "bottom-right" : "bottom-center",
@@ -258,10 +259,10 @@ export function toastPlacement(args: {
 }
 
 // ──────────────────────────────────────────────
-// Toast placement in the bottom-right corner (computers and tablets, Notification position Bottom)
+// Toast placement at the bottom (Notification position Bottom): the corner on computers and tablets, the edge on phones
 // ──────────────────────────────────────────────
-// A corner toast is kept above the chat's composer (and the Jump to the latest message button over it) when the corner
-// is over the chat, and above the Chats list's status row when it is over the side panel.
+// A bottom toast is kept above the chat's composer (and the Jump to the latest message button over it) when it is over
+// the chat, above the Chats list's status row when it is over the side panel, and above a dialog's buttons.
 
 export const TOAST_BOTTOM_VARIABLE = "--mari-toast-bottom";
 

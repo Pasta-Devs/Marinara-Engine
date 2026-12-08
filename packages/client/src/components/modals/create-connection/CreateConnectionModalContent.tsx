@@ -51,6 +51,7 @@ import { starAnchorOf } from "../../../hooks/use-model-star";
 import { isConnectionFlagTrue } from "../../../lib/connection-filters";
 import { musicRowFields } from "../../../lib/connection-add-adaptive";
 import { cn } from "../../../lib/utils";
+import { serverAddressKey } from "../../../lib/local-servers";
 import {
   DECISION_BUILTIN,
   JOB_PROVIDER,
@@ -454,7 +455,7 @@ export function CreateConnectionModalContent({
     void close();
   };
 
-  // New layout: picking a service and giving its key happen in a menu under "Add account"; models stay a window.
+  // New layout: picking a service and giving its key happen in a menu under "New connection"; models stay a window.
   const dropdown = ovDesktop && !!anchor && !modelsFor && (step === 1 || step === 2) && anchorBox !== null;
   // Opened from anywhere else (Home's "Connect a model", a job picker's Add): the same short menu, centred. The
   // old tile grid of every provider stays for the classic layout only, so there is one picker in the new one.
@@ -962,7 +963,7 @@ export function CreateConnectionModalContent({
   // The same service at the same address is already an account: offer it before making a silent twin (two
   // "Custom · 127.0.0.1:7950", each with its own Default). "Add another" still makes a second one, as for a
   // second key.
-  const sameAddress = (url: string | undefined) => (url ?? "").trim().replace(/\/+$/, "").toLowerCase();
+  const sameAddress = (url: string | undefined) => serverAddressKey(url);
   const existingAccount =
     step === 2 && !target && !addAnother && provider && !isMedia && !selectedMedia
       ? accounts?.find(
@@ -989,7 +990,12 @@ export function CreateConnectionModalContent({
     // the name field's placeholder, not its text, so typing a name replaces it (QC panel 2, p4-02).
     if (!name.trim() && !apiKey.trim()) {
       const taken = new Set((accounts ?? []).map((account) => account.name));
-      const base = presetName || (service && service !== "custom" ? serviceName(service) : existingName);
+      // A plain OpenAI-compatible address keeps the generic name ("Custom · host") and icon, even where another
+      // account (Ollama) uses that address: "Ollama (2)" with Ollama's icon read as a second Ollama (QC panel 5, p4-02).
+      const host = hostOf(accountFields().baseUrl);
+      const base =
+        presetName ||
+        (service && service !== "custom" ? serviceName(service) : host ? `Custom · ${host}` : existingName);
       if (!taken.has(base)) {
         setTwinName(base);
         return;

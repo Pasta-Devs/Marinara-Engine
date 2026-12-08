@@ -68,6 +68,7 @@ export type CommandCenterTitleKey =
   | "backups"
   | "schedules"
   | "promptViewer"
+  | "imageSettings"
   | "presetsPage"
   | "profilesPage"
   | "regexPage"
@@ -117,6 +118,7 @@ export const DEFAULT_COMMAND_CENTER_LABELS: CommandCenterLabels = {
   backups: "Backups and export",
   schedules: "Schedules",
   promptViewer: "AIO",
+  imageSettings: "Image settings",
   presetsPage: "Presets",
   profilesPage: "Chat setups",
   regexPage: "Regex scripts",

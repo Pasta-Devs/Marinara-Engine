@@ -39,6 +39,7 @@ import { cn } from "../../lib/utils";
 import { Toggle, flag, parseList, useRegexFolders, useRegexImport, useRegexKitActions } from "./LibraryTables";
 import { ImportRegexModal } from "../modals/ImportRegexModal";
 import { ViewerListResizeHandle, useViewerListWidth } from "./viewer-list-width";
+import { useThreePaneSidebarFold } from "../../hooks/use-three-pane-sidebar-fold";
 import { insertLibraryItems } from "../../lib/library-order";
 import { builtInFirst, DeviceDetail, useDeviceEngines } from "../connections/DeviceDetail";
 import { JOB_SETTINGS_PREFIX, JobSettingsPage } from "../connections/ConnectionDefaults";
@@ -50,10 +51,11 @@ import type { DeviceItem } from "../../hooks/use-device-setup";
 import { DecisionModelModal } from "../modals/DecisionModelModal";
 import { DECISION_DEVICE_ID, EMBEDDING_DEVICE_ID, useDecisionEngine } from "./decision-engine";
 import { BuiltinEmbeddingDetail, useBuiltinEmbeddingState } from "../connections/BuiltinEmbeddingDetail";
-import { EditorCrumbs, useSplitTouchCrumbs, type RailCrumb } from "./EditorRail";
+import { EditorCrumbs, useSplitTouchCrumbs } from "./EditorRail";
 import { openLibraryPane, openLibrarySection } from "./library-navigation";
 import { OvEditorHeadSlot } from "./EditorChrome";
 import { AssetsTitle } from "./AssetsTabs";
+import { LibraryHeadActions, selectHeadAction, type HeadAction } from "./HeadActions";
 import {
   useCreateCustomTool,
   useCustomTools,
@@ -76,7 +78,6 @@ import {
   KitCheck,
   KitEmpty,
   KitMoreButton,
-  KitSelectButton,
   useKitMenu,
   useKitSelection,
   useKitRowDrag,
@@ -129,9 +130,11 @@ export type OvViewerGroup = {
   folder?: OvViewerFolder;
 };
 
-/** `compact`: in the list's own tool row (an item is open) the tool shows as its icon only, to keep that row on one line. */
-/** `lead`: on the landing it is an icon button before Select and Import, like New folder on the gallery pages. */
-export type OvViewerTool = { label: string; icon: typeof Plus; onClick: () => void; compact?: boolean; lead?: boolean };
+/**
+ * `lead`: an icon button before Select and Import, like New folder on the gallery pages. The others keep their label
+ * and stay in the header longest (HeadActions.tsx).
+ */
+export type OvViewerTool = { label: string; icon: typeof Plus; onClick: () => void; lead?: boolean; keep?: number };
 
 /** Select, ⋯ menus and dragging for a viewer's list (Regex). Rows without a menu are left alone. */
 export type OvViewerKit = {
@@ -167,7 +170,6 @@ export function OvViewer({
   detailOpen = false,
   emptyDetail,
   children,
-  onSection,
   kit,
   findExtra,
 }: {
@@ -175,8 +177,6 @@ export function OvViewer({
   /** Beside the list's search box (Settings profiles' mode filter). */
   findExtra?: ReactNode;
   title: string;
-  /** The section's landing page (Library > Connections). Without it the crumb only names the section. */
-  onSection?: () => void;
   meta: string;
   tools: OvViewerTool[];
   listLabel: string;
@@ -213,38 +213,44 @@ export function OvViewer({
   const listWidth = useViewerListWidth();
   const visible = groups.filter((group) => group.rows.length || !search);
   const total = groups.reduce((sum, group) => sum + group.rows.length, 0);
-  // Library > Section > item, like the Lorebook, Preset and Character pages.
-  const selectedName = selectedId
-    ? (groups.find((group) => group.openId === selectedId)?.label ??
-      groups.flatMap((group) => group.rows).find((row) => row.id === selectedId)?.name)
-    : undefined;
-  const crumbs: RailCrumb[] = [
-    { label: "Library", onClick: openLibraryPane },
-    { label: title, onClick: onSection },
-  ];
-  if (typeof selectedName === "string" && selectedName) crumbs.push({ label: selectedName });
-  // With nothing open this is the section's landing page: it reads like the other Library landing pages
-  // (no crumbs, title at the same spot, Import and + New as pills at the top right). Once an item is
-  // open, its editor header takes the top and the list keeps Import / + New (audit D7).
+  // With nothing open this is the section's landing page. The header (title, Select, the tools and + New) stays the
+  // same with an item open: the item's own header (OvEditorHead, crumbs, name, Save) sits over the item on the right,
+  // so the page's actions never move between the two (panel 5, X4).
   const landing = !selectedId && !detailOpen;
-  const newButton = (
-    <button
-      type="button"
-      className="ov-btn ov-btn--primary"
-      data-ov-anchor={newAnchor}
-      onClick={onNew}
-      aria-label={newLabel}
-    >
-      <NewIcon size={14} aria-hidden="true" />
-      {newShortLabel ? (
-        <>
-          <span className="ov-vw__new-full">{newLabel}</span>
-          <span className="ov-vw__new-short">{newShortLabel}</span>
-        </>
-      ) : (
-        newLabel
-      )}
-    </button>
+  // The list, the open item and the Library sidebar: a narrow window folds the sidebar.
+  useThreePaneSidebarFold(!landing);
+  const headActions = (
+    <LibraryHeadActions
+      menuTitle={title}
+      actions={[
+        ...tools
+          .filter((tool) => tool.lead)
+          .map(({ label, icon: Icon, onClick }): HeadAction => ({
+            key: label,
+            label,
+            icon: <Icon size={15} aria-hidden="true" />,
+            iconOnly: true,
+            onSelect: onClick,
+          })),
+        kit && total > 0 ? selectHeadAction(localize("Select"), kit.selection) : null,
+        ...tools
+          .filter((tool) => !tool.lead)
+          .map(({ label, icon: Icon, onClick, keep = 3 }): HeadAction => ({
+            key: label,
+            label,
+            icon: <Icon size={14} aria-hidden="true" />,
+            keep,
+            onSelect: onClick,
+          })),
+      ]}
+      primary={{
+        label: newLabel,
+        shortLabel: newShortLabel,
+        icon: <NewIcon size={14} aria-hidden="true" />,
+        onSelect: onNew,
+        anchor: newAnchor,
+      }}
+    />
   );
   return (
     <div
@@ -254,56 +260,13 @@ export function OvViewer({
       {/* The open item's editor puts its own header here (OvEditorHead), so Regex, Connections and
           Agents read like every other editor: Library › Section › Item, the item's name, Save. */}
       <div className="ov-vw__head">
-        <div className="ov-vw__slot" ref={setHeadSlot} />
-        <header className={cn("ov-vw__top", !landing && "has-crumbs")}>
-          {landing ? null : <EditorCrumbs items={crumbs} />}
-          {/* Library > Assets' tabs take the title's place on its landing (AssetsTabs.tsx); an open item keeps its name. */}
-          {landing ? (
-            <AssetsTitle>
-              <h1 data-mari-part="page-title">{title}</h1>
-            </AssetsTitle>
-          ) : (
+        <header className="ov-vw__top">
+          {/* Library > Assets' tabs take the title's place (AssetsTabs.tsx). */}
+          <AssetsTitle>
             <h1 data-mari-part="page-title">{title}</h1>
-          )}
+          </AssetsTitle>
           <small>{meta}</small>
-          {landing ? (
-            <div className="ov-vw__actions">
-              {/* Like the gallery pages: New folder and Select are icon buttons before Import. */}
-              {tools
-                .filter((tool) => tool.lead)
-                .map(({ label, icon: Icon, onClick }) => (
-                  <button
-                    key={label}
-                    type="button"
-                    className="ov-btn ov-btn--icon"
-                    onClick={onClick}
-                    aria-label={label}
-                    title={label}
-                  >
-                    {Icon ? <Icon size={15} aria-hidden="true" /> : null}
-                  </button>
-                ))}
-              {kit && total > 0 ? <KitSelectButton selection={kit.selection} /> : null}
-              {tools
-                .filter((tool) => !tool.lead)
-                .map(({ label, icon: Icon, onClick }) => (
-                  <button
-                    key={label}
-                    type="button"
-                    className="ov-btn"
-                    onClick={onClick}
-                    aria-label={label}
-                    title={label}
-                  >
-                    {Icon ? <Icon size={14} aria-hidden="true" /> : null}
-                    <span className="ov-vw__tool-text">{label}</span>
-                  </button>
-                ))}
-              {/* + New stays in the header with nothing yet too, where every other Library page keeps it
-                  (QC panel 3, p9-12); the empty state below only says what goes here. */}
-              {newButton}
-            </div>
-          ) : null}
+          {headActions}
         </header>
       </div>
       <aside className="ov-vw__left" aria-label={title}>
@@ -314,45 +277,6 @@ export function OvViewer({
             <input value={search} onChange={(event) => onSearch(event.target.value)} placeholder={searchPlaceholder} />
           </label>
           {findExtra}
-        </div>
-        <div className="ov-vw__tools ov-vw__tools--list">
-          {landing
-            ? null
-            : tools.map(({ label, icon: Icon, onClick, compact }) => (
-                <button
-                  key={label}
-                  type="button"
-                  onClick={onClick}
-                  aria-label={compact ? label : undefined}
-                  title={compact ? label : undefined}
-                >
-                  {Icon ? <Icon size={compact ? 14 : 13} aria-hidden="true" /> : null}
-                  {compact ? null : label}
-                </button>
-              ))}
-          {landing ? null : (
-            <button
-              type="button"
-              className="is-new"
-              data-ov-anchor={newAnchor}
-              onClick={onNew}
-              title={newShortLabel ? newLabel : undefined}
-            >
-              <NewIcon size={13} aria-hidden="true" />
-              {newShortLabel ?? newLabel}
-            </button>
-          )}
-          {kit && !landing ? (
-            <button
-              type="button"
-              className={cn("ov-vw__tools-end", kit.selection.on && "is-on")}
-              aria-pressed={kit.selection.on}
-              onClick={() => (kit.selection.on ? kit.selection.stop() : kit.selection.start())}
-            >
-              <CheckSquare size={13} aria-hidden="true" />
-              {localize("Select")}
-            </button>
-          ) : null}
         </div>
         <p className="ov-vw__label">
           {listLabel}
@@ -457,18 +381,18 @@ export function OvViewer({
                             aria-current={!selecting && row.id === selectedId ? "true" : undefined}
                             aria-pressed={selecting ? checked : undefined}
                             onClick={pick}
-                        >
-                          {selecting ? (
-                            <span className="ov-vw__lead">
+                          >
+                            {selecting ? (
+                              <span className="ov-vw__lead">
                                 <KitCheck checked={checked} label={row.name} decorative />
+                              </span>
+                            ) : row.lead ? (
+                              <span className="ov-vw__lead">{row.lead}</span>
+                            ) : null}
+                            <span className="ov-vw__text">
+                              <span className="ov-vw__name">{row.name}</span>
+                              {row.sub ? <small className={cn(row.monoSub && "is-mono")}>{row.sub}</small> : null}
                             </span>
-                          ) : row.lead ? (
-                            <span className="ov-vw__lead">{row.lead}</span>
-                          ) : null}
-                          <span className="ov-vw__text">
-                            <span className="ov-vw__name">{row.name}</span>
-                            {row.sub ? <small className={cn(row.monoSub && "is-mono")}>{row.sub}</small> : null}
-                          </span>
                           </button>
                           {row.trail ? <span className="ov-vw__trail">{row.trail}</span> : null}
                           {rowMenu && kit ? (
@@ -491,6 +415,7 @@ export function OvViewer({
         {kit?.menu.node}
       </aside>
       <div className="ov-vw__main">
+        <div className="ov-vw__slot" ref={setHeadSlot} />
         <OvEditorHeadSlot.Provider value={headSlot}>
           {children}
           {landing ? (
@@ -673,7 +598,6 @@ export function OvRegexViewer({ children }: { children: ReactNode }) {
           label: localize("New folder"),
           icon: FolderPlus,
           onClick: regexFolders.manual.create,
-          compact: true,
           lead: true,
         },
         { label: localize("Import"), icon: Download, onClick: () => setImportOpen(true) },
@@ -902,7 +826,6 @@ export function OvToolsViewer({ children }: { children: ReactNode }) {
       emptyText={localize("Functions the AI can call during a chat: a fixed answer, a webhook or a script.")}
       emptyNew
       emptyDetail={localize("Pick a tool on the left, or make a new one.")}
-      onSection={() => openLibrarySection("tools")}
       kit={kit}
     >
       <input
@@ -1042,8 +965,7 @@ export function OvConnectionsViewer({ children }: { children: ReactNode }) {
       selectedId={selectedId}
       onSelect={(id) => openConnectionDetail(id)}
       emptyList={localize("No accounts yet.")}
-      emptyDetail={localize("Pick a model on the left, or add an account.")}
-      onSection={() => openLibrarySection("connections")}
+      emptyDetail={localize("Pick a model on the left, or add a connection.")}
     >
       {selectedId === JOBS_PAGE_ID ? (
         <JobsPage onClose={closeConnectionDetail} />

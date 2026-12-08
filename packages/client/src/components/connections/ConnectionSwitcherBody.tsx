@@ -1707,7 +1707,25 @@ export function ConnectionSwitcherBody({
       onChange={setQuery}
       onKeyDown={(event) => {
         // Keys pressed while an input method is composing belong to the composition.
-        if (event.nativeEvent.isComposing || event.keyCode === 229 || !searching) return;
+        if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+        // Not searching: ↓ walks into the lists (the panes' own arrow keys take it from there).
+        if (!searching) {
+          if (event.key !== "ArrowDown") return;
+          const first = Array.from(
+            rootRef.current?.querySelectorAll<HTMLElement>(
+              "[data-switcher-pane],[data-switcher-extra],button.mari-connection-model-choice",
+            ) ?? [],
+          ).find(
+            (element) =>
+              element.offsetParent &&
+              !(element as HTMLButtonElement).disabled &&
+              !element.closest('[data-switcher-section="now"]'),
+          );
+          if (!first) return;
+          event.preventDefault();
+          first.focus();
+          return;
+        }
         if (event.key === "ArrowDown" || event.key === "ArrowUp") {
           event.preventDefault();
           const step = event.key === "ArrowDown" ? 1 : -1;
@@ -1803,6 +1821,7 @@ export function ConnectionSwitcherBody({
         count={t("connections.list.models", { count: catalogOf(group)?.count ?? group.rows.length })}
         state={account.state}
         stateLabel={t(accountStateLabel(account))}
+        unreachableLabel={account.unreachable ? t("connections.unreachable.label") : undefined}
         current={selected}
         onClick={() => openPane(group.key)}
         aria-pressed={selected}
@@ -2079,6 +2098,7 @@ export function ConnectionSwitcherBody({
           ].join(" · ")}
           state={shownGroup.account.state}
           stateLabel={t(accountStateLabel(shownGroup.account))}
+          unreachableLabel={shownGroup.account.unreachable ? t("connections.unreachable.label") : undefined}
           className="shrink-0 ps-1 pe-3 pt-1"
           trailing={
             catalogBrowse &&
@@ -2163,6 +2183,13 @@ export function ConnectionSwitcherBody({
             {shownEntries.catalogRest.length > 0 && (
               <section data-switcher-section="all" aria-label={restLabel}>
                 {heading(restLabel, shownEntries.catalogRest.length)}
+                {/* A model from the account's full list is saved to its models when chosen: say so first. */}
+                <p
+                  data-switcher-saves-hint
+                  className="px-3 pb-1 text-[0.6875rem] max-sm:text-[13px] text-foreground/50"
+                >
+                  {t("connections.switcher.allModelsSaves", { account: shownGroup?.name ?? "" })}
+                </p>
                 <EntryRows
                   listKey={`rest:${paneKey}`}
                   entries={withFamilies(shownEntries.catalogRest)}
@@ -2174,7 +2201,12 @@ export function ConnectionSwitcherBody({
               <ListStatus>{t("connections.modelPicker.loadFailed")}</ListStatus>
             ) : (
               shownEntries.starred.length + shownEntries.lead.length + shownEntries.rest.length === 0 && (
-                <ListStatus>{t("connections.switcher.noModels")}</ListStatus>
+                <ListStatus>
+                  {/* The account lists models, but none fits this job (an Images picker on a text-only server). */}
+                  {(catalogOf(shownGroup)?.count ?? 0) > 0
+                    ? t("connections.switcher.noModelsForJob", { account: shownGroup?.name ?? "" })
+                    : t("connections.switcher.noModels")}
+                </ListStatus>
               )
             )}
           </>

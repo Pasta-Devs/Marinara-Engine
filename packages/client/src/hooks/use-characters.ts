@@ -542,7 +542,16 @@ export function useGenerateCharacterConvoProfile() {
 export function useUploadAvatar() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, avatar, data }: { id: string; avatar: string; data?: CharacterData }) =>
+    mutationFn: ({
+      id,
+      avatar,
+      data,
+    }: {
+      id: string;
+      avatar: string;
+      /** Card fields saved with the picture; an `extensions.avatarCrop` here frames the new picture. */
+      data?: Omit<Partial<CharacterData>, "extensions"> & { extensions?: Partial<CharacterData["extensions"]> };
+    }) =>
       api.post(`/characters/${id}/avatar`, { avatar, ...(data ? { data } : {}) }),
     onSuccess: (_data, variables) => {
       qc.invalidateQueries({ queryKey: characterKeys.list() });

@@ -553,28 +553,7 @@
     );
   }
 
-  :root[data-chat-widget-colors~="text"]
-    .mari-window__body
-    :is(p, span, label, small, strong, em, h1, h2, h3, h4):not(
-      :has(> *),
-      [class*="bg-"],
-      .mari-drawer__count,
-      .mari-drawer__title,
-      [data-chat-widget-preview] *
-    ),
-  [data-chat-widget-preview][data-chat-widget-colors~="text"]
-    .mari-window__body
-    :is(p, span, label, small, strong, em, h1, h2, h3, h4):not(
-      :has(> *),
-      [class*="bg-"],
-      .mari-drawer__count,
-      .mari-drawer__title
-    ) {
-    color: var(--mari-window-text, var(--mari-widget-custom-text-solid));
-    background-image: var(--mari-widget-custom-text-image);
-    background-clip: text;
-    -webkit-text-fill-color: var(--mari-window-text, var(--mari-widget-custom-text-fill));
-  }
+  /* Gradient text on text-only leaves: chat-widget-text-leaves.css, added only while a text color is set. */
 
   :root[data-chat-widget-colors~="text"] .mari-window :is(input, textarea, select):not([data-chat-widget-preview] *),
   [data-chat-widget-preview][data-chat-widget-colors~="text"] .mari-window :is(input, textarea, select) {
@@ -653,4 +632,16 @@
     --mari-window-control-color,
     var(--mari-widget-custom-border-solid, var(--mari-widget-accent, var(--marinara-chat-chrome-accent)))
   );
+}
+
+/* Trackers window: a drawer (or its popped-out window) already names its tracker, so the panel inside keeps only its
+   actions row (re-run, lock, add) and does not repeat the name. */
+[data-tracker-drawer-body] > .marinara-chat-popover__header {
+  justify-content: flex-end;
+  padding-top: 0.25rem;
+  padding-bottom: 0.25rem;
+}
+
+[data-tracker-drawer-body] > .marinara-chat-popover__header > .marinara-chat-popover__title {
+  display: none;
 }

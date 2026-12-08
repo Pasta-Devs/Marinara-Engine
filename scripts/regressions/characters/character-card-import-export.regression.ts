@@ -146,6 +146,22 @@ assert.equal(
   portableIdentity.data.description,
   "re-exporting a compatible card must not duplicate the merged identity fields",
 );
+// The "Imported" / source tags an import adds are this library's bookkeeping: compatible cards leave them out.
+{
+  const imported = {
+    name: "Wren",
+    tags: ["fantasy", "Imported", "ST", "Chub", "tavern"],
+    extensions: { importMetadata: { importedCreatorNotes: "" }, botBrowserSource: "chub:wren" },
+  };
+  assert.deepEqual(buildCompatibleCharacterExport(imported).data.tags, ["fantasy", "tavern"]);
+  assert.deepEqual(imported.tags, ["fantasy", "Imported", "ST", "Chub", "tavern"], "the stored card keeps its tags");
+  const madeHere = { name: "Notes", tags: ["ST", "Imported"], extensions: {} };
+  assert.deepEqual(
+    buildCompatibleCharacterExport(madeHere).data.tags,
+    ["ST", "Imported"],
+    "a card made in this library keeps the tags its author gave it",
+  );
+}
 // A greeting added and left empty would be a blank swipe in other apps (QC panel 3, p3-13).
 {
   const exported = buildCompatibleCharacterExport({

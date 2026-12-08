@@ -89,6 +89,7 @@ import {
   getChatWidgetColorRoles,
   getChatWidgetColorStyle,
 } from "./lib/chat-widget-colors";
+import { holdChatWidgetTextLeaves } from "./lib/chat-widget-text-leaves";
 import { getChatWidgetFontFamily, stripFontFamilyQuotes, toCssFontFamilyValue } from "./lib/font-family";
 import { useLegacyThemeMigration, useThemes } from "./hooks/use-themes";
 import { useSettingsSync } from "./hooks/use-settings-sync";
@@ -217,8 +218,23 @@ const DERIVED_SURFACES: readonly [string, number][] = [
   ["--sidebar-border", 16],
 ];
 
-export class AppRecoveryBoundary extends Component<{ children: ReactNode }, { error: unknown; hasError: boolean }> {
-  state: { error: unknown; hasError: boolean } = { error: null, hasError: false };
+type RecoveryState = { error: unknown; hasError: boolean; componentStack: string };
+
+/**
+ * The innermost components the crash happened in, one per line ("at CardEditor (…/index.js:1:2)"), so a report of the
+ * crash card says where it happened, not only what (QC panel 5, p2-08).
+ */
+function recoveryComponentTrail(componentStack: string | null | undefined, limit = 4): string {
+  return (componentStack ?? "")
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .slice(0, limit)
+    .join("\n");
+}
+
+export class AppRecoveryBoundary extends Component<{ children: ReactNode }, RecoveryState> {
+  state: RecoveryState = { error: null, hasError: false, componentStack: "" };
 
   static getDerivedStateFromError(error: unknown) {
     return { error, hasError: true };
@@ -229,6 +245,7 @@ export class AppRecoveryBoundary extends Component<{ children: ReactNode }, { er
     if (isPageUnloading()) return;
     recordClientError("render-error", error);
     console.error("[AppRecoveryBoundary] Unhandled render error", error, info.componentStack);
+    this.setState({ componentStack: recoveryComponentTrail(info.componentStack) });
   }
 
   private resetLocalUiState = () => {
@@ -257,7 +274,8 @@ export class AppRecoveryBoundary extends Component<{ children: ReactNode }, { er
 
   render() {
     if (!this.state.hasError) return this.props.children;
-    const errorMessage = formatRecoveryError(this.state.error);
+    const trail = this.state.componentStack;
+    const errorMessage = formatRecoveryError(this.state.error) + (trail ? `\n\n${trail}` : "");
     const recoveryChromeStyle = getRecoveryChromeStyle();
 
     return (
@@ -571,7 +589,7 @@ async function recoverFromVersionSkew(serverVersion: string) {
 export function App() {
   useRefreshLocalContext();
   const theme = useUIStore((s) => s.theme);
-  const notificationPosition = useUIStore((s) => s.notificationPosition);
+  const toastPosition = useUIStore((s) => s.toastPosition);
   const omnibarOpen = useUIStore((s) => s.omnibarOpen);
   const [isMobileShell, setIsMobileShell] = useState(isMobileShellViewport);
   const isLite = import.meta.env.VITE_MARINARA_LITE === "true";
@@ -814,8 +832,8 @@ export function App() {
 
   // A top toast sits below the header rows at the top, never over their controls (lib/phone-toast-top).
   const toasterHostRef = useRef<HTMLDivElement>(null);
-  // Notification position picks the edge on every layout, top by default (toastPlacement in lib/phone-toast-top).
-  const toastPlace = toastPlacement({ isMobileShell, omnibarOpen, notificationPosition });
+  // Notification position picks the edge on every layout, bottom by default (toastPlacement in lib/phone-toast-top).
+  const toastPlace = toastPlacement({ isMobileShell, omnibarOpen, toastPosition });
   const toastsAtTop = toastPlace.atTop;
   const cornerToasts = toastPlace.corner;
   // Top toasts, such as the lasting update notice, stack under an app banner instead of over it.
@@ -829,10 +847,11 @@ export function App() {
     if (!toastsAtTop || !toasterHostRef.current) return;
     return watchPhoneToastTop(toasterHostRef.current, { column: !isMobileShell });
   }, [toastsAtTop, isMobileShell]);
+  // A bottom toast (the corner, or a phone's bottom edge) keeps above the composer and a dialog's buttons.
   useLayoutEffect(() => {
-    if (!cornerToasts || !toasterHostRef.current) return;
+    if (toastsAtTop || !toasterHostRef.current) return;
     return watchToastBottom(toasterHostRef.current);
-  }, [cornerToasts]);
+  }, [toastsAtTop]);
 
   // Hardware / gesture back dismisses the topmost overlay instead of exiting.
   useEffect(() => {
@@ -1367,6 +1386,20 @@ export function App() {
   }, [seasonal.themeId]);
 
   useEffect(() => {
+    // The control just used (Display size, or the focused field) stays where it was on screen: every rem above it
+    // grows or shrinks with the new size, which threw the page far up or down (QC panel 5, p7-14).
+    const displaySize = document.querySelector<HTMLElement>('[id$="display-size"]');
+    const displaySizeRect = displaySize?.getBoundingClientRect();
+    const anchor =
+      displaySizeRect &&
+      displaySizeRect.height > 0 &&
+      displaySizeRect.bottom > 0 &&
+      displaySizeRect.top < window.innerHeight
+        ? displaySize
+        : document.activeElement instanceof HTMLElement && document.activeElement !== document.body
+          ? document.activeElement
+          : null;
+    const anchorTop = anchor?.isConnected ? anchor.getBoundingClientRect().top : null;
     document.documentElement.style.fontSize = `${fontSize}px`;
     // Pixel-sized parts of the new layout (icons, the top bar's buttons) scale by this, so they grow
     // with the text instead of staying put (theming panel H4). 1 at the default size.
@@ -1374,6 +1407,27 @@ export function App() {
     // Large text: layouts that would clip (the phone's chat title) switch to their roomier form.
     if (fontSize >= 19) document.documentElement.dataset.mariLargeText = "";
     else delete document.documentElement.dataset.mariLargeText;
+    if (!anchor || anchorTop === null) return;
+    const keepAnchor = () => {
+      if (!anchor.isConnected) return;
+      const shift = anchor.getBoundingClientRect().top - anchorTop;
+      if (Math.abs(shift) <= 1) return;
+      let scroller = anchor.parentElement;
+      while (
+        scroller &&
+        !(scroller.scrollHeight > scroller.clientHeight && /auto|scroll/.test(getComputedStyle(scroller).overflowY))
+      )
+        scroller = scroller.parentElement;
+      (scroller ?? document.scrollingElement)?.scrollBy({ top: shift, behavior: "instant" });
+    };
+    keepAnchor();
+    // Parts that size themselves after the change (measured rows, the sidebar's scale) settle a frame or two later.
+    const frame = requestAnimationFrame(() => requestAnimationFrame(keepAnchor));
+    const late = window.setTimeout(keepAnchor, 400);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.clearTimeout(late);
+    };
   }, [fontSize]);
 
   useEffect(() => {
@@ -1503,6 +1557,7 @@ export function App() {
       if (value) setRootVar(property, value);
       else removeRootVar(property);
     }
+    return roles.split(" ").includes("text") ? holdChatWidgetTextLeaves() : undefined;
   }, [chatWidgetBorderColor, chatWidgetBackgroundColor, chatWidgetTextColor, chatFontOpacity]);
 
   // A theme that sets --mari-chat-* hooks turns the matching part on by itself (theming batch 5).
@@ -1703,7 +1758,7 @@ export function App() {
           // need the same clearance without changing desktop placement or bottom notifications.
           offset={{
             top: toastsAtTop ? phoneToastOffsetTop : `max(4rem, ${belowAppBanner})`,
-            bottom: cornerToasts ? `max(1rem, var(${TOAST_BOTTOM_VARIABLE}, 0px))` : "4rem",
+            bottom: toastsAtTop ? "4rem" : `max(1rem, var(${TOAST_BOTTOM_VARIABLE}, 0px))`,
             left: "4rem",
             right: cornerToasts ? "1rem" : "4rem",
           }}
@@ -1714,7 +1769,8 @@ export function App() {
             // it sits below the window, editor, panel or chat header rows, and
             // never higher than under the top bar.
             top: phoneToastOffsetTop,
-            bottom: "1rem",
+            // Above the composer (and above the home indicator), as on a computer.
+            bottom: `max(calc(var(--mari-safe-area-inset-bottom, env(safe-area-inset-bottom)) + 0.5rem), var(${TOAST_BOTTOM_VARIABLE}, 0px))`,
           }}
           theme={theme}
           // Screen readers hear "Notifications"; the Alt+T jump is only offered where there is a keyboard to press it.

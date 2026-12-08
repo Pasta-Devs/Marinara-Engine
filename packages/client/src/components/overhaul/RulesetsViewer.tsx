@@ -92,7 +92,8 @@ export function RulesetsViewer() {
     entry.definition.coverage.summary.toLowerCase().includes(needle);
   const sourceLabel = (entry: InstalledRuleset) =>
     entry.source
-      ? (rulesetRepositoryLabel(entry.source) ?? t("game.ruleset.panel.importedFile"))
+      ? (rulesetRepositoryLabel(entry.source) ??
+        t(entry.source.builtHere ? "game.ruleset.panel.madeByYou" : "game.ruleset.panel.importedFile"))
       : entry.packageId
         ? t("library.rulesets.fromPackage", { name: entry.packageId })
         : t("library.rulesets.builtIn");
@@ -251,7 +252,6 @@ export function RulesetsViewer() {
       emptyList={t("library.rulesets.empty")}
       emptyText={t("library.rulesets.emptyHint")}
       emptyDetail={t("library.rulesets.pick")}
-      onSection={() => void select(null)}
     >
       {importFlow.inputs}
       {importFlow.dialogs}

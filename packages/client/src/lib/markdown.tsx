@@ -262,9 +262,14 @@ function renderBlockquote(
   blockKey: string,
 ): ReactNode {
   const content = lines.join("\n");
+  // A quote that holds a list (a docs callout's "- AI Horde…, - OpenRouter…") keeps it as a list; any other quote
+  // stays one run of inline text, as chat quotes always read.
+  const holdsList = lines.some((line) => UL_ITEM_RE.test(line) || OL_ITEM_RE.test(line));
   return (
     <blockquote key={blockKey} className="mari-md-blockquote">
-      {renderInline(content, `${blockKey}bq`)}
+      {holdsList
+        ? renderMarkdownBlocks(content, renderInline, `${blockKey}bq`)
+        : renderInline(content, `${blockKey}bq`)}
     </blockquote>
   );
 }

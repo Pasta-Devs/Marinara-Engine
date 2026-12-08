@@ -11,12 +11,27 @@
   container: mari-main / inline-size;
 }
 
-/* ── Settings ── */
+/* ── Settings ──
+   Centred as one block of the same width on every tab (owner, Dec 8: QC panel 5, X2): the sections plus the Live
+   preview's place, so the title and tabs never move when you switch tabs. The page still scrolls at the main area's
+   edges, as the Library pages do. Wide: 2 columns of whole sections (each at most about 36rem) + Live preview;
+   ultra: 3 columns + a wider preview. */
 @container mari-main (min-width: 120rem) {
   :root:not([data-overhaul="mobile"]) .ov-settings {
     --uw-settings-max: 75rem;
     --uw-side: 30rem;
+    --uw-settings-pad: max(2rem, calc((100cqw - var(--uw-settings-max) - var(--uw-side) - 3rem) / 2));
     position: relative;
+    padding-right: 0;
+    padding-left: 0;
+  }
+  :root:not([data-overhaul="mobile"]) .ov-settings > .ov-settings__scroll {
+    padding-right: calc(var(--uw-settings-pad) + var(--uw-side) + 3rem);
+    padding-left: var(--uw-settings-pad);
+  }
+  :root[dir="rtl"]:not([data-overhaul="mobile"]) .ov-settings > .ov-settings__scroll {
+    padding-right: var(--uw-settings-pad);
+    padding-left: calc(var(--uw-settings-pad) + var(--uw-side) + 3rem);
   }
   /* Whole sections in two columns (each section stays in one column: break-inside avoid in overhaul.css). */
   :root:not([data-overhaul="mobile"]) .ov-settings__sections {
@@ -28,23 +43,16 @@
     max-width: var(--uw-settings-max);
   }
   /* The Live preview sits beside the columns, from the title down to the foot of the page. */
-  :root:not([data-overhaul="mobile"]) .ov-settings[data-uw-preview] {
-    padding-right: calc(var(--uw-side) + 5rem);
-  }
-  :root:not([data-overhaul="mobile"]) [dir="rtl"] .ov-settings[data-uw-preview] {
-    padding-right: 2rem;
-    padding-left: calc(var(--uw-side) + 5rem);
-  }
   .ov-settings > .uw-settings-preview {
     position: absolute;
     top: 1.5rem;
-    right: 2rem;
+    right: var(--uw-settings-pad);
     bottom: 1.5rem;
     width: var(--uw-side);
   }
   [dir="rtl"] .ov-settings > .uw-settings-preview {
     right: auto;
-    left: 2rem;
+    left: var(--uw-settings-pad);
   }
 }
 @container mari-main (min-width: 170rem) {

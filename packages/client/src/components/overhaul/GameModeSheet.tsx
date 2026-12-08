@@ -86,7 +86,7 @@ export function GameModeSheet({
   onRemoveBar,
   renderBarIcon,
   renderPoolIcon,
-  barsNote = "shown on your Tracker Panel card",
+  barsNote = "shown on your Tracker panel card",
   attributesNote,
   poolsNote,
   footer,

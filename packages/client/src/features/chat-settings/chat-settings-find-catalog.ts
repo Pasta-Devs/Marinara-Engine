@@ -382,6 +382,16 @@ export const CHAT_SETTINGS_CATALOG: readonly ChatSettingsCatalogEntry[] = [
     card: "illustrator",
     cardTitle: ILLUSTRATOR,
   },
+  // The Tracker panel switch (also the dice in Chat settings' header and the Trackers Quick switch), H1.
+  {
+    section: "roleplay-agents",
+    label: "ui.panels.trackerpanelappearancedrawer.trackerPanel",
+    description: "chat.settings.trackerPanelHelp",
+    keywords: "chat.settings.find.keywords.trackerPanel",
+    card: "trackers-control",
+    cardTitle: TRACKERS_CONTROL,
+    shownBy: ENABLE_AGENTS,
+  },
   {
     section: "roleplay-agents",
     label: TRACKERS_CONTROL,

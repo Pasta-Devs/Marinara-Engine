@@ -172,6 +172,7 @@ import {
   type MariArrival,
   type MariArrivalAction,
   type MariThreadContext,
+  mariSubjectPlacements,
 } from "../../lib/mari-arrival";
 import { mariReferenceTarget, type MariReferencedResource } from "../../lib/mari-referenced-resources";
 import { getOmnibarSettingsDestinations } from "../../lib/omnibar-settings";
@@ -185,6 +186,7 @@ import {
   type ProfessorMariOpenDetail,
 } from "../../lib/professor-mari-open";
 import { MariTurnReviews, MariReferencedResources, CompactMariMessage } from "./mari/CompactMariMessage";
+import { MariResourceSubject } from "./mari/MariWorkTimeline";
 import {
   PROFESSOR_MARI_DRAFT_KEY,
   ProfessorMariAttachment,
@@ -1929,6 +1931,13 @@ export function HomeProfessorMariChat({
   const visiblePendingChangeReviewKey = visiblePendingChangeReviews.map((approval) => approval.id).join("|");
   const latestMessage = messages[messages.length - 1];
   const lastUserMessage = messages.findLast((message) => message.role === "user");
+  // p3-12: the "About" line already opens your message above, so her live work does not repeat it under it.
+  const lastSentSubject = lastUserMessage ? getProfessorMariMessageContext(lastUserMessage)?.resource : null;
+  const timelineRepeatsSubject = Boolean(
+    lastSentSubject &&
+    ((focusedCharacter && lastSentSubject.kind === "character" && lastSentSubject.id === focusedCharacter.id) ||
+      (focusedLorebook && lastSentSubject.kind === "lorebook" && lastSentSubject.id === focusedLorebook.id)),
+  );
   // R14: the one unresolved failure - this session's, or the one saved on the newest turn (after a reload,
   // or when the stream died before it could say so). She stays red until Retry, another model, a new
   // message or Dismiss; there is no timer.
@@ -3939,14 +3948,29 @@ export function HomeProfessorMariChat({
     [messages],
   );
 
+  const subjectPlacements = useMemo(
+    () =>
+      mariSubjectPlacements(
+        messages.map((message) => ({
+          id: message.id,
+          role: message.role,
+          subject: getProfessorMariMessageContext(message)?.resource,
+        })),
+      ),
+    [messages],
+  );
   const renderDisplayMessage = useCallback(
     (message: Message) => {
       const canManageMessage = true;
       const messageContext = getProfessorMariMessageContext(message);
       const messageCharacter = resolveContextCharacter(messageContext, characterPreviewById, characterFallbackName);
       const messageLorebook = resolveContextLorebook(messageContext, lorebookPreviewById, lorebookFallbackName);
+      const placement = subjectPlacements.get(message.id);
       return (
         <div key={message.id}>
+          {placement === "before" ? (
+            <MariResourceSubject character={messageCharacter} lorebook={messageLorebook} className="mb-2" />
+          ) : null}
           <CompactMariMessage
             message={message}
             thinking={message.role === "assistant" ? getMessageThinking(message) : null}
@@ -3961,8 +3985,8 @@ export function HomeProfessorMariChat({
             onImageReplaced={handleImageReplaced}
             onOpenActionResult={openActionResult}
             onOpenResource={openReferencedResource}
-            characterSubject={messageCharacter}
-            lorebookSubject={messageLorebook}
+            characterSubject={placement === "on" ? messageCharacter : null}
+            lorebookSubject={placement === "on" ? messageLorebook : null}
             characterPreviews={characterPreviewById}
             lorebookPreviews={lorebookPreviewById}
             messageContext={messageContext}
@@ -3999,6 +4023,7 @@ export function HomeProfessorMariChat({
       renderTurnReviews,
       runFailedLine,
       sentAtBefore,
+      subjectPlacements,
     ],
   );
 
@@ -4251,8 +4276,8 @@ export function HomeProfessorMariChat({
                             chatId={chatId}
                             chipRowChips={chipRowChips}
                             emptyStateReady={emptyStateReady}
-                            focusedCharacter={focusedCharacter}
-                            focusedLorebook={focusedLorebook}
+                            focusedCharacter={timelineRepeatsSubject ? null : focusedCharacter}
+                            focusedLorebook={timelineRepeatsSubject ? null : focusedLorebook}
                             handleDeleteMessage={handleDeleteMessage}
                             onImageReplaced={handleImageReplaced}
                             handleNewAboutContext={handleNewAboutContext}

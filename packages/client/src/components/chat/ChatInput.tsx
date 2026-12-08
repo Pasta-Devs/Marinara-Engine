@@ -34,8 +34,10 @@ import {
 } from "../../stores/impersonate-draft.store";
 import { ImpersonateDraftStrip } from "./ImpersonateDraftStrip";
 import { useUIStore } from "../../stores/ui.store";
-import { useOverhaulActive, useOverhaulTouchMessages } from "../../stores/overhaul.store";
+import { useOverhaulActive } from "../../stores/overhaul.store";
 import { isApplePlatform } from "../../lib/command-center";
+import { composerPlaceholder } from "../../lib/composer-placeholder";
+import { useHasKeyboard } from "../../lib/hardware-keyboard";
 import { RpEnterTip } from "../overhaul/RpEnterTip";
 import { useSidecarStore } from "../../stores/sidecar.store";
 import { useGenerate } from "../../hooks/use-generate";
@@ -350,44 +352,37 @@ export const ChatInput = memo(function ChatInput({
   );
   const overhaulComposer = useOverhaulActive();
   const enterToSendRP = useUIStore((s) => s.enterToSendRP);
-  const touchComposer = useOverhaulTouchMessages();
-  const rpSendHintShown = overhaulComposer && !touchComposer && !enterToSendRP && !isMobileComposerViewport;
+  // The send-key hint follows the input, not the width: a keyboard to press Ctrl+Enter on (a computer at any zoom, or
+  // a tablet with a keyboard or trackpad) gets it; a touch screen without one keeps its Send button (QC panel 5, X14).
+  const hasKeyboard = useHasKeyboard();
+  const rpSendHintShown = overhaulComposer && hasKeyboard && !enterToSendRP;
   // The one-time "Enter starts a new line" tip (RpEnterTip): asked for by Enter, closed by a send.
   const [enterTipRequested, setEnterTipRequested] = useState(false);
   const closeEnterTip = useCallback(() => setEnterTipRequested(false), []);
-  // A narrow composer (a split view's side, a narrow window) cut the hint mid-word ("Ctrl+Enter to se"): it gets the
-  // short one there (QC panel 3, p6-01).
+  // A narrow composer (a split view's side, a narrow window) cut the hint mid-word ("Ctrl+Enter to se"): "/ for
+  // commands" is left out there (QC panel 3, p6-01).
   const [narrowComposer, setNarrowComposer] = useState(false);
   useEffect(() => {
     const textarea = textareaRef.current;
-    if (!rpSendHintShown || !textarea || typeof ResizeObserver === "undefined") return;
+    if (!textarea || typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(() => {
       const width = textarea.clientWidth;
       if (width > 0) setNarrowComposer(width < 420);
     });
     observer.observe(textarea);
     return () => observer.disconnect();
-  }, [rpSendHintShown]);
+  }, []);
   const inputPlaceholder = useMemo(() => {
     if (!activeChatId) return t("chat.input.selectChat");
-    if (isMobileComposerViewport) {
-      return t(mode === "roleplay" ? "chat.input.mobile.roleplay" : "chat.input.mobile.message");
-    }
-    // A computer in the new layout with Send on Enter off: say how to send, first, so a narrow pane cuts the
-    // commands part instead (QC panel 2, D2). Touch keeps its Send button as the way.
-    if (mode === "roleplay" && rpSendHintShown) {
-      return t(narrowComposer ? "chat.input.roleplaySendHintShort" : "chat.input.roleplaySendHint", {
-        mod: isApplePlatform() ? "⌘" : "Ctrl",
-      });
-    }
-    if (mode === "roleplay") return t("chat.input.roleplay");
-    if (activeCharacterNames.length > 1) {
-      return t("chat.input.messageCharacters", { names: `@${activeCharacterNames.join(", @")}` });
-    }
-    if (activeCharacterNames.length === 1) {
-      return t("chat.input.messageCharacters", { names: `@${activeCharacterNames[0]}` });
-    }
-    return t("chat.input.default");
+    // One wording per mode on every device (QC panel 5, X14): only "/ for commands" drops out where it doesn't fit.
+    const names = activeCharacterNames.length > 0 ? `@${activeCharacterNames.join(", @")}` : "";
+    return composerPlaceholder(t, {
+      mode: mode === "roleplay" ? "roleplay" : "conversation",
+      names,
+      sendHint: mode === "roleplay" && rpSendHintShown,
+      mod: isApplePlatform() ? "⌘" : "Ctrl",
+      narrow: narrowComposer || isMobileComposerViewport,
+    });
   }, [activeCharacterNames, activeChatId, isMobileComposerViewport, mode, narrowComposer, rpSendHintShown, t]);
   // A theme can set its own text with --mari-composer-placeholder (hooks/use-themed-placeholder.ts).
   const themedPlaceholder = useThemedPlaceholder("roleplay", inputPlaceholder);
@@ -1793,6 +1788,14 @@ export const ChatInput = memo(function ChatInput({
         setSelectedCompletion(0);
         return;
       }
+    }
+
+    // Escape stops the reply while it streams (QC panel 5 p6-17), the keyboard's Stop button.
+    if (e.key === "Escape" && isStreaming && !e.nativeEvent.isComposing && e.keyCode !== 229) {
+      e.preventDefault();
+      e.stopPropagation();
+      useChatStore.getState().stopGeneration(activeChatId ?? undefined);
+      return;
     }
 
     if (e.key === "Enter") {

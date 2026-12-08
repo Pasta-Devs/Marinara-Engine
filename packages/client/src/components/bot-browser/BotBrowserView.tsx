@@ -30,6 +30,7 @@ import {
   VenetianMask,
   Bot,
   Unplug,
+  Plus,
 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -3517,14 +3518,27 @@ export function BotBrowserView() {
                     >
                       <RefreshCw size="0.75rem" /> {localizeUi("ui.game.gamesurfacecomponent.retry")}
                     </button>
-                    {/* Offline or the site is down: a card file on this device still works (p2-09). */}
-                    <button
-                      type="button"
-                      onClick={() => useUIStore.getState().openModal("import-character")}
-                      className="mari-chrome-control px-4 py-2 text-xs"
-                    >
-                      <Download size="0.75rem" aria-hidden="true" /> {localizeUi("ui.characterselect.importCardFile")}
-                    </button>
+                    {/* Offline or the site is down: a card file on this device still works (p2-09), and so does
+                        making one, as the Characters page offers (QC panel 5, M19). */}
+                    {browserKind === "cards" ? (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => useUIStore.getState().openModal("import-character")}
+                          className="mari-chrome-control px-4 py-2 text-xs"
+                        >
+                          <Download size="0.75rem" aria-hidden="true" />{" "}
+                          {localizeUi("ui.characterselect.importCardFile")}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => useUIStore.getState().openModal("create-character")}
+                          className="mari-chrome-control px-4 py-2 text-xs"
+                        >
+                          <Plus size="0.75rem" aria-hidden="true" /> {localizeUi("ui.characterselect.newCharacter")}
+                        </button>
+                      </>
+                    ) : null}
                   </div>
                 </div>
               ) : (

@@ -37,8 +37,10 @@ export type STPresetWorldInfo = "split" | "combined" | "beforeOff" | "afterOff" 
 
 const WORLD_INFO_KINDS: STPresetWorldInfo[] = ["split", "combined", "beforeOff", "afterOff", "off"];
 
-/** A lorebook entry moved to the closest place (LorebookImportNote on the server). */
-export type LorebookImportNote = { kind: "positionMoved"; from: "authorsNote" | "exampleMessages"; count: number };
+/** Lorebook entries moved to the closest place, or given a guessed tag (LorebookImportNote on the server). */
+export type LorebookImportNote =
+  | { kind: "positionMoved"; from: "authorsNote" | "exampleMessages"; count: number }
+  | { kind: "tagsGuessed"; count: number };
 
 /** What the folder holds with no matching feature here. */
 export interface STNotBroughtOver {
@@ -59,6 +61,7 @@ export interface STBulkImportReport {
   groupChatsIndividual?: number;
   lorebookEntriesMovedFromAuthorsNote?: number;
   lorebookEntriesMovedFromExamples?: number;
+  lorebookEntryTagsGuessed?: number;
   regexSkipped?: number;
   samplersOnlyPresets?: number;
   notBroughtOver?: STNotBroughtOver;
@@ -158,14 +161,7 @@ export function describeCharacterImport(result: STCharacterImportResult, t: Tran
       ),
     );
   }
-  const notes = result.lorebook?.notes ?? [];
-  lines.push(
-    ...describeLorebookNotes(
-      notes.filter((note) => note.from === "authorsNote").reduce((sum, note) => sum + note.count, 0),
-      notes.filter((note) => note.from === "exampleMessages").reduce((sum, note) => sum + note.count, 0),
-      t,
-    ),
-  );
+  lines.push(...describeLorebookNotes(lorebookNoteCounts(result.lorebook?.notes), t));
   return lines;
 }
 
@@ -188,18 +184,27 @@ export function describeLorebookImport(
     ...((result.linkedCharacters?.length ?? 0) > 0
       ? [t("ui.import.streport.lorebookLinkedCharacters", { names: result.linkedCharacters!.join(", ") })]
       : []),
-    ...describeLorebookNotes(
-      (result.notes ?? []).filter((note) => note.from === "authorsNote").reduce((sum, note) => sum + note.count, 0),
-      (result.notes ?? []).filter((note) => note.from === "exampleMessages").reduce((sum, note) => sum + note.count, 0),
-      t,
-    ),
+    ...describeLorebookNotes(lorebookNoteCounts(result.notes), t),
   ];
 }
 
-function describeLorebookNotes(authorsNote: number, examples: number, t: Translate): string[] {
+type LorebookNoteCounts = { authorsNote: number; examples: number; tagsGuessed: number };
+
+function lorebookNoteCounts(notes: LorebookImportNote[] | undefined): LorebookNoteCounts {
+  const counts: LorebookNoteCounts = { authorsNote: 0, examples: 0, tagsGuessed: 0 };
+  for (const note of notes ?? []) {
+    if (note.kind === "tagsGuessed") counts.tagsGuessed += note.count;
+    else if (note.from === "authorsNote") counts.authorsNote += note.count;
+    else counts.examples += note.count;
+  }
+  return counts;
+}
+
+function describeLorebookNotes({ authorsNote, examples, tagsGuessed }: LorebookNoteCounts, t: Translate): string[] {
   return [
     ...(authorsNote > 0 ? [t("ui.import.streport.lorebookAuthorsNote", { count: authorsNote })] : []),
     ...(examples > 0 ? [t("ui.import.streport.lorebookExamples", { count: examples })] : []),
+    ...(tagsGuessed > 0 ? [t("ui.import.streport.lorebookTagsGuessed", { count: tagsGuessed })] : []),
   ];
 }
 
@@ -376,8 +381,11 @@ export function describeBulkImportReport(report: STBulkImportReport | undefined,
   lines.push(...describeLeftOut(report.presetSettingsLeftOut, undefined, t));
   lines.push(
     ...describeLorebookNotes(
-      report.lorebookEntriesMovedFromAuthorsNote ?? 0,
-      report.lorebookEntriesMovedFromExamples ?? 0,
+      {
+        authorsNote: report.lorebookEntriesMovedFromAuthorsNote ?? 0,
+        examples: report.lorebookEntriesMovedFromExamples ?? 0,
+        tagsGuessed: report.lorebookEntryTagsGuessed ?? 0,
+      },
       t,
     ),
   );

@@ -74,8 +74,16 @@ export function MariOmnibarHeaderChrome({
 }: MariOmnibarHeaderChromeProps) {
   const { t } = useTranslation();
   const { t: localizeUi } = useTranslation();
-  // Q5: "Chats · +" is last, so the group sits at the right of the row, under settings and Close.
+  // One order and one set of names wherever she shows (her page, this window, the panel beside an editor, tablet and
+  // phone): Chats, Skills, Memories, Changes, Context, then New chat (QC panel 5 p6-09). MariWindowHeader lists the same.
   const headerDestinations = [
+    {
+      id: "chats",
+      Icon: MessageCircle,
+      label: localizeUi("navigation.common.chats"),
+      shortLabel: undefined,
+      count: 0,
+    },
     {
       id: "skills",
       Icon: Brain,
@@ -91,14 +99,6 @@ export function MariOmnibarHeaderChrome({
       count: activeMemoryCount,
     },
     {
-      id: "context",
-      Icon: Eye,
-      label: localizeUi("ui.chat.homeprofessormarichat.awareOf"),
-      shortLabel: localizeUi("ui.chat.homeprofessormarichat.awareOf"),
-      // Slice 74 (slice 73 leftover): one per chip the composer shows, plus what is attached for good.
-      count: (attachedContext?.length ?? 0) + (composerContextFacets.length || (oneShotContext?.query ? 1 : 0)),
-    },
-    {
       id: "approvals",
       Icon: History,
       label: localizeUi("ui.chat.marichangespanel.title"),
@@ -106,11 +106,12 @@ export function MariOmnibarHeaderChrome({
       count: openChangeCount,
     },
     {
-      id: "chats",
-      Icon: MessageCircle,
-      label: localizeUi("navigation.common.chats"),
-      shortLabel: undefined,
-      count: 0,
+      id: "context",
+      Icon: Eye,
+      label: localizeUi("ui.chat.homeprofessormarichat.awareOf"),
+      shortLabel: localizeUi("ui.chat.homeprofessormarichat.awareOf"),
+      // Slice 74 (slice 73 leftover): one per chip the composer shows, plus what is attached for good.
+      count: (attachedContext?.length ?? 0) + (composerContextFacets.length || (oneShotContext?.query ? 1 : 0)),
     },
   ] as const satisfies ReadonlyArray<{
     id: Exclude<ProfessorMariWorkspaceDestination, "chat">;
@@ -127,7 +128,7 @@ export function MariOmnibarHeaderChrome({
   // selected tab would open its panel, and that panel takes focus on mount, so focus must not move with it.
   const tabRefs = useRef<Partial<Record<string, HTMLButtonElement | null>>>({});
   const [focusedTabId, setFocusedTabId] = useState<string | null>(null);
-  const preferredTabStop = focusedTabId ?? (workspaceDestination === "chat" ? "skills" : workspaceDestination);
+  const preferredTabStop = focusedTabId ?? (workspaceDestination === "chat" ? "chats" : workspaceDestination);
   // A disabled tab cannot take focus, so it never holds the one tab stop (Chats while she works).
   const tabStop = preferredTabStop === "chats" && isBusy ? "skills" : preferredTabStop;
   const onTabKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -199,8 +200,7 @@ export function MariOmnibarHeaderChrome({
                   </button>
                 ))}
               </div>
-              {/* Q1: New chat sits right after Chats, one "Chats · +" group; every destination fits the
-                  bar at every width, so the header has no ⋮ menu. Q5: the group closes the row. */}
+              {/* New chat closes the row, as on her page. A narrow bar shows the destinations as icons (mari.css). */}
               <button
                 type="button"
                 onClick={() => void runRestart()}

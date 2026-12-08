@@ -26,8 +26,9 @@ import { useRenderTimer } from "../../../lib/perf-diagnostics";
 import { cn } from "../../../lib/utils";
 import { closeTrackerPanel, useTrackerPanelWidenStore } from "../../../lib/tracker-panel-surface";
 import { TrackerSlimRail, type TrackerSlimTarget } from "./TrackerSlimRail";
-import { useOverhaulMobile } from "../../../stores/overhaul.store";
+import { isOverhaulMobile, useOverhaulMobile } from "../../../stores/overhaul.store";
 import { useTrackerGameState } from "../hooks/use-tracker-game-state";
+import { useAddBasicHud } from "../hooks/use-add-basic-hud";
 import { useTrackerFieldLockUpdater } from "../hooks/use-tracker-field-lock-updater";
 import { useTrackerPanelModel } from "../hooks/use-tracker-panel-model";
 import { useStatIcons } from "../hooks/use-stat-icons";
@@ -85,6 +86,20 @@ class TrackerPanelErrorBoundary extends Component<{ children: ReactNode; resetKe
   }
 }
 
+/** Chat settings scrolled to its Agents section, where trackers are turned on (the tracker sheet steps aside on touch). */
+function openTrackerAgentsSetup(chatId: string) {
+  closeTrackerPanel();
+  useUIStore.setState({
+    chatSettingsRequest: {
+      chatId,
+      section: "agents",
+      // Already open (docked on a computer): it still scrolls there.
+      focus: true,
+      mobileNav: isOverhaulMobile() ? { view: "page", page: "roleplay-agents", back: "all" } : undefined,
+    },
+  });
+}
+
 /** Below this width a docked panel shows the slim rail of tiles instead of its cards. */
 const SLIM_RAIL_MAX_WIDTH = 150;
 
@@ -114,6 +129,7 @@ export function TrackerDataSidebar({
   const { t: localizeUi } = useUiTranslation();
   useRenderTimer("tracker-panel"); // [#3104 diagnostic]
   const activeChatId = useChatStore((s) => s.activeChatId);
+  const basicHud = useAddBasicHud(activeChatId);
   // A Roleplay chat played by a ruleset gets a button for the first sheet (the persona's) beside the
   // package launchers, so the sheets are a click away from the trackers rather than only in Chat Settings.
   const firstSheet = useChatStore((s) => {
@@ -558,7 +574,32 @@ export function TrackerDataSidebar({
               </span>
             </EmptySection>
           ) : !hasFixedTrackerPanel ? (
-            <EmptySection>{localizeUi("ui.trackerPanel.trackerdatasidebar.noEnabledTrackerPanels")}</EmptySection>
+            // No trackers in this chat: say how to turn them on, and go there (p7-15).
+            <EmptySection className="space-y-1.5 px-3 py-3" data-tracker-empty="no-trackers">
+              <p className="font-medium text-[var(--foreground)]/80">
+                {localizeUi("ui.trackerPanel.trackerdatasidebar.noEnabledTrackerPanels")}
+              </p>
+              <span className="flex flex-wrap items-center justify-center gap-2">
+                {/* One click: the scene and cast trackers, downloaded (after a yes) and on for this chat. */}
+                <button
+                  type="button"
+                  onClick={() => void basicHud.add()}
+                  disabled={basicHud.busy}
+                  data-tracker-basic-hud=""
+                  className="inline-flex min-h-7 items-center rounded-sm bg-[var(--primary)] px-2 pointer-coarse:min-h-11 pointer-coarse:px-3 py-1 font-medium text-[var(--primary-foreground)] transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] disabled:opacity-60"
+                >
+                  {localizeUi(basicHud.busy ? "ui.trackerPanel.basicHud.adding" : "ui.trackerPanel.basicHud.add")}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openTrackerAgentsSetup(activeChatId)}
+                  className="inline-flex min-h-7 items-center rounded-sm bg-[var(--foreground)]/8 px-2 pointer-coarse:min-h-11 pointer-coarse:px-3 py-1 font-medium text-[var(--foreground)]/80 ring-1 ring-[var(--border)]/70 transition-colors hover:bg-[var(--foreground)]/12 hover:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+                >
+                  {localizeUi("ui.trackerPanel.empty.setUp")}
+                </button>
+              </span>
+              <p className="leading-snug">{localizeUi("ui.trackerPanel.basicHud.help")}</p>
+            </EmptySection>
           ) : null}
 
           {activeChatId && showSceneExtras && !slim ? <TrackerAgentActivitySection chatId={activeChatId} /> : null}

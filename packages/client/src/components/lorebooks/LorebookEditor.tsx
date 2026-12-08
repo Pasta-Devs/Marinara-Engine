@@ -8,6 +8,7 @@
 // flow has been replaced so users can edit row-level params without leaving
 // the list. Inspired by SillyTavern's World Info layout.
 // ──────────────────────────────────────────────
+import { useThreePaneSidebarFold } from "../../hooks/use-three-pane-sidebar-fold";
 import { announce } from "../../lib/live-announcer";
 import { useBackDismiss } from "../../hooks/use-back-dismiss";
 import {
@@ -685,6 +686,8 @@ export function LorebookEditor() {
   const overhaulActive = useOverhaulLook();
   // Phones: the book page (tools and entries) and the open entry or tool are separate pages.
   const overhaulMobile = useOverhaulMobile();
+  // Its entry list, the open entry and the Library sidebar: a narrow window folds the sidebar.
+  useThreePaneSidebarFold(overhaulActive && !overhaulMobile);
   const [ovmDetail, setOvmDetail] = useTabPlace(placeKey, "mobileDetail", false);
   const [ovBookOpen, setOvBookOpen] = useTabPlace(placeKey, "bookOpen", true);
   // Overhaul viewer: which tool panel sits above the entry on the right, and where the entry editor renders.
@@ -2613,27 +2616,16 @@ export function LorebookEditor() {
               {localizeUi("lorebook.editor.export")}
             </button>
           )}
-          {overhaulMobile ? (
-            <button
-              type="button"
-              className="ov-btn ov-btn--icon"
-              aria-label={localizeUi("lorebook.editor.bookSettings")}
-              title={localizeUi("lorebook.editor.bookSettings")}
-              onClick={() => openOvPanel("book")}
-            >
-              <SlidersHorizontal size={16} aria-hidden="true" />
-            </button>
-          ) : (
-            <button
-              type="button"
-              className={cn("ov-btn", ovPanel === "book" && "is-on")}
-              aria-pressed={ovPanel === "book"}
-              onClick={() => openOvPanel("book")}
-            >
-              <SlidersHorizontal size={13} aria-hidden="true" />
-              {localizeUi("lorebook.editor.bookSettings")}
-            </button>
-          )}
+          {/* Labelled on every device, as on a computer (QC panel 5, p9-08). */}
+          <button
+            type="button"
+            className={cn("ov-btn", ovPanel === "book" && "is-on")}
+            aria-pressed={ovPanel === "book"}
+            onClick={() => openOvPanel("book")}
+          >
+            <SlidersHorizontal size={13} aria-hidden="true" />
+            {localizeUi("lorebook.editor.bookSettings")}
+          </button>
         </>
       }
       save={{ dirty: editorDirty, saving: saving || savingEntries, onSave: handleSaveAll, steady: true }}

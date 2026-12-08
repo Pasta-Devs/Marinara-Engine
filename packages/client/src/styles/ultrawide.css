@@ -177,6 +177,8 @@
   align-items: center;
 }
 .uw-hero__art {
+  /* Positioned: a cropped picture is placed absolutely inside it (getAvatarCropStyle), QC panel 5. */
+  position: relative;
   display: grid;
   width: 100%;
   aspect-ratio: 3 / 4;
@@ -442,6 +444,38 @@ button.uw-row:focus-visible {
     box-sizing: border-box;
     width: 100%;
     max-width: var(--mari-convo-column, var(--ov-page-max, 82rem));
+    margin-left: auto;
+    margin-right: auto;
+  }
+}
+
+/* ─── One page-width rule from wide up (owner, Dec 8: QC panel 5, X2 and X3) ───
+   A page either has a side panel, and then the page and its panel fill the main area together (Library lists,
+   character and persona editors with the Inspector, Settings with the Live preview, Home with Continue), or it has
+   none, and then it is one centred column of --ov-page-max (82rem, about 1300px), the width the Library landings
+   (Connections, Chat setups, Regex scripts…) and Conversation chats already use. So editors (with their own list
+   rail inside the column), and Professor Mari's page, centre at that width instead of running 3000px wide.
+   Prose keeps its own, narrower measure on every screen (Docs' sheet, Roleplay messages).
+   Below wide nothing here applies: 1440 and 1920 windows keep their full-width editors (Nov 27). */
+@container mari-main (min-width: 120rem) {
+  :root:not([data-overhaul="mobile"])
+    .mari-detail-editor-surface:not(:has(.uw-ins))
+    > :is(.mari-editor-shell, .ov-vw.has-item, .ov-org-root:has(> .ov-org-detail)) {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: var(--ov-page-max);
+    margin-left: auto;
+    margin-right: auto;
+  }
+  /* Mari's page keeps its backdrop across the main area; only her window is the centred column. The sides take her
+     chat's own page colour, so the column has no edge of its own (like a Conversation chat's). */
+  :root:not([data-overhaul="mobile"]) .mari-detail-editor-surface > .ov-mari {
+    background: var(--background);
+  }
+  :root:not([data-overhaul="mobile"]) .mari-detail-editor-surface > .ov-mari > :not(.sr-only) {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: var(--ov-page-max);
     margin-left: auto;
     margin-right: auto;
   }

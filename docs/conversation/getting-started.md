@@ -8,10 +8,10 @@ Before you start: add an account in **Connections** (see [Connecting to an AI Pr
 
 1. Click **Conversation** on the Home screen. Or open your chats (**Library** at the top right, then **Chats** at the top of the sidebar), pick the **Conversation** tab and click **New**.
 2. The **New Conversation** page opens in its own tab. Click the title at the top to name the chat (optional).
-3. Under **Who**, pick one or more characters in **Messaging**, and your persona in **Your persona**. **Add a random character** adds one picked by a dice roll from the characters not in the chat yet. A card with questions for you can offer **Create your persona** under **Your persona**, and asks its questions when you click **Start chatting**. See [Player Setup](../characters/interactive-onboarding.md).
-4. Under **How they talk**, check the **Model** and the **Prompt** (the prompt preset). The defaults work for most chats.
+3. Under **Who**, pick one or more characters in **Messaging**, and your persona in **Your persona**. **Add a random character** adds one picked by a dice roll from the characters not in the chat yet. A card with questions for you can offer **Create your persona** under **Your persona**, and asks its questions when you click **Start**. See [Player Setup](../characters/interactive-onboarding.md).
+4. Under **How they talk**, check the **Model** and the **Preset**. The defaults work for most chats.
 5. Optional: click **More options** for **Messages and commands**, **Custom prompt** and **Parameters** (see the table below).
-6. Click **Start chatting** at the bottom.
+6. Click **Start** at the bottom.
 
 One character makes a private chat. Two or more make a group chat; no extra mode is needed. See [Group Chats](../chats/group-chats.md) for turn-taking.
 
@@ -25,13 +25,13 @@ These are under **More options → Messages and commands**.
 
 | Option                  | Default | What it does                                                                      |
 | ----------------------- | ------- | --------------------------------------------------------------------------------- |
-| **Autonomous Messages** | On      | Characters message you first when you have been quiet for a while.                |
-| **Generate Schedules**  | Off     | Builds a weekly routine for each character, for availability and delayed replies. |
+| **Autonomous messages** | On      | Characters message you first when you have been quiet for a while.                |
+| **Schedules**           | Off     | Builds a weekly routine for each character, for availability and delayed replies. |
 | **Commands**            | Off     | Master switch for actions a character takes on its own.                           |
 
-Turn **Generate Schedules** on, then pick your time zone in the field that appears. In **Chat settings** the same switch is called **Schedules**. Schedules and check-in limits are in [Character Schedules and Autonomous Messaging](schedules.md).
+Turn **Schedules** on, then pick your time zone in the field that appears. **Chat settings** has the same switch. Schedules and check-in limits are in [Character Schedules and Autonomous Messaging](schedules.md).
 
-Change these later in **Chat settings → Autonomous Messaging**. If characters write too often, turn **Autonomous Messages** off there, or set your presence to **Do Not Disturb**.
+Change these later in **Chat settings → Autonomous Messaging**. If characters write too often, turn **Autonomous messages** off there, or set your presence to **Do Not Disturb**.
 
 ## Choose which Commands a character can use
 
@@ -102,7 +102,7 @@ A Conversation chat does not use the character card's **First Message** or its *
 
 | Symptom                                     | Fix                                                                                                                |
 | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| Characters message too often                | Turn off **Autonomous Messages**, set **Do Not Disturb**, or mark more hours as away in [schedules](schedules.md). |
+| Characters message too often                | Turn off **Autonomous messages**, set **Do Not Disturb**, or mark more hours as away in [schedules](schedules.md). |
 | One character answers everything in a group | Set who speaks in [Group Chats](../chats/group-chats.md).                                                          |
 | A character forgets earlier chat            | Use a model with a larger context window (how much text it reads at once), or add key facts to a lorebook entry.   |
 | A selfie does not look like the character   | See [Selfies](selfies.md).                                                                                         |

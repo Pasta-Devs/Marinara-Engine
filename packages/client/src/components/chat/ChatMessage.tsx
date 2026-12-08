@@ -1071,7 +1071,17 @@ const EditTextarea = memo(function EditTextarea({
           if (e.key === "Escape") onCancel();
         }}
         className="relative z-0 w-full resize-none overflow-y-auto overscroll-contain rounded-lg bg-[var(--card)] px-3 py-2 text-[var(--card-foreground)] outline-none ring-1 ring-[var(--border)] focus:ring-[var(--primary)]/60 max-md:max-h-[min(60dvh,32rem,var(--mari-message-editor-fit-height,100dvh))]"
-        style={{ fontSize, lineHeight: 1.5 }}
+        // The messages' own size (which follows Display size), not the bare px number: at Larger text the box read
+        // 16 px under 21 px messages (QC panel 5, p7-04). iPhone and iPad Safari zoom into a box under 16 px.
+        style={{
+          fontSize:
+            typeof fontSize === "number"
+              ? document.documentElement.hasAttribute("data-mari-ios-webkit")
+                ? `max(16px, ${chatFontSizeCss(fontSize)})`
+                : chatFontSizeCss(fontSize)
+              : fontSize,
+          lineHeight: 1.5,
+        }}
       />
       <div
         ref={actionsRef}
@@ -5539,6 +5549,7 @@ export const ChatMessage = memo(function ChatMessage({
                 onCreateSwipe={canCreateNextSwipe ? () => onRegenerate?.(message.id) : undefined}
                 onRegenerate={onRegenerate ? () => onRegenerate(message.id) : undefined}
                 onMore={openMobileSheet}
+                who={`${displayName}, ${formatMessageTime(message.createdAt, { withDate: showTimestampDates })}`}
               />
             ) : null}
 

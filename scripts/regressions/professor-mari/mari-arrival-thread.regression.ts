@@ -4,7 +4,9 @@
 import assert from "node:assert/strict";
 import {
   chooseMariThread,
+  mariPrefillWithRoom,
   mariRequestWantsOwnThread,
+  mariSubjectPlacements,
   readMariThread,
 } from "../../../packages/client/src/lib/mari-arrival.js";
 
@@ -102,4 +104,51 @@ assert.equal(
   "a sent draft stays put",
 );
 assert.equal(mariRequestWantsOwnThread({ context: {} }, "general"), false);
+
+// p3-12: a thread continued from another card's editor shows "About <card>" above your message, not under it, and only
+// again when the subject changes; her reply repeats it only when your message carried no subject.
+const pip = { kind: "character", id: "pip" };
+const marlo = { kind: "character", id: "marlo" };
+const placements = mariSubjectPlacements([
+  { id: "u1", role: "user", subject: marlo },
+  { id: "a1", role: "assistant", subject: marlo },
+  { id: "u2", role: "user", subject: pip },
+  { id: "a2", role: "assistant", subject: pip },
+  { id: "u3", role: "user", subject: pip },
+  { id: "u4", role: "user", subject: null },
+  { id: "a4", role: "assistant", subject: pip },
+]);
+assert.deepEqual(Object.fromEntries(placements), { u1: "before", u2: "before", a4: "on" });
+// Her box keeps room after a whole sentence put there for you to finish.
+assert.equal(
+  mariPrefillWithRoom("Help me write the description for Pip Wide."),
+  "Help me write the description for Pip Wide. ",
+);
+assert.equal(mariPrefillWithRoom("Pip"), "Pip");
+assert.equal(mariPrefillWithRoom(undefined), undefined);
+
+// p3-12: the open editor's name arriving after she opened keeps the field she was given (the phone lost
+// "description" and showed only "Editing Pip Wide"); another record still drops it.
+const { retargetEditorContext } =
+  await import("../../../packages/client/src/components/chat/mari/mari-chat-helpers.js");
+const given = {
+  source: "character-editor" as const,
+  capability: "edit" as const,
+  resource: { kind: "character" as const, id: "pip", label: "Pip Wide" },
+  field: "description",
+};
+const relabelled = retargetEditorContext(
+  given,
+  { kind: "character", id: "pip" },
+  { kind: "character", id: "pip", label: "Pip Wide" },
+);
+assert.equal(relabelled?.field, "description");
+assert.equal(relabelled?.resource?.label, "Pip Wide");
+const moved = retargetEditorContext(
+  given,
+  { kind: "character", id: "pip", label: "Pip Wide" },
+  { kind: "character", id: "marlo", label: "Marlo Finch" },
+);
+assert.equal(moved?.field, undefined);
+assert.equal(moved?.resource?.id, "marlo");
 console.log("mari-arrival-thread: ok");

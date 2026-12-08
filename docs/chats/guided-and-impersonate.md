@@ -94,7 +94,7 @@ To choose for one time only, without changing the setting:
 | `/impersonate_draft` | Writes a draft. Also `/impd` and `/imp_draft`. |
 | `/impersonate_post` | Posts the message. Also `/impp` and `/imp_post`. |
 
-With **Quick replies** on, the menu next to **Send** has both as well: **Impersonate** follows the setting and the second action does the other one. A draft can start from an empty box, and the model then picks what you say.
+The **Quick replies** menu next to **Send** has both as well: **Impersonate** follows the setting and the second action does the other one. A draft can start from an empty box, and the model then picks what you say.
 
 With **Use story choices as direction** on and **Result goes to** set to **Message draft**, clicking a CYOA option writes a draft that uses the option as its direction. The options stay on screen until you send.
 
@@ -127,9 +127,10 @@ To go back to the default, type `/impersonate_prompt reset`. The alias is `/imp_
 
 Quick replies add one-click **Send** alternatives, so you do not need to type a slash command.
 
+Quick replies are on by default, with all three actions. To change them:
+
 1. Open **Settings → Chatting → Message Box**.
-2. Turn on **Quick replies**. It is off by default.
-3. Expand it to pick which actions appear. Once it is on, all three actions are on by default.
+2. Turn **Quick replies** off to hide the button, or expand it to pick which actions appear.
 
 | Action | What it does |
 | --- | --- |

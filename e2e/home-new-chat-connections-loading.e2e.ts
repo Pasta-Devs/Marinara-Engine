@@ -108,7 +108,7 @@ test("with no connections at all, a new roleplay still asks for one first", asyn
   await roleplay.click();
   list.release();
 
-  await expect(page.getByRole("heading", { name: "Add account", exact: true })).toBeVisible({
+  await expect(page.getByRole("heading", { name: "New connection", exact: true })).toBeVisible({
     timeout: FIRST_LOAD_TIMEOUT_MS,
   });
   await expect(page.locator("[data-add-connection-start]")).toHaveCount(0);
@@ -197,7 +197,7 @@ for (const cachedEmpty of [true, false]) {
         await expect(page.locator("[data-new-chat-connection-gate]")).toHaveCount(0);
         expect(posts, "the two taps create one chat after the current list loads").toBe(1);
       } else {
-        await expect(page.getByRole("heading", { name: "Add account", exact: true })).toBeVisible({
+        await expect(page.getByRole("heading", { name: "New connection", exact: true })).toBeVisible({
           timeout: FIRST_LOAD_TIMEOUT_MS,
         });
         await expect(page.locator("[data-add-connection-start]")).toHaveCount(0);

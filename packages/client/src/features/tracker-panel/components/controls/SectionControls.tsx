@@ -173,9 +173,14 @@ export function SectionHeader({
   );
 }
 
-export function EmptySection({ children, className }: { children: ReactNode; className?: string }) {
+export function EmptySection({
+  children,
+  className,
+  ...rest
+}: { children: ReactNode; className?: string } & Record<`data-${string}`, string | undefined>) {
   return (
     <div
+      {...rest}
       className={cn(
         "rounded-sm border border-dashed border-[color-mix(in_srgb,var(--tracker-inline-rule,var(--border))_38%,transparent)] px-1 py-1 text-center text-[0.6875rem] text-[color-mix(in_srgb,var(--tracker-inline-muted,var(--muted-foreground))_66%,transparent)]",
         className,

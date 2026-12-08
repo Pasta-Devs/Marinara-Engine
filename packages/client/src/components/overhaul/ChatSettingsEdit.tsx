@@ -9,6 +9,7 @@
 import { useCallback, useEffect, useMemo, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { Check, ExternalLink, Eye, EyeOff, GripVertical, Pencil, Pin, Undo2 } from "lucide-react";
 import { cn } from "../../lib/utils";
+import { useMatchMedia } from "../../hooks/use-match-media";
 import { getDrawerWindowId } from "../../lib/floating-window-layout";
 import { CHAT_SETTINGS_WINDOW_ID, useFloatingWindowStore } from "../../stores/floating-window.store";
 import { useOverhaulMobile, useOverhaulStore, type OverhaulChatSettingsLayout } from "../../stores/overhaul.store";
@@ -101,8 +102,10 @@ export function OvChatSettingsHeader({ mode }: { mode: string }) {
   const editing = useOverhaulStore((state) => state.chatSettingsEditing);
   const setEditing = useOverhaulStore((state) => state.setChatSettingsEditing);
   // Phones and tablets: Edit is an icon, so the title "Chat Settings" keeps its room (large text too).
-  // The hidden count moves into the Edit list there.
-  const compact = useOverhaulMobile();
+  // The hidden count moves into the Edit list there. A tablet held sideways too: its docked pane is the
+  // 340 px sidebar with 44 px touch controls, where the "Edit" pill cut the title to "Chat setti…" (QC panel 5).
+  const touchScreen = useMatchMedia("(hover: none) and (any-pointer: coarse)");
+  const compact = useOverhaulMobile() || touchScreen;
   // Leaving the chat or closing the drawer should not leave Edit mode stuck on.
   useEffect(() => () => setEditing(false), [setEditing]);
   const label = editing

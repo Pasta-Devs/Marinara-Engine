@@ -254,6 +254,19 @@ export function stChatFileFingerprint(content: string) {
 
 /** The chat name a SillyTavern chat file gives: its file name without .jsonl, underscores as spaces. */
 export function stChatNameFromFileName(fileName: string | null | undefined) {
+  const name = stChatFileLabel(fileName);
+  // SillyTavern names a new chat file "<character> - 2025-04-02@19h12m03s"; that reads "<character> – 2025-04-02 19:12".
+  const stamped = name?.match(
+    /^(.*\S)\s+-\s+(\d{4})-(\d{1,2})-(\d{1,2})\s*@\s*(\d{1,2})h\s*(\d{1,2})m(?:\s*\d{1,2}s)?(?:\s*\d{1,3}ms)?$/u,
+  );
+  if (!stamped) return name;
+  const [, base, year, month, day, hour, minute] = stamped;
+  const two = (value: string) => value.padStart(2, "0");
+  return `${base} – ${year}-${two(month!)}-${two(day!)} ${two(hour!)}:${two(minute!)}`;
+}
+
+/** A chat file's name as it was: no extension, underscores as spaces. */
+export function stChatFileLabel(fileName: string | null | undefined) {
   return (
     (fileName ?? "")
       .replace(/\.jsonl$/i, "")

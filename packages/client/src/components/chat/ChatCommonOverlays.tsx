@@ -218,9 +218,7 @@ function DeleteConfirmationDialog({
               <span>{t("chat.delete.dialog.description")}</span>
               {!trashOn ? <span>{t("chat.delete.dialog.permanent")}</span> : null}
             </div>
-            <button type="button" className="is-danger" onClick={onConfirm}>
-              {t("chat.delete.dialog.message")}
-            </button>
+            {/* The same choices in the same order as the desktop window: the smaller deletes first. */}
             {canDeleteSwipe ? (
               <button type="button" className="is-danger" onClick={onDeleteSwipe}>
                 {t("chat.delete.dialog.swipe", { current: activeSwipeIndex + 1, total: swipeCount })}
@@ -231,6 +229,9 @@ function DeleteConfirmationDialog({
                 {t("chat.delete.dialog.otherSwipes")}
               </button>
             ) : null}
+            <button type="button" className="is-danger" onClick={onConfirm}>
+              {t("chat.delete.dialog.message")}
+            </button>
             <button type="button" onClick={onDeleteMore}>
               {t("chat.delete.dialog.more")}
             </button>

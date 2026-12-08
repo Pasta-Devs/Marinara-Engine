@@ -60,7 +60,7 @@ On a very wide window (about 2560 pixels and up, with the right sidebar open), t
 - **Versions** is the card's version history, the same list as in **Details**.
 - **Lorebooks** lists the lorebooks linked to the card, with **Open** and **Open beside**, and how many entries the embedded lorebook has. **Manage lorebooks** jumps to the card's **Lorebook** part.
 
-The Inspector shows what you have typed, saved or not. **Hide panel** closes it and the fields take the whole width again; **Show panel** brings it back. Marinara remembers the choice for both the character and the persona editor. On smaller windows, and on each side of a split view, there is no Inspector and the editor looks as it always did.
+The Inspector shows what you have typed, saved or not. **Hide panel** closes it and the editor is centred at the width the other editors use; **Show panel** brings it back. Marinara remembers the choice for both the character and the persona editor. On smaller windows, and on each side of a split view, there is no Inspector and the editor looks as it always did.
 
 Nothing saves on its own. If you leave the editor with unsaved changes, Marinara asks first: **Save**, **Don't save** or **Keep editing**. If the page reloads before you save, the editor offers your unsaved changes back with **Restore** or **Discard**.
 
@@ -193,7 +193,7 @@ Before you start: add an image-generation connection. The AI avatar button appea
 5. Click **Generate**. To try again, click **Regenerate**.
 6. Click **Use Avatar** when you like the result.
 
-The picture size comes from the **Portraits** image size in the image-generation settings. It defaults to 1024 by 1024. If **Expose media prompts before sending** is on, a prompt review step appears before each request.
+The picture size comes from the **Portraits** canvas in **Library → Chat setups → Image settings → Canvases**. It defaults to 1024 by 1024. If **Expose media prompts before sending** is on, a prompt review step appears before each request.
 
 ## Voice
 

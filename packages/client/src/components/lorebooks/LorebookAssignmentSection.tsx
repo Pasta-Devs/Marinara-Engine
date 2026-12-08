@@ -324,7 +324,9 @@ export function LorebookAssignmentSection({
           <h3 className="text-sm font-semibold">{localizeUi("navigation.topbar.lorebooks")}</h3>
           <p className="mt-0.5 text-xs text-[var(--muted-foreground)]">
             {localizeUi(
-              "ui.lorebooks.lorebookassignmentsection.assignCharacterCategoryLorebooksAndDecideWhichChatsCan",
+              ownerType === "persona"
+                ? "ui.lorebooks.lorebookassignmentsection.assignPersonaLorebooks"
+                : "ui.lorebooks.lorebookassignmentsection.assignCharacterCategoryLorebooksAndDecideWhichChatsCan",
             )}
           </p>
         </div>
@@ -359,6 +361,11 @@ export function LorebookAssignmentSection({
         <div className="space-y-2">
           {assignedLorebooks.map((lorebook) => {
             const scope = normalizeLorebookScope(lorebook.scope);
+            // The book embedded in the card is the card's Character lorebook, whatever category its Lorebooks copy
+            // carries (an imported card's book can say World): it is never shown as a linked World book (QC panel 5,
+            // p3-07).
+            const embedded = ownerType === "character" && lorebook.id === embeddedLorebookId;
+            const characterBook = lorebook.category === "character" || embedded;
             return (
               <div
                 key={lorebook.id}
@@ -378,7 +385,11 @@ export function LorebookAssignmentSection({
                 >
                   <span className="block truncate text-xs font-medium text-[var(--foreground)]">{lorebook.name}</span>
                   <span className="block truncate text-[0.625rem] text-[var(--muted-foreground)]">
-                    {lorebook.category === "character"
+                    {embedded
+                      ? localizeUi("ui.lorebooks.lorebookassignmentsection.embeddedScope", {
+                          scope: getScopeLabel(scope, eligibleChats, ownerType, ownerName),
+                        })
+                      : lorebook.category === "character"
                       ? getScopeLabel(scope, eligibleChats, ownerType, ownerName)
                       : localizeUi("ui.lorebooks.lorebookassignmentsection.worldLinkedScope", {
                           defaultValue: "{{category}} lorebook · used in chats with {{name}}",
@@ -388,7 +399,7 @@ export function LorebookAssignmentSection({
                   </span>
                 </button>
                 <div className="ml-auto flex flex-wrap items-center justify-end gap-1.5">
-                  {lorebook.category === "character" ? (
+                  {characterBook ? (
                     <button
                       type="button"
                       onClick={() => openAssignment(lorebook)}
@@ -402,8 +413,8 @@ export function LorebookAssignmentSection({
                     </span>
                   )}
                   {ownerType === "character" &&
-                    lorebook.category === "character" &&
-                    (lorebook.id === embeddedLorebookId ? (
+                    characterBook &&
+                    (embedded ? (
                       <>
                         {/* A state line, not a button-like chip (panel 4 #49). */}
                         <span className="text-[0.6875rem] text-[var(--muted-foreground)]">

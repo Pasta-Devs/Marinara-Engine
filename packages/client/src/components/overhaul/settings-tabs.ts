@@ -58,13 +58,13 @@ export const OVERHAUL_SETTINGS_TABS: {
   {
     id: "conversation",
     label: "Conversation",
-    blurb: "How Conversation chats look",
-    sections: ["chat-display", "conversation-theme"],
+    blurb: "How Conversation chats look, and the schedules and time zone characters follow",
+    sections: ["chat-display", "conversation-schedules", "conversation-theme"],
   },
   {
     id: "roleplay",
     label: "Roleplay",
-    blurb: "The Tracker Panel, Roleplay messages, avatars and Visual Novel",
+    blurb: "The Tracker panel, Roleplay messages, avatars and Visual Novel",
     sections: ["roleplay-tracker", "roleplay-messages", "roleplay-avatars", "visual-novel"],
   },
   {

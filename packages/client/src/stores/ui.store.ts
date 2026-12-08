@@ -1513,7 +1513,12 @@ export interface UIState {
   rpNotificationSound: boolean;
   gameNotificationSound: boolean;
   notificationSoundsOnlyWhenUnfocused: boolean;
-  notificationPosition: "top" | "bottom";
+  /**
+   * Where toasts show: "bottom" (the default since Dec 2026) is the bottom-right corner on a computer or tablet and the
+   * bottom edge above the composer on a phone; "top" is top-centre under the header rows. Saved under a new name, so
+   * the old "notificationPosition" (top by default) does not carry over and everyone starts at the bottom.
+   */
+  toastPosition: "top" | "bottom";
   chatWizardDefaults: Partial<Record<ChatWizardMode, ChatWizardDefaults>>;
   conversationBrowserNotifications: boolean;
   conversationMobileNotifications: boolean;
@@ -1991,7 +1996,7 @@ export interface UIState {
   setRpNotificationSound: (v: boolean) => void;
   setGameNotificationSound: (v: boolean) => void;
   setNotificationSoundsOnlyWhenUnfocused: (v: boolean) => void;
-  setNotificationPosition: (v: "top" | "bottom") => void;
+  setToastPosition: (v: "top" | "bottom") => void;
   setChatWizardDefaults: (mode: ChatWizardMode, defaults: ChatWizardDefaults | null) => void;
   setConversationBrowserNotifications: (v: boolean) => void;
   setConversationMobileNotifications: (v: boolean) => void;
@@ -2093,6 +2098,8 @@ export type ChatSettingsReturn = {
   section: string | null;
   /** Phones and tablets upright: the sheet's page to reopen on (see MobileChatSettingsPlace). */
   mobileNav?: { view: "off" | "quick" | "all" | "page"; page: string | null; back: "quick" | "all" };
+  /** A link to a section ("Set up trackers"): an open drawer goes there too, instead of staying as it is. */
+  focus?: boolean;
 };
 
 const CLOSED_MAIN_SURFACE = {
@@ -2491,7 +2498,7 @@ export function pickSyncedSettings(state: UIState) {
     rpNotificationSound: state.rpNotificationSound,
     gameNotificationSound: state.gameNotificationSound,
     notificationSoundsOnlyWhenUnfocused: state.notificationSoundsOnlyWhenUnfocused,
-    notificationPosition: state.notificationPosition,
+    toastPosition: state.toastPosition,
     chatWizardDefaults: state.chatWizardDefaults,
     conversationBrowserNotifications: state.conversationBrowserNotifications,
     conversationMobileNotifications: state.conversationMobileNotifications,
@@ -2816,7 +2823,7 @@ export function pickPersistedUIState(state: UIState) {
     rpNotificationSound: state.rpNotificationSound,
     gameNotificationSound: state.gameNotificationSound,
     notificationSoundsOnlyWhenUnfocused: state.notificationSoundsOnlyWhenUnfocused,
-    notificationPosition: state.notificationPosition,
+    toastPosition: state.toastPosition,
     chatWizardDefaults: state.chatWizardDefaults,
     conversationBrowserNotifications: state.conversationBrowserNotifications,
     conversationMobileNotifications: state.conversationMobileNotifications,
@@ -3092,7 +3099,7 @@ export const useUIStore = create<UIState>()(
         showCharactersInPersonaPickers: false,
         guideGenerations: false,
         keepGuidanceAfterRegenerate: true,
-        showQuickRepliesMenu: false,
+        showQuickRepliesMenu: true,
         showQuickReplyPostOnly: true,
         showQuickReplyGuide: true,
         showQuickReplyImpersonate: true,
@@ -3181,7 +3188,7 @@ export const useUIStore = create<UIState>()(
         rpNotificationSound: true,
         gameNotificationSound: true,
         notificationSoundsOnlyWhenUnfocused: false,
-        notificationPosition: "top",
+        toastPosition: "bottom",
         chatWizardDefaults: {},
         conversationBrowserNotifications: false,
         conversationMobileNotifications: false,
@@ -4247,7 +4254,7 @@ export const useUIStore = create<UIState>()(
         setRpNotificationSound: (v) => set({ rpNotificationSound: v }),
         setGameNotificationSound: (v) => set({ gameNotificationSound: v }),
         setNotificationSoundsOnlyWhenUnfocused: (v) => set({ notificationSoundsOnlyWhenUnfocused: v }),
-        setNotificationPosition: (v) => set({ notificationPosition: v === "bottom" ? "bottom" : "top" }),
+        setToastPosition: (v) => set({ toastPosition: v === "top" ? "top" : "bottom" }),
         setChatWizardDefaults: (mode, defaults) =>
           set((state) => {
             const next = { ...state.chatWizardDefaults };
@@ -5095,6 +5102,9 @@ export const useUIStore = create<UIState>()(
         persisted.themeNightStart = normalizeClock(persisted.themeNightStart, "19:00");
         persisted.defaultRoleplayBackground = normalizeDefaultRoleplayBackground(persisted.defaultRoleplayBackground);
         delete persisted.trackerPanelWidth;
+        // v106 -> v107: the Quick replies menu (Impersonate, Guide reply, Post only) is on by default; it was off, so
+        // turn it on once for everyone (QC panel 5: Impersonate had no visible button). It can be turned off again.
+        if (version <= 106) persisted.showQuickRepliesMenu = true;
         // v103 -> v104: the three feature Model picks moved to the server; stage them for useMigrateFeatureModels.
         if (version <= 103) stageLegacyFeatureModels(persisted, version);
         if (version <= 104) {

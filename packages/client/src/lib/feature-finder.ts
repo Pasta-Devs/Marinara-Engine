@@ -212,7 +212,7 @@ export const FEATURE_FINDER_ENTRIES: readonly FeatureEntry[] = [
     actions: [
       {
         id: "turnOn",
-        label: "Turn on quick replies",
+        label: "Open Quick replies settings",
         step: {
           kind: "target",
           target: { kind: "settings", tab: "general", controlId: "quick-replies" },

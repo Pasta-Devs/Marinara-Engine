@@ -9,7 +9,10 @@ import {
 } from "../../../packages/client/src/lib/omnibar-results.js";
 import { buildOmnibarFeatureResults } from "../../../packages/client/src/lib/omnibar-feature-rows.js";
 import { presentCommandCenterResults } from "../../../packages/client/src/lib/command-center.js";
-import { pickDefaultOmnibarRow } from "../../../packages/client/src/components/layout/omnibar/omnibar-keyboard.js";
+import {
+  autoSelectedRowWaits,
+  pickDefaultOmnibarRow,
+} from "../../../packages/client/src/components/layout/omnibar/omnibar-keyboard.js";
 import type { OmnibarResult } from "../../../packages/client/src/lib/omnibar-search.js";
 
 const t = ((_key: string, fallback?: string) => fallback ?? _key) as never;
@@ -103,8 +106,9 @@ for (const query of ["prompt", "preset", "memory", "temperature"]) {
   if (topHitIndex >= 0) assert.equal(topHitIndex, 0, `"${query}": the Top hit is first`);
 }
 
-// Feature discoverability panel p1-04: "light mode" listed the Light theme first, and Enter opened an off-topic guide
-// further down. A first row that writes a setting is not skipped: nothing is preselected, so Enter selects that row.
+// Feature discoverability panel p1-04 and QC panel 5 p6-05: the first row is always the selected one, also when it
+// writes a setting ("dark" listed Dark first and selected Color scheme). A value the words name applies on Enter; any
+// other writing row waits for a second Enter instead of jumping to an off-topic guide further down.
 const lightOption = {
   id: "control:theme::choice:light",
   title: "Light",
@@ -117,21 +121,20 @@ const gameGuide = {
   category: "docs",
   score: 200,
 } as OmnibarResult;
-assert.equal(pickDefaultOmnibarRow([lightOption, gameGuide]), null, "Enter does not jump past the Light row");
+assert.equal(pickDefaultOmnibarRow([lightOption, gameGuide])?.id, lightOption.id, "the Light row is selected");
 assert.equal(pickDefaultOmnibarRow([gameGuide, lightOption])?.id, gameGuide.id, "a safe first row is still the pick");
-
-// Owner call on p1-04: when the typed words name that value ("light mode" -> Light), the value row is the pick and
-// Enter applies it. Only value rows: a switch matched by its name, a choice row and a loose match keep the old rule.
 const namedLight = { ...lightOption, aliases: ["light mode", "light theme", "day mode"] } as OmnibarResult;
-assert.equal(pickDefaultOmnibarRow([namedLight, gameGuide], "light mode")?.id, namedLight.id, "light mode picks Light");
-assert.equal(pickDefaultOmnibarRow([namedLight, gameGuide], "Light")?.id, namedLight.id, "the bare value name too");
-assert.equal(pickDefaultOmnibarRow([lightOption, gameGuide], "day mode"), null, "a name the row does not carry");
-assert.equal(pickDefaultOmnibarRow([namedLight, gameGuide], "day mode")?.id, namedLight.id, "its other names count");
-assert.equal(pickDefaultOmnibarRow([namedLight, gameGuide], "lig"), null, "a partial word names nothing");
-assert.equal(pickDefaultOmnibarRow([namedLight, gameGuide], "mode"), null, "a word shared with others names nothing");
-assert.equal(pickDefaultOmnibarRow([namedLight, gameGuide], "highlight"), null, "only whole words");
+const waits = (row: OmnibarResult, query: string) => autoSelectedRowWaits(row as never, query);
+assert.equal(waits(namedLight, "light mode"), false, "light mode applies Light");
+assert.equal(waits(namedLight, "Light"), false, "the bare value name too");
+assert.equal(waits(lightOption, "day mode"), true, "a name the row does not carry");
+assert.equal(waits(namedLight, "day mode"), false, "its other names count");
+assert.equal(waits(namedLight, "lig"), true, "a partial word names nothing");
+assert.equal(waits(namedLight, "mode"), true, "a word shared with others names nothing");
+assert.equal(waits(namedLight, "highlight"), true, "only whole words");
 const darkOption = { ...namedLight, id: "control:theme::choice:dark", title: "Dark", aliases: ["dark mode"] };
-assert.equal(pickDefaultOmnibarRow([darkOption, gameGuide], "light mode"), null, "Dark is not named by light mode");
+assert.equal(waits(darkOption as OmnibarResult, "dark"), false, "dark applies Dark");
+assert.equal(waits(darkOption as OmnibarResult, "light mode"), true, "Dark is not named by light mode");
 const agentsSwitch = {
   id: "control:agents",
   title: "Agents in this chat",
@@ -139,7 +142,8 @@ const agentsSwitch = {
   score: 250,
   control: { type: "toggle", label: "Agents in this chat", value: true, onChange: () => {} },
 } as unknown as OmnibarResult;
-assert.equal(pickDefaultOmnibarRow([agentsSwitch, gameGuide], "agents in this chat"), null, "a switch never flips");
+assert.equal(pickDefaultOmnibarRow([agentsSwitch, gameGuide])?.id, agentsSwitch.id);
+assert.equal(waits(agentsSwitch, "agents in this chat"), true, "a switch never flips on the first Enter");
 const themeChoice = {
   id: "control:theme",
   title: "Theme",
@@ -147,7 +151,50 @@ const themeChoice = {
   score: 250,
   control: { type: "choice", label: "Theme", value: "dark", options: [], onChange: () => {} },
 } as unknown as OmnibarResult;
-assert.equal(pickDefaultOmnibarRow([themeChoice, gameGuide], "theme"), null, "a choice row is still not the pick");
+assert.equal(waits(themeChoice, "theme"), false, "a choice row only opens its values");
+
+// QC panel 5 p5-13: a promoted Ask-Mari row does not take Enter while a real row is listed: that row is the Top hit.
+{
+  const presented = presentCommandCenterResults(
+    [
+      { id: "ask-professor-mari", title: "Ask", category: "professor", group: "professor-suggested", score: 500 },
+      { id: "settings-control:display-size", title: "Display size", category: "settings", score: 150 },
+    ] as OmnibarResult[],
+    { query: "desktop size" },
+  );
+  assert.equal(presented.results[0]?.id, "settings-control:display-size", "the setting is the first row");
+  assert.equal(pickDefaultOmnibarRow(presented.results, "desktop size")?.id, "settings-control:display-size");
+  const alone = presentCommandCenterResults(
+    [
+      { id: "ask-professor-mari", title: "Ask", category: "professor", group: "professor-suggested", score: 500 },
+    ] as OmnibarResult[],
+    { query: "zzz" },
+  );
+  assert.equal(
+    pickDefaultOmnibarRow(alone.results, "zzz")?.id,
+    "ask-professor-mari",
+    "with nothing else, Enter asks her",
+  );
+}
+
+// QC panel 5 p10-12: "new character" is Create character (its other name, exactly), above the Feature row.
+{
+  const presented = presentCommandCenterResults(
+    [
+      { id: "feature:cardBrowser", title: "Find characters online", category: "docs", group: "features", score: 900 },
+      {
+        id: "create-character",
+        title: "Create character",
+        category: "navigation",
+        score: 300,
+        aliases: ["new character", "new card"],
+      },
+    ] as OmnibarResult[],
+    { query: "new character" },
+  );
+  assert.equal(presented.results[0]?.id, "create-character");
+  assert.equal(presented.groups[0]?.id, "top-hit");
+}
 {
   const { SETTINGS_SEARCHABLE_CONTROLS } = await import("../../../packages/client/src/lib/settings-registry.js");
   const { scoreOmnibarText } = await import("../../../packages/client/src/lib/omnibar-search.js");

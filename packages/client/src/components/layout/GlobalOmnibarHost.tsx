@@ -21,9 +21,7 @@ import {
 } from "../../lib/keyboard-shortcuts";
 import { captureMariFieldDraft } from "../../hooks/use-mari-editor-fields";
 import { isModalOverlayOpen } from "../../lib/layer-stack";
-import { parseOmnibarScope } from "../../lib/omnibar-scope";
 import {
-  consumeProfessorMariOpenRequest,
   PROFESSOR_MARI_OPEN_EVENT,
   requestProfessorMariOpen,
   type ProfessorMariOpenDetail,
@@ -210,25 +208,11 @@ export const GlobalOmnibar = memo(function GlobalOmnibar() {
     const openProfessorMari = (event: Event) => {
       const request = (event as CustomEvent<ProfessorMariOpenDetail>).detail;
       if ((request.destination ?? "omnibar") !== "omnibar") return;
-      // M9: a request that brings nothing stays pending for the dialog, which arrives with the
-      // context of the screen it opens over.
-      if (request.context || request.draft) consumeProfessorMariOpenRequest("omnibar");
+      // M9: the request stays pending for the dialog, which takes it on mount exactly as it takes one while open: a
+      // request that brings nothing arrives with the context of the screen it opens over, and one about the card this
+      // screen edits goes to that card's own thread, a new one the first time (p3-12), which only the dialog knows.
       if (!useUIStore.getState().omnibarOpen) {
-        const current = readCommandCenterSessionState();
-        writeCommandCenterSessionState({
-          ...current,
-          pane: "mari",
-          mariHandoff: request.context
-            ? {
-                status: "pending",
-                context: request.context,
-                // A scope prefix like "faq:" is omnibar search syntax, not part
-                // of the message text — strip it before it lands in the composer.
-                draft: parseOmnibarScope(request.draft ?? request.context.query ?? "").query,
-                submitDraft: request.submitDraft,
-              }
-            : current.mariHandoff,
-        });
+        writeCommandCenterSessionState({ ...readCommandCenterSessionState(), pane: "mari" });
       }
       setOpen(true);
     };

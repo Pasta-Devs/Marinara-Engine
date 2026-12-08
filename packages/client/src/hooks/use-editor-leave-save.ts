@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { toast } from "sonner";
 import { create } from "zustand";
 import { editorLeaveKeyForTab, registerEditorLeaveHandler, type PageLeaveStates } from "../lib/editor-leave";
@@ -11,7 +12,8 @@ import { useUIStore } from "../stores/ui.store";
 
 /**
  * Every Library editor's save rules, in one place:
- * - Leaving with unsaved edits asks first: Save, Don't save, or Keep editing. Nothing saves on its own.
+ * - Leaving with unsaved edits asks first: Save and continue (Save and close when the tab closes), Don't save, or
+ *   Keep editing. Nothing saves on its own.
  * - Ctrl+S (⌘S) saves the open editor.
  * - Reloading or closing the window with unsaved edits asks the browser's own question.
  *
@@ -205,123 +207,7 @@ export function useEditorLeaveSave(
   });
   useLayoutEffect(() => {
     if (!key) return;
-    let pending = false;
-    let saving = false;
-    let active = true;
-    let latestNavigation: (() => void) | null = null;
-    const blurFocusedField = () => {
-      const focused = document.activeElement;
-      if (focused instanceof HTMLInputElement || focused instanceof HTMLTextAreaElement) {
-        flushSync(() => focused.blur());
-      }
-    };
-    const unregister = registerEditorLeaveHandler({
-      key,
-      ...(pageEditor ? { hiddenBy: (next: PageLeaveStates) => hiddenByRef.current?.(next) ?? false } : {}),
-      park: () => {
-        // New layout only, and only when this editor has a tab to come back to: the edits wait there.
-        if (!isOverhaulLook() || saving || pending || !draftRef.current) return false;
-        const tabs = useOverhaulStore.getState().tabs;
-        if (!tabs.some((tab) => editorLeaveKeyForTab(tab) === key)) return false;
-        const focused = document.activeElement;
-        if (focused instanceof HTMLInputElement || focused instanceof HTMLTextAreaElement) {
-          flushSync(() => focused.blur());
-        }
-        if (!latest.current.dirty) return false;
-        keepDraft(key, draftRef.current);
-        useParkedDraftsStore.getState().park(key);
-        // The editor is about to unmount; its edits wait in the tab.
-        latest.current = { ...latest.current, dirty: false };
-        return true;
-      },
-      flush: async () => {
-        blurFocusedField();
-        const current = latest.current;
-        if (current.busy || pending) {
-          toast.info(current.t("editor.autosave.busy"));
-          return false;
-        }
-        if (!current.dirty) return true;
-        pending = true;
-        latestNavigation = null;
-        try {
-          const saved = (await current.save()) !== false;
-          // Let React commit the clean state first, so a swap right after isn't held for a second save.
-          if (saved) await new Promise((resolve) => setTimeout(resolve, 0));
-          // A Back or another editor asked for while this save ran: it goes ahead now, as after a leave save.
-          const navigate = latestNavigation as (() => void) | null;
-          if (saved && active && navigate) {
-            latestNavigation = null;
-            navigate();
-          }
-          return saved;
-        } catch {
-          toast.error(current.t("editor.autosave.failed"));
-          return false;
-        } finally {
-          pending = false;
-        }
-      },
-      request: (proceed) => {
-        // A save run from the dialog may itself re-route (a new item reopening under its id).
-        if (saving) return false;
-        latestNavigation = proceed;
-        if (pending) return true;
-        // Keyboard/back navigation does not necessarily blur first. Let the
-        // existing field-level autosavers commit before their editor unmounts.
-        blurFocusedField();
-        const current = latest.current;
-        if (current.busy) {
-          toast.info(current.t("editor.autosave.busy"));
-          return true;
-        }
-        if (!current.dirty) return false;
-        pending = true;
-        void showChoiceDialog({
-          title: current.t("editor.leave.title"),
-          message: current.t("editor.leave.message"),
-          choices: [
-            { key: "save", label: current.t("connections.accounts.editor.saveAndContinue") },
-            { key: "discard", label: current.t("editor.leave.discard"), tone: "destructive" },
-          ],
-          cancelLabel: current.t("connections.accounts.editor.keepEditing"),
-          layout: "row",
-        })
-          .then(async (choice) => {
-            if (!active || !choice) return;
-            if (choice === "save") {
-              saving = true;
-              try {
-                if ((await latest.current.save()) === false) return;
-              } finally {
-                saving = false;
-              }
-            }
-            // "Don't save" throws the edits away, kept copy included, so it is never offered again (PR3).
-            if (choice === "discard") {
-              discardParkedDraft(key);
-              clearOffer(key);
-            }
-            // The editor is about to unmount; its edits go with it.
-            latest.current = { ...latest.current, dirty: false };
-            const navigate = latestNavigation;
-            latestNavigation = null;
-            // Not waiting on the dialog any more: a route the navigation itself takes (closing the editor's
-            // tab goes Home, which closes the editor) must pass, not wait for an answer that already came (PN16).
-            pending = false;
-            navigate?.();
-          })
-          .catch(() => toast.error(current.t("editor.autosave.failed")))
-          .finally(() => {
-            pending = false;
-          });
-        return true;
-      },
-    });
-    return () => {
-      active = false;
-      unregister();
-    };
+    return registerEditorLeave(key, latest, draftRef, pageEditor ? hiddenByRef : null);
   }, [key, pageEditor]);
   useEditorSaveShortcut(save, busy, !key);
   // Leaving through "Don't save" drops the edits with the editor; nothing is unsaved any more.
@@ -423,6 +309,156 @@ export function useEditorLeaveSave(
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty, key]);
+}
+
+type LeaveLatest = { dirty: boolean; save: () => Promise<boolean | void>; busy: boolean; t: TFunction };
+
+/**
+ * Registers editor `key`'s leave handler (the Save / Don't save / Keep editing rules above) and returns its
+ * unregister. Exported for the regression that drives it without React.
+ */
+export function registerEditorLeave(
+  key: string,
+  latest: { current: LeaveLatest },
+  draftRef: { current: EditorUnsavedDraft | undefined },
+  hiddenByRef: { current: ((next: PageLeaveStates) => boolean) | undefined } | null,
+) {
+  let pending = false;
+  let saving = false;
+  let active = true;
+  /** True while the answered dialog's own navigation runs: every route it takes is part of leaving. */
+  let leaving = false;
+  let latestNavigation: (() => void) | null = null;
+  const blurFocusedField = () => {
+    const focused = document.activeElement;
+    if (focused instanceof HTMLInputElement || focused instanceof HTMLTextAreaElement) {
+      flushSync(() => focused.blur());
+    }
+  };
+  const unregister = registerEditorLeaveHandler({
+    key,
+    ...(hiddenByRef ? { hiddenBy: (next: PageLeaveStates) => hiddenByRef.current?.(next) ?? false } : {}),
+    park: () => {
+      // New layout only, and only when this editor has a tab to come back to: the edits wait there.
+      if (!isOverhaulLook() || saving || pending || !draftRef.current) return false;
+      const tabs = useOverhaulStore.getState().tabs;
+      if (!tabs.some((tab) => editorLeaveKeyForTab(tab) === key)) return false;
+      const focused = document.activeElement;
+      if (focused instanceof HTMLInputElement || focused instanceof HTMLTextAreaElement) {
+        flushSync(() => focused.blur());
+      }
+      if (!latest.current.dirty) return false;
+      keepDraft(key, draftRef.current);
+      useParkedDraftsStore.getState().park(key);
+      // The editor is about to unmount; its edits wait in the tab.
+      latest.current = { ...latest.current, dirty: false };
+      return true;
+    },
+    flush: async () => {
+      blurFocusedField();
+      const current = latest.current;
+      if (current.busy || pending) {
+        toast.info(current.t("editor.autosave.busy"));
+        return false;
+      }
+      if (!current.dirty) return true;
+      pending = true;
+      latestNavigation = null;
+      try {
+        const saved = (await current.save()) !== false;
+        if (saved) {
+          discardParkedDraft(key);
+          clearOffer(key);
+        }
+        // Let React commit the clean state first, so a swap right after isn't held for a second save.
+        if (saved) await new Promise((resolve) => setTimeout(resolve, 0));
+        // A Back or another editor asked for while this save ran: it goes ahead now, as after a leave save.
+        const navigate = latestNavigation as (() => void) | null;
+        if (saved && active && navigate) {
+          latestNavigation = null;
+          navigate();
+        }
+        return saved;
+      } catch {
+        toast.error(current.t("editor.autosave.failed"));
+        return false;
+      } finally {
+        pending = false;
+      }
+    },
+    request: (proceed, closesTab = false) => {
+      // A save run from the dialog may itself re-route (a new item reopening under its id), and the close the
+      // dialog then carries out moves on to the neighbouring tab: neither asks again, nor waits on the save that
+      // just finished ("Save and continue" after Alt+W left the closed tab's editor on screen, QC panel 5, p6-01).
+      if (saving || leaving) return false;
+      latestNavigation = proceed;
+      if (pending) return true;
+      // Keyboard/back navigation does not necessarily blur first. Let the
+      // existing field-level autosavers commit before their editor unmounts.
+      blurFocusedField();
+      const current = latest.current;
+      if (current.busy) {
+        toast.info(current.t("editor.autosave.busy"));
+        return true;
+      }
+      if (!current.dirty) return false;
+      pending = true;
+      void showChoiceDialog({
+        title: current.t("editor.leave.title"),
+        message: current.t("editor.leave.message"),
+        choices: [
+          // Closing the tab: the save choice says where it goes (QC panel 5 call 11).
+          {
+            key: "save",
+            label: current.t(closesTab ? "editor.leave.saveAndClose" : "connections.accounts.editor.saveAndContinue"),
+          },
+          { key: "discard", label: current.t("editor.leave.discard"), tone: "destructive" },
+        ],
+        cancelLabel: current.t("connections.accounts.editor.keepEditing"),
+        layout: "row",
+      })
+        .then(async (choice) => {
+          if (!active || !choice) return;
+          if (choice === "save") {
+            saving = true;
+            try {
+              if ((await latest.current.save()) === false) return;
+            } finally {
+              saving = false;
+            }
+          }
+          // "Don't save" throws the edits away, kept copy included, so it is never offered again (PR3). A save
+          // drops it too: the editor unmounts before it sees itself clean, which left the copy to come back as
+          // "unsaved changes from before the page reloaded" after Save and continue (QC panel 5).
+          if (choice === "discard" || choice === "save") {
+            discardParkedDraft(key);
+            clearOffer(key);
+          }
+          // The editor is about to unmount; its edits go with it.
+          latest.current = { ...latest.current, dirty: false };
+          const navigate = latestNavigation;
+          latestNavigation = null;
+          // Not waiting on the dialog any more: a route the navigation itself takes (closing the editor's
+          // tab goes Home, which closes the editor) must pass, not wait for an answer that already came (PN16).
+          pending = false;
+          leaving = true;
+          try {
+            navigate?.();
+          } finally {
+            leaving = false;
+          }
+        })
+        .catch(() => toast.error(current.t("editor.autosave.failed")))
+        .finally(() => {
+          pending = false;
+        });
+      return true;
+    },
+  });
+  return () => {
+    active = false;
+    unregister();
+  };
 }
 
 /** Ctrl+S / ⌘S saves the open editor instead of the browser's "Save page". */

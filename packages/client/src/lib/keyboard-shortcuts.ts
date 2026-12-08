@@ -28,7 +28,7 @@ export interface KeyboardShortcut {
   /** The keys are pressed one after the other ("Esc, then Tab"), not as alternatives. */
   sequence?: boolean;
   /** Only works while this Settings switch is on; the list dims it and says where to turn it on. */
-  requiresSetting?: "intuitiveSwipeNavigation";
+  requiresSetting?: "intuitiveSwipeNavigation" | "editLastMessageOnArrowUp";
   /** Only in the new layout on a computer or a tablet held sideways (the tab strip); left out of the classic list. */
   overhaulOnly?: boolean;
   /** The keys on Apple devices, when they differ from `keys` by more than Ctrl → ⌘. */
@@ -75,6 +75,15 @@ export const KEYBOARD_SHORTCUT_GROUPS: readonly KeyboardShortcutGroup[] = [
           ["Alt", "Page Down"],
         ],
         labelKey: "shortcuts.navigation.nextTab",
+        overhaulOnly: true,
+        notWhileTypingOnApple: true,
+      },
+      {
+        keys: [
+          ["Alt", "Shift", "Page Up"],
+          ["Alt", "Shift", "Page Down"],
+        ],
+        labelKey: "shortcuts.navigation.moveTab",
         overhaulOnly: true,
         notWhileTypingOnApple: true,
       },
@@ -140,9 +149,15 @@ export const KEYBOARD_SHORTCUT_GROUPS: readonly KeyboardShortcutGroup[] = [
       { keys: [["Shift", "Enter"]], labelKey: "shortcuts.composer.newline" },
       // ChatInput / ConversationInput / GameInput / Professor Mari with "Send on Enter" off
       { keys: [["Mod", "Enter"]], labelKey: "shortcuts.composer.sendModifier" },
+      // ChatInput / ConversationInput / MariComposer: Escape in the message box while a reply streams
+      { keys: [["Esc"]], labelKey: "shortcuts.composer.stop" },
       // ChatArea handleArrowUp ("Up arrow edits last message")
-      { keys: [["↑"]], labelKey: "shortcuts.composer.editLast" },
-      { keys: [["Ctrl", "↑"]], labelKey: "shortcuts.composer.editOwnLast" },
+      { keys: [["↑"]], labelKey: "shortcuts.composer.editLast", requiresSetting: "editLastMessageOnArrowUp" },
+      {
+        keys: [["Ctrl", "↑"]],
+        labelKey: "shortcuts.composer.editOwnLast",
+        requiresSetting: "editLastMessageOnArrowUp",
+      },
       // slash, @mention and :emoji: completion lists in ChatInput / ConversationInput
       { keys: [["↑"], ["↓"]], labelKey: "shortcuts.composer.completionMove" },
       { keys: [["Tab"], ["Enter"]], labelKey: "shortcuts.composer.completionAccept" },

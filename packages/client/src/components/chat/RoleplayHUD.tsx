@@ -10,7 +10,7 @@ import { cn } from "../../lib/utils";
 import { api } from "../../lib/api-client";
 import { WorldCalendarIcon } from "../ui/WorldCalendarIcon";
 import { WorldClockIcon, WorldThermometerIcon } from "../ui/WorldStateInstruments";
-import { isGameStateLoaded, noteGameStateLoaded, useGameStateStore } from "../../stores/game-state.store";
+import { isGameStateLoaded, loadGameStateOnce, useGameStateStore } from "../../stores/game-state.store";
 import { useAgentStore } from "../../stores/agent.store";
 import { useGameStatePatcher } from "../../hooks/use-game-state-patcher";
 import { useUIStore } from "../../stores/ui.store";
@@ -37,6 +37,12 @@ import { NEUTRAL_PANEL_SCROLL_AREA, NEUTRAL_SURFACE_VARIABLES } from "../ui/neut
 import { FloatingWindow, PHONE_SHEET_CLASS } from "../ui/FloatingWindow";
 import { useMatchMedia } from "../../hooks/use-match-media";
 import { useFloatingWindowStore } from "../../stores/floating-window.store";
+import { useOverhaulMobile } from "../../stores/overhaul.store";
+import {
+  MOBILE_PLAYER_WINDOW_ID,
+  MOBILE_WORLD_WINDOW_ID,
+  useMobileTrackerLaunchers,
+} from "../../lib/mobile-tracker-launchers";
 import { getChatControlDefaultLayout } from "./ChatControlWindow";
 import {
   CHAT_TOOLBAR_ICON_GAP_CLASS,
@@ -65,8 +71,6 @@ import type { TrackerTemperatureUnit } from "../../stores/ui.store";
 import { useTranslation as useUiTranslation } from "react-i18next";
 
 const EMPTY_AGENT_TYPE_SET = new Set<string>();
-const MOBILE_WORLD_WINDOW_ID = "control:tracker-world";
-const MOBILE_PLAYER_WINDOW_ID = "control:tracker-player";
 
 interface RoleplayHUDProps {
   chatId: string;
@@ -229,11 +233,9 @@ export function RoleplayHUD({
     if (isGameStateLoaded(chatId)) return;
 
     let cancelled = false;
-    api
-      .get<GameState | null>(`/chats/${chatId}/game-state`)
+    loadGameStateOnce(chatId, () => api.get<GameState | null>(`/chats/${chatId}/game-state`))
       .then((gs) => {
-        noteGameStateLoaded(chatId, gs ?? null);
-        if (!cancelled) setGameState(gs ?? null);
+        if (!cancelled) setGameState(gs);
       })
       .catch(() => {});
     return () => {
@@ -250,6 +252,20 @@ export function RoleplayHUD({
   const hasInventoryTracker = enabledAgentTypes.has("inventory-tracker");
   const hasMobilePlayerTrackerSections =
     hasPlayerTrackerSections || hasInventoryTracker || memoryNagTrackerPackages.length > 0;
+  const mobileSheetsShown = !!mobileCompact && phoneLayout && showHudTrackerWidgets;
+  const hasWorldSheet = mobileSheetsShown && enabledAgentTypes.has("world-state");
+  const hasPlayerSheet = mobileSheetsShown && hasMobilePlayerTrackerSections;
+  // New layout: the tracker strip under the top bar opens these sheets (lib/mobile-tracker-launchers).
+  const overhaulMobile = useOverhaulMobile();
+  useEffect(() => {
+    if (!overhaulMobile || (!hasWorldSheet && !hasPlayerSheet)) return;
+    const launchers = useMobileTrackerLaunchers.getState();
+    launchers.set({ chatId, world: hasWorldSheet, player: hasPlayerSheet });
+    return () => {
+      if (useMobileTrackerLaunchers.getState().chatId === chatId)
+        launchers.set({ chatId: null, world: false, player: false });
+    };
+  }, [chatId, hasPlayerSheet, hasWorldSheet, overhaulMobile]);
 
   return (
     <TrackerLockProvider {...lockProviderProps}>
@@ -472,7 +488,6 @@ function CombinedPlayerWidget({
   isTrackerRetryBusy?: boolean;
 }) {
   const { t: localizeUi } = useUiTranslation();
-  const close = () => useFloatingWindowStore.getState().closeWindow(MOBILE_PLAYER_WINDOW_ID);
 
   return (
     <MobileTrackerWindow
@@ -510,7 +525,6 @@ function CombinedPlayerWidget({
           onUpdateInventory={onUpdateInventory}
           customTrackerFields={customTrackerFields}
           onUpdateCustomTracker={onUpdateCustomTracker}
-          onClose={close}
           onRerunSingleTracker={onRerunSingleTracker}
           isTrackerRetryBusy={isTrackerRetryBusy}
         />
@@ -545,6 +559,8 @@ function MobileTrackerWindow({
   children: ReactNode;
 }) {
   const { t } = useUiTranslation();
+  // New layout: the tracker strip opens the sheet, so no button floats over the messages.
+  const launcherInStrip = useOverhaulMobile();
   useEffect(() => () => useFloatingWindowStore.getState().closeWindow(id), [id]);
   return (
     <FloatingWindow
@@ -555,7 +571,7 @@ function MobileTrackerWindow({
       headerControls={<TrackerStateEditorButton chatId={chatId} sectionId={stateEditorSection} />}
       presentation="sheet"
       sheetClassName={PHONE_SHEET_CLASS}
-      minimizable={{ icon, banner, label: title }}
+      minimizable={{ icon, banner, label: title, phoneLauncherElsewhere: launcherInStrip }}
       getDefaultLayout={(bounds, bubbleSize) =>
         getChatControlDefaultLayout(bounds, 0, { width, height }, 0, bubbleSize)
       }
@@ -764,7 +780,6 @@ function CombinedWorldWidget({
   isTrackerRetryBusy?: boolean;
 }) {
   const { t: localizeUi } = useUiTranslation();
-  const close = () => useFloatingWindowStore.getState().closeWindow(MOBILE_WORLD_WINDOW_ID);
   const world = { location, date, time, weather, temperature, worldCustomFields };
   const display = getWorldTrackerDisplay(world, trackerTemperatureUnit);
 
@@ -801,7 +816,6 @@ function CombinedWorldWidget({
           timeColor={display.timeColor}
           weatherColor={display.weatherColor}
           tempColor={display.tempColor}
-          onClose={close}
           onRerunSingleTracker={onRerunSingleTracker}
           isTrackerRetryBusy={isTrackerRetryBusy}
         />

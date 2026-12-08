@@ -3,7 +3,7 @@
 // ──────────────────────────────────────────────
 import { scrollBehavior } from "../../lib/reduced-motion";
 import { resetFeatureTips } from "../../lib/feature-tips";
-import { setSillyTavernKeys } from "../../lib/sillytavern-keys";
+import { setSillyTavernKeys, sillyTavernKeysOn } from "../../lib/sillytavern-keys";
 import { useDeviceTourPutOff } from "../../lib/first-run-queue";
 import {
   TRACKER_DATA_PANEL_SECTIONS,
@@ -241,7 +241,9 @@ import {
   CheckSquare,
   Loader2,
   LayoutGrid,
+  CalendarClock,
 } from "lucide-react";
+import { ConversationTimeZoneSelect } from "../chat/ConversationTimeZoneSelect";
 import {
   useChat,
   useClearAllData,
@@ -260,6 +262,7 @@ import { useDocsLanguage, useFixDocsLanguage, useSetDocsLanguage } from "../../h
 import { HelpTooltip } from "../ui/HelpTooltip";
 import { ColorField, ColorPicker } from "../ui/ColorPicker";
 import { getChatWidgetColorRoles, getChatWidgetColorStyle, type ChatWidgetColors } from "../../lib/chat-widget-colors";
+import { holdChatWidgetTextLeaves } from "../../lib/chat-widget-text-leaves";
 import { EmojiPicker } from "../ui/EmojiPicker";
 import { TrackerPanelIcon } from "../ui/TrackerPanelIcon";
 import { TrackerSizeTierIcon } from "../ui/TrackerSizeTierIcon";
@@ -1114,7 +1117,7 @@ function TrackerPanelAppearanceDrawer() {
           anchorId={getSettingsControlAnchorId("tracker-panel")}
           checked={trackerPanelEnabled}
           onChange={setTrackerPanelEnabled}
-          ariaLabel={trackerPanelEnabled ? "Disable Tracker Panel" : "Enable Tracker Panel"}
+          ariaLabel={trackerPanelEnabled ? "Disable Tracker panel" : "Enable Tracker panel"}
           className="p-0 hover:bg-transparent"
         />
       </div>
@@ -1321,7 +1324,7 @@ function TrackerPanelAppearanceDrawer() {
 type AppearanceGroup = "app" | "conversation" | "roleplay" | "game";
 
 function appearanceGroupForSection(id: SettingsSectionId): AppearanceGroup {
-  if (id === "chat-display" || id === "conversation-theme") return "conversation";
+  if (id === "chat-display" || id === "conversation-schedules" || id === "conversation-theme") return "conversation";
   if (id === "roleplay-tracker" || id === "roleplay-messages" || id === "roleplay-avatars" || id === "visual-novel")
     return "roleplay";
   if (id === "game-presentation") return "game";
@@ -1888,6 +1891,15 @@ function CustomQuickRepliesManager() {
  * the in-app guides are served from. The choice is server-authoritative (a
  * data-dir app-setting), so it survives updates and applies to every device.
  */
+/** Settings › Conversation › Schedules & time zone: the Character schedules page, as the Chats footer opens it. */
+function openCharacterSchedules() {
+  useUIStore.getState().closeAllDetails();
+  const overhaul = useOverhaulStore.getState();
+  overhaul.openSchedules();
+  // On a phone or tablet the Settings page is a side page over the main area; it gives way like the Library's.
+  overhaul.setMobileSidePageOpen(false);
+}
+
 /** A replayed tour starts from Home, not over Settings (phones kept Settings open under it, Nov 14). */
 function leaveSettingsForTour() {
   const overhaul = useOverhaulStore.getState();
@@ -2124,8 +2136,8 @@ function GeneralSettings() {
     (capability) => capability.id === "spotify" && capability.status === "active",
   );
   const enableStreaming = useUIStore((s) => s.enableStreaming);
-  const notificationPosition = useUIStore((s) => s.notificationPosition);
-  const setNotificationPosition = useUIStore((s) => s.setNotificationPosition);
+  const toastPosition = useUIStore((s) => s.toastPosition);
+  const setToastPosition = useUIStore((s) => s.setToastPosition);
   const setEnableStreaming = useUIStore((s) => s.setEnableStreaming);
   const streamingSpeed = useUIStore((s) => s.streamingSpeed);
   const setStreamingSpeed = useUIStore((s) => s.setStreamingSpeed);
@@ -2363,12 +2375,12 @@ function GeneralSettings() {
         >
           <span>{localizeUi("settings.notifications.position.label")}</span>
           <Select
-            value={notificationPosition}
+            value={toastPosition}
             options={[
               { value: "top", label: localizeUi("settings.notifications.position.top") },
               { value: "bottom", label: localizeUi("settings.notifications.position.bottom") },
             ]}
-            onChange={setNotificationPosition}
+            onChange={setToastPosition}
             label={localizeUi("settings.notifications.position.label")}
             // The same box as the Language picker above it (QC panel 2, G).
             className="min-h-11 w-full min-w-0 rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-3 py-2 text-xs text-[var(--foreground)] transition-colors hover:border-[var(--primary)]/60"
@@ -2511,11 +2523,11 @@ function GeneralSettings() {
             </div>
           </div>
 
-          {/* One click for both SillyTavern habits (QC p3-06): on when both are already set; off restores the defaults. */}
+          {/* One click for the SillyTavern key habits (QC p3-06): on when all are already set; off restores the defaults. */}
           <ToggleSetting
             anchorId={getSettingsControlAnchorId("sillytavern-keys")}
             label={localizeUi("settings.controls.sillyTavernKeys.label")}
-            checked={enterToSendRP && intuitiveSwipeNavigation}
+            checked={sillyTavernKeysOn({ enterToSendRP, intuitiveSwipeNavigation, intuitiveSwipeRerollLatest })}
             onChange={setSillyTavernKeys}
             help={localizeUi("settings.controls.sillyTavernKeys.help")}
           />
@@ -3501,13 +3513,16 @@ function ChatWidgetStylePreview({
 }) {
   const { t } = useUiTranslation();
   const colorStyle = getChatWidgetColorStyle(colors);
+  const colorRoles = getChatWidgetColorRoles(colorStyle);
+  const showsTextColor = colorRoles.split(" ").includes("text");
+  useEffect(() => (showsTextColor ? holdChatWidgetTextLeaves() : undefined), [showsTextColor]);
   const presetIconClassName =
     preset !== "default" || colorStyle["--mari-widget-custom-border"] ? "mari-rgb-static-icon" : undefined;
   return (
     <span
       aria-hidden="true"
       data-chat-widget-preview
-      data-chat-widget-colors={getChatWidgetColorRoles(colorStyle) || undefined}
+      data-chat-widget-colors={colorRoles || undefined}
       data-chat-widget-preset={preset}
       data-chat-widget-font={font}
       data-chat-widget-shape={shape}
@@ -4171,7 +4186,8 @@ function AppearanceSettings({
             {...getSettingsSectionAnchorProps("app-style")}
           >
             <div className="flex flex-col gap-3">
-              <div className="ovm-risky--last flex justify-start">
+              {/* Last in Theme on every device, as on a phone: a reset sits after the settings it resets. */}
+              <div className="ovm-risky--last order-last flex justify-start">
                 <button
                   type="button"
                   onClick={() => {
@@ -5395,6 +5411,29 @@ function AppearanceSettings({
                 </div>
               </div>
             )}
+          </SettingsSection>
+
+          {/* The time zone every character's schedule follows was only in a chat's own settings, and the
+              schedules page only behind a footer icon: both belong to all Conversation chats (phone panel p8-06). */}
+          <SettingsSection
+            title={localizeUi("settings.sections.conversationSchedules.title")}
+            description={localizeUi("settings.sections.conversationSchedules.description")}
+            icon={<CalendarClock size="0.875rem" />}
+            {...getSettingsSectionAnchorProps("conversation-schedules")}
+          >
+            <div className="flex flex-col gap-3">
+              <ConversationTimeZoneSelect />
+              {overhaulLook && (
+                <button
+                  type="button"
+                  className={cn(SETTINGS_BUTTON_CLASS, "inline-flex items-center gap-1.5 self-start")}
+                  onClick={openCharacterSchedules}
+                >
+                  <CalendarClock size="0.75rem" aria-hidden="true" />
+                  {localizeUi("settings.sections.conversationSchedules.open")}
+                </button>
+              )}
+            </div>
           </SettingsSection>
 
           <SettingsSection
@@ -10053,7 +10092,14 @@ export function OverhaulSettingsSections({ sectionIds }: { sectionIds: readonly 
   };
   return (
     <SettingsVisibleSectionsContext.Provider value={visibleAnchors}>
-      <div className="ov-settings__sections" data-ov-settings-sections>
+      {/* Shortcuts: one section across the page, its tables in columns (QC panel 5 p6-16: a 470px column of wrapped rows). */}
+      <div
+        className={cn(
+          "ov-settings__sections",
+          parts.length === 1 && parts[0] === "shortcuts" && "ov-settings__sections--wide",
+        )}
+        data-ov-settings-sections
+      >
         <style>{`[data-ov-settings-sections] [id^="settings-section-"]:not(${visible}) { display: none !important; }`}</style>
         {parts.map((part) => (
           <Fragment key={part}>{renderPart(part)}</Fragment>

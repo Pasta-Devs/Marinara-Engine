@@ -84,7 +84,7 @@ Deleting a node and continuing to use an older export leaves references to a nod
 ## Create the video account
 
 1. Open **Library → Connections**.
-2. Click **Add account** and choose a **Video Generation** account.
+2. Click **New connection** and choose a **Video Generation** account.
 3. Choose **ComfyUI**.
 4. Enter the **Base URL**, normally `http://127.0.0.1:8188` when ComfyUI runs on the same computer.
 5. Paste the full API-format workflow into **ComfyUI workflow**.

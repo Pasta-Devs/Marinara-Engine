@@ -87,6 +87,7 @@ import {
   useChatSettingsOpenSettled,
 } from "./ChatSettingsSection";
 import { registerChatSettingsCloser } from "../../lib/chat-settings-close";
+import { setChatTrackerPanelShown, useChatTrackerPanelShown } from "../../lib/tracker-panel-surface";
 import { useMobileChatSettingsNav } from "./mobile-nav";
 import {
   requestCloseChatSettingsSubpage,
@@ -100,6 +101,7 @@ import {
   MobileChatSettingsPageActions,
   MobileChatSettingsPageHelp,
   MobileChatSettingsQuick,
+  type MobileQuickSwitch,
   useMobileChatSettingsHeaderTitle,
 } from "./MobileChatSettingsNav";
 import { useChatStore } from "../../stores/chat.store";
@@ -321,6 +323,7 @@ import {
   useChatAgents,
   WEATHER_ART_LABELS,
 } from "./agents/use-chat-agents";
+import { useAddBasicHud } from "../tracker-panel/hooks/use-add-basic-hud";
 
 const QuickPresetSectionsEditor = lazy(() =>
   import("../../components/presets/PresetEditor").then((module) => ({ default: module.QuickPresetSectionsEditor })),
@@ -434,6 +437,8 @@ interface ChatSettingsDrawerProps {
     | "lorebooks"
     // The agents panel's "In this chat" rows: opens Agents at that agent's menu.
     | `agent:${string}`
+    // The Tracker panel's "Set up trackers": opens Agents.
+    | "agents"
     | null;
   /**
    * Chat Branches, Search, Active Context, Gallery and the drawers in `ChatSettingsTools`. Regular chats
@@ -592,14 +597,13 @@ export function ChatSettingsDrawer({
   const updateMeta = useUpdateChatMetadata();
   // Serialized: two quick Decision check picks must not land out of order.
   const updateMetaInOrder = useUpdateChatMetadata({ serialize: true });
+  const basicHud = useAddBasicHud(chat.id);
   const globalAvatarStyle = useUIStore((s) => s.roleplayAvatarStyle);
   const updateTranslationMeta = useUpdateChatMetadata({ serialize: true });
   const createMessage = useCreateMessage(chat.id);
   const openToolDetail = useUIStore((s) => s.openToolDetail);
   const showContextUsage = useUIStore((s) => s.showContextUsage);
   const chatHelpButtonHidden = useUIStore((s) => s.chatHelpButtonHidden ?? false);
-  const trackerPanelEnabled = useUIStore((s) => s.trackerPanelEnabled);
-  const trackerPanelOpen = useUIStore((s) => s.trackerPanelOpen);
   const trackerPanelSide = useUIStore((s) => s.trackerPanelSide);
   // Phones show Chat Settings as a full-width sheet.
   const phoneLayout = useMatchMedia("(max-width: 767px)");
@@ -673,8 +677,6 @@ export function ChatSettingsDrawer({
   const setOvGameSettingsSlot = useOverhaulStore((state) => state.setGameSettingsSlot);
   const [ovProfileSlot, setOvProfileSlot] = useState<HTMLDivElement | null>(null);
   const trackerPanelClearance = useTrackerPanelClearance(!phoneLayout);
-  const setTrackerPanelOpen = useUIStore((s) => s.setTrackerPanelOpen);
-  const setTrackerPanelEnabled = useUIStore((s) => s.setTrackerPanelEnabled);
   const resetView = useFloatingWindowStore((s) => s.resetView);
 
   const { data: libraryCharacters } = useCharacters({ includeBuiltIn: true });
@@ -717,16 +719,8 @@ export function ChatSettingsDrawer({
   // The dice in the title bar: one click turns the Tracker Panel on and shows it, the next turns it off.
   const trackerPanelToggleAvailable =
     isRoleplayMode && (metadata.enableAgents === true || metadata.advancedMemory?.enabled === true);
-  const trackerPanelShown = trackerPanelEnabled && trackerPanelOpen;
-  const toggleTrackerPanel = () => {
-    if (trackerPanelShown) {
-      setTrackerPanelOpen(false, chat.id);
-      return;
-    }
-    // Open needs the panel enabled first.
-    setTrackerPanelEnabled(true);
-    setTrackerPanelOpen(true, chat.id);
-  };
+  const trackerPanelShown = useChatTrackerPanelShown();
+  const toggleTrackerPanel = () => setChatTrackerPanelShown(chat.id, !trackerPanelShown);
   // Chat variables live in the same map {{setvar}} writes, so a value a prompt
   // or lorebook set shows up here as an editable row.
   const chatMacroVariables = useMemo<Record<string, string>>(() => {
@@ -2069,17 +2063,37 @@ export function ChatSettingsDrawer({
     );
   };
 
+  // No trackers on yet: the scene and cast trackers in one click (a download asks first).
+  const basicHudRow = isRoleplayMode && !(metadata.enableAgents && activeTrackerAgents.length > 0) && (
+    <div
+      data-basic-hud
+      className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[var(--background)]/45 px-3 py-2 ring-1 ring-[var(--border)]"
+    >
+      <span className="min-w-0 flex-1 text-[0.625rem] leading-snug text-[var(--muted-foreground)]">
+        {localizeUi("ui.trackerPanel.basicHud.help")}
+      </span>
+      <button
+        type="button"
+        onClick={() => void basicHud.add()}
+        disabled={basicHud.busy}
+        className="inline-flex min-h-7 shrink-0 items-center rounded-md bg-[var(--primary)] px-2.5 pointer-coarse:min-h-11 py-1 text-[0.6875rem] font-medium text-[var(--primary-foreground)] transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] disabled:opacity-60"
+      >
+        {localizeUi(basicHud.busy ? "ui.trackerPanel.basicHud.adding" : "ui.trackerPanel.basicHud.add")}
+      </button>
+    </div>
+  );
   const initialAgentId = initialSection?.startsWith("agent:") ? initialSection.slice("agent:".length) : null;
+  const opensAgents = initialAgentId !== null || initialSection === "agents";
   useEffect(() => {
-    if (!open || !initialAgentId) return;
+    if (!open || !opensAgents) return;
     const frame = window.requestAnimationFrame(() => {
       panelRef.current
         ?.querySelector(`[data-chat-settings-section="${chatMode}-agents"]`)
         ?.scrollIntoView({ block: "start" });
-      scrollToAgentMenu(getAgentSettingsMenuId(chat.id, initialAgentId));
+      if (initialAgentId) scrollToAgentMenu(getAgentSettingsMenuId(chat.id, initialAgentId));
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [chat.id, chatMode, initialAgentId, open, scrollToAgentMenu]);
+  }, [chat.id, chatMode, initialAgentId, open, opensAgents, scrollToAgentMenu]);
 
   const renderAgentLorebookAttachment = (agentType: string) => {
     const agent = availableAgents.find((entry) => entry.id === agentType);
@@ -2911,6 +2925,48 @@ export function ChatSettingsDrawer({
       <RotateCcw size="0.8125rem" />
     </button>
   );
+  // Quick switches: the phone's Quick page and the computer's Quick view show the same three.
+  const quickSwitches: MobileQuickSwitch[] = [
+    {
+      id: "agents",
+      label: localizeUi("chat.settings.quick.agents", { defaultValue: "Agents" }),
+      on: metadata.enableAgents === true,
+      disabled: updateMeta.isPending,
+      onToggle: () => updateMeta.mutate({ id: chat.id, enableAgents: metadata.enableAgents !== true }),
+    },
+    ...(trackerPanelToggleAvailable
+      ? [
+          {
+            id: "trackers",
+            label: localizeUi("chat.settings.quick.trackers", { defaultValue: "Tracker panel" }),
+            on: trackerPanelShown,
+            onToggle: toggleTrackerPanel,
+          },
+        ]
+      : []),
+    {
+      id: "translate",
+      label: localizeUi("chat.settings.quick.translate", { defaultValue: "Translate" }),
+      on: metadata.autoTranslate === true,
+      disabled: updateTranslationMeta.isPending,
+      onToggle: () => updateTranslationMeta.mutate({ id: chat.id, autoTranslate: metadata.autoTranslate !== true }),
+    },
+  ];
+  // The Tracker Panel dice: in every Chat settings header, docked too (desktop, ultrawide, tablet landscape).
+  const trackerPanelButton = trackerPanelToggleAvailable ? (
+    <button
+      type="button"
+      data-tracker-panel-toggle="chat-settings"
+      data-chat-settings-control="tracker-panel"
+      aria-pressed={trackerPanelShown}
+      aria-label={trackerPanelLabel}
+      title={trackerPanelLabel}
+      className="mari-window__control"
+      onClick={toggleTrackerPanel}
+    >
+      <TrackerPanelIcon size="0.9375rem" />
+    </button>
+  ) : null;
   // Reset View and the favorite arrangement, then the Tracker Panel dice and window controls.
   const headerControls = (
     <>
@@ -2920,20 +2976,7 @@ export function ChatSettingsDrawer({
         hintsDismissed={metadata.chatSettingsHintDismissed === true}
         scopedRegexMode={inheritsScopedRegexMode ? null : scopedRegexMode}
       />
-      {trackerPanelToggleAvailable && (
-        <button
-          type="button"
-          data-tracker-panel-toggle="chat-settings"
-          data-chat-settings-control="tracker-panel"
-          aria-pressed={trackerPanelShown}
-          aria-label={trackerPanelLabel}
-          title={trackerPanelLabel}
-          className="mari-window__control"
-          onClick={toggleTrackerPanel}
-        >
-          <TrackerPanelIcon size="0.9375rem" />
-        </button>
-      )}
+      {trackerPanelButton}
     </>
   );
   const cardThemingControls =
@@ -3137,9 +3180,13 @@ export function ChatSettingsDrawer({
         // name (on two lines when long), its help, the section's pin and close.
         headerControls={
           ovDocked ? (
+            // Edit swaps the Tracker panel dice for Reset View, so the title keeps its room on a tablet held
+            // sideways (its 340 px pane cut it to "Chat se…" with both).
             ovEditing ? (
               resetViewButton
-            ) : null
+            ) : (
+              trackerPanelButton
+            )
           ) : mobileHeaderTitle ? (
             <MobileChatSettingsPageActions />
           ) : (
@@ -3240,7 +3287,7 @@ export function ChatSettingsDrawer({
             onClickCapture={overhaulMobile ? confirmMobileResourceRemoval : undefined}
           >
             {/* Quick view: the way back to every section, after the pinned ones. */}
-            {ovQuickView && <OvChatSettingsQuickFooter mode={chatMode} />}
+            {ovQuickView && <OvChatSettingsQuickFooter mode={chatMode} switches={quickSwitches} />}
 
             {/* The sections below the first screen render once the open has settled (or when wanted). Phones and tablets
                 upright: the first screen is what the sheet's view shows. */}
@@ -3294,34 +3341,7 @@ export function ChatSettingsDrawer({
                     // After Lorebooks, the last row on the quick page (its switches and All settings follow).
                     order={CHAT_SETTINGS_ORDER.lorebooks + 5}
                     sectionCount={0}
-                    switches={[
-                      {
-                        id: "agents",
-                        label: localizeUi("chat.settings.quick.agents", { defaultValue: "Agents" }),
-                        on: metadata.enableAgents === true,
-                        disabled: updateMeta.isPending,
-                        onToggle: () =>
-                          updateMeta.mutate({ id: chat.id, enableAgents: metadata.enableAgents !== true }),
-                      },
-                      ...(trackerPanelToggleAvailable
-                        ? [
-                            {
-                              id: "trackers",
-                              label: localizeUi("chat.settings.quick.trackers", { defaultValue: "Trackers" }),
-                              on: trackerPanelShown,
-                              onToggle: toggleTrackerPanel,
-                            },
-                          ]
-                        : []),
-                      {
-                        id: "translate",
-                        label: localizeUi("chat.settings.quick.translate", { defaultValue: "Translate" }),
-                        on: metadata.autoTranslate === true,
-                        disabled: updateTranslationMeta.isPending,
-                        onToggle: () =>
-                          updateTranslationMeta.mutate({ id: chat.id, autoTranslate: metadata.autoTranslate !== true }),
-                      },
-                    ]}
+                    switches={quickSwitches}
                   />
                   <MobileChatSettingsGroup
                     order={CHAT_SETTINGS_ORDER.connection - 1}
@@ -3796,7 +3816,7 @@ export function ChatSettingsDrawer({
               {modeSettingsSurfaces.agentSettingsSurface === "generation" && (
                 <Section
                   id={`${chatMode}-agents`}
-                  forceOpen={initialAgentId !== null}
+                  forceOpen={opensAgents}
                   style={{ order: CHAT_SETTINGS_ORDER.agents }}
                   label={localizeUi("navigation.topbar.agents")}
                   icon={<Sparkles size="0.875rem" />}
@@ -3860,6 +3880,7 @@ export function ChatSettingsDrawer({
                         <Sparkles size="0.8125rem" />
                         {localizeUi("ui.agents.agentcatalogview.downloadAgents")}
                       </button>
+                      {basicHudRow ? <div className="mt-3 text-left">{basicHudRow}</div> : null}
                     </div>
                   ) : (
                     <div className="space-y-2">
@@ -3912,6 +3933,7 @@ export function ChatSettingsDrawer({
                         )}
                         labelClassName="text-xs font-medium"
                       />
+                      {basicHudRow}
                       {roleplayAgentMenuLinks.length > 0 && (
                         <div
                           data-agent-menus

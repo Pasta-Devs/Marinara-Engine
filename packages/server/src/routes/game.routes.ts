@@ -163,6 +163,7 @@ import { createHash, randomInt, randomUUID } from "crypto";
 import { existsSync, readFileSync } from "fs";
 import { basename, extname, join } from "path";
 import { z } from "zod";
+import { pickFallbackGameBackgroundTag } from "@marinara-engine/shared";
 import { partialInput } from "@marinara-engine/shared";
 import { type MarinaraArchetype } from "@marinara-engine/shared";
 import { estimateTextTokens, sliceTextToTokenBudget } from "@marinara-engine/shared";
@@ -1366,55 +1367,12 @@ function generatedBackgroundSlug(value: string, family?: string): string {
   return slug || "scene";
 }
 
-const BACKGROUND_FALLBACK_IGNORED_WORDS = new Set(["background", "backgrounds", "generated", "user"]);
-const BACKGROUND_FALLBACK_HINT = /default|start|town|village|forest|field|room|interior|corridor|hall|night|day/i;
-
-function backgroundTagScore(requested: string, candidate: string): number {
-  const words = requested
-    .toLowerCase()
-    .split(/[^a-z0-9]+/)
-    .filter((word) => word.length > 2 && !BACKGROUND_FALLBACK_IGNORED_WORDS.has(word));
-  const parts = candidate
-    .toLowerCase()
-    .split(/[:_-]+/)
-    .filter((part) => part.length > 1);
-
-  let score = 0;
-  for (const word of words) {
-    for (const part of parts) {
-      if (part.includes(word) || word.includes(part)) {
-        score += word.length;
-        break;
-      }
-    }
-  }
-  return score;
-}
-
+/** A missing background's stand-in: a library background naming the same place, or none (the neutral backdrop). */
 function pickFallbackBackgroundTag(
   requested: string | undefined | null,
   manifest: Record<string, { path: string }>,
 ): string | null {
-  const tags = Object.keys(manifest).filter(
-    (tag) => tag.startsWith("backgrounds:") && !tag.startsWith("backgrounds:illustrations:"),
-  );
-  if (tags.length === 0) return null;
-
-  const cleaned = requested?.trim() ?? "";
-  if (cleaned) {
-    let bestTag: string | null = null;
-    let bestScore = 0;
-    for (const tag of tags) {
-      const score = backgroundTagScore(cleaned, tag);
-      if (score > bestScore) {
-        bestScore = score;
-        bestTag = tag;
-      }
-    }
-    if (bestTag && bestScore > 0) return bestTag;
-  }
-
-  return tags.find((tag) => BACKGROUND_FALLBACK_HINT.test(tag)) ?? tags[0]!;
+  return pickFallbackGameBackgroundTag(requested, Object.keys(manifest ?? {}));
 }
 
 function gameImagePromptReviewId(kind: "background" | "illustration" | "portrait", key: string): string {

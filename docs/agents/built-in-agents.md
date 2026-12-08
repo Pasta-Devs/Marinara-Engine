@@ -230,16 +230,16 @@ Tracks money, equipped gear and carried items as three structured lists. Duplica
 
 - **Phase**: Post-Processing.
 - **Where it works**: Roleplay.
-- **Key settings**: **Add as Prompt Section** (on by default). The HUD and Tracker Panel let you edit and lock every name and quantity.
+- **Key settings**: **Add as Prompt Section** (on by default). The HUD and Tracker panel let you edit and lock every name and quantity.
 
 ### Quartermaster
 
-Manages the active persona's inventory, equipment slots, item quantities, storage locations and saved outfits. It reads the story after replies and applies item changes. A floating dock and the Tracker Panel let you edit the same inventory by hand. Item and outfit artwork is optional.
+Manages the active persona's inventory, equipment slots, item quantities, storage locations and saved outfits. It reads the story after replies and applies item changes. A floating dock and the Tracker panel let you edit the same inventory by hand. Item and outfit artwork is optional.
 
 - **Phase**: Post-Processing, with inventory context supplied to later replies.
 - **Where it works**: Roleplay. It tracks the active persona, not party members or NPCs.
 - **Availability**: requires Engine **2.4.6+**.
-- **Set up**: install it, restart when prompted. In each Roleplay chat, turn on agents in **Chat settings → Agents**, add Quartermaster under **Tracker Agents** and choose its model connection. Open the dock from the launcher above the Tracker Panel.
+- **Set up**: install it, restart when prompted. In each Roleplay chat, turn on agents in **Chat settings → Agents**, add Quartermaster under **Tracker Agents** and choose its model connection. Open the dock from the launcher above the Tracker panel.
 - **Key controls**: equip and store items, save outfits, restore inventory or revert recent tracker changes, and export or import a chat's setup. Image generation uses its own image connection. See the [Quartermaster package guide](https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/quartermaster/README.md) before turning on the appearance macro or avatar replacement.
 
 ### Relationship Tracker
@@ -249,8 +249,8 @@ Keeps an editable relationship web for the character cards in a Roleplay group c
 - **Phase**: Post-Processing, with relationship context supplied to later replies.
 - **Where it works**: Roleplay group chats.
 - **Availability**: requires Engine **2.4.4+** (below 4.0.0).
-- **Set up**: install it, restart when prompted. In each Roleplay chat, turn on agents in **Chat settings → Agents**, add it under **Tracker Agents** and choose its model connection. The web appears in the Tracker Panel. Select **All relationships** or **Scene-only relationships** there once to start the chat.
-- **Key controls**: **All relationships** or **Scene-only relationships** for prompt context, **Update from History** for a scan of recent messages, manual editing and locking, and **Resume automatic updates**. **Context Size** (default 5 messages), **Presence lookback** (default 15) and the history scan's message count are separate controls. See the [Relationship Tracker package guide](https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/relationship-tracker/README.md).
+- **Set up**: install it, restart when prompted. In each Roleplay chat, turn on agents in **Chat settings → Agents**, add it under **Tracker Agents** and choose its model connection. The web appears in the Tracker panel. Select **All relationships** or **Scene-only relationships** there once to start the chat.
+- **Key controls**: **All relationships** or **Scene-only relationships** for prompt context, **Update from History** for a scan of recent messages, manual editing and locking, and **Resume automatic updates**. **Chat history** (default 5 messages), **Presence lookback** (default 15) and the history scan's message count are separate controls. See the [Relationship Tracker package guide](https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/relationship-tracker/README.md).
 
 ### Memory Nag
 

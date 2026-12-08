@@ -160,7 +160,7 @@ async function prepare(page: Page, chatId: string) {
     hasCompletedOnboarding: true,
     sidebarOpen: false,
     rightPanelOpen: false,
-    notificationPosition: "top",
+    toastPosition: "top",
     chatSettingsMoveTipDismissed: true,
     chatHelpSeenModes: ["conversation", "roleplay", "game"],
   });

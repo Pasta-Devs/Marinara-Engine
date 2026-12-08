@@ -20,12 +20,9 @@ import { libraryPageShowing, openLibraryPane, openLibrarySection } from "../over
 import { requestEditorClose } from "../../lib/editor-leave";
 import { useEditorLeaveSave } from "../../hooks/use-editor-leave-save";
 import { ViewSwitch } from "../overhaul/LibraryTables";
-import { useKitMenu } from "../overhaul/LibraryKit";
+import { LibraryHeadActions } from "../overhaul/HeadActions";
 import { AssetsTitle } from "../overhaul/AssetsTabs";
 import { FileEditorBody, FileEditorModeSwitch, useGameAssetFileEditor } from "./FileEditorModal";
-
-/** The menu arrow after a button label: a symbol, the same in every language. */
-const MENU_CARET = " ▾";
 
 type NewKind = "create-folder" | "new-text-file" | "new-markdown-file";
 
@@ -61,7 +58,6 @@ export function GameAssetsPageHead({
   const { t } = useUiTranslation();
   const localize = useLocalizedUiText();
   const mobile = useOverhaulMobile();
-  const menu = useKitMenu();
   // A server's file manager only opens on the computer running it.
   const canOpenFolder = isHostDeviceBrowser();
   const trail: RailCrumb[] = [
@@ -78,17 +74,16 @@ export function GameAssetsPageHead({
         <AssetsTitle guardLeave={guardLeave}>
           <h1 data-mari-part="page-title">{t("library.sections.gameAssets")}</h1>
         </AssetsTitle>
-        <button
-          type="button"
-          className={cn("ov-btn", mobile && "ov-btn--icon")}
-          data-ov-anchor="game-assets-new"
-          aria-label={localize("New")}
-          title={localize("New")}
-          onClick={(event) =>
-            menu.openFromEvent(
-              event,
-              localize("New"),
-              [
+        <LibraryHeadActions
+          menuTitle={t("library.sections.gameAssets")}
+          actions={[
+            {
+              key: "new",
+              label: localize("New"),
+              icon: <Plus size={14} aria-hidden="true" />,
+              anchor: "game-assets-new",
+              keep: 3,
+              submenu: [
                 {
                   key: "folder",
                   label: localize("New folder"),
@@ -108,17 +103,10 @@ export function GameAssetsPageHead({
                   onSelect: () => onNew("new-markdown-file"),
                 },
               ],
-              "button",
-            )
-          }
-        >
-          <Plus size={14} aria-hidden="true" />
-          {mobile ? null : localize("New") + MENU_CARET}
-        </button>
-        <button type="button" className="ov-btn ov-btn--primary" onClick={onUpload}>
-          <Upload size={14} aria-hidden="true" />
-          {localize("Upload")}
-        </button>
+            },
+          ]}
+          primary={{ label: localize("Upload"), icon: <Upload size={14} aria-hidden="true" />, onSelect: onUpload }}
+        />
       </header>
       <div className="ov-gallery__tools ov-ga__tools">
         <label className="ov-search">
@@ -171,7 +159,6 @@ export function GameAssetsPageHead({
           <EditorCrumbs items={trail} />
         </div>
       )}
-      {menu.node}
     </>
   );
 }

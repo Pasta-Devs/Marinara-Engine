@@ -9,7 +9,8 @@
 import { onRovingTabsKeyDown } from "../../hooks/roving-tabs";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { avatarInitial } from "../../lib/avatar-initial";
-import { BookOpen, Backpack, History, Map as MapIcon, Users, X } from "lucide-react";
+import { BookOpen, Backpack, History, Map as MapIcon, ScrollText, Users, X } from "lucide-react";
+import { GAME_OPEN_LOGS_EVENT } from "../game/game-actions";
 import type { AvatarCrop, GameInventoryStack } from "@marinara-engine/shared";
 import { cn, getAvatarCropStyle } from "../../lib/utils";
 import { useOverhaulStore, type OverhaulGamePaneTab } from "../../stores/overhaul.store";
@@ -468,6 +469,16 @@ export function OvGamePane({
     >
       <div className="ov-gpane__head">
         <div className="ov-gpane__where">{heading}</div>
+        {/* The narration log, which the tools under the narration and the phone's Actions sheet open too, so it is
+            reachable from here like Journal is from there (phone panel p8-08). */}
+        <button
+          type="button"
+          className="ov-gpane__logs"
+          onClick={() => window.dispatchEvent(new Event(GAME_OPEN_LOGS_EVENT))}
+        >
+          <ScrollText size={14} aria-hidden="true" />
+          {localizeUi("ui.game.gamesurfacecomponent.logs")}
+        </button>
         <button
           type="button"
           aria-label={localizeUi("ui.overhaul.ovgamepane.hideGamePane")}

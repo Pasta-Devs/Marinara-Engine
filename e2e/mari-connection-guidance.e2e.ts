@@ -78,7 +78,7 @@ for (const theme of ["dark", "light"] as const) {
       // Wider screens open the picker under the chip; phones open it as a sheet over the page.
       const picker = page.locator(".mari-connection-picker");
       // With no models yet, the picker still offers to add an account.
-      await expect(picker.getByRole("button", { name: "Add account" })).toBeVisible();
+      await expect(picker.getByRole("button", { name: "New connection" })).toBeVisible();
       // The picker keeps the guidance to one line until More opens the full text.
       const openGuidance = async () => {
         await expect(picker.locator(guidanceSelector)).toContainText("32k+ context recommended");

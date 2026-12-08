@@ -82,7 +82,7 @@ const DROPPED_BY_V74_COPY = [
   "chatWindowIntroDismissed",
   "echoChamberSideByChatId",
   "echoChamberSizeByChatId",
-  "notificationPosition",
+  "toastPosition",
   "chatWizardDefaults",
   "conversationTimeZone",
   "activeImpersonatePromptTemplateId",

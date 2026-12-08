@@ -30,7 +30,7 @@ assert.match(
 // re-render about 30 times a second while a turn typed out. It renders again once, when the segment is typed.
 assert.match(
   narration,
-  /if \(tw\.pos >= dispLen\) \{\s*clearInterval\(interval\);\s*setVisibleChars\(dispLen\);\s*\} else typewriterPosition\.set\(tw\.pos\);/u,
+  /if \(tw\.pos >= dispLen\) \{\s*clearInterval\(interval\);\s*(?:endAnimation\(\);\s*)?setVisibleChars\(dispLen\);\s*\} else typewriterPosition\.set\(tw\.pos\);/u,
   "a typewriter tick doesn't re-render the narration",
 );
 assert.equal(narration.match(/dangerouslySetInnerHTML=\{\{ __html: html \}\}/gu)?.length, 1);

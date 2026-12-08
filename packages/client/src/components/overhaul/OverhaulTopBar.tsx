@@ -6,11 +6,22 @@
 // Chat settings, Help, Library and the Library pane toggle on the right.
 // Sidebar collapse controls live here, never over the chat background.
 // ──────────────────────────────────────────────
+import { holdSidebarForThreePane } from "../../hooks/use-three-pane-sidebar-fold";
 import {
   requestCloseChatSettings,
   toggleChatSettings as toggleChatSettingsWindow,
 } from "../../lib/chat-settings-close";
-import { Suspense, lazy, memo, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import {
+  Suspense,
+  lazy,
+  memo,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { trackTopBarReveal } from "../../lib/root-flags";
 import {
   ArrowLeft,
@@ -858,7 +869,7 @@ export function closeTabAndMove(
   }
   if (editorKey && key === currentKey) {
     // Closing the open editor's tab is leaving for real: Save / Don't save / Keep editing first.
-    if (!requestEditorClose(editorKey, close)) close();
+    if (!requestEditorClose(editorKey, close, true)) close();
     return;
   }
   if (editorKey && useParkedDraftsStore.getState().keys.includes(editorKey)) {
@@ -1072,12 +1083,15 @@ export const OverhaulTopBar = memo(function OverhaulTopBar({ tabRowSlot }: { tab
   const sidePanesRef = useRef({ library: rightPanelOpen, settings: chatSettingsOpen });
   // Consistency audit H3: the sidebar Chat settings pushed aside comes back when Chat settings closes.
   const reopenLibraryRef = useRef(false);
-  useEffect(() => {
+  // Before paint: closed a frame after Chat settings showed, the chat widened under the pane and then narrowed again
+  // as the pane made room, laying out every message twice (iPad sideways).
+  useLayoutEffect(() => {
     const before = sidePanesRef.current;
     sidePanesRef.current = { library: rightPanelOpen, settings: chatSettingsOpen };
     if (before.settings && !chatSettingsOpen && reopenLibraryRef.current) {
       reopenLibraryRef.current = false;
-      if (!rightPanelOpen) useUIStore.setState({ rightPanelOpen: true });
+      // A 3-pane page (a chat with its Tracker panel) in a narrow window keeps it folded until it is left.
+      if (!rightPanelOpen && !holdSidebarForThreePane()) useUIStore.setState({ rightPanelOpen: true });
       return;
     }
     // The person opened the sidebar themselves: nothing to bring back later.
@@ -1183,14 +1197,15 @@ export const OverhaulTopBar = memo(function OverhaulTopBar({ tabRowSlot }: { tab
         </button>
         <button
           type="button"
-          className={cn("ov-icon-btn", current?.kind === "prompt-viewer" && "is-on")}
+          // Named on screen like Docs, not a bare pancake.
+          className={cn("ov-text-btn", current?.kind === "prompt-viewer" && "is-on")}
           aria-pressed={current?.kind === "prompt-viewer"}
           onClick={() => openPromptViewerTab()}
           data-tour="prompt-viewer-button"
-          title={localize("AIO")}
-          aria-label={localize("AIO prompt viewer")}
+          title={localize("AIO prompt viewer")}
         >
           <PancakeIcon size={15} />
+          <span>{localize("AIO")}</span>
         </button>
         <div className="ov-topbar__right">
           <MariTopbarStatus state={mariEdgeGlow} />

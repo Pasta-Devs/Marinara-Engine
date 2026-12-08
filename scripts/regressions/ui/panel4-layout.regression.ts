@@ -43,21 +43,14 @@ assert.doesNotMatch(css, /\.ov-topbar__chat \[data-chat-settings-summary\]/u);
 assert.doesNotMatch(source("components/overhaul/DesktopTabStrip.tsx"), /data-tabs-full/u);
 
 // #19: the viewer landings reserve the gallery pages' scrollbar gutter; Regex and Custom tools explain themselves and
-// offer + New; a sideways tablet keeps Lorebooks' and Characters' header on one row.
+// offer + New. (A sideways tablet keeping the header on one row is the Library header rule now: head-actions.regression.ts.)
 assert.match(
   css,
-  /:root:not\(\[data-overhaul="mobile"\]\) \.ov-vw:not\(\.has-item\) \.ov-vw__top \{\s*overflow: hidden;\s*scrollbar-gutter: stable;\s*border-bottom: 0;/u,
+  /:root:not\(\[data-overhaul="mobile"\]\) \.ov-vw \.ov-vw__top \{\s*overflow: hidden;\s*scrollbar-gutter: stable;\s*border-bottom: 0;/u,
 );
 const viewers = source("components/overhaul/LibraryViewers.tsx");
 assert.equal(viewers.match(/\n {6}emptyNew\n/gu)?.length, 2);
 assert.match(viewers, /emptyNew \? \(\s*<button type="button" className="ov-btn" onClick=\{onNew\}>/u);
-assert.match(
-  css,
-  /@container mari-main \(min-width: 44\.01rem\) and \(max-width: 52rem\) \{\s*:root:not\(\[data-overhaul="mobile"\]\) \.ov-gallery__head > \.ov-btn > \.ov-gallery__btn-label \{\s*display: none;/u,
-);
-for (const page of ["components/overhaul/LibraryTables.tsx", "components/overhaul/CardGallery.tsx"]) {
-  assert.equal(source(page).match(/<span className="ov-gallery__btn-label">/gu)?.length, 2, page);
-}
 
 // #47: Home starts where the Library pages do on a computer; the Data backup block has no extra inset; the persona
 // row's edit pencil lines up with the Characters rows'.
@@ -157,7 +150,7 @@ assert.match(
 );
 assert.match(
   css,
-  /\[id\^="settings-control-"\]\.ov-flash\.ov-flash \{\s*border-radius: 0\.375rem;\s*outline-offset: 3px !important;/u,
+  /\[id\^="settings-control-"\]\.ov-flash\.ov-flash,[^{]*\{\s*border-radius: 0\.375rem;\s*outline-offset: 3px !important;/u,
 );
 
 // #29 (app side): a pinned name line falls back to the page colour when a theme sets no bubble paint.

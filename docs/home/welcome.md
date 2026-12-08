@@ -13,7 +13,7 @@ Before you start: you need an AI service to write the replies. Most services giv
 3. Pick the models the connection should use. The same guide shows how.
 4. Make or import a character. Open **Library → Characters** (click **Library** at the top right), then click **New character**, or click **Import** to bring in a card from a file. See [Creating and Editing Characters](../characters/creating-and-editing-characters.md).
 5. Click **Conversation**, **Roleplay** or **Game** on Home. Or open your chats: click **Library** at the top right, pick **Chats** at the top of the sidebar, choose the **Conversation**, **Roleplay** or **Game** tab and click **New**.
-6. The setup page opens in the new tab. Pick a character and the **Content** choice, then click **Start roleplay** (or **Start chatting** for a Conversation, **Start** for a Game).
+6. The setup page opens in the new tab. Pick a character and the **Content** choice, then click **Start**.
 
 What you see: the new chat opens, and you can write your first message.
 

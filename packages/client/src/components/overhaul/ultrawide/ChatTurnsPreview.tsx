@@ -63,7 +63,7 @@ export function useChatTurns(chatId: string | null, limit: number) {
   const { data: personas } = usePersonas(!!chat);
   const characterMap = useMemo<CharacterMap>(() => {
     const map: CharacterMap = new Map();
-    for (const summary of summaries ?? [])
+    for (const summary of Array.isArray(summaries) ? summaries : [])
       map.set(summary.id, {
         name: summary.name,
         avatarUrl: summary.avatarUrl,
@@ -91,7 +91,7 @@ export function useChatTurns(chatId: string | null, limit: number) {
   }, [chat?.personaId, personas]);
   return {
     chat: chat ?? null,
-    messages: peek.data ?? null,
+    messages: Array.isArray(peek.data) ? peek.data : null,
     loading: !!chatId && peek.isLoading,
     refetch: peek.refetch,
     characterMap,

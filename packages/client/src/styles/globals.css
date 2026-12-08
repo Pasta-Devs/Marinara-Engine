@@ -5267,6 +5267,12 @@ html[data-marinara-reduced-effects="true"] [class*="backdrop-blur"] > [class*="b
   left: min(0px, calc((100% - 1.5rem) / 2));
 }
 
+/* A tracker window's header icons (refresh, HUD lock) on a touch screen: far enough apart that their 44 px hit
+   areas don't overlap, so a tap on refresh never turns lock mode on. */
+:root[data-marinara-touch-device="true"] .mari-hud-head-tools {
+  gap: 1.75rem;
+}
+
 /* Tailwind v4 preflight does not restore italic/bold for semantic elements.
    Explicit rules ensure *italic* and **bold** markdown renders correctly
    across all browsers (fixes Opera GX and others). */
@@ -7383,6 +7389,16 @@ strong {
   background: var(--background);
 }
 
+/* A Tracker panel with no readable room beside the chat column: the chat makes room on its side instead of the
+   panel covering the ends of messages (AppShell sets the room; docked Chat settings adds its own, overhaul.css). */
+.rpg-chat-area {
+  margin-left: var(--tracker-panel-reflow-left, 0px);
+  margin-right: var(--tracker-panel-reflow-right, 0px);
+  transition:
+    margin-left 160ms ease,
+    margin-right 160ms ease;
+}
+
 [data-chat-mode="roleplay"] {
   /* 100cqw is the chat pane (CenterContent is a container). A docked Tracker Panel needs room on each
      side of the column (AppShell sets it), so a pane too narrow for both narrows the column instead of
@@ -7431,6 +7447,14 @@ strong {
 
 [data-chat-mode="roleplay"] .mari-roleplay-input-column {
   width: min(100%, var(--mari-roleplay-message-column-width));
+}
+
+/* System messages ("You are now playing as Amara.") stay in the message column, not across a 3440 px pane
+   (QC panel 5, p1-24). */
+[data-chat-mode="roleplay"] .mari-system-message {
+  width: min(100%, var(--mari-roleplay-message-column-width));
+  margin-right: auto;
+  margin-left: auto;
 }
 
 [data-chat-mode="roleplay"] .mari-roleplay-message-row {
@@ -8746,6 +8770,10 @@ html[data-marinara-reduced-effects="true"] .mari-window {
   .game-party-sidebar.expanded {
     transform: translateY(0);
   }
+}
+/* The phone map card's cap. Not from 720px: a tablet held upright shows the inline map widget there, and the
+   cap cut its places and names off below the first row (phone panel p8-09). */
+@media (max-width: 719.98px) {
   .game-map-container {
     max-height: 200px;
     overflow: auto;

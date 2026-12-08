@@ -13,7 +13,7 @@
 // list is folded away first (and comes back on close); only if that is still too narrow does it overlay.
 // The minimum is the CSS custom property --ov-chat-min on the host (or :root), else OV_CHAT_MIN_WIDTH.
 // ──────────────────────────────────────────────
-import { useEffect, type RefObject } from "react";
+import { useLayoutEffect, type RefObject } from "react";
 import { useUIStore } from "../stores/ui.store";
 
 function setDataIfChanged(element: HTMLElement, key: string, value: string) {
@@ -39,6 +39,33 @@ function chatMinWidth(host: HTMLElement): number {
 }
 
 /**
+ * The property AppShell's right-side Tracker panel reads to sit beside the docked pane. It is written on the panel
+ * itself, not on <html>: a custom property on <html> is inherited by every element, so each write restyled the whole
+ * page (about 110 ms in WebKit at iPad size with Chat settings open).
+ */
+export const CS_DOCK_COVER_PROPERTY = "--ov-cs-dock-cover";
+export const CS_DOCK_COVER_EVENT = "marinara:cs-dock-cover";
+/** AppShell's desktop Tracker panel, which carries CS_DOCK_COVER_PROPERTY (AppShell also sets it when it renders). */
+export const CS_DOCK_COVER_TARGET_SELECTOR = '[data-component^="TrackerDataSidebarDesktop."]';
+
+let dockCover = 0;
+
+function setDockCover(px: number) {
+  const next = Math.max(0, px);
+  if (next === dockCover) return;
+  dockCover = next;
+  for (const panel of document.querySelectorAll<HTMLElement>(CS_DOCK_COVER_TARGET_SELECTOR)) {
+    panel.style.setProperty(CS_DOCK_COVER_PROPERTY, `${next}px`);
+  }
+  window.dispatchEvent(new Event(CS_DOCK_COVER_EVENT));
+}
+
+/** How much of the chat area's right side the docked Chat settings pane covers (0 when none is docked). */
+export function readDockCover(): number {
+  return dockCover;
+}
+
+/**
  * Handing over between two panes on the same host: the loading pane (shown while Chat settings' code
  * loads) makes room right away, and the real pane takes over when it mounts. The first one's clean-up
  * waits for the next frame, so the chat doesn't widen and narrow again in between; the next pane
@@ -47,7 +74,7 @@ function chatMinWidth(host: HTMLElement): number {
 const pendingRelease = new WeakMap<HTMLElement, { timer: number; hidSidebar: boolean }>();
 
 export function useChatSettingsReflow(bodyRef: RefObject<HTMLElement | null>, active: boolean) {
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!active) return;
     let frame = 0;
     let tries = 0;
@@ -80,13 +107,14 @@ export function useChatSettingsReflow(bodyRef: RefObject<HTMLElement | null>, ac
         const gap = column.getBoundingClientRect().width - bubble.getBoundingClientRect().width;
         if (gap > 0) overhead = Math.min(gap, MAX_BUBBLE_OVERHEAD);
       };
-      const measure = () => {
+      const measure = (now?: unknown) => {
         cancelAnimationFrame(frame);
-        frame = requestAnimationFrame(() => {
+        const apply = () => {
           if (performance.now() < settleUntil) return;
           const hostRect = host.getBoundingClientRect();
-          const paneRect = win.getBoundingClientRect();
-          const covered = Math.max(0, Math.round(hostRect.right - paneRect.left));
+          // The pane's layout box: its entrance animation scales it, which its drawn box would include.
+          const paneLeft = win.offsetParent === null ? win.offsetLeft : win.getBoundingClientRect().left;
+          const covered = Math.max(0, Math.round(hostRect.right - paneLeft));
           const was = host.dataset.csDocked;
           if (was === "reflow" || overhead === null) readOverhead();
           const column = hostRect.width - covered;
@@ -115,13 +143,21 @@ export function useChatSettingsReflow(bodyRef: RefObject<HTMLElement | null>, ac
           setDataIfChanged(host, "csDocked", fits ? "reflow" : "overlay");
           // Floating: the composer keeps clear of the pane, so Send stays in reach.
           setVariableIfChanged(host, "--ov-cs-cover", `${covered}px`);
-          // A right-side Tracker panel sits behind the docked pane, so the chat stops leaving room for it.
           setDataIfChanged(host, "csTracker", useUIStore.getState().trackerPanelSide);
           setVariableIfChanged(host, "--ov-cs-reflow", `${fits ? covered : 0}px`);
-        });
+          // A right-side Tracker panel moves left of the docked pane instead of hiding behind it (QC panel 5):
+          // AppShell places it by this and re-measures its room on the event.
+          setDockCover(covered);
+        };
+        if (now === true) apply();
+        else frame = requestAnimationFrame(apply);
       };
-      measure();
-      const observer = new ResizeObserver(measure);
+      // Make room before the pane is first drawn. Measured a frame later, the chat narrowed in a frame of its own
+      // (laying out every message again), and the loading pane never made room at all when the loaded pane replaced
+      // it within that frame (iPad sideways).
+      measure(true);
+      // Before paint too: the chat area widens in the same frame the Library pane closes for this one.
+      const observer = new ResizeObserver(() => measure(true));
       observer.observe(win);
       observer.observe(host);
       window.addEventListener("resize", measure);
@@ -135,6 +171,7 @@ export function useChatSettingsReflow(bodyRef: RefObject<HTMLElement | null>, ac
           if (hidSidebar && !useUIStore.getState().sidebarOpen) useUIStore.getState().setSidebarOpen(true);
           delete host.dataset.csDocked;
           delete host.dataset.csTracker;
+          setDockCover(0);
           host.style.removeProperty("--ov-cs-reflow");
           host.style.removeProperty("--ov-cs-cover");
         };

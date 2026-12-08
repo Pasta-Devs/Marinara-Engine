@@ -54,6 +54,7 @@ import {
   mergeNegativePrompt,
   normalizeAvatarCrop,
   chatPlayerCardId,
+  withoutImportTags,
 } from "@marinara-engine/shared";
 import type {
   CardLibrary,
@@ -120,6 +121,7 @@ import { resolveImageConnectionFallback } from "../services/generation/media-con
 import {
   buildAvatarPortraitLeadPrompt,
   buildTaggedGalleryPicturePrompt,
+  galleryPictureTemplateOwnsLayout,
   type TaggedGalleryPicturePurpose,
 } from "../services/image/avatar-generation-prompt.js";
 import {
@@ -1513,7 +1515,15 @@ export function buildCompatibleCharacterExport(
   if (!keepOnboarding) delete extensions.onboarding;
   extensions.useCharacterSheetAsReference = false;
   // This library's own bookkeeping stays home (Nov 30 panel p3-03): how and from where the card was imported
-  // (with a local lorebook id) and the version-history switch. Native exports keep them.
+  // (with a local lorebook id), the tags the import added ("Imported", "ST") and the version-history switch.
+  // Native exports keep them.
+  const exportTags =
+    extensions.importMetadata && Array.isArray(data?.tags)
+      ? withoutImportTags(
+          data.tags,
+          typeof extensions.botBrowserSource === "string" ? extensions.botBrowserSource : null,
+        )
+      : undefined;
   delete extensions.importMetadata;
   delete extensions.versioningEnabled;
   // Marinara's short summary is not a Chara Card V2 field: it travels under extensions.marinara, and an import
@@ -1530,7 +1540,12 @@ export function buildCompatibleCharacterExport(
   return {
     spec: "chara_card_v2",
     spec_version: "2.0",
-    data: { ...specData, description: description.filter(Boolean).join("\n\n"), extensions },
+    data: {
+      ...specData,
+      ...(exportTags ? { tags: exportTags } : {}),
+      description: description.filter(Boolean).join("\n\n"),
+      extensions,
+    },
   };
 }
 
@@ -2428,6 +2443,7 @@ export async function charactersRoutes(app: FastifyInstance) {
       styleProfileId: body.styleProfileId,
       imageDefaults,
       hardNegative: purposeInfo.hardNegative,
+      omitProfileSubjectTags: galleryPictureTemplateOwnsLayout(body.purpose),
     });
     const previewSize = resolveImagePromptReviewSize({
       connection: resolved.conn,
@@ -2532,6 +2548,7 @@ export async function charactersRoutes(app: FastifyInstance) {
           styleProfileId: body.styleProfileId,
           imageDefaults,
           hardNegative: purposeInfo.hardNegative,
+          omitProfileSubjectTags: galleryPictureTemplateOwnsLayout(body.purpose),
         });
 
     // Any connection keeps them: generateImage sends them natively where NovelAI takes them, else as prompt lines.
@@ -2595,6 +2612,7 @@ export async function charactersRoutes(app: FastifyInstance) {
             styleProfileId: body.styleProfileId,
             imageDefaults,
             hardNegative: purposeInfo.hardNegative,
+            omitProfileSubjectTags: galleryPictureTemplateOwnsLayout(body.purpose),
           });
           firstPrompt ??= stickerPrompt;
           logDebugOverride(
@@ -2610,6 +2628,7 @@ export async function charactersRoutes(app: FastifyInstance) {
             model: imgModel || undefined,
             width: GALLERY_STICKER_PICTURE_SIZE,
             height: GALLERY_STICKER_PICTURE_SIZE,
+            keepRequestedSize: true,
             referenceImage: referenceImages[0],
             referenceImages: referenceImages.length > 1 ? referenceImages : undefined,
             ...(body.preferReferenceOutfit === false ? { preferReferenceOutfit: false } : {}),
@@ -2654,6 +2673,9 @@ export async function charactersRoutes(app: FastifyInstance) {
         model: imgModel || undefined,
         width,
         height,
+        // The window states this canvas (Image settings' size for the purpose), so NovelAI's "Choose resolution
+        // from character count" keeps it instead of swapping in a portrait or square size.
+        keepRequestedSize: true,
         referenceImage: referenceImages[0],
         referenceImages: referenceImages.length > 1 ? referenceImages : undefined,
         ...(body.preferReferenceOutfit === false ? { preferReferenceOutfit: false } : {}),
@@ -4064,8 +4086,16 @@ export async function charactersRoutes(app: FastifyInstance) {
         );
         // The first picture of a card nobody has saved since creating it (the New character window's avatar)
         // is part of creating it, not an edit worth a history entry.
+        // A request that only frames the new picture (the window's default crop for a tall picture) counts as that too.
+        const onlyFramesPicture =
+          body.data !== undefined &&
+          Object.keys(parsedData).length === 1 &&
+          Object.keys(sentExtensions).length === 1 &&
+          Object.hasOwn(sentExtensions, "avatarCrop");
         const firstAvatarOfNewCard =
-          body.data === undefined && !char.avatarPath && (char.createdAt ?? "") === (char.updatedAt ?? "");
+          (body.data === undefined || onlyFramesPicture) &&
+          !char.avatarPath &&
+          (char.createdAt ?? "") === (char.updatedAt ?? "");
         return storage.update(id, validatedData, avatarPath, {
           versionReason: body.data === undefined ? "Avatar update" : "Character card and avatar update",
           skipVersionSnapshot: firstAvatarOfNewCard,

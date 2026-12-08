@@ -145,13 +145,12 @@ assert.ok(
   headerNewChat > mariHeaderChromeFlat.indexOf("{headerDestinations.map("),
   "New chat closes the row after Chats",
 );
-// Q5 (slice 57b): the "Chats · +" group closes the row, at the right under settings and Close, so Chats is
-// the last destination (DOM order is the tab order).
+// QC panel 5 p6-09: one order everywhere she shows, her page's (MariWindowHeader): Chats, Skills, Memories, Changes,
+// Context, then New chat (DOM order is the tab order).
 const headerDestinationIds = [
   ...(mariHeaderChrome.match(/const headerDestinations = \[[\s\S]*?\] as const/u)?.[0] ?? "").matchAll(/id: "(\w+)"/gu),
 ].map((match) => match[1]);
-// Changes (her open changes, with Undo and Keep) sits before Chats, so Chats still closes the row.
-assert.deepEqual(headerDestinationIds, ["skills", "memories", "context", "approvals", "chats"]);
+assert.deepEqual(headerDestinationIds, ["chats", "skills", "memories", "approvals", "context"]);
 
 // ── #5742: the chip row is reachable by mouse and shows its overflow ────────
 const chipsComponent = readSource("packages/client/src/components/chat/MariSuggestionChips.tsx");

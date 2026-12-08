@@ -1931,6 +1931,7 @@ function renderEntryChecklist(lorebookId) {
 
     const cb = document.createElement("input");
     cb.type = "checkbox";
+    cb.classList.add("mari-checkbox");
     cb.checked = isChecked;
     cb.addEventListener("change", async (ev) => {
       if ((await guardDirty()) === false) {
@@ -2009,7 +2010,7 @@ function renderEntryChecklist(lorebookId) {
       ? `<span class="kaio-entry-folder-tag" title="In folder: ${escapeHTML(folder.name || "")}">${ico("folder")}</span>`
       : "";
     item.innerHTML = `
-      <input type="checkbox" ${checked ? "checked" : ""}>
+      <input type="checkbox" class="mari-checkbox" ${checked ? "checked" : ""}>
       <div style="flex:1;min-width:0;">
         <div class="kaio-entry-name">${escapeHTML(e.name || "(unnamed)")}</div>
         <div class="kaio-entry-meta">
@@ -4151,6 +4152,7 @@ function checkboxField(label, value, key, tooltip) {
   wrap.className = "kaio-checkbox";
   const cb = document.createElement("input");
   cb.type = "checkbox";
+  cb.classList.add("mari-checkbox");
   cb.checked = !!value;
   cb.addEventListener("change", () => onFieldChange(key, cb.checked));
   wrap.appendChild(cb);
@@ -4210,6 +4212,7 @@ function multiSelectField(label, value, key, options) {
     row.className = "kaio-checkbox kaio-multi-item";
     const cb = document.createElement("input");
     cb.type = "checkbox";
+    cb.classList.add("mari-checkbox");
     cb.checked = set.has(val);
     cb.addEventListener("change", () => {
       const current = state.draft.fields[key] instanceof Set ? state.draft.fields[key] : new Set();
@@ -4766,6 +4769,7 @@ function renderRpgStatsEditor(rs) {
   en.className = "kaio-checkbox";
   const cb = document.createElement("input");
   cb.type = "checkbox";
+  cb.classList.add("mari-checkbox");
   cb.checked = !!rs.enabled;
   cb.addEventListener("change", () => {
     rs.enabled = cb.checked;
@@ -5328,6 +5332,7 @@ function renderFolderChildren(folderId, lorebookId) {
     row.className = "kaio-batch-item";
     const cb = document.createElement("input");
     cb.type = "checkbox";
+    cb.classList.add("mari-checkbox");
     cb.checked = fo.parentFolderId === folderId;
     cb.addEventListener("change", async () => {
       // Commit/revert any staged folder edit first so the eligibility tree and
@@ -5453,6 +5458,7 @@ function renderFolderBatchAdd(folderId, lorebookId) {
     toggleWrap.className = "kaio-checkbox kaio-batch-toggle";
     const toggleCb = document.createElement("input");
     toggleCb.type = "checkbox";
+    toggleCb.classList.add("mari-checkbox");
     toggleCb.checked = state.folderBatchAdd.showNested;
     toggleCb.addEventListener("change", () => {
       state.folderBatchAdd.showNested = toggleCb.checked;
@@ -5474,6 +5480,7 @@ function renderFolderBatchAdd(folderId, lorebookId) {
     row.className = "kaio-batch-item";
     const cb = document.createElement("input");
     cb.type = "checkbox";
+    cb.classList.add("mari-checkbox");
     cb.checked = state.folderBatchAdd.selected.has(e.id);
     cb.addEventListener("change", () => {
       if (cb.checked) state.folderBatchAdd.selected.add(e.id);
@@ -5501,6 +5508,7 @@ function renderFolderBatchAdd(folderId, lorebookId) {
       row.className = "kaio-batch-item kaio-batch-nested";
       const dummyCb = document.createElement("input");
       dummyCb.type = "checkbox";
+      dummyCb.classList.add("mari-checkbox");
       dummyCb.disabled = true;
       row.appendChild(dummyCb);
       const nameEl = document.createElement("span");
@@ -6712,6 +6720,7 @@ function renderGroupSectionsBatchAdd(presetId, groupId, allSections) {
       row.className = "kaio-batch-item";
       const cb = document.createElement("input");
       cb.type = "checkbox";
+      cb.classList.add("mari-checkbox");
       cb.checked = state.presetGroupBatchAdd.selected.has(s.id);
       cb.addEventListener("change", () => {
         if (cb.checked) state.presetGroupBatchAdd.selected.add(s.id);
@@ -6889,6 +6898,7 @@ function renderPresetVariableEditor(presetId, cb) {
   msWrap.className = "kaio-checkbox";
   const msCb = document.createElement("input");
   msCb.type = "checkbox";
+  msCb.classList.add("mari-checkbox");
   msCb.checked = cb.multiSelect === true || cb.multiSelect === "true";
   msWrap.appendChild(msCb);
   const msTxt = document.createElement("span");
@@ -6900,6 +6910,7 @@ function renderPresetVariableEditor(presetId, cb) {
   rpWrap.className = "kaio-checkbox";
   const rpCb = document.createElement("input");
   rpCb.type = "checkbox";
+  rpCb.classList.add("mari-checkbox");
   rpCb.checked = cb.randomPick === true || cb.randomPick === "true";
   rpWrap.appendChild(rpCb);
   const rpTxt = document.createElement("span");
@@ -7416,9 +7427,7 @@ function showSummaryExportModal(rows, scanned) {
     const empty = document.createElement("div");
     empty.className = "kaio-pi-empty";
     empty.textContent = scanned
-      ? "None of your " +
-        scanned +
-        " chats have a stored summary yet. (Marinara's own internal assistant chat is never returned by this endpoint.)"
+      ? "None of your " + scanned + " chats have a stored summary yet."
       : "The engine returned no chats.";
     body.appendChild(empty);
   }
@@ -7573,26 +7582,26 @@ function showSettings() {
         <div class="kaio-set-group-label">Simulated Prompt column</div>
         <div class="kaio-set-field">
           <label class="kaio-set-checkrow">
-            <input type="checkbox" data-set="showSearch" />
+            <input type="checkbox" class="mari-checkbox" data-set="showSearch" />
             <span class="kaio-set-label">Show the filter / search bar</span>
           </label>
         </div>
         <div class="kaio-set-field">
           <label class="kaio-set-checkrow">
-            <input type="checkbox" data-set="showTokens" />
+            <input type="checkbox" class="mari-checkbox" data-set="showTokens" />
             <span class="kaio-set-label">Show token estimates</span>
           </label>
           <div class="kaio-set-hint">Per-block estimates and the context-usage gauge. <strong>Requires an active API connection</strong> — the gauge fills toward that connection's Max Context Window, so with no connection no estimates appear regardless of this toggle.</div>
         </div>
         <div class="kaio-set-field">
           <label class="kaio-set-checkrow">
-            <input type="checkbox" data-set="showGroups" />
+            <input type="checkbox" class="mari-checkbox" data-set="showGroups" />
             <span class="kaio-set-label">Show group badges on prompt sections</span>
           </label>
         </div>
         <div class="kaio-set-field">
           <label class="kaio-set-checkrow">
-            <input type="checkbox" data-set="showFolders" />
+            <input type="checkbox" class="mari-checkbox" data-set="showFolders" />
             <span class="kaio-set-label">Show folder badges on lorebook entries</span>
           </label>
         </div>
@@ -7600,10 +7609,10 @@ function showSettings() {
         <div class="kaio-set-group-label">Prompt Inspector appearance</div>
         <div class="kaio-set-field">
           <label class="kaio-set-checkrow">
-            <input type="checkbox" data-set="roleLabels" />
+            <input type="checkbox" class="mari-checkbox" data-set="roleLabels" />
             <span class="kaio-set-label">Show role labels (System / User / Assistant)</span>
           </label>
-          <div class="kaio-set-hint">Off by default — roles are shown by the coloured left border instead.</div>
+          <div class="kaio-set-hint">On by default. Turned off, the coloured left border alone shows each role.</div>
         </div>
         <div class="kaio-set-field">
           <span class="kaio-set-label">Role colours</span>
@@ -7845,13 +7854,15 @@ export function describeSentSettings(p) {
   const add = (label, value) => {
     if (value !== undefined && value !== null && value !== "") bits.push(label + " " + value);
   };
+  // Each sampler the way the request body carries it (Peek lists that body): top_p goes even at 1, while top_k and
+  // min_p go only above 0 and the two penalties only when not 0, so Inspect and Peek name the same settings.
   add("Temperature", p.temperature);
-  if (p.topP !== 1) add("Top P", p.topP);
-  if (p.topK !== 0) add("Top K", p.topK);
-  add("Min P", p.minP);
+  add("Top P", p.topP);
+  if (typeof p.topK === "number" && p.topK > 0) add("Top K", p.topK);
+  if (typeof p.minP === "number" && p.minP > 0) add("Min P", p.minP);
   if (typeof p.maxTokens === "number") add("Max Output Tokens", p.maxTokens.toLocaleString());
-  add("Freq Penalty", p.frequencyPenalty);
-  add("Pres Penalty", p.presencePenalty);
+  if (p.frequencyPenalty) add("Freq Penalty", p.frequencyPenalty);
+  if (p.presencePenalty) add("Pres Penalty", p.presencePenalty);
   if (p.enableThinking) add("Thinking", "On");
   add("Reasoning", p.reasoningEffort);
   add("Verbosity", p.verbosity);

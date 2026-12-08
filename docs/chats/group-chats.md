@@ -9,7 +9,7 @@ There is no separate "group chat" button. A chat becomes a group chat when you a
 1. Start a new chat in the mode you want: **Conversation** or **Roleplay** on the Home screen, or **New** in the **Chats** list.
 2. The setup page opens. Under **Who**, open the character field (**Messaging** in Conversation, **Characters** in Roleplay), search, and click a character to add it.
 3. Add a second character the same way, then click **Done**.
-4. Click **Start chatting** or **Start roleplay** to open the chat.
+4. Click **Start** to open the chat.
 
 The label above the picker changes. In Conversation it reads **Group Chat** and the member count. In Roleplay it reads **Characters** and the count. If you do not rename the chat, Marinara names it after the characters, such as "Alice, Bob, Carol".
 

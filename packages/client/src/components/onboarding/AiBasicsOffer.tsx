@@ -8,7 +8,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AI_BASICS_QUESTS } from "../../lib/guide-quests";
-import { answerAiBasicsOffer } from "../../lib/guide-quests-progress";
+import { answerAiBasicsOffer, isAiBasicsOfferHeld } from "../../lib/guide-quests-progress";
 import { FEATURE_TIP_FACE } from "../../lib/feature-tips";
 import { useGuideQuestsState, useHasMainModel } from "../../hooks/use-guide-quests";
 import { useDeviceWalkthroughDue } from "../../hooks/use-device-walkthrough-due";
@@ -51,6 +51,7 @@ export function AiBasicsOffer({
     )
       return;
     if (!tipsEnabled || walkthroughDue || slotTaken) return;
+    if (later && isAiBasicsOfferHeld()) return;
     if (claimFirstRunSlot("ai-basics-offer")) {
       setOpen(true);
       return;

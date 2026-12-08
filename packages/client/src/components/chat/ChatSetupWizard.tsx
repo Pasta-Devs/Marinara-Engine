@@ -1970,9 +1970,7 @@ function ConversationQuickSetup({
               className={generateSchedule ? "text-[var(--primary)]" : "text-[var(--muted-foreground)]"}
             />
             <div>
-              <span className="text-xs font-medium">
-                {localizeUi("ui.chat.conversationquicksetup.generateSchedules")}
-              </span>
+              <span className="text-xs font-medium">{localizeUi("ui.chat.chatsettingsdrawer.schedules")}</span>
               <p className="text-[0.625rem] text-[var(--muted-foreground)]">
                 {localizeUi("ui.chat.conversationquicksetup.optionalRoutinesForAvailabilityAndDelayedReplies")}
               </p>
@@ -2160,8 +2158,8 @@ function ConversationQuickSetup({
               disabled={needsSetup || scheduleState !== "idle"}
               className="ov-setup__btn is-primary"
             >
-              <span className="ov-setup__wide">{localizeUi("chat.setupPage.startConversation")}</span>
-              <span className="ov-setup__narrow">{localizeUi("chat.setupPage.start")}</span>
+              {/* One label on every width and in every mode (QC panel 5, X14). */}
+              {localizeUi("chat.setupPage.start")}
             </button>
           </>
         }
@@ -2188,7 +2186,7 @@ function ConversationQuickSetup({
               {renderConversationConnectionSetup()}
             </div>
           </OvRow>
-          <OvRow label={localizeUi("chat.setupPage.prompt")}>
+          <OvRow label={localizeUi("chat.toolbar.preset")} hint={localizeUi("chat.setupPage.presetHint")}>
             <div className="ov-grow ov-setup__field">{renderConversationPresetPicker()}</div>
           </OvRow>
         </SetupSection>
@@ -3958,8 +3956,8 @@ function RoleplaySetupWizard({
                 className={cn("ov-setup__btn is-primary", (unansweredChoices > 0 || !pageHasModel) && "is-waiting")}
               >
                 {pageStarting ? <Spinner size="sm" /> : null}
-                <span className="ov-setup__wide">{localizeUi("chat.setupPage.startRoleplay")}</span>
-                <span className="ov-setup__narrow">{localizeUi("chat.setupPage.start")}</span>
+                {/* One label on every width and in every mode (QC panel 5, X14). */}
+                {localizeUi("chat.setupPage.start")}
               </button>
             </>
           }

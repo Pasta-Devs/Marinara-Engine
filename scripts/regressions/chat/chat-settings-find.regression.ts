@@ -36,6 +36,26 @@ await runNamedCases([
     },
   },
   {
+    // H1: the Tracker panel switch has no section of its own; Find a setting (and Ctrl+K, which searches the same
+    // catalog) lands on its row under Agents › Trackers Control, and names Enable agents as the switch that shows it.
+    name: "the Tracker panel switch is found by its name and by the words people type for it",
+    run: () => {
+      for (const query of ["tracker panel", "trackers", "hud", "dice"]) {
+        const found = searchChatSettings(query, roleplaySections, localize, roleplay).find(
+          (result) => result.label === en["ui.panels.trackerpanelappearancedrawer.trackerPanel"],
+        );
+        assert.ok(found, `"${query}" finds the Tracker panel switch`);
+        assert.equal(found.sectionId, "roleplay-agents");
+        assert.equal(found.setting?.card, "trackers-control");
+        assert.equal(found.setting?.shownBy, en["ui.chat.chatsettingsdrawer.enableAgents"]);
+      }
+      assert.equal(
+        searchChatSettings("tracker panel", roleplaySections, localize, roleplay)[0]?.label,
+        "Tracker panel",
+      );
+    },
+  },
+  {
     name: "the generation fields are found by their names and the words people type for them",
     run: () => {
       const advanced: ChatSettingsFindSection[] = [

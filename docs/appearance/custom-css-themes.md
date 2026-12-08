@@ -63,7 +63,7 @@ You can also get the theme files without the app: they're in the `themes` folder
 ## Activating a theme
 
 1. Click a theme's name in **Installed Themes**. The theme turns on in this browser tab.
-2. A bar asks **Keep this theme?** and counts down from 15 seconds. Pointing at the bar pauses the countdown.
+2. A bar asks **Keep this theme?** and counts down from 30 seconds. Pointing at the bar, or using the app to see how the theme looks, pauses the countdown.
 3. Click **Keep theme** to keep it. It now shows on your other devices too. Click **Go back**, or let the countdown run out, to return to your previous look.
 
 Click **Default Theme** to turn custom themes off. **Reset Appearance**, at the top of **Settings → Appearance → Theme**, also turns the theme off.
@@ -107,7 +107,7 @@ The [Theme Author Guide](theme-author-guide.md#your-first-theme-step-by-step) ha
 You don't have to write CSS yourself. Ask Professor Mari in plain words, such as "make me a cosy autumn theme that works on my phone" or "what's wrong with my Harbor theme?". She has a handbook for designing and reviewing themes and follows it:
 
 1. **She agrees the idea with you first.** She asks about the mood, Light or Dark (or both), your devices and whether you want pictures and weather, then sums up one look in a sentence, such as "frosted glass capsules on a sea backdrop".
-2. **She builds it switched off.** She tells you where to try it: pick it in **CSS Themes** and press **Keep theme** within 15 seconds. If you ask her to switch it on herself, your tab asks **Keep this theme?** the same way, and goes back if nobody answers.
+2. **She builds it switched off.** She tells you where to try it: pick it in **CSS Themes** and press **Keep theme** within 30 seconds. If you ask her to switch it on herself, your tab asks **Keep this theme?** the same way, and goes back if nobody answers.
 3. **She asks you to look.** Mari can't see your screen, so she names exact spots to check, in Light and Dark, and asks for a screenshot of anything that looks off. If Marinara switched the theme off, tell her the message: it names the reason, and she fixes that.
 4. **She can make its pictures.** With an image model set up in Connections, she makes backdrops, frames and icons, shows you each one first, and saves it into the theme when you say yes. She can also recolour the drawn trims (SVG pictures) in a theme. See [Ask Professor Mari to make the art](theme-author-guide.md#ask-professor-mari-to-make-the-art).
 
@@ -229,7 +229,7 @@ The classes, data attributes and variables below let a theme style these parts t
 | Title bar                                                                                       | `.mari-window__header`                                            |
 | Title and its icon                                                                              | `.mari-window__title-row`                                         |
 | Title                                                                                           | `.mari-window__title`                                             |
-| Title bar buttons (Reset view, favorite layout star, Tracker Panel, pin, lock, close, Put back) | `.mari-window__controls` (each button is `.mari-window__control`) |
+| Title bar buttons (Reset view, favorite layout star, Tracker panel, pin, lock, close, Put back) | `.mari-window__controls` (each button is `.mari-window__control`) |
 | Window content                                                                                  | `.mari-window__body`                                              |
 | Resize edges and corners                                                                        | `.mari-window__resize-handle`                                     |
 | The corner mark shown while the pointer or focus is in a window                                 | `.mari-window__resize-grip`                                       |
@@ -262,7 +262,7 @@ The classes, data attributes and variables below let a theme style these parts t
 - `data-dragging` is `"true"` on a drawer while its title is dragged, and `data-drop-target` is `"true"` on a window while a popped-out drawer is held over it, ready to go back.
 - A bubble has the `data-window` of its window and `data-minimized="true"`, for example `.mari-window-bubble[data-window="control:volume"]`. Control windows are named `control:game`, `control:session`, `control:volume`, `control:assets`, `control:connected-chat`, `control:package:<package>` and `control:beholder:<package>`. `data-dragging` is `"true"` on a bubble while it is dragged. A bubble that shows a live summary instead of its icon, such as a minimized World State tracker, has `data-banner="true"` and grows as wide as the summary.
 - A locked bubble has `data-locked="true"`, including the Chat settings button. It still opens its window, but cannot be moved until the window is unlocked. Use `.mari-window-bubble[data-locked="true"]` to give these buttons a distinct appearance.
-- On a phone, windows have `data-presentation="sheet"`, and so do their bubbles, which are slightly larger. The Tracker Panel's bubble is `.mari-window-bubble[data-tracker-panel-toggle="bubble"]`.
+- On a phone, windows have `data-presentation="sheet"`, and so do their bubbles, which are slightly larger. The Tracker panel's bubble is `.mari-window-bubble[data-tracker-panel-toggle="bubble"]`.
 - The Chat settings button is a bubble too: `.mari-window-bubble[data-chat-settings-button]`, with `data-open="true"` while Chat settings is open.
 - A popped-out section shrinks to a bubble with `data-drawer-host` (the window it came from), and its window's **Put back** button is `[data-window-control="put-back"]`.
 

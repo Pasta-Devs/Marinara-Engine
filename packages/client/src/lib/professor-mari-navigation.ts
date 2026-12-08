@@ -44,7 +44,8 @@ export type ProfessorMariNavigationTarget =
         | "agent-catalog"
         | "game-assets"
         | "schedules"
-        | "prompt-viewer";
+        | "prompt-viewer"
+        | "image-settings";
     }
   | {
       kind: "window";

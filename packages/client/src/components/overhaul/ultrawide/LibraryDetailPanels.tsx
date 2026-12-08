@@ -176,9 +176,14 @@ function TokenBudget({ parts, total }: { parts: BudgetPart[]; total: number }) {
   );
 }
 
+/** A cached list, or none while it loads; never a value of another shape (QC panel 5, p2-08). */
+function listOf<T>(data: readonly T[] | undefined | null): readonly T[] {
+  return Array.isArray(data) ? data : [];
+}
+
 function useLinkedLorebooks(match: (book: Lorebook) => boolean) {
   const lorebooks = useLorebooks(undefined, { includeHidden: true });
-  return useMemo(() => (lorebooks.data ?? []).filter(match), [lorebooks.data, match]);
+  return useMemo(() => listOf(lorebooks.data).filter(match), [lorebooks.data, match]);
 }
 
 /** Characters: the picked card. */
@@ -199,7 +204,7 @@ export function CharacterDetail({
   const data = parseCardData((character.data as { data?: unknown } | undefined)?.data);
   const chats = useChats();
   const withThem = useMemo(
-    () => newestFirst((chats.data ?? []).filter((chat) => chat.characterIds.includes(card.id))),
+    () => newestFirst(listOf(chats.data).filter((chat) => chat.characterIds.includes(card.id))),
     [card.id, chats.data],
   );
   const matchBook = useMemo(
@@ -288,7 +293,7 @@ export function PersonaDetail({
   const data = persona.data;
   const chats = useChats();
   const asThem = useMemo(
-    () => newestFirst((chats.data ?? []).filter((chat) => chat.personaId === card.id)),
+    () => newestFirst(listOf(chats.data).filter((chat) => chat.personaId === card.id)),
     [card.id, chats.data],
   );
   const matchBook = useMemo(
@@ -369,7 +374,7 @@ export function LorebookDetail({
   const full = useLorebook(book.id);
   const entries = useLorebookEntries(book.id);
   const list = useMemo(
-    () => [...(entries.data ?? [])].sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || a.name.localeCompare(b.name)),
+    () => [...listOf(entries.data)].sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || a.name.localeCompare(b.name)),
     [entries.data],
   );
   const [pickedEntry, setPickedEntry] = useState<string | null>(null);
@@ -501,7 +506,7 @@ export function PresetDetail({
   const localize = useLocalizedUiText();
   const chats = useChats();
   const using = useMemo(
-    () => newestFirst((chats.data ?? []).filter((chat) => chat.promptPresetId === preset.id)),
+    () => newestFirst(listOf(chats.data).filter((chat) => chat.promptPresetId === preset.id)),
     [chats.data, preset.id],
   );
   return (

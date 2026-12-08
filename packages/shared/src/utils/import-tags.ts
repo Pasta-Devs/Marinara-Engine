@@ -125,3 +125,26 @@ export function parseTagList(raw: unknown): string[] {
   if (!Array.isArray(value)) return [];
   return value.filter((tag): tag is string => typeof tag === "string" && tag.trim() !== "").map((tag) => tag.trim());
 }
+
+/**
+ * A card's tags without the ones imports add ("Imported", the source tags, and the bot-browser site's tag when
+ * given), for exports to other apps: those tags are this library's own bookkeeping.
+ * ponytail: a card whose author really tagged it "ST" or "Imported" loses that tag in a compatible export too;
+ * recording the tags each import added (and keeping that record through card updates) would spare it.
+ */
+export function withoutImportTags(
+  tags: readonly unknown[] | null | undefined,
+  botBrowserSource?: string | null,
+): string[] {
+  const drop = new Set(
+    [
+      IMPORTED_TAG,
+      ...Object.values(IMPORT_SOURCE_TAGS),
+      ...(botBrowserSource ? [botBrowserSourceTag(botBrowserSource)] : []),
+    ]
+      .map((tag) => tag.trim().toLowerCase())
+      .filter(Boolean),
+  );
+  const own = Array.isArray(tags) ? tags.filter((tag): tag is string => typeof tag === "string") : [];
+  return own.filter((tag) => !drop.has(tag.trim().toLowerCase()));
+}

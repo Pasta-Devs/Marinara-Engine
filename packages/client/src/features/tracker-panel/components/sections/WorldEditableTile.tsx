@@ -180,10 +180,13 @@ export function WorldValueText({
   className?: string;
   minScale?: number;
 }) {
+  const { t: localizeUi } = useUiTranslation();
   const trackerWindow = useTrackerWindow();
   const trackerDocument = trackerWindow.document;
   const text = value === null || value === undefined ? "" : String(value);
-  const displayText = text || "Not recorded";
+  const empty = !text;
+  // One calm wording for a value no tracker has set yet, in plain sentence case (not the instrument font's capitals).
+  const displayText = text || localizeUi("ui.trackerPanel.empty.notSetYet");
   const containerRef = useRef<HTMLSpanElement>(null);
   const measureRef = useRef<HTMLSpanElement>(null);
   const [fit, setFit] = useState({ scale: 1, fontSize: 0, lineHeight: 0 });
@@ -260,7 +263,9 @@ export function WorldValueText({
       className={cn(
         "relative block min-w-0 overflow-hidden whitespace-pre-wrap break-words [overflow-wrap:anywhere] leading-5",
         className,
+        empty && "font-sans !normal-case !tracking-normal italic opacity-60",
       )}
+      data-tracker-value-empty={empty ? "true" : undefined}
       dir="auto"
     >
       <span

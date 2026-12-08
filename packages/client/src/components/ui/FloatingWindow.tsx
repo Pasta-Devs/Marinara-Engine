@@ -69,6 +69,7 @@ import {
 } from "../../stores/floating-window.store";
 import { WindowTitle } from "../../lib/theme-slots";
 import { isOpaqueColor } from "../../lib/opaque-color";
+import { afterNextPaint } from "../../lib/after-paint";
 
 export type FloatingWindowCloseReason = "close-button" | "escape" | "outside-pointer";
 
@@ -133,6 +134,8 @@ export interface FloatingWindowProps {
     bubbleBadge?: ReactNode;
     /** Collect this phone launcher in Chat tools; the window and its contents stay here. */
     phoneMenu?: boolean;
+    /** A phone shows no bubble: a launcher elsewhere opens the sheet (the tracker strip under the top bar). */
+    phoneLauncherElsewhere?: boolean;
   };
   className?: string;
   sheetClassName?: string;
@@ -547,7 +550,9 @@ export function FloatingWindow({
   const focusBubbleRef = useRef(false);
   // A phone shows a minimizable window as its bubble, and as a sheet while it is open.
   const phoneBubble = sheet && !!minimizable;
-  const phoneMenu = phoneBubble && minimizable?.phoneMenu === true;
+  // A launcher in Chat tools or elsewhere: no bubble, and closing hands focus back to that launcher.
+  const phoneLauncherElsewhere = phoneBubble && minimizable?.phoneLauncherElsewhere === true;
+  const phoneMenu = phoneBubble && (minimizable?.phoneMenu === true || phoneLauncherElsewhere);
   const openInStore = useFloatingWindowStore((state) => state.open[id] === true);
   const savedPhoneBubble = useFloatingWindowStore((state) => state.phoneBubbles[id]);
   const phoneBounds = usePhoneBubbleBounds(phoneBubble);
@@ -559,11 +564,11 @@ export function FloatingWindow({
   const helpTarget = rootAttributes?.["data-chat-help"];
   const menuHelpTarget = typeof helpTarget === "string" ? helpTarget : undefined;
   useLayoutEffect(() => {
-    if (!phoneMenu || hidden || !menuLabel) return;
+    if (!phoneMenu || phoneLauncherElsewhere || hidden || !menuLabel) return;
     return useChatToolsMenuStore
       .getState()
       .register({ id, label: menuLabel, icon: menuIcon, badge: menuBadge, helpTarget: menuHelpTarget });
-  }, [hidden, id, menuBadge, menuHelpTarget, menuIcon, menuLabel, phoneMenu]);
+  }, [hidden, id, menuBadge, menuHelpTarget, menuIcon, menuLabel, phoneLauncherElsewhere, phoneMenu]);
 
   const limits = useMemo(() => ({ minWidth, minHeight }), [minHeight, minWidth]);
   // On a phone a popped-out drawer becomes a bubble, so sheets host drawers too.
@@ -686,6 +691,24 @@ export function FloatingWindow({
   );
   const requestCloseRef = useRef(requestClose);
   requestCloseRef.current = requestClose;
+
+  // Escape right after opening, while focus is still on the button that opened the window (the top bar's Chat
+  // settings), closes it too, as it would from inside the window (phone panel p8-11).
+  useEffect(() => {
+    if (hidden || minimized || pinned) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented || event.isComposing || isModalOverlayOpen()) return;
+      const active = document.activeElement;
+      if (
+        !(active instanceof Element) ||
+        active.closest("[data-window-opener]")?.getAttribute("data-window-opener") !== id
+      )
+        return;
+      requestCloseRef.current("escape");
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [hidden, id, minimized, pinned]);
 
   // Pop out: the window moves into a separate browser window and back. Opening it must run straight
   // from the click (Picture-in-Picture needs its user activation), so nothing awaits before it.
@@ -932,7 +955,11 @@ export function FloatingWindow({
     const target = event.target;
     // Portalled dialogs bubble through this component in React; only presses inside the window count.
     if (!(target instanceof Element) || !rootRef.current?.contains(target)) return;
-    if (pinned || target.closest(KEEPS_ESCAPE_SELECTOR) || isModalOverlayOpen()) return;
+    // An empty field has no edit for Escape to cancel, so there it closes the window like anywhere else (Chat
+    // settings' search, which has focus when the pane opens, kept it from closing: phone panel p8-11).
+    const field = target.closest(KEEPS_ESCAPE_SELECTOR);
+    const emptyField = field instanceof HTMLInputElement && field.value === "";
+    if (pinned || (field && !emptyField) || isModalOverlayOpen()) return;
     // Menus inside the window close on Escape through document listeners, which run after this one.
     // Wait until the press has reached them all, and close only if none of them claimed it.
     const pressed = event.nativeEvent;
@@ -949,12 +976,24 @@ export function FloatingWindow({
     if (!root || hidden || minimized) return;
     const measure = () => root.toggleAttribute("data-opaque-bg", isOpaqueColor(getComputedStyle(root).backgroundColor));
     measure();
-    const themeObserver = new MutationObserver(measure);
+    // <html>'s style also changes for layout (the chat's insets, the keyboard), several times while a window opens.
+    // Reading the colour right then made WebKit work out the whole page's style again each time (about 250 ms per
+    // read at iPad size). Read it once the next frame is out, when the style is already current.
+    let cancelRead: (() => void) | null = null;
+    const themeObserver = new MutationObserver(() => {
+      cancelRead ??= afterNextPaint(() => {
+        cancelRead = null;
+        measure();
+      });
+    });
     themeObserver.observe(document.documentElement, {
       attributes: true,
       attributeFilter: ["class", "style", "data-theme"],
     });
-    return () => themeObserver.disconnect();
+    return () => {
+      themeObserver.disconnect();
+      cancelRead?.();
+    };
   }, [className, hidden, minimized, poppedOut]);
 
   const minimizedBubble =

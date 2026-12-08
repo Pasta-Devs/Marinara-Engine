@@ -4,7 +4,7 @@
 // Owner decision: say who replied, never read the reply itself. One announcement per run; calls that come
 // within COALESCE_MS of each other (two group turns, a reply and "Copied") are said together, so the second
 // never overwrites the first in the one live region.
-import { announce } from "./live-announcer";
+import { announce, clearAnnouncement } from "./live-announcer";
 
 export const COALESCE_MS = 600;
 /** More names than this are said as "Wren, Kit and 2 others". */
@@ -91,4 +91,15 @@ export function queueAnnouncement(text: string) {
     queued = [];
     announce(joined);
   }, COALESCE_MS);
+}
+
+/**
+ * Another chat opened: what was queued or said about the last one goes, so it isn't read out as if it were about this
+ * one (QC panel 5, p7-13).
+ */
+export function clearChatAnnouncements() {
+  queued = [];
+  if (flushTimer) clearTimeout(flushTimer);
+  flushTimer = null;
+  clearAnnouncement();
 }

@@ -82,6 +82,24 @@ assert.equal(
 assert.equal(rowLayout.labels.get("a")?.text, "Saltmarsh Harbor", "a name with room is not shortened");
 assert.equal(rowLayout.labels.get("c")?.text, "Smugglers Cut");
 
+// An outer place's long name is not cut short by the map's edge: the map is widened to hold it (panel p10-11).
+{
+  const edge = [
+    { id: "w", x: 0, y: 0, label: "Western Watchtower Ruins" },
+    { id: "e", x: 300, y: 0, label: "Eastern Lighthouse Steps" },
+  ];
+  for (const scale of [1, Math.pow(1.5, -1.12)]) {
+    const layout = checkNoOverlap(edge, scale, `long outer names at visual scale ${scale.toFixed(2)}`);
+    assert.equal(layout.labels.get("w")?.text, "Western Watchtower Ruins");
+    assert.equal(layout.labels.get("e")?.text, "Eastern Lighthouse Steps");
+  }
+  assert.deepEqual(
+    layoutNodeMap(edge, 1).bounds,
+    layoutNodeMap(edge, Math.pow(1.5, -1.12)).bounds,
+    "the bounds do not change with zoom, so places stay put",
+  );
+}
+
 // A one-column map, a dense cluster, two places on one spot and long names.
 checkNoOverlap(
   [0, 1, 2, 3].map((i) => ({ id: `col${i}`, x: 50, y: i * 12, label: `Level ${i} of the Long Crypt` })),
@@ -140,7 +158,16 @@ for (const zoom of [1, 0.5]) {
       `zoom ${zoom}: place ${id} is drawn where the layout put it`,
     );
   }
-  assert.match(html, /data-placement="above"[^>]*>The Gull and Lan…<\/text>/u, `zoom ${zoom}: the name is above`);
+  assert.match(
+    html,
+    /data-placement="above"[^>]*>The Gull and Lantern<\/text>/u,
+    `zoom ${zoom}: the name is above, whole, as there is room for it there`,
+  );
+  assert.ok(
+    html.lastIndexOf("<line") < html.indexOf("data-placement=") &&
+      html.lastIndexOf("<circle") < html.indexOf("data-placement="),
+    `zoom ${zoom}: names are drawn over every road and circle, never under one`,
+  );
   assert.match(html, /<title>The Gull and Lantern<\/title>/u, "the whole name is still in the place's tooltip");
   assert.doesNotMatch(html, />Lighthouse<\/text>/u, "an undiscovered place keeps its name hidden");
   const minWidth = Number(/min-width:(\d+)px/u.exec(html)?.[1]);

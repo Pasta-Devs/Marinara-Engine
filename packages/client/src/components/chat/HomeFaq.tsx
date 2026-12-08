@@ -305,7 +305,7 @@ export const HOME_FAQ_ITEMS: HomeFaqItem[] = [
     answer: "Yes. Open Settings, then Appearance.",
     bullets: [
       "Accent Color controls the shared chat chrome accents, including many button borders and icon states.",
-      "Tracker Panel background and Chat Chrome Text Color control tracker and expandable-window surfaces separately.",
+      "Tracker panel background and Chat Chrome Text Color control tracker and expandable-window surfaces separately.",
       "Light mode should swap chrome text and surfaces to readable light-theme colors automatically.",
     ],
   },
@@ -413,7 +413,7 @@ export const HOME_FAQ_ITEMS: HomeFaqItem[] = [
       "Choose an Illustrator prompt mode from that chat's agent menu, or edit the agent prompt from the Agents tab.",
     bullets: [
       "Background is the default mode. Illustration, Comic Page, Colored Manga, B&W Manga, and Selfie remain selectable per chat.",
-      "Use the default style from Style Profiles in Advanced settings when you want a shared image style.",
+      "Pick a default style under Library > Chat setups > Image settings > Styles when you want a shared image style.",
     ],
   },
   {

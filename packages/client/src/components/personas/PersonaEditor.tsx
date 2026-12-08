@@ -1,4 +1,5 @@
 import { scrollBehavior } from "../../lib/reduced-motion";
+import { focusAvatarCrop } from "../../lib/avatar-default-crop";
 import { cardGalleryTileSrc } from "../../lib/card-gallery-tile-src";
 import { Images as VersionImagesIcon } from "lucide-react";
 import { CardProseSectionHeader, type CardProseSectionHeaderProps } from "../cards/CardProse";
@@ -187,6 +188,7 @@ import { leaveWithoutSaving } from "../../lib/editor-leave";
 import { isOverhaulLook, useOverhaulLook } from "../../stores/overhaul.store";
 import { AddFieldChips, EditorRail } from "../overhaul/EditorRail";
 import { CardInspector } from "../overhaul/ultrawide/CardInspector";
+import { CardTokenTotal } from "../overhaul/CardTokenTotal";
 import { OvEditorHead } from "../overhaul/EditorChrome";
 import { MariContextChip } from "../chat/MariContextChip";
 import { CopyIdLine } from "../overhaul/CopyIdLine";
@@ -293,7 +295,7 @@ const OVERHAUL_SECTION_LABELS: Record<TabId, string> = {
   metadata: "Details",
   card: "Card",
   convo: "Conversation profile",
-  lorebook: "Lorebook",
+  lorebook: "Persona lorebook",
   images: "Images",
   colors: "Colors",
   rpstats: "Roleplay stats",
@@ -1634,6 +1636,8 @@ export function PersonaEditor() {
       const image = uploaded[0];
       if (!image) throw new Error(localizeUi("ui.characters.charactersheet.generatedSaveFailed"));
       updateField("characterSheetImageId", image.id);
+      // "Created and selected": a new sheet is also the one used as the likeness reference.
+      updateField("useCharacterSheetAsReference", true);
       toast.success(localizeUi("ui.characters.charactersheet.created"));
     },
     [formData?.name, localizeUi, updateField, uploadCharacterSheet],
@@ -2279,6 +2283,7 @@ export function PersonaEditor() {
       title={formData.name}
       onTitleChange={(value) => updateField("name", value)}
       titlePlaceholder={localizeUi("ui.personas.personaeditor.personaName")}
+      meta={<CardTokenTotal kind="persona" data={formData as unknown as Record<string, unknown>} />}
       save={{ dirty, onSave: handleSave, disabled: saveDisabled }}
       menu={headerMenuItems.map((item) => ({
         label: item.label,
@@ -2303,11 +2308,7 @@ export function PersonaEditor() {
             <button
               type="button"
               className="ov-chip-btn"
-              onClick={() =>
-                document
-                  .getElementById("ov-avatar-crop")
-                  ?.scrollIntoView({ behavior: scrollBehavior(), block: "center" })
-              }
+              onClick={() => focusAvatarCrop()}
             >
               {localizeUi("ui.overhaul.crop", { defaultValue: "Crop" })}
             </button>
@@ -3157,6 +3158,8 @@ function PersonaSpritesTab({
 
   const spriteGenProps: SpriteGeneratorProps = {
     entityId: personaId,
+    entityName: personaName,
+    referenceGallery: { kind: "persona", id: personaId },
     initialSpriteType: category === "full-body" ? "full-body" : "expressions",
     existingExpressionSprites: portraitExpressionSprites,
     defaultAppearance: defaultAppearance,
@@ -4090,7 +4093,8 @@ function PersonaMetadataTab({
   return (
     <div className="space-y-5">
       <SectionHeader
-        title={localizeUi("editor.tabs.metadata")}
+        // The new layout's rail calls this section Details; its title says the same (QC panel 5, p3-09).
+        title={localizeUi(overhaulMeta ? "editor.tabs.details" : "editor.tabs.metadata")}
         subtitle={localizeUi("ui.personas.personametadatatab.basicPersonaInfoNameTitleCreatorVersionAvatarTags")}
         helpText={PERSONA_METADATA_HELP}
       />
@@ -4732,7 +4736,7 @@ function PersonaVersionHistoryPanel({
                 </span>
                 <span className="block truncate text-[0.625rem] text-[var(--muted-foreground)]">
                   {formatCardVersionTimestamp(version.createdAt)}
-                  {!version.isCurrent && version.source
+                  {!version.isCurrent && version.source && version.source !== "manual"
                     ? localizeUi("ui.personas.personaversionhistorypanel.value1", { value1: version.source })
                     : ""}
                 </span>

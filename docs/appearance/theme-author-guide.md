@@ -14,7 +14,7 @@ A theme is a short list of settings written in CSS, the language web pages use f
 4. Change a colour. Find a line such as `--primary: #3fae7a;` and replace the colour. `#3fae7a` is a hex colour code. Any colour picker on the web gives you one. Names such as `teal` work too.
 5. Leave **Preview** on. The app changes as you type, so you see each change at once.
 6. Look under the editor. **No CSS problems found.** means the CSS is fine. Otherwise each problem shows with its line number, such as a missing `;` or `}`.
-7. Click **Save**. Your new theme turns on, and Marinara asks **Keep this theme?** Click **Keep theme** within 15 seconds, or it goes back to your old look.
+7. Click **Save**. Your new theme turns on, and Marinara asks **Keep this theme?** Click **Keep theme** within 30 seconds, or it goes back to your old look.
 
 The tokens most people change first:
 
@@ -102,7 +102,7 @@ mari-protected, mari-theme-important, theme, base, components, utilities, mari-a
   after the screen was checked. Animations can use any delay.
 
 The way back always works: `?safe` in the URL, **Escape three times**, or Ctrl+K > "Custom theme"
-turns the theme off. A new theme asks "Keep this theme?" and goes back after 15 seconds.
+turns the theme off. A new theme asks "Keep this theme?" and goes back after 30 seconds.
 
 ## Colour tokens
 

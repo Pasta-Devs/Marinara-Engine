@@ -15,7 +15,7 @@ Picking a model for the **Voice** job turns text to speech on. It does not make 
 
 1. Open **Library → Connections** and click **Jobs ›** under **Main model**. On the **Jobs** page, click **Voice**. The **Model for Voice** window opens.
 2. Pick a voice model from one of your accounts, or a voice engine on this device such as **Local PocketTTS**. The **Voice** job shows your pick.
-3. No voice account yet? Click **Add account** at the bottom of the window, or **New connection** on the Connections page and open the **Voice** tab.
+3. No voice account yet? Click **New connection** at the bottom of the window, or **New connection** on the Connections page and open the **Voice** tab.
 4. To turn text to speech off, click **Voice** again and choose **Turn voice off**. While it is off, nothing is read aloud.
 
 A voice service is the service that makes the audio. Marinara supports these:
@@ -44,7 +44,7 @@ If the chosen account is deleted or unusable, the row shows **The voice account 
 
 ## Set the address, key and model
 
-The **Add account** window asks for the key or address only. To change them later, click **⋯** on the account in **Connections**, then **Edit account**. Skip this when you chose an Audio account. The account supplies these.
+The **New connection** window asks for the key or address only. To change them later, click **⋯** on the account in **Connections**, then **Edit account**. Skip this when you chose an Audio account. The account supplies these.
 
 1. Check **Address**. Each service fills in a default (table below). Change it only for a proxy or a server you run. For **OpenAI-compatible**, the address can be the server's `/v1` address or its full speech URL ending in `/audio/speech`.
 2. Paste your key into **API key**. To keep an existing key, leave the masked dots. To remove it, clear the field.

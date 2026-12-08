@@ -4974,14 +4974,18 @@ console.info("Command Center regression checks passed.");
   assert.equal(intent.results[0]?.id, "action:detach-from-chat:character:eliza", "a verb row still leads");
   assert.equal(intent.groups[0]?.id, "top-hit", "as the Top hit, which is always first");
   assert.equal(pickDefaultOmnibarRow(agents.results)?.id, "agents");
+  // QC panel 5 p6-05: the first row is always selected; a switch there waits for a second Enter (autoSelectedRowWaits).
+  const { autoSelectedRowWaits } =
+    await import("../../packages/client/src/components/layout/omnibar/omnibar-keyboard.js");
   assert.equal(
     pickDefaultOmnibarRow([
       agentsToggle,
       { id: "ask-professor-mari", title: "Ask", category: "professor" as const, score: -1 },
-    ]),
-    null,
-    "a switch is never Enter's default row, and Mari is not picked over it",
+    ])?.id,
+    agentsToggle.id,
+    "the first row is selected, and Mari is not picked over it",
   );
+  assert.equal(autoSelectedRowWaits(agentsToggle as never, "agents"), true, "but Enter does not flip the switch");
   assert.equal(
     pickDefaultOmnibarRow([{ id: "ask-professor-mari", title: "Ask", category: "professor" as const, score: 500 }])?.id,
     "ask-professor-mari",

@@ -15,7 +15,7 @@
 //   covered      a button is under something else, so a tap lands on the wrong thing
 //   greeting     Home's buttons sit beside the greeting (over the hero's art) instead of under it
 //   off-center   an icon tile's icon is off the tile's middle (Things to try with large text)
-//   heading      a Library table's column heading is off its column's middle (Connections' Models, Nov 19)
+//   heading      a Library table's column heading doesn't line up with its column's values (text left, counts right)
 //   sticky-gap   a sticky header stops short of its scroller's top edge, so scrolled content shows above it
 //
 // Every finding names the element (a short CSS path) and the numbers, so a report reads without a screenshot.
@@ -447,23 +447,124 @@ export function detectLayoutProblems(options = {}) {
       add("off-center", el, `its icon sits ${Math.round(dx)}px across, ${Math.round(dy)}px down from the middle`, rect);
   }
 
-  // ── heading: a Library table's column heading off the middle of its column ──
-  // Every Library table centers its headings (Nov 19); a page rule aligning a column's cells must not catch the
-  // heading too (Connections' MODELS sat at the left of its column).
-  for (const th of scope.querySelectorAll(".ov-table th")) {
-    if (!th.textContent.trim() || ignored(th, "heading") || !shown(th)) continue;
-    const range = document.createRange();
-    range.selectNodeContents(th);
-    const text = range.getBoundingClientRect();
-    if (text.width < 1) continue;
-    const rect = th.getBoundingClientRect();
-    const style = styleOf(th);
-    const left = rect.left + parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft);
-    const right = rect.right - parseFloat(style.borderRightWidth) - parseFloat(style.paddingRight);
-    // A heading wider than its column can't be centered; that's a width problem, not this one.
-    if (text.width >= right - left) continue;
-    const dx = text.left + text.width / 2 - (left + right) / 2;
-    if (Math.abs(dx) > 3) add("heading", th, `the heading sits ${Math.round(dx)}px from its column's middle`, rect);
+  // ── heading: a Library table's column heading that doesn't sit with its column's values ──
+  // Headings line up with what is under them (Dec 8): a text column's heading starts where its values start, a
+  // count's heading ends where the counts end, a centred column's heading is centred. The heading is compared with
+  // the first row that has a value in its column, on whichever edge that cell aligns to. It catches a page rule that
+  // aligns a column's cells but not its heading (Connections' MODELS, Nov 19), and headings centred over
+  // left-aligned names (Dec 6).
+  const contentBox = (cell) => {
+    const rect = cell.getBoundingClientRect();
+    const style = styleOf(cell);
+    return {
+      left: rect.left + parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft),
+      right: rect.right - parseFloat(style.borderRightWidth) - parseFloat(style.paddingRight),
+    };
+  };
+  // What is drawn in a cell: its text and pictures, not the boxes around them (a block that holds a count is as wide
+  // as the cell, while the count itself sits at its right).
+  // Seen on screen (a decorative thumbnail hidden from screen readers still counts).
+  const drawn = (el) => {
+    if (!el.getClientRects().length) return false;
+    for (let node = el; node && node !== document.documentElement; node = node.parentElement) {
+      const style = styleOf(node);
+      if (style.visibility === "hidden" || style.display === "none" || Number(style.opacity) < 0.05) return false;
+    }
+    return true;
+  };
+  const inkOf = (cell) => {
+    let left = Infinity;
+    let right = -Infinity;
+    const take = (box) => {
+      if (box.width < 1 || box.height < 1) return;
+      left = Math.min(left, box.left);
+      right = Math.max(right, box.right);
+    };
+    const walker = document.createTreeWalker(cell, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      if (node.nodeType === Node.TEXT_NODE) {
+        if (!node.textContent.trim() || !node.parentElement || !drawn(node.parentElement)) continue;
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        for (const box of range.getClientRects()) take(box);
+      } else if (drawn(node)) {
+        // Pictures, controls, and painted boxes such as a thumbnail's placeholder swatch.
+        const style = styleOf(node);
+        const painted =
+          style.backgroundImage !== "none" || !/^(transparent|rgba\(0, 0, 0, 0\))$/.test(style.backgroundColor);
+        if (node.matches("img, svg, canvas, video, input, select, button, [role=switch]") || painted) {
+          take(node.getBoundingClientRect());
+        }
+      }
+    }
+    return right > left ? { left, right, width: right - left } : null;
+  };
+  const columnOf = (cell) => {
+    let column = 0;
+    for (let prev = cell.previousElementSibling; prev; prev = prev.previousElementSibling) column += prev.colSpan || 1;
+    return column;
+  };
+  const cellAt = (row, column) => {
+    let at = 0;
+    for (const cell of row.cells) {
+      if (at === column) return (cell.colSpan || 1) === 1 ? cell : null;
+      at += cell.colSpan || 1;
+      if (at > column) return null;
+    }
+    return null;
+  };
+  for (const th of scope.querySelectorAll(".ov-table thead th")) {
+    if (!th.textContent.trim() || ignored(th, "heading") || !shown(th) || (th.colSpan || 1) > 1) continue;
+    // A one-cell header row is a card's title (Connections' account cards), not a column heading.
+    if (th.parentElement && th.parentElement.cells.length < 2) continue;
+    const text = inkOf(th);
+    if (!text) continue;
+    const box = contentBox(th);
+    // A heading wider than its column has no room to line up; that's a width problem, not this one.
+    if (text.width >= box.right - box.left) continue;
+    const table = th.closest("table");
+    const column = columnOf(th);
+    let value = null;
+    let cell = null;
+    for (const row of table?.tBodies?.[0]?.rows ?? []) {
+      const candidate = cellAt(row, column);
+      if (!candidate || !shown(candidate)) continue;
+      value = inkOf(candidate);
+      if (value) {
+        cell = candidate;
+        break;
+      }
+    }
+    if (!cell || !value) continue;
+    const cellBox = contentBox(cell);
+    // Where the values sit in their cells: at the left, at the right, or in the middle.
+    const leftGap = value.left - cellBox.left;
+    const rightGap = cellBox.right - value.right;
+    // Values that touch neither edge (a name after an icon) go by the cell's own alignment.
+    const rtl = styleOf(cell).direction === "rtl";
+    const textAlign = styleOf(cell).textAlign;
+    const declared =
+      textAlign === "center"
+        ? "center"
+        : textAlign === "right" || (textAlign === "end" && !rtl) || (textAlign === "start" && rtl)
+          ? "right"
+          : "left";
+    const align = Math.abs(leftGap) <= 3 ? "left" : Math.abs(rightGap) <= 3 ? "right" : declared;
+    const dx =
+      align === "left"
+        ? text.left - value.left
+        : align === "right"
+          ? text.right - value.right
+          : text.left + text.width / 2 - (value.left + value.width / 2);
+    if (Math.abs(dx) > 3) {
+      const where = align === "left" ? "start" : align === "right" ? "end" : "middle";
+      add(
+        "heading",
+        th,
+        `the heading sits ${Math.round(dx)}px off its column's values (they ${where === "middle" ? "are centred" : `${where} at the ${align}`})`,
+        th.getBoundingClientRect(),
+      );
+    }
   }
 
   // ── sticky-gap: a header stuck to the top of a scrolled box, with a strip above it where the content shows ──

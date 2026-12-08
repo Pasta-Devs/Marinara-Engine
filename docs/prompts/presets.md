@@ -32,7 +32,20 @@ If the preset has variables, the **Configure Preset Variables** window opens. Se
 
 The editor does not save by itself. Click **Save** after every change. If you leave with unsaved edits, a warning offers **Keep editing**, **Discard** and **Save & close**.
 
-To export a preset, click **Export** at the top. Marinara asks you to save first if you have unsaved edits. To delete it, open the **⋯** menu at the top and choose **Delete preset**. In the classic layout, export is the up-arrow icon (tooltip **Export preset**) and delete is the trash icon.
+To export a preset, click **Export** at the top. Marinara asks you to save first if you have unsaved edits. For a file SillyTavern can import, open the **⋯** menu at the top and choose **Export for SillyTavern**. See [Export for SillyTavern](#export-for-sillytavern). To delete it, open the **⋯** menu at the top and choose **Delete preset**. In the classic layout, export is the up-arrow icon (tooltip **Export preset**) and delete is the trash icon.
+
+### Export for SillyTavern
+
+**Export for SillyTavern** saves the preset as a SillyTavern chat-completion preset. Import it in SillyTavern's **AI Response Configuration** panel. The file keeps:
+
+- the prompt order, each prompt's role, its on/off state and depth injections,
+- the XML or Markdown wrapping, written into the prompt text. A group becomes an opening and a closing prompt around its prompts,
+- the Character, Persona, World Info, Chat Examples and Chat History markers, as SillyTavern's own markers,
+- preset variables such as `{{POV}}`, filled in with the preset's default choice,
+- temperature, Top P, Top K, Min P, the penalties and the assistant prefill,
+- the regex scripts linked to the preset.
+
+Markers SillyTavern has no place for, such as Chat Summary, Memory Recall and agent data, are left out. **Export** (Marinara's own file) keeps everything.
 
 ## The Presets page
 
@@ -40,7 +53,7 @@ To export a preset, click **Export** at the top. Marinara asks you to save first
 
 To organize presets:
 
-- **⋯** at the end of a row (or right-click the row) has **Duplicate**, **Move to folder**, **Export**, **Select** and **Delete**. **Duplicate** makes an editable copy and opens it, which is how you customize a built-in preset. The default preset can't be deleted.
+- **⋯** at the end of a row (or right-click the row) has **Duplicate**, **Move to folder**, **Export**, **Export for SillyTavern**, **Select** and **Delete**. **Duplicate** makes an editable copy and opens it, which is how you customize a built-in preset. The default preset can't be deleted.
 - Drag a row above or below another to set your own order. The sort menu switches to **My order**.
 - **New folder** (the folder icon next to the title) groups presets. Drag a preset onto a folder, or use **Move to folder**.
 - **Select** (the check icon next to the title) lets you pick several presets, then **Move to folder**, **Export** (one `marinara-presets.zip`) or **Delete** them from the bar at the bottom.

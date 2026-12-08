@@ -1070,8 +1070,10 @@ export function PeekPromptModal({ data: originalData, onClose }: PeekPromptModal
       } else go();
     };
     const notices: ReactNode[] = [];
+    // Notes about the request itself. On a phone they fold under one line, so the prompt starts near the top.
+    const infoNotices: ReactNode[] = [];
     if (canShowCurrent)
-      notices.push(
+      infoNotices.push(
         <p key="current" className="ov-peek__note">
           {localizeUi(
             showCurrent ? "ui.chat.peekpromptmodal.currentContextHint" : "ui.chat.peekpromptmodal.sentRequestHint",
@@ -1088,31 +1090,31 @@ export function PeekPromptModal({ data: originalData, onClose }: PeekPromptModal
         </p>,
       );
     if (data.agentNote)
-      notices.push(
+      infoNotices.push(
         <p key="agent" className="ov-peek__note">
           {localizeUi("ui.chat.peekpromptmodal.note")} {data.agentNote}
         </p>,
       );
     if (fallbackNote)
-      notices.push(
+      infoNotices.push(
         <p key="fallback" className="ov-peek__note">
           {fallbackNote}
         </p>,
       );
     if (gen?.tokensLastRequestInput != null)
-      notices.push(
+      infoNotices.push(
         <p key="last" className="ov-peek__note">
           {localizeUi("ui.chat.peekpromptmodal.lastRequestInput", { tokens: fmtTokens(gen.tokensLastRequestInput) })}
         </p>,
       );
     if ((gen?.requestCount ?? 0) > 1)
-      notices.push(
+      infoNotices.push(
         <p key="multi" className="ov-peek__note">
           {localizeUi("ui.chat.peekpromptmodal.toolRequestUsageHint")}
         </p>,
       );
     if (planner)
-      notices.push(
+      infoNotices.push(
         <p key="planner" className="ov-peek__note">
           {localizeUi("ui.chat.peekpromptmodal.toolPlanner")}: {planner.provider} / {planner.model} ·{" "}
           {planner.usage?.promptTokens != null && planner.usage.completionTokens != null
@@ -1487,6 +1489,16 @@ export function PeekPromptModal({ data: originalData, onClose }: PeekPromptModal
                   />
                 </div>
               ) : null}
+              {ovMobile && infoNotices.length > 0 ? (
+                <details className="ov-peek__notes">
+                  <summary className="ov-peek__note">
+                    {localizeUi("ui.chat.peekpromptmodal.aboutRequest", { count: infoNotices.length })}
+                  </summary>
+                  {infoNotices}
+                </details>
+              ) : (
+                infoNotices
+              )}
               {notices}
               {deferredQuery ? (
                 <>

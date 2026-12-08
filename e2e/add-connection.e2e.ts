@@ -73,7 +73,7 @@ test("a first run adds a connection from the empty new-chat gate and starts the 
 
     // No gate box: the Add window itself, and it names the chat that follows. Once a model is picked the
     // model screen has no back step, so the window takes its "Add models to …" heading as its title.
-    const dialog = page.getByRole("dialog", { name: /^(Add account|Add models to )/ });
+    const dialog = page.getByRole("dialog", { name: /^(New connection|Add models to )/ });
     await expect(dialog).toBeVisible();
     await expect(page.locator("[data-new-chat-connection-gate]")).toHaveCount(0);
     await expect(dialog.locator('[data-add-connection-service="openrouter"]')).toBeVisible();
@@ -435,7 +435,7 @@ test("unstarring the first model after starring a second keeps the model screen 
       useChatStore.getState().setPendingNewChatMode("conversation");
     });
     // The window is retitled "Add models to …" once a pick takes the model screen's back step away.
-    const dialog = page.getByRole("dialog", { name: /^(Add account|Add models to )/ });
+    const dialog = page.getByRole("dialog", { name: /^(New connection|Add models to )/ });
     await dialog.locator('[data-add-connection-service="custom"]').click();
     await dialog.getByLabel("Server address", { exact: true }).fill(provider.baseUrl);
     await dialog.locator("[data-add-connection-connect]").click();
@@ -493,7 +493,7 @@ test("the Add window lists providers by what they give; one search finds a provi
     const { openAddConnection } = await import("/src/lib/add-connection.ts" as string);
     openAddConnection();
   });
-  const dialog = page.getByRole("dialog", { name: "Add account", exact: true });
+  const dialog = page.getByRole("dialog", { name: "New connection", exact: true });
   const tile = (id: string) => dialog.locator(`[data-add-connection-service="${id}"]`);
 
   // Before typing: one provider list, with type chips for what each one gives.

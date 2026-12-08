@@ -21972,12 +21972,12 @@ test("with no connection, new-chat opens Add connection directly for every mode"
 
     // No dead-end gate box: the Add window opens at once (decision 29). #8456 made it add a provider only
     // (7168593eb2), so it no longer names the chat that follows.
-    const dialog = page.getByRole("dialog", { name: "Add account", exact: true });
+    const dialog = page.getByRole("dialog", { name: "New connection", exact: true });
     await expect(dialog).toBeVisible();
     await expect(page.locator(`[data-new-chat-connection-gate="${mode.mode}"]`)).toHaveCount(0);
 
     // Closing the window leaves the new chat too.
-    await dialog.getByRole("button", { name: "Close Add account", exact: true }).click();
+    await dialog.getByRole("button", { name: "Close New connection", exact: true }).click();
     await expect(dialog).toHaveCount(0);
     await expect
       .poll(() =>

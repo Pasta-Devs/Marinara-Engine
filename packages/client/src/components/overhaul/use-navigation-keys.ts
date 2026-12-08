@@ -24,7 +24,7 @@ import { isTypingTarget } from "../../lib/keyboard-shortcuts";
 import { isModalOverlayOpen } from "../../lib/layer-stack";
 import { useDialogStore } from "../../stores/dialog.store";
 import { overhaulTabKey, useOverhaulStore } from "../../stores/overhaul.store";
-import { navigationKeyPlan, tabKeyTarget } from "../../lib/navigation-keys";
+import { navigationKeyPlan, tabKeyTarget, tabMoveIndex } from "../../lib/navigation-keys";
 import { useUIStore } from "../../stores/ui.store";
 import { activateTab, closeTabAndMove, currentTabNow } from "./OverhaulTopBar";
 import { goBackPlace, goForwardPlace, placeHistoryActive, usePlaceHistory } from "./place-history";
@@ -83,6 +83,15 @@ export function useNavigationKeys(beforeTabChange?: () => void) {
         event.preventDefault();
         beforeTabChangeRef.current?.();
         closeTabAndMove(current, overhaul.tabs, currentKey);
+        return;
+      }
+      if (action.kind === "move") {
+        // Alt+Shift+Page Up / Page Down move the tab on screen, like the tab menu's Move left / Move right.
+        if (!currentKey) return;
+        const index = tabMoveIndex(overhaul.tabs, currentKey, action.step);
+        if (!overhaul.tabs.some((tab) => overhaulTabKey(tab) === currentKey)) return;
+        event.preventDefault();
+        if (index !== null) overhaul.moveTab(currentKey, index);
         return;
       }
       const target = tabKeyTarget(overhaul.tabs, currentKey, action);

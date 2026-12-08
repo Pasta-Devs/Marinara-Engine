@@ -36,13 +36,26 @@ export const usePlaceHistory = create<PlaceHistoryState>(() => ({
   canForward: false,
 }));
 
+/** Places drawn above Browse online, so they stay the place while it is open underneath. */
+const OWN_PAGES = new Set(["docs", "mari", "schedules", "prompt-viewer", "app"]);
+const BROWSE_ONLINE_PREFIX = "browse-online:";
+
 /**
  * The place to remember for the page on screen. An agent's page shares the Agents Library tab, but it is a step of its
  * own in the history: Back from it returns to the Agents list (with the filter it had), not past it (QC panel 4 #22).
  */
 export function historyPlaceNow(): Place {
   const place = currentTabNow();
-  const agentId = useUIStore.getState().agentDetailId;
+  const ui = useUIStore.getState();
+  // Browse online covers the page under it (Home, a Library section or a chat): it is a step of its own, so Back from it
+  // returns to where it was opened, Home included (QC panel 5 p1-01: Back from Find characters skipped Home).
+  if (ui.botBrowserOpen && !OWN_PAGES.has(place?.kind ?? "")) {
+    return {
+      kind: "library",
+      id: `${BROWSE_ONLINE_PREFIX}${ui.botBrowserKind === "lorebooks" ? "lorebooks" : "cards"}`,
+    };
+  }
+  const agentId = ui.agentDetailId;
   if (place?.kind === "library" && place.id === "agents" && agentId) return { kind: "agent", id: agentId };
   return place;
 }
@@ -80,6 +93,12 @@ function publish(entries: Place[], index: number) {
 let travelling: string | null = null;
 
 function show(place: Place) {
+  if (place?.kind === "library" && place.id.startsWith(BROWSE_ONLINE_PREFIX)) {
+    const ui = useUIStore.getState();
+    if (place.id.endsWith(":lorebooks")) ui.openLorebookBrowser();
+    else ui.openBotBrowser();
+    return;
+  }
   if (place) activateTab(place);
   else goHome();
 }

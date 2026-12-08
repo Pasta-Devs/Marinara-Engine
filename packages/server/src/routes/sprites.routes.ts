@@ -4,6 +4,8 @@
 import { decryptCustomHeaders } from "../utils/stored-secrets.js";
 import type { FastifyInstance } from "fastify";
 import {
+  imageReferenceRoleNotes,
+  isImageReferenceRole,
   isOpenAIGptImageModel,
   imageConnectionMakesTransparentPicture,
   imageConnectionUsesTransparencyTags,
@@ -11,6 +13,7 @@ import {
   supportsOpenAIImageCustomSize,
   type AvatarEmotion,
   type AvatarExtraFeeling,
+  type ImageReferenceRole,
 } from "@marinara-engine/shared";
 import AdmZip from "adm-zip";
 import { execFile } from "child_process";
@@ -178,6 +181,8 @@ type SpriteGenerateSheetBody = {
   appearance?: string;
   referenceImage?: string;
   referenceImages?: string[];
+  /** What each of `referenceImages` is for, in the same order (IMAGE_REFERENCE_ROLES), as Create with AI sends. */
+  referenceRoles?: string[];
   expressions?: string[];
   cols?: number;
   rows?: number;
@@ -247,6 +252,8 @@ type SpritePromptPlan = {
   /** NovelAI: the prompt is Danbooru tags, so the sheet, background and face contracts are not added as sentences. */
   tagPrompt: boolean;
   talkingHeadFaces: boolean;
+  /** The sentence naming each reference picture's job ("" when none has one, or for tag prompts). */
+  referenceNotes: string;
   sheetWidth: number;
   sheetHeight: number;
   cellWidth: number;
@@ -406,6 +413,9 @@ export function compileSpritePrompt(
      *  exactly today's behavior. Unknown ids degrade the same way the gallery
      *  path degrades — findImageStyleProfile simply finds nothing. */
     styleProfileId?: string | null;
+    /** "expressions" (portrait faces) take the profile's portrait framing tags, so a profile's sprite tags
+     *  ("full body, standing") never turn a face into a full-body picture. Full-body and absent keep "sprite". */
+    spriteType?: SpriteGenerateSheetBody["spriteType"];
   },
 ): SpriteCompiledPrompt {
   const requestedStyleProfileId =
@@ -413,7 +423,7 @@ export function compileSpritePrompt(
       ? options.styleProfileId.trim().slice(0, 120)
       : undefined;
   const compiled = compileImagePrompt({
-    kind: "sprite",
+    kind: options.spriteType === "expressions" ? "portrait" : "sprite",
     prompt,
     negativePrompt: options.negativePrompt,
     userPositive: options.appearance,
@@ -946,6 +956,7 @@ export async function talkingHeadSetPrompt(
   const imageSettings = await loadImageGenerationUserSettings(db);
   const compiled = compileSpritePrompt(plan.prompt, {
     appearance: plan.appearance,
+    spriteType: plan.spriteType,
     styleProfiles: imageSettings.styleProfiles,
     imageDefaults: resolveConnectionImageDefaults(image.conn),
   });
@@ -1250,7 +1261,34 @@ function resolveReferenceImageBase64(input?: string): string | undefined {
 }
 
 export type FullBodyReferenceRole =
-  { kind: "neutral-full-body" } | { kind: "expression"; expression: string } | { kind: "identity" };
+  | { kind: "neutral-full-body" }
+  | { kind: "expression"; expression: string }
+  | { kind: "identity"; job?: ImageReferenceRole };
+
+/**
+ * The sentence naming what each reference picture is for, as Create with AI says it (`roles` index-aligned with the
+ * request's referenceImages), or "" when none has a job. Tag prompts (NovelAI) can't carry a sentence.
+ */
+export function spriteReferenceRoleNotes(roles: readonly unknown[] | undefined, tagPrompt: boolean): string {
+  return tagPrompt ? "" : imageReferenceRoleNotes(roles ?? [], "");
+}
+
+/** What one of the user's reference pictures is for, in the full-body contract's words. */
+function fullBodyIdentityInstruction(imageNumber: number, job: ImageReferenceRole | undefined): string {
+  switch (job) {
+    case "outfit":
+      return `Reference image ${imageNumber} shows the outfit to wear. Dress the character in it without copying the person, crop or pose.`;
+    case "pose":
+      return `Reference image ${imageNumber} shows the pose to copy. Keep the character's own look and outfit.`;
+    case "style":
+      return `Reference image ${imageNumber} shows the art style and colours to match. Do not copy its subject.`;
+    case "place":
+    case "other":
+      return `Reference image ${imageNumber} is a general reference. Do not copy its crop, pose or background.`;
+    default:
+      return `Reference image ${imageNumber} is an additional identity reference. Preserve recognizable facial and design traits without copying its crop or pose.`;
+  }
+}
 
 export function buildFullBodyReferenceContract(roles: FullBodyReferenceRole[]): string {
   if (roles.length === 0) return "";
@@ -1263,7 +1301,7 @@ export function buildFullBodyReferenceContract(roles: FullBodyReferenceRole[]): 
     if (role.kind === "expression") {
       return `Reference image ${imageNumber} is the saved portrait for the "${formatSpriteLabelForPrompt(role.expression)}" expression. Match its face, gaze, mouth, eyebrows, and emotional intensity while expanding the result into the required complete full body.`;
     }
-    return `Reference image ${imageNumber} is an additional identity reference. Preserve recognizable facial and design traits without copying its crop or pose.`;
+    return fullBodyIdentityInstruction(imageNumber, role.job);
   });
 
   return [
@@ -1304,9 +1342,11 @@ function resolveFullBodyExpressionReferences(
     : body.referenceImage
       ? [body.referenceImage]
       : [];
-  for (const reference of identityReferences) {
-    addReference(reference, { kind: "identity" });
-  }
+  const jobs = body.referenceRoles ?? [];
+  identityReferences.forEach((reference, index) => {
+    const job = jobs[index];
+    addReference(reference, isImageReferenceRole(job) ? { kind: "identity", job } : { kind: "identity" });
+  });
 
   return { images: images.slice(0, 16), roles: roles.slice(0, 16) };
 }
@@ -1504,6 +1544,9 @@ async function buildSpritePromptPlan(
     });
   }
   prompt = applySpriteBackgroundInstruction(prompt, backgroundOptions);
+  // Full-body expressions put each picture's job in their reference contract instead.
+  const referenceNotes = spriteReferenceRoleNotes(body.referenceRoles, tagPrompt);
+  if (referenceNotes && !fullBodyExpressionMode) prompt = `${prompt}\n\n${referenceNotes}`;
 
   return {
     expressions,
@@ -1521,6 +1564,7 @@ async function buildSpritePromptPlan(
     removesBackground: nativeTransparentPng || body.noBackground === true,
     tagPrompt,
     talkingHeadFaces: body.talkingHeadFaces === true && body.spriteType !== "full-body",
+    referenceNotes,
     sheetWidth,
     sheetHeight,
     cellWidth,
@@ -1535,7 +1579,11 @@ async function singlePortraitSourcePrompt(plan: SpritePromptPlan, expression: st
   if (plan.tagPrompt && !(await hasActivePromptOverride(plan.promptOverridesStorage, SPRITES_SINGLE_PORTRAIT))) {
     return buildSpriteTagPrompt({ fullBody: false, single: true, labels: [expression], appearance: plan.appearance });
   }
-  return loadPrompt(plan.promptOverridesStorage, SPRITES_SINGLE_PORTRAIT, { appearance: plan.appearance, expression });
+  const prompt = await loadPrompt(plan.promptOverridesStorage, SPRITES_SINGLE_PORTRAIT, {
+    appearance: plan.appearance,
+    expression,
+  });
+  return plan.referenceNotes ? `${prompt}\n\n${plan.referenceNotes}` : prompt;
 }
 
 async function buildIndividualFullBodyExpressionRequest({
@@ -1577,6 +1625,7 @@ async function buildIndividualFullBodyExpressionRequest({
 
   const compiledPrompt = compileSpritePrompt(sourcePrompt, {
     appearance: plan.appearance,
+    spriteType: plan.spriteType,
     styleProfiles,
     imageDefaults,
     styleProfileId: body.styleProfileId,
@@ -2381,6 +2430,7 @@ export async function spritesRoutes(app: FastifyInstance) {
           });
           const compiledPrompt = compileSpritePrompt(expressionPrompt, {
             appearance: plan.appearance,
+            spriteType: plan.spriteType,
             styleProfiles: imageSettings.styleProfiles,
             imageDefaults,
             styleProfileId: body.styleProfileId,
@@ -2417,6 +2467,7 @@ export async function spritesRoutes(app: FastifyInstance) {
 
     const compiledPrompt = compileSpritePrompt(plan.prompt, {
       appearance: plan.appearance,
+      spriteType: plan.spriteType,
       styleProfiles: imageSettings.styleProfiles,
       imageDefaults,
       styleProfileId: body.styleProfileId,
@@ -2714,6 +2765,7 @@ export async function spritesRoutes(app: FastifyInstance) {
     );
     const compiledSheetPrompt = compileSpritePrompt(plan.prompt, {
       appearance: plan.appearance,
+      spriteType: plan.spriteType,
       styleProfiles: imageSettings.styleProfiles,
       imageDefaults,
       styleProfileId: body.styleProfileId,
@@ -2843,6 +2895,7 @@ export async function spritesRoutes(app: FastifyInstance) {
                 });
                 const compiledExpressionPrompt = compileSpritePrompt(expressionPrompt, {
                   appearance: plan.appearance,
+                  spriteType: plan.spriteType,
                   styleProfiles: imageSettings.styleProfiles,
                   imageDefaults,
                   styleProfileId: body.styleProfileId,

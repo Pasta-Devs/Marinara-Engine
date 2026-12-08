@@ -111,6 +111,26 @@ export function noteGameStateLoaded(chatId: string, state: GameState | null) {
   else emptyGameStateAt.set(chatId, Date.now());
 }
 
+const gameStateLoads = new Map<string, Promise<GameState | null>>();
+
+/**
+ * A mount-time load of `chatId`'s game state, shared while it runs: the roleplay HUD and the Tracker panel mount
+ * together when a chat opens and each asked the server for the same state.
+ */
+export function loadGameStateOnce(chatId: string, load: () => Promise<GameState | null>): Promise<GameState | null> {
+  let pending = gameStateLoads.get(chatId);
+  if (!pending) {
+    pending = load()
+      .then((state) => {
+        noteGameStateLoaded(chatId, state ?? null);
+        return state ?? null;
+      })
+      .finally(() => gameStateLoads.delete(chatId));
+    gameStateLoads.set(chatId, pending);
+  }
+  return pending;
+}
+
 /** Whether `chatId`'s game state is already loaded (held in the store, or known to be empty a moment ago). */
 export function isGameStateLoaded(chatId: string): boolean {
   const current = useGameStateStore.getState().current;

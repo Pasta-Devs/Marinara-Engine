@@ -19,7 +19,7 @@ Looking for something else?
 | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Appearance**   | **Theme**, **Fonts & Text Size**, **Accessibility**, **Text Colors**, **Layout**, **Effects**, **Backgrounds**, **Chat Buttons & Windows**, **CSS Themes** |
 | **Conversation** | **Conversation Layout**, **Conversation Background**                                                                                                       |
-| **Roleplay**     | **Tracker Panel**, **Roleplay Messages**, **Avatars**, **Visual Novel**                                                                                    |
+| **Roleplay**     | **Tracker panel**, **Roleplay Messages**, **Avatars**, **Visual Novel**                                                                                    |
 | **Game**         | **Game Text**, **Game Art**, **Game Assets**                                                                                                               |
 
 To start over, click **Reset Appearance** at the top of **Theme**. It resets the look to Marinara defaults, clears the current chat's background, and turns off any custom theme.
@@ -135,7 +135,7 @@ The swipe menu switches are in **Settings → Chatting → Editing & Swipes**.
 
 ## Roleplay tab
 
-**Tracker Panel** styles the panel of stats, outfit and location beside Roleplay chats. See [Roleplay HUD and Trackers](../roleplay/hud-and-trackers.md).
+**Tracker panel** styles the panel of stats, outfit and location beside Roleplay chats. See [Roleplay HUD and Trackers](../roleplay/hud-and-trackers.md).
 
 **Roleplay Messages**
 

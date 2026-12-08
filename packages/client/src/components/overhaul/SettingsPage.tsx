@@ -383,7 +383,7 @@ const MOBILE_TABS: Partial<
   shortcuts: { blurb: "Touch gestures and keyboard shortcuts" },
   appearance: { blurb: "Theme, fonts, colors and backgrounds" },
   conversation: { blurb: "How Conversation chats look", onePage: true },
-  roleplay: { blurb: "Tracker Panel, avatars, Visual Novel" },
+  roleplay: { blurb: "Tracker panel, avatars, Visual Novel" },
   game: { blurb: "Game Mode text, art and assets", onePage: true },
   media: { blurb: "Image and video generation", inline: ["overall-generations"] },
   data: { blurb: "Imports, backups, storage and deleting data" },

@@ -1,6 +1,8 @@
 import { scrollBehavior } from "../../lib/reduced-motion";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ChevronDown, ChevronRight, Download, Plus, RefreshCw, Sparkles, Trash2, Upload } from "lucide-react";
+import { createPortal } from "react-dom";
+import { useMatchMedia } from "../../hooks/use-match-media";
+import { ChevronDown, ChevronRight, Download, Plus, RefreshCw, Sparkles, Trash2, Upload, X } from "lucide-react";
 import {
   CONVERSATION_SCHEDULE_DAYS,
   FREE_ACTIVITY,
@@ -67,6 +69,9 @@ type DraftSchedule = {
 };
 
 type DraftScheduleResponse = { schedule: WeekSchedule };
+
+/** Phones: the schedules page's one-day view, where an activity is edited in a sheet. */
+const SCHEDULE_PHONE_QUERY = "(max-width: 639.98px)";
 
 type DraftDayResponse = { day: string; blocks: ScheduleBlock[]; weekStart: string };
 
@@ -373,13 +378,17 @@ export function CharacterScheduleEditorModal({
   const [expandedDay, setExpandedDay] = useState<string | null>(() => scheduleStartDay(initialDay, embedded));
   /** Phone day view: the block just tapped, scrolled to and highlighted in the day's editor below. */
   const [focusBlock, setFocusBlock] = useState<string | null>(null);
+  // Phones, on the schedules page: the picked or added activity opens in a sheet over the day's timeline, so the
+  // timeline stays where it was instead of the page scrolling away to the day's list (phone panel p8-14).
+  const phoneSheet = useMatchMedia(SCHEDULE_PHONE_QUERY) && embedded;
+  const sheetBlock = phoneSheet ? focusBlock : null;
   useEffect(() => {
-    if (!focusBlock) return;
+    if (!focusBlock || phoneSheet) return;
     const row = document.querySelector<HTMLElement>(`[data-sched-block="${CSS.escape(focusBlock)}"]`);
     if (!row) return;
     // Stays marked until another block is tapped, so it is easy to find again after a look at the calendar.
     row.scrollIntoView({ block: "center", behavior: scrollBehavior() });
-  }, [focusBlock]);
+  }, [focusBlock, phoneSheet]);
   const [generationGuidance, setGenerationGuidance] = useState("");
   const [isGeneratingSummary, setIsGeneratingSummary] = useState(false);
   const [isGeneratingWeek, setIsGeneratingWeek] = useState(false);
@@ -520,6 +529,8 @@ export function CharacterScheduleEditorModal({
   const removeBlock = (day: string, index: number) => {
     markSummaryStale();
     setOpenStatusMenu(null);
+    // The marked (or sheet's) activity is gone; the index would otherwise point at the one after it.
+    setFocusBlock(null);
     setDraft((current) => ({
       ...current,
       days: { ...current.days, [day]: (current.days[day] ?? []).filter((_, blockIndex) => blockIndex !== index) },
@@ -824,6 +835,151 @@ export function CharacterScheduleEditorModal({
       if (scheduleFileInputRef.current) scheduleFileInputRef.current.value = "";
     }
   };
+
+  /** One activity's row: status, time, activity and remove. In the day's list, or on a phone in the sheet. */
+  const renderBlockRow = (day: string, block: ScheduleBlock, index: number) => {
+    const menuKey = `${day}-${index}`;
+    const status = block.status ?? "online";
+    const isStatusMenuOpen = openStatusMenu === menuKey;
+    return (
+      <div
+        key={index}
+        data-sched-block={menuKey}
+        className={cn(
+          "grid gap-2 rounded-md bg-[var(--background)] p-2 ring-1 ring-[var(--border)] md:grid-cols-[minmax(0,1fr)_2.5rem]",
+          focusBlock === menuKey && "is-focus",
+        )}
+      >
+        <div className="space-y-1 text-xs">
+          <div className="font-medium">{localizeUi("ui.chat.characterscheduleeditormodal.statusTimeActivity")}</div>
+          <div
+            ref={isStatusMenuOpen ? statusMenuRef : undefined}
+            className="relative flex w-full min-w-0 items-stretch overflow-visible rounded-md bg-[var(--secondary)] ring-1 ring-[var(--border)] transition-colors hover:ring-[var(--border)]/80 focus-within:ring-[var(--primary)]/50"
+          >
+            <button
+              type="button"
+              aria-haspopup="menu"
+              aria-expanded={isStatusMenuOpen}
+              aria-label={localizeUi("ui.chat.characterscheduleeditormodal.chooseValue1BlockStatusCurrentlyValue2", {
+                value1: day,
+                value2: STATUS_LABELS[status],
+              })}
+              className={cn(
+                "inline-flex min-h-[2.125rem] shrink-0 items-center justify-center gap-1 border-r border-[var(--border)] px-2 text-[0.6875rem] font-medium transition-colors hover:bg-[var(--accent)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]",
+                isStatusMenuOpen && "bg-[var(--accent)]",
+              )}
+              onClick={() => setOpenStatusMenu((current) => (current === menuKey ? null : menuKey))}
+            >
+              <span className={cn("h-2 w-2 rounded-full", STATUS_COLORS[status])} />
+              <ChevronDown size="0.625rem" className="shrink-0 opacity-60" />
+            </button>
+            <input
+              value={block.time}
+              onChange={(event) => updateBlock(day, index, { time: event.target.value })}
+              placeholder="09:00-11:30"
+              aria-label={localizeUi("ui.chat.characterscheduleeditormodal.value1BlockTimeRange", {
+                value1: day,
+              })}
+              className="min-h-[2.125rem] w-[7.75rem] shrink-0 border-r border-[var(--border)] bg-transparent px-2 py-1.5 font-mono text-xs text-[var(--foreground)]/88 outline-none placeholder:text-[var(--muted-foreground)]/55 max-sm:w-[6.75rem]"
+            />
+            <input
+              value={block.activity}
+              onChange={(event) => updateBlock(day, index, { activity: event.target.value })}
+              placeholder={STATUS_LABELS[status]}
+              aria-label={localizeUi("ui.chat.characterscheduleeditormodal.value1BlockActivity", {
+                value1: day,
+              })}
+              className="min-h-[2.125rem] w-full min-w-0 flex-1 bg-transparent px-2.5 py-1.5 text-xs text-[var(--foreground)]/88 outline-none placeholder:text-[var(--muted-foreground)]/55"
+            />
+            {isStatusMenuOpen && (
+              <div
+                role="menu"
+                aria-label={localizeUi("ui.chat.characterscheduleeditormodal.chooseScheduleBlockStatus")}
+                className="absolute left-0 top-[calc(100%+0.375rem)] z-20 w-44 rounded-lg border border-[var(--border)] bg-[var(--popover)] p-1 text-[var(--popover-foreground)] shadow-xl ring-1 ring-[var(--border)]"
+              >
+                {STATUS_OPTIONS.map((option) => {
+                  const selected = status === option.value;
+                  return (
+                    <button
+                      key={option.value}
+                      type="button"
+                      role="menuitemradio"
+                      aria-checked={selected}
+                      onClick={() => {
+                        if (!selected) updateBlock(day, index, { status: option.value });
+                        setOpenStatusMenu(null);
+                      }}
+                      className={cn(
+                        "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[0.6875rem] transition-colors",
+                        selected
+                          ? "bg-[var(--accent)] text-[var(--foreground)]"
+                          : "text-[var(--popover-foreground)] hover:bg-[var(--accent)]",
+                      )}
+                    >
+                      <span className={cn("h-2 w-2 shrink-0 rounded-full", option.className)} />
+                      <span>{option.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={() => removeBlock(day, index)}
+          className="flex h-10 w-10 items-center justify-center self-end rounded-md text-[var(--destructive)] transition-colors hover:bg-[var(--destructive)]/10"
+          title={localizeUi("ui.chat.characterscheduleeditormodal.removeBlock")}
+          // A name for screen readers too, not only the hover title (QC Dec 6, p2-08).
+          aria-label={localizeUi("ui.chat.characterscheduleeditormodal.removeBlock")}
+        >
+          <Trash2 size="0.875rem" />
+        </button>
+      </div>
+    );
+  };
+
+  const sheetDay = sheetBlock ? sheetBlock.slice(0, sheetBlock.lastIndexOf("-")) : null;
+  const sheetIndex = sheetBlock ? Number(sheetBlock.slice(sheetBlock.lastIndexOf("-") + 1)) : -1;
+  const sheetEntry = sheetDay ? draft.days[sheetDay]?.[sheetIndex] : undefined;
+  const closeSheet = () => {
+    setOpenStatusMenu(null);
+    setFocusBlock(null);
+  };
+  const sheetSlot =
+    sheetDay && sheetEntry
+      ? createPortal(
+          <>
+            <div className="ovm-sheet-scrim" aria-hidden="true" onClick={closeSheet} />
+            <div
+              className="ovm-sheet ov-sched-sheet"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="ov-sched-sheet-title"
+              onKeyDown={(event) => {
+                if (event.key === "Escape" && !openStatusMenu) closeSheet();
+              }}
+            >
+              <div className="ovm-sheet__handle" aria-hidden="true" />
+              <div className="ovm-actions-sheet__head">
+                <h2 id="ov-sched-sheet-title">
+                  {localizeUi("ui.chat.characterscheduleeditormodal.dayActivities", { day: sheetDay })}
+                </h2>
+                <button
+                  type="button"
+                  className="ovm-actions-sheet__close"
+                  onClick={closeSheet}
+                  aria-label={localizeUi("common.close")}
+                >
+                  <X size={16} aria-hidden="true" />
+                </button>
+              </div>
+              {renderBlockRow(sheetDay, sheetEntry, sheetIndex)}
+            </div>
+          </>,
+          document.body,
+        )
+      : null;
 
   const body = (
     <div className={embedded ? "ov-schedEd" : "space-y-4"}>
@@ -1274,7 +1430,18 @@ export function CharacterScheduleEditorModal({
         <OvWeekCalendar
           days={draft.days}
           expandedDay={expandedDay}
-          onPickDay={(day) => setExpandedDay(expandedDay === day ? null : day)}
+          onPickDay={(day) => {
+            const opening = expandedDay !== day;
+            setExpandedDay(opening ? day : null);
+            // The day's editor opens under the tall week grid: bring it into view (QC panel p3-18).
+            if (opening) {
+              requestAnimationFrame(() =>
+                document
+                  .querySelector<HTMLElement>(`[data-sched-day="${CSS.escape(day)}"]`)
+                  ?.scrollIntoView({ block: "start", behavior: scrollBehavior() }),
+              );
+            }
+          }}
           onPickBlock={(day, index) => {
             setOpenStatusMenu(null);
             setExpandedDay(day);
@@ -1311,12 +1478,18 @@ export function CharacterScheduleEditorModal({
         disabled={generationBusy}
         className="min-w-0 space-y-2"
         data-empty-hint={localizeUi("ui.chat.characterscheduleeditormodal.pickADayHint")}
+        data-day-open={expandedDay ? "" : undefined}
       >
         {CONVERSATION_SCHEDULE_DAYS.map((day) => {
           const blocks = draft.days[day] ?? [];
           const expanded = expandedDay === day;
           return (
-            <section key={day} className="rounded-lg bg-[var(--secondary)] p-3 ring-1 ring-[var(--border)]">
+            <section
+              key={day}
+              data-sched-day={day}
+              data-day-open={expanded ? "" : undefined}
+              className="scroll-mt-3 rounded-lg bg-[var(--secondary)] p-3 ring-1 ring-[var(--border)]"
+            >
               <button
                 type="button"
                 onClick={() => {
@@ -1393,111 +1566,10 @@ export function CharacterScheduleEditorModal({
                       {localizeUi("ui.chat.characterscheduleeditormodal.noBlocksScheduledForThisDay")}
                     </p>
                   )}
-                  {blocks.map((block, index) => {
-                    const menuKey = `${day}-${index}`;
-                    const status = block.status ?? "online";
-                    const isStatusMenuOpen = openStatusMenu === menuKey;
-                    return (
-                      <div
-                        key={index}
-                        data-sched-block={menuKey}
-                        className={cn(
-                          "grid gap-2 rounded-md bg-[var(--background)] p-2 ring-1 ring-[var(--border)] md:grid-cols-[minmax(0,1fr)_2.5rem]",
-                          focusBlock === menuKey && "is-focus",
-                        )}
-                      >
-                        <div className="space-y-1 text-xs">
-                          <div className="font-medium">
-                            {localizeUi("ui.chat.characterscheduleeditormodal.statusTimeActivity")}
-                          </div>
-                          <div
-                            ref={isStatusMenuOpen ? statusMenuRef : undefined}
-                            className="relative flex w-full min-w-0 items-stretch overflow-visible rounded-md bg-[var(--secondary)] ring-1 ring-[var(--border)] transition-colors hover:ring-[var(--border)]/80 focus-within:ring-[var(--primary)]/50"
-                          >
-                            <button
-                              type="button"
-                              aria-haspopup="menu"
-                              aria-expanded={isStatusMenuOpen}
-                              aria-label={localizeUi(
-                                "ui.chat.characterscheduleeditormodal.chooseValue1BlockStatusCurrentlyValue2",
-                                { value1: day, value2: STATUS_LABELS[status] },
-                              )}
-                              className={cn(
-                                "inline-flex min-h-[2.125rem] shrink-0 items-center justify-center gap-1 border-r border-[var(--border)] px-2 text-[0.6875rem] font-medium transition-colors hover:bg-[var(--accent)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]",
-                                isStatusMenuOpen && "bg-[var(--accent)]",
-                              )}
-                              onClick={() => setOpenStatusMenu((current) => (current === menuKey ? null : menuKey))}
-                            >
-                              <span className={cn("h-2 w-2 rounded-full", STATUS_COLORS[status])} />
-                              <ChevronDown size="0.625rem" className="shrink-0 opacity-60" />
-                            </button>
-                            <input
-                              value={block.time}
-                              onChange={(event) => updateBlock(day, index, { time: event.target.value })}
-                              placeholder="09:00-11:30"
-                              aria-label={localizeUi("ui.chat.characterscheduleeditormodal.value1BlockTimeRange", {
-                                value1: day,
-                              })}
-                              className="min-h-[2.125rem] w-[7.75rem] shrink-0 border-r border-[var(--border)] bg-transparent px-2 py-1.5 font-mono text-xs text-[var(--foreground)]/88 outline-none placeholder:text-[var(--muted-foreground)]/55 max-sm:w-[6.75rem]"
-                            />
-                            <input
-                              value={block.activity}
-                              onChange={(event) => updateBlock(day, index, { activity: event.target.value })}
-                              placeholder={STATUS_LABELS[status]}
-                              aria-label={localizeUi("ui.chat.characterscheduleeditormodal.value1BlockActivity", {
-                                value1: day,
-                              })}
-                              className="min-h-[2.125rem] w-full min-w-0 flex-1 bg-transparent px-2.5 py-1.5 text-xs text-[var(--foreground)]/88 outline-none placeholder:text-[var(--muted-foreground)]/55"
-                            />
-                            {isStatusMenuOpen && (
-                              <div
-                                role="menu"
-                                aria-label={localizeUi(
-                                  "ui.chat.characterscheduleeditormodal.chooseScheduleBlockStatus",
-                                )}
-                                className="absolute left-0 top-[calc(100%+0.375rem)] z-20 w-44 rounded-lg border border-[var(--border)] bg-[var(--popover)] p-1 text-[var(--popover-foreground)] shadow-xl ring-1 ring-[var(--border)]"
-                              >
-                                {STATUS_OPTIONS.map((option) => {
-                                  const selected = status === option.value;
-                                  return (
-                                    <button
-                                      key={option.value}
-                                      type="button"
-                                      role="menuitemradio"
-                                      aria-checked={selected}
-                                      onClick={() => {
-                                        if (!selected) updateBlock(day, index, { status: option.value });
-                                        setOpenStatusMenu(null);
-                                      }}
-                                      className={cn(
-                                        "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[0.6875rem] transition-colors",
-                                        selected
-                                          ? "bg-[var(--accent)] text-[var(--foreground)]"
-                                          : "text-[var(--popover-foreground)] hover:bg-[var(--accent)]",
-                                      )}
-                                    >
-                                      <span className={cn("h-2 w-2 shrink-0 rounded-full", option.className)} />
-                                      <span>{option.label}</span>
-                                    </button>
-                                  );
-                                })}
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => removeBlock(day, index)}
-                          className="flex h-10 w-10 items-center justify-center self-end rounded-md text-[var(--destructive)] transition-colors hover:bg-[var(--destructive)]/10"
-                          title={localizeUi("ui.chat.characterscheduleeditormodal.removeBlock")}
-                          // A name for screen readers too, not only the hover title (QC Dec 6, p2-08).
-                          aria-label={localizeUi("ui.chat.characterscheduleeditormodal.removeBlock")}
-                        >
-                          <Trash2 size="0.875rem" />
-                        </button>
-                      </div>
-                    );
-                  })}
+                  {blocks.map((block, index) =>
+                    // On a phone the activity being edited is in the sheet, not in the list under the calendar.
+                    sheetBlock === `${day}-${index}` ? null : renderBlockRow(day, block, index),
+                  )}
                 </div>
               )}
             </section>
@@ -1542,24 +1614,28 @@ export function CharacterScheduleEditorModal({
             {localizeUi("ui.chat.characterscheduleeditormodal.exportSchedule")}
           </button>
         </div>
-        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end" data-schedule-actions>
-          <button
-            type="button"
-            onClick={embedded ? () => setDraft(createDraft(schedule)) : handleClose}
-            className="rounded-md px-4 py-2 text-sm font-medium text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)]"
-          >
-            {embedded ? localizeUi("avatars.generation.discard") : localizeUi("chat.delete.dialog.cancel")}
-          </button>
-          <button
-            type="button"
-            onClick={save}
-            disabled={generationBusy || !unsaved}
-            className="rounded-md bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-[var(--primary-foreground)] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {localizeUi("ui.chat.characterscheduleeditormodal.saveSchedule")}
-          </button>
-        </div>
+        {/* On the page, Discard and Save show only once there is something to discard or save (phone panel p8-14). */}
+        {(!embedded || unsaved) && (
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end" data-schedule-actions>
+            <button
+              type="button"
+              onClick={embedded ? () => setDraft(createDraft(schedule)) : handleClose}
+              className="rounded-md px-4 py-2 text-sm font-medium text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)]"
+            >
+              {embedded ? localizeUi("avatars.generation.discard") : localizeUi("chat.delete.dialog.cancel")}
+            </button>
+            <button
+              type="button"
+              onClick={save}
+              disabled={generationBusy || !unsaved}
+              className="rounded-md bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-[var(--primary-foreground)] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {localizeUi("ui.chat.characterscheduleeditormodal.saveSchedule")}
+            </button>
+          </div>
+        )}
       </div>
+      {sheetSlot}
     </div>
   );
   if (embedded) return body;

@@ -77,7 +77,7 @@ export function ConversationTimeZoneSelect({ className, compact = false }: Conve
           <Clock3 size="0.75rem" className="text-[var(--muted-foreground)]" />
           {localizeUi("ui.chat.conversationtimezoneselect.scheduleTimezone")}
         </label>
-        <span className="inline-flex items-center gap-1 text-[0.59375rem] max-sm:text-[13px] text-[var(--muted-foreground)]">
+        <span className="inline-flex items-center gap-1 text-[0.625rem] text-[var(--muted-foreground)]">
           {isSaving ? <Spinner size="sm" /> : <Check size="0.625rem" />}
           {isSaving
             ? localizeUi("ui.noodle.noodlehome.saving")
@@ -98,7 +98,7 @@ export function ConversationTimeZoneSelect({ className, compact = false }: Conve
         )}
       />
 
-      <p className="text-[0.59375rem] max-sm:text-[13px] leading-4 text-[var(--muted-foreground)]/80">
+      <p className="text-[0.625rem] leading-4 text-[var(--muted-foreground)]/80">
         {localizeUi("ui.chat.conversationtimezoneselect.availabilityAndAutonomousMessagesFollowThisTimezoneYourDevice")}{" "}
         {detectedTimeZone}.
         {/* A link in the note, not a button beside the menu: beside it, it took a row of its own in the docked

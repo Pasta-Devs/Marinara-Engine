@@ -25,6 +25,8 @@ const {
   chatBackgroundWindowMaskKnown,
   existingChatBackgroundVersion,
   chatBackgroundVersionParts,
+  chatBackgroundPainted,
+  chatBackgroundTags,
   weatherNamedInPrompt,
   sceneWithoutWeatherOrTime,
   chatBackgroundPlaceWords,
@@ -245,6 +247,18 @@ assert.equal(existingChatBackgroundVersion("hall.png", "snow", "dawn"), null, "n
 assert.deepEqual(chatBackgroundVersionParts("hall.png", "rain", "day"), { weather: "rain", time: "" });
 assert.deepEqual(chatBackgroundVersionParts("hall.png", "clear", "night"), { weather: "", time: "night" });
 assert.deepEqual(chatBackgroundVersionParts("hall.png", "", ""), { weather: "", time: "" });
+// The Make version picker names what the plain picture was painted as (and doesn't offer it as a version).
+assert.deepEqual(chatBackgroundPainted("hall.png"), { weather: "clear", time: "day" });
+assert.deepEqual(chatBackgroundPainted("dock.png"), { weather: "rain", time: "day" });
+// A generated background's long reason becomes a tag cut at a word boundary, never mid-word.
+{
+  const reason =
+    "The story moved to the rain-soaked harbour district where the lanterns flicker over the black water tonight";
+  const tags = chatBackgroundTags({ reason } as Parameters<typeof chatBackgroundTags>[0], "harbour");
+  const reasonTag = tags.find((tag) => tag.startsWith("The story moved"))!;
+  assert.ok(reasonTag.length <= 80, reasonTag);
+  assert.ok(reason.startsWith(reasonTag) && reason[reasonTag.length] === " ", `cut at a word: ${reasonTag}`);
+}
 assert.deepEqual(planChatBackgroundWeather("hall--tod-night.png", "rain"), {
   kind: "switch",
   filename: "hall--wx-rain--tod-night.png",

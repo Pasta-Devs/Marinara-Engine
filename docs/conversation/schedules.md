@@ -17,7 +17,7 @@ Before you start: open a Conversation chat. New chats start with this on (see [C
 
 1. Open **Chat settings** in the chat.
 2. Find the **Autonomous Messaging** section.
-3. Turn on **Autonomous Messages**.
+3. Turn on **Autonomous messages**.
 
 If it did not work: characters stay silent while your presence is **Do Not Disturb** (see [Your presence status](getting-started.md#your-presence-status)).
 
@@ -44,9 +44,9 @@ A character can also have its own **Daily safety limit** (set in its schedule). 
 
 ## Turn on schedules
 
-Before you start: turn on **Autonomous Messages**.
+Before you start: turn on **Autonomous messages**.
 
-1. In **Chat settings → Autonomous Messaging**, turn on **Schedules**. (On the new chat's setup page, under **More options**, the same option is called **Generate Schedules**.) Schedules that already exist appear at once.
+1. In **Chat settings → Autonomous Messaging**, turn on **Schedules**. Schedules that already exist appear at once.
 2. Pick your time zone in the field below it.
 3. Click **Generate** to make schedules for characters that have none. The button reads **Regenerate** once schedules exist.
 4. Wait for it to finish. An **Edit schedules** list then appears with one row per character. A row says how many days are filled (for example **3 days scheduled**) or **Create schedule**. The list shows only once schedules exist.

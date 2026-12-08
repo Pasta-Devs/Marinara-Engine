@@ -12,6 +12,7 @@ import { z } from "zod";
 import {
   activeWardrobeOutfitText,
   EDITABLE_CHARACTER_CARD_FIELDS,
+  chatPreviewText,
   mergeBuiltInAgentSettings,
   parseLorebookWriterOrder,
   partialInput,
@@ -1264,7 +1265,10 @@ export async function chatsRoutes(app: FastifyInstance) {
       }
       const [latest] = await storage.listMessagePreviews(chat.id, 1);
       if (!latest) continue;
-      const text = latest.content.trim().replace(/\s+/gu, " ").slice(0, CHAT_ROW_PREVIEW_MAX_LENGTH);
+      const text = chatPreviewText(chat.mode, latest.content)
+        .trim()
+        .replace(/\s+/gu, " ")
+        .slice(0, CHAT_ROW_PREVIEW_MAX_LENGTH);
       if (!text) continue;
       previews[chat.id] = { role: latest.role, characterId: latest.characterId ?? null, text };
     }
@@ -1347,8 +1351,10 @@ export async function chatsRoutes(app: FastifyInstance) {
               }
             }
           }
+          // A Game's GM tags ("[bg: …]") are not part of the line Home shows (QC panel 5, M28).
           const latest = [...messages]
             .reverse()
+            .map((message) => ({ ...message, content: chatPreviewText(chat.mode, message.content) }))
             .find((message) => message.role !== "system" && message.content.trim().length > 0);
           return {
             chat: {
@@ -1363,6 +1369,8 @@ export async function chatsRoutes(app: FastifyInstance) {
               spriteCharacterIds,
               spriteDisplayModes,
               spriteExpressions,
+              // listRecent orders by updatedAt: Home shows the same time it orders by.
+              activityAt: chat.updatedAt,
             },
             latestMessage: latest
               ? {

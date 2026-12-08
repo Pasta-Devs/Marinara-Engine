@@ -331,7 +331,11 @@ export function makePage({ sessionId, device, driver = DRIVER, touch = false }) 
       const skipped = () =>
         run(`
           const skip = [...document.querySelectorAll("button")].find(
-            (b) => b.offsetParent && /^(Skip Tutorial|Got it|I know this, skip)$/.test(b.textContent.trim()),
+            (b) =>
+              b.offsetParent &&
+              (/^(Skip Tutorial|Got it|I know this, skip)$/.test(b.textContent.trim()) ||
+                // The tour card's own Skip (one word on every step).
+                (b.textContent.trim() === "Skip" && b.closest('[data-component="OnboardingTutorial.Card"]'))),
           );
           skip?.click();
           return !!skip;

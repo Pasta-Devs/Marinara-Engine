@@ -52,7 +52,7 @@ export function TrackerSlimRail({
         >
           <MapPin size="0.875rem" className="shrink-0 text-[var(--marinara-app-accent-solid)]" aria-hidden="true" />
           <span className="line-clamp-2 break-words text-[0.6875rem] font-semibold leading-tight">
-            {location ?? t("ui.trackerPanel.slim.noScene")}
+            {location ?? t("ui.trackerPanel.empty.notSetYet")}
           </span>
           {time ? (
             <span className="max-w-full truncate font-mono text-[0.875rem] font-semibold tracking-wide">{time}</span>

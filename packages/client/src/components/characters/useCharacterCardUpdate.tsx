@@ -209,6 +209,7 @@ export function useCharacterCardUpdate({
             creatorNotes={creatorNotes}
             onCreatorNotesChange={setCreatorNotes}
             allowNew={false}
+            hasPicture={!/\.json$/i.test(pending.file.name)}
           />
         ) : null}
       </Modal>
