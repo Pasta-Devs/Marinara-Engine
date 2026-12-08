@@ -243,7 +243,7 @@ function TrackerDrawer({
       {/* The drawer (or its popped-out window) already shows the tracker's name: the panel keeps only its actions,
           and those move into the header above. */}
       <TrackerDrawerToolsHost.Provider value={windowTools ?? inlineTools}>
-        <div data-tracker-drawer-body="" className="contents">
+        <div data-tracker-drawer-body="" className="mari-trk-drawer-body">
           {children(() => setOpen(false))}
         </div>
       </TrackerDrawerToolsHost.Provider>

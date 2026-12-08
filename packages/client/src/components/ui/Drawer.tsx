@@ -114,22 +114,67 @@ function readDetachedSize(drawer: DOMRect, open: boolean, bounds: WindowBounds) 
 
 /** New layout: once the popped-out window has rendered, its height grows or shrinks to fit the section. */
 function fitDetachedHeight(windowId: FloatingWindowId, layout: WindowLayout) {
-  requestAnimationFrame(() =>
-    requestAnimationFrame(() => {
-      const root = document.querySelector<HTMLElement>(`.mari-window[data-window="${CSS.escape(windowId)}"]`);
-      const scroller = root?.querySelector<HTMLElement>(".mari-window__body > .overflow-y-auto");
-      if (!root || !scroller) return;
-      const remPx = Number.parseFloat(window.getComputedStyle(document.documentElement).fontSize) || 16;
-      const bounds = readFloatingWindowBounds();
-      const extra = scroller.scrollHeight - scroller.clientHeight;
-      const content = scroller.firstElementChild?.getBoundingClientRect().height ?? scroller.clientHeight;
-      const delta = extra > 0 ? extra : content - scroller.clientHeight;
-      if (Math.abs(delta) < 4) return;
-      const maxHeight = Math.min(36 * remPx, bounds.bottom - layout.y - 8);
-      const height = Math.round(Math.min(Math.max(root.offsetHeight + delta, 6 * remPx), maxHeight));
-      useFloatingWindowStore.getState().saveLayout(windowId, { ...layout, height });
-    }),
-  );
+  requestAnimationFrame(() => requestAnimationFrame(() => fitDetachedHeightNow(windowId, layout)));
+}
+
+function readDetachedScroller(windowId: FloatingWindowId) {
+  const root = document.querySelector<HTMLElement>(`.mari-window[data-window="${CSS.escape(windowId)}"]`);
+  const scroller = root?.querySelector<HTMLElement>(".mari-window__body > .overflow-y-auto");
+  return root && scroller ? { root, scroller } : null;
+}
+
+/**
+ * New layout on a computer: a popped-out section keeps hugging its content as it changes (a quest finished, edit
+ * buttons shown or hidden), so its window never keeps an empty strip below (owner, Dec 8). Resizing the window by
+ * hand stops this for that window; docked windows take their column's size instead.
+ */
+function useFitDetachedHeight(windowId: FloatingWindowId | null, poppedOut: boolean) {
+  const follow = useFloatingWindowStore((state) => {
+    const layout = windowId ? state.layouts[windowId] : undefined;
+    return !!layout && !layout.sizedByHand && !layout.minimized;
+  });
+  const desktop = useOverhaulStore((state) => state.enabled && state.desktop);
+  useEffect(() => {
+    if (!windowId || !poppedOut || !follow || !desktop || typeof ResizeObserver === "undefined") return;
+    let frame = 0;
+    let observer: ResizeObserver | null = null;
+    const refit = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const layout = useFloatingWindowStore.getState().layouts[windowId];
+        if (layout && !layout.sizedByHand) fitDetachedHeightNow(windowId, layout);
+      });
+    };
+    const attach = () => {
+      const content = readDetachedScroller(windowId)?.scroller.firstElementChild;
+      if (!content) {
+        frame = requestAnimationFrame(attach);
+        return;
+      }
+      observer = new ResizeObserver(refit);
+      observer.observe(content);
+    };
+    attach();
+    return () => {
+      cancelAnimationFrame(frame);
+      observer?.disconnect();
+    };
+  }, [windowId, poppedOut, follow, desktop]);
+}
+
+function fitDetachedHeightNow(windowId: FloatingWindowId, layout: WindowLayout) {
+  const found = readDetachedScroller(windowId);
+  if (!found || found.root.hasAttribute("data-docked")) return;
+  const { root, scroller } = found;
+  const remPx = Number.parseFloat(window.getComputedStyle(document.documentElement).fontSize) || 16;
+  const bounds = readFloatingWindowBounds();
+  const extra = scroller.scrollHeight - scroller.clientHeight;
+  const content = scroller.firstElementChild?.getBoundingClientRect().height ?? scroller.clientHeight;
+  const delta = extra > 0 ? extra : content - scroller.clientHeight;
+  if (Math.abs(delta) < 4) return;
+  const maxHeight = Math.min(36 * remPx, bounds.bottom - layout.y - 8);
+  const height = Math.round(Math.min(Math.max(root.offsetHeight + delta, 6 * remPx), maxHeight));
+  useFloatingWindowStore.getState().saveLayout(windowId, { ...layout, height });
 }
 
 function popOutLayout(geometry: WindowGeometry): WindowLayout {
@@ -190,6 +235,7 @@ export function Drawer({
   const host = useDrawerHost();
   const windowId = onPopOut ? (id ?? null) : host && id ? getDrawerWindowId(host.id, id) : null;
   const poppedOut = useDrawerPoppedOut(host?.id ?? null, windowId && !onPopOut ? windowId : null);
+  useFitDetachedHeight(windowId && !onPopOut ? windowId : null, poppedOut);
   const rootRef = useRef<HTMLDivElement | null>(null);
   const dragRef = useRef<{ pointerId: number; startX: number; startY: number; offsetX: number; active: boolean }>(null);
   const suppressClickRef = useRef(false);

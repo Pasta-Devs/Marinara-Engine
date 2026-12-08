@@ -652,6 +652,28 @@
   display: none;
 }
 
+/* The trackers were drawn for the narrow Tracker Panel (10-11 px text). In a window, or docked, they are scaled up
+   with the window's width so they read like the chat beside them instead of leaving tiny text in big boxes
+   (owner, Dec 8). The whole tracker scales, so its icons, bars and spacing keep their proportions. */
+.mari-trk-drawer-body {
+  container: trk-body / inline-size;
+}
+@container trk-body (min-width: 19rem) {
+  .mari-window:not([data-presentation="sheet"]) .mari-trk-drawer-body > :not(.marinara-chat-popover__header) {
+    zoom: 1.15;
+  }
+}
+@container trk-body (min-width: 22rem) {
+  .mari-window:not([data-presentation="sheet"]) .mari-trk-drawer-body > :not(.marinara-chat-popover__header) {
+    zoom: 1.22;
+  }
+}
+@container trk-body (min-width: 28rem) {
+  .mari-window:not([data-presentation="sheet"]) .mari-trk-drawer-body > :not(.marinara-chat-popover__header) {
+    zoom: 1.3;
+  }
+}
+
 /* A popped-out section fills its window: the window's frame is the only box, not a second card inside it. */
 :root .mari-window .mari-drawer[data-detached="true"] {
   border-color: transparent;

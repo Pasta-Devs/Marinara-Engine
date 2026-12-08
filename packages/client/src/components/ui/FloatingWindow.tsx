@@ -1013,7 +1013,7 @@ export function FloatingWindow({
       dropOnTarget(id, dockTarget);
       return;
     }
-    if (!sameGeometry(next, session.start)) commitLayout(next);
+    if (!sameGeometry(next, session.start)) commitLayout(session.edge ? { ...next, sizedByHand: true } : next);
   };
 
   const handleHeaderPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -1044,7 +1044,10 @@ export function FloatingWindow({
     const delta = readArrowDelta(event);
     if (!delta) return;
     event.preventDefault();
-    commitLayout(resizeWindowGeometry(geometry, gripEdge, delta.dx, delta.dy, bounds, limits));
+    commitLayout({
+      ...resizeWindowGeometry(geometry, gripEdge, delta.dx, delta.dy, bounds, limits),
+      sizedByHand: true,
+    });
   };
 
   const handleRootKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {

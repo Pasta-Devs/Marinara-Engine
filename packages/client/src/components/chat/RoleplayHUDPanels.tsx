@@ -1348,8 +1348,8 @@ export function QuestsPanel({ quests, onUpdate, onRerunSingleTracker, isTrackerR
             type="button"
             onClick={addQuest}
             className={TRACKER_SECTION_ACTION}
-            title={localizeUi("ui.characters.metadatatab.add")}
-            aria-label={localizeUi("ui.characters.metadatatab.add")}
+            title={localizeUi("ui.trackerPanel.questboard.addQuest")}
+            aria-label={localizeUi("ui.trackerPanel.questboard.addQuest")}
           >
             <Plus size="0.625rem" />{" "}
             <span className="mari-tracker-tool-text">{localizeUi("ui.characters.metadatatab.add")}</span>
@@ -1758,6 +1758,7 @@ function InlineEdit({
   scrollOnHover = false,
   showEditHint = true,
   locked = false,
+  wrap = false,
 }: {
   value: string;
   onSave: (v: string) => void;
@@ -1766,6 +1767,8 @@ function InlineEdit({
   scrollOnHover?: boolean;
   showEditHint?: boolean;
   locked?: boolean;
+  /** Long text wraps onto more lines instead of being cut off (quest names and objectives). */
+  wrap?: boolean;
 }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(value);
@@ -1885,7 +1888,8 @@ function InlineEdit({
       <span
         ref={scrollFieldRef}
         className={cn(
-          "min-w-0 flex-1 overflow-hidden whitespace-nowrap scrollbar-hide text-[0.625rem] text-[var(--foreground)]/70",
+          "min-w-0 flex-1 overflow-hidden scrollbar-hide text-[0.625rem] text-[var(--foreground)]/70",
+          wrap ? "whitespace-normal break-words py-px" : "whitespace-nowrap",
           shouldScroll && "roleplay-hud-scroll-field",
         )}
       >
@@ -2165,6 +2169,7 @@ function QuestCardEditable({
           className={cn("flex-1 !font-medium", quest.completed && "line-through opacity-50")}
           placeholder={localizeUi("ui.chat.questcardeditable.questName")}
           locked={questNameLock.locked}
+          wrap
         />
         <HudFieldLockButton
           {...questNameLock}
@@ -2216,6 +2221,7 @@ function QuestCardEditable({
                   className={cn("flex-1", objective.completed && "line-through opacity-50")}
                   placeholder={localizeUi("ui.chat.questcardeditable.objective")}
                   locked={textLock.locked}
+                  wrap
                 />
                 <HudFieldLockButton {...textLock} label={localizeUi("ui.chat.questcardeditable.objectiveText")} />
                 <button
