@@ -19588,6 +19588,11 @@ input.ov-edhead__title:not(#ov-x) {
   outline: 2px solid var(--ov-accent);
   outline-offset: 1px;
 }
+/* The message header's tool bar clips what reaches past it (it folds away with overflow hidden), so its buttons
+   draw the ring inside their own square, whole (QC panel 6 p6-05: only a sliver of it showed). */
+:root[data-overhaul] .ov-rpf--tools :is(.ov-rpf__btn, button):focus-visible {
+  outline-offset: -2px;
+}
 /* AX14: a section header's toggle sits in a real <h3>; the heading itself adds no look of its own. */
 .mari-drawer .mari-drawer__heading {
   margin: 0;
