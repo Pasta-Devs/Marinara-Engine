@@ -194,7 +194,7 @@ These switches are in **Settings → Chatting → Message Info**. All are off by
 
 | Switch | What it does |
 | --- | --- |
-| **Show message timestamps** | Roleplay messages always show their time, and their date when they are from another day. On, every message shows its date too. Hold the pointer on a time for the full date. |
+| **Show the date on every message** | Roleplay messages always show their time, and their date when they are from another day. On, every message shows its date too. Hold the pointer on a time for the full date. |
 | **Show model name on messages** | Shows which model wrote each reply. |
 | **Show token usage on messages** | Shows prompt and reply token counts per message. |
 | **Show context usage** | Shows how full the context window was on the last measured request, in the connection switchers and Game chat settings. |

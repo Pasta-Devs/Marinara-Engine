@@ -2152,7 +2152,7 @@ export const ChatMessage = memo(function ChatMessage({
   const isNarrator = message.role === "narrator";
   const isRoleplay = chatMode === "roleplay";
   const vnPortraitScale = useUIStore((state) => (visualNovel ? state.roleplayVnPortraitScale : 1));
-  // Settings › Chatting › Show message timestamps: the date on every message, not only on another day's.
+  // Settings › Chatting › Show the date on every message: the date on every message, not only on another day's.
   const showTimestampDates = useUIStore((state) => state.showTimestamps);
   const overhaulActive = useOverhaulActive();
   // Phones and tablets with the overhaul: no action row on messages; long-press opens the action sheet.

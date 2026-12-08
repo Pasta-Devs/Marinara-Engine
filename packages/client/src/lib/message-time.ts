@@ -1,5 +1,5 @@
 // A message's time beside its name. A message from another day also names its date (an imported
-// SillyTavern chat from last year read like tonight's), and "Show message timestamps" names it on every message.
+// SillyTavern chat from last year read like tonight's), and "Show the date on every message" names it on every message.
 // One cached formatter each: toLocaleTimeString builds a new one per call, a noticeable part of opening a chat.
 let timeFormat: Intl.DateTimeFormat | null = null;
 let dateFormat: Intl.DateTimeFormat | null = null;

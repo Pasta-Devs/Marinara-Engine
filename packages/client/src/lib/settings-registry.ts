@@ -1876,10 +1876,10 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     id: "show-message-timestamps",
     sectionId: "message-tools",
     labelKey: "settings.controls.showTimestamps.label",
-    label: "Show message timestamps",
-    description: "Display date and time on chat messages.",
+    label: "Show the date on every message",
+    description: "Show the date on today's messages too, not only on older ones.",
     descriptionKey: "settings.search.showMessageTimestamps.description",
-    aliases: ["time", "date", "metadata"],
+    aliases: ["time", "date", "metadata", "timestamps"],
     kind: "Toggle",
   },
   {
