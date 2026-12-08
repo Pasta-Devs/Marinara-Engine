@@ -187,7 +187,9 @@ export function AccessStep(props: AccessStepProps) {
 
   return (
     <section className="h-full min-h-0 overflow-y-auto overscroll-contain">
-      <div className="max-w-xl">
+      {/* A phone's or tablet's sheet is the form's own width: capped, the fields stopped at 600 px in a 744 px sheet
+          (QC panel 6, p4-17). A computer's window is this width already. */}
+      <div className="max-w-xl touch:max-w-none">
         <div className="flex flex-col gap-4 px-3 py-4">
           {!props.isMedia && <h3 className={SECTION_HEADING_CLASS}>{t("connections.accounts.editor.access")}</h3>}
           {loginCommand && failure !== "plan" && (
