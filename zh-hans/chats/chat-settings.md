@@ -47,6 +47,8 @@ Chat Settings 顶部的搜索框可以查找区域和区域里的设置，收起
 - **Advanced Parameters**(高级参数)：为这个聊天覆盖温度之类的生成设置。见[生成参数](../prompts/generation-parameters.md)。
 - **Persona**(用户角色)：你扮演谁。见[在聊天里选择用户角色](../characters/choosing-your-persona.md)。（Conversation 和 Roleplay）
 - **Characters**(角色)：聊天里的角色。（Conversation 和 Roleplay）
+- **Wardrobe**(衣橱)：每个角色和用户角色在此聊天中穿着的服装和 Form(形态)。每个项目的菜单会显示它的描述。没有选择服装时，会穿角色卡的默认服装，菜单显示 **Default (name)**(默认（名称）)；**None**(无) 则会脱下它。有自己文字描述的 Form 也会脱下默认服装。默认服装还会按自己的名称列出：从那里选择，会把它作为完整选择穿上，在聊天历史之后提醒，并穿在任何 Form 外面。穿着项目旁边的展开按钮会显示完整内容，**Edit in card**(在角色卡中编辑) 会打开角色卡里的该项目。见[用衣橱给角色换装](../characters/creating-and-editing-characters.md#dress-a-character-with-the-wardrobe)。（仅在聊天里的角色卡有衣橱时显示）
+
 - **Ruleset**(规则集)：按桌面规则集游玩聊天，带掷骰检定和人物卡。见[Roleplay：按规则集游玩](../roleplay/rulesets.md)。（Roleplay）
 - **Party**(队伍)：取代 **Persona** 和 **Characters**，把两者合并在一处。（Game）
 - **Group Chat**(群聊)：群聊里谁来发言。见[群聊](group-chats.md)。（有多个角色的聊天）

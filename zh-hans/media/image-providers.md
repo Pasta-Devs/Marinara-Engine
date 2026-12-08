@@ -252,7 +252,13 @@ NovelAI 还有 **Background dataset for backgrounds**(背景图使用背景数�
 | Venice.ai、Z.AI | 文生图不支持 |
 | Together AI、Pollinations、Stable Horde、fal.ai | 不支持 |
 
-NovelAI 的精确参考图可以在 V4.5 和 V5 模型上使用，比如 `nai-diffusion-4-5-full` 或 `nai-diffusion-5-full`。在更早的模型上，Marinara 会在不使用参考图的情况下生成图像，并在服务器上记录一条警告。V5 没有风格保真度，因此会忽略 **Style fidelity (V4.5 only)**。每张参考图按 NovelAI 自己的价格计费，即每张 5 Anlas。
+NovelAI 的精确参考图可以在 V4.5 和 V5 模型上使用，比如 `nai-diffusion-4-5-full` 或 `nai-diffusion-5-full`。在更早的模型上，Marinara 会在不使用参考图的情况下生成图像，并在服务器上记录一条警告。V5 没有风格保真度，因此会忽略 **Style fidelity (V4.5 only)**。每次生成图片都会按 NovelAI 自己的价格计算每张参考图的费用，即每张 5 Anlas。
+
+想限制这项开销，在连接的 NovelAI 设置里设置 **Reference pictures per image**(每张生成图片的参考图数)。留空表示不限。风格参考图也计入其中。聊天图片（Illustrator、自拍、Regenerate）的参考图超过上限时，Marinara 会先丢弃世界书图片，再丢弃 Maps 地点图片，然后丢弃服装图片，尽可能保留角色自己的图片。发送到该连接的其他功能，例如 Game mode 和智能体包，会保留最前面的图片。上限为 0 时不发送任何参考图。
+
+在 V5 上，聊天图片（Illustrator、自拍、Regenerate）会告诉 NovelAI 每张参考图的用途。头像、Character Sheet 或变身形态图片说明角色是谁，因此发送时会关闭 **Prefer same outfit**(优先保持相同服装)，让提示词里的衣着优先。穿着服装的图片则会开启它，让服装保持不变。衣橱里标为 **Only the outfit**(仅服装) 的图片，会作为 NovelAI 的 Outfit 参考图发送，只提取衣服，不提取脸部。提示词提到衣服时，即使只有一两个词，效果也最好：提示词完全不写衣着时，NovelAI 仍会复制参考图里的服装。地点和世界书图片照常发送。
+
+**Character references without their art style**(仅参考角色，不参考画风) 会把这些图片作为 NovelAI 的 Character 参考图发送，代替 Character & Style，让图片提供角色身份和穿着，由提示词的风格标签决定画风。它默认关闭，仅对 V5 生效。
 
 ## 媒体生成请求排队
 
