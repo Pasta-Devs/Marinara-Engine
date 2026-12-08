@@ -124,7 +124,7 @@ test("Roleplay edit and older-message scrolling keeps the page alive and records
   page.on("framenavigated", (frame) => {
     if (frame !== page.mainFrame()) return;
     const url = new URL(frame.url());
-    addresses.push(`${url.pathname}${url.search}`);
+    addresses.push(`${url.pathname}${url.search}${url.hash}`);
   });
   page.on("pageerror", (error) => errors.push(error.message));
   try {
