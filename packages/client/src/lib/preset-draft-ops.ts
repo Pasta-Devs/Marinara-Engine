@@ -73,7 +73,22 @@ function sectionRow(id: string, presetId: string, data: Patch): Row {
 
 /** The saved preset with the unsaved operations applied, in the same shape. */
 export function applyPresetDraftOps<T extends PresetFullLike>(data: T, ops: PresetDraftOp[]): T {
-  if (ops.length === 0) return data;
+  return ops.length === 0 ? data : applyOps(data, ops);
+}
+
+/** The stored rows keep switches as "true"/"false" text: a switch compares the same either way. */
+const comparable = (data: PresetFullLike) =>
+  JSON.stringify(data, (_key, value: unknown) => (typeof value === "boolean" ? String(value) : value));
+
+/**
+ * Whether the waiting ops change the saved preset at all. A section switched off and on again leaves it as saved, so
+ * the editor has no unsaved changes (QC panel 6, p2-10).
+ */
+export function presetDraftOpsChangeSomething<T extends PresetFullLike>(data: T, ops: PresetDraftOp[]): boolean {
+  return ops.length > 0 && comparable(applyOps(data, ops)) !== comparable(applyOps(data, []));
+}
+
+function applyOps<T extends PresetFullLike>(data: T, ops: PresetDraftOp[]): T {
   const preset = { ...(data.preset as Patch) };
   const presetId = String(preset.id ?? "");
   let sections = (data.sections as Row[]).map((row) => ({ ...row }));

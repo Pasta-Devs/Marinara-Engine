@@ -866,6 +866,7 @@ export function LorebookEntryRow({
                   : localizeUi("ui.lorebooks.lorebookentryrow.outlet")}
           </span>
           <OvNum
+            live={!!drafts}
             className="ov-lrow__order"
             label={localizeUi("ui.lorebooks.lorebookentryrow.order")}
             value={localOrder}
@@ -2144,6 +2145,7 @@ function ExpandedDrawer({
       <label key={key} className="ov-lf">
         <span>{label}</span>
         <OvNum
+          live={!!drafts}
           label={label}
           value={form[key] ?? null}
           allowEmpty
@@ -2233,6 +2235,7 @@ function ExpandedDrawer({
             <label className="ov-lf">
               <span>{localizeUi("ui.lorebooks.lorebookentryrow.depth")}</span>
               <OvNum
+                live={!!drafts}
                 label={localizeUi("ui.lorebooks.lorebookentryrow.depth")}
                 value={ov.depth}
                 min={0}
@@ -2244,6 +2247,7 @@ function ExpandedDrawer({
           <label className="ov-lf" data-ov-entry-order="">
             <span>{localizeUi("ui.lorebooks.lorebookentryrow.order")}</span>
             <OvNum
+              live={!!drafts}
               label={localizeUi("ui.lorebooks.lorebookentryrow.order")}
               value={ov.order}
               onCommit={(n) => n !== null && ov.setOrder(n)}
@@ -2268,6 +2272,7 @@ function ExpandedDrawer({
           <label className="ov-lf">
             <span>{localizeUi("ui.lorebooks.lorebookentryrow.probability")} %</span>
             <OvNum
+              live={!!drafts}
               label={localizeUi("ui.lorebooks.lorebookentryrow.probability")}
               value={ov.probability}
               min={0}
@@ -2281,6 +2286,7 @@ function ExpandedDrawer({
           >
             <span>{localizeUi("ui.lorebooks.expandeddrawer.scanDepth")}</span>
             <OvNum
+              live={!!drafts}
               label={localizeUi("ui.lorebooks.expandeddrawer.scanDepth")}
               value={form.scanDepth ?? null}
               allowEmpty
@@ -2338,6 +2344,7 @@ function ExpandedDrawer({
           <label className="ov-lf">
             <span>{localizeUi("ui.lorebooks.expandeddrawer.weight")}</span>
             <OvNum
+              live={!!drafts}
               label={localizeUi("ui.lorebooks.expandeddrawer.groupWeight")}
               value={form.groupWeight ?? null}
               allowEmpty

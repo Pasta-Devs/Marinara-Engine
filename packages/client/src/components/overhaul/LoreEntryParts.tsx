@@ -238,7 +238,7 @@ export function OvChipPicker({
   );
 }
 
-/** Number box that commits on blur or Enter; empty commits null when allowed. */
+/** Number box that commits on blur or Enter (`live`: also as typed); empty commits null when allowed. */
 export function OvNum({
   value,
   onCommit,
@@ -246,6 +246,7 @@ export function OvNum({
   max,
   placeholder,
   allowEmpty = false,
+  live = false,
   label,
   className,
 }: {
@@ -255,6 +256,8 @@ export function OvNum({
   max?: number;
   placeholder?: string;
   allowEmpty?: boolean;
+  /** Commit each whole number in range as it is typed (for edits that wait for Save, not ones sent at once). */
+  live?: boolean;
   label: string;
   className?: string;
 }) {
@@ -283,7 +286,15 @@ export function OvNum({
       min={min}
       max={max}
       placeholder={placeholder}
-      onChange={(event) => setDraft(event.target.value)}
+      onChange={(event) => {
+        const text = event.target.value;
+        setDraft(text);
+        // A whole number in range counts at once, so the editor shows it unsaved while the box still has focus
+        // (QC panel 6, p3-05). Blur or Enter still clamps and handles an empty box.
+        const parsed = Number(text.trim());
+        const inRange = (min === undefined || parsed >= min) && (max === undefined || parsed <= max);
+        if (live && text.trim() && Number.isInteger(parsed) && inRange && parsed !== value) onCommit(parsed);
+      }}
       onBlur={commit}
       onKeyDown={(event) => {
         if (event.key === "Enter") {

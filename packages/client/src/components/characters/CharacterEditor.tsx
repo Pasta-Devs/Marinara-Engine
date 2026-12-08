@@ -792,6 +792,19 @@ export function CharacterEditor() {
       setDirtyState(false);
     }
   }, [setFormData, rawCharacter, setDirtyState]);
+  // Edits put back as saved (typed, then deleted again) leave nothing unsaved (QC panel 6, p6-12). Checked once typing
+  // pauses, since a card with a big embedded lorebook is costly to compare on every key.
+  const savedComment = (rawCharacter as ParsedCharacter | undefined)?.comment ?? "";
+  useEffect(() => {
+    if (!dirty || !formData) return;
+    const timer = window.setTimeout(() => {
+      const saved = loadedDataRef.current;
+      if (saved && characterComment === savedComment && JSON.stringify(formData) === JSON.stringify(saved)) {
+        setDirtyState(false);
+      }
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [dirty, formData, characterComment, savedComment, setDirtyState]);
   const persistedCharacterName = useMemo(
     () => getPersistedCharacterName(rawCharacter as ParsedCharacter | undefined),
     [rawCharacter],

@@ -114,6 +114,7 @@ import {
   applyPresetDraftOps,
   flushPresetDraftOps,
   newDraftId,
+  presetDraftOpsChangeSomething,
   pushPresetDraftOp,
   remapPresetDraftOps,
   type PresetDraftOp,
@@ -362,7 +363,11 @@ export function PresetEditor() {
   }, [presetDetailId, presetDetailInitialTab]);
   const [formDirty, setDirty] = useState(false);
   const [flushingOps, setFlushingOps] = useState(false);
-  const dirty = formDirty || draftOps.length > 0;
+  const opsDirty = useMemo(
+    () => (savedData ? presetDraftOpsChangeSomething(savedData, draftOps) : draftOps.length > 0),
+    [savedData, draftOps],
+  );
+  const dirty = formDirty || opsDirty;
   const setEditorDirty = useUIStore((s) => s.setEditorDirty);
   useEffect(() => {
     setEditorDirty(dirty);
