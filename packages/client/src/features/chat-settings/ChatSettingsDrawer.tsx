@@ -323,6 +323,7 @@ import {
   useChatAgents,
   WEATHER_ART_LABELS,
 } from "./agents/use-chat-agents";
+import { useAddBasicHud } from "../tracker-panel/hooks/use-add-basic-hud";
 
 const QuickPresetSectionsEditor = lazy(() =>
   import("../../components/presets/PresetEditor").then((module) => ({ default: module.QuickPresetSectionsEditor })),
@@ -436,6 +437,8 @@ interface ChatSettingsDrawerProps {
     | "lorebooks"
     // The agents panel's "In this chat" rows: opens Agents at that agent's menu.
     | `agent:${string}`
+    // The Tracker panel's "Set up trackers": opens Agents.
+    | "agents"
     | null;
   /**
    * Chat Branches, Search, Active Context, Gallery and the drawers in `ChatSettingsTools`. Regular chats
@@ -594,6 +597,7 @@ export function ChatSettingsDrawer({
   const updateMeta = useUpdateChatMetadata();
   // Serialized: two quick Decision check picks must not land out of order.
   const updateMetaInOrder = useUpdateChatMetadata({ serialize: true });
+  const basicHud = useAddBasicHud(chat.id);
   const globalAvatarStyle = useUIStore((s) => s.roleplayAvatarStyle);
   const updateTranslationMeta = useUpdateChatMetadata({ serialize: true });
   const createMessage = useCreateMessage(chat.id);
@@ -2059,17 +2063,37 @@ export function ChatSettingsDrawer({
     );
   };
 
+  // No trackers on yet: the scene and cast trackers in one click (a download asks first).
+  const basicHudRow = isRoleplayMode && !(metadata.enableAgents && activeTrackerAgents.length > 0) && (
+    <div
+      data-basic-hud
+      className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[var(--background)]/45 px-3 py-2 ring-1 ring-[var(--border)]"
+    >
+      <span className="min-w-0 flex-1 text-[0.625rem] leading-snug text-[var(--muted-foreground)]">
+        {localizeUi("ui.trackerPanel.basicHud.help")}
+      </span>
+      <button
+        type="button"
+        onClick={() => void basicHud.add()}
+        disabled={basicHud.busy}
+        className="inline-flex min-h-7 shrink-0 items-center rounded-md bg-[var(--primary)] px-2.5 pointer-coarse:min-h-11 py-1 text-[0.6875rem] font-medium text-[var(--primary-foreground)] transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] disabled:opacity-60"
+      >
+        {localizeUi(basicHud.busy ? "ui.trackerPanel.basicHud.adding" : "ui.trackerPanel.basicHud.add")}
+      </button>
+    </div>
+  );
   const initialAgentId = initialSection?.startsWith("agent:") ? initialSection.slice("agent:".length) : null;
+  const opensAgents = initialAgentId !== null || initialSection === "agents";
   useEffect(() => {
-    if (!open || !initialAgentId) return;
+    if (!open || !opensAgents) return;
     const frame = window.requestAnimationFrame(() => {
       panelRef.current
         ?.querySelector(`[data-chat-settings-section="${chatMode}-agents"]`)
         ?.scrollIntoView({ block: "start" });
-      scrollToAgentMenu(getAgentSettingsMenuId(chat.id, initialAgentId));
+      if (initialAgentId) scrollToAgentMenu(getAgentSettingsMenuId(chat.id, initialAgentId));
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [chat.id, chatMode, initialAgentId, open, scrollToAgentMenu]);
+  }, [chat.id, chatMode, initialAgentId, open, opensAgents, scrollToAgentMenu]);
 
   const renderAgentLorebookAttachment = (agentType: string) => {
     const agent = availableAgents.find((entry) => entry.id === agentType);
@@ -3789,7 +3813,7 @@ export function ChatSettingsDrawer({
               {modeSettingsSurfaces.agentSettingsSurface === "generation" && (
                 <Section
                   id={`${chatMode}-agents`}
-                  forceOpen={initialAgentId !== null}
+                  forceOpen={opensAgents}
                   style={{ order: CHAT_SETTINGS_ORDER.agents }}
                   label={localizeUi("navigation.topbar.agents")}
                   icon={<Sparkles size="0.875rem" />}
@@ -3853,6 +3877,7 @@ export function ChatSettingsDrawer({
                         <Sparkles size="0.8125rem" />
                         {localizeUi("ui.agents.agentcatalogview.downloadAgents")}
                       </button>
+                      {basicHudRow ? <div className="mt-3 text-left">{basicHudRow}</div> : null}
                     </div>
                   ) : (
                     <div className="space-y-2">
@@ -3905,6 +3930,7 @@ export function ChatSettingsDrawer({
                         )}
                         labelClassName="text-xs font-medium"
                       />
+                      {basicHudRow}
                       {roleplayAgentMenuLinks.length > 0 && (
                         <div
                           data-agent-menus
