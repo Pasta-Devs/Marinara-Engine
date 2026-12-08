@@ -91,6 +91,8 @@ Jeśli widzisz ostrzeżenie, usuń niepotrzebnych agentów albo przenieś częś
 
 Otwórz panel **Agents** (ikona Sparkles w zakładkach po prawej stronie) i kliknij **Agent Organizer**. Działa on na komputerze i na telefonie.
 
+Na komputerze panel **Agents** może unosić się we własnym oknie, żeby pozostać otwarty obok czatu, a Chats zachował pasek boczny. Szerokie okno pokazuje karty w kolumnach. Otwórz agenta albo **Browse agents** (przeglądanie agentów) z okna, a panel przeniesie się na pasek boczny, dopóki nie zamkniesz otwartego elementu, po czym wróci do swojego okna. Zobacz [Pływające okno panelu obok twojej pracy](../settings/settings-overview.md#float-a-panel-beside-your-work-computer).
+
 - **Home** (strona główna) pokazuje wyróżnionych agentów i półkę dla każdej sekcji: **Apps** (aplikacje), **Chat games** (gry czatu), **Trackers** (trackery) i **Writing help** (pomoc w pisaniu).
 - **Updates** (aktualizacje) wymienia zainstalowanych agentów, dla których jest nowsza wersja. **Installed** (zainstalowane) pokazuje wszystko, co masz, z wersją i rozmiarem.
 - Wyszukiwanie i filtr trybu zawężają każdą listę.

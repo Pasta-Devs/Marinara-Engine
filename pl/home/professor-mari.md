@@ -9,7 +9,7 @@ Professor Mari to wbudowana asystentka na ekranie głównym. Wyjaśnia działani
 1. Przejdź na ekran główny. Pojawia się on wtedy, gdy żaden czat nie jest otwarty.
 2. Kliknij **Ask Professor Mari** (zapytaj Professor Mari) w widgecie **Professor Mari** albo kliknij zakładkę **Professor**.
 
-Otworzy się jej okno. Możesz do niej dotrzeć też z każdego ekranu: wpisz coś w wyszukiwarce Search i wybierz **Ask Prof. Mari** (zapytaj Professor Mari), naciśnij <kbd>Ctrl</kbd>+<kbd>J</kbd> (<kbd>⌘</kbd>+<kbd>J</kbd> na Macu) albo na telefonie pociągnij w dół od górnego paska. Jej nagłówek pokazuje **Ready to help**, kiedy czeka, i **Working on it...**, kiedy pracuje.
+Otworzy się jej okno. Możesz do niej dotrzeć też z każdego ekranu: wpisz coś w wyszukiwarce Search i wybierz **Ask Prof. Mari** (zapytaj Professor Mari), naciśnij <kbd>Ctrl</kbd>+<kbd>J</kbd> (<kbd>⌘</kbd>+<kbd>J</kbd> na Macu) albo pociągnij w dół od górnego paska (na komputerze przeciągnij w dół z pustego miejsca na pasku). Jej nagłówek pokazuje **Ready to help**, kiedy czeka, i **Working on it...**, kiedy pracuje.
 
 Wpisz wiadomość zwykłym językiem i naciśnij <kbd>Enter</kbd>. <kbd>Shift</kbd>+<kbd>Enter</kbd> dodaje nową linię. Jeśli w jej ustawieniach wyłączysz **Enter sends to Professor Mari** (wysyłanie do Professor Mari klawiszem Enter), <kbd>Enter</kbd> doda nową linię, a wiadomość wyśle <kbd>Ctrl</kbd>+<kbd>Enter</kbd>. Wiadomość wyślesz też przyciskiem wysyłania. Stan przełącznika zapisuje się osobno na każdym urządzeniu, więc możesz go wyłączyć na telefonie i pozostawić włączony na komputerze. Pierwsza wiadomość odblokowuje osiągnięcie **Hello World**.
 
@@ -27,7 +27,7 @@ Jej okno otwiera się na środku ekranu, nad przyciemnioną aplikacją. Żeby da
 - Jej okno unosi się nad zadokowanymi panelami. Upuść je przy krawędzi, przy której zadokowany jest panel: Professor Mari zachowa krawędź, a panel przesunie się obok niej. Gdy jej okno unosi się nad tą krawędzią, panel lekko się wsuwa, żeby ją pokazać.
 - Gdy obok jest edytor, upuszczenie okna przy lewej krawędzi dokuje asystentkę jako towarzyszkę edytora. Pociągnij mocno za jej nagłówek, żeby z powrotem wyciągnąć ją do pływającego okna: najpierw stawia opór, a gdy puścisz zbyt wcześnie, wraca na miejsce. Oderwana przez przypadek? Przeciągnij ją z powrotem tam, gdzie zaczęło się ciągnięcie, i puść, a wróci tam, gdzie była.
 - Asystentka otwiera się ponownie w pływającym oknie, w miejscu, w którym ją zostawiono.
-- Naciśnij <kbd>Esc</kbd> w jej oknie albo kliknij **X**, żeby ją zamknąć. Kliknij **Dock Prof. Mari back** (powrót Professor Mari na środek ekranu; ten sam przycisk), żeby wrócić do okna na środku ekranu.
+- Naciśnij <kbd>Esc</kbd> w jej oknie albo kliknij **X**, żeby ją zamknąć. Na komputerze składa się do swojego portretu i wraca w górę na górny pasek, odwrotnie niż przy wyciąganiu jej w dół (także z okna na środku ekranu, po kliknięciu **X** albo obok niej). Kliknij **Dock Prof. Mari back** (powrót Professor Mari na środek ekranu; ten sam przycisk), żeby wrócić do okna na środku ekranu.
 - Gdy otworzysz wyszukiwarkę Search klawiszami <kbd>Ctrl</kbd>+<kbd>J</kbd> w jej oknie albo przyciskiem **Back to Search** (powrót do wyszukiwarki), pojawi się zwykła wyszukiwarka Search na środku ekranu. Po powrocie do asystentki jej okno wraca tam, gdzie się unosiło.
 
 ## Tworzenie postaci z Mari

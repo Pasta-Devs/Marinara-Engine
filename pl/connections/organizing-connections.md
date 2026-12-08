@@ -2,9 +2,11 @@
 
 Ten przewodnik opisuje, jak utrzymać porządek wśród kont i modeli w panelu **Connections** (Połączenia): zwijanie, oznaczanie gwiazdką, przenoszenie, usuwanie, foldery, funkcję Shuffle i eksport. Jak dodać konto, opisuje [Łączenie z dostawcą AI](connecting-to-a-provider.md).
 
+Na komputerze panel **Connections** może unosić się we własnym oknie. Otwiera się na tyle szeroko, żeby obok listy kont pokazać stronę **Jobs** (zadania), urządzenie albo inną listę modeli. Zobacz [Pływające okno panelu obok twojej pracy](../settings/settings-overview.md#float-a-panel-beside-your-work-computer).
+
 ## Lista kont
 
-Pod podsumowaniem **Jobs** (zadania) panel wymienia twoje konta. Każde konto pokazuje swój obrazek, nazwę, liczbę modeli i adres. Gdy coś wymaga twojej uwagi, konto informuje o tym obok swojej nazwy: **Off**, **Needs key**, **Low balance** (niskie saldo, mniej niż 1 w walucie konta) albo **No credit left** (brak środków). Gdy Marinara może odczytać saldo konta albo zużycie planu, pokazuje je w oknie **Edit account** (edycja konta), w sekcji **Usage and balance** (zużycie i saldo). Wiersz modelu pokazuje obrazek modelu, jego nazwę i plakietki, takie jak zadanie, które model wykonuje (**Main**, **Agents**, **Images**), **Custom settings** (własne ustawienia), jego cenę albo **Plan** (plan) przy modelach wliczonych w subskrypcję. Karta **Built-in model** (model wbudowany) znajduje się pod podsumowaniem **Jobs**. Zobacz [Konfiguracja modelu wbudowanego](local-model.md).
+Pod podsumowaniem **Jobs** panel wymienia twoje konta. Każde konto pokazuje swój obrazek, nazwę, liczbę modeli i adres. Gdy coś wymaga twojej uwagi, konto informuje o tym obok swojej nazwy: **Off**, **Needs key**, **Low balance** (niskie saldo, mniej niż 1 w walucie konta) albo **No credit left** (brak środków). Gdy Marinara może odczytać saldo konta albo zużycie planu, pokazuje je w oknie **Edit account** (edycja konta), w sekcji **Usage and balance** (zużycie i saldo). Wiersz modelu pokazuje obrazek modelu, jego nazwę i plakietki, takie jak zadanie, które model wykonuje (**Main**, **Agents**, **Images**), **Custom settings** (własne ustawienia), jego cenę albo **Plan** (plan) przy modelach wliczonych w subskrypcję. Karta **Built-in model** (model wbudowany) znajduje się pod podsumowaniem **Jobs**. Zobacz [Konfiguracja modelu wbudowanego](local-model.md).
 
 Kliknij wiersz konta, żeby zwinąć jego modele, i kliknij ponownie, żeby je pokazać. Marinara pamięta, które konta zostały zwinięte. **More actions** (więcej działań, trzy kropki) u góry panelu ma takie pozycje:
 
@@ -70,6 +72,16 @@ Kliknij **⋯** w wierszu modelu:
 Gdy przenosisz model, razem z nim przechodzą jego nazwa, obrazek, zadania i czaty, a opcje usługi wracają do ustawień domyślnych.
 
 Na komputerze możesz przeciągnąć wiersz modelu na czat, żeby użyć tego modelu w czacie.
+
+### Okno ustawień modelu (komputer)
+
+Na komputerze ustawienia modelu otwierają się w pływającym oknie, zamiast nad przyciemnionym ekranem. Reszta aplikacji Marinara pozostaje dostępna, gdy jest otwarte.
+
+- Przeciągnij okno za nagłówek i zmieniaj jego rozmiar przy krawędziach. Upuść je przy lewej albo prawej krawędzi ekranu, żeby je tam zadokować, albo przy górnej, żeby wypełniło ekran. Otwiera się tam, gdzie je zostawiono, dla każdego modelu.
+- Otwórz model z pływającego okna **Connections**, a okno przeniesie się na pasek boczny na czas otwarcia ustawień. Lista pozostaje tam, żeby można było przełączać modele.
+- Kliknij inny model na liście, żeby pokazać jego ustawienia. Jeśli masz niezapisane zmiany, Marinara najpierw pyta: **Keep editing** (dalsza edycja), **Discard** (odrzucenie) albo **Save & close** (zapisanie i zamknięcie).
+- W szerokim oknie ustawienia mieszczą się w dwóch kolumnach, więc jest mniej przewijania.
+- **Escape** albo **×** zamyka je tak jak wcześniej. Jeśli okno **Connections** przeniosło się na pasek boczny, wróci do otwartego okna w poprzednim miejscu, a pasek boczny pokaże to, co wcześniej. Na telefonie ustawienia modelu nadal otwierają się jako arkusz.
 
 <a id="folders"></a>
 
