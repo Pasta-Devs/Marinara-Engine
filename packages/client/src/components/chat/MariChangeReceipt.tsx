@@ -19,6 +19,7 @@ import {
 import { diffWordRuns, type DiffSegment } from "../../lib/word-diff";
 import { fieldLabel } from "../../lib/mari-edit-diff";
 import { cn } from "../../lib/utils";
+import { useUIStore } from "../../stores/ui.store";
 
 type Localize = (key: string, options?: Record<string, unknown>) => string;
 
@@ -676,6 +677,16 @@ export function MariChangeReceipt({
   controls?: MariReceiptControls;
   onOpen: (result: MariWorkspaceActionResult) => void;
 }) {
+  // The editor showing this item already: no "Open" for it (QC panel 6, p3-13: the phone sheet offered "Open Pip
+  // Harrow" in Pip's own editor).
+  const editing = {
+    character: useUIStore((state) => state.characterDetailId),
+    persona: useUIStore((state) => state.personaDetailId),
+    lorebook: useUIStore((state) => state.lorebookDetailId),
+    preset: useUIStore((state) => state.presetDetailId),
+    agent: useUIStore((state) => state.agentDetailId),
+  };
+  const openHere = (result: MariWorkspaceActionResult) => editing[result.resource.kind] === result.resource.id;
   const { t, i18n } = useUiTranslation();
   const lang = i18n.resolvedLanguage ?? "en";
   const [openRecords, setOpenRecords] = useState<ReadonlySet<number>>(() => new Set());
@@ -856,15 +867,17 @@ export function MariChangeReceipt({
                 </span>
                 <span className="mari-receipt__what">{receiptSummary(result, t, lang)}</span>
               </span>
-              <button
-                type="button"
-                className="mari-receipt__open"
-                aria-label={t("ui.chat.marichangereceipt.open", { name: name(result) })}
-                title={t("ui.chat.marichangereceipt.open", { name: name(result) })}
-                onClick={() => onOpen(result)}
-              >
-                <ExternalLink aria-hidden="true" />
-              </button>
+              {openHere(result) ? null : (
+                <button
+                  type="button"
+                  className="mari-receipt__open"
+                  aria-label={t("ui.chat.marichangereceipt.open", { name: name(result) })}
+                  title={t("ui.chat.marichangereceipt.open", { name: name(result) })}
+                  onClick={() => onOpen(result)}
+                >
+                  <ExternalLink aria-hidden="true" />
+                </button>
+              )}
             </div>
             {!open && key ? (
               <div className="mari-receipt__folded">
@@ -880,10 +893,12 @@ export function MariChangeReceipt({
                   </p>
                 ) : null}
                 <div className="mari-receipt__links">
-                  <button type="button" className="mari-link" onClick={() => onOpen(result)}>
-                    {t("ui.chat.marichangereceipt.open", { name: name(result) })}
-                    <ExternalLink aria-hidden="true" />
-                  </button>
+                  {openHere(result) ? null : (
+                    <button type="button" className="mari-link" onClick={() => onOpen(result)}>
+                      {t("ui.chat.marichangereceipt.open", { name: name(result) })}
+                      <ExternalLink aria-hidden="true" />
+                    </button>
+                  )}
                   {multi && recordPending.length > 0 ? (
                     <button type="button" className="mari-link" disabled={busy} onClick={() => undoAll(recordPending)}>
                       <Undo2 aria-hidden="true" />
@@ -927,7 +942,7 @@ export function MariChangeReceipt({
               <span className="mari-receipt__muted">{t("ui.chat.marichangereceipt.restored")}</span>
             </>
           ) : state === "old" ? (
-            multi ? null : (
+            multi || openHere(results[0]!) ? null : (
               <button type="button" className="mari-link" onClick={() => onOpen(results[0]!)}>
                 {t("ui.chat.marichangereceipt.open", { name: name(results[0]!) })}
                 <ExternalLink aria-hidden="true" />

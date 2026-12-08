@@ -103,9 +103,10 @@ function PreviewTab({ kind, ownerId, name, avatarUrl, avatarStyle, data }: CardI
     const raw = typeof value === "string" ? value.trim() : "";
     if (!raw) return null;
     if (!character) return { text: raw.replace(/\{\{user\}\}/giu, shownName), cut: false };
+    const activePersonaId = personas?.find((row) => row.isActive)?.id;
     return resolveGreetingPreview(raw, {
       character: { id: ownerId ?? "draft", data },
-      chat: null,
+      chat: activePersonaId ? { personaId: activePersonaId } : null,
       characters: undefined,
       personas,
       chatVariables: {},

@@ -4251,8 +4251,13 @@
   gap: 0.25rem;
   overflow: hidden;
 }
+/* A key too long for the row ends in "…" instead of being cut mid-letter (QC panel 6, p3-13). */
 .ov-lrow__keys code {
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   padding: 0.0625rem 0.375rem;
   border-radius: 0.3125rem;
   background: var(--ov-hover);
@@ -8033,9 +8038,12 @@ input.ov-edhead__title:focus {
 }
 .ov-lv__left .ov-lrow__keys {
   grid-area: keys;
+  /* One line of text, so the list ends in "…" rather than a key cut mid-letter (QC panel 6, p3-13). */
+  display: block;
   min-width: 0;
   overflow: hidden;
   padding-left: 0.9rem;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 .ov-lv__left .ov-lrow__keys code {

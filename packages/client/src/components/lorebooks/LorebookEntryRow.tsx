@@ -1132,6 +1132,7 @@ export function LorebookEntryRow({
                 value={localName}
                 onChange={(e) => setLocalName(e.target.value)}
                 onBlur={handleNameCommit}
+                aria-label={localizeUi("ui.lorebooks.lorebookentryrow.name", { defaultValue: "Name" })}
                 onKeyDown={(e) => {
                   if (e.key === "Enter") {
                     e.preventDefault();
