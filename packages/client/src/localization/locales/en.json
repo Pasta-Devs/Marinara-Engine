@@ -3830,7 +3830,7 @@
   "featureFinder.presets.name": "Presets",
   "featureFinder.presets.summary": "The prompt the AI gets, as sections in order, plus starting sampler settings such as temperature. Library > Presets.",
   "featureFinder.quickReplies.action.slash": "Read the slash commands list",
-  "featureFinder.quickReplies.action.turnOn": "Turn on quick replies",
+  "featureFinder.quickReplies.action.turnOn": "Open Quick replies settings",
   "featureFinder.quickReplies.name": "Quick replies and slash commands",
   "featureFinder.quickReplies.summary": "One-click Send alternatives (impersonate, guided replies) next to Send, and commands you type with /.",
   "featureFinder.readGuide": "Read the guide",

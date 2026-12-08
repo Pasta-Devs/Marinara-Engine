@@ -3092,7 +3092,7 @@ export const useUIStore = create<UIState>()(
         showCharactersInPersonaPickers: false,
         guideGenerations: false,
         keepGuidanceAfterRegenerate: true,
-        showQuickRepliesMenu: false,
+        showQuickRepliesMenu: true,
         showQuickReplyPostOnly: true,
         showQuickReplyGuide: true,
         showQuickReplyImpersonate: true,

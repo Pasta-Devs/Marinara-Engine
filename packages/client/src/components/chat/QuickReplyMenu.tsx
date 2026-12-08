@@ -56,7 +56,8 @@ export function QuickReplyMenu({ actions, disabled = false }: QuickReplyMenuProp
     const left = Math.max(
       viewportPadding,
       Math.min(
-        triggerRect.left + triggerRect.width / 2 - menuRect.width / 2,
+        // The labelled rail ends at the button's right edge and opens toward the message box.
+        triggerRect.right - menuRect.width,
         window.innerWidth - viewportPadding - menuRect.width,
       ),
     );
@@ -256,7 +257,7 @@ export function QuickReplyMenu({ actions, disabled = false }: QuickReplyMenuProp
                 role="menu"
                 aria-label={localizeUi("settings.quickReplies.label")}
                 aria-orientation="vertical"
-                className="flex flex-col items-center gap-1.5"
+                className="flex flex-col items-stretch gap-1.5"
                 initial="closed"
                 animate="open"
                 exit="closed"
@@ -281,10 +282,10 @@ export function QuickReplyMenu({ actions, disabled = false }: QuickReplyMenuProp
                       value2: action.description,
                     })}
                     className={cn(
-                      "mari-chat-style-control mari-chat-quick-reply group relative flex h-11 w-11 items-center justify-center rounded-full border shadow-xl outline-none transition-colors focus-visible:ring-2 focus-visible:ring-foreground/20 sm:h-10 sm:w-10",
+                      "mari-chat-style-control mari-chat-quick-reply group relative flex h-11 items-center justify-start gap-2 rounded-full border py-0 pl-1.5 pr-3.5 shadow-xl outline-none transition-colors focus-visible:ring-2 focus-visible:ring-foreground/20 sm:h-10",
                       action.disabled
-                        ? "cursor-not-allowed border-foreground/10 bg-[var(--card)]/75 opacity-45"
-                        : "border-foreground/20 bg-[var(--card)] text-foreground/55 hover:bg-foreground/10 hover:text-foreground/80 active:scale-95",
+                        ? "cursor-not-allowed border-foreground/10 bg-[var(--card)]/75 text-foreground/70 opacity-45"
+                        : "border-foreground/20 bg-[var(--card)] text-foreground/85 hover:bg-foreground/10 hover:text-foreground active:scale-95",
                     )}
                     title={formatActionTitle(action)}
                     variants={{
@@ -319,6 +320,10 @@ export function QuickReplyMenu({ actions, disabled = false }: QuickReplyMenuProp
                       )}
                     >
                       {action.icon}
+                    </span>
+                    {/* The name shows beside the icon: touch screens never see the hover title. */}
+                    <span className="whitespace-nowrap text-xs font-medium" aria-hidden="true">
+                      {action.label}
                     </span>
                   </motion.button>
                 ))}
