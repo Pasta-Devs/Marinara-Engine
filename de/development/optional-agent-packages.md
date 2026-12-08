@@ -1202,8 +1202,6 @@ for (const book of books) {
 }
 ```
 
-<a id="capability-api-1840-package-calls-follow-the-connections-prompt-caching"></a>
-
 ### Capability API 1.845: Forms und das Standard-Outfit, Schlüsselwörter für Forms
 
 - Eine getragene Form, deren Prosa das Aussehen ersetzt, legt das Standard-Outfit der Karte ab. `wardrobe.active(ownerId, { chatId })` liefert dann `outfit: null` ohne `outfitIsDefault`, sofern der Chat kein Outfit ausgewählt hat, das über der Form getragen wird. Eine Form ohne Prosa lässt das Standard-Outfit an. Wird das Standard-Outfit dort ausgewählt, wo es ohnehin getragen würde, wird `outfitIsDefault: true` gemeldet.
@@ -1275,13 +1273,13 @@ for (const [itemId, tags] of Object.entries(suggestedTags)) {
 }
 ```
 
+<a id="capability-api-1840-package-calls-follow-the-connections-prompt-caching"></a>
+
 ### Capability API 1.840: Paketaufrufe folgen dem Prompt-Caching der Verbindung
 
 Ein `chatComplete`-Aufruf über `api.runtime.languageModels` richtet sich wie jeder andere Aufruf über seine Verbindung nach deren Einstellungen **Enable prompt caching**, **Cache depth** und **Extended token caching (1 hour)**. Die Abschnitte 1.814 und 1.815 beschreiben, was jede dieser Einstellungen bei einem Paketaufruf bewirkt.
 
 Vor 1.840 speicherte Anthropic einen markierten Aufruf auch bei ausgeschaltetem Caching der Verbindung zwischen, einen unmarkierten aber nie; OpenRouter bekam bei einem Paketaufruf kein `cache_control`; Claude (Subscription) übernahm den 1-Stunden-Cache der Verbindung nur bei markierten Aufrufen und `"5m"` nie; und `cacheTtl` hatte Vorrang vor dem 1-Stunden-Cache der Verbindung. Ein Paket muss nichts ändern. Deklariere 1.840 nur, wenn es auf dieses Verhalten angewiesen ist.
-
-<a id="capability-api-1838-persona-records-carry-the-card"></a>
 
 ### Capability API 1.839: Garderobe
 
@@ -1311,6 +1309,8 @@ if (item) {
   // Pass `referenceImages: references` when generating the missing happy picture.
 }
 ```
+
+<a id="capability-api-1838-persona-records-carry-the-card"></a>
 
 ### Capability API 1.838: Persona-Datensätze enthalten die Karte
 
