@@ -1197,6 +1197,17 @@ for (const book of books) {
 - Używana forma Form, której proza zastępuje Appearance, zdejmuje domyślny strój karty. `wardrobe.active(ownerId, { chatId })` zwraca wtedy `outfit: null` bez `outfitIsDefault`, chyba że czat wybrał strój do nałożenia na formę. Forma bez prozy zachowuje domyślny strój. Wybranie domyślnego stroju tam, gdzie i tak byłby używany, zgłasza `outfitIsDefault: true`.
 - Formy też przyjmują tagi będące słowami kluczowymi: `wardrobe.list` podaje ich `triggerTags`, a `wardrobe.setTags` je zachowuje. Starsze wersje Engine pomijają słowa kluczowe form.
 
+### Capability API 1.844: gracz czatu
+
+Graczem czatu może być karta z Personas albo karta odgrywana z Characters, a karta może przechodzić między obiema bibliotekami bez opuszczania czatów. `getChat` i `listChats` podają teraz dla każdego czatu `player`: `id` karty i `library`, w której jest obecnie, albo `null`, gdy czat nie ma gracza lub jego karta już nie istnieje.
+
+`personaId` pozostaje zapisanym polem Personas. Jest puste, gdy użytkownik gra kartą z Characters, i nadal zawiera identyfikator persony po przeniesieniu jej do Characters, więc odczytuj `player`, żeby ustalić, kim gra użytkownik. Starsze wersje Engine pomijają `player`; tylko przy braku tego pola korzystaj awaryjnie z `personaId`.
+
+```ts
+const chat = await api.runtime.persistence.getChat(chatId);
+const playerId = chat?.player !== undefined ? (chat.player?.id ?? null) : (chat?.personaId ?? null);
+```
+
 ### Capability API 1.843: tagi będące słowami kluczowymi
 
 Tagi stroju mogą działać jako słowa kluczowe (formy też, od 1.845). Gdy jedna z dwóch ostatnich wiadomości wymienia słowo kluczowe (cały wyraz, bez względu na wielkość liter), `<current_wardrobe>` przypomina narratorowi, że właściciel ma ten strój lub formę, najwyżej trzy na osobę i turę. Same tagi nigdy nie są wysyłane do modelu.

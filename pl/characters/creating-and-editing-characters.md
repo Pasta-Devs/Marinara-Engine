@@ -33,6 +33,8 @@ W nagłówku są elementy używane najczęściej:
 - Menu **…** (**More actions**, więcej działań) zawiera:
   - **Ask Professor Mari** (zapytaj Professor Mari) otwiera rozmowę o tej karcie.
   - **Export character** (eksport postaci). Zobacz [Importowanie i eksportowanie kart postaci](import-export.md).
+  - **Move to Personas** (przeniesienie do person) umieszcza tę samą kartę wśród twoich person. Zobacz [Przenoszenie karty między Characters a Personas](personas.md#move-a-card-between-characters-and-personas).
+
   - **Import character as persona** (import postaci jako persony), czyli skopiowanie tej karty do nowej persony. Zobacz [Persony](personas.md).
   - **Duplicate character** (duplikowanie postaci).
   - **Delete character** (usunięcie postaci).
