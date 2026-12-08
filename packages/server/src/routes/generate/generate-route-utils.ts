@@ -781,11 +781,12 @@ export function postProcessMessages(
   messages: ChatMessage[],
   parameters: Pick<StoredGenerationParameters, "strictRoleFormatting" | "singleUserMessage"> = {},
   endsOnPrefill = false,
+  options: { keepHistoryCacheBoundary?: boolean } = {},
 ): ChatMessage[] {
   const single = parameters.singleUserMessage === true;
   const prefill = endsOnPrefill && single ? messages.at(-1) : undefined;
   if (prefill?.role === "assistant") {
-    return [...postProcessMessages(messages.slice(0, -1), parameters), clonePromptRoleMessage(prefill)];
+    return [...postProcessMessages(messages.slice(0, -1), parameters, false, options), clonePromptRoleMessage(prefill)];
   }
   const apply = parameters.strictRoleFormatting !== false && !single;
   const source = apply ? appendNonLeadingSystemMessagesToLastUser(messages) : messages;
@@ -808,9 +809,15 @@ export function postProcessMessages(
       previous.role === message.role &&
       !protocolMessage &&
       !previous.tool_calls?.length &&
-      !(message.role === "assistant" && (previous.providerMetadata || message.providerMetadata));
+      !(message.role === "assistant" && (previous.providerMetadata || message.providerMetadata)) &&
+      // A caching connection keeps the end of the older history part (Recent History) a turn of its own, so the cache
+      // breakpoint there still covers only text that is the same next turn.
+      !(options.keepHistoryCacheBoundary && previous.historyCacheBreakpoint);
     if (canMerge && (leadingSystem || apply || single)) {
       appendPromptMessageContent(previous, message);
+      // The merged turn now ends where this message ended.
+      if (message.historyCacheBreakpoint) previous.historyCacheBreakpoint = true;
+      else delete previous.historyCacheBreakpoint;
     } else {
       result.push(message);
     }

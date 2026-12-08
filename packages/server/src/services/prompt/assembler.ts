@@ -1286,8 +1286,13 @@ function tagSectionsBetweenHistoryParts(messages: ChatMLMessage[]): void {
   let lastPast = -1;
   for (let index = 0; index < messages.length; index++) if (messages[index]!.historyPart === "past") lastPast = index;
   const firstRecent = messages.findIndex((message) => message.historyPart === "recent");
-  // The end of the older part is the newest point that stays the same next turn: the history cache breakpoint.
-  if (lastPast >= 0) messages[lastPast] = { ...messages[lastPast]!, historyCacheBreakpoint: true };
+  // The history cache breakpoint goes on the newest older message whose text stays the same next turn. With XML the
+  // last one ends on </chat_history>, which moves to a newer message next turn, so the one before it is marked.
+  const closesPart = lastPast >= 0 && /<\/chat_history>\s*$/iu.test(messages[lastPast]!.content);
+  const anchor = closesPart ? lastPast - 1 : lastPast;
+  if (anchor >= 0 && messages[anchor]!.historyPart === "past") {
+    messages[anchor] = { ...messages[anchor]!, historyCacheBreakpoint: true };
+  }
   if (lastPast < 0 || firstRecent < 0) return;
   for (let index = lastPast + 1; index < firstRecent; index++) {
     const message = messages[index]!;

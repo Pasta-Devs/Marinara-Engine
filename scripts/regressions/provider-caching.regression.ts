@@ -180,6 +180,30 @@ try {
       .map((message: any) => JSON.stringify(message.content));
     assert.equal(marked.length, 2);
     assert.ok(marked[1]!.includes("Past reply"), "OpenRouter Claude marks the end of the older part too");
+    // An empty tool round after the older part is folded into one user turn on the wire; the mark must still land on
+    // the end of the older part, not one message early or late.
+    const withToolRound: ChatMessage[] = [
+      ...split.slice(0, 4),
+      {
+        role: "assistant",
+        content: "",
+        tool_calls: [{ id: "probe-1", type: "function", function: { name: "probe", arguments: "{}" } }],
+      },
+      { role: "tool", tool_call_id: "probe-1", content: "probe done" },
+      ...split.slice(4),
+    ];
+    await openRouter.chatComplete(withToolRound, {
+      model: "anthropic/claude-opus-5",
+      stream: false,
+      enableCaching: true,
+    });
+    const sent = requests.at(-1)!.messages as Array<{ content: unknown }>;
+    const markedAfterFold = sent
+      .filter((message) => JSON.stringify(message.content).includes("cache_control"))
+      .map((message) => JSON.stringify(message.content));
+    assert.equal(markedAfterFold.length, 2);
+    assert.ok(markedAfterFold[1]!.includes("Past reply"), "a folded tool round does not move the history mark");
+    assert.equal(JSON.stringify(sent).includes("historyCacheAnchor"), false, "the anchor never reaches the wire");
   });
   await test("Anthropic retains empty tool results paired with their tool calls", async () => {
     const provider = new AnthropicProvider(`${baseUrl}/anthropic`, "test");

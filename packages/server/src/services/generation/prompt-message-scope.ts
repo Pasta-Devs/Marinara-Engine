@@ -11,6 +11,8 @@ export type GenerationPromptMessage = {
   scopedToUserRole?: boolean;
   /** Which history marker sends this message when Recent History splits the history. */
   historyPart?: "past" | "recent";
+  /** The end of the cacheable older history in a split history (see assembler.tagSectionsBetweenHistoryParts). */
+  historyCacheBreakpoint?: boolean;
   characterId?: string | null;
   personaSnapshotName?: string | null;
   hiddenFromAICharacterIds?: string[];
