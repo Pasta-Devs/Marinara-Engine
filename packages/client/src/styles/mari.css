@@ -338,8 +338,8 @@ html[data-marinara-omnibar-modal="true"] .mari-topbar-edge-glow[data-state="work
   white-space: nowrap;
 }
 
-/* The mirrored top bar (desktop sidebar on the left): Home's side is on the right, so the pill keeps to the panel
-   side and the gap opens between it and the players, as it does on the other side. */
+/* The mirrored top bar (Sidebar side Left): Home's side is on the right, so the pill keeps to the panel side and the
+   gap opens between it and the players, as it does on the other side. */
 .mari-topbar[data-sidebar-side="left"] .mari-topbar-status {
   margin-inline: 0 auto;
 }
@@ -535,6 +535,19 @@ html[data-marinara-effects-paused="true"] .mari-topbar-status::before {
     max-width: calc(100% - 13rem);
     margin: 0;
     translate: 0 -50%;
+  }
+
+  /* More is on the left when the bar runs the other way, under Sidebar side Left or in right-to-left text, and the
+     pill sits beside it there. With both, More and the pill are back on the right. */
+  .mari-topbar[data-sidebar-side="left"] .mari-topbar-status,
+  :where([dir="rtl"]) .mari-topbar .mari-topbar-status {
+    right: auto;
+    left: calc(4px + 4.25rem);
+  }
+
+  :where([dir="rtl"]) .mari-topbar[data-sidebar-side="left"] .mari-topbar-status {
+    right: calc(4px + 4.25rem);
+    left: auto;
   }
 
   .mari-topbar-status > span:not(.mari-topbar-status__head) {
