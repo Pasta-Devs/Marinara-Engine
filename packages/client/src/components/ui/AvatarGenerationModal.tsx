@@ -31,6 +31,7 @@ import { useTranslation as useUiTranslation } from "react-i18next";
 import { gallerySheetGrid, MAX_IMAGE_REFERENCE_PICTURES, parseGallerySheetNames } from "@marinara-engine/shared";
 import {
   galleryPictureRole,
+  pictureCaption,
   GlobalGalleryReferenceGrid,
   ImageReferenceChooser,
   ImageReferenceGrid,
@@ -383,8 +384,7 @@ export function AvatarGenerationModal({
         url: image.url,
         label:
           image.customName ||
-          image.description?.trim() ||
-          image.prompt?.trim() ||
+          pictureCaption(image.description || image.prompt) ||
           localizeUi("ui.ui.imagereferencepicker.galleryPicture"),
         role: galleryPictureRole(image.customKind),
       });
@@ -740,8 +740,8 @@ export function AvatarGenerationModal({
       tabs={[
         {
           id: "own",
-          // First name only, so a long name still fits beside Gallery and Device (the tab truncates the rest).
-          label: entityName.trim().split(/\s+/)[0] || localizeUi("ui.ui.imagereferencepicker.galleryPicture"),
+          // The whole name ("Captain" alone named nobody); the tab truncates a long one and its title shows it all.
+          label: entityName.trim() || localizeUi("ui.ui.imagereferencepicker.galleryPicture"),
           title: entityName.trim() || undefined,
           content: (
             <ImageReferenceGrid
@@ -1170,7 +1170,11 @@ export function AvatarGenerationModal({
                         ? "ui.ui.avatargenerationmodal.backgroundCanvas"
                         : isStickerSheet
                           ? "ui.ui.avatargenerationmodal.stickerSheetCanvas"
-                          : "ui.ui.avatargenerationmodal.portraitCanvas",
+                          : canvasWidth === canvasHeight
+                            ? "ui.ui.avatargenerationmodal.squareCanvas"
+                            : canvasWidth > canvasHeight
+                              ? "ui.ui.avatargenerationmodal.landscapeCanvas"
+                              : "ui.ui.avatargenerationmodal.portraitCanvas",
                 )}
               </span>
             </div>

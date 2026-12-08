@@ -597,7 +597,7 @@ export function CardGalleryTab({
                       alt={image.prompt || cardName || localizeUi(copy.imageAlt)}
                       loading="lazy"
                       decoding="async"
-                      className="h-full w-full object-cover"
+                      className="h-full w-full object-contain"
                     />
                   </button>
                   <div

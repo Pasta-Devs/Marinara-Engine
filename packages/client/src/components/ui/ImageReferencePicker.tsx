@@ -211,7 +211,7 @@ export function ImageReferenceRow({
                     src={reference.url}
                     alt=""
                     draggable={false}
-                    className={cn("h-full w-full object-cover", notSent && "opacity-35 grayscale")}
+                    className={cn("h-full w-full object-contain", notSent && "opacity-35 grayscale")}
                   />
                   <span
                     aria-hidden="true"
@@ -395,7 +395,7 @@ export function ImageReferenceGrid({
                 added && "cursor-default opacity-50",
               )}
             >
-              <img src={source.url} alt="" loading="lazy" draggable={false} className="h-full w-full object-cover" />
+              <img src={source.url} alt="" loading="lazy" draggable={false} className="h-full w-full object-contain" />
               <span className="absolute inset-x-0 bottom-0 truncate bg-gradient-to-t from-black/80 to-transparent px-1.5 pb-1 pt-3 text-left text-[0.625rem] text-white max-sm:text-[11px]">
                 {source.label}
               </span>
@@ -566,6 +566,15 @@ export function ImageReferenceChooser({
   );
 }
 
+/** A gallery picture's caption from its description or prompt: the first few words, not the whole prompt. */
+export function pictureCaption(text: string | null | undefined, words = 6): string {
+  const parts = (text ?? "")
+    .trim()
+    .split(/[\s,]+/u)
+    .filter(Boolean);
+  return parts.length > words ? `${parts.slice(0, words).join(" ")}…` : parts.join(" ");
+}
+
 /** The job a gallery picture starts with, from its tag. */
 export function galleryPictureRole(kind: GalleryTagKind | null | undefined): ImageReferenceRole {
   if (kind === "background") return "place";
@@ -598,8 +607,7 @@ export function GlobalGalleryReferenceGrid(props: {
         url: image.url,
         label:
           image.customName ||
-          image.description?.trim() ||
-          image.prompt?.trim() ||
+          pictureCaption(image.description || image.prompt) ||
           localizeUi("ui.ui.imagereferencepicker.galleryPicture"),
         role: galleryPictureRole(image.customKind as GalleryTagKind | null),
       })),

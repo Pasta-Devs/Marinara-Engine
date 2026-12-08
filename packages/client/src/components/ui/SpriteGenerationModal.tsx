@@ -19,6 +19,7 @@ import { sentImageReferences } from "../../lib/image-references";
 import { useCharacterGalleryImages, usePersonaGalleryImages } from "../../hooks/use-characters";
 import {
   galleryPictureRole,
+  pictureCaption,
   GlobalGalleryReferenceGrid,
   ImageReferenceChooser,
   ImageReferenceGrid,
@@ -1051,8 +1052,7 @@ export function SpriteGenerationModal({
         url: image.url,
         label:
           image.customName ||
-          image.description?.trim() ||
-          image.prompt?.trim() ||
+          pictureCaption(image.description || image.prompt) ||
           localizeUi("ui.ui.imagereferencepicker.galleryPicture"),
         role: galleryPictureRole(image.customKind),
       });
@@ -2632,8 +2632,8 @@ export function SpriteGenerationModal({
               tabs={[
                 {
                   id: "own",
-                  // First name only, so a long name still fits beside Gallery and Device (the tab cuts the rest).
-                  label: entityName.trim().split(/\s+/)[0] || localizeUi("ui.ui.imagereferencepicker.galleryPicture"),
+                  // The whole name ("Captain" alone named nobody); the tab truncates a long one, its title shows all.
+                  label: entityName.trim() || localizeUi("ui.ui.imagereferencepicker.galleryPicture"),
                   title: entityName.trim() || undefined,
                   content: (
                     <ImageReferenceGrid

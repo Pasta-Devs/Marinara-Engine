@@ -101,7 +101,7 @@ export function CardCharacterSheetSection({
             aria-haspopup="dialog"
             className="shrink-0 cursor-zoom-in rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
           >
-            <img src={selectedImage.url} alt="" className="h-11 w-11 rounded-lg object-contain" />
+            <img src={selectedImage.url} alt="" className="h-14 w-24 rounded-lg bg-[var(--secondary)] object-contain" />
           </button>
         ) : null}
         <SectionHeader
