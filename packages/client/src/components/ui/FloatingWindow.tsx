@@ -73,7 +73,7 @@ import { afterNextPaint } from "../../lib/after-paint";
 import { useDockedPane, useWindowDockStore, type DockWindowInfo } from "../../stores/window-dock.store";
 import { cancelDockDrag, endDockDrag, moveDockDrag } from "./window-dock/dock-drag";
 import { dropOnTarget } from "./window-dock/dock-actions";
-import { DockMenuButton } from "./window-dock/WindowDock";
+import { WindowMoreMenu } from "./window-dock/WindowMoreMenu";
 
 export type FloatingWindowCloseReason = "close-button" | "escape" | "outside-pointer";
 
@@ -121,11 +121,6 @@ export interface FloatingWindowProps {
    * browser's frame. Not offered on phones or with `minimizable`.
    */
   poppable?: { title: string };
-  /**
-   * With docking on, Lock moves from the title bar into the window menu (beside the dock choices), for a window whose
-   * own buttons already include a lock of another kind (a tracker's value lock), so two padlocks never sit side by side.
-   */
-  lockInMenu?: boolean;
   /**
    * The window can shrink to a small button you place anywhere (its bubble), showing `icon`; `label`
    * names it. Closing it, Escape and, while unpinned, a press elsewhere shrink it back too.
@@ -390,9 +385,21 @@ export function usePhoneBubbleBounds(active: boolean): WindowBounds {
   return useLiveBounds(readPhoneBubbleBounds, active);
 }
 
+/** A minimized window's button stays over the chat itself: with windows docked beside the chat, a button kept
+    over a docked column would cover that column's tabs and buttons (iPad check, Dec 8). Windows still float over
+    the columns, so they can be dragged onto them. */
+function readWindowBubbleBounds(): WindowBounds {
+  const base = readFloatingWindowBounds();
+  const chat = document.querySelector<HTMLElement>("[data-dock-chat]")?.getBoundingClientRect();
+  if (!chat || chat.width < 1) return base;
+  const left = Math.max(base.left, chat.left);
+  const right = Math.min(base.right, chat.right);
+  return right - left >= 120 ? { ...base, left, right } : base;
+}
+
 /** Where a computer's buttons may sit (the chat area below the topbar), kept current. */
 export function useWindowBubbleBounds(active: boolean): WindowBounds {
-  return useLiveBounds(readFloatingWindowBounds, active);
+  return useLiveBounds(readWindowBubbleBounds, active);
 }
 
 // Input and top chrome can appear after Game controls or be replaced when the active chat changes.
@@ -408,7 +415,7 @@ function observeWindowBounds(update: () => void) {
       }
     }
     for (const element of document.querySelectorAll(
-      `${CENTER_CONTENT_SELECTOR}, [data-component="TopBar"], [data-chat-mode] .chat-input-container, [data-chat-input-container], ${CHAT_WINDOW_TOP_OBSTACLE_SELECTOR}`,
+      `${CENTER_CONTENT_SELECTOR}, [data-dock-chat], [data-component="TopBar"], [data-chat-mode] .chat-input-container, [data-chat-input-container], ${CHAT_WINDOW_TOP_OBSTACLE_SELECTOR}`,
     )) {
       if (observed.has(element)) continue;
       observed.add(element);
@@ -501,7 +508,6 @@ export function FloatingWindow({
   hidden = false,
   drawerHost,
   poppable,
-  lockInMenu,
   minimizable,
   className,
   sheetClassName,
@@ -662,9 +668,11 @@ export function FloatingWindow({
   const gripEdge: ResizeEdge = geometry.x + geometry.width / 2 > (bounds.left + bounds.right) / 2 ? "sw" : "se";
   const canMinimize = !!minimizable && !sheet;
   const minimized = canMinimize ? layout.minimized === true : phoneBubble && !openInStore;
+  const chatBubbleBounds = useLiveBounds(readWindowBubbleBounds, minimized && !phoneBubble && layer === "chat");
+  const desktopBubbleBounds = layer === "chat" && minimized && !phoneBubble ? chatBubbleBounds : bounds;
   const bubblePoint = savedDesktopBubble ??
     savedLayout?.bubble ?? {
-      ...(defaultLayout.bubble ?? { x: bounds.right - bubbleSize, y: bounds.top }),
+      ...(defaultLayout.bubble ?? { x: desktopBubbleBounds.right - bubbleSize, y: desktopBubbleBounds.top }),
       automatic: true as const,
     };
 
@@ -1117,7 +1125,7 @@ export function FloatingWindow({
           buttonRef={bubbleRef}
           id={id}
           point={bubblePoint}
-          bounds={bounds}
+          bounds={desktopBubbleBounds}
           onSizeChange={setBubbleSize}
           icon={minimizable.icon}
           banner={minimizable.banner}
@@ -1161,6 +1169,26 @@ export function FloatingWindow({
       <PictureInPicture2 size="0.875rem" />
     </button>
   );
+  // On a computer (docking on) the title bar keeps only the name, ⋯ and X: every other button is in the ⋯ menu.
+  const compactControls = dockOn;
+  const windowName =
+    typeof title === "string" ? title : (minimizable?.label ?? poppable?.title ?? drawerHost?.title ?? closeLabel);
+  const moreTools =
+    headerControls || popOutButton || closeAccessory ? (
+      <>
+        {headerControls}
+        {popOutButton}
+        {closeAccessory}
+      </>
+    ) : undefined;
+  const frameMenu = frameControls
+    ? {
+        pinned,
+        locked,
+        onTogglePin: () => commitLayout({ pinned: !pinned }),
+        onToggleLock: () => commitLayout({ locked: !locked }),
+      }
+    : undefined;
   const windowElement = (
     <div
       ref={rootRef}
@@ -1212,57 +1240,53 @@ export function FloatingWindow({
           <h2 id={titleId} className={cn("mari-window__title truncate", titleClassName)}>
             {title}
           </h2>
-          {!docked && titleAccessory}
+          {titleAccessory}
         </span>
         <div className="mari-window__controls flex shrink-0 items-center">
-          {!docked && headerControls}
-          {dockOn && !docked && frameControls ? (
-            <DockMenuButton
-              windowId={id}
-              extraItems={
-                lockInMenu
-                  ? [
-                      {
-                        label: t("window.controls.lock"),
-                        hint: t(locked ? "window.controls.unlockHint" : "window.controls.lockHint"),
-                        icon: locked ? <Lock size="0.9rem" /> : <Unlock size="0.9rem" />,
-                        toggle: true,
-                        checked: locked,
-                        onSelect: () => commitLayout({ locked: !locked }),
-                      },
-                    ]
-                  : undefined
-              }
-            />
-          ) : null}
-          {!docked && popOutButton}
-          {frameControls && (
-            <button
-              type="button"
-              data-window-control="pin"
-              aria-pressed={pinned}
-              aria-label={t("window.controls.pin")}
-              title={t(pinned ? "window.controls.unpinHint" : "window.controls.pinHint")}
-              className="mari-window__control"
-              onClick={() => commitLayout({ pinned: !pinned })}
-            >
-              <Pin size="0.875rem" fill={pinned ? "currentColor" : "none"} />
-            </button>
+          {compactControls ? (
+            docked ? null : (
+              <WindowMoreMenu
+                windowId={id}
+                windowName={windowName}
+                tools={moreTools}
+                frame={frameMenu}
+                docked={false}
+                dockable
+              />
+            )
+          ) : (
+            <>
+              {headerControls}
+              {popOutButton}
+              {frameControls && (
+                <button
+                  type="button"
+                  data-window-control="pin"
+                  aria-pressed={pinned}
+                  aria-label={t("window.controls.pin")}
+                  title={t(pinned ? "window.controls.unpinHint" : "window.controls.pinHint")}
+                  className="mari-window__control"
+                  onClick={() => commitLayout({ pinned: !pinned })}
+                >
+                  <Pin size="0.875rem" fill={pinned ? "currentColor" : "none"} />
+                </button>
+              )}
+              {!poppedOut && (
+                <button
+                  type="button"
+                  data-window-control="lock"
+                  aria-pressed={locked}
+                  aria-label={t("window.controls.lock")}
+                  title={t(locked ? "window.controls.unlockHint" : "window.controls.lockHint")}
+                  className="mari-window__control"
+                  onClick={() => commitLayout({ locked: !locked })}
+                >
+                  {locked ? <Lock size="0.875rem" /> : <Unlock size="0.875rem" />}
+                </button>
+              )}
+              {closeAccessory}
+            </>
           )}
-          {!poppedOut && !(lockInMenu && dockOn && !docked && frameControls) && (
-            <button
-              type="button"
-              data-window-control="lock"
-              aria-pressed={locked}
-              aria-label={t("window.controls.lock")}
-              title={t(locked ? "window.controls.unlockHint" : "window.controls.lockHint")}
-              className="mari-window__control"
-              onClick={() => commitLayout({ locked: !locked })}
-            >
-              {locked ? <Lock size="0.875rem" /> : <Unlock size="0.875rem" />}
-            </button>
-          )}
-          {!docked && closeAccessory}
           <button
             type="button"
             data-window-control="close"
@@ -1317,18 +1341,15 @@ export function FloatingWindow({
   );
 
   if (docked && dockHost) {
-    const tools =
-      dockToolsHost && (titleAccessory || headerControls || popOutButton || closeAccessory)
-        ? createPortal(
-            <div className="mari-window__controls mari-dock-pane__window-tools flex shrink-0 items-center">
-              {titleAccessory}
-              {headerControls}
-              {popOutButton}
-              {closeAccessory}
-            </div>,
-            dockToolsHost,
-          )
-        : null;
+    const tools = dockToolsHost
+      ? createPortal(
+          <div className="mari-window__controls mari-dock-pane__window-tools flex shrink-0 items-center">
+            {titleAccessory}
+            <WindowMoreMenu windowId={id} windowName={windowName} tools={moreTools} docked dockable />
+          </div>,
+          dockToolsHost,
+        )
+      : null;
     return (
       <>
         {createPortal(windowElement, dockHost)}

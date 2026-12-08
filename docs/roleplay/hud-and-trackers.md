@@ -107,17 +107,19 @@ While at least one tracker is manual, a refresh button appears: in the HUD row o
 
 On a computer, the trackers use the **Trackers** window when the Tracker panel is off. If there is room beside your messages, it opens on the left. Otherwise it starts as a small **Trackers** button at the top left of the chat. Click the button to open it. A chat with a saved layout keeps your arrangement.
 
-Move the window by its title bar and resize it from its edges. Its top-right buttons are:
+Move the window by its title bar and resize it from its edges. Its title bar holds **⋯** and **Close**. **⋯** opens a menu with:
 
-- **Pin**: keeps it open when you click elsewhere. It starts pinned.
-- **Lock**: stops it from moving or resizing, and fixes its button in place. The button still opens the window.
-- **Close**: shrinks it to the movable **Trackers** button.
+- **Pin window**: keeps it open when you click elsewhere. It starts pinned.
+- **Lock window**: stops it from moving or resizing, and fixes its button in place. The button still opens the window.
+- **Dock on the left** and **Dock on the right**: see [Docking windows beside the chat](../chats/chat-settings.md#docking-windows-beside-the-chat).
+
+**Close** shrinks it to the movable **Trackers** button.
 
 **Reset view** in Chat settings clears the saved arrangement and picks the starting window or button to fit the space.
 
-Each tracker has a collapsible section. Click its header to collapse it to a small preview, and again to open it. Marinara remembers which ones you collapsed. The section header carries the tracker's name and that tracker's own buttons: re-run, lock and, for **Present Characters** and the **Inventory Tracker**, **Edit trackers** (the pencil). In a tracker's own window they sit in its title bar, and in a docked tracker in its tab row. **Edit trackers** shows the add and remove buttons, and in the Inventory each entry's **Description** and **Location** fields; click **Done** to hide them again.
+Each tracker has a collapsible section. Click its header to collapse it to a small preview, and again to open it. Marinara remembers which ones you collapsed. The section header carries the tracker's name and that tracker's own buttons: re-run, lock and, for **Present Characters** and the **Inventory Tracker**, **Edit trackers** (the pencil). In a tracker's own window on a computer or an iPad held sideways, they are rows in its **⋯** menu, each with its name. **Edit trackers** shows the add and remove buttons, and in the Inventory each entry's **Description** and **Location** fields; click **Done** to hide them again.
 
-To give one tracker its own window, click the pop-out button beside its arrow, or drag its title out of the Trackers window. The new window starts unpinned. Pin it to keep it open. Its title bar has one padlock, the tracker's [lock mode](#lock-mode); on a computer, locking the window itself in place is **Lock window** in its **Dock this window** menu. **X** shrinks it to a small button with the tracker's icon. **World State** shrinks to a banner instead, with the same location, date, time, weather and temperature as on a phone, so you can drag it anywhere, such as the top middle of the chat. Hover an icon on the banner to see its value. To return it, click **Put back in Trackers** (the curved arrow left of **X**) or drag it onto the Trackers window. Each chat remembers which trackers are out and where. When every tracker is out, the Trackers window says so.
+To give one tracker its own window, click the pop-out button beside its arrow, or drag its title out of the Trackers window. The new window starts unpinned. Pin it to keep it open. Its **⋯** menu holds the tracker's buttons ([lock mode](#lock-mode) included), **Open in State Editor**, **Put back in Trackers**, the dock choices, **Pin window** and **Lock window**. **X** shrinks it to a small button with the tracker's icon. **World State** shrinks to a banner instead, with the same location, date, time, weather and temperature as on a phone, so you can drag it anywhere, such as the top middle of the chat. Hover an icon on the banner to see its value. To return it, click **⋯**, then **Put back in Trackers**, or drag it onto the Trackers window. Each chat remembers which trackers are out and where. When every tracker is out, the Trackers window says so.
 
 ## The Tracker panel
 

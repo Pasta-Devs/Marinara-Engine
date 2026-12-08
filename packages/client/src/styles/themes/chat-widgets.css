@@ -667,8 +667,8 @@
   display: block;
 }
 
-/* A window's name keeps some room in its title bar; with many buttons (a popped-out tracker has its own re-run,
-   lock and edit beside the window's) they wrap onto a second row at the right instead of hiding the name. */
+/* A window's name takes the room its buttons leave; with many buttons (phones, popped-out browser windows) they wrap
+   onto a second row at the right instead of hiding the name. */
 .mari-window > .mari-window__header > .mari-window__title-row {
   flex: 1 1 0%;
   min-width: min(5rem, 35%);
@@ -680,56 +680,15 @@
   min-width: 0;
 }
 
-/* Busy title bars (a popped-out tracker's own buttons beside the window's, Echo's narrow window): slightly smaller
-   window buttons, so the name and every button fit on one row at the default width. */
-.mari-window:is(:has(> .mari-window__header .mari-tracker-drawer-tools), [data-window="echo-chamber"])
-  > .mari-window__header
-  .mari-window__control {
-  width: 1.5rem;
-  height: 1.5rem;
-}
-
-.mari-window:is(:has(> .mari-window__header .mari-tracker-drawer-tools), [data-window="echo-chamber"])
-  > .mari-window__header {
-  padding-left: 0.875rem;
-  padding-right: 0.875rem;
-}
-.mari-window__header .mari-tracker-drawer-tools {
-  gap: 0.125rem;
-}
-.mari-window[data-window="echo-chamber"] > .mari-window__header > .mari-window__title-row {
-  min-width: max-content;
-}
-/* In a title bar the tracker's buttons match the window's own buttons (and so the chat widget skin). */
-.mari-window__header .mari-tracker-drawer-tools button:not([aria-pressed="true"]) {
-  color: var(
-    --mari-window-control-color,
-    var(--mari-widget-custom-border-solid, var(--mari-widget-accent, var(--marinara-chat-chrome-panel-muted)))
-  );
-}
-/* A title bar or tab row has no room for button words: the icon and its tooltip carry it. */
-:is(.mari-window__header, .mari-dock-pane__tools, .mari-drawer__actions) .mari-tracker-tool-text {
+/* A section header has no room for button words: the icon and its tooltip carry it. */
+.mari-drawer__actions .mari-tracker-tool-text {
   display: none;
 }
-/* On a touch screen the tracker's buttons in a title bar are as big as the window's own buttons beside them and sit
-   as close; their wider invisible tap areas are off here so a tap on one never lands on its neighbour (the reason
-   the tracker rows spread them 1.75rem apart). Keeps the title bar to one row. */
-:root[data-marinara-touch-device="true"] .mari-window__header .mari-tracker-drawer-tools {
-  gap: 0.125rem;
-}
-:root[data-marinara-touch-device="true"] .mari-window__header .mari-tracker-drawer-tools > button::after {
-  content: none;
-}
-
-/* The tracker's buttons and the window's are one size in a title bar, icons included. */
-.mari-window:has(> .mari-window__header .mari-tracker-drawer-tools) > .mari-window__header .mari-window__controls svg {
-  width: 0.875rem;
-  height: 0.875rem;
-}
-.mari-window__header .mari-tracker-drawer-tools button {
-  width: 1.5rem;
-  min-width: 1.5rem;
-  height: 1.5rem;
-  min-height: 1.5rem;
-  padding: 0;
+/* Dottore's frame draws its inner line about 7px below the window's top edge, so the visible title band starts
+   there: the name and buttons move down by half of that to sit centred in the band, not under the line. */
+:root[data-chat-widget-preset="dottore"]
+  .mari-window:not([data-presentation="sheet"], [data-presentation="menu"])
+  > .mari-window__header:not(.mari-window__header--dock) {
+  padding-top: calc(var(--mari-widget-header-padding-y, 0.75rem) + 0.25rem);
+  padding-bottom: calc(var(--mari-widget-header-padding-y, 0.75rem) - 0.125rem);
 }

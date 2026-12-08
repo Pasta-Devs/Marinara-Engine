@@ -21623,10 +21623,7 @@ button.ov-conn-card__name:hover b {
    eyes don't cross the whole screen each turn. The chat keeps room for its own column setting plus its gutters. */
 @container mari-dock-row (min-width: 1800px) {
   .mari-dock-row__chat {
-    max-width: max(
-      70rem,
-      calc(var(--mari-roleplay-custom-column-width, var(--mari-chat-column, 58rem)) + 10rem)
-    );
+    max-width: max(70rem, calc(var(--mari-roleplay-custom-column-width, var(--mari-chat-column, 58rem)) + 10rem));
   }
 }
 .mari-dock-row__chat {
@@ -21813,8 +21810,14 @@ button.ov-conn-card__name:hover b {
   display: flex;
   align-items: center;
   min-height: 0;
-  padding: 0.375rem 0.625rem 0.25rem;
+  padding: 0.375rem 0.625rem;
   cursor: default;
+}
+/* Framed skins draw a line just inside the window's top edge (and Dottore its crest): the tabs sit centred between
+   that line and the divider below, not against it. */
+:root:is([data-chat-widget-preset="dottore"], [data-chat-widget-preset="mari"]) .mari-window__header--dock {
+  padding-top: 0.75rem;
+  padding-bottom: 0.4375rem;
 }
 .mari-window__header--dock .mari-dock-pane__head {
   flex: 1 1 auto;
@@ -21886,14 +21889,7 @@ button.ov-conn-card__name:hover b {
   flex: none;
   align-items: center;
 }
-/* The window's buttons keep one row; the tabs give way: the others show their icon only (hover names them), the
-   active one keeps at least a short name, and a row still too full scrolls its tabs. */
-.mari-dock-pane__head:has(.mari-dock-pane__tools:not(:empty)) .mari-dock-tabs {
-  min-width: min(9rem, 40%);
-}
-.mari-dock-pane__head:has(.mari-dock-pane__tools:not(:empty)) .mari-dock-tab:not([data-active="true"]) .mari-dock-tab__label {
-  display: none;
-}
+/* The active tab keeps at least a short name when the row is full. */
 .mari-dock-tab[data-active="true"] {
   min-width: min(7rem, 100%);
 }
@@ -21966,4 +21962,111 @@ button.ov-conn-card__name:hover b {
 }
 :root[data-marinara-touch-device="true"] .mari-dock-column--right > .mari-dock-column__grip {
   left: -12px;
+}
+
+/* ── A window's ⋯ menu (WindowMoreMenu.tsx): the window's own buttons, dock choices, Pin and Lock ── */
+.mari-window-more__menu {
+  position: fixed;
+  z-index: 9400;
+  overflow-y: auto;
+  display: flex;
+  min-width: 13rem;
+  max-width: min(21rem, 80vw);
+  flex-direction: column;
+  padding: 0.25rem;
+  border: 1px solid var(--mari-widget-custom-border-solid, var(--mari-widget-border, var(--border)));
+  border-radius: var(--mari-window-control-radius, var(--radius));
+  background: var(
+    --mari-window-bg,
+    var(--mari-widget-custom-background, var(--mari-widget-bg, var(--marinara-chat-chrome-panel-bg, var(--popover))))
+  );
+  box-shadow: 0 0.75rem 2rem rgb(0 0 0 / 0.35);
+  color: var(--mari-widget-text, var(--foreground));
+  font-family: inherit;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  text-align: left;
+  cursor: default;
+}
+.mari-window-more__tools,
+.mari-window-more__group {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.mari-window-more__menu > * + * {
+  margin-top: 0.25rem;
+  padding-top: 0.25rem;
+  border-top: 1px solid color-mix(in srgb, var(--mari-widget-border, var(--border)) 70%, transparent);
+}
+/* The window's buttons keep their own markup; their wrappers step aside so each button is a row. */
+.mari-window-more__tools :not(button, button *) {
+  display: contents;
+}
+.mari-window-more__tools .mari-tracker-tool-text {
+  display: none;
+}
+.mari-window-more__tools button,
+.mari-window-more__item {
+  position: relative;
+  display: flex !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  height: auto !important;
+  min-height: 2rem !important;
+  flex: none;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.625rem;
+  padding: 0.25rem 0.5rem !important;
+  border: 0;
+  border-radius: calc(var(--mari-window-control-radius, var(--radius)) * 0.75);
+  background: transparent !important;
+  box-shadow: none !important;
+  color: inherit !important;
+  font: inherit;
+  text-align: left;
+  white-space: nowrap;
+}
+/* The label wins over touch screens' drawn hit areas (an empty ::after over small icon buttons). */
+.mari-window-more__tools button::after {
+  content: attr(aria-label) !important;
+  position: static !important;
+  inset: auto !important;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  background: none !important;
+}
+.mari-window-more__tools button svg,
+.mari-window-more__item svg {
+  flex: none;
+  width: 0.875rem;
+  height: 0.875rem;
+  color: var(--mari-window-control-color, var(--mari-widget-accent, currentColor));
+}
+.mari-window-more__tools button:hover:not(:disabled),
+.mari-window-more__tools button:focus-visible,
+.mari-window-more__item:hover:not(:disabled),
+.mari-window-more__item:focus-visible {
+  background: var(
+    --mari-window-control-bg-hover,
+    color-mix(in srgb, var(--mari-widget-soft, var(--accent)) 70%, transparent)
+  ) !important;
+  outline: none;
+}
+.mari-window-more__tools button[aria-pressed="true"],
+.mari-window-more__item[aria-checked="true"] {
+  background: var(
+    --mari-window-control-bg-active,
+    var(--mari-widget-custom-background, var(--mari-widget-soft, var(--marinara-chat-chrome-highlight-bg)))
+  ) !important;
+  font-weight: 600;
+}
+.mari-window-more__tools button:disabled {
+  opacity: 0.45;
+}
+/* The window's ⋯ replaces the pane's own. */
+.mari-dock-pane__head:has(.mari-dock-pane__tools:not(:empty)) .mari-dock-pane__more {
+  display: none;
 }

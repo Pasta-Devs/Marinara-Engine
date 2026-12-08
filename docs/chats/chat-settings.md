@@ -111,9 +111,11 @@ On a computer, Chat settings starts **Docked** on the right. To make it a window
 
 - Move it: Drag its title bar. Or focus the title bar and use the arrow keys, with <kbd>Shift</kbd> for larger steps.
 - Resize it: Drag an edge or corner. Or focus the bottom-right handle and use the arrow keys.
-- Pin it: Click **Pin**. A pinned window stays open when you click elsewhere and reopens after a refresh. An unpinned window closes when you click outside it or press <kbd>Esc</kbd>, unless you are typing or using an open menu.
-- Lock it: Click **Lock**. The window cannot move or resize, and its button stays in place. You can still open it.
+- Pin it: Click **⋯** in its title bar, then **Pin window**. A pinned window stays open when you click elsewhere and reopens after a refresh. An unpinned window closes when you click outside it or press <kbd>Esc</kbd>, unless you are typing or using an open menu.
+- Lock it: Click **⋯**, then **Lock window**. The window cannot move or resize, and its button stays in place. You can still open it.
 - Close it: Click **X**.
+
+The window's title bar only holds **⋯** and **X**. Its other buttons, such as **Reset view**, are rows in the **⋯** menu, next to the dock choices, **Pin window** and **Lock window**.
 
 Windows stay inside the chat area. A window or button can sit beside the message box but never covers it. On a phone, Chat settings opens as a full-width panel that fits above the keyboard.
 
@@ -144,8 +146,8 @@ On a phone, popping out closes Chat settings and adds the section to the **Chat 
 
 On a computer or an iPad held sideways, a window can dock in a column beside the chat instead of floating over it. The chat gets narrower to make room, and the Chats | Library sidebar stays where it is. Windows that dock include popped-out sections, the Trackers window and single trackers, and control windows.
 
-- Dock a window: Click **Dock this window** in its title bar, then **Dock on the left** or **Dock on the right**. Or drag the window by its title bar to the left or right edge of the chat, or over the sidebar. A highlighted area shows where it will land.
-- Stack or group windows: Drag a window over a docked one. Drop it on the top or bottom part of the docked window to stack it above or below, or on the middle to add it as a tab. The **Dock this window** menu also lists **Stack below** and **Add as a tab beside** for each docked window.
+- Dock a window: Click **⋯** in its title bar, then **Dock on the left** or **Dock on the right**. Or drag the window by its title bar to the left or right edge of the chat, or over the sidebar. A highlighted area shows where it will land.
+- Stack or group windows: Drag a window over a docked one. Drop it on the top or bottom part of the docked window to stack it above or below, or on the middle to add it as a tab. Its **⋯** menu also lists **Stack below** and **Add as a tab beside** for each docked window.
 - Switch tabs: Click a tab. Each tab has its window's icon and name.
 - Resize: Drag the edge of a column toward the chat to make it wider, or the line between two stacked windows to share the height. Or focus the edge and use the arrow keys.
 - Undock: Double-click a tab, drag it away from the dock, or choose **Make it a window again** from its **⋯** menu.
@@ -155,7 +157,7 @@ Each side holds up to three columns. The chat always keeps at least 480 pixels o
 
 On a touch screen, hold a tab for a moment before dragging it, so a quick swipe still scrolls the tabs. Hold it a little longer to open its menu. On ultrawide screens, the columns sit right beside the chat instead of at the far edges of the screen.
 
-Docked Chat settings gets its own column on the right when there is room for it next to the chat. Otherwise it docks as the panel at the right edge, as before. The dock layout is saved on this device. Docked windows keep your chat widget style, such as Dottore or Professor Mari: the tabs sit inside the window's own frame, in its colours and font. Phones and upright tablets don't dock; their windows open as full-width panels.
+Docked Chat settings gets its own column on the right when there is room for it next to the chat. Otherwise it docks as the panel at the right edge, as before. The dock layout is saved on this device. Docked windows keep your chat widget style, such as Dottore or Professor Mari: the tabs sit inside the window's own frame, in its colours and font. A docked window's buttons stay in the **⋯** at the end of its tab row. Phones and upright tablets don't dock; their windows open as full-width panels.
 
 ## The phone's Chat tools menu
 

@@ -230,7 +230,6 @@ function TrackerDrawer({
       open={open}
       onOpenChange={setOpen}
       actions={open ? <span ref={setInlineTools} className="contents" /> : undefined}
-      detachedLockInMenu
       detachedHeaderControls={
         <>
           <span ref={setWindowTools} className="contents" />

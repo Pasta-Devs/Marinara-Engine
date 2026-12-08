@@ -616,42 +616,6 @@ function DockTabRow({ pane }: { pane: DockPane }) {
 }
 
 /** The dock's title bar button on a floating window: the same menu, for keyboard and touch. */
-export function DockMenuButton({ windowId, extraItems }: { windowId: string; extraItems?: ContextMenuItem[] }) {
-  const { t } = useEngineTranslation();
-  const menuItems = useDockMenuItems();
-  const [menu, setMenu] = useState<MenuState>(null);
-  return (
-    <>
-      <button
-        type="button"
-        data-window-control="dock"
-        aria-haspopup="menu"
-        aria-label={t("window.dock.button")}
-        title={t("window.dock.buttonHint")}
-        className="mari-window__control"
-        onClick={(event) => {
-          const rect = event.currentTarget.getBoundingClientRect();
-          const items = menuItems(windowId);
-          // Extra window choices (Lock) go before the last item, Close.
-          if (extraItems?.length) items.splice(items.length - 1, 0, ...extraItems);
-          setMenu({ x: rect.right, y: rect.bottom + 4, items, autoFocus: event.detail === 0 });
-        }}
-      >
-        <PanelRight size="0.875rem" />
-      </button>
-      {menu ? (
-        <ContextMenu
-          x={menu.x}
-          y={menu.y}
-          items={menu.items}
-          autoFocus={menu.autoFocus}
-          align="end"
-          onClose={() => setMenu(null)}
-        />
-      ) : null}
-    </>
-  );
-}
 
 function targetRect(target: DockDropTarget): { rect: DOMRect | null; label: string } {
   const row = document.querySelector<HTMLElement>("[data-dock-row]");
