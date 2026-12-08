@@ -2701,7 +2701,7 @@ function ExpandedDrawer({
                 placeholder={localizeUi("ui.lorebooks.expandeddrawer.briefSummaryForRouting")}
               />
             </label>
-            <div className="ov-lf">
+            <div className="ov-lf ov-lf--content">
               <span>
                 {localizeUi("ui.lorebooks.expandeddrawer.content")}{" "}
                 <small>

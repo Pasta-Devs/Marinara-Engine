@@ -23,4 +23,7 @@ assert.match(
   /\.ov-rail__portrait-actions:has\(> \.ov-chip-btn:not\(:only-child\)\):not\(#ov-x\) \{\s*flex-direction: row;/u,
 );
 
+// p3-10: on a tall window the lorebook entry's Content box grows with the window height.
+assert.match(css, /\.ov-lf--content > \.relative > textarea \{\s*min-height: clamp\(8\.5rem, 40vh, 36rem\);/u);
+
 console.log("editors qc6 stylesheet: OK");

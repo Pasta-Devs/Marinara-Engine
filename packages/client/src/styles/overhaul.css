@@ -4381,6 +4381,12 @@
     grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
   }
 }
+/* A tall window gives the entry's Content box room to grow with it, not a fixed five lines (QC p3-10). */
+@media (min-width: 64rem) and (min-height: 50rem) {
+  .ov-lf--content > .relative > textarea {
+    min-height: clamp(8.5rem, 40vh, 36rem);
+  }
+}
 .ov-lentry__main,
 .ov-lentry__side {
   display: grid;
