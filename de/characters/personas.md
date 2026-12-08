@@ -148,7 +148,7 @@ Zum Löschen klick in einer Zeile auf **Delete** oder im Editor auf **Delete per
 - Eine Meldung bietet für ein paar Sekunden **Undo** (rückgängig) an. Es verschiebt die Karte zurück in die Ordner, die sie verlassen hat.
 - Professor Mari bleibt ein Charakter.
 - In einem Chat, in dem du die Karte spielst, spielst du sie weiter, jetzt als Karte aus ihrer neuen Bibliothek. Ihre Lorebooks, ihr Outfit und der Nachrichtenverlauf in diesem Chat bleiben bei ihr.
-- Ein Game behält seinen Spieler nach einem Umzug. Ein neuer Game-Spieler muss weiterhin aus deinen Personas kommen.
+- Ein Game behält seinen Spieler nach einem Umzug. Ein neu gewählter Spieler für Game Mode muss weiterhin aus deinen Personas kommen.
 
 Um die Karte stattdessen zu behalten und in der anderen Bibliothek eine unabhängige Kopie anzulegen, nutze **Add persona as character** oder **Import character as persona** (Charakter als Persona importieren).
 

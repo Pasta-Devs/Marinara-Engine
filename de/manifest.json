@@ -124,8 +124,8 @@
     },
     {
       "path": "characters/creating-and-editing-characters.md",
-      "sha256": "5e82e8d7e9a07a81ed6c377ea8c120be0050dbdc78111d8edb4e85c7643d9b93",
-      "bytes": 42604
+      "sha256": "59ecdf316d92cf975a846771aa86574ee6ea727ad23171bc6f9554ec40054641",
+      "bytes": 42614
     },
     {
       "path": "characters/galleries.md",
@@ -149,8 +149,8 @@
     },
     {
       "path": "characters/personas.md",
-      "sha256": "875c59779f2ccd0e6600f9e06d175a44bba5c0c54601c4cef3ecc247161693bd",
-      "bytes": 14872
+      "sha256": "73288e334844936b907babf7fa2fadc7adaa3be2fa206341988c4f05e66dab9f",
+      "bytes": 14891
     },
     {
       "path": "characters/sprites.md",
@@ -714,8 +714,8 @@
     },
     {
       "path": "prompts/presets.md",
-      "sha256": "806d48d40c4c3fbdac291bec942f03d1c34e4261833917f68958d5334e382ae0",
-      "bytes": 22363
+      "sha256": "3b17b56423d2c957339bc7578c2b4df4ddc40ad93027e5c8a5166e096fd715af",
+      "bytes": 22359
     },
     {
       "path": "prompts/prompt-overrides.md",
