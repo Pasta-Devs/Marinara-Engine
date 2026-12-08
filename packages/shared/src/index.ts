@@ -16,6 +16,7 @@ export * from "./schemas/card-field-alternative.schema.js";
 export * from "./utils/card-field-alternatives.js";
 export * from "./schemas/wardrobe.schema.js";
 export * from "./utils/wardrobe.js";
+export * from "./utils/wardrobe-json.js";
 export * from "./utils/wardrobe-sprites.js";
 export * from "./utils/local-server-address.js";
 export * from "./utils/mari-editor-fields.js";
