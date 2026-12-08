@@ -33,8 +33,10 @@ type CatalogOptions = {
   search?: string;
   sort?: string;
   favoriteFilter?: string;
-  /** Any of these tags (case-insensitive); more matches rank first. */
+  /** Included tags (case-insensitive); matches all (AND) or any (OR) based on `tagMode`. */
   tags?: string[];
+  /** How multiple `tags` combine: "all" (AND) or "any" (OR, default for API compatibility). */
+  tagMode?: "all" | "any";
   excludeTags?: string[];
   /**
    * A folder id or several comma-separated (their direct members, #10402), "none" for cards in no folder, or "any"
@@ -227,10 +229,19 @@ export function createCharacterCatalog(db: DB) {
       const excluded = new Set((options.excludeTags ?? []).map(normalizeTextForMatch));
       if (excluded.size > 0) entries = entries.filter((item) => !lowerTags(item).some((tag) => excluded.has(tag)));
       const included = new Set((options.tags ?? []).map(normalizeTextForMatch));
+      const tagMode = options.tagMode === "all" ? "all" : "any";
       const matchCount = new Map<string, number>();
       if (included.size > 0) {
-        for (const item of entries) matchCount.set(item.id, lowerTags(item).filter((tag) => included.has(tag)).length);
-        entries = entries.filter((item) => matchCount.get(item.id)! > 0);
+        for (const item of entries) {
+          const itemTags = new Set(lowerTags(item));
+          let count = 0;
+          for (const tag of included) if (itemTags.has(tag)) count += 1;
+          matchCount.set(item.id, count);
+        }
+        entries = entries.filter((item) => {
+          const count = matchCount.get(item.id)!;
+          return tagMode === "all" ? count === included.size : count > 0;
+        });
       }
       entries = sortEntries(entries, options.sort ?? "");
       // Same order as the panel: favourites first when sorted by favourite, then most matching tags.

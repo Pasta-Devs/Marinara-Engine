@@ -1831,6 +1831,7 @@ export async function charactersRoutes(app: FastifyInstance) {
       sort?: string;
       favoriteFilter?: string;
       tag?: string | string[];
+      tagMode?: string;
       excludeTag?: string | string[];
       folder?: string;
       view?: string;
@@ -1854,6 +1855,7 @@ export async function charactersRoutes(app: FastifyInstance) {
       sort: page.sort,
       favoriteFilter: page.favoriteFilter,
       tags: list(req.query.tag),
+      tagMode: req.query.tagMode === "all" ? "all" : "any",
       excludeTags: list(req.query.excludeTag),
       folder,
     });

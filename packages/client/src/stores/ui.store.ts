@@ -1054,6 +1054,8 @@ export interface UIState {
   characterPanelIncludedTags: string[];
   /** Excluded tag filters for the compact Characters panel */
   characterPanelExcludedTags: string[];
+  /** Tag match mode ("all" = AND, "any" = OR) for the compact Characters panel */
+  characterPanelTagMode: "all" | "any";
   /** Whether the compact Characters panel tag filter shelf is expanded */
   characterPanelTagsExpanded: boolean;
   /** Favorite filter for the compact Characters panel */
@@ -1584,6 +1586,7 @@ export interface UIState {
   setCharacterPanelSearch: (search: string) => void;
   setCharacterPanelIncludedTags: (tags: string[]) => void;
   setCharacterPanelExcludedTags: (tags: string[]) => void;
+  setCharacterPanelTagMode: (mode: "all" | "any") => void;
   setCharacterPanelTagsExpanded: (expanded: boolean) => void;
   setCharacterPanelFavoriteFilter: (filter: CharacterPanelFavoriteFilter) => void;
   setCharacterPanelScrollTop: (scrollTop: number) => void;
@@ -3068,6 +3071,7 @@ export const useUIStore = create<UIState>()(
         characterPanelSearch: "",
         characterPanelIncludedTags: [],
         characterPanelExcludedTags: [],
+        characterPanelTagMode: "all" as "all" | "any",
         characterPanelTagsExpanded: false,
         characterPanelFavoriteFilter: "all" as CharacterPanelFavoriteFilter,
         characterPanelScrollTop: 0,
@@ -3660,6 +3664,7 @@ export const useUIStore = create<UIState>()(
         setCharacterPanelSearch: (search) => set({ characterPanelSearch: normalizePanelText(search) }),
         setCharacterPanelIncludedTags: (tags) => set({ characterPanelIncludedTags: normalizePanelStringArray(tags) }),
         setCharacterPanelExcludedTags: (tags) => set({ characterPanelExcludedTags: normalizePanelStringArray(tags) }),
+        setCharacterPanelTagMode: (mode) => set({ characterPanelTagMode: mode === "any" ? "any" : "all" }),
         setCharacterPanelTagsExpanded: (expanded) => set({ characterPanelTagsExpanded: expanded }),
         setCharacterPanelFavoriteFilter: (filter) =>
           set({ characterPanelFavoriteFilter: normalizeCharacterPanelFavoriteFilter(filter) }),
@@ -4927,6 +4932,7 @@ export const useUIStore = create<UIState>()(
         persisted.characterPanelSearch = normalizePanelText(persisted.characterPanelSearch);
         persisted.characterPanelIncludedTags = normalizePanelStringArray(persisted.characterPanelIncludedTags);
         persisted.characterPanelExcludedTags = normalizePanelStringArray(persisted.characterPanelExcludedTags);
+        persisted.characterPanelTagMode = persisted.characterPanelTagMode === "any" ? "any" : "all";
         persisted.characterPanelTagsExpanded = persisted.characterPanelTagsExpanded === true;
         persisted.characterPanelFavoriteFilter = normalizeCharacterPanelFavoriteFilter(
           persisted.characterPanelFavoriteFilter,
