@@ -12,14 +12,7 @@ import {
 import type { AvatarCrop } from "../types/avatar-crop.js";
 import { normalizeWardrobeItems, wardrobeTriggerSubset } from "./wardrobe.js";
 
-export const MARINARA_WARDROBE_JSON_FORMAT = "marinara-wardrobe";
-export const MARINARA_WARDROBE_JSON_VERSION = 1;
 export const SLURP_WARDROBE_JSON_FORMAT = "slurp-wardrobe";
-
-const MARINARA_WARDROBE_SCHEMA_NOTE =
-  "items[]: name (up to 60 chars), mode (outfit | transformation), description (optional 1-line summary, up to 120 chars), prose (clothing or form description), tags (optional string[]), triggerTags (optional subset of tags), default (optional true on one outfit), imageTags (optional), imageNegativeTags (optional), imageTagsEnabled (optional boolean), images (optional embedded pictures). Up to " +
-  WARDROBE_ITEMS_MAX +
-  " items.";
 
 const IMAGE_DATA_URL_RE = /^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=\s]+$/i;
 
@@ -48,12 +41,11 @@ export interface WardrobeExportItem {
   images?: WardrobeExportImage[];
 }
 
-/** Envelope written by Marinara Engine's wardrobe JSON export (#10416). */
+/** Subset of a character card's `extensions` written by Marinara Engine's wardrobe JSON export (#10416). */
 export interface WardrobeJsonExport {
-  format: typeof MARINARA_WARDROBE_JSON_FORMAT;
-  version: typeof MARINARA_WARDROBE_JSON_VERSION;
-  schema: string;
-  items: WardrobeExportItem[];
+  wardrobe: {
+    items: WardrobeExportItem[];
+  };
 }
 
 export type WardrobeJsonImportSource = "marinara" | "slurp" | "card" | "generic";
@@ -123,7 +115,7 @@ function parseEmbeddedImages(value: unknown): WardrobeExportImage[] | undefined 
 }
 
 /**
- * Serializes a card's wardrobe items into Marinara's portable JSON envelope (#10416).
+ * Serializes a card's wardrobe items as the `wardrobe` subset of a character card export (#10416).
  * Omits card-local `id`, `spriteFolderId`, and server `images` paths unless `embeddedImages` supplies
  * base64 data URLs for an item's pictures.
  */
@@ -133,26 +125,25 @@ export function buildWardrobeJsonExport(
 ): WardrobeJsonExport {
   const normalized = normalizeWardrobeItems({ items });
   return {
-    format: MARINARA_WARDROBE_JSON_FORMAT,
-    version: MARINARA_WARDROBE_JSON_VERSION,
-    schema: MARINARA_WARDROBE_SCHEMA_NOTE,
-    items: normalized.map((item) => {
-      const exported: WardrobeExportItem = {
-        name: item.name,
-        mode: item.mode,
-        prose: item.prose,
-      };
-      if (item.description) exported.description = item.description;
-      if (item.tags?.length) exported.tags = [...item.tags];
-      if (item.triggerTags?.length) exported.triggerTags = [...item.triggerTags];
-      if (item.default === true && item.mode === "outfit") exported.default = true;
-      if (item.imageTags) exported.imageTags = item.imageTags;
-      if (item.imageNegativeTags) exported.imageNegativeTags = item.imageNegativeTags;
-      if (item.imageTagsEnabled === true) exported.imageTagsEnabled = true;
-      const images = embeddedImages?.get(item.id);
-      if (images?.length) exported.images = images;
-      return exported;
-    }),
+    wardrobe: {
+      items: normalized.map((item) => {
+        const exported: WardrobeExportItem = {
+          name: item.name,
+          mode: item.mode,
+          prose: item.prose,
+        };
+        if (item.description) exported.description = item.description;
+        if (item.tags?.length) exported.tags = [...item.tags];
+        if (item.triggerTags?.length) exported.triggerTags = [...item.triggerTags];
+        if (item.default === true && item.mode === "outfit") exported.default = true;
+        if (item.imageTags) exported.imageTags = item.imageTags;
+        if (item.imageNegativeTags) exported.imageNegativeTags = item.imageNegativeTags;
+        if (item.imageTagsEnabled === true) exported.imageTagsEnabled = true;
+        const images = embeddedImages?.get(item.id);
+        if (images?.length) exported.images = images;
+        return exported;
+      }),
+    },
   };
 }
 
@@ -162,9 +153,6 @@ function locateList(data: unknown): { list: unknown[]; source: WardrobeJsonImpor
   if (!obj) return null;
   if (obj.format === SLURP_WARDROBE_JSON_FORMAT && Array.isArray(obj.looks)) {
     return { list: obj.looks, source: "slurp" };
-  }
-  if (obj.format === MARINARA_WARDROBE_JSON_FORMAT && Array.isArray(obj.items)) {
-    return { list: obj.items, source: "marinara" };
   }
   if (Array.isArray(obj.items)) return { list: obj.items, source: "marinara" };
   if (Array.isArray(obj.looks)) return { list: obj.looks, source: "slurp" };
@@ -179,6 +167,11 @@ function locateList(data: unknown): { list: unknown[]; source: WardrobeJsonImpor
   const v2CardWardrobe = record(record(record(obj.data)?.extensions)?.wardrobe);
   if (v2CardWardrobe && Array.isArray(v2CardWardrobe.items)) {
     return { list: v2CardWardrobe.items, source: "card" };
+  }
+  // Marinara native character export: { type: "marinara_character", data: { data: { extensions: { wardrobe: { items } } } } }
+  const nativeCardWardrobe = record(record(record(record(obj.data)?.data)?.extensions)?.wardrobe);
+  if (nativeCardWardrobe && Array.isArray(nativeCardWardrobe.items)) {
+    return { list: nativeCardWardrobe.items, source: "card" };
   }
   if ("name" in obj || "prose" in obj || "description" in obj || "summary" in obj) {
     return { list: [obj], source: "generic" };

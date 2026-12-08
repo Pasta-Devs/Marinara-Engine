@@ -2,8 +2,6 @@
 import assert from "node:assert/strict";
 import {
   buildWardrobeJsonExport,
-  MARINARA_WARDROBE_JSON_FORMAT,
-  MARINARA_WARDROBE_JSON_VERSION,
   mergeImportedWardrobeItems,
   parseWardrobeJsonImport,
   SLURP_WARDROBE_JSON_FORMAT,
@@ -43,13 +41,11 @@ const sourceItems: WardrobeItem[] = [
 ];
 
 const exportedPlain = buildWardrobeJsonExport(sourceItems);
-assert.equal(exportedPlain.format, MARINARA_WARDROBE_JSON_FORMAT);
-assert.equal(exportedPlain.version, MARINARA_WARDROBE_JSON_VERSION);
-assert.equal(exportedPlain.items.length, 2);
-assert.equal("id" in exportedPlain.items[0]!, false);
-assert.equal("spriteFolderId" in exportedPlain.items[0]!, false);
-assert.equal(exportedPlain.items[0]!.images, undefined, "server image paths are omitted by default");
-assert.equal(exportedPlain.items[1]!.triggerTags, undefined, "triggerTags outside tags are stripped");
+assert.equal(exportedPlain.wardrobe.items.length, 2);
+assert.equal("id" in exportedPlain.wardrobe.items[0]!, false);
+assert.equal("spriteFolderId" in exportedPlain.wardrobe.items[0]!, false);
+assert.equal(exportedPlain.wardrobe.items[0]!.images, undefined, "server image paths are omitted by default");
+assert.equal(exportedPlain.wardrobe.items[1]!.triggerTags, undefined, "triggerTags outside tags are stripped");
 
 const reparsedPlain = parseWardrobeJsonImport(JSON.stringify(exportedPlain));
 assert.equal(reparsedPlain.source, "marinara");
@@ -191,6 +187,27 @@ const cardJson = parseWardrobeJsonImport(
 assert.equal(cardJson.source, "card");
 assert.equal(cardJson.items.length, 1);
 assert.equal(cardJson.items[0]?.name, "Pikachu hoodie");
+
+const nativeCardJson = parseWardrobeJsonImport(
+  JSON.stringify({
+    type: "marinara_character",
+    version: 1,
+    data: {
+      spec: "chara_card_v2",
+      data: {
+        name: "Jayden",
+        extensions: {
+          wardrobe: {
+            items: [{ id: "old", name: "Anniversary dress", mode: "outfit", prose: "Red silk dress." }],
+          },
+        },
+      },
+    },
+  }),
+);
+assert.equal(nativeCardJson.source, "card");
+assert.equal(nativeCardJson.items.length, 1);
+assert.equal(nativeCardJson.items[0]?.name, "Anniversary dress");
 
 const bareArray = parseWardrobeJsonImport(
   JSON.stringify([
