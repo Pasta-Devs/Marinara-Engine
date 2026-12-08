@@ -19255,6 +19255,7 @@
   "ui.tagfilter.modeAllShort": "All",
   "ui.tagfilter.modeAnyShort": "Any",
   "ui.tagfilter.removeFilter": "Remove tag filter {{tag}}",
+  "ui.tagfilter.stateExcluded": "Excluded",
   "ui.trackerData.errors.inventoryRow.emptyName": "Inventory Tracker \"{{group}}\": row {{index}} has an empty \"name\"",
   "ui.trackerData.errors.inventoryRow.missingName": "Inventory Tracker \"{{group}}\": row {{index}} is missing a string \"name\"",
   "ui.trackerData.errors.inventoryRow.nonNumericQty": "Inventory Tracker \"{{group}}\": row {{index}} has a non-numeric \"qty\"",
