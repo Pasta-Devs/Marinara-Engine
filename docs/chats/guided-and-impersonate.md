@@ -33,6 +33,8 @@ Your direction stays in the box afterward, so you can adjust it and regenerate a
 
 If it did not work: the button must be labeled **Regenerate (guided)**. If it says only **Regenerate**, the setting is off or the box is empty.
 
+The message remembers the direction. A later **Regenerate** with an empty box uses it again, so every new swipe follows the same direction. To go back to unguided swipes, remove it as described in [Remove stored guidance](#remove-stored-guidance). Emptying the message box does not remove it.
+
 ## Read Stored guidance
 
 Marinara saves the direction that shaped a reply.
@@ -41,6 +43,13 @@ Marinara saves the direction that shaped a reply.
 2. A window titled **Stored guidance** shows the direction.
 
 The window labels where the direction came from: **/guided**, **Guided regenerate**, or **Game start** (Game Mode setup). For `/guided` and guided-regenerate directions, **Copy /guided** copies a ready-to-use `/guided` command you can paste into another chat.
+
+## Remove stored guidance
+
+1. Click the **Stored guidance** icon (a scroll) on the AI message.
+2. Click **Remove guidance**.
+
+The window closes. On a guided regenerate or `/guided` reply the scroll icon goes away too. The reply you are looking at keeps its text. The next **Regenerate** writes a new swipe without the direction. Other swipes of the message keep their own guidance. A **Game start** direction cannot be removed, because it comes from Game Mode setup.
 
 ## Write your reply with Impersonate
 

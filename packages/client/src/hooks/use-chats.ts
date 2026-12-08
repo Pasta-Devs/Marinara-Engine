@@ -1918,6 +1918,17 @@ export function useUpdateMessageExtra(chatId: string | null) {
         qc.setQueryData(chatKeys.messages(chatId), context.previous);
       }
     },
+    onSuccess: (_data, { messageId, extra, swipeIndex }) => {
+      if (swipeIndex === undefined) return;
+      // A swipe switch reads this cache before it refetches, so an old copy would show the edit undone.
+      qc.setQueryData<MessageSwipe[]>([...chatKeys.all, "swipes", messageId], (old) =>
+        old?.map((swipe) =>
+          swipe.index === swipeIndex
+            ? { ...swipe, extra: { ...parseMessageExtraForCache(swipe.extra), ...extra } as MessageSwipe["extra"] }
+            : swipe,
+        ),
+      );
+    },
     onSettled: (_data, _error, { extra }) => {
       if (chatId) {
         qc.invalidateQueries({ queryKey: chatKeys.messages(chatId) });
