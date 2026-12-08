@@ -113,7 +113,8 @@ import {
   type CustomToolImportReview,
 } from "../../lib/custom-tool-transfer";
 import { collectFolderPackageEntries, type FolderPackageImportEntry } from "../../lib/folder-package-transfer";
-import { isZipFile, readTextFilesFromZip } from "../../lib/read-zip-text";
+import { formatZipReadError, isZipFile, readFilesFromZip, readTextFilesFromZip } from "../../lib/read-zip-text";
+import { ImportFileModal, type ImportFileResult } from "../modals/ImportFileModal";
 import { SettingsSwitch } from "./settings/SettingControls";
 import { PausableLibraryFolder, useLibraryMoveMenu, type EditingLibraryFolder } from "./PausableLibraryFolder";
 import {
@@ -722,77 +723,113 @@ export function PresetsPanel() {
   );
 
   const handleImportRegex = useCallback(
-    async (event: ChangeEvent<HTMLInputElement>) => {
+    async (files: File[]): Promise<ImportFileResult[]> => {
       setRegexImportError(null);
       setRegexImportWarning(null);
       setRegexImportSuccess(null);
-      const file = event.target.files?.[0];
-      if (!file) return;
-
-      try {
-        const text = await file.text();
-        const parsed = JSON.parse(text);
-        const entries = getImportEntries(parsed, ["regexScripts", "regexes", "scripts"]);
-        if (entries.length === 0) throw new Error("No regex scripts found in file");
-
-        let imported = 0;
-        const failed: string[] = [];
-        const warnings: string[] = [];
-        const orderBase = getNextRegexOrderBase((regexScripts ?? []) as RegexScriptRow[]);
-        for (const [index, entry] of entries.entries()) {
-          const unsupportedPlacements = getUnsupportedStRegexPlacements(entry);
-          const normalized = normalizeRegexImportEntry(entry, orderBase + index);
-          if (!normalized) {
-            const skipReason = regexImportSkipReason(entry);
-            failed.push(
-              translate("ui.regex.importEntryRejected", {
-                number: index + 1,
-                reason: skipReason ?? translate("ui.regex.importEntryMissingFields"),
-              }),
-            );
-            continue;
-          }
+      const nextResults: ImportFileResult[] = [];
+      const expandedFiles: File[] = [];
+      for (const file of files) {
+        if (isZipFile(file)) {
           try {
-            await importRegexScript.mutateAsync(normalized);
-            imported++;
-            if (!isPatternSafe(normalized.findRegex.replace(/\{\{[^}]*\}\}/g, "x"))) {
-              warnings.push(
-                localizeUi("ui.regex.importUnsafePatternWarning", {
-                  value1: index + 1,
-                  value2: normalized.name,
-                }),
-              );
-            }
-            if (unsupportedPlacements.length > 0) {
-              warnings.push(
-                localizeUi("ui.panels.presetspanel.ignoredUnsupportedRegexPlacements", {
-                  value1: index + 1,
-                  value2: unsupportedPlacements.join(", "),
-                }),
-              );
+            const unpacked = await readFilesFromZip(file, [".json"]);
+            if (unpacked.length === 0) {
+              nextResults.push({
+                filename: file.name,
+                success: false,
+                message: localizeUi("ui.modals.import.zipNoMatchingFiles"),
+              });
+            } else {
+              expandedFiles.push(...unpacked);
             }
           } catch (error) {
-            failed.push(`Entry ${index + 1} (${normalized.name}): ${describeImportError(error)}`);
+            nextResults.push({
+              filename: file.name,
+              success: false,
+              message: formatZipReadError(error, localizeUi),
+            });
           }
+        } else {
+          expandedFiles.push(file);
         }
-
-        if (imported > 0) {
-          setRegexImportSuccess(`Imported ${imported} regex script${imported === 1 ? "" : "s"}.`);
-        }
-        if (failed.length > 0) {
-          setRegexImportError(`Skipped ${failed.length} regex script${failed.length === 1 ? "" : "s"}. ${failed[0]}`);
-        }
-        if (warnings.length > 0) {
-          setRegexImportWarning(warnings.join(" "));
-        }
-        if (imported === 0 && failed.length === 0) {
-          setRegexImportError("No valid regex scripts found in file.");
-        }
-      } catch (error) {
-        setRegexImportError(error instanceof Error ? error.message : "Failed to import regex scripts");
       }
 
-      event.target.value = "";
+      const allWarnings: string[] = [];
+      let orderBase = getNextRegexOrderBase((regexScripts ?? []) as RegexScriptRow[]);
+      for (const file of expandedFiles) {
+        try {
+          const text = await file.text();
+          const parsed = JSON.parse(text);
+          const entries = getImportEntries(parsed, ["regexScripts", "regexes", "scripts"]);
+          if (entries.length === 0) throw new Error("No regex scripts found in file");
+
+          let imported = 0;
+          const failed: string[] = [];
+          const warnings: string[] = [];
+          for (const [index, entry] of entries.entries()) {
+            const unsupportedPlacements = getUnsupportedStRegexPlacements(entry);
+            const normalized = normalizeRegexImportEntry(entry, orderBase + index);
+            if (!normalized) {
+              const skipReason = regexImportSkipReason(entry);
+              failed.push(
+                translate("ui.regex.importEntryRejected", {
+                  number: index + 1,
+                  reason: skipReason ?? translate("ui.regex.importEntryMissingFields"),
+                }),
+              );
+              continue;
+            }
+            try {
+              await importRegexScript.mutateAsync(normalized);
+              imported++;
+              if (!isPatternSafe(normalized.findRegex.replace(/\{\{[^}]*\}\}/g, "x"))) {
+                warnings.push(
+                  localizeUi("ui.regex.importUnsafePatternWarning", {
+                    value1: index + 1,
+                    value2: normalized.name,
+                  }),
+                );
+              }
+              if (unsupportedPlacements.length > 0) {
+                warnings.push(
+                  localizeUi("ui.panels.presetspanel.ignoredUnsupportedRegexPlacements", {
+                    value1: index + 1,
+                    value2: unsupportedPlacements.join(", "),
+                  }),
+                );
+              }
+            } catch (error) {
+              failed.push(`Entry ${index + 1} (${normalized.name}): ${describeImportError(error)}`);
+            }
+          }
+          orderBase += entries.length;
+          allWarnings.push(...warnings);
+
+          if (imported > 0) {
+            nextResults.push({
+              filename: file.name,
+              success: true,
+              message: `Imported ${imported} regex script${imported === 1 ? "" : "s"}${failed.length > 0 ? ` (${failed.length} skipped)` : ""}.`,
+              details: [...warnings, ...failed],
+            });
+          } else {
+            nextResults.push({
+              filename: file.name,
+              success: false,
+              message: failed[0] ?? "No valid regex scripts found in file.",
+              details: failed.slice(1),
+            });
+          }
+        } catch (error) {
+          nextResults.push({
+            filename: file.name,
+            success: false,
+            message: error instanceof Error ? error.message : "Failed to import regex scripts",
+          });
+        }
+      }
+      if (allWarnings.length > 0) setRegexImportWarning(allWarnings.join(" "));
+      return nextResults;
     },
     [importRegexScript, localizeUi, regexScripts],
   );
@@ -836,56 +873,70 @@ export function PresetsPanel() {
   );
 
   const handleImportFunctions = useCallback(
-    async (event: ChangeEvent<HTMLInputElement>) => {
+    async (files: File[]): Promise<ImportFileResult[]> => {
       setFunctionImportError(null);
       setFunctionImportSuccess(null);
       setFunctionImportReviews([]);
-      const file = event.target.files?.[0];
-      if (!file) return;
+      const nextResults: ImportFileResult[] = [];
+      const allReviews: CustomToolImportReview[] = [];
 
-      try {
-        const entries: FolderPackageImportEntry[] = isZipFile(file)
-          ? collectFolderPackageEntries(await readTextFilesFromZip(file), {
-              rootFilenames: ["marinara-functions.json"],
-              collectionKeys: ["functions", "customTools", "tools"],
-            })
-          : getImportEntries(JSON.parse(await file.text()), ["functions", "customTools", "tools"]).map(
-              (raw): FolderPackageImportEntry => ({
-                raw,
-                path: file.name,
-                basePath: "",
-                resolveTextFile: () => null,
-              }),
-            );
-        if (entries.length === 0) {
-          throw new Error(localizeUi("ui.panels.functionssection.noFunctionsFoundInFile"));
-        }
+      for (const file of files) {
+        try {
+          const entries: FolderPackageImportEntry[] = isZipFile(file)
+            ? collectFolderPackageEntries(await readTextFilesFromZip(file), {
+                rootFilenames: ["marinara-functions.json"],
+                collectionKeys: ["functions", "customTools", "tools"],
+              })
+            : getImportEntries(JSON.parse(await file.text()), ["functions", "customTools", "tools"]).map(
+                (raw): FolderPackageImportEntry => ({
+                  raw,
+                  path: file.name,
+                  basePath: "",
+                  resolveTextFile: () => null,
+                }),
+              );
+          if (entries.length === 0) {
+            throw new Error(localizeUi("ui.panels.functionssection.noFunctionsFoundInFile"));
+          }
 
-        const { imported, failed, reviews } = await importCustomToolEntries(entries, createCustomTool);
-        setFunctionImportReviews(reviews);
+          const { imported, failed, reviews } = await importCustomToolEntries(entries, createCustomTool);
+          allReviews.push(...reviews);
 
-        if (imported === 0 && failed.length === 0) {
-          throw new Error(localizeUi("ui.panels.functionssection.noValidFunctionsFoundInFile"));
+          if (imported > 0) {
+            nextResults.push({
+              filename: file.name,
+              success: true,
+              message: localizeUi("ui.panels.functionssection.importedFunctions", { count: imported }),
+              details: failed,
+            });
+          } else {
+            nextResults.push({
+              filename: file.name,
+              success: false,
+              message:
+                failed.length > 0
+                  ? localizeUi("ui.panels.functionssection.failedFunctions", {
+                      count: failed.length,
+                      error: failed[0],
+                    })
+                  : localizeUi("ui.panels.functionssection.noValidFunctionsFoundInFile"),
+            });
+          }
+        } catch (error) {
+          nextResults.push({
+            filename: file.name,
+            success: false,
+            message: isZipFile(file)
+              ? formatZipReadError(error, localizeUi)
+              : error instanceof Error
+                ? error.message
+                : localizeUi("ui.panels.functionssection.failedToImportFunctions"),
+          });
         }
-
-        if (imported > 0) {
-          setFunctionImportSuccess(localizeUi("ui.panels.functionssection.importedFunctions", { count: imported }));
-        }
-        if (failed.length > 0) {
-          setFunctionImportError(
-            localizeUi("ui.panels.functionssection.failedFunctions", {
-              count: failed.length,
-              error: failed[0],
-            }),
-          );
-        }
-      } catch (error) {
-        setFunctionImportError(
-          error instanceof Error ? error.message : localizeUi("ui.panels.functionssection.failedToImportFunctions"),
-        );
       }
 
-      event.target.value = "";
+      setFunctionImportReviews(allReviews);
+      return nextResults;
     },
     [createCustomTool, localizeUi],
   );
@@ -1957,7 +2008,7 @@ function RegexSection({
   selectionMode: boolean;
   setSelectionMode: (enabled: boolean) => void;
   handleCreateRegex: () => void;
-  handleImportRegex: (event: ChangeEvent<HTMLInputElement>) => void;
+  handleImportRegex: (files: File[]) => Promise<ImportFileResult[]>;
   handleExportRegex: (scripts?: RegexScriptRow[]) => void;
   regexImportError: string | null;
   regexImportWarning: string | null;
@@ -1992,6 +2043,7 @@ function RegexSection({
   const setScriptsEnabled = useSetRegexScriptsEnabled();
   const [search, setSearch] = useState("");
   const [movingSelected, setMovingSelected] = useState(false);
+  const [regexImportOpen, setRegexImportOpen] = useState(false);
   const busy = deleting || setScriptsEnabled.isPending || moveScripts.isPending || movingSelected;
   const flat = showExecutionOrder || folders.length === 0;
   const query = search.trim().toLowerCase();
@@ -2361,8 +2413,7 @@ function RegexSection({
         importAction={{
           label: localizeUi("ui.characters.characterregexsection.importRegexesFromJson"),
           title: localizeUi("ui.characters.characterregexsection.importRegexesFromJson"),
-          accept: "application/json",
-          onChange: handleImportRegex,
+          onClick: () => setRegexImportOpen(true),
         }}
         select={{
           active: selectionMode,
@@ -2533,6 +2584,18 @@ function RegexSection({
           />
         )}
         {moveMenu}
+        <ImportFileModal
+          open={regexImportOpen}
+          onClose={() => setRegexImportOpen(false)}
+          title={localizeUi("ui.characters.characterregexsection.importRegexesFromJson")}
+          prompt={localizeUi("ui.modals.import.dropRegexFiles")}
+          accept=".json,.zip,application/json,application/zip"
+          badges={[
+            { label: localizeUi("ui.modals.importcharactermodal.json") },
+            { label: localizeUi("ui.modals.import.zip") },
+          ]}
+          onImportFiles={handleImportRegex}
+        />
       </div>
     </>
   );
@@ -2564,7 +2627,7 @@ function FunctionsSection({
   customToolRows: CustomToolRow[];
   customToolCapabilities?: CustomToolCapabilities;
   handleCreateFunction: () => void;
-  handleImportFunctions: (event: ChangeEvent<HTMLInputElement>) => void;
+  handleImportFunctions: (files: File[]) => Promise<ImportFileResult[]>;
   handleExportFunctions: (tools?: CustomToolRow[]) => void;
   functionImportError: string | null;
   functionImportSuccess: string | null;
@@ -2598,6 +2661,7 @@ function FunctionsSection({
   const setToolsEnabled = useSetCustomToolsEnabled();
   const [search, setSearch] = useState("");
   const [movingSelected, setMovingSelected] = useState(false);
+  const [functionsImportOpen, setFunctionsImportOpen] = useState(false);
   const busy = deleting || setToolsEnabled.isPending || moveTools.isPending || movingSelected;
   const flat = showManualOrder || folders.length === 0;
   const query = search.trim().toLowerCase();
@@ -2966,8 +3030,7 @@ function FunctionsSection({
         importAction={{
           label: localizeUi("ui.panels.functionssection.importFunctionsFromZipOrJson"),
           title: localizeUi("ui.panels.functionssection.importFunctionsFromZipOrJson"),
-          accept: "application/json,application/zip,.json,.zip",
-          onChange: handleImportFunctions,
+          onClick: () => setFunctionsImportOpen(true),
         }}
         select={{
           active: selectionMode,
@@ -3209,6 +3272,18 @@ function FunctionsSection({
           />
         )}
         {moveMenu}
+        <ImportFileModal
+          open={functionsImportOpen}
+          onClose={() => setFunctionsImportOpen(false)}
+          title={localizeUi("ui.panels.functionssection.importFunctionsFromZipOrJson")}
+          prompt={localizeUi("ui.modals.import.dropToolFiles")}
+          accept=".json,.zip,application/json,application/zip"
+          badges={[
+            { label: localizeUi("ui.modals.importcharactermodal.json") },
+            { label: localizeUi("ui.modals.import.zip") },
+          ]}
+          onImportFiles={handleImportFunctions}
+        />
       </div>
     </>
   );

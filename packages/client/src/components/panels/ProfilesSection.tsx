@@ -1,7 +1,7 @@
 // ──────────────────────────────────────────────
 // Presets panel → Profiles tab. Game chats have no profiles.
 // ──────────────────────────────────────────────
-import { useMemo, useRef, useState, type ChangeEvent, type ReactNode } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Check, Copy, Download, FolderInput, SlidersHorizontal, Star, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
@@ -12,7 +12,9 @@ import { SelectionActionBar } from "../ui/SelectionActionBar";
 import { BuiltInPresetBadge } from "./BuiltInPresetBadge";
 import { PausableLibraryFolder, useLibraryMoveMenu, type EditingLibraryFolder } from "./PausableLibraryFolder";
 import { api } from "../../lib/api-client";
-import { promptMoveToFolder, promptNewFolderName, showAlertDialog, showConfirmDialog } from "../../lib/app-dialogs";
+import { promptMoveToFolder, promptNewFolderName, showConfirmDialog } from "../../lib/app-dialogs";
+import { formatZipReadError, isZipFile, readFilesFromZip } from "../../lib/read-zip-text";
+import { ImportFileModal, type ImportFileResult } from "../modals/ImportFileModal";
 import { folderTree } from "../../lib/folder-tree";
 import { cn } from "../../lib/utils";
 import { useUIStore } from "../../stores/ui.store";
@@ -58,6 +60,7 @@ export function ProfilesSection({ selectionMode, setSelectionMode, activeChatMod
   const [search, setSearch] = useState("");
   const [modeFilter, setModeFilter] = useState<AgentModeFilterValue>("all");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [importOpen, setImportOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const selectionSessionRef = useRef(0);
   const [selectionModeSeen, setSelectionModeSeen] = useState(selectionMode);
@@ -148,22 +151,54 @@ export function ProfilesSection({ selectionMode, setSelectionMode, activeChatMod
     if (failed > 0) toast.error(localizeUi("ui.panels.profilessection.exportFailed", { count: failed }));
   };
 
-  const handleImport = async (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    event.target.value = ""; // allow re-importing the same file
-    if (!file) return;
-    try {
-      const created = await importProfile.mutateAsync(JSON.parse(await file.text()));
-      if (created?.name) toast.success(localizeUi("ui.panels.profilessection.imported", { name: created.name }));
-    } catch (error) {
-      await showAlertDialog({
-        title: localizeUi("chat.settingsProfile.import.failedTitle"),
-        message: localizeUi("chat.settingsProfile.import.failedWithReason", {
-          reason: error instanceof Error ? error.message : localizeUi("chat.settingsProfile.import.invalidFile"),
-        }),
-        tone: "destructive",
-      });
+  const handleImportFiles = async (files: File[]): Promise<ImportFileResult[]> => {
+    const nextResults: ImportFileResult[] = [];
+    const expandedFiles: File[] = [];
+    for (const file of files) {
+      if (isZipFile(file)) {
+        try {
+          const unpacked = await readFilesFromZip(file, [".json"]);
+          if (unpacked.length === 0) {
+            nextResults.push({
+              filename: file.name,
+              success: false,
+              message: localizeUi("ui.modals.import.zipNoMatchingFiles"),
+            });
+          } else {
+            expandedFiles.push(...unpacked);
+          }
+        } catch (error) {
+          nextResults.push({
+            filename: file.name,
+            success: false,
+            message: formatZipReadError(error, localizeUi),
+          });
+        }
+      } else {
+        expandedFiles.push(file);
+      }
     }
+
+    for (const file of expandedFiles) {
+      try {
+        const created = await importProfile.mutateAsync(JSON.parse(await file.text()));
+        nextResults.push({
+          filename: file.name,
+          success: true,
+          message: created?.name
+            ? localizeUi("ui.panels.profilessection.imported", { name: created.name })
+            : localizeUi("ui.modals.importlorebook.imported"),
+        });
+      } catch (error) {
+        nextResults.push({
+          filename: file.name,
+          success: false,
+          message:
+            error instanceof Error ? error.message : localizeUi("chat.settingsProfile.import.invalidFile"),
+        });
+      }
+    }
+    return nextResults;
   };
 
   const handleCreateFolder = async () => {
@@ -438,8 +473,7 @@ export function ProfilesSection({ selectionMode, setSelectionMode, activeChatMod
         importAction={{
           label: localizeUi("chat.settingsProfile.action.import"),
           title: localizeUi("chat.settingsProfile.action.import"),
-          accept: ".json,application/json",
-          onChange: (event) => void handleImport(event),
+          onClick: () => setImportOpen(true),
         }}
         select={{
           active: selectionMode,
@@ -542,6 +576,18 @@ export function ProfilesSection({ selectionMode, setSelectionMode, activeChatMod
           </div>
         )}
         {moveMenu}
+        <ImportFileModal
+          open={importOpen}
+          onClose={() => setImportOpen(false)}
+          title={localizeUi("chat.settingsProfile.action.import")}
+          prompt={localizeUi("ui.modals.import.dropProfileFiles")}
+          accept=".json,.zip,application/json,application/zip"
+          badges={[
+            { label: localizeUi("ui.modals.importcharactermodal.json") },
+            { label: localizeUi("ui.modals.import.zip") },
+          ]}
+          onImportFiles={handleImportFiles}
+        />
         {selectionMode && (
           <SelectionActionBar
             placement="panel"
