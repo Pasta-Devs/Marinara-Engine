@@ -119,11 +119,10 @@ test("Roleplay edit and older-message scrolling keeps the page alive and records
   expect(created.ok()).toBeTruthy();
   const chat = (await created.json()) as { id: string };
   const ids: string[] = [];
-  let navigations = 0;
+  let loads = 0;
   const errors: string[] = [];
-  page.on("framenavigated", (frame) => {
-    if (frame === page.mainFrame()) navigations++;
-  });
+  // Page loads only: the address naming the open chat (#10436) changes by history updates, not reloads.
+  page.on("load", () => loads++);
   page.on("pageerror", (error) => errors.push(error.message));
   try {
     for (let index = 0; index < 60; index++) {
@@ -169,7 +168,7 @@ test("Roleplay edit and older-message scrolling keeps the page alive and records
     expect(events.some((event) => event.kind === "message-edited")).toBe(true);
     expect(events.some((event) => event.kind === "reload-requested")).toBe(false);
     expect(recorded).not.toContain("PRIVATE_EDITED_MESSAGE");
-    expect(navigations).toBe(1);
+    expect(loads).toBe(1);
     expect(errors).toEqual([]);
     await testInfo.attach("edit-and-scroll", { body: await page.screenshot(), contentType: "image/png" });
   } finally {

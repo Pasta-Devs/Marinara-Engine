@@ -47,7 +47,7 @@ async function readMetadata(request: APIRequestContext, chatId: string) {
 
 async function openChatAfterReload(page: Page, chatId: string, mode: "roleplay" | "conversation") {
   await page.evaluate((id) => localStorage.setItem("marinara-active-chat-id", id), chatId);
-  await page.reload();
+  await page.goto(`/?chat=${chatId}`);
   await expect(page.locator(`[data-chat-mode="${mode}"]`)).toBeVisible();
   await openChatSettings(page);
 }
