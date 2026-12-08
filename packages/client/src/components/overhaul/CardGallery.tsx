@@ -617,9 +617,7 @@ export function CardGallery({
         ) : null
       ) : (
         <p className="ov-card__tags">
-          {card.tags.length
-            ? card.tags.map((tag) => `#${tag}`).join(" ")
-            : localizeUi("ui.overhaul.cardgallery.value1", { value1: localize("Untagged") })}
+          {card.tags.length ? card.tags.map((tag) => `#${tag}`).join(" ") : localize("Untagged")}
         </p>
       )}
     </div>
