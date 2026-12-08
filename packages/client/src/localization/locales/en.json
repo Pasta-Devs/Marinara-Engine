@@ -8869,6 +8869,7 @@
   "settings.appearance.displaySize.large": "Large (19 px)",
   "settings.appearance.displaySize.maximum": "Maximum (34 px)",
   "settings.appearance.displaySize.medium": "Medium (16 px)",
+  "settings.appearance.displaySize.sample": "Aa",
   "settings.appearance.displaySize.small": "Small (14 px)",
   "settings.appearance.displaySize.tiny": "Tiny (12 px)",
   "settings.appearance.groups.conversation": "Conversation",

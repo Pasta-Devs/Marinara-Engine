@@ -36,3 +36,23 @@ export function phoneTourCardBand(boxes: TourBox[], minTop: number, maxBottom: n
 export function isPageSizedTourTarget(height: number, viewportHeight: number): boolean {
   return height > viewportHeight * 0.5;
 }
+
+/**
+ * The card's place once its text is known (QC panel 6, p1-15): a band too short for the text gives the card room up to
+ * `maxShare` of the screen instead of scrolling it in a slit. It grows down first, over the bottom bar when there is
+ * one (`screenBottom`, which the tour does not light), and only then reaches up over the rows above. `need` is the
+ * card's full height (0 while unmeasured keeps the band).
+ */
+export function fitPhoneTourCard(
+  band: PhoneCardBand,
+  need: number,
+  minTop: number,
+  screenBottom: number,
+  viewportHeight: number,
+  maxShare = 0.6,
+): PhoneCardBand {
+  if (need <= band.maxHeight) return band;
+  const maxHeight = Math.round(Math.min(need, Math.max(band.maxHeight, viewportHeight * maxShare), screenBottom - minTop));
+  const top = Math.max(minTop, Math.min(band.top, screenBottom - maxHeight));
+  return { top: Math.round(top), maxHeight };
+}

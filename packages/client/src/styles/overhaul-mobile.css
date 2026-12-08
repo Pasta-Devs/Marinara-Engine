@@ -1051,6 +1051,11 @@
   background: var(--ov-accent);
   color: var(--background);
 }
+/* A phone's sheet keeps its "Chat settings" title like the tablet's: the narrow floating window's rule that drops it
+   (overhaul.css, ov-cs-head under 24rem) caught the 375 px sheet too, leaving a header of bare icons (QC panel 6, p1-07). */
+:root[data-overhaul="mobile"] .ov-cs:not(.ov-cs--docked) .mari-window__title-row > .mari-window__title {
+  display: block;
+}
 /* On the All settings list and a section's page the header is that page's: back, its name, its help. */
 :root[data-overhaul="mobile"] .ov-cs > .mari-window__header:has(.ovm-cs-head__back) {
   padding-left: 0.25rem;
@@ -2113,10 +2118,11 @@
   gap: 0.625rem;
   padding-top: 0.625rem;
 }
+/* A third of the row each, however many a mode has: two Conversation tiles were half-width beside Roleplay's three
+   thirds (QC panel 6, p9-13). */
 .ovm-csq__switches {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
-  grid-auto-flow: column;
+  grid-template-columns: repeat(auto-fill, minmax(calc((100% - 1rem) / 3), 1fr));
   gap: 0.5rem;
 }
 .ovm-csq__switch {
@@ -2424,6 +2430,11 @@
   line-clamp: 2;
   white-space: normal;
   padding-block: 0.375rem;
+}
+/* With no value beside it the title has the row ("Custom request parameters" wrapped at 60%; QC panel 6, p9-11). */
+.ovm-drill-row__title:not(#ovm-x):not(:has(+ .ovm-drill-row__value)) {
+  flex-shrink: 1;
+  max-width: none;
 }
 .ovm-drill-row__value {
   min-width: min(4.5em, 40%);
@@ -5175,11 +5186,6 @@
   padding: 0 0.3125rem;
   font-size: 0.875rem;
 }
-/* Ten tabs (with Shortcuts) are wider than an upright tablet: wrap onto a second row like the computer
-   layout does, instead of a sideways scroll with no scrollbar that hides "Advanced". */
-:root[data-overhaul="mobile"] .ovm-settings-tablet .ov-settings__tabs [role="tablist"] {
-  flex-wrap: wrap;
-}
 /* One column on a tablet, as sideways already gets: two 355px columns upright squeezed every section
    (mobile QC m2 L5), and balancing the columns made WebKit lay all of General's text out several times,
    a 0.67 s frame each time Settings opened (m2 H3). */
@@ -5984,6 +5990,25 @@
 @media (min-width: 640px) {
   :root[data-overhaul="mobile"] .ov-home-hero-actions .ov-btn:not(#ovm-x) {
     font-size: 0.75rem;
+  }
+}
+/* Phones: the action buttons are one row that scrolls sideways; wrapped, they left "Widgets" alone on a third line
+   (QC panel 6, p9-12). */
+@media (max-width: 767px) {
+  :root[data-overhaul="mobile"] .ov-home-hero-actions {
+    flex-wrap: nowrap;
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+    /* Room for the buttons' 44 px tap areas, which the scroller would otherwise cut. */
+    padding: 0.25rem 0;
+    margin: -0.25rem 0;
+  }
+  :root[data-overhaul="mobile"] .ov-home-hero-actions::-webkit-scrollbar {
+    display: none;
+  }
+  :root[data-overhaul="mobile"] .ov-home-hero-actions > * {
+    flex: none;
   }
 }
 

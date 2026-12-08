@@ -311,6 +311,10 @@ export function OverhaulMobileTopBar() {
   const swipeGestures = useUIStore((s) => s.swipeGestures);
   // Browse online covers the Characters or Lorebooks page: the bar names it, and the page has its own Back.
   const botBrowserOpen = useUIStore((s) => s.botBrowserOpen);
+  // The Chats / Library page covers the whole screen under the bar: the bar names it, not the page beneath
+  // (QC panel 6, p9-10: "Settings" over the chat list).
+  const sidePageOpen = useOverhaulStore((s) => s.mobileSidePageOpen);
+  const sidePane = useOverhaulStore((s) => s.sidePane);
   const browsingOnline = botBrowserOpen && !sidebarOpen;
   // Swiping the title moves through the open tabs in strip order (Home sits before the first).
   const tabSteps = (direction: SwipeDirection) => {
@@ -399,9 +403,9 @@ export function OverhaulMobileTopBar() {
           {localize("Search or open anything")}
         </span>
         <span className="ovm-title__inner">
-          {sidebarOpen ? (
+          {sidebarOpen || sidePageOpen ? (
             <span className="ovm-title__text">
-              <b>{localize("Chats")}</b>
+              <b>{localize(sidebarOpen || sidePane === "chats" ? "Chats" : "Library")}</b>
             </span>
           ) : browsingOnline ? (
             <span className="ovm-title__text">

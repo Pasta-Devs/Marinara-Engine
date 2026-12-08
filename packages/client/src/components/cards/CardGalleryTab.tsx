@@ -14,6 +14,7 @@ import {
   Film,
   Images as VersionImagesIcon,
   Link2,
+  MoreHorizontal,
   RotateCcw,
   Scissors,
   Trash2,
@@ -52,6 +53,8 @@ import { showConfirmDialog } from "../../lib/app-dialogs";
 import { buildCardAssetMarkdown } from "../../lib/card-asset-links";
 import { downloadUrlToDevice, shouldUseIosImageShare } from "../../lib/file-download";
 import { cn, copyToClipboard } from "../../lib/utils";
+import { isTouchDevice } from "../../lib/touch-device";
+import { ContextMenu } from "../ui/ContextMenu";
 import { CallClipGenerationModal } from "../ui/CallClipGenerationModal";
 import { CustomEmojiTagButton } from "../ui/CustomEmojiTagButton";
 import { EntityImageLightbox } from "../ui/EntityImageLightbox";
@@ -429,6 +432,11 @@ export function CardGalleryTab({
     [localizeUi],
   );
 
+  // Touch screens have no hover to hide a tile's buttons until wanted: one ⋯ opens them as a menu, as in the chat's
+  // gallery, instead of Delete and the rest sitting over every picture (QC panel 6, p10-14).
+  const touchMenu = isTouchDevice();
+  const [imageMenu, setImageMenu] = useState<{ image: CardGalleryImage; x: number; y: number } | null>(null);
+
   return (
     <div className="space-y-6">
       <SectionHeader
@@ -600,7 +608,29 @@ export function CardGalleryTab({
                       className="h-full w-full object-cover"
                     />
                   </button>
+                  {touchMenu && !selectingImages ? (
+                    <button
+                      type="button"
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        const rect = event.currentTarget.getBoundingClientRect();
+                        setImageMenu({ image, x: rect.right, y: rect.bottom + 4 });
+                      }}
+                      aria-haspopup="menu"
+                      aria-expanded={imageMenu?.image.id === image.id}
+                      aria-label={localizeUi("ui.chat.chatgallery.imageActions")}
+                      title={localizeUi("ui.chat.chatgallery.imageActions")}
+                      className="absolute bottom-1 right-1 z-10 flex h-11 w-11 items-center justify-center rounded-full text-white"
+                    >
+                      <span className="flex h-8 w-8 items-center justify-center rounded-full bg-black/55 shadow-sm backdrop-blur-sm">
+                        <MoreHorizontal size="1rem" aria-hidden />
+                      </span>
+                    </button>
+                  ) : null}
                   <div
+                    // On touch the ⋯ above holds these; the bar (an invisible strip over the picture's lower part on
+                    // phones) is only drawn while selecting.
+                    hidden={touchMenu && !selectingImages}
                     className={cn(
                       "absolute inset-x-0 bottom-0 flex items-center justify-between bg-gradient-to-t from-black/75 via-black/25 to-transparent p-2 transition-opacity",
                       selectingImages && !selectedImageIds.has(image.id)
@@ -689,6 +719,43 @@ export function CardGalleryTab({
         <CardVideosGallery library={library} cardId={cardId} cardName={cardName} />
       )}
 
+      {imageMenu && (
+        <ContextMenu
+          x={imageMenu.x}
+          y={imageMenu.y}
+          align="end"
+          onClose={() => setImageMenu(null)}
+          items={[
+            ...(library === "character"
+              ? [
+                  {
+                    label: localizeUi("ui.characters.charactergallerytab.copyImageReference"),
+                    icon: <Link2 size="0.875rem" />,
+                    onSelect: () => void handleCopyReference(imageMenu.image),
+                  },
+                ]
+              : []),
+            {
+              label: localizeUi("ui.characters.charactergallerytab.setAsAvatar"),
+              icon: <User size="0.875rem" />,
+              disabled: avatarBusy,
+              onSelect: () => void handleSetAvatar(imageMenu.image),
+            },
+            {
+              label: localizeUi("ui.characters.charactergallerytab.download"),
+              icon: <Download size="0.875rem" />,
+              onSelect: () => void handleDownloadImage(imageMenu.image),
+            },
+            {
+              label: localizeUi("lorebook.editor.batch.delete"),
+              icon: <Trash2 size="0.875rem" />,
+              destructive: true,
+              disabled: remove.isPending,
+              onSelect: () => void handleDelete(imageMenu.image),
+            },
+          ]}
+        />
+      )}
       {lightbox && (
         <EntityImageLightbox
           owner={{ kind: library, id: cardId }}

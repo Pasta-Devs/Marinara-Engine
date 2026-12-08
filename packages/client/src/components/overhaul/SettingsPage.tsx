@@ -732,6 +732,16 @@ function OverhaulSettingsDesktop({ tablet = false }: { tablet?: boolean }) {
     apply();
     return () => cancelAnimationFrame(frame);
   }, [scrollEl, tab.id]);
+  // The tab strip is one row that scrolls sideways when it doesn't fit: the open tab is brought into it.
+  useEffect(() => {
+    const list = scrollEl?.querySelector<HTMLElement>(".ov-settings__tabs [role='tablist']");
+    const on = list?.querySelector<HTMLElement>("[role='tab'][aria-selected='true']");
+    if (!list || !on || list.scrollWidth <= list.clientWidth) return;
+    const box = list.getBoundingClientRect();
+    const rect = on.getBoundingClientRect();
+    if (rect.left < box.left) list.scrollLeft -= box.left - rect.left;
+    else if (rect.right > box.right) list.scrollLeft += rect.right - box.right;
+  }, [scrollEl, tab.id]);
   useSettingsJumpTarget((sectionId, controlId) => scrollToSection(sectionId, 0, controlId, true), tabs);
 
   const results = useSettingsSearch(query, tabs).filter((result) => !tablet || !HIDDEN_ON_DEVICE.has(result.id));

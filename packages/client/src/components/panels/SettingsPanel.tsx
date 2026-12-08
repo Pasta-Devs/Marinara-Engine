@@ -4529,17 +4529,29 @@ function AppearanceSettings({
                 </span>
                 <Select
                   value={String(fontSize)}
-                  options={[
-                    { value: "12", label: localizeUi("settings.appearance.displaySize.tiny") },
-                    { value: "14", label: localizeUi("settings.appearance.displaySize.small") },
-                    { value: "16", label: localizeUi("settings.appearance.displaySize.medium") },
-                    { value: "17", label: localizeUi("settings.appearance.displaySize.default") },
-                    { value: "19", label: localizeUi("settings.appearance.displaySize.large") },
-                    { value: "22", label: localizeUi("settings.appearance.displaySize.huge") },
-                    { value: "26", label: localizeUi("settings.appearance.displaySize.extraLarge") },
-                    { value: "30", label: localizeUi("settings.appearance.displaySize.extraExtraLarge") },
-                    { value: "34", label: localizeUi("settings.appearance.displaySize.maximum") },
-                  ]}
+                  // Nine sizes need no search box; each shows an "Aa" at its own size (QC panel 6, p1-16).
+                  searchable={false}
+                  options={(
+                    [
+                      ["12", localizeUi("settings.appearance.displaySize.tiny")],
+                      ["14", localizeUi("settings.appearance.displaySize.small")],
+                      ["16", localizeUi("settings.appearance.displaySize.medium")],
+                      ["17", localizeUi("settings.appearance.displaySize.default")],
+                      ["19", localizeUi("settings.appearance.displaySize.large")],
+                      ["22", localizeUi("settings.appearance.displaySize.huge")],
+                      ["26", localizeUi("settings.appearance.displaySize.extraLarge")],
+                      ["30", localizeUi("settings.appearance.displaySize.extraExtraLarge")],
+                      ["34", localizeUi("settings.appearance.displaySize.maximum")],
+                    ] as const
+                  ).map(([value, label]) => ({
+                    value,
+                    label,
+                    icon: (
+                      <span aria-hidden="true" className="w-9 text-center leading-none" style={{ fontSize: `${value}px` }}>
+                        {localizeUi("settings.appearance.displaySize.sample")}
+                      </span>
+                    ),
+                  }))}
                   onChange={(value) => setFontSize(Number(value) as Parameters<typeof setFontSize>[0])}
                   label={localizeUi("ui.panels.appearancesettings.displaySize")}
                   className="rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs outline-none ring-1 ring-transparent transition-shadow focus:ring-[var(--primary)]"

@@ -360,7 +360,16 @@
     <script src="/boot-keys.js"></script>
   </head>
   <body>
-    <div id="root"></div>
+    <!-- The app's icon on its dark background until the first render replaces it: a tablet showed a blank screen for
+         3-5 s while the scripts loaded (QC panel 6, p1-13). -->
+    <div id="root">
+      <div
+        aria-hidden="true"
+        style="position: fixed; inset: 0; display: grid; place-items: center; background: #0f0f13; pointer-events: none"
+      >
+        <img src="/icon-192.png" alt="" width="96" height="96" style="border-radius: 22px; opacity: 0.9" />
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
