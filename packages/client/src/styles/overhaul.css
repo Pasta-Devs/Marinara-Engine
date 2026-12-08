@@ -309,11 +309,15 @@
 .ov-tab:has(.ov-tab__mode):has(.ov-tab__label--split) {
   min-width: max(11rem, 14em);
 }
-/* A full strip (DesktopTabStrip sets data-crowded): chat tabs drop their CO / RP / GM letters, keeping the mode's
-   symbol (and its name for screen readers), and squeeze to the symbol and the name's first letters, so more tabs fit
-   before any move to the overflow menu (QC Nov 28, panel 7 H2). */
-.ov-tabs[data-crowded] .ov-tab__mode-code {
+/* A full strip (DesktopTabStrip sets data-crowded): chat tabs keep their CO / RP / GM letters, which tell two chats
+   of the same name apart, and drop the mode's symbol next to them instead (p1-08). The tabs share the room evenly,
+   all squeezing alike down to the letters and the name's first letters, so more tabs fit before any move to the
+   overflow menu and no gap is left before it (QC Nov 28, panel 7 H2). */
+.ov-tabs[data-crowded] .ov-tab__mode:has(.ov-tab__mode-code) .ov-tab__mode-icon {
   display: none;
+}
+.ov-tabs[data-crowded] > .ov-tab {
+  flex: 1 1 0;
 }
 .ov-tabs[data-crowded] .ov-tab:has(.ov-tab__mode) {
   min-width: 9.5em;
