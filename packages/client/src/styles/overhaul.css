@@ -17807,6 +17807,14 @@ input.ov-edhead__title:not(#ov-x) {
 :root[data-overhaul][data-marinara-touch-device="true"] .ov-vw__filter:not(#ov-hit) {
   min-height: 2.75rem;
 }
+/* A Library toolbar on a touch screen: the search, Tags and the card-size switch take the selects' 44 px, so the row
+   is one height (QC panel 6, p2-18: Tags 34, All kinds 47 on a tablet held sideways). */
+:root[data-overhaul][data-marinara-touch-device="true"] .ov-libbar > :is(.ov-search, .ov-tagfilter, .ov-seg):not(#ov-hit) {
+  min-height: 2.75rem;
+}
+:root[data-overhaul][data-marinara-touch-device="true"] .ov-libbar > .ov-seg:not(#ov-hit) {
+  align-items: center;
+}
 :root[data-overhaul][data-marinara-touch-device="true"]
   :is(.ov-rpf__swipes > button, .ov-kit-more:not(.ov-card__more), .ov-prof-star):not(#ov-hit) {
   position: relative;
