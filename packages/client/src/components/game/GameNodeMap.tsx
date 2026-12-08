@@ -193,14 +193,15 @@ export function GameNodeMap({
                   aria-label={name}
                 >
                   <title>{name}</title>
-                  {/* Background circle */}
+                  {/* Background circle. Where you are is drawn in the accent, filled and ringed: a white ring and a
+                      faint white fill vanished on a light theme (QC panel 6, p8-10). */}
                   <circle
                     cx={nodeX}
                     cy={nodeY}
                     r={nodeRadius}
                     fill={
                       isCurrent
-                        ? "rgba(255, 255, 255, 0.2)"
+                        ? "color-mix(in srgb, var(--marinara-app-accent-static, var(--primary)) 35%, transparent)"
                         : isSelected
                           ? "rgba(56, 189, 248, 0.18)"
                           : node.discovered
@@ -209,7 +210,7 @@ export function GameNodeMap({
                     }
                     stroke={
                       isCurrent
-                        ? "#ffffff"
+                        ? "var(--marinara-app-accent-static, var(--primary))"
                         : isSelected
                           ? "#38bdf8"
                           : isAdjacent && !disabled
@@ -218,7 +219,7 @@ export function GameNodeMap({
                               ? "rgba(148, 163, 184, 0.45)"
                               : "transparent"
                     }
-                    strokeWidth={(isCurrent || isSelected ? 2 : 1) * visualScale}
+                    strokeWidth={(isCurrent ? 2.5 : isSelected ? 2 : 1) * visualScale}
                   />
                   {/* Emoji */}
                   <text
