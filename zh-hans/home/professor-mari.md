@@ -9,7 +9,7 @@ Professor Mari 是主页上的内置助手。她能讲解这个应用、帮你�
 1. 打开主页。没有打开任何聊天时显示的就是主页。
 2. 点击 **Professor Mari** 小组件里的 **Ask Professor Mari**(问问 Professor Mari)，或者点击 **Professor**(教授) 标签页。
 
-她的窗口随即打开。在任何界面也都能找到她：在 Search(搜索栏) 里打字并选择 **Ask Prof. Mari**，按 <kbd>Ctrl</kbd>+<kbd>J</kbd>(Mac 上是 <kbd>⌘</kbd>+<kbd>J</kbd>)，或者在手机上从顶栏往下拉。她空闲时，标题栏显示 **Ready to help**(随时待命)，干活时显示 **Working on it...**。
+她的窗口随即打开。在任何界面也都能找到她：在 Search(搜索栏) 里打字并选择 **Ask Prof. Mari**，按 <kbd>Ctrl</kbd>+<kbd>J</kbd>(Mac 上是 <kbd>⌘</kbd>+<kbd>J</kbd>)，或者从顶栏往下拉（在电脑上，从顶栏的空白处向下拖动）。她空闲时，标题栏显示 **Ready to help**(随时待命)，干活时显示 **Working on it...**。
 
 用日常语言写好消息，按 <kbd>Enter</kbd> 发送。<kbd>Shift</kbd>+<kbd>Enter</kbd> 换行。如果在她的设置里关掉 **Enter sends to Professor Mari**(按 Enter 发送给 Professor Mari)，<kbd>Enter</kbd> 就变成换行，按 <kbd>Ctrl</kbd>+<kbd>Enter</kbd> 才发送。也可以点击发送按钮。这个开关按设备保存，可以在手机上关闭、在电脑上保持开启。你的第一条消息会解锁 **Hello World** 成就。
 
@@ -27,7 +27,7 @@ Professor Mari 是主页上的内置助手。她能讲解这个应用、帮你�
 - 她会浮在已停靠的面板上方。把她放到已有面板停靠的边缘，她会保住那条边缘，面板会挪到她旁边。她悬在那条边缘上方时，面板会往里滑一点来示意。
 - 在编辑器旁边，把她拖到左边缘放下，她会作为编辑器的伙伴停靠在那里。用力拖动她的标题栏，就能把她重新拉出来，变回浮动窗口：她起初会拽着不放，松手太早就会弹回原处。不小心拉出来了？把她拖回开始拉动的位置再松手，她就回到原来的位置。
 - 再次打开时她仍是浮动的，就在你上次留下她的位置。
-- 在她的窗口里按 <kbd>Esc</kbd>，或者点击 **X**，即可关闭她。点击 **Dock Prof. Mari back**(把 Professor Mari 放回去)（同一个按钮）可以回到居中的窗口。
+- 在她的窗口里按 <kbd>Esc</kbd>，或者点击 **X**，即可关闭她。在电脑上，她会折叠成自己的肖像，升回顶栏，和下拉唤出她的动作呼应（居中显示时，点击 **X** 或她旁边的空白处也一样）。点击 **Dock Prof. Mari back**(把 Professor Mari 放回去)（同一个按钮）可以回到居中的窗口。
 - 打开 Search 时（在她窗口里按 <kbd>Ctrl</kbd>+<kbd>J</kbd>，或点击 **Back to Search**(返回 Search)），会显示平常那个居中的 Search。回到她那里时，她会回到原来浮动的位置。
 
 ## 和 Mari 一起做一个角色

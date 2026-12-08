@@ -91,6 +91,8 @@
 
 打开 **Agents** 面板（右侧选项卡里的 Sparkles 图标），点击 **Agent Organizer**。桌面端和移动端都能用。
 
+在电脑上，**Agents** 面板可以浮成独立窗口，在聊天旁边保持打开，让 Chats 继续占用侧边栏。宽窗口会把卡片分列显示。从窗口里打开智能体或 **Browse agents**(浏览智能体)，窗口就会移进侧边栏，等你关闭所打开的内容后再飞回去。见[让面板浮在你的工作旁边](../settings/settings-overview.md#float-a-panel-beside-your-work-computer)。
+
 - **Home**(主页) 显示精选智能体，以及每个分区的一排智能体：**Apps**(应用)、**Chat games**(聊天游戏)、**Trackers**(追踪器) 和 **Writing help**(写作帮助)。
 - **Updates**(更新) 列出有新版本的已安装智能体。**Installed**(已安装) 列出你拥有的全部内容，附带版本和大小。
 - 搜索和模式筛选可以缩小每份列表的范围。
