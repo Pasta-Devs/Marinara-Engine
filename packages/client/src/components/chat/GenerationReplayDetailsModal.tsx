@@ -1,9 +1,16 @@
-import { stripGenerationGuideInstruction, type Message, type MessageExtra } from "@marinara-engine/shared";
+import {
+  stripGenerationGuideInstruction,
+  type Message,
+  type MessageExtra,
+  type MessageSwipe,
+} from "@marinara-engine/shared";
 import { Copy, Eraser } from "lucide-react";
+import { useState } from "react";
 import { toast } from "sonner";
 import { Modal } from "../ui/Modal";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { copyToClipboard } from "../../lib/utils";
+import { api } from "../../lib/api-client";
 import { useUpdateMessageExtra } from "../../hooks/use-chats";
 
 type GenerationReplay = NonNullable<MessageExtra["generationReplay"]>;
@@ -176,29 +183,42 @@ export function GenerationReplayDetailsModal({
 }) {
   const { t: localizeUi } = useUiTranslation();
   const updateExtra = useUpdateMessageExtra(message?.chatId ?? null);
+  const [removing, setRemoving] = useState(false);
+  // Streaming and optimistic rows carry made-up "__" ids that the server does not know.
+  const target = message && !message.id.startsWith("__") ? message : null;
+  const removeStoredGuidance = async (row: NonNullable<typeof message>, shown: GenerationReplay) => {
+    setRemoving(true);
+    try {
+      const swipeIndex = row.activeSwipeIndex ?? 0;
+      // While a swipe switch is loading, the row shows the new swipe's index with the old swipe's
+      // replay, so read the target swipe's own replay before writing it back.
+      const swipes = await api.get<MessageSwipe[]>(`/chats/${row.chatId}/messages/${row.id}/swipes`);
+      const swipe = swipes.find((candidate) => candidate.index === swipeIndex);
+      const rawExtra = swipe?.extra as unknown;
+      const swipeExtra = (typeof rawExtra === "string" ? JSON.parse(rawExtra) : rawExtra) as MessageExtra | undefined;
+      const stored = swipe ? (swipeExtra?.generationReplay ?? null) : shown;
+      // mutateAsync settles after this window unmounts (removal can leave no replay to show), so the toasts still appear.
+      await updateExtra.mutateAsync({
+        messageId: row.id,
+        swipeIndex,
+        extra: { generationReplay: stored ? generationReplayWithoutGuidance(stored) : null },
+      });
+      toast.success(localizeUi("ui.chat.generationreplaydetailsmodal.guidanceRemoved"));
+      onClose();
+    } catch {
+      toast.error(localizeUi("ui.chat.generationreplaydetailsmodal.couldNotRemoveGuidance"));
+    } finally {
+      setRemoving(false);
+    }
+  };
   // Without this, a regenerate with an empty message box replays the stored direction on every new swipe.
   const removeGuidance: RemoveAction | null =
-    message && replay && canRemoveStoredGuidance(replay)
+    target && replay && canRemoveStoredGuidance(replay)
       ? {
           label: localizeUi("ui.chat.generationreplaydetailsmodal.removeGuidance"),
           title: localizeUi("ui.chat.generationreplaydetailsmodal.removeGuidanceTitle"),
-          pending: updateExtra.isPending,
-          onRemove: () => {
-            updateExtra.mutate(
-              {
-                messageId: message.id,
-                swipeIndex: message.activeSwipeIndex ?? 0,
-                extra: { generationReplay: generationReplayWithoutGuidance(replay) },
-              },
-              {
-                onSuccess: () => {
-                  toast.success(localizeUi("ui.chat.generationreplaydetailsmodal.guidanceRemoved"));
-                  onClose();
-                },
-                onError: () => toast.error(localizeUi("ui.chat.generationreplaydetailsmodal.couldNotRemoveGuidance")),
-              },
-            );
-          },
+          pending: removing,
+          onRemove: () => void removeStoredGuidance(target, replay),
         }
       : null;
   const generationGuide = visibleGenerationGuide(replay);
