@@ -724,7 +724,9 @@ export function getWorldTrackerDisplay(world: WorldTrackerValues, trackerTempera
   return {
     world,
     hasWorldState,
-    weatherEmoji: weatherStyle.emoji,
+    // Weather none of the families fits ("Vacuum of deep space") gets a neutral globe, not a sun behind a cloud
+    // (QC panel 6, p11-19). An empty field keeps the muted placeholder.
+    weatherEmoji: weatherFamily === "atmosphere" && weather.trim() ? "🌐" : weatherStyle.emoji,
     weatherColor: weatherFamily === "atmosphere" && !weather ? "text-[var(--muted-foreground)]/70" : weatherStyle.color,
     pinColor: getLocationPinColor(location),
     dateDisplay,
