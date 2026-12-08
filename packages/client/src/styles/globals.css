@@ -3199,13 +3199,16 @@ html[data-marinara-accent-animation] *::after {
   color: var(--marinara-chat-chrome-panel-text);
 }
 
-@media (max-width: 639px) {
+/* Same breakpoint as Tailwind's max-sm (below 40rem), so fractional widths such as 639.5px are covered. */
+@media (width < 40rem) {
   .mari-quick-preset-editor [data-preset-marker-section="true"] {
     border-color: color-mix(in srgb, #60a5fa 52%, var(--marinara-chat-chrome-button-border));
     background: color-mix(in srgb, #3b82f6 13%, var(--marinara-chat-chrome-button-bg));
   }
 
-  .mari-quick-preset-editor [data-preset-section-group-badge] {
+  /* Every preset editor on a phone: the section's name needs the room. Class + attribute, so the chip's own
+     display rule further down does not win. */
+  .mari-editor-chip[data-preset-section-group-badge] {
     display: none;
   }
 }

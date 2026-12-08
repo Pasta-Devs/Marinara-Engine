@@ -2099,8 +2099,8 @@ function SectionsTab({
                       <span
                         data-preset-marker-badge
                         className={cn(
-                          "mari-chrome-accent-surface mari-accent-animated shrink-0 rounded px-1.5 py-0.5 text-[0.5625rem] font-medium",
-                          compact && "max-sm:hidden",
+                          // On a phone the name needs the room; the "Dynamic" cost already marks a marker there.
+                          "mari-chrome-accent-surface mari-accent-animated shrink-0 rounded px-1.5 py-0.5 text-[0.5625rem] font-medium max-sm:hidden",
                         )}
                       >
                         {localizeUi("ui.presets.sectionstab.marker")}
@@ -2109,10 +2109,7 @@ function SectionsTab({
                     {group && (
                       <span
                         data-preset-section-group-badge
-                        className={cn(
-                          "mari-editor-chip shrink-0 whitespace-nowrap px-1.5 py-0.5 text-[0.5625rem]",
-                          compact && "max-sm:hidden",
-                        )}
+                        className="mari-editor-chip shrink-0 whitespace-nowrap px-1.5 py-0.5 text-[0.5625rem]"
                       >
                         {group.name}
                       </span>
@@ -2569,7 +2566,7 @@ function SectionNameInput({ value, onCommit }: { value: string; onCommit: (v: st
           (e.target as HTMLInputElement).blur();
         }
       }}
-      className="mari-editor-field flex-1 px-2.5 py-1.5 text-xs"
+      className="mari-editor-field min-w-0 flex-1 px-2.5 py-1.5 text-xs"
       placeholder={localizeUi("ui.presets.sectionnameinput.sectionName")}
     />
   );
