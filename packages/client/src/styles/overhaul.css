@@ -5661,35 +5661,14 @@ input.ov-edhead__title:focus {
 .ov-cs-edit__row.is-hidden .ov-cs-edit__eye {
   color: var(--ov-dim);
 }
+/* Docked Chat settings' width grip: the Library's grip (globals.css .mari-sidebar-resize), on the pane's left edge. */
 .ov-cs__resize {
   position: fixed;
   z-index: 5;
   top: var(--ov-topbar-height);
   bottom: 0;
-  right: calc(min(var(--ov-cs-width), calc(100vw - 22rem)) - 4px);
-  width: 8px;
-  cursor: ew-resize;
-  touch-action: none;
-}
-.ov-cs__resize::after {
-  content: "";
-  position: absolute;
-  top: 50%;
-  left: 2px;
-  width: 4px;
-  height: 3rem;
-  border-radius: 999px;
-  background: var(--ov-accent);
-  opacity: 0.7;
-  transform: translateY(-50%);
-}
-@media (hover: hover) {
-  .ov-cs__resize:hover::after {
-    opacity: 1;
-  }
-}
-.ov-cs__resize.is-dragging::after {
-  opacity: 1;
+  right: calc(min(var(--ov-cs-width), calc(100vw - 22rem)) - 6px);
+  cursor: col-resize;
 }
 
 /* Chat settings: no tablet bubbles inside sections (v1 frames 04-06).
@@ -21607,6 +21586,11 @@ button.ov-conn-card__name:hover b {
 /* ─── Windows docked beside the chat (components/ui/window-dock) ───
    A row holds the chat and the columns; the Chats | Library sidebar stays outside it at the edge.
    Physical left/right only (css-lang-selector-guard), with [dir="rtl"] left alone: the columns follow the screen. */
+/* A Library page or editor replaces the chat: the row steps aside completely. Its own display: flex would otherwise
+   beat Tailwind's layered .hidden and keep half the height empty above the page (tester, Dec 8). */
+.mari-dock-row.hidden {
+  display: none;
+}
 .mari-dock-row {
   position: relative;
   display: flex;
@@ -21754,9 +21738,53 @@ button.ov-conn-card__name:hover b {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* Inactive tabs give way first: icon only when the row is short of room. */
-.mari-dock-tab:not([data-active="true"]) {
-  flex-shrink: 3;
+/* A crowded row (WindowDock's fit): names first, then the tabs in the back as icons only (their name on hover), then
+   only the shown tab beside a list of all of them. Tabs never squeeze into a cut-off name. */
+.mari-dock-tabs[data-fit] .mari-dock-tab {
+  flex-shrink: 0;
+}
+.mari-dock-tabs[data-fit="icons"] .mari-dock-tab:not([data-active="true"]) {
+  justify-content: center;
+  width: 2rem;
+  min-width: 2rem;
+  padding: 0;
+}
+.mari-dock-tabs[data-fit="icons"] .mari-dock-tab:not([data-active="true"]) .mari-dock-tab__label {
+  display: none;
+}
+.mari-dock-tabs:is([data-fit="icons"], [data-fit="menu"]) .mari-dock-tab[data-active="true"] {
+  flex-shrink: 1;
+  min-width: min(6rem, 100%);
+}
+.mari-dock-tab__letter {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 1.125rem;
+  height: 1.125rem;
+  border-radius: 0.25rem;
+  border: 1px solid currentColor;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1;
+}
+.mari-dock-pane__tablist {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.125rem;
+  height: 1.75rem;
+  padding: 0 0.375rem;
+  border-radius: 0.375rem;
+  color: var(--mari-window-control-color, var(--ov-muted));
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+.mari-dock-pane__tablist:hover,
+.mari-dock-pane__tablist[aria-expanded="true"] {
+  background: var(--mari-window-control-bg-hover, var(--ov-hover));
+  color: var(--ov-text);
 }
 .mari-dock-tab__close,
 .mari-dock-pane__more {
@@ -21889,11 +21917,6 @@ button.ov-conn-card__name:hover b {
   flex: none;
   align-items: center;
 }
-/* The active tab keeps at least a short name when the row is full. */
-.mari-dock-tab[data-active="true"] {
-  min-width: min(7rem, 100%);
-}
-
 .mari-dock-pane__tools:empty {
   display: none;
 }

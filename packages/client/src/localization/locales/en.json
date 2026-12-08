@@ -22897,6 +22897,7 @@
   "window.controls.unlockHint": "Let this window move and resize, and its button move again.",
   "window.controls.unpinHint": "Let this window close when you click elsewhere.",
   "window.dock.addTab": "Add as a tab beside {{name}}",
+  "window.dock.allTabs": "All {{count}} tabs here",
   "window.dock.cancelled": "Drag cancelled",
   "window.dock.close": "Close",
   "window.dock.closeTab": "Close {{name}}",

@@ -481,6 +481,65 @@ function DockTabRow({ pane }: { pane: DockPane }) {
     return () => list.removeEventListener("touchmove", onTouchMove);
   }, []);
 
+  // A crowded row first drops the names of the tabs in the back (icon only, name on hover), then, when even those
+  // icons don't fit, keeps only the shown tab and lists every tab in a menu (owner, Dec 8). Each step remembers how
+  // wide the row had to be, so it steps back once there is room again.
+  const [fit, setFit] = useState<"names" | "icons" | "menu">("names");
+  const needed = useRef<{ names?: number; icons?: number }>({});
+  const tabsKey = pane.tabs.filter((tab) => windows[tab]).join("\n") + "\n" + pane.active;
+  useLayoutEffect(() => {
+    needed.current = {};
+    setFit("names");
+  }, [tabsKey]);
+  useLayoutEffect(() => {
+    const list = tabListRef.current;
+    if (!list) return;
+    const check = () => {
+      const room = list.clientWidth;
+      const content = list.scrollWidth;
+      setFit((current) => {
+        if (current === "names") {
+          if (content <= room + 1) return current;
+          needed.current.names = content;
+          return "icons";
+        }
+        if (current === "icons") {
+          if (content > room + 1) {
+            needed.current.icons = content;
+            return "menu";
+          }
+          return needed.current.names !== undefined && room >= needed.current.names ? "names" : current;
+        }
+        return needed.current.icons !== undefined && room >= needed.current.icons ? "icons" : current;
+      });
+    };
+    check();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(check);
+    observer.observe(list);
+    return () => observer.disconnect();
+  }, [fit, tabsKey]);
+
+  const openTabList = (x: number, y: number, autoFocus: boolean) =>
+    setMenu({
+      x,
+      y,
+      autoFocus,
+      items: pane.tabs.flatMap((tabId) => {
+        const info = windows[tabId];
+        return info
+          ? [
+              {
+                label: info.name,
+                icon: info.icon ?? undefined,
+                checked: tabId === pane.active,
+                onSelect: () => activate(tabId),
+              },
+            ]
+          : [];
+      }),
+    });
+
   // Escape while dragging a tab: it stays where it was.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -539,12 +598,14 @@ function DockTabRow({ pane }: { pane: DockPane }) {
         role="tablist"
         aria-label={t("window.dock.tabList")}
         data-dock-tabs={pane.id}
+        data-fit={fit}
         className="mari-dock-tabs"
       >
         {pane.tabs.map((windowId) => {
           const info = windows[windowId];
           if (!info) return null;
           const active = windowId === pane.active;
+          if (fit === "menu" && !active) return null;
           return (
             <div
               key={windowId}
@@ -565,7 +626,13 @@ function DockTabRow({ pane }: { pane: DockPane }) {
                 openMenu(windowId, event.clientX, event.clientY, false);
               }}
             >
-              {info.icon ? <span className="mari-dock-tab__icon">{info.icon}</span> : null}
+              {info.icon ? (
+                <span className="mari-dock-tab__icon">{info.icon}</span>
+              ) : fit !== "names" && !active ? (
+                <span className="mari-dock-tab__letter" aria-hidden="true">
+                  {Array.from(info.name.trim())[0]?.toUpperCase() ?? "?"}
+                </span>
+              ) : null}
               <span className="mari-dock-tab__label">{info.title}</span>
               {active ? (
                 <button
@@ -587,6 +654,22 @@ function DockTabRow({ pane }: { pane: DockPane }) {
           );
         })}
       </div>
+      {fit === "menu" ? (
+        <button
+          type="button"
+          className="mari-dock-pane__tablist"
+          aria-haspopup="menu"
+          aria-label={t("window.dock.allTabs", { count: pane.tabs.filter((tab) => windows[tab]).length })}
+          title={t("window.dock.allTabs", { count: pane.tabs.filter((tab) => windows[tab]).length })}
+          onClick={(event) => {
+            const rect = event.currentTarget.getBoundingClientRect();
+            openTabList(rect.left, rect.bottom + 4, event.detail === 0);
+          }}
+        >
+          <span className="mari-dock-pane__tablist-count">{pane.tabs.filter((tab) => windows[tab]).length}</span>
+          <ChevronDown size="0.8rem" />
+        </button>
+      ) : null}
       <div ref={toolsRef} className="mari-dock-pane__tools" data-dock-tools={pane.id} />
       <button
         type="button"

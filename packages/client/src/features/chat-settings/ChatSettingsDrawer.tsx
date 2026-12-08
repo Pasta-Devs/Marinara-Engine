@@ -3230,7 +3230,7 @@ export function ChatSettingsDrawer({
             onProfileSlot={modeSettingsSurfaces.showSettingsProfiles ? setOvProfileSlot : undefined}
           />
         )}
-        {ovDocked && ovEditing && <OvChatSettingsResizeHandle />}
+        {ovDocked && <OvChatSettingsResizeHandle />}
         {!overhaulActive && metadata.chatSettingsHintDismissed !== true && (
           <div
             data-chat-settings-top-row

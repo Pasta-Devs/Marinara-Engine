@@ -6,14 +6,26 @@
 // apply), and the panel itself can be resized by its left edge or floated as a
 // movable, resizable window. The arrangement is kept per chat mode.
 // ──────────────────────────────────────────────
-import { useCallback, useEffect, useMemo, useState, type PointerEvent as ReactPointerEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
 import { Check, ExternalLink, Eye, EyeOff, GripVertical, Pencil, Pin, Undo2 } from "lucide-react";
 import { cn } from "../../lib/utils";
 import { useMatchMedia } from "../../hooks/use-match-media";
 import { getDrawerWindowId } from "../../lib/floating-window-layout";
 import { CHAT_SETTINGS_WINDOW_ID, useFloatingWindowStore } from "../../stores/floating-window.store";
 import { useOverhaulMobile, useOverhaulStore, type OverhaulChatSettingsLayout } from "../../stores/overhaul.store";
-import { SHARED_SIDEBAR_WIDTH_DEFAULT, setSharedSidebarDisplayWidth, useUIStore } from "../../stores/ui.store";
+import {
+  SHARED_SIDEBAR_WIDTH_DEFAULT,
+  setSharedSidebarDisplayWidth,
+  sidebarScaleForFontSize,
+  useUIStore,
+} from "../../stores/ui.store";
 import { OvSeg } from "./LoreEntryParts";
 import {
   isQuickPinned,
@@ -422,36 +434,55 @@ export function OvChatSettingsEditor({
   );
 }
 
-/** Left-edge handle that resizes the docked drawer (shown in Edit mode). */
+/** Left-edge grip that resizes the docked drawer, like the Library's (owner, Dec 8: it was only there in Edit mode).
+    Docked, Chat settings is the one right sidebar, so it shares the Library's width. */
 export function OvChatSettingsResizeHandle() {
   const { t: localizeUi } = useUiTranslation();
   const [dragging, setDragging] = useState(false);
-  const onPointerDown = useCallback(
-    (event: ReactPointerEvent<HTMLDivElement>) => {
-      event.preventDefault();
-      event.currentTarget.setPointerCapture(event.pointerId);
-      setDragging(true);
-    },
-    [setDragging],
-  );
+  const fontSize = useUIStore((state) => state.fontSize);
+  const storedWidth = useUIStore((state) => state.rightPanelWidth);
+  const shownWidth = Math.round(storedWidth * sidebarScaleForFontSize(fontSize));
+  const onPointerDown = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    setDragging(true);
+  }, []);
   const onPointerMove = useCallback(
     (event: ReactPointerEvent<HTMLDivElement>) => {
       if (!dragging) return;
-      // The one sidebar's width: Library and the other panes follow it.
       setSharedSidebarDisplayWidth(window.innerWidth - event.clientX);
     },
     [dragging],
   );
+  const onKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    const step = event.shiftKey ? 64 : 16;
+    if (event.key === "ArrowLeft") setSharedSidebarDisplayWidth(shownWidth + step);
+    else if (event.key === "ArrowRight") setSharedSidebarDisplayWidth(shownWidth - step);
+    else return;
+    event.preventDefault();
+  };
+  const resetWidth = () => {
+    const ui = useUIStore.getState();
+    ui.setSidebarWidth(SHARED_SIDEBAR_WIDTH_DEFAULT);
+    ui.setRightPanelWidth(SHARED_SIDEBAR_WIDTH_DEFAULT);
+  };
   return (
     <div
-      className={cn("ov-cs__resize", dragging && "is-dragging")}
+      className="ov-cs__resize mari-sidebar-resize"
       role="separator"
       aria-orientation="vertical"
       aria-label={localizeUi("ui.overhaul.ovchatsettingsresizehandle.resizeChatSettings")}
+      aria-valuenow={shownWidth}
+      title={localizeUi("ui.layout.appshell.resizeSidebarHint")}
+      tabIndex={0}
+      data-dragging={dragging ? "" : undefined}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={() => setDragging(false)}
       onPointerCancel={() => setDragging(false)}
+      onKeyDown={onKeyDown}
+      onDoubleClick={resetWidth}
     />
   );
 }

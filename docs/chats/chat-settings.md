@@ -107,7 +107,7 @@ A chat setup is a saved bundle of chat settings you can apply to other chats. On
 
 ## Moving, pinning and locking the window
 
-On a computer, Chat settings starts **Docked** on the right. To make it a window that floats over the chat, click **Edit** and choose **Floating**. A docked panel gets wider or narrower when you drag its left edge; **Default width** resets it. A floating window's contents rearrange to fit its size, and it opens at its saved position.
+On a computer, Chat settings starts **Docked** on the right. To make it a window that floats over the chat, click **Edit** and choose **Floating**. A docked panel gets wider or narrower when you drag the grip on its left edge, like the Library's. It shares the Library's width. Double-click the grip, or click **Default width** under **Edit**, to reset it. A floating window's contents rearrange to fit its size, and it opens at its saved position.
 
 - Move it: Drag its title bar. Or focus the title bar and use the arrow keys, with <kbd>Shift</kbd> for larger steps.
 - Resize it: Drag an edge or corner. Or focus the bottom-right handle and use the arrow keys.
@@ -148,7 +148,7 @@ On a computer or an iPad held sideways, a window can dock in a column beside the
 
 - Dock a window: Click **⋯** in its title bar, then **Dock on the left** or **Dock on the right**. Or drag the window by its title bar to the left or right edge of the chat, or over the sidebar. A highlighted area shows where it will land.
 - Stack or group windows: Drag a window over a docked one. Drop it on the top or bottom part of the docked window to stack it above or below, or on the middle to add it as a tab. Its **⋯** menu also lists **Stack below** and **Add as a tab beside** for each docked window.
-- Switch tabs: Click a tab. Each tab has its window's icon and name.
+- Switch tabs: Click a tab. Each tab has its window's icon and name. When a row runs out of room, the tabs behind the open one show only their icon (point at one to see its name). When even the icons don't fit, the row keeps the open tab and a number button: click it for a list of every tab in that window.
 - Resize: Drag the edge of a column toward the chat to make it wider, or the line between two stacked windows to share the height. Or focus the edge and use the arrow keys.
 - Undock: Double-click a tab, drag it away from the dock, or choose **Make it a window again** from its **⋯** menu.
 - Undo: Press <kbd>Ctrl</kbd>+<kbd>Z</kbd> (<kbd>⌘</kbd>+<kbd>Z</kbd> on a Mac) while you are not typing, or click **Undo** on the message that appears. <kbd>Esc</kbd> while dragging leaves the window where it was.
