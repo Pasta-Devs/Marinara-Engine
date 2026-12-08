@@ -409,7 +409,10 @@ type GameAssetGenerationPayload = {
     selfie?: { width: number; height: number };
   };
   promptOverrides?: GameImagePromptOverride[];
+  npcStoryProfiles?: GameNpcStoryProfile[];
 };
+
+type GameNpcStoryProfile = { name: string; description: string; gender: string | null; pronouns: string | null };
 
 type GameAssetGenerationPreview = {
   items: GameImagePromptReviewItem[];
@@ -417,6 +420,7 @@ type GameAssetGenerationPreview = {
     prompt: string;
     characters?: string[];
   };
+  npcStoryProfiles?: GameNpcStoryProfile[];
 };
 
 type GameSceneVideoPayload = {
@@ -6043,6 +6047,8 @@ function GameSurfaceComponent({
           };
           payload.illustrationNarration = undefined;
         }
+        // The NPC profiles the reviewed portrait prompts were built from, so the Journal saves the same ones.
+        if (preview.npcStoryProfiles?.length) payload.npcStoryProfiles = preview.npcStoryProfiles;
 
         if (preview.items.length > 0) {
           let overrides: GameImagePromptOverride[] | null | typeof IMAGE_PROMPT_REVIEW_TIMED_OUT | undefined;

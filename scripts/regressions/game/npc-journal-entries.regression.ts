@@ -83,3 +83,66 @@ assert.equal(brask?.descriptionSource, "model");
 assert.equal(brask?.location, "Treasure Town");
 assert.equal(brask?.reputation, 10);
 assert.equal(saved.find((npc) => npc.name === "Archivist Vey")?.location, "");
+
+// Follow-up: with the Character Tracker off, a portrait for an NPC the story introduced (Soot) had nothing to draw
+// from or save. generate-assets now reads who they are from the story, and saves it as the model's description.
+const { buildNpcStoryProfileMessages, npcStoryProfilesForReview, npcStoryProfilesFromRequest, parseNpcStoryProfiles } =
+  await import("../../../packages/server/src/services/game/npc-story-profile.js");
+const storyMessages = buildNpcStoryProfileMessages({
+  names: ["Soot"],
+  transcript: "[assistant] A Quilava named Soot leaps down from Wattlewatch Tower, flames flickering on his back.",
+  setting: "Pokemon Mystery Dungeon",
+});
+assert.match(String(storyMessages[1]?.content), /- Soot/u);
+assert.match(String(storyMessages[1]?.content), /Quilava named Soot/u);
+const storyProfiles = parseNpcStoryProfiles(
+  '```json\n{"npcs":[{"name":"Soot","description":"A Quilava scout with flames along his back.","gender":"male","pronouns":"he/him"},' +
+    '{"name":"Stranger","description":"Not asked for."},{"name":"Ember","description":""}]}\n```',
+  ["Soot", "Ember"],
+);
+assert.deepEqual([...storyProfiles.keys()], ["soot"], "only names asked for, and only with a description");
+assert.equal(storyProfiles.get("soot")?.gender, "male");
+assert.equal(parseNpcStoryProfiles("not json", ["Soot"]).size, 0);
+
+const [sootEntry] = buildGeneratedNpcAvatarEntries({
+  generatedAvatars: [{ name: "Soot", avatarUrl: "/api/avatars/npc/c/soot.webp" }],
+  requested: [{ name: "Soot", description: "" }],
+  currentNpcs: [],
+  presentCharacters: [],
+  sceneLocation: "Wattlewatch Tower",
+  storyProfiles,
+});
+assert.equal(sootEntry?.description, "A Quilava scout with flames along his back.");
+assert.equal(sootEntry?.descriptionSource, "model");
+assert.equal(sootEntry?.pronouns, "he/him");
+const [soot] = upsertGameNpcAvatarEntries([], sootEntry ? [sootEntry] : []);
+assert.equal(soot?.descriptionSource, "model", "the Journal shows a model description");
+assert.equal(soot?.gender, "male");
+assert.equal(soot?.location, "Wattlewatch Tower");
+// A known description is never replaced by the story profile.
+const [kept] = buildGeneratedNpcAvatarEntries({
+  generatedAvatars: [{ name: "Soot", avatarUrl: "/api/avatars/npc/c/soot.webp" }],
+  requested: [{ name: "Soot", description: "" }],
+  currentNpcs: [{ ...known, id: "soot-id", name: "Soot", description: "Set by the user.", descriptionSource: "user" }],
+  presentCharacters: [],
+  sceneLocation: null,
+  storyProfiles,
+});
+assert.equal(kept?.description, "Set by the user.");
+assert.equal(kept?.descriptionSource, undefined);
+
+// The profiles a prompt review was built from come back with the confirmed prompts and are reused, so the Journal
+// gets them even if a second read of the story fails.
+const reviewRows = npcStoryProfilesForReview([{ name: "Soot" }, { name: "soot" }, { name: "Ember" }], storyProfiles);
+assert.deepEqual(reviewRows, [
+  { name: "Soot", description: "A Quilava scout with flames along his back.", gender: "male", pronouns: "he/him" },
+]);
+assert.equal(npcStoryProfilesForReview([{ name: "Ember" }], storyProfiles), undefined);
+const reviewed = npcStoryProfilesFromRequest([
+  ...(reviewRows ?? []),
+  { name: "Ember", description: "   " },
+  { name: "Ash", description: "A Charmander.", gender: " ", pronouns: null },
+]);
+assert.deepEqual([...reviewed.keys()], ["soot", "ash"], "blank descriptions are dropped");
+assert.deepEqual(reviewed.get("soot"), storyProfiles.get("soot"));
+assert.equal(reviewed.get("ash")?.gender, null, "a blank gender is missing");

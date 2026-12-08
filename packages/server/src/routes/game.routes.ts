@@ -273,6 +273,13 @@ import { buildPartySystemPrompt } from "../services/game/party-prompts.js";
 import { normalizeNextSessionCampaignPlan, normalizeNextSessionNpcs } from "../services/game/next-session-plan.js";
 import { normalizeCharacterLookupName } from "../services/game/name-normalization.js";
 import {
+  buildNpcStoryProfileMessages,
+  npcStoryProfilesFromRequest,
+  npcStoryProfilesForReview,
+  parseNpcStoryProfiles,
+  type NpcStoryProfile,
+} from "../services/game/npc-story-profile.js";
+import {
   buildPromptMacroContext,
   normalizeChatMacroVariables,
   resolveCharacterMacroData,
@@ -1881,6 +1888,96 @@ export function shouldUseDynamicGameImagePromptGenerator(args: {
   hasEnabledPromptDirectorOverride: boolean;
 }): boolean {
   return args.enabled || args.hasCustomizedIllustratorPrompt || args.hasEnabledPromptDirectorOverride;
+}
+
+/**
+ * Asks the game's text model who the named NPCs are, from the story so far, for portraits requested before anything
+ * described them. One call for all of them; a failure only leaves them undescribed, as before.
+ */
+async function readNpcStoryProfiles(args: {
+  names: string[];
+  connections: ReturnType<typeof createConnectionsStorage>;
+  chats: ReturnType<typeof createChatsStorage>;
+  chat: NonNullable<StoredChatRecord>;
+  meta: Record<string, unknown>;
+  setupConfig: Record<string, unknown> | null;
+  debugLog?: (message: string, ...args: any[]) => void;
+  signal?: AbortSignal;
+}): Promise<Map<string, NpcStoryProfile>> {
+  if (args.names.length === 0) return new Map();
+  try {
+    const transcript = formatGameTranscript(
+      applyGameSegmentEditsForPrompt(await args.chats.listMessages(args.chat.id), args.meta)
+        .filter((message) => message.role !== "system")
+        .filter((message) => !isSessionConclusionMessage(message.content)),
+    );
+    if (!transcript.trim()) return new Map();
+    const { conn, baseUrl, defaultGenerationParameters, requestedConnectionId } =
+      await resolveDynamicGameImagePromptConnection({
+        connections: args.connections,
+        meta: args.meta,
+        setupConfig: args.setupConfig,
+        chatConnectionId: args.chat.connectionId,
+      });
+    const parameters = resolveStoredGameGenerationParameters(args.meta, defaultGenerationParameters, {
+      includeChatParameters: inheritsChatGenerationParameters({
+        requestedConnectionId,
+        resolvedConnectionId: conn.id,
+        chatConnectionId: args.chat.connectionId,
+      }),
+    });
+    const provider = await createGameMainProvider(args.connections, conn, baseUrl);
+    const messages = buildNpcStoryProfileMessages({
+      names: args.names,
+      transcript,
+      setting: readTrimmedString(args.setupConfig?.setting),
+    });
+    args.debugLog?.("[debug/game/npc-story-profile] prompt messages:\n%s", debugJson(messages));
+    const result = await runGameChatComplete(
+      provider,
+      messages,
+      gameGenOptions(
+        conn.model ?? "",
+        { stream: false, maxTokens: 1400, signal: args.signal },
+        parameters,
+        conn.provider,
+      ),
+      "Game NPC story profile",
+      getGameDynamicImagePromptTimeoutMs(),
+    );
+    const raw = extractLeadingThinkingBlocks(result.content || "", parameters?.customThinkingTags).content.trim();
+    args.debugLog?.("[debug/game/npc-story-profile] raw response:\n%s", raw);
+    return parseNpcStoryProfiles(raw, args.names);
+  } catch (err) {
+    if (args.signal?.aborted) throw err;
+    logger.warn(err, "[game/generate-assets] Could not read NPC profiles from the story; portraits use names only");
+    return new Map();
+  }
+}
+
+/** The requested NPCs whose portrait will be drawn although nothing describes them yet. */
+function undescribedPortraitNpcNames(
+  npcs: Array<{ name: string; description?: string | null }>,
+  known: {
+    forceNpcAvatarNames: ReadonlySet<string>;
+    existingNpcAvatarByName: ReadonlyMap<string, string>;
+    charAvatarByName: Parameters<typeof findCharAvatarFuzzy>[1];
+    currentNpcs: GameNpc[];
+    presentCharacters: Array<Record<string, unknown>>;
+  },
+): string[] {
+  return npcs
+    .filter((npc) => {
+      const key = normalizeJournalMatch(npc.name);
+      const drawn =
+        known.forceNpcAvatarNames.has(key) ||
+        (!known.existingNpcAvatarByName.get(key) && !findCharAvatarFuzzy(npc.name, known.charAvatarByName));
+      if (!drawn) return false;
+      const metadataNpc = findNpcRecordByName(known.currentNpcs, npc.name);
+      const presentCharacter = findRecordByName(known.presentCharacters, npc.name);
+      return !resolveNpcPortraitAppearance(npc, metadataNpc, presentCharacter).trim();
+    })
+    .map((npc) => npc.name);
 }
 
 async function createDynamicGameImagePromptGenerator(args: {
@@ -4810,6 +4907,8 @@ export type SceneAssetNpcAvatarEntry = SceneAssetNpcCandidate & {
   avatarUrl: string;
   /** Where the scene is; a new or blank journal entry takes it as the NPC's location. */
   location?: string | null;
+  /** Where a filled-in description came from; "narration" when not given. */
+  descriptionSource?: GameNpc["descriptionSource"];
 };
 
 const NARRATION_NPC_SPEECH_VERB_PATTERN =
@@ -5139,6 +5238,8 @@ export function buildGeneratedNpcAvatarEntries(args: {
   currentNpcs: GameNpc[];
   presentCharacters: Array<Record<string, unknown>>;
   sceneLocation: unknown;
+  /** Who NPCs nothing else described are, read from the story (`readNpcStoryProfiles`). */
+  storyProfiles?: ReadonlyMap<string, NpcStoryProfile>;
 }): SceneAssetNpcAvatarEntry[] {
   return args.generatedAvatars.map((generatedAvatar) => {
     const candidate = args.requested.find(
@@ -5146,21 +5247,29 @@ export function buildGeneratedNpcAvatarEntries(args: {
     );
     const metadataNpc = findNpcRecordByName(args.currentNpcs, generatedAvatar.name);
     const presentCharacter = findRecordByName(args.presentCharacters, generatedAvatar.name);
+    const storyProfile = args.storyProfiles?.get(normalizeCharacterLookupName(generatedAvatar.name));
+    const knownDescription =
+      candidate?.description?.trim() ||
+      metadataNpc?.description ||
+      optionalTrimmedString(presentCharacter?.appearance) ||
+      "";
     return {
       ...generatedAvatar,
-      description:
-        candidate?.description?.trim() ||
-        metadataNpc?.description ||
-        optionalTrimmedString(presentCharacter?.appearance) ||
-        "",
+      description: knownDescription || storyProfile?.description || "",
+      // The story profile is the model's reading of the story, like setup's NPCs.
+      ...(!knownDescription && storyProfile?.description ? { descriptionSource: "model" as const } : {}),
       gender:
         optionalTrimmedString(candidate?.gender) ??
         optionalTrimmedString(metadataNpc?.gender) ??
-        trackerRowField(presentCharacter, "gender"),
+        trackerRowField(presentCharacter, "gender") ??
+        storyProfile?.gender ??
+        null,
       pronouns:
         optionalTrimmedString(candidate?.pronouns) ??
         optionalTrimmedString(metadataNpc?.pronouns) ??
-        trackerRowField(presentCharacter, "pronouns"),
+        trackerRowField(presentCharacter, "pronouns") ??
+        storyProfile?.pronouns ??
+        null,
       location: presentCharacter || !metadataNpc ? optionalTrimmedString(args.sceneLocation) : null,
     };
   });
@@ -5189,7 +5298,11 @@ export function upsertGameNpcAvatarEntries(
         nextNpc = { ...nextNpc, avatarUrl: entry.avatarUrl };
       }
       if (!nextNpc.description && entry.description) {
-        nextNpc = { ...nextNpc, description: entry.description, descriptionSource: "narration" };
+        nextNpc = {
+          ...nextNpc,
+          description: entry.description,
+          descriptionSource: entry.descriptionSource ?? "narration",
+        };
       }
       if (!nextNpc.gender && entry.gender) {
         nextNpc = { ...nextNpc, gender: entry.gender };
@@ -5216,7 +5329,7 @@ export function upsertGameNpcAvatarEntries(
       name: entry.name,
       emoji: "👤",
       description: entry.description,
-      ...(entry.description ? { descriptionSource: "narration" as const } : {}),
+      ...(entry.description ? { descriptionSource: entry.descriptionSource ?? "narration" } : {}),
       gender: entry.gender ?? null,
       pronouns: entry.pronouns ?? null,
       location: entry.location?.trim() || "",
@@ -15759,6 +15872,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
       height: number;
     }> = [];
     let resolvedIllustration: Pick<SceneIllustrationRequest, "prompt" | "characters"> | undefined;
+    let reviewedNpcStoryProfiles: ReturnType<typeof npcStoryProfilesForReview> | undefined;
 
     if (backgroundGenerationEnabled && input.backgroundTag) {
       const slug = generatedBackgroundSlug(input.backgroundTag, gameArtFamily(meta));
@@ -15986,6 +16100,25 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
       }
 
       const charAvatarByName = await loadGameAvatarLookup(meta, parseChatCharacterIds(chat.characterIds));
+      // As generate-assets does: an NPC nothing describes yet is read from the story, so the prompt shown for review
+      // is the one that would be drawn.
+      const storyProfiles = await readNpcStoryProfiles({
+        names: undescribedPortraitNpcNames(input.npcsNeedingAvatars, {
+          forceNpcAvatarNames,
+          existingNpcAvatarByName,
+          charAvatarByName,
+          currentNpcs,
+          presentCharacters,
+        }),
+        connections,
+        chats,
+        chat,
+        meta,
+        setupConfig: setupCfg,
+        debugLog: debugLogsEnabled ? debugLog : undefined,
+      });
+      // Sent back with the confirmed prompts, so generate-assets saves the profile these prompts were built from.
+      reviewedNpcStoryProfiles = npcStoryProfilesForReview(input.npcsNeedingAvatars, storyProfiles);
 
       type PreviewAssetItem = (typeof items)[number];
       const portraitPreviewItems: Array<PreviewAssetItem | null> = new Array(input.npcsNeedingAvatars.length).fill(
@@ -16004,15 +16137,25 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
           if (!forceNpcAvatar && findCharAvatarFuzzy(npc.name, charAvatarByName)) continue;
           const metadataNpc = findNpcRecordByName(currentNpcs, npc.name);
           const presentCharacter = findRecordByName(presentCharacters, npc.name);
-          const appearance = resolveNpcPortraitAppearance(npc, metadataNpc, presentCharacter);
+          const storyProfile = storyProfiles.get(normalizeCharacterLookupName(npc.name));
+          const appearance =
+            resolveNpcPortraitAppearance(npc, metadataNpc, presentCharacter) || storyProfile?.description || "";
           const promptOverride = promptOverrideById.get(gameImagePromptReviewId("portrait", npc.name));
 
           const compiledReviewPrompt = await buildNpcPortraitProviderPrompt({
             chatId: input.chatId,
             npcName: npc.name,
             appearance,
-            gender: npc.gender ?? metadataNpc?.gender ?? optionalTrimmedString(presentCharacter?.gender),
-            pronouns: npc.pronouns ?? metadataNpc?.pronouns ?? optionalTrimmedString(presentCharacter?.pronouns),
+            gender:
+              optionalTrimmedString(npc.gender) ??
+              optionalTrimmedString(metadataNpc?.gender) ??
+              optionalTrimmedString(presentCharacter?.gender) ??
+              storyProfile?.gender,
+            pronouns:
+              optionalTrimmedString(npc.pronouns) ??
+              optionalTrimmedString(metadataNpc?.pronouns) ??
+              optionalTrimmedString(presentCharacter?.pronouns) ??
+              storyProfile?.pronouns,
             artStyle,
             imgSource,
             imgModel,
@@ -16051,7 +16194,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
       items.push(...portraitPreviewItems.filter((item): item is PreviewAssetItem => item !== null));
     }
 
-    return { items, resolvedIllustration };
+    return { items, resolvedIllustration, npcStoryProfiles: reviewedNpcStoryProfiles };
   });
 
   app.post("/generate-assets", async (req, reply) => {
@@ -16504,6 +16647,30 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
           parseChatCharacterIds((latestChat ?? chat).characterIds),
         );
 
+        // A portrait about to be drawn for an NPC nothing has described yet (a name-only request with the
+        // Character Tracker off, say): read who they are from the story first, for the picture and the Journal.
+        const undescribedNpcNames = undescribedPortraitNpcNames(input.npcsNeedingAvatars, {
+          forceNpcAvatarNames,
+          existingNpcAvatarByName,
+          charAvatarByName,
+          currentNpcs,
+          presentCharacters,
+        });
+        // The profiles the prompt review showed come back with the confirmed prompts: reuse them, so a second
+        // lookup that fails cannot leave the Journal entry blank under a portrait drawn from them.
+        const reviewedStoryProfiles = npcStoryProfilesFromRequest(input.npcStoryProfiles);
+        const readStoryProfiles = await readNpcStoryProfiles({
+          names: undescribedNpcNames.filter((name) => !reviewedStoryProfiles.has(normalizeCharacterLookupName(name))),
+          connections,
+          chats,
+          chat,
+          meta: latestMeta,
+          setupConfig: setupCfg,
+          debugLog: debugLogsEnabled ? debugLog : undefined,
+          signal: assetAbortSignal,
+        });
+        const storyProfiles = new Map([...readStoryProfiles, ...reviewedStoryProfiles]);
+
         let nextNpcIndex = 0;
         const runPortraitWorker = async () => {
           while (!assetAbortSignal.aborted) {
@@ -16527,13 +16694,23 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
               }
               const metadataNpc = findNpcRecordByName(currentNpcs, npc.name);
               const presentCharacter = findRecordByName(presentCharacters, npc.name);
-              const appearance = resolveNpcPortraitAppearance(npc, metadataNpc, presentCharacter);
+              const storyProfile = storyProfiles.get(normalizeCharacterLookupName(npc.name));
+              const appearance =
+                resolveNpcPortraitAppearance(npc, metadataNpc, presentCharacter) || storyProfile?.description || "";
               const avatarUrl = await generateNpcPortrait({
                 chatId: input.chatId,
                 npcName: npc.name,
                 appearance,
-                gender: npc.gender ?? metadataNpc?.gender ?? optionalTrimmedString(presentCharacter?.gender),
-                pronouns: npc.pronouns ?? metadataNpc?.pronouns ?? optionalTrimmedString(presentCharacter?.pronouns),
+                gender:
+                  optionalTrimmedString(npc.gender) ??
+                  optionalTrimmedString(metadataNpc?.gender) ??
+                  optionalTrimmedString(presentCharacter?.gender) ??
+                  storyProfile?.gender,
+                pronouns:
+                  optionalTrimmedString(npc.pronouns) ??
+                  optionalTrimmedString(metadataNpc?.pronouns) ??
+                  optionalTrimmedString(presentCharacter?.pronouns) ??
+                  storyProfile?.pronouns,
                 artStyle,
                 imgSource,
                 imgModel,
@@ -16586,6 +16763,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
               currentNpcs: freshNpcs,
               presentCharacters,
               sceneLocation: latestState?.location,
+              storyProfiles,
             });
             const nextNpcs = upsertGameNpcAvatarEntries(freshNpcs, avatarEntries);
             return nextNpcs !== freshNpcs ? { gameNpcs: nextNpcs } : {};
