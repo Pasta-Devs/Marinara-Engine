@@ -8593,6 +8593,10 @@ input.ov-edhead__title:focus {
 .ov-vw__left .ov-vw__find {
   padding-top: 0.75rem;
 }
+/* The list column's search, label and rows start under the page title's 2rem inset, not 1rem left of it (QC p9-06). */
+.ov-vw:has(> .ov-vw__head > .ov-vw__top) > .ov-vw__left {
+  padding-left: 1rem;
+}
 
 /* Character and Persona pages share the .ov-ed class with the single-column editors (Regex,
    Connection, Agent). Their rail + sections layout runs side by side, not stacked. */
@@ -15433,6 +15437,10 @@ input.ov-edhead__title:not(#ov-x) {
   .ov-vw__left {
     border-right: 0;
     border-bottom: 1px solid var(--ov-line);
+  }
+  /* The title is 1rem in here too. */
+  .ov-vw:has(> .ov-vw__head > .ov-vw__top) > .ov-vw__left {
+    padding-left: 0;
   }
   /* A preset on a narrow page stacks like the viewers above: its pages and Prompt order on top, the open page
      below, each as wide as the page (side by side, the list kept 17rem and squeezed the editor to a sliver). */
