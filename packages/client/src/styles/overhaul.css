@@ -21604,8 +21604,10 @@ button.ov-conn-card__name:hover b {
   justify-content: center;
 }
 /* Ultrawide: docked columns sit right beside the chat instead of at the far screen edges (panel round 2), so the
-   eyes don't cross the whole screen each turn. The chat keeps room for its own column setting plus its gutters. */
-@container mari-dock-row (min-width: 1800px) {
+   eyes don't cross the whole screen each turn. The chat keeps room for its own column setting plus its gutters.
+   Only on real ultrawide rows: from 1800px a 1920px screen with the Library closed already hugged, leaving empty
+   strips on both sides of the chat and docked Chat settings (owner, Dec 8). */
+@container mari-dock-row (min-width: 2400px) {
   .mari-dock-row__chat {
     max-width: max(70rem, calc(var(--mari-roleplay-custom-column-width, var(--mari-chat-column, 58rem)) + 10rem));
   }
