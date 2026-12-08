@@ -132,9 +132,9 @@
 | **Chat position**(채팅 위치) | 넓은 화면에서 메시지와 입력 상자가 놓일 위치입니다. **Left**, **Center**(가운데), **Right** 중에서 고릅니다. 같은 쪽에 열린 사이드바나 Tracker Panel이 있으면 그만큼 옆으로 밀려납니다(**Sidebar side** 참고). 휴대폰에서는 화면 너비를 그대로 씁니다. | **Center** |
 | **Visual Novel display**(비주얼 노벨 표시) | 완성된 문단을 한 번에 하나씩, 대화 초상화와 설정해 둔 스프라이트와 함께 보여 줍니다. 현재 Roleplay 채팅과, 저장된 스타일이 없는 채팅의 기본값이 함께 바뀝니다. | 꺼짐 |
 | **Roleplay Messages Background Opacity**(롤플레이 메시지 배경 불투명도) | 0%에서 100%까지의 슬라이더입니다. 값을 낮추면 말풍선 너머로 배경이 비쳐 보입니다. | 90% |
-| **Roleplay Avatars**(롤플레이 아바타) | 메시지 옆에 붙는 아바타 스타일입니다. **None**, **Small Circles**, **Small Rectangles**, **Glued Side Panel** 중에서 고릅니다. | **Small Circles** |
+| **Roleplay Avatars**(롤플레이 아바타) | 메시지 옆에 붙는 아바타 스타일입니다. **None**, **Small Circles**, **Small Rectangles**, **Glued Side Panel** 중에서 고릅니다. 이 기기에만 저장됩니다. | **Small Circles** |
 | **Scrollable Avatars**(스크롤 가능한 아바타) | 긴 메시지를 스크롤하는 동안에도 아바타가 계속 보이게 합니다. | 꺼짐 |
-| **Message avatar scale**(메시지 아바타 크기) | 75%에서 250%까지의 슬라이더입니다. | 100% |
+| **Message avatar scale**(메시지 아바타 크기) | 75%에서 250%까지의 슬라이더입니다. 이 기기에만 저장됩니다. | 100% |
 | **Default sprite scale**(기본 스프라이트 배율) | 50%에서 175%까지의 슬라이더입니다. 채팅별로 지정한 스프라이트 크기가 계속 우선합니다. | 100% |
 
 이 섹션에는 **Custom chat width**(사용자 지정 채팅 너비), **Always display swipe menu**, **Reduced paint effects**(렌더링 효과 간소화), **Show Thinking In Messages**(메시지에 추론 표시), **Don't Collapse Thinking**(생각 접지 않기), **Narrator's Cycling Avatars**(내레이터 아바타 순환)도 있습니다. **Reduced paint effects**는 부담이 큰 투명 효과와 그림자를 단순하게 바꿔 화면 이동을 매끄럽게 유지합니다. **Visual Novel display**를 켜면 **Paragraph delay**(문단 지연 시간)를 정할 수 있는 **Auto-play VN paragraphs**(VN 문단 자동 재생), **Dialogue portrait scale**(대화 초상화 배율), **Full-body sprite scale**(전신 스프라이트 크기)도 나타납니다.
@@ -152,7 +152,7 @@
 
 ## 이 기기에만 저장되는 설정
 
-Appearance 설정 대부분은 다른 기기와 동기화됩니다. **Display Size**와 **Chat Font Size**는 동기화되지 않으며, 지금 쓰는 브라우저에 저장됩니다. 무엇이 동기화되는지는 [설정 개요](../settings/settings-overview.md)를 참고하세요.
+Appearance 설정 대부분은 다른 기기와 동기화됩니다. **Display Size**, **Chat Font Size**, **Roleplay Avatars**와 **Message avatar scale**는 동기화되지 않으며, 지금 쓰는 브라우저에 저장됩니다. 무엇이 동기화되는지는 [설정 개요](../settings/settings-overview.md)를 참고하세요.
 
 ## 관련 가이드
 

@@ -246,10 +246,10 @@ Marinara는 대부분의 설정을 서버에 저장합니다. 그래서 브라�
 
 가장 나중에 바꾼 값이 이깁니다. 변경한 직후 두 번째 기기에서 Marinara를 열면, 그 기기의 이전 사본이 방금 바꾼 값을 덮어쓸 수 있습니다. 기기를 옮기기 전에 잠시 기다리세요.
 
-동기화되지 않는 설정이 두 가지 있습니다. **Settings** → **Appearance** → **Text & Scale**에서 기기마다 다시 설정하세요.
+일부 Appearance 설정은 화면 크기에 따라 달라지므로 동기화되지 않습니다. 각 기기에서 다시 설정하세요:
 
-- **Display Size**(디스플레이 사이즈): 인터페이스 글자 크기
-- **Chat Font Size**(채팅 폰트 사이즈): 채팅 글자 크기
+- **Display Size**(디스플레이 사이즈)와 **Chat Font Size**(채팅 폰트 사이즈): **Settings** → **Appearance** → **Text & Scale**
+- **Roleplay Avatars**(롤플레이 아바타)와 **Message avatar scale**(메시지 아바타 크기): **Settings** → **Appearance** → **Roleplay**
 
 [모양 설정](../appearance/appearance-settings.md)을 참고하세요. 서버에 연결할 수 없으면 앱은 기기에 있는 설정으로 계속 동작하고, 다음에 설정을 바꿀 때 다시 저장을 시도합니다.
 
