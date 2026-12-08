@@ -615,19 +615,30 @@ export function parseGameNarrationSegments(
   return parsed;
 }
 
+/** Pronouns that can open a sentence ("He said"): never a speaker's name. */
+const INLINE_SPEAKER_PRONOUNS = new Set(["he", "she", "they", "it", "i", "we", "you", "someone", "everyone"]);
+
+/** A piece left over around a split line, without the punctuation that belonged to the line taken out. */
+function trimSplitPunctuation(text: string): string {
+  return text.replace(/^[\s.,;:]+/u, "").trim();
+}
+
 /**
  * Fallback: split narration segments that contain inline quoted speech into
  * separate narration + dialogue segments. Handles patterns like:
- *   "Hello there," she said warmly.
+ *   "Hello there," Wren said warmly.
  *   «Watch out!» Alaric warned.
  *   「小心！」 Alaric warned.
+ * A pronoun ("Hello," she said) names nobody, so that line stays narration.
  */
 function splitInlineDialogue(segments: GameNarrationTextSegment[], msgId: string): GameNarrationTextSegment[] {
   const result: GameNarrationTextSegment[] = [];
   // Match common dialogue quote pairs followed by optional comma/period and a speaker name.
   const inlineDialogueRe = new RegExp(
     `(?:^|(?<=\\s))(?:${DIALOGUE_QUOTE_CAPTURE_GROUP_PATTERN_SOURCE}|'([^']+)')[,.]?\\s+([A-Z][a-z]+(?:\\s[A-Z][a-z]+)?)\\s+(?:said|says|whispered|whispers|muttered|mutters|replied|replies|called|calls|shouted|shouts|asked|asks|warned|warns|growled|growls|hissed|hisses|exclaimed|exclaims|murmured|murmurs|sighed|sighs|snapped|snaps|barked|barks|declared|declares|continued|continues|added|adds|spoke|speaks|began|begins|remarked|remarks|chuckled|chuckles|laughed|laughs|cried|cries)\\b`,
-    "gi",
+    // Case-sensitive: the speaker is a capitalised name. With "i", "he mutters" made a speaker called "he" and
+    // "the guard says" one called "the guard" (QC panel 6, p8-09).
+    "g",
   );
 
   for (const seg of segments) {
@@ -643,8 +654,9 @@ function splitInlineDialogue(segments: GameNarrationTextSegment[], msgId: string
     inlineDialogueRe.lastIndex = 0;
 
     while ((match = inlineDialogueRe.exec(text)) !== null) {
+      if (INLINE_SPEAKER_PRONOUNS.has(match[7]!.split(" ")[0]!.toLowerCase())) continue;
       didSplit = true;
-      const before = text.slice(lastIndex, match.index).trim();
+      const before = trimSplitPunctuation(text.slice(lastIndex, match.index));
       if (before) {
         result.push({
           id: `${msgId}-fallback-split-${result.length}`,
@@ -655,6 +667,7 @@ function splitInlineDialogue(segments: GameNarrationTextSegment[], msgId: string
 
       const speech = match[1] ?? match[2] ?? match[3] ?? match[4] ?? match[5] ?? match[6] ?? "";
       const speaker = match[7]!;
+
       result.push({
         id: `${msgId}-inline-d-${result.length}`,
         type: "dialogue",
@@ -665,7 +678,8 @@ function splitInlineDialogue(segments: GameNarrationTextSegment[], msgId: string
     }
 
     if (didSplit) {
-      const after = text.slice(lastIndex).trim();
+      // The rest of the sentence after "Wren mutters" starts with its full stop: ". \"Every single day.\"".
+      const after = trimSplitPunctuation(text.slice(lastIndex));
       if (after) {
         result.push({
           id: `${msgId}-fallback-split-${result.length}`,

@@ -396,6 +396,8 @@ function DayTimeIndicator({
       onPointerDown={(event) => event.stopPropagation()}
       className={cn(
         rootClassName,
+        // 44 px tall on a touch screen (QC panel 6, p8-03: 21 px).
+        "touch:h-11",
         "transition-colors hover:border-[var(--marinara-chat-chrome-button-border-hover)] hover:bg-[var(--marinara-chat-chrome-button-bg-hover)] hover:text-[var(--marinara-chat-chrome-button-text-hover)] focus:outline-none focus:ring-2 focus:ring-[var(--marinara-chat-chrome-focus-ring)]",
       )}
       title={localizeUi("ui.game.daytimeindicator.dayValue1Value2TapToEditDayAndTime", {
@@ -459,7 +461,8 @@ function MapZoomControls({ zoom, onZoomOut, onZoomIn }: MapZoomControlsProps) {
 
   return (
     <div
-      className="absolute right-1.5 top-1.5 z-20 flex h-6 touch:h-11 overflow-hidden rounded-md border border-[var(--marinara-chat-chrome-button-border)] bg-[var(--marinara-chat-chrome-button-bg)] shadow-lg shadow-black/35 backdrop-blur-md"
+      // In the bottom corner: at the top it covered the names of the places there (QC panel 6, p8-11, p11-08).
+      className="absolute bottom-1.5 right-1.5 z-20 flex h-6 touch:h-11 overflow-hidden rounded-md border border-[var(--marinara-chat-chrome-button-border)] bg-[var(--marinara-chat-chrome-button-bg)] shadow-lg shadow-black/35 backdrop-blur-md"
       onPointerDown={stopPointer}
       title={localizeUi("ui.game.mapzoomcontrols.mapZoomValue1", { value1: Math.round(zoom * 100) })}
     >
@@ -588,7 +591,7 @@ function MapGenerateButton({ onGenerateMap, disabled, onAfterGenerate }: MapGene
         compact: true,
         sizeClassName: "h-6 w-6",
         className:
-          "absolute left-1.5 top-1.5 z-20 shadow-lg shadow-black/35 disabled:cursor-not-allowed disabled:opacity-45",
+          "mari-touch-hit absolute left-1.5 top-1.5 z-20 shadow-lg shadow-black/35 disabled:cursor-not-allowed disabled:opacity-45",
       })}
       title={localizeUi("ui.game.mapgeneratebutton.generateAnotherMap")}
       aria-label={localizeUi("ui.game.mapgeneratebutton.generateAnotherMap")}
@@ -711,7 +714,8 @@ export function GameMapPanel({
       className={cn(
         GAME_MAP_PANEL_CLASS,
         "game-map-container flex flex-col gap-1 overflow-hidden p-2",
-        effectiveMapView === "world" ? "w-80" : "w-52",
+        // A little wider than 13rem, so a short place name beside the day chip is not cut to "Reedm…" (QC panel 6, p8-11).
+        effectiveMapView === "world" ? "w-80" : "w-56",
         effectiveMapView === "world" && "max-h-[min(34rem,60svh)]",
         // Cut corners drop the ring's box-shadow, so the frame carries the unlocked cue.
         !locked &&

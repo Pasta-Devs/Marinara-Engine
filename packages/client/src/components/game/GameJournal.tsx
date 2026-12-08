@@ -101,8 +101,9 @@ type TabId = "all" | "npcs" | "locations" | "inventory" | "library" | "notes" | 
 const TABS: Array<{ id: TabId; label: string; labelKey?: string; icon: typeof ScrollText }> = [
   { id: "all", label: "Timeline", icon: ScrollText },
   { id: "npcs", label: "NPCs", icon: Users },
-  { id: "locations", label: "Map", icon: MapPin },
-  { id: "inventory", label: "Items", icon: Package },
+  // Not "Map" and "Items": the game pane has Map and Inventory tabs of its own right above (QC panel 6, p8-06).
+  { id: "locations", label: "Places", labelKey: "ui.game.gamejournal.places", icon: MapPin },
+  { id: "inventory", label: "Item log", labelKey: "ui.game.gamejournal.itemLog", icon: Package },
   { id: "library", label: "Library", icon: BookOpen },
   { id: "notes", label: "Notes", icon: PenLine },
   { id: "world", label: "World", labelKey: "ui.game.gamejournal.world", icon: Globe2 },
@@ -613,28 +614,29 @@ function TimelineView({
               <Icon size={12} className="text-white/60" />
             </div>
             <div className="min-w-0 flex-1">
-              <div className="pr-14 text-xs font-medium text-white/80">{entry.title}</div>
+              <div className="pr-14 text-xs font-medium text-white/80 touch:pr-24">{entry.title}</div>
               <AnimatedText html={entry.content} className="mt-0.5 text-[0.625rem] text-white/50" />
             </div>
-            <div className="absolute right-2 top-2 flex items-center gap-0.5 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100">
-              <button
-                type="button"
-                onClick={() => onEdit(entry)}
-                title={localizeUi("ui.game.gamejournal.editEntry")}
-                aria-label={localizeUi("ui.game.gamejournal.editEntry")}
-                className="flex h-6 w-6 items-center justify-center rounded-md text-white/45 transition-colors hover:bg-white/10 hover:text-white"
-              >
-                <PenLine size={12} />
-              </button>
+            <div className="absolute right-2 top-2 flex items-center gap-0.5 touch:right-1 touch:top-1 touch:gap-1 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100">
+              {/* 44 px on a touch screen, Delete inside and Edit at the corner where a thumb lands (QC panel 6, p8-03). */}
               <button
                 type="button"
                 onClick={() => onDelete(entry)}
                 disabled={deletingEntryIndex === allEntries.indexOf(entry)}
                 title={localizeUi("ui.game.gamejournal.deleteEntry")}
                 aria-label={localizeUi("ui.game.gamejournal.deleteEntry")}
-                className="flex h-6 w-6 items-center justify-center rounded-md text-[var(--destructive)]/70 transition-colors hover:bg-[var(--destructive)]/10 hover:text-[var(--destructive)] disabled:opacity-40"
+                className="flex h-6 w-6 touch:h-11 touch:w-11 items-center justify-center rounded-md text-[var(--destructive)]/70 transition-colors hover:bg-[var(--destructive)]/10 hover:text-[var(--destructive)] disabled:opacity-40"
               >
                 {deletingEntryIndex === allEntries.indexOf(entry) ? <Spinner size="sm" /> : <Trash2 size={12} />}
+              </button>
+              <button
+                type="button"
+                onClick={() => onEdit(entry)}
+                title={localizeUi("ui.game.gamejournal.editEntry")}
+                aria-label={localizeUi("ui.game.gamejournal.editEntry")}
+                className="flex h-6 w-6 touch:h-11 touch:w-11 items-center justify-center rounded-md text-white/45 transition-colors hover:bg-white/10 hover:text-white"
+              >
+                <PenLine size={12} />
               </button>
             </div>
           </div>
@@ -1081,28 +1083,29 @@ function LibraryView({
               >
                 {isBook ? localizeUi("ui.game.libraryview.book") : localizeUi("ui.game.libraryview.note")}
               </span>
-              <span className="ml-auto pr-14 text-[0.5625rem] text-white/30">{entry.timestamp}</span>
+              <span className="ml-auto pr-14 text-[0.5625rem] text-white/30 touch:pr-24">{entry.timestamp}</span>
             </div>
             <JournalMarkdown text={text} className="mt-1.5 text-xs leading-relaxed text-white/70" />
-            <div className="absolute right-2 top-2 flex items-center gap-0.5 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100">
-              <button
-                type="button"
-                onClick={() => onEdit(entry)}
-                title={localizeUi("ui.game.gamejournal.editEntry")}
-                aria-label={localizeUi("ui.game.gamejournal.editEntry")}
-                className="flex h-6 w-6 items-center justify-center rounded-md text-white/45 transition-colors hover:bg-white/10 hover:text-white"
-              >
-                <PenLine size={12} />
-              </button>
+            <div className="absolute right-2 top-2 flex items-center gap-0.5 touch:right-1 touch:top-1 touch:gap-1 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100">
+              {/* 44 px on a touch screen, Delete inside and Edit at the corner where a thumb lands (QC panel 6, p8-03). */}
               <button
                 type="button"
                 onClick={() => onDelete(entry)}
                 disabled={deletingEntryIndex === allEntries.indexOf(entry)}
                 title={localizeUi("ui.game.gamejournal.deleteEntry")}
                 aria-label={localizeUi("ui.game.gamejournal.deleteEntry")}
-                className="flex h-6 w-6 items-center justify-center rounded-md text-[var(--destructive)]/70 transition-colors hover:bg-[var(--destructive)]/10 hover:text-[var(--destructive)] disabled:opacity-40"
+                className="flex h-6 w-6 touch:h-11 touch:w-11 items-center justify-center rounded-md text-[var(--destructive)]/70 transition-colors hover:bg-[var(--destructive)]/10 hover:text-[var(--destructive)] disabled:opacity-40"
               >
                 {deletingEntryIndex === allEntries.indexOf(entry) ? <Spinner size="sm" /> : <Trash2 size={12} />}
+              </button>
+              <button
+                type="button"
+                onClick={() => onEdit(entry)}
+                title={localizeUi("ui.game.gamejournal.editEntry")}
+                aria-label={localizeUi("ui.game.gamejournal.editEntry")}
+                className="flex h-6 w-6 touch:h-11 touch:w-11 items-center justify-center rounded-md text-white/45 transition-colors hover:bg-white/10 hover:text-white"
+              >
+                <PenLine size={12} />
               </button>
             </div>
           </div>

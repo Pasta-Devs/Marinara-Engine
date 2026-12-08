@@ -93,6 +93,7 @@ import {
 } from "@marinara-engine/shared";
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
 import { Spinner } from "../ui/Spinner";
+import { useComposerPlaceholderFit, useComposerStack } from "../../hooks/use-composer-stack";
 
 interface Attachment {
   type: string;
@@ -386,6 +387,7 @@ export function ConversationInput({
   const resizeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const draftTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const inputBarRef = useRef<HTMLDivElement>(null);
+  useComposerStack(inputBarRef, textareaRef);
   const focusAfterMobileRestoreRef = useRef(false);
   const attachmentsRef = useRef<Attachment[]>([]);
   const pendingAttachmentDraftsRef = useRef<Map<string, Attachment[]>>(new Map());
@@ -509,6 +511,7 @@ export function ConversationInput({
   const overhaulComposer = useOverhaulActive();
   const hasKeyboard = useHasKeyboard();
   const enterToSendConvo = useUIStore((s) => s.enterToSendConvo);
+  const placeholderFit = useComposerPlaceholderFit(textareaRef);
   const inputPlaceholder = useMemo(() => {
     const names =
       activeCharacterNames.length > 1 && chatName
@@ -521,9 +524,19 @@ export function ConversationInput({
       names,
       sendHint: overhaulComposer && hasKeyboard && !enterToSendConvo,
       mod: isApplePlatform() ? "⌘" : "Ctrl",
-      narrow: isMobileComposerViewport,
+      narrow: placeholderFit !== "wide" || isMobileComposerViewport,
+      tight: placeholderFit === "tight",
     });
-  }, [activeCharacterNames, chatName, enterToSendConvo, hasKeyboard, isMobileComposerViewport, overhaulComposer, t]);
+  }, [
+    activeCharacterNames,
+    chatName,
+    enterToSendConvo,
+    hasKeyboard,
+    isMobileComposerViewport,
+    overhaulComposer,
+    placeholderFit,
+    t,
+  ]);
   // A theme can set its own text with --mari-composer-placeholder (hooks/use-themed-placeholder.ts).
   const themedPlaceholder = useThemedPlaceholder("conversation", inputPlaceholder);
 

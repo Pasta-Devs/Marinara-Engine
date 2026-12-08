@@ -173,4 +173,24 @@ stripGmTagsKeepReadables(runaway);
 parseGameNarrationSegments({ id: "runaway", content: `${runaway}\n${"[A] [main] ".repeat(20_000)}` });
 assert.ok(performance.now() - started < 2_000, "speaker repair and whisper slots stay linear");
 
+// Plain prose with a quoted line: a pronoun is nobody's name, and the rest of the sentence after a named speaker's
+// verb doesn't start with its full stop (QC panel 6, p8-09).
+const prose = (content: string) =>
+  parseGameNarrationSegments({ id: "prose", content }).map((segment) => [
+    segment.type,
+    segment.speaker ?? null,
+    segment.content,
+  ]);
+const pronounLine = prose('"Every day," he mutters. "Every single day."');
+assert.ok(
+  pronounLine.every(([type]) => type !== "dialogue"),
+  `no speaker called "he": ${JSON.stringify(pronounLine)}`,
+);
+const namedLine = prose('"Every day," Mott mutters. "Every single day."');
+assert.deepEqual(namedLine[0], ["dialogue", "Mott", '"Every day,"']);
+assert.ok(
+  namedLine.slice(1).every(([, , content]) => !String(content).startsWith(".")),
+  `no stray full stop: ${JSON.stringify(namedLine)}`,
+);
+
 console.log("Drifted GM speaker lines are repaired, and a whisper keeps its target.");

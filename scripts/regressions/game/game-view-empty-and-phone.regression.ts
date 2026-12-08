@@ -27,7 +27,11 @@ const row = /const ACTIVE_SEGMENT_ACTIONS_ROW =\s*"([^"]+)"/u.exec(narration)?.[
 assert.match(row, /max-sm:static/u);
 // Touch follows the touch device (the touch: variant), not only a coarse pointer.
 assert.match(row, /(?:^| )touch:static(?: |$)/u);
-assert.match(narration, /ACTIVE_SEGMENT_ACTIONS_CLEARANCE = "pr-16 max-sm:pr-3 touch:pr-3"/u);
+// A mouse keeps as much clear as the corner row is wide (QC panel 6, p8-12); phone and touch keep none.
+assert.match(
+  narration,
+  /ACTIVE_SEGMENT_ACTIONS_CLEARANCE = "pr-\[var\(--mari-segment-actions-clear,4rem\)\] max-sm:pr-3 touch:pr-3"/u,
+);
 assert.match(narration, /touch:min-h-11 touch:min-w-11/u, "44 px buttons on touch");
 
 // Logs: drawn on the page's own layer, so the main area can't clip it.

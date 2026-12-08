@@ -77,7 +77,9 @@ export function GameChoiceCards({ choices, onSelect, onDismiss, disabled, replay
         )}
       >
         <div className="mb-2 flex shrink-0 items-center justify-between gap-2">
-          <span className="rounded-full bg-white/10 px-2 py-0.5 text-[0.625rem] font-semibold uppercase tracking-wide text-white/90">
+          {/* A dark chip with white words whatever is behind the box: white on a 10% white chip was faint over a light
+              scene or a light chat colour (QC panel 6, p11-19). */}
+          <span className="rounded-full bg-black/45 px-2 py-0.5 text-[0.625rem] font-semibold uppercase tracking-wide text-white [-webkit-text-fill-color:currentColor]">
             {replayMode
               ? localizeUi("ui.game.gamechoicecards.recordedChoice")
               : localizeUi("ui.game.gamechoicecards.chooseYourAction")}

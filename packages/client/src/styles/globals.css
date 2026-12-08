@@ -5267,6 +5267,33 @@ html[data-marinara-reduced-effects="true"] [class*="backdrop-blur"] > [class*="b
   left: min(0px, calc((100% - 1.5rem) / 2));
 }
 
+/* A game without a scene picture on a phone or a tablet held upright: "No scene picture yet" is a slim line under the
+   top controls instead of the top half of the screen, and the narration and the choices take the room (QC panel 6,
+   p8-14, p11-09: the text needed Next or a scroll, and the third choice was hidden). */
+@media (orientation: portrait) and (max-width: 1024px) {
+  .mari-game-surface--no-bg .mari-game-no-picture:not(#mari-np) {
+    height: auto;
+    top: 3.5rem;
+  }
+  .mari-game-surface--no-bg .game-narration-prose:not(#mari-np) {
+    max-height: 62svh;
+  }
+  .mari-game-surface--no-bg [data-game-section="choices"]:not(#mari-np) {
+    max-height: clamp(8rem, 50svh, 24rem);
+  }
+}
+
+/* A small control that is already positioned (absolute, or `relative`) gets a 44 px hit area on a touch screen without
+   changing its look or place: Game Mode's map, journal, log and playback buttons (QC panel 6, p8-03). */
+:root[data-marinara-touch-device="true"] .mari-touch-hit::after {
+  content: "";
+  position: absolute;
+  top: min(0px, calc((100% - 2.75rem) / 2));
+  right: min(0px, calc((100% - 2.75rem) / 2));
+  bottom: min(0px, calc((100% - 2.75rem) / 2));
+  left: min(0px, calc((100% - 2.75rem) / 2));
+}
+
 /* A tracker window's header icons (refresh, HUD lock) on a touch screen: far enough apart that their 44 px hit
    areas don't overlap, so a tap on refresh never turns lock mode on. */
 :root[data-marinara-touch-device="true"] .mari-hud-head-tools {
@@ -8470,6 +8497,26 @@ strong {
     max-height: min(8rem, calc(var(--mari-visual-viewport-height, 100dvh) * 0.24)) !important;
     overflow-y: auto;
   }
+}
+
+/* A composer whose buttons leave the message box under 10rem (hooks/use-composer-stack.ts marks it): the box takes a
+   full-width row above the buttons, the left-hand buttons stay left and the rest go right (QC panel 6, p8-01, p7-12). */
+.mari-chat-input-box[data-composer-stacked]:not(#mari-stack) {
+  flex-wrap: wrap;
+  row-gap: 0.25rem;
+}
+.mari-chat-input-box[data-composer-stacked] > textarea:not(#mari-stack) {
+  order: -1;
+  flex-basis: 100%;
+}
+.mari-chat-input-box[data-composer-stacked] > :is(:has(+ textarea), :has(+ .hidden + textarea)):not(#mari-stack) {
+  margin-right: auto;
+}
+[dir="rtl"]
+  .mari-chat-input-box[data-composer-stacked]
+  > :is(:has(+ textarea), :has(+ .hidden + textarea)):not(#mari-stack) {
+  margin-right: 0;
+  margin-left: auto;
 }
 
 @media (max-width: 479px) {

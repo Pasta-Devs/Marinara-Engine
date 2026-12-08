@@ -6481,6 +6481,12 @@ input.ov-edhead__title:focus {
     color: var(--ov-text);
   }
 }
+/* A touch screen: the pane's tabs are 44 px tall, as tall as the Journal's own tabs below them (QC panel 6, p8-03,
+   p8-06: 30 px tabs above 43 px sub-tabs). */
+:root[data-marinara-touch-device="true"] .ov-gpane__tabs button {
+  height: 2.75rem;
+  padding: 0 0.625rem;
+}
 .ov-gpane__tabs button.is-on {
   background: color-mix(in srgb, var(--ov-accent) 14%, transparent);
   color: var(--ov-accent-text);

@@ -53,3 +53,25 @@ export function setupSuggestionKeys(kind: SuggestionKind, kitId: string | null |
 export function allSetupSuggestionKeys(kind: SuggestionKind): string[] {
   return SUGGESTION_SETTINGS.flatMap((setting) => [key(setting, kind, 1), key(setting, kind, 2)]);
 }
+
+/** The starter setting whose ideas fit the chosen genres: the first genre that has one, else none (a rotation). */
+export function setupSuggestionKitForGenres(genres: readonly string[]): string | undefined {
+  for (const genre of genres) {
+    const setting = SUGGESTION_SETTINGS.find((each) => SETTING_GENRE[each] === genre);
+    if (setting) return setting;
+  }
+  return undefined;
+}
+
+/** What "Surprise me!" writes in the setting (and goal) field: words for the Game Master, never a game's name. */
+export const SURPRISE_SETUP_TEXT = "Surprise me, go wild!";
+
+/** The name a set-up world gave itself (its starting map), for a game the player left unnamed. */
+export function generatedWorldName(setup: unknown): string | null {
+  if (!setup || typeof setup !== "object") return null;
+  const map = (setup as { startingMap?: unknown }).startingMap;
+  const name = map && typeof map === "object" ? (map as { name?: unknown }).name : null;
+  const trimmed = typeof name === "string" ? name.replace(/\s+/g, " ").trim() : "";
+  // "Starting Area" is the server's own stand-in for a map without a name.
+  return trimmed && trimmed !== "Starting Area" ? trimmed.slice(0, 80) : null;
+}
