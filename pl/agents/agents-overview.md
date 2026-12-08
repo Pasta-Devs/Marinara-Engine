@@ -105,7 +105,7 @@ Odinstalowanie pakietu usuwa jego kod i ustawienia, ale zachowuje wiadomości i 
 
 ### Czytanie przewodników agenta
 
-Otwórz stronę agenta w **Agent Organizer** i kliknij **Read how this agent works** (przeczytaj, jak działa ten agent). Jego omówienie otwiera się w oknie dokumentacji. Wybierz temat z listy, żeby przeczytać więcej. Na telefonie wróć do listy tematów strzałką wstecz. Zamknij okno, żeby wrócić do strony agenta.
+Otwórz stronę agenta w **Agent Organizer** i kliknij **Read how this agent works** (przeczytaj, jak działa ten agent). Jego omówienie otwiera się w oknie dokumentacji. To samo okno możesz też otworzyć przyciskiem z książką w nagłówku strony pobranego agenta. Wybierz temat z listy, żeby przeczytać więcej. Na telefonie wróć do listy tematów strzałką wstecz. Zamknij okno, żeby wrócić do strony agenta.
 
 **View source** (wyświetlenie źródła) otwiera oryginalny przewodnik. Niektórzy agenci mają na razie tylko krótkie podsumowanie albo link zewnętrzny, dopóki ich autorzy nie dodadzą przewodników po tematach. Jeśli przewodnik się nie wczytuje, spróbuj ponownie, gdy będziesz online. Wcześniej otwarte przewodniki mogą być dostępne przez najwyżej siedem dni; zapisany przewodnik może być nieaktualny.
 
