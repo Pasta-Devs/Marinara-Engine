@@ -4926,6 +4926,7 @@ export const ChatMessage = memo(function ChatMessage({
           <GenerationReplayDetailsModal
             open={showGenerationReplay}
             replay={generationReplay}
+            message={message}
             onClose={() => setShowGenerationReplay(false)}
           />
         )}
@@ -5454,6 +5455,7 @@ export const ChatMessage = memo(function ChatMessage({
         <GenerationReplayDetailsModal
           open={showGenerationReplay}
           replay={generationReplay}
+          message={message}
           onClose={() => setShowGenerationReplay(false)}
         />
       )}

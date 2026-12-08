@@ -1054,6 +1054,7 @@ export const ConversationMessage = memo(function ConversationMessage({
         <GenerationReplayDetailsModal
           open={showGenerationReplay}
           replay={generationReplay}
+          message={message}
           onClose={() => setShowGenerationReplay(false)}
         />
       )}
