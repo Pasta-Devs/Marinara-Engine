@@ -169,27 +169,32 @@ export function ImportConnectionModal({ open, onClose }: Props) {
       }
     }
 
-    const rows = (await queryClient.fetchQuery(connectionListQuery)) as Array<
-      Record<string, unknown> & { id: string; provider: string }
-    >;
-    const picks = defaultsToApply(importedRef.current, rows);
-    const current = await api.get<FeatureModelConnections | null>(FEATURE_MODELS_PATH).catch(() => null);
-    const featurePicks = featuresToApply(importedRef.current, current);
-    const jobNames = [
-      ...picks.map((pick) => JOB[pick.job as keyof typeof JOB]),
-      ...JOBS.filter((job) => job.feature && job.feature in featurePicks),
-    ].map((job) => localizeUi(jobLabelKey(job)));
-    if (
-      jobNames.length > 0 &&
-      (await showConfirmDialog({
-        title: localizeUi("connections.transfer.defaultsTitle"),
-        message: localizeUi("connections.transfer.defaultsMessage", { jobs: [...new Set(jobNames)].join(", ") }),
-        confirmLabel: localizeUi("connections.transfer.defaultsApply"),
-      }))
-    ) {
-      for (const pick of picks)
-        await updateConnection.mutateAsync({ id: pick.id, [pick.flag]: true }).catch(() => undefined);
-      if (Object.keys(featurePicks).length > 0) await setFeatureModels.mutateAsync(featurePicks).catch(() => undefined);
+    try {
+      const rows = (await queryClient.fetchQuery(connectionListQuery)) as Array<
+        Record<string, unknown> & { id: string; provider: string }
+      >;
+      const picks = defaultsToApply(importedRef.current, rows);
+      const current = await api.get<FeatureModelConnections | null>(FEATURE_MODELS_PATH).catch(() => null);
+      const featurePicks = featuresToApply(importedRef.current, current);
+      const jobNames = [
+        ...picks.map((pick) => JOB[pick.job as keyof typeof JOB]),
+        ...JOBS.filter((job) => job.feature && job.feature in featurePicks),
+      ].map((job) => localizeUi(jobLabelKey(job)));
+      if (
+        jobNames.length > 0 &&
+        (await showConfirmDialog({
+          title: localizeUi("connections.transfer.defaultsTitle"),
+          message: localizeUi("connections.transfer.defaultsMessage", { jobs: [...new Set(jobNames)].join(", ") }),
+          confirmLabel: localizeUi("connections.transfer.defaultsApply"),
+        }))
+      ) {
+        for (const pick of picks)
+          await updateConnection.mutateAsync({ id: pick.id, [pick.flag]: true }).catch(() => undefined);
+        if (Object.keys(featurePicks).length > 0)
+          await setFeatureModels.mutateAsync(featurePicks).catch(() => undefined);
+      }
+    } catch {
+      // Defaults discovery is best-effort; never discard completed per-file import results.
     }
     void queryClient.invalidateQueries({ queryKey: connectionKeys.all });
     void queryClient.invalidateQueries({ queryKey: connectionAccountKeys.all });

@@ -346,7 +346,32 @@ export function CharactersPanel() {
   const [exportingSelected, setExportingSelected] = useState(false);
   const [exportDialogOpen, setExportDialogOpen] = useState(false);
   const [importExportOpen, setImportExportOpen] = useState(false);
+  const [exportCatalogItems, setExportCatalogItems] = useState<Array<{ id: string; name: string }> | null>(null);
   const [pendingExportIds, setPendingExportIds] = useState<string[] | null>(null);
+
+  useEffect(() => {
+    if (!importExportOpen) return;
+    let cancelled = false;
+    void fetchAllCharacterPages({ sort })
+      .then((all) => {
+        if (cancelled) return;
+        setExportCatalogItems(
+          all.map((char) => {
+            const parsed =
+              typeof char.data === "string"
+                ? (JSON.parse(char.data) as { name?: string })
+                : (char.data as { name?: string } | undefined);
+            return { id: String(char.id), name: String(parsed?.name ?? char.name ?? char.id) };
+          }),
+        );
+      })
+      .catch(() => {
+        // Fall back to loaded characters list if full-catalog fetch fails.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [importExportOpen, sort]);
   const [movingSelected, setMovingSelected] = useState(false);
   const [bulkTagsOpen, setBulkTagsOpen] = useState(false);
 
@@ -1970,7 +1995,7 @@ export function CharactersPanel() {
         title={localizeUi("ui.modals.importExport.charactersTitle")}
         importDescription={localizeUi("ui.modals.importExport.charactersImportDescription")}
         exportDescription={localizeUi("ui.modals.importExport.charactersExportDescription")}
-        items={characters.map((char) => ({ id: char.id, name: char.name }))}
+        items={exportCatalogItems ?? characters.map((char) => ({ id: char.id, name: char.name }))}
         onImport={() => openModal("import-character")}
         onExport={(ids) => {
           setPendingExportIds(ids);

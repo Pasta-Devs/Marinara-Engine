@@ -61,7 +61,7 @@ export function SelectionActionBar({
             type="button"
             onClick={onDone}
             disabled={exporting}
-            className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[0.6875rem] font-medium text-[var(--foreground)] transition-colors hover:bg-[var(--accent)] disabled:opacity-45"
+            className="inline-flex min-h-11 items-center gap-1 rounded-md px-2.5 text-[0.6875rem] font-medium text-[var(--foreground)] transition-colors hover:bg-[var(--accent)] disabled:opacity-45 sm:min-h-7 sm:py-0.5"
           >
             <Check size="0.75rem" />
             {localizeUi("ui.librarytoolbar.done")}

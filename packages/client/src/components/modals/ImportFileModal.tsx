@@ -54,9 +54,12 @@ export function ImportFileModal({
 }: ImportFileModalProps) {
   const { t: localizeUi } = useUiTranslation();
   const fileRef = useRef<HTMLInputElement>(null);
+  const inFlightRef = useRef(false);
   const [status, setStatus] = useState<"idle" | "loading" | "done">("idle");
   const [results, setResults] = useState<ImportFileResult[]>([]);
   const [dragOver, setDragOver] = useState(false);
+
+  const isLoading = status === "loading";
 
   const reset = () => {
     setStatus("idle");
@@ -65,12 +68,14 @@ export function ImportFileModal({
   };
 
   const handleClose = () => {
+    if (inFlightRef.current) return;
     reset();
     onClose();
   };
 
   const handleFiles = async (files: File[]) => {
-    if (files.length === 0) return;
+    if (inFlightRef.current || files.length === 0) return;
+    inFlightRef.current = true;
     setStatus("loading");
     setResults([]);
     try {
@@ -90,48 +95,57 @@ export function ImportFileModal({
         },
       ]);
       setStatus("done");
+    } finally {
+      inFlightRef.current = false;
     }
   };
 
   const handleDrop = (event: DragEvent) => {
     event.preventDefault();
     setDragOver(false);
+    if (inFlightRef.current) return;
     void handleFiles(Array.from(event.dataTransfer.files));
   };
+
+  const anySuccess = results.some((result) => result.success);
 
   return (
     <Modal
       closeButtonClassName="max-sm:hidden"
       open={open}
       onClose={handleClose}
+      closeDisabled={isLoading}
       title={title}
       opaque={opaque}
       footer={
-        <button type="button" onClick={handleClose} className={SHEET_BUTTON_SECONDARY}>
+        <button type="button" onClick={handleClose} disabled={isLoading} className={SHEET_BUTTON_SECONDARY}>
           {localizeUi("capabilities.actions.close")}
         </button>
       }
     >
       <div className="flex flex-col gap-4">
-        <div
+        <button
+          type="button"
+          disabled={isLoading}
+          aria-label={prompt}
           onDrop={handleDrop}
           onDragOver={(event) => {
             event.preventDefault();
-            setDragOver(true);
+            if (!isLoading) setDragOver(true);
           }}
           onDragLeave={() => setDragOver(false)}
           onClick={() => fileRef.current?.click()}
-          className={`flex cursor-pointer flex-col items-center gap-3 rounded-xl border-2 border-dashed p-8 transition-all ${
+          className={`flex w-full cursor-pointer flex-col items-center gap-3 rounded-xl border-2 border-dashed p-8 text-center transition-all disabled:cursor-not-allowed disabled:opacity-55 ${
             dragOver
               ? "border-[var(--primary)] bg-[var(--primary)]/10"
               : "border-[var(--border)] hover:border-[var(--muted-foreground)] hover:bg-[var(--secondary)]/50"
           }`}
         >
           <Download size="2rem" className={dragOver ? "text-[var(--primary)]" : "text-[var(--muted-foreground)]"} />
-          <p className="text-center text-sm font-medium">{prompt}</p>
-          {subtitle && <p className="text-center text-xs text-[var(--muted-foreground)]">{subtitle}</p>}
+          <span className="text-sm font-medium">{prompt}</span>
+          {subtitle && <span className="text-xs text-[var(--muted-foreground)]">{subtitle}</span>}
           {badges.length > 0 && (
-            <div className="flex flex-wrap justify-center gap-2">
+            <span className="flex flex-wrap justify-center gap-2">
               {badges.map((badge) => {
                 const Icon = badge.icon ?? FileJson;
                 return (
@@ -143,15 +157,16 @@ export function ImportFileModal({
                   </span>
                 );
               })}
-            </div>
+            </span>
           )}
-        </div>
+        </button>
 
         <input
           ref={fileRef}
           type="file"
           accept={accept}
           multiple={multiple}
+          disabled={isLoading}
           className="hidden"
           onChange={(event) => {
             void handleFiles(Array.from(event.target.files ?? []));
@@ -161,7 +176,7 @@ export function ImportFileModal({
 
         {extraContent}
 
-        {status === "loading" && (
+        {isLoading && (
           <div className="flex items-center gap-2 rounded-lg bg-[var(--secondary)] p-3 text-xs">
             <Spinner size="sm" className="text-[var(--primary)]" />{" "}
             {localizeUi("ui.modals.importconnectionmodal.importing")}
@@ -171,13 +186,20 @@ export function ImportFileModal({
         {status === "done" && results.length > 0 && (
           <div className="flex flex-col gap-2">
             <div
-              className={`flex items-center gap-2 rounded-lg p-3 text-xs ${
-                results.some((result) => result.success)
-                  ? "bg-emerald-500/10 text-emerald-400"
-                  : "bg-[var(--destructive)]/10 text-[var(--destructive)]"
+              className={`flex items-center gap-2 rounded-lg border p-3 text-xs ${
+                anySuccess
+                  ? "border-[var(--border)] bg-[var(--secondary)]/70 text-[var(--foreground)]"
+                  : "border-[var(--warning)]/35 bg-[var(--warning)]/10 text-[var(--warning)]"
               }`}
             >
-              {results.some((result) => result.success) ? <CheckCircle size="0.875rem" /> : <XCircle size="0.875rem" />}
+              {anySuccess ? (
+                <CheckCircle
+                  size="0.875rem"
+                  className="shrink-0 text-[var(--marinara-chat-chrome-accent,var(--primary))]"
+                />
+              ) : (
+                <XCircle size="0.875rem" className="shrink-0 text-[var(--warning)]" />
+              )}
               {results.filter((result) => result.success).length}{" "}
               {localizeUi("ui.modals.importcharactermodal.succeeded")}{" "}
               {results.filter((result) => !result.success).length} {localizeUi("ui.modals.importcharactermodal.failed")}
@@ -189,9 +211,12 @@ export function ImportFileModal({
                   className="flex items-start gap-2 border-b border-[var(--border)] px-3 py-2 text-xs last:border-b-0"
                 >
                   {result.success ? (
-                    <CheckCircle size="0.8125rem" className="mt-0.5 shrink-0 text-emerald-400" />
+                    <CheckCircle
+                      size="0.8125rem"
+                      className="mt-0.5 shrink-0 text-[var(--marinara-chat-chrome-accent,var(--primary))]"
+                    />
                   ) : (
-                    <XCircle size="0.8125rem" className="mt-0.5 shrink-0 text-[var(--destructive)]" />
+                    <XCircle size="0.8125rem" className="mt-0.5 shrink-0 text-[var(--warning)]" />
                   )}
                   <div className="min-w-0 flex-1">
                     <span className="font-medium">{result.filename}</span> —{" "}

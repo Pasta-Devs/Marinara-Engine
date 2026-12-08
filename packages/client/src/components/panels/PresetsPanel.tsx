@@ -763,7 +763,7 @@ export function PresetsPanel() {
           const text = await file.text();
           const parsed = JSON.parse(text);
           const entries = getImportEntries(parsed, ["regexScripts", "regexes", "scripts"]);
-          if (entries.length === 0) throw new Error("No regex scripts found in file");
+          if (entries.length === 0) throw new Error(localizeUi("ui.panels.regexsection.noScriptsFound"));
 
           let imported = 0;
           const failed: string[] = [];
@@ -801,7 +801,13 @@ export function PresetsPanel() {
                 );
               }
             } catch (error) {
-              failed.push(`Entry ${index + 1} (${normalized.name}): ${describeImportError(error)}`);
+              failed.push(
+                localizeUi("ui.panels.regexsection.importEntryFailed", {
+                  number: index + 1,
+                  name: normalized.name,
+                  error: describeImportError(error),
+                }),
+              );
             }
           }
           orderBase += entries.length;
@@ -811,14 +817,17 @@ export function PresetsPanel() {
             nextResults.push({
               filename: file.name,
               success: true,
-              message: `Imported ${imported} regex script${imported === 1 ? "" : "s"}${failed.length > 0 ? ` (${failed.length} skipped)` : ""}.`,
+              message:
+                failed.length > 0
+                  ? localizeUi("ui.panels.regexsection.importedWithSkipped", { imported, skipped: failed.length })
+                  : localizeUi("ui.panels.regexsection.importedCount", { count: imported }),
               details: [...warnings, ...failed],
             });
           } else {
             nextResults.push({
               filename: file.name,
               success: false,
-              message: failed[0] ?? "No valid regex scripts found in file.",
+              message: failed[0] ?? localizeUi("ui.panels.regexsection.noValidScriptsFound"),
               details: failed.slice(1),
             });
           }
@@ -826,7 +835,7 @@ export function PresetsPanel() {
           nextResults.push({
             filename: file.name,
             success: false,
-            message: error instanceof Error ? error.message : "Failed to import regex scripts",
+            message: error instanceof Error ? error.message : localizeUi("ui.panels.regexsection.importFailed"),
           });
         }
       }

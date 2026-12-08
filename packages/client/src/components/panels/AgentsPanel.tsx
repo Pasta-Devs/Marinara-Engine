@@ -1141,50 +1141,68 @@ export function AgentsPanel() {
         return [{ filename: files[0]!.name, success: false, message: agentImportsDisabledHelp }];
       }
 
-      const file = files[0]!;
-      try {
-        if (!isZipFile(file)) {
-          const parsed = JSON.parse(await file.text());
-          if (isRulesetPackageFile(parsed) || isRulesetLocalePackFile(parsed)) {
-            setAgentImportModalOpen(false);
-            await processRulesetFilesRef.current(files);
-            return;
-          }
-          const entries = {
-            agents: getAgentImportEntries(parsed).map((raw): FolderPackageImportEntry => ({
-              raw,
-              path: file.name,
-              basePath: "",
-              resolveTextFile: () => null,
-            })),
-            skippedFunctionCount: getFolderImportEntries(parsed, ["functions", "customTools", "tools"]).length,
-          };
-          setAgentImportModalOpen(false);
-          prepareAgentEntries(entries.agents, "file", entries.skippedFunctionCount);
-          return;
-        }
+      const allAgents: FolderPackageImportEntry[] = [];
+      let totalSkippedFunctions = 0;
+      const errors: ImportFileResult[] = [];
+      const rulesetFiles: File[] = [];
 
-        const zipFiles = await readTextFilesFromZip(file);
-        const agents = collectFolderPackageEntries(zipFiles, {
-          rootFilenames: ["marinara-agents.json", "marinara-agent.json"],
-          collectionKeys: ["agents"],
-        });
-        const functions = collectFolderPackageEntries(zipFiles, {
-          rootFilenames: ["marinara-agents.json", "marinara-agent.json", "marinara-functions.json"],
-          collectionKeys: ["functions", "customTools", "tools"],
-        });
-        const skippedFunctionCount = countSkippedAgentImportFunctions(agents, functions);
-        setAgentImportModalOpen(false);
-        prepareAgentEntries(agents, "file", skippedFunctionCount);
-        return;
-      } catch (error) {
-        const message = isZipFile(file)
-          ? formatZipReadError(error, localizeUi)
-          : error instanceof Error
-            ? error.message
-            : localizeUi("ui.modals.importcharactermodal.importFailed");
-        return [{ filename: file.name, success: false, message }];
+      for (const file of files) {
+        try {
+          if (!isZipFile(file)) {
+            const parsed = JSON.parse(await file.text());
+            if (isRulesetPackageFile(parsed) || isRulesetLocalePackFile(parsed)) {
+              rulesetFiles.push(file);
+              continue;
+            }
+            allAgents.push(
+              ...getAgentImportEntries(parsed).map((raw): FolderPackageImportEntry => ({
+                raw,
+                path: file.name,
+                basePath: "",
+                resolveTextFile: () => null,
+              })),
+            );
+            totalSkippedFunctions += getFolderImportEntries(parsed, ["functions", "customTools", "tools"]).length;
+            continue;
+          }
+
+          const zipFiles = await readTextFilesFromZip(file);
+          const agents = collectFolderPackageEntries(zipFiles, {
+            rootFilenames: ["marinara-agents.json", "marinara-agent.json"],
+            collectionKeys: ["agents"],
+          });
+          const functions = collectFolderPackageEntries(zipFiles, {
+            rootFilenames: ["marinara-agents.json", "marinara-agent.json", "marinara-functions.json"],
+            collectionKeys: ["functions", "customTools", "tools"],
+          });
+          allAgents.push(...agents);
+          totalSkippedFunctions += countSkippedAgentImportFunctions(agents, functions);
+        } catch (error) {
+          const message = isZipFile(file)
+            ? formatZipReadError(error, localizeUi)
+            : error instanceof Error
+              ? error.message
+              : localizeUi("ui.modals.importcharactermodal.importFailed");
+          errors.push({ filename: file.name, success: false, message });
+        }
       }
+
+      if (rulesetFiles.length > 0 && allAgents.length === 0 && errors.length === 0) {
+        setAgentImportModalOpen(false);
+        await processRulesetFilesRef.current(rulesetFiles);
+        return;
+      }
+
+      if (allAgents.length > 0) {
+        setAgentImportModalOpen(false);
+        prepareAgentEntries(allAgents, "file", totalSkippedFunctions);
+        if (errors.length > 0) {
+          setAgentImportError(errors.map((err) => `${err.filename}: ${err.message}`).join(" "));
+        }
+        return;
+      }
+
+      return errors;
     },
     [agentImportsDisabledHelp, agentImportsEnabled, localizeUi, prepareAgentEntries],
   );
