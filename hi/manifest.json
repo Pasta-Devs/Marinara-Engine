@@ -714,8 +714,8 @@
     },
     {
       "path": "prompts/presets.md",
-      "sha256": "d77c8b40b5995466e2eeff7c801375ee356b29b0d2809a43883199bb97ae1e4e",
-      "bytes": 37322
+      "sha256": "a20dcbb007d4db07e64d67554bcebe26f77ad27b88c4eb5590d99e735c4ee382",
+      "bytes": 42025
     },
     {
       "path": "prompts/prompt-overrides.md",

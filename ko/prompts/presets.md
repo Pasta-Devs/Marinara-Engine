@@ -115,6 +115,7 @@
 | **Character Info** | 현재 캐릭터 카드의 세부 정보. |
 | **Persona**(페르소나) | 현재 페르소나의 세부 정보. |
 | **Chat History**(채팅 히스토리) | 채팅 메시지. |
+| **Recent History** | **Chat History**에서 가져온 최신 채팅 메시지. [Recent History로 기록 나누기](#split-the-history-with-recent-history)를 참고하세요. |
 | **Chat Summary**(채팅 요약) | 취합된 채팅 요약. |
 | **Dialogue Examples** | 캐릭터의 예시 대화. |
 | **Lorebook Marker (All)** | 활성 로어북 항목 전체. |
@@ -208,6 +209,26 @@ Game 채팅에는 컨트롤이 더 있습니다. **Story style**, **Violence**, 
 프롬프트 캐시는 서비스가 이미 읽은 프롬프트의 앞부분을 재사용하게 하므로, 긴 채팅의 비용이 줄고 답변이 빨라집니다. 서비스는 지난 메시지 이후 처음 바뀐 텍스트 앞까지만 프롬프트를 재사용합니다. 회상한 기억은 거의 매 메시지마다 바뀌므로, 채팅 기록 앞에 있으면 기록 전체가 캐시에서 제외됩니다.
 
 기억을 직접 배치하려면 프리셋에 **Memory Recall** 마커를 추가하세요. **Chat History** 아래로 끌거나 **Position**을 **Depth (from end of chat)**로 설정해 기록 안에 넣으세요. 이야기보다 먼저 읽은 기억은 답변이 그 기억을 더 잘 따르게 하므로, 기본 위치는 기록 앞을 유지합니다.
+
+<a id="split-the-history-with-recent-history"></a>
+
+## Recent History로 기록 나누기
+
+**Recent History**는 자신이 놓인 위치에서 최신 채팅 메시지를 보내고, **Chat History**는 그보다 오래된 메시지를 보냅니다. 두 마커 사이에 놓은 섹션은 오래된 메시지와 최신 메시지 사이에 들어갑니다. 장면의 장소나 등장인물처럼 이야기 도중 바뀌는 정보에 쓰세요. 바뀌지 않는 정보는 **Chat History** 위에 두세요.
+
+1. **Sections** 탭에서 **Add Section**을 클릭한 다음 **Recent History**를 클릭하세요. **Chat History** 바로 뒤에 배치됩니다.
+2. 펼친 다음 **Recent messages**를 설정하세요. 기본값은 4입니다.
+3. **Lorebook Marker**나 에이전트 섹션처럼 내용이 바뀌는 섹션을 **Chat History**와 **Recent History** 사이로 끄세요.
+4. **Save**를 클릭하세요.
+
+이렇게 하면 두 가지 이점이 있습니다. 모델이 최신 메시지 가까이에서 바뀌는 정보를 읽으므로 그 정보를 기억합니다. 오래된 메시지는 다음 메시지를 보낼 때도 그대로이므로, 프롬프트 캐시를 지원하는 서비스가 재사용할 수 있습니다. Claude를 쓰고 캐시를 켜면 기록의 캐시 지점은 오래된 메시지의 끝에 놓입니다.
+
+- **Chat History**의 **Max messages**는 두 부분을 합쳐서 셉니다. 모든 메시지를 보내려면 비워 두세요.
+- 메시지 수가 **Recent messages**보다 적으면 모두 **Recent History**로 들어갑니다.
+- **Depth (from end of chat)**로 설정한 섹션은 채팅 메시지만 셉니다. 깊이가 **Recent messages**보다 크면 오래된 메시지 사이에 들어가므로 그 메시지를 재사용할 수 없게 됩니다.
+- **Chat History**가 없으면 **Recent History**가 기록 전체를 보냅니다. **Recent History**가 **Chat History** 위에 있거나 두 번째로 추가된 것이면 아무것도 보내지 않습니다. 각 경우에 해당 행에 경고가 표시됩니다.
+- **XML**에서는 오래된 메시지를 `<chat_history>`, 최신 메시지를 `<recent_history>`, 가장 최신 메시지를 `<last_message>`로 감쌉니다.
+- 예전 Marinara 버전은 **Recent History**를 인식하지 못하므로, 이 마커가 들어 있는 프리셋을 가져올 때 거부할 수 있습니다.
 
 <a id="decision-blocks-and-prompt-caching"></a>
 

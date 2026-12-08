@@ -117,6 +117,7 @@ Ein **Prompt Block** ist Text, den du selbst schreibst: System-Anweisungen, Vorg
 | **Character Info** | Die Details der aktiven Charakterkarte. |
 | **Persona** | Die Details deiner aktiven Persona. |
 | **Chat History** | Die Chat-Nachrichten. |
+| **Recent History** | Die neuesten Chat-Nachrichten aus **Chat History**. Siehe [Den Verlauf mit Recent History aufteilen](#split-the-history-with-recent-history). |
 | **Chat Summary** | Die zusammengestellte Chat-Zusammenfassung. |
 | **Dialogue Examples** | Die Beispieldialoge des Charakters. |
 | **Lorebook Marker (All)** | Alle aktiven Lorebook-Einträge. |
@@ -208,6 +209,26 @@ Game-Chats haben weitere Bedienelemente. **Story style**, **Violence**, **Conten
 Beim Prompt-Caching kann ein Dienst den bereits gelesenen Anfang eines Prompts wiederverwenden. Dadurch kosten lange Chats weniger und antworten schneller. Der Dienst verwendet den Prompt nur bis zum ersten Text wieder, der sich seit der letzten Nachricht geändert hat. Abgerufene Erinnerungen ändern sich mit fast jeder Nachricht. Stehen sie vor dem Chatverlauf, verhindern sie deshalb, dass der gesamte Verlauf aus dem Cache genutzt wird.
 
 Um sie selbst zu platzieren, füge dem Preset einen Marker **Memory Recall** hinzu. Zieh ihn unter **Chatverlauf**, oder setze seine **Position** auf **Tiefe (ab dem Ende des Chats)**, um ihn innerhalb des Verlaufs einzufügen. Liest das Modell Erinnerungen vor der Geschichte, orientieren sich seine Antworten stärker daran. Deshalb bleibt die Standardposition vor dem Verlauf.
+
+<a id="split-the-history-with-recent-history"></a>
+
+## Den Verlauf mit Recent History aufteilen
+
+**Recent History** sendet die neuesten Chat-Nachrichten an der Stelle, an der der Marker steht, und **Chat History** sendet die älteren. Abschnitte zwischen den beiden Markern stehen zwischen älteren und neueren Nachrichten. Nutze das für Details, die sich im Lauf der Geschichte ändern, etwa den Schauplatz oder die anwesenden Charaktere. Details, die sich nie ändern, bleiben oberhalb von **Chat History**.
+
+1. Klick auf dem Tab **Sections** auf **Add Section** und dann auf **Recent History**. Der Marker wird direkt hinter **Chat History** eingefügt.
+2. Klapp ihn auf und stell **Recent messages** ein. Der Standardwert ist 4.
+3. Zieh die Abschnitte, die sich ändern, etwa einen **Lorebook Marker** oder einen Agenten-Abschnitt, zwischen **Chat History** und **Recent History**.
+4. Klick auf **Save**.
+
+Das hilft auf zwei Arten. Das Modell liest die wechselnden Details nahe an den neuesten Nachrichten und behält sie so im Blick. Die älteren Nachrichten bleiben von einer Nachricht zur nächsten gleich, sodass ein Dienst mit Prompt-Caching sie wiederverwenden kann. Bei Claude mit eingeschaltetem Caching liegt der Cache-Punkt für den Verlauf am Ende der älteren Nachrichten.
+
+- **Max messages** bei **Chat History** zählt beide Teile zusammen. Lass das Feld leer, um alle Nachrichten zu senden.
+- Gibt es weniger Nachrichten als unter **Recent messages** eingestellt, gehen alle an **Recent History**.
+- Ein Abschnitt mit **Depth (from end of chat)** zählt nur Chat-Nachrichten. Ist die Tiefe größer als **Recent messages**, landet er zwischen den älteren Nachrichten und verhindert deren Wiederverwendung.
+- Ohne **Chat History** sendet **Recent History** den gesamten Verlauf. Steht **Recent History** oberhalb von **Chat History** oder gibt es einen zweiten solchen Marker, sendet dieser nichts. Die Zeile zeigt in jedem dieser Fälle eine Warnung.
+- Bei **XML** werden die älteren Nachrichten in `<chat_history>`, die neueren in `<recent_history>` und die neueste Nachricht in `<last_message>` eingeschlossen.
+- Ältere Marinara-Versionen kennen **Recent History** nicht und lehnen beim Import möglicherweise ein Preset mit diesem Marker ab.
 
 <a id="decision-blocks-and-prompt-caching"></a>
 

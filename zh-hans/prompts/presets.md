@@ -117,6 +117,7 @@
 | **Character Info** | 当前角色卡的详细信息。 |
 | **Persona** | 你当前用户角色的详细信息。 |
 | **Chat History** | 聊天消息。 |
+| **Recent History**(近期历史) | 从 **Chat History** 中取出的最新聊天消息。见[用 Recent History 拆分历史](#split-the-history-with-recent-history)。 |
 | **Chat Summary** | 编好的聊天摘要。 |
 | **Dialogue Examples** | 角色的对话示例。 |
 | **Lorebook Marker (All)** | 全部生效的世界书条目。 |
@@ -208,6 +209,26 @@ Game 聊天还提供更多控件。**Story style**、**Violence**、**Content bo
 提示词缓存让服务商复用已经读过的提示词开头，从而降低长聊天的费用并加快回复。服务商只能复用到相较于上一条消息首次出现变化的文字之前。召回的记忆几乎每条消息都会变化，因此放在聊天历史之前时，整段历史都无法使用缓存。
 
 要自行安排记忆的位置，在预设中添加 **Memory Recall** 标记。把它拖到 **Chat History** 下方，或把 **Position** 设为 **Depth (from end of chat)**，将它放进历史中。在故事之前读到记忆，回复会更贴近这些记忆，所以默认位置仍在历史之前。
+
+<a id="split-the-history-with-recent-history"></a>
+
+## 用 Recent History 拆分历史
+
+**Recent History** 在它所在的位置发送最新的聊天消息，**Chat History** 则发送较早的消息。放在两个标记之间的小节会出现在较早和较新的消息之间。故事过程中会变化的细节，比如场景发生在哪里、谁在场，都可以放在这里。始终不变的细节仍放在 **Chat History** 上方。
+
+1. 在 **Sections** 选项卡里点击 **Add Section**，再点 **Recent History**。它会紧接着放在 **Chat History** 后面。
+2. 展开它，设置 **Recent messages**(近期消息数)。默认值为 4。
+3. 把会变化的小节，比如 **Lorebook Marker**(世界书标记) 或智能体小节，拖到 **Chat History** 和 **Recent History** 之间。
+4. 点击 **Save**。
+
+这样有两个好处。模型在最新消息附近读到变化的细节，更容易记住它们。较早的消息在相邻两次发送时保持不变，因此支持提示词缓存的服务商可以复用它们。使用 Claude 并开启缓存时，历史的缓存点会放在较早消息的末尾。
+
+- **Chat History** 的 **Max messages**(最大消息数) 计算的是两部分的消息总数。留空就发送所有消息。
+- 消息总数少于 **Recent messages** 时，所有消息都会放进 **Recent History**。
+- 设为 **Depth (from end of chat)** 的小节只按聊天消息计数。深度大于 **Recent messages** 时，小节会落在较早的消息之间，使它们无法被复用。
+- 没有 **Chat History** 时，**Recent History** 会发送全部历史。放在 **Chat History** 上方的 **Recent History**，或第二个 **Recent History**，都不会发送任何内容。这几种情况下，所在行都会显示警告。
+- 使用 **XML** 时，较早的消息用 `<chat_history>` 包住，较新的消息用 `<recent_history>` 包住，最新的一条消息用 `<last_message>` 包住。
+- 旧版 Marinara 不认识 **Recent History**，导入时可能会拒绝包含它的预设。
 
 <a id="decision-blocks-and-prompt-caching"></a>
 
