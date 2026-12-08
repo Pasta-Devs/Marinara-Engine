@@ -542,7 +542,7 @@ export function OvRpMessageFooter({
  * Regenerate, which says when the message box's draft will steer it ("Guide swipes/regens with chat input" on and
  * something typed), as the classic message's button does (QC panel 6, p5-03).
  */
-function RegenerateButton({ onClick }: { onClick: () => void }) {
+function RegenerateButton({ onClick }: { onClick?: () => void }) {
   const { t: localizeUi } = useUiTranslation();
   const hasDraft = useChatStore((state) => state.hasCurrentInput);
   const guideGenerations = useUIStore((state) => state.guideGenerations);

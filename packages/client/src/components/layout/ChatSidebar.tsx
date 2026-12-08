@@ -56,6 +56,7 @@ import {
   FolderInput,
   Folder as FolderIcon,
   ArchiveRestore,
+  Upload,
 } from "lucide-react";
 import { openDeletedChatsPage } from "../overhaul/library-navigation";
 import { useQueryClient } from "@tanstack/react-query";
@@ -67,6 +68,7 @@ import {
   conversationStatusKeys,
   useBulkExportChats,
   useChats,
+  useExportChat,
   useChatRowPreviews,
   useCreateChat,
   useDeleteChat,
@@ -427,6 +429,7 @@ export const ChatSidebar = memo(function ChatSidebar() {
   const applyChatPreset = useApplyChatPreset();
   const deleteChat = useDeleteChat();
   const renameChat = useUpdateChat();
+  const exportChat = useExportChat();
   const deleteChatGroup = useDeleteChatGroup();
   const bulkExportChats = useBulkExportChats();
   const activeChatId = useActiveChatIdAfterSwitch();
@@ -1825,6 +1828,29 @@ export const ChatSidebar = memo(function ChatSidebar() {
         icon: <Tag size="1rem" />,
         onSelect: () => startTagEdit(chat),
       },
+      // Export from the row, with the same formats as Chat settings > Chat Branches (QC panel 6, p2-04).
+      {
+        key: "export",
+        label: localizeUi("ui.layout.chatsidebar.exportChat"),
+        icon: <Upload size="1rem" />,
+        onSelect: () =>
+          setRowSheet({
+            title: localizeUi("ui.layout.chatsidebar.exportChat"),
+            actions: (
+              [
+                ["jsonl", "ui.chat.chatbranchselector.jsonl"],
+                ["text", "ui.chat.chatbranchselector.text"],
+                ["markdown", "chatInsights.export.markdown"],
+                ["html", "chatInsights.export.html"],
+              ] as const
+            ).map(([format, labelKey]) => ({
+              key: `export:${format}`,
+              label: localizeUi(labelKey),
+              icon: <Upload size="1rem" />,
+              onSelect: () => exportChat.mutate({ chatId: chat.id, format }),
+            })),
+          }),
+      },
       // A click and keyboard way to file a chat; dragging was the only one (QC panel 2, p5-11).
       ...(folderMoveActions.length > 0
         ? [
@@ -1890,8 +1916,8 @@ export const ChatSidebar = memo(function ChatSidebar() {
           enabled={swipeRows && !multiSelectMode && renamingChatId !== chat.id && taggingChatId !== chat.id}
           open={swipeOpenChatId === chat.id}
           onOpenChange={(open) => setSwipeOpenChatId(open ? chat.id : null)}
-          // Move to folder lives in the long-press sheet; the swipe tray keeps its four.
-          actions={rowActions.filter((action) => action.key !== "move")}
+          // Move to folder and Export live in the long-press sheet; the swipe tray keeps its four.
+          actions={rowActions.filter((action) => action.key !== "move" && action.key !== "export")}
         >
           <div
             data-chat-id={chat.id}
