@@ -1169,6 +1169,17 @@ for (const book of books) {
 - 穿着的形态如果用正文替换 Appearance，就会脱下角色卡的默认服装。此时 `wardrobe.active(ownerId, { chatId })` 返回 `outfit: null`，不带 `outfitIsDefault`，除非聊天选了服装穿在形态外面。没有正文的形态会保留默认服装。在本来就会穿默认服装的情况下选用它，会报告 `outfitIsDefault: true`。
 - 形态也支持关键词标签：`wardrobe.list` 会为形态提供 `triggerTags`，`wardrobe.setTags` 会保留它们。旧版 Engine 会丢弃形态的关键词。
 
+### Capability API 1.844：聊天的玩家
+
+聊天的玩家可以是 Personas 中的卡片，也可以是从 Characters 中扮演的卡片；卡片可以在两个库之间移动，不会离开原有聊天。`getChat` 和 `listChats` 现在为每个聊天提供 `player`：卡片的 `id` 和它当前所在的 `library`，聊天没有玩家或卡片已不存在时则为 `null`。
+
+`personaId` 仍是存储中的 Personas 字段。用户扮演 Characters 中的卡片时，它为空；用户角色移到 Characters 后，它仍保留该卡片的 id，因此要读取 `player` 来确定用户扮演谁。旧版 Engine 不提供 `player`，这时才回退到 `personaId`。
+
+```ts
+const chat = await api.runtime.persistence.getChat(chatId);
+const playerId = chat?.player !== undefined ? (chat.player?.id ?? null) : (chat?.personaId ?? null);
+```
+
 ### Capability API 1.843：关键词标签
 
 服装的标签可以用作关键词（从 1.845 起，形态也可以）。最近两条消息中只要有一条提到某个关键词（完整单词，不区分大小写），`<current_wardrobe>` 就会提醒旁白，该角色拥有这套服装或形态，每回合每个人最多三项。标签本身绝不会发送给模型。

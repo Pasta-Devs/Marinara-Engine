@@ -52,7 +52,7 @@ Marinara 会在每一次提示词里把你的用户角色发给 AI。在聊天�
 - 头像图块。点击可以上传图片。如果已经配好图像生成用的连接，还会有一个魔杖按钮，也能生成头像。
 - 名称输入框和一个备注输入框，备注用来写 `Modern AU version` 这类简短标签。
 - **Save**，在你做出改动之前它是禁用的。
-- **…**（**More actions**(更多操作)）菜单，包含 **Ask Professor Mari**(问问 Mari 教授)、**Export persona**(导出用户角色)、**Add persona as character**(把用户角色添加为角色)、**Duplicate persona**(复制用户角色) 和 **Delete persona**(删除用户角色)。
+- **…**（**More actions**(更多操作)）菜单，包含 **Ask Professor Mari**(问问 Mari 教授)、**Export persona**(导出用户角色)、**Move to Characters**(移至角色)、**Add persona as character**(把用户角色添加为角色)、**Duplicate persona**(复制用户角色) 和 **Delete persona**(删除用户角色)。
 
 离开编辑器时，会先保存你的改动。如果保存失败，编辑器会保持打开，草稿也会保留。
 
@@ -136,6 +136,21 @@ Marinara 会在每一次提示词里把你的用户角色发给 AI。在聊天�
 要复制，点击某一行上的 **Duplicate**，或者编辑器 **…** 菜单里的 **Duplicate persona**。副本名为“{original name} (Copy)”，保留全部卡片字段、颜色、属性和 Convo 字段。任何聊天所用的用户角色都不会改变。
 
 要删除，点击某一行上的 **Delete**，或者编辑器 **…** 菜单里的 **Delete persona**，然后确认。删除无法撤销。要一次删除多个，点击 **Select**，勾选要删的用户角色，然后用选择栏里的 **Delete**。如果有删除失败的，这些用户角色会保持勾选，方便你重试。
+
+<a id="move-a-card-between-characters-and-personas"></a>
+
+## 在 Characters 和 Personas 之间移动卡片
+
+Persona Editor 的 **…** 菜单里的 **Move to Characters**，以及 Character Editor 的 **…** 菜单里的 **Move to Personas**(移至用户角色)，会把同一张卡归入另一个库。不复制任何内容：卡片保留聊天、图库、版本、世界书和声音，编辑器也会继续开着这张卡。
+
+- 先保存未保存的改动。如果保存失败，卡片留在原处。
+- 文件夹属于各自的库，所以卡片会离开原来的文件夹。
+- 提示消息会提供 **Undo**(撤销)，持续几秒。它会把卡片移回去，放回原来的文件夹。
+- Professor Mari 始终是角色。
+- 在你扮演这张卡的聊天里，你会继续扮演它，只是它现在来自新的库。它在该聊天里的世界书、服装和消息历史都仍然保留。
+- Game 在移动后保留原来的玩家。为 Game 另选玩家时，仍然必须从用户角色库选择。
+
+想保留原卡，并在另一个库创建独立副本，则使用 **Add persona as character** 或 **Import character as persona**(导入为用户角色)。
 
 ## 把用户角色添加为角色
 

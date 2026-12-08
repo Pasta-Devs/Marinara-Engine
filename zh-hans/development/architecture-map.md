@@ -111,6 +111,7 @@ Fastify API、文件原生存储和服务商集成，目前有好几百个源文
 
 - 聊天与消息持久化：`packages/server/src/routes/chats.routes.ts`、`packages/server/src/services/storage/chats.storage.ts`，以及共享的聊天类型和 schema。
 - 角色与用户角色：角色路由、存储、schema，以及客户端的角色 hook 和编辑器。
+  - 聊天的玩家是任一库中的一张卡片 id(#10015)。用 `chatPlayerCardId(chat)` 读取，绝不要单独读取两个存储字段中的一个（从 Characters 里扮演的卡片用 `personaCharacterId`，用户角色用 `personaId`）：卡片移到另一个库后，id 仍留在原本归类时使用的字段里，由 `library` 表明当前如何读取。服务器用 `resolveChatUserIdentity` 解析它，客户端用 `findChatPlayerCard` 在卡片列表中查找它，世界书关联用 `lorebookLinkedToCards` 匹配。写入发送 `playerCardId`，服务器按卡片的库归类。包读取聊天记录上的 `player`（Capability API 1.844）。
 - 连接与服务商：连接路由、存储、共享的服务商常量，以及 `services/llm`。
 - 提示词预设、世界书、正则脚本、自定义工具：共用的创作和提示词注入基础层。
 - 生成传输：`packages/client/src/hooks/use-generate.ts`、`packages/server/src/routes/generate.routes.ts` 和服务商注册表。

@@ -124,8 +124,8 @@
     },
     {
       "path": "characters/creating-and-editing-characters.md",
-      "sha256": "a348cbcba257a4facce61cba465dd54f9fed1ef3915a51ba090319bf5bb8dcab",
-      "bytes": 37368
+      "sha256": "9c146b0c971df0e258d58c3d6a79137917318c2d55f1dd90fda0fb724ec77c4d",
+      "bytes": 37567
     },
     {
       "path": "characters/galleries.md",
@@ -149,8 +149,8 @@
     },
     {
       "path": "characters/personas.md",
-      "sha256": "257a4e3834dcec8a3927239706b715bd093968a49fc34fa6bb70f18dd8b8406a",
-      "bytes": 12870
+      "sha256": "46baa7e073e16a4a27ee2f380013df02f6e77a5cf910c194458fb821bc4f98ff",
+      "bytes": 14076
     },
     {
       "path": "characters/sprites.md",
@@ -324,8 +324,8 @@
     },
     {
       "path": "development/architecture-map.md",
-      "sha256": "f84cc8d8c547dad27fa0beb9ee91f674e0ac8f1bd599232f607c883063be2769",
-      "bytes": 19667
+      "sha256": "62936b1c78c8e86c9b018d27b72922b4cbbc549e747497a16bafe76782078854",
+      "bytes": 20330
     },
     {
       "path": "development/chat-resource-drag-drop-plan.md",
@@ -339,13 +339,13 @@
     },
     {
       "path": "development/file-storage.md",
-      "sha256": "ed16f34db0eb6118239db466b11ddfa768ee8308e245f3c540b096b2a8fd2e7d",
-      "bytes": 7148
+      "sha256": "d661e51026a954c777f2f7baa9a7c8a85ba631b3946309472f74f0cbd6d4cca7",
+      "bytes": 11804
     },
     {
       "path": "development/frontend.md",
-      "sha256": "03748d882eb4dcebc0c4cb0297eccc6046c1b1a3ee6f17428662011740086f72",
-      "bytes": 50032
+      "sha256": "5905f2c3e8b0117392cff9288d0c238c53c72e77df3dc5a58dee62df9f2bde5f",
+      "bytes": 51034
     },
     {
       "path": "development/game-combat-ai.md",
@@ -394,8 +394,8 @@
     },
     {
       "path": "development/optional-agent-packages.md",
-      "sha256": "99b671355a6984f215f35a1cd00a08a7716fd961f130b0e72e0b6bacaf88d826",
-      "bytes": 198486
+      "sha256": "fb76a32e09127a4a1ecbf511542a6afbee6c66751b0a9e156fdfd83d2e7952b0",
+      "bytes": 199330
     },
     {
       "path": "development/overworld-games.md",

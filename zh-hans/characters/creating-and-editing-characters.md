@@ -33,6 +33,8 @@ Character Editor 会把聊天区域换成一整页的工作区。屏幕较宽时
 - **…**（**More actions**(更多操作)）菜单包含以下操作：
   - **Ask Professor Mari**(问问 Mari 教授)。向 Professor Mari 询问这张卡片的相关问题。
   - **Export character**(导出角色)。参见[导入和导出角色卡](import-export.md)。
+  - **Move to Personas**(移至用户角色)，把同一张卡归入用户角色库。见[在 Characters 和 Personas 之间移动卡片](personas.md#move-a-card-between-characters-and-personas)。
+
   - **Import character as persona**(导入为用户角色)，把这张角色卡复制成一个新的用户角色。参见[用户角色](personas.md)。
   - **Duplicate character**(复制角色)。
   - **Delete character**(删除角色)。

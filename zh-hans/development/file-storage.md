@@ -34,6 +34,16 @@ storage/
 
 首次启动包含新分片表的构建时，现有单体文件会自动迁移：行按所有者分组并写成分片，然后单体文件**及其 `.bak`**会重命名为 `.pre-shard`。这些文件是迁移前的自动备份，Engine 永远不会删除它们。`.migrating` 哨兵让崩溃恢复的依据保持明确；哨兵清除之前，单体文件始终是权威来源。如果旧构建之后在分片旁重新创建单体文件，分片优先，冲突的单体文件会以带时间戳的 `.post-downgrade-` 后缀隔离，绝不会合并。失去父项的子行会进入 `orphaned-rows` 分片，而不会被丢弃。由更新存储格式写入的清单会拒绝加载。
 
+### 卡片库（格式 12）
+
+角色和用户角色共用一组表：`characters`、`character_card_versions`、`character_images` 和 `character_groups`。`library` 列（`"character"` 或 `"persona"`）表示卡片或分组归在哪个库里。列表、搜索和按名称查找都会按它筛选，按 id 读取则不会，所以卡片不管归在哪个库里，都仍能解析到。用户角色 API(`/api/characters/personas/...`) 是用户角色库的一个视图：只响应用户角色卡，把已保存版本列为扁平的用户角色快照，用 `personaIds` 列出分组，并报告 `isActive: "false"`（当前启用的用户角色保存在设置中）。
+
+卡片列表路由（`GET /api/characters`、`/catalog`、`/catalog/tags`、`/groups/list`）接受 `?library=character|persona`，默认是 `character`。`POST /api/characters/:id/move` 会把卡片以相同 id 归入另一个库，所以版本、图库和聊天都仍然关联。每个库各自保存两类文件夹，并随卡片一起移动：`avatar-models/<library>/<id>` 和 `gallery/<library>-videos/<id>`（`services/storage/card-library-folders.ts`）。移动时先重命名文件夹，再写入 `library`；每次启动都会把归错库的文件夹放回卡片所属的库（`reconcileCardLibraryFolders`）。恢复已保存的用户角色版本时会恢复整张卡，除非该版本恰好等于从它的扁平字段重建出来的卡片，格式 11 迁移来的每个版本都属于这种情况；这些版本会保留当前卡片上仅角色卡才有的字段。
+
+按 id 访问的卡片路由（`/api/characters/:id/...`）为任一库中的卡片提供服务。用户角色路由（`/api/characters/personas/:id/...`）会保留到智能体包不再使用它们：图库、短片和版本路由使用相同处理器，通过用户角色入口注册（`characters.routes.ts` 中的 `registerCardMediaRoutes`），扁平格式的保存则经过用户角色编解码器，使用相同的队列和检查。对同一张卡的保存，无论来自哪个路由，都在同一个队列里等待（`characters.storage.ts` 中的 `withCardUpdateQueue`）；加锁顺序是先队列，再卡片锁或头像文件锁，最后存储事务。卡片 `data` 写入会替换整个设置值，不会合并（`WHOLE_VALUE_CARD_EXTENSIONS`，`null` 清除其中一项），并对两个库检查新写入的颜色、追踪器配色和头像裁剪；写入没有改动的值不会重新检查，所以带有旧存储值的卡片仍然可以整张保存。已保存版本的 JSON 无法读取时，会列为空白卡片，并拒绝恢复。卡片在聊天中拥有什么，取决于它在聊天里的角色，不取决于它所在的库：删除会清除它的世界书关联和两类 Noodle 账号；场景短片和 Card Field Alternatives 会统计它作为出场角色或玩家的聊天。创建（带 `library` 的 `POST /api/characters`）、复制和导出都采用卡片自己的库，所以通过卡片路由导出的用户角色，重新导入后仍是用户角色。
+
+格式 11 和更早版本把用户角色保存在 `personas`、`persona_card_versions`、`persona_images` 和 `persona_groups` 中。这些表仍注册在 `RETIRED_FILE_BACKED_TABLES` 里，让常规的逐文件恢复能够加载它们；`mergeLegacyPersonaTables()` 会在启动时一次性合并它们，id 不变（`db/persona-library-migration.ts`）。如果某个 id 已被角色使用，启动会在任何写入之前被存储受阻页面拦下；否则，清单版本升到 12，行刷入角色表，`storage/persona-library-merge.done` 记录合并过的键，每个旧目录保留为 `tables/<name>.pre-v12`。档案备份仍把用户角色放在四张用户角色表里，采用格式 11 的结构，让旧版安装也能导入；导入时再映射回来（`services/backup/profile-card-tables.ts`）。
+
 ## 运行时模型
 
 `packages/server/src/db/file-backed-store.ts` 在启动时把各表快照载入内存。服务器通过 `db/file-query.ts` 暴露的文件原生操作读取和修改这些行。`db/file-schema.ts` 为 `db/schema/` 里的定义提供互不冲突的表元数据和列元数据。
@@ -70,7 +80,7 @@ storage/
 2. 从 `db/schema/index.ts` 导出它。
 3. 用 `uniqueBy` 表选项声明自然键。
 4. 把表名注册到 `FILE_BACKED_TABLES`；如果需要按所有者而非主键分组，请将稳定的父列添加到 `SHARD_KEY_COLUMNS`。
-5. 需要时在 `file-backed-store.ts` 里定义级联或置空的关联关系。
+5. 需要时在 `file-backed-store.ts` 里定义级联或置空的关联关系。按消息的每条备选回复保存行的表（带 `swipeIndex` 列），应加入 `services/storage/swipe-state.ts` 中的 `SWIPE_KEYED_TABLES`，让删除备选回复时一并删除它的行，并重排后续行的编号；或者加入 `SWIPE_INDEX_EXEMPT_TABLES` 并注明原因。未加入其中之一，备选回复状态回归测试就会失败。显示某条备选回复时会改变其他行的状态，应加入 `chats.storage.ts` 的当前显示备选回复处理器列表；这些处理器在消息事务内运行。两类效果会在事务提交后才写入，因为它们需要聊天的元数据队列：处理器收集的聊天变量和世界书时机改动（消息队列释放后再重放），以及 Game Mode 物品栏，后者由 `setActiveSwipe` 和 `removeSwipe` 自行切换。
 6. 如果某个文本字段存的是结构化 JSON，在 `services/mari-db/mari-db.service.ts` 里补上 JSON 列的元数据。
 7. 确认档案的备份和恢复行为正常。
 8. 运行 `pnpm check` 和相关的存储回归测试。
