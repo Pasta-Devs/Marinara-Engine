@@ -52,7 +52,7 @@ Marinara는 모든 프롬프트에 페르소나를 담아 AI에 보냅니다. �
 - 아바타 타일. 클릭하면 그림을 업로드합니다. 이미지 생성 연결을 설정해 두었다면 마법봉 버튼으로 그림을 생성할 수도 있습니다.
 - 이름 입력란과 코멘트 입력란. 코멘트 입력란은 `Modern AU version` 같은 짧은 라벨용입니다.
 - **Save**. 무언가를 바꾸기 전까지는 꺼져 있습니다.
-- **…**(**More actions**(추가 작업)) 메뉴. **Ask Professor Mari**(Mari 교수님에게 묻기), **Export persona**(페르소나 내보내기), **Add persona as character**(페르소나를 캐릭터로 추가), **Duplicate persona**(페르소나 복제), **Delete persona**(페르소나 삭제).
+- **…**(**More actions**(추가 작업)) 메뉴. **Ask Professor Mari**(Mari 교수님에게 묻기), **Export persona**(페르소나 내보내기), **Move to Characters**(캐릭터로 이동), **Add persona as character**(페르소나를 캐릭터로 추가), **Duplicate persona**(페르소나 복제), **Delete persona**(페르소나 삭제).
 
 편집기를 나가면 먼저 변경 내용이 저장됩니다. 저장에 실패하면 초안을 유지한 채 편집기가 열린 상태로 남습니다.
 
@@ -136,6 +136,21 @@ Persona Editor는 [캐릭터 편집기](creating-and-editing-characters.md)와 �
 복제하려면 행에서 **Duplicate**를 클릭하거나 편집기의 **…** 메뉴에서 **Duplicate persona**를 클릭하세요. 복사본의 이름은 "{original name} (Copy)"이며, 카드 필드, 색상, 스탯, Convo 필드가 모두 유지됩니다. 어느 채팅의 페르소나도 바뀌지 않습니다.
 
 삭제하려면 행에서 **Delete**를 클릭하거나 편집기의 **…** 메뉴에서 **Delete persona**를 클릭한 다음 확인하세요. 삭제는 되돌릴 수 없습니다. 여러 개를 삭제하려면 **Select**를 클릭하고 페르소나를 체크한 다음 선택 막대에서 **Delete**를 사용하세요. 삭제에 실패하면 해당 페르소나가 선택된 채로 남으므로 다시 시도할 수 있습니다.
+
+<a id="move-a-card-between-characters-and-personas"></a>
+
+## Characters와 Personas 사이에서 카드 옮기기
+
+Persona Editor의 **…** 메뉴에 있는 **Move to Characters**와 Character Editor의 **Move to Personas**(페르소나로 이동)는 같은 카드를 다른 라이브러리에 넣습니다. 복사하지 않습니다. 카드의 채팅, 갤러리, 버전, 로어북, 음성을 유지하며 편집기는 그 카드를 연 채로 남습니다.
+
+- 저장하지 않은 변경 내용을 먼저 저장합니다. 저장에 실패하면 카드는 제자리에 남습니다.
+- 폴더는 한 라이브러리에 속하므로 카드는 기존 폴더에서 빠집니다.
+- 메시지에 몇 초 동안 **Undo**(되돌리기)가 표시됩니다. 카드를 이전 라이브러리와 빠져나온 폴더로 되돌립니다.
+- Professor Mari는 캐릭터로 남습니다.
+- 그 카드로 플레이하는 채팅에서는 새 라이브러리의 카드로 계속 플레이합니다. 해당 채팅의 로어북, 의상, 메시지 기록이 카드와 함께 유지됩니다.
+- 이동해도 Game은 플레이어를 유지합니다. Game에서 새 플레이어를 고를 때는 여전히 페르소나에서 골라야 합니다.
+
+카드를 유지하면서 다른 라이브러리에 독립적인 사본을 만들려면 대신 **Add persona as character**나 **Import character as persona**(캐릭터를 페르소나로 가져오기)를 사용하세요.
 
 ## 페르소나를 캐릭터로 추가하기
 

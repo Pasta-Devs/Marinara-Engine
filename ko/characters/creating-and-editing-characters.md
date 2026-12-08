@@ -33,6 +33,7 @@ Character Editor는 채팅 영역을 전체 화면 작업 공간으로 바꿉니
 - **…**(**More actions**(추가 작업)) 메뉴에는 다음 항목이 있습니다.
   - **Ask Professor Mari**(Mari 교수님에게 묻기). 이 카드에 관해 Professor Mari에게 질문합니다.
   - **Export character**(캐릭터 내보내기). [캐릭터 카드 가져오기와 내보내기](import-export.md)를 참고하세요.
+  - **Move to Personas**(페르소나로 이동). 같은 카드를 페르소나 라이브러리에 넣습니다. [Characters와 Personas 사이에서 카드 옮기기](personas.md#move-a-card-between-characters-and-personas)를 참고하세요.
   - **Import character as persona**(캐릭터를 페르소나로 가져오기). 이 카드를 새 페르소나로 복사합니다. [페르소나](personas.md)를 참고하세요.
   - **Duplicate character**(캐릭터 복제).
   - **Delete character**(캐릭터 삭제).

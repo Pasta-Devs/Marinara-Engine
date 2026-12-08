@@ -1199,6 +1199,17 @@ for (const book of books) {
 - 착용한 모습의 서술문이 Appearance를 대체하면 카드의 기본 의상을 벗습니다. 이때 `wardrobe.active(ownerId, { chatId })`는 채팅에서 모습 위에 입을 의상을 고르지 않은 한 `outfit: null`을 반환하고 `outfitIsDefault`는 포함하지 않습니다. 서술문이 없는 모습은 기본 의상을 유지합니다. 기본 의상을 원래 입고 있을 상황에서 직접 그 의상을 고르면 `outfitIsDefault: true`로 보고합니다.
 - 모습에도 키워드 태그를 지정할 수 있습니다. `wardrobe.list`는 모습에 `triggerTags`를 제공하며 `wardrobe.setTags`는 이를 유지합니다. 이전 Engine은 모습의 키워드를 버립니다.
 
+### Capability API 1.844: 채팅의 플레이어
+
+채팅의 플레이어는 Personas의 카드나 Characters에서 플레이하는 카드일 수 있으며, 카드는 채팅을 떠나지 않고 두 라이브러리 사이를 이동할 수 있습니다. 이제 `getChat`과 `listChats`는 채팅마다 `player`를 제공합니다. 카드의 `id`와 현재 속한 `library`이며, 채팅에 플레이어가 없거나 카드가 더 이상 존재하지 않으면 `null`입니다.
+
+`personaId`는 저장된 Personas 필드로 남습니다. 사용자가 Characters의 카드로 플레이하면 비어 있고, 페르소나가 Characters로 이동한 뒤에도 그 ID가 남으므로 사용자가 누구로 플레이하는지 알려면 `player`를 읽으세요. 이전 Engine은 `player`를 포함하지 않습니다. 그때는 `personaId`로 대체하세요.
+
+```ts
+const chat = await api.runtime.persistence.getChat(chatId);
+const playerId = chat?.player !== undefined ? (chat.player?.id ?? null) : (chat?.personaId ?? null);
+```
+
 ### Capability API 1.843: 키워드 태그
 
 의상의 태그는 키워드로도 쓸 수 있습니다(1.845부터는 모습도 가능). 마지막 메시지 2개 중 하나에 키워드가 나오면(완전한 단어로 일치하며 대소문자 구분 없음), `<current_wardrobe>`가 소유자에게 그 의상이나 모습이 있음을 내레이터에게 상기시킵니다. 한 사람당 턴마다 최대 3개입니다. 태그 자체는 모델에 절대 보내지 않습니다.
