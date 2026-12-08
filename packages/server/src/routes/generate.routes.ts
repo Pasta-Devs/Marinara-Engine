@@ -721,6 +721,7 @@ import {
   collectLatestTrackerCharacterHistory,
   createLocalSidecarGenerationConnection,
   extractImageAttachmentDataUrls,
+  keepsHistoryCacheBoundary,
   postProcessMessages,
   appendSeparateAgentInjectionMessage,
   capSummarizedHistory,
@@ -9963,9 +9964,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           };
           const prepareProviderMessages = (messages: ChatMessage[]): ChatMessage[] =>
             postProcessMessages(messages, providerMessageParameters, prefillTurn.endsOnPrefill, {
-              // The main fallback may cache when the main connection does not; its request needs the boundary too.
-              keepHistoryCacheBoundary:
-                conn.enableCaching === "true" || mainFallbackConnection?.enableCaching === "true",
+              keepHistoryCacheBoundary: keepsHistoryCacheBoundary(conn, mainFallbackConnection),
             });
 
           let advancedMemoryReceipt: AdvancedMemoryReceipt | undefined;

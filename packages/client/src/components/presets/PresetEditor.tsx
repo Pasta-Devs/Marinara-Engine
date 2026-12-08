@@ -1571,39 +1571,48 @@ function SectionsTab({
             recentHistoryOptions: { recentMessages: RECENT_HISTORY_DEFAULT_MESSAGES },
           },
         }),
-      ).then(async (created: { id?: string } | undefined) => {
-        if (!created?.id) return;
-        // Position against the order the server holds now, not the last render: a section another Add saved in the
-        // meantime is in that order and must stay in it, because a reorder replaces the whole stored order.
-        const saved = await api.get<{ preset: { sectionOrder?: unknown }; sections: any[]; groups?: any[] }>(
-          `/prompts/${presetId}/full`,
-        );
-        const savedGroups = new Map((saved.groups ?? []).map((group: any) => [group.id, group]));
-        const savedIds = saved.sections.map((section: any) => String(section.id));
-        const storedOrder = (() => {
+      )
+        .then(async (created: { id?: string } | undefined) => {
+          if (!created?.id) return;
           try {
-            const order = JSON.parse(String(saved.preset.sectionOrder ?? "[]"));
-            return Array.isArray(order) ? order.map(String) : [];
+            // Position against the order the server holds now, not the last render: a section another Add saved in the
+            // meantime is in that order and must stay in it, because a reorder replaces the whole stored order.
+            const saved = await api.get<{ preset: { sectionOrder?: unknown }; sections: any[]; groups?: any[] }>(
+              `/prompts/${presetId}/full`,
+            );
+            const savedGroups = new Map((saved.groups ?? []).map((group: any) => [group.id, group]));
+            const savedIds = saved.sections.map((section: any) => String(section.id));
+            const storedOrder = (() => {
+              try {
+                const raw = saved.preset.sectionOrder;
+                const order = Array.isArray(raw) ? raw : JSON.parse(String(raw ?? "[]"));
+                return Array.isArray(order) ? order.map(String) : [];
+              } catch {
+                return [];
+              }
+            })().filter((id: string) => savedIds.includes(id));
+            const ordered = [...storedOrder, ...savedIds.filter((id: string) => !storedOrder.includes(id))];
+            const byId = new Map(saved.sections.map((section: any) => [String(section.id), section]));
+            const chatHistory = ordered
+              .map((id: string) => byId.get(id))
+              .find(
+                (section: any) =>
+                  readMarkerConfig(section.markerConfig)?.type === "chat_history" &&
+                  isActiveHistoryMarkerSection(section, savedGroups),
+              );
+            if (!chatHistory) return;
+            const sectionIds = ordered.filter((id: string) => id !== created.id);
+            const chatHistoryIndex = sectionIds.indexOf(String(chatHistory.id));
+            if (chatHistoryIndex === sectionIds.length - 1) return;
+            sectionIds.splice(chatHistoryIndex + 1, 0, created.id);
+            await onReorderSections.mutateAsync({ presetId, sectionIds });
           } catch {
-            return [];
+            // The section exists at the end of the list; only its placement failed.
+            toast.error(localizeUi("ui.presets.sectionstab.recentHistoryPlaceFailed"));
           }
-        })().filter((id: string) => savedIds.includes(id));
-        const ordered = [...storedOrder, ...savedIds.filter((id: string) => !storedOrder.includes(id))];
-        const byId = new Map(saved.sections.map((section: any) => [String(section.id), section]));
-        const chatHistory = ordered
-          .map((id: string) => byId.get(id))
-          .find(
-            (section: any) =>
-              readMarkerConfig(section.markerConfig)?.type === "chat_history" &&
-              isActiveHistoryMarkerSection(section, savedGroups),
-          );
-        if (!chatHistory) return;
-        const sectionIds = ordered.filter((id: string) => id !== created.id);
-        const chatHistoryIndex = sectionIds.indexOf(String(chatHistory.id));
-        if (chatHistoryIndex === sectionIds.length - 1) return;
-        sectionIds.splice(chatHistoryIndex + 1, 0, created.id);
-        onReorderSections.mutate({ presetId, sectionIds });
-      });
+        })
+        // A failed create adds nothing, as with every other Add; it must not leave an unhandled rejection.
+        .catch(() => undefined);
     } else {
       onCreateSection.mutate({
         presetId,
