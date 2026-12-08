@@ -33,6 +33,7 @@ Character Editorは、チャット領域を全画面の作業スペースに置�
 - **…**(**More actions**(その他の操作))メニューには、次の項目があります。
   - **Ask Professor Mari**(Prof. Mariに聞く)。このカードについてProfessor Mariに質問します。
   - **Export character**(キャラクターのエクスポート)。[キャラクターカードのインポートとエクスポート](import-export.md)を参照してください。
+  - **Move to Personas**(ペルソナに移動)。同じカードをペルソナのライブラリーへ移します。[CharactersとPersonasの間でのカードの移動](personas.md#move-a-card-between-characters-and-personas)を参照してください。
   - **Import character as persona**(ペルソナとしてインポート)。このカードを新しいペルソナにコピーします。[ペルソナ](personas.md)を参照してください。
   - **Duplicate character**(キャラクターの複製)。
   - **Delete character**(キャラクターの削除)。

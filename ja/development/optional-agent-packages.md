@@ -1196,6 +1196,17 @@ for (const book of books) {
 - 着用中の姿の文章がAppearanceを置き換える場合、カードのデフォルトの衣装を外します。その場合、`wardrobe.active(ownerId, { chatId })`は、チャットでその姿に重ねる衣装を選んでいなければ、`outfit: null`を返し、`outfitIsDefault`は含めません。文章のない姿はデフォルトを残します。もともとデフォルトを着る状態でその衣装を選んだ場合は、`outfitIsDefault: true`を返します。
 - 姿もキーワードタグを使えます。`wardrobe.list`は姿にも`triggerTags`を返し、`wardrobe.setTags`はそれを保ちます。古いEngineは姿のキーワードを除きます。
 
+### Capability API 1.844: チャットのプレイヤー
+
+チャットのプレイヤーには、Personasのカードか、Charactersから演じるカードを使えます。カードはチャットを保ったまま2つのライブラリーの間を移動できます。`getChat`と`listChats`は、各チャットに`player`を返すようになりました。カードの`id`と現在属する`library`で、チャットにプレイヤーがいないか、そのカードがもう存在しない場合は`null`です。
+
+`personaId`は、保存されたPersonas用のフィールドのままです。Charactersのカードを演じている場合は空で、ペルソナをCharactersへ移動した後もそのIDを保持します。そのため、誰を演じているかは`player`で確認してください。古いEngineは`player`を含めないので、その場合は`personaId`にフォールバックしてください。
+
+```ts
+const chat = await api.runtime.persistence.getChat(chatId);
+const playerId = chat?.player !== undefined ? (chat.player?.id ?? null) : (chat?.personaId ?? null);
+```
+
 ### Capability API 1.843: キーワードタグ
 
 衣装のタグはキーワードとして使えます(1.845以降は姿のタグも同様です)。直近2件のメッセージのどちらかにキーワードが出ると(単語全体が一致し、大文字と小文字は区別しません)、`<current_wardrobe>`が、その持ち主にその衣装や姿があることをナレーターに知らせます。1人につき各ターン最大3件です。タグ自体はモデルに送られません。
