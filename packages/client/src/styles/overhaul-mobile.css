@@ -907,8 +907,11 @@
   background: var(--ov-hover);
   color: var(--ov-muted);
 }
+/* One column no wider than the sheet: an auto column grew to a hint's unwrapped width, so the rows were 382 px on a
+   375 px phone and their chevrons were cut off (QC panel 6, p8-04). */
 .ovm-actions-sheet__list {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.125rem;
   margin: 0;
   padding: 0;
@@ -916,7 +919,9 @@
 }
 .ovm-actions-sheet__row {
   display: flex;
+  box-sizing: border-box;
   width: 100%;
+  min-width: 0;
   min-height: 3.5rem;
   align-items: center;
   gap: 0.75rem;
