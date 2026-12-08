@@ -1,7 +1,8 @@
-// Ultrawide list + detail (owner, Dec 2: approach B). The breakpoints follow the main area, not the window, and a
-// Library item is picked (shown in the side panel) or opened depending on whether that panel is showing:
-//   - below 120rem of main area nothing changes: a click opens the item as it always did;
-//   - with the panel showing, one click (or an arrow key) picks, a double-click or Enter on the picked item opens;
+// Ultrawide list + detail (owner, Dec 2: approach B). The breakpoints follow the main area, not the window. A click
+// opens a Library item on every screen (owner, Dec 8: QC panel 5, X1, where a click only picked on ultrawide); with
+// the side panel showing, the panel follows the item the mouse rests on (or the keyboard moves to):
+//   - below 120rem of main area nothing changes;
+//   - a pointer passing over items on its way somewhere picks none of them; resting on one picks it;
 //   - the arrow keys walk a list of rows and stop at its ends.
 import assert from "node:assert/strict";
 import {
@@ -9,7 +10,11 @@ import {
   UW_ULTRA_REM,
   UW_WIDE_REM,
 } from "../../../packages/client/src/components/overhaul/ultrawide/main-area.js";
-import { uwActivation, uwStep } from "../../../packages/client/src/components/overhaul/ultrawide/uw-select.js";
+import {
+  createHoverPick,
+  UW_HOVER_PICK_MS,
+  uwStep,
+} from "../../../packages/client/src/components/overhaul/ultrawide/uw-select.js";
 
 // ── 1. Tiers: 1440/1920/2048 windows stay base; 2560 is wide; 3440 is ultra (380px sidebar, 16px rem) ──
 {
@@ -31,19 +36,61 @@ import { uwActivation, uwStep } from "../../../packages/client/src/components/ov
   assert.equal(uwTierFor(0, 16), "base");
 }
 
-// ── 2. Clicks: open without the panel, pick with it ──
+// ── 2. Hover: the panel shows the item the mouse rests on, never one it only passes over ──
 {
-  const at = (panelOn: boolean, picked: string | null, id: string, clicks: number) =>
-    uwActivation({ panelOn, picked, id, clicks });
-  assert.equal(at(false, null, "a", 1), "open", "No panel: a click opens, as before");
-  assert.equal(at(false, "a", "a", 0), "open", "No panel: Enter opens");
-  assert.equal(at(true, null, "a", 1), "pick", "Panel: a click picks");
-  assert.equal(at(true, "a", "a", 1), "pick", "Panel: a single click on the picked item keeps it picked");
-  assert.equal(at(true, "a", "a", 2), "open", "Panel: a double-click opens");
-  assert.equal(at(true, null, "a", 2), "open", "Panel: a double-click opens even before the pick lands");
-  assert.equal(at(true, null, "a", 0), "pick", "Panel: Enter on an item not picked picks it");
-  assert.equal(at(true, "b", "a", 0), "pick", "Panel: Enter on another item picks that one");
-  assert.equal(at(true, "a", "a", 0), "open", "Panel: Enter again opens");
+  // Fake timers: a list of pending runs, and a clock moved by hand.
+  let now = 0;
+  let pending: { at: number; run: () => void; id: number }[] = [];
+  let nextId = 1;
+  const timers = {
+    set: (run: () => void, ms: number) => {
+      const id = nextId++;
+      pending.push({ at: now + ms, run, id });
+      return id;
+    },
+    clear: (id: unknown) => {
+      pending = pending.filter((entry) => entry.id !== id);
+    },
+  };
+  const advance = (ms: number) => {
+    now += ms;
+    for (const entry of pending.filter((item) => item.at <= now)) {
+      pending = pending.filter((item) => item !== entry);
+      entry.run();
+    }
+  };
+  const picks: string[] = [];
+  const hover = createHoverPick((id) => picks.push(id), timers);
+
+  hover.enter("a");
+  advance(UW_HOVER_PICK_MS - 1);
+  assert.deepEqual(picks, [], "Not picked before the pointer has rested");
+  advance(1);
+  assert.deepEqual(picks, ["a"], "Resting on an item picks it");
+
+  // Sweeping across b and c on the way to the panel: neither is picked, a stays shown.
+  hover.leave();
+  hover.enter("b");
+  advance(40);
+  hover.leave();
+  hover.enter("c");
+  advance(40);
+  hover.leave();
+  advance(1000);
+  assert.deepEqual(picks, ["a"], "Items the pointer only passes over are not picked");
+
+  // Moving straight from one item onto the next restarts the wait for the new one.
+  hover.enter("b");
+  advance(100);
+  hover.enter("c");
+  advance(UW_HOVER_PICK_MS);
+  assert.deepEqual(picks, ["a", "c"], "Only the item the pointer stays on is picked");
+
+  // Cancel (the panel went away, or the page closed) drops a pending pick.
+  hover.enter("d");
+  hover.cancel();
+  advance(1000);
+  assert.deepEqual(picks, ["a", "c"]);
 }
 
 // ── 3. Arrow keys walk the rows ──

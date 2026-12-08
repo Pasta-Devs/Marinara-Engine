@@ -145,7 +145,7 @@ import {
 } from "./LibraryKit";
 import { TagFilter, countItemTags, matchesPickedTags } from "./TagFilter";
 import { UwLayout, UwPanel, UwPanelHint, UwShowPanel, useUwPanelOn } from "./ultrawide/UwPanel";
-import { uwActivation, uwStep } from "./ultrawide/uw-select";
+import { useUwHoverPick, uwStep } from "./ultrawide/uw-select";
 import { LorebookDetail, PresetDetail } from "./ultrawide/LibraryDetailPanels";
 import { useTranslation as useUiTranslation } from "react-i18next";
 
@@ -283,8 +283,8 @@ function ListPage<T extends { id: string }>({
   uw,
 }: {
   /**
-   * Ultrawide: the side panel for the picked row (wide main areas only). A click then picks a row and a double-click
-   * or Enter on the picked row opens it; without it (or below wide) a click opens the row as before.
+   * Ultrawide: the side panel for the picked row (wide main areas only). It shows the row the mouse rests on or the
+   * keyboard moves to; a click or Enter opens the row, as on every other screen (ultrawide/uw-select.ts).
    */
   uw?: { pageKey: string; panel: (row: T) => ReactNode };
   title: string;
@@ -337,14 +337,14 @@ function ListPage<T extends { id: string }>({
   const uwOn = useUwPanelOn(uw?.pageKey ?? "") && !!uw;
   const [picked, setPicked] = useState<string | null>(null);
   const uwPicked = uwOn && !kit?.selection.on ? picked : null;
-  const activate = (row: T, event?: { shiftKey: boolean; detail?: number }) => {
+  const activate = (row: T, event?: { shiftKey: boolean }) => {
     if (suppress.blocked()) return;
     // Shift+click picks every row from the last one picked (selection mode).
     if (kit?.selection.on) kit.selection.toggle(row.id, event?.shiftKey === true);
-    else if (uwActivation({ panelOn: uwOn, picked, id: row.id, clicks: event?.detail ?? 0 }) === "pick")
-      setPicked(row.id);
     else onOpen(row);
   };
+  /** With the panel showing: the row the mouse rests on is picked (not in select mode). */
+  const hoverPick = useUwHoverPick(uwOn && !kit?.selection.on, setPicked);
   /** With the panel showing: a row the keyboard lands on is picked, and Up / Down (Home / End) walk the rows. */
   const pickOnKeyboardFocus = (row: T) => (event: ReactFocusEvent<HTMLElement>) => {
     if (
@@ -423,6 +423,7 @@ function ListPage<T extends { id: string }>({
       data-uw-row={uw ? row.id : undefined}
       onClick={(event) => activate(row, event)}
       onFocus={pickOnKeyboardFocus(row)}
+      {...hoverPick(row.id)}
       onKeyDown={(event) => {
         // Only keys on the row itself: Enter on its ⋯ or a Get button inside belongs to that button.
         if (event.target !== event.currentTarget) return;
@@ -455,7 +456,7 @@ function ListPage<T extends { id: string }>({
       selected: !!kit?.selection.has(row.id),
       picked: uwPicked === row.id,
       onActivate: (event) => activate(row, event),
-      props: rowProps(row, folderId),
+      props: { ...rowProps(row, folderId), ...hoverPick(row.id) },
       more: kit ? (
         <KitMoreButton
           className="ov-card__more"
@@ -593,8 +594,8 @@ export type GalleryExtra = {
   selected: boolean;
   /** Ultrawide: the tile the side panel shows. */
   picked?: boolean;
-  /** The click (its `detail` tells a double-click), or nothing for the keyboard. */
-  onActivate: (event?: { shiftKey: boolean; detail?: number }) => void;
+  /** The click (Shift picks a range in select mode), or nothing for the keyboard. */
+  onActivate: (event?: { shiftKey: boolean }) => void;
   props: Record<string, unknown>;
   more: ReactNode;
 };

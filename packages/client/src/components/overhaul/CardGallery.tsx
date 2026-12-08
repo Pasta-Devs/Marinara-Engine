@@ -96,7 +96,7 @@ import { avatarPreviewSrc } from "../../lib/avatar-preview";
 import { sortItemsByTokens } from "../../lib/panel-sort";
 import { useUIStore } from "../../stores/ui.store";
 import { UwLayout, UwPanel, UwPanelHint, UwShowPanel, useUwPanelOn } from "./ultrawide/UwPanel";
-import { uwActivation, uwStep } from "./ultrawide/uw-select";
+import { useUwHoverPick, uwStep } from "./ultrawide/uw-select";
 import { CharacterDetail, PersonaDetail, type UwCardSummary } from "./ultrawide/LibraryDetailPanels";
 
 /** A cropped avatar's crop is square, but the picture boxes here are not (portrait cards, list thumbnails), and the
@@ -443,18 +443,17 @@ export function CardGallery({
       if (card) menu.open(card.name, cardActions(card), { x: 0, y: 0 });
     },
   });
-  // Ultrawide: with the side panel showing, a click picks the card (the panel shows it) and a double-click or Enter
-  // on the picked card opens it; without the panel a click opens it, as before (ultrawide/uw-select.ts).
+  // Ultrawide: with the side panel showing, the panel shows the card the mouse rests on or the keyboard moves to; a
+  // click or Enter opens the card, as on every other screen (ultrawide/uw-select.ts).
   const uwPageKey = `library-${kind}`;
   const uwOn = useUwPanelOn(uwPageKey);
   const [picked, setPicked] = useState<string | null>(null);
-  const activate = (card: GalleryCard, event?: { shiftKey: boolean; detail?: number }) => {
+  const activate = (card: GalleryCard, event?: { shiftKey: boolean }) => {
     if (suppress.blocked()) return;
     if (selection.on) selection.toggle(card.id, event?.shiftKey === true);
-    else if (uwActivation({ panelOn: uwOn, picked, id: card.id, clicks: event?.detail ?? 0 }) === "pick")
-      setPicked(card.id);
     else onOpen(card.id);
   };
+  const hoverPick = useUwHoverPick(uwOn && !selection.on, setPicked);
   /** The arrow keys move focus between cards; with the panel showing, the card they land on is picked. */
   const pickOnKeyboardFocus = (card: GalleryCard) => (event: FocusEvent<HTMLElement>) => {
     if (uwOn && !selection.on && event.currentTarget.matches(":focus-visible")) setPicked(card.id);
@@ -518,6 +517,7 @@ export function CardGallery({
       className={cn("ov-card", selection.has(card.id) && "is-selected", uwPicked === card.id && "uw-picked")}
       data-card-library-card={card.id}
       {...bindDrag(card.id, folderId)}
+      {...hoverPick(card.id)}
       onContextMenu={(event) => menu.openFromEvent(event, card.name, cardActions(card))}
     >
       {/* The picture and the name open the same card: one Tab stop (the name), and in select mode both say whether
@@ -630,6 +630,7 @@ export function CardGallery({
       data-card-library-card={card.id}
       onClick={(event) => activate(card, event)}
       onFocus={pickOnKeyboardFocus(card)}
+      {...hoverPick(card.id)}
       onKeyDown={(event) => {
         if (event.key === "Enter" && event.target === event.currentTarget) activate(card);
         else if (uwOn && event.target === event.currentTarget) stepRow(event);

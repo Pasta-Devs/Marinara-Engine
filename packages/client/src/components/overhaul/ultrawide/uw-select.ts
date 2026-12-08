@@ -1,28 +1,70 @@
 // ──────────────────────────────────────────────
-// Ultrawide: what a click or Enter on a Library item does
+// Ultrawide: what a click, a pointer or a key does to a Library item
 //
-// With the side panel showing, one click (or Enter, or an arrow key) picks the item and the panel shows it; a
-// double-click, or Enter on the item already picked, opens it as a full page. Without the panel (below wide, or the
-// person hid it) every click opens the item, as it always has.
+// A click opens the item on every screen, as at 1440 and on tablets and phones (owner, Dec 8: QC panel 5, X1). With
+// the side panel showing, the panel follows the item the mouse rests on, or the one the keyboard moves to (Tab, the
+// arrow keys); Enter opens it. A pointer only passing over items on its way somewhere (to the panel) changes nothing:
+// the panel moves once the pointer has rested on one item for a moment.
 // ──────────────────────────────────────────────
+import { useEffect, useRef, useState } from "react";
 
-export type UwActivation = "open" | "pick";
+/** How long the mouse rests on an item before the panel shows it. */
+export const UW_HOVER_PICK_MS = 180;
+
+type Timers = {
+  set: (run: () => void, ms: number) => unknown;
+  clear: (handle: unknown) => void;
+};
 
 /**
- * `clicks` is the click's `detail`: 1 for a single click, 2 for the second click of a double-click, 0 when the
- * keyboard pressed it (Enter or Space on a button).
+ * The hover rule on its own (tests drive it with fake timers): `enter(id)` when the mouse comes onto an item,
+ * `leave()` when it goes; `pick` runs only for an item the mouse stayed on for `delay` ms.
  */
-export function uwActivation(options: {
-  panelOn: boolean;
-  picked: string | null;
-  id: string;
-  clicks: number;
-}): UwActivation {
-  const { panelOn, picked, id, clicks } = options;
-  if (!panelOn) return "open";
-  if (clicks >= 2) return "open";
-  if (clicks === 0 && picked === id) return "open";
-  return "pick";
+export function createHoverPick(pick: (id: string) => void, timers: Timers, delay = UW_HOVER_PICK_MS) {
+  let handle: unknown = null;
+  const cancel = () => {
+    if (handle !== null) timers.clear(handle);
+    handle = null;
+  };
+  return {
+    enter(id: string) {
+      cancel();
+      handle = timers.set(() => {
+        handle = null;
+        pick(id);
+      }, delay);
+    },
+    leave: cancel,
+    cancel,
+  };
+}
+
+const windowTimers: Timers = {
+  set: (run, ms) => window.setTimeout(run, ms),
+  clear: (handle) => window.clearTimeout(handle as number),
+};
+
+/**
+ * Mouse handlers for an item while the side panel shows: resting on it picks it. Nothing (an empty object) without the
+ * panel, so below wide and on touch screens an item has no hover behaviour at all.
+ */
+export function useUwHoverPick(on: boolean, pick: (id: string) => void) {
+  const pickRef = useRef(pick);
+  useEffect(() => {
+    pickRef.current = pick;
+  });
+  const [hover] = useState(() => createHoverPick((id) => pickRef.current(id), windowTimers));
+  useEffect(() => {
+    if (!on) hover.cancel();
+    return hover.cancel;
+  }, [on, hover]);
+  return (id: string) =>
+    on
+      ? {
+          onMouseEnter: () => hover.enter(id),
+          onMouseLeave: hover.leave,
+        }
+      : {};
 }
 
 /** The next item for an arrow key in a one-column list (rows), or null to leave the key alone. */
