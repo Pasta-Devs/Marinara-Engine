@@ -1201,6 +1201,21 @@ for (const book of books) {
 - Forms também aceitam tags de palavra-chave: `wardrobe.list` dá a elas `triggerTags`, e `wardrobe.setTags` as mantém.
   Engines mais antigos descartam as palavras-chave em Forms.
 
+### Capability API 1.844: o jogador do chat
+
+O jogador de um chat pode ser um card de Personas ou um card interpretado de Characters, e um card pode mudar entre as duas
+bibliotecas sem sair dos chats dele. `getChat` e `listChats` agora dão a cada chat `player`: o `id` do card e a
+`library` onde ele está agora, ou `null` quando o chat não tem jogador ou o card dele não existe mais.
+
+`personaId` continua sendo o campo armazenado de Personas. Ele fica vazio quando o usuário interpreta um card de Characters, e ainda
+guarda o id de uma persona depois que esse card vai para Characters, então leia `player` para saber quem o usuário interpreta. Engines mais antigos
+omitem `player`; use `personaId` como alternativa nesse caso.
+
+```ts
+const chat = await api.runtime.persistence.getChat(chatId);
+const playerId = chat?.player !== undefined ? (chat.player?.id ?? null) : (chat?.personaId ?? null);
+```
+
 ### Capability API 1.843: tags de palavra-chave
 
 As tags de uma roupa podem funcionar como palavras-chave (as de uma Form também, desde a 1.845). Quando uma das duas últimas mensagens cita uma palavra-chave (palavra inteira, sem distinguir maiúsculas de minúsculas), `<current_wardrobe>` lembra ao narrador que o proprietário tem essa roupa ou Form, no máximo três por pessoa e turno. As próprias tags nunca são enviadas ao modelo.

@@ -33,6 +33,8 @@ O cabeçalho reúne as partes que você mais usa:
 - O menu **…** (**More actions**, mais ações) reúne:
   - **Ask Professor Mari** (falar com a Professor Mari) abre uma conversa sobre este card.
   - **Export character**. Veja [Importar e exportar cards de personagem](import-export.md).
+  - **Move to Personas** (mover para Personas), que coloca este mesmo card entre as suas personas. Veja [Mover um card entre Characters e Personas](personas.md#move-a-card-between-characters-and-personas).
+
   - **Import character as persona**, que copia este card para uma nova persona. Veja [Personas](personas.md).
   - **Duplicate character**.
   - **Delete character**.
