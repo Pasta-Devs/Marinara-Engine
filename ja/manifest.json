@@ -49,8 +49,8 @@
     },
     {
       "path": "agents/built-in-agents.md",
-      "sha256": "6d8014146533ec05cccf180a51610370dc9bdf402eec247a5dad9cf83fdd0041",
-      "bytes": 50333
+      "sha256": "9b6f3bc33547c0293dfade5877185655f504d835ad2b0637ed52d0f50cea7426",
+      "bytes": 50507
     },
     {
       "path": "agents/custom-agents.md",
@@ -734,8 +734,8 @@
     },
     {
       "path": "roleplay/getting-started.md",
-      "sha256": "8183cea771300c44ca3344f8122c156ddad2e0b3ec9d529c006aaf70ac4853c6",
-      "bytes": 28604
+      "sha256": "1129fa04003af24fd5ade39a642574ae88bc7b84eb1994f40faf03f0a5fbfdb7",
+      "bytes": 28800
     },
     {
       "path": "roleplay/hud-and-trackers.md",

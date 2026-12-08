@@ -202,7 +202,7 @@ Roleplay(롤플레이)는 이야기를 위한 채팅 모드입니다. 메시지 
 
 ## CYOA 선택지
 
-CYOA는 Choose Your Own Adventure의 약자입니다. CYOA Choices 에이전트는 기본적으로 꺼져 있으며 Roleplay에서만 작동합니다. 켜면 답변 뒤에 클릭할 수 있는 선택지 버튼이 붙고, 선택지를 클릭하면 그 내용이 다음 메시지로 전송됩니다. 선택지를 합치거나 먼저 고치려면 **Settings → General → Input & Editing**(설정 → 일반 → 입력 및 편집)에서 **Add CYOA choices to the message box instead of sending them**(CYOA 선택지를 전송하지 않고 메시지 입력란에 추가)을 켜세요. 그러면 선택지를 클릭했을 때 그 텍스트가 메시지 입력란에 추가됩니다.
+CYOA는 Choose Your Own Adventure의 약자입니다. CYOA Choices 에이전트는 기본적으로 꺼져 있으며 Roleplay에서만 작동합니다. 켜면 답변 뒤에 클릭할 수 있는 선택지 버튼이 붙고, 선택지를 클릭하면 그 내용이 다음 메시지로 전송됩니다. 새 선택지를 받으려면 **Re-roll**(리롤)을, 새 선택지가 무엇을 해야 하는지 입력하려면 **Guided**(가이드)를 클릭하세요. 선택지를 합치거나 먼저 고치려면 **Settings → General → Input & Editing**(설정 → 일반 → 입력 및 편집)에서 **Add CYOA choices to the message box instead of sending them**(CYOA 선택지를 전송하지 않고 메시지 입력란에 추가)을 켜세요. 그러면 선택지를 클릭했을 때 그 텍스트가 메시지 입력란에 추가됩니다.
 
 ## 문제 해결
 

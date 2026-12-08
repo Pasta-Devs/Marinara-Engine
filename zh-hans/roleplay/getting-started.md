@@ -200,7 +200,7 @@ Roleplay(角色扮演) 是用来讲故事的聊天模式。它会在消息背后
 
 ## CYOA 选项
 
-CYOA 是 Choose Your Own Adventure(自选冒险) 的缩写。CYOA Choices 智能体默认关闭，而且只在 Roleplay 里有效。开启后，它会在回复之后加上可点击的选项按钮，点一个选项，它就作为你的下一条消息发出去。想合并几个选项，或者先改一改再发，就在 **Settings → General → Input & Editing**(设置 → 常规 → 输入与编辑) 中开启 **Add CYOA choices to the message box instead of sending them**(把 CYOA 选项放进消息框，而不是直接发送)。之后点击选项只会把它的文字加进消息框。
+CYOA 是 Choose Your Own Adventure(自选冒险) 的缩写。CYOA Choices 智能体默认关闭，而且只在 Roleplay 里有效。开启后，它会在回复之后加上可点击的选项按钮，点一个选项，它就作为你的下一条消息发出去。点击 **Re-roll**(重掷) 换一批新选项，或者点击 **Guided**(引导) 输入新的一批选项要做什么。想合并几个选项，或者先改一改再发，就在 **Settings → General → Input & Editing**(设置 → 常规 → 输入与编辑) 中开启 **Add CYOA choices to the message box instead of sending them**(把 CYOA 选项放进消息框，而不是直接发送)。之后点击选项只会把它的文字加进消息框。
 
 ## 故障排查
 

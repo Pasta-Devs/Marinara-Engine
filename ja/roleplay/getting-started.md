@@ -202,7 +202,7 @@ Roleplayは物語のためのチャットモードです。メッセージの背
 
 ## CYOAの選択肢
 
-CYOAはChoose Your Own Adventureの略です。CYOA Choicesエージェントはデフォルトでオフで、Roleplayでのみ動作します。オンにすると、返信の後にクリックできる選択肢のボタンが追加され、クリックするとそれが次のメッセージとして送信されます。選択肢を組み合わせたり、先に編集したりするには、**Settings → General → Input & Editing**(設定 → 一般 → 入力と編集)で**Add CYOA choices to the message box instead of sending them**(CYOAの選択肢を送信せずメッセージ入力欄に追加する)をオンにします。すると、選択肢をクリックしたときに、その文章がメッセージ入力欄に追加されます。
+CYOAはChoose Your Own Adventureの略です。CYOA Choicesエージェントはデフォルトでオフで、Roleplayでのみ動作します。オンにすると、返信の後にクリックできる選択肢のボタンが追加され、クリックするとそれが次のメッセージとして送信されます。**Re-roll**(振り直し)をクリックすると新しい選択肢が作られ、**Guided**(ガイド付き)をクリックすると新しい選択肢で何をしたいかを入力できます。選択肢を組み合わせたり、先に編集したりするには、**Settings → General → Input & Editing**(設定 → 一般 → 入力と編集)で**Add CYOA choices to the message box instead of sending them**(CYOAの選択肢を送信せずメッセージ入力欄に追加する)をオンにします。すると、選択肢をクリックしたときに、その文章がメッセージ入力欄に追加されます。
 
 ## トラブルシューティング
 
