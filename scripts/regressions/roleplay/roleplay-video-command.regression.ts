@@ -282,6 +282,12 @@ try {
       assert.equal(requests.comfy.length, clipsBefore, `${mode}: the first frame makes no clip of its own`);
       assert.equal(requests.images, picturesBefore + 1, `${mode}: the first frame is drawn`);
       assert.ok(firstFrameId, `${mode}: the retry names the picture it drew`);
+      if (description) {
+        // A typed /illustrate prompt has no writer, so the named character's look is added to it.
+        const sent = String(JSON.parse(requests.imageBodies.at(-1) ?? "{}").prompt ?? "");
+        assert.match(sent, /Bram ducks/u, `${mode}: the typed subject is drawn`);
+        assert.match(sent, /Bram wears a red scarf/u, `${mode}: with the named character's appearance`);
+      }
       const animated = await h.app.inject({
         method: "POST",
         url: "/api/gallery/generate-scene-video",

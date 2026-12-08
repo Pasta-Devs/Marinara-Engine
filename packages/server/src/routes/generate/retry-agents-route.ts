@@ -3974,8 +3974,19 @@ async function applyRetryResultEffects(args: {
           isManualIllustratorImageRequest ||
           (forceImageGeneration && !usesChatIllustratorSettings) ||
           illData.shouldGenerate === true;
-        const imagePrompt = ((illData.prompt as string) ?? "").trim();
-        const negativePrompt = ((illData.negativePrompt as string) ?? "").trim();
+        // A typed /illustrate prompt (as reviewed) is the subject; the chat's style and the named cast's
+        // appearance are added around it below, like a written prompt.
+        const subjectOnly = illustratorPromptReviewOverride?.subjectOnly === true;
+        const imagePrompt = (
+          (subjectOnly ? illustratorPromptReviewOverride?.prompt : undefined) ??
+          (illData.prompt as string) ??
+          ""
+        ).trim();
+        const negativePrompt = (
+          (subjectOnly ? illustratorPromptReviewOverride?.negativePrompt : undefined) ??
+          (illData.negativePrompt as string) ??
+          ""
+        ).trim();
         const style = ((illData.style as string) ?? "").trim();
         const illCharacters = Array.isArray(illData.characters) ? (illData.characters as string[]) : [];
 
@@ -4184,19 +4195,18 @@ async function applyRetryResultEffects(args: {
 
             // Collect optional character visual context. Prefer avatar portraits
             // for references, then fall back to full-body sprites.
-            const subjectOnly = illustratorPromptReviewOverride?.subjectOnly === true;
             const avatarReferencesOn =
               usesChatIllustratorSettings && typeof chatMeta.illustratorUseAvatarReferences === "boolean"
                 ? chatMeta.illustratorUseAvatarReferences
                 : imagePromptAgent?.resolved.settings?.useAvatarReferences === true;
             // The image model gets none for "Prompt writer", or for "Automatic" when it cannot take them.
             const imageModelGetsReferences =
-              !subjectOnly &&
-              (!usesChatIllustratorSettings ||
-                imageModelGetsReferencePictures(chatMeta, imagePromptAgent?.resolved.settings, imgConnFull));
+              !usesChatIllustratorSettings ||
+              imageModelGetsReferencePictures(chatMeta, imagePromptAgent?.resolved.settings, imgConnFull);
             const useAvatarRefs = imageModelGetsReferences && avatarReferencesOn;
+            // A typed prompt has no writer to describe who is in it, so the named cast's look always comes along.
             const includeCharacterAppearance =
-              !subjectOnly &&
+              subjectOnly ||
               (usesChatIllustratorSettings && typeof chatMeta.illustratorIncludeCharacterAppearance === "boolean"
                 ? chatMeta.illustratorIncludeCharacterAppearance
                 : imagePromptAgent?.resolved.settings?.includeCharacterAppearance === true);
@@ -4230,16 +4240,20 @@ async function applyRetryResultEffects(args: {
               // The same cast its clips use: the chat's characters, a character used as the user, and the persona.
               ...clipCast,
               requestedNames: illCharacters.filter((name): name is string => typeof name === "string"),
-              promptText: [
-                [...agentContext.recentMessages].reverse().find((message) => message.role === "user")?.content ?? "",
-                imagePrompt,
-                style,
-                typeof illData.reason === "string" ? illData.reason : "",
-                agentContext.mainResponse ?? "",
-              ].join("\n"),
+              // A typed prompt pictures only who it names.
+              promptText: subjectOnly
+                ? imagePrompt
+                : [
+                    [...agentContext.recentMessages].reverse().find((message) => message.role === "user")?.content ??
+                      "",
+                    imagePrompt,
+                    style,
+                    typeof illData.reason === "string" ? illData.reason : "",
+                    agentContext.mainResponse ?? "",
+                  ].join("\n"),
               fallbackToChatCharacters: false,
               includeReferenceImages: useAvatarRefs,
-              includePersonaWhenMentionedInPrompt: false,
+              includePersonaWhenMentionedInPrompt: subjectOnly,
               includeWardrobeExtras: imageConnectionTakesEntryPictures(imgConnFull),
               // A reference budget picks among all of them (#10227); without one the location keeps a slot.
               maxReferences: spatialLocationReferenceImage && referenceRoom === null ? 5 : 6,
@@ -4272,18 +4286,20 @@ async function applyRetryResultEffects(args: {
                   ...referenceResolution.appearanceSources,
                 ],
                 // No `characters` list at all: the writer didn't say who is visible, so the resolver's cast stands.
-                pictured: Array.isArray(illData.characters)
-                  ? illCharacters.filter((name): name is string => typeof name === "string")
-                  : null,
+                pictured:
+                  !subjectOnly && Array.isArray(illData.characters)
+                    ? illCharacters.filter((name): name is string => typeof name === "string")
+                    : null,
                 characterPrompts: illustratorCharacterPrompts,
                 wroteCaptions: Array.isArray(illData.characterPrompts) && illData.characterPrompts.length > 0,
                 resolution: referenceResolution,
                 prompt: fullPrompt,
                 // Same rule as `agentAttachesCardAppearance`: who was handed the card appearance reference.
                 writerHadAppearance:
-                  imagePromptAgent?.resolved.type === "illustrator"
+                  !subjectOnly &&
+                  (imagePromptAgent?.resolved.type === "illustrator"
                     ? agentContext.memory._illustratorCaptionAppearanceReference === true
-                    : imagePromptAgent?.resolved.settings?.includeCharacterAppearance === true,
+                    : imagePromptAgent?.resolved.settings?.includeCharacterAppearance === true),
               });
               if (appearanceBlock) {
                 fullPrompt += `\n\n${appearanceBlock}`;
@@ -4363,7 +4379,7 @@ async function applyRetryResultEffects(args: {
             const promptSubmission = resolveIllustratorPromptSubmission({
               generatedPrompt: compiledPrompt.prompt,
               generatedNegativePrompt: finalNegativePrompt,
-              reviewOverride: illustratorPromptReviewOverride,
+              reviewOverride: subjectOnly ? null : illustratorPromptReviewOverride,
             });
             const fallbackCompiledPrompt = imageFallback
               ? compileImagePrompt({
@@ -4397,7 +4413,7 @@ async function applyRetryResultEffects(args: {
                       requestedNegativePrompt,
                       imageFallback,
                     ),
-                    reviewOverride: illustratorPromptReviewOverride,
+                    reviewOverride: subjectOnly ? null : illustratorPromptReviewOverride,
                   })
                 : null;
             const providerAwareImageFallback =

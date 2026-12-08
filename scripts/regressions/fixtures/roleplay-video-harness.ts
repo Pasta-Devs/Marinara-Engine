@@ -88,6 +88,8 @@ export async function startRoleplayVideoHarness(name: string) {
       agent: [] as string[],
       comfy: [] as string[],
       images: 0,
+      /** Image request bodies, newest last. */
+      imageBodies: [] as string[],
     };
     // beforeVideo runs once when the next clip reaches the video service (after the reply is saved).
     const hooks: { beforeVideo: (() => Promise<void>) | null } = { beforeVideo: null };
@@ -121,6 +123,7 @@ export async function startRoleplayVideoHarness(name: string) {
       }
       if (url.endsWith("/images/generations")) {
         requests.images++;
+        requests.imageBodies.push(body);
         return json({ data: [{ b64_json: png.toString("base64") }] });
       }
       const messages = JSON.stringify(JSON.parse(body).messages ?? []);
