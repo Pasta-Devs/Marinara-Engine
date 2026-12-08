@@ -91,7 +91,7 @@ export function TagFilterPicker({
           aria-pressed={matchMode === "all"}
           onClick={() => onMatchModeChange("all")}
           className={cn(
-            "flex-1 rounded-l-lg px-2.5 py-1.5 text-[0.6875rem] font-medium transition-colors max-sm:min-h-10 max-sm:text-[13px]",
+            "flex-1 whitespace-nowrap rounded-l-lg px-2.5 py-1.5 text-[0.6875rem] font-medium transition-colors max-sm:min-h-10 max-sm:text-[13px]",
             matchMode === "all"
               ? "bg-[var(--primary)] text-[var(--primary-foreground)]"
               : "text-[var(--muted-foreground)] hover:bg-foreground/[0.06] hover:text-foreground",
@@ -104,7 +104,7 @@ export function TagFilterPicker({
           aria-pressed={matchMode === "any"}
           onClick={() => onMatchModeChange("any")}
           className={cn(
-            "flex-1 rounded-r-lg px-2.5 py-1.5 text-[0.6875rem] font-medium transition-colors max-sm:min-h-10 max-sm:text-[13px]",
+            "flex-1 whitespace-nowrap rounded-r-lg px-2.5 py-1.5 text-[0.6875rem] font-medium transition-colors max-sm:min-h-10 max-sm:text-[13px]",
             matchMode === "any"
               ? "bg-[var(--primary)] text-[var(--primary-foreground)]"
               : "text-[var(--muted-foreground)] hover:bg-foreground/[0.06] hover:text-foreground",
