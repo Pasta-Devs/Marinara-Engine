@@ -225,6 +225,8 @@ export function AvatarGenerationModal({
   /** The gallery picture the current result was kept as; none means closing would lose it. */
   const [savedImageId, setSavedImageId] = useState<string | null>(null);
   const [generating, setGenerating] = useState(false);
+  /** The running request, so Stop can end it (as the sprite generator's Stop generating does). */
+  const generationControllerRef = useRef<AbortController | null>(null);
   const [saving, setSaving] = useState(false);
   const [reviewItems, setReviewItems] = useState<ImagePromptReviewItem[]>([]);
   const [reviewSubmitting, setReviewSubmitting] = useState(false);
@@ -553,7 +555,11 @@ export function AvatarGenerationModal({
     if (fullPrompt ? !fullPrompt.prompt.trim() : !appearance.trim()) return;
     if (isStickerSheet && sheetNames.length === 0) return;
     setGenerating(true);
+    // The result column shows the wait (and Stop) in the picture's place, so nothing jumps when it arrives.
+    setShowResult(true);
     sheetCells.reset();
+    const controller = new AbortController();
+    generationControllerRef.current = controller;
     try {
       let promptOverrides: ImagePromptOverride[] | undefined;
       // Pictures past what the connection takes stay in the row, marked "Not sent", and are not read.
@@ -587,6 +593,7 @@ export function AvatarGenerationModal({
       const result = await api.post<AvatarGenerationResponse>(
         "/characters/avatar-generation",
         buildPayload(referenceImages, promptOverrides),
+        { signal: controller.signal },
       );
       setGeneratedAvatar(result.image);
       setGeneratedPrompt(result.prompt);
@@ -604,6 +611,7 @@ export function AvatarGenerationModal({
         }
       }
     } catch (error) {
+      if (controller.signal.aborted) return;
       toast.error(
         error instanceof Error
           ? error.message
@@ -618,6 +626,7 @@ export function AvatarGenerationModal({
             ),
       );
     } finally {
+      if (generationControllerRef.current === controller) generationControllerRef.current = null;
       setReviewSubmitting(false);
       setGenerating(false);
     }
@@ -1076,7 +1085,7 @@ export function AvatarGenerationModal({
                 />
               </div>
 
-              {picturesAlwaysShown && !(showResult && generatedAvatar) ? (
+              {picturesAlwaysShown && !(showResult && (generatedAvatar || generating)) ? (
                 referenceChooser
               ) : (
                 <div className="flex flex-col gap-3">
@@ -1102,6 +1111,26 @@ export function AvatarGenerationModal({
                       isWide ? "aspect-video" : "aspect-square",
                     )}
                   >
+                    {generating && (
+                      // The sprite generator's wait: what is happening, how long it takes, and Stop.
+                      <div
+                        role="status"
+                        data-avatar-generation-wait=""
+                        className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-[var(--secondary)]/90 p-3 text-center"
+                      >
+                        <Spinner size="lg" className="text-[var(--primary)]" />
+                        <p className="text-[0.6875rem] text-[var(--muted-foreground)] max-sm:text-[13px]">
+                          {localizeUi("ui.ui.spritegenerationmodal.thisMayTake3060SecondsDependingOnThe")}
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => generationControllerRef.current?.abort()}
+                          className="rounded-lg px-3 py-1.5 text-xs text-[var(--muted-foreground)] ring-1 ring-[var(--border)] transition-colors hover:bg-[var(--background)] hover:text-[var(--foreground)] max-sm:min-h-11 touch:min-h-11"
+                        >
+                          {localizeUi("ui.ui.spritegenerationmodal.stopGenerating")}
+                        </button>
+                      </div>
+                    )}
                     {previewSrc ? (
                       <button
                         type="button"
