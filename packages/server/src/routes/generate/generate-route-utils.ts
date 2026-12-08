@@ -740,9 +740,17 @@ function appendPromptMessageContent(target: PromptRoleMessage, source: PromptRol
 export function appendNonLeadingSystemMessagesToLastUser<T extends PromptRoleMessage>(messages: T[]): T[] {
   const result: T[] = [];
   let pastLeadingSystem = false;
+  // The last message of the older history part (Recent History) keeps its own text: a block between the parts is
+  // never joined onto it.
+  let lastPast = -1;
+  messages.forEach((message, index) => {
+    if (message.historyPart === "past") lastPast = index;
+  });
+  let lastPastClone: T | undefined;
 
-  for (const message of messages) {
+  for (const [index, message] of messages.entries()) {
     const cloned = clonePromptRoleMessage(message);
+    if (index === lastPast) lastPastClone = cloned;
     if (!pastLeadingSystem) {
       if (cloned.role !== "system") pastLeadingSystem = true;
       result.push(cloned);
@@ -758,7 +766,8 @@ export function appendNonLeadingSystemMessagesToLastUser<T extends PromptRoleMes
         (landedOn.role === "user" || landedOn.role === "assistant") &&
         !landedOn.tool_calls?.length &&
         !(landedOn.role === "assistant" && landedOn.providerMetadata) &&
-        landedOn.historyCacheBreakpoint !== true;
+        landedOn.historyCacheBreakpoint !== true &&
+        landedOn !== lastPastClone;
       if (canJoin) appendPromptMessageContent(landedOn!, converted);
       else result.push(converted as T);
       continue;
@@ -776,15 +785,28 @@ export function appendNonLeadingSystemMessagesToLastUser<T extends PromptRoleMes
  * joins it to an assistant reply right before it: roles must alternate, and a chat template such as llama.cpp's refuses
  * two assistant turns at the end.
  */
+/**
+ * Whether same-role formatting must keep the end of the older history part (Recent History) a turn of its own: when
+ * the connection caches, or the fallback that answers when it fails does. The send path and Peek use this one rule, so
+ * Peek shows the turns that are sent.
+ */
+export function keepsHistoryCacheBoundary(
+  connection: { enableCaching?: unknown } | null | undefined,
+  fallback: { enableCaching?: unknown } | null | undefined,
+): boolean {
+  return connection?.enableCaching === "true" || fallback?.enableCaching === "true";
+}
+
 export function postProcessMessages(
   messages: ChatMessage[],
   parameters: Pick<StoredGenerationParameters, "strictRoleFormatting" | "singleUserMessage"> = {},
   endsOnPrefill = false,
+  options: { keepHistoryCacheBoundary?: boolean } = {},
 ): ChatMessage[] {
   const single = parameters.singleUserMessage === true;
   const prefill = endsOnPrefill && single ? messages.at(-1) : undefined;
   if (prefill?.role === "assistant") {
-    return [...postProcessMessages(messages.slice(0, -1), parameters), clonePromptRoleMessage(prefill)];
+    return [...postProcessMessages(messages.slice(0, -1), parameters, false, options), clonePromptRoleMessage(prefill)];
   }
   const apply = parameters.strictRoleFormatting !== false && !single;
   const source = apply ? appendNonLeadingSystemMessagesToLastUser(messages) : messages;
@@ -812,9 +834,16 @@ export function postProcessMessages(
       previous.role === message.role &&
       !protocolMessage &&
       !previous.tool_calls?.length &&
-      !(message.role === "assistant" && (previous.providerMetadata || message.providerMetadata));
+      !(message.role === "assistant" && (previous.providerMetadata || message.providerMetadata)) &&
+      // A caching connection keeps the end of the older history part (Recent History) a turn of its own, so the cache
+      // breakpoint there still covers only text that is the same next turn.
+      // Single User Message still folds everything into one turn.
+      !(options.keepHistoryCacheBoundary && apply && previous.historyCacheBreakpoint);
     if (canMerge && (leadingSystem || apply || single)) {
       appendPromptMessageContent(previous, message);
+      // The merged turn now ends where this message ended.
+      if (message.historyCacheBreakpoint) previous.historyCacheBreakpoint = true;
+      else delete previous.historyCacheBreakpoint;
     } else {
       result.push(message);
     }

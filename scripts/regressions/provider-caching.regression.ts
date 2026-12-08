@@ -45,6 +45,14 @@ const server = createServer(async (request, response) => {
             prompt_tokens_details: { cached_tokens: 60, cache_write_tokens: 5 },
           },
         };
+  if (
+    request.url?.startsWith("/refuse-tool/") &&
+    (body.messages as Array<{ role?: string }> | undefined)?.some((message) => message.role === "tool")
+  ) {
+    response.writeHead(400, { "content-type": "application/json" });
+    response.end(JSON.stringify({ error: { message: "Unexpected role 'tool'" } }));
+    return;
+  }
   if (request.url?.includes("streamGenerateContent")) {
     response.writeHead(200, { "content-type": "text/event-stream" });
     response.end(`data: ${JSON.stringify(payload)}\n\n`);
@@ -180,6 +188,72 @@ try {
       .map((message: any) => JSON.stringify(message.content));
     assert.equal(marked.length, 2);
     assert.ok(marked[1]!.includes("Past reply"), "OpenRouter Claude marks the end of the older part too");
+    // An empty tool round after the older part is folded into one user turn on the wire; the mark must still land on
+    // the end of the older part, not one message early or late.
+    const withToolRound: ChatMessage[] = [
+      ...split.slice(0, 4),
+      {
+        role: "assistant",
+        content: "",
+        tool_calls: [{ id: "probe-1", type: "function", function: { name: "probe", arguments: "{}" } }],
+      },
+      { role: "tool", tool_call_id: "probe-1", content: "probe done" },
+      ...split.slice(4),
+    ];
+    await openRouter.chatComplete(withToolRound, {
+      model: "anthropic/claude-opus-5",
+      stream: false,
+      enableCaching: true,
+    });
+    const sent = requests.at(-1)!.messages as Array<{ content: unknown }>;
+    const markedAfterFold = sent
+      .filter((message) => JSON.stringify(message.content).includes("cache_control"))
+      .map((message) => JSON.stringify(message.content));
+    assert.equal(markedAfterFold.length, 2);
+    assert.ok(markedAfterFold[1]!.includes("Past reply"), "a folded tool round does not move the history mark");
+    assert.equal(JSON.stringify(sent).includes("historyCacheAnchor"), false, "the anchor never reaches the wire");
+    // A gateway that refused the tool role gets alternating turns: the older part's last user turn folds together
+    // with the scene injection after it. The mark must stay on the older text inside that folded turn.
+    const strict = new OpenAIProvider(
+      `${baseUrl}/refuse-tool/v1`,
+      "test",
+      undefined,
+      undefined,
+      undefined,
+      "openrouter",
+    );
+    const model = "anthropic/claude-opus-5";
+    await strict
+      .chatComplete(
+        [
+          { role: "user", content: "Run the probe." },
+          {
+            role: "assistant",
+            content: "Running it.",
+            tool_calls: [{ id: "probe-2", type: "function", function: { name: "probe", arguments: "{}" } }],
+          },
+          { role: "tool", tool_call_id: "probe-2", content: "probe done" },
+        ],
+        { model, stream: false },
+      )
+      .catch(() => undefined);
+    await strict.chatComplete(
+      [
+        { role: "system", content: "Stable system" },
+        { role: "assistant", content: "Old reply" },
+        { role: "user", content: "Old user", historyCacheBreakpoint: true },
+        { role: "system", content: "Scene now" },
+        { role: "assistant", content: "Recent reply" },
+        { role: "user", content: "Latest user" },
+      ],
+      { model, stream: false, enableCaching: true },
+    );
+    const folded = requests.at(-1)!.messages as Array<{ role: string; content: unknown }>;
+    const foldedTurn = folded.find((message) => JSON.stringify(message.content).includes("Old user"))!;
+    assert.ok(JSON.stringify(foldedTurn.content).includes("Scene now"), "the injection folds into the older turn");
+    const parts = foldedTurn.content as Array<Record<string, unknown>>;
+    assert.equal(parts.find((part) => part.text === "Old user")?.cache_control !== undefined, true);
+    assert.equal(parts.find((part) => part.text === "Scene now")?.cache_control, undefined);
   });
   await test("a new summary leaves the fixed system prompt before Past Events cached", async () => {
     const cachedTexts = (value: unknown): string[] =>

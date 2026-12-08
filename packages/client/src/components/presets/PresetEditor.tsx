@@ -2183,7 +2183,8 @@ function SectionsTab({
     return MARKER_LABELS[type];
   };
 
-  const historyMarkerWarnings = useMemo(() => recentHistoryWarnings(sections), [sections]);
+  const historyMarkerWarnings = useMemo(() => recentHistoryWarnings(sections, groupMap), [sections, groupMap]);
+  // The latest order, for steps that finish after a request (a create's follow-up reorder must not undo moves made meanwhile).
 
   useEffect(() => {
     try {
@@ -2301,11 +2302,8 @@ function SectionsTab({
         markerConfig: { type: "agent_data" as MarkerType, agentType: opts.agentType },
       });
     } else if (opts?.markerType === "recent_history") {
-      // Placed right after Chat History, so the split works at once; the user then moves sections in between.
-      const sectionIds = sections.map((section: any) => String(section.id));
-      const chatHistoryIndex = sections.findIndex(
-        (section: any) => readMarkerConfig(section.markerConfig)?.type === "chat_history",
-      );
+      // Placed right after the Chat History the assembler uses, so the split works at once; the user then moves
+      // sections in between.
       void Promise.resolve(
         onCreateSection.mutateAsync({
           presetId,
@@ -2319,11 +2317,48 @@ function SectionsTab({
             recentHistoryOptions: { recentMessages: RECENT_HISTORY_DEFAULT_MESSAGES },
           },
         }),
-      ).then((created: { id?: string } | undefined) => {
-        if (!created?.id || chatHistoryIndex < 0 || chatHistoryIndex === sectionIds.length - 1) return;
-        sectionIds.splice(chatHistoryIndex + 1, 0, created.id);
-        onReorderSections.mutate({ presetId, sectionIds });
-      });
+      )
+        .then(async (created: { id?: string } | undefined) => {
+          if (!created?.id) return;
+          try {
+            // Position against the order the server holds now, not the last render: a section another Add saved in the
+            // meantime is in that order and must stay in it, because a reorder replaces the whole stored order.
+            const saved = await api.get<{ preset: { sectionOrder?: unknown }; sections: any[]; groups?: any[] }>(
+              `/prompts/${presetId}/full`,
+            );
+            const savedGroups = new Map((saved.groups ?? []).map((group: any) => [group.id, group]));
+            const savedIds = saved.sections.map((section: any) => String(section.id));
+            const storedOrder = (() => {
+              try {
+                const raw = saved.preset.sectionOrder;
+                const order = Array.isArray(raw) ? raw : JSON.parse(String(raw ?? "[]"));
+                return Array.isArray(order) ? order.map(String) : [];
+              } catch {
+                return [];
+              }
+            })().filter((id: string) => savedIds.includes(id));
+            const ordered = [...storedOrder, ...savedIds.filter((id: string) => !storedOrder.includes(id))];
+            const byId = new Map(saved.sections.map((section: any) => [String(section.id), section]));
+            const chatHistory = ordered
+              .map((id: string) => byId.get(id))
+              .find(
+                (section: any) =>
+                  readMarkerConfig(section.markerConfig)?.type === "chat_history" &&
+                  isActiveHistoryMarkerSection(section, savedGroups),
+              );
+            if (!chatHistory) return;
+            const sectionIds = ordered.filter((id: string) => id !== created.id);
+            const chatHistoryIndex = sectionIds.indexOf(String(chatHistory.id));
+            if (chatHistoryIndex === sectionIds.length - 1) return;
+            sectionIds.splice(chatHistoryIndex + 1, 0, created.id);
+            await onReorderSections.mutateAsync({ presetId, sectionIds });
+          } catch {
+            // The section exists at the end of the list; only its placement failed.
+            toast.error(localizeUi("ui.presets.sectionstab.recentHistoryPlaceFailed"));
+          }
+        })
+        // A failed create adds nothing, as with every other Add; it must not leave an unhandled rejection.
+        .catch(() => undefined);
     } else {
       onCreateSection.mutate({
         presetId,
@@ -3629,13 +3664,23 @@ function StatCard({ label, value }: { label: string; value: number }) {
 
 type RecentHistoryWarning = "noChatHistory" | "duplicate" | "aboveChatHistory";
 
+const isEnabledFlag = (value: unknown) => value === "true" || value === true;
+
+/** A section the assembler reads: enabled, and not in a disabled group. */
+function isActiveHistoryMarkerSection(section: any, groupMap: Map<string, any>): boolean {
+  if (!isEnabledFlag(section.enabled)) return false;
+  const group = section.groupId ? groupMap.get(section.groupId) : undefined;
+  return !group || isEnabledFlag(group.enabled);
+}
+
 /** Why a Recent History marker would not split the history, keyed by section id (mirrors the assembler's rules). */
-function recentHistoryWarnings(sections: any[]): Map<string, RecentHistoryWarning> {
+function recentHistoryWarnings(sections: any[], groupMap: Map<string, any>): Map<string, RecentHistoryWarning> {
   const warnings = new Map<string, RecentHistoryWarning>();
   const history = sections.flatMap((section, index) => {
     const type = readMarkerConfig(section.markerConfig)?.type;
-    const enabled = section.enabled === "true" || section.enabled === true;
-    return enabled && (type === "chat_history" || type === "recent_history") ? [{ id: section.id, type, index }] : [];
+    return isActiveHistoryMarkerSection(section, groupMap) && (type === "chat_history" || type === "recent_history")
+      ? [{ id: section.id, type, index }]
+      : [];
   });
   const chatHistory = history.find((marker) => marker.type === "chat_history");
   let first = true;

@@ -327,6 +327,20 @@ function splitPromptSegments(messages: PeekPiece[]): PromptSegment[] {
       }
 
       if (inMarkdownChatHistory) {
+        // Markdown history has no closing tag. A split history (Recent History) puts preset sections between its
+        // parts, and each starts its own message with its "## Heading": that heading, or the Recent History
+        // heading, ends the older part.
+        if (firstOfPiece && /^## (?!Last Message\b)/i.test(remaining.trimStart())) {
+          inMarkdownChatHistory = false;
+          continue;
+        }
+        const recentIdx = remaining.search(/^## Recent History\n?/im);
+        if (recentIdx > 0) {
+          pushSegment(message.role, remaining.slice(0, recentIdx), true);
+          remaining = remaining.slice(recentIdx);
+          inMarkdownChatHistory = false;
+          continue;
+        }
         const lastMessageIdx = remaining.search(/^## Last Message\n?/im);
         if (lastMessageIdx >= 0) {
           pushSegment(message.role, remaining.slice(0, lastMessageIdx), true);
