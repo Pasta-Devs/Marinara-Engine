@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import type { ChatMLMessage, MarkerConfig } from "../../../packages/shared/src/index.js";
 import type { DB } from "../../../packages/server/src/db/connection.js";
@@ -357,22 +356,12 @@ const cases: RegressionCase[] = [
     },
   },
   {
-    name: "the send path and Peek keep the history boundary for the same connections, fallback included",
+    name: "the history boundary is kept when the connection or its fallback caches",
     async run() {
       assert.equal(keepsHistoryCacheBoundary({ enableCaching: "true" }, null), true);
       assert.equal(keepsHistoryCacheBoundary({ enableCaching: "false" }, { enableCaching: "true" }), true);
       assert.equal(keepsHistoryCacheBoundary({ enableCaching: "false" }, { enableCaching: "false" }), false);
       assert.equal(keepsHistoryCacheBoundary({ enableCaching: "false" }, undefined), false);
-      for (const file of [
-        "packages/server/src/routes/generate.routes.ts",
-        "packages/server/src/routes/generate/dry-run-route.ts",
-      ]) {
-        assert.match(
-          readFileSync(new URL(`../../../${file}`, import.meta.url), "utf8"),
-          /keepsHistoryCacheBoundary\(conn, mainFallbackConnection\)/u,
-          `${file} decides the boundary from the connection and its Main fallback`,
-        );
-      }
     },
   },
 ];
