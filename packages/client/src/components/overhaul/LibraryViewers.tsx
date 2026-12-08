@@ -128,6 +128,8 @@ export type OvViewerGroup = {
   rows: OvViewerRow[];
   openId?: string;
   folder?: OvViewerFolder;
+  /** The heading's count when its lines are not items (an account with no models: one line to its page). */
+  count?: number;
 };
 
 /**
@@ -337,7 +339,7 @@ export function OvViewer({
                     </button>
                     <button type="button" className="ov-vw__gopen" onClick={() => onSelect(group.openId!)}>
                       <span>{group.label}</span>
-                      <small>{group.rows.length}</small>
+                      <small>{group.count ?? group.rows.length}</small>
                     </button>
                   </div>
                 ) : group.label ? (
@@ -866,7 +868,10 @@ export function OvConnectionsViewer({ children }: { children: ReactNode }) {
       (row) => typeof row?.id === "string",
     );
     return groupModelsByAccount(rows as never[], accounts ?? []) as unknown as {
-      groups: Array<{ account: { id: string; name: string }; rows: Array<Partial<APIConnection> & { id: string }> }>;
+      groups: Array<{
+        account: { id: string; name: string; unreachable?: unknown };
+        rows: Array<Partial<APIConnection> & { id: string }>;
+      }>;
       standalone: Array<Partial<APIConnection> & { id: string }>;
     };
   }, [accounts, data]);
@@ -882,15 +887,33 @@ export function OvConnectionsViewer({ children }: { children: ReactNode }) {
     });
     const hit = (row: Partial<APIConnection>, accountName = "") =>
       !needle || `${row.name ?? ""} ${row.model ?? ""} ${accountName}`.toLowerCase().includes(needle);
+    // An account with no models yet is listed too, with one line to its page: an unreachable server is the one
+    // most in need of its address fixed (QC panel 6 p4-03).
+    const emptyAccountRow = (account: { id: string; unreachable?: unknown }) => ({
+      id: `${ACCOUNT_PREFIX}${account.id}`,
+      name: t("connections.switcher.noModels"),
+      sub: account.unreachable ? t("connections.unreachable.label") : undefined,
+      trail: account.unreachable ? (
+        <span className="ov-conn__status is-needs_key" data-conn-unreachable>
+          <span className="ov-conn__dot" aria-hidden="true" />
+        </span>
+      ) : undefined,
+    });
     const list: OvViewerGroup[] = grouped.groups
       .map((group) => ({
         id: group.account.id,
         label: group.account.name,
         openId: `${ACCOUNT_PREFIX}${group.account.id}`,
-        rows: group.rows
-          .filter((row) => hit(row, group.account.name))
-          .sort((a, b) => (a.name ?? "").localeCompare(b.name ?? ""))
-          .map((row) => toRow(row)),
+        ...(group.rows.length === 0 ? { count: 0 } : {}),
+        rows:
+          group.rows.length === 0
+            ? hit({}, group.account.name)
+              ? [emptyAccountRow(group.account)]
+              : []
+            : group.rows
+                .filter((row) => hit(row, group.account.name))
+                .sort((a, b) => (a.name ?? "").localeCompare(b.name ?? ""))
+                .map((row) => toRow(row)),
       }))
       .filter((group) => group.rows.length > 0);
     const other = grouped.standalone
