@@ -120,14 +120,12 @@ test("Roleplay edit and older-message scrolling keeps the page alive and records
   const chat = (await created.json()) as { id: string };
   const ids: string[] = [];
   const addresses: string[] = [];
-  let pageLoads = 0;
   const errors: string[] = [];
   page.on("framenavigated", (frame) => {
     if (frame !== page.mainFrame()) return;
     const url = new URL(frame.url());
     addresses.push(`${url.pathname}${url.search}${url.hash}`);
   });
-  page.on("load", () => pageLoads++);
   page.on("pageerror", (error) => errors.push(error.message));
   try {
     for (let index = 0; index < 60; index++) {
@@ -142,6 +140,8 @@ test("Roleplay edit and older-message scrolling keeps the page alive and records
     }
     await prepareClient(page, chat.id);
     await page.goto("/");
+    // Gone if another document replaces this one, even before that document finishes loading.
+    await page.evaluate(() => Object.assign(window, { firstDocument: true }));
     const transcript = page.locator("[data-chat-scroll]");
     const latest = page.locator(`[data-message-id="${ids.at(-1)}"]`);
     await expect(latest).toBeVisible();
@@ -173,8 +173,8 @@ test("Roleplay edit and older-message scrolling keeps the page alive and records
     expect(events.some((event) => event.kind === "message-edited")).toBe(true);
     expect(events.some((event) => event.kind === "reload-requested")).toBe(false);
     expect(recorded).not.toContain("PRIVATE_EDITED_MESSAGE");
-    // One page load, then the address naming the open chat (#10436) as a history update, not a second load.
-    expect(pageLoads).toBe(1);
+    // One document, whose address then names the open chat (#10436) through a history update.
+    expect(await page.evaluate(() => "firstDocument" in window)).toBe(true);
     expect(addresses).toEqual(["/", `/?chat=${chat.id}`]);
     expect(errors).toEqual([]);
     await testInfo.attach("edit-and-scroll", { body: await page.screenshot(), contentType: "image/png" });
