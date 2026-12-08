@@ -69,7 +69,17 @@ assert.match(
   "The active Chats underline must retain its gradient",
 );
 assert.match(topBarSource, /<Menu size=\{15\}/u, "The mobile overflow control must use a menu icon");
-assert.match(topBarSource, /"ml-auto sm:hidden"/u, "The mobile overflow control must stay at the right edge");
+// #10418: More keeps to the bar's far end, on the panel side, which Sidebar side Left moves to the left.
+assert.match(
+  topBarSource,
+  /onLeft \? "me-auto" : "ms-auto"/u,
+  "The mobile overflow control must stay at the bar's far end on the panel side",
+);
+assert.match(
+  topBarSource,
+  /compactAppHeader \? "md:hidden" : "sm:hidden"/u,
+  "The mobile overflow control must show only on narrow screens",
+);
 assert.match(
   globalsSource,
   /@media \(max-width: 639px\) \{\s*\.mari-topbar \{[^}]*\}\s*\.mari-topbar-action \{\s*flex: 0 0 auto;\s*width: 3\.5rem !important;\s*(?:\/\*[^*]*\*\/\s*)?height: 2\.6rem !important;/u,
