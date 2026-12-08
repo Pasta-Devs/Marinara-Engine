@@ -119,7 +119,28 @@
   }
 }
 
-/* Library table headings stay centred over their columns (Nov 19, checked by ui:check's "heading" rule). */
+/* Headings sit with their values: text columns start at the left, counts end at the right, and each heading follows
+   its column (ui:check's "heading" rule compares a heading with its column's cells). */
+.ov-table th:not(#ov-tbl) {
+  text-align: left;
+}
+.ov-table :is(th, td).ov-table__num:not(#ov-tbl) {
+  text-align: right;
+}
+[dir="rtl"] .ov-table th:not(#ov-tbl) {
+  text-align: right;
+}
+[dir="rtl"] .ov-table :is(th, td).ov-table__num:not(#ov-tbl) {
+  text-align: left;
+}
+/* A count's cut-off box (.ov-table__clip, narrower than the cell) sits at the cell's end too, not at its start. */
+.ov-table td.ov-table__num > .ov-table__clip:not(#ov-tbl) {
+  margin-left: auto;
+}
+[dir="rtl"] .ov-table td.ov-table__num > .ov-table__clip:not(#ov-tbl) {
+  margin-left: 0;
+  margin-right: auto;
+}
 
 /* ─── Library cards ─── */
 /* A card's ⋯ sits in the top-right corner (as on Game assets), off the name most card art prints at the top left;
@@ -179,7 +200,9 @@
   font-weight: 500;
   white-space: nowrap;
 }
-:root[data-overhaul="mobile"] :is(.ov-assets__tabs, .ov-org__tabs):not(#ov-subtabs) > button.is-on:not(#ovm-x):not(#ovm-y) {
+:root[data-overhaul="mobile"]
+  :is(.ov-assets__tabs, .ov-org__tabs):not(#ov-subtabs)
+  > button.is-on:not(#ovm-x):not(#ovm-y) {
   border-bottom-color: var(--ov-accent);
   color: var(--ov-text);
   font-weight: 600;

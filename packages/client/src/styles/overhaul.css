@@ -1649,8 +1649,8 @@
   font-size: 0.6875rem;
   font-weight: 700;
   letter-spacing: 0.1em;
-  /* Each heading sits in the middle of its column (Nov 19, her call for every Library table). */
-  text-align: center;
+  /* Headings start where their column's values do (library-pages.css: text left, counts right). */
+  text-align: left;
   text-transform: uppercase;
   white-space: nowrap;
 }
