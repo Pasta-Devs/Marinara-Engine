@@ -16382,7 +16382,7 @@ test("Conversation Agents exposes matching collapsible command and feature setti
     expect(clientLoadAttempts).toBe(2);
 
     await page.evaluate((chatId) => localStorage.setItem("marinara-active-chat-id", chatId), otherChat.id);
-    await page.reload();
+    await page.goto(`/?chat=${otherChat.id}`);
     await page.getByRole("button", { name: "Chat Settings" }).click();
     drawer = page.locator(".mari-chat-settings-drawer");
     await openAgentsSection();
@@ -16395,7 +16395,7 @@ test("Conversation Agents exposes matching collapsible command and feature setti
     await expect(otherCallsSettings.getByRole("button", { name: "Audio/Video Calls", exact: true })).toBeVisible();
 
     await page.evaluate((chatId) => localStorage.setItem("marinara-active-chat-id", chatId), chat.id);
-    await page.reload();
+    await page.goto(`/?chat=${chat.id}`);
     await page.getByRole("button", { name: "Chat Settings" }).click();
     drawer = page.locator(".mari-chat-settings-drawer");
     await openAgentsSection();
@@ -17583,7 +17583,7 @@ test("Roleplay and Game chat settings link empty agent libraries to Download Age
     await page.goto("/");
     for (const chat of chats) {
       await page.evaluate((chatId) => localStorage.setItem("marinara-active-chat-id", chatId), chat.id);
-      await page.reload();
+      await page.goto(`/?chat=${chat.id}`);
       await page.getByRole("button", { name: "Chat Settings" }).click();
       const drawer = page.locator(".mari-chat-settings-drawer");
       await expect(drawer, `${chat.mode} Chat Settings drawer should open`).toBeVisible();
@@ -17752,7 +17752,7 @@ test("Illustrator and Storyboard keep separate visual settings cards while agent
     await expect(removeButton).toHaveCount(0);
 
     await page.evaluate((chatId) => localStorage.setItem("marinara-active-chat-id", chatId), gameChat.id);
-    await page.reload();
+    await page.goto(`/?chat=${gameChat.id}`);
     drawer = await openAgentsSection();
 
     const gameIllustratorCard = drawer.locator(`#chat-settings-agent-menu-${gameChat.id}-illustrator`);
@@ -18014,7 +18014,7 @@ test("World Maps stays in Agents and Chat Settings", async ({ page, request }, t
 
     for (const chat of chats) {
       await page.evaluate((chatId) => localStorage.setItem("marinara-active-chat-id", chatId), chat.id);
-      await page.reload();
+      await page.goto(`/?chat=${chat.id}`);
       await page.getByRole("button", { name: "Chat Settings" }).click();
       const drawer = page.locator(".mari-chat-settings-drawer");
       await expect(drawer).toBeVisible();
@@ -23901,7 +23901,7 @@ test("mobile composers preserve history position and restore focus in Conversati
       await page.evaluate((chatId) => {
         localStorage.setItem("marinara-active-chat-id", chatId);
       }, chat.id);
-      await page.reload();
+      await page.goto(`/?chat=${chat.id}`);
 
       const transcript = page.locator(".mari-messages-scroll:visible").first();
       await expect(page.locator(`[data-chat-mode="${mode}"]`)).toBeVisible();
