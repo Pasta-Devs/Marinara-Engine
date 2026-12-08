@@ -489,8 +489,11 @@ function isSetupDraftChat(chat: { mode?: unknown; metadata?: unknown }) {
 
 /** A draft kept for later ("Setup not finished"): the sidebar lists it, the home feed's Recent chats doesn't. */
 function isKeptSetupDraftChat(chat: { mode?: unknown; metadata?: unknown }) {
-  if (chat.mode === "game") return false;
-  return parseChatMetadata(chat.metadata).setupUnfinished === true;
+  const metadata = parseChatMetadata(chat.metadata);
+  if (metadata.setupUnfinished !== true) return false;
+  // A game is a draft until its world is built (QC Dec 8 p10-12: kept game setups crowded Recent).
+  if (chat.mode !== "game") return true;
+  return !metadata.gameSessionStatus || metadata.gameSessionStatus === "setup";
 }
 
 function shouldHideProfessorMariChat(chat: { metadata?: unknown }) {
