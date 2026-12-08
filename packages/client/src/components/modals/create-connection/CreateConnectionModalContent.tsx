@@ -455,7 +455,7 @@ export function CreateConnectionModalContent({
     void close();
   };
 
-  // New layout: picking a service and giving its key happen in a menu under "Add account"; models stay a window.
+  // New layout: picking a service and giving its key happen in a menu under "New connection"; models stay a window.
   const dropdown = ovDesktop && !!anchor && !modelsFor && (step === 1 || step === 2) && anchorBox !== null;
   // Opened from anywhere else (Home's "Connect a model", a job picker's Add): the same short menu, centred. The
   // old tile grid of every provider stays for the classic layout only, so there is one picker in the new one.

@@ -3157,6 +3157,8 @@ function PersonaSpritesTab({
 
   const spriteGenProps: SpriteGeneratorProps = {
     entityId: personaId,
+    entityName: personaName,
+    referenceGallery: { kind: "persona", id: personaId },
     initialSpriteType: category === "full-body" ? "full-body" : "expressions",
     existingExpressionSprites: portraitExpressionSprites,
     defaultAppearance: defaultAppearance,

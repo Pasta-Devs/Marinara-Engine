@@ -152,7 +152,7 @@ If it did not work: test your embedding model with **Test embedding** in its acc
 
 Game Mode can generate sound effects and music through a **Music & Sound Effects** account. Choose ElevenLabs, SunoAPI or a custom compatible server. Each new sound or track uses that service account. Bundled audio stays available without generation.
 
-**Before you start:** you need a **Music & Sound Effects** account. In **Library → Connections → New connection**, click **Music**, then your service. See [Adding a Music & Sound Effects account](../connections/connecting-to-a-provider.md#adding-a-music--sound-effects-account). With no such account, the **Game Audio** card in the setup wizard has an **Add account** button that opens the same window.
+**Before you start:** you need a **Music & Sound Effects** account. In **Library → Connections → New connection**, click **Music**, then your service. See [Adding a Music & Sound Effects account](../connections/connecting-to-a-provider.md#adding-a-music--sound-effects-account). With no such account, the **Game Audio** card in the setup wizard has an **New connection** button that opens the same window.
 
 To change the account later:
 

@@ -14,7 +14,8 @@ const EDITOR_IDS = [
 type EditorIds = Partial<Record<(typeof EDITOR_IDS)[number], string | null>>;
 type LeaveHandler = {
   key: string;
-  request: (proceed: () => void) => boolean;
+  /** `closesTab`: the leave closes the editor's own tab, so the save choice reads "Save and close". */
+  request: (proceed: () => void, closesTab?: boolean) => boolean;
   /** Saves now and stays open; resolves false when the save failed or the editor is busy. */
   flush?: () => Promise<boolean>;
   /**
@@ -103,10 +104,11 @@ export function deferPageEditorLeave(next: Record<string, unknown>, proceed: () 
 /**
  * Closing the open editor's own tab: that is leaving for real, so it asks (Save / Don't save / Keep
  * editing) and only then runs `proceed`. False when nothing needs asking and the caller goes on.
+ * `closesTab`: the editor's tab closes, so the save choice says "Save and close" instead of "Save and continue".
  */
-export function requestEditorClose(key: string, proceed: () => void): boolean {
+export function requestEditorClose(key: string, proceed: () => void, closesTab = false): boolean {
   if (!handler || handler.key !== key) return false;
-  return handler.request(proceed);
+  return handler.request(proceed, closesTab);
 }
 
 /** The leave key an editor tab's editor registers (`characterDetailId:<id>`), or null for other tabs. */

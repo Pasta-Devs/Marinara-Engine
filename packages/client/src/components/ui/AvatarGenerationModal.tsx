@@ -15,7 +15,6 @@ import {
 import { toast } from "sonner";
 import { useConnections, useImageReferencePictureLimit } from "../../hooks/use-connections";
 import { useCharacterGalleryImages, usePersonaGalleryImages } from "../../hooks/use-characters";
-import { useGlobalGalleryImages } from "../../hooks/use-global-gallery";
 import { useUIStore } from "../../stores/ui.store";
 import { api } from "../../lib/api-client";
 import { scrollBehavior } from "../../lib/reduced-motion";
@@ -28,17 +27,15 @@ import { ConnectionSelect } from "../connections/ConnectionSelect";
 import { FullImageView } from "./AvatarCropWidget";
 import { ImagePromptReviewModal, type ImagePromptOverride, type ImagePromptReviewItem } from "./ImagePromptReviewModal";
 import { useTranslation as useUiTranslation } from "react-i18next";
+import { gallerySheetGrid, MAX_IMAGE_REFERENCE_PICTURES, parseGallerySheetNames } from "@marinara-engine/shared";
 import {
-  gallerySheetGrid,
-  MAX_IMAGE_REFERENCE_PICTURES,
-  parseGallerySheetNames,
-  type GalleryTagKind,
-  type ImageReferenceRole,
-} from "@marinara-engine/shared";
-import {
+  galleryPictureRole,
+  GlobalGalleryReferenceGrid,
   ImageReferenceChooser,
   ImageReferenceGrid,
   ImageReferenceRow,
+  imageUrlToDataUrl,
+  readFileAsDataUrl,
   type ImageReferenceSource,
   type PickedImageReference,
 } from "./ImageReferencePicker";
@@ -133,62 +130,6 @@ function isDefaultImageConnection(connection: ImageConnectionOption): boolean {
 
 /** Larger uploads are refused: they would make the request heavy for every model. */
 const MAX_REFERENCE_UPLOAD_BYTES = 20 * 1024 * 1024;
-
-function galleryPictureRole(kind: GalleryTagKind | null | undefined): ImageReferenceRole {
-  if (kind === "background") return "place";
-  if (kind === "sticker" || kind === "emoji") return "style";
-  return "likeness";
-}
-
-function readFileAsDataUrl(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => (typeof reader.result === "string" ? resolve(reader.result) : reject(new Error()));
-    reader.onerror = () => reject(reader.error ?? new Error());
-    reader.readAsDataURL(file);
-  });
-}
-
-/** The Engine-wide gallery, fetched only once its tab is opened. */
-function GlobalGalleryReferenceGrid(props: {
-  addedKeys: ReadonlySet<string>;
-  selectedKeys: readonly string[];
-  onToggle: (source: ImageReferenceSource) => void;
-}) {
-  const { t: localizeUi } = useUiTranslation();
-  const { data, isLoading } = useGlobalGalleryImages();
-  const sources = useMemo<ImageReferenceSource[]>(
-    () =>
-      (data ?? []).map((image) => ({
-        key: `global:${image.id}`,
-        url: image.url,
-        label:
-          image.customName ||
-          image.description?.trim() ||
-          image.prompt?.trim() ||
-          localizeUi("ui.ui.imagereferencepicker.galleryPicture"),
-        role: galleryPictureRole(image.customKind as GalleryTagKind | null),
-      })),
-    [data, localizeUi],
-  );
-  return <ImageReferenceGrid {...props} sources={sources} loading={isLoading} />;
-}
-
-async function imageUrlToDataUrl(src: string, errorMessage: string): Promise<string> {
-  if (src.startsWith("data:")) return src;
-  const response = await fetch(src);
-  if (!response.ok) throw new Error(errorMessage);
-  const blob = await response.blob();
-  return await new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      if (typeof reader.result === "string") resolve(reader.result);
-      else reject(new Error(errorMessage));
-    };
-    reader.onerror = () => reject(new Error(errorMessage));
-    reader.readAsDataURL(blob);
-  });
-}
 
 export function AvatarGenerationModal({
   open,

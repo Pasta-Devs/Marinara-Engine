@@ -610,7 +610,8 @@ test("2D Avatars makes faces from the avatar with sprite generation, also for an
     const setup = page.locator('[data-avatar-setup="2d-avatars"]');
     await expect(setup).toBeVisible({ timeout: FIRST_LOAD_TIMEOUT_MS });
     const dialog = page.getByRole("region", { name: "Generate Sprites" });
-    const reference = dialog.getByRole("checkbox", { name: "Use current avatar as a reference image" });
+    // The avatar is picture 1 of the References row (the Create with AI row), as the likeness.
+    const reference = dialog.locator("[data-reference-tile]").first();
     const makeFaces = setup.getByRole("button", { name: "Make faces from the avatar", exact: true });
     const useConnection = (id: string) => chooseConnection(page, dialog.locator("[data-connection-value]").first(), id);
     const face = (name: string) => dialog.getByRole("button", { name, exact: true });
@@ -629,11 +630,8 @@ test("2D Avatars makes faces from the avatar with sprite generation, also for an
     await setup.screenshot({ path: info.outputPath("avatar-faces-action.png"), animations: "disabled" });
     await makeFaces.click();
     await expect(dialog).toBeVisible({ timeout: FIRST_LOAD_TIMEOUT_MS });
-    await expect(reference).toBeChecked();
-    await expect(dialog.getByRole("img", { name: "Current avatar reference" }).first()).toHaveAttribute(
-      "src",
-      characterAvatar,
-    );
+    await expect(reference.locator("img")).toHaveAttribute("src", characterAvatar);
+    await expect(reference.getByRole("combobox")).toHaveValue("likeness");
     await expect(dialog.getByRole("checkbox", { name: "Transparent sprite background" })).toBeChecked();
     await expect(dialog.locator("textarea").first()).toHaveValue(OVERRIDE_LOOK);
     // The faces offered are the avatar's six main faces, all chosen, and the 23 extra feelings, which every grid
@@ -654,6 +652,7 @@ test("2D Avatars makes faces from the avatar with sprite generation, also for an
       connectionId: connection.id,
       appearance: OVERRIDE_LOOK,
       referenceImages: [characterAvatar],
+      referenceRoles: ["likeness"],
       spriteType: "expressions",
       noBackground: true,
       expressions: ["neutral", "happy", "angry", "sad", "relaxed", "surprised"],
@@ -758,11 +757,8 @@ test("2D Avatars makes faces from the avatar with sprite generation, also for an
       timeout: FIRST_LOAD_TIMEOUT_MS,
     });
     await makeFaces.click();
-    await expect(reference).toBeChecked();
-    await expect(dialog.getByRole("img", { name: "Current avatar reference" }).first()).toHaveAttribute(
-      "src",
-      personaAvatar,
-    );
+    await expect(reference.locator("img")).toHaveAttribute("src", personaAvatar);
+    await expect(reference.getByRole("combobox")).toHaveValue("likeness");
     await expect(dialog.locator("textarea").first()).toHaveValue("Tall, silver hair, grey coat.");
     // The face maker is a page now: Back leaves it.
     await dialog.getByRole("button", { name: "Back", exact: true }).click();

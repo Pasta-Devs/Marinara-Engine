@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 
-// Closing a dirty editor's tab asks Save / Don't save / Keep editing. "Save and continue" saves, then carries out the
+// Closing a dirty editor's tab asks Save and close / Don't save / Keep editing. "Save and close" saves, then carries out the
 // close, which moves on to the neighbouring tab. That move must go through, even though the editor was busy saving a
 // moment ago: it used to stop with "Please wait for the current editor operation to finish" and leave the closed tab's
 // editor on screen with no tab active.
@@ -51,8 +51,11 @@ for (const choice of ["save", "discard"] as const) {
     });
     if (!routedAway) movedTo = "B";
   };
-  assert.equal(requestEditorClose(key, close), true, "a dirty editor asks before its tab closes");
-  assert.equal(useDialogStore.getState().dialog?.kind, "choice");
+  assert.equal(requestEditorClose(key, close, true), true, "a dirty editor asks before its tab closes");
+  const dialog = useDialogStore.getState().dialog;
+  assert.equal(dialog?.kind, "choice");
+  // Closing the tab names the save choice for what it does: "Save and close", first in the row.
+  assert.equal(dialog?.kind === "choice" ? dialog.choices[0]?.label : null, "editor.leave.saveAndClose");
   resolveActiveDialog(choice);
   await settle();
   await settle();
@@ -71,6 +74,12 @@ for (const choice of ["save", "discard"] as const) {
   requestEditorClose(key, () => {
     closed = true;
   });
+  // Leaving some other way (a crumb, Back) keeps "Save and continue".
+  const dialog = useDialogStore.getState().dialog;
+  assert.equal(
+    dialog?.kind === "choice" ? dialog.choices[0]?.label : null,
+    "connections.accounts.editor.saveAndContinue",
+  );
   resolveActiveDialog(null);
   await settle();
   assert.equal(closed, false, "Keep editing leaves the tab open");

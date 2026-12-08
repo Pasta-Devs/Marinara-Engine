@@ -97,7 +97,7 @@ test("Connections keep the established header, mixed models and compact role con
     await page.goto("/");
     const panel = page.locator("[data-connections-panel]").filter({ visible: true });
     // One header row: Search, a labelled Add and More (Import and Export live in More).
-    await expect(panel.getByRole("button", { name: "Add account", exact: true })).toBeVisible();
+    await expect(panel.getByRole("button", { name: "New connection", exact: true })).toBeVisible();
     await expect(panel.getByRole("button", { name: "Import connection", exact: true })).toHaveCount(0);
     await expect(panel.getByRole("button", { name: "More actions", exact: true })).toBeVisible();
     await expect(panel.getByRole("searchbox", { name: "Search models and accounts" })).toBeVisible();

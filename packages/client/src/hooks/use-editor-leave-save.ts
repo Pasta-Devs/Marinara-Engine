@@ -12,7 +12,8 @@ import { useUIStore } from "../stores/ui.store";
 
 /**
  * Every Library editor's save rules, in one place:
- * - Leaving with unsaved edits asks first: Save, Don't save, or Keep editing. Nothing saves on its own.
+ * - Leaving with unsaved edits asks first: Save and continue (Save and close when the tab closes), Don't save, or
+ *   Keep editing. Nothing saves on its own.
  * - Ctrl+S (⌘S) saves the open editor.
  * - Reloading or closing the window with unsaved edits asks the browser's own question.
  *
@@ -385,7 +386,7 @@ export function registerEditorLeave(
         pending = false;
       }
     },
-    request: (proceed) => {
+    request: (proceed, closesTab = false) => {
       // A save run from the dialog may itself re-route (a new item reopening under its id), and the close the
       // dialog then carries out moves on to the neighbouring tab: neither asks again, nor waits on the save that
       // just finished ("Save and continue" after Alt+W left the closed tab's editor on screen, QC panel 5, p6-01).
@@ -406,7 +407,11 @@ export function registerEditorLeave(
         title: current.t("editor.leave.title"),
         message: current.t("editor.leave.message"),
         choices: [
-          { key: "save", label: current.t("connections.accounts.editor.saveAndContinue") },
+          // Closing the tab: the save choice says where it goes (QC panel 5 call 11).
+          {
+            key: "save",
+            label: current.t(closesTab ? "editor.leave.saveAndClose" : "connections.accounts.editor.saveAndContinue"),
+          },
           { key: "discard", label: current.t("editor.leave.discard"), tone: "destructive" },
         ],
         cancelLabel: current.t("connections.accounts.editor.keepEditing"),
