@@ -3156,10 +3156,13 @@ export function ChatSettingsDrawer({
         // name (on two lines when long), its help, the section's pin and close.
         headerControls={
           ovDocked ? (
-            <>
-              {ovEditing && resetViewButton}
-              {trackerPanelButton}
-            </>
+            // Edit swaps the Tracker panel dice for Reset View, so the title keeps its room on a tablet held
+            // sideways (its 340 px pane cut it to "Chat se…" with both).
+            ovEditing ? (
+              resetViewButton
+            ) : (
+              trackerPanelButton
+            )
           ) : mobileHeaderTitle ? (
             <MobileChatSettingsPageActions />
           ) : (

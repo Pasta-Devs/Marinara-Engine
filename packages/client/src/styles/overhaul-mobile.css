@@ -1040,7 +1040,8 @@
 :root[data-overhaul="mobile"] .ov-cs .ov-cs__head {
   gap: 0;
 }
-:root[data-overhaul="mobile"] .ov-cs .ov-cs__edit-icon.is-on {
+:root[data-overhaul="mobile"] .ov-cs .ov-cs__edit-icon.is-on,
+:root[data-overhaul="on"] .ov-cs .ov-cs__edit-icon.is-on {
   border-radius: 999px;
   background: var(--ov-accent);
   color: var(--background);
