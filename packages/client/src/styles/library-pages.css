@@ -158,6 +158,11 @@
 .ov-table td.ov-table__name .ov-table__title:not(#ov-tbl) {
   align-items: center;
 }
+/* Wrapping lets a name cell shrink to a letter a line beside a wide Description column (Presets): it keeps room
+   for a few words first. */
+.ov-table td.ov-table__name:not(#ov-tbl) {
+  min-width: min(11rem, 45vw);
+}
 
 /* ─── Library cards ─── */
 /* A card's ⋯ sits in the top-right corner (as on Game assets), off the name most card art prints at the top left;

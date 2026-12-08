@@ -70,6 +70,9 @@ export function useThreePaneSidebarFold(active: boolean) {
         releaseFrame = 0;
         if (!foldedByPage) return;
         foldedByPage = false;
+        // Left because the window turned into the touch layout (a tablet turned upright): there the sidebar is a
+        // page over everything, so bringing it back would cover the chat with the Library (QC panel 5 re-check).
+        if (!isOverhaulActive()) return;
         if (!useUIStore.getState().rightPanelOpen) useUIStore.setState({ rightPanelOpen: true });
       });
     };

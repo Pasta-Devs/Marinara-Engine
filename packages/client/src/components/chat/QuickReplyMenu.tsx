@@ -284,7 +284,7 @@ export function QuickReplyMenu({ actions, disabled = false }: QuickReplyMenuProp
                     className={cn(
                       "mari-chat-style-control mari-chat-quick-reply group relative flex h-11 items-center justify-start gap-2 rounded-full border py-0 pl-1.5 pr-3.5 shadow-xl outline-none transition-colors focus-visible:ring-2 focus-visible:ring-foreground/20 sm:h-10",
                       action.disabled
-                        ? "cursor-not-allowed border-foreground/10 bg-[var(--card)]/75 text-foreground/70 opacity-45"
+                        ? "cursor-not-allowed border-foreground/10 bg-[var(--card)] text-foreground/40"
                         : "border-foreground/20 bg-[var(--card)] text-foreground/85 hover:bg-foreground/10 hover:text-foreground active:scale-95",
                     )}
                     title={formatActionTitle(action)}
