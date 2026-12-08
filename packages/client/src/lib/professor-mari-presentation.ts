@@ -343,3 +343,58 @@ export function withValidSuggestionAction(
   }
   return valid ? chip : { ...chip, action: undefined };
 }
+
+/** How a held change's field reads on its card, like the receipt draws the same field after the change. */
+export type MariHeldFieldView =
+  | { kind: "text"; text: string; colors: string[] }
+  | { kind: "chips"; items: string[] }
+  | { kind: "entries"; items: Array<{ name: string; keys: string[]; text: string }> };
+
+const CSS_COLOR = /#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})\b|\b(?:rgba?|hsla?|oklch)\([^)]*\)/giu;
+
+/**
+ * A held field's value (text, or the JSON of a list or object; describeHeldCommands) as the card shows it: a list of
+ * words as chips, a list of records (lorebook entries) as entries with their keys and text, an object as "key value"
+ * chips, text as text. Stylesheet text also names its main colours, for swatches (QC panel 6 p11-01, p11-16).
+ */
+export function mariHeldFieldView(key: string, value: string): MariHeldFieldView {
+  const trimmed = value.trim();
+  if (/^[[{]/u.test(trimmed)) {
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(trimmed);
+    } catch {
+      parsed = undefined;
+    }
+    const scalar = (item: unknown) =>
+      typeof item === "string" || typeof item === "number" || typeof item === "boolean" ? String(item) : null;
+    if (Array.isArray(parsed)) {
+      if (parsed.every((item) => scalar(item) !== null))
+        return { kind: "chips", items: parsed.map((item) => scalar(item)!) };
+      const records = parsed.filter((item): item is Record<string, unknown> => !!item && typeof item === "object");
+      return {
+        kind: "entries",
+        items: records.map((record, index) => {
+          const name = [record.name, record.comment, record.title].find((part) => typeof part === "string" && part);
+          const keys = [record.keys, record.key].find(Array.isArray) as unknown[] | undefined;
+          const text = [record.content, record.description, record.text].find((part) => typeof part === "string");
+          return {
+            name: (name as string | undefined) ?? `#${index + 1}`,
+            keys: (keys ?? []).filter((item): item is string => typeof item === "string"),
+            text: (text as string | undefined) ?? "",
+          };
+        }),
+      };
+    }
+    if (parsed && typeof parsed === "object") {
+      return {
+        kind: "chips",
+        items: Object.entries(parsed as Record<string, unknown>).map(([name, item]) =>
+          scalar(item) !== null ? `${name} ${scalar(item)}` : name,
+        ),
+      };
+    }
+  }
+  const colors = /css|style|theme/iu.test(key) ? [...new Set(value.match(CSS_COLOR) ?? [])].slice(0, 8) : [];
+  return { kind: "text", text: value, colors };
+}

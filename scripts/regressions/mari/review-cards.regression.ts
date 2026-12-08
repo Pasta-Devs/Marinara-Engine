@@ -28,6 +28,7 @@ import {
   countBlockingReviews,
   describeMariHeldChanges,
   isMariReviewWaiting,
+  mariHeldFieldView,
 } from "../../../packages/client/src/lib/professor-mari-presentation.js";
 
 const previousFileStorageDir = process.env.FILE_STORAGE_DIR;
@@ -312,6 +313,33 @@ try {
     assert.equal(entryEdit?.id, "e1", "a held entry edit names the entry, not its lorebook");
     assert.equal(describeMariHeldChanges(many, () => undefined).kind, "many");
     assert.equal(describeMariHeldChanges(null, () => undefined).kind, "change", "an old turn still gets a card");
+    // QC panel 6 p11-01: a held lorebook's tags and entries read like the receipt, not as raw JSON.
+    const [bookCreate] = describeHeldCommands([
+      {
+        id: "b",
+        name: "app_data",
+        arguments: {
+          action: "lorebook.create",
+          data: {
+            name: "Harbor",
+            tags: ["sea", "town"],
+            entries: [{ name: "Docks", keys: ["dock", "pier"], content: "x".repeat(900) }],
+          },
+        },
+      },
+    ]);
+    const fieldOf = (key: string) => bookCreate!.fields!.find((field) => field.key === key)!;
+    assert.deepEqual(mariHeldFieldView("tags", fieldOf("tags").value), { kind: "chips", items: ["sea", "town"] });
+    const entries = mariHeldFieldView("entries", fieldOf("entries").value);
+    assert.equal(entries.kind, "entries", "a long entry list still parses: its texts are cut, not the JSON");
+    assert.deepEqual(entries.kind === "entries" && [entries.items[0]!.name, entries.items[0]!.keys], [
+      "Docks",
+      ["dock", "pier"],
+    ]);
+    // QC panel 6 p11-16: a held theme's stylesheet names its colours for swatches.
+    const css = mariHeldFieldView("css", ":root { --primary: #ff3366; --bg: rgb(10, 12, 20); --x: #ff3366 }");
+    assert.deepEqual(css.kind === "text" && css.colors, ["#ff3366", "rgb(10, 12, 20)"]);
+    assert.deepEqual(mariHeldFieldView("name", "Plain"), { kind: "text", text: "Plain", colors: [] });
   }
 
   // ── Wiring: Mari's commands name their chat, status filters, deletion keeps ──

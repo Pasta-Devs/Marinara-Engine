@@ -2836,6 +2836,21 @@ export function isChangeAttemptCommand(command: WorkspaceCommandCall): boolean {
 const MAX_HELD_CHANGES_SHOWN = 8;
 const HELD_ID_ARGS = ["characterId", "entryId", "lorebookId", "personaId", "presetId", "id"] as const;
 
+/** A held field's list or object for the card: at most 20 items or keys a level, texts cut to 200 characters. */
+function shortenHeldValue(value: unknown, depth = 0): unknown {
+  if (typeof value === "string") return value.length > 200 ? `${value.slice(0, 200)}…` : value;
+  if (Array.isArray(value)) return value.slice(0, 20).map((item) => shortenHeldValue(item, depth + 1));
+  if (isRecord(value)) {
+    if (depth > 2) return "…";
+    return Object.fromEntries(
+      Object.entries(value)
+        .slice(0, 20)
+        .map(([key, item]) => [key, shortenHeldValue(item, depth + 1)]),
+    );
+  }
+  return value;
+}
+
 /**
  * Slice 71: what held commands would change, for the "Needs you" card: the action, the record, its name
  * when the command carries one, and the fields it sets (values cut to 400 characters). Never secrets:
@@ -2858,7 +2873,9 @@ export function describeHeldCommands(commands: WorkspaceCommandCall[]): MariHeld
           .slice(0, 12)
           .map(([key, value]) => ({
             key,
-            value: (typeof value === "string" ? value : (JSON.stringify(value) ?? "")).slice(0, 400),
+            // A list or object stays whole JSON with its long texts cut, so the card can draw it like the receipt
+            // (tags as chips, entries with their keys) instead of a cut-off JSON blob (QC panel 6 p11-01).
+            value: typeof value === "string" ? value.slice(0, 400) : (JSON.stringify(shortenHeldValue(value)) ?? ""),
           }))
       : [];
     return {
