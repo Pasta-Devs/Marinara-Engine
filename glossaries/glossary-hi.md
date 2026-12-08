@@ -1025,3 +1025,29 @@ These are translation choices, not a new native-reader review.
 - A paused folder's subfolders follow each file's word: `रुके हुए फ़ोल्डर के अंदर का फ़ोल्डर भी रुका रहता है` in `extending/regex-scripts.md`, `पॉज़ किए गए फ़ोल्डर के अंदर का फ़ोल्डर भी पॉज़ रहता है` in `extending/custom-tools.md`. Settings-profile folders are **सेटिंग्स प्रोफ़ाइल के फ़ोल्डर**.
 
 These are translation choices, not a new native-reader review.
+
+## Wardrobe, card libraries and floating panels (2026-12-08)
+
+These are documentation choices from an AI-assisted independent review, not a native-human review. Keep English UI labels bold and exact; give a gloss once per document at its first mention, then run bare. Product, mode and panel names remain Latin.
+
+| Label | Accepted gloss | Public guide evidence under `hi/` |
+| --- | --- | --- |
+| Add outfit | पोशाक जोड़ें | `characters/creating-and-editing-characters.md`, Wardrobe steps |
+| Add transformation | रूपांतरण जोड़ें | Same section |
+| Outfit / Transformation / Form | पोशाक / रूपांतरण / रूप | Same section |
+| Keyword tags | कीवर्ड टैग | Same section |
+| Current Wardrobe | मौजूदा Wardrobe | Same section; `prompts/presets.md` |
+| Avatar while worn | पहने होने पर अवतार | `characters/creating-and-editing-characters.md`, picture-as-avatar paragraph |
+| Reference for image generation | इमेज जेनरेशन के लिए रेफ़रेंस | Same guide, reference-pictures paragraph (first mention) |
+| Only the outfit | सिर्फ़ पोशाक | Same guide; `media/image-providers.md` |
+| Edit in card | कार्ड में एडिट करें | `chats/chat-settings.md`, Wardrobe bullet |
+| Change outfits and forms from the story | कहानी के हिसाब से पोशाक और रूप बदलें | Character guide; `agents/built-in-agents.md` |
+| Wardrobe instruction | Wardrobe निर्देश | `agents/built-in-agents.md`, Character Tracker settings |
+| Reference pictures per image | हर इमेज में रेफ़रेंस तस्वीरें | `media/image-providers.md`, reference-image support |
+| Character references without their art style | आर्ट स्टाइल के बिना कैरेक्टर रेफ़रेंस | Same section |
+| Move to Characters | Characters में ले जाएँ | `characters/personas.md`, editor menu |
+| Move to Personas | Personas में ले जाएँ | `characters/creating-and-editing-characters.md`, editor menu; `characters/personas.md`, move section |
+
+Current shipped UI evidence (2026-12-08): `ui/hi.json` supplies the compatible outfit/transformation/Form, Add outfit/Add transformation, Only the outfit, Edit in card, story-switch, Wardrobe instruction, reference-budget and style-free-reference values above (`ui.cards.wardrobe.*`, `ui.chatSettings.wardrobe.*`, `ui.agents.agenteditor.changeOutfitsFromStory`, `.wardrobeInstruction`, `ui.connections.imagegenerationdefaultspanel.novelaiReferenceBudget`, `.novelaiCharacterReferenceWithoutStyle`). Its Wardrobe titles remain Latin. Its keyword hints use कीवर्ड, supporting the composed heading कीवर्ड टैग. No matching shipped value was found for Current Wardrobe, the Keyword tags heading, Move to Characters/Personas, Avatar while worn or Reference for image generation; their glosses are documentation coinages based on established pack vocabulary. Earlier UI-coverage statistics and missing-key notes elsewhere in this glossary describe their historical snapshots, not the current UI.
+
+Reuse **गद्य**, with **गद्य टेक्स्ट** where needed to distinguish full prose from a short Description, and **छोटा ब्योरा** for that short description. Keep Description bare as in the existing card-field documentation; do not replace established wording with the UI's विवरण. Wardrobe remains Latin throughout. **Float Chats** (Chats को फ़्लोट करें), **Drag and drop it** (इसे खींचकर छोड़ें), Jobs (काम), Undo (वापस लें), फ़्लोट/डॉक and ट्रांज़ैक्शन reuse existing pack precedents; no replacement terms are introduced.

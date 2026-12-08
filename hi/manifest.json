@@ -124,7 +124,7 @@
     },
     {
       "path": "characters/creating-and-editing-characters.md",
-      "sha256": "33a58237041f122afc29e50a0e16ec5add27b77610af9d5529f9f220e062f66c",
+      "sha256": "18dafb54022387d66f548fb73d1cdd4d559adbaa4090ebabd427c52d0d1426bc",
       "bytes": 81381
     },
     {
@@ -344,8 +344,8 @@
     },
     {
       "path": "development/frontend.md",
-      "sha256": "c69b4fe4e1187f37ecaeeddec5dd81990c9b205ead3fcba51c5d7394dd4a97a0",
-      "bytes": 100120
+      "sha256": "deed7ae69c54f57022a5b9619be8ad56e09262d1a472ec8bbb45dbdd51a2d63e",
+      "bytes": 100133
     },
     {
       "path": "development/game-combat-ai.md",
