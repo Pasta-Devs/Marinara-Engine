@@ -4316,7 +4316,9 @@ export function GameNarration({
    */
   const ACTIVE_SEGMENT_ACTIONS_ROW =
     "absolute right-1.5 top-1.5 z-10 flex items-center gap-0.5 max-sm:static max-sm:mt-1 max-sm:justify-end max-sm:gap-2 touch:static touch:mt-1 touch:justify-end touch:gap-2";
-  const ACTIVE_SEGMENT_ACTIONS_CLEARANCE = "pr-16 max-sm:pr-3 touch:pr-3";
+  // The text keeps clear of the corner row by as many buttons as it has: a fixed 4rem let a four-button row (Branch,
+  // Copy, Translate, Edit) sit on the first line's last words (QC panel 6, p8-12).
+  const ACTIVE_SEGMENT_ACTIONS_CLEARANCE = "pr-[var(--mari-segment-actions-clear,4rem)] max-sm:pr-3 touch:pr-3";
   // A touch screen: 36 px buttons with 44 px hit areas, a little apart (QC panel 6, p8-03: 20 px).
   const LOG_SEGMENT_ACTION_BTN =
     "mari-chat-style-control mari-game-log-action mari-touch-hit relative touch:flex touch:h-9 touch:w-9 touch:items-center touch:justify-center rounded p-1 text-[var(--foreground)]/45 opacity-100 transition-all hover:bg-[var(--muted)]/35 hover:text-[var(--foreground)]/70 md:opacity-0 md:group-hover/logseg:opacity-100 dark:text-white/45 dark:hover:bg-white/10 dark:hover:text-white/70";
@@ -4904,6 +4906,11 @@ export function GameNarration({
         <Check size={11} />
       </button>
     ) : null;
+  const activeSegmentActionCount = activeSaveButton
+    ? 1
+    : [activeBranchButton, activeCopyButton, activeTranslateButton, activeEditButton].filter(Boolean).length;
+  const segmentActionsClear = (count: number) =>
+    ({ "--mari-segment-actions-clear": `${0.5 + count * 1.3125}rem` }) as CSSProperties;
   const activeSegmentActionButtons =
     activeSaveButton || activeBranchButton || activeCopyButton || activeTranslateButton || activeEditButton ? (
       <div
@@ -5945,6 +5952,7 @@ export function GameNarration({
                                   : "experience-dialogue-bubble border-[var(--border)] bg-[var(--muted)]/20 dark:border-white/10 dark:bg-black/35",
                               activeSegmentActionButtons && ACTIVE_SEGMENT_ACTIONS_CLEARANCE,
                             )}
+                            style={segmentActionsClear(activeSegmentActionCount)}
                           >
                             {editingContent !== null ? (
                               <textarea
@@ -6026,6 +6034,7 @@ export function GameNarration({
                       "relative game-narration-prose max-h-[45svh] overflow-y-auto rounded-xl border border-[var(--border)] bg-[var(--muted)]/20 px-3 py-2.5 md:max-h-48 dark:border-white/10 dark:bg-black/35",
                       activeSegmentActionButtons && ACTIVE_SEGMENT_ACTIONS_CLEARANCE,
                     )}
+                    style={segmentActionsClear(activeSegmentActionCount)}
                   >
                     {editingContent !== null ? (
                       <textarea
@@ -6083,6 +6092,7 @@ export function GameNarration({
                       "relative game-narration-prose max-h-[45svh] overflow-y-auto rounded-xl border border-amber-400/20 bg-amber-950/20 px-3 py-2.5 md:max-h-48",
                       (activeCopyButton || activeTranslateButton) && ACTIVE_SEGMENT_ACTIONS_CLEARANCE,
                     )}
+                    style={segmentActionsClear([activeCopyButton, activeTranslateButton].filter(Boolean).length)}
                   >
                     <TypewriterHtml
                       className={cn(
