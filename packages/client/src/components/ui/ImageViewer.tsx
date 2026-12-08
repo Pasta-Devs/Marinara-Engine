@@ -455,7 +455,8 @@ export function ImageViewer({
   const filmstrip = gallery && (
     <div
       className={cn(
-        "flex shrink-0 justify-start gap-2 overflow-x-auto px-3 py-2 motion-safe:scroll-smooth sm:justify-center",
+        // Opaque, so nothing behind the viewer (the chat's composer) shows through the thumbnails.
+        "flex shrink-0 justify-start gap-2 overflow-x-auto bg-black px-3 py-2 motion-safe:scroll-smooth sm:justify-center",
         side && "ov-viewer__strip",
       )}
     >

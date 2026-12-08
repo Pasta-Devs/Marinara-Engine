@@ -9,6 +9,9 @@ import {
 // Portrait faces: the avatar is the reference; the sheet only when there is no avatar.
 assert.equal(characterSheetReferenceStartsOn("expressions", "/sheet.png", "/avatar.png"), false);
 assert.equal(characterSheetReferenceStartsOn("expressions", "/sheet.png", null), true);
+// The card's "Use Character Sheet as Reference" brings the sheet in for portrait faces too.
+assert.equal(characterSheetReferenceStartsOn("expressions", "/sheet.png", "/avatar.png", true), true);
+assert.equal(characterSheetReferenceStartsOn("expressions", null, "/avatar.png", true), false);
 // Full-body sprites start from the sheet.
 assert.equal(characterSheetReferenceStartsOn("full-body", "/sheet.png", "/avatar.png"), true);
 // No sheet, nothing to choose.

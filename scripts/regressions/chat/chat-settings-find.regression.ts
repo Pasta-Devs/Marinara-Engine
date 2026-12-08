@@ -56,6 +56,22 @@ await runNamedCases([
     },
   },
   {
+    // QC Dec 8 p10-08: the Illustrator card's switches.
+    name: "the Illustrator's Attach Card Appearance and Send Avatar References are found inside its card",
+    run: () => {
+      for (const [query, label] of [
+        ["attach card", "Attach Card Appearance"],
+        ["avatar references", "Send Avatar References"],
+      ] as const) {
+        const found = searchChatSettings(query, roleplaySections, localize, roleplay).find(
+          (result) => result.label === label,
+        );
+        assert.ok(found, `"${query}" finds ${label}`);
+        assert.equal(found.setting?.card, "illustrator");
+      }
+    },
+  },
+  {
     name: "the generation fields are found by their names and the words people type for them",
     run: () => {
       const advanced: ChatSettingsFindSection[] = [

@@ -522,9 +522,11 @@ function normalizeNpcGenderCue(gender: string | null | undefined, pronouns: stri
 
   const lower = text.toLowerCase();
   if (/\b(?:non[-\s]?binary|enby|androgynous|genderless|agender)\b/.test(lower)) return "androgynous";
-  if (/\b(?:she|her|hers|woman|female|girl|lady)\b/.test(lower)) return "female";
-  if (/\b(?:he|him|his|man|male|boy|gentleman)\b/.test(lower)) return "male";
-  return null;
+  // The words that say it most often win: "an old man who misses her" is a man, not a woman.
+  const female = lower.match(/\b(?:she|her|hers|herself|woman|female|girl|lady)\b/g)?.length ?? 0;
+  const male = lower.match(/\b(?:he|him|his|himself|man|male|boy|gentleman)\b/g)?.length ?? 0;
+  if (female === male) return null;
+  return female > male ? "female" : "male";
 }
 
 /** The NPC's age as a tag: "adult" unless the description says otherwise, nothing when it gives an age in years. */
@@ -534,8 +536,21 @@ function npcAgeTag(context: string): string {
 
 function deriveNpcAgeCue(text: string): string | null {
   const lower = text.toLowerCase();
-  const decade = lower.match(/\b(?:early|mid|late)\s+(?:twenties|thirties|forties|fifties|sixties)\b/);
+  const decade = lower.match(
+    /\b(?:early|mid|late)\s+(?:twenties|thirties|forties|fifties|sixties|seventies|eighties)\b/,
+  );
   if (decade?.[0]) return decade[0];
+  // "an old man", "a wizened crone", "in his seventies": an old person, not the default adult (QC Dec 8 p10-10).
+  if (
+    /\b(?:old|aged|ancient)\s+(?:[a-z-]+\s+)?(?:man|woman|men|women|lady|gentleman|crone|hermit|sailor|fisherman|soldier|veteran|priest|priestess|wizard|witch|mage|knight|farmer|merchant|beggar|scholar|healer)\b/.test(
+      lower,
+    ) ||
+    /\b(?:wizened|wrinkled|grizzled|crone|grandfather|grandmother|grandpa|grandma|greybeard|graybeard|white[-\s]bearded|grey[-\s]bearded|gray[-\s]bearded|in (?:his|her|their) (?:sixties|seventies|eighties|nineties))\b/.test(
+      lower,
+    )
+  ) {
+    return "elderly";
+  }
   const ageLabel = lower.match(/\b(?:young adult|middle[-\s]aged|elderly|senior|adult|teen(?:ager)?|child|kid)\b/);
   if (ageLabel?.[0]) return ageLabel[0].replace(/\s+/, " ");
 

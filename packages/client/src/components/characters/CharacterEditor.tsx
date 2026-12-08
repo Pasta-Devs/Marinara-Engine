@@ -122,9 +122,14 @@ import {
   openSpriteGenerator,
   SpriteGeneratorSlot,
   useSpriteGeneratorOpen,
+  useSpriteLibraryReturn,
   type SpriteGeneratorProps,
 } from "../ui/SpriteGeneratorHost";
-import { AvatarGenerationModal, type GalleryCreateResult } from "../ui/AvatarGenerationModal";
+import {
+  AvatarGenerationModal,
+  type GalleryCreateResult,
+  type GeneratedImageMetadata,
+} from "../ui/AvatarGenerationModal";
 import { AvatarCropWidget, FullImageView } from "../ui/AvatarCropWidget";
 import { AvatarReplaceActions } from "../ui/AvatarReplaceActions";
 import { EditorAvatarTileActions } from "../ui/EditorAvatarTileActions";
@@ -1048,21 +1053,37 @@ export function CharacterEditor() {
   );
 
   const handleGeneratedCharacterSheet = useCallback(
-    async (dataUrl: string, metadata?: GalleryImageUploadMetadata) => {
-      let file: File;
-      try {
-        file = dataImageUrlToFile(dataUrl, `${formData?.name || "character"}-sheet`);
-      } catch {
-        throw new Error(localizeUi("ui.characters.charactersheet.generatedSaveFailed"));
+    async (dataUrl: string, metadata?: GeneratedImageMetadata) => {
+      const { sourceImageId, ...uploadMetadata } = metadata ?? {};
+      let image: { id: string } | undefined = sourceImageId ? { id: sourceImageId } : undefined;
+      if (!image) {
+        let file: File;
+        try {
+          file = dataImageUrlToFile(dataUrl, `${formData?.name || "character"}-sheet`);
+        } catch {
+          throw new Error(localizeUi("ui.characters.charactersheet.generatedSaveFailed"));
+        }
+        const uploaded = await uploadCharacterSheet.mutateAsync({ files: [file], ...uploadMetadata });
+        image = uploaded[0];
       }
-      const uploaded = await uploadCharacterSheet.mutateAsync({ files: [file], ...metadata });
-      const image = uploaded[0];
       if (!image) throw new Error(localizeUi("ui.characters.charactersheet.generatedSaveFailed"));
       // "Created and selected": a new sheet is also the one used as the likeness reference.
       await updateCharacterSheet({ characterSheetImageId: image.id, useCharacterSheetAsReference: true });
       toast.success(localizeUi("ui.characters.charactersheet.created"));
     },
     [formData?.name, localizeUi, updateCharacterSheet, uploadCharacterSheet],
+  );
+
+  /** Every finished picture from the generators lands in the gallery at once, so closing never loses it. */
+  const keepGeneratedInGallery = useCallback(
+    async (dataUrl: string, metadata: GalleryImageUploadMetadata) => {
+      const [saved] = await uploadCharacterSheet.mutateAsync({
+        files: [dataImageUrlToFile(dataUrl, `${formData?.name || "character"}-generated`)],
+        ...metadata,
+      });
+      return saved?.id;
+    },
+    [formData?.name, uploadCharacterSheet],
   );
 
   const handleGalleryCreation = useCallback(
@@ -1977,6 +1998,7 @@ export function CharacterEditor() {
           negativeTags={imageNegativeTagsGeneratorSeed(formData.extensions)}
           defaultAvatarUrl={avatarPreview}
           referenceGallery={{ kind: "character", id: characterId }}
+          saveToGallery={characterId ? keepGeneratedInGallery : undefined}
           onClose={() => setAvatarGeneratorOpen(false)}
           onUseAvatar={handleGeneratedAvatar}
         />
@@ -1991,6 +2013,7 @@ export function CharacterEditor() {
           )}
           defaultAvatarUrl={avatarPreview}
           referenceGallery={{ kind: "character", id: characterId }}
+          saveToGallery={characterId ? keepGeneratedInGallery : undefined}
           neutralFullBodyReferenceUrl={
             characterSheetSprites?.find((sprite) => sprite.expression === "full_neutral")?.url
           }
@@ -2007,13 +2030,14 @@ export function CharacterEditor() {
                 formData.extensions,
                 (formData.extensions.appearance as string | undefined) || formData.description || formData.personality,
               ),
-              formData.scenario || formData.description || formData.personality,
+              formData.scenario,
               formData.name,
             ),
             onSave: handleGalleryCreation,
           }}
           defaultAvatarUrl={avatarPreview}
           referenceGallery={{ kind: "character", id: characterId }}
+          saveToGallery={characterId ? keepGeneratedInGallery : undefined}
           neutralFullBodyReferenceUrl={
             characterSheetSprites?.find((sprite) => sprite.expression === "full_neutral")?.url
           }
@@ -2218,6 +2242,7 @@ export function CharacterEditor() {
                           ? formData.extensions.characterSheetImageId
                           : null
                       }
+                      characterSheetIsReference={formData.extensions.useCharacterSheetAsReference === true}
                       wardrobe={wardrobeJumps.sprites(normalizeWardrobeItems(formData.extensions.wardrobe))}
                     />
                   }
@@ -4973,7 +4998,7 @@ function CharacterSheetSection({
             aria-haspopup="dialog"
             className="shrink-0 cursor-zoom-in rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
           >
-            <img src={selectedImage.url} alt="" className="h-11 w-11 rounded-lg object-contain" />
+            <img src={selectedImage.url} alt="" className="h-14 w-24 rounded-lg bg-[var(--secondary)] object-contain" />
           </button>
         ) : (
           <Image size={20} className="shrink-0 text-[var(--muted-foreground)]" />
@@ -6379,6 +6404,7 @@ function SpritesTab({
   defaultAppearance,
   defaultAvatarUrl,
   characterSheetImageId,
+  characterSheetIsReference,
   wardrobe,
 }: {
   characterId: string;
@@ -6386,6 +6412,7 @@ function SpritesTab({
   defaultAppearance?: string;
   defaultAvatarUrl?: string | null;
   characterSheetImageId?: string | null;
+  characterSheetIsReference?: boolean;
   /** Wardrobe badges on folders and the wardrobe's "Show folder" request (#10095). */
   wardrobe?: SpriteLibraryWardrobe;
 }) {
@@ -6432,6 +6459,7 @@ function SpritesTab({
   // The generator's run lives at the app root, so leaving this tab mid-run doesn't stop it (SpriteGeneratorHost).
   const spriteGenKey = `character:${characterId}`;
   const spriteGenOpen = useSpriteGeneratorOpen(spriteGenKey);
+  const spriteLibraryRef = useSpriteLibraryReturn<HTMLDivElement>(spriteGenOpen);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const pendingExpressionRef = useRef("");
   const pendingReplaceRef = useRef(false);
@@ -6899,6 +6927,7 @@ function SpritesTab({
     defaultAppearance: defaultAppearance,
     defaultAvatarUrl: defaultAvatarUrl,
     characterSheetUrl: characterSheetUrl,
+    characterSheetIsReference,
     onSpritesGenerated: () => {
       queryClient.invalidateQueries({ queryKey: spriteKeys.list(characterId) });
     },
@@ -6919,7 +6948,7 @@ function SpritesTab({
   }
 
   return (
-    <div className="space-y-5">
+    <div ref={spriteLibraryRef} className="space-y-5">
       <SectionHeader
         title={localizeUi("ui.characters.spritestab.characterSprites")}
         subtitle={localizeUi("sprites.library.intro")}

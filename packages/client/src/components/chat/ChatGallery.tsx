@@ -1100,7 +1100,7 @@ export function ChatGallery({
                         alt={img.prompt || "Gallery image"}
                         loading="lazy"
                         decoding="async"
-                        className="aspect-square w-full object-cover transition-transform group-hover:scale-105"
+                        className="aspect-square w-full bg-[var(--secondary)] object-contain transition-transform group-hover:scale-105"
                       />
                     </button>
                     {!selectingImages && (

@@ -85,9 +85,17 @@ export function ImagePromptPanel({
           !collapsed && "border-b border-[var(--border)]",
         )}
       >
-        <h2 id={headingId} className="img-panel__title min-w-0 truncate text-base font-semibold">
-          {t(hasPrompts ? "ui.agents.customagentrepositoriesmodal.prompt" : "ui.chat.imagepromptpanel.details")}
-        </h2>
+        <div className="min-w-0">
+          <h2 id={headingId} className="img-panel__title min-w-0 truncate text-base font-semibold">
+            {t(hasPrompts ? "ui.agents.customagentrepositoriesmodal.prompt" : "ui.chat.imagepromptpanel.details")}
+          </h2>
+          {/* Folded, the first line of the prompt (or the details) still shows, so the section never reads empty. */}
+          {collapsed && (
+            <p data-image-prompt-peek="" className="truncate text-xs text-[var(--muted-foreground)]">
+              {(prompt?.trim() || negativePrompt?.trim() || characterPrompts[0]?.prompt || meta || "").split("\n")[0]}
+            </p>
+          )}
+        </div>
         <button
           type="button"
           onClick={() => setCollapsed((current) => !current)}

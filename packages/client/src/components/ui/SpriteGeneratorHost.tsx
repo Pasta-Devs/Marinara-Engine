@@ -86,6 +86,20 @@ export function useSpriteGeneratorOpen(key: string) {
 }
 
 /**
+ * The library that takes the generator's place when it closes (after Save too): it is brought back into view, so the
+ * editor stays on Sprites instead of landing at its top. Attach the ref to the library's wrapper.
+ */
+export function useSpriteLibraryReturn<T extends HTMLElement>(generatorOpen: boolean) {
+  const ref = useRef<T>(null);
+  const wasOpen = useRef(generatorOpen);
+  useLayoutEffect(() => {
+    if (wasOpen.current && !generatorOpen) ref.current?.scrollIntoView({ block: "start", behavior: "instant" });
+    wasOpen.current = generatorOpen;
+  }, [generatorOpen]);
+  return ref;
+}
+
+/**
  * A generator that fails to load (its code chunk gone after an update) or to render ends its own session, instead of
  * taking the whole app down with it: it lives at the app root now, not inside the editor.
  */

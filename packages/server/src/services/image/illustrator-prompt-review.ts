@@ -1,7 +1,7 @@
 const MAX_REVIEWED_ILLUSTRATOR_PROMPT_LENGTH = 200_000;
 
 export type IllustratorPromptReviewOverride = {
-  /** A typed /illustrate prompt omits scene and character references. */
+  /** A typed /illustrate prompt: the subject only; the server adds the chat style and the named cast's look. */
   subjectOnly?: boolean;
   resultData: Record<string, unknown>;
   prompt: string;

@@ -167,6 +167,7 @@ import {
   capabilityPackageDrawsOwnSurface,
   selectGameExperiencePackages,
   useCapabilityClientModuleState,
+  useCapabilityAgentRegistry,
   useInstalledCapabilityPackages,
 } from "../../hooks/use-capability-packages";
 import { useGenerate } from "../../hooks/use-generate";
@@ -2560,10 +2561,15 @@ function GameSurfaceComponent({
   const spatialContext = useSpatialContext(activeChatId, hierarchicalMapsActive);
   const activeSpatialContext = hierarchicalMapsActive ? spatialContext.data : null;
   const activeSpatialContextLoading = hierarchicalMapsActive && spatialContext.isLoading;
-  const storyboardAgentActive =
+  const storyboardAgentChosen =
     chatMeta.enableAgents === true &&
     Array.isArray(chatMeta.activeAgentIds) &&
     (chatMeta.activeAgentIds as string[]).includes(STORYBOARD_AGENT_ID);
+  // A game set up with the Storyboard Agent that is no longer installed makes no storyboards and shows none (the
+  // server refused every turn with 409, QC Dec 8 p10-10).
+  const { data: agentRegistry } = useCapabilityAgentRegistry(storyboardAgentChosen);
+  const storyboardAgentActive =
+    storyboardAgentChosen && !!agentRegistry?.some((agent) => agent.id === STORYBOARD_AGENT_ID);
   // A package contributing the `game-surface` slot provides this game's mode: its own HUD, menus and
   // combat over the shared narration. Picked at creation and fixed for the game's lifetime, since an
   // experience owns the whole run. Resolved from the MANIFEST, so no package id appears here.
@@ -3316,8 +3322,7 @@ function GameSurfaceComponent({
   // The game tools (GameNarration) open the game pane on its Map, Party or Journal tab, as the header's gamepad
   // button and the pane's tabs would.
   const gamePaneShowsMap = useOverhaulStore(
-    (state) =>
-      state.gamePaneTab === "map" && state.gamePaneOpen && (!state.gamePaneMadeRoom || state.gamePaneForced),
+    (state) => state.gamePaneTab === "map" && state.gamePaneOpen && (!state.gamePaneMadeRoom || state.gamePaneForced),
   );
   const openGamePaneTab = useCallback((tab: "map" | "party" | "journal") => {
     const pane = useOverhaulStore.getState();

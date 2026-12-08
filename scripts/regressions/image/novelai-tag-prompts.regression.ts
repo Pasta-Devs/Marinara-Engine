@@ -179,6 +179,20 @@ assert.doesNotMatch(
   /Required canonical|Unless the description|\badult\b|no humans/u,
   novelAiNpc.prompt,
 );
+// An old man stays an old man (QC Dec 8 p10-10): "old" makes him elderly, and the woman he speaks of doesn't make
+// him one.
+const tomas = {
+  ...gameRequest,
+  npcName: "Tomas",
+  appearance: "An old man with a grey beard, mending nets; he talks about his late wife and her garden",
+};
+const novelAiTomas = await buildNpcPortraitProviderPrompt({ ...tomas, imgDefaults: novelAiDefaults });
+assert.match(
+  novelAiTomas.prompt,
+  /\b1boy, solo, portrait, upper body, looking at viewer, centered composition, elderly\b/u,
+);
+const openAiTomas = await buildNpcPortraitProviderPrompt({ ...tomas, imgDefaults: openAiDefaults });
+assert.match(openAiTomas.prompt, /^male\b[\s\S]*Appearance: elderly\b/u, openAiTomas.prompt);
 // The horse the girl saw is not her species, on any connection.
 const openAiNpc = await buildNpcPortraitProviderPrompt({ ...wren, imgDefaults: openAiDefaults });
 assert.doesNotMatch(openAiNpc.prompt, /Appearance: horse|non-human subject/u, openAiNpc.prompt);

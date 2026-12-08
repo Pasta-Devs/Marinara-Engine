@@ -8,14 +8,16 @@ export const MAX_FACES_DRAWN_EACH = 8;
 /**
  * Whether the character sheet starts chosen as a reference. A full-body sheet makes portrait faces come out full
  * body, so portrait expressions start from the avatar (head and shoulders) and use the sheet only when there is no
- * avatar. Full-body sprites start from the sheet.
+ * avatar, or when the card says to use its sheet as the reference (it then joins the avatar). Full-body sprites
+ * start from the sheet.
  */
 export function characterSheetReferenceStartsOn(
   spriteType: SpriteGenerationType,
   characterSheetUrl: string | null | undefined,
   avatarUrl: string | null | undefined,
+  sheetIsReference = false,
 ): boolean {
-  return !!characterSheetUrl && (spriteType === "full-body" || !avatarUrl);
+  return !!characterSheetUrl && (spriteType === "full-body" || !avatarUrl || sheetIsReference);
 }
 
 /**

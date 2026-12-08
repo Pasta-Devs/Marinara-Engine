@@ -5,10 +5,14 @@
 // ──────────────────────────────────────────────
 import { toast } from "sonner";
 import type { TFunction } from "i18next";
-import type { GalleryCreateKind, GalleryCreateResult } from "../components/ui/AvatarGenerationModal";
+import type {
+  GalleryCreateKind,
+  GalleryCreateResult,
+  GeneratedImageMetadata,
+} from "../components/ui/AvatarGenerationModal";
 import { dataImageUrlToFile } from "./data-image-file";
 import { readImageDimensions, type CustomTagPatch } from "./custom-emoji";
-import type { GalleryImageUploadInput, GalleryImageUploadMetadata } from "./gallery-image-upload";
+import type { GalleryImageUploadInput } from "./gallery-image-upload";
 
 export async function saveGalleryCreation(
   result: GalleryCreateResult,
@@ -16,7 +20,7 @@ export async function saveGalleryCreation(
     fileStem: string;
     upload: (input: GalleryImageUploadInput) => Promise<Array<{ id: string }>>;
     tag: (args: { imageId: string; patch: CustomTagPatch }) => Promise<unknown>;
-    saveCharacterSheet: (dataUrl: string, metadata?: GalleryImageUploadMetadata) => Promise<void>;
+    saveCharacterSheet: (dataUrl: string, metadata?: GeneratedImageMetadata) => Promise<void>;
     localizeUi: TFunction;
   },
 ): Promise<void> {
@@ -24,15 +28,18 @@ export async function saveGalleryCreation(
   const { prompt, generation, provider, model, width, height } = result;
   const metadata = { prompt, generation, provider, model, width, height };
   if (result.kind === "character-sheet") {
-    await options.saveCharacterSheet(result.dataUrl, metadata);
+    await options.saveCharacterSheet(result.dataUrl, { ...metadata, sourceImageId: result.sourceImageId });
     return;
   }
 
   if (result.kind === "background") {
-    const [image] = await upload({
-      ...metadata,
-      files: [dataImageUrlToFile(result.dataUrl, `${fileStem}-background`)],
-    });
+    // Already kept in the gallery when it was made: only the label is added.
+    const [image] = result.sourceImageId
+      ? [{ id: result.sourceImageId }]
+      : await upload({
+          ...metadata,
+          files: [dataImageUrlToFile(result.dataUrl, `${fileStem}-background`)],
+        });
     if (!image) throw new Error(localizeUi("ui.ui.avatargenerationmodal.failedToSaveGalleryImages"));
     try {
       await tag({ imageId: image.id, patch: { customKind: "background", customName: null } });
@@ -72,7 +79,7 @@ export async function saveGalleryCreation(
 
 /**
  * Starting prompts per type: the sheet, stickers and emoji start from the look; a background starts from
- * the story (scenario or setting), which its server prompt turns into a place without people.
+ * the story's scenario, which its server prompt turns into a place without people; without one it starts empty.
  */
 export function galleryCreateSeeds(
   appearance: string | undefined,
@@ -81,7 +88,8 @@ export function galleryCreateSeeds(
 ): Record<GalleryCreateKind, string> {
   const look = appearance?.trim() ?? "";
   // The scenario talks in macros; the background prompt reads better with the names they stand for.
-  const place = (setting?.trim() || look)
+  // Only the story's setting: a description is a person, and a background shows a place without people.
+  const place = (setting?.trim() ?? "")
     .replace(/\{\{\s*char\s*\}\}/giu, name?.trim() || "the character")
     .replace(/\{\{\s*user\s*\}\}/giu, "the user");
   return {

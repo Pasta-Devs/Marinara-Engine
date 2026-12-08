@@ -1960,7 +1960,9 @@
 .mari-connection-scope .mari-chrome-control:not([data-library-toolbar-secondary]):not(.mari-chrome-control--small) {
   font-size: 0.875rem;
 }
-.mari-connection-scope .mari-selection-action-bar .mari-chrome-control:not([data-library-toolbar-secondary]):not(.mari-chrome-control--small) {
+.mari-connection-scope
+  .mari-selection-action-bar
+  .mari-chrome-control:not([data-library-toolbar-secondary]):not(.mari-chrome-control--small) {
   font-size: 0.75rem;
 }
 @media (max-width: 47.9375rem), (pointer: coarse) {
@@ -10343,8 +10345,15 @@ html[data-mari-ios-webkit][data-mari-software-keyboard-open] .mari-window.ov-cs-
    set to different sides), between the top chrome and the composer, and the transcript keeps that room free, so
    a sprite is never drawn over or behind message text: beside the column on a desktop, a narrower column of
    small figures on a tablet or phone. */
+/* The room grows with the figures side by side in a column (--mari-sprite-column-count, set by SpriteOverlay), up to
+   a third of the width so the transcript keeps its share, and with the window's height rather than a fixed cap, so
+   tall and ultrawide screens get figures in proportion (QC Dec 8 p10-06). */
 [data-chat-mode="roleplay"] {
-  --mari-sprite-column-room: clamp(4.5rem, 22cqw, 18rem);
+  --mari-sprite-column-room: clamp(
+    4.5rem,
+    min(calc(22cqw * var(--mari-sprite-column-count, 1)), 32cqw),
+    calc(34vh * var(--mari-sprite-column-count, 1))
+  );
 }
 .mari-sprite-column {
   position: absolute;

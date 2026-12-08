@@ -377,6 +377,22 @@ export const CHAT_SETTINGS_CATALOG: readonly ChatSettingsCatalogEntry[] = [
   },
   {
     section: "game-agents",
+    label: "ui.chat.agentaddsetupfields.attachCardAppearance",
+    description: "ui.chat.chatsettingsdrawer.appendMatchedCharacterAppearanceDetailsToTheFinalScene",
+    card: "illustrator",
+    cardTitle: ILLUSTRATOR,
+    shownBy: "ui.chat.chatsettingsdrawer.gameIllustrator",
+  },
+  {
+    section: "game-agents",
+    label: "ui.chat.agentaddsetupfields.sendAvatarReferences",
+    description: "ui.chat.chatsettingsdrawer.sendMatchingCharacterAndPersonaAvatarsOrSpritesAs",
+    card: "illustrator",
+    cardTitle: ILLUSTRATOR,
+    shownBy: "ui.chat.chatsettingsdrawer.gameIllustrator",
+  },
+  {
+    section: "game-agents",
     label: "ui.chat.chatsettingsdrawer.enableSceneVideos",
     description: "ui.chat.chatsettingsdrawer.showSceneVideoControlsAndAllowManualVideoGeneration",
     card: "illustrator",
@@ -414,6 +430,23 @@ export const CHAT_SETTINGS_CATALOG: readonly ChatSettingsCatalogEntry[] = [
     shownBy: ENABLE_AGENTS,
   },
   { section: "roleplay-agents", label: ILLUSTRATOR, card: "illustrator", shownBy: ENABLE_AGENTS },
+  // The Illustrator card's switches (QC Dec 8 p10-08: "Attach Card" found nothing).
+  {
+    section: "roleplay-agents",
+    label: "ui.chat.agentaddsetupfields.attachCardAppearance",
+    description: "ui.chat.agentaddsetupfields.appendMatchedCharacterAppearanceLinesToImagePromptsUsing",
+    card: "illustrator",
+    cardTitle: ILLUSTRATOR,
+    shownBy: ENABLE_AGENTS,
+  },
+  {
+    section: "roleplay-agents",
+    label: "ui.chat.agentaddsetupfields.sendAvatarReferences",
+    description: "ui.chat.agentaddsetupfields.sendMatchingCharacterAndPersonaAvatarsOrSpritesAs",
+    card: "illustrator",
+    cardTitle: ILLUSTRATOR,
+    shownBy: ENABLE_AGENTS,
+  },
   {
     section: "roleplay-agents",
     label: "ui.chat.chatsettingsdrawer.generateSceneBackgrounds",

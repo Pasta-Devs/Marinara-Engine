@@ -115,6 +115,23 @@ try {
   await write;
   assert.equal(await discard, "kept", "queued discard sees the committed message");
   assert(await storage.getById(race));
+
+  // Home's Recent chats leaves out drafts kept for later, games too (QC Dec 8 p10-12); a game whose world was built
+  // is a game again even if the flag lingers.
+  const keptGame = await draft("game", { setupPending: null, setupUnfinished: true, gameSessionStatus: "setup" });
+  const playing = await draft("game", { setupPending: null, setupUnfinished: true, gameSessionStatus: "active" });
+  const { buildApp } = await import("../../../packages/server/src/app.js");
+  const app = await buildApp();
+  try {
+    await app.ready();
+    const feed = await app.inject({ method: "GET", url: "/api/chats/home-feed" });
+    assert.equal(feed.statusCode, 200, feed.body);
+    const ids = (feed.json() as { recentChats: Array<{ chat: { id: string } }> }).recentChats.map((row) => row.chat.id);
+    assert(!ids.includes(keptGame), "a kept game setup is not a recent chat");
+    assert(ids.includes(playing), "a started game is");
+  } finally {
+    await app.close();
+  }
 } finally {
   await closeDB();
   rmSync(dir, { recursive: true, force: true });

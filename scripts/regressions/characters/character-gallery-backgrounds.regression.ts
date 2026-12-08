@@ -191,6 +191,45 @@ await runNamedCases([
     },
   },
   {
+    name: "a background already kept in the gallery when it was made is labelled, not uploaded twice",
+    run: async () => {
+      const tagged: string[] = [];
+      await saveGalleryCreation(
+        { kind: "background", dataUrl: "data:image/png;base64,aW1hZ2U=", sourceImageId: "kept-1" },
+        {
+          fileStem: "bakery",
+          upload: async () => assert.fail("a kept picture must not be uploaded again"),
+          tag: async ({ imageId, patch }) => {
+            assert.equal(patch.customKind, "background");
+            tagged.push(imageId);
+          },
+          saveCharacterSheet: async () => assert.fail("background must not save as a character sheet"),
+          localizeUi: ((key: string) => key) as TFunction,
+        },
+      );
+      assert.deepEqual(tagged, ["kept-1"]);
+    },
+  },
+  {
+    name: "a kept character sheet hands its gallery id to the editor's save",
+    run: async () => {
+      let sourceImageId: string | undefined;
+      await saveGalleryCreation(
+        { kind: "character-sheet", dataUrl: "data:image/png;base64,aW1hZ2U=", sourceImageId: "kept-sheet" },
+        {
+          fileStem: "sheet",
+          upload: async () => assert.fail("character sheets use the editor's save path"),
+          tag: async () => undefined,
+          saveCharacterSheet: async (_dataUrl, metadata) => {
+            sourceImageId = metadata?.sourceImageId;
+          },
+          localizeUi: ((key: string) => key) as TFunction,
+        },
+      );
+      assert.equal(sourceImageId, "kept-sheet");
+    },
+  },
+  {
     name: "ordinary uploads keep a file-only multipart request and existing JSON records are not double encoded",
     run: () => {
       const file = new File(["image"], "uploaded.png", { type: "image/png" });
