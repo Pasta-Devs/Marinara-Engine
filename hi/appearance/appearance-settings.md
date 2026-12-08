@@ -130,9 +130,9 @@
 | **Chat position** | चौड़ी स्क्रीन पर संदेश और इनपुट बॉक्स कहाँ रहें: **Left**, **Center** या **Right**। उसी तरफ़ खुला साइडबार या Tracker Panel उन्हें साथ में खिसका देता है (देखें **Sidebar side**)। फ़ोन पर पूरी चौड़ाई बनी रहती है। | **Center** |
 | **Visual Novel display** | एक बार में लिखा जा चुका एक पूरा पैराग्राफ़ डायलॉग पोर्ट्रेट और आपके स्प्राइट के साथ दिखाता है। यह मौजूदा Roleplay को बदलता है, और उन चैट का डिफ़ॉल्ट भी, जिनकी कोई सेव की हुई स्टाइल नहीं है। | बंद |
 | **Roleplay Messages Background Opacity** | 0% से 100% तक का स्लाइडर। संदेश के बबल के पीछे से बैकग्राउंड झलकाने के लिए इसे कम करें। | 90% |
-| **Roleplay Avatars** | हर संदेश के बगल में अवतार की स्टाइल: **None**, **Small Circles**, **Small Rectangles** या **Glued Side Panel** | **Small Circles** |
+| **Roleplay Avatars** | हर संदेश के बगल में अवतार की स्टाइल: **None**, **Small Circles**, **Small Rectangles** या **Glued Side Panel**। यह सेटिंग सिर्फ़ इसी डिवाइस पर सेव होती है। | **Small Circles** |
 | **Scrollable Avatars** | लंबा संदेश स्क्रॉल करते समय भी अवतार को दिखता रखता है। | बंद |
-| **Message avatar scale** | 75% से 250% तक का स्लाइडर | 100% |
+| **Message avatar scale** | 75% से 250% तक का स्लाइडर। यह सेटिंग सिर्फ़ इसी डिवाइस पर सेव होती है। | 100% |
 | **Default sprite scale** | 50% से 175% तक का स्लाइडर। किसी चैट का अपना स्प्राइट साइज़ फिर भी इस पर भारी पड़ता है। | 100% |
 
 इस सेक्शन में **Custom chat width**, **Always display swipe menu**, **Reduced paint effects** (भारी पड़ने वाली पारदर्शिता और परछाइयों को सपाट कर देता है, ताकि नेविगेशन स्मूद रहे), **Show Thinking In Messages**, **Don't Collapse Thinking** और **Narrator's Cycling Avatars** भी हैं। **Visual Novel display** चालू होने पर **Paragraph delay** के साथ **Auto-play VN paragraphs**, **Dialogue portrait scale** और **Full-body sprite scale** भी दिखते हैं।
@@ -150,7 +150,7 @@
 
 ## वे सेटिंग्स जो सिर्फ़ इसी डिवाइस पर रहती हैं
 
-ज़्यादातर Appearance सेटिंग्स आपके दूसरे डिवाइस पर भी सिंक हो जाती हैं। **Display Size** और **Chat Font Size** सिंक नहीं होतीं। ये उसी ब्राउज़र में सेव होती हैं जिसे आप इस्तेमाल करते हैं। कौन सी सेटिंग्स सिंक होती हैं, यह जानने के लिए [सेटिंग्स का परिचय](../settings/settings-overview.md) देखें।
+ज़्यादातर Appearance सेटिंग्स आपके दूसरे डिवाइस पर भी सिंक हो जाती हैं। **Display Size**, **Chat Font Size**, **Roleplay Avatars** और **Message avatar scale** सिंक नहीं होतीं। ये उसी ब्राउज़र में सेव होती हैं जिसे आप इस्तेमाल करते हैं। कौन सी सेटिंग्स सिंक होती हैं, यह जानने के लिए [सेटिंग्स का परिचय](../settings/settings-overview.md) देखें।
 
 ## मिलती-जुलती गाइड
 
