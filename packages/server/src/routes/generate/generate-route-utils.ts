@@ -776,6 +776,18 @@ export function appendNonLeadingSystemMessagesToLastUser<T extends PromptRoleMes
  * joins it to an assistant reply right before it: roles must alternate, and a chat template such as llama.cpp's refuses
  * two assistant turns at the end.
  */
+/**
+ * Whether same-role formatting must keep the end of the older history part (Recent History) a turn of its own: when
+ * the connection caches, or the fallback that answers when it fails does. The send path and Peek use this one rule, so
+ * Peek shows the turns that are sent.
+ */
+export function keepsHistoryCacheBoundary(
+  connection: { enableCaching?: unknown } | null | undefined,
+  fallback: { enableCaching?: unknown } | null | undefined,
+): boolean {
+  return connection?.enableCaching === "true" || fallback?.enableCaching === "true";
+}
+
 export function postProcessMessages(
   messages: ChatMessage[],
   parameters: Pick<StoredGenerationParameters, "strictRoleFormatting" | "singleUserMessage"> = {},
