@@ -10,6 +10,7 @@ import { scrollBehavior } from "../../lib/reduced-motion";
 import { toggleChatSettings as toggleChatSettingsWindow } from "../../lib/chat-settings-close";
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useTranslation } from "react-i18next";
 import { ArrowUp, Check, Home, Layers, Plus, Search, Settings2, X } from "lucide-react";
 import { PancakeIcon } from "../../lib/pancake-icon";
 import type { Chat } from "@marinara-engine/shared";
@@ -38,7 +39,10 @@ import {
   usePublishTopBarHeight,
   DocumentTitle,
   GamePaneToggle,
+  useTabLabelText,
 } from "./OverhaulTopBar";
+import { useOverlayFocus } from "../../hooks/use-overlay-focus";
+import { inertOutside } from "../../lib/inert-outside";
 import { useNavigationKeys } from "./use-navigation-keys";
 import { useTabScrollMemory } from "./use-tab-scroll-memory";
 import { MobileSidePage } from "./SidePane";
@@ -164,12 +168,19 @@ function TabCard({
           )}
         </span>
       </button>
-      {onClose ? (
-        <button type="button" className="ovm-tabcard__close" aria-label={localize("Close tab")} onClick={onClose}>
-          <X size={16} />
-        </button>
-      ) : null}
+      {tab && onClose ? <TabCardClose tab={tab} chats={chats} onClose={onClose} /> : null}
     </div>
+  );
+}
+
+/** A card's ✕, named after its tab like the desktop strip's ("Close Wren - smuggling run"), QC panel 6 p7-03. */
+function TabCardClose({ tab, chats, onClose }: { tab: OverhaulTab; chats: Chat[]; onClose: () => void }) {
+  const { t } = useTranslation();
+  const label = t("ui.tabs.closeNamed", { name: useTabLabelText(tab, chats) });
+  return (
+    <button type="button" className="ovm-tabcard__close" aria-label={label} onClick={onClose}>
+      <X size={16} />
+    </button>
   );
 }
 
@@ -181,16 +192,15 @@ function AllTabsViewer({ chats, current }: { chats: Chat[]; current: OverhaulTab
   const setOpen = useOverhaulStore((s) => s.setAllTabsOpen);
   const [query, setQuery] = useState("");
   const currentKey = current ? overhaulTabKey(current) : null;
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [setOpen]);
+  // A modal grid (QC panel 6 p7-03): the page behind is inert, focus moves to the current tab's card and stays in
+  // the grid, Escape closes it and focus goes back to the All tabs button. The inert effect comes first: its undo
+  // runs before focus is handed back.
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  useLayoutEffect(() => (rootRef.current ? inertOutside(rootRef.current) : undefined), []);
+  useOverlayFocus(rootRef, { onEscape: () => setOpen(false), initialFocus: ".ovm-tabcard.is-on .ovm-tabcard__main" });
   const count = tabs.length + 1;
   return createPortal(
-    <div className="ovm-alltabs" role="dialog" aria-modal="true" aria-label={localize("All tabs")}>
+    <div ref={rootRef} className="ovm-alltabs" role="dialog" aria-modal="true" aria-label={localize("All tabs")}>
       <header className="ovm-alltabs__head">
         {count} {localize(count === 1 ? "Tab" : "Tabs")}
       </header>
@@ -291,6 +301,7 @@ export function OverhaulMobileTopBar() {
   const barRef = useRef<HTMLElement | null>(null);
   usePublishTopBarHeight(barRef);
   const localize = useLocalizedUiText();
+  const { t } = useTranslation();
   const { data: chats = [] } = useChats();
   const current = useCurrentTab();
   // A phone's title shows the chat mode's symbol without its CO / RP / GM code, so the chat's name keeps the room
@@ -338,6 +349,7 @@ export function OverhaulMobileTopBar() {
 
   const activeChat = activeChatId ? chats.find((chat) => chat.id === activeChatId) : undefined;
   const chatOnScreen = current?.kind === "chat" && activeChat && !sidebarOpen && !rightPanelOpen;
+  const titleShowsHome = !sidebarOpen && !browsingOnline && !current;
   const modeLabel = activeChat
     ? localize(activeChat.mode === "conversation" ? "Conversation" : activeChat.mode === "game" ? "Game" : "Roleplay")
     : "";
@@ -391,8 +403,10 @@ export function OverhaulMobileTopBar() {
         className="ovm-title"
         onClick={() => useUIStore.getState().setOmnibarOpen(true)}
         // Named by what it shows (the chat, its mode and model), so VoiceOver says which chat this is and Voice
-        // Control finds it by its visible name; what it does is its description (QC panel 3 p7-03).
-        aria-describedby="ovm-title-purpose"
+        // Control finds it by its visible name; what it does is its description (QC panel 3 p7-03). On Home it
+        // would read "Home" like the logo beside it, so there it says what it does first (QC panel 6 p7-11).
+        aria-label={titleShowsHome ? localize("Search or open anything, Home") : undefined}
+        aria-describedby={titleShowsHome ? undefined : "ovm-title-purpose"}
         data-tour="omnibar-button"
       >
         <span id="ovm-title-purpose" hidden>
@@ -452,7 +466,8 @@ export function OverhaulMobileTopBar() {
         <button
           type="button"
           className={cn("ovm-icon-btn", allTabsOpen && "is-on")}
-          aria-label={localize("All tabs")}
+          // The count is drawn, not spoken: the name carries it (QC panel 6 p7-11).
+          aria-label={t("ui.overhaul.mobile.allTabsCount", { count: tabCount + 1 })}
           title={localize("All tabs")}
           onClick={() => {
             useUIStore.getState().closeOmnibarKeepingDraft();
