@@ -238,10 +238,10 @@ Marinara enregistre la plupart des réglages sur le serveur, donc ils te suivent
 
 La modification la plus récente gagne. Si tu ouvres Marinara sur un deuxième appareil peu après un changement, sa copie plus ancienne peut remplacer ta modification. Attends un moment avant de changer d'appareil.
 
-Deux réglages ne se synchronisent jamais. Définis-les à nouveau sur chaque appareil, dans **Settings → Appearance → Text & Scale** :
+Certains réglages d'apparence ne se synchronisent jamais, car ils dépendent de la taille de l'écran. Définis-les à nouveau sur chaque appareil :
 
-- **Display Size**, la taille du texte de l'interface
-- **Chat Font Size**, la taille du texte du chat
+- **Display Size** et **Chat Font Size**, dans **Settings → Appearance → Text & Scale**
+- **Roleplay Avatars** et **Message avatar scale**, dans **Settings → Appearance → Roleplay**
 
 Voir [Réglages d'apparence](../appearance/appearance-settings.md). Si le serveur est injoignable, l'application continue de fonctionner avec tes réglages locaux et réessaie à ta prochaine modification.
 
