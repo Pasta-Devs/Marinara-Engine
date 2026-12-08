@@ -10,7 +10,17 @@ import {
   requestCloseChatSettings,
   toggleChatSettings as toggleChatSettingsWindow,
 } from "../../lib/chat-settings-close";
-import { Suspense, lazy, memo, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import {
+  Suspense,
+  lazy,
+  memo,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { trackTopBarReveal } from "../../lib/root-flags";
 import {
   ArrowLeft,
@@ -1072,7 +1082,9 @@ export const OverhaulTopBar = memo(function OverhaulTopBar({ tabRowSlot }: { tab
   const sidePanesRef = useRef({ library: rightPanelOpen, settings: chatSettingsOpen });
   // Consistency audit H3: the sidebar Chat settings pushed aside comes back when Chat settings closes.
   const reopenLibraryRef = useRef(false);
-  useEffect(() => {
+  // Before paint: closed a frame after Chat settings showed, the chat widened under the pane and then narrowed again
+  // as the pane made room, laying out every message twice (iPad sideways).
+  useLayoutEffect(() => {
     const before = sidePanesRef.current;
     sidePanesRef.current = { library: rightPanelOpen, settings: chatSettingsOpen };
     if (before.settings && !chatSettingsOpen && reopenLibraryRef.current) {

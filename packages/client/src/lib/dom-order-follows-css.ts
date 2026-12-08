@@ -7,6 +7,7 @@
 // an order changes. React keeps working on moved siblings (it inserts and removes by node, not by position), and
 // any later insert is sorted again. A display:contents slot (portaled sections) sorts its own children.
 import { useEffect } from "react";
+import { afterNextPaint } from "./after-paint";
 
 function orderOf(element: Element): number {
   const value = Number.parseFloat(getComputedStyle(element).order);
@@ -81,20 +82,24 @@ export function sortChildrenByCssOrder(container: Element): boolean {
 export function useDomOrderFollowsCss(container: HTMLElement | null, revision?: unknown) {
   useEffect(() => {
     if (!container || typeof MutationObserver === "undefined") return;
-    let frame = 0;
+    // Moving nodes changes nothing on screen (CSS order already placed them there), so the sort waits until the
+    // frame is out: reading `order` while the page has changes pending made WebKit work out the whole page's style
+    // on the spot, 80-100 ms each time on an iPad sideways as Chat settings opened.
+    let cancel: (() => void) | null = null;
     const schedule = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => sortChildrenByCssOrder(container));
+      cancel ??= afterNextPaint(() => {
+        cancel = null;
+        sortChildrenByCssOrder(container);
+      });
     };
-    // Moving nodes changes nothing on screen: CSS order already placed them there.
-    sortChildrenByCssOrder(container);
+    schedule();
     const observer = new MutationObserver(schedule);
     observer.observe(container, { childList: true });
     for (const slot of Array.from(container.children).filter(isContentsSlot)) {
       observer.observe(slot, { childList: true });
     }
     return () => {
-      cancelAnimationFrame(frame);
+      cancel?.();
       observer.disconnect();
     };
   }, [container, revision]);
