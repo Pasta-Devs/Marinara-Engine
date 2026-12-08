@@ -3501,16 +3501,16 @@ export async function charactersRoutes(app: FastifyInstance) {
     }
     const canonical = canonicalizePersonaForExport(persona);
     canonical.row = await embedExportedWardrobeImages(canonical.row, budget);
+    const useCompatible = format === "compatible" || format === "compatible-png";
     return {
       stem: toSafeExportName(
         canonical.usesFallbackName ? "" : String(canonical.row.name),
         `unnamed-persona-${index + 1}`,
       ),
-      extension: format === "compatible" ? "json" : "marinara.json",
-      content:
-        format === "compatible"
-          ? singleChunk(JSON.stringify(buildCompatiblePersonaExport(canonical.row), null, 2))
-          : streamNativeExport(await buildNativePersonaExport(app.db, canonical.row, personaGallery), 2),
+      extension: useCompatible ? "json" : "marinara.json",
+      content: useCompatible
+        ? singleChunk(JSON.stringify(buildCompatiblePersonaExport(canonical.row), null, 2))
+        : streamNativeExport(await buildNativePersonaExport(app.db, canonical.row, personaGallery), 2),
     };
   }
 

@@ -1058,17 +1058,28 @@ export async function importRoutes(app: FastifyInstance) {
     };
   });
 
+  const parseImportLibrary = (value: unknown): "character" | "persona" | undefined | "invalid" => {
+    if (value === undefined || value === null || value === "") return undefined;
+    const trimmed = String(value).trim();
+    if (!trimmed) return undefined;
+    if (trimmed === "character" || trimmed === "persona") return trimmed;
+    return "invalid";
+  };
+
   /** Inspect character cards before importing, so clients can ask about embedded lorebooks and cards you already have. */
   app.post<{ Querystring: { library?: string } }>(
     "/st-character/inspect",
     { bodyLimit: IMPORT_BODY_LIMIT_BYTES },
     async (req, reply) => {
+      const parsedQueryLibrary = parseImportLibrary(req.query.library);
+      if (parsedQueryLibrary === "invalid") {
+        return reply.status(400).send({ success: false, error: "Invalid library parameter", results: [] });
+      }
       const parts = req.parts({
         limits: { files: MAX_BATCH_IMPORT_FILES, parts: MAX_BATCH_IMPORT_FILES + 8, fileSize: IMPORT_BODY_LIMIT_BYTES },
       });
       let totalBytes = 0;
-      let library: "character" | "persona" | undefined =
-        req.query.library === "persona" ? "persona" : req.query.library === "character" ? "character" : undefined;
+      let library: "character" | "persona" | undefined = parsedQueryLibrary;
       const results: Array<{ filename: string; matches?: CharacterImportMatch[] } & STCharacterImportPreview> = [];
       // The library is read once for every file in the request.
       let candidates: CharacterMatchCandidates | null = null;
@@ -1076,8 +1087,11 @@ export async function importRoutes(app: FastifyInstance) {
       for await (const part of parts) {
         if (part.type !== "file") {
           if (part.fieldname === "library") {
-            const raw = String(part.value ?? "").trim();
-            if (raw === "persona" || raw === "character") library = raw;
+            const parsedFieldLibrary = parseImportLibrary(part.value);
+            if (parsedFieldLibrary === "invalid") {
+              return reply.status(400).send({ success: false, error: "Invalid library parameter", results: [] });
+            }
+            if (parsedFieldLibrary) library = parsedFieldLibrary;
           }
           continue;
         }
@@ -1121,6 +1135,10 @@ export async function importRoutes(app: FastifyInstance) {
     "/st-character/batch",
     { bodyLimit: IMPORT_BODY_LIMIT_BYTES },
     async (req, reply) => {
+      const parsedQueryLibrary = parseImportLibrary(req.query.library);
+      if (parsedQueryLibrary === "invalid") {
+        return reply.status(400).send({ success: false, error: "Invalid library parameter", results: [] });
+      }
       const parts = req.parts({
         limits: { files: MAX_BATCH_IMPORT_FILES, parts: MAX_BATCH_IMPORT_FILES + 8, fileSize: IMPORT_BODY_LIMIT_BYTES },
       });
@@ -1133,8 +1151,8 @@ export async function importRoutes(app: FastifyInstance) {
       let regexScriptScope: "character" | "global" | undefined;
       let invalidRegexScriptScope = false;
       let splitDescription: boolean | undefined;
-      let library: "character" | "persona" | undefined =
-        req.query.library === "persona" ? "persona" : req.query.library === "character" ? "character" : undefined;
+      let library: "character" | "persona" | undefined = parsedQueryLibrary;
+      let invalidLibrary = false;
       let updateTargets: CharacterUpdateTargets = { byIndex: new Map(), byName: new Map() };
 
       for await (const part of parts) {
@@ -1156,8 +1174,9 @@ export async function importRoutes(app: FastifyInstance) {
         }
 
         if (part.fieldname === "library") {
-          const raw = String(part.value ?? "").trim();
-          if (raw === "persona" || raw === "character") library = raw;
+          const parsedFieldLibrary = parseImportLibrary(part.value);
+          if (parsedFieldLibrary === "invalid") invalidLibrary = true;
+          else if (parsedFieldLibrary) library = parsedFieldLibrary;
         }
 
         if (part.fieldname === "fileTimestamps") {
@@ -1200,6 +1219,9 @@ export async function importRoutes(app: FastifyInstance) {
         }
       }
 
+      if (invalidLibrary) {
+        return reply.status(400).send({ success: false, error: "Invalid library parameter", results: [] });
+      }
       if (invalidTagImportMode) return { ...invalidTagImportModeResponse(), results: [] };
       if (invalidRegexScriptScope) return { ...invalidRegexScriptScopeResponse(), results: [] };
 

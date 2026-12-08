@@ -200,8 +200,18 @@ export function ImportCharacterModal({ open, onClose, library = "character" }: P
           continue;
         }
 
-        const text = await file.text();
-        const json = JSON.parse(text) as Record<string, unknown>;
+        let json: Record<string, unknown>;
+        try {
+          const text = await file.text();
+          json = JSON.parse(text) as Record<string, unknown>;
+        } catch (error) {
+          zipErrors.push({
+            filename: file.name,
+            success: false,
+            message: error instanceof Error ? error.message : localizeUi("ui.modals.importcharactermodal.parseFailed"),
+          });
+          continue;
+        }
         decisionImports.note(file.name, json);
         const isMarinaraEnvelope =
           json.version === 1 && typeof json.type === "string" && (json.type as string).startsWith("marinara_");
