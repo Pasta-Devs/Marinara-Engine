@@ -714,7 +714,8 @@ export function GameMapPanel({
       className={cn(
         GAME_MAP_PANEL_CLASS,
         "game-map-container flex flex-col gap-1 overflow-hidden p-2",
-        effectiveMapView === "world" ? "w-80" : "w-52",
+        // A little wider than 13rem, so a short place name beside the day chip is not cut to "Reedm…" (QC panel 6, p8-11).
+        effectiveMapView === "world" ? "w-80" : "w-56",
         effectiveMapView === "world" && "max-h-[min(34rem,60svh)]",
         // Cut corners drop the ring's box-shadow, so the frame carries the unlocked cue.
         !locked &&

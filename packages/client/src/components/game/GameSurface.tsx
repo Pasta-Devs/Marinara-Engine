@@ -14502,7 +14502,7 @@ function GameSurfaceComponent({
               >
                 {showNoPictureNotice ? (
                   <div
-                    className="pointer-events-none absolute inset-x-0 top-0 flex h-[55%] items-center justify-center px-4"
+                    className="mari-game-no-picture pointer-events-none absolute inset-x-0 top-0 flex h-[55%] items-center justify-center px-4"
                     data-game-skip-bg-nav="true"
                   >
                     <div className="pointer-events-auto flex flex-col items-center gap-2 text-center">
@@ -14617,8 +14617,10 @@ function GameSurfaceComponent({
                     data-game-float="map-and-party"
                     data-mari-part="game-hud"
                     className={cn(
-                      // On a phone it stops short of the control-button rows in the right half of the chat.
-                      "pointer-events-auto absolute left-3 right-[calc(50%+1.625rem)] z-20 flex min-w-0 items-start gap-2 md:right-auto",
+                      // On a phone it stops short of the control-button rows in the right half of the chat. On an
+                      // ultrawide screen it keeps to a 90rem play area around the narration, as the widget rails do,
+                      // instead of the far corner (QC panel 6, p11-08, p8-13).
+                      "pointer-events-auto absolute left-[max(0.75rem,calc(50%-45rem))] right-[calc(50%+1.625rem)] z-20 flex min-w-0 items-start gap-2 md:right-auto",
                       gameRuleset?.status === "ok" &&
                         gameRuleset.definition.clocks &&
                         Boolean(gameSnapshot?.rulesetClocks?.length) &&
@@ -15507,7 +15509,8 @@ function GameSurfaceComponent({
                   !compactHudWidgets && (
                     <>
                       {/* Desktop: full widget cards */}
-                      <div className="pointer-events-none absolute inset-x-3 bottom-24 z-30 hidden items-end justify-between md:flex">
+                      {/* Within a 90rem play area: on an ultrawide screen they sat ~2400 px apart in its far corners. */}
+                      <div className="pointer-events-none absolute inset-x-[max(0.75rem,calc(50%-45rem))] bottom-24 z-30 hidden items-end justify-between md:flex">
                         <div className="w-44" data-game-widget-rail="left">
                           <GameWidgetPanel
                             widgets={normalizedWidgets}
