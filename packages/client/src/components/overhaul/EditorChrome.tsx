@@ -129,8 +129,8 @@ export function OvEditorHead({
   phoneOneRow = false,
 }: {
   /**
-   * Phones: the editor's buttons and Save share the name's line (icons only), so the fields start higher
-   * (QC panel 4 #23a: the character editor's first field sat at 700 of 812px).
+   * Phones: the editor's buttons and Save share the meta's line under the name (icons only), so the fields start
+   * higher (QC panel 4 #23a: the character editor's first field sat at 700 of 812px) and the name keeps its line.
    */
   phoneOneRow?: boolean;
   section?: LibrarySection;
@@ -320,14 +320,15 @@ export function OvEditorHead({
           </button>
           {lead ? <span className="ov-edhead__lead">{lead}</span> : null}
           {titleNode}
-          <div className="ov-edhead__bar ov-edhead__bar--inline">
-            {actions}
-            {status}
-            {saveNode}
-            {menuNode}
-          </div>
+          {menuNode}
         </div>
-        {meta ? <p className="ov-edhead__meta">{meta}</p> : null}
+        {/* The buttons share the meta's line, so the name has the whole line above (QC panel 6, p3-09). */}
+        <div className="ov-edhead__bar">
+          {meta ? <p className="ov-edhead__meta">{meta}</p> : <span className="ov-edhead__gap" />}
+          {actions}
+          {status}
+          {saveNode}
+        </div>
         <OvDraftBar />
       </header>
     );

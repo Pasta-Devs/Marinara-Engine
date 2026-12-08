@@ -98,6 +98,7 @@ import {
   Eraser,
   RotateCcw,
   Crop,
+  Sparkles,
   Library,
   MessageCircle,
   Pencil,
@@ -2308,8 +2309,10 @@ export function PersonaEditor() {
             <button
               type="button"
               className="ov-chip-btn"
+              title={localizeUi("ui.overhaul.crop", { defaultValue: "Crop" })}
               onClick={() => focusAvatarCrop()}
             >
+              <Crop size={12} aria-hidden="true" />
               {localizeUi("ui.overhaul.crop", { defaultValue: "Crop" })}
             </button>
           ) : null}
@@ -2317,10 +2320,12 @@ export function PersonaEditor() {
             <button
               type="button"
               className="ov-chip-btn"
+              title={localizeUi("ui.overhaul.generate", { defaultValue: "Generate" })}
               onClick={() => {
                 if (!mutationBusy) setAvatarGeneratorOpen(true);
               }}
             >
+              <Sparkles size={12} aria-hidden="true" />
               {localizeUi("ui.overhaul.generate", { defaultValue: "Generate" })}
             </button>
           ) : null}

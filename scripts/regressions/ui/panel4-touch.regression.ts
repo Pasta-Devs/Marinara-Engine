@@ -158,15 +158,11 @@ assert.match(
   /\.ov-edhead--one\s+:is\(\[data-ov-chat-trigger\], \.ov-savebtn\):not\(#ovm-x\):not\(#ovm-y\):not\(#ovm-z\) \{/u,
   "header icons outrank PV9's Save",
 );
-assert.match(
+// QC panel 6, p3-09: the phone's tags wrap onto two rows with "+N more" (one sideways line ran off the edge).
+assert.doesNotMatch(
   phoneCss,
-  /\.ov-rail__tags:not\(#ovm-x\):not\(#ovm-y\) \{\s*flex-wrap: nowrap;\s*overflow-x: auto;/u,
-  "tags: one line",
-);
-assert.match(
-  phoneCss,
-  /@media \(max-width: 599px\) \{\s*:root\[data-overhaul="mobile"\]\s*\.ov-edpage\[data-phone-compact\]\s*\.ov-ed\s*> \.ov-rail\s*\.ov-rail__tags:not\(#ovm-x\):not\(#ovm-y\) \{\s*flex-wrap: nowrap;\s*overflow-x: auto;\s*overflow-y: hidden;/u,
-  "tags: one sideways-only scrolling line on phones; an upright tablet keeps its wrapping rows",
+  /\.ov-rail__tags:not\(#ovm-x\):not\(#ovm-y\) \{\s*flex-wrap: nowrap;/u,
+  "tags: they wrap on phones, as on an upright tablet",
 );
 assert.match(
   phoneCss,

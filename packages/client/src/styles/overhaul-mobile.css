@@ -1354,12 +1354,13 @@
     overflow: visible;
     padding: 0.5rem 1rem 3rem;
   }
-  /* Section titles only; the small pink field labels (DESCRIPTION...) keep their size. */
-  :root[data-overhaul="mobile"] .ov-ed .mari-editor-content h2:not(.mari-editor-panel > .mb-4 h2) {
+  /* Section titles only; field headings in their panels (Description…, also beside the field's buttons) stay a step
+     smaller, under the section's (QC panel 6, p9-04). */
+  :root[data-overhaul="mobile"] .ov-ed .mari-editor-content h2:not(.mari-editor-panel h2) {
     font-size: 1.5rem !important;
   }
   /* Persona section titles are h3s styled like the character's: same size. */
-  :root[data-overhaul="mobile"] .ov-ed .mari-editor-content .mb-4 > h3:not(.mari-editor-panel > .mb-4 h3) {
+  :root[data-overhaul="mobile"] .ov-ed .mari-editor-content .mb-4 > h3:not(.mari-editor-panel h3) {
     font-size: 1.5rem !important;
   }
 }
@@ -5542,24 +5543,12 @@
 .ov-edhead__gap {
   flex: 1 0 0;
 }
-/* A phone editor whose buttons share the name's line (the character editor): the name keeps room for about six
-   letters. When the buttons would squeeze it more (larger text, a narrow phone), they move to their own line under
-   the name, at the right end, instead of cutting the name to a few pixels (QC panel 5, p7-03). */
-:root[data-overhaul="mobile"] .ov-edhead--one .ov-edhead__top:not(#ovm-x) {
-  flex-wrap: wrap;
-  row-gap: 0.25rem;
-}
-:root[data-overhaul="mobile"] .ov-edhead--one .ov-edhead__title:not(#ovm-x):not(#ovm-y) {
-  flex: 1 1 5rem;
-}
-:root[data-overhaul="mobile"] .ov-edhead--one .ov-edhead__top > .ov-edhead__bar--inline:not(#ovm-x) {
+/* A phone editor whose buttons share the meta's line (the character editor): ‹, the name and ⋯ have the line above
+   to themselves, and the buttons sit at the right end under it. On the name's line they cut it to "Maris…" (QC
+   panel 6, p3-09). */
+:root[data-overhaul="mobile"] .ov-edhead--one > .ov-edhead__bar:not(#ovm-x) {
   flex-wrap: nowrap;
-  margin-left: auto;
-  padding-left: 0;
-}
-:root[data-overhaul="mobile"][dir="rtl"] .ov-edhead--one .ov-edhead__top > .ov-edhead__bar--inline:not(#ovm-x) {
-  margin-left: 0;
-  margin-right: auto;
+  gap: 0.25rem;
 }
 /* Rows of chips that scroll sideways on phones and tablets (an editor's tags, its section chips and the "+ add a
    section" row) fade out at the end while more is out of view, so the row reads as one that scrolls. The fade
@@ -6707,7 +6696,8 @@
     gap: 0.25rem;
   }
   :root[data-overhaul="mobile"] .ov-edpage[data-phone-compact] .ov-ed > .ov-rail:not(#ov-x):not(#ov-y) {
-    grid-template-columns: 4.5rem minmax(0, 1fr);
+    /* Room for two 44px picture buttons side by side under the picture (QC panel 6, p3-09). */
+    grid-template-columns: 5.75rem minmax(0, 1fr);
     column-gap: 0.75rem;
     padding-top: 0.75rem;
   }
@@ -6716,7 +6706,7 @@
     .ov-ed
     > .ov-rail
     > .ov-rail__portrait:not(#ov-x):not(#ov-y) {
-    width: 4.5rem;
+    width: 5.75rem;
     height: auto;
     grid-row: 1 / span 2;
     border: 0;
@@ -6825,28 +6815,9 @@
   }
 }
 
-/* Phones (not an upright tablet, which keeps its wrapping two-row tags): the editor's tags take one line that
-   scrolls sideways. It scrolls sideways only (overflow-y hidden); the padding keeps each ×'s 44px tap area inside
-   the scroller, and a long tag ends in "…" at 14rem so the next tag peeks in and shows the row scrolls. */
+/* Phones: the editor's tags wrap onto two rows with "+N more", as on an upright tablet. One sideways-scrolling line ran
+   off the right edge with nothing to show more were there (QC panel 6, p3-09, p10-15). A long tag ends in "…". */
 @media (max-width: 599px) {
-  :root[data-overhaul="mobile"]
-    .ov-edpage[data-phone-compact]
-    .ov-ed
-    > .ov-rail
-    .ov-rail__tags:not(#ovm-x):not(#ovm-y) {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    overflow-y: hidden;
-    overscroll-behavior-x: contain;
-    scrollbar-width: none;
-    margin-top: -0.375rem;
-    margin-bottom: -0.375rem;
-    padding-top: 0.375rem;
-    padding-bottom: 0.375rem;
-  }
-  :root[data-overhaul="mobile"] .ov-edpage[data-phone-compact] .ov-ed > .ov-rail .ov-rail__tags > * {
-    flex-shrink: 0;
-  }
   :root[data-overhaul="mobile"] .ov-edpage[data-phone-compact] .ov-ed > .ov-rail .ov-rail__tags > .ov-tag[data-ov-tag] {
     max-width: 14rem;
   }

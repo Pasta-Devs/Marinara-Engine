@@ -328,7 +328,12 @@ export function EditorRail({
           onClick={() => portraitMenuOpen && window.setTimeout(() => setPortraitMenuOpen(false), 0)}
         >
           {avatarActions}
-          <button type="button" className="ov-chip-btn" onClick={onReplaceAvatar}>
+          <button
+            type="button"
+            className="ov-chip-btn"
+            title={localize(avatarUrl ? "Replace" : "Upload")}
+            onClick={onReplaceAvatar}
+          >
             <Upload size={12} aria-hidden="true" />
             {localize(avatarUrl ? "Replace" : "Upload")}
           </button>
@@ -442,12 +447,7 @@ export function EditorRail({
           )}
           {/* Existing tags that match what is typed: a tap (or ↓ and Enter) adds that tag as it is spelled. */}
           {tagOpen && matchingTags.length > 0 ? (
-            <ul
-              id={suggestionListId}
-              className="ov-tag-suggest"
-              role="listbox"
-              aria-label={localize("Existing tags")}
-            >
+            <ul id={suggestionListId} className="ov-tag-suggest" role="listbox" aria-label={localize("Existing tags")}>
               {matchingTags.map((tag, index) => (
                 <li
                   key={tag}

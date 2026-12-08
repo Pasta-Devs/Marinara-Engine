@@ -21277,6 +21277,40 @@ button.ov-conn-card__name:hover b {
     border: 1px solid var(--ov-line);
     background: var(--secondary);
   }
+  /* Crop, Generate and Replace: one row of icon buttons under the small picture (the words stay their names and
+     tooltips). As stacked pills they stood taller than the picture (QC panel 6, p6-08, p3-09). Upload alone keeps its
+     word. */
+  :root[data-overhaul] .ov-ed > .ov-rail .ov-rail__portrait-actions:has(> .ov-chip-btn:not(:only-child)):not(#ov-x) {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+  :root[data-overhaul]
+    .ov-ed
+    > .ov-rail
+    .ov-rail__portrait-actions
+    > .ov-chip-btn:not(:only-child):not(#ov-x):not(#ov-y):not(#ov-z) {
+    width: 2rem;
+    height: 2rem;
+    flex: none;
+    gap: 0;
+    padding: 0;
+    font-size: 0;
+  }
+  :root[data-overhaul] .ov-ed > .ov-rail .ov-rail__portrait-actions > .ov-chip-btn:not(:only-child) > svg:not(#ov-x) {
+    display: block;
+    width: 0.875rem;
+    height: 0.875rem;
+  }
+  @media (pointer: coarse) {
+    :root[data-overhaul]
+      .ov-ed
+      > .ov-rail
+      .ov-rail__portrait-actions
+      > .ov-chip-btn:not(:only-child):not(#ov-x):not(#ov-y):not(#ov-z):not(#ov-w) {
+      width: 2.75rem;
+      height: 2.75rem;
+    }
+  }
   :root[data-overhaul] .ov-ed > .ov-rail > :is(.ov-rail__rule, .ov-rail__sections, .ov-rail__addlist):not(#ov-x) {
     grid-column: 1 / -1;
   }

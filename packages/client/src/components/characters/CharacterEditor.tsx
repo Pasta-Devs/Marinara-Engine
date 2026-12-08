@@ -1834,12 +1834,24 @@ export function CharacterEditor() {
       avatarActions={
         <>
           {avatarPreview ? (
-            <button type="button" className="ov-chip-btn" onClick={() => focusAvatarCrop()}>
+            <button
+              type="button"
+              className="ov-chip-btn"
+              title={localizeUi("ui.overhaul.crop", { defaultValue: "Crop" })}
+              onClick={() => focusAvatarCrop()}
+            >
+              <Crop size={12} aria-hidden="true" />
               {localizeUi("ui.overhaul.crop", { defaultValue: "Crop" })}
             </button>
           ) : null}
           {imageGenerationAvailable ? (
-            <button type="button" className="ov-chip-btn" onClick={() => setAvatarGeneratorOpen(true)}>
+            <button
+              type="button"
+              className="ov-chip-btn"
+              title={localizeUi("ui.overhaul.generate", { defaultValue: "Generate" })}
+              onClick={() => setAvatarGeneratorOpen(true)}
+            >
+              <Sparkles size={12} aria-hidden="true" />
               {localizeUi("ui.overhaul.generate", { defaultValue: "Generate" })}
             </button>
           ) : null}
