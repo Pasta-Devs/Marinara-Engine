@@ -2,6 +2,7 @@
 // React Query: Lorebook hooks
 // ──────────────────────────────────────────────
 import {
+  type QueryClient,
   keepPreviousData,
   useInfiniteQuery,
   useQuery,
@@ -46,6 +47,10 @@ export const lorebookKeys = {
   imageChange: (lorebookId: string, entryId: string) =>
     [...lorebookKeys.all, "image-change", lorebookId, entryId] as const,
   folders: (lorebookId: string) => [...lorebookKeys.all, "folders", lorebookId] as const,
+  embeddedStatus: (characterId?: string) =>
+    characterId
+      ? ([...lorebookKeys.all, "embedded-status", characterId] as const)
+      : ([...lorebookKeys.all, "embedded-status"] as const),
   active: (chatId?: string | null) =>
     chatId ? ([...lorebookKeys.all, "active", chatId] as const) : ([...lorebookKeys.all, "active"] as const),
 };
@@ -186,10 +191,23 @@ export function useCreateLorebook() {
   });
 }
 
+/**
+ * A save in a lorebook that a card embeds rewrites the card's copy on the server. Refresh that card, so an editor tab
+ * opened earlier shows (and saves around) the new copy, and its "in step" line (QC panel 6, p3-01).
+ */
+export function refreshCardsEmbedding(qc: QueryClient, lorebookId: string) {
+  const book = qc.getQueryData<{ characterId?: string | null; characterIds?: string[] }>(
+    lorebookKeys.detail(lorebookId),
+  );
+  const ids = new Set([...(book?.characterIds ?? []), ...(book?.characterId ? [book.characterId] : [])]);
+  for (const id of ids) void qc.invalidateQueries({ queryKey: characterKeys.detail(id) });
+  void qc.invalidateQueries({ queryKey: lorebookKeys.embeddedStatus() });
+}
+
 /** Whether a card's embedded book matches its Lorebooks copy (the editor's "in step" line, panel 4 #49). */
 export function useEmbeddedLorebookStatus(characterId: string | null | undefined, enabled = true) {
   return useQuery({
-    queryKey: [...lorebookKeys.all, "embedded-status", characterId ?? ""] as const,
+    queryKey: lorebookKeys.embeddedStatus(characterId ?? ""),
     queryFn: () =>
       api.get<{ lorebookId: string | null; inStep: boolean }>(`/characters/${characterId}/embedded-lorebook/status`),
     enabled: enabled && !!characterId,
@@ -228,6 +246,7 @@ export function useUpdateLorebook() {
       qc.invalidateQueries({ queryKey: lorebookKeys.list() });
       qc.invalidateQueries({ queryKey: lorebookKeys.categories() });
       qc.invalidateQueries({ queryKey: lorebookKeys.active() });
+      refreshCardsEmbedding(qc, variables.id);
     },
   });
 }
@@ -395,6 +414,7 @@ export function useCreateLorebookEntry() {
     onSuccess: (_data, variables) => {
       qc.invalidateQueries({ queryKey: lorebookKeys.entries(variables.lorebookId) });
       qc.invalidateQueries({ queryKey: lorebookKeys.active() });
+      refreshCardsEmbedding(qc, variables.lorebookId);
     },
   });
 }
@@ -411,6 +431,7 @@ export function useUpdateLorebookEntry(imageChange?: { lorebookId: string; entry
         qc.invalidateQueries({ queryKey: lorebookKeys.entry(variables.entryId) }),
         qc.invalidateQueries({ queryKey: lorebookKeys.active() }),
       ];
+      refreshCardsEmbedding(qc, variables.lorebookId);
       return imageChange ? Promise.all(invalidations) : undefined;
     },
   });
@@ -431,6 +452,7 @@ export function useBulkUpdateLorebookEntries() {
     onSuccess: (_data, variables) => {
       qc.invalidateQueries({ queryKey: lorebookKeys.entries(variables.lorebookId) });
       qc.invalidateQueries({ queryKey: lorebookKeys.active() });
+      refreshCardsEmbedding(qc, variables.lorebookId);
     },
   });
 }
@@ -444,6 +466,7 @@ export function useBulkEditLorebookEntries() {
     onSuccess: (_data, variables) => {
       qc.invalidateQueries({ queryKey: lorebookKeys.entries(variables.lorebookId) });
       qc.invalidateQueries({ queryKey: lorebookKeys.active() });
+      refreshCardsEmbedding(qc, variables.lorebookId);
     },
   });
 }
@@ -457,6 +480,7 @@ export function useBulkDeleteLorebookEntries() {
     onSuccess: (_data, variables) => {
       qc.invalidateQueries({ queryKey: lorebookKeys.entries(variables.lorebookId) });
       qc.invalidateQueries({ queryKey: lorebookKeys.active() });
+      refreshCardsEmbedding(qc, variables.lorebookId);
     },
   });
 }
@@ -469,6 +493,7 @@ export function useDeleteLorebookEntry() {
     onSuccess: (_data, variables) => {
       qc.invalidateQueries({ queryKey: lorebookKeys.entries(variables.lorebookId) });
       qc.invalidateQueries({ queryKey: lorebookKeys.active() });
+      refreshCardsEmbedding(qc, variables.lorebookId);
     },
   });
 }
@@ -489,6 +514,7 @@ export function useDuplicateLorebookEntry() {
     onSuccess: (_data, variables) => {
       qc.invalidateQueries({ queryKey: lorebookKeys.entries(variables.lorebookId) });
       qc.invalidateQueries({ queryKey: lorebookKeys.active() });
+      refreshCardsEmbedding(qc, variables.lorebookId);
     },
   });
 }
@@ -523,6 +549,8 @@ export function useTransferLorebookEntries() {
       qc.invalidateQueries({ queryKey: lorebookKeys.entries(variables.sourceLorebookId) });
       qc.invalidateQueries({ queryKey: lorebookKeys.entries(variables.targetLorebookId) });
       qc.invalidateQueries({ queryKey: lorebookKeys.active() });
+      refreshCardsEmbedding(qc, variables.sourceLorebookId);
+      refreshCardsEmbedding(qc, variables.targetLorebookId);
     },
   });
 }
@@ -552,6 +580,7 @@ export function useReorderLorebookEntries() {
       qc.setQueryData(lorebookKeys.entries(variables.lorebookId), entries);
       qc.invalidateQueries({ queryKey: lorebookKeys.entries(variables.lorebookId) });
       qc.invalidateQueries({ queryKey: lorebookKeys.active() });
+      refreshCardsEmbedding(qc, variables.lorebookId);
     },
   });
 }

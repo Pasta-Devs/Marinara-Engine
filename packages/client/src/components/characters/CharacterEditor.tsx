@@ -111,7 +111,7 @@ import {
 } from "../../lib/card-version-history";
 import { dataImageUrlToFile } from "../../lib/data-image-file";
 import { galleryCreateSeeds, saveGalleryCreation } from "../../lib/gallery-create-save";
-import { rebaseForm } from "../../lib/form-rebase";
+import { omitUnchangedKeys, rebaseForm } from "../../lib/form-rebase";
 import { formFieldValue, withFormFieldValue } from "../../lib/mari-editor-fields";
 import { MariFieldReview, MariFieldReviewProvider, useMariFieldReview } from "./MariFieldReview";
 import { listEmbeddedCardChanges, readCharacterCardData } from "../../lib/character-import";
@@ -584,6 +584,7 @@ export function CharacterEditor() {
   const { data: rawCharacter, isLoading, refetch: refetchCharacter } = useCharacter(characterId);
   const updateCharacter = useUpdateCharacter();
   const updateSheet = useUpdateCharacter();
+  const queryClient = useQueryClient();
   // Tags already used in the library, suggested while typing a new one (Nov 30 panel p3-18).
   const { data: libraryTags } = useCharacterCatalogTags();
   const uploadAvatar = useUploadAvatar();
@@ -1115,11 +1116,13 @@ export function CharacterEditor() {
       return false;
     }
     const revision = editRevisionRef.current;
+    // The embedded lorebook goes only when this tab changed it: a lorebook save keeps the card's copy in step.
+    const payload = omitUnchangedKeys(data, loadedDataRef.current, ["character_book"]);
     return runSave(
       async () => {
         const saved = await updateCharacter.mutateAsync({
           id: characterId,
-          data: data as unknown as Record<string, unknown>,
+          data: payload as unknown as Record<string, unknown>,
           comment: characterComment,
           ...(version && { versionSource: version.source, versionReason: version.reason }),
           ...(options?.bumpVersion && { bumpVersion: true }),
@@ -1130,7 +1133,18 @@ export function CharacterEditor() {
       },
       (reply) => {
         // Use the persisted values, including server normalization of name and summary.
-        loadedDataRef.current = readSavedCardData(reply) ?? data;
+        const savedData = readSavedCardData(reply);
+        loadedDataRef.current = savedData ?? data;
+        void queryClient.invalidateQueries({ queryKey: lorebookKeys.embeddedStatus(characterId) });
+        // Unsent, the embedded lorebook kept the server's copy: show that one.
+        if (savedData && !("character_book" in payload)) {
+          const sentBook = JSON.stringify(data.character_book ?? null);
+          setFormData((prev) =>
+            prev && JSON.stringify(prev.character_book ?? null) === sentBook
+              ? { ...prev, character_book: savedData.character_book }
+              : prev,
+          );
+        }
         const current = editRevisionRef.current === revision;
         if (current) setDirtyState(false);
         return current;
@@ -1807,11 +1821,7 @@ export function CharacterEditor() {
       avatarActions={
         <>
           {avatarPreview ? (
-            <button
-              type="button"
-              className="ov-chip-btn"
-              onClick={() => focusAvatarCrop()}
-            >
+            <button type="button" className="ov-chip-btn" onClick={() => focusAvatarCrop()}>
               {localizeUi("ui.overhaul.crop", { defaultValue: "Crop" })}
             </button>
           ) : null}

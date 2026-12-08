@@ -28,3 +28,21 @@ export function rebaseForm<T>(base: T, mine: T, server: T): { merged: T; conflic
   const conflicts: string[] = [];
   return { merged: rebase(base, mine, server, "", conflicts) as T, conflicts };
 }
+
+/**
+ * The save payload without the keys this form left as it loaded them. A key another writer keeps in step on the
+ * server (a card's embedded lorebook, which a lorebook save rewrites) then stays as the server has it, instead of a
+ * tab opened earlier writing its older copy back (QC panel 6, p3-01).
+ */
+export function omitUnchangedKeys<T extends object, K extends keyof T>(
+  data: T,
+  base: T | null | undefined,
+  keys: readonly K[],
+): T | Omit<T, K> {
+  if (!base) return data;
+  const kept = keys.filter((key) => same(data[key], base[key]));
+  if (kept.length === 0) return data;
+  const payload = { ...data };
+  for (const key of kept) delete payload[key];
+  return payload;
+}
