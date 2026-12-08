@@ -2636,6 +2636,18 @@ function ImageGenerationSettings() {
           checked={autoSaveToGalleries}
           onChange={setAutoSaveToGalleries}
         />
+        <div id={getSettingsControlAnchorId("image-style-profiles")} className="mt-1 scroll-mt-3">
+          <div className="mb-2 flex items-center gap-1 text-xs font-medium text-[var(--foreground)]">
+            {localizeUi("ui.panels.imagegenerationsettings.styleProfiles")}
+            <HelpTooltip
+              text={localizeUi(
+                "ui.panels.imagegenerationsettings.definesWhatAnimeDanbooruRealisticAndCustomStylesMean",
+              )}
+            />
+          </div>
+          <ImageStyleProfilesEditor value={imageStyleProfiles} onChange={setImageStyleProfiles} />
+        </div>
+
         <ImageDimensionRow
           controlId="image-background-size"
           label={localizeUi("settings.controls.backgroundGeneration.label")}
@@ -2684,18 +2696,6 @@ function ImageGenerationSettings() {
           height={imageSelfieHeight}
           onCommit={setImageSelfieDimensions}
         />
-
-        <div id={getSettingsControlAnchorId("image-style-profiles")} className="mt-1 scroll-mt-3">
-          <div className="mb-2 flex items-center gap-1 text-xs font-medium text-[var(--foreground)]">
-            {localizeUi("ui.panels.imagegenerationsettings.styleProfiles")}
-            <HelpTooltip
-              text={localizeUi(
-                "ui.panels.imagegenerationsettings.definesWhatAnimeDanbooruRealisticAndCustomStylesMean",
-              )}
-            />
-          </div>
-          <ImageStyleProfilesEditor value={imageStyleProfiles} onChange={setImageStyleProfiles} />
-        </div>
       </div>
     </SettingsSection>
   );
