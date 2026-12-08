@@ -199,7 +199,8 @@ const { getDB, closeDB } = await import("../../../packages/server/src/db/connect
 const { processLorebooks } = await import("../../../packages/server/src/services/lorebook/index.js");
 const { createLorebooksStorage } = await import("../../../packages/server/src/services/storage/lorebooks.storage.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
-const { createConnectionsStorage } = await import("../../../packages/server/src/services/storage/connections.storage.js");
+const { createConnectionsStorage } =
+  await import("../../../packages/server/src/services/storage/connections.storage.js");
 const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
 const { generateRoutes } = await import("../../../packages/server/src/routes/generate.routes.js");
 const { chatsRoutes } = await import("../../../packages/server/src/routes/chats.routes.js");
@@ -576,9 +577,17 @@ try {
       (e) => e.comment === "Forest",
     )!;
     assert.equal(exportedForest.decisionMode, "trigger");
+    // QC panel 6 p3-04: like the card's embedded book, an entry with no chance set says so in SillyTavern's terms.
+    const forestChance = (await lorebooks.getEntry(forest.id))!.probability;
+    assert.equal(exportedForest.probability, forestChance ?? 100);
+    assert.equal(exportedForest.useProbability, typeof forestChance === "number");
     const reimported = await importSTLorebook(compatible.json(), db, { fallbackName: "Round trip" });
     const reimportedEntries = await lorebooks.listEntries((reimported as { lorebookId: string }).lorebookId);
     assert.equal(reimportedEntries.find((e: { name: string }) => e.name === "Forest")?.decisionMode, "trigger");
+    assert.equal(
+      reimportedEntries.find((e: { name: string }) => e.name === "Forest")?.probability ?? null,
+      forestChance ?? null,
+    );
     assert.equal(
       reimportedEntries.find((e: { name: string }) => e.name === "Dragon")?.decisionStatement,
       "In the latest message, a dragon is physically present",
