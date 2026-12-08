@@ -475,25 +475,28 @@ export function PresetEditor() {
     refetchPreset,
   ]);
 
-  const handleExportPreset = useCallback(async () => {
-    if (!presetDetailId) return;
-    if (dirty) {
-      const shouldSave = await showConfirmDialog({
-        title: localizeUi("ui.presets.preseteditor.saveBeforeExporting"),
-        message: localizeUi("ui.presets.preseteditor.youHaveUnsavedPresetEditsSaveThemBeforeExporting"),
-        confirmLabel: localizeUi("ui.presets.preseteditor.saveAndExport"),
-        cancelLabel: "Cancel",
-      });
-      if (!shouldSave) return;
-      try {
-        await handleSave();
-      } catch {
-        toast.error(localizeUi("ui.presets.preseteditor.couldNotSavePresetBeforeExport"));
-        return;
+  const handleExportPreset = useCallback(
+    async (format?: "compatible") => {
+      if (!presetDetailId) return;
+      if (dirty) {
+        const shouldSave = await showConfirmDialog({
+          title: localizeUi("ui.presets.preseteditor.saveBeforeExporting"),
+          message: localizeUi("ui.presets.preseteditor.youHaveUnsavedPresetEditsSaveThemBeforeExporting"),
+          confirmLabel: localizeUi("ui.presets.preseteditor.saveAndExport"),
+          cancelLabel: "Cancel",
+        });
+        if (!shouldSave) return;
+        try {
+          await handleSave();
+        } catch {
+          toast.error(localizeUi("ui.presets.preseteditor.couldNotSavePresetBeforeExport"));
+          return;
+        }
       }
-    }
-    api.download(`/prompts/${presetDetailId}/export`);
-  }, [dirty, handleSave, presetDetailId, localizeUi]);
+      api.download(`/prompts/${presetDetailId}/export${format ? `?format=${format}` : ""}`);
+    },
+    [dirty, handleSave, presetDetailId, localizeUi],
+  );
 
   const handleDelete = useCallback(async () => {
     if (!presetDetailId) return;
@@ -901,27 +904,27 @@ export function PresetEditor() {
         <p className="text-xs text-[var(--muted-foreground)]">{localizeUi("generationParameters.preset.hint")}</p>
       )}
       {isStockPreset ? null : (
-      <div className="ov-params">
-        <div className="ov-params__limits">
-          <span className="ov-params__limits-label">{localizeUi("ui.presets.preseteditor.tokenLimits")}</span>
-          <span className="ov-params__limits-value">{localizeUi("ui.presets.preseteditor.tokenLimitsWhere")}</span>
-          <button type="button" className="ov-ed__link" onClick={() => openConnectionsPage()}>
-            {localizeUi("agents.activation.openConnections")} ›
-          </button>
+        <div className="ov-params">
+          <div className="ov-params__limits">
+            <span className="ov-params__limits-label">{localizeUi("ui.presets.preseteditor.tokenLimits")}</span>
+            <span className="ov-params__limits-value">{localizeUi("ui.presets.preseteditor.tokenLimitsWhere")}</span>
+            <button type="button" className="ov-ed__link" onClick={() => openConnectionsPage()}>
+              {localizeUi("agents.activation.openConnections")} ›
+            </button>
+          </div>
+          <GenerationParametersFields
+            value={getEditableGenerationParameters(
+              pickEditableGenerationParameters(DEFAULT_GENERATION_PARAMS),
+              localParameters,
+            )}
+            showServiceTier
+            showTokenLimits={false}
+            onChange={(next) => {
+              setLocalParameters((previous) => ({ ...previous, ...next }));
+              markDirty();
+            }}
+          />
         </div>
-        <GenerationParametersFields
-          value={getEditableGenerationParameters(
-            pickEditableGenerationParameters(DEFAULT_GENERATION_PARAMS),
-            localParameters,
-          )}
-          showServiceTier
-          showTokenLimits={false}
-          onChange={(next) => {
-            setLocalParameters((previous) => ({ ...previous, ...next }));
-            markDirty();
-          }}
-        />
-      </div>
       )}
     </>
   );
@@ -938,29 +941,29 @@ export function PresetEditor() {
   // Restore defaults replaces the sections underneath; they hold still until it lands.
   const renderSections = (extra: Partial<Parameters<typeof SectionsTab>[0]> = {}) => (
     <div className="contents" inert={sectionsLocked}>
-    <SectionsTab
-      presetId={presetDetailId}
-      sections={orderedSections}
-      groupMap={groupMap}
-      choiceBlocks={choiceBlocks}
-      wrapFormat={localWrapFormat}
-      onCreateSection={createSection}
-      onUpdateSection={updateSection}
-      onDeleteSection={deleteSection}
-      onReorderSections={reorderSections}
-      onCreateGroup={createGroup}
-      onUpdateGroup={updateGroup}
-      onDeleteGroup={deleteGroup}
-      onCreateVariable={createVariable}
-      onUpdateVariable={updateVariable}
-      onDeleteVariable={deleteVariable}
-      onReorderVariables={reorderVariables}
-      hasLorebookMarker={sectionHasLorebookMarker}
-      parentChatHasLorebook={parentChatHasLorebook}
-      placeKey={placeKey}
-      {...(draftMutations ?? {})}
-      {...extra}
-    />
+      <SectionsTab
+        presetId={presetDetailId}
+        sections={orderedSections}
+        groupMap={groupMap}
+        choiceBlocks={choiceBlocks}
+        wrapFormat={localWrapFormat}
+        onCreateSection={createSection}
+        onUpdateSection={updateSection}
+        onDeleteSection={deleteSection}
+        onReorderSections={reorderSections}
+        onCreateGroup={createGroup}
+        onUpdateGroup={updateGroup}
+        onDeleteGroup={deleteGroup}
+        onCreateVariable={createVariable}
+        onUpdateVariable={updateVariable}
+        onDeleteVariable={deleteVariable}
+        onReorderVariables={reorderVariables}
+        hasLorebookMarker={sectionHasLorebookMarker}
+        parentChatHasLorebook={parentChatHasLorebook}
+        placeKey={placeKey}
+        {...(draftMutations ?? {})}
+        {...extra}
+      />
     </div>
   );
 
@@ -975,11 +978,7 @@ export function PresetEditor() {
           onClick={() => void handleRestoreDefaults()}
           disabled={restoring || updatePreset.isPending}
         >
-          {restoring ? (
-            <Loader2 size={13} className="animate-spin" />
-          ) : (
-            <RotateCcw size={13} aria-hidden="true" />
-          )}
+          {restoring ? <Loader2 size={13} className="animate-spin" /> : <RotateCcw size={13} aria-hidden="true" />}
           {localizeUi("presets.builtIn.restoreDefaults")}
         </button>
       </div>
@@ -1099,7 +1098,12 @@ export function PresetEditor() {
                 {actionRow(localizeUi("ui.ui.macrosreferencemodal.macroReference"), <ExternalLink />, () =>
                   useUIStore.getState().openModal("docs-viewer", { initialDoc: "prompts/macros.md", newTab: true }),
                 )}
-                {actionRow(localizeUi("ui.presets.preseteditor.export"), <Upload />, handleExportPreset)}
+                {actionRow(localizeUi("ui.presets.preseteditor.export"), <Upload />, () => void handleExportPreset())}
+                {actionRow(
+                  localizeUi("ui.overhaul.text.exportForSillyTavern"),
+                  <Upload />,
+                  () => void handleExportPreset("compatible"),
+                )}
                 {actionRow(localizeUi("professorMari.handoff.ask"), <MessageCircleQuestion />, () =>
                   requestProfessorMariOpen({
                     destination: "omnibar",
@@ -1153,7 +1157,7 @@ export function PresetEditor() {
                 {localizeUi("ui.ui.macrosreferencemodal.macroReference")}
                 <ExternalLink size={13} aria-hidden="true" />
               </button>
-              <button type="button" className="ov-btn" onClick={handleExportPreset} disabled={restoring}>
+              <button type="button" className="ov-btn" onClick={() => void handleExportPreset()} disabled={restoring}>
                 <Upload size={13} aria-hidden="true" />
                 {localizeUi("ui.presets.preseteditor.export")}
               </button>
@@ -1173,6 +1177,11 @@ export function PresetEditor() {
                     resource: { kind: "preset", id: presetDetailId, label: data.preset.name },
                   },
                 }),
+            },
+            {
+              label: localizeUi("ui.overhaul.text.exportForSillyTavern"),
+              icon: <Upload size={13} aria-hidden="true" />,
+              onSelect: () => void handleExportPreset("compatible"),
             },
             // The built-in preset is never deleted from here; Restore defaults sits in its bar.
             ...(isStockPreset
@@ -1291,7 +1300,7 @@ export function PresetEditor() {
                   ? localizeUi("ui.presets.preseteditor.saveCurrentEditsBeforeExporting")
                   : localizeUi("ui.presets.preseteditor.exportPreset")
               }
-              onClick={handleExportPreset}
+              onClick={() => void handleExportPreset()}
               disabled={restoring}
             />
             {isStockPreset ? (
@@ -3301,20 +3310,20 @@ function SectionsTab({
                                       : mc.type === "current_wardrobe"
                                         ? localizeUi("ui.presets.sectionstab.currentWardrobeDescription")
                                         : mc.type === "recalled_scenes" || mc.type === "recalled_messages"
-                                        ? localizeUi("ui.presets.sectionstab.recalledScenesDescription")
-                                        : mc.type === "memory_recall"
-                                          ? localizeUi("ui.presets.sectionstab.memoryRecallDescription")
-                                          : mc.type === "recent_history"
-                                            ? localizeUi("ui.presets.sectionstab.recentHistoryDescription")
-                                            : mc.type === "other_public_faces"
-                                              ? localizeUi("ui.presets.sectionstab.otherPublicFacesDescription")
-                                            : mc.type === "chat_summary"
-                                              ? localizeUi(
-                                                  "ui.presets.sectionstab.rendersTheCompiledChatSummaryForThisChatIncluding",
-                                                )
-                                              : localizeUi(
-                                                  "ui.presets.sectionstab.contentIsAutoGeneratedAtAssemblyTimeFromYour",
-                                                )}
+                                          ? localizeUi("ui.presets.sectionstab.recalledScenesDescription")
+                                          : mc.type === "memory_recall"
+                                            ? localizeUi("ui.presets.sectionstab.memoryRecallDescription")
+                                            : mc.type === "recent_history"
+                                              ? localizeUi("ui.presets.sectionstab.recentHistoryDescription")
+                                              : mc.type === "other_public_faces"
+                                                ? localizeUi("ui.presets.sectionstab.otherPublicFacesDescription")
+                                                : mc.type === "chat_summary"
+                                                  ? localizeUi(
+                                                      "ui.presets.sectionstab.rendersTheCompiledChatSummaryForThisChatIncluding",
+                                                    )
+                                                  : localizeUi(
+                                                      "ui.presets.sectionstab.contentIsAutoGeneratedAtAssemblyTimeFromYour",
+                                                    )}
                                 </p>
                                 {["lorebook", "world_info_before", "world_info_after"].includes(mc.type) && (
                                   <p className="mt-1 text-[var(--warning)]">

@@ -101,6 +101,7 @@ import {
   type RegexScriptRow,
 } from "../../hooks/use-regex-scripts";
 import { downloadJsonFile } from "../../lib/download-json";
+import { exportRegexScriptForSillyTavern } from "../../lib/sillytavern-export";
 import { translate } from "../../localization/i18n";
 import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
 import { formatRelativeContact } from "../../lib/relative-time";
@@ -1449,6 +1450,12 @@ export function PresetsLanding() {
         icon: <Upload size={14} />,
         onSelect: () => void api.download(`/prompts/${preset.id}/export`),
       },
+      {
+        key: "export-st",
+        label: "Export for SillyTavern",
+        icon: <Upload size={14} />,
+        onSelect: () => void api.download(`/prompts/${preset.id}/export?format=compatible`),
+      },
       { key: "select", label: "Select", icon: <CheckSquare size={14} />, onSelect: () => selection.start(preset.id) },
       isStockMarinaraUniversalPreset(preset)
         ? {
@@ -1707,6 +1714,12 @@ export function useRegexKitActions(allScripts: RegexScriptRow[], selection: KitS
     },
     ...(folders ? [moveToFolderAction(folders, () => [script.id], folders.folderOf(script.id))] : []),
     { key: "export", label: "Export", icon: <Upload size={14} />, onSelect: () => exportScripts([script]) },
+    {
+      key: "export-st",
+      label: "Export for SillyTavern",
+      icon: <Upload size={14} />,
+      onSelect: () => exportRegexScriptForSillyTavern({ ...serializeRegexScript(script), id: script.id }),
+    },
     { key: "select", label: "Select", icon: <CheckSquare size={14} />, onSelect: () => selection.start(script.id) },
     {
       key: "delete",

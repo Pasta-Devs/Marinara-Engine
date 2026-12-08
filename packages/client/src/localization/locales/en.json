@@ -19747,6 +19747,7 @@
   "ui.overhaul.text.exportAll": "Export all",
   "ui.overhaul.text.exported": "Exported",
   "ui.overhaul.text.exportedNumber": "Exported {{number}}",
+  "ui.overhaul.text.exportForSillyTavern": "Export for SillyTavern",
   "ui.overhaul.text.faded": "Faded",
   "ui.overhaul.text.fadedSidePanel": "Faded side panel",
   "ui.overhaul.text.failedToImportAgents": "Failed to import agents",
