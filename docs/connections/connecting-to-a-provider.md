@@ -68,7 +68,7 @@ Your first Music & Sound Effects account becomes the default, which Game setup's
 
 ### Starting a chat with no account
 
-If you start a chat before you have a model, Marinara opens the **Add account** window first. After **Connect**, click a model, then click **Start chatting**.
+If you start a chat before you have a model, Marinara opens the **New connection** window first. After **Connect**, click a model, then click **Start chatting**.
 
 ## The Connections page
 
@@ -111,11 +111,11 @@ In **Model for**:
 1. Look at the list.
 2. Click a model. The list shows it under **Now**, then your **Starred** models, then your saved models by account. **All models** under an account opens its full list. Type in **Search all models or paste a model ID** to search every account at once. You do not have to save a model first.
 
-**If it fails** at the top of the window picks a second model that answers when the first one fails. **Add account** at the bottom opens the **Add account** window.
+**If it fails** at the top of the window picks a second model that answers when the first one fails. **New connection** at the bottom opens the **New connection** window.
 
 ### When a feature needs a model
 
-A feature that cannot work without a kind of model shows a **Needs an image model** label (or video, audio, decision, or chat). You see it on the agent's card on the **Agents** page, in **Chat settings**, in the agent editor, and in the image and video windows. Click **Set up** next to it, then pick a model or click **Add account**. The label goes away once the job has a model.
+A feature that cannot work without a kind of model shows a **Needs an image model** label (or video, audio, decision, or chat). You see it on the agent's card on the **Agents** page, in **Chat settings**, in the agent editor, and in the image and video windows. Click **Set up** next to it, then pick a model or click **New connection**. The label goes away once the job has a model.
 
 ## Testing an account
 

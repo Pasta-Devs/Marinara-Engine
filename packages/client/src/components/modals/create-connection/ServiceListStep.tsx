@@ -76,7 +76,7 @@ interface ServiceListStepProps {
   serviceName: (service: ServiceId) => string;
   /** The job's kind when the window adds for a job: the type filter starts on it. */
   kind?: ChipKind | null;
-  /** New layout: the menu under "Add account" (type tabs, one-line rows by group) instead of the tile grid. */
+  /** New layout: the menu under "New connection" (type tabs, one-line rows by group) instead of the tile grid. */
   compact?: boolean;
   /**
    * No chat model yet: the Text tab starts on the Recommended group, the self-hosted servers as one compact set under

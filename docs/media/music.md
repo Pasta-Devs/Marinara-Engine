@@ -162,7 +162,7 @@ A character can then name a song for Spotify, or describe a track for YouTube, a
 
 ## Generate music and sound effects
 
-Marinara can also compose new instrumental music and sound effects, without Music DJ. Game Mode and Gacha Forge make both, and Roleplay's **Sound Cues** make sound effects. It needs a **Music & Sound Effects** account from ElevenLabs, SunoAPI or your own compatible server. To add one, open **Connections → Add account** and click **Music**. See [Adding a Music & Sound Effects account](../connections/connecting-to-a-provider.md#adding-a-music--sound-effects-account) and [Generated sound effects and music](../game/game-assets.md#generated-sound-effects-and-music).
+Marinara can also compose new instrumental music and sound effects, without Music DJ. Game Mode and Gacha Forge make both, and Roleplay's **Sound Cues** make sound effects. It needs a **Music & Sound Effects** account from ElevenLabs, SunoAPI or your own compatible server. To add one, open **Library → Connections → New connection** and click **Music**. See [Adding a Music & Sound Effects account](../connections/connecting-to-a-provider.md#adding-a-music--sound-effects-account) and [Generated sound effects and music](../game/game-assets.md#generated-sound-effects-and-music).
 
 ## Troubleshooting
 

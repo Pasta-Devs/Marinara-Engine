@@ -30,7 +30,7 @@ test("fal.ai selection saves its endpoint and exposes a free configuration check
       const { openAddConnection } = await import("/src/lib/add-connection.ts" as string);
       openAddConnection();
     });
-    const dialog = page.getByRole("dialog", { name: "Add account", exact: true });
+    const dialog = page.getByRole("dialog", { name: "New connection", exact: true });
     const fal = dialog.locator('[data-add-connection-service="media:fal"]');
     await fal.scrollIntoViewIfNeeded();
     await page.screenshot({ path: testInfo.outputPath("before-fal-selection.png") });

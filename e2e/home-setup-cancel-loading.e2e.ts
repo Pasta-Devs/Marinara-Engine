@@ -155,8 +155,8 @@ test("Connections hand-offs leave untouched setup chats eligible for cleanup", a
       // #8456 renamed the shortcut and made it open the Add account window over the chat.
       await wizard.getByRole("button", { name: "Set Up a Provider", exact: true }).click();
       await expect(wizard).toHaveCount(0);
-      const addAccount = page.getByRole("dialog", { name: "Add account", exact: true });
-      await addAccount.getByRole("button", { name: "Close Add account", exact: true }).click();
+      const addAccount = page.getByRole("dialog", { name: "New connection", exact: true });
+      await addAccount.getByRole("button", { name: "Close New connection", exact: true }).click();
       await expect(addAccount).toHaveCount(0);
       await closeChatSettings(page);
       await page.getByRole("button", { name: "Home", exact: true }).click();

@@ -962,7 +962,7 @@ export function OvConnectionsViewer({ children }: { children: ReactNode }) {
       selectedId={selectedId}
       onSelect={(id) => openConnectionDetail(id)}
       emptyList={localize("No accounts yet.")}
-      emptyDetail={localize("Pick a model on the left, or add an account.")}
+      emptyDetail={localize("Pick a model on the left, or add a connection.")}
     >
       {selectedId === JOBS_PAGE_ID ? (
         <JobsPage onClose={closeConnectionDetail} />
