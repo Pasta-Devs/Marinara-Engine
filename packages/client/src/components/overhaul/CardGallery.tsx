@@ -576,6 +576,22 @@ export function CardGallery({
           </span>
         ) : null}
       </button>
+      {/* The card itself (its name) comes first in Tab order, then its More and Chat buttons, which float over the
+          picture (QC panel 6 p6-10). */}
+      <button
+        type="button"
+        className="ov-card__name"
+        aria-pressed={selection.on ? selection.has(card.id) : undefined}
+        aria-current={uwPicked === card.id ? "true" : undefined}
+        onClick={(event) => activate(card, event)}
+        onFocus={pickOnKeyboardFocus(card)}
+        title={tagTooltip(card)}
+        data-drag-surface
+      >
+        <span className="ov-card__name-text">{card.name}</span>
+        {card.favorite ? favoriteMark : null}
+        {card.hasLorebook ? lorebookMark : null}
+      </button>
       <KitMoreButton
         className="ov-card__more"
         label={localizeUi("ui.overhaul.cardgallery.moreActionsFor", { name: card.name })}
@@ -592,20 +608,6 @@ export function CardGallery({
           <MessageCircle size={14} />
         </button>
       ) : null}
-      <button
-        type="button"
-        className="ov-card__name"
-        aria-pressed={selection.on ? selection.has(card.id) : undefined}
-        aria-current={uwPicked === card.id ? "true" : undefined}
-        onClick={(event) => activate(card, event)}
-        onFocus={pickOnKeyboardFocus(card)}
-        title={tagTooltip(card)}
-        data-drag-surface
-      >
-        <span className="ov-card__name-text">{card.name}</span>
-        {card.favorite ? favoriteMark : null}
-        {card.hasLorebook ? lorebookMark : null}
-      </button>
       {isCharacters ? (
         // Characters: the first lines of Creator's Notes; blank notes leave no empty line.
         notesPreview(card) ? (
