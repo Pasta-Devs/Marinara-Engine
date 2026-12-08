@@ -1067,10 +1067,11 @@ export function ConnectionSwitcherBody({
   const paneGroup = groups.find((group) => group.key === paneKey);
   // Edit order belongs to the pane it was turned on in.
   useEffect(() => setEditOrder(false), [paneKey]);
-  // A selected account scopes the search to its own models.
-  const scopeGroup = paneGroup;
+  // An account picked in the list scopes the search to its own models. The one the picker opens on does not: at
+  // the All connections level the search covers every account, and says so (QC panel 6 p4-08).
+  const scopeGroup = pane !== null ? paneGroup : undefined;
   // The open account's list: shares the cache loadCatalog fills, and tells the pane when it failed.
-  const scopeAnchorId = scopeGroup ? (catalogAnchors[groups.indexOf(scopeGroup)] ?? anchorOf(scopeGroup).id) : null;
+  const scopeAnchorId = paneGroup ? (catalogAnchors[groups.indexOf(paneGroup)] ?? anchorOf(paneGroup).id) : null;
   const scopeModels = useConnectionModels(scopeAnchorId, catalogBrowse);
   const refreshModels = useRefreshConnectionModels();
   /** An account's pane: its starred models, then its saved Models and the rest of its catalog. */
@@ -2090,7 +2091,10 @@ export function ConnectionSwitcherBody({
         <button
           type="button"
           data-switcher-back
-          onClick={() => setDrilled(false)}
+          onClick={() => {
+            setDrilled(false);
+            setPane(null);
+          }}
           className={cn(ROW_CLASS, "w-auto text-foreground/70")}
         >
           <ChevronLeft size="0.875rem" className="shrink-0" aria-hidden />
