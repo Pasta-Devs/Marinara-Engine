@@ -1090,7 +1090,10 @@ export function KitFolderTile({
   previews,
   onOpen,
   onMenu,
+  drag,
 }: {
+  /** Dragging this folder into another (useKitFolderDrag). */
+  drag?: KitFolderDrag;
   folder: KitFolder;
   count: number;
   dragKind?: string;
@@ -1131,12 +1134,17 @@ export function KitFolderTile({
             ...(dragKind ? { [`data-${dragKind}-folder-id`]: folder.id } : {}),
           })}
       onContextMenu={(event) => onMenu(event, "pointer")}
+      {...drag?.bind(folder)}
     >
       <button
         type="button"
         className="ov-folder-tile__art"
+        // The picture is where a folder is picked up to drag it into another folder.
+        data-drag-surface=""
         aria-label={localizeUi("ui.overhaul.kit.openFolder", { name: folder.name })}
-        onClick={onOpen}
+        onClick={() => {
+          if (!drag?.blocked()) onOpen();
+        }}
       >
         <span className="ov-folder-tile__tab" aria-hidden="true" />
         <span ref={boxRef} className="ov-card__art ov-folder-tile__box">
@@ -1167,7 +1175,13 @@ export function KitFolderTile({
         label={localize("Folder actions")}
         onOpen={(event) => onMenu(event, "button")}
       />
-      <button type="button" className="ov-card__name" onClick={onOpen}>
+      <button
+        type="button"
+        className="ov-card__name"
+        onClick={() => {
+          if (!drag?.blocked()) onOpen();
+        }}
+      >
         {folder.name}
       </button>
       <p className="ov-card__tags">{localizeUi("ui.overhaul.kit.itemCount", { count })}</p>
@@ -1188,7 +1202,10 @@ export function KitFolderHead({
   icon,
   mode = "toggle",
   depth = 0,
+  drag,
 }: {
+  /** Dragging this folder into another (useKitFolderDrag). */
+  drag?: KitFolderDrag;
   /** Levels down from the top (nested folders): the heading steps in by this much. */
   depth?: number;
   /** Replaces the folder icon (Regex scripts: a preset's own folder shows the preset icon). */
@@ -1214,6 +1231,7 @@ export function KitFolderHead({
       className={cn("ov-kit-folder", opens && "ov-kit-folder--opens")}
       data-depth={depth > 0 ? depth : undefined}
       style={kitFolderDepthStyle(depth)}
+      {...drag?.bind(folder)}
       {...(folder.virtual
         ? {}
         : {
@@ -1224,7 +1242,9 @@ export function KitFolderHead({
       tabIndex={0}
       aria-expanded={opens ? undefined : !collapsed}
       aria-label={opens ? localizeUi("ui.overhaul.kit.openFolder", { name: folder.name }) : undefined}
-      onClick={onToggle}
+      onClick={() => {
+        if (!drag?.blocked()) onToggle();
+      }}
       onKeyDown={(event) => {
         if (event.key === "Enter" || event.key === " ") {
           event.preventDefault();
@@ -1284,7 +1304,10 @@ export function KitFolderCrumb({
   count,
   onBack,
   onMenu,
+  upTarget,
 }: {
+  /** A folder dragged onto the back line moves here (the level it leads to; null: the top level). */
+  upTarget?: string | null;
   backLabel: string;
   folder: KitFolder;
   count: number;
@@ -1294,7 +1317,12 @@ export function KitFolderCrumb({
   const localize = useLocalizedUiText();
   return (
     <div className="ov-kit-crumb" data-component="FolderCrumb" onContextMenu={(event) => onMenu(event, "pointer")}>
-      <button type="button" className="ov-kit-crumb__back" onClick={onBack}>
+      <button
+        type="button"
+        className="ov-kit-crumb__back"
+        onClick={onBack}
+        data-ov-folder-up={upTarget === undefined ? undefined : (upTarget ?? "")}
+      >
         <ChevronLeft size={15} aria-hidden="true" />
         {backLabel}
       </button>
@@ -1372,6 +1400,67 @@ export function useSuppressClick() {
     blocked: () => ref.current,
   };
 }
+
+// ── Dragging folders into folders (nested folders, #10402) ──
+
+/** The drag kind folder headings and tiles carry; rows and cards keep their page's own kind. */
+const KIT_FOLDER_DRAG_KIND = "ov-folder";
+
+/**
+ * Press and drag a folder heading or tile onto another folder to put it inside (the middle of the other folder's
+ * heading or picture), onto an open folder's back line to move it up a level, or onto a row in no folder (or the
+ * "Not in a folder" line) to take it to the top level. Like rows, touch screens pick it up after a short hold, and
+ * holding still then lifting opens its menu. Folders that don't nest (and virtual ones) don't drag.
+ */
+export function useKitFolderDrag(
+  folders: KitFolders | null | undefined,
+  onHold?: (folder: KitFolder, element: HTMLElement) => void,
+) {
+  const suppress = useSuppressClick();
+  const foldersRef = useRef(folders);
+  foldersRef.current = folders;
+  const { startTouchDrag } = useTouchFolderDrag({
+    onActivate: () => suppress.arm(),
+    onNest: (ids, parentId) => {
+      for (const id of ids) if (id !== parentId) foldersRef.current?.nest?.(id, parentId);
+      suppress.release();
+    },
+    onDrop: (id, x, y) => {
+      const hit = document.elementFromPoint(x, y);
+      const up = hit?.closest<HTMLElement>("[data-ov-folder-up]");
+      const row = hit?.closest<HTMLElement>("[data-drag-kind]");
+      const looseRow = !!row && row.dataset.dragKind !== KIT_FOLDER_DRAG_KIND && !row.hasAttribute("data-ov-folder-id");
+      if (up) foldersRef.current?.nest?.(id, up.dataset.ovFolderUp || null);
+      else if (looseRow || hit?.closest(".ov-kit-loose")) foldersRef.current?.nest?.(id, null);
+      suppress.release();
+    },
+    onCancel: () => suppress.release(),
+    onHoldRelease: (id) => {
+      const folder = foldersRef.current?.folders.find((entry) => entry.id === id);
+      const element = document.querySelector<HTMLElement>(
+        `[data-drag-kind="${KIT_FOLDER_DRAG_KIND}"][data-drag-id="${CSS.escape(id)}"]`,
+      );
+      if (folder && element) onHold?.(folder, element);
+    },
+  });
+  return {
+    /** Spread on the folder's heading or tile. */
+    bind: (folder: KitFolder) =>
+      folder.virtual || !folders?.nest
+        ? {}
+        : {
+            "data-drag-id": folder.id,
+            "data-drag-kind": KIT_FOLDER_DRAG_KIND,
+            "data-folder-nestable": "",
+            onMouseDown: (event: MouseEvent<HTMLElement>) => startTouchDrag(event, folder.id),
+            onTouchStart: (event: TouchEvent<HTMLElement>) => startTouchDrag(event, folder.id),
+          },
+    /** True while the click that ends a drag arrives: it must not also open or toggle the folder. */
+    blocked: suppress.blocked,
+  };
+}
+
+export type KitFolderDrag = ReturnType<typeof useKitFolderDrag>;
 
 // ── Dragging rows: My order, and into folders ──
 

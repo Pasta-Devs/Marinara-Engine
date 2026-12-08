@@ -119,6 +119,7 @@ import {
   folderActions,
   groupByFolder,
   kitFolderDepthStyle,
+  useKitFolderDrag,
   kitDelete,
   kitExport,
   kitToggleTag,
@@ -321,6 +322,13 @@ function ListPage<T extends { id: string }>({
       if (row) openRowMenu(row, { x: rect?.left ?? 0, y: rect?.bottom ?? 0 });
     },
   });
+  const folderDrag = useKitFolderDrag(kit?.folders, (folder, element) => {
+    const rect = element.getBoundingClientRect();
+    kit?.menu.open(folder.name, kit.folderMenu?.(folder) ?? folderActions(kit.folders!, folder), {
+      x: rect.left,
+      y: rect.bottom,
+    });
+  });
   const uwOn = useUwPanelOn(uw?.pageKey ?? "") && !!uw;
   const [picked, setPicked] = useState<string | null>(null);
   const uwPicked = uwOn && !kit?.selection.on ? picked : null;
@@ -382,6 +390,7 @@ function ListPage<T extends { id: string }>({
         folder={folder}
         count={count}
         depth={depth}
+        drag={folderDrag}
         {...kit.folderExtra?.(folder)}
         dragKind={kit.drag?.kind}
         collapsed={kit.folders.isCollapsed(folder)}

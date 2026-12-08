@@ -78,6 +78,7 @@ import {
   moveToFolderAction,
   saveTagsEach,
   useCardFolders,
+  useKitFolderDrag,
   useKitMenu,
   useKitRowDrag,
   useKitSelection,
@@ -323,6 +324,11 @@ export function CardGallery({
   // Searching or filtering looks inside every folder; otherwise the Folders view lists folders closed.
   const searching = !!search.trim() || favoritesOnly || pickedTags.length > 0;
   const opened = useOpenFolder(folders);
+  // Folders drag into folders (nested folders): a hold without moving opens the folder's menu.
+  const folderDrag = useKitFolderDrag(folders, (folder, element) => {
+    const rect = element.getBoundingClientRect();
+    menu.open(folder.name, folderActions(folders, folder), { x: rect.left, y: rect.bottom });
+  });
   // Owners that filter only loaded cards (Personas) load the rest as soon as a filter is on.
   // One try per filter: a load that stops early (a page failed) leaves `hasMore` on, and retrying at once would keep
   // asking a failing server in a loop. Changing the search or filters tries again; so does Load all.
@@ -745,6 +751,7 @@ export function CardGallery({
     <tr key={`folder:${folder.id}`} className="ov-table__folder">
       <td colSpan={listColumns}>
         <KitFolderHead
+          drag={folderDrag}
           folder={folder}
           count={count}
           depth={depth}
@@ -824,6 +831,7 @@ export function CardGallery({
       {openFolder ? (
         <div className="ov-cl__crumb">
           <KitFolderCrumb
+            upTarget={opened.parent?.id ?? null}
             backLabel={opened.parent?.name ?? title}
             folder={openFolder}
             count={openRows.length + childGroups.reduce((sum, group) => sum + group.total, 0)}
@@ -1048,6 +1056,7 @@ export function CardGallery({
           {openFolder ? (
             <div className="ov-kit-folder-cell">
               <KitFolderCrumb
+                upTarget={opened.parent?.id ?? null}
                 backLabel={opened.parent?.name ?? title}
                 folder={openFolder}
                 count={openRows.length + childGroups.reduce((sum, group) => sum + group.total, 0)}
@@ -1061,6 +1070,7 @@ export function CardGallery({
           {folderEmptyNote ? <div className="ov-kit-folder-cell">{folderEmptyNote}</div> : null}
           {childGroups.map(({ folder, rows: members, total }) => (
             <KitFolderTile
+              drag={folderDrag}
               key={`folder:${folder.id}`}
               folder={folder}
               count={total}
@@ -1077,6 +1087,7 @@ export function CardGallery({
               <Fragment key={`folder:${folder.id}`}>
                 <div className="ov-kit-folder-cell">
                   <KitFolderHead
+                    drag={folderDrag}
                     folder={folder}
                     count={total}
                     depth={depth}
@@ -1093,6 +1104,7 @@ export function CardGallery({
             ) : (
               // The Folders view: each folder is an icon in the grid, like a file explorer; open one to see inside.
               <KitFolderTile
+                drag={folderDrag}
                 key={`folder:${folder.id}`}
                 folder={folder}
                 count={total}

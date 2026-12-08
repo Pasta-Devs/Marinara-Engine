@@ -21304,3 +21304,12 @@ button.ov-conn-card__name:hover b {
   padding-left: 0;
   padding-right: calc(1.75rem + var(--ov-folder-depth, 0) * 1rem);
 }
+/* A folder tile a dragged card or folder will go into, and an open folder's back line a folder will move up to. */
+.ov-folder-tile[data-drag-target="inside"] .ov-folder-tile__box {
+  outline: 2px solid var(--ov-accent);
+  outline-offset: 2px;
+}
+.ov-folder-tile[data-drag-source="true"],
+.ov-kit-folder[data-drag-source="true"] {
+  opacity: 0.5;
+}
