@@ -568,7 +568,9 @@ function DockTabRow({ pane }: { pane: DockPane }) {
       activate(id);
       requestAnimationFrame(() =>
         document
-          .querySelector<HTMLElement>(`[data-dock-tabs="${pane.id}"] [data-dock-tab="${CSS.escape(id)}"]`)
+          .querySelector<HTMLElement>(
+            `[data-dock-tabs="${pane.id}"] [data-dock-tab="${CSS.escape(id)}"] [role="tab"]`,
+          )
           ?.focus(),
       );
       return;
@@ -607,11 +609,13 @@ function DockTabRow({ pane }: { pane: DockPane }) {
           const active = windowId === pane.active;
           if (fit === "menu" && !active) return null;
           return (
+            // The chip holds the tab and, beside it, its ✕: a button inside role="tab" is lost to screen readers
+            // (QC panel 6 p7-06, axe nested-interactive), and a tab list may hold only tabs. So the ✕ is the
+            // pointer's shortcut and stays out of the accessibility tree; the tab says Delete closes it, and the
+            // window's ⋯ menu has Close.
             <div
               key={windowId}
-              role="tab"
-              aria-selected={active}
-              tabIndex={active ? 0 : -1}
+              role="presentation"
               title={info.name}
               data-dock-tab={windowId}
               data-active={active ? "true" : undefined}
@@ -620,25 +624,34 @@ function DockTabRow({ pane }: { pane: DockPane }) {
               onPointerMove={onPointerMove}
               onPointerUp={onPointerUp}
               onPointerCancel={onPointerCancel}
-              onKeyDown={(event) => onKeyDown(event, windowId)}
               onContextMenu={(event) => {
                 event.preventDefault();
                 openMenu(windowId, event.clientX, event.clientY, false);
               }}
             >
-              {info.icon ? (
-                <span className="mari-dock-tab__icon">{info.icon}</span>
-              ) : fit !== "names" && !active ? (
-                <span className="mari-dock-tab__letter" aria-hidden="true">
-                  {Array.from(info.name.trim())[0]?.toUpperCase() ?? "?"}
-                </span>
-              ) : null}
-              <span className="mari-dock-tab__label">{info.title}</span>
+              <span
+                role="tab"
+                aria-selected={active}
+                aria-keyshortcuts="Delete"
+                tabIndex={active ? 0 : -1}
+                className="mari-dock-tab__tab"
+                onKeyDown={(event) => onKeyDown(event, windowId)}
+              >
+                {info.icon ? (
+                  <span className="mari-dock-tab__icon">{info.icon}</span>
+                ) : fit !== "names" && !active ? (
+                  <span className="mari-dock-tab__letter" aria-hidden="true">
+                    {Array.from(info.name.trim())[0]?.toUpperCase() ?? "?"}
+                  </span>
+                ) : null}
+                <span className="mari-dock-tab__label">{info.title}</span>
+              </span>
               {active ? (
                 <button
                   type="button"
                   data-dock-tab-close
                   tabIndex={-1}
+                  aria-hidden="true"
                   aria-label={t("window.dock.closeTab", { name: info.name })}
                   title={t("window.dock.closeTab", { name: info.name })}
                   className="mari-dock-tab__close"

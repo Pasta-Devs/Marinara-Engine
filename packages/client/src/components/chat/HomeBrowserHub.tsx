@@ -986,7 +986,8 @@ function FeedModule({
           onOpen && "pointer-events-none [&_button]:pointer-events-auto [&_a]:pointer-events-auto",
         )}
       >
-        <div className="min-w-0">
+        {/* With art in the corner the title keeps to the text's 68% column, so big text wraps before the art (QC p7-15). */}
+        <div className={cn("min-w-0", art && "max-w-[68%]")}>
           <p
             data-mari-part="home-widget-eyebrow"
             className="text-[length:var(--mari-home-widget-eyebrow-size,0.625rem)] font-extrabold uppercase tracking-[0.16em] text-[var(--home-module-accent-text,var(--home-module-accent))]"

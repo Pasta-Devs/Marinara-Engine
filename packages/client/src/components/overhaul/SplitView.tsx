@@ -193,7 +193,32 @@ function splitRegionOf(active: Element | null): SplitRegion {
   return active && main?.contains(active) ? "main" : "top";
 }
 
+/**
+ * The side F6 moved to gets an accent frame, as long as focus stays in it (QC panel 6 p6-02: nothing showed which side
+ * had focus). A click anywhere, or focus moving to another part, takes the frame off.
+ */
+function markSplitRegion(region: SplitRegion | null) {
+  const root = document.documentElement;
+  if (region && region !== "top") root.dataset.ovSplitFocus = region;
+  else delete root.dataset.ovSplitFocus;
+}
+
+/** The control last focused on the main side (when it is not in its own frame), for F6 to come back to. */
+let lastMainFocus: HTMLElement | null = null;
+
+/** A control focused earlier that is still there to go back to. */
+function stillFocusable(element: HTMLElement | null): element is HTMLElement {
+  return (
+    !!element &&
+    element.isConnected &&
+    element !== element.ownerDocument.body &&
+    element.getClientRects().length > 0 &&
+    !element.closest("[inert], [hidden], [aria-hidden='true']")
+  );
+}
+
 function focusSplitRegion(region: SplitRegion) {
+  markSplitRegion(region);
   if (region === "second") {
     if (!secondFrameElement) return;
     secondFrameElement.focus();
@@ -208,6 +233,11 @@ function focusSplitRegion(region: SplitRegion) {
       return;
     }
     const main = document.getElementById("mari-main");
+    // Back to where the person was on this side, else its title.
+    if (stillFocusable(lastMainFocus) && main?.contains(lastMainFocus)) {
+      lastMainFocus.focus({ preventScroll: true });
+      return;
+    }
     const heading = main?.querySelector<HTMLElement>("h1") ?? main;
     if (!heading) return;
     if (!heading.hasAttribute("tabindex")) heading.setAttribute("tabindex", "-1");
@@ -248,9 +278,32 @@ export function SplitSide({ split, size, hidden = false }: { split: OverhaulSpli
       event.preventDefault();
       focusSplitRegion(nextSplitRegion(splitRegionOf(document.activeElement), step));
     };
+    // Focus leaving the framed side (into a frame, the top bar or nowhere) takes its frame off; so does a click.
+    let check = 0;
+    const onFocusMoved = (event: Event) => {
+      if (event.type === "focusin" && event.target instanceof HTMLElement) {
+        const main = document.getElementById("mari-main");
+        if (main?.contains(event.target) && event.target !== main) lastMainFocus = event.target;
+      }
+      window.clearTimeout(check);
+      check = window.setTimeout(() => {
+        const marked = document.documentElement.dataset.ovSplitFocus;
+        if (marked && splitRegionOf(document.activeElement) !== marked) markSplitRegion(null);
+      });
+    };
+    const onPointer = () => markSplitRegion(null);
     window.addEventListener("keydown", onKey, true);
+    document.addEventListener("focusin", onFocusMoved);
+    window.addEventListener("blur", onFocusMoved);
+    window.addEventListener("pointerdown", onPointer, true);
     return () => {
       window.removeEventListener("keydown", onKey, true);
+      document.removeEventListener("focusin", onFocusMoved);
+      window.removeEventListener("blur", onFocusMoved);
+      window.removeEventListener("pointerdown", onPointer, true);
+      window.clearTimeout(check);
+      markSplitRegion(null);
+      lastMainFocus = null;
       secondFrameElement = null;
     };
   }, []);
@@ -741,6 +794,11 @@ export function startSplitPane() {
   showPage(SPLIT_PANE);
   startQuerySync();
 
+  // The control last focused in this side, for F6 to come back to.
+  let lastPaneFocus: HTMLElement | null = null;
+  document.addEventListener("focusin", (event) => {
+    if (event.target instanceof HTMLElement && event.target !== document.body) lastPaneFocus = event.target;
+  });
   // The main window tells the frame what to show.
   window.addEventListener("message", (event: MessageEvent<SplitMessage>) => {
     if (event.origin !== origin() || event.source !== window.parent) return;
@@ -756,7 +814,9 @@ export function startSplitPane() {
       // focus first, or the browser keeps it on the frame element.
       window.focus();
       const main = document.getElementById("mari-main");
+      // Back to the control last used on this side, when it is still there (QC panel 6 p6-02).
       const target =
+        (stillFocusable(lastPaneFocus) ? lastPaneFocus : null) ??
         (placeTakesTyping(currentTabNow()) ? main?.querySelector<HTMLElement>("textarea:not([disabled])") : null) ??
         main?.querySelector<HTMLElement>("h1") ??
         firstControl(main) ??

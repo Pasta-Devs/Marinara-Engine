@@ -2447,6 +2447,13 @@
 [data-ov-settings-sections] section[id^="settings-section-"] > div:last-child > .flex-col > .flex-col > .p-1\.5 {
   padding-inline: 0;
 }
+/* A toggle wrapped with a note under it (Reduce ambient effects) or deeper in a group (the chat widget's Apply
+   preset font / shape / colors) ends on the same right edge as every other switch, label on the same left edge
+   (QC panel 6 p9-05: they sat 6px in). */
+[data-ov-settings-sections] section[id^="settings-section-"] > div:last-child .p-1\.5.justify-between {
+  padding-right: 0;
+  padding-left: 0;
+}
 /* A list of rows already pads itself: its first and last row take the card's room instead. */
 [data-ov-settings-sections]
   section[id^="settings-section-"]
@@ -2458,6 +2465,11 @@
 [data-ov-settings-sections] section[id^="settings-section-"] > div:last-child > .flex-col > *:last-child {
   padding-bottom: 0;
   border-bottom: 0;
+}
+/* Reset appearance comes first in the markup but shows last (order-last): it keeps room above it instead of the
+   first row's flush top (QC panel 6 p7-15). */
+[data-ov-settings-sections] section[id^="settings-section-"] > div:last-child > .flex-col > .order-last:first-child {
+  padding-top: 0.75rem;
 }
 /* A button right under a row sits off that row's line instead of doubling it with its own border. */
 [data-ov-settings-sections]
@@ -8619,6 +8631,10 @@ input.ov-edhead__title:focus {
 .ov-vw__left .ov-vw__find {
   padding-top: 0.75rem;
 }
+/* The list column's search, label and rows start under the page title's 2rem inset, not 1rem left of it (QC p9-06). */
+.ov-vw:has(> .ov-vw__head > .ov-vw__top) > .ov-vw__left {
+  padding-left: 1rem;
+}
 
 /* Character and Persona pages share the .ov-ed class with the single-column editors (Regex,
    Connection, Agent). Their rail + sections layout runs side by side, not stacked. */
@@ -9030,7 +9046,8 @@ input.ov-edhead__title:focus {
 }
 /* The flat row drops the card shadow, not the keyboard ring (Delete message: Cancel, Select more; QC Nov 22 K4). */
 :root[data-overhaul="on"] .mari-chrome-control.w-full.justify-start:not(.mari-chrome-control--primary):focus-visible {
-  box-shadow: 0 0 0 0.125rem var(--marinara-chat-chrome-focus-ring);
+  outline: 2px solid var(--marinara-chat-chrome-accent);
+  outline-offset: 1px;
 }
 @media (hover: hover) {
   :root[data-overhaul="on"]
@@ -14950,6 +14967,20 @@ input.ov-edhead__title:not(#ov-x) {
   border: 0;
   background: transparent;
 }
+/* The side F6 moved to wears an accent frame while focus stays in it (QC panel 6 p6-02); the frames themselves
+   draw no focus ring. */
+:root[data-ov-split-focus="second"] .ov-split-pane::after,
+:root[data-ov-split-focus="main"] #mari-main::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 60;
+  border: 2px solid var(--ov-accent);
+  pointer-events: none;
+}
 /* While the divider moves, the frame must not swallow the pointer. */
 .ov-split-pane.is-resizing .ov-split-pane__frame {
   pointer-events: none;
@@ -15466,6 +15497,10 @@ input.ov-edhead__title:not(#ov-x) {
   .ov-vw__left {
     border-right: 0;
     border-bottom: 1px solid var(--ov-line);
+  }
+  /* The title is 1rem in here too. */
+  .ov-vw:has(> .ov-vw__head > .ov-vw__top) > .ov-vw__left {
+    padding-left: 0;
   }
   /* A preset on a narrow page stacks like the viewers above: its pages and Prompt order on top, the open page
      below, each as wide as the page (side by side, the list kept 17rem and squeezed the editor to a sliver). */
@@ -19671,6 +19706,11 @@ input.ov-edhead__title:not(#ov-x) {
   outline: 2px solid var(--ov-accent);
   outline-offset: 1px;
 }
+/* The message header's tool bar clips what reaches past it (it folds away with overflow hidden), so its buttons
+   draw the ring inside their own square, whole (QC panel 6 p6-05: only a sliver of it showed). */
+:root[data-overhaul] .ov-rpf--tools :is(.ov-rpf__btn, button):focus-visible {
+  outline-offset: -2px;
+}
 /* AX14: a section header's toggle sits in a real <h3>; the heading itself adds no look of its own. */
 .mari-drawer .mari-drawer__heading {
   margin: 0;
@@ -21736,15 +21776,9 @@ button.ov-conn-card__name:hover b {
   container: mari-dock-row / inline-size;
   justify-content: center;
 }
-/* Ultrawide: docked columns sit right beside the chat instead of at the far screen edges (panel round 2), so the
-   eyes don't cross the whole screen each turn. The chat keeps room for its own column setting plus its gutters.
-   Only on real ultrawide rows: from 1800px a 1920px screen with the Library closed already hugged, leaving empty
-   strips on both sides of the chat and docked Chat settings (owner, Dec 8). */
-@container mari-dock-row (min-width: 2400px) {
-  .mari-dock-row__chat {
-    max-width: max(70rem, calc(var(--mari-roleplay-custom-column-width, var(--mari-chat-column, 58rem)) + 10rem));
-  }
-}
+/* Docked columns stay against the sidebar at every width, and the chat (with its background) takes all the room
+   between. Hugging the chat on ultrawide rows left ~750px dead bands on both sides with the background only behind
+   the chat column (QC p5-07 / p7-08); the messages keep their own column width, centred in the chat. */
 .mari-dock-row__chat {
   position: relative;
   display: flex;
@@ -21856,9 +21890,19 @@ button.ov-conn-card__name:hover b {
   background: var(--mari-selected-bg);
   color: var(--ov-accent-text);
 }
-.mari-dock-tab:focus-visible {
+.mari-dock-tab:has(> .mari-dock-tab__tab:focus-visible) {
   outline: 2px solid var(--ov-accent);
   outline-offset: -2px;
+}
+/* The tab part of the chip (its close button sits beside it): the chip draws the ring. */
+.mari-dock-tab__tab {
+  display: inline-flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 0.375rem;
+  min-width: 0;
+  height: 100%;
+  outline: none;
 }
 .mari-dock-tab__icon {
   display: inline-flex;

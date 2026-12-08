@@ -123,7 +123,8 @@ export function GameJsonRepairModal({ request, onClose, onApplied, onRetry }: Ga
       pullToClose={false}
       closeDisabled={isApplying}
       title={titleKey ? localizeUi(titleKey) : (request?.title ?? localizeUi("game.repair.title"))}
-      width="max-w-5xl"
+      // Only the message and a button until the editor opens: no 64rem box for two lines (QC p9-09).
+      width={showEditor ? "max-w-5xl" : "max-w-xl"}
       panelClassName={GAME_DIALOG_CLASS}
     >
       <div className="flex min-h-0 flex-col gap-4">

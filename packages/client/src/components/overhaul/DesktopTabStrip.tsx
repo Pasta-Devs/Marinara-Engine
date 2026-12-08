@@ -980,7 +980,23 @@ export function DesktopTabStrip({
                   ) : null}
                   <div className="ov-menu__sep" role="separator" />
                   {!splitRoom ? null : menu.entry.key === splitKey ? (
-                    <button type="button" role="menuitem" onClick={closeSplit}>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        // Focus goes back to the tab whose menu this was: the second side's frame going away could
+                        // leave it on nothing (QC panel 6 p6-16).
+                        const key = menu.entry.key;
+                        closeSplit();
+                        requestAnimationFrame(() => {
+                          const active = document.activeElement;
+                          if (active && active !== document.body && active.isConnected) return;
+                          stripRef.current
+                            ?.querySelector<HTMLElement>(`[data-tab-key="${CSS.escape(key)}"] button`)
+                            ?.focus({ preventScroll: true });
+                        });
+                      }}
+                    >
                       {localize("Close split view")}
                     </button>
                   ) : (

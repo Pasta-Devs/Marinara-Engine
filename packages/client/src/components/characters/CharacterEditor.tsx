@@ -4440,11 +4440,11 @@ function DialogueTab({
                     className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--secondary)]/40 p-3"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <h4 className="text-xs font-semibold">
+                      <h3 className="text-xs font-semibold">
                         {localizeUi("ui.characters.dialoguetab.greeting")}
                         {/* First Message is greeting #1. */}
                         {i + 2}
-                      </h4>
+                      </h3>
                       <div className="flex shrink-0 items-center gap-1">
                         {greetingList && (
                           <button
@@ -4591,9 +4591,9 @@ function DialogueTab({
                     className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--secondary)]/40 p-3"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <h4 className="text-xs font-semibold">
+                      <h3 className="text-xs font-semibold">
                         {localizeUi("ui.characters.dialoguetab.groupOnlyGreetingNumber", { number: i + 1 })}
-                      </h4>
+                      </h3>
                       <button
                         type="button"
                         onClick={() =>

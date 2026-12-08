@@ -70,6 +70,7 @@ import {
   useDeviceLookStore,
   withSharedLook,
 } from "../stores/device-look.store";
+import { mergeSyncedChanges, readSyncBase, writeSyncBase } from "../lib/settings-sync-merge";
 
 const SETTINGS_KEY = "ui";
 const SETTINGS_PATH = `/app-settings/${SETTINGS_KEY}`;
@@ -279,6 +280,8 @@ export function useSettingsSync() {
     let pushTimer: ReturnType<typeof setTimeout> | null = null;
     let lastPushed = "";
     let pendingUpdatedAt: number | null = null;
+    /** "Use this look on every device": the next push sends this device's whole copy, not only its changes. */
+    let pushWhole = false;
 
     const serialize = () => serializeSettings(syncedPayload());
 
@@ -292,11 +295,68 @@ export function useSettingsSync() {
       pendingUpdatedAt = null;
       writeLocalUpdatedAt(updatedAt);
       lastPushed = settingsFingerprint;
-      putServerSettingsValue(buildServerSettingsValue(settings, updatedAt)).then(markSharedBrowserKeysMerged, () => {
+      const whole = pushWhole;
+      pushWhole = false;
+      void pushMerged(settings, updatedAt, whole);
+    };
+
+    // Only the settings this device changed since it last agreed with the server go over the server's current copy;
+    // the server's newer values for the rest come back here (QC panel 6 p9-01: a phone's Visual style change sent
+    // its stale Dark scheme over the computer's Light). With no remembered copy yet, the whole set goes, as before.
+    const pushMerged = async (settings: SyncedSettingsObject, updatedAt: number, whole = false) => {
+      let toSend = settings;
+      const base = whole ? null : readSyncBase();
+      if (base) {
+        try {
+          const data = await api.get<AppSettingsResponse>(SETTINGS_PATH);
+          if (disposed) return;
+          if (data.value) {
+            const { merged, incoming } = mergeSyncedChanges(
+              parseServerSettingsValue(data.value).settings,
+              settings,
+              base,
+            );
+            toSend = merged;
+            applyIncoming(incoming);
+          }
+        } catch {
+          // Can't read the server's copy: send this device's, as before.
+        }
+      }
+      try {
+        await putServerSettingsValue(buildServerSettingsValue(toSend, updatedAt));
+        writeSyncBase(toSend);
+        markSharedBrowserKeysMerged();
+      } catch {
         // Server unreachable — next change will retry. We keep `lastPushed`
         // as the failed payload so we only re-send when the user actually
         // changes something again.
-      });
+      }
+    };
+
+    /** The server's newer values for settings this device did not change, taken without sending them back. */
+    const applyIncoming = (incoming: Partial<SyncedSettingsObject>) => {
+      const { browserKeys, overhaulPrefs, ...rest } = incoming as ParsedSettings;
+      const settings = omitLocalOnlySettings(rest);
+      normalizeSyncedSorts(settings);
+      if (useDeviceLookStore.getState().enabled) {
+        const look = pickLook(settings);
+        if (Object.keys(look).length)
+          useDeviceLookStore.getState().setSharedLook({ ...useDeviceLookStore.getState().sharedLook, ...look });
+        for (const key of DEVICE_LOOK_KEYS) delete settings[key];
+      }
+      if (!Object.keys(settings).length && browserKeys === undefined && overhaulPrefs === undefined) return;
+      const wasReady = ready;
+      ready = false;
+      try {
+        if (Object.keys(settings).length) useUIStore.setState(settings);
+        if (browserKeys && typeof browserKeys === "object")
+          applySharedBrowserKeys(browserKeys as Record<string, string>);
+        if (overhaulPrefs !== undefined) applyOverhaulPrefs(overhaulPrefs);
+      } finally {
+        ready = wasReady;
+      }
+      lastPushed = serialize();
     };
 
     const schedulePush = () => {
@@ -345,6 +405,7 @@ export function useSettingsSync() {
       if (!ready || disposed) return;
       pendingUpdatedAt = Date.now();
       lastPushed = "";
+      pushWhole = true;
       pushNow();
     };
     window.addEventListener("beforeunload", handleBeforeUnload);
@@ -568,6 +629,7 @@ export function useSettingsSync() {
                 const rewriteUpdatedAt = Date.now();
                 try {
                   await putServerSettingsValue(buildServerSettingsValue(syncedPayload(), rewriteUpdatedAt));
+                  writeSyncBase(syncedPayload());
                   keepNewerLocalUpdatedAt(rewriteUpdatedAt);
                   markSharedBrowserKeysMerged();
                 } catch {
@@ -591,6 +653,8 @@ export function useSettingsSync() {
                 if (incomingBrowserKeys !== undefined && !keptLocalBrowserKeys) markSharedBrowserKeysMerged();
                 if (incomingOverhaulPrefs !== undefined) applyOverhaulPrefs(incomingOverhaulPrefs);
                 lastPushed = serialize();
+                // What this device now agrees with the server on: later pushes send only changes from it.
+                writeSyncBase(syncedPayload());
                 if (serverUpdatedAt !== null) writeLocalUpdatedAt(serverUpdatedAt);
                 // The server copy is applied: a change made while the rewrite below is on its way is the user's,
                 // so it is timestamped and pushed after it instead of being dropped.
@@ -602,6 +666,7 @@ export function useSettingsSync() {
                         ? Date.now()
                         : (serverUpdatedAt ?? Date.now());
                     await putServerSettingsValue(buildServerSettingsValue(syncedPayload(), rewriteUpdatedAt));
+                    writeSyncBase(syncedPayload());
                     keepNewerLocalUpdatedAt(rewriteUpdatedAt);
                     markSharedBrowserKeysMerged();
                   } catch {
@@ -626,6 +691,7 @@ export function useSettingsSync() {
           lastPushed = payload;
           try {
             await putServerSettingsValue(buildServerSettingsValue(settings, updatedAt));
+            writeSyncBase(settings);
             markSharedBrowserKeysMerged();
           } catch {
             // Seed failed; leave `lastPushed` set so the next change triggers a retry.

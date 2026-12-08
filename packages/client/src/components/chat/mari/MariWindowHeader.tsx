@@ -203,7 +203,7 @@ export function MariWindowHeader({
           </span>
           {/* Her name and status. A fixed width beside the tools, so "Working on it..." doesn't move them. */}
           <span className="block min-w-0 @min-[25rem]/mari-header:w-[7rem] @min-[25rem]/mari-header:shrink-0">
-            <span className="block truncate text-xs font-bold text-[var(--foreground)]">
+            <span data-mari-header-name="" className="block truncate text-xs font-bold text-[var(--foreground)]">
               {localizeUi("ui.chat.homefaq.professorMari")}
             </span>
             <span className="block truncate text-[0.625rem] text-[var(--muted-foreground)]">

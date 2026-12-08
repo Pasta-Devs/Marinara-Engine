@@ -8,7 +8,7 @@
 // Settings, Docs and All Tabs pinned at the bottom of its Library view.
 // ──────────────────────────────────────────────
 import { onRovingTabsKeyDown } from "../../hooks/roving-tabs";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { CircleHelp, Layers, MessageCircle, Settings } from "lucide-react";
 import { useUIStore } from "../../stores/ui.store";
@@ -20,6 +20,8 @@ import { ChatSidebar } from "../layout/ChatSidebar";
 import { LibraryNav, useLibraryCounts } from "./LibraryNav";
 import { LIBRARY_SECTIONS, openLibrarySection } from "./library-navigation";
 import { batchBackLayers } from "../../lib/back-navigation";
+import { useOverlayFocus } from "../../hooks/use-overlay-focus";
+import { inertOutside } from "../../lib/inert-outside";
 
 /** The Chats | Library switch at the top of the sidebar. */
 /** PH-13: the first Library > Docs of a visit opens the guide list, not a guide left open last time. */
@@ -181,14 +183,19 @@ export function MobileSidePage() {
     lastChat.current = activeChatId;
     closeSidePage();
   }, [activeChatId]);
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") closeSidePage();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
+  // The page covers everything under the top bar, so it is treated like the Message actions sheet (QC panel 6
+  // p7-10): what lies behind it is inert for VoiceOver and Tab, focus moves in, Escape closes it and focus goes back
+  // to the button that opened it. The top bar stays live (its Library and Home buttons close the page), so the page
+  // doesn't claim aria-modal, which would hide that bar from VoiceOver. The inert effect comes first: its undo runs
+  // before focus is handed back.
+  const pageRef = useRef<HTMLDivElement | null>(null);
+  useLayoutEffect(() => {
+    const root = pageRef.current;
+    if (!open || !root) return;
+    const topBar = document.querySelector('[data-overhaul-topbar="mobile"]');
+    return inertOutside(root, topBar ? [topBar] : []);
   }, [open]);
+  useOverlayFocus(pageRef, { active: open, onEscape: closeSidePage });
   // Once opened, the page stays mounted (hidden while closed) so the chat list isn't built again on
   // every open.
   const kept = useKeptOnceShown(open);
@@ -196,6 +203,7 @@ export function MobileSidePage() {
   if (!kept) return null;
   return createPortal(
     <div
+      ref={pageRef}
       className={cn("ovm-sidepage", fromLeft && "ovm-sidepage--left")}
       role="dialog"
       aria-label={localize(view === "chats" ? "Chats" : "Library")}

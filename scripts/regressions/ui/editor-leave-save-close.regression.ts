@@ -11,8 +11,10 @@ const storage = {
   setItem: (key: string, value: string) => stored.set(key, value),
   removeItem: (key: string) => stored.delete(key),
 };
-class FakeField {}
+class FakeElement {}
+class FakeField extends FakeElement {}
 Object.defineProperty(globalThis, "localStorage", { configurable: true, value: storage });
+Object.defineProperty(globalThis, "HTMLElement", { configurable: true, value: FakeElement });
 Object.defineProperty(globalThis, "HTMLInputElement", { configurable: true, value: FakeField });
 Object.defineProperty(globalThis, "HTMLTextAreaElement", { configurable: true, value: FakeField });
 
@@ -83,5 +85,34 @@ for (const choice of ["save", "discard"] as const) {
   resolveActiveDialog(null);
   await settle();
   assert.equal(closed, false, "Keep editing leaves the tab open");
+  unregister();
+}
+
+// QC panel 6 p6-03: asking blurs the field being typed in (so its autosave commits); "Keep editing" puts focus back
+// there, instead of leaving it to fall to the page's hidden title.
+{
+  const latest = {
+    current: { dirty: true, busy: false, t: (text: string) => text, save: async () => true },
+  };
+  const unregister = registerEditorLeave(key, latest, { current: undefined }, null);
+  const calls: string[] = [];
+  const field = Object.assign(new FakeField(), {
+    isConnected: true,
+    blur: () => {
+      calls.push("blur");
+      (document as { activeElement: unknown }).activeElement = null;
+    },
+    focus: () => {
+      calls.push("focus");
+      (document as { activeElement: unknown }).activeElement = field;
+    },
+  });
+  (document as { activeElement: unknown }).activeElement = field;
+  requestEditorClose(key, () => {});
+  assert.deepEqual(calls, ["blur"], "asking commits the field first");
+  resolveActiveDialog(null);
+  await settle();
+  assert.deepEqual(calls, ["blur", "focus"], "Keep editing returns to the field");
+  assert.equal(document.activeElement, field);
   unregister();
 }

@@ -190,7 +190,9 @@ function SettingRow({
   return (
     <label id={anchorId(controlId)} className="omnibar-settings-menu__row">
       <SettingText label={label} description={description} />
-      <Switch checked={checked} onCheckedChange={onChange} />
+      {/* Named by its row's label outright: WebKit left a switch inside a <label> nameless for VoiceOver (QC panel 6
+          p11-18, as panel 3 p4-17 found for the Settings switches). */}
+      <Switch checked={checked} onCheckedChange={onChange} aria-label={label} />
     </label>
   );
 }

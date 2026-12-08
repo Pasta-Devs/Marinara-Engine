@@ -438,6 +438,9 @@ export function ConnectionAccountEditor({
       </div>
     ) : undefined;
 
+  // On its page the account's name is the page's h1, so its sections are h2; in the dialog they sit under its h2
+  // title (QC panel 6 p7-07: the page skipped from h1 to h3).
+  const SectionHeading = embedded ? "h2" : "h3";
   const body = (
     <>
       {!account || !draft ? (
@@ -446,7 +449,9 @@ export function ConnectionAccountEditor({
         </p>
       ) : (
         <div className="flex flex-col gap-4">
-          <h3 className={`${SECTION_HEADING_CLASS} max-sm:text-[13px]`}>{t("connections.accounts.editor.access")}</h3>
+          <SectionHeading className={`${SECTION_HEADING_CLASS} max-sm:text-[13px]`}>
+            {t("connections.accounts.editor.access")}
+          </SectionHeading>
           {addressFirst && (
             <div className="block">
               <label htmlFor="account-address" className={labelClass}>
@@ -524,10 +529,12 @@ export function ConnectionAccountEditor({
           )}
 
           <section>
-            <h3 className={cn("mb-2 flex items-baseline gap-1.5", SECTION_HEADING_CLASS, "max-sm:!text-[13px]")}>
+            <SectionHeading
+              className={cn("mb-2 flex items-baseline gap-1.5", SECTION_HEADING_CLASS, "max-sm:!text-[13px]")}
+            >
               {t("connections.accounts.editor.modelsHeading")}
               <span className="font-normal text-[var(--muted-foreground)]">{models.length}</span>
-            </h3>
+            </SectionHeading>
             <ConnectionModelList
               provider={account.provider}
               rows={models}

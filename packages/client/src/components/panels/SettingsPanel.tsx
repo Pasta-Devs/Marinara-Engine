@@ -4837,7 +4837,7 @@ function AppearanceSettings({
                   checked={weatherEffects}
                   onChange={setWeatherEffects}
                 />
-                <p className="text-[0.625rem] text-[var(--muted-foreground)] pl-6">
+                <p className="text-[0.625rem] text-[var(--muted-foreground)]">
                   {localizeUi("ui.panels.appearancesettings.showsAnimatedWeatherParticlesBasedOnInStoryWeather")}{" "}
                   <span className="font-medium">{localizeUi("ui.panels.appearancesettings.worldState")}</span>{" "}
                   {localizeUi("ui.panels.appearancesettings.agentToBeEnabledSoWeatherDataIsExtracted")}
@@ -4853,7 +4853,7 @@ function AppearanceSettings({
                   help={localizeUi("settings.controls.reduceAmbientEffects.help")}
                 />
                 {a11yReduceMotion ? (
-                  <p className="pl-6 text-[0.625rem] text-[var(--muted-foreground)]">
+                  <p className="text-[0.625rem] text-[var(--muted-foreground)]">
                     {localizeUi("settings.controls.reduceAmbientEffects.lockedByReduceMotion")}
                   </p>
                 ) : null}

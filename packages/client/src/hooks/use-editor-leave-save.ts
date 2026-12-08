@@ -395,6 +395,8 @@ export function registerEditorLeave(
       if (pending) return true;
       // Keyboard/back navigation does not necessarily blur first. Let the
       // existing field-level autosavers commit before their editor unmounts.
+      // "Keep editing" puts focus back in that field (QC panel 6 p6-03: it fell to the page's hidden title).
+      const editing = document.activeElement instanceof HTMLElement ? document.activeElement : null;
       blurFocusedField();
       const current = latest.current;
       if (current.busy) {
@@ -418,7 +420,11 @@ export function registerEditorLeave(
         layout: "row",
       })
         .then(async (choice) => {
-          if (!active || !choice) return;
+          if (!active) return;
+          if (!choice) {
+            if (editing?.isConnected) editing.focus({ preventScroll: true });
+            return;
+          }
           if (choice === "save") {
             saving = true;
             try {

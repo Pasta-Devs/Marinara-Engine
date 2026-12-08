@@ -798,7 +798,10 @@ export function MariWorkTimeline({
 
   return (
     <TranscriptRow layout="document" marker={null}>
-      <section
+      <div
+        // Each turn has one, all with the same name: a group, not a landmark, so the page's landmark list doesn't fill
+        // with identical "current work" entries (QC panel 6 p7-07).
+        role="group"
         className="mari-work-timeline"
         data-active={active ? "true" : "false"}
         data-outcome={failed ? "failed" : undefined}
@@ -875,7 +878,7 @@ export function MariWorkTimeline({
             ) : null}
           </div>
         ) : null}
-      </section>
+      </div>
     </TranscriptRow>
   );
 }
