@@ -99,6 +99,7 @@ import { preloadChatSurface } from "../chat/chat-surface-preload";
 import { OverhaulTopBar } from "../overhaul/OverhaulTopBar";
 import { watchPageFocus } from "../overhaul/page-focus";
 import { watchPlaceHistory } from "../overhaul/place-history";
+import { watchPlaceToasts } from "../overhaul/place-toasts";
 import { openShortcutsPage } from "../overhaul/shortcuts-page";
 import { installEdgeSwipeBack } from "../../lib/edge-swipe-back";
 import { SPLIT_PANE } from "../../lib/split-view-env";
@@ -403,6 +404,8 @@ export function AppShell({
   useKeepFocusOnPage();
   // Back and Forward between visited places (the top bar's arrows, Alt+← / Alt+→, the mouse's side buttons).
   useEffect(() => (SPLIT_PANE ? undefined : watchPlaceHistory()), []);
+  // A page change clears the last page's toasts (place-toasts.ts).
+  useEffect(() => watchPlaceToasts(), []);
   useEffect(() => (SPLIT_PANE ? undefined : watchPageFocus()), []);
   // The installed iPhone / iPad app has no back swipe of its own: the left edge steps back like Safari's.
   useEffect(() => (SPLIT_PANE ? undefined : installEdgeSwipeBack()), []);

@@ -444,7 +444,11 @@ export function Modal({
           <InsideModalContext.Provider value>{children}</InsideModalContext.Provider>
         </div>
         {footer && (
-          <div className="flex shrink-0 flex-row-reverse items-center justify-start gap-2 border-t border-[var(--marinara-chat-chrome-panel-divider)] px-5 py-3 max-sm:flex-col max-sm:items-stretch max-sm:px-4 max-sm:[&>button]:min-h-12 max-sm:[&>button]:justify-center">
+          // A bottom toast keeps above these buttons (lib/phone-toast-top, watchToastBottom).
+          <div
+            data-toast-bottom-obstacle
+            className="flex shrink-0 flex-row-reverse items-center justify-start gap-2 border-t border-[var(--marinara-chat-chrome-panel-divider)] px-5 py-3 max-sm:flex-col max-sm:items-stretch max-sm:px-4 max-sm:[&>button]:min-h-12 max-sm:[&>button]:justify-center"
+          >
             {footer}
           </div>
         )}

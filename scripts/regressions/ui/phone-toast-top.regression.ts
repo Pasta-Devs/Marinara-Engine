@@ -386,41 +386,43 @@ assert.equal(
 bottomObstacles = [header(700, 890, 300, 1400, "hidden", '[data-mari-part="composer"]')];
 assert.equal(toastBottom(1044, 1424), 8, "a hidden composer does not lift the toast");
 
-// Notification position applies on every layout, top by default (top-centre, below the header rows). Bottom is the
-// bottom-right corner on a computer or tablet and the bottom edge on a phone. The open omnibar keeps a phone's toasts at
+// Notification position applies on every layout, bottom by default: the bottom-right corner on a computer or tablet and
+// the bottom edge on a phone. Top is top-centre, below the header rows. The open omnibar keeps a phone's toasts at
 // the top and a computer's in the corner.
-assert.deepEqual(toastPlacement({ isMobileShell: false, omnibarOpen: false, notificationPosition: "top" }), {
+assert.deepEqual(toastPlacement({ isMobileShell: false, omnibarOpen: false, toastPosition: "top" }), {
   position: "top-center",
   atTop: true,
   corner: false,
   swipe: "top",
 });
 assert.equal(
-  toastPlacement({ isMobileShell: false, omnibarOpen: false, notificationPosition: undefined }).position,
-  "top-center",
-  "a computer defaults to the top",
+  toastPlacement({ isMobileShell: false, omnibarOpen: false, toastPosition: undefined }).position,
+  "bottom-right",
+  "a computer defaults to the bottom-right corner (QC panel 5, L6)",
 );
-assert.deepEqual(toastPlacement({ isMobileShell: false, omnibarOpen: false, notificationPosition: "bottom" }), {
+assert.equal(
+  toastPlacement({ isMobileShell: true, omnibarOpen: false, toastPosition: undefined }).position,
+  "bottom-center",
+  "a phone defaults to the bottom edge, above the composer",
+);
+assert.deepEqual(toastPlacement({ isMobileShell: false, omnibarOpen: false, toastPosition: "bottom" }), {
   position: "bottom-right",
   atTop: false,
   corner: true,
   swipe: "bottom",
 });
-assert.equal(
-  toastPlacement({ isMobileShell: true, omnibarOpen: false, notificationPosition: "top" }).position,
-  "top-center",
-);
-assert.deepEqual(toastPlacement({ isMobileShell: true, omnibarOpen: false, notificationPosition: "bottom" }), {
+assert.equal(toastPlacement({ isMobileShell: true, omnibarOpen: false, toastPosition: "top" }).position, "top-center");
+assert.deepEqual(toastPlacement({ isMobileShell: true, omnibarOpen: false, toastPosition: "bottom" }), {
   position: "bottom-center",
   atTop: false,
   corner: false,
   swipe: "bottom",
 });
 assert.equal(
-  toastPlacement({ isMobileShell: true, omnibarOpen: true, notificationPosition: "bottom" }).position,
+  toastPlacement({ isMobileShell: true, omnibarOpen: true, toastPosition: "bottom" }).position,
   "top-center",
 );
 assert.equal(
-  toastPlacement({ isMobileShell: false, omnibarOpen: true, notificationPosition: "top" }).position,
+  toastPlacement({ isMobileShell: false, omnibarOpen: true, toastPosition: "top" }).position,
   "bottom-right",
 );
