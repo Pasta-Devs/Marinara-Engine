@@ -148,7 +148,7 @@ Para eliminar, haz clic en **Delete** en una fila o en **Delete persona** en el 
 - Un mensaje ofrece **Undo** (Deshacer) durante unos segundos. Devuelve la tarjeta a las carpetas de las que salió.
 - Professor Mari sigue siendo un personaje.
 - En un chat donde interpretas la tarjeta, la sigues interpretando, ahora como tarjeta de su nueva biblioteca. Sus lorebooks, su atuendo y su historial de mensajes en ese chat se conservan.
-- Una partida conserva a su jugador después de un traslado. El jugador de una partida nueva sigue teniendo que venir de tus personas.
+- Una partida de Game conserva a su jugador después de un traslado. Un nuevo jugador de Game sigue teniendo que venir de tus personas.
 
 Para conservar la tarjeta y crear una copia independiente en la otra biblioteca, usa **Add persona as character** o **Import character as persona** (Importar personaje como persona).
 

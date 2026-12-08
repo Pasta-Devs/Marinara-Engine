@@ -1307,7 +1307,7 @@ for (const book of books) {
 }
 ```
 
-### Capability API 1.845: Las formas y el atuendo predeterminado, palabras clave de las formas
+### Capability API 1.845: las formas y el atuendo predeterminado, palabras clave de las formas
 
 - Una forma puesta cuya prosa reemplaza Appearance quita el atuendo predeterminado de la tarjeta. `wardrobe.active(ownerId, { chatId })` devuelve entonces `outfit: null` sin `outfitIsDefault`, salvo que el chat haya elegido un atuendo para llevar sobre la forma. Una forma sin prosa deja puesto el predeterminado. Una elección del atuendo predeterminado allí donde ya se llevaría de todos modos informa `outfitIsDefault: true`.
 - Las formas también aceptan etiquetas de palabras clave: `wardrobe.list` da a las formas sus `triggerTags`, y `wardrobe.setTags` las conserva. Los Engines anteriores descartan las palabras clave en las formas.

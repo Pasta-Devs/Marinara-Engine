@@ -290,7 +290,7 @@ Cada tipo de recurso tiene un editor de página completa que reemplaza el área 
 
 | Editor            | Archivo                                       | Gestiona                                                                        |
 | ----------------- | --------------------------------------------- | ------------------------------------------------------------------------------- |
-| Editor de tarjetas | `components/cards/CardEditorScreen.tsx`       | Tarjetas de personaje y persona: campos, avatar, imágenes, estadísticas, versiones, metadatos |
+| Card Editor       | `components/cards/CardEditorScreen.tsx`       | Tarjetas de personaje y persona: campos, avatar, imágenes, estadísticas, versiones, metadatos |
 | Lorebook Editor   | `components/lorebooks/LorebookEditor.tsx`     | Metadatos del lorebook y entradas con claves, reglas de activación, ajustes de inyección |
 | Preset Editor     | `components/presets/PresetEditor.tsx`         | Secciones de prompt, grupos, marcadores, parámetros de generación, bloques de elección |
 | Connection Editor | `components/connections/ConnectionEditor.tsx` | Proveedor de API, URL base, modelo, ventana de contexto, indicadores            |

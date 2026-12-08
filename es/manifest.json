@@ -124,8 +124,8 @@
     },
     {
       "path": "characters/creating-and-editing-characters.md",
-      "sha256": "880c001767d386528a5af080d0b03e027499a3046ac1c9164b2b1c4d0f141316",
-      "bytes": 42621
+      "sha256": "7298e011f8b3e287112ec0180903975e986c366071d2e9b6a15534b58b5b6b49",
+      "bytes": 42625
     },
     {
       "path": "characters/galleries.md",
@@ -149,8 +149,8 @@
     },
     {
       "path": "characters/personas.md",
-      "sha256": "96d3979381535ac42c1a37ee15b1761406470f19cc325859a1ca13148a65cbe8",
-      "bytes": 15329
+      "sha256": "ef2898f89396c2424e4e298ab10fc0a85ef2083cf4ac2be2a57d230d0d6e48cb",
+      "bytes": 15330
     },
     {
       "path": "characters/sprites.md",
@@ -244,8 +244,8 @@
     },
     {
       "path": "connections/organizing-connections.md",
-      "sha256": "bec3b2aa07ad41c81bb5be1024cc5c44b7655edbdf32653b616aa278a7638a06",
-      "bytes": 13632
+      "sha256": "be402696803376f2a01a1093236eb92a2596576499a64de9cf8ef829c422145c",
+      "bytes": 13623
     },
     {
       "path": "connections/providers-reference.md",
@@ -344,8 +344,8 @@
     },
     {
       "path": "development/frontend.md",
-      "sha256": "5ba11f9ad737e7e622c8ef35f77b95dfa2b31ffdd128d885ad05d0607612ee87",
-      "bytes": 64667
+      "sha256": "56cb94b974653a5cb94c238018922d8d897c4043b8703f899eac9ed7f7145b71",
+      "bytes": 64666
     },
     {
       "path": "development/game-combat-ai.md",
@@ -394,7 +394,7 @@
     },
     {
       "path": "development/optional-agent-packages.md",
-      "sha256": "ef065b0c737c12dc94146c48a1c55a7de468f4ab0569c24aa9aca1d122b65ddf",
+      "sha256": "b72558ef5daedd54fa3e0db437ceecbdda608d8aac73427bdf8b049e3a96f88d",
       "bytes": 238628
     },
     {
@@ -664,8 +664,8 @@
     },
     {
       "path": "media/image-providers.md",
-      "sha256": "6955c8cb63dd0fbbc8a3a91e7d1a34d8734f745ad8b1c2112a2b4510dec64996",
-      "bytes": 29096
+      "sha256": "ee2bb7ebdbed4ae12bbf19a3968f186b70e13e4fe1909854edcd5d06f5ed2d0d",
+      "bytes": 29092
     },
     {
       "path": "media/music.md",
@@ -759,8 +759,8 @@
     },
     {
       "path": "settings/settings-overview.md",
-      "sha256": "beab1240b585a2b971f60902f5a1f2bb238210cee6816f296760fd11e9bf81f3",
-      "bytes": 26543
+      "sha256": "1923ff34a9352699ce1266270589faaa876ef2c8a07ed01cd2139ed3d5187a1a",
+      "bytes": 26548
     }
   ]
 }
