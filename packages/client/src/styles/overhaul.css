@@ -8724,6 +8724,7 @@ input.ov-edhead__title:focus {
 .ov-cb-io__btn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 0.375rem;
   height: 1.875rem;
   padding: 0 0.625rem;
@@ -17731,7 +17732,8 @@ input.ov-edhead__title:not(#ov-x) {
     .ov-gallery__size > button,
     .mari-things-to-try__icon-button,
     .mari-chrome-control--small,
-    .ov-rpf__btn
+    .ov-rpf__btn,
+    .ov-cb-io__btn
   ):not(#ov-hit):not(#ov-hit2):not(#ov-hit3) {
   min-width: 2.75rem;
 }
