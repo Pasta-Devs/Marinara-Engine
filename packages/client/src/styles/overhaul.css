@@ -14891,6 +14891,20 @@ input.ov-edhead__title:not(#ov-x) {
   border: 0;
   background: transparent;
 }
+/* The side F6 moved to wears an accent frame while focus stays in it (QC panel 6 p6-02); the frames themselves
+   draw no focus ring. */
+:root[data-ov-split-focus="second"] .ov-split-pane::after,
+:root[data-ov-split-focus="main"] #mari-main::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 60;
+  border: 2px solid var(--ov-accent);
+  pointer-events: none;
+}
 /* While the divider moves, the frame must not swallow the pointer. */
 .ov-split-pane.is-resizing .ov-split-pane__frame {
   pointer-events: none;
