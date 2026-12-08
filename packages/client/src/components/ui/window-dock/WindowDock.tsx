@@ -362,6 +362,11 @@ function DockTabRow({ pane }: { pane: DockPane }) {
   const windows = useWindowDockStore((state) => state.windows);
   const menuItems = useDockMenuItems();
   const [menu, setMenu] = useState<MenuState>(null);
+  const registerHost = useWindowDockStore((state) => state.registerHost);
+  const toolsRef = useCallback(
+    (element: HTMLDivElement | null) => registerHost(`tools:${pane.id}`, element),
+    [pane.id, registerHost],
+  );
   const press = useRef<{
     windowId: string;
     x: number;
@@ -581,6 +586,7 @@ function DockTabRow({ pane }: { pane: DockPane }) {
           );
         })}
       </div>
+      <div ref={toolsRef} className="mari-dock-pane__tools" data-dock-tools={pane.id} />
       <button
         type="button"
         className="mari-dock-pane__more"

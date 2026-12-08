@@ -1,3 +1,4 @@
+import { TrackerHeadTools, useInTrackerDrawer } from "./tracker-drawer-tools";
 import {
   useCallback,
   useEffect,
@@ -97,6 +98,11 @@ export function RoleplayInventoryTrackerPanel({
   isTrackerRetryBusy?: boolean;
 }) {
   const { t: localizeUi } = useUiTranslation();
+  const inTrackerDrawer = useInTrackerDrawer();
+  // Items read as compact chips; Edit shows every item's description and location fields, the add buttons and the
+  // remove buttons (always on, they filled the window with empty "Description: Description" rows).
+  const [editing, setEditing] = useState(false);
+  const editLabel = localizeUi(editing ? "ui.trackerPanel.header.done" : "ui.trackerPanel.header.edit");
   const action = (
     <span className="flex items-center gap-0.5">
       <TrackerSectionRefresh
@@ -106,6 +112,21 @@ export function RoleplayInventoryTrackerPanel({
         title={localizeUi("ui.chat.inventoryTracker.reRun")}
       />
       <HudLockModeToggle />
+      <button
+        type="button"
+        onClick={() => setEditing((value) => !value)}
+        title={editLabel}
+        aria-label={editLabel}
+        aria-pressed={editing}
+        className={cn(
+          "mari-hit-24 flex h-5 w-5 shrink-0 items-center justify-center rounded p-0.5 transition-all active:scale-90",
+          editing
+            ? "bg-[var(--foreground)]/12 text-[var(--foreground)] ring-1 ring-[var(--foreground)]/24"
+            : "text-[var(--muted-foreground)] ring-1 ring-transparent hover:bg-[var(--accent)] hover:text-[var(--foreground)] hover:ring-[var(--border)]",
+        )}
+      >
+        <Pencil size="0.625rem" />
+      </button>
     </span>
   );
   return (
@@ -117,17 +138,21 @@ export function RoleplayInventoryTrackerPanel({
         onUpdateCurrencies={onUpdateCurrencies}
         onUpdateEquipped={onUpdateEquipped}
         onUpdateInventory={onUpdateInventory}
-        deleteMode
-        addMode
+        deleteMode={editing}
+        addMode={editing}
         plain
         header={
-          <div className="flex items-center justify-between px-1 pb-1">
-            <span className={TRACKER_SECTION_TITLE}>
-              <Backpack size="0.5625rem" className="text-[var(--marinara-chat-chrome-accent)]" />
-              {localizeUi("ui.chat.inventoryTracker.title")}
-            </span>
-            {action}
-          </div>
+          inTrackerDrawer ? (
+            <TrackerHeadTools>{action}</TrackerHeadTools>
+          ) : (
+            <div className="flex items-center justify-between px-1 pb-1">
+              <span className={TRACKER_SECTION_TITLE}>
+                <Backpack size="0.5625rem" className="text-[var(--marinara-chat-chrome-accent)]" />
+                {localizeUi("ui.chat.inventoryTracker.title")}
+              </span>
+              {action}
+            </div>
+          )
         }
       />
     </div>
@@ -184,7 +209,7 @@ function TrackerSectionRefresh({
       }}
       disabled={busy}
       title={title ?? `Re-run ${agentType} only`}
-      className="mari-hit-24 rounded p-0.5 text-[var(--muted-foreground)]/50 transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)] disabled:opacity-40"
+      className="mari-hit-24 rounded p-0.5 text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)] disabled:opacity-40"
     >
       <RefreshCw size="0.625rem" className={busy ? "animate-spin" : ""} />
     </button>
@@ -270,7 +295,7 @@ function HudLockModeToggle() {
         "mari-hit-24 flex h-5 w-5 shrink-0 items-center justify-center rounded p-0.5 transition-all active:scale-90",
         lockMode
           ? "bg-[var(--foreground)]/12 text-[var(--foreground)] ring-1 ring-[var(--foreground)]/24"
-          : "text-[var(--muted-foreground)]/50 ring-1 ring-transparent hover:bg-[var(--accent)] hover:text-[var(--foreground)] hover:ring-[var(--border)]",
+          : "text-[var(--muted-foreground)] ring-1 ring-transparent hover:bg-[var(--accent)] hover:text-[var(--foreground)] hover:ring-[var(--border)]",
       )}
     >
       {lockMode ? <Lock size="0.625rem" /> : <Unlock size="0.625rem" />}
@@ -864,7 +889,7 @@ export function PersonaStatsPanel({
           <BarChart3 size="0.625rem" className="text-[var(--marinara-chat-chrome-accent)]" />
           {localizeUi("ui.chat.personastatswidget.personaStats")}
         </span>
-        <span className="mari-hud-head-tools flex items-center gap-1">
+        <TrackerHeadTools className="mari-hud-head-tools flex items-center gap-1">
           <TrackerSectionRefresh
             agentType="persona-stats"
             onRerunSingleTracker={onRerunSingleTracker}
@@ -872,7 +897,7 @@ export function PersonaStatsPanel({
             title={localizeUi("ui.chat.combinedplayerpanel.reRunPersonaTrackerStatsInventory")}
           />
           <HudLockModeToggle />
-        </span>
+        </TrackerHeadTools>
       </div>
       <div className="border-b border-[var(--border)] p-2">
         <PersonaStatusField
@@ -1310,7 +1335,7 @@ export function QuestsPanel({ quests, onUpdate, onRerunSingleTracker, isTrackerR
           <Scroll size="0.625rem" className="text-[var(--marinara-chat-chrome-accent)]" />{" "}
           {localizeUi("ui.chat.questspanel.quests")}
         </span>
-        <span className="mari-hud-head-tools flex items-center gap-1">
+        <TrackerHeadTools className="mari-hud-head-tools flex items-center gap-1">
           <TrackerSectionRefresh
             agentType="quest"
             onRerunSingleTracker={onRerunSingleTracker}
@@ -1318,10 +1343,17 @@ export function QuestsPanel({ quests, onUpdate, onRerunSingleTracker, isTrackerR
             title={localizeUi("ui.chat.combinedplayerpanel.reRunQuestTrackerOnly")}
           />
           <HudLockModeToggle />
-          <button onClick={addQuest} className={TRACKER_SECTION_ACTION}>
-            <Plus size="0.625rem" /> {localizeUi("ui.characters.metadatatab.add")}
+          <button
+            type="button"
+            onClick={addQuest}
+            className={TRACKER_SECTION_ACTION}
+            title={localizeUi("ui.characters.metadatatab.add")}
+            aria-label={localizeUi("ui.characters.metadatatab.add")}
+          >
+            <Plus size="0.625rem" />{" "}
+            <span className="mari-tracker-tool-text">{localizeUi("ui.characters.metadatatab.add")}</span>
           </button>
-        </span>
+        </TrackerHeadTools>
       </div>
       <div className="p-2 space-y-2">
         {quests.length === 0 && (
@@ -1391,7 +1423,7 @@ export function CustomTrackerPanel({
           <SlidersHorizontal size="0.625rem" className="text-[var(--marinara-chat-chrome-accent)]" />{" "}
           {localizeUi("ui.chat.customtrackerwidget.customTracker")}
         </span>
-        <span className="mari-hud-head-tools flex items-center gap-1">
+        <TrackerHeadTools className="mari-hud-head-tools flex items-center gap-1">
           <TrackerSectionRefresh
             agentType="custom-tracker"
             onRerunSingleTracker={onRerunSingleTracker}
@@ -1402,7 +1434,7 @@ export function CustomTrackerPanel({
           <button onClick={addField} className={TRACKER_SECTION_ACTION}>
             <Plus size="0.625rem" /> {localizeUi("ui.characters.metadatatab.add")}
           </button>
-        </span>
+        </TrackerHeadTools>
       </div>
       <div className="p-2 space-y-1">
         {fields.length === 0 && (
@@ -1523,7 +1555,7 @@ export function CombinedWorldPanel({
     <>
       {/* Its window or drawer header names it and closes it (QC panel 5: the name and close showed twice). */}
       <div className={cn(NEUTRAL_PANEL_HEADER, "flex items-center justify-end")}>
-        <span className="mari-hud-head-tools flex items-center gap-1">
+        <TrackerHeadTools className="mari-hud-head-tools flex items-center gap-1">
           <TrackerSectionRefresh
             agentType="world-state"
             onRerunSingleTracker={onRerunSingleTracker}
@@ -1531,7 +1563,7 @@ export function CombinedWorldPanel({
             title={localizeUi("ui.chat.combinedworldpanel.reRunWorldStateTrackerOnly")}
           />
           <HudLockModeToggle />
-        </span>
+        </TrackerHeadTools>
       </div>
       <div className="divide-y divide-[var(--border)]">
         <WorldFieldRow
@@ -2140,33 +2172,37 @@ function QuestCardEditable({
           })}
         />
         {total > 0 && (
-          <span className="text-[0.5625rem] text-[var(--muted-foreground)]/60">
+          <span className="text-[0.625rem] tabular-nums text-[var(--muted-foreground)]">
             {completed}/{total}
           </span>
         )}
         <button
           onClick={onRemove}
-          className="text-[var(--muted-foreground)]/40 hover:text-[var(--marinara-app-accent-static)] transition-colors shrink-0"
+          className="text-[var(--muted-foreground)]/70 hover:text-[var(--marinara-app-accent-static)] transition-colors shrink-0"
           title={localizeUi("ui.chat.questcardeditable.removeQuest")}
+          aria-label={localizeUi("ui.chat.questcardeditable.removeQuest")}
         >
-          <X size="0.5625rem" />
+          <X size="0.6875rem" />
         </button>
       </div>
       {!quest.completed && (
-        <div className="mt-1 space-y-0.5 pl-4">
+        <div className="mt-1.5 space-y-1 pl-4">
           {quest.objectives.map((objective, idx) => {
             const completedLock = lockFor(questObjectiveTrackerLockKey(quest, questIndex, objective, "completed", idx));
             const textLock = lockFor(questObjectiveTrackerLockKey(quest, questIndex, objective, "text", idx));
             return (
-              <div key={idx} className="group group/field flex items-center gap-1 text-[0.5625rem]">
+              <div
+                key={idx}
+                className="group group/field flex items-center gap-1.5 text-[0.6875rem] text-[var(--foreground)]/85"
+              >
                 <button
                   onClick={() => toggleObjective(idx)}
                   className={cn("rounded-sm", completedLock.locked && HUD_LOCKED_FIELD_CLASS)}
                 >
                   {objective.completed ? (
-                    <CheckCircle2 size="0.5rem" className="text-emerald-400/60 shrink-0" />
+                    <CheckCircle2 size="0.6875rem" className="text-emerald-400/70 shrink-0" />
                   ) : (
-                    <Circle size="0.5rem" className="text-[var(--muted-foreground)]/40 shrink-0" />
+                    <Circle size="0.6875rem" className="text-[var(--muted-foreground)]/70 shrink-0" />
                   )}
                 </button>
                 <HudFieldLockButton
@@ -2187,16 +2223,16 @@ function QuestCardEditable({
                   aria-label={localizeUi("ui.trackerPanel.questobjectiverow.removeObjective")}
                   className="text-[var(--muted-foreground)]/40 hover:text-[var(--marinara-app-accent-static)] transition-all shrink-0 [@media(pointer:fine)]:opacity-0 [@media(pointer:fine)]:group-hover/field:opacity-100 [@media(pointer:fine)]:group-focus-within/field:opacity-100"
                 >
-                  <X size="0.4375rem" />
+                  <X size="0.625rem" />
                 </button>
               </div>
             );
           })}
           <button
             onClick={addObjective}
-            className="flex items-center gap-0.5 text-[0.5rem] text-[var(--muted-foreground)]/40 hover:text-[var(--muted-foreground)] transition-colors mt-0.5"
+            className="flex items-center gap-1 text-[0.625rem] text-[var(--muted-foreground)]/80 hover:text-[var(--foreground)] transition-colors mt-1"
           >
-            <Plus size="0.4375rem" /> {localizeUi("ui.chat.questcardeditable.objective_d2dc873")}
+            <Plus size="0.625rem" /> {localizeUi("ui.chat.questcardeditable.objective_d2dc873")}
           </button>
         </div>
       )}

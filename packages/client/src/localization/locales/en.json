@@ -1666,6 +1666,7 @@
   "chat.toolsMenu.title": "Chat tools",
   "chat.toolsMenu.unlock": "Unlock tools menu",
   "chat.trackers.clearConfirmation": "Clear all trackers for this chat? This cannot be undone.",
+  "chat.trackerWindow.allPoppedOut": "Every tracker is in its own window. To bring one back here, click Put back in Trackers (the curved arrow) on its window.",
   "chat.trackerWindow.close": "Close Trackers",
   "chat.trackerWindow.title": "Trackers",
   "chat.transcript.label": "Chat history",

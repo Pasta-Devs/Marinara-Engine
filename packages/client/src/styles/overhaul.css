@@ -21804,25 +21804,31 @@ button.ov-conn-card__name:hover b {
 .mari-window--docked[hidden] {
   display: none !important;
 }
-.mari-window--docked > .mari-window__header .mari-window__title-row,
-.mari-window--docked > .mari-window__header [data-window-control="close"],
-.mari-window--docked > .mari-window__header [data-window-control="pin"],
-.mari-window--docked > .mari-window__header [data-window-control="lock"] {
-  display: none !important;
-}
 .mari-window--docked > .mari-window__header {
-  justify-content: flex-end;
-  min-height: 0;
-  cursor: default !important;
-}
-.mari-window--docked
-  > .mari-window__header:not(
-    :has(
-        .mari-window__controls
-          > :not([data-window-control="close"], [data-window-control="pin"], [data-window-control="lock"])
-      )
-  ) {
   display: none !important;
+}
+/* The active docked window's own buttons, in its pane's tab row between the tabs and the ⋯. */
+.mari-dock-pane__tools {
+  display: flex;
+  flex: 0 1 auto;
+  min-width: 0;
+  align-items: center;
+}
+/* The tabs keep room for the active window's name; when the buttons don't fit beside it they wrap onto a second row
+   at the right instead of squeezing the name to a letter. */
+.mari-dock-pane__head:has(.mari-dock-pane__tools:not(:empty)) .mari-dock-tabs {
+  min-width: min(8.5rem, 45%);
+}
+.mari-dock-pane__tools > .mari-dock-pane__window-tools {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  min-width: 0;
+}
+.mari-dock-pane__tools:empty {
+  display: none;
+}
+.mari-dock-pane__window-tools {
+  gap: 0.125rem;
 }
 .mari-dock-hint {
   position: fixed;
@@ -21869,6 +21875,10 @@ button.ov-conn-card__name:hover b {
 :root[data-marinara-touch-device="true"] .mari-dock-tab__close {
   width: 2.25rem;
   height: 2.25rem;
+}
+:root[data-marinara-touch-device="true"] .mari-dock-pane__window-tools .mari-window__control {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
 }
 :root[data-marinara-touch-device="true"] .mari-dock-pane__more {
   width: 2.75rem;

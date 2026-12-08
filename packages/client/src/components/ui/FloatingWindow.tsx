@@ -526,6 +526,11 @@ export function FloatingWindow({
   const dockOn = dockAvailable && presentation === "window" && layer === "chat" && !poppedOut;
   const dockedPane = useDockedPane(id);
   const dockHost = useWindowDockStore((state) => (dockedPane ? state.hosts[dockedPane.paneId] : undefined));
+  // A docked window has no header of its own: its tab carries the title and close, and the pane's tab row carries
+  // its other buttons (Run trackers, State editor, Put back...), so no strip is left above its contents.
+  const dockToolsHost = useWindowDockStore((state) =>
+    dockedPane?.active ? state.hosts[`tools:${dockedPane.paneId}`] : undefined,
+  );
   const docked = dockOn && !!dockedPane && !!dockHost;
   const savedLayout = useFloatingWindowStore((state) => state.layouts[id]);
   const savedDesktopBubble = useFloatingWindowStore((state) => state.bubbles[id]);
@@ -684,7 +689,9 @@ export function FloatingWindow({
     useFloatingWindowStore
       .getState()
       .saveBubble(id, { ...findFreeBubble(readBounds(), { size: bubbleSize, except: id }), automatic: true });
-    // Read live, not `bounds`: those are still from before the window was shown in this same commit.
+    // Read live, not `bounds`: those are still from before the window was shown in this same commit. readBounds is a
+    // fresh function each render and only reads the DOM, so it is not a dependency.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bubbleSize, id, needsDesktopPlace]);
 
   const layoutRef = useRef(layout);
@@ -1121,6 +1128,19 @@ export function FloatingWindow({
           };
 
   const movable = frameControls && !locked;
+  const popOutButton = poppable && !minimizable && !sheet && (
+    <button
+      type="button"
+      data-window-control="pop-out"
+      aria-pressed={!!poppedOut}
+      aria-label={t(poppedOut ? "window.controls.putBack" : "window.controls.popOut")}
+      title={t(poppedOut ? "window.controls.putBack" : "window.controls.popOutHint")}
+      className="mari-window__control"
+      onClick={poppedOut ? putBack : () => void popOut()}
+    >
+      <PictureInPicture2 size="0.875rem" />
+    </button>
+  );
   const windowElement = (
     <div
       ref={rootRef}
@@ -1169,24 +1189,12 @@ export function FloatingWindow({
           <h2 id={titleId} className={cn("mari-window__title truncate", titleClassName)}>
             {title}
           </h2>
-          {titleAccessory}
+          {!docked && titleAccessory}
         </span>
         <div className="mari-window__controls flex shrink-0 items-center">
-          {headerControls}
+          {!docked && headerControls}
           {dockOn && !docked && frameControls ? <DockMenuButton windowId={id} /> : null}
-          {poppable && !minimizable && !sheet && (
-            <button
-              type="button"
-              data-window-control="pop-out"
-              aria-pressed={!!poppedOut}
-              aria-label={t(poppedOut ? "window.controls.putBack" : "window.controls.popOut")}
-              title={t(poppedOut ? "window.controls.putBack" : "window.controls.popOutHint")}
-              className="mari-window__control"
-              onClick={poppedOut ? putBack : () => void popOut()}
-            >
-              <PictureInPicture2 size="0.875rem" />
-            </button>
-          )}
+          {!docked && popOutButton}
           {frameControls && (
             <button
               type="button"
@@ -1213,7 +1221,7 @@ export function FloatingWindow({
               {locked ? <Lock size="0.875rem" /> : <Unlock size="0.875rem" />}
             </button>
           )}
-          {closeAccessory}
+          {!docked && closeAccessory}
           <button
             type="button"
             data-window-control="close"
@@ -1267,7 +1275,26 @@ export function FloatingWindow({
     </div>
   );
 
-  if (docked && dockHost) return createPortal(windowElement, dockHost);
+  if (docked && dockHost) {
+    const tools =
+      dockToolsHost && (titleAccessory || headerControls || popOutButton || closeAccessory)
+        ? createPortal(
+            <div className="mari-window__controls mari-dock-pane__window-tools flex shrink-0 items-center">
+              {titleAccessory}
+              {headerControls}
+              {popOutButton}
+              {closeAccessory}
+            </div>,
+            dockToolsHost,
+          )
+        : null;
+    return (
+      <>
+        {createPortal(windowElement, dockHost)}
+        {tools}
+      </>
+    );
+  }
 
   if (poppedOut) {
     return (

@@ -1,5 +1,6 @@
+import { TrackerHeadTools } from "../../../components/chat/tracker-drawer-tools";
 import { useState } from "react";
-import { ListPlus, Lock, RefreshCw, Sparkles, Trash2, Unlock } from "lucide-react";
+import { Lock, Pencil, RefreshCw, Sparkles, Unlock } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { PlayerStats, PresentCharacter } from "@marinara-engine/shared";
 import { useUpdateAgent } from "../../../hooks/use-agents";
@@ -39,9 +40,11 @@ export function TrackerWindowCharacters({
   const trackerStatDisplayMode = useUIStore((state) => state.trackerStatDisplayMode);
   const trackerPanelUseExpressionSprites = useUIStore((state) => state.trackerPanelUseExpressionSprites);
   const { lockMode, onSetLockMode } = useTrackerLockContext();
-  const [editMode, setEditMode] = useState<"add" | "delete" | null>(null);
-  const addMode = editMode === "add";
-  const deleteMode = editMode === "delete";
+  // One Edit switch (as in the Tracker panel) instead of separate add and delete modes: in a window's title bar
+  // every button costs title room. Editing shows the add and remove buttons on each card and Add character.
+  const [editing, setEditing] = useState(false);
+  const addMode = editing;
+  const deleteMode = editing;
   const {
     activePersona,
     characterSpriteLookup,
@@ -101,15 +104,15 @@ export function TrackerWindowCharacters({
     else nextSettings.autoGenerateAvatars = true;
     updateAgent.mutate({ id: characterTrackerConfig.id, settings: nextSettings });
   };
-  const toggleEditMode = (mode: "add" | "delete") => {
+  const toggleEditing = () => {
     onSetLockMode?.(false);
-    setEditMode(editMode === mode ? null : mode);
+    setEditing((value) => !value);
   };
 
   return (
     <div data-component="TrackerWindowCharacters">
       {/* The drawer or detached window already supplies the Present Characters heading. */}
-      <div className="flex flex-wrap items-center justify-end gap-1 px-2 py-1">
+      <TrackerHeadTools className="flex flex-wrap items-center justify-end gap-1 px-2 py-1">
         <SectionIconButton
           onClick={() => onRerunSingleTracker("character-tracker")}
           disabled={isTrackerRetryBusy}
@@ -135,7 +138,7 @@ export function TrackerWindowCharacters({
         {onSetLockMode && (
           <SectionIconButton
             onClick={() => {
-              setEditMode(null);
+              setEditing(false);
               onSetLockMode(!lockMode);
             }}
             pressed={lockMode}
@@ -147,31 +150,16 @@ export function TrackerWindowCharacters({
           </SectionIconButton>
         )}
         <SectionIconButton
-          onClick={() => toggleEditMode("add")}
-          pressed={addMode}
-          title={t(
-            addMode
-              ? "ui.trackerPanel.trackersidebarheader.exitTrackerAddMode"
-              : "ui.trackerPanel.trackersidebarheader.enterTrackerAddMode",
-          )}
+          onClick={toggleEditing}
+          pressed={editing}
+          title={t(editing ? "ui.trackerPanel.header.done" : "ui.trackerPanel.header.edit")}
         >
-          <ListPlus size="0.875rem" />
+          <Pencil size="0.75rem" />
         </SectionIconButton>
-        <SectionIconButton
-          onClick={() => toggleEditMode("delete")}
-          pressed={deleteMode}
-          title={t(
-            deleteMode
-              ? "ui.trackerPanel.trackersidebarheader.exitTrackerDeleteMode"
-              : "ui.trackerPanel.trackersidebarheader.enterTrackerDeleteMode",
-          )}
-        >
-          <Trash2 size="0.75rem" />
-        </SectionIconButton>
-        <AddRowButton onClick={addCharacter} title={t("ui.trackerPanel.charactertrackerpanel.addCharacter")}>
-          {t("ui.characters.metadatatab.add")}
-        </AddRowButton>
-      </div>
+        {editing && (
+          <AddRowButton onClick={addCharacter} title={t("ui.trackerPanel.charactertrackerpanel.addCharacter")} />
+        )}
+      </TrackerHeadTools>
       {characters.length === 0 ? (
         <EmptySection>{t("ui.trackerPanel.charactertrackerpanel.noCharactersTracked")}</EmptySection>
       ) : (

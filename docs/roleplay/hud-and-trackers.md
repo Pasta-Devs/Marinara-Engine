@@ -58,7 +58,7 @@ A value no tracker has filled in yet reads **Not set yet**. Click it to type one
 
 The **Inventory** widget comes from the **Persona Stats** agent, so turn that on to get both. The **Inventory Tracker** is separate. It keeps entries in three groups, **Currencies**, **Equipped** and **Inventory**, and never lists equipped gear twice.
 
-Each entry is a small pill. A quantity shows as `×4` only when it is more than one. To change a quantity of one, turn on add mode or lock mode: both show the quantity control on every entry. Add mode is **Add** under **Edit trackers** in the Tracker panel header. [Lock mode](#lock-mode) is explained below.
+Each entry is a small pill. A quantity shows as `×4` only when it is more than one. To change a quantity of one, turn on add mode or lock mode: both show the quantity control on every entry. Add mode is **Add** under **Edit trackers** in the Tracker panel header, or **Edit trackers** (the pencil) on the Inventory in the Trackers window. [Lock mode](#lock-mode) is explained below.
 
 **Present Characters** shows up to three character emoji plus a "+N" count. **Inventory** and **Custom Tracker** show their entries one at a time.
 
@@ -115,9 +115,9 @@ Move the window by its title bar and resize it from its edges. Its top-right but
 
 **Reset view** in Chat settings clears the saved arrangement and picks the starting window or button to fit the space.
 
-Each tracker has a collapsible section. Click its header to collapse it to a small preview, and again to open it. Marinara remembers which ones you collapsed. The section header carries the tracker's name; inside it, a small row holds that tracker's own buttons (re-run, lock, add).
+Each tracker has a collapsible section. Click its header to collapse it to a small preview, and again to open it. Marinara remembers which ones you collapsed. The section header carries the tracker's name and that tracker's own buttons: re-run, lock and, for **Present Characters** and the **Inventory Tracker**, **Edit trackers** (the pencil). In a tracker's own window they sit in its title bar, and in a docked tracker in its tab row. **Edit trackers** shows the add and remove buttons, and in the Inventory each entry's **Description** and **Location** fields; click **Done** to hide them again.
 
-To give one tracker its own window, click the pop-out button beside its arrow, or drag its title out of the Trackers window. The new window starts unpinned. Pin it to keep it open. **X** shrinks it to a small button with the tracker's icon. **World State** shrinks to a banner instead, with the same location, date, time, weather and temperature as on a phone, so you can drag it anywhere, such as the top middle of the chat. Hover an icon on the banner to see its value. To return it, click **Put back in Trackers** (the curved arrow left of **X**) or drag it onto the Trackers window. Each chat remembers which trackers are out and where.
+To give one tracker its own window, click the pop-out button beside its arrow, or drag its title out of the Trackers window. The new window starts unpinned. Pin it to keep it open. **X** shrinks it to a small button with the tracker's icon. **World State** shrinks to a banner instead, with the same location, date, time, weather and temperature as on a phone, so you can drag it anywhere, such as the top middle of the chat. Hover an icon on the banner to see its value. To return it, click **Put back in Trackers** (the curved arrow left of **X**) or drag it onto the Trackers window. Each chat remembers which trackers are out and where. When every tracker is out, the Trackers window says so.
 
 ## The Tracker panel
 

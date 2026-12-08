@@ -9,7 +9,8 @@
 // World State's window keeps its date, time and weather in view as a banner.
 // Beholder's launcher gets a control window of its own (a bubble), Tracker Panel or not.
 // ──────────────────────────────────────────────
-import { useCallback, useEffect, type ReactNode } from "react";
+import { TrackerDrawerToolsHost } from "./tracker-drawer-tools";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import {
   BarChart3,
   Backpack,
@@ -215,6 +216,10 @@ function TrackerDrawer({
   children: (collapse: () => void) => ReactNode;
 }) {
   const [open, setOpen] = useRememberedDrawer(id, defaultOpen);
+  // The tracker's own buttons go into the drawer header, or the popped-out window's title bar (see
+  // tracker-drawer-tools.tsx). Only one of the two is mounted at a time.
+  const [inlineTools, setInlineTools] = useState<HTMLElement | null>(null);
+  const [windowTools, setWindowTools] = useState<HTMLElement | null>(null);
   return (
     <Drawer
       id={id}
@@ -224,17 +229,24 @@ function TrackerDrawer({
       banner={banner}
       open={open}
       onOpenChange={setOpen}
+      actions={open ? <span ref={setInlineTools} className="contents" /> : undefined}
       detachedHeaderControls={
-        chatId && stateEditorSection ? (
-          <TrackerStateEditorButton chatId={chatId} sectionId={stateEditorSection} />
-        ) : undefined
+        <>
+          <span ref={setWindowTools} className="contents" />
+          {chatId && stateEditorSection ? (
+            <TrackerStateEditorButton chatId={chatId} sectionId={stateEditorSection} />
+          ) : null}
+        </>
       }
       bodyClassName="px-0 pb-1 pt-0"
     >
-      {/* The drawer (or its popped-out window) already shows the tracker's name: the panel keeps only its actions. */}
-      <div data-tracker-drawer-body="" className="contents">
-        {children(() => setOpen(false))}
-      </div>
+      {/* The drawer (or its popped-out window) already shows the tracker's name: the panel keeps only its actions,
+          and those move into the header above. */}
+      <TrackerDrawerToolsHost.Provider value={windowTools ?? inlineTools}>
+        <div data-tracker-drawer-body="" className="contents">
+          {children(() => setOpen(false))}
+        </div>
+      </TrackerDrawerToolsHost.Provider>
     </Drawer>
   );
 }
@@ -369,7 +381,10 @@ function TrackerWindow({
       ignoreOutsidePointer={ignoreTrackerWindowOutsidePointer}
     >
       <TrackerLockProvider {...tracker.lockProviderProps}>
-        <div className={cn(NEUTRAL_PANEL_SCROLL_AREA, "@container min-h-0 flex-1 overflow-y-auto overscroll-contain")}>
+        <div
+          data-trackers-scroll=""
+          className={cn(NEUTRAL_PANEL_SCROLL_AREA, "@container min-h-0 flex-1 overflow-y-auto overscroll-contain")}
+        >
           {enabledAgentTypes.has("world-state") && (
             <TrackerDrawer
               id="tracker-world"
@@ -550,6 +565,10 @@ function TrackerWindow({
           >
             {() => <AgentActivitySection chatId={chatId} messages={messages} />}
           </TrackerDrawer>
+          {/* Shown by CSS only when every tracker has popped out into its own window (else the window was blank). */}
+          <p className="mari-trackers-empty px-3 py-4 text-center text-xs text-[var(--muted-foreground)]">
+            {t("chat.trackerWindow.allPoppedOut")}
+          </p>
         </div>
       </TrackerLockProvider>
     </FloatingWindow>
