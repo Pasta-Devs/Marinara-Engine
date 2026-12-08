@@ -502,7 +502,7 @@ export function CombinedPlayerPanel({
                 <Users size="0.5625rem" className="text-[var(--marinara-chat-chrome-accent)]" />
                 {localizeUi("navigation.topbar.characters")}
               </span>
-              <span className="flex items-center gap-1">
+              <span className="mari-hud-head-tools flex items-center gap-1">
                 <TrackerSectionRefresh
                   agentType="character-tracker"
                   onRerunSingleTracker={onRerunSingleTracker}
@@ -674,7 +674,7 @@ export function CombinedPlayerPanel({
                 <Scroll size="0.5625rem" className="text-[var(--marinara-chat-chrome-accent)]" />{" "}
                 {localizeUi("ui.chat.questspanel.quests")}
               </span>
-              <span className="flex items-center gap-1">
+              <span className="mari-hud-head-tools flex items-center gap-1">
                 <TrackerSectionRefresh
                   agentType="quest"
                   onRerunSingleTracker={onRerunSingleTracker}
@@ -741,7 +741,7 @@ export function CombinedPlayerPanel({
                 <SlidersHorizontal size="0.5625rem" className="text-[var(--marinara-chat-chrome-accent)]" />{" "}
                 {localizeUi("ui.trackerPanel.customtrackerpanel.customStats")}
               </span>
-              <span className="flex items-center gap-1">
+              <span className="mari-hud-head-tools flex items-center gap-1">
                 <TrackerSectionRefresh
                   agentType="custom-tracker"
                   onRerunSingleTracker={onRerunSingleTracker}
@@ -864,7 +864,7 @@ export function PersonaStatsPanel({
           <BarChart3 size="0.625rem" className="text-[var(--marinara-chat-chrome-accent)]" />
           {localizeUi("ui.chat.personastatswidget.personaStats")}
         </span>
-        <span className="flex items-center gap-1">
+        <span className="mari-hud-head-tools flex items-center gap-1">
           <TrackerSectionRefresh
             agentType="persona-stats"
             onRerunSingleTracker={onRerunSingleTracker}
@@ -1044,7 +1044,7 @@ export function CharactersPanel({
           <Users size="0.625rem" className="text-sky-400/80" />{" "}
           {localizeUi("ui.chat.characterswidget.presentCharacters")}
         </span>
-        <div className="flex items-center gap-2">
+        <div className="mari-hud-head-tools flex items-center gap-2">
           <TrackerSectionRefresh
             agentType="character-tracker"
             onRerunSingleTracker={onRerunSingleTracker}
@@ -1310,7 +1310,7 @@ export function QuestsPanel({ quests, onUpdate, onRerunSingleTracker, isTrackerR
           <Scroll size="0.625rem" className="text-[var(--marinara-chat-chrome-accent)]" />{" "}
           {localizeUi("ui.chat.questspanel.quests")}
         </span>
-        <span className="flex items-center gap-1">
+        <span className="mari-hud-head-tools flex items-center gap-1">
           <TrackerSectionRefresh
             agentType="quest"
             onRerunSingleTracker={onRerunSingleTracker}
@@ -1391,7 +1391,7 @@ export function CustomTrackerPanel({
           <SlidersHorizontal size="0.625rem" className="text-[var(--marinara-chat-chrome-accent)]" />{" "}
           {localizeUi("ui.chat.customtrackerwidget.customTracker")}
         </span>
-        <span className="flex items-center gap-1">
+        <span className="mari-hud-head-tools flex items-center gap-1">
           <TrackerSectionRefresh
             agentType="custom-tracker"
             onRerunSingleTracker={onRerunSingleTracker}
@@ -1523,7 +1523,7 @@ export function CombinedWorldPanel({
     <>
       {/* Its window or drawer header names it and closes it (QC panel 5: the name and close showed twice). */}
       <div className={cn(NEUTRAL_PANEL_HEADER, "flex items-center justify-end")}>
-        <span className="flex items-center gap-1">
+        <span className="mari-hud-head-tools flex items-center gap-1">
           <TrackerSectionRefresh
             agentType="world-state"
             onRerunSingleTracker={onRerunSingleTracker}

@@ -158,10 +158,13 @@
 .ov-table td.ov-table__name .ov-table__title:not(#ov-tbl) {
   align-items: center;
 }
-/* Wrapping lets a name cell shrink to a letter a line beside a wide Description column (Presets): it keeps room
-   for a few words first. */
-.ov-table td.ov-table__name:not(#ov-tbl) {
-  min-width: min(11rem, 45vw);
+/* Wrapping let a name cell shrink to a letter a line beside the Description column, which takes all spare room
+   (Presets): where both show, the name keeps about a quarter of the table. */
+@media (min-width: 48rem) {
+  .ov-table td.ov-table__name:not(#ov-tbl) {
+    width: 30%;
+    min-width: 11rem;
+  }
 }
 
 /* ─── Library cards ─── */
