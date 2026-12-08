@@ -60,7 +60,7 @@ On a very wide window (about 2560 pixels and up, with the right sidebar open), t
 - **Versions** is the card's version history, the same list as in **Details**.
 - **Lorebooks** lists the lorebooks linked to the card, with **Open** and **Open beside**, and how many entries the embedded lorebook has. **Manage lorebooks** jumps to the card's **Lorebook** part.
 
-The Inspector shows what you have typed, saved or not. **Hide panel** closes it and the fields take the whole width again; **Show panel** brings it back. Marinara remembers the choice for both the character and the persona editor. On smaller windows, and on each side of a split view, there is no Inspector and the editor looks as it always did.
+The Inspector shows what you have typed, saved or not. **Hide panel** closes it and the editor is centred at the width the other editors use; **Show panel** brings it back. Marinara remembers the choice for both the character and the persona editor. On smaller windows, and on each side of a split view, there is no Inspector and the editor looks as it always did.
 
 Nothing saves on its own. If you leave the editor with unsaved changes, Marinara asks first: **Save**, **Don't save** or **Keep editing**. If the page reloads before you save, the editor offers your unsaved changes back with **Restore** or **Discard**.
 
