@@ -236,10 +236,10 @@ Aplikacja zapisuje większość ustawień na serwerze, więc podążają za tob�
 
 Wygrywa najnowsza zmiana. Jeśli wkrótce po zmianie otworzysz aplikację na drugim urządzeniu, jego starsza kopia może zastąpić twoją zmianę. Poczekaj chwilę, zanim przełączysz urządzenie.
 
-Dwa ustawienia nigdy się nie synchronizują. Ustaw je ponownie na każdym urządzeniu w **Settings → Appearance → Text & Scale**:
+Niektóre ustawienia wyglądu nigdy się nie synchronizują, ponieważ zależą od rozmiaru ekranu. Ustaw je ponownie na każdym urządzeniu:
 
-- **Display Size** (rozmiar wyświetlania), czyli rozmiar tekstu interfejsu
-- **Chat Font Size** (rozmiar czcionki czatu), czyli rozmiar tekstu czatu
+- **Display Size** (rozmiar wyświetlania) i **Chat Font Size** (rozmiar czcionki czatu), w **Settings → Appearance → Text & Scale**
+- **Roleplay Avatars** i **Message avatar scale**, w **Settings → Appearance → Roleplay**
 
 Zobacz [Ustawienia wyglądu](../appearance/appearance-settings.md). Jeśli nie da się połączyć z serwerem, aplikacja działa dalej na lokalnych ustawieniach i próbuje ponownie przy następnej zmianie.
 
