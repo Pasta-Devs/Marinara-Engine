@@ -1340,16 +1340,19 @@ function ParamInput({
   };
 
   return (
-    <div>
-      <ParameterHeader
-        label={label}
-        help={help}
-        effective={shownEffective}
-        effectiveId={off ? noteId : undefined}
-        sendEnabled={sendEnabled}
-        onSendChange={onSendChange}
-        onReset={onReset}
-      />
+    // The header takes the spare height, so a caption that wraps keeps this input in line with its neighbour's.
+    <div className="flex flex-col">
+      <div className="flex-1">
+        <ParameterHeader
+          label={label}
+          help={help}
+          effective={shownEffective}
+          effectiveId={off ? noteId : undefined}
+          sendEnabled={sendEnabled}
+          onSendChange={onSendChange}
+          onReset={onReset}
+        />
+      </div>
       <input
         type="text"
         inputMode="decimal"
@@ -1426,10 +1429,10 @@ function ParameterHeader({
         ) : null}
       </div>
       {(effective || onReset) && (
-        // One line like the label: wrapping would push this column's input below its neighbour's.
-        <div className="mt-1 flex min-w-0 items-center gap-2 text-[0.625rem] text-[var(--muted-foreground)]">
+        // Wraps rather than cuts the source off ("from conne…"); ParamInput keeps the inputs in line (QC panel 6 p4-05).
+        <div className="mt-1 flex min-w-0 items-start gap-2 text-[0.625rem] text-[var(--muted-foreground)]">
           {effective && (
-            <p id={effectiveId} className="min-w-0 truncate" title={effective} data-effective-parameter={label}>
+            <p id={effectiveId} className="min-w-0 break-words" data-effective-parameter={label}>
               {effective}
             </p>
           )}

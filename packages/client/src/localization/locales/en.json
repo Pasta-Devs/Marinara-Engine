@@ -6535,7 +6535,7 @@
   "generationParameters.effective.retry": "Retry loading parameters",
   "generationParameters.effective.unavailable": "Effective settings are unavailable. Check the selected connection and try again.",
   "generationParameters.effective.value": "In use: {{value}} · {{source}}",
-  "generationParameters.effective.zeroOff": "not sent, 0 turns it off",
+  "generationParameters.effective.zeroOff": "on, but 0 turns it off, so not sent",
   "generationParameters.level.high": "High",
   "generationParameters.level.low": "Low",
   "generationParameters.level.max": "Max",
