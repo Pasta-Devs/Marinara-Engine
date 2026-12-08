@@ -41,6 +41,7 @@ import {
   canReparentFolder,
   estimateTextTokens,
   expandLorebookIncludes,
+  exportLorebookText,
   parseLorebookDecisionActivation,
   stripMacroComments,
   type CreateLorebookEntryInput,
@@ -648,7 +649,10 @@ export async function lorebooksRoutes(app: FastifyInstance) {
   });
 
   app.post("/export-bulk", async (req, reply) => {
-    const { ids, format = "native" } = req.body as { ids?: string[]; format?: ExportFormat };
+    const { ids, format = "native" } = req.body as {
+      ids?: string[];
+      format?: ExportFormat | "markdown" | "csv";
+    };
     if (!Array.isArray(ids) || ids.length === 0) {
       return reply.status(400).send({ error: "ids array is required" });
     }
@@ -660,6 +664,19 @@ export async function lorebooksRoutes(app: FastifyInstance) {
     for (const id of ids) {
       const lb = (await storage.getById(id)) as Record<string, unknown> | null;
       if (!lb) continue;
+      const safeStem = toSafeExportName(String(lb.name || "lorebook"), `lorebook-${exportedCount + 1}`);
+      if (format === "markdown" || format === "csv") {
+        const entries = (await storage.listEntries(id)) as LorebookEntry[];
+        const folders = (await storage.listFolders(id)) as LorebookFolder[];
+        const text = exportLorebookText(format, { name: String(lb.name ?? ""), entries, folders });
+        const content = format === "csv" ? `\uFEFF${text}` : text;
+        zip.addFile(
+          uniqueExportName(usedNames, safeStem, format === "csv" ? "csv" : "md"),
+          Buffer.from(content, "utf-8"),
+        );
+        exportedCount++;
+        continue;
+      }
       const entries = await embedLorebookImages(
         (await storage.listEntries(id)) as Array<Record<string, unknown>>,
         exportBudget,
@@ -667,11 +684,7 @@ export async function lorebooksRoutes(app: FastifyInstance) {
       const folders = await storage.listFolders(id);
       if (format === "compatible") {
         zip.addFile(
-          uniqueExportName(
-            usedNames,
-            toSafeExportName(String(lb.name || "lorebook"), `lorebook-${exportedCount + 1}`),
-            "json",
-          ),
+          uniqueExportName(usedNames, safeStem, "json"),
           Buffer.from(JSON.stringify(buildCompatibleLorebookExport(lb, entries), null, 2), "utf-8"),
         );
         exportedCount++;
@@ -684,11 +697,7 @@ export async function lorebooksRoutes(app: FastifyInstance) {
         data: { lorebook: lb, entries, folders },
       };
       zip.addFile(
-        uniqueExportName(
-          usedNames,
-          toSafeExportName(String(lb.name || "lorebook"), `lorebook-${exportedCount + 1}`),
-          "marinara.json",
-        ),
+        uniqueExportName(usedNames, safeStem, "marinara.json"),
         Buffer.from(JSON.stringify(envelope, null, 2), "utf-8"),
       );
       exportedCount++;
@@ -698,12 +707,17 @@ export async function lorebooksRoutes(app: FastifyInstance) {
       return notFound(reply, "No lorebooks found for the provided ids");
     }
 
+    const zipPrefix =
+      format === "compatible"
+        ? "compatible"
+        : format === "markdown"
+          ? "markdown"
+          : format === "csv"
+            ? "csv"
+            : "marinara";
     return reply
       .header("Content-Type", "application/zip")
-      .header(
-        "Content-Disposition",
-        `attachment; filename="${format === "compatible" ? "compatible-lorebooks.zip" : "marinara-lorebooks.zip"}"`,
-      )
+      .header("Content-Disposition", `attachment; filename="${zipPrefix}-lorebooks.zip"`)
       .send(zip.toBuffer());
   });
 
