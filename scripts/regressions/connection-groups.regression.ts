@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   accountStateLabel,
   countConnections,
+  splitNameHost,
   groupModelsByAccount,
   connectionGroupFolder,
   reorderConnectionGroups,
@@ -185,3 +186,12 @@ assert.equal(
   ),
   4,
 );
+
+// QC panel 6 p4-06: every card heading is the name, then the address dimmed, also for a name made from the address.
+assert.deepEqual(splitNameHost("Home llama", "127.0.0.1:7950"), { name: "Home llama", host: "127.0.0.1:7950" });
+assert.deepEqual(splitNameHost("Custom · 127.0.0.1:7950", "127.0.0.1:7950"), {
+  name: "Custom",
+  host: "127.0.0.1:7950",
+});
+assert.deepEqual(splitNameHost("127.0.0.1:7950", "127.0.0.1:7950"), { name: "127.0.0.1:7950", host: null });
+assert.deepEqual(splitNameHost("OpenAI", ""), { name: "OpenAI", host: null });

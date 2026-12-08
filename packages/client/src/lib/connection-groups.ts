@@ -235,3 +235,13 @@ export function viaName(provider: string | null | undefined, modelId: string | n
   const prefix = upstreamOf(modelId);
   return (prefix && knownPrefixName(prefix)) || null;
 }
+
+/** A card's heading: its name, and its address beside it when the name does not already end with it. */
+export function splitNameHost(name: string, host: string): { name: string; host: string | null } {
+  if (!host) return { name, host: null };
+  for (const separator of [" · ", " - ", " "]) {
+    const suffix = `${separator}${host}`;
+    if (name.endsWith(suffix) && name.length > suffix.length) return { name: name.slice(0, -suffix.length), host };
+  }
+  return name.includes(host) ? { name, host: null } : { name, host };
+}
