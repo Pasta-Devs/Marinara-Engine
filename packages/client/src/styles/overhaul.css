@@ -2434,6 +2434,13 @@
 [data-ov-settings-sections] section[id^="settings-section-"] > div:last-child > .flex-col > .flex-col > .p-1\.5 {
   padding-inline: 0;
 }
+/* A toggle wrapped with a note under it (Reduce ambient effects) or deeper in a group (the chat widget's Apply
+   preset font / shape / colors) ends on the same right edge as every other switch, label on the same left edge
+   (QC panel 6 p9-05: they sat 6px in). */
+[data-ov-settings-sections] section[id^="settings-section-"] > div:last-child .p-1\.5.justify-between {
+  padding-right: 0;
+  padding-left: 0;
+}
 /* A list of rows already pads itself: its first and last row take the card's room instead. */
 [data-ov-settings-sections]
   section[id^="settings-section-"]
@@ -2445,6 +2452,11 @@
 [data-ov-settings-sections] section[id^="settings-section-"] > div:last-child > .flex-col > *:last-child {
   padding-bottom: 0;
   border-bottom: 0;
+}
+/* Reset appearance comes first in the markup but shows last (order-last): it keeps room above it instead of the
+   first row's flush top (QC panel 6 p7-15). */
+[data-ov-settings-sections] section[id^="settings-section-"] > div:last-child > .flex-col > .order-last:first-child {
+  padding-top: 0.75rem;
 }
 /* A button right under a row sits off that row's line instead of doubling it with its own border. */
 [data-ov-settings-sections]
