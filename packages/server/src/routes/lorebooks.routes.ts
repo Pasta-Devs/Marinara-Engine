@@ -351,7 +351,9 @@ function buildCompatibleLorebookExport(lb: Record<string, unknown>, entries: Arr
         position: stPosition(entry.position),
         outletName: String(entry.outletName ?? ""),
         depth: Number(entry.depth ?? 4),
-        probability: entry.probability ?? null,
+        // SillyTavern reads probability only with useProbability on, and expects a number (100 = always).
+        probability: typeof entry.probability === "number" ? entry.probability : 100,
+        useProbability: typeof entry.probability === "number",
         scanDepth: entry.scanDepth ?? null,
         matchWholeWords: entry.matchWholeWords === true,
         caseSensitive: entry.caseSensitive === true,

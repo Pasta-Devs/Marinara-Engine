@@ -55,7 +55,21 @@ const FIELD_ORDER = [
   "content",
   "keys",
 ];
-const NOISE_FIELDS = new Set(["id", "createdAt", "updatedAt", "created_at", "updated_at", "embedding"]);
+const NOISE_FIELDS = new Set([
+  "id",
+  "createdAt",
+  "updatedAt",
+  "created_at",
+  "updated_at",
+  "installedAt",
+  "installed_at",
+  "embedding",
+]);
+// A theme's receipt is its name and stylesheet: whether it is the one in use, and its package bookkeeping, are not
+// what Mari wrote (QC panel 6 p11-16).
+const TABLE_NOISE_FIELDS: Record<string, ReadonlySet<string>> = {
+  custom_themes: new Set(["isActive", "is_active", "extensions", "meta"]),
+};
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value);
@@ -376,7 +390,7 @@ export function buildMariChangeExcerpts(input: {
     const after = rowFields(direct.after, nested) ?? {};
     const keys = Object.keys(after)
       // A preset's section order is ids, not words; the sections list says what moved.
-      .filter((key) => !NOISE_FIELDS.has(key) && !/Order$/u.test(key))
+      .filter((key) => !NOISE_FIELDS.has(key) && !TABLE_NOISE_FIELDS[direct.table]?.has(key) && !/Order$/u.test(key))
       .filter((key) => JSON.stringify(before?.[key]) !== JSON.stringify(after[key]));
     const rank = (key: string) => (FIELD_ORDER.includes(key) ? FIELD_ORDER.indexOf(key) : FIELD_ORDER.length);
     keys.sort((a, b) => rank(a) - rank(b));

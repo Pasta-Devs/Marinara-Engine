@@ -11,6 +11,8 @@ import { useCharacterListRows, usePersonas } from "../../hooks/use-characters";
 import { useLorebooks } from "../../hooks/use-lorebooks";
 import { usePresets } from "../../hooks/use-presets";
 import { useConnections } from "../../hooks/use-connections";
+import { useConnectionAccounts } from "../../hooks/use-connection-accounts";
+import { countConnections } from "../../lib/connection-groups";
 import { useRegexScripts } from "../../hooks/use-regex-scripts";
 import { useCustomTools } from "../../hooks/use-custom-tools";
 import { useChatPresets } from "../../hooks/use-chat-presets";
@@ -33,6 +35,7 @@ export function useLibraryCounts(): Partial<Record<string, number>> {
   const lorebooks = useLorebooks();
   const presets = usePresets();
   const connections = useConnections();
+  const connectionAccounts = useConnectionAccounts();
   const regexScripts = useRegexScripts();
   const agents = useOvAgentRows();
   // A downloaded agent counts as soon as the Agents page lists it under Installed, even while it waits for a
@@ -49,7 +52,11 @@ export function useLibraryCounts(): Partial<Record<string, number>> {
       ? // The page also lists the Image settings row, so the count does too (QC panel 2, D15: 2 shown as 3 rows).
         profiles.data.filter((profile) => isProfileMode(profile.mode)).length + 1
       : undefined,
-    connections: Array.isArray(connections.data) ? connections.data.length : undefined,
+    // Accounts, like the Connections page's "3 accounts" (models with no account count one each).
+    connections:
+      Array.isArray(connections.data) && Array.isArray(connectionAccounts.data)
+        ? countConnections(connections.data as never[], connectionAccounts.data)
+        : undefined,
     regex: Array.isArray(regexScripts.data) ? regexScripts.data.length : undefined,
     tools: Array.isArray(customTools.data) ? customTools.data.length : undefined,
     agents:

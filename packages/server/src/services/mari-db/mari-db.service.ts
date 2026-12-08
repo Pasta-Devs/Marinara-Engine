@@ -2443,6 +2443,8 @@ function normalizePromptPresetActionData(input: Row, existing?: Row | null): Row
     tags: jsonString(input.tags ?? existing?.tags, []),
     // Engine-owned preset identity is never writable through Professor Mari.
     systemKey: typeof existing?.systemKey === "string" ? existing.systemKey : "",
+    // What a SillyTavern import kept for its export; not a Professor Mari field, so an edit keeps it.
+    sillyTavernExtras: typeof existing?.sillyTavernExtras === "string" ? existing.sillyTavernExtras : "",
   };
   delete row.conversation_prompt;
   delete row.game_prompt;

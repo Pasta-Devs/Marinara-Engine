@@ -118,6 +118,17 @@ export function groupModelsByAccount<R extends ConnectionModelRow>(
   return { groups: [...groups.values()], standalone };
 }
 
+/**
+ * The Library's Connections count: its accounts, plus models with no account. Saved rows also hold each account's
+ * hidden catalog row, so counting rows read "Connections 4" beside "3 accounts · 3 models" (QC panel 6 p4-09).
+ */
+export function countConnections<R extends ConnectionModelRow>(
+  rows: readonly R[],
+  accounts: readonly ConnectionAccountListItem[],
+): number {
+  return accounts.length + groupModelsByAccount(rows, accounts).standalone.length;
+}
+
 /** By model id: lists keep their places when a star or an edit touches a Model. */
 export function sortByModelId<R extends { id: string; model?: string | null }>(rows: readonly R[]): R[] {
   return [...rows].sort((a, b) => (a.model ?? "").localeCompare(b.model ?? "") || a.id.localeCompare(b.id));
@@ -223,4 +234,14 @@ export function viaName(provider: string | null | undefined, modelId: string | n
   if (provider !== "custom") return null;
   const prefix = upstreamOf(modelId);
   return (prefix && knownPrefixName(prefix)) || null;
+}
+
+/** A card's heading: its name, and its address beside it when the name does not already end with it. */
+export function splitNameHost(name: string, host: string): { name: string; host: string | null } {
+  if (!host) return { name, host: null };
+  for (const separator of [" · ", " - ", " "]) {
+    const suffix = `${separator}${host}`;
+    if (name.endsWith(suffix) && name.length > suffix.length) return { name: name.slice(0, -suffix.length), host };
+  }
+  return name.includes(host) ? { name, host: null } : { name, host };
 }

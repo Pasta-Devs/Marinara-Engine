@@ -167,15 +167,14 @@ export function useConnectionDefaults(connectionsList: ConnectionRowData[]) {
   };
   /** The built-in model as a Model of its own, so its row has a picture and a name like any other. */
   const sidecarModel = { ...builtIn(sidecarModelDisplayName), source: sidecarRow };
-  // A job that points at the built-in model before it is downloaded shows the same fix as the Decision row.
+  // A job that points at the built-in model before it is downloaded shows the same fix as the Decision row. It is
+  // a warning, not a quiet note: the job runs on that model and fails until it is there (QC panel 6 p4-11).
   const builtInDownloaded = useSidecarStore((s) => s.modelDownloaded);
   const builtInWarning = builtInDownloaded
     ? null
     : {
         text: t("connections.defaults.warning.notDownloaded", { model: sidecarName }),
         short: t("connections.defaults.notDownloadedShort"),
-        // The built-in model is optional.
-        quiet: true,
         fix: {
           label: t("connections.defaults.setUp"),
           run: () => openAddConnection({ category: "device", item: "local-model" }),

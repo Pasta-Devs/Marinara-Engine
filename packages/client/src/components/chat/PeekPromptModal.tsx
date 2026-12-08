@@ -42,6 +42,7 @@ import { requestPromptViewerChat } from "../overhaul/prompt-viewer/followed-chat
 import { markThingTried } from "../../lib/things-to-try-progress";
 import { ReplyCheckupFacts } from "./ReplyCheckup";
 import { describeReplyOutput } from "../../lib/reply-end";
+import { peekSentTokens } from "../../lib/peek-sent-tokens";
 
 const PROMPT_TAG_CLASS =
   "border border-[var(--marinara-chat-chrome-button-border)] bg-[var(--marinara-chat-chrome-highlight-bg)] text-[var(--marinara-chat-chrome-highlight-text)]";
@@ -922,7 +923,8 @@ export function PeekPromptModal({ data: originalData, onClose }: PeekPromptModal
   const params = data.parameters as Record<string, unknown> | null;
 
   const requestBody = data.requestBody ?? null;
-  // Build parameter pills from the sent request body, generationInfo (cached) or assembled parameters
+  // Build parameter pills from the sent request body, generationInfo (cached) or assembled parameters. Display-only
+  // settings (Show thoughts) are not sent, so they get no pill (QC panel 6 p4-04).
   const paramPills = useMemo(() => {
     const pills: Array<{ label: string; value: string }> = [];
     if (requestBody) {
@@ -935,7 +937,6 @@ export function PeekPromptModal({ data: originalData, onClose }: PeekPromptModal
     } else if (gen) {
       if (gen.temperature != null) pills.push({ label: "Temperature", value: String(gen.temperature) });
       if (gen.maxTokens != null) pills.push({ label: "Max Output Tokens", value: fmtTokens(gen.maxTokens) });
-      if (gen.showThoughts) pills.push({ label: "Thinking", value: "On" });
       if (gen.reasoningEffort)
         pills.push({ label: "Reasoning", value: generationLevelLabel(gen.reasoningEffort, localizeUi) });
       if (gen.verbosity) pills.push({ label: "Verbosity", value: generationLevelLabel(gen.verbosity, localizeUi) });
@@ -952,7 +953,6 @@ export function PeekPromptModal({ data: originalData, onClose }: PeekPromptModal
         pills.push({ label: "Freq Penalty", value: String(params.frequencyPenalty) });
       if (params.presencePenalty != null && params.presencePenalty !== 0)
         pills.push({ label: "Pres Penalty", value: String(params.presencePenalty) });
-      if (params.showThoughts) pills.push({ label: "Thinking", value: "On" });
       if (params.reasoningEffort)
         pills.push({ label: "Reasoning", value: generationLevelLabel(String(params.reasoningEffort), localizeUi) });
       if (params.verbosity)
@@ -1055,7 +1055,8 @@ export function PeekPromptModal({ data: originalData, onClose }: PeekPromptModal
           : data.source === "raw_messages"
             ? ovT("ui.chat.peekpromptmodal.ov.raw", "Raw messages")
             : ovT("ui.chat.peekpromptmodal.ov.promptPreview", "Prompt preview");
-    const sentTokens = gen?.tokensPrompt ?? null;
+    const sent = gen ? peekSentTokens(gen) : null;
+    const sentTokens = sent?.total ?? null;
     const canShowCurrent = !showTest && originalData.source === "cached" && !!originalData.chatId;
     const jumpTo = (id: string) => {
       setPartsOpen(false);
@@ -1233,11 +1234,19 @@ export function PeekPromptModal({ data: originalData, onClose }: PeekPromptModal
                     : undefined
                 }
               >
-                {sentTokens != null
-                  ? ovT("ui.chat.peekpromptmodal.ov.tokensSent", "{{count}} tokens sent", {
-                      count: fmtTokens(sentTokens),
+                {sent && sent.cached > 0
+                  ? localizeUi("ui.chat.peekpromptmodal.ov.tokensSentCached", {
+                      count: fmtTokens(sent.total),
+                      fresh: fmtTokens(sent.total - sent.cached),
+                      cached: fmtTokens(sent.cached),
                     })
-                  : ovT("ui.chat.peekpromptmodal.ov.tokensEst", "~{{count}} tokens", { count: fmtTokens(totalTokens) })}
+                  : sentTokens != null
+                    ? ovT("ui.chat.peekpromptmodal.ov.tokensSent", "{{count}} tokens sent", {
+                        count: fmtTokens(sentTokens),
+                      })
+                    : ovT("ui.chat.peekpromptmodal.ov.tokensEst", "~{{count}} tokens", {
+                        count: fmtTokens(totalTokens),
+                      })}
               </span>
               {replyOutput ? (
                 <>

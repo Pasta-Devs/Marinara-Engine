@@ -22,7 +22,11 @@ import type {
 } from "@marinara-engine/shared";
 
 import { describeTable, describeTablePlural, fieldLabel, replyFixChat } from "../../lib/mari-edit-diff";
-import { describeMariHeldChanges, summarizeDeleteReview } from "../../lib/professor-mari-presentation";
+import {
+  describeMariHeldChanges,
+  mariHeldFieldView,
+  summarizeDeleteReview,
+} from "../../lib/professor-mari-presentation";
 import { cn } from "../../lib/utils";
 import { useUIStore } from "../../stores/ui.store";
 import { MariEditEasyViewer, rowTitle } from "./MariEditEasyViewer";
@@ -354,6 +358,74 @@ export function DeleteReviewCard({
  * commands (`mariHeldChanges`), never from her prose; an old turn without them still gets the card,
  * named generically. Accept and Don't apply send the same replies the chips did.
  */
+const COLOR_IN_TEXT = /#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})\b|\b(?:rgba?|hsla?|oklch)\([^)]*\)/iu;
+
+function Swatch({ color }: { color: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      className="inline-block h-3 w-3 shrink-0 rounded-sm border border-foreground/20 align-middle"
+      style={{ backgroundColor: color }}
+    />
+  );
+}
+
+/** A held field drawn as the receipt draws it: chips, entries with their keys, or text (with a stylesheet's colours). */
+function HeldFieldValue({ fieldKey, value }: { fieldKey: string; value: string }) {
+  const view = mariHeldFieldView(fieldKey, value);
+  if (view.kind === "chips") {
+    return (
+      <span className="mari-receipt__chips">
+        {view.items.map((item, index) => {
+          const color = item.match(COLOR_IN_TEXT)?.[0];
+          return (
+            <span key={`${index}:${item}`} className="mari-receipt__chip inline-flex items-center gap-1">
+              {color ? <Swatch color={color} /> : null}
+              {item}
+            </span>
+          );
+        })}
+      </span>
+    );
+  }
+  if (view.kind === "entries") {
+    return (
+      <div className="mari-receipt__entries">
+        {view.items.map((item, index) => (
+          <div key={`${index}:${item.name}`} className="mari-receipt__entry">
+            <span className="mari-receipt__entry-name">{item.name}</span>
+            {item.keys.length ? (
+              <span className="mari-receipt__chips">
+                {item.keys.map((key) => (
+                  <span key={key} className="mari-receipt__chip">
+                    {key}
+                  </span>
+                ))}
+              </span>
+            ) : null}
+            {item.text ? <span className="mari-receipt__entry-text">{item.text}</span> : null}
+          </div>
+        ))}
+      </div>
+    );
+  }
+  return (
+    <>
+      {view.colors.length ? (
+        <span className="mari-receipt__chips">
+          {view.colors.map((color) => (
+            <span key={color} className="mari-receipt__chip inline-flex items-center gap-1">
+              <Swatch color={color} />
+              {color}
+            </span>
+          ))}
+        </span>
+      ) : null}
+      <div className="mari-receipt__box">{view.text}</div>
+    </>
+  );
+}
+
 export function MariHeldChangeCard({
   held,
   nameOf,
@@ -433,7 +505,7 @@ export function MariHeldChangeCard({
               (field, index) =>
                 (open || index === peek) && (
                   <Field key={field.key} label={labels[index]!}>
-                    <div className="mari-receipt__box">{field.value}</div>
+                    <HeldFieldValue fieldKey={field.key} value={field.value} />
                     {editorKind && mariPatchFieldId(editorKind, field.key) ? (
                       <button
                         type="button"

@@ -36,7 +36,7 @@ import type { ConnectionAccountListItem } from "@marinara-engine/shared";
 import { useConnections } from "../../hooks/use-connections";
 import { useConnectionAccounts } from "../../hooks/use-connection-accounts";
 import { starAnchorOf, useHiddenModelIds, useModelStar } from "../../hooks/use-model-star";
-import { groupModelsByAccount } from "../../lib/connection-groups";
+import { groupModelsByAccount, splitNameHost } from "../../lib/connection-groups";
 import { isLoadedModelRow } from "../../lib/connection-identity";
 import { useUIStore } from "../../stores/ui.store";
 import { useOverhaulMobile } from "../../stores/overhaul.store";
@@ -864,6 +864,7 @@ export function ConnectionsLanding() {
 
   const renderAccount = (account: ConnectionAccountListItem, models: ConnectionRowData[], index: number) => {
     const host = hostOf(account.baseUrl) || PROVIDERS[account.provider as APIProvider]?.name || "";
+    const heading = splitNameHost(account.name, host);
     const accountRows = groups.find((g) => g.account.id === account.id)?.rows ?? [];
     const count = catalogCount(index);
     const problem = account.enabled === false || account.state !== "ok";
@@ -904,8 +905,10 @@ export function ConnectionsLanding() {
                     onClick={() => openConnectionDetail(`${ACCOUNT_PREFIX}${account.id}`)}
                     title={localize("Edit account")}
                   >
-                    <b>{account.name}</b>
-                    {host && !account.name.includes(host) ? <span className="ov-conn__dim">{host}</span> : null}
+                    {/* One format for every card: the name, then the address dimmed. A name made from the address
+                        ("Custom · 127.0.0.1:7950") splits the same way (QC panel 6 p4-06). */}
+                    <b>{heading.name}</b>
+                    {heading.host ? <span className="ov-conn__dim">{heading.host}</span> : null}
                   </button>
                   {/* Status and balance live on the account's page; the card only speaks up when something is wrong. */}
                   {problem ? <AccountStatus account={account} /> : null}

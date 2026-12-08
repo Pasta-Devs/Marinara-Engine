@@ -242,6 +242,7 @@ import { join } from "path";
 import { DATA_DIR } from "../utils/data-dir.js";
 import { singleChunk, streamExportZip } from "../utils/export-stream.js";
 import { normalizeTimestampOverrides } from "../services/import/import-timestamps.js";
+import { sillyTavernAuthorsNoteKeys } from "../services/import/st-chat.importer.js";
 import {
   appendNonLeadingSystemMessagesToLastUser,
   capSummarizedHistory,
@@ -5981,9 +5982,15 @@ export async function chatsRoutes(app: FastifyInstance) {
               ...(sourceChatId ? { sourceChatId } : {}),
             }) satisfies ChatTranscriptMemoryChunk,
         );
+    // With no persona, the name the user had in the imported SillyTavern chat, not "User".
+    const jsonlUserName =
+      persona?.name ||
+      (typeof metadata.sillyTavernUserName === "string" && metadata.sillyTavernUserName.trim()
+        ? metadata.sillyTavernUserName.trim()
+        : "User");
     const lines: string[] = [
       JSON.stringify({
-        user_name: persona?.name ?? "User",
+        user_name: jsonlUserName,
         character_name: primaryCharName,
         create_date: chat.createdAt,
         chat_metadata: range
@@ -5991,6 +5998,8 @@ export async function chatsRoutes(app: FastifyInstance) {
           : {
               mode: chat.mode,
               ...jsonlMetadata,
+              // SillyTavern reads the Author's Note from its own keys.
+              ...sillyTavernAuthorsNoteKeys(metadata),
               branchName,
               marinara_metadata: {
                 ...jsonlMetadata,
@@ -6055,7 +6064,7 @@ export async function chatsRoutes(app: FastifyInstance) {
             ];
       lines.push(
         JSON.stringify({
-          name: getDisplayName(msg),
+          name: msg.role === "user" ? jsonlUserName : getDisplayName(msg),
           is_user: msg.role === "user",
           is_system: msg.role === "system",
           role: msg.role,

@@ -147,6 +147,8 @@ type Entry = {
   variants?: { key: string; count: number; open: boolean };
   /** A variant under its base model's line: its tags are its name, the full id line 2. */
   variantOf?: string;
+  /** The typed-id line: picking it saves the id as a model of its Connection first. */
+  addsModel?: boolean;
   /** A model family's line in a long list ("Claude · 38 models"): its models open under it. */
   family?: { key: string; count: number; open: boolean };
   /** A line inside an open family, set in one step. */
@@ -782,11 +784,18 @@ export function ConnectionSwitcherBody({
     return () => window.cancelAnimationFrame(frame);
   }, [autoFocusSearch, listsReady]);
 
-  const apply = async (entry: Entry) => {
+  const apply = async (picked: Entry) => {
+    let entry = picked;
     if (busy) return;
     if (entry.group && unavailableOf(entry.group)) return fix(entry.group);
     setBusy(true);
     try {
+      // "Add this ID to …" saves the typed id as one of the Connection's models, also while its server is
+      // unreachable, so it shows under the Connection and the picker opens on it next time (QC panel 6 p4-02).
+      if (entry.addsModel && entry.group?.account && entry.model) {
+        const { connectionId } = await saveModel.mutateAsync({ accountId: entry.group.account.id, model: entry.model });
+        entry = { ...entry, choice: { connectionId } };
+      }
       const keeps = isNow(entry) || sameChoice(entry.choice, current);
       let applied: void | false = undefined;
       if (!keeps || (confirmCurrent && current)) applied = await onApply(entry.choice);
@@ -1058,10 +1067,11 @@ export function ConnectionSwitcherBody({
   const paneGroup = groups.find((group) => group.key === paneKey);
   // Edit order belongs to the pane it was turned on in.
   useEffect(() => setEditOrder(false), [paneKey]);
-  // A selected account scopes the search to its own models.
-  const scopeGroup = paneGroup;
+  // An account picked in the list scopes the search to its own models. The one the picker opens on does not: at
+  // the All connections level the search covers every account, and says so (QC panel 6 p4-08).
+  const scopeGroup = pane !== null ? paneGroup : undefined;
   // The open account's list: shares the cache loadCatalog fills, and tells the pane when it failed.
-  const scopeAnchorId = scopeGroup ? (catalogAnchors[groups.indexOf(scopeGroup)] ?? anchorOf(scopeGroup).id) : null;
+  const scopeAnchorId = paneGroup ? (catalogAnchors[groups.indexOf(paneGroup)] ?? anchorOf(paneGroup).id) : null;
   const scopeModels = useConnectionModels(scopeAnchorId, catalogBrowse);
   const refreshModels = useRefreshConnectionModels();
   /** An account's pane: its starred models, then its saved Models and the rest of its catalog. */
@@ -1161,6 +1171,9 @@ export function ConnectionSwitcherBody({
         title: t("connections.switcher.useModelId", { model: typed }),
         subtitle: t("connections.switcher.useModelIdOn", { connection: target.name }),
         choice: { connectionId: anchorOf(target).id, model: typed },
+        group: target,
+        model: typed,
+        addsModel: true,
       });
     }
     return { saved, extra: added };
@@ -2078,7 +2091,10 @@ export function ConnectionSwitcherBody({
         <button
           type="button"
           data-switcher-back
-          onClick={() => setDrilled(false)}
+          onClick={() => {
+            setDrilled(false);
+            setPane(null);
+          }}
           className={cn(ROW_CLASS, "w-auto text-foreground/70")}
         >
           <ChevronLeft size="0.875rem" className="shrink-0" aria-hidden />

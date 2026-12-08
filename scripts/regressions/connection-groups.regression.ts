@@ -2,6 +2,8 @@
 import assert from "node:assert/strict";
 import {
   accountStateLabel,
+  countConnections,
+  splitNameHost,
   groupModelsByAccount,
   connectionGroupFolder,
   reorderConnectionGroups,
@@ -169,3 +171,27 @@ assert.equal(viaName("custom", "gpt-5.5"), null);
 
 assert.equal(accountStateLabel({ state: "needs_key" }), "connections.accounts.state.needs_key");
 console.log("connection-groups regression passed");
+
+// QC panel 6 p4-09: the Library's Connections count is the accounts (plus models with no account), not saved rows,
+// which also hold each account's hidden catalog row.
+assert.equal(
+  countConnections(
+    [
+      row("anchor", { accountId: "A", provider: "openai", model: "" }),
+      row("m1", { accountId: "A", provider: "openai" }),
+      row("m2", { accountId: "B", provider: "openai" }),
+      row("loose", { provider: "openai" }),
+    ] as never[],
+    [account("A"), account("B"), account("C")],
+  ),
+  4,
+);
+
+// QC panel 6 p4-06: every card heading is the name, then the address dimmed, also for a name made from the address.
+assert.deepEqual(splitNameHost("Home llama", "127.0.0.1:7950"), { name: "Home llama", host: "127.0.0.1:7950" });
+assert.deepEqual(splitNameHost("Custom · 127.0.0.1:7950", "127.0.0.1:7950"), {
+  name: "Custom",
+  host: "127.0.0.1:7950",
+});
+assert.deepEqual(splitNameHost("127.0.0.1:7950", "127.0.0.1:7950"), { name: "127.0.0.1:7950", host: null });
+assert.deepEqual(splitNameHost("OpenAI", ""), { name: "OpenAI", host: null });

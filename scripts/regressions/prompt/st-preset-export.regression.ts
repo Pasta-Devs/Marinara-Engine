@@ -7,11 +7,14 @@ import { toSillyTavernRegexScript } from "../../../packages/shared/src/utils/sil
 import { createFileNativeDB } from "../../../packages/server/src/db/file-backed-store.js";
 import { createPromptsStorage } from "../../../packages/server/src/services/storage/prompts.storage.js";
 import { buildSillyTavernPreset } from "../../../packages/server/src/services/prompt/st-preset-export.js";
-import { importSTPreset } from "../../../packages/server/src/services/import/st-prompt.importer.js";
+import {
+  importSTPreset,
+  linkedImpersonationPrompt,
+} from "../../../packages/server/src/services/import/st-prompt.importer.js";
 import { convertStRegexScripts } from "../../../packages/server/src/services/import/st-character.importer.js";
 
 // Regex scripts: every place a script applies maps to SillyTavern's two switches and back.
-for (const applyMode of ["prompt", "display", "both"] as const) {
+for (const applyMode of ["prompt", "display", "both", "message"] as const) {
   const st = toSillyTavernRegexScript({
     name: `Mode ${applyMode}`,
     enabled: "false",
@@ -168,6 +171,75 @@ try {
   assert.equal(note.injectionPosition, "depth");
   assert.equal(note.role, "user");
   assert.equal(named.find((entry) => entry.identifier === "off")!.enabled, "false");
+
+  // QC panel 6 p2-02: a SillyTavern preset's settings with no place here come back out of "Export for SillyTavern",
+  // its impersonation prompt from the template it became, and never a proxy password.
+  const stFile = {
+    temperature: 0.95,
+    top_p: 0.92,
+    top_a: 0,
+    repetition_penalty: 1.08,
+    openai_max_context: 16384,
+    openai_max_tokens: 400,
+    wrap_in_quotes: false,
+    names_behavior: 0,
+    send_if_empty: "",
+    impersonation_prompt: "[Write your next reply from the point of view of {{user}}.]",
+    new_chat_prompt: "[Start a new Chat]",
+    new_group_chat_prompt: "[Start a new group chat. Group members: {{group}}]",
+    continue_nudge_prompt: "[Continue the following message. Do not include ANY parts of the original message.]",
+    stream_openai: true,
+    proxy_password: "hunter2",
+    prompts: [{ identifier: "main", name: "Main Prompt", system_prompt: true, role: "system", content: "Tell it." }],
+    prompt_order: [{ character_id: 100001, order: [{ identifier: "main", enabled: true }] }],
+    extensions: { cfg: { keep: 1 } },
+  };
+  const fromSt = await importSTPreset(JSON.parse(JSON.stringify(stFile)), db, "storyteller.json");
+  assert.ok("presetId" in fromSt && fromSt.presetId);
+  assert.ok(fromSt.impersonationTemplate, "the impersonation prompt became a template");
+  const stPreset = (await storage.getById(fromSt.presetId!))!;
+  // The template is edited after the import: the export writes its current text.
+  const { createAppSettingsStorage } = await import(
+    "../../../packages/server/src/services/storage/app-settings.storage.js"
+  );
+  const { IMPERSONATE_PROMPT_TEMPLATES_SETTINGS_KEY } = await import("../../../packages/shared/src/index.js");
+  const settings = createAppSettingsStorage(db);
+  const catalog = JSON.parse((await settings.get(IMPERSONATE_PROMPT_TEMPLATES_SETTINGS_KEY))!);
+  catalog.templates[0].prompt = "[Edited impersonation.]";
+  await settings.set(IMPERSONATE_PROMPT_TEMPLATES_SETTINGS_KEY, JSON.stringify(catalog));
+  await storage.update(stPreset.id, { parameters: { temperature: 0.5 } } as never);
+  const { file: stBack } = buildSillyTavernPreset({
+    preset: (await storage.getById(stPreset.id))!,
+    sections: await storage.listSections(stPreset.id),
+    groups: await storage.listGroups(stPreset.id),
+    choiceBlocks: await storage.listChoiceBlocksForPreset(stPreset.id),
+    regexScripts: [],
+    impersonationPrompt: await linkedImpersonationPrompt(db, stPreset.sillyTavernExtras),
+  });
+  const written = stBack as Record<string, unknown>;
+  for (const key of [
+    "openai_max_tokens",
+    "openai_max_context",
+    "continue_nudge_prompt",
+    "repetition_penalty",
+    "wrap_in_quotes",
+    "names_behavior",
+    "new_chat_prompt",
+    "new_group_chat_prompt",
+    "send_if_empty",
+    "stream_openai",
+    "top_a",
+  ] as const) {
+    assert.deepEqual(written[key], stFile[key], `${key} goes back to SillyTavern`);
+  }
+  assert.equal(written.impersonation_prompt, "[Edited impersonation.]");
+  assert.equal(written.temperature, 0.5, "the preset's own edit wins over the file's value");
+  assert.equal(written.top_p, 0.92);
+  assert.equal("proxy_password" in written, false, "a password is never kept");
+  assert.deepEqual((written.extensions as Record<string, unknown>).cfg, { keep: 1 });
+  assert.ok(Array.isArray((written.extensions as Record<string, unknown>).regex_scripts));
+  const copy = await storage.duplicate(stPreset.id);
+  assert.equal(copy!.sillyTavernExtras, stPreset.sillyTavernExtras, "a duplicate keeps them");
 } finally {
   await db._fileStore.close();
   rmSync(dir, { recursive: true, force: true });

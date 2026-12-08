@@ -1529,6 +1529,15 @@ export function buildCompatibleCharacterExport(
   // Marinara's short summary is not a Chara Card V2 field: it travels under extensions.marinara, and an import
   // puts it back. The export marker tells Marinara a card file is its own export (no "Imported" / "ST" tags).
   const { summary, ...specData } = (data ?? {}) as Record<string, unknown>;
+  // The import names an embedded book "<Character> — <Book>" in the Library; the card gets the book's own name back.
+  const book = specData.character_book;
+  if (book && typeof book === "object" && typeof (book as { name?: unknown }).name === "string") {
+    const prefix = typeof specData.name === "string" ? `${specData.name} — ` : "";
+    const bookName = (book as { name: string }).name;
+    if (prefix.length > 3 && bookName.startsWith(prefix) && bookName.length > prefix.length) {
+      specData.character_book = { ...(book as Record<string, unknown>), name: bookName.slice(prefix.length) };
+    }
+  }
   extensions.marinara = {
     ...parseCharacterDataRecord(extensions.marinara),
     exportedBy: MARINARA_EXPORT_MARKER,

@@ -2471,17 +2471,21 @@ export function useGenerate() {
               if (!isActiveChat() || !ownsVisibleSwipe) break;
 
               // Store the result
-              addResult(result.agentType, {
-                agentId: result.agentType,
-                agentType: result.agentType,
-                type: result.resultType as any,
-                data: result.data,
-                tokensUsed: result.tokensUsed ?? 0,
-                durationMs: result.durationMs,
-                success: result.success,
-                error: result.error,
-                messageId: result.messageId ?? null,
-              });
+              addResult(
+                result.agentType,
+                {
+                  agentId: result.agentType,
+                  agentType: result.agentType,
+                  type: result.resultType as any,
+                  data: result.data,
+                  tokensUsed: result.tokensUsed ?? 0,
+                  durationMs: result.durationMs,
+                  success: result.success,
+                  error: result.error,
+                  messageId: result.messageId ?? null,
+                },
+                { chatId: params.chatId, agentName: result.agentName },
+              );
 
               const bubble = result.success ? formatAgentBubble(result.agentType, result.agentName, result.data) : null;
               if (bubble) {
@@ -4326,17 +4330,21 @@ export function useGenerate() {
               }
 
               if (shouldApplyVisibleResult) {
-                addResult(result.agentType, {
-                  agentId: result.agentType,
-                  agentType: result.agentType,
-                  type: result.resultType as any,
-                  data: result.data,
-                  tokensUsed: result.tokensUsed ?? 0,
-                  durationMs: result.durationMs,
-                  success: result.success,
-                  error: result.error,
-                  messageId: result.messageId ?? null,
-                });
+                addResult(
+                  result.agentType,
+                  {
+                    agentId: result.agentType,
+                    agentType: result.agentType,
+                    type: result.resultType as any,
+                    data: result.data,
+                    tokensUsed: result.tokensUsed ?? 0,
+                    durationMs: result.durationMs,
+                    success: result.success,
+                    error: result.error,
+                    messageId: result.messageId ?? null,
+                  },
+                  { chatId, agentName: result.agentName },
+                );
               }
               const writeApproval = result.success
                 ? readAgentWriteApprovalProposal(
@@ -4837,7 +4845,8 @@ function formatAgentBubble(agentType: string, agentName: string, data: unknown):
 
     case "background": {
       const chosen = d.chosen as string | null;
-      if (!chosen) return null;
+      // No listed picture fits the scene, so the agent keeps the current one: say so instead of staying silent.
+      if (!chosen) return `🖼️ ${translate("generation.background.kept")}`;
       return `🖼️ ${chosen}`;
     }
 

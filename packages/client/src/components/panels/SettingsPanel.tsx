@@ -242,6 +242,7 @@ import {
   Loader2,
   LayoutGrid,
   CalendarClock,
+  ChevronRight,
 } from "lucide-react";
 import { ConversationTimeZoneSelect } from "../chat/ConversationTimeZoneSelect";
 import {
@@ -313,6 +314,7 @@ import {
 } from "../../lib/support-diagnostics";
 import { showConfirmDialog } from "../../lib/app-dialogs";
 import { describeChatImportNotes, type STChatImportNote } from "../../lib/st-import-report";
+import { useImportedChatPersonaAction } from "../../hooks/use-imported-chat-persona";
 import { downloadJsonFile, sanitizeExportFilenamePart } from "../../lib/download-json";
 import { saveExportFile } from "../../lib/file-download";
 import {
@@ -2956,10 +2958,13 @@ function ImageGenerationSettings() {
       type="button"
       id={id ? getSettingsControlAnchorId(id) : undefined}
       onClick={() => openImageSettings(tab)}
-      className="grid min-h-8 scroll-mt-3 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-md px-2 text-start text-xs transition-colors hover:bg-[var(--secondary)]"
+      title={localizeUi("imageSettings.generations.open")}
+      className="grid min-h-8 scroll-mt-3 grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 rounded-md px-2 text-start text-xs transition-colors hover:bg-[var(--secondary)]"
     >
       <span className="min-w-0 truncate text-[var(--foreground)]">{label}</span>
       <span className="truncate text-[var(--muted-foreground)]">{value}</span>
+      {/* Read-only here: the chevron says the line opens Image settings, where the value is changed. */}
+      <ChevronRight size="0.8125rem" aria-hidden="true" className="text-[var(--muted-foreground)]" />
     </button>
   );
 
@@ -8259,6 +8264,7 @@ function ImportSettings() {
   const importTags = useImportTagChoice();
   const qc = useQueryClient();
   const setActiveChatId = useChatStore((s) => s.setActiveChatId);
+  const importedPersonaAction = useImportedChatPersonaAction();
 
   return (
     <div className="flex flex-col gap-3">
@@ -8304,7 +8310,13 @@ function ImportSettings() {
                 const notes = describeChatImportNotes(data.importNotes, localizeUi);
                 toast.success(
                   localizeUi("ui.layout.chatsidebar.importedValue1Messages", { value1: data.messagesImported ?? 0 }),
-                  notes.length > 0 ? { description: notes.join(" "), duration: 8000 } : undefined,
+                  notes.length > 0
+                    ? {
+                        description: notes.join(" "),
+                        duration: 8000,
+                        action: importedPersonaAction(data.importNotes, data.chatId),
+                      }
+                    : undefined,
                 );
                 qc.invalidateQueries({ queryKey: chatKeys.list() });
                 if (data.chatId) setActiveChatId(data.chatId);

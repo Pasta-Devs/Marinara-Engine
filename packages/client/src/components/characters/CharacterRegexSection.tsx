@@ -87,7 +87,8 @@ function readRegexApplyMode(entry: Record<string, unknown>): RegexApplyMode {
     parseBooleanValue(entry.onlyFormatDisplay, false);
   if (promptOnly && !markdownOnly) return "prompt";
   if (markdownOnly && !promptOnly) return "display";
-  if (looksLikeSillyTavernRegex(entry)) return "both";
+  // SillyTavern: both switches off edits the chat message itself, which is Change the saved message here.
+  if (looksLikeSillyTavernRegex(entry)) return promptOnly && markdownOnly ? "both" : "message";
   return promptOnly ? "prompt" : "display";
 }
 

@@ -22,6 +22,7 @@ import {
 } from "@marinara-engine/shared";
 import type { ExportEnvelope } from "@marinara-engine/shared";
 import { buildSillyTavernPreset } from "../services/prompt/st-preset-export.js";
+import { linkedImpersonationPrompt } from "../services/import/st-prompt.importer.js";
 import { createPromptsStorage } from "../services/storage/prompts.storage.js";
 import { createRegexScriptsStorage } from "../services/storage/regex-scripts.storage.js";
 import type { DB } from "../db/connection.js";
@@ -326,7 +327,14 @@ export async function promptsRoutes(app: FastifyInstance) {
         storage.listChoiceBlocksForPreset(preset.id),
         presetRegexScriptsForExport(regexStorage, preset.id),
       ]);
-      const { file } = buildSillyTavernPreset({ preset, sections, groups, choiceBlocks, regexScripts });
+      const { file } = buildSillyTavernPreset({
+        preset,
+        sections,
+        groups,
+        choiceBlocks,
+        regexScripts,
+        impersonationPrompt: await linkedImpersonationPrompt(app.db, preset.sillyTavernExtras),
+      });
       const name = preset.name || "preset";
       return reply
         .header(
