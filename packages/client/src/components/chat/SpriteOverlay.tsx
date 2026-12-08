@@ -330,13 +330,22 @@ export function SpriteOverlay({
     ? (["left", "right"] as const).filter((column) => visibleSpriteEntries.some((entry) => entry.column === column))
     : [];
   const columnKey = usedColumns.join(" ");
+  // Figures share their column's width, so a column widens with the most figures it holds (globals.css caps it).
+  const columnFigures = Math.max(
+    1,
+    ...usedColumns.map((column) => visibleSpriteEntries.filter((entry) => entry.column === column).length),
+  );
   // The transcript leaves the columns free (globals.css: [data-sprite-column]).
   useLayoutEffect(() => {
     const root = stageRef.current?.closest<HTMLElement>('[data-chat-mode="roleplay"]');
     if (!root || !columnKey) return;
     root.setAttribute("data-sprite-column", columnKey);
-    return () => root.removeAttribute("data-sprite-column");
-  }, [columnKey]);
+    root.style.setProperty("--mari-sprite-column-count", String(columnFigures));
+    return () => {
+      root.removeAttribute("data-sprite-column");
+      root.style.removeProperty("--mari-sprite-column-count");
+    };
+  }, [columnFigures, columnKey]);
 
   if (visibleSpriteEntries.length === 0) return null;
 
