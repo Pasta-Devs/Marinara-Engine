@@ -812,7 +812,8 @@ export function postProcessMessages(
       !(message.role === "assistant" && (previous.providerMetadata || message.providerMetadata)) &&
       // A caching connection keeps the end of the older history part (Recent History) a turn of its own, so the cache
       // breakpoint there still covers only text that is the same next turn.
-      !(options.keepHistoryCacheBoundary && previous.historyCacheBreakpoint);
+      // Single User Message still folds everything into one turn.
+      !(options.keepHistoryCacheBoundary && apply && previous.historyCacheBreakpoint);
     if (canMerge && (leadingSystem || apply || single)) {
       appendPromptMessageContent(previous, message);
       // The merged turn now ends where this message ended.

@@ -347,6 +347,11 @@ const cases: RegressionCase[] = [
       );
       assert.equal(marksLater.length, 2);
       assert.equal(marksLater[0]!.historyCacheBreakpoint, true, "a merge that ends on the mark carries it");
+
+      const single = postProcessMessages(messages, { singleUserMessage: true }, false, {
+        keepHistoryCacheBoundary: true,
+      });
+      assert.equal(single.length, 1, "Single User Message still sends one message with caching on");
     },
   },
 ];

@@ -9963,7 +9963,9 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           };
           const prepareProviderMessages = (messages: ChatMessage[]): ChatMessage[] =>
             postProcessMessages(messages, providerMessageParameters, prefillTurn.endsOnPrefill, {
-              keepHistoryCacheBoundary: conn.enableCaching === "true",
+              // The main fallback may cache when the main connection does not; its request needs the boundary too.
+              keepHistoryCacheBoundary:
+                conn.enableCaching === "true" || mainFallbackConnection?.enableCaching === "true",
             });
 
           let advancedMemoryReceipt: AdvancedMemoryReceipt | undefined;
