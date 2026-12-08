@@ -60,6 +60,8 @@ export interface CardEditorProps<T extends string> {
   banner?: ReactNode;
   /** The editor's save state: adds the header status, Revert and the failed-save banner. */
   saveState?: EditorSaveState;
+  /** Why the last save failed, shown in the failed-save banner. */
+  saveError?: string | null;
 }
 
 export function CardEditor<T extends string>({
@@ -97,6 +99,7 @@ export function CardEditor<T extends string>({
   menuItems,
   banner,
   saveState,
+  saveError,
 }: CardEditorProps<T>) {
   const { t } = useTranslation();
   const [previewOpen, setPreviewOpen] = useState(false);
@@ -165,7 +168,7 @@ export function CardEditor<T extends string>({
         saveState ? (
           <>
             {banner}
-            <EditorSaveFailedBanner state={saveState} />
+            <EditorSaveFailedBanner state={saveState} message={saveError} />
           </>
         ) : (
           banner

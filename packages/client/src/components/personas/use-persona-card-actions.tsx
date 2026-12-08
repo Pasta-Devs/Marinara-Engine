@@ -345,60 +345,66 @@ export function usePersonaCardActions({
    * typed during it. "failed": the request was refused, invalid or rejected.
    */
   const saveRunRef = useRef<Promise<"saved" | "edited" | "failed"> | null>(null);
-  const saveRequest = useCallback(async (): Promise<"saved" | "edited" | "failed"> => {
-    const draft = personaFormRef.current;
-    if (!personaId || !draft) return "failed";
-    // Rejected locally: an empty name never reaches the network and the draft is kept.
-    if (!draft.name.trim()) {
-      toast.error(localizeUi("ui.personas.personaeditor.nameIsRequired"));
-      return "failed";
-    }
-    if (!isDirty()) return "saved";
-
-    const saveToken = beginWrite("save");
-    if (!saveToken) return "failed";
-    const editorSession = editorSessionRef.current;
-    const savedPersonaId = personaId;
-    // The run settles only after the lock is released, so a Keep that waits on it can save again.
-    const run = (async () => {
-      try {
-        // The card route answers with the card row, which the session merges as this save's answer.
-        return await saveCard(
-          (patch) =>
-            updateCharacter.mutateAsync({
-              id: savedPersonaId,
-              data: patch.data,
-              ...(patch.comment !== undefined && { comment: patch.comment }),
-            }),
-          (error) => {
-            if (!isCurrentEditorSession(editorSession)) return;
-            console.error("[PersonaEditor] Save failed:", error);
-            toast.error(
-              formatFirstApiValidationIssue(error, localizeUi("ui.personas.personaeditor.failedToSavePersona")),
-            );
-          },
-        );
-      } finally {
-        finishWrite(saveToken);
+  // Why a save failed goes to `onFailure`, or to a toast without one.
+  const saveRequest = useCallback(
+    async (
+      onFailure: (message: string) => void = (message) => toast.error(message),
+    ): Promise<"saved" | "edited" | "failed"> => {
+      const draft = personaFormRef.current;
+      if (!personaId || !draft) return "failed";
+      // Rejected locally: an empty name never reaches the network and the draft is kept.
+      if (!draft.name.trim()) {
+        onFailure(localizeUi("ui.personas.personaeditor.nameIsRequired"));
+        return "failed";
       }
-    })();
-    saveRunRef.current = run;
-    try {
-      return await run;
-    } finally {
-      if (saveRunRef.current === run) saveRunRef.current = null;
-    }
-  }, [
-    personaFormRef,
-    beginWrite,
-    finishWrite,
-    isCurrentEditorSession,
-    isDirty,
-    localizeUi,
-    personaId,
-    saveCard,
-    updateCharacter,
-  ]);
+      if (!isDirty()) return "saved";
+
+      const saveToken = beginWrite("save");
+      if (!saveToken) return "failed";
+      const editorSession = editorSessionRef.current;
+      const savedPersonaId = personaId;
+      // The run settles only after the lock is released, so a Keep that waits on it can save again.
+      const run = (async () => {
+        try {
+          // The card route answers with the card row, which the session merges as this save's answer.
+          return await saveCard(
+            (patch) =>
+              updateCharacter.mutateAsync({
+                id: savedPersonaId,
+                data: patch.data,
+                ...(patch.comment !== undefined && { comment: patch.comment }),
+              }),
+            (error) => {
+              if (!isCurrentEditorSession(editorSession)) return;
+              console.error("[PersonaEditor] Save failed:", error);
+              onFailure(
+                formatFirstApiValidationIssue(error, localizeUi("ui.personas.personaeditor.failedToSavePersona")),
+              );
+            },
+          );
+        } finally {
+          finishWrite(saveToken);
+        }
+      })();
+      saveRunRef.current = run;
+      try {
+        return await run;
+      } finally {
+        if (saveRunRef.current === run) saveRunRef.current = null;
+      }
+    },
+    [
+      personaFormRef,
+      beginWrite,
+      finishWrite,
+      isCurrentEditorSession,
+      isDirty,
+      localizeUi,
+      personaId,
+      saveCard,
+      updateCharacter,
+    ],
+  );
 
   /** Resolves true when the save landed and no later draft change is still unsaved. */
   const handleSave = useCallback(async () => (await saveRequest()) === "saved", [saveRequest]);

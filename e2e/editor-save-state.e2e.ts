@@ -82,6 +82,9 @@ test("editor save states: clean, unsaved, reverted, failed and retried", async (
     await page.keyboard.press("Control+s");
     const banner = page.locator(".mari-editor-save-banner");
     await expect(banner).toContainText("Your changes were not saved.");
+    // The reason is in the banner, not in a toast: on a phone the toast covered Try again (#10408).
+    await expect(banner).toContainText("Synthetic save failure");
+    await expect(page.locator("[data-sonner-toast]").filter({ hasText: "Synthetic save failure" })).toHaveCount(0);
     await expect(status).toHaveAttribute("data-state", "failed");
     await expect(title).toHaveValue(finalName);
 

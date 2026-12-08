@@ -183,9 +183,13 @@ export function CardEditorScreen({ library, id }: { library: CardLibrary; id: st
   /** Resolves true when the save landed and no later draft change is still unsaved. */
   const handleSave = useCallback(async () => (await save()) === "saved", [save]);
   useEditorLeaveSave(`${config.leaveSaveKey}:${id}`, dirty, handleSave, busy);
+  // Why the last Save or Try again failed, shown in the failed-save banner instead of a toast, which on a phone covers
+  // the banner's Try again (#10408). Saves on leaving and Mari's Keep show no banner, so they keep the toast.
+  const [saveError, setSaveError] = useState<string | null>(null);
   // A save that went through while the user typed on is neither "Saved" nor "Not saved".
   const saveForState = async () => {
-    const outcome = await save();
+    setSaveError(null);
+    const outcome = await save(setSaveError);
     return outcome === "edited" ? undefined : outcome === "saved";
   };
   // The text of the fields the user took over with Edit, and the user's edit versions when Keep captured it.
@@ -317,6 +321,7 @@ export function CardEditorScreen({ library, id }: { library: CardLibrary; id: st
           )}
           onSave={() => void saveState.requestSave()}
           saveState={saveState}
+          saveError={saveError}
           contentRef={contentRef}
           workingOffscreen={workingOffscreen}
           onRevealWorkingField={revealWorkingField}

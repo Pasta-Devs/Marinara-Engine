@@ -582,22 +582,26 @@ export function useCharacterCardActions({
       latestSave.current = null;
     };
   });
-  // Saves the changed fields. `version` labels the version snapshot (the default is a manual save).
-  const saveCard = async (version?: { source: string; reason: string }): Promise<CardSaveOutcome> => {
+  // Saves the changed fields. `version` labels the version snapshot (the default is a manual save). Why it failed goes
+  // to `onFailure`, or to a toast without one.
+  const saveCard = async (
+    version?: { source: string; reason: string },
+    onFailure: (message: string) => void = (message) => toast.error(message),
+  ): Promise<CardSaveOutcome> => {
     if (!characterId || !formDataRef.current) return "failed";
     if (updateSheet.isPending) return "failed";
     // The server would reject the card; say why instead (the Onboarding
     // tab offers Start over). Also covers the leave-page save, which stays put.
     if (unreadableOnboarding) {
-      toast.error(localizeUi("ui.characters.onboarding.unreadable"));
+      onFailure(localizeUi("ui.characters.onboarding.unreadable"));
       return "failed";
     }
     if (avatarUploadInFlightRef.current) {
-      toast.error(localizeUi("ui.characters.charactereditor.waitForTheCurrentAvatarUploadToFinishBefore"));
+      onFailure(localizeUi("ui.characters.charactereditor.waitForTheCurrentAvatarUploadToFinishBefore"));
       return "failed";
     }
     if (lorebookEmbedInFlightRef.current) {
-      toast.error(localizeUi("ui.characters.charactereditor.waitForTheEmbeddedLorebookUpdateToFinishBefore_5148080"));
+      onFailure(localizeUi("ui.characters.charactereditor.waitForTheEmbeddedLorebookUpdateToFinishBefore_5148080"));
       return "failed";
     }
     const writeToken = beginWrite("save");
@@ -616,7 +620,7 @@ export function useCharacterCardActions({
             }),
           (error) => {
             console.error("[CharacterEditor] Save failed:", error);
-            toast.error(
+            onFailure(
               error instanceof Error
                 ? error.message
                 : localizeUi("ui.characters.charactereditor.failedToSaveCharacterCheckTheConsoleForDetails"),
@@ -998,7 +1002,7 @@ export function useCharacterCardActions({
     closeDetail();
   }, [avatarUploading, closeDetail, lorebookEmbedding, localizeUi]);
 
-  const save = () => saveCard();
+  const save = (onFailure?: (message: string) => void) => saveCard(undefined, onFailure);
   // Writes the screen counts as running besides the lock: a sheet write, an avatar upload, a lorebook embed.
   const extraBusy = updateSheet.isPending || avatarUploading || lorebookEmbedding;
   if (!characterId || !formData) return { tabs: TABS, save, mari, extraBusy, view: null };
