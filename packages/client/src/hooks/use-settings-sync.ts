@@ -76,6 +76,9 @@ const LOCAL_ONLY_SETTING_KEYS = [
   "enterToSendConvo",
   "enterToSendGame",
   "enterToSendProfessorMari",
+  // Roleplay message avatar layout and scale depend on screen width: a PC fits a side panel, a phone needs text room.
+  "roleplayAvatarStyle",
+  "roleplayAvatarScale",
 ] as const;
 
 export function omitLocalOnlySettings(settings: ParsedSettings): ParsedSettings {

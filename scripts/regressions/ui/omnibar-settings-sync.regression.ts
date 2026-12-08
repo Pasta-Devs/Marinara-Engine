@@ -93,6 +93,25 @@ try {
   assert.ok(!("enterToSendRP" in olderBlob), "a synced Roleplay Enter toggle no longer overrides this device");
   assert.equal(olderBlob.sidebarOpen, true, "the rest of the blob still applies");
 
+  // #10407: Roleplay Avatars and Message avatar scale stay local to the browser; older server blobs must not override them.
+  useUIStore.getState().setRoleplayAvatarStyle("panel");
+  useUIStore.getState().setRoleplayAvatarScale(1.2);
+  const afterAvatarChange = useUIStore.getState();
+  const syncedAfterAvatarChange = pickSyncedSettings(afterAvatarChange) as Record<string, unknown>;
+  const persistedAfterAvatarChange = pickPersistedUIState(afterAvatarChange);
+  assert.ok(!("roleplayAvatarStyle" in syncedAfterAvatarChange), "roleplayAvatarStyle stays off the synced blob");
+  assert.ok(!("roleplayAvatarScale" in syncedAfterAvatarChange), "roleplayAvatarScale stays off the synced blob");
+  assert.equal(persistedAfterAvatarChange.roleplayAvatarStyle, "panel", "roleplayAvatarStyle persists locally");
+  assert.equal(persistedAfterAvatarChange.roleplayAvatarScale, 1.2, "roleplayAvatarScale persists locally");
+  const olderAvatarBlob = omitLocalOnlySettings({
+    roleplayAvatarStyle: "none",
+    roleplayAvatarScale: 0.75,
+    roleplaySpriteScale: 1.1,
+  });
+  assert.ok(!("roleplayAvatarStyle" in olderAvatarBlob), "a synced roleplayAvatarStyle no longer overrides this device");
+  assert.ok(!("roleplayAvatarScale" in olderAvatarBlob), "a synced roleplayAvatarScale no longer overrides this device");
+  assert.equal(olderAvatarBlob.roleplaySpriteScale, 1.1, "roleplaySpriteScale still syncs across devices");
+
   // Let the debounced browser-storage write land before the fake storage is removed.
   await new Promise((resolve) => setTimeout(resolve, 1100));
   console.info("Omnibar and Professor Mari settings sync regression passed.");
