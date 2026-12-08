@@ -161,7 +161,11 @@ import {
   useSpriteGeneratorOpen,
   type SpriteGeneratorProps,
 } from "../ui/SpriteGeneratorHost";
-import { AvatarGenerationModal, type GalleryCreateResult } from "../ui/AvatarGenerationModal";
+import {
+  AvatarGenerationModal,
+  type GalleryCreateResult,
+  type GeneratedImageMetadata,
+} from "../ui/AvatarGenerationModal";
 import { galleryCreateSeeds, saveGalleryCreation } from "../../lib/gallery-create-save";
 import { AvatarCropWidget } from "../ui/AvatarCropWidget";
 import { AvatarReplaceActions } from "../ui/AvatarReplaceActions";
@@ -1625,15 +1629,19 @@ export function PersonaEditor() {
   );
 
   const handleGeneratedCharacterSheet = useCallback(
-    async (dataUrl: string, metadata?: GalleryImageUploadMetadata) => {
-      let file: File;
-      try {
-        file = dataImageUrlToFile(dataUrl, `${formData?.name || "persona"}-sheet`);
-      } catch {
-        throw new Error(localizeUi("ui.characters.charactersheet.generatedSaveFailed"));
+    async (dataUrl: string, metadata?: GeneratedImageMetadata) => {
+      const { sourceImageId, ...uploadMetadata } = metadata ?? {};
+      let image: { id: string } | undefined = sourceImageId ? { id: sourceImageId } : undefined;
+      if (!image) {
+        let file: File;
+        try {
+          file = dataImageUrlToFile(dataUrl, `${formData?.name || "persona"}-sheet`);
+        } catch {
+          throw new Error(localizeUi("ui.characters.charactersheet.generatedSaveFailed"));
+        }
+        const uploaded = await uploadCharacterSheet.mutateAsync({ files: [file], ...uploadMetadata });
+        image = uploaded[0];
       }
-      const uploaded = await uploadCharacterSheet.mutateAsync({ files: [file], ...metadata });
-      const image = uploaded[0];
       if (!image) throw new Error(localizeUi("ui.characters.charactersheet.generatedSaveFailed"));
       updateField("characterSheetImageId", image.id);
       // "Created and selected": a new sheet is also the one used as the likeness reference.
@@ -1641,6 +1649,18 @@ export function PersonaEditor() {
       toast.success(localizeUi("ui.characters.charactersheet.created"));
     },
     [formData?.name, localizeUi, updateField, uploadCharacterSheet],
+  );
+
+  /** Every finished picture from the generators lands in the gallery at once, so closing never loses it. */
+  const keepGeneratedInGallery = useCallback(
+    async (dataUrl: string, metadata: GalleryImageUploadMetadata) => {
+      const [saved] = await uploadCharacterSheet.mutateAsync({
+        files: [dataImageUrlToFile(dataUrl, `${formData?.name || "persona"}-generated`)],
+        ...metadata,
+      });
+      return saved?.id;
+    },
+    [formData?.name, uploadCharacterSheet],
   );
 
   const handleGalleryCreation = useCallback(
@@ -2305,11 +2325,7 @@ export function PersonaEditor() {
       avatarActions={
         <>
           {avatarPreview ? (
-            <button
-              type="button"
-              className="ov-chip-btn"
-              onClick={() => focusAvatarCrop()}
-            >
+            <button type="button" className="ov-chip-btn" onClick={() => focusAvatarCrop()}>
               {localizeUi("ui.overhaul.crop", { defaultValue: "Crop" })}
             </button>
           ) : null}
@@ -2436,6 +2452,7 @@ export function PersonaEditor() {
         negativeTags={formData.imageAppearanceEnabled ? formData.imageNegativeTags.trim() : ""}
         defaultAvatarUrl={avatarPreview}
         referenceGallery={{ kind: "persona", id: personaId }}
+        saveToGallery={personaId ? keepGeneratedInGallery : undefined}
         onClose={() => setAvatarGeneratorOpen(false)}
         onUseAvatar={handleGeneratedAvatar}
       />
@@ -2450,6 +2467,7 @@ export function PersonaEditor() {
         )}
         defaultAvatarUrl={avatarPreview}
         referenceGallery={{ kind: "persona", id: personaId }}
+        saveToGallery={personaId ? keepGeneratedInGallery : undefined}
         neutralFullBodyReferenceUrl={characterSheetSprites?.find((sprite) => sprite.expression === "full_neutral")?.url}
         onClose={() => setCharacterSheetGeneratorOpen(false)}
         onUseAvatar={handleGeneratedCharacterSheet}
@@ -2471,6 +2489,7 @@ export function PersonaEditor() {
         }}
         defaultAvatarUrl={avatarPreview}
         referenceGallery={{ kind: "persona", id: personaId }}
+        saveToGallery={personaId ? keepGeneratedInGallery : undefined}
         neutralFullBodyReferenceUrl={characterSheetSprites?.find((sprite) => sprite.expression === "full_neutral")?.url}
         onClose={() => setGalleryCreateOpen(false)}
         onUseAvatar={handleGeneratedCharacterSheet}

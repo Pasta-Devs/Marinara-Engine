@@ -17,6 +17,7 @@ import { useConnections, useImageReferencePictureLimit } from "../../hooks/use-c
 import { useCharacterGalleryImages, usePersonaGalleryImages } from "../../hooks/use-characters";
 import { useUIStore } from "../../stores/ui.store";
 import { api } from "../../lib/api-client";
+import { showConfirmDialog } from "../../lib/app-dialogs";
 import { scrollBehavior } from "../../lib/reduced-motion";
 import { cn } from "../../lib/utils";
 import { Modal } from "./Modal";
@@ -57,7 +58,10 @@ export const GALLERY_CREATE_KINDS: readonly GalleryCreateKind[] = [
   "emoji-sheet",
 ];
 
-export type GalleryCreateResult = GalleryImageUploadMetadata &
+/** `sourceImageId`: the picture is already in the gallery (saved when it was made), so saving only labels it. */
+export type GeneratedImageMetadata = GalleryImageUploadMetadata & { sourceImageId?: string };
+
+export type GalleryCreateResult = GeneratedImageMetadata &
   (
     | { kind: "character-sheet" | "background"; dataUrl: string }
     | { kind: "sticker-sheet" | "emoji-sheet"; items: GallerySheetCut[] }
@@ -105,7 +109,12 @@ type AvatarGenerationModalProps = {
   /** Whose gallery the References chooser offers first. */
   referenceGallery?: { kind: "character" | "persona"; id: string | null };
   onClose: () => void;
-  onUseAvatar: (avatarDataUrl: string, metadata?: GalleryImageUploadMetadata) => Promise<void> | void;
+  onUseAvatar: (avatarDataUrl: string, metadata?: GeneratedImageMetadata) => Promise<void> | void;
+  /**
+   * Keeps every finished picture (stickers excepted: they are saved per cell) in the owner's gallery as soon as it
+   * is made, so closing the dialog loses nothing that was paid for. Resolves the saved picture's id.
+   */
+  saveToGallery?: (dataUrl: string, metadata: GalleryImageUploadMetadata) => Promise<string | undefined>;
 };
 
 type AvatarGenerationResponse = GalleryImageUploadMetadata & {
@@ -144,6 +153,7 @@ export function AvatarGenerationModal({
   referenceGallery,
   onClose,
   onUseAvatar,
+  saveToGallery,
 }: AvatarGenerationModalProps) {
   const { t: localizeUi } = useUiTranslation();
   const { data: connectionsList } = useConnections();
@@ -191,6 +201,8 @@ export function AvatarGenerationModal({
   const [generatedPrompt, setGeneratedPrompt] = useState("");
   const [showFullView, setShowFullView] = useState(false);
   const [generatedMetadata, setGeneratedMetadata] = useState<GalleryImageUploadMetadata>({});
+  /** The gallery picture the current result was kept as; none means closing would lose it. */
+  const [savedImageId, setSavedImageId] = useState<string | null>(null);
   const [generating, setGenerating] = useState(false);
   const [saving, setSaving] = useState(false);
   const [reviewItems, setReviewItems] = useState<ImagePromptReviewItem[]>([]);
@@ -408,6 +420,7 @@ export function AvatarGenerationModal({
     setGeneratedPrompt("");
     setShowFullView(false);
     setGeneratedMetadata({});
+    setSavedImageId(null);
     setReviewItems([]);
     setReviewSubmitting(false);
     setFullPrompt(null);
@@ -426,6 +439,7 @@ export function AvatarGenerationModal({
       setGeneratedPrompt("");
       setShowFullView(false);
       setGeneratedMetadata({});
+      setSavedImageId(null);
       setFullPrompt(null);
       sheetCells.reset();
     },
@@ -551,7 +565,16 @@ export function AvatarGenerationModal({
       setShowResult(true);
       const { image: _image, ...metadata } = result;
       setGeneratedMetadata(metadata);
+      setSavedImageId(null);
       if (isStickerSheet) void sheetCells.cut(result.image, sheetGrid, sheetNames);
+      else if (saveToGallery) {
+        try {
+          setSavedImageId((await saveToGallery(result.image, metadata)) ?? null);
+        } catch {
+          // Not kept: the picture is still here to save by hand, and closing asks before it is lost.
+          toast.error(localizeUi("ui.ui.avatargenerationmodal.keepInGalleryFailed"));
+        }
+      }
     } catch (error) {
       toast.error(
         error instanceof Error
@@ -582,12 +605,13 @@ export function AvatarGenerationModal({
         } else {
           await galleryCreate.onSave({
             ...generatedMetadata,
+            sourceImageId: savedImageId ?? undefined,
             kind: mode === "background" ? "background" : "character-sheet",
             dataUrl: generatedAvatar,
           });
         }
       } else {
-        await onUseAvatar(generatedAvatar, generatedMetadata);
+        await onUseAvatar(generatedAvatar, { ...generatedMetadata, sourceImageId: savedImageId ?? undefined });
       }
       onClose();
     } catch (error) {
@@ -607,6 +631,21 @@ export function AvatarGenerationModal({
     } finally {
       setSaving(false);
     }
+  };
+
+  /** Cancel, Escape and the close button: a result that is not in the gallery is only dropped after asking. */
+  const requestClose = async () => {
+    if (generatedAvatar && !savedImageId) {
+      const discard = await showConfirmDialog({
+        title: localizeUi("ui.ui.avatargenerationmodal.discardTitle"),
+        message: localizeUi("ui.ui.avatargenerationmodal.discardMessage"),
+        confirmLabel: localizeUi("ui.ui.avatargenerationmodal.discardConfirm"),
+        cancelLabel: localizeUi("ui.ui.avatargenerationmodal.discardKeep"),
+        tone: "destructive",
+      });
+      if (!discard) return;
+    }
+    onClose();
   };
 
   // The preview shows the fresh result, or, for an avatar or cover the result replaces, the current picture until
@@ -706,7 +745,7 @@ export function AvatarGenerationModal({
       <Modal
         open={open}
         // Picking references is a page inside the window: closing it goes back one level first.
-        onClose={chooserOpen && !picturesAlwaysShown ? closeChooser : onClose}
+        onClose={chooserOpen && !picturesAlwaysShown ? closeChooser : () => void requestClose()}
         closeDisabled={generating || saving}
         closeButtonClassName="max-sm:hidden"
         pullToClose={!generating}
@@ -771,7 +810,12 @@ export function AvatarGenerationModal({
                   ? localizeUi("ui.agents.secretplotpanel.regenerate")
                   : localizeUi("ui.characters.characterclipcard.generate")}
               </button>
-              <button type="button" onClick={onClose} disabled={generating || saving} className={SHEET_BUTTON_QUIET}>
+              <button
+                type="button"
+                onClick={() => void requestClose()}
+                disabled={generating || saving}
+                className={SHEET_BUTTON_QUIET}
+              >
                 {localizeUi("chat.delete.dialog.cancel")}
               </button>
             </>
@@ -1067,6 +1111,14 @@ export function AvatarGenerationModal({
                   {generatedPrompt && (
                     <p className="line-clamp-4 text-[0.625rem] max-sm:text-[13px] leading-relaxed text-[var(--muted-foreground)]">
                       {generatedPrompt}
+                    </p>
+                  )}
+                  {savedImageId && (
+                    <p
+                      data-avatar-generation-kept=""
+                      className="text-[0.625rem] text-[var(--muted-foreground)] max-sm:text-[13px]"
+                    >
+                      {localizeUi("ui.ui.avatargenerationmodal.keptInGallery")}
                     </p>
                   )}
                 </div>
