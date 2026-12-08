@@ -3,6 +3,7 @@ import { defaultAvatarCropFor, focusAvatarCrop } from "../../lib/avatar-default-
 import { cardGalleryTileSrc } from "../../lib/card-gallery-tile-src";
 import { Images as VersionImagesIcon } from "lucide-react";
 import { CardProseSectionHeader as SectionHeader, CardProseTextarea as TextareaTab } from "../cards/CardProse";
+import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
 import { CARD_IMAGES_SUBSECTIONS, CardImagesTab, SelfieInstructionsField } from "../cards/CardImagesTab";
 import { useCardEditorDraft } from "../../hooks/use-card-editor-draft";
 import { useCardEditorSave } from "../../hooks/use-card-editor-save";
@@ -7862,6 +7863,7 @@ function LorebookTab({
   onUnembed?: () => void;
 }) {
   const { t: localizeUi } = useUiTranslation();
+  const localize = useLocalizedUiText();
   const book = formData.character_book;
   const entries = book?.entries ?? [];
   const qc = useQueryClient();
@@ -7982,7 +7984,13 @@ function LorebookTab({
       <SectionHeader
         title={localizeUi("ui.characters.lorebooktab.characterLorebook")}
         subtitle={localizeUi("ui.characters.lorebooktab.worldBuildingEntriesEmbeddedInThisCharacterTriggeredBy")}
-        helpText={CHARACTER_LOREBOOK_HELP}
+        // Which way each copy goes (QC panel 3, p3-15) is a one-time note: it sits in the ? tip, not under the buttons
+        // on every visit (QC panel 6, p3-12).
+        helpText={
+          embeddedRowShown
+            ? `${localize(CHARACTER_LOREBOOK_HELP)} ${localizeUi("ui.characters.lorebooktab.embeddedCopyHelp")}`
+            : CHARACTER_LOREBOOK_HELP
+        }
       />
 
       <LorebookAssignmentSection
@@ -8030,12 +8038,6 @@ function LorebookTab({
               {localizeUi("ui.characters.lorebooktab.editEmbeddedLorebook")}
             </button>
           )}
-          {/* Which way each action copies (QC panel 3, p3-15). */}
-          {embeddedRowShown ? (
-            <p className="w-full text-[0.6875rem] text-[var(--muted-foreground)]">
-              {localizeUi("ui.characters.lorebooktab.embeddedCopyHelp")}
-            </p>
-          ) : null}
           {linkedLorebookId && linkedLorebookQuery.data && (
             <SettingsSwitch
               label={localizeUi("ui.characters.lorebooktab.showInLorebookLibrary")}
@@ -8076,12 +8078,18 @@ function LorebookTab({
               {localizeUi("ui.characters.lorebooktab.removeFromCard")}
             </button>
           )}
+          {/* Linked, how edits sync is the ? tip's note; the line keeps the entry count (QC panel 6, p3-12). */}
           <span className="text-[0.6875rem] text-[var(--muted-foreground)]">
-            {entries.length > 0 &&
-              `${localizeUi("chat.settings.inlineLorebook.entryCount", { count: entries.length })} · `}
-            {linkedLorebookId
-              ? localizeUi("ui.characters.lorebooktab.editOpensTheLorebookEditorChangesSyncBackInto")
-              : localizeUi("ui.characters.lorebooktab.importBakesThisEmbeddedLorebookIntoMarinaraAsAn")}
+            {[
+              entries.length > 0
+                ? localizeUi("chat.settings.inlineLorebook.entryCount", { count: entries.length })
+                : null,
+              linkedLorebookId
+                ? null
+                : localizeUi("ui.characters.lorebooktab.importBakesThisEmbeddedLorebookIntoMarinaraAsAn"),
+            ]
+              .filter(Boolean)
+              .join(" · ")}
           </span>
         </div>
       )}

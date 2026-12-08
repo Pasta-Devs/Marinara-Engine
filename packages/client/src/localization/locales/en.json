@@ -17647,6 +17647,7 @@
   "ui.lorebooks.lorebookassignmentsection.linkOnly": "Link only",
   "ui.lorebooks.lorebookassignmentsection.linkOnlyHelp": "{{category}} lorebooks are linked, never embedded in the card. It joins every chat with {{name}} and keeps its own scope, so chats it is already in are not affected.",
   "ui.lorebooks.lorebookassignmentsection.new": "New",
+  "ui.lorebooks.lorebookassignmentsection.newCardLorebookName": "{{name}} lore",
   "ui.lorebooks.lorebookassignmentsection.noChatsInclude": "No chats include",
   "ui.lorebooks.lorebookassignmentsection.noMatchingLorebooks": "No matching lorebooks.",
   "ui.lorebooks.lorebookassignmentsection.notEveryChatInMarinara": ", not every chat in Marinara.",

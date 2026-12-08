@@ -13,6 +13,7 @@ import {
 } from "@marinara-engine/shared";
 import { useChats } from "../../hooks/use-chats";
 import {
+  useCreateLorebook,
   useEmbedLorebook,
   useEmbeddedLorebookStatus,
   useLorebooks,
@@ -126,6 +127,7 @@ export function LorebookAssignmentSection({
   const { data: chats = [] } = useChats();
   const updateLorebook = useUpdateLorebook();
   const embedLorebook = useEmbedLorebook();
+  const createLorebook = useCreateLorebook();
   const menu = useKitMenu();
   // One state line for the embedded book: in step with its Lorebooks copy, or not (panel 4 #49).
   const embeddedStatus = useEmbeddedLorebookStatus(
@@ -200,8 +202,32 @@ export function LorebookAssignmentSection({
     });
   };
 
-  const handleCreateLorebook = () => {
+  const handleCreateLorebook = async () => {
     if (!ownerId) return;
+    // A card with a free slot: New makes its Character lorebook in one step, linked and embedded in the card, instead
+    // of New and then a separate Embed into card (QC panel 6, p3-12).
+    if (ownerType === "character" && !embeddedLorebookId && !slotOccupied && onEmbedded) {
+      try {
+        const created = await createLorebook.mutateAsync({
+          name: ownerName.trim()
+            ? localizeUi("ui.lorebooks.lorebookassignmentsection.newCardLorebookName", { name: ownerName.trim() })
+            : localizeUi("ui.characters.lorebooktab.characterLorebook"),
+          description: "",
+          category: "character",
+          characterIds: [ownerId],
+          scope: DEFAULT_LOREBOOK_SCOPE,
+          entries: [],
+        });
+        await handleEmbed(created);
+      } catch (error) {
+        toast.error(
+          error instanceof Error
+            ? error.message
+            : localizeUi("ui.lorebooks.lorebookassignmentsection.failedToEmbedLorebook"),
+        );
+      }
+      return;
+    }
     openModal("create-lorebook", {
       defaultCategory: "character",
       ...(ownerType === "character" ? { characterId: ownerId } : { personaId: ownerId }),
@@ -333,8 +359,8 @@ export function LorebookAssignmentSection({
         <div className="flex items-center gap-1.5">
           <button
             type="button"
-            onClick={handleCreateLorebook}
-            disabled={!ownerId}
+            onClick={() => void handleCreateLorebook()}
+            disabled={!ownerId || createLorebook.isPending || embedLorebook.isPending}
             className="mari-editor-action mari-row-control"
           >
             <Plus size="0.75rem" />
@@ -390,12 +416,12 @@ export function LorebookAssignmentSection({
                           scope: getScopeLabel(scope, eligibleChats, ownerType, ownerName),
                         })
                       : lorebook.category === "character"
-                      ? getScopeLabel(scope, eligibleChats, ownerType, ownerName)
-                      : localizeUi("ui.lorebooks.lorebookassignmentsection.worldLinkedScope", {
-                          defaultValue: "{{category}} lorebook · used in chats with {{name}}",
-                          category: categoryLabel(lorebook.category),
-                          name: ownerLabel,
-                        })}
+                        ? getScopeLabel(scope, eligibleChats, ownerType, ownerName)
+                        : localizeUi("ui.lorebooks.lorebookassignmentsection.worldLinkedScope", {
+                            defaultValue: "{{category}} lorebook · used in chats with {{name}}",
+                            category: categoryLabel(lorebook.category),
+                            name: ownerLabel,
+                          })}
                   </span>
                 </button>
                 <div className="ml-auto flex flex-wrap items-center justify-end gap-1.5">
