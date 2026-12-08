@@ -8,6 +8,7 @@ import type { FastifyInstance } from "fastify";
 
 import {
   MARI_RECEIPT_LIMITS,
+  buildMariChangeExcerpts,
   excerptTextPair,
   mariReceiptReason,
   mariReceiptState,
@@ -847,6 +848,27 @@ assert.match(
     items(merged).some((item) => !item.full && (item.text ?? "").length <= MARI_RECEIPT_LIMITS.entryText + 2),
     "past the allowance an entry falls back to an excerpt",
   );
+}
+
+// QC panel 6 p11-16: a new theme's receipt is its name and stylesheet, not its bookkeeping.
+{
+  const { changes } = buildMariChangeExcerpts({
+    direct: {
+      table: "custom_themes",
+      id: "t1",
+      action: "insert",
+      before: null,
+      after: {
+        id: "t1",
+        name: "Dusk",
+        css: ":root { --primary: #ff3366; }",
+        installedAt: "2026-12-08T00:00:00.000Z",
+        isActive: "false",
+        extensions: { kept: true },
+      },
+    },
+  });
+  assert.deepEqual(changes.map((change) => change.field).sort(), ["css", "name"]);
 }
 
 console.log("change-receipt regression passed");
