@@ -236,10 +236,10 @@ Marinaraはほとんどの設定をサーバーに保存します。そのため
 
 いちばん新しい変更が優先されます。変更の直後に2台目のデバイスでMarinaraを開くと、そちらの古いコピーが、変更内容を上書きすることがあります。デバイスを切り替える前に、少し待ってください。
 
-同期しない設定が2つあります。**Settings → Appearance → Text & Scale**で、使うデバイスごとに設定し直してください。
+一部のAppearance設定は画面サイズに依存するため、同期されません。デバイスごとに設定し直してください。
 
-- **Display Size**(画面のテキストの大きさ)
-- **Chat Font Size**(チャットのテキストの大きさ)
+- **Display Size**(画面のテキストの大きさ)と**Chat Font Size**(チャットのテキストの大きさ)：**Settings → Appearance → Text & Scale**
+- **Roleplay Avatars**と**Message avatar scale**：**Settings → Appearance → Roleplay**
 
 [外観の設定](../appearance/appearance-settings.md)を参照してください。サーバーに接続できないときは、アプリは手元の設定で動き続け、次に変更したときに再送を試みます。
 

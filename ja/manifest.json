@@ -84,8 +84,8 @@
     },
     {
       "path": "appearance/appearance-settings.md",
-      "sha256": "ac7875d3cdc88d7c9fb42320d56d60ee8dc8ee4ac8a0b40725cd499289bb8757",
-      "bytes": 16713
+      "sha256": "9c527754518b68c2166e3269de1aaafa3a652d3fd03f3c8cabf544263c248ce9",
+      "bytes": 16858
     },
     {
       "path": "appearance/card-css-theming.md",
@@ -759,8 +759,8 @@
     },
     {
       "path": "settings/settings-overview.md",
-      "sha256": "eb09b857ce07c91523a4ba3c0279a9e6bc23839ea2357c0ba0e3781b6de40d08",
-      "bytes": 31107
+      "sha256": "ed9eaa82d6da1b19266b64bd37ce1adb9ddd8ed1fd744a3fd4a3b6c8d4064a74",
+      "bytes": 31239
     }
   ]
 }
