@@ -7,19 +7,7 @@
 // prompt review and model picker open inside it, not in windows over it (owner rule: no modals for editors).
 import { scrollBehavior } from "../../lib/reduced-motion";
 import { useState, useRef, useMemo, useCallback, useEffect, useId } from "react";
-import {
-  X,
-  Check,
-  ImagePlus,
-  Sparkles,
-  ArrowLeft,
-  Crop,
-  RotateCcw,
-  Film,
-  Loader2,
-  AlertTriangle,
-  Pencil,
-} from "lucide-react";
+import { X, Check, Sparkles, ArrowLeft, Crop, RotateCcw, Film, Loader2, AlertTriangle, Pencil } from "lucide-react";
 import { SHEET_BUTTON_PRIMARY, SHEET_BUTTON_QUIET, SHEET_BUTTON_SECONDARY } from "./neutral-surface-styles";
 import { NeedsModelChip } from "../connections/NeedsModelChip";
 import { ConnectionSelect } from "../connections/ConnectionSelect";
@@ -27,6 +15,19 @@ import { cn } from "../../lib/utils";
 import { useConnections, useImageReferencePictureLimit } from "../../hooks/use-connections";
 import { rowUsesMediaSource } from "../../lib/media-source";
 import { characterSheetReferenceStartsOn, spriteImageRequestCount } from "../../lib/sprite-references";
+import { sentImageReferences } from "../../lib/image-references";
+import { useCharacterGalleryImages, usePersonaGalleryImages } from "../../hooks/use-characters";
+import {
+  galleryPictureRole,
+  GlobalGalleryReferenceGrid,
+  ImageReferenceChooser,
+  ImageReferenceGrid,
+  ImageReferenceRow,
+  imageUrlToDataUrl,
+  readFileAsDataUrl,
+  type ImageReferenceSource,
+  type PickedImageReference,
+} from "./ImageReferencePicker";
 import { useSpriteCapabilities, type SpriteInfo } from "../../hooks/use-characters";
 import { useUIStore } from "../../stores/ui.store";
 import { api } from "../../lib/api-client";
@@ -82,7 +83,18 @@ interface SpriteGenerationModalProps {
   savedFacesStatus?: string;
   /** The expressions chosen when it opens, instead of the grid's first ones. */
   initialExpressions?: readonly string[];
+  /** The character's or persona's name, for the reference chooser's own tab. */
+  entityName?: string;
+  /** Whose gallery the reference chooser offers beside the avatar, sheet and saved sprite. */
+  referenceGallery?: { kind: "character" | "persona"; id: string | null };
 }
+
+/** The reference pictures the window offers by itself, by key. */
+const AVATAR_REFERENCE = "avatar";
+const SHEET_REFERENCE = "character-sheet";
+const SAVED_SPRITE_REFERENCE = "saved-sprite";
+/** Larger uploads are refused, as in Create with AI. */
+const MAX_REFERENCE_UPLOAD_BYTES = 20 * 1024 * 1024;
 
 interface SlicedCell {
   expression: string;
@@ -654,6 +666,8 @@ export function SpriteGenerationModal({
   missingFaces,
   savedFacesStatus,
   initialExpressions,
+  entityName = "",
+  referenceGallery,
 }: SpriteGenerationModalProps) {
   // Unique per generator: several can be open at once, kept by SpriteGeneratorHost.
   const titleId = useId();
@@ -667,11 +681,14 @@ export function SpriteGenerationModal({
 
   // Config state
   const [appearance, setAppearance] = useState(defaultAppearance ?? "");
-  const [referenceImages, setReferenceImages] = useState<string[]>([]);
-  const [useCurrentAvatarReference, setUseCurrentAvatarReference] = useState(false);
-  const [useCharacterSheetReference, setUseCharacterSheetReference] = useState(false);
-  // On by default: a saved sprite keeps new art looking like the art the character already has.
-  const [useSavedSpriteReference, setUseSavedSpriteReference] = useState(true);
+  // The References row, as in Create with AI: numbered pictures in send order, each with its job.
+  const [references, setReferences] = useState<PickedImageReference[]>([]);
+  /** Until the row is changed by hand, it follows the starting pictures (sprite type, a sheet that loads later). */
+  const referencesTouchedRef = useRef(false);
+  const uploadCountRef = useRef(0);
+  const [chooserOpen, setChooserOpen] = useState(false);
+  const [chooserTab, setChooserTab] = useState("own");
+  const [chooserSelection, setChooserSelection] = useState<ImageReferenceSource[]>([]);
   /** The sheet read into a data URL, since the server reads only avatar and sprite links itself. */
   const [characterSheetData, setCharacterSheetData] = useState<{ url: string; dataUrl: string } | null>(null);
   const [preset, setPreset] = useState<PresetKey>(DEFAULT_SPRITE_PRESET);
@@ -840,8 +857,6 @@ export function SpriteGenerationModal({
   // Pictures still showing the solid background a see-through Model sent back (not cleaned yet).
   const opaqueCellCount = cells.filter((cell) => cell.opaque && cell.dataUrl === cell.rawDataUrl).length;
   const activeFrameCell = activeFrameIndex === null ? null : (cells[activeFrameIndex] ?? null);
-  const hasCurrentAvatarReference = !!defaultAvatarUrl;
-  const hasCharacterSheetReference = !!characterSheetUrl;
   // The saved face the character rests on (neutral when there is one), drawn from as a reference.
   const savedSpriteReferenceUrl = useMemo(
     () =>
@@ -852,9 +867,8 @@ export function SpriteGenerationModal({
       )?.url ?? null,
     [existingPortraitSprites],
   );
-  const savedSpriteReferenceOn = useSavedSpriteReference && !!savedSpriteReferenceUrl;
-  const avatarReferenceOn = useCurrentAvatarReference && hasCurrentAvatarReference;
-  const characterSheetReferenceOn = useCharacterSheetReference && hasCharacterSheetReference;
+  const characterSheetReferenceOn =
+    !!characterSheetUrl && references.some((reference) => reference.key === SHEET_REFERENCE);
   const characterSheetDataUrl =
     characterSheetData && characterSheetData.url === characterSheetUrl ? characterSheetData.dataUrl : null;
   const characterSheetLoading = characterSheetReferenceOn && !characterSheetDataUrl;
@@ -876,7 +890,7 @@ export function SpriteGenerationModal({
         if (!cancelled) setCharacterSheetData({ url: characterSheetUrl, dataUrl });
       } catch {
         if (cancelled) return;
-        setUseCharacterSheetReference(false);
+        setReferences((current) => current.filter((reference) => reference.key !== SHEET_REFERENCE));
         toast.error(localizeUi("ui.ui.spritegenerationmodal.characterSheetReferenceFailed"));
       }
     })();
@@ -902,35 +916,184 @@ export function SpriteGenerationModal({
   const selectedImageModel = selectedImageConnection?.model?.trim().toLowerCase() ?? "";
   // The same limit Create with AI uses: what the chosen connection takes (all of them while it is unknown).
   const referenceLimit = useImageReferencePictureLimit(open && !animatedExpressionMode ? effectiveConnectionId : null);
-  const referencePictureLimit = animatedExpressionMode ? 4 : (referenceLimit ?? MAX_IMAGE_REFERENCE_PICTURES);
-  const maxUploadedReferenceImages = Math.max(
-    0,
-    referencePictureLimit -
-      Number(avatarReferenceOn) -
-      Number(characterSheetReferenceOn) -
-      Number(savedSpriteReferenceOn),
-  );
-  const effectiveReferenceImages = useMemo(
+  // Video models take up to 4 (and use the first); pictures past the limit stay in the row, marked "Not sent".
+  const referenceRowLimit = animatedExpressionMode ? 4 : referenceLimit;
+  const referenceModelName = activeGenerationConnections.find(
+    (connection) => connection.id === effectiveConnectionId,
+  )?.name;
+  /** The pictures sent, in order, with their jobs: the sheet goes as the picture read above. */
+  const sentReferences = useMemo(
     () =>
-      [
-        avatarReferenceOn ? defaultAvatarUrl : null,
-        characterSheetReferenceOn ? characterSheetDataUrl : null,
-        savedSpriteReferenceOn ? savedSpriteReferenceUrl : null,
-        ...referenceImages,
-      ]
-        .filter((img): img is string => !!img)
-        .slice(0, referencePictureLimit),
-    [
-      avatarReferenceOn,
-      characterSheetDataUrl,
-      characterSheetReferenceOn,
-      defaultAvatarUrl,
-      referenceImages,
-      referencePictureLimit,
-      savedSpriteReferenceOn,
-      savedSpriteReferenceUrl,
-    ],
+      sentImageReferences(references, referenceRowLimit)
+        .map((reference) => ({
+          url: reference.key === SHEET_REFERENCE ? characterSheetDataUrl : reference.url,
+          role: reference.role,
+        }))
+        .filter((reference): reference is { url: string; role: PickedImageReference["role"] } => !!reference.url),
+    [characterSheetDataUrl, referenceRowLimit, references],
   );
+  const effectiveReferenceImages = useMemo(() => sentReferences.map((reference) => reference.url), [sentReferences]);
+  const effectiveReferenceRoles = useMemo(() => sentReferences.map((reference) => reference.role), [sentReferences]);
+
+  /** The avatar and the character sheet start as the likeness, a saved sprite as the style to match. */
+  const startingReferences = useCallback(
+    (forType: SpriteType): PickedImageReference[] => {
+      const starting: PickedImageReference[] = [];
+      if (defaultAvatarUrl) {
+        starting.push({
+          key: AVATAR_REFERENCE,
+          url: defaultAvatarUrl,
+          label: localizeUi("ui.ui.imagereferencepicker.avatar"),
+          role: "likeness",
+        });
+      }
+      if (characterSheetUrl && characterSheetReferenceStartsOn(forType, characterSheetUrl, defaultAvatarUrl)) {
+        starting.push({
+          key: SHEET_REFERENCE,
+          url: characterSheetUrl,
+          label: localizeUi("ui.ui.imagereferencepicker.fullBody"),
+          role: "likeness",
+        });
+      }
+      // A saved sprite keeps new art looking like the art the character already has.
+      if (savedSpriteReferenceUrl) {
+        starting.push({
+          key: SAVED_SPRITE_REFERENCE,
+          url: savedSpriteReferenceUrl,
+          label: localizeUi("ui.spriteGeneration.savedSpriteReference.short"),
+          role: "style",
+        });
+      }
+      return starting;
+    },
+    [characterSheetUrl, defaultAvatarUrl, localizeUi, savedSpriteReferenceUrl],
+  );
+  const changeReferences = useCallback((next: PickedImageReference[]) => {
+    referencesTouchedRef.current = true;
+    setReferences(next);
+  }, []);
+  const addReferences = useCallback(
+    (items: PickedImageReference[]) => {
+      if (items.length === 0) return;
+      setReferences((current) => {
+        const fresh = items.filter((item) => !current.some((reference) => reference.key === item.key));
+        const room = Math.max(0, MAX_IMAGE_REFERENCE_PICTURES - current.length);
+        if (fresh.length > room) toast.warning(localizeUi("ui.ui.imagereferencepicker.tooMany", { count: room }));
+        return [...current, ...fresh.slice(0, room)];
+      });
+      referencesTouchedRef.current = true;
+    },
+    [localizeUi],
+  );
+  const addReferenceFiles = useCallback(
+    async (files: File[]) => {
+      const picked: PickedImageReference[] = [];
+      for (const file of files) {
+        if (!file.type.startsWith("image/")) {
+          toast.error(localizeUi("ui.ui.imagereferencepicker.notAnImage", { name: file.name }));
+          continue;
+        }
+        if (file.size > MAX_REFERENCE_UPLOAD_BYTES) {
+          toast.error(localizeUi("ui.ui.imagereferencepicker.tooLarge", { name: file.name }));
+          continue;
+        }
+        try {
+          uploadCountRef.current += 1;
+          picked.push({
+            key: `upload:${uploadCountRef.current}`,
+            url: await readFileAsDataUrl(file),
+            label: file.name,
+            role: "other",
+          });
+        } catch {
+          toast.error(localizeUi("ui.ui.imagereferencepicker.readFailed", { name: file.name }));
+        }
+      }
+      addReferences(picked);
+    },
+    [addReferences, localizeUi],
+  );
+  // The chooser: this character's own pictures and gallery, the Engine's gallery, and the device.
+  const characterGallery = useCharacterGalleryImages(
+    chooserOpen && referenceGallery?.kind === "character" ? referenceGallery.id : null,
+  );
+  const personaGallery = usePersonaGalleryImages(
+    chooserOpen && referenceGallery?.kind === "persona" ? referenceGallery.id : null,
+  );
+  const ownGallery = referenceGallery?.kind === "persona" ? personaGallery : characterGallery;
+  const ownReferenceSources = useMemo<ImageReferenceSource[]>(() => {
+    const sources: ImageReferenceSource[] = startingReferences("full-body");
+    if (characterSheetUrl && !sources.some((source) => source.key === SHEET_REFERENCE)) {
+      sources.splice(defaultAvatarUrl ? 1 : 0, 0, {
+        key: SHEET_REFERENCE,
+        url: characterSheetUrl,
+        label: localizeUi("ui.ui.imagereferencepicker.fullBody"),
+        role: "likeness",
+      });
+    }
+    for (const image of ownGallery.data ?? []) {
+      sources.push({
+        key: `gallery:${image.id}`,
+        url: image.url,
+        label:
+          image.customName ||
+          image.description?.trim() ||
+          image.prompt?.trim() ||
+          localizeUi("ui.ui.imagereferencepicker.galleryPicture"),
+        role: galleryPictureRole(image.customKind),
+      });
+    }
+    return sources;
+  }, [characterSheetUrl, defaultAvatarUrl, localizeUi, ownGallery.data, startingReferences]);
+  const addedReferenceKeys = useMemo(() => new Set(references.map((reference) => reference.key)), [references]);
+  const chooserRoom = Math.max(0, MAX_IMAGE_REFERENCE_PICTURES - references.length);
+  const toggleChooserSource = useCallback(
+    (source: ImageReferenceSource) =>
+      setChooserSelection((current) =>
+        current.some((item) => item.key === source.key)
+          ? current.filter((item) => item.key !== source.key)
+          : current.length >= chooserRoom
+            ? current
+            : [...current, source],
+      ),
+    [chooserRoom],
+  );
+  const openChooser = () => {
+    setChooserSelection([]);
+    setChooserTab("own");
+    setChooserOpen(true);
+  };
+  const closeChooser = () => {
+    setChooserOpen(false);
+    setChooserSelection([]);
+  };
+  const [chooserAdding, setChooserAdding] = useState(false);
+  /** Gallery pictures are read into the request's own pictures (the server reads only avatar and sprite links). */
+  const confirmChooser = async () => {
+    setChooserAdding(true);
+    try {
+      const picked = await Promise.all(
+        chooserSelection.map(async (source) =>
+          source.key.startsWith("gallery:") || source.key.startsWith("global:")
+            ? {
+                ...source,
+                url: await imageUrlToDataUrl(
+                  source.url,
+                  localizeUi("ui.ui.avatargenerationmodal.referenceImageReadFailed"),
+                ).catch(() => null),
+              }
+            : source,
+        ),
+      );
+      const readable = picked.filter((source): source is PickedImageReference => !!source.url);
+      if (readable.length < picked.length)
+        toast.error(localizeUi("ui.ui.avatargenerationmodal.referenceImageReadFailed"));
+      addReferences(readable);
+      closeChooser();
+    } finally {
+      setChooserAdding(false);
+    }
+  };
 
   // Whether the chosen Model draws see-through pictures (its Transparent backgrounds setting, or a known model).
   const selectedConnectionDrawsTransparency = selectedImageConnection
@@ -1043,11 +1206,10 @@ export function SpriteGenerationModal({
     setNativeTransparentPng(true);
     setNoBackground(true);
     setAppearance(defaultAppearance ?? "");
-    setReferenceImages([]);
-    setUseCurrentAvatarReference(!!defaultAvatarUrl);
-    setUseCharacterSheetReference(
-      characterSheetReferenceStartsOn(initialSpriteType, characterSheetUrl, defaultAvatarUrl),
-    );
+    referencesTouchedRef.current = false;
+    setReferences(startingReferences(initialSpriteType));
+    setChooserOpen(false);
+    setChooserSelection([]);
     setStep(0);
     setGeneratedSheet(null);
     setGeneratedSheets([]);
@@ -1083,9 +1245,10 @@ export function SpriteGenerationModal({
     previousEntityIdRef.current = entityId;
     abortActiveGeneration();
     setAppearance(defaultAppearance ?? "");
-    setReferenceImages([]);
-    setUseCurrentAvatarReference(!!defaultAvatarUrl);
-    setUseCharacterSheetReference(characterSheetReferenceStartsOn(spriteType, characterSheetUrl, defaultAvatarUrl));
+    referencesTouchedRef.current = false;
+    setReferences(startingReferences(spriteType));
+    setChooserOpen(false);
+    setChooserSelection([]);
     setStep(0);
     setGeneratedSheet(null);
     setGeneratedSheets([]);
@@ -1105,25 +1268,13 @@ export function SpriteGenerationModal({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [abortActiveGeneration, characterSheetUrl, defaultAppearance, defaultAvatarUrl, entityId]);
 
-  // A sheet that loads after the dialog opened, or one newly saved, starts chosen for full-body sprites; switching
-  // between portrait and full-body sprites picks the sheet's default for the new type again.
-  const previousCharacterSheetUrlRef = useRef(characterSheetUrl);
-  const previousSpriteTypeRef = useRef(spriteType);
+  // Until the row is changed by hand it follows the starting pictures: a sheet that loads after the window opened
+  // (or one newly saved) starts chosen for full-body sprites, switching between portrait and full-body sprites picks
+  // that type's pictures, and a saved sprite that loads late joins as the style.
   useEffect(() => {
-    if (previousCharacterSheetUrlRef.current === characterSheetUrl && previousSpriteTypeRef.current === spriteType)
-      return;
-    previousCharacterSheetUrlRef.current = characterSheetUrl;
-    previousSpriteTypeRef.current = spriteType;
-    setUseCharacterSheetReference(characterSheetReferenceStartsOn(spriteType, characterSheetUrl, defaultAvatarUrl));
-  }, [characterSheetUrl, defaultAvatarUrl, spriteType]);
-
-  // Chosen avatar, sheet and saved-sprite pictures take upload slots, so drop uploads past what is left (also
-  // after a file read that finishes once the limit dropped).
-  useEffect(() => {
-    setReferenceImages((prev) =>
-      prev.length > maxUploadedReferenceImages ? prev.slice(0, maxUploadedReferenceImages) : prev,
-    );
-  }, [maxUploadedReferenceImages, referenceImages.length]);
+    if (referencesTouchedRef.current) return;
+    setReferences(startingReferences(spriteType));
+  }, [spriteType, startingReferences]);
 
   useEffect(() => {
     if (activeFrameIndex !== null && activeFrameIndex >= cells.length) {
@@ -1166,22 +1317,16 @@ export function SpriteGenerationModal({
 
   const handleReferenceUpload = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () =>
-        setReferenceImages((prev) =>
-          prev.length < maxUploadedReferenceImages ? [...prev, reader.result as string] : prev,
-        );
-      reader.readAsDataURL(file);
+      const files = Array.from(e.target.files ?? []);
       e.target.value = "";
+      if (files.length === 0) return;
+      void addReferenceFiles(files);
+      closeChooser();
     },
-    [maxUploadedReferenceImages],
+    // closeChooser only sets state.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [addReferenceFiles],
   );
-
-  const removeReferenceImage = useCallback((idx: number) => {
-    setReferenceImages((prev) => prev.filter((_, i) => i !== idx));
-  }, []);
 
   const handlePresetChange = useCallback(
     (key: PresetKey) => {
@@ -1221,6 +1366,7 @@ export function SpriteGenerationModal({
       connectionId: effectiveConnectionId,
       appearance,
       referenceImages: effectiveReferenceImages.length > 0 ? effectiveReferenceImages : undefined,
+      referenceRoles: effectiveReferenceImages.length > 0 ? effectiveReferenceRoles : undefined,
       expressions,
       cols: grid.cols,
       rows: grid.rows,
@@ -1242,6 +1388,7 @@ export function SpriteGenerationModal({
       appearance,
       effectiveConnectionId,
       effectiveReferenceImages,
+      effectiveReferenceRoles,
       nativeTransparentPng,
       noBackground,
       cleanupStrength,
@@ -2330,7 +2477,7 @@ export function SpriteGenerationModal({
   if (!open) return null;
 
   const footer =
-    step === 0 ? (
+    step === 0 && !chooserOpen ? (
       <>
         <button
           onClick={handleGenerate}
@@ -2423,7 +2570,14 @@ export function SpriteGenerationModal({
           {localizeUi("ui.ui.spritegenerationmodal.generateSprites")}
         </h3>
       </div>
-      <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleReferenceUpload} />
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        multiple
+        className="hidden"
+        onChange={handleReferenceUpload}
+      />
 
       {reviewingPrompts && (
         <ImagePromptReviewModal
@@ -2453,8 +2607,65 @@ export function SpriteGenerationModal({
         />
       )}
       <div className="space-y-4" hidden={reviewingPrompts}>
+        {/* Step 0: picking reference pictures is a page of the window, as in Create with AI on touch screens */}
+        {step === 0 && chooserOpen && (
+          <div className="space-y-3" data-sprite-reference-chooser="">
+            <ImageReferenceChooser
+              activeTab={chooserTab}
+              onTabChange={setChooserTab}
+              onBack={closeChooser}
+              onChooseFiles={() => fileInputRef.current?.click()}
+              tabs={[
+                {
+                  id: "own",
+                  // First name only, so a long name still fits beside Gallery and Device (the tab cuts the rest).
+                  label: entityName.trim().split(/\s+/)[0] || localizeUi("ui.ui.imagereferencepicker.galleryPicture"),
+                  title: entityName.trim() || undefined,
+                  content: (
+                    <ImageReferenceGrid
+                      sources={ownReferenceSources}
+                      addedKeys={addedReferenceKeys}
+                      selectedKeys={chooserSelection.map((item) => item.key)}
+                      onToggle={toggleChooserSource}
+                      loading={ownGallery.isLoading}
+                    />
+                  ),
+                },
+                {
+                  id: "gallery",
+                  label: localizeUi("ui.ui.imagereferencepicker.tabGallery"),
+                  content: (
+                    <GlobalGalleryReferenceGrid
+                      addedKeys={addedReferenceKeys}
+                      selectedKeys={chooserSelection.map((item) => item.key)}
+                      onToggle={toggleChooserSource}
+                    />
+                  ),
+                },
+              ]}
+            />
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              <span className="mr-auto text-[0.6875rem] tabular-nums text-[var(--muted-foreground)] max-sm:text-[13px]">
+                {localizeUi("ui.ui.imagereferencepicker.roomLeft", {
+                  selected: chooserSelection.length,
+                  count: Math.max(0, chooserRoom - chooserSelection.length),
+                })}
+              </span>
+              <button
+                type="button"
+                onClick={() => void confirmChooser()}
+                disabled={chooserSelection.length === 0 || chooserAdding}
+                className={SHEET_BUTTON_PRIMARY}
+                data-reference-confirm=""
+              >
+                {chooserAdding && <Spinner size="sm" />}
+                {localizeUi("ui.ui.imagereferencepicker.addSelected", { count: chooserSelection.length })}
+              </button>
+            </div>
+          </div>
+        )}
         {/* Step 0: Configuration */}
-        {step === 0 && (
+        {step === 0 && !chooserOpen && (
           <div className="space-y-4">
             {/* Sprite Type Tabs: a talking head's faces are portraits only */}
             {!talkingHeadFaces && (
@@ -2549,105 +2760,26 @@ export function SpriteGenerationModal({
               )}
             </div>
 
-            {/* Reference Image */}
-            <div>
-              <label className="mb-1.5 block text-xs font-medium text-[var(--foreground)]">
-                {localizeUi("ui.ui.spritegenerationmodal.referenceImages")}{" "}
-                <span className="text-[var(--muted-foreground)]">
-                  {localizeUi("ui.spriteGeneration.references.optionalUpTo", { count: referencePictureLimit })}
-                </span>
-              </label>
-              {hasCurrentAvatarReference && (
-                <label className="mb-2 flex items-center gap-3 rounded-lg bg-[var(--secondary)]/60 p-2.5 text-xs text-[var(--foreground)] ring-1 ring-[var(--border)]/60">
-                  <Checkbox
-                    checked={useCurrentAvatarReference}
-                    onChange={(e) => setUseCurrentAvatarReference(e.target.checked)}
-                    className="accent-[var(--primary)]"
-                  />
-                  <img
-                    src={defaultAvatarUrl ?? ""}
-                    alt={localizeUi("ui.ui.avatargenerationmodal.currentAvatarReference")}
-                    className="h-12 w-12 rounded-lg object-cover ring-1 ring-[var(--border)]"
-                  />
-                  <span className="flex-1">
-                    {localizeUi("ui.ui.spritegenerationmodal.useCurrentAvatarAsAReferenceImage")}
-                  </span>
-                </label>
-              )}
-              {hasCharacterSheetReference && (
-                <label className="mb-2 flex items-center gap-3 rounded-lg bg-[var(--secondary)]/60 p-2.5 text-xs text-[var(--foreground)] ring-1 ring-[var(--border)]/60">
-                  <Checkbox
-                    checked={useCharacterSheetReference}
-                    onChange={(e) => setUseCharacterSheetReference(e.target.checked)}
-                    className="accent-[var(--primary)]"
-                  />
-                  <img
-                    src={characterSheetUrl ?? ""}
-                    alt={localizeUi("ui.ui.spritegenerationmodal.characterSheetReference")}
-                    className="h-12 w-12 rounded-lg bg-[var(--background)] object-contain ring-1 ring-[var(--border)]"
-                  />
-                  <span className="flex-1">
-                    {localizeUi("ui.ui.spritegenerationmodal.useCharacterSheetAsAReferenceImage")}
-                  </span>
-                  {characterSheetLoading && (
-                    <Loader2 size={14} className="shrink-0 animate-spin text-[var(--muted-foreground)]" />
-                  )}
-                </label>
-              )}
-              {savedSpriteReferenceUrl && (
-                <label className="mb-2 flex items-center gap-3 rounded-lg bg-[var(--secondary)]/60 p-2.5 text-xs text-[var(--foreground)] ring-1 ring-[var(--border)]/60">
-                  <Checkbox
-                    checked={useSavedSpriteReference}
-                    onChange={(e) => {
-                      const enabled = e.target.checked;
-                      setUseSavedSpriteReference(enabled);
-                    }}
-                    className="accent-[var(--primary)]"
-                  />
-                  <img
-                    src={savedSpriteReferenceUrl}
-                    alt={localizeUi("ui.spriteGeneration.savedSpriteReference.alt")}
-                    className="h-12 w-12 rounded-lg bg-[var(--background)] object-contain ring-1 ring-[var(--border)]"
-                  />
-                  <span className="flex-1">{localizeUi("ui.spriteGeneration.savedSpriteReference.label")}</span>
-                </label>
-              )}
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:gap-3">
-                <div className="flex flex-wrap gap-2">
-                  {/* The avatar, sheet and saved sprite show once, in their rows above; only uploads are tiles. */}
-                  {referenceImages.map((img, idx) => (
-                    <div key={idx} className="group relative">
-                      <img
-                        src={img}
-                        alt={localizeUi("ui.ui.spritegenerationmodal.referenceValue1", { value1: idx + 1 })}
-                        className="h-20 w-20 rounded-lg object-cover ring-1 ring-[var(--border)]"
-                      />
-                      <button
-                        onClick={() => removeReferenceImage(idx)}
-                        className="absolute -right-1.5 -top-1.5 rounded-full bg-[var(--destructive)] p-0.5 text-white opacity-0 group-hover:opacity-100 transition-opacity"
-                      >
-                        <X size={10} />
-                      </button>
-                    </div>
-                  ))}
-                  {referenceImages.length < maxUploadedReferenceImages && (
-                    <button
-                      onClick={() => fileInputRef.current?.click()}
-                      className="flex h-20 w-20 flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed border-[var(--border)] text-[var(--muted-foreground)] transition-colors hover:border-[var(--primary)]/40 hover:text-[var(--primary)]"
-                    >
-                      <ImagePlus size={18} />
-                      <span className="text-[0.5625rem] max-sm:text-[13px]">
-                        {localizeUi("ui.characters.characterclipcard.upload")}
-                      </span>
-                    </button>
-                  )}
-                </div>
-                <p className="flex-1 text-[0.625rem] max-sm:text-[13px] text-[var(--muted-foreground)]">
-                  {animatedExpressionMode
-                    ? localizeUi("ui.ui.spritegenerationmodal.videoProvidersUseTheFirstAvailableReferenceImageKeep")
-                    : localizeUi("ui.ui.spritegenerationmodal.uploadReferenceImagesOfTheCharacterToImproveConsistency")}
+            {/* Reference pictures: the Create with AI row, each picture numbered with its job */}
+            <div className="space-y-1.5">
+              <ImageReferenceRow
+                references={references}
+                onChange={changeReferences}
+                limit={referenceRowLimit}
+                onAdd={openChooser}
+                modelName={referenceModelName}
+              />
+              {characterSheetLoading && (
+                <p className="flex items-center gap-1.5 text-[0.625rem] text-[var(--muted-foreground)] max-sm:text-[13px]">
+                  <Loader2 size={12} className="shrink-0 animate-spin" aria-hidden />
+                  {localizeUi("ui.ui.spritegenerationmodal.characterSheetReference")}
                 </p>
-              </div>
+              )}
+              {animatedExpressionMode && (
+                <p className="text-[0.625rem] text-[var(--muted-foreground)] max-sm:text-[13px]">
+                  {localizeUi("ui.spriteGeneration.references.videoFirstOnly")}
+                </p>
+              )}
             </div>
 
             {/* Appearance Description */}

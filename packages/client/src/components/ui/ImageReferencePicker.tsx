@@ -1,9 +1,22 @@
-import { useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import {
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode,
+} from "react";
 import { ArrowLeft, ChevronDown, ImagePlus, Plus, Upload, X } from "lucide-react";
 import { useTranslation as useUiTranslation } from "react-i18next";
-import { IMAGE_REFERENCE_ROLES, MAX_IMAGE_REFERENCE_PICTURES, type ImageReferenceRole } from "@marinara-engine/shared";
+import {
+  IMAGE_REFERENCE_ROLES,
+  MAX_IMAGE_REFERENCE_PICTURES,
+  type GalleryTagKind,
+  type ImageReferenceRole,
+} from "@marinara-engine/shared";
 import { cn } from "../../lib/utils";
 import { useMatchMedia } from "../../hooks/use-match-media";
+import { useGlobalGalleryImages } from "../../hooks/use-global-gallery";
 import { moveImageReference, sentImageReferences } from "../../lib/image-references";
 
 /** A picture the image model is sent, in send order, with what it is for. */
@@ -551,4 +564,63 @@ export function ImageReferenceChooser({
       )}
     </div>
   );
+}
+
+/** The job a gallery picture starts with, from its tag. */
+export function galleryPictureRole(kind: GalleryTagKind | null | undefined): ImageReferenceRole {
+  if (kind === "background") return "place";
+  if (kind === "sticker" || kind === "emoji") return "style";
+  return "likeness";
+}
+
+/** A chosen file, read as a data URL. */
+export function readFileAsDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => (typeof reader.result === "string" ? resolve(reader.result) : reject(new Error()));
+    reader.onerror = () => reject(reader.error ?? new Error());
+    reader.readAsDataURL(file);
+  });
+}
+
+/** The Engine-wide gallery, fetched only once its tab is opened. */
+export function GlobalGalleryReferenceGrid(props: {
+  addedKeys: ReadonlySet<string>;
+  selectedKeys: readonly string[];
+  onToggle: (source: ImageReferenceSource) => void;
+}) {
+  const { t: localizeUi } = useUiTranslation();
+  const { data, isLoading } = useGlobalGalleryImages();
+  const sources = useMemo<ImageReferenceSource[]>(
+    () =>
+      (data ?? []).map((image) => ({
+        key: `global:${image.id}`,
+        url: image.url,
+        label:
+          image.customName ||
+          image.description?.trim() ||
+          image.prompt?.trim() ||
+          localizeUi("ui.ui.imagereferencepicker.galleryPicture"),
+        role: galleryPictureRole(image.customKind as GalleryTagKind | null),
+      })),
+    [data, localizeUi],
+  );
+  return <ImageReferenceGrid {...props} sources={sources} loading={isLoading} />;
+}
+
+/** A picture link read into a data URL, for requests that carry the pictures themselves. */
+export async function imageUrlToDataUrl(src: string, errorMessage: string): Promise<string> {
+  if (src.startsWith("data:")) return src;
+  const response = await fetch(src);
+  if (!response.ok) throw new Error(errorMessage);
+  const blob = await response.blob();
+  return await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      if (typeof reader.result === "string") resolve(reader.result);
+      else reject(new Error(errorMessage));
+    };
+    reader.onerror = () => reject(new Error(errorMessage));
+    reader.readAsDataURL(blob);
+  });
 }
