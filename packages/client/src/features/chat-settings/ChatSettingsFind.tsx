@@ -518,7 +518,7 @@ function findMissingAgent(sectionId: string, card: string) {
 
 // ── Find a setting ──
 
-const LITE = import.meta.env.VITE_MARINARA_LITE === "true";
+const LITE = import.meta.env?.VITE_MARINARA_LITE === "true";
 
 /** The line under a result: where it lives, and the switch that shows it. */
 export function describeChatSettingsResult(
