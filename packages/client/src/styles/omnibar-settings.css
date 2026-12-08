@@ -434,3 +434,11 @@
   --range-fill-color: color-mix(in srgb, var(--primary) 40%, transparent);
   --range-thumb-color: color-mix(in srgb, oklch(0.97 0.006 315) 60%, transparent);
 }
+
+/* Fields in these rows match Settings' own selects (Language): a visible border and the secondary fill, not the darker
+   chat-chrome field that read as borderless next to them (QC panel 6 p9-15). */
+.omnibar-settings-menu__row .mari-chrome-field {
+  border-color: var(--border);
+  background: var(--secondary);
+  color: var(--foreground);
+}
