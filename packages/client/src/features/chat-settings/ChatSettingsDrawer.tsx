@@ -3072,8 +3072,13 @@ export function ChatSettingsDrawer({
     cardThemingControls,
     avatarDisplayControl:
       chatMode === "roleplay" ? (
-        <label className="mt-2 flex items-center justify-between gap-3 text-xs" data-chat-avatar-display>
-          <span className="text-[0.6875rem] font-medium text-[var(--muted-foreground)]">
+        // Too narrow for both on one line (a phone), the select goes under its label instead of the label wrapping
+        // beside it (QC panel 6, p9-13).
+        <label
+          className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 text-xs"
+          data-chat-avatar-display
+        >
+          <span className="whitespace-nowrap text-[0.6875rem] font-medium text-[var(--muted-foreground)]">
             {localizeUi("ui.chat.chatsettingsdrawer.avatarDisplay")}
           </span>
           <Select
@@ -3092,7 +3097,7 @@ export function ChatSettingsDrawer({
                 label: localizeUi(`ui.chat.chatsettingsdrawer.avatarStyle.${style}`),
               })),
             ]}
-            className="min-w-0 max-w-[60%] rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-xs text-[var(--foreground)]"
+            className="min-w-0 max-w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-xs text-[var(--foreground)]"
           />
         </label>
       ) : null,
