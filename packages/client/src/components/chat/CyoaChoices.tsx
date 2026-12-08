@@ -31,6 +31,9 @@ const TRACKER_SAFE_MAX_WIDTH =
 
 interface Props {
   messages?: Message[];
+  /** The Guided re-roll draft, kept by the parent so it outlives this box remounting (Visual Novel History). */
+  guidance: string;
+  onGuidanceChange: (guidance: string) => void;
 }
 
 function normalizeChoices(choices: CyoaChoice[]) {
@@ -42,7 +45,7 @@ function normalizeChoices(choices: CyoaChoice[]) {
     .filter((choice) => choice.text.length > 0);
 }
 
-export function CyoaChoices({ messages }: Props) {
+export function CyoaChoices({ messages, guidance, onGuidanceChange }: Props) {
   const { t: localizeUi } = useUiTranslation();
   const choices = useAgentStore((s) => s.cyoaChoices);
   const choicesChatId = useAgentStore((s) => s.cyoaChoicesChatId);
@@ -62,7 +65,6 @@ export function CyoaChoices({ messages }: Props) {
   const [isRerolling, setIsRerolling] = useState(false);
   const [draftChoices, setDraftChoices] = useState<CyoaChoice[]>([]);
   const [guidedOpen, setGuidedOpen] = useState(false);
-  const [guidance, setGuidance] = useState("");
   const guidanceRef = useRef<HTMLTextAreaElement>(null);
   const hydratedChatIdRef = useRef<string | null>(null);
   const previousChatIdRef = useRef<string | null>(null);
@@ -107,9 +109,7 @@ export function CyoaChoices({ messages }: Props) {
 
     if (switchedChats) {
       hydratedChatIdRef.current = null;
-      // Guidance belongs to the story it was typed for.
       setGuidedOpen(false);
-      setGuidance("");
     }
 
     setIsEditing(false);
@@ -425,7 +425,7 @@ export function CyoaChoices({ messages }: Props) {
           <textarea
             ref={guidanceRef}
             value={guidance}
-            onChange={(event) => setGuidance(event.target.value)}
+            onChange={(event) => onGuidanceChange(event.target.value)}
             maxLength={2000}
             rows={4}
             placeholder={localizeUi("ui.chat.cyoachoices.guidedReRollPlaceholder")}

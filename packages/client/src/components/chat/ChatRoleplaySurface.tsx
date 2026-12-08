@@ -1143,6 +1143,12 @@ export function ChatRoleplaySurface({
     pendingVnPrevious.current = null;
     vnFollowedStream.current = false;
   }, [activeChatId]);
+  // The Guided re-roll draft lives here because Visual Novel mounts a different CYOA box in and out of History.
+  // It belongs to one chat and one reply.
+  const [cyoaGuidance, setCyoaGuidance] = useState("");
+  useEffect(() => {
+    setCyoaGuidance("");
+  }, [activeChatId, lastAssistantMessageId]);
   // A live reply, and each group member's turn in it, opens at its first paragraph and moves on only
   // when the reader does (#8635).
   const streamingCharacterId = useChatStore((s) => s.streamingCharacterId);
@@ -2185,7 +2191,9 @@ export function ChatRoleplaySurface({
                   buttonClassName="border-[var(--marinara-chat-chrome-button-border-active)] bg-[var(--marinara-chat-chrome-button-bg-active)] text-[var(--marinara-chat-chrome-button-text-active)] hover:border-[var(--marinara-chat-chrome-button-border-hover)] hover:bg-[var(--marinara-chat-chrome-button-bg-hover)] hover:text-[var(--marinara-chat-chrome-button-text-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--marinara-chat-chrome-focus-ring)]"
                 />
 
-                {showHistory && !isStreaming && <CyoaChoices messages={messages} />}
+                {showHistory && !isStreaming && (
+                  <CyoaChoices messages={messages} guidance={cyoaGuidance} onGuidanceChange={setCyoaGuidance} />
+                )}
 
                 {showHistory && hasLiveStream && !inlineStreamingMessageId && (
                   <StreamingIndicator
@@ -2359,7 +2367,9 @@ export function ChatRoleplaySurface({
                           )}
                       </div>
                     )}
-                    {!vnHistoryOpen && !isStreaming && <CyoaChoices messages={messages} />}
+                    {!vnHistoryOpen && !isStreaming && (
+                      <CyoaChoices messages={messages} guidance={cyoaGuidance} onGuidanceChange={setCyoaGuidance} />
+                    )}
                   </div>
                 )}
                 {chatMeta.sceneStatus === "active" && (

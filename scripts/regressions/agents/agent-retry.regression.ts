@@ -76,13 +76,18 @@ await assert.rejects(
   "A retry cancelled during setup must stop before the next write or event",
 );
 
-// #10425: a Guided re-roll's direction is a string, trimmed, bounded, and only for a CYOA re-roll.
+// #10425: a Guided re-roll's direction is a string, trimmed, bounded, and only for a re-roll of CYOA alone.
 assert.equal(parseCyoaGuidance(undefined, ["cyoa"]), undefined);
 assert.equal(parseCyoaGuidance(" \n\t ", ["cyoa"]), undefined, "blank guidance means none");
 assert.equal(parseCyoaGuidance("  Sneak past.  ", ["cyoa"]), "Sneak past.");
 assert.equal(parseCyoaGuidance("x".repeat(2500), ["cyoa"])?.length, 2000, "guidance is capped at 2,000 characters");
 assert.equal(parseCyoaGuidance(42, ["cyoa"]), null, "non-string guidance is rejected");
 assert.equal(parseCyoaGuidance("Sneak past.", ["character-tracker"]), null, "guidance needs a CYOA re-roll");
+assert.equal(
+  parseCyoaGuidance("Sneak past.", ["cyoa", "expression"]),
+  null,
+  "guidance is refused when another agent re-rolls with CYOA and could share its batch prompt",
+);
 
 replaceBuiltInAgentDefinitions([
   {
@@ -335,7 +340,7 @@ try {
   );
 
   // Case 3 (#10425): a Guided CYOA re-roll sends the trimmed, bounded direction to the CYOA prompt;
-  // a direction that is not text, or comes without a CYOA re-roll, is refused before anything runs.
+  // a direction that is not text, or comes with anything but a CYOA-only re-roll, is refused before anything runs.
   await agents.create({
     type: "cyoa",
     name: "CYOA Choices",
@@ -349,6 +354,7 @@ try {
   for (const payload of [
     { chatId: chat.id, agentTypes: ["cyoa"], cyoaGuidance: 42 },
     { chatId: chat.id, agentTypes: ["character-tracker"], cyoaGuidance: "Sneak past." },
+    { chatId: chat.id, agentTypes: ["cyoa", "character-tracker"], cyoaGuidance: "Sneak past." },
   ]) {
     const refused = await app.inject({ method: "POST", url: "/api/generate/retry-agents", payload });
     assert.equal(refused.statusCode, 400, refused.body);

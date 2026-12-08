@@ -4991,11 +4991,12 @@ export async function runRetrySetupPhase<T>(signal: AbortSignal, operation: () =
 
 /**
  * A Guided CYOA re-roll's direction, trimmed and bounded like `illustratorRequest`. `undefined` when none was typed;
- * `null` when the value is not a string or the retry does not re-roll the CYOA choices (a 400).
+ * `null` (a 400) when the value is not a string or the retry re-rolls anything besides the CYOA choices, because an
+ * agent batched with CYOA shares its prompt and would read the guidance too.
  */
 export function parseCyoaGuidance(raw: unknown, agentTypes: readonly string[]): string | undefined | null {
   if (raw === undefined) return undefined;
-  if (typeof raw !== "string" || !agentTypes.includes("cyoa")) return null;
+  if (typeof raw !== "string" || agentTypes.length !== 1 || agentTypes[0] !== "cyoa") return null;
   return raw.trim().slice(0, 2000) || undefined;
 }
 
