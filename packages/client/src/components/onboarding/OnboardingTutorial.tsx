@@ -6,7 +6,7 @@ import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { createPortal } from "react-dom";
 import { APP_VERSION, type SettingsSectionId } from "@marinara-engine/shared";
-import { useMobileShellMediaQuery, useUIStore, type ChatModeShortcut } from "../../stores/ui.store";
+import { useMobileShellMediaQuery, useUIStore, type ChatModeShortcut, type Panel } from "../../stores/ui.store";
 import { useChatStore } from "../../stores/chat.store";
 import { useTrackAchievement } from "../../hooks/use-achievements";
 import { docsLanguageKeys, useDocsLanguage, type DocsLanguageStatus } from "../../hooks/use-docs-language";
@@ -23,7 +23,12 @@ import { type MariPose } from "../../lib/mari-work-animations";
 import { formatShortcutKey } from "../../lib/keyboard-shortcuts";
 import { WHATS_NEW_SEEN_VERSION_KEY } from "../modals/WhatsNewModal";
 import { LanguagePicker } from "../ui/LanguagePicker";
-import { useOverhaulStore, type OverhaulSettingsTab } from "../../stores/overhaul.store";
+import {
+  useOverhaulStore,
+  type LibrarySection,
+  type OverhaulSettingsTab,
+  type OverhaulSidePane,
+} from "../../stores/overhaul.store";
 import { useWalkthroughDevice, type WalkthroughDevice } from "../../lib/walkthroughs";
 import { answerAiBasicsOffer, holdAiBasicsOfferThisSession } from "../../lib/guide-quests-progress";
 import { AI_BASICS_QUESTS } from "../../lib/guide-quests";
@@ -926,6 +931,23 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
   const modal = useUIStore((s) => s.modal);
 
   const [step, setStep] = useState(0);
+  // Where the person was when the tour started: Skip puts them back there instead of on the step's page (p9-17).
+  const startViewRef = useRef<{
+    libraryPage: LibrarySection | null;
+    sidePane: OverhaulSidePane;
+    chatId: string | null;
+    rightPanel: Panel | null;
+  } | null>(null);
+  if (startViewRef.current === null) {
+    const ui = useUIStore.getState();
+    const overhaul = useOverhaulStore.getState();
+    startViewRef.current = {
+      libraryPage: overhaul.libraryPage,
+      sidePane: overhaul.sidePane,
+      chatId: useChatStore.getState().activeChatId,
+      rightPanel: ui.rightPanelOpen ? ui.rightPanel : null,
+    };
+  }
   const [spotlightRects, setSpotlightRects] = useState<SpotlightRect[]>([]);
   // Opening a chat or Search (a shortcut, a link, Back) pauses the tour; it comes back where it was once you are on
   // Home again, instead of floating over the chat (QC panel 4 #41). A chat already open when it started doesn't count.
@@ -1163,8 +1185,8 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
     return () => cancelAnimationFrame(rafRef.current);
   }, [updateRect]);
 
-  // Skip (and Escape) end the tour without its achievement, and do not follow it with the "New to AI chat?"
-  // offer right away: it asks once later, after the first Main model is set. The tour also stays in Things to try.
+  // Skip (and Escape) end the tour without its achievement, and answer the "New to AI chat?" offer: it never
+  // follows the tour. The tour and the AI basics stay in Things to try.
   const finish = useCallback(
     (skipped: boolean, teachBasics = false) => {
       // Phones and tablets: a step may have slid the sidebar page open; the tour leaves the screen clear.
@@ -1172,6 +1194,17 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
       if (tourSettingsTabRef.current) {
         useOverhaulStore.getState().setSettingsTab(tourSettingsTabRef.current);
         tourSettingsTabRef.current = null;
+      }
+      const start = startViewRef.current;
+      if (skipped && start) {
+        const overhaul = useOverhaulStore.getState();
+        if (overhaul.enabled) {
+          overhaul.setSidePane(start.sidePane);
+          overhaul.setLibraryPage(start.libraryPage);
+        }
+        if (start.rightPanel) openRightPanel(start.rightPanel);
+        else closeRightPanel();
+        if (start.chatId !== useChatStore.getState().activeChatId) setActiveChatId(start.chatId);
       }
       // A new user has just met this release in the tour, so What's New must not open right after it.
       try {
@@ -1181,12 +1214,16 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
       }
       // Either tour shows where things live on this kind of device, so its own walkthrough is done too.
       if (useOverhaulStore.getState().enabled) useUIStore.getState().markWalkthroughDeviceSeen(device);
+      // One onboarding prompt at most: the "New to AI chat?" window never follows a tour in the same session
+      // (QC panel 6, p4-14: it opened right after Skip on the device walkthrough).
+      holdAiBasicsOfferThisSession();
       if (kind === "device") return;
       setCompleted(true);
       if (skipped) {
-        // Puts the "New to AI chat?" offer off until the first Main model is set, so it asks once then (CA-5).
-        answerAiBasicsOffer("later");
-        holdAiBasicsOfferThisSession();
+        // Skipping the tour answers the offer too, so it doesn't come back after a reload (QC panel 6, p2-15/p5-02).
+        // The AI basics stay in Home's Things to try.
+        answerAiBasicsOffer("skipped");
+        useUIStore.setState({ aiBasicsOfferAnswered: true });
         return;
       }
       // The tour's last card already offered the AI basics, so the "New to AI chat?" window does not open
@@ -1196,7 +1233,7 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
       trackAchievement.mutate("tutorial_completed");
       if (teachBasics) startGuideQuest(AI_BASICS_QUESTS[0]!.id);
     },
-    [device, kind, setCompleted, trackAchievement],
+    [closeRightPanel, device, kind, openRightPanel, setActiveChatId, setCompleted, trackAchievement],
   );
   const skip = useCallback(() => finish(true), [finish]);
   const close = useCallback(() => finish(false), [finish]);

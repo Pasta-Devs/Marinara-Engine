@@ -143,3 +143,17 @@ assert.deepEqual(
 );
 
 console.log("guide quests regression passed");
+
+// One onboarding prompt at most (QC panel 6, p2-15/p4-14/p5-02): the "New to AI chat?" window never follows a tour in
+// the same session, and never opens for someone already chatting with a working Main model.
+{
+  const { aiBasicsOfferDue } = await import("../../../packages/client/src/lib/guide-quests-progress.js");
+  const base = { offer: null, hasMain: false, hasChatted: false, held: false } as const;
+  assert.equal(aiBasicsOfferDue(base), true, "a new person is asked once");
+  assert.equal(aiBasicsOfferDue({ ...base, held: true }), false, "not right after a tour");
+  assert.equal(aiBasicsOfferDue({ ...base, hasMain: true, hasChatted: true }), false, "not on a lived-in install");
+  assert.equal(aiBasicsOfferDue({ ...base, offer: "skipped" }), false, "an answer sticks");
+  assert.equal(aiBasicsOfferDue({ ...base, offer: "later" }), false, "put off until a Main model is set");
+  assert.equal(aiBasicsOfferDue({ ...base, offer: "later", hasMain: true }), true);
+  console.log("ai basics offer: OK");
+}
