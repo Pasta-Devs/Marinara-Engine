@@ -858,7 +858,7 @@ export function closeTabAndMove(
   }
   if (editorKey && key === currentKey) {
     // Closing the open editor's tab is leaving for real: Save / Don't save / Keep editing first.
-    if (!requestEditorClose(editorKey, close)) close();
+    if (!requestEditorClose(editorKey, close, true)) close();
     return;
   }
   if (editorKey && useParkedDraftsStore.getState().keys.includes(editorKey)) {

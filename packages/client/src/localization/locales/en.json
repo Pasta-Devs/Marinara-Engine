@@ -3719,6 +3719,7 @@
   "editor.keywords.cardVoice": "voice text to speech tts phonetic name pronunciation",
   "editor.leave.discard": "Don't save",
   "editor.leave.message": "This page has changes that are not saved yet. Save them before you leave?",
+  "editor.leave.saveAndClose": "Save and close",
   "editor.leave.title": "Unsaved changes",
   "editor.navigation.cardSections": "Card sections",
   "editor.navigation.sections": "Editor sections",
