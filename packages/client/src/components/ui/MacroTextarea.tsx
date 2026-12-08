@@ -55,6 +55,21 @@ const EDITOR_MODAL_SURFACE_VARIABLES = [
   "[--secondary:var(--marinara-editor-control-bg)]",
 ].join(" ");
 
+/**
+ * A text box that keeps the browser's undo steps. React writes a textarea's defaultValue (its text content) on every
+ * render, controlled or not, and Chrome ends its undo step on that, so Ctrl+Z took back one character at a time (QC
+ * panel 6, p3-02). The box gets neither prop, so React writes an empty defaultValue it already has, and takes `value`
+ * here, only when it differs from what the box shows (a change made elsewhere). Returns the ref to attach.
+ */
+function useTextareaValue(value: string) {
+  const nodeRef = useRef<HTMLTextAreaElement | null>(null);
+  useLayoutEffect(() => {
+    const node = nodeRef.current;
+    if (node && node.value !== value) node.value = value;
+  });
+  return nodeRef;
+}
+
 interface MacroModalPortalProps {
   children: ReactNode;
 }
@@ -101,6 +116,7 @@ function ExpandedMacroEditor({
   const { t: localizeUi } = useUiTranslation();
   const tabHintId = useId();
   const [localValue, setLocalValue] = useState(value);
+  const boxRef = useTextareaValue(localValue);
   const {
     textareaRef,
     completion,
@@ -124,6 +140,18 @@ function ExpandedMacroEditor({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
+  const setBoxRef = useCallback(
+    (node: HTMLTextAreaElement | null) => {
+      boxRef.current = node;
+      textareaRef.current = node;
+    },
+    [boxRef, textareaRef],
+  );
+  // Closing without an edit is no change: the card stays saved (QC panel 6, p3-03).
+  const commit = useCallback(() => {
+    if (!readOnly && localValue !== valueRef.current) onChange(localValue);
+  }, [localValue, onChange, readOnly]);
+
   useEffect(() => {
     if (!open) {
       return;
@@ -132,14 +160,14 @@ function ExpandedMacroEditor({
     const handleKeyDown = (event: KeyboardEvent) => {
       // Escape in a browser extension's card (Grammarly's) closes that card, not this editor.
       if (event.key === "Escape" && !isBrowserExtensionUi(event.target)) {
-        if (!readOnly) onChange(localValue);
+        commit();
         onClose();
       }
     };
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [localValue, onChange, onClose, open, readOnly]);
+  }, [commit, onClose, open]);
 
   const handleChange = useCallback(
     (event: ChangeEvent<HTMLTextAreaElement>) => {
@@ -191,7 +219,7 @@ function ExpandedMacroEditor({
             <button
               type="button"
               onClick={() => {
-                if (!readOnly) onChange(localValue);
+                commit();
                 onClose();
               }}
               className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--secondary)] text-[var(--muted-foreground)] transition hover:border-[var(--primary)] hover:bg-[var(--accent)] hover:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
@@ -203,8 +231,7 @@ function ExpandedMacroEditor({
           </div>
           <div className="relative flex min-h-0 flex-1 flex-col">
             <textarea
-              ref={textareaRef}
-              value={localValue}
+              ref={setBoxRef}
               onChange={handleChange}
               onKeyDown={handleKeyDown}
               onSelect={refreshCompletion}
@@ -539,6 +566,8 @@ export function MacroTextarea({
   const [showMacroRef, setShowMacroRef] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
   const macroCompletionEnabled = showMacroReference && !readOnly;
+  // Before the macro completion, so it reads the box after a change made elsewhere is in.
+  const boxRef = useTextareaValue(value);
   const {
     textareaRef: completionTextareaRef,
     completion,
@@ -549,11 +578,12 @@ export function MacroTextarea({
   } = useMacroCompletion(macroCompletionEnabled && !expanded && !(showMarkdownPreview && showPreview), value);
   const setTextareaRef = useCallback(
     (node: HTMLTextAreaElement | null) => {
+      boxRef.current = node;
       completionTextareaRef.current = node;
       if (typeof textareaRef === "function") textareaRef(node);
       else if (textareaRef) (textareaRef as MutableRefObject<HTMLTextAreaElement | null>).current = node;
     },
-    [completionTextareaRef, textareaRef],
+    [boxRef, completionTextareaRef, textareaRef],
   );
 
   const handleExpandedClose = useCallback(() => {
@@ -669,7 +699,6 @@ export function MacroTextarea({
         ) : (
           <textarea
             ref={setTextareaRef}
-            value={value}
             onChange={handleChange}
             onBlur={handleBlur}
             onFocus={handleFocus}

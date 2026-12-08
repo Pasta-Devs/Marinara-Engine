@@ -29,10 +29,13 @@ export function useQuoteFormatter() {
 
   return useCallback(
     (value: string) => {
+      const formatted = formatTextQuotes(value, quoteFormat);
+      // Nothing to rewrite: leave the caret alone. Setting it after every keystroke ended the browser's undo step, so
+      // Ctrl+Z took back one character at a time (QC panel 6, p3-02).
+      if (formatted === value) return value;
+
       const activeInput = getActiveTextInput(value);
       const selection: TextSelectionSnapshot | null = activeInput ? captureTextSelection(activeInput) : null;
-
-      const formatted = formatTextQuotes(value, quoteFormat);
 
       if (selection && activeInput && activeInput.value !== formatted) {
         activeInput.value = formatted;
