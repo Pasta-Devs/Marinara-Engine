@@ -537,10 +537,17 @@ html[data-marinara-effects-paused="true"] .mari-topbar-status::before {
     translate: 0 -50%;
   }
 
-  /* The mirrored bar has More on the left: the pill sits inside it there. */
-  .mari-topbar[data-sidebar-side="left"] .mari-topbar-status {
+  /* More is on the left when the bar runs the other way, under Sidebar side Left or in right-to-left text, and the
+     pill sits beside it there. With both, More and the pill are back on the right. */
+  .mari-topbar[data-sidebar-side="left"] .mari-topbar-status,
+  :where([dir="rtl"]) .mari-topbar .mari-topbar-status {
     right: auto;
     left: calc(4px + 4.25rem);
+  }
+
+  :where([dir="rtl"]) .mari-topbar[data-sidebar-side="left"] .mari-topbar-status {
+    right: calc(4px + 4.25rem);
+    left: auto;
   }
 
   .mari-topbar-status > span:not(.mari-topbar-status__head) {

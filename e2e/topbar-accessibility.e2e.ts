@@ -140,7 +140,7 @@ test("phone More keeps core navigation visible and retains extension actions", a
   await expect(page.getByRole("menuitem", { name: "Chats", exact: true })).toBeVisible();
 });
 
-test("phone Sidebar side Left mirrors the bar and opens More from the left edge (#10418)", async ({
+test("phone Sidebar side Left mirrors the bar, and More and its menu keep together in either text direction (#10418)", async ({
   page,
 }, testInfo) => {
   test.skip(!testInfo.project.name.startsWith("mobile-"), "The More button is the phone-width bar's.");
@@ -159,38 +159,60 @@ test("phone Sidebar side Left mirrors the bar and opens More from the left edge 
     const rect = await box(locator);
     return rect.x + rect.width / 2;
   };
+  const setSidebarSide = async (side: "left" | "right") => {
+    await page.evaluate(async (nextSide) => {
+      const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+      useUIStore.getState().setSidebarSide(nextSide);
+    }, side);
+    if (side === "left") await expect(topbar).toHaveAttribute("data-sidebar-side", "left");
+    else await expect(topbar).not.toHaveAttribute("data-sidebar-side");
+  };
+  // More sits at the bar's far end, away from Home, and its menu opens under it at that edge of the screen.
+  const openMoreAt = async (edge: "left" | "right", label: string) => {
+    const moreBox = await box(more);
+    const moreCenter = moreBox.x + moreBox.width / 2;
+    if (edge === "left") expect(moreBox.x, `More at the left edge (${label})`).toBeLessThan(16);
+    else expect(moreBox.x + moreBox.width, `More at the right edge (${label})`).toBeGreaterThan(viewportWidth - 16);
+    expect((await centerX(home)) < moreCenter, `Home away from More (${label})`).toBe(edge === "right");
+    await more.click();
+    await expect(menu).toBeVisible();
+    const menuBox = await box(menu);
+    expect(menuBox.x, `menu under More (${label})`).toBeLessThanOrEqual(moreCenter);
+    expect(menuBox.x + menuBox.width, `menu under More (${label})`).toBeGreaterThanOrEqual(moreCenter);
+    expect(menuBox.x).toBeGreaterThanOrEqual(0);
+    expect(menuBox.x + menuBox.width).toBeLessThanOrEqual(viewportWidth);
+    expect(menuBox.y).toBeGreaterThanOrEqual(moreBox.y + moreBox.height - 1);
+  };
 
-  // Right, the default: Home on the left, More on the right, and its menu at the right edge.
-  expect(await centerX(home)).toBeLessThan(await centerX(more));
-  await more.click();
-  await expect(menu).toBeVisible();
-  const rightMenu = await box(menu);
-  expect(rightMenu.x + rightMenu.width).toBeGreaterThan(viewportWidth - 16);
+  // Right, the default: Home on the left, More and its menu on the right.
+  await openMoreAt("right", "Right");
   await page.keyboard.press("Escape");
   await expect(menu).toBeHidden();
   await expect(more).toBeFocused();
 
-  await page.evaluate(async () => {
-    const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
-    useUIStore.getState().setSidebarSide("left");
-  });
-  await expect(topbar).toHaveAttribute("data-sidebar-side", "left");
-  // Left: More moves to the left, Home to the right, and the menu hangs from the left edge under More.
-  expect(await centerX(home)).toBeGreaterThan(await centerX(more));
-  await more.click();
-  await expect(menu).toBeVisible();
-  const leftMenu = await box(menu);
-  const moreBox = await box(more);
-  expect(leftMenu.x).toBeGreaterThanOrEqual(0);
-  expect(leftMenu.x).toBeLessThan(16);
-  expect(leftMenu.x + leftMenu.width).toBeLessThanOrEqual(viewportWidth);
-  expect(leftMenu.x).toBeLessThanOrEqual(moreBox.x + moreBox.width / 2);
-  expect(leftMenu.y).toBeGreaterThanOrEqual(moreBox.y + moreBox.height - 1);
+  // Left: More and its menu move to the left, Home to the right.
+  await setSidebarSide("left");
+  await openMoreAt("left", "Left");
   // The keyboard works the menu as before: the first row has focus, and Escape gives it back to More.
   await expect(menu.getByRole("menuitem").first()).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(menu).toBeHidden();
   await expect(more).toBeFocused();
+
+  // Right-to-left text (a downloaded pack) runs the bar the other way, like the docked sidebar: Right puts More on
+  // the left, Left on the right, and the menu follows More.
+  await page.evaluate(() => {
+    document.documentElement.dir = "rtl";
+  });
+  for (const [side, edge] of [
+    ["left", "right"],
+    ["right", "left"],
+  ] as const) {
+    await setSidebarSide(side);
+    await openMoreAt(edge, `${side === "left" ? "Left" : "Right"} in right-to-left text`);
+    await page.keyboard.press("Escape");
+    await expect(menu).toBeHidden();
+  }
 });
 
 test("stacked dialogs keep focus in the top dialog and IME Escape does not dismiss it", async ({ page }, testInfo) => {

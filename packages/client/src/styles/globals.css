@@ -5762,6 +5762,23 @@ strong {
   right: max(0.5rem, var(--mari-safe-area-inset-right));
 }
 
+/* The phone bar's More menu hangs under More: from the right edge, or from the left one when the bar runs the other
+   way, under Sidebar side Left or in right-to-left text. With both, More and the menu are back on the right. */
+.mari-topbar-more-menu {
+  right: max(0.5rem, var(--mari-safe-area-inset-right));
+}
+
+.mari-topbar-more-menu[data-sidebar-side="left"],
+:where([dir="rtl"]) .mari-topbar-more-menu {
+  right: auto;
+  left: max(0.5rem, var(--mari-safe-area-inset-left));
+}
+
+:where([dir="rtl"]) .mari-topbar-more-menu[data-sidebar-side="left"] {
+  right: max(0.5rem, var(--mari-safe-area-inset-right));
+  left: auto;
+}
+
 .mari-shell-panel-slot {
   transition: width 220ms cubic-bezier(0.16, 1, 0.3, 1);
   contain: layout paint;

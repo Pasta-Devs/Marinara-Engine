@@ -797,7 +797,7 @@ function TopbarMoreMenu({
   headerRef: RefObject<HTMLElement | null>;
   phoneTopbar: boolean;
   compactAppHeader: boolean;
-  /** The mirrored bar has More on the left: the menu hangs from the left edge, under it. */
+  /** Sidebar side Left mirrors the bar, so More, and its menu under it, move to the other edge. */
   onLeft: boolean;
 }) {
   const { t } = useTranslation();
@@ -904,6 +904,8 @@ function TopbarMoreMenu({
       role="menu"
       aria-label={t("navigation.topbar.moreMenu")}
       data-component="TopbarMoreMenu"
+      // Its edge, under More, is set in globals.css, which also flips it for right-to-left text.
+      data-sidebar-side={onLeft ? "left" : undefined}
       onKeyDown={handleMenuKeyDown}
       style={{
         top: menuTop + 4,
@@ -911,12 +913,7 @@ function TopbarMoreMenu({
         backgroundColor: "var(--background)",
         backgroundImage: "linear-gradient(var(--card), var(--card))",
       }}
-      className={cn(
-        "mari-chrome-token-scope fixed z-[9000] w-[min(16.5rem,calc(100vw-1rem))] overflow-y-auto overscroll-contain rounded-xl border border-[var(--marinara-chat-chrome-panel-border)] p-1.5 text-[var(--foreground)] shadow-2xl",
-        onLeft
-          ? "left-[max(0.5rem,var(--mari-safe-area-inset-left))]"
-          : "right-[max(0.5rem,var(--mari-safe-area-inset-right))]",
-      )}
+      className="mari-topbar-more-menu mari-chrome-token-scope fixed z-[9000] w-[min(16.5rem,calc(100vw-1rem))] overflow-y-auto overscroll-contain rounded-xl border border-[var(--marinara-chat-chrome-panel-border)] p-1.5 text-[var(--foreground)] shadow-2xl"
     >
       {items.map((item) => (
         <button
@@ -968,7 +965,10 @@ function TopbarMoreMenu({
         title={label}
         className={cn(
           TOPBAR_PANEL_BUTTON_CLASS,
-          compactAppHeader ? "ml-auto md:hidden" : "ml-auto sm:hidden",
+          // More keeps to the bar's far end in either text direction: the free space goes on its Home side, the
+          // row's start, or its end when Sidebar side Left reverses the row.
+          onLeft ? "me-auto" : "ms-auto",
+          compactAppHeader ? "md:hidden" : "sm:hidden",
           open
             ? TOPBAR_ACTIVE_BUTTON_CLASS
             : "text-[var(--muted-foreground)] hover:text-[var(--marinara-chat-chrome-button-text-hover)]",
