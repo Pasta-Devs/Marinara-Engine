@@ -4,6 +4,7 @@ import {
   type GenerateRequestInput,
   type RoleplayCommandActivity,
 } from "@marinara-engine/shared";
+import { parseExtra } from "../../services/generation/prompt-attachments.js";
 import { currentRoomGeneration } from "../../services/multiplayer/generation-policy.js";
 import { commitSpatialOwnerTurn, SpatialOwnerTurnError } from "../../services/spatial-context/owner-turn.js";
 import type { createChatsStorage } from "../../services/storage/chats.storage.js";
@@ -16,7 +17,7 @@ export type ReplyPart = { content: string; start: number; message: any; activity
 export interface SaveGeneratedReplyContext {
   chats: Pick<
     ReturnType<typeof createChatsStorage>,
-    "addSwipe" | "getMessage" | "updateMessageContent" | "createMessage" | "removeMessage"
+    "addSwipe" | "getMessage" | "updateMessageContent" | "updateMessageExtra" | "createMessage" | "removeMessage"
   >;
   reply: GenerationOutput;
   input: Pick<
@@ -71,6 +72,9 @@ export async function saveGeneratedReply(
     const targetMessage = (await chats.getMessage(input.continueMessageId)) ?? continueTargetMessage;
     continuedSource = appendContinuationMessageContent(targetMessage?.content, fullResponse, input.continueAddsNewline);
     savedMsg = await chats.updateMessageContent(input.continueMessageId, continuedSource);
+    // A reply the user stopped is finished once continued: its Stopped tag goes.
+    if (parseExtra(savedMsg?.extra).stoppedByUser === true)
+      savedMsg = (await chats.updateMessageExtra(input.continueMessageId, { stoppedByUser: null })) ?? savedMsg;
     savedSwipeIndex =
       typeof savedMsg?.activeSwipeIndex === "number" && Number.isInteger(savedMsg.activeSwipeIndex)
         ? savedMsg.activeSwipeIndex

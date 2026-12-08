@@ -58,7 +58,8 @@ try {
   assert.equal(regen.savedMsg.content, "Hi again.");
   assert.equal((await chats.listMessages(chat.id)).length, 1);
 
-  // A continue appends to the message and hands back its whole new content.
+  // A continue appends to the message and hands back its whole new content; a Stopped tag goes (p11-04).
+  await chats.updateMessageExtra(fresh.savedMsg.id, { stoppedByUser: true });
   const continued = await saveGeneratedReply(
     context({ input: { ...context().input, continueMessageId: fresh.savedMsg.id } }),
     " More.",
@@ -66,6 +67,11 @@ try {
   assert.equal(continued.continuedSource, "Hi again. More.");
   assert.equal(continued.savedMsg.content, "Hi again. More.");
   assert.equal(continued.savedSwipeIndex, 1);
+  const continuedExtra = (await chats.getMessage(fresh.savedMsg.id))?.extra;
+  assert.notEqual(
+    (typeof continuedExtra === "string" ? JSON.parse(continuedExtra) : continuedExtra)?.stoppedByUser,
+    true,
+  );
 
   // With Advanced Memory, a reply with scene breaks is saved as one message per part, the last one returned.
   const whole = "Scene one.\n\n***\n\nScene two.\n\n---\n\nScene three.";

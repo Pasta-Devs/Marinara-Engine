@@ -12891,6 +12891,7 @@
   "ui.chat.chatmessage.clearCachedVoiceFailed": "Could not clear cached voice. Please try again.",
   "ui.chat.chatmessage.cloneFromHere": "Clone from here",
   "ui.chat.chatmessage.continue": "Continue",
+  "ui.chat.chatmessage.stoppedTag": "Stopped",
   "ui.chat.chatmessage.couldNotSaveThatEdit": "Could not save that edit. Your changes are still here so you can try again.",
   "ui.chat.chatmessage.couldNotSwitchMessageVersions": "Could not switch message versions.",
   "ui.chat.chatmessage.deselectMessage": "Deselect message",

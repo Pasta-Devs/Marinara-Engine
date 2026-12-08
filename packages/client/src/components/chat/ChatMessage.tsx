@@ -4192,6 +4192,19 @@ export const ChatMessage = memo(function ChatMessage({
       noticeDisplay={roleplayCommandNoticeDisplay}
     />
   );
+  // A reply the user stopped part way says so, with Continue when it is the chat's last message (p11-04).
+  const stoppedNotice =
+    !isUser && !isStreaming && extra.stoppedByUser === true ? (
+      <div className="mari-msg-stopped">
+        <span className="mari-msg-stopped__tag">{localizeUi("ui.chat.chatmessage.stoppedTag")}</span>
+        {onContinueMessage ? (
+          <button type="button" className="mari-msg-stopped__continue" onClick={onContinueMessage}>
+            <FastForward size={12} aria-hidden="true" />
+            {localizeUi("ui.chat.chatmessage.continue")}
+          </button>
+        ) : null}
+      </div>
+    ) : null;
   const roleplayBubbleContent = isHiddenCollapsed ? (
     <HiddenFromAIMessageSummary
       roleplay={isRoleplay}
@@ -4250,6 +4263,7 @@ export const ChatMessage = memo(function ChatMessage({
           </>
         )}
       </div>
+      {stoppedNotice}
       {roleplayCommandResults}
       {(translatedText || isTranslating) && !showTranslationOnly && (
         <div className="mt-2 border-t border-white/10 pt-2">
@@ -5797,6 +5811,7 @@ export const ChatMessage = memo(function ChatMessage({
                     </>
                   )}
                 </div>
+                {stoppedNotice}
                 {/* Translation */}
                 {(translatedText || isTranslating) && !showTranslationOnly && (
                   <div className="mt-2 border-t border-[var(--border)] pt-2">

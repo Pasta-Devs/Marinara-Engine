@@ -20,6 +20,7 @@ import type {
 import type { CharacterMap, PersonaInfo } from "../components/chat/chat-area.types";
 import { api } from "../lib/api-client";
 import { useAgentStore } from "./agent.store";
+import { useConversationRevealStore } from "./conversation-reveal.store";
 import { useGameStateStore } from "./game-state.store";
 
 const STORAGE_KEY = "marinara-active-chat-id";
@@ -649,6 +650,9 @@ export const useChatStore = create<ChatState>()(
       for (const targetChatId of new Set(targetIds)) {
         void abortGenerationForChat(targetChatId, abortControllers.get(targetChatId)).catch(() => {});
       }
+      // Stop also ends a Conversation reply's lines still showing one by one: the rest shows at once (p11-04).
+      for (const targetChatId of new Set([...targetIds, ...(chatId ? [] : activeChatId ? [activeChatId] : [])]))
+        useConversationRevealStore.getState().flush(targetChatId);
       // QC Nov 22 AX1: the user pressed Stop; a screen reader hears that the reply stopped.
       if (targetIds.some((id) => abortControllers.has(id))) queueAnnouncement(translate("chat.announce.stopped"));
     },

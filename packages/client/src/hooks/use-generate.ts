@@ -4011,8 +4011,16 @@ export function useGenerate() {
                   createdAt,
                   updatedAt: createdAt,
                 }));
-              unpersistedPartialMessage = created;
-              persistedMessages.set(created.id, created);
+              // A reply the user stopped is marked, so it does not read as finished (p11-04).
+              const stoppedReply =
+                abortController.signal.aborted && !replyErrorSeen && partialRole === "assistant"
+                  ? await api
+                      .patch<Message>(`/chats/${params.chatId}/messages/${created.id}/extra`, { stoppedByUser: true })
+                      .catch(() => null)
+                  : null;
+              const savedReply = stoppedReply ?? created;
+              unpersistedPartialMessage = savedReply;
+              persistedMessages.set(savedReply.id, savedReply);
             } catch (error) {
               console.warn(
                 "[use-generate] Failed to persist stopped partial message; keeping cache-only fallback",
