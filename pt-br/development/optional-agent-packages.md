@@ -1192,6 +1192,70 @@ for (const book of books) {
 }
 ```
 
+### Capability API 1.845: Forms e a roupa padrão, palavras-chave de Form
+
+- Uma Form em uso cuja prosa substitui Appearance retira a roupa padrão do card. `wardrobe.active(ownerId, { chatId })`
+  retorna então `outfit: null` sem `outfitIsDefault`, a menos que o chat tenha escolhido uma roupa para usar sobre a Form. Uma
+  Form sem prosa mantém a padrão. Escolher a roupa padrão onde ela já seria usada informa
+  `outfitIsDefault: true`.
+- Forms também aceitam tags de palavra-chave: `wardrobe.list` dá a elas `triggerTags`, e `wardrobe.setTags` as mantém.
+  Engines mais antigos descartam as palavras-chave em Forms.
+
+### Capability API 1.843: tags de palavra-chave
+
+As tags de uma roupa podem funcionar como palavras-chave (as de uma Form também, desde a 1.845). Quando uma das duas últimas mensagens cita uma palavra-chave (palavra inteira, sem distinguir maiúsculas de minúsculas), `<current_wardrobe>` lembra ao narrador que o proprietário tem essa roupa ou Form, no máximo três por pessoa e turno. As próprias tags nunca são enviadas ao modelo.
+
+- `wardrobe.list(ownerId)` dá a cada item `triggerTags`: as tags que são palavras-chave, um subconjunto de `tags`, vazio quando não há nenhuma (e em forms antes da 1.845). Engines mais antigos omitem o campo.
+- `wardrobe.setTags(ownerId, itemId, tags, { triggerTags })` define quais tags são palavras-chave. Entradas que não estão em `tags` são descartadas. Forms as aceitam desde a 1.845. Sem `triggerTags`, as palavras-chave armazenadas continuam onde a tag delas ainda existe, então remover uma tag remove a palavra-chave dela. A chamada continua retornando as tags como armazenadas; leia `list` para obter as palavras-chave. Engines mais antigos ignoram as opções.
+
+```ts
+const { wardrobe } = context.api.runtime;
+// Make "party" bring up the club outfit when the chat mentions it.
+await wardrobe?.setTags(villagerId, "club", ["party", "night"], { triggerTags: ["party"] });
+```
+
+### Capability API 1.842: a roupa padrão
+
+Um card pode marcar uma roupa como padrão: o que um chat usa enquanto não escolhe nenhuma roupa. Ela funciona como uma roupa escolhida no prompt e para imagens e sprites, mas não acrescenta um lembrete após o histórico.
+
+- `wardrobe.list(ownerId)` marca esse item com `default: true`. Os outros itens e os Engines mais antigos omitem o campo.
+- `wardrobe.active(ownerId, { chatId })` retorna a padrão como `outfit` quando o chat não escolheu nenhuma, com `outfitIsDefault: true`. Quando o chat retirou a roupa, inclusive a padrão, `outfit` é `null` e `outfitOff: true`.
+- `wardrobe.setActive(ownerId, { chatId, outfitId: null })` limpa a escolha, o que coloca a padrão de volta. `setActive(ownerId, { chatId, outfitOff: true })` retira a roupa, inclusive a padrão. Passar `outfitOff` e `outfitId` juntos lança um erro. Engines mais antigos ignoram `outfitOff`, então verifique `capabilityApi` primeiro quando isso importar.
+
+```ts
+const { wardrobe } = context.api.runtime;
+const now = await wardrobe?.active(villagerId, { chatId });
+// Swimming: take everything off, even the usual clothes, until the scene puts something on.
+if (now?.outfit) await wardrobe?.setActive(villagerId, { chatId, outfitOff: true });
+```
+
+### Capability API 1.841: tags de guarda-roupa
+
+Itens de guarda-roupa podem ter tags, como `date`, `formal` ou `sportswear`. Os usuários as adicionam no editor de card para rotular roupas, e elas nunca são enviadas a um modelo, então um pacote pode escolher ou ordenar roupas pela tag sem uma chamada ao modelo.
+
+- Os itens de `wardrobe.list(ownerId)` têm `tags`: um array de strings, vazio quando o item não tem nenhuma. Engines mais antigos omitem o campo.
+- `wardrobe.setTags(ownerId, itemId, tags)` substitui as tags de um item e deixa o restante do card intacto. Ela retorna as tags como armazenadas: sem espaços nas pontas, no máximo 40 caracteres cada e 20 por item, com duplicatas descartadas sem distinguir maiúsculas de minúsculas (a primeira grafia fica). `[]` as limpa. Ela espera a sua vez junto com os salvamentos desse card pelo editor e não cria uma versão do card. Exige `character-write` e lança um erro para um proprietário ou item desconhecido. Engines mais antigos não têm essa função, então verifique se ela existe.
+
+Como toda gravação de pacote em um card, uma mudança de tags pode ser sobrescrita quando o usuário salva um rascunho desse card aberto no editor antes dela; o editor envia todo o guarda-roupa. Use `setTags` em vez de `resources.updateCharacterExtensions` para tags: essa chamada substitui todo o valor de `wardrobe`, então qualquer item que o pacote não enviou de volta se perde.
+
+Por exemplo, um agente de aplicativo veste dois aldeões para um encontro com uma das roupas `date` deles, e um pacote gerenciador adiciona tags uma vez a um guarda-roupa sem tags:
+
+```ts
+const { wardrobe } = context.api.runtime;
+const items = (await wardrobe?.list(villagerId)) ?? [];
+// Tags keep the spelling the user typed, so compare without case.
+const dateOutfits = items.filter(
+  (item) => item.kind === "outfit" && item.tags?.some((tag) => tag.toLowerCase() === "date"),
+);
+const outfit = dateOutfits[Math.floor(Math.random() * dateOutfits.length)];
+if (outfit) save.villagers[villagerId].outfitId = outfit.id;
+
+// A manager with character-write: one model run suggests tags, then each item is written alone.
+for (const [itemId, tags] of Object.entries(suggestedTags)) {
+  await wardrobe?.setTags?.(villagerId, itemId, tags);
+}
+```
+
 <a id="capability-api-1840-package-calls-follow-the-connections-prompt-caching"></a>
 
 ### Capability API 1.840: as chamadas de pacote seguem o cache de prompt da conexão
@@ -1199,6 +1263,35 @@ for (const book of books) {
 Uma chamada de `chatComplete` por `api.runtime.languageModels` segue as configurações **Enable prompt caching**, **Cache depth** e **Extended token caching (1 hour)** da conexão, como qualquer outra chamada nessa conexão. As seções 1.814 e 1.815 explicam o que cada configuração faz com uma chamada de pacote.
 
 Antes da 1.840, a Anthropic guardava em cache uma chamada marcada mesmo com o cache da conexão desligado, mas nunca uma sem marcação; o OpenRouter não recebia `cache_control` em uma chamada de pacote; o Claude (Subscription) só usava o cache de 1 hora da conexão nas chamadas marcadas e nunca usava `"5m"`; e `cacheTtl` prevalecia sobre o cache de 1 hora da conexão. Um pacote não precisa de nenhuma mudança. Declare 1.840 só quando ele depender desse comportamento.
+
+### Capability API 1.839: guarda-roupa
+
+`api.runtime.wardrobe` lê o guarda-roupa criado para um personagem ou persona. A ausência de `wardrobe` indica um Engine mais antigo. Um agente de aplicativo pode manter escolhas de roupa no próprio save sem mudar as escolhas de um chat.
+
+- `list(ownerId)` retorna itens `{ id, name, kind, description, spriteFolder, pictures }`. `kind` é `"outfit"` ou `"form"`, `description` é a prosa do item, e `spriteFolder` é o nome da pasta vinculada ou null quando ela está desvinculada ou excluída. As imagens têm um `index` e um `label` opcional da legenda salva, nunca um caminho de armazenamento. Proprietários desconhecidos retornam uma lista vazia.
+- `readPicture(ownerId, itemId, index)` retorna `{ base64, mimeType }`, ou null quando a imagem não existe mais. Essas leituras não exigem permissão.
+- `active(ownerId, { chatId })` lê `{ outfit, form }` do chat com `chat-read`. Chats ausentes e ids de itens que não existem mais retornam espaços null.
+- `setActive(ownerId, { chatId, outfitId?, formId? })` muda as escolhas do chat com `chat-write`. Espaços omitidos continuam como estão; null limpa um espaço. Cada id deve identificar um item existente do tipo correspondente. O narrador, o Illustrator e os sprites seguem a nova escolha a partir da próxima resposta. Um chat aberto a mostra assim que recarrega o chat, o que ele faz depois de cada resposta, então uma mudança feita durante um turno (um agente tracker) aparece com essa resposta; uma mudança feita enquanto o chat está parado aparece na próxima.
+
+`sprites.resolve` também aceita `wardrobeItem`, o id do item. A pasta dele, se ainda existir, tem prioridade sobre `outfit`; um item desconhecido ou uma pasta excluída mantém a correspondência habitual de roupas. Ela usa a mesma regra de pastas do chat: Outfits permitem substitutos para expressões ausentes, enquanto uma Form fica na própria pasta para uma família de sprites que essa pasta contém. A rota de cliente `/api/sprites/:ownerId/match` aceita o mesmo parâmetro.
+
+Por exemplo, um agente de aplicativo veste um aldeão com "Rain gear" no próprio save e mostra o sprite feliz dessa roupa. Se nenhum sprite salvo corresponder, ele lê as imagens do guarda-roupa como referências para a geração de imagens:
+
+```ts
+const { wardrobe, sprites } = context.api.runtime;
+const item = (await wardrobe?.list(villagerId))?.find((entry) => entry.name === "Rain gear");
+if (item) {
+  save.villagers[villagerId].outfitId = item.id;
+  const picture = await sprites?.resolve(villagerId, {
+    kind: "expression", expression: "happy", wardrobeItem: item.id,
+  });
+  if (picture?.source === "selected" || picture?.source === "library") return picture.sprite.url;
+  const references = (await Promise.all(item.pictures.map(({ index }) =>
+    wardrobe!.readPicture(villagerId, item.id, index),
+  ))).filter((image) => image !== null).map((image) => image.base64);
+  // Pass `referenceImages: references` when generating the missing happy picture.
+}
+```
 
 <a id="capability-api-1838-persona-records-carry-the-card"></a>
 

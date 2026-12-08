@@ -47,6 +47,8 @@ As seções que você vê dependem do modo do chat. A seção **Impersonate** é
 - **Advanced Parameters** (parâmetros avançados): substitui configurações de geração, como a temperatura, neste chat. Veja [Parâmetros de geração](../prompts/generation-parameters.md).
 - **Persona**: quem você interpreta. Veja [Escolhendo a persona de um chat](../characters/choosing-your-persona.md). (Conversation, Roleplay.)
 - **Characters** (personagens): os personagens do chat. (Conversation, Roleplay.)
+- **Wardrobe** (guarda-roupa): a roupa e a Form (forma) que cada personagem e a sua persona usam neste chat. O menu de cada item mostra a descrição dele. Sem roupa escolhida, a roupa padrão do card é usada e o menu mostra **Default (name)** (padrão: nome); **None** (nenhuma) a retira. Uma Form com texto próprio também retira a padrão. A padrão também é listada pelo nome: escolhê-la ali a usa como roupa completa, com lembrete depois do histórico do chat, sobre qualquer Form. O botão de expandir ao lado de um item em uso o mostra por completo, e **Edit in card** (editar no card) abre o card nesse item. Veja [Vista um personagem com o guarda-roupa](../characters/creating-and-editing-characters.md#dress-a-character-with-the-wardrobe). (Aparece só quando um card do chat tem guarda-roupa.)
+
 - **Ruleset** (Conjunto de regras): joga o chat com um conjunto de regras de mesa, com testes de dados e fichas de personagem. Veja [Roleplay: jogar com um conjunto de regras](../roleplay/rulesets.md). (Roleplay.)
 - **Party** (equipe): substitui **Persona** e **Characters** e junta as duas em um lugar só. (Game.)
 - **Group Chat** (chat em grupo): quem fala em um grupo. Veja [Chats em grupo](group-chats.md). (Chats com mais de um personagem.)
