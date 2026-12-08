@@ -82,7 +82,7 @@ export function receiptSummary(result: MariWorkspaceActionResult, t: Localize, l
     // A lorebook's entries count apart from its fields: "New lorebook · 3 fields · 3 entries".
     const entries = result.changes.filter(isEntryList);
     const entryCount = entries.reduce((total, { count: n }) => total + n.added + n.edited + n.removed, 0);
-    const fieldCount = result.changes.length - entries.length + (result.moreChanges ?? 0);
+    const fieldCount = receiptFieldCount(result);
     return [
       t("ui.chat.marichangereceipt.newRecord", { thing }),
       t("ui.chat.marichangereceipt.fieldCount", { count: fieldCount }),
@@ -102,6 +102,16 @@ export function receiptSummary(result: MariWorkspaceActionResult, t: Localize, l
   return count > shown.length
     ? t("ui.chat.marichangereceipt.changedMore", { fields: shown.join(", "), count: count - shown.length })
     : t("ui.chat.marichangereceipt.changed", { fields: list(shown) });
+}
+
+/**
+ * How many fields a receipt names, for its head and its "Show all N fields" alike (QC panel 6 p11-02): a new
+ * record's entry lists count as entries, not fields.
+ */
+export function receiptFieldCount(result: MariWorkspaceActionResult): number {
+  const changes = result.changes ?? [];
+  const entryLists = result.status === "created" ? changes.filter(isEntryList).length : 0;
+  return changes.length - entryLists + (result.moreChanges ?? 0);
 }
 
 /** "Undo until 19:05" when it ends today, "Undo until tomorrow, 19:05" next day, nothing while it is more than a day away. */
@@ -333,6 +343,8 @@ function ListBody({ change, folded }: { change: Extract<MariChangeExcerpt, { kin
     change.count.removed -
     (change.added.length + change.edited.length + change.removed.length);
   if (change.items?.length) {
+    // The entries drawn are the items: everything else counts as "+N more", so the head's entry count adds up.
+    const hiddenItems = change.count.added + change.count.edited + change.count.removed - change.items.length;
     return (
       <div className="mari-receipt__entries">
         {change.items.map((item) => (
@@ -370,8 +382,8 @@ function ListBody({ change, folded }: { change: Extract<MariChangeExcerpt, { kin
             ) : null}
           </div>
         ))}
-        {hidden > 0 ? (
-          <span className="mari-receipt__muted">{t("ui.chat.marichangereceipt.more", { count: hidden })}</span>
+        {hiddenItems > 0 ? (
+          <span className="mari-receipt__muted">{t("ui.chat.marichangereceipt.more", { count: hiddenItems })}</span>
         ) : null}
       </div>
     );
@@ -837,7 +849,8 @@ export function MariChangeReceipt({
       {results.map((result, index) => {
         const open = openRecords.has(index);
         const changes = result.changes ?? [];
-        const total = changes.length + (result.moreChanges ?? 0);
+        const total = receiptFieldCount(result);
+        const changeCount = changes.length + (result.moreChanges ?? 0);
         const recordPending = mariReceiptReviewIds(result).flatMap((id) => {
           const approval = controls?.pending.get(id);
           return approval ? [approval] : [];
@@ -901,7 +914,7 @@ export function MariChangeReceipt({
                 </div>
               </div>
             ) : null}
-            {(multi ? total > 0 : total > 1 || foldHides(key)) ? (
+            {(multi ? changeCount > 0 : changeCount > 1 || foldHides(key)) ? (
               <button type="button" className="mari-receipt__more" aria-expanded={open} onClick={() => toggle(index)}>
                 {open
                   ? t("ui.chat.marichangereceipt.showLess")

@@ -25,7 +25,7 @@ import {
 } from "../../../packages/server/src/services/professor-mari/workspace-agent.service.js";
 import { recordMariReceiptOutcome } from "../../../packages/server/src/routes/professor-mari-workspace.routes.js";
 import { createChatsStorage } from "../../../packages/server/src/services/storage/chats.storage.js";
-import { receiptSummary } from "../../../packages/client/src/components/chat/MariChangeReceipt.js";
+import { receiptFieldCount, receiptSummary } from "../../../packages/client/src/components/chat/MariChangeReceipt.js";
 
 function applied(preview: MariDbRowChange[], approvalId?: string): MariDbCommandResult {
   return {
@@ -869,6 +869,33 @@ assert.match(
     },
   });
   assert.deepEqual(changes.map((change) => change.field).sort(), ["css", "name"]);
+}
+
+// QC panel 6 p11-02: a new lorebook's head and its "Show all" count the same fields; entries count apart.
+{
+  const created = {
+    status: "created",
+    resource: { kind: "lorebook", id: "b" },
+    changes: [
+      { field: "name", kind: "value", before: "", after: "Harbor" },
+      { field: "description", kind: "text", before: "", after: "Docks." },
+      {
+        field: "entries",
+        kind: "list",
+        added: ["A", "B"],
+        edited: [],
+        removed: [],
+        count: { added: 6, edited: 0, removed: 0 },
+        items: [{ name: "A" }, { name: "B" }],
+      },
+    ],
+    moreChanges: 1,
+  } as unknown as MariWorkspaceActionResult;
+  assert.equal(receiptFieldCount(created), 3);
+  assert.match(
+    receiptSummary(created, (key, options) => `${key}:${JSON.stringify(options ?? {})}`, "en"),
+    /"count":3/u,
+  );
 }
 
 console.log("change-receipt regression passed");
