@@ -242,6 +242,7 @@ import {
   Loader2,
   LayoutGrid,
   CalendarClock,
+  ChevronRight,
 } from "lucide-react";
 import { ConversationTimeZoneSelect } from "../chat/ConversationTimeZoneSelect";
 import {
@@ -2957,10 +2958,13 @@ function ImageGenerationSettings() {
       type="button"
       id={id ? getSettingsControlAnchorId(id) : undefined}
       onClick={() => openImageSettings(tab)}
-      className="grid min-h-8 scroll-mt-3 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-md px-2 text-start text-xs transition-colors hover:bg-[var(--secondary)]"
+      title={localizeUi("imageSettings.generations.open")}
+      className="grid min-h-8 scroll-mt-3 grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 rounded-md px-2 text-start text-xs transition-colors hover:bg-[var(--secondary)]"
     >
       <span className="min-w-0 truncate text-[var(--foreground)]">{label}</span>
       <span className="truncate text-[var(--muted-foreground)]">{value}</span>
+      {/* Read-only here: the chevron says the line opens Image settings, where the value is changed. */}
+      <ChevronRight size="0.8125rem" aria-hidden="true" className="text-[var(--muted-foreground)]" />
     </button>
   );
 
