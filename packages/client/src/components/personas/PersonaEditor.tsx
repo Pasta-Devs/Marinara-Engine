@@ -1,5 +1,6 @@
 import { scrollBehavior } from "../../lib/reduced-motion";
 import { focusAvatarCrop } from "../../lib/avatar-default-crop";
+import { cardGalleryTileSrc } from "../../lib/card-gallery-tile-src";
 import { Images as VersionImagesIcon } from "lucide-react";
 import { CardProseSectionHeader, type CardProseSectionHeaderProps } from "../cards/CardProse";
 import { CardImagesTab } from "../cards/CardImagesTab";
@@ -836,7 +837,7 @@ function PersonaGalleryTab({
                     onClick={() => (selectingImages ? toggleImageSelection(image.id) : setLightbox(image))}
                   >
                     <img
-                      src={image.url}
+                      src={cardGalleryTileSrc(image.url)}
                       alt={image.prompt || personaName || "Persona image"}
                       loading="lazy"
                       decoding="async"

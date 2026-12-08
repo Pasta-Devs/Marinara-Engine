@@ -54,9 +54,10 @@ To find a script, type in **Search regexes**. It matches script names and patter
 2. Click the folder icon on a script row to open **Move to folder**.
 3. Pick the folder. To move a script out, pick **No folder (top level)**.
 
-Click a folder name to expand or collapse it. Turn the folder switch off to pause its scripts across chats. The header shows **Paused**. Each script keeps its saved switch position. A script that is enabled but sits in a paused folder shows a gray switch and a **Paused by folder** label. Deleting the folder moves its scripts to the top level, where they follow their own switches.
+Click a folder name to expand or collapse it. Turn the folder switch off to pause its scripts across chats. The header shows **Paused**. Each script keeps its saved switch position. A script that is enabled but sits in a paused folder shows a gray switch and a **Paused by folder** label. A folder inside a paused folder is paused too. Deleting the folder moves its scripts to the folder above it, or to the top level, where they follow their own switches. Folders can hold folders: see [Folders inside folders](../characters/library-organization.md#folders-inside-folders).
 
 Folders group scripts without changing when they run. Click **Execution order** to see the full list in the order it runs. Drag a script by its handle to change that order. When you have no folders, the list is already in execution order.
+
 ### Change several scripts at once
 
 1. Click **Select regex scripts**.
@@ -75,12 +76,12 @@ The search pattern. Write only the pattern, without a slash at the start or end.
 
 The text that replaces each match. Leave it empty to delete the match. Reuse captured text with `$1`, `$2` and so on. `$0`, `$&` and `{{match}}` put back the whole match, as in SillyTavern. These case changes work before a capture:
 
-| Write | Result |
-| --- | --- |
-| `\u$1` | Capitalizes the first letter of the capture |
-| `\U$1\E` | Makes the whole capture uppercase |
-| `\l$1` | Lowercases the first letter of the capture |
-| `\L$1\E` | Makes the whole capture lowercase |
+| Write    | Result                                      |
+| -------- | ------------------------------------------- |
+| `\u$1`   | Capitalizes the first letter of the capture |
+| `\U$1\E` | Makes the whole capture uppercase           |
+| `\l$1`   | Lowercases the first letter of the capture  |
+| `\L$1\E` | Makes the whole capture lowercase           |
 
 Literal backslash text, such as a Windows path like `C:\Users`, is kept as written.
 
@@ -88,12 +89,12 @@ Literal backslash text, such as a Windows path like `C:\Users`, is kept as writt
 
 Toggle buttons that change how the pattern matches. A new script starts with `g` and `i` on.
 
-| Flag | Meaning |
-| --- | --- |
-| `g` | Global: replace every match, not only the first |
-| `i` | Case-insensitive |
-| `m` | Multiline: `^` and `$` match at line breaks |
-| `s` | dotAll: `.` also matches newline characters |
+| Flag          | Meaning                                              |
+| ------------- | ---------------------------------------------------- |
+| `g`           | Global: replace every match, not only the first      |
+| `i`           | Case-insensitive                                     |
+| `m`           | Multiline: `^` and `$` match at line breaks          |
+| `s`           | dotAll: `.` also matches newline characters          |
 | `u`, `y`, `d` | Unicode, sticky and match indices, for special cases |
 
 ### Trim Strings
@@ -165,11 +166,11 @@ Deleting a character also deletes the scripts scoped only to it. A script scoped
 
 Character-scoped scripts do not run in every chat on their own. A per-chat setting controls them. Open **Chat settings**. The **Scoped Regex Scripts** section appears only when at least one character in that chat has scoped scripts.
 
-| Mode | What happens |
-| --- | --- |
-| **Disabled** (default) | Scoped scripts are off. Only global scripts run. |
-| **Exclusive** | Each scoped script changes only messages from its own character. |
-| **Chat** | Every scoped script changes every message in the chat. |
+| Mode                   | What happens                                                     |
+| ---------------------- | ---------------------------------------------------------------- |
+| **Disabled** (default) | Scoped scripts are off. Only global scripts run.                 |
+| **Exclusive**          | Each scoped script changes only messages from its own character. |
+| **Chat**               | Every scoped script changes every message in the chat.           |
 
 **Use preset default** follows the prompt preset's **Scoped regex default**. Choosing a mode overrides it for this chat. A chat with a character imported from SillyTavern with its scripts kept to it (see below) starts at **Exclusive** when the preset default is **Disabled**. To start new chats with a mode, use one of these:
 

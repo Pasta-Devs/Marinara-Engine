@@ -6,6 +6,7 @@ import type { CreateConnectionFolderInput, UpdateFolderInput } from "@marinara-e
 import type { DB } from "../../db/connection.js";
 import { apiConnectionFolders, apiConnections } from "../../db/schema/index.js";
 import { newId, now } from "../../utils/id-generator.js";
+import { assertFolderNesting, parentAfterRemoval } from "./folder-nesting.js";
 
 export function createConnectionFoldersStorage(db: DB) {
   return {
@@ -24,8 +25,10 @@ export function createConnectionFoldersStorage(db: DB) {
       // Shift existing folders down and place new folder at the top.
       // Atomic so a partial failure can't leave the sort_order column in a
       // half-shifted state with no new folder.
+      const parentId = input.parentId ?? null;
       await db.transaction(async (tx) => {
         const existing = await tx.select().from(apiConnectionFolders);
+        if (parentId) assertFolderNesting(existing, null, parentId);
         for (const folder of existing) {
           await tx
             .update(apiConnectionFolders)
@@ -39,6 +42,7 @@ export function createConnectionFoldersStorage(db: DB) {
           icon: input.icon ?? null,
           sortOrder: 0,
           collapsed: "false",
+          parentId,
           createdAt: timestamp,
           updatedAt: timestamp,
         });
@@ -47,24 +51,47 @@ export function createConnectionFoldersStorage(db: DB) {
     },
 
     async update(id: string, data: UpdateFolderInput) {
-      await db
-        .update(apiConnectionFolders)
-        .set({
-          ...(data.name !== undefined && { name: data.name }),
-          ...(data.color !== undefined && { color: data.color }),
-          ...(data.icon !== undefined && { icon: data.icon }),
-          ...(data.sortOrder !== undefined && { sortOrder: data.sortOrder }),
-          ...(data.collapsed !== undefined && { collapsed: data.collapsed ? "true" : "false" }),
-          updatedAt: now(),
-        })
-        .where(eq(apiConnectionFolders.id, id));
+      // One transaction, so the parent checked is the one saved.
+      await db.transaction(async (tx) => {
+        if (data.parentId !== undefined) {
+          assertFolderNesting(await tx.select().from(apiConnectionFolders), id, data.parentId);
+        }
+        await tx
+          .update(apiConnectionFolders)
+          .set({
+            ...(data.name !== undefined && { name: data.name }),
+            ...(data.color !== undefined && { color: data.color }),
+            ...(data.icon !== undefined && { icon: data.icon }),
+            ...(data.sortOrder !== undefined && { sortOrder: data.sortOrder }),
+            ...(data.collapsed !== undefined && { collapsed: data.collapsed ? "true" : "false" }),
+            ...(data.parentId !== undefined && { parentId: data.parentId }),
+            updatedAt: now(),
+          })
+          .where(eq(apiConnectionFolders.id, id));
+      });
       return this.getById(id);
     },
 
+    /**
+     * Delete a folder. Its connections and subfolders move to its parent (#10402), or to the top level when it had
+     * none.
+     */
     async remove(id: string) {
-      // Unfile all connections in this folder (move back to root).
-      await db.update(apiConnections).set({ folderId: null }).where(eq(apiConnections.folderId, id));
-      await db.delete(apiConnectionFolders).where(eq(apiConnectionFolders.id, id));
+      await db.transaction(async (tx) => {
+        const folders = await tx.select().from(apiConnectionFolders);
+        const removed = folders.find((folder) => folder.id === id);
+        if (!removed) return;
+        const parentId = parentAfterRemoval(
+          folders.filter((folder) => folder.id !== id),
+          removed,
+        );
+        await tx.update(apiConnections).set({ folderId: parentId }).where(eq(apiConnections.folderId, id));
+        await tx
+          .update(apiConnectionFolders)
+          .set({ parentId, updatedAt: now() })
+          .where(eq(apiConnectionFolders.parentId, id));
+        await tx.delete(apiConnectionFolders).where(eq(apiConnectionFolders.id, id));
+      });
     },
 
     async reorder(orderedIds: string[]) {

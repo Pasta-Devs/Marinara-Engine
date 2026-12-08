@@ -77,6 +77,7 @@ import {
   useUpdatePersonaGroup,
 } from "../../hooks/use-characters";
 import { useTranslation as useUiTranslation } from "react-i18next";
+import { folderNestTargets, folderTree, MAX_FOLDER_DEPTH, nestFolders } from "../../lib/folder-tree";
 
 // ── Actions ──
 
@@ -487,6 +488,8 @@ export type KitFolder = {
   color?: string | null;
   /** A small picture (data URL) on the folder icon's front. */
   cover?: string | null;
+  /** The folder it sits inside (nested folders, #10402); null/undefined at the top level. */
+  parentId?: string | null;
 };
 
 export type KitFolderLook = { color?: string | null; cover?: string | null };
@@ -504,6 +507,10 @@ export type KitFolders = {
   folderOf: (itemId: string) => string | null;
   /** Colour and front picture of the folder icon (folders that store them). */
   setLook?: (folder: KitFolder, look: KitFolderLook) => void;
+  /** Asks for a name and makes a folder inside `parent` (folders that nest). */
+  createSub?: (parent: KitFolder) => void;
+  /** Puts a folder inside another (null: the top level); refused moves say why and save nothing. */
+  nest?: (folderId: string, parentId: string | null) => void;
 };
 
 export function useLocalCollapsed(key: string) {
@@ -568,16 +575,29 @@ function useFolderBasics(folders: KitFolder[], kindLabel: string) {
     return name?.trim() || null;
   }, [localize]);
   const confirmDelete = useCallback(
-    (folder: KitFolder) =>
-      confirmNonEmptyFolderDelete(folder.itemIds.length, {
+    (folder: KitFolder) => {
+      // Nested folders (#10402): what a subfolder holds, and its own subfolders, move to the folder above it.
+      const parent = folder.parentId ? folders.find((other) => other.id === folder.parentId) : undefined;
+      const subfolders = folders.filter((other) => other.parentId === folder.id).length;
+      if (parent || subfolders > 0)
+        return showConfirmDialog({
+          title: translate("ui.folders.deleteTitle"),
+          message: parent
+            ? translate("ui.folders.deleteNestedMessage", { name: folder.name, parent: parent.name })
+            : translate("ui.folders.deleteTopWithSubfoldersMessage", { name: folder.name }),
+          confirmLabel: translate("ui.folders.delete"),
+          tone: "destructive",
+        });
+      return confirmNonEmptyFolderDelete(folder.itemIds.length, {
         title: localize("Delete folder"),
         message: `${localize("Delete")} "${folder.name}"? ${folder.itemIds.length} ${kindLabel} ${localize(
           "stay in the library and move out of the folder.",
         )}`,
         confirmLabel: localize("Delete"),
         tone: "destructive",
-      }),
-    [kindLabel, localize],
+      });
+    },
+    [folders, kindLabel, localize],
   );
   return { folderOf: (id: string) => folderOfMap.get(id) ?? null, askName, askNewName, confirmDelete };
 }
@@ -599,6 +619,7 @@ export function useScopeFolders(scope: LibraryFolderScope, kindLabel: string): K
         paused: f.paused,
         color: f.color ?? null,
         cover: f.cover ?? null,
+        parentId: f.parentId ?? null,
       })),
     [data],
   );
@@ -619,12 +640,22 @@ export function useScopeFolders(scope: LibraryFolderScope, kindLabel: string): K
     isCollapsed: (folder) => !!folder.collapsed,
     toggleCollapsed: (folder) => update.mutate({ id: folder.id, collapsed: !folder.collapsed }),
     setLook: (folder, look) => update.mutate({ id: folder.id, ...look }),
+    createSub: (parent) =>
+      void basics.askNewName().then((name) => {
+        if (!name) return;
+        create.mutate({ name, parentId: parent.id });
+        // The parent opens, so the new folder shows where it was made.
+        if (parent.collapsed) update.mutate({ id: parent.id, collapsed: false });
+      }),
+    nest: (folderId, parentId) =>
+      void nestFolders(folders, [folderId], parentId, (id, next) => update.mutate({ id, parentId: next })),
   };
 }
 
 type GroupRow = {
   id: string;
   name: string;
+  parentId?: string | null;
   characterIds?: string;
   personaIds?: string;
   color?: string | null;
@@ -663,6 +694,7 @@ export function useCardFolders(kind: "characters" | "personas", kindLabel: strin
           itemIds: parseIds(isCharacters ? g.characterIds : g.personaIds),
           color: g.color ?? null,
           cover: g.cover ?? null,
+          parentId: g.parentId ?? null,
         }))
         .sort((a, b) => a.name.localeCompare(b.name)),
     [isCharacters, raw],
@@ -730,6 +762,19 @@ export function useCardFolders(kind: "characters" | "personas", kindLabel: strin
       isCharacters
         ? updateCharacterGroup.mutate({ id: folder.id, ...look })
         : updatePersonaGroup.mutate({ id: folder.id, ...look }),
+    createSub: (parent) =>
+      void basics.askNewName().then((name) => {
+        if (!name) return;
+        if (isCharacters) createCharacterGroup.mutate({ name, characterIds: [], parentId: parent.id });
+        else createPersonaGroup.mutate({ name, personaIds: [], parentId: parent.id });
+        if (local.collapsed.has(parent.id)) local.toggle(parent.id);
+      }),
+    nest: (folderId, parentId) =>
+      void nestFolders(folders, [folderId], parentId, (id, next) =>
+        isCharacters
+          ? updateCharacterGroup.mutate({ id, parentId: next })
+          : updatePersonaGroup.mutate({ id, parentId: next }),
+      ),
   };
 }
 
@@ -895,6 +940,45 @@ function folderLookActions(folders: KitFolders, folder: KitFolder): KitAction[] 
   ];
 }
 
+/** New subfolder and Move folder, for folders that nest (#10402). */
+function folderNestActions(folders: KitFolders, folder: KitFolder): KitAction[] {
+  if (folder.virtual || !folders.nest) return [];
+  const real = folders.folders.filter((other) => !other.virtual);
+  const depth = folderTree(real).depthOf(folder.id);
+  const targets = folderNestTargets(real, folder.id);
+  const atTop = !folder.parentId;
+  return [
+    ...(folders.createSub && depth < MAX_FOLDER_DEPTH - 1
+      ? [
+          {
+            key: "new-subfolder",
+            label: "New subfolder",
+            icon: <FolderPlus size={14} aria-hidden="true" />,
+            onSelect: () => folders.createSub?.(folder),
+          },
+        ]
+      : []),
+    ...(targets.length > 0 || !atTop
+      ? [
+          {
+            key: "move-folder",
+            label: "Move folder",
+            icon: <FolderInput size={14} aria-hidden="true" />,
+            submenu: [
+              ...(atTop ? [] : [{ key: "top", label: "Top level", onSelect: () => folders.nest?.(folder.id, null) }]),
+              ...targets.map((target) => ({
+                key: `f:${target.id}`,
+                label: target.name,
+                icon: <Folder size={14} aria-hidden="true" />,
+                onSelect: () => folders.nest?.(folder.id, target.id),
+              })),
+            ],
+          },
+        ]
+      : []),
+  ];
+}
+
 export function folderActions(folders: KitFolders, folder: KitFolder): KitAction[] {
   return [
     {
@@ -903,6 +987,7 @@ export function folderActions(folders: KitFolders, folder: KitFolder): KitAction
       icon: <Pencil size={14} aria-hidden="true" />,
       onSelect: () => folders.rename(folder),
     },
+    ...folderNestActions(folders, folder),
     ...folderLookActions(folders, folder),
     {
       key: "delete",
@@ -1102,7 +1187,10 @@ export function KitFolderHead({
   trail,
   icon,
   mode = "toggle",
+  depth = 0,
 }: {
+  /** Levels down from the top (nested folders): the heading steps in by this much. */
+  depth?: number;
   /** Replaces the folder icon (Regex scripts: a preset's own folder shows the preset icon). */
   icon?: ReactNode;
   dragKind?: string;
@@ -1124,6 +1212,8 @@ export function KitFolderHead({
   return (
     <div
       className={cn("ov-kit-folder", opens && "ov-kit-folder--opens")}
+      data-depth={depth > 0 ? depth : undefined}
+      style={kitFolderDepthStyle(depth)}
       {...(folder.virtual
         ? {}
         : {
@@ -1171,12 +1261,19 @@ export function KitFolderHead({
 export function useOpenFolder(folders: KitFolders | null | undefined) {
   const [openId, setOpenId] = useState<string | null>(null);
   const open = openId ? (folders?.folders.find((folder) => folder.id === openId) ?? null) : null;
-  // Back (mouse, browser, swipe) closes the open folder, like its back line.
-  useBackSteps(open ? 1 : 0, () => setOpenId(null));
+  // Nested folders (#10402): the open folder's parent, where its back line leads (null: the page's own list).
+  const parent = open?.parentId ? (folders?.folders.find((folder) => folder.id === open.parentId) ?? null) : null;
+  let depth = 0;
+  for (let at: KitFolder | null = open; at && depth <= MAX_FOLDER_DEPTH; depth++)
+    at = at.parentId ? (folders?.folders.find((folder) => folder.id === at!.parentId) ?? null) : null;
+  // Back (mouse, browser, swipe) goes up one folder, like the back line.
+  useBackSteps(depth, () => setOpenId((id) => folders?.folders.find((folder) => folder.id === id)?.parentId ?? null));
   return {
     open,
+    parent,
     openFolder: (folder: KitFolder) => setOpenId(folder.id),
-    close: () => setOpenId(null),
+    /** Up one level: the parent folder, or the page's list from a top-level folder. */
+    close: () => setOpenId(parent?.id ?? null),
   };
 }
 
@@ -1210,24 +1307,58 @@ export function KitFolderCrumb({
   );
 }
 
-/** Splits rows into folders (in folder order) and the loose rows after them. */
+/** A folder's run of rows, as groupByFolder hands it to a page. */
+export type KitFolderGroup<T> = {
+  folder: KitFolder;
+  /** The rows directly in this folder, in the page's sort. */
+  rows: T[];
+  /** Levels down from the top (0 for a top-level folder). */
+  depth: number;
+  /** The rows in this folder and every folder inside it: the count its heading shows. */
+  total: number;
+  /** A folder above it is closed, so it doesn't show (it still counts toward that folder). */
+  hidden: boolean;
+};
+
+/**
+ * Splits rows into folders and the loose rows after them. Folders come in tree order (#10402): each folder, then the
+ * folders inside it, siblings in the folders' own order; a folder whose parent is gone shows at the top level.
+ */
 export function groupByFolder<T extends { id: string }>(rows: T[], folders: KitFolders | null, filtering: boolean) {
-  if (!folders || folders.folders.length === 0)
-    return { groups: [] as { folder: KitFolder; rows: T[] }[], loose: rows };
+  if (!folders || folders.folders.length === 0) return { groups: [] as KitFolderGroup<T>[], loose: rows };
   const byId = new Map(rows.map((row) => [row.id, row]));
   const used = new Set<string>();
   const rank = new Map(rows.map((row, index) => [row.id, index]));
-  const groups = folders.folders
-    .map((folder) => {
+  const own = new Map(
+    folders.folders.map((folder) => {
       const members = folder.itemIds.map((id) => byId.get(id)).filter((row): row is T => !!row && !used.has(row.id));
       members.forEach((row) => used.add(row.id));
       // Inside a folder, rows keep the page's sort.
       members.sort((a, b) => (rank.get(a.id) ?? 0) - (rank.get(b.id) ?? 0));
-      return { folder, rows: members };
-    })
-    // While searching or filtering, folders with nothing to show step aside.
-    .filter((group) => !filtering || group.rows.length > 0);
-  return { groups, loose: rows.filter((row) => !used.has(row.id)) };
+      return [folder.id, members] as const;
+    }),
+  );
+  const tree = folderTree(folders.folders);
+  const groups: KitFolderGroup<T>[] = [];
+  const visit = (folder: KitFolder, depth: number, hidden: boolean): number => {
+    const group: KitFolderGroup<T> = { folder, rows: own.get(folder.id) ?? [], depth, total: 0, hidden };
+    groups.push(group);
+    const closed = hidden || folders.isCollapsed(folder);
+    group.total =
+      group.rows.length + tree.childrenOf(folder.id).reduce((sum, child) => sum + visit(child, depth + 1, closed), 0);
+    return group.total;
+  };
+  for (const root of tree.roots) visit(root, 0, false);
+  return {
+    // While searching or filtering, folders with nothing to show (in them or below them) step aside.
+    groups: groups.filter((group) => !filtering || group.total > 0),
+    loose: rows.filter((row) => !used.has(row.id)),
+  };
+}
+
+/** The style that steps a nested folder's heading (and its rows) in by its depth. */
+export function kitFolderDepthStyle(depth: number): CSSProperties | undefined {
+  return depth > 0 ? ({ "--ov-folder-depth": depth } as CSSProperties) : undefined;
 }
 
 /** Keeps a click that ends a drag from also opening the row. */

@@ -345,7 +345,8 @@ function existingGeneratedPortraitPath(targetDir: string, slug: string): string 
   return null;
 }
 
-function isUsableGeneratedImagePath(filePath: string): boolean {
+/** A picture file that exists, is not empty, and starts with a known image signature. */
+export function isUsableGeneratedImagePath(filePath: string): boolean {
   try {
     if (!existsSync(filePath)) return false;
     const stat = statSync(filePath);

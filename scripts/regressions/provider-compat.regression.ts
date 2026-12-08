@@ -4963,8 +4963,8 @@ try {
         role: "user",
         content: [
           { type: "text", text: "Hello.\n\nDepth note." },
-          { type: "text", text: "Look." },
           { type: "image_url", image_url: { url: image } },
+          { type: "text", text: "Look." },
         ],
       },
       { role: "assistant", content: "Previous reply.\n\nPrefill" },
@@ -5274,6 +5274,69 @@ try {
     assert.ok(performance.now() - started < 1000, "a run of slashes is trimmed in linear time");
   } finally {
     await new Promise<void>((resolve) => slashServer.close(() => resolve()));
+  }
+}
+
+// #10391 / #10393: OpenAI-compatible chat completions serialize image_url parts before text so trailing
+// turn context (<Context>, post-history blocks, or <last_message> wrapping) does not shift the KV-cache prefix
+// ahead of the image between the image turn, rerolls, and subsequent turns.
+{
+  const image = "data:image/png;base64,iVBORw0KGgo=";
+  const bodies: Array<{ messages: Array<{ role: string; content: unknown }> }> = [];
+  const prefixServer = createServer(async (request, response) => {
+    const chunks: Buffer[] = [];
+    for await (const chunk of request) chunks.push(Buffer.from(chunk));
+    bodies.push(JSON.parse(Buffer.concat(chunks).toString("utf8")));
+    response.writeHead(200, { "content-type": "application/json" });
+    response.end(JSON.stringify({ choices: [{ message: { content: "ok" }, finish_reason: "stop" }] }));
+  });
+  await new Promise<void>((resolve) => prefixServer.listen(0, "127.0.0.1", resolve));
+  try {
+    const address = prefixServer.address();
+    assert.ok(address && typeof address === "object");
+    const provider = createLLMProvider("custom", `http://127.0.0.1:${address.port}/v1`, "");
+    // Turn 1: user sends an image with trailing <Context> merged into the same user message.
+    await provider.chatComplete(
+      [
+        { role: "system", content: "You are Kai." },
+        {
+          role: "user",
+          content: "[20:04] Look at this.\n\n<Context>\nThe current time and date: 20:04, Mon.\n</Context>",
+          images: [image],
+        },
+      ],
+      { model: "local", stream: false },
+    );
+    // Turn 2: next user turn moves <Context> off the image message.
+    await provider.chatComplete(
+      [
+        { role: "system", content: "You are Kai." },
+        { role: "user", content: "[20:04] Look at this.", images: [image] },
+        { role: "assistant", content: "Nice." },
+        {
+          role: "user",
+          content: "[20:05] Nope.\n\n<Context>\nThe current time and date: 20:05, Mon.\n</Context>",
+        },
+      ],
+      { model: "local", stream: false },
+    );
+    assert.equal(bodies.length, 2);
+    const turn1User = bodies[0]!.messages[1]!.content as Array<{
+      type: string;
+      image_url?: { url: string };
+      text?: string;
+    }>;
+    const turn2User = bodies[1]!.messages[1]!.content as Array<{
+      type: string;
+      image_url?: { url: string };
+      text?: string;
+    }>;
+    assert.deepEqual(turn1User[0], { type: "image_url", image_url: { url: image } });
+    assert.deepEqual(turn2User[0], turn1User[0], "image_url stays first in content across turns");
+    assert.equal(turn1User[1]?.type, "text");
+    assert.equal(turn2User[1]?.type, "text");
+  } finally {
+    await new Promise<void>((resolve) => prefixServer.close(() => resolve()));
   }
 }
 

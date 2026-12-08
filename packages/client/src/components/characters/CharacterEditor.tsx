@@ -1,5 +1,6 @@
 import { scrollBehavior } from "../../lib/reduced-motion";
 import { defaultAvatarCropFor, focusAvatarCrop } from "../../lib/avatar-default-crop";
+import { cardGalleryTileSrc } from "../../lib/card-gallery-tile-src";
 import { Images as VersionImagesIcon } from "lucide-react";
 import { CardProseSectionHeader as SectionHeader, CardProseTextarea as TextareaTab } from "../cards/CardProse";
 import { CARD_IMAGES_SUBSECTIONS, CardImagesTab, SelfieInstructionsField } from "../cards/CardImagesTab";
@@ -5373,7 +5374,7 @@ function CharacterGalleryTab({
                     onClick={() => (selectingImages ? toggleImageSelection(image.id) : setLightbox(image))}
                   >
                     <img
-                      src={image.url}
+                      src={cardGalleryTileSrc(image.url)}
                       alt={image.prompt || characterName || "Character image"}
                       loading="lazy"
                       decoding="async"

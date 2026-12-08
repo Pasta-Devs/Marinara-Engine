@@ -67,7 +67,7 @@ Folders group your models, for example **RP** and **Work**. A model sits in one 
 2. Pick a folder, or click **New folder…**, type a name, and click **Create**.
 3. To see your folders, change **By account** to **By folder** in the menu next to the sort menu.
 
-In **By folder**, each folder lists its models with their account's name, and models in no folder are under **Not in a folder**. Click **⋯** on a folder, or right-click it, to rename or delete it. Deleting a folder keeps its models, under **Not in a folder**. The classic panel shows the same folders, and also lets you give a folder an icon and a color.
+In **By folder**, each folder lists its models with their account's name, and models in no folder are under **Not in a folder**. Click **⋯** on a folder, or right-click it, to rename or delete it. The same menu has **New subfolder** and **Move folder**: folders can hold folders, see [Folders inside folders](../characters/library-organization.md#folders-inside-folders). A folder inside another shows inside it. Deleting a folder keeps its models: they and its subfolders move to the folder above it, or under **Not in a folder**. The classic panel shows the same folders, and also lets you give a folder an icon and a color.
 
 ## Shuffle
 

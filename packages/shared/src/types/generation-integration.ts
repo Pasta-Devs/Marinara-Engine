@@ -14,6 +14,22 @@ export interface ChatMessage {
   content: string;
   /** Internal context-fitting hint: prompt data is preserved before chat history. */
   contextKind?: "prompt" | "history" | "injection";
+  /**
+   * Internal context-fitting hint: another speaker's history reply that individual group scoping sends with the user
+   * role. It is never taken for the person's newest message.
+   */
+  scopedToUserRole?: boolean;
+  /**
+   * Internal context-fitting hint: where other speakers' scoped replies sit in this message after strict formatting
+   * merged them into the person's turn (start offset and current text), so fitting can shorten them and keep the
+   * person's own words whole.
+   */
+  scopedParts?: Array<{ start: number; text: string }>;
+  /**
+   * Internal context-fitting hint: this user message holds the person's own turn, though formatting merged other
+   * content into it (a post-history section or another speaker's reply) and it is no longer plain history.
+   */
+  holdsPersonTurn?: boolean;
   /** For tool result messages */
   tool_call_id?: string;
   /** For assistant messages with tool calls */
@@ -94,6 +110,11 @@ export interface ChatOptions {
   preserveContext?: boolean;
   /** When history must be trimmed to fit, drop it in whole steps of this many messages (chat `historyDropStep`). */
   historyDropStep?: number;
+  /**
+   * A chat send: context fitting never cuts the newest user message, and a prompt that cannot fit with it whole stops
+   * with an error instead of going out without it.
+   */
+  keepLatestUserTurn?: boolean;
   topP?: number;
   topK?: number;
   minP?: number;

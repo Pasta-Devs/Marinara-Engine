@@ -42,6 +42,10 @@ export interface ScanMessage {
 /** Result of scanning: an activated entry plus metadata. */
 export interface ActivatedEntry {
   entry: LorebookEntry;
+  groupTag?: string | null;
+  /** Metadata supplied by a capability provider, without changing native activation sources. */
+  source?: string;
+  score?: number;
   /** Original stored content when entry.content has been macro-expanded for scanning or budgeting. */
   rawContent?: string;
   /** The same resolution as entry.content with its card ID macros as written, when the resolver keeps them. */

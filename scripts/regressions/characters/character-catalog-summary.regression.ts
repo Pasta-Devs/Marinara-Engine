@@ -136,6 +136,34 @@ try {
       false,
     );
   }
+  // #10402: the panel asks for its open folders' own cards by a comma-separated list, not every filed card.
+  const folder = (id: string, members: string[], parentId: string | null = null) => ({
+    id,
+    name: id,
+    characterIds: JSON.stringify(members),
+    parentId,
+    createdAt: timestamp,
+    updatedAt: timestamp,
+  });
+  await db
+    .insert(characterGroups)
+    .values([
+      folder("open-top", ["summary-000"]),
+      folder("open-child", ["summary-001"], "open-top"),
+      folder("closed-top", ["summary-002"]),
+      folder("closed-child", ["summary-003"], "closed-top"),
+    ]);
+  const memberIds = async (query: string) => (await get(query)).items.map((item) => item.id).sort();
+  assert.deepEqual(await memberIds("view=summary&folder=open-top,open-child"), ["summary-000", "summary-001"]);
+  assert.deepEqual(await memberIds("view=summary&folder=open-top"), ["summary-000"], "a subfolder's cards stay out");
+  const paged = await get("folder=open-child,open-top&limit=1");
+  assert.equal(paged.total, 2, "a list pages like a single folder");
+  assert.equal(paged.items.length, 1);
+  assert.equal(paged.hasMore, true);
+  for (const bad of ["open-top,", "open-top,,open-child", "any,open-top", "open-top,none"]) {
+    const response = await app.inject({ method: "GET", url: `/api/characters/catalog?folder=${bad}` });
+    assert.equal(response.statusCode, 400, `folder=${bad} is refused`);
+  }
 } finally {
   await app.close();
 }

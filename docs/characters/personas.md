@@ -27,7 +27,7 @@ The `{{user}}` macro is a placeholder. Marinara replaces it with the persona's n
 
 Open **Library → Personas**. It works like the [Characters page](library-organization.md#the-characters-page): portrait cards, **Import**, **New persona** (blank or from a template), a search box, the sort menu (**A to Z**, **Z to A**, **Recent**, **Newest**, **Oldest**, **Most tokens**, **Fewest tokens**, **My order**) and the card sizes. Unlike the Characters page, it has no **Tags** button. Click a card to open the persona in the Persona Editor.
 
-The same tools as on the Characters page work here: **⋯** on a card (**Duplicate**, **Move to folder**, **Export**, **Select**, **Delete**), dragging cards into **My order**, **New folder**, and **Select** to export or delete many personas at once as `marinara-personas.zip`. See [A card's actions](library-organization.md#a-cards-actions).
+The same tools as on the Characters page work here: **⋯** on a card (**Duplicate**, **Move to folder**, **Export**, **Select**, **Delete**), dragging cards into **My order**, **New folder** (folders can hold folders: see [Folders inside folders](library-organization.md#folders-inside-folders)), and **Select** to export or delete many personas at once as `marinara-personas.zip`. See [A card's actions](library-organization.md#a-cards-actions).
 
 ## In the classic layout: the Personas panel
 

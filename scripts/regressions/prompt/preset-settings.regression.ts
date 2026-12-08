@@ -57,3 +57,31 @@ assert.equal(
   }),
   false,
 );
+assert.equal(
+  arePresetChoiceSelectionsComplete(
+    [
+      {
+        variableName: "expanded_toggle",
+        options: [{ value: "On" }, { value: "Extra" }],
+        multiSelect: false,
+      },
+    ],
+    { expanded_toggle: "" },
+  ),
+  true,
+  "preserved OFF stays valid after a single-option switch gains another option",
+);
+assert.equal(
+  arePresetChoiceSelectionsComplete(
+    [
+      {
+        variableName: "expanded_toggle",
+        options: [{ value: "On" }, { value: "Extra" }],
+        multiSelect: false,
+      },
+    ],
+    {},
+  ),
+  false,
+  "missing single-select values remain incomplete",
+);

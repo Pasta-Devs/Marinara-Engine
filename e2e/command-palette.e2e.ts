@@ -261,8 +261,10 @@ test("Command Center can add a character to the active chat", async ({ page, req
     const omnibar = page.locator('[data-component="GlobalOmnibar"]');
     await omnibar.getByRole("searchbox", { name: "Search Marinara" }).fill(name);
     const row = omnibar.locator(RESULT_ROWS).filter({ hasText: name });
+    await expect(row).toBeVisible();
     // A tap on a phone row opens the record itself, so the row action is reached from the keyboard on both projects.
     await row.hover();
+    await expect(row.locator('button[data-selected="true"]')).toBeVisible();
     await page.keyboard.press("ArrowRight");
     await expect(omnibar.getByRole("button", { name: "Add to this chat", exact: true })).toBeVisible();
     await omnibar.getByRole("button", { name: "Add to this chat", exact: true }).click();

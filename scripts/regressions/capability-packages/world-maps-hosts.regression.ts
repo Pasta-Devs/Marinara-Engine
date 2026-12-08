@@ -94,7 +94,7 @@ const chatSettingsMapsSource = ["ChatSettingsDrawer.tsx", "agents/use-chat-agent
   .join("\n");
 assert.match(
   chatSettingsMapsSource,
-  /const openLorebookFromSettings = useCallback\([\s\S]{0,220}closeForSurface\(\);[\s\S]{0,80}openLorebookDetail\(lorebookId\);/u,
+  /const openLorebookFromSettings = useCallback\([\s\S]{0,220}closeForSurface\(\);[\s\S]{0,80}openLorebookDetail\(lorebookId, entryId \? \{ initialTab: "entries", entryId \} : undefined\);/u,
   "Opening linked Maps lore from Chat settings must close the drawer before navigating",
 );
 assert.equal(

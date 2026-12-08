@@ -54,6 +54,8 @@ export const characterGroups = fileTable("character_groups", {
   color: text("color"),
   /** A small picture data URL shown on the folder's front; null = none. */
   cover: text("cover"),
+  /** The folder this one sits inside (#10402); null at the top level. Older rows have none. */
+  parentId: text("parent_id"),
   createdAt: text("created_at").notNull(),
   updatedAt: text("updated_at").notNull(),
 });

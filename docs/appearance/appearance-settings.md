@@ -151,10 +151,10 @@ The swipe menu switches are in **Settings → Chatting → Editing & Swipes**.
 
 | Setting                                                       | What it does                                                                                                                                                                                                                                      | Default           |
 | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
-| Avatar style                                                  | **None**, **Small Circles**, **Small Rectangles**, **Glued Side Panel** or **Faded Side Panel**, a wide portrait that fades into the message.                                                                                                     | **Small Circles** |
+| Avatar style                                                  | **None**, **Small Circles**, **Small Rectangles**, **Glued Side Panel** or **Faded Side Panel**, a wide portrait that fades into the message. This device only.                                                                                   | **Small Circles** |
 | **Scrollable Avatars**                                        | Keeps avatars visible while you scroll a long message.                                                                                                                                                                                            | Off               |
 | **Narrator's Cycling Avatars**, **Narrator's Avatar Borders** | How the Narrator's avatar looks when one narrator speaks for a group: the members' pictures take turns (cycling on) or sit side by side (cycling off). On a phone or an upright tablet the Narrator's name carries a small **N** picture instead. |                   |
-| **Message avatar scale**                                      | 75% to 250%.                                                                                                                                                                                                                                      | 100%              |
+| **Message avatar scale**                                      | 75% to 250%. This device only.                                                                                                                                                                                                                    | 100%              |
 | **Default sprite scale**                                      | 50% to 175%. A chat's own sprite size still wins.                                                                                                                                                                                                 | 100%              |
 
 **Visual Novel**
@@ -179,7 +179,7 @@ The swipe menu switches are in **Settings → Chatting → Editing & Swipes**.
 
 ## Settings that stay on this device
 
-Most Appearance settings sync to your other devices. **Display Size** and **Chat Font Size** do not. They save in the browser you use. To give one device a whole different look, use **Look on this device** in **Theme**. See [Settings Overview](../settings/settings-overview.md) for what syncs.
+Most Appearance settings sync to your other devices. **Display Size**, **Chat Font Size**, the avatar style and **Message avatar scale** do not. They save in the browser you use. To give one device a whole different look, use **Look on this device** in **Theme**. See [Settings Overview](../settings/settings-overview.md) for what syncs.
 
 ## Related guides
 

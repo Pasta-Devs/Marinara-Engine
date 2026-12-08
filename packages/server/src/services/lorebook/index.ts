@@ -3,7 +3,18 @@
 // Ties together storage, scanning, and injection.
 // ──────────────────────────────────────────────
 import type { DB } from "../../db/connection.js";
-import { LIMITS, estimateTextTokens, expandLorebookIncludes, usesLorebookIncludes } from "@marinara-engine/shared";
+import {
+  LIMITS,
+  createLorebookEntrySchema,
+  estimateTextTokens,
+  expandLorebookIncludes,
+  usesLorebookIncludes,
+} from "@marinara-engine/shared";
+import {
+  collectCapabilityLorebookContributions,
+  hasCapabilityLorebookProviders,
+  type CapabilityLorebookContext,
+} from "../capability-packages/capability-lorebook-claims.service.js";
 import { logger } from "../../lib/logger.js";
 import { isFeatureEnabled } from "../features/feature-settings.js";
 import type {
@@ -20,6 +31,7 @@ import { createChatsStorage } from "../storage/chats.storage.js";
 import { createLorebooksStorage } from "../storage/lorebooks.storage.js";
 import type { SwipeOverride } from "../storage/lorebook-provenance.js";
 import { resolveLorebookScopeExclusions } from "./game-lorebook-scope.js";
+import { INLINE_PROVIDER_ENTRY_ID_PREFIX } from "./lorebook-scan-compaction.js";
 import {
   recursiveScan,
   scanForActivatedEntries,
@@ -47,6 +59,7 @@ const personaFieldsOrNull = <T extends Parameters<typeof readPersonaFields>[0]>(
   row ? readPersonaFields(row) : null;
 
 export interface LorebookScanResult {
+  wrapFormat?: "xml" | "markdown" | "none";
   worldInfoBefore: string;
   worldInfoAfter: string;
   depthEntries: Array<{ content: string; role: "system" | "user" | "assistant"; depth: number; order: number }>;
@@ -54,6 +67,8 @@ export interface LorebookScanResult {
   imageEntries?: LorebookImageEntry[];
   totalEntries: number;
   totalTokensEstimate: number;
+  /** `totalTokensEstimate` without package-provided entries, which don't count against the token budget. */
+  nativeTokensEstimate: number;
   activatedEntryIds: string[];
   activatedEntries: Array<{
     id: string;
@@ -63,6 +78,11 @@ export interface LorebookScanResult {
     activationSources: LorebookActivationSource[];
     matchType: LorebookMatchType;
     semanticScore?: number;
+    source?: string;
+    score?: number;
+    groupTag?: string | null;
+    /** Resolved provider placement, retained when a conversation scan is narrowed to one responder. */
+    providerEntry?: LorebookEntry;
     /** A character or character-tag filter can leave this entry out of some characters' turns. */
     characterFiltered?: true;
     /** The content with its card ID macros as written, when the resolver keeps them (see ActivatedEntry). */
@@ -71,6 +91,11 @@ export interface LorebookScanResult {
   budgetSkippedEntries: LorebookBudgetSkippedEntry[];
   /** Entries that matched but lost their probability roll this turn ("skipped by its chance roll"). */
   chanceSkippedEntries?: LorebookChanceSkippedEntry[];
+  /**
+   * The claimed books a lorebook provider answered for in this scan: placed by it, or handed back to the native scan
+   * because it failed or left them unhandled. A claimed-lorebook fallback never scans these again.
+   */
+  providerCoveredLorebookIds?: string[];
   /** Updated per-chat entry state overrides (ephemeral countdown). Caller should persist to chat metadata. */
   updatedEntryStateOverrides?: Record<string, { ephemeral?: number | null; enabled?: boolean }>;
   /** Updated per-chat timing states for sticky/cooldown/delay. Caller should persist to chat metadata. */
@@ -98,8 +123,8 @@ export function scopeLorebookScanResultToCharacterContext(
   const scopedActivatedEntries: ActivatedEntry[] = [];
 
   for (const entryId of result.activatedEntryIds) {
-    const storedEntry = entriesById.get(entryId);
     const activation = activatedById.get(entryId);
+    const storedEntry = activation?.providerEntry ?? entriesById.get(entryId);
     if (!storedEntry || !activation) continue;
     if (
       !lorebookEntryPassesContextFilters(storedEntry, {
@@ -118,11 +143,20 @@ export function scopeLorebookScanResultToCharacterContext(
       activationSources: activation.activationSources,
       injectionOrder: storedEntry.order,
       sticky: activation.matchType === "sticky",
+      groupTag: activation.groupTag,
+      source: activation.source,
+      score: activation.score,
     });
   }
 
-  const processed = processActivatedEntries(scopedActivatedEntries, 0);
+  const processed = processActivatedEntries(scopedActivatedEntries, 0, result.wrapFormat);
   const scopedIds = new Set(scopedActivatedEntries.map((entry) => entry.entry.id));
+  // The native part of the scoped total, so a fallback seeded from this copy still leaves provider lore out of the budget.
+  const nativeTokensEstimate = processActivatedEntries(
+    scopedActivatedEntries.filter((entry) => !activatedById.get(entry.entry.id)?.providerEntry),
+    0,
+    result.wrapFormat,
+  ).totalTokensEstimate;
   const scopedSkippedEntries = result.budgetSkippedEntries.filter((entry) => {
     const storedEntry = entriesById.get(entry.id);
     return (
@@ -138,6 +172,7 @@ export function scopeLorebookScanResultToCharacterContext(
   return {
     ...result,
     ...processed,
+    nativeTokensEstimate,
     ...(result.imageEntries ? { imageEntries: result.imageEntries.filter((entry) => scopedIds.has(entry.id)) } : {}),
     activatedEntryIds: scopedActivatedEntries.map((entry) => entry.entry.id),
     activatedEntries: result.activatedEntries.filter((entry) => scopedIds.has(entry.id)),
@@ -234,6 +269,8 @@ export interface LorebookBudgetSkippedEntry {
 }
 
 type LorebookFilters = {
+  /** When set, only these lorebooks may take part (still subject to every other gate). */
+  onlyLorebookIds?: string[];
   chatId?: string;
   characterIds?: string[];
   personaId?: string | null;
@@ -390,10 +427,12 @@ export function filterRelevantLorebooks(lorebooks: RelevantLorebook[], filters?:
   if (!filters) return enabledBooks;
 
   const excludedLorebookIds = new Set(filters.excludedLorebookIds ?? []);
+  const onlyLorebookIds = filters.onlyLorebookIds ? new Set(filters.onlyLorebookIds) : null;
   const excludedSourceAgentIds = new Set(filters.excludedSourceAgentIds ?? []);
 
   return enabledBooks.filter((book) => {
     if (excludedLorebookIds.has(book.id)) return false;
+    if (onlyLorebookIds && !onlyLorebookIds.has(book.id)) return false;
     if (book.sourceAgentId && excludedSourceAgentIds.has(book.sourceAgentId)) return false;
     if (book.isGlobal) return true;
     if (activeLorebookMatchesFilters(book, filters)) return true;
@@ -1262,13 +1301,82 @@ export function resolveBudgetAndRecursivelyActivateLorebookEntries(
   ).selected;
 }
 
+type LorebookScanArgs = Parameters<typeof scanLorebooks>;
+/** Each scan's own arguments, so a fallback can re-run exactly that scan (`rescanLorebooks`). */
+const lorebookScanArgs = new WeakMap<LorebookScanResult, LorebookScanArgs>();
+
 /**
  * Main lorebook processing for a generation request.
  * 1. Fetch all active entries from enabled lorebooks
  * 2. Scan chat messages for keyword matches
  * 3. Process into injectable blocks
  */
-export async function processLorebooks(
+export async function processLorebooks(...args: LorebookScanArgs): Promise<LorebookScanResult> {
+  const result = await scanLorebooks(...args);
+  const [db, messages, gameState, options] = args;
+  lorebookScanArgs.set(result, [db, [...messages], gameState, options && { ...options }]);
+  return result;
+}
+
+/**
+ * Re-runs the scan that produced `scan`, on `onlyLorebookIds` alone and with `excludedLorebookIds` in place of its
+ * exclusions: the same messages, game state, characters, swipe, triggers and entry state, without the caller copying
+ * any of them. Read-only (`previewOnly`), and decision statements read as no. It gets what `usedTokens` leaves of
+ * the scan's token budget, so the turn's lore never passes the chat's ceiling. Null for a result no scan produced here
+ * (a cached one), or when the budget is spent.
+ */
+export async function rescanLorebooks(
+  scan: LorebookScanResult,
+  restrict: { onlyLorebookIds: string[]; excludedLorebookIds: string[]; usedTokens: number },
+): Promise<LorebookScanResult | null> {
+  const args = lorebookScanArgs.get(scan);
+  if (!args) return null;
+  const [db, messages, gameState, options] = args;
+  const { usedTokens, ...only } = restrict;
+  const budget = options?.tokenBudget ?? LIMITS.DEFAULT_LOREBOOK_TOKEN_BUDGET;
+  // A budget of 0 means no ceiling, so a spent one must stop here rather than be passed on as 0.
+  if (budget > 0 && budget - usedTokens <= 0) return null;
+  return scanLorebooks(db, messages, gameState, {
+    ...options,
+    ...only,
+    ...(budget > 0 ? { tokenBudget: budget - usedTokens } : {}),
+    previewOnly: true,
+    resolveDecisions: undefined,
+    capabilityProvider: undefined,
+  });
+}
+
+/**
+ * The turn's scan with the entries a claimed-lorebook fallback put back, so what reads its activated entries later
+ * (an Individual turn's per-responder scoping, lorebook images) treats them like the scan's own. Still re-runnable.
+ */
+export function withRestoredLorebookEntries(
+  scan: LorebookScanResult | null,
+  restored: readonly LorebookScanResult[],
+): LorebookScanResult | null {
+  if (!scan || restored.length === 0) return scan;
+  const imageEntries = [...(scan.imageEntries ?? []), ...restored.flatMap((result) => result.imageEntries ?? [])];
+  return keepLorebookRescan(scan, {
+    ...scan,
+    ...(imageEntries.length > 0 ? { imageEntries } : {}),
+    totalEntries: scan.totalEntries + restored.reduce((sum, result) => sum + result.totalEntries, 0),
+    totalTokensEstimate:
+      scan.totalTokensEstimate + restored.reduce((sum, result) => sum + result.totalTokensEstimate, 0),
+    nativeTokensEstimate:
+      scan.nativeTokensEstimate + restored.reduce((sum, result) => sum + result.totalTokensEstimate, 0),
+    activatedEntryIds: [...scan.activatedEntryIds, ...restored.flatMap((result) => result.activatedEntryIds)],
+    activatedEntries: [...scan.activatedEntries, ...restored.flatMap((result) => result.activatedEntries)],
+  });
+}
+
+/** A copy of a scan result (`{ ...scan, imageEntries }`) that `rescanLorebooks` can still re-run. */
+export function keepLorebookRescan(scan: LorebookScanResult, copy: LorebookScanResult): LorebookScanResult {
+  const args = lorebookScanArgs.get(scan);
+  if (args) lorebookScanArgs.set(copy, args);
+  return copy;
+}
+
+async function scanLorebooks(
   db: DB,
   messages: ScanMessage[],
   gameState?: GameStateForScanning | null,
@@ -1279,6 +1387,11 @@ export async function processLorebooks(
     activeLorebookIds?: string[];
     excludedLorebookIds?: string[];
     excludedSourceAgentIds?: string[];
+    wrapFormat?: "xml" | "markdown" | "none";
+    capabilityProvider?: CapabilityLorebookContext & { presetOutletNames?: string[] };
+    /** Restrict the scan, forced entries included, to these lorebooks. Used to re-scan the books a capability
+     *  package claimed when that package failed to deliver its own context this turn. */
+    onlyLorebookIds?: string[];
     /** Entries explicitly attached to the exact current hierarchical location. */
     forcedEntryIds?: string[];
     /** Assemble `forcedEntryIds` and NOTHING else: the ordinary scope-based scan is
@@ -1334,6 +1447,37 @@ export async function processLorebooks(
   },
 ): Promise<LorebookScanResult> {
   const storage = createLorebooksStorage(db);
+  const providerOptions = options?.capabilityProvider;
+  const effectiveUserExcludedLorebookIds =
+    providerOptions?.userExcludedLorebookIds ?? options?.excludedLorebookIds ?? [];
+  const provided =
+    providerOptions &&
+    !options?.forcedEntriesOnly &&
+    // With every claim selected for a provider, the collector also hands back the books of one released since.
+    (hasCapabilityLorebookProviders() || providerOptions.claimsAreProviders)
+      ? await collectCapabilityLorebookContributions({
+          ...providerOptions,
+          chatId: options?.chatId,
+          chatMeta: providerOptions.capabilityContext,
+          characterIds: options?.characterIds ?? [],
+          personaId: options?.personaId,
+          activeLorebookIds: options?.activeLorebookIds ?? [],
+          excludedLorebookIds: effectiveUserExcludedLorebookIds,
+          scanMessages: messages.map((message) => ({
+            ...message,
+            role: message.role === "user" || message.role === "assistant" ? message.role : "system",
+          })),
+          previewOnly: options?.previewOnly,
+          generationTriggers: options?.generationTriggers,
+        })
+      : { contributions: [], failedLorebookIds: [], unhandledLorebookIds: [], coveredLorebookIds: [] };
+  const providerCovered = provided.coveredLorebookIds.length
+    ? { providerCoveredLorebookIds: provided.coveredLorebookIds }
+    : {};
+  const failedLorebookIds = new Set([...provided.failedLorebookIds, ...provided.unhandledLorebookIds]);
+  const effectiveExcludedLorebookIds = options?.excludedLorebookIds?.filter(
+    (id) => !failedLorebookIds.has(id) || effectiveUserExcludedLorebookIds.includes(id),
+  );
 
   // Build filters for scoped lorebook selection.
   // When the caller provides options (even with empty arrays), scope to matching
@@ -1345,8 +1489,9 @@ export async function processLorebooks(
         characterIds: options.characterIds,
         personaId: options.personaId,
         activeLorebookIds: options.activeLorebookIds,
-        excludedLorebookIds: options.excludedLorebookIds,
+        excludedLorebookIds: effectiveExcludedLorebookIds,
         excludedSourceAgentIds: options.excludedSourceAgentIds,
+        onlyLorebookIds: options.onlyLorebookIds,
       }
     : undefined;
 
@@ -1356,13 +1501,102 @@ export async function processLorebooks(
   // BEFORE it consults activeLorebookIds, so an empty list is not a refusal.
   const forcedEntriesOnly = options?.forcedEntriesOnly === true;
   const allLorebooks = (await storage.list()) as unknown as Lorebook[];
+  const providerEntryIds = uniqueStrings(
+    provided.contributions.flatMap((entry) => (entry.entryId ? [entry.entryId] : [])),
+  );
+  // The lookup caps one call at MAX_LOREBOOK_ENTRIES ids, so a package naming more is read in batches, not cut off.
+  const eligibleProviderEntries: LorebookEntry[] = [];
+  for (let start = 0; start < providerEntryIds.length; start += LIMITS.MAX_LOREBOOK_ENTRIES) {
+    eligibleProviderEntries.push(
+      ...(await storage.listEligibleEntriesByIds(providerEntryIds.slice(start, start + LIMITS.MAX_LOREBOOK_ENTRIES), {
+        excludedLorebookIds: effectiveUserExcludedLorebookIds,
+        excludedSourceAgentIds: options?.excludedSourceAgentIds,
+      })),
+    );
+  }
+  const providerEntriesById = new Map(eligibleProviderEntries.map((entry) => [entry.id, entry]));
+  const providerActivatedById = new Map<string, ActivatedEntry>();
+  /** Stored entries a package named without sending text: they read as the active swipe's version below. */
+  const providerStoredTextIds = new Set<string>();
+  const positions = { before: 0, after: 1, depth: 2, outlet: 7 } as const;
+  for (const [index, contribution] of provided.contributions.entries()) {
+    const book = allLorebooks.find((book) => book.id === contribution.lorebookId);
+    if (
+      !book?.enabled ||
+      !isLorebookScopeActiveForChat(book.scope, options?.chatId) ||
+      effectiveUserExcludedLorebookIds.includes(book.id) ||
+      (options?.onlyLorebookIds && !options.onlyLorebookIds.includes(book.id)) ||
+      (book.sourceAgentId && options?.excludedSourceAgentIds?.includes(book.sourceAgentId))
+    )
+      continue;
+    const stored = contribution.entryId ? providerEntriesById.get(contribution.entryId) : undefined;
+    if (contribution.entryId && (!stored || stored.lorebookId !== contribution.lorebookId)) {
+      logger.warn(
+        "[capability] Dropping ineligible or mismatched lorebook entry %s from %s",
+        contribution.entryId,
+        contribution.packageId,
+      );
+      continue;
+    }
+    const position = contribution.position ? positions[contribution.position] : (stored?.position ?? 0);
+    let synthetic = stored;
+    if (!synthetic) {
+      const parsed = createLorebookEntrySchema.safeParse({
+        lorebookId: book.id,
+        name: contribution.name?.trim() || "Package lore",
+      });
+      if (!parsed.success) {
+        logger.warn("[capability] Dropping invalid inline lorebook contribution from %s", contribution.packageId);
+        continue;
+      }
+      synthetic = {
+        ...parsed.data,
+        id: `${INLINE_PROVIDER_ENTRY_ID_PREFIX}${contribution.packageId}:${contribution.id !== undefined ? `id:${contribution.id}` : `#${index}`}`,
+        embedding: null,
+        sourceAgentId: null,
+        sourceMessageRefs: [],
+        createdAt: "",
+        updatedAt: "",
+        position,
+      };
+    }
+    if (options?.entryStateOverrides?.[synthetic.id]?.enabled === false) continue;
+    const ephemeralOverride = stored ? options?.entryStateOverrides?.[stored.id]?.ephemeral : undefined;
+    const entry: LorebookEntry = {
+      ...synthetic,
+      name: contribution.name?.trim() || synthetic.name,
+      content: contribution.content ?? synthetic.content,
+      position,
+      depth: contribution.depth ?? synthetic.depth,
+      role: contribution.role ?? synthetic.role,
+      outletName: contribution.outletName ?? synthetic.outletName,
+      order: contribution.order ?? synthetic.order,
+      ephemeral: stored ? (ephemeralOverride !== undefined ? ephemeralOverride : stored.ephemeral) : null,
+    };
+    if (stored && contribution.content === undefined) providerStoredTextIds.add(entry.id);
+    else providerStoredTextIds.delete(entry.id);
+    providerActivatedById.set(entry.id, {
+      entry,
+      groupTag: contribution.groupTag?.trim() || null,
+      matchedKeys: [],
+      activationSources: [],
+      injectionOrder: entry.order,
+      source: contribution.source,
+      score: contribution.score,
+    });
+  }
+  let providerActivated = [...providerActivatedById.values()];
   const forcedIds = uniqueStrings(options?.forcedEntryIds ?? []);
   const requestedForcedEntryIds = forcedEntriesOnly ? forcedIds : forcedIds.slice(0, LIMITS.MAX_LOREBOOK_ENTRIES);
   let forcedEntries = (await storage.listEligibleEntriesByIds(requestedForcedEntryIds, {
     unlimited: forcedEntriesOnly,
-    excludedLorebookIds: options?.excludedLorebookIds,
+    excludedLorebookIds: effectiveExcludedLorebookIds,
     excludedSourceAgentIds: options?.excludedSourceAgentIds,
   })) as unknown as LorebookEntry[];
+  if (options?.onlyLorebookIds) {
+    const onlyIds = new Set(options.onlyLorebookIds);
+    forcedEntries = forcedEntries.filter((entry) => onlyIds.has(entry.lorebookId));
+  }
   const relevantLorebooks = forcedEntriesOnly ? [] : filterRelevantLorebooks(allLorebooks, filters);
   const forcedLorebookIds = new Set(forcedEntries.map((entry) => entry.lorebookId));
   const effectiveLorebooks = Array.from(
@@ -1384,9 +1618,10 @@ export async function processLorebooks(
   // Under an exact selection there is no ordinary set to merge with: allEntries is
   // the forced entries alone, which is what keeps unpicked content out of the
   // keyword scan, out of the recursion pool and out of the budgets below.
-  const normallyActiveEntries = forcedEntriesOnly
-    ? []
-    : ((await storage.listActiveEntries(filters)) as unknown as LorebookEntry[]);
+  const onlyLorebookIdSet = options?.onlyLorebookIds ? new Set(options.onlyLorebookIds) : null;
+  const normallyActiveEntries = (
+    forcedEntriesOnly ? [] : ((await storage.listActiveEntries(filters)) as unknown as LorebookEntry[])
+  ).filter((entry) => !onlyLorebookIdSet || onlyLorebookIdSet.has(entry.lorebookId));
   let allEntries = applyLorebookDefaults(
     Array.from(new Map([...normallyActiveEntries, ...forcedEntries].map((entry) => [entry.id, entry])).values()),
     relevantLorebooksById,
@@ -1411,6 +1646,36 @@ export async function processLorebooks(
         })
       : [],
   );
+  // Books a provider covered stay out of allEntries, so the native timing update below would drop their entries'
+  // sticky, cooldown and delay state. Carry it forward unchanged; books handed back to the native scan update normally.
+  const heldBookIds = provided.coveredLorebookIds.filter((id) => !failedLorebookIds.has(id));
+  const heldEntryTiming: Record<string, LorebookEntryTimingState> = {};
+  if (heldBookIds.length > 0 && options?.entryTimingStates && !options.previewOnly) {
+    for (const entry of await storage.listEntriesByLorebooks(heldBookIds)) {
+      const state = options.entryTimingStates[entry.id];
+      if (state) heldEntryTiming[entry.id] = state;
+    }
+  }
+  // A package's entries go by the same rule. Text the package sent is kept: it read the entry through
+  // runtime.resources, which already shows the active swipe's version. A bare `entryId` reads as that version here.
+  // An entry hidden here drops out.
+  if (providerActivated.length > 0) {
+    const viewedProvider = new Map(
+      (
+        await storage.withActiveSwipes(
+          providerActivated.map(({ entry }) => entry),
+          options?.swipeOverride,
+        )
+      ).map((entry) => [entry.id, entry]),
+    );
+    providerActivated = providerActivated.flatMap((activated) => {
+      const viewed = viewedProvider.get(activated.entry.id);
+      if (!viewed) return [];
+      return providerStoredTextIds.has(activated.entry.id)
+        ? [{ ...activated, entry: { ...activated.entry, content: viewed.content } }]
+        : [activated];
+    });
+  }
 
   // Apply per-chat entry state overrides — an entry that was disabled by ephemeral
   // countdown in *this* chat should be excluded, and ephemeral values should
@@ -1437,7 +1702,9 @@ export async function processLorebooks(
   // `{{include::...}}` in an entry (#6912): the short form looks in the entry's own
   // lorebook, and an entry never includes itself. Done before the scan, so recursion,
   // budgets and macros all see the included text.
-  if (allEntries.some((entry) => usesLorebookIncludes(entry.content))) {
+  if (
+    [...allEntries, ...providerActivated.map(({ entry }) => entry)].some((entry) => usesLorebookIncludes(entry.content))
+  ) {
     try {
       const expandAll = (includes: LorebookIncludeSource) =>
         allEntries.map((entry) => ({
@@ -1450,9 +1717,24 @@ export async function processLorebooks(
       // ponytail: reads every lorebook once per scan, and only when an entry uses include. If chats
       // with includes get slow, load this once per request and pass it in through the scan options.
       const includes = await loadLorebookIncludes(db, undefined, {
-        expand: expandAll,
+        // Provider entries' includes count too when finding the attributed entries an include reaches.
+        expand: (source) => {
+          for (const { entry } of providerActivated) {
+            expandLorebookIncludes(entry.content, source, {
+              currentBookIds: [entry.lorebookId],
+              seen: new Set([entry.id]),
+            });
+          }
+          return expandAll(source);
+        },
         swipeOverride: options?.swipeOverride,
       });
+      for (const activated of providerActivated) {
+        activated.entry.content = expandLorebookIncludes(activated.entry.content, includes, {
+          currentBookIds: [activated.entry.lorebookId],
+          seen: new Set([activated.entry.id]),
+        });
+      }
       allEntries = expandAll(includes);
     } catch (err) {
       logger.warn(err, "Failed to load lorebooks for include macros; leaving them as written");
@@ -1464,7 +1746,7 @@ export async function processLorebooks(
 
   const previewOnly = options?.previewOnly === true;
 
-  if (allEntries.length === 0) {
+  if (allEntries.length === 0 && providerActivated.length === 0) {
     return {
       worldInfoBefore: "",
       worldInfoAfter: "",
@@ -1472,17 +1754,24 @@ export async function processLorebooks(
       outlets: {},
       totalEntries: 0,
       totalTokensEstimate: 0,
+      nativeTokensEstimate: 0,
       activatedEntryIds: [],
       activatedEntries: [],
       budgetSkippedEntries: [],
+      ...providerCovered,
       ...(!previewOnly && hasSerializedTimingStates(options?.entryTimingStates)
-        ? { updatedEntryTimingStates: hiddenEntryTiming }
+        ? { updatedEntryTimingStates: { ...heldEntryTiming, ...hiddenEntryTiming } }
         : {}),
     };
   }
 
   let resolveContent = options?.resolveContent;
-  if (resolveContent && allEntries.some((entry) => /\{\{\s*lorebooksize::/iu.test(entry.content))) {
+  if (
+    resolveContent &&
+    [...allEntries, ...providerActivated.map(({ entry }) => entry)].some((entry) =>
+      /\{\{\s*lorebooksize::/iu.test(entry.content),
+    )
+  ) {
     let lorebookEntryCounts: Record<string, number> = {};
     try {
       lorebookEntryCounts = await storage.countAllEntriesByLorebook();
@@ -1503,6 +1792,16 @@ export async function processLorebooks(
     gameState ?? null,
     options?.chatId,
   );
+  if (providerActivated.length > 0) {
+    const contextFilterOpts = {
+      activeCharacterIds: matchingContext.activeCharacterIds,
+      activeCharacterTags: matchingContext.activeCharacterTags,
+      generationTriggers: options?.generationTriggers ?? ["chat"],
+    };
+    providerActivated = providerActivated.filter(({ entry }) =>
+      lorebookEntryPassesContextFilters(entry, contextFilterOpts),
+    );
+  }
 
   // Scan for activated entries.
   // Bound the default global scan window so a lorebook/entry that leaves
@@ -1731,6 +2030,28 @@ export async function processLorebooks(
   };
   const finalActivated = budgetResult.selected;
 
+  const resolvedProviderActivated = providerActivated.flatMap((activated) => {
+    // processActivatedEntries drops an outlet entry with no name, so it must not spend a use or run its macros first.
+    if (activated.entry.position === positions.outlet && !activated.entry.outletName?.trim()) return [];
+    const resolved = resolveFinalLorebookContent(activated, resolveContent);
+    if (!resolved.content.trim() && !activated.entry.images?.length) {
+      resolved.rollback?.();
+      return [];
+    }
+    resolved.commit?.();
+    return [
+      {
+        ...activated,
+        referenceContent: resolved.referenceContent,
+        entry: { ...activated.entry, content: resolved.content },
+      },
+    ];
+  });
+  const combinedActivated = [
+    ...new Map(
+      [...finalActivated, ...resolvedProviderActivated].map((activated) => [activated.entry.id, activated]),
+    ).values(),
+  ];
   // Decrement ephemeral counters for activated entries.
   // When per-chat overrides are provided, track the countdown in those overrides
   // so each chat has independent ephemeral state. Otherwise fall back to global
@@ -1743,7 +2064,7 @@ export async function processLorebooks(
   } else if (overrides) {
     // Per-chat tracking: write to overrides, leave global entry untouched
     updatedOverrides = { ...overrides };
-    for (const a of finalActivated) {
+    for (const a of combinedActivated) {
       if (!a.sticky && a.entry.ephemeral !== null && a.entry.ephemeral > 0) {
         const remaining = a.entry.ephemeral - 1;
         updatedOverrides[a.entry.id] = {
@@ -1756,7 +2077,7 @@ export async function processLorebooks(
   } else if (options?.chatId) {
     // Legacy path: first call for this chat (no overrides yet) — initialise per-chat overrides
     updatedOverrides = {};
-    for (const a of finalActivated) {
+    for (const a of combinedActivated) {
       if (!a.sticky && a.entry.ephemeral !== null && a.entry.ephemeral > 0) {
         const remaining = a.entry.ephemeral - 1;
         updatedOverrides[a.entry.id] = {
@@ -1775,11 +2096,20 @@ export async function processLorebooks(
     : updateTimingStatesForScan(allEntries, finalActivated, timingStates, currentMessageIndex);
   const updatedEntryTimingStates =
     updatedTimingMap && (timingStates.size > 0 || updatedTimingMap.size > 0)
-      ? { ...hiddenEntryTiming, ...serializeTimingStateMap(updatedTimingMap) }
+      ? { ...heldEntryTiming, ...hiddenEntryTiming, ...serializeTimingStateMap(updatedTimingMap) }
       : undefined;
 
-  const result = processActivatedEntries(finalActivated, 0);
-  const finalIds = new Set(finalActivated.map((a) => a.entry.id));
+  const result = processActivatedEntries(combinedActivated, 0, options?.wrapFormat);
+  const providerIds = new Set(resolvedProviderActivated.map(({ entry }) => entry.id));
+  // Provider entries don't count against the Engine's budget, so a fallback seeds its budget from the native part.
+  const nativeTokensEstimate = providerIds.size
+    ? processActivatedEntries(
+        combinedActivated.filter(({ entry }) => !providerIds.has(entry.id)),
+        0,
+        options?.wrapFormat,
+      ).totalTokensEstimate
+    : result.totalTokensEstimate;
+  const finalIds = new Set(combinedActivated.map((a) => a.entry.id));
   const entriesById = new Map(allEntries.map((entry) => [entry.id, entry]));
   const chanceSkippedEntries: LorebookChanceSkippedEntry[] = [...chanceSkipped].flatMap(([id, matchedKeys]) => {
     const entry = entriesById.get(id);
@@ -1798,8 +2128,11 @@ export async function processLorebooks(
 
   return {
     ...result,
-    activatedEntryIds: finalActivated.map((a) => a.entry.id),
-    activatedEntries: finalActivated.map((a) => {
+    ...(options?.wrapFormat ? { wrapFormat: options.wrapFormat } : {}),
+    ...providerCovered,
+    nativeTokensEstimate,
+    activatedEntryIds: combinedActivated.map((a) => a.entry.id),
+    activatedEntries: combinedActivated.map((a) => {
       const semanticScore = readSemanticScore(a.matchedKeys);
       return {
         id: a.entry.id,
@@ -1808,6 +2141,10 @@ export async function processLorebooks(
         activationSources: a.activationSources,
         matchedKeys: a.matchedKeys,
         matchType: getLorebookMatchType(a.matchedKeys),
+        ...(a.source !== undefined ? { source: a.source } : {}),
+        ...(a.score !== undefined ? { score: a.score } : {}),
+        ...(a.groupTag ? { groupTag: a.groupTag } : {}),
+        ...(providerIds.has(a.entry.id) ? { providerEntry: a.entry } : {}),
         ...(semanticScore !== undefined ? { semanticScore } : {}),
         ...(hasCharacterFilter(a.entry) ? { characterFiltered: true as const } : {}),
         ...(a.referenceContent !== undefined ? { referenceContent: a.referenceContent } : {}),

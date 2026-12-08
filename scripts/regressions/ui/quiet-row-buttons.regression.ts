@@ -97,7 +97,8 @@ assert.doesNotMatch(card, /ContextMenu/, "no one-item ⋯ menu on the device car
   for (const panelName of ["Characters", "Personas", "Lorebooks", "Agents", "Presets"]) {
     assert.match(
       sidebarPanelSources.get(panelName)!,
-      /group relative flex cursor-pointer[^"\n]*max-md:pr-12 \[@media\(pointer:coarse\)\]:pr-12/u,
+      // The count and three buttons since nested folders (#10402): New subfolder, Move folder and Delete.
+      /group relative flex cursor-pointer[^"\n]*max-md:pr-28 \[@media\(pointer:coarse\)\]:pr-28/u,
       `${panelName} folder headers must reserve space for always-visible touch actions`,
     );
   }

@@ -1722,6 +1722,7 @@ export function ConnectionEditor({
       baseUrl: isLocalAuthProvider ? "" : localBaseUrl,
       model: normalizeGrokCliEditorModel(localProvider, localModel),
       maxContext: localMaxContext,
+      maxContextSource: localMaxContextSource,
       maxTokensOverride: localMaxTokensOverride ?? null,
       maxParallelJobs: localMaxParallelJobs,
       maxRequestsPerMinute: localMaxRequestsPerMinute,
@@ -1818,6 +1819,7 @@ export function ConnectionEditor({
     localBaseUrl,
     localModel,
     localMaxContext,
+    localMaxContextSource,
     localMaxTokensOverride,
     localMaxParallelJobs,
     localMaxRequestsPerMinute,
@@ -4269,9 +4271,10 @@ export function ConnectionEditor({
                   value={localMaxContext}
                   min={1}
                   selectOnFocus
-                  onCommit={(nextValue) => {
+                  onCommit={(nextValue, typed) => {
                     setLocalMaxContext(nextValue);
-                    setLocalMaxContextSource("user");
+                    // A blur without typing must not claim a server- or catalog-sourced size as the user's.
+                    if (typed) setLocalMaxContextSource("user");
                     markDirty();
                   }}
                   className="mari-chrome-field h-11 w-40 px-3 text-xs md:h-9"

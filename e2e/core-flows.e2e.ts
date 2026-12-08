@@ -2927,8 +2927,11 @@ test("bulk chat deletion uses the shared primary accent control", async ({ page 
 
     const actionBar = sidebar.locator(".mari-selection-action-bar");
     await expect(actionBar).toContainText("2 selected");
+    // Move | Export | Delete since #10383 added bulk Move to the selection bars.
+    const moveAction = actionBar.getByRole("button", { name: "Move", exact: true });
     const exportAction = actionBar.getByRole("button", { name: "Export" });
     const deleteAction = actionBar.getByRole("button", { name: "Delete" });
+    await expect(moveAction).toBeVisible();
     await expect(exportAction).toBeEnabled();
     await expect(deleteAction).toBeEnabled();
 
@@ -2943,10 +2946,10 @@ test("bulk chat deletion uses the shared primary accent control", async ({ page 
         };
       }),
     );
-    expect(styles).toHaveLength(2);
+    expect(styles).toHaveLength(3);
     await expect(deleteAction).toHaveClass(/mari-chrome-control--primary/u);
     await expect(deleteAction).toHaveCSS("color", activeAccentColor);
-    expect(styles[1]?.className).not.toMatch(/danger|destructive|pink|red|rose/iu);
+    expect(styles[2]?.className).not.toMatch(/danger|destructive|pink|red|rose/iu);
 
     await deleteAction.click();
     const dialog = page.getByRole("dialog", { name: "Delete Chats" });
@@ -3460,9 +3463,8 @@ test("NovelAI generation defaults survive connection import", async ({ page, req
     await page.goto("/");
     await clickTopbarPanel(page, "connections");
     const rightPanel = page.locator('[data-component="RightPanelDesktop"]');
-    // Import lives in the panel's More menu.
-    await rightPanel.getByRole("button", { name: "More actions", exact: true }).click();
-    await page.getByRole("menuitem", { name: "Import account" }).click();
+    // Import is a button in the panel's toolbar (#10353).
+    await rightPanel.getByRole("button", { name: "Import account", exact: true }).click();
     const importDialog = page.getByRole("dialog", { name: "Import accounts" });
     await importDialog.locator('input[type="file"]').setInputFiles({
       name: "novelai-defaults.connection.json",
@@ -4101,15 +4103,23 @@ test("Character Chat actions reuse mode selection and seed the chosen setup wiza
 
     if (mobile) {
       const actionCount = folderHeader.locator('[data-folder-item-count="actions"]');
-      const folderDelete = folderHeader.locator("[data-folder-actions] button");
+      // The count sits before the folder's buttons: New subfolder, Move folder and Delete since #10402.
+      const firstAction = folderHeader.locator("[data-folder-actions] button").first();
+      const folderDelete = folderHeader
+        .locator("[data-folder-actions]")
+        .getByRole("button", { name: "Delete folder", exact: true });
       await expect(actionCount).toBeVisible();
+      await expect(firstAction).toBeVisible();
       await expect(folderDelete).toBeVisible();
-      const [actionCountBox, folderDeleteBox] = await Promise.all([
+      const [actionCountBox, firstActionBox, folderDeleteBox] = await Promise.all([
         actionCount.boundingBox(),
+        firstAction.boundingBox(),
         folderDelete.boundingBox(),
       ]);
       expect(actionCountBox).not.toBeNull();
+      expect(firstActionBox).not.toBeNull();
       expect(folderDeleteBox).not.toBeNull();
+      expect(actionCountBox!.x + actionCountBox!.width).toBeLessThanOrEqual(firstActionBox!.x);
       expect(actionCountBox!.x + actionCountBox!.width).toBeLessThanOrEqual(folderDeleteBox!.x);
     }
 
@@ -18826,10 +18836,15 @@ test("Professor Mari bulk chat deletion follows the active accent", async ({ pag
     await expect(window).toBeVisible();
     await omnibar.getByRole("tab", { name: "Chats", exact: true }).click();
     await window.getByRole("button", { name: "Select", exact: true }).click();
-    await window
+    const firstRow = window
       .locator(`[data-professor-mari-chat-id="${firstChat.id}"]`)
-      .getByRole("button", { name: /Professor Mari/u })
-      .click();
+      .getByRole("button", { name: /Professor Mari/u });
+    // #10396: the checkbox itself selects the chat, and clears it again.
+    await firstRow.locator("svg.lucide-square").click();
+    await expect(firstRow).toHaveAttribute("aria-pressed", "true");
+    await firstRow.locator("svg.lucide-check").click();
+    await expect(firstRow).toHaveAttribute("aria-pressed", "false");
+    await firstRow.click();
 
     const deleteSelected = window.getByRole("button", { name: "Delete selected" });
     await expect(deleteSelected).toBeEnabled();

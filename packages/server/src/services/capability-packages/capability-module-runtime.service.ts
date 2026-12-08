@@ -10,6 +10,7 @@ import {
   type AnyTurnGameEngine,
   type CapabilityRuntimeHost,
   type CapabilityRuntimeLogArgument,
+  type CapabilityLorebookProviderFn,
   type InstalledCapabilityPackage,
   parseAgentSettingsRecord,
   type PackagedAchievementDefinition,
@@ -63,7 +64,13 @@ import {
   registerCapabilityPromptContext,
   withDeadline,
   type CapabilityPromptContextContributor,
+  type CapabilityPromptContextOptions,
 } from "./capability-prompt-context.service.js";
+import {
+  registerCapabilityLorebookClaims,
+  registerCapabilityLorebookProvider,
+  type CapabilityLorebookClaimResolver,
+} from "./capability-lorebook-claims.service.js";
 import { registerCapabilityTool, type CapabilityToolRegistration } from "./capability-tool-registry.service.js";
 import { registerCapabilitySceneOrigin } from "./capability-scene-origin.service.js";
 import { createCapabilitySpriteHost } from "./capability-sprites.service.js";
@@ -95,7 +102,12 @@ type CapabilityActivationContext = {
     /** `hostOnly` (Capability API 1.388) keeps the service from `runtime.services.get`; only the Engine reads it. */
     registerService<T>(key: string, service: T, options?: { hostOnly?: boolean }): Cleanup;
     /** Contribute text to each turn's system prompt. Requires the `prompt-context` permission. */
-    registerPromptContext(contributor: CapabilityPromptContextContributor): Cleanup;
+    registerPromptContext(
+      contributor: CapabilityPromptContextContributor,
+      options?: CapabilityPromptContextOptions,
+    ): Cleanup;
+    registerLorebookClaims(resolver: CapabilityLorebookClaimResolver): Cleanup;
+    registerLorebookProvider(handler: CapabilityLorebookProviderFn, options?: { timeoutMs?: number }): Cleanup;
     /** Offer the model a tool this package handles. Requires the `tools` permission. */
     registerTool(registration: CapabilityToolRegistration): Cleanup;
     /** Contribute badges to the Home achievements panel, shown under this package's own section.
@@ -378,6 +390,9 @@ class CapabilityModuleRuntime {
     const registeredCleanups: Cleanup[] = [];
     const toolCleanups: Array<() => void> = [];
     const achievementCleanups: Array<() => void> = [];
+    // The prompt contributor and lorebook claims, released together and before package cleanup is awaited: a
+    // package shutting down must not keep books hidden from the scan, nor inject them once they are back.
+    const promptCleanups: Array<() => void> = [];
     let moduleCleanup: Cleanup | undefined;
     // A package can keep hold of the activation context and call back into it later. Once this
     // activation has been torn down, those calls must not reach the host: a tool registered after
@@ -425,13 +440,66 @@ class CapabilityModuleRuntime {
           },
           // Gated on the permission the manifest already declares, so a package can't reach the prompt
           // without asking for it up front. Contract in capability-prompt-context.service.ts.
-          registerPromptContext: (contributor) => {
+          registerPromptContext: (contributor, options) => {
             if (!installed.manifest.permissions?.includes("prompt-context")) {
               throw new Error(
                 `Capability package ${installed.id} must declare the "prompt-context" permission to contribute prompt context`,
               );
             }
-            return trackCleanup(registerCapabilityPromptContext(installed.id, contributor));
+            // Registered after teardown released the claims, it would inject lore the native scan also restores.
+            if (!activationLive) {
+              throw new Error(
+                `Capability package ${installed.id} cannot contribute prompt context after its activation ended`,
+              );
+            }
+            const release = trackCleanup(registerCapabilityPromptContext(installed.id, contributor, options));
+            promptCleanups.push(() => void release());
+            return release;
+          },
+          // Claims change what the Engine injects, so they ride on the same permission as prompt context.
+          // Contract in capability-lorebook-claims.service.ts.
+          registerLorebookProvider: (handler, options) => {
+            if (!installed.manifest.permissions?.includes("prompt-context")) {
+              throw new Error(
+                `Capability package ${installed.id} must declare the "prompt-context" permission to provide lorebooks`,
+              );
+            }
+            // The handler receives the chat's message text (`scanMessages`), so it needs the chat-read permission too.
+            if (!installed.manifest.permissions?.includes("chat-read")) {
+              throw new Error(
+                `Capability package ${installed.id} must declare the "chat-read" permission to provide lorebooks`,
+              );
+            }
+            if (!activationLive) {
+              throw new Error(`Capability package ${installed.id} cannot provide lorebooks after its activation ended`);
+            }
+            const release = trackCleanup(
+              registerCapabilityLorebookProvider({
+                packageId: installed.id,
+                version: installed.manifest.version,
+                handler,
+                timeoutMs: options?.timeoutMs,
+              }),
+            );
+            // Teardown releases it with the claims, before the module cleanup wait.
+            promptCleanups.push(() => void release());
+            return release;
+          },
+          registerLorebookClaims: (resolver) => {
+            if (!installed.manifest.permissions?.includes("prompt-context")) {
+              throw new Error(
+                `Capability package ${installed.id} must declare the "prompt-context" permission to claim lorebooks`,
+              );
+            }
+            // A stale claim would keep hiding books from the scan with no package left to inject them.
+            if (!activationLive) {
+              throw new Error(`Capability package ${installed.id} cannot claim lorebooks after its activation ended`);
+            }
+            const release = trackCleanup(
+              registerCapabilityLorebookClaims(installed.id, resolver, installed.manifest.name),
+            );
+            promptCleanups.push(() => void release());
+            return release;
           },
           registerTool: (registration) => {
             if (!installed.manifest.permissions?.includes("tools")) {
@@ -498,6 +566,7 @@ class CapabilityModuleRuntime {
         // teardown cannot delete replacements registered by a concurrent activation.
         for (const release of toolCleanups.splice(0)) release();
         for (const release of achievementCleanups.splice(0)) release();
+        for (const release of promptCleanups.splice(0)) release();
         try {
           if (moduleCleanup) await withDeadline(moduleCleanup(), "Capability module cleanup", 8000);
         } finally {
@@ -534,6 +603,7 @@ class CapabilityModuleRuntime {
       activationLive = false;
       for (const release of toolCleanups.splice(0)) release();
       for (const release of achievementCleanups.splice(0)) release();
+      for (const release of promptCleanups.splice(0)) release();
       try {
         try {
           if (moduleCleanup) await withDeadline(moduleCleanup(), "Capability module cleanup", 8000);

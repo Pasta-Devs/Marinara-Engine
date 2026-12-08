@@ -58,6 +58,7 @@ import {
 import type { CustomTagPatch } from "../lib/custom-emoji";
 import type { GalleryTagKind } from "@marinara-engine/shared";
 import { galleryImageUploadForm, type GalleryImageUploadInput } from "../lib/gallery-image-upload";
+import { commitFolderParent, withPendingParents, type PendingFolderMove } from "../lib/folder-tree";
 export type { GalleryImageUploadInput, GalleryImageUploadMetadata } from "../lib/gallery-image-upload";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -213,6 +214,7 @@ export function useCharacterPanelCatalog(options: {
   favoriteFilter: string;
   tags: string[];
   excludeTags: string[];
+  /** A folder id or several comma-separated (their own cards), "none" (cards in no folder) or "any". */
   folder: string;
   enabled?: boolean;
 }) {
@@ -228,8 +230,8 @@ export function useCharacterPanelCatalog(options: {
       return api.get<CharacterCatalogSummaryPage>(`/characters/catalog?${params.toString()}`, { signal });
     },
     enabled: options.enabled ?? true,
-    placeholderData: (previousData, previousQuery) =>
-      (previousQuery?.queryKey[4] as typeof options | undefined)?.folder === options.folder ? previousData : undefined,
+    // Opening or closing one of several open folders (#10402) keeps the others' cards on screen while it loads.
+    placeholderData: (previousData) => previousData,
     staleTime: 5 * 60_000,
   });
 }
@@ -1672,7 +1674,7 @@ function invalidateGroupsAndCatalog(qc: ReturnType<typeof useQueryClient>) {
 export function useCreateGroup() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (data: { name: string; description?: string; characterIds?: string[] }) =>
+    mutationFn: (data: { name: string; description?: string; characterIds?: string[]; parentId?: string | null }) =>
       api.post("/characters/groups", data),
     onSuccess: () => invalidateGroupsAndCatalog(qc),
   });
@@ -1691,8 +1693,12 @@ export function useUpdateGroup() {
       characterIds?: string[];
       color?: string | null;
       cover?: string | null;
+      /** The folder it moves inside (#10402); null: the top level. */
+      parentId?: string | null;
     }) => api.patch(`/characters/groups/${id}`, data),
     mutationKey: characterGroupEditKey,
+    // One at a time, so each parent move (#10402) is checked against the folders the one before it saved.
+    scope: { id: "character-group-updates" },
     // A refused edit just stops showing; refetch so the list matches the server.
     onError: () => invalidateGroupsAndCatalog(qc),
     onSuccess: (_data, edit) => {
@@ -1718,17 +1724,26 @@ export function useDeleteGroup() {
 
 // ── Persona Groups ──
 
+/** Mutation key of persona group updates, so usePersonaGroups can show a move while it is saving (#10402). */
+const personaGroupUpdateKey = ["persona-group-update"] as const;
+
 export function usePersonaGroups() {
+  const pending = useMutationState({
+    filters: { mutationKey: personaGroupUpdateKey, status: "pending" },
+    select: (mutation) => mutation.state.variables as PendingFolderMove,
+  });
   return useQuery({
     queryKey: characterKeys.personaGroups,
     queryFn: () => api.get<unknown[]>("/characters/persona-groups/list"),
+    select: (groups): unknown[] =>
+      withPendingParents(groups as Array<{ id: string; parentId?: string | null }>, pending),
   });
 }
 
 export function useCreatePersonaGroup() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (data: { name: string; description?: string; personaIds?: string[] }) =>
+    mutationFn: (data: { name: string; description?: string; personaIds?: string[]; parentId?: string | null }) =>
       api.post("/characters/persona-groups", data),
     onSuccess: () => qc.invalidateQueries({ queryKey: characterKeys.personaGroups }),
   });
@@ -1747,8 +1762,15 @@ export function useUpdatePersonaGroup() {
       personaIds?: string[];
       color?: string | null;
       cover?: string | null;
+      parentId?: string | null;
     }) => api.patch(`/characters/persona-groups/${id}`, data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: characterKeys.personaGroups }),
+    // One at a time, so each parent move (#10402) is checked against the folders the one before it saved.
+    scope: { id: "persona-group-updates" },
+    mutationKey: personaGroupUpdateKey,
+    onSuccess: async (_data, input) => {
+      await commitFolderParent(qc, characterKeys.personaGroups, input);
+      return qc.invalidateQueries({ queryKey: characterKeys.personaGroups });
+    },
   });
 }
 

@@ -327,23 +327,24 @@ test("regex library folders pause chat display and bulk toggles keep each script
       (response) => response.url().endsWith("/api/library-folders/regex") && response.request().method() === "POST",
     );
     await page.getByRole("button", { name: "New Folder", exact: true }).click();
+    const newFolderDialog = page.getByRole("dialog", { name: "New folder", exact: true });
+    await newFolderDialog.getByRole("textbox").fill("Test pack");
+    await newFolderDialog.getByRole("button", { name: "Create", exact: true }).click();
     const createdResponse = await created;
     expect(createdResponse.ok()).toBeTruthy();
     folderId = (await createdResponse.json()).id;
     const folder = page.locator('[data-regex-folder="' + folderId + '"]');
-    const folderName = folder.getByRole("textbox", { name: "Rename folder", exact: true });
-    await folderName.fill("Test pack");
-    await folderName.press("Enter");
     await expect(folder.getByRole("button", { name: "Test pack", exact: true })).toBeVisible();
     await folder.getByRole("button", { name: "Rename folder", exact: true }).click();
+    const folderName = folder.getByRole("textbox", { name: "Rename folder", exact: true });
     await folderName.fill("Cancelled rename");
     await folderName.press("Escape");
     await expect(folder.getByRole("button", { name: "Test pack", exact: true })).toBeVisible();
     await selectRegex.click();
     await page.getByRole("checkbox", { name: "Select Pack format", exact: true }).check();
     await page.getByRole("checkbox", { name: "Select Pack experimental", exact: true }).check();
-    await page.getByRole("button", { name: "Move to folder", exact: true }).click();
-    await page.getByRole("menuitemradio", { name: "Test pack", exact: true }).click();
+    await page.locator(".mari-selection-action-bar").getByRole("button", { name: "Move", exact: true }).click();
+    await page.getByRole("dialog", { name: "Move", exact: true }).getByRole("button", { name: "Test pack", exact: true }).click();
     await expect(folder.getByRole("checkbox", { name: "Select Pack format", exact: true })).toBeChecked();
     expect((await scriptState()).map((row) => row?.[1])).toEqual(originalOrders);
     await exitSelection.click();
@@ -455,20 +456,20 @@ test("function library folders pause offered tools and bulk toggles keep each fu
       (response) => response.url().endsWith("/api/library-folders/functions") && response.request().method() === "POST",
     );
     await page.getByRole("button", { name: "New Folder", exact: true }).click();
+    const newFolderDialog = page.getByRole("dialog", { name: "New folder", exact: true });
+    await newFolderDialog.getByRole("textbox").fill("Test tools");
+    await newFolderDialog.getByRole("button", { name: "Create", exact: true }).click();
     const createdResponse = await created;
     expect(createdResponse.ok()).toBeTruthy();
     folderId = (await createdResponse.json()).id;
     const folder = page.locator('[data-function-folder="' + folderId + '"]');
-    const folderName = folder.getByRole("textbox", { name: "Rename folder", exact: true });
-    await folderName.fill("Test tools");
-    await folderName.press("Enter");
     await expect(folder.getByRole("button", { name: "Test tools", exact: true })).toBeVisible();
 
     await selectFunctions.click();
     await page.getByRole("checkbox", { name: "Select e2e_folder_alpha", exact: true }).check();
     await page.getByRole("checkbox", { name: "Select e2e_folder_beta", exact: true }).check();
-    await page.getByRole("button", { name: "Move to folder", exact: true }).click();
-    await page.getByRole("menuitemradio", { name: "Test tools", exact: true }).click();
+    await page.locator(".mari-selection-action-bar").getByRole("button", { name: "Move", exact: true }).click();
+    await page.getByRole("dialog", { name: "Move", exact: true }).getByRole("button", { name: "Test tools", exact: true }).click();
     await expect(folder.getByRole("checkbox", { name: "Select e2e_folder_alpha", exact: true })).toBeChecked();
     await exitSelection.click();
 

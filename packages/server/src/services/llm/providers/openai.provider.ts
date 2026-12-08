@@ -2252,16 +2252,19 @@ export class OpenAIProvider extends BaseLLMProvider {
             ...reasoningPayload,
           };
         }
-        // Multimodal/file input: use content array format
+        // Multimodal/file input: use content array format.
+        // Emit files and images before text (matching Anthropic and Google) so trailing
+        // text merged onto the last user turn (e.g. Conversation <Context>, post-history
+        // blocks, or <last_message> wrapping) does not change the KV prefix before the image.
         if (m.images?.length || m.files?.length || m.media?.length) {
           const parts: Array<Record<string, unknown>> = [
             ...OpenAIProvider.openAIFileContentParts(m.files, "chat_completions"),
           ];
-          if (m.content) parts.push({ type: "text", text: m.content });
           for (const img of m.images ?? []) {
             parts.push({ type: "image_url", image_url: { url: img } });
           }
           parts.push(...OpenAIProvider.openAIMediaContentParts(m.media));
+          if (m.content) parts.push({ type: "text", text: m.content });
           return { role: m.role, content: parts };
         }
         // Map system → developer for newer OpenAI models
@@ -3079,13 +3082,14 @@ export class OpenAIProvider extends BaseLLMProvider {
       }
 
       if (m.role === "user" && (m.images?.length || m.files?.length)) {
-        // Multimodal/file user message
+        // Multimodal/file user message: files and images lead text so trailing turn context
+        // does not invalidate prompt/image prefixes on subsequent turns.
         const content: Array<Record<string, unknown>> = [];
         content.push(...OpenAIProvider.openAIFileContentParts(m.files, "responses"));
-        if (m.content) content.push({ type: "input_text", text: m.content });
         for (const img of m.images ?? []) {
           content.push({ type: "input_image", image_url: img });
         }
+        if (m.content) content.push({ type: "input_text", text: m.content });
         input.push({ role: "user", content });
         continue;
       }

@@ -53,6 +53,8 @@ export const libraryFolderParamsSchema = libraryFolderScopeParamsSchema.extend({
 
 export const createLibraryFolderSchema = z.object({
   name: z.string().trim().min(1).max(200),
+  /** The folder it goes inside (#10402); null or absent: the top level. */
+  parentId: libraryFolderIdSchema.nullable().optional(),
 });
 
 export const updateLibraryFolderSchema = z.object({
@@ -60,6 +62,8 @@ export const updateLibraryFolderSchema = z.object({
   collapsed: z.boolean().optional(),
   paused: z.boolean().optional(),
   sortOrder: z.number().int().nonnegative().optional(),
+  /** Move it inside another folder of the same scope (#10402); null: the top level. */
+  parentId: libraryFolderIdSchema.nullable().optional(),
   itemIds: libraryFolderItemIdsSchema.optional(),
   color: folderColorSchema.optional(),
   cover: folderCoverSchema.optional(),

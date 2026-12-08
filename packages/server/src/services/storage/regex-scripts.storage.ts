@@ -7,7 +7,7 @@ import { regexScripts } from "../../db/schema/index.js";
 import { newId, now } from "../../utils/id-generator.js";
 import { isRegexApplyMode, type CreateRegexScriptInput, type RegexApplyMode } from "@marinara-engine/shared";
 
-import { createLibraryFoldersStorage } from "./library-folders.storage.js";
+import { createLibraryFoldersStorage, pausedFolderItemIds } from "./library-folders.storage.js";
 
 function deriveApplyMode(input: { applyMode?: RegexApplyMode; promptOnly?: boolean }): RegexApplyMode {
   if (isRegexApplyMode(input.applyMode)) return input.applyMode;
@@ -33,7 +33,7 @@ export function createRegexScriptsStorage(db: DB) {
           .orderBy(asc(regexScripts.order), asc(regexScripts.createdAt), asc(regexScripts.id)),
         createLibraryFoldersStorage(db).list("regex"),
       ]);
-      const pausedIds = new Set(folders.filter((folder) => folder.paused).flatMap((folder) => folder.itemIds));
+      const pausedIds = pausedFolderItemIds(folders);
       return scripts.map((script) => ({ ...script, pausedByFolder: pausedIds.has(script.id) }));
     },
 

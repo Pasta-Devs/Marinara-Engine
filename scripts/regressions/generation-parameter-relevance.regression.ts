@@ -1179,7 +1179,9 @@ try {
   const { I18nextProvider } = await import("../../packages/client/node_modules/react-i18next/dist/es/index.js");
   const { QueryClient, QueryClientProvider } =
     await import("../../packages/client/node_modules/@tanstack/react-query/build/modern/index.js");
-  const i18n = clientRequire("i18next").createInstance();
+  // The shared Select names its field through the Engine's own i18n instance (use-engine-translation), so that is the
+  // instance set up here.
+  const { i18n } = await import("../../packages/client/src/localization/engine-i18n.js");
   await i18n.init({
     lng: "en",
     keySeparator: false,
@@ -1196,6 +1198,16 @@ try {
     await import("../../packages/client/src/components/ui/GenerationParametersEditor.js");
   const { generationLevelLabel, generationLevelOptions } =
     await import("../../packages/client/src/lib/generation-level-label.js");
+  // Importing the panel may load the app's i18n setup, which configures the same instance for lazy-loaded packs:
+  // the English strings go back in, so the field and its rows read as the app shows them.
+  i18n.addResourceBundle(
+    "en",
+    "translation",
+    JSON.parse(readFileSync(new URL("../../packages/client/src/localization/locales/en.json", import.meta.url), "utf8")),
+    true,
+    true,
+  );
+  await i18n.changeLanguage("en");
   // The levels are a dropdown (the shared Select): its closed field shows the picked level's name, and each row's
   // second line comes from generationLevelOptions, which the panel builds both dropdowns with.
   const render = (props: Record<string, unknown>, picked: Record<string, unknown> = {}): string =>

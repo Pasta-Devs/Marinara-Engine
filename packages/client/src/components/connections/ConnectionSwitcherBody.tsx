@@ -86,6 +86,7 @@ import { modelBrand, ProviderIcon } from "./ProviderIcon";
 import { ServiceRow } from "./ServiceRow";
 import { PanelVirtualList } from "../panels/PanelVirtualList";
 import { sortPanelFolders } from "../../lib/panel-sort";
+import { folderIndentStyle, folderPathLabel, folderTree, folderTreeRows } from "../../lib/folder-tree";
 import type { ConnectionModelRow } from "../../lib/connection-groups";
 import { modelRoleLabels } from "./ModelRow";
 import { ListFrame, ListHeading, ListStatus } from "./ListFrame";
@@ -618,6 +619,9 @@ export function ConnectionSwitcherBody({
   const accountManualOrder = useUIStore((state) => state.libraryManualOrders?.connection);
   const byFolder = useUIStore((state) => state.connectionsGroupBy) === "folder";
   const { data: folders } = useConnectionFolders();
+  // A folder folded in the Connections panel (or here) hides its subfolders here too (#10402).
+  const foldedFolders = useUIStore((state) => state.connectionsCollapsed);
+  const toggleFolderFolded = useUIStore((state) => state.toggleConnectionCollapsed);
   const updateConnection = useUpdateConnection();
   const weightedShuffle = useFeatureEnabled("weightedShuffle");
   const updateAccount = useUpdateConnectionAccount();
@@ -1782,7 +1786,7 @@ export function ConnectionSwitcherBody({
   );
   // On a narrow host each left item drills into its pane.
   const chevron = <ChevronRight size="0.875rem" className="shrink-0 text-foreground/35 @xl:hidden" aria-hidden />;
-  const paneButton = (key: string, tile: ReactNode, label: string, count: number) => {
+  const paneButton = (key: string, tile: ReactNode, label: string, count: number, className?: string) => {
     const selected = paneKey === key;
     return (
       <button
@@ -1791,7 +1795,12 @@ export function ConnectionSwitcherBody({
         data-switcher-pane={key}
         aria-pressed={selected}
         onClick={() => openPane(key)}
-        className={cn(ROW_CLASS, "min-h-11", selected && cn("bg-foreground/[0.07] font-semibold", ACCENT_BAR))}
+        className={cn(
+          ROW_CLASS,
+          "min-h-11",
+          className,
+          selected && cn("bg-foreground/[0.07] font-semibold", ACCENT_BAR),
+        )}
       >
         {tile}
         <span className="min-w-0 flex-1 truncate">{label}</span>
@@ -1823,19 +1832,52 @@ export function ConnectionSwitcherBody({
       />
     );
   };
-  // Group by folder (the Connections panel's choice): each folder is a pane of its saved Models.
+  // Group by folder (the Connections panel's choice): each folder is a pane of its saved Models. A folder's subfolders
+  // (#10402) are listed under it, indented, and its pane also lists their Models, each subfolder under its own heading.
   const knownFolders = new Set((folders ?? []).map((folder) => folder.id));
-  const folderPanes = byFolder
-    ? [...sortPanelFolders(folders ?? [], sort), null]
-        .map((folder) => ({
-          key: `folder:${folder?.id ?? "none"}`,
-          folder,
-          entries: rows
-            .filter((row) => (folder ? row.folderId === folder.id : !row.folderId || !knownFolders.has(row.folderId)))
-            .map((row) => entryOfRow(row, groupOfRow.get(row.id))),
+  const folderTreeOf = folderTree(sortPanelFolders(folders ?? [], sort));
+  const folderEntries = (folderId: string | null) =>
+    rows
+      .filter((row) => (folderId ? row.folderId === folderId : !row.folderId || !knownFolders.has(row.folderId)))
+      .map((row) => entryOfRow(row, groupOfRow.get(row.id)));
+  const folderRows = byFolder ? folderTreeRows(folderTreeOf) : [];
+  const ownEntries = new Map(folderRows.map(({ folder }) => [folder.id, folderEntries(folder.id)]));
+  const noneEntries = byFolder ? folderEntries(null) : [];
+  const folderPanes = [
+    ...folderRows.map(({ folder, depth }) => {
+      const subtree = folderTreeOf.subtreeOf(folder.id);
+      // Headings name a subfolder by its path below this folder.
+      const inside = (folders ?? []).filter((other) => subtree.has(other.id) && other.id !== folder.id);
+      const sections = folderRows
+        .filter((at) => subtree.has(at.folder.id))
+        .map((at) => ({
+          id: at.folder.id,
+          label: at.folder.id === folder.id ? null : folderPathLabel(inside, at.folder.id),
+          entries: ownEntries.get(at.folder.id) ?? [],
         }))
-        .filter((item) => item.entries.length > 0)
-    : [];
+        .filter((section) => section.entries.length > 0);
+      return {
+        key: `folder:${folder.id}`,
+        folder,
+        depth,
+        sections,
+        entries: sections.flatMap((section) => section.entries),
+      };
+    }),
+    {
+      key: "folder:none",
+      folder: null,
+      depth: 0,
+      sections: [{ id: "none", label: null, entries: noneEntries }],
+      entries: noneEntries,
+    },
+  ].filter((item) => item.entries.length > 0);
+  /** A subfolder shows while every folder above it is open. */
+  const folderListed = (folderId: string) => {
+    for (let at = folderTreeOf.parentOf(folderId); at; at = folderTreeOf.parentOf(at))
+      if (foldedFolders.includes(`folder:${at}`)) return false;
+    return true;
+  };
   // A filtered job (embeddings) skips accounts with nothing it can use, as the old list did.
   const accountGroups = groups.filter((group) => {
     const account = group.account;
@@ -1879,8 +1921,14 @@ export function ConnectionSwitcherBody({
         {folderPanes.length > 0 && (
           <section data-switcher-section="folders" aria-label={t("connections.switcher.folders")}>
             {heading(t("connections.switcher.folders"))}
-            {folderPanes.map((item) =>
-              paneButton(
+            {folderPanes.map((item) => {
+              if (item.folder && !folderListed(item.folder.id)) return null;
+              const folderId = item.folder?.id;
+              const hasSubfolders =
+                !!folderId &&
+                folderPanes.some((other) => !!other.folder && folderTreeOf.parentOf(other.folder.id) === folderId);
+              const name = item.folder?.name ?? t("connections.folders.none");
+              const button = paneButton(
                 item.key,
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center" aria-hidden>
                   <span
@@ -1888,10 +1936,41 @@ export function ConnectionSwitcherBody({
                     style={item.folder?.color ? { backgroundColor: item.folder.color } : undefined}
                   />
                 </span>,
-                item.folder?.name ?? t("connections.folders.none"),
+                name,
                 item.entries.length,
-              ),
-            )}
+                item.depth > 0 || hasSubfolders ? "min-w-0 flex-1" : undefined,
+              );
+              if (item.depth === 0 && !hasSubfolders) return button;
+              const open = !foldedFolders.includes(item.key);
+              const toggleLabel = t(
+                open ? "connections.switcher.collapseFolder" : "connections.switcher.expandFolder",
+                {
+                  name,
+                },
+              );
+              return (
+                <div key={item.key} className="flex min-w-0 items-center" style={folderIndentStyle(item.depth)}>
+                  {button}
+                  {hasSubfolders && (
+                    <button
+                      type="button"
+                      data-switcher-folder-toggle={item.key}
+                      aria-expanded={open}
+                      aria-label={toggleLabel}
+                      title={toggleLabel}
+                      onClick={() => toggleFolderFolded(item.key)}
+                      className="flex h-11 w-8 shrink-0 items-center justify-center rounded-lg text-foreground/55 outline-none transition-colors hover:bg-foreground/10 hover:text-foreground focus-visible:ring-1 focus-visible:ring-foreground/25"
+                    >
+                      <ChevronDown
+                        size="0.875rem"
+                        aria-hidden
+                        className={cn("transition-transform motion-reduce:transition-none", !open && "-rotate-90")}
+                      />
+                    </button>
+                  )}
+                </div>
+              );
+            })}
           </section>
         )}
         {standaloneGroups.flatMap((group) =>
@@ -2132,11 +2211,25 @@ export function ConnectionSwitcherBody({
             )}
           </>
         ) : paneFolder ? (
-          <EntryRows
-            listKey={`folder:${paneKey}`}
-            entries={paneFolder.entries}
-            render={(entry) => renderEntry(entry, { star: "all" })}
-          />
+          paneFolder.sections.map((section) =>
+            section.label === null ? (
+              <EntryRows
+                key={section.id}
+                listKey={`folder:${paneKey}`}
+                entries={section.entries}
+                render={(entry) => renderEntry(entry, { star: "all" })}
+              />
+            ) : (
+              <section key={section.id} data-switcher-section={`folder:${section.id}`} aria-label={section.label}>
+                {heading(section.label, section.entries.length)}
+                <EntryRows
+                  listKey={`folder:${paneKey}:${section.id}`}
+                  entries={section.entries}
+                  render={(entry) => renderEntry(entry, { star: "all" })}
+                />
+              </section>
+            ),
+          )
         ) : (
           <>
             {knownEntries.length > 0 && (

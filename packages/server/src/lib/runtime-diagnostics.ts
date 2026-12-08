@@ -10,7 +10,8 @@
 // Counts and states only: no row content, no settings values, no connection
 // details. Every section is collected on its own, so one failing source
 // degrades to { error } instead of failing the whole snapshot.
-import { getFileStoreStats } from "../db/connection.js";
+import type { StorageHealthStatus, StorageHealthSummary } from "@marinara-engine/shared";
+import { getFileStoreQuarantinedTables, getFileStoreStats } from "../db/connection.js";
 import { capabilityModuleRuntime } from "../services/capability-packages/capability-module-runtime.service.js";
 import { capabilityPackageManager } from "../services/capability-packages/package-manager.service.js";
 
@@ -37,6 +38,53 @@ export function collectProcessDiagnostics() {
     node: process.version,
     platform: process.platform,
     uptimeSeconds: Math.round(process.uptime()),
+  };
+}
+
+export type { StorageHealthStatus, StorageHealthSummary };
+export type StorageHealthSection = StorageHealthSummary;
+
+/**
+ * Removes filesystem paths from a storage flush error before exposing it on
+ * `/api/health`. Preserves error codes and syscalls (for example `ENOSPC`,
+ * `EACCES`, `open`, `rename`, `write`) while stripping quoted or bare Unix and
+ * Windows paths.
+ */
+export function sanitizeStorageHealthError(text: string): string {
+  const collapsed = text
+    .replace(/\s+/g, " ")
+    .trim()
+    // Node fs rename errors include `'src' -> 'dst'`; drop both path operands.
+    .replace(
+      /,\s*(rename|link|symlink|copyfile)\s+(['"])[^'"]*[/\\][^'"]*\2\s*->\s*(['"])[^'"]*[/\\][^'"]*\3/gi,
+      ", $1",
+    )
+    // Single-path Node fs errors such as `, open '/path/to/file'`.
+    .replace(/,\s*([a-z]+)\s+(['"])[^'"]*[/\\][^'"]*\2/gi, ", $1")
+    // Any remaining quoted path literal.
+    .replace(/(['"])(?:[a-zA-Z]:\\|\\\\|\/)[^'"]*\1/g, "<path>")
+    // Any remaining bare Windows drive/UNC path or Unix absolute path.
+    .replace(/(?:^|(?<=[\s(,=]))(?:[a-zA-Z]:\\[^\s,)'"]+|\\\\[^\s,)'"]+|\/(?:[^\s,)'"]+\/)+[^\s,)'"]*)/g, "<path>");
+  return boundedText(collapsed);
+}
+
+/**
+ * Compact storage health summary for the signed-in /api/health reply (#10340).
+ * Carries only the bounded, path-redacted flush error and quarantined table names, never row content or file paths.
+ */
+export function buildStorageHealthSection(): StorageHealthSection {
+  const stats = getFileStoreStats();
+  if (!stats) {
+    return { status: "ok", lastFlushError: null, dirtyTableCount: 0, quarantinedTables: [] };
+  }
+  const lastFlushError = stats.lastFlushError ? sanitizeStorageHealthError(stats.lastFlushError) : null;
+  const quarantinedTables = getFileStoreQuarantinedTables();
+  const status: StorageHealthStatus = lastFlushError ? "error" : quarantinedTables.length > 0 ? "degraded" : "ok";
+  return {
+    status,
+    lastFlushError,
+    dirtyTableCount: stats.dirtyTables.length,
+    quarantinedTables,
   };
 }
 

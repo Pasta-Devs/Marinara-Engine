@@ -4,7 +4,7 @@
 import { and, asc, desc, eq, inArray } from "../../db/file-query.js";
 import type { DB } from "../../db/connection.js";
 import { agentConfigs, customTools } from "../../db/schema/index.js";
-import { createLibraryFoldersStorage } from "./library-folders.storage.js";
+import { createLibraryFoldersStorage, pausedFolderItemIds } from "./library-folders.storage.js";
 import { newId, now } from "../../utils/id-generator.js";
 import { parseAgentSettingsRecord, type CreateCustomToolInput } from "@marinara-engine/shared";
 import { isCustomToolScriptEnabled } from "../../config/runtime-config.js";
@@ -36,7 +36,7 @@ export function createCustomToolsStorage(db: DB) {
 
   async function listPausedToolIds(): Promise<Set<string>> {
     const folders = await createLibraryFoldersStorage(db).list("functions");
-    return new Set(folders.filter((folder) => folder.paused).flatMap((folder) => folder.itemIds));
+    return pausedFolderItemIds(folders);
   }
 
   return {

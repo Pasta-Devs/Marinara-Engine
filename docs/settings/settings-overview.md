@@ -246,6 +246,7 @@ A setting marked **This device only** next to its name is saved in this browser 
 | **Desktop sidebar width** (also set by dragging the sidebar's edge) | **Settings → Appearance → Layout**            |
 | **New layout**, **Accent pulse**, **RGB Mode**                      | **Settings → Appearance → Theme**             |
 | **Reduced paint effects**                                           | **Settings → Appearance → Effects**           |
+| **Roleplay avatars** (avatar style), **Message avatar scale**       | **Settings → Appearance → Avatars**           |
 | **Send on Enter**                                                   | **Settings → Chatting → Message Box**         |
 | **Swipe gestures on touch screens**                                 | **Settings → Shortcuts**                      |
 | **Debug mode**, **Show tap timings**                                | **Settings → Advanced → Troubleshooting**     |

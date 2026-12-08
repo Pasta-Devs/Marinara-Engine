@@ -155,6 +155,7 @@ import {
   resolveTTSMessagePersona,
   withTTSVoiceRequestCacheKeys,
 } from "../../lib/tts-dialogue";
+import { applyActiveTTSTakes } from "../../lib/tts-audio-takes";
 import { buildMessageTTSVoiceRequests } from "../../lib/tts-roleplay-speaker-extractor";
 import {
   findLatestTTSAutoplayMessage,
@@ -4307,7 +4308,9 @@ const LocalChatArea = memo(function LocalChatArea({
         if (chunks.length === 0) return;
 
         await ttsService.speakSequence(
-          parts.flatMap(({ message, requests }) => withTTSVoiceRequestCacheKeys(requests, cfg, message.id)),
+          parts.flatMap(({ message, requests }) =>
+            applyActiveTTSTakes(withTTSVoiceRequestCacheKeys(requests, cfg, message.id)),
+          ),
           lastMsg.id,
           {
             chatId: targetChatId,

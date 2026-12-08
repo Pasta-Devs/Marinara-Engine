@@ -216,6 +216,8 @@ export const createGroupSchema = z.object({
   description: z.string().default(""),
   avatarPath: z.string().nullable().optional(),
   characterIds: z.array(z.string()).default([]),
+  /** The folder it goes inside (#10402); null or absent: the top level. */
+  parentId: z.string().min(1).nullable().optional(),
 });
 
 export const updateGroupSchema = partialInput(createGroupSchema).extend({
@@ -227,6 +229,8 @@ export const createPersonaGroupSchema = z.object({
   name: z.string().min(1),
   description: z.string().default(""),
   personaIds: z.array(z.string()).default([]),
+  /** The folder it goes inside (#10402); null or absent: the top level. */
+  parentId: z.string().min(1).nullable().optional(),
 });
 
 export const updatePersonaGroupSchema = partialInput(createPersonaGroupSchema).extend({

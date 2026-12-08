@@ -97,27 +97,32 @@ update, for example), each package shows its existing load error and the rest of
 TypeScript type is `MarinaraHostV1` in `packages/client/src/lib/marinara-host-contract.ts`, together with the lists on
 this page. Package builds declare matching structural types instead of importing Engine source.
 
-| Member                                     | Value                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `version`                                  | `1`. It changes only when the shape breaks.                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `capabilityApi`                            | The Engine's `supportedCapabilityApi`, for example `{ major: 1, minor: 341 }`.                                                                                                                                                                                                                                                                                                                                                                   |
-| `stores`                                   | The live zustand stores `ui`, `chat`, `agent`, `sidecar`, `dialog`, `gallery`, `encounter`, `gameState` and `backfill`. `chat` includes the pending spatial transition slice.                                                                                                                                                                                                                                                                    |
-| `services.tts`                             | The `lib/tts-service.ts` module (`ttsService`, `playWhenAvailable`, ...).                                                                                                                                                                                                                                                                                                                                                                        |
-| `services.audio`                           | From capability API 1.381, the `lib/audio-service.ts` module: independent music/SFX players, the shared asset manifest and default music selection. See [Package audio](#package-audio).                                                                                                                                                                                                                                                         |
-| `services.dialogs`                         | The `lib/app-dialogs.ts` module (`showAlertDialog`, `showConfirmDialog`, `showPromptDialog`, `showChoiceDialog`).                                                                                                                                                                                                                                                                                                                                |
-| `services.imageDownloads`                  | From capability API 1.385, the gallery's existing `downloadUrlToDevice`, `shouldUseIosImageShare`, `prepareImageSave` and `savePreparedImageToDevice` helpers.                                                                                                                                                                                                                                                                                   |
-| `modules`                                  | Library modules, keyed by bare specifier (below).                                                                                                                                                                                                                                                                                                                                                                                                |
-| `queryClient`                              | The one React Query `QueryClient` the Engine renders with.                                                                                                                                                                                                                                                                                                                                                                                       |
-| `components.Modal`                         | The Engine's `Modal`, with its overlay order, Escape and back-button handling.                                                                                                                                                                                                                                                                                                                                                                   |
-| `components.Switch`, `components.Checkbox` | From capability API 1.830, the Engine's shared switch and checkbox, so a package matches the host look.                                                                                                                                                                                                                                                                                                                                          |
-| `components.Spinner`                       | From capability API 1.830, the Engine's shared loading ring. It is hidden from screen readers unless you pass a `label`, which makes it a status region.                                                                                                                                                                                                                                                                                         |
-| `components.Tabs`                          | From capability API 1.832, the Engine's shared tab bar. `variant="pill"` is the segmented track for switching views; `variant="underline"` is text tabs for sections inside a sheet or dialog. Arrow keys, Home and End move between tabs.                                                                                                                                                                                                       |
-| `components.SearchInput`                   | From capability API 1.832, the Engine's search field. Pass `value`, `onChange` and a screen-reader `label`. It has a clear button, and Escape clears the text first. `resultCount` shows "4 found", `busy` shows a spinner, `size="compact"` fits dense toolbars, and `slashShortcut` lets "/" focus the field.                                                                                                                                  |
-| `components.showConfirmDialog`             | From capability API 1.830, the Engine's confirm dialog, the same function as `services.dialogs.showConfirmDialog`.                                                                                                                                                                                                                                                                                                                               |
-| `components.Select`                        | From capability API 1.831, the Engine's dropdown: pass `value` (a string or `null`), `options` (`{ value, label, description?, icon?, group?, disabledReason? }`), `onChange(next)` and a `label`; optional `placeholder`, `disabled`, `id`, `title`, `aria-describedby`, `className`, `searchable` and `buttonRef`. It opens a popover on desktop and a sheet on phones, with search from eight options. Use it instead of a native `<select>`. |
-| `components.Popover` | From capability API 1.836, the Engine's anchored layer: pass `open`, `onClose`, `anchorRef` and the content; optional `side` (`top` / `bottom`), `align` (`start` / `center` / `end`), `gap`, `matchAnchorWidth`, `role`, `className` and `dismiss` (for example `{ outsideClick: false }`). It flips when there is no room, stays inside the window, and closes on Escape, an outside press and back, topmost layer first, so a popover inside a dialog closes before the dialog. |
-| `data.emojiCatalog`                        | The `lib/emoji-catalog.generated.ts` module.                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `api`                                      | The `lib/api-client.ts` module (`api`, `ApiError`, `getApiErrorMessage`, ...).                                                                                                                                                                                                                                                                                                                                                                   |
+| Member                                                                                              | Value                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| --------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `version`                                                                                           | `1`. It changes only when the shape breaks.                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `capabilityApi`                                                                                     | The Engine's `supportedCapabilityApi`, for example `{ major: 1, minor: 341 }`.                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `stores`                                                                                            | The live zustand stores `ui`, `chat`, `agent`, `sidecar`, `dialog`, `gallery`, `encounter`, `gameState` and `backfill`. `chat` includes the pending spatial transition slice.                                                                                                                                                                                                                                                                                                      |
+| `services.tts`                                                                                      | The `lib/tts-service.ts` module (`ttsService`, `playWhenAvailable`, ...).                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `services.audio`                                                                                    | From capability API 1.381, the `lib/audio-service.ts` module: independent music/SFX players, the shared asset manifest and default music selection. See [Package audio](#package-audio).                                                                                                                                                                                                                                                                                           |
+| `services.dialogs`                                                                                  | The `lib/app-dialogs.ts` module (`showAlertDialog`, `showConfirmDialog`, `showPromptDialog`, `showChoiceDialog`).                                                                                                                                                                                                                                                                                                                                                                  |
+| `services.imageDownloads`                                                                           | From capability API 1.385, the gallery's existing `downloadUrlToDevice`, `shouldUseIosImageShare`, `prepareImageSave` and `savePreparedImageToDevice` helpers.                                                                                                                                                                                                                                                                                                                     |
+| `modules`                                                                                           | Library modules, keyed by bare specifier (below).                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `queryClient`                                                                                       | The one React Query `QueryClient` the Engine renders with.                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `components.Modal`                                                                                  | The Engine's `Modal`, with its overlay order, Escape and back-button handling.                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `components.Switch`, `components.Checkbox`                                                          | From capability API 1.830, the Engine's shared switch and checkbox, so a package matches the host look.                                                                                                                                                                                                                                                                                                                                                                            |
+| `components.Spinner`                                                                                | From capability API 1.830, the Engine's shared loading ring. It is hidden from screen readers unless you pass a `label`, which makes it a status region.                                                                                                                                                                                                                                                                                                                           |
+| `components.Tabs`                                                                                   | From capability API 1.832, the Engine's shared tab bar. `variant="pill"` is the segmented track for switching views; `variant="underline"` is text tabs for sections inside a sheet or dialog. Arrow keys, Home and End move between tabs.                                                                                                                                                                                                                                         |
+| `components.SearchInput`                                                                            | From capability API 1.832, the Engine's search field. Pass `value`, `onChange` and a screen-reader `label`. It has a clear button, and Escape clears the text first. `resultCount` shows "4 found", `busy` shows a spinner, `size="compact"` fits dense toolbars, and `slashShortcut` lets "/" focus the field.                                                                                                                                                                    |
+| `components.showConfirmDialog`                                                                      | From capability API 1.830, the Engine's confirm dialog, the same function as `services.dialogs.showConfirmDialog`.                                                                                                                                                                                                                                                                                                                                                                 |
+| `components.Select`                                                                                 | From capability API 1.831, the Engine's dropdown: pass `value` (a string or `null`), `options` (`{ value, label, description?, icon?, group?, disabledReason? }`), `onChange(next)` and a `label`; optional `placeholder`, `disabled`, `id`, `title`, `aria-describedby`, `className`, `searchable` and `buttonRef`. It opens a popover on desktop and a sheet on phones, with search from eight options. Use it instead of a native `<select>`.                                   |
+| `components.Popover`                                                                                | From capability API 1.836, the Engine's anchored layer: pass `open`, `onClose`, `anchorRef` and the content; optional `side` (`top` / `bottom`), `align` (`start` / `center` / `end`), `gap`, `matchAnchorWidth`, `role`, `className` and `dismiss` (for example `{ outsideClick: false }`). It flips when there is no room, stays inside the window, and closes on Escape, an outside press and back, topmost layer first, so a popover inside a dialog closes before the dialog. |
+| `components.CharacterSelect`                                                                        | From capability API 1.848, the Engine's shared character and persona picker (`kind`: `"character"` or `"persona"`, `multiple`, `variant`, `value`, `onChange`, `exclude`, `allowNone`; `variant: "controlled"` has no trigger and takes `open`, `onOpenChange`, `anchorRef`). Opens a searchable popover on desktop and bottom sheet on phones with avatars and chips.                                                                                                                                                                                                   |
+| `components.LorebookPickerField`, `components.LorebookListField`, `components.LorebookPickerWindow` | From capability API 1.848, the Engine's shared single- and multi-lorebook searchable pickers (with folder `"Add all"` and saved lorebook sets support).                                                                                                                                                                                                                                                                                                                            |
+| `components.PickerField`, `components.PickerListField`, `components.PickerListWindow`               | From capability API 1.848, the generic searchable pickers underneath `LorebookPickerField` / `LorebookListField` for any foldered or custom list of items.                                                                                                                                                                                                                                                                                                                         |
+| `components.FloatingWindow`                                                                         | From capability API 1.848, the Engine's shared floating window (`id`, `title`, `closeLabel`, `getDefaultLayout`, `children`), with move, resize, pin, lock, minimize bubble, and pop-out support.                                                                                                                                                                                                                                                                                  |
+| `components.HelpTooltip`                                                                            | From capability API 1.851, the Engine's `?` help icon (`text`, optional `label`, `ariaLabel`, `side`, `wide`, `icon`). Hover or tap shows the help; only one is open at a time.                                                                                                                                                                                                                                                                                                    |
+| `data.emojiCatalog`                                                                                 | The `lib/emoji-catalog.generated.ts` module.                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `api`                                                                                               | The `lib/api-client.ts` module (`api`, `ApiError`, `getApiErrorMessage`, ...).                                                                                                                                                                                                                                                                                                                                                                                                     |
 
 A package reads a member only after checking it, for example
 `const host = globalThis.__MARINARA_HOST__; if (host?.version === 1 && typeof host.stores?.ui?.getState === "function")`.
@@ -144,7 +149,9 @@ read the namespace, so the package renders with the Engine's one React and share
   toast position. The Engine's query defaults (30-second `staleTime`, one retry, no refetch on window focus) apply
   unless a query sets its own options, and a new package-owned query key starts with the package id.
 - A package keeps its own i18next instance from `i18next.createInstance()` inside `<I18nextProvider>`. It never uses
-  `initReactI18next`, `setI18n` or `setDefaults`, which would replace the Engine's instance.
+  `initReactI18next`, `setI18n` or `setDefaults`, which would replace the Engine's instance. Host components
+  translate their own labels with the Engine's instance inside that provider; what a package passes them as children
+  keeps the package's.
 - `lucide-react`, `chess.js`, `scheduler` and `@marinara-engine/shared` are not host modules; packages bundle what they
   use of them.
 - Packages are built against these majors: `react` 19, `react-dom` 19, `@tanstack/react-query` 5, `zustand` 5,
@@ -348,6 +355,14 @@ the contributor which agent-data sections the preset already placed, so it can a
 duplicating its context. The host retains each contribution's package identity in
 `packageBlocks` to place package-owned text at the corresponding agent section. A
 contributor returning audience-specific text should respect the supplied target character IDs.
+From capability API 1.849, `api.registerPromptContext(contributor, { timeoutMs })` may ask for a longer deadline
+than the default 2 s, up to 5 s (see [Capability API 1.849](#capability-api-1849-lorebook-management-for-packages)).
+From 1.849 the request also carries `regenerateMessageId` on a regenerate or swipe: the message being replaced. The
+Engine's own lorebook scan leaves it and everything after it out, so a contributor that reads the chat should too.
+It also carries `currentLocation` (`locationId`, breadcrumb `path`, linked `lorebookEntryIds`) when World Maps is
+added to the chat and its map belongs to the chat's mode. A package that claims lorebooks should inject those
+linked entries itself: a claim skips them in the Engine's scan too. Peek Prompt's live preview and the dry run
+call contributors as well, with `preview: true`: return the same text, but record nothing.
 
 A server entrypoint may also register its own post-processing lifecycle service through
 `api.registerService("agent-runtime:<package-id>", service)`. It needs the `agent-runtime`
@@ -1855,6 +1870,136 @@ const cacheRead = result.usage?.cachedPromptTokens ?? 0;
 On a connection with **Enable prompt caching** off the option changes nothing, since nothing is cached. Providers that cache on their own (OpenAI, Gemini, xAI, DeepSeek) ignore it. Claude (Subscription) caches either way: `"1h"` or the connection's 1-hour cache asks the Agent SDK for an hour, `"5m"` asks for 5 minutes, and with no `cacheTtl` Claude's default for the account applies, as in its chats.
 
 Older Engines ignore the option, so a package can always pass it. Declare 1.815 when the package relies on it.
+
+### Capability API 1.851: help icon
+
+`__MARINARA_HOST__.components.HelpTooltip` is the Engine's shared `?` help icon: pass `text` (and optionally
+`label`, `ariaLabel`, `side`, `wide`, or `icon: "info"`). It shows on hover or tap, and opening one closes any other.
+Feature-detect it; no permission is required.
+
+### Capability API 1.850: runtime lorebook placement and grouping
+
+`api.registerLorebookProvider(handler, { timeoutMs })` lets a package return lorebook entries for Engine placement. The options argument is optional. It requires
+the `prompt-context` and `chat-read` permissions (the handler receives message text in `scanMessages`) and a
+`registerLorebookClaims` claim for the current chat. Feature-detect the
+optional method, or declare capability API 1.850 when the package requires it. Registration returns a cleanup
+function; deactivation removes the provider and rejects registrations from the ended activation.
+
+The handler receives `(request, context)` and returns `{ entries, handledLorebookIds?, diagnostics? }`.
+`request` contains `chatId`, `chatMeta`, `characterIds`, `personaId`, `activeLorebookIds`, `excludedLorebookIds`,
+`scanMessages`, `presetOutletNames`, `previewOnly` and `generationTriggers`. Exclusions here contain user and host
+exclusions, without package claims. `presetOutletNames` lists unique, trimmed names from `{{outlet::name}}` macros
+in enabled preset sections; disabled sections and groups are omitted. Names remain case-sensitive.
+`context` identifies the package and version and carries the caller's capability context. Each provider gets its own
+copy of `request`, arrays and `chatMeta` included, so changing it affects neither the Engine's scan nor another
+provider; the claim lists and other host scan state are not part of it.
+`request.mode` is the authoritative chat mode, ahead of `chatMeta.chatMode` and `chatMeta.mode`. `regenerateMessageId`
+identifies the message a swipe replaces, and is always `null` (never `undefined`) when there is none: a new reply, or a
+scan with no reply at all such as the preset editor's preview. `currentLocation` is null without a map owned
+by the current mode; otherwise it contains `{ locationId, path, lorebookEntryIds }` from the resolved World Maps location.
+Previews run the same provider with `previewOnly: true`; the handler should return its picks without recording state.
+Providers do not run in hosted multiplayer rooms or for exact player-selected entry lists. A Conversation chat's
+Peek Prompt does not run lorebook providers yet (it passes no provider scan), so provider lore shows in generation but
+not there.
+
+Every contribution requires `lorebookId`, which must be claimed by the returning package. Engine warns and drops
+unclaimed contributions. With `entryId`, Engine resolves the enabled stored entry and verifies that it belongs to
+that lorebook. Disabled books, entries and ancestor folders, excluded source agents and user exclusions still win.
+Without `entryId`, supply `content`; `id` and `name` are optional, and Engine namespaces the inline id by package.
+Inline contributions also require an existing, enabled, claimed book and respect user and source exclusions.
+All contributions respect the book's chat scope. Stored entries with missing or inactive source-message swipes are excluded.
+
+| Entry field       | Behavior                                                                                                                                                                                                                                                                                                         |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `content`         | Overrides the raw template of an inline or stored entry. Omission uses the stored content. Engine expands includes and resolves macros before placement.                                                                                                                                                         |
+| `position`        | `before`, `after`, `depth` or `outlet`. Defaults to the stored position, or `before` for inline entries.                                                                                                                                                                                                         |
+| `depth`, `role`   | Defaults to the stored values, or depth `4` and role `system`. Roles are `system`, `user` and `assistant`.                                                                                                                                                                                                       |
+| `outletName`      | Named outlet target. Defaults to the stored name. An unnamed outlet has no injection target.                                                                                                                                                                                                                     |
+| `order`           | Interleaves with native entries in the same placement; defaults to the stored order or `100`.                                                                                                                                                                                                                    |
+| `groupTag`        | Adjacent visible entries sharing a trimmed, non-empty tag get one wrapper in the preset's `xml`, `markdown` or `none` format. Each Before, After and named outlet bucket groups separately; depth groups also require equal depth and role. Empty content is dropped after macros, so empty groups emit nothing. |
+| `score`, `source` | Optional activation metadata retained in scan results.                                                                                                                                                                                                                                                           |
+
+Provider entries are deduplicated by entry id, with provider placement taking precedence, and retain stored images.
+Image-only stored entries remain active when resolved text is empty. Stored provider entries use per-chat ephemeral
+overrides and consume one count when included in a live turn; previews leave countdowns unchanged. Inline entries
+have no persisted countdown. Providers do not advance native sticky, cooldown or delay state, and keep the existing state of their covered books' entries. Provider entries don't
+count against the Engine's lorebook token budget: the package chose them and budgets its own retrieval.
+
+Providers share prompt-context's default 2 s deadline. The registration's `timeoutMs` can extend it to 5 s; a caller's
+explicit timeout takes precedence, with the same limits.
+A throw, timeout, malformed non-array `entries`, or a provider released or replaced before its turn, or while its
+handler ran (a stale result is discarded), restores only that package's claimed books to the native scan.
+Providers answer for the claims the scan itself excluded, not a fresh resolver answer. The one exception to the native
+hand-back: a book that a package without a provider also claims stays with that package's prompt-context contributor
+(and its claimed-book fallback if it fails), so a failing provider doesn't put it in the prompt a second time. The preset preview runs no
+contributors and no fallback, so it selects the claims of packages that have a provider once, for both the exclusion and
+the dispatch: books claimed by a package without a provider stay in its native scan, a provider registered after the
+selection is not run for this scan, and one released after it hands its books back. User and host exclusions remain in force. A successful `{ entries: [] }` handles the claimed books
+without a fallback scan. `handledLorebookIds` defaults to all of the package's claims; an explicit subset leaves the
+other claimed books to native scanning. API 1.849 prompt-context contributors keep their existing claimed-book rescan.
+
+### Capability API 1.849: lorebook management for packages
+
+For packages that manage lorebooks themselves, such as the Lorebook Manager: its graph, its retrieval and its
+post-turn updater.
+
+**Entry reads and writes** on `api.runtime.resources` (all optional, so feature-detect them):
+
+- `listLorebookSummaries(lorebookIds?)` returns lorebooks with their entries as summaries: `name`, `description`,
+  `tag`, `keys`, `secondaryKeys`, `enabled`, `constant`, `locked`, `relationships` and `updatedAt`, with no
+  content. Use it for routing, graphs and a cheap model pass over many entries.
+- `createLorebookEntry(lorebookId, entry)` creates one entry and returns it, id included.
+- `updateLorebookEntry(entryId, patch)` changes only the fields the patch names and returns the entry, or `null`
+  for an unknown id. A locked entry is refused unless the patch only unlocks it.
+- Both writes are validated by the lorebook editor's schema (a malformed field throws, an unknown one is dropped)
+  and keep a character's embedded book in sync, like the editor's own saves.
+
+**Lorebook claims.** `api.registerLorebookClaims(resolver)` needs the `prompt-context` permission. On every scan the
+Engine calls `resolver({ chatId, chatMode, chatMeta })`, and the lorebook ids it returns are skipped by the Engine's
+own scan in that chat. A claimed book drops out however it is attached (chat, character, persona or global), and so
+do its World Maps `current_location` entries. Use it when the package injects those books itself, through its
+prompt-context contributor, so they aren't injected twice.
+
+- The resolver must be synchronous and cheap, so answer from state the package keeps in memory (for example its
+  chat bindings). A resolver that throws or returns a promise claims nothing.
+- Nothing is written to the chat. Claims end when the package is disabled or uninstalled, and they don't apply in
+  hosted multiplayer rooms, where package context doesn't run.
+- Claims apply to the scans that build the prompt (generation, a chat's Peek Prompt, retries, the lorebook test
+  scan) and to the lorebook context agents read there. The preset editor's own preview builds the prompt directly
+  and runs no package context, so it keeps claimed books in its native scan. A Roleplay chat with Advanced Memory
+  on is the exception: its preview goes through the dry run, which runs package context and applies claims. They don't hide a book from membership checks, `{{include::}}`,
+  agent lorebook triggers, or entries the user picks explicitly (Game setup, Game lore picks).
+- The scan runs before contributors, so a claimed book is injected only by the package. If its contributor throws,
+  times out or isn't registered when the turn runs, the Engine re-scans that package's claimed books the way it would
+  have without the claim (keywords, constants, current-location entries; no embeddings or decision statements),
+  within what the turn's scan left of the lorebook token budget, and puts the result where the package's text would
+  have gone, so no lore is lost. A book another claimant delivered that turn is not re-scanned, nor is one a 1.850
+  lorebook provider covered in the scan (placed it, or handed it back to the native scan). The restored entries
+  count as the turn's own: an Individual group turn still drops those limited to another character, and their images
+  go in. One exception: an Individual group conversation that scans lorebooks per responder gets no re-scan that
+  turn. Still return your local result when an optional model call fails: the fallback is a safety net, not the
+  plan.
+- The chat's Lorebooks section shows "Handled by <package name>" on a claimed book.
+  `GET /api/chats/:id/lorebook-claims` returns `{ claims: [{ packageId, packageName, lorebookIds }] }`.
+
+**Longer contributor deadline.** `api.registerPromptContext(contributor, { timeoutMs })` may ask for a deadline
+between the default 2 s and 5 s, for a contributor that makes one model call over its candidates. Every second
+delays the reply, so return a local fallback when the call runs long, and ask only for what it needs.
+
+**EntityRef.** `LorebookEntry.relationships` keys are bare entry ids, or typed `<kind>:<id>` references to other
+things: `char:`, `persona:`, `book:`, `loc:`, `npc:`, `item:`, `itemdef:`, `lore:`. `@marinara-engine/shared`
+exports `parseEntityRef`, `formatEntityRef`, `toRelationshipKey` (store entries bare, everything else typed; an entry id that would read back as something else,
+such as `loc:5` or `lore:abc`, keeps the explicit `lore:` prefix) and
+`remapEntryRelationships`. Duplicating a lorebook now remaps links between its own entries and keeps every other
+link, where it used to drop card, persona and cross-book links.
+
+### Capability API 1.848: host pickers, floating window, and editor deep-links
+
+`__MARINARA_HOST__.components` adds the shared searchable pickers (`CharacterSelect`, `LorebookPickerField`,
+`LorebookListField`, `LorebookPickerWindow`, `PickerField`, `PickerListField`, `PickerListWindow`) and
+`FloatingWindow`. Packages rendered in an agent detail view also receive `onOpenCharacter(characterId)` and
+`onOpenPersona(personaId)` alongside `onOpenLorebook(lorebookId, entryId?)`, where passing `entryId` jumps straight
+to and expands that lorebook entry. No permission required.
 
 ### Capability API 1.847: switched-off lorebook folders
 

@@ -63,6 +63,7 @@ import type {
   GameToolPlanningInfo,
   ConversationNote,
   ExportEnvelope,
+  GameState,
   Message,
   MessageSwipe,
   MessageTrashEntry,
@@ -206,6 +207,40 @@ function settleDeletedMessages(qc: QueryClient, chatId: string, messageIds: stri
     byChat: { ...state.byChat, [chatId]: [...(state.byChat[chatId] ?? []), ...messageIds.map((id) => ({ id, at }))] },
   }));
   void qc.invalidateQueries({ queryKey: chatKeys.messages(chatId) });
+}
+
+/** Per chat, the newest delete reload: an older one that finishes later is ignored. */
+const gameStateReloads = new Map<string, number>();
+
+/**
+ * The server drops deleted turns' tracker snapshots, but the HUD and Tracker Panel keep the loaded state for the
+ * open chat and do not fetch again. Reload it so they fall back to the latest remaining turn (#10384). Like a swipe
+ * delete, tracker edits wait and pending ones are sent first, so the reload cannot revert an edit.
+ */
+async function reloadShownGameState(chatId: string) {
+  if (useGameStateStore.getState().current?.chatId !== chatId) return;
+  const reload = (gameStateReloads.get(chatId) ?? 0) + 1;
+  gameStateReloads.set(chatId, reload);
+  const isLatest = () => gameStateReloads.get(chatId) === reload;
+  useGameStateStore.getState().setRefreshingChat(chatId);
+  try {
+    await useGameStateStore.getState().flushPatch?.();
+  } catch {
+    // The edit reports its own save failure; the reload still runs.
+  }
+  const shown = useGameStateStore.getState().current;
+  // A newer reload, a chat switch or a generation update since this one started wins.
+  const stillShown = () =>
+    isLatest() && useGameStateStore.getState().current === shown && useChatStore.getState().activeChatId === chatId;
+  try {
+    const gameState = await api.get<GameState | null>(`/chats/${chatId}/game-state`);
+    if (stillShown()) useGameStateStore.getState().setGameState(gameState ?? null);
+  } catch {
+    // Show nothing rather than the deleted turn: the HUD and Tracker Panel load the chat again when reopened.
+    if (stillShown()) useGameStateStore.getState().setGameState(null);
+  } finally {
+    if (isLatest()) useGameStateStore.getState().clearRefreshingChat(chatId);
+  }
 }
 
 /** Ids the transcript hides on read: deletes still pending, and confirmed ones. */
@@ -2121,6 +2156,7 @@ export function useDeleteMessage(chatId: string | null) {
     onSuccess: (result, target, context) => {
       if (chatId) {
         settleDeletedMessages(qc, chatId, deletedMessageIds(target));
+        void reloadShownGameState(chatId);
         if (result.trashed) {
           qc.invalidateQueries({ queryKey: chatKeys.trash(chatId) });
           showMovedToTrashToast(qc, chatId, 1, deletedMessageIds(target), context?.wasAtBottom);
@@ -2158,6 +2194,7 @@ export function useDeleteMessages(chatId: string | null) {
         noteBulkDeleteForTips(messageIds.length, () =>
           useUIStore.getState().openModal("docs-viewer", { initialDoc: "chats/branches.md" }),
         );
+        void reloadShownGameState(chatId);
         if (result.trashed) {
           qc.invalidateQueries({ queryKey: chatKeys.trash(chatId) });
           showMovedToTrashToast(qc, chatId, result.trashedCount, messageIds, context?.wasAtBottom);
@@ -2357,6 +2394,17 @@ export function useUpdateMessageExtra(chatId: string | null) {
       if (chatId && context?.previous) {
         qc.setQueryData(chatKeys.messages(chatId), context.previous);
       }
+    },
+    onSuccess: (_data, { messageId, extra, swipeIndex }) => {
+      if (swipeIndex === undefined) return;
+      // A swipe switch reads this cache before it refetches, so an old copy would show the edit undone.
+      qc.setQueryData<MessageSwipe[]>([...chatKeys.all, "swipes", messageId], (old) =>
+        old?.map((swipe) =>
+          swipe.index === swipeIndex
+            ? { ...swipe, extra: { ...parseMessageExtraForCache(swipe.extra), ...extra } as MessageSwipe["extra"] }
+            : swipe,
+        ),
+      );
     },
     onSettled: (_data, _error, { extra }) => {
       if (chatId) {
@@ -2856,5 +2904,21 @@ export function useDisconnectChat() {
       qc.invalidateQueries({ queryKey: chatKeys.detail(chatId) });
       qc.invalidateQueries({ queryKey: chatKeys.list() });
     },
+  });
+}
+
+/** A capability package that injects some of this chat's lorebooks itself (the Engine's own scan skips them). */
+export interface ChatLorebookClaim {
+  packageId: string;
+  packageName: string;
+  lorebookIds: string[];
+}
+
+export function useChatLorebookClaims(chatId: string | null | undefined) {
+  return useQuery({
+    queryKey: chatKeys.lorebookClaims(chatId ?? ""),
+    queryFn: async () => (await api.get<{ claims: ChatLorebookClaim[] }>(`/chats/${chatId}/lorebook-claims`)).claims,
+    enabled: Boolean(chatId),
+    staleTime: 30_000,
   });
 }

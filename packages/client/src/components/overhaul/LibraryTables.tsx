@@ -127,6 +127,7 @@ import {
   folderActions,
   groupByFolder,
   KitEmpty,
+  kitFolderDepthStyle,
   kitDelete,
   kitExport,
   kitToggleTag,
@@ -390,11 +391,12 @@ function ListPage<T extends { id: string }>({
   ) : null;
   const selecting = !!kit?.selection.on;
   const colCount = columns.length + (leading ? 1 : 0) + (selecting ? 1 : 0) + (kit ? 1 : 0);
-  const folderHead = (folder: KitFolder, count: number) =>
+  const folderHead = (folder: KitFolder, count: number, depth = 0) =>
     kit?.folders ? (
       <KitFolderHead
         folder={folder}
         count={count}
+        depth={depth}
         {...kit.folderExtra?.(folder)}
         dragKind={kit.drag?.kind}
         collapsed={kit.folders.isCollapsed(folder)}
@@ -409,10 +411,12 @@ function ListPage<T extends { id: string }>({
         }
       />
     ) : null;
-  const tableRow = (row: T, folderId: string | null, inFolder = !!folderId) => (
+  const tableRow = (row: T, folderId: string | null, inFolder = !!folderId, depth = 0) => (
     <tr
       key={row.id}
       tabIndex={0}
+      data-depth={depth > 0 ? depth : undefined}
+      style={kitFolderDepthStyle(depth)}
       className={cn(
         inFolder && "is-in-folder",
         kit?.selection.has(row.id) && "is-selected",
@@ -522,14 +526,16 @@ function ListPage<T extends { id: string }>({
           <p className="ov-list__empty">{empty}</p>
         ) : gallery?.on ? (
           <div className="ov-gallery__grid">
-            {groups.map(({ folder, rows: members }) => (
-              <Fragment key={`folder:${folder.id}`}>
-                <div className="ov-kit-folder-cell">{folderHead(folder, members.length)}</div>
-                {kit?.folders?.isCollapsed(folder)
-                  ? null
-                  : members.map((row) => galleryItem(row, folder.virtual ? null : folder.id))}
-              </Fragment>
-            ))}
+            {groups.map(({ folder, rows: members, total, depth, hidden }) =>
+              hidden ? null : (
+                <Fragment key={`folder:${folder.id}`}>
+                  <div className="ov-kit-folder-cell">{folderHead(folder, total, depth)}</div>
+                  {kit?.folders?.isCollapsed(folder)
+                    ? null
+                    : members.map((row) => galleryItem(row, folder.virtual ? null : folder.id))}
+                </Fragment>
+              ),
+            )}
             {groups.length > 0 && loose.length > 0 ? (
               <div className="ov-kit-folder-cell ov-kit-loose">{localize("Not in a folder")}</div>
             ) : null}
@@ -561,16 +567,18 @@ function ListPage<T extends { id: string }>({
                 </tr>
               </thead>
               <tbody>
-                {groups.map(({ folder, rows: members }) => (
-                  <Fragment key={`folder:${folder.id}`}>
-                    <tr className="ov-table__folder">
-                      <td colSpan={colCount}>{folderHead(folder, members.length)}</td>
-                    </tr>
-                    {kit?.folders?.isCollapsed(folder)
-                      ? null
-                      : members.map((row) => tableRow(row, folder.virtual ? null : folder.id, true))}
-                  </Fragment>
-                ))}
+                {groups.map(({ folder, rows: members, total, depth, hidden }) =>
+                  hidden ? null : (
+                    <Fragment key={`folder:${folder.id}`}>
+                      <tr className="ov-table__folder">
+                        <td colSpan={colCount}>{folderHead(folder, total, depth)}</td>
+                      </tr>
+                      {kit?.folders?.isCollapsed(folder)
+                        ? null
+                        : members.map((row) => tableRow(row, folder.virtual ? null : folder.id, true, depth))}
+                    </Fragment>
+                  ),
+                )}
                 {loose.map((row) => tableRow(row, null))}
               </tbody>
             </table>

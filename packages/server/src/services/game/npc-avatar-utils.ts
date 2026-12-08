@@ -118,14 +118,21 @@ export function findCharAvatarFuzzy(npcName: string, charAvatarByName: Map<strin
   return fuzzyCandidates.size === 1 ? fuzzyCandidates.values().next().value : undefined;
 }
 
-export async function loadCharacterLibraryAvatarLookup(
-  loadCharacters: () => Promise<Array<{ data: string; avatarPath?: string | null }>>,
+/**
+ * Builds a name → avatarPath lookup for an explicit list of scoped character IDs (such as the
+ * chat's or game's cards). Requiring IDs here prevents callers from scanning the full library.
+ */
+export async function loadScopedCharacterAvatarLookup(
+  characterIds: readonly string[],
+  loadCharactersByIds: (ids: string[]) => Promise<Array<{ data: string; avatarPath?: string | null }>>,
   onError: (error: unknown) => void,
 ): Promise<Map<string, string>> {
   const lookup = new Map<string, string>();
+  const scopedIds = Array.from(new Set(characterIds.map((id) => id.trim()).filter(Boolean)));
+  if (scopedIds.length === 0) return lookup;
   let characters: Array<{ data: string; avatarPath?: string | null }>;
   try {
-    characters = await loadCharacters();
+    characters = await loadCharactersByIds(scopedIds);
   } catch (error) {
     onError(error);
     return lookup;
@@ -135,7 +142,7 @@ export async function loadCharacterLibraryAvatarLookup(
       const data = JSON.parse(character.data) as { name?: string };
       if (data.name && character.avatarPath) addNameLookupEntry(lookup, data.name, character.avatarPath);
     } catch {
-      /* skip malformed library rows */
+      /* skip malformed character rows */
     }
   }
   return lookup;

@@ -1,6 +1,8 @@
 import {
+  CONNECTION_MAX_CONTEXT_SOURCES,
   DECISION_SOURCES,
   DEFAULT_CONNECTION_MAX_CONTEXT,
+  type ConnectionMaxContextSource,
   createConnectionSchema,
   defaultDecisionStateTokens,
   resolveDecisionConnectionTimeoutMs,
@@ -71,6 +73,12 @@ export function defaultsToApply(
   return [...picks.values()];
 }
 
+function asMaxContextSource(value: unknown): ConnectionMaxContextSource | "" {
+  return CONNECTION_MAX_CONTEXT_SOURCES.includes(value as ConnectionMaxContextSource)
+    ? (value as ConnectionMaxContextSource)
+    : "";
+}
+
 export type ConnectionTransferRow = {
   name?: unknown;
   provider?: unknown;
@@ -78,6 +86,7 @@ export type ConnectionTransferRow = {
   model?: unknown;
   pinnedModels?: unknown;
   maxContext?: unknown;
+  maxContextSource?: unknown;
   maxTokensOverride?: unknown;
   maxParallelJobs?: unknown;
   maxRequestsPerMinute?: unknown;
@@ -134,6 +143,8 @@ export type SafeConnectionExport = {
   /** Pinned model IDs travel like other settings; the saved model list does not. */
   pinnedModels: string[];
   maxContext: number;
+  /** Where Max context came from, so a size the user set is still theirs after import; "" in older files. */
+  maxContextSource: ConnectionMaxContextSource | "";
   maxTokensOverride: number | null;
   maxParallelJobs: number;
   maxRequestsPerMinute: number | null;
@@ -309,6 +320,7 @@ export function normalizeImportedConnectionEntry(value: unknown): ConnectionImpo
       model,
       pinnedModels: parsePinnedModels(value.pinnedModels),
       maxContext: asPositiveInteger(value.maxContext, DEFAULT_CONNECTION_MAX_CONTEXT),
+      maxContextSource: asMaxContextSource(value.maxContextSource),
       isDefault: false,
       fallbackForMain: false,
       useForRandom: false,
@@ -393,6 +405,7 @@ function serializeConnectionForExport(connection: ConnectionTransferRow): SafeCo
     model: asString(connection.model),
     pinnedModels: parsePinnedModels(connection.pinnedModels),
     maxContext: asPositiveInteger(connection.maxContext, DEFAULT_CONNECTION_MAX_CONTEXT),
+    maxContextSource: asMaxContextSource(connection.maxContextSource),
     maxTokensOverride: asNullablePositiveInteger(connection.maxTokensOverride),
     maxParallelJobs: asPositiveInteger(connection.maxParallelJobs, 1),
     maxRequestsPerMinute: asNullablePositiveInteger(connection.maxRequestsPerMinute),
