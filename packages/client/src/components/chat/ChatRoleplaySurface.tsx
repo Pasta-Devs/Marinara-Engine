@@ -26,6 +26,7 @@ import { splitRoleplayParagraphs } from "../../lib/roleplay-vn-paragraphs";
 import { ROLEPLAY_TTS_PARAGRAPH_EVENT, type RoleplayTTSParagraphDetail } from "../../lib/roleplay-vn-tts";
 import { ttsService } from "../../lib/tts-service";
 import { usePageActivity } from "../../hooks/use-page-activity";
+import { useChatGlide } from "../../hooks/use-chat-glide";
 import {
   appendContinuationMessageContent,
   isLongTermMemoryChatSummaryPromptAllowed,
@@ -419,8 +420,7 @@ function CrossfadeBackground({
         )}
         style={{
           opacity: aActive && bgA ? 1 : 0,
-          // left/width: the picture reaches under a Tracker panel the chat makes room for, as the chat slides (globals.css).
-          transition: `opacity ${BACKGROUND_CROSSFADE_MS}ms ease-in-out, filter 180ms ease-out, transform 180ms ease-out, left 160ms ease, width 160ms ease`,
+          transition: `opacity ${BACKGROUND_CROSSFADE_MS}ms ease-in-out, filter 180ms ease-out, transform 180ms ease-out`,
           ...backgroundBlurStyle,
         }}
       />
@@ -436,8 +436,7 @@ function CrossfadeBackground({
         )}
         style={{
           opacity: !aActive && bgB ? 1 : 0,
-          // left/width: the picture reaches under a Tracker panel the chat makes room for, as the chat slides (globals.css).
-          transition: `opacity ${BACKGROUND_CROSSFADE_MS}ms ease-in-out, filter 180ms ease-out, transform 180ms ease-out, left 160ms ease, width 160ms ease`,
+          transition: `opacity ${BACKGROUND_CROSSFADE_MS}ms ease-in-out, filter 180ms ease-out, transform 180ms ease-out`,
           ...backgroundBlurStyle,
         }}
       />
@@ -2088,6 +2087,10 @@ export function ChatRoleplaySurface({
       }
     : {};
 
+  // The chat slides to its new place as panels open and close beside it, instead of jumping (use-chat-glide.ts).
+  const chatAreaRef = useRef<HTMLDivElement | null>(null);
+  useChatGlide(chatAreaRef);
+
   return (
     <div
       data-component="ChatArea.Roleplay"
@@ -2095,6 +2098,7 @@ export function ChatRoleplaySurface({
       className="flex flex-1 overflow-hidden"
     >
       <div
+        ref={chatAreaRef}
         className={cn(
           "rpg-chat-area mari-chat-area mari-card-css relative flex flex-1 flex-col overflow-hidden",
           roleplayReducedPaintEffects && "mari-rp-reduced-paint",

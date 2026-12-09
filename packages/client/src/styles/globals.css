@@ -7434,9 +7434,8 @@ strong {
 .rpg-chat-area {
   margin-left: var(--tracker-panel-reflow-left, 0px);
   margin-right: var(--tracker-panel-reflow-right, 0px);
-  transition:
-    margin-left 160ms ease,
-    margin-right 160ms ease;
+  /* No transition: the content glides to its new place instead (hooks/use-chat-glide.ts), so the picture behind
+     stays still. */
 }
 /* Only the chat's content makes that room: its picture and the layers over it (tint, vignette, weather) reach back
    under the panel, so the theme's own art never shows in a strip beside the chat (Dec 9). The chat area lets them out
@@ -7456,11 +7455,6 @@ strong {
      Tailwind's preflight caps pictures at max-width: 100%. */
   width: calc(100% + var(--tracker-panel-reflow-left, 0px) + var(--tracker-panel-reflow-right, 0px));
   max-width: none;
-}
-.rpg-chat-area > :is(.rpg-overlay, .rpg-vignette, [data-mari-part="weather"]) {
-  transition:
-    left 160ms ease,
-    width 160ms ease;
 }
 
 [data-chat-mode="roleplay"] {
