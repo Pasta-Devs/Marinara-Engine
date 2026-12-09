@@ -81,20 +81,25 @@ try {
   });
   assert.equal(versionOf(unchangedSaveVersion), "1.2");
   // A number typed in the same write wins over the bump.
-  const typedVersion = await characterStorage.update(versionControlCharacter.id, { character_version: "1.5" }, undefined, {
-    bumpVersion: true,
-  });
+  const typedVersion = await characterStorage.update(
+    versionControlCharacter.id,
+    { character_version: "1.5" },
+    undefined,
+    {
+      bumpVersion: true,
+    },
+  );
   assert.equal(versionOf(typedVersion), "1.5");
   await characterStorage.update(versionControlCharacter.id, { extensions: { versioningEnabled: false } });
   const characterSavedCountBeforeDisabledEdit = await savedCharacterCount();
-  // With versioning off, Save version still raises the number it shows, but keeps no snapshot.
+  // With versioning off the number stays (the editor's Version field is locked then) and no snapshot is kept.
   const disabledVersionControlCharacter = await characterStorage.update(
     versionControlCharacter.id,
     { personality: "This edit is deliberately not versioned" },
     undefined,
     { bumpVersion: true },
   );
-  assert.equal(versionOf(disabledVersionControlCharacter), "1.6");
+  assert.equal(versionOf(disabledVersionControlCharacter), "1.5");
   assert.equal(await savedCharacterCount(), characterSavedCountBeforeDisabledEdit);
   await characterStorage.update(versionControlCharacter.id, { extensions: { versioningEnabled: true } });
   const reenabledVersionControlCharacter = await characterStorage.update(
@@ -103,7 +108,7 @@ try {
     undefined,
     { bumpVersion: true },
   );
-  assert.equal(versionOf(reenabledVersionControlCharacter), "1.7");
+  assert.equal(versionOf(reenabledVersionControlCharacter), "1.6");
   await characterStorage.update(versionControlCharacter.id, { character_version: "2.0" });
   const characterVersionsBeforeReset = await characterStorage.listVersions(versionControlCharacter.id);
   const savedCharacterVersion = characterVersionsBeforeReset.find((version) => !version.isCurrent);
@@ -160,7 +165,7 @@ try {
     { persona: { personality: "This edit is deliberately not versioned" } },
     { bumpVersion: true },
   );
-  assert.equal(disabledVersionControlPersona?.data.character_version, "1.3");
+  assert.equal(disabledVersionControlPersona?.data.character_version, "1.2");
   assert.equal(
     (await characterStorage.listPersonaVersions(versionControlPersona.id)).filter((version) => !version.isCurrent)
       .length,
@@ -175,7 +180,7 @@ try {
     { persona: { scenario: "Versioning is active again" } },
     { bumpVersion: true },
   );
-  assert.equal(reenabledVersionControlPersona?.data.character_version, "1.4");
+  assert.equal(reenabledVersionControlPersona?.data.character_version, "1.3");
   await characterStorage.updatePersona(versionControlPersona.id, { persona: { personaVersion: "2.0" } });
   const personaVersionsBeforeReset = await characterStorage.listPersonaVersions(versionControlPersona.id);
   const savedPersonaVersion = personaVersionsBeforeReset.find((version) => !version.isCurrent);

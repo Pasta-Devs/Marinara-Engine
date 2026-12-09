@@ -1181,12 +1181,14 @@ export function createCharactersStorage(db: DB) {
         const requestedVersionChanged =
           Object.hasOwn(data, "character_version") &&
           cardVersionLabel(merged.character_version) !== cardVersionLabel(currentData.character_version);
-        // Save version raises the number unless the same write types one itself.
+        // Save version raises the number unless the same write types one itself. With versioning off the number
+        // stays as it is, as the editor's Version field does.
         const bumpedVersion =
-          options?.bumpVersion && !requestedVersionChanged
+          options?.bumpVersion && !requestedVersionChanged && characterVersioningEnabled(merged)
             ? bumpCardVersion(cardVersionLabel(currentData.character_version))
             : null;
-        const versionBumped = bumpedVersion !== null && bumpedVersion !== cardVersionLabel(currentData.character_version);
+        const versionBumped =
+          bumpedVersion !== null && bumpedVersion !== cardVersionLabel(currentData.character_version);
         const shouldSnapshot =
           !options?.skipVersionSnapshot &&
           characterVersioningEnabled(merged) &&
@@ -1796,7 +1798,9 @@ export function createCharactersStorage(db: DB) {
         const requestedVersionChanged =
           writeSetsPersonaVersion(write) && nextData.personaVersion !== currentData.personaVersion;
         const bumpedVersion =
-          options?.bumpVersion && !requestedVersionChanged ? bumpCardVersion(currentData.personaVersion) : null;
+          options?.bumpVersion && !requestedVersionChanged && nextData.versioningEnabled !== "false"
+            ? bumpCardVersion(currentData.personaVersion)
+            : null;
         const versionBumped = bumpedVersion !== null && bumpedVersion !== currentData.personaVersion;
         const shouldSnapshot =
           !options?.skipVersionSnapshot &&
