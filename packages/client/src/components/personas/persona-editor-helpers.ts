@@ -41,15 +41,17 @@ export function personaSectionStatus(id: string, form: PersonaFormData, localize
         total: 5,
       });
     case "appearance":
-      return localizeUi(filled(form.appearance) ? "editor.status.written" : "editor.status.empty");
+      return filled(form.appearance)
+        ? localizeUi("editor.status.written")
+        : { text: localizeUi("editor.status.empty"), tone: "todo" as const };
     case "greetings":
-      return localizeUi(filled(form.mes_example) ? "editor.status.written" : "editor.status.empty");
+      return filled(form.mes_example)
+        ? localizeUi("editor.status.written")
+        : { text: localizeUi("editor.status.empty"), tone: "todo" as const };
     case "convo":
-      return localizeUi(
-        filled(form.convoDisplayName, form.aboutMe, form.convoBehavior?.instruction)
-          ? "editor.status.set"
-          : "editor.status.notSet",
-      );
+      return filled(form.convoDisplayName, form.aboutMe, form.convoBehavior?.instruction)
+        ? localizeUi("editor.status.set")
+        : { text: localizeUi("editor.status.notSet"), tone: "todo" as const };
     case "stats":
       return switched(form.personaStats?.enabled === true || form.personaStats?.rpgStats?.enabled === true);
     case "details":
