@@ -95,6 +95,10 @@ Every music track must sit in a three-level path `state/genre/intensity`, for ex
 
 Ambient, sound effect, sprite and background folders have no such rule. Name their subfolders freely.
 
+### A setting's family
+
+A game's setting belongs to a family: `fantasy`, `scifi`, `modern`, `wuxia`, `jazz_age` or `wasteland`. The family comes from the setting kit the game was made with. A game made without one takes the family its **Genre** or **Setting** names, such as "High fantasy" or "Cyberpunk city". A folder named for a family, and the bundled backgrounds that belong to one (the city skyline is `modern`), is used only by games of that family, so a fantasy game is never shown a modern skyline. Everything else is shared. A genre that names two families, such as "Urban fantasy", or none uses every folder.
+
 ## Organize your assets
 
 Right-click a file or folder on a computer, or use its "..." menu, to see its actions.

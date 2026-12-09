@@ -78,6 +78,21 @@ try {
   assert.ok(!parseWorldKit({ ...noFamily, family: "Steam Punk" }).ok, "a family is an id");
   assert.equal(gameArtFamily({ gameWorldKit: kitById("cyberpunk") }), "scifi");
   assert.equal(gameArtFamily({}), undefined);
+  // QC7 p11-05: a game made without a kit family takes the one its genre or setting names, so a fantasy game is not
+  // offered the modern city skyline; a genre that names two families (urban fantasy) or none uses every folder.
+  assert.equal(gameArtFamily({ gameSetupConfig: { genre: "Fantasy", setting: "A kingdom" } }), "fantasy");
+  assert.equal(gameArtFamily({ gameSetupConfig: { genre: "Adventure", setting: "A cyberpunk megacity" } }), "scifi");
+  assert.equal(gameArtFamily({ gameSetupConfig: { genre: "Urban fantasy", setting: "" } }), undefined);
+  assert.equal(gameArtFamily({ gameSetupConfig: { genre: "Mystery", setting: "" } }), undefined);
+  assert.equal(
+    gameArtFamily({ gameWorldKit: kitById("cyberpunk"), gameSetupConfig: { genre: "Fantasy" } }),
+    "scifi",
+    "a kit's family comes first",
+  );
+  assert.equal(
+    worldAssetUsable("backgrounds:user:city_night", gameArtFamily({ gameSetupConfig: { genre: "High fantasy" } })),
+    false,
+  );
 
   // ── Which assets belong to a family ──
   const families: Array<[string, string | undefined]> = [

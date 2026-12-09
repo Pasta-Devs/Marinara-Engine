@@ -82,9 +82,36 @@ export function worldKitArtFamily(kit: { id: string; family?: string } | null | 
   return kit ? (kit.family ?? STARTER_FAMILY.get(kit.id)) : undefined;
 }
 
-/** A game's art family, from its stored kit. */
+/** Words in a game's genre or setting that place it in one family. */
+const GENRE_FAMILY_WORDS: ReadonlyArray<readonly [string, RegExp]> = [
+  ["fantasy", /\b(?:fantasy|medieval|sword(?:s)?\s*(?:and|&)\s*sorcery|high magic|dragons?|elves|elven|dwarves|knights?)\b/iu],
+  ["scifi", /\b(?:sci[\s-]?fi|science fiction|space opera|cyberpunk|starships?|futuristic|galactic|interstellar)\b/iu],
+  ["modern", /\b(?:modern|contemporary|present[\s-]day|urban|slice of life|office|high school|noir)\b/iu],
+  ["wuxia", /\b(?:wuxia|xianxia|cultivation|martial arts?|jianghu)\b/iu],
+  ["jazz_age", /\b(?:jazz age|1920s|roaring twenties|prohibition|art deco)\b/iu],
+  ["wasteland", /\b(?:post[\s-]?apocalyptic|post[\s-]?apocalypse|wasteland|fallout|after the bombs)\b/iu],
+];
+
+/**
+ * The family a game without a kit family belongs to, read from its genre and setting (QC7 p11-05: a fantasy game
+ * made without a setting kit was shown the modern city skyline). Only an answer that names one family counts:
+ * "urban fantasy" names two and uses every folder, as before.
+ */
+export function genreArtFamily(...texts: Array<string | null | undefined>): string | undefined {
+  const text = texts.filter((value): value is string => typeof value === "string").join(" ");
+  if (!text.trim()) return undefined;
+  const found = GENRE_FAMILY_WORDS.filter(([, words]) => words.test(text)).map(([family]) => family);
+  return found.length === 1 ? found[0] : undefined;
+}
+
+/** A game's art family: its stored kit's, else the one its setup's genre and setting name. */
 export function gameArtFamily(metadata: Record<string, unknown> | null | undefined): string | undefined {
-  return worldKitArtFamily(gameWorldKitFromMetadata(metadata));
+  const kitFamily = worldKitArtFamily(gameWorldKitFromMetadata(metadata));
+  if (kitFamily) return kitFamily;
+  const setup = metadata?.gameSetupConfig;
+  if (!setup || typeof setup !== "object") return undefined;
+  const { genre, setting } = setup as { genre?: unknown; setting?: unknown };
+  return genreArtFamily(typeof genre === "string" ? genre : null, typeof setting === "string" ? setting : null);
 }
 
 /** The sound to play for an event's sound tag (`sfx:combat:sword-swing`) in a game of this family: the

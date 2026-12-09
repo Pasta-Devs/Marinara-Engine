@@ -10,6 +10,7 @@ import {
   combatTacticsSchema,
   gameWorldKitFromMetadata,
   worldAssetsForFamily,
+  genreArtFamily,
   worldBattlefields,
   worldElementId,
   worldElementSet,
@@ -2520,7 +2521,13 @@ function GameSurfaceComponent({
   const gameWorldPending = gameWorldRecipe !== null && gameWorldQuery.isPending;
   const overworldClockRef = useRef<WorldOverworldHandle | null>(null);
   // The setting's art family (worldgen W6f): another family's art, music and sounds are left out.
-  const artFamily = worldKitArtFamily(gameKit);
+  // A game made without a kit family takes the one its genre and setting name (QC7 p11-05).
+  const artFamily =
+    worldKitArtFamily(gameKit) ??
+    genreArtFamily(
+      (chatMeta.gameSetupConfig as { genre?: string } | null | undefined)?.genre,
+      (chatMeta.gameSetupConfig as { setting?: string } | null | undefined)?.setting,
+    );
   // A game started with an Experience's map pack (worldgen W9e) draws with the pack's tiles while the
   // Experience is installed; otherwise with its setting family's.
   const mapPackId =
