@@ -23,9 +23,14 @@ Before you start, get an API key from a service you want to use. After you pick 
 Most services ask you to sign up, and some ask you to add credit, before a key works. For other services, see [Supported AI Providers](providers-reference.md). To use a model on your own computer, see [Connecting a Local or Self-Hosted Model](local-self-hosted.md).
 
 1. Open **Library → Connections**. (Click **Library** at the top right, then **Connections**. Or press <kbd>Ctrl</kbd>+<kbd>K</kbd> and type `connections`. On a phone or tablet, tap the title in the top bar to search.)
-2. Click **New connection** (on a phone, **New**). A list of services opens: **Recommended** first, then **Subscriptions**, **Self-hosted** and **Services A–Z**. The tabs at the top (**Text**, **Image**, **Video**, **Voice**, **Decision** and **Music**) narrow the list. **Text** holds the chat services.
-3. Click the service you want, or type in **Search services**. Until you have a chat account, the **Text** tab lists only the **Recommended** services. Click **Show all services** for the rest.
-4. Paste your key into **API key**. Click the eye button to check that you pasted all of it. For **AI Horde**, the anonymous key is already filled in.
+2. Click **New connection** (on a phone, **New**). At the top, choose where the model runs:
+   - **Online service**: a hosted service such as OpenAI, Anthropic, Google or OpenRouter, with its key. This guide follows this choice.
+   - **Proxy**: an OpenAI-compatible address, such as a proxy someone shared with you. See [Adding a proxy](#adding-a-proxy).
+   - **On this computer**: a server you run, such as Ollama or LM Studio. See [Connecting a Local or Self-Hosted Model](local-self-hosted.md).
+
+   Marinara remembers your choice on this device. The first time, it opens on **Proxy**, or on **Online service** if you have no chat account yet.
+3. Under **Online service**, the list shows **Recommended**, then **Subscriptions** and **Services A–Z**. The tabs under the search box (**Text**, **Image**, **Video**, **Voice**, **Decision** and **Music**) narrow the list. **Text** holds the chat services. Click the service you want, or type in **Search services or paste a key**. You can also paste your key into that box: a key that starts with `sk-ant-` (Anthropic), `sk-or-` (OpenRouter), `sk-proj-` (OpenAI), `AIza` (Google) or `pst-` (NovelAI) opens its service with the key filled in. Marinara reads only the start of the key and sends it nowhere to guess. Other keys, including plain `sk-` keys that many services use, need you to pick the service. Until you have a chat account, the **Text** tab lists only the **Recommended** services. Click **Show all services** for the rest.
+4. Paste your key into **API key**, unless it is already there. Click the eye button to check that you pasted all of it. For **AI Horde**, the anonymous key is already filled in.
 5. Click **Connect**. Marinara tests the key and reads the service's models.
 6. A card says **… is connected**. Under **Found in … — use it for:**, each row is one job, such as **Main** or **Images**. Main is the job of writing your chat replies. Tick the jobs that should use the model Marinara found. If the service has no model list, type the model ID in the row.
 7. Click **Done**. A message says which jobs the account now runs, with **Undo**. Or click **Skip for now** to keep the account without giving it a job.
@@ -42,6 +47,19 @@ If it did not work:
 - **The key was not accepted. Check that you copied all of it.** Paste the key again and click **Try again**. The key must come from the service you picked.
 - **The service is busy, or your credit is used up.** Add credit on the service's website, or wait and try again.
 - **Marinara could not reach** the service. Check your internet connection, then click **Try again**.
+
+### Adding a proxy
+
+A proxy is a server that passes your requests on to a model, such as a reverse proxy a community runs. Most proxies accept the OpenAI request format.
+
+1. In **Library → Connections**, click **New connection**, then **Proxy**.
+2. Type the proxy's address in **Server address**, such as `https://proxy.example.com/v1`.
+3. If the proxy gave you a password or key, paste it into **API key (optional)**.
+4. Click **Connect**. Marinara reads the proxy's model list. Then pick the jobs it should do, as in step 6 above.
+
+A proxy that only speaks Claude's or Gemini's format is set up under **Online service**: pick **Anthropic** or **Google Gemini**, then type the proxy's address in **More options → Address**.
+
+**Edit account** names the choice an account belongs to (**Online service**, **Proxy** or **On this computer**) before the service's name.
 
 ### Optional account fields
 

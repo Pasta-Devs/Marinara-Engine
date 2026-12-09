@@ -53,6 +53,13 @@ import { musicRowFields } from "../../../lib/connection-add-adaptive";
 import { cn } from "../../../lib/utils";
 import { serverAddressKey } from "../../../lib/local-servers";
 import {
+  CONNECTION_SOURCES,
+  readConnectionSource,
+  sourceOfAccount,
+  storeConnectionSource,
+  type ConnectionSource,
+} from "../../../lib/connection-sources";
+import {
   DECISION_BUILTIN,
   JOB_PROVIDER,
   KEY_TAIL,
@@ -104,6 +111,39 @@ export interface CreateConnectionModalProps {
   initialName?: string;
 }
 
+/** The Proxy tab's address example: a remote OpenAI-compatible address, not a server on this computer. */
+const PROXY_EXAMPLE = "https://proxy.example.com/v1";
+
+/**
+ * Online service | Proxy | On this computer, at the top of the new layout's New connection menu (QC panel 6,
+ * p1-02, p4-07): the same segmented control as the chat-mode selector. It only steers the list and the form.
+ */
+function SourceTabs({ source, onChange }: { source: ConnectionSource; onChange: (source: ConnectionSource) => void }) {
+  const { t } = useTranslation();
+  return (
+    <div
+      className="ov-seg ov-add-list__sources"
+      role="radiogroup"
+      aria-label={t("connections.add.source.label")}
+      data-add-connection-sources
+    >
+      {CONNECTION_SOURCES.map((option) => (
+        <button
+          key={option}
+          type="button"
+          role="radio"
+          aria-checked={source === option}
+          className={cn(source === option && "is-on")}
+          data-add-connection-source={option}
+          onClick={() => source !== option && onChange(option)}
+        >
+          {t(`connections.add.source.${option}`)}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 /** A pasted "127.0.0.1:7999" is a valid address to the user; the server needs the scheme. */
 const withHttpScheme = (url: string) => (url && !/^[a-z][a-z0-9+.-]*:\/\//i.test(url) ? `http://${url}` : url);
 
@@ -146,17 +186,48 @@ export function CreateConnectionModalContent({
   const startingService =
     initialService === "image_generation" || initialService === "video_generation" ? null : (initialService ?? null);
   const startMedia = mediaBackendOf(startingService);
-  const [service, setService] = useState<ServiceId | null>(startingService);
+  const rowsAtOpen = connectionsQuery.data;
+  // The selector's tab: the one an opened service or address belongs to, else the one this device chose last. A
+  // device that never chose opens on Proxy, what most people add, unless it has no chat model yet: then on the
+  // online services, where the free ones are (p1-02).
+  const [source, setSource] = useState<ConnectionSource>(() => {
+    if (startMedia) return isSelfHosted(startMedia) ? "local" : "service";
+    if (isDevice(startingService)) return "local";
+    if (startingService || initialBaseUrl)
+      return sourceOfAccount(
+        startingService ?? "custom",
+        initialBaseUrl ?? null,
+        !!hostedServiceOf(startingService) || (!!startingService && startingService !== "custom"),
+      );
+    const stored = readConnectionSource();
+    if (stored) return stored;
+    const noChat = !!rowsAtOpen && !rowsAtOpen.some((row) => isChatProvider((row as ConnectionRowLite).provider ?? ""));
+    return noChat ? "service" : "proxy";
+  });
+  // Proxy is the OpenAI-compatible address form itself: a new-layout menu on the Proxy tab opens on that form, not
+  // on a list (a job other than chat still starts on its list).
+  const newLayout = ovDesktop || ovMobile;
+  const startOnProxy =
+    newLayout &&
+    !modelsFor &&
+    !startingService &&
+    !initialBaseUrl &&
+    source === "proxy" &&
+    [undefined, "chat"].includes(forJob?.job ? jobAddKind(forJob.job) : forJob?.kind);
+  const [viaProxyTab, setViaProxyTab] = useState(startOnProxy);
+  const [service, setService] = useState<ServiceId | null>(startingService ?? (startOnProxy ? "custom" : null));
   const [provider, setProvider] = useState<APIProvider | null>(
-    startingService && !startMedia && !isDevice(startingService) && startingService !== DECISION_BUILTIN
-      ? (startingService as APIProvider)
-      : startMedia
-        ? startMedia.image
-          ? "image_generation"
-          : "video_generation"
-        : null,
+    startOnProxy
+      ? "custom"
+      : startingService && !startMedia && !isDevice(startingService) && startingService !== DECISION_BUILTIN
+        ? (startingService as APIProvider)
+        : startMedia
+          ? startMedia.image
+            ? "image_generation"
+            : "video_generation"
+          : null,
   );
-  const [step, setStep] = useState<1 | 2 | 3>(modelsFor ? 3 : startingService ? 2 : 1);
+  const [step, setStep] = useState<1 | 2 | 3>(modelsFor ? 3 : startingService || startOnProxy ? 2 : 1);
   const [target, setTarget] = useState<Target | null>(null);
   const [name, setName] = useState("");
   const [apiKey, setApiKey] = useState("");
@@ -489,8 +560,9 @@ export function CreateConnectionModalContent({
   const dropRef = useRef(requestClose);
   dropRef.current = requestClose;
   useEffect(() => {
-    // A menu closes on a click outside it while nothing has been typed yet.
-    if (!dropdown || step !== 1) return;
+    // A menu closes on a click outside it while nothing has been typed yet (the Proxy tab's empty form too).
+    const untouched = step === 1 || (step === 2 && viaProxyTab && !baseUrl.trim() && !apiKey.trim());
+    if (!dropdown || !untouched) return;
     const onDown = (event: PointerEvent) => {
       const target = event.target as Element | null;
       if (target?.closest(".ov-add-drop") || target?.closest(`[data-ov-anchor="${anchor}"]`)) return;
@@ -498,7 +570,7 @@ export function CreateConnectionModalContent({
     };
     document.addEventListener("pointerdown", onDown, true);
     return () => document.removeEventListener("pointerdown", onDown, true);
-  }, [dropdown, step, anchor]);
+  }, [dropdown, step, anchor, viaProxyTab, baseUrl, apiKey]);
 
   const resetFields = () => {
     setTarget(null);
@@ -537,6 +609,7 @@ export function CreateConnectionModalContent({
     await discard();
     resetFields();
     setMenuJob(menuType === "video" || menuType === "voice" || menuType === "decision" ? menuType : null);
+    setViaProxyTab(false);
     const media = mediaBackendOf(key);
     const hosted = hostedServiceOf(key);
     setService(key);
@@ -573,12 +646,34 @@ export function CreateConnectionModalContent({
   const backToList = async () => {
     await discard();
     resetFields();
+    setViaProxyTab(false);
     setWant(null);
     setMenuJob(null);
     setProvider(null);
     setService(null);
     setStep(1);
   };
+
+  // The selector: Proxy opens the OpenAI-compatible address form; the other tabs go back to the list. The choice is
+  // remembered on this device.
+  const changeSource = async (next: ConnectionSource) => {
+    if (closeBlocked) return;
+    storeConnectionSource(next);
+    setSource(next);
+    if (next === "proxy") {
+      await chooseService("custom");
+      setViaProxyTab(true);
+    } else if (step !== 1) await backToList();
+  };
+  // A pasted key whose prefix names its service: that service's key step, with the key filled in.
+  const chooseByKey = async (key: ServiceId, apiKeyText: string) => {
+    setSource("service");
+    await chooseService(key);
+    setApiKey(apiKeyText);
+  };
+  const sourceTabs = compact && !modelsFor && (
+    <SourceTabs source={source} onChange={(next) => void changeSource(next)} />
+  );
 
   // A retry with another key keeps an automatic name in step with that key (decision 28); a typed name wins.
   const autoName =
@@ -1074,7 +1169,9 @@ export function CreateConnectionModalContent({
   const nameInHeader = step === 2 && !!provider && (!isMedia || !!selectedMedia);
   const goBack =
     step === 2
-      ? backToList
+      ? viaProxyTab
+        ? null
+        : backToList
       : step === 3 && !useForStep && !modelsFor && picks.length === 0
         ? target?.fresh
           ? () => setStep(2)
@@ -1245,7 +1342,16 @@ export function CreateConnectionModalContent({
               compact={compact}
               kind={kindFilter}
               firstRun={!!rows && chatRows.length === 0 && !builtInMain}
+              source={compact ? source : undefined}
+              sourceTabs={sourceTabs}
+              onKey={compact ? (key, text) => void chooseByKey(key, text) : undefined}
             />
+          )}
+          {step === 2 && viaProxyTab && sourceTabs && (
+            <div className="ov-add-list__top" data-add-connection-proxy>
+              {sourceTabs}
+              <p className="ov-add-list__note">{t("connections.add.source.proxyNote")}</p>
+            </div>
           )}
           {step === 2 && existingAccount && (
             <div
@@ -1305,6 +1411,7 @@ export function CreateConnectionModalContent({
               serviceName={serviceName}
               modelCount={modelCount}
               keyRef={keyRef}
+              addressExample={viaProxyTab ? PROXY_EXAMPLE : undefined}
             />
           )}
 

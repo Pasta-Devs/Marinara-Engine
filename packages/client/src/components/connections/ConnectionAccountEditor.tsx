@@ -25,6 +25,9 @@ import { showChoiceDialog, showConfirmDialog } from "../../lib/app-dialogs";
 import { groupModelsByAccount, sortByModelId } from "../../lib/connection-groups";
 import { getConnectionIdentity, modelKindOf, serviceName } from "../../lib/connection-identity";
 import { cn } from "../../lib/utils";
+import { sourceOfAccount } from "../../lib/connection-sources";
+import { serverAddressKey } from "../../lib/local-servers";
+import { HOSTED_SERVICES, isLinkApiUrl } from "../modals/create-connection/shared";
 import { useUIStore } from "../../stores/ui.store";
 import { ToggleSetting } from "../panels/settings/SettingControls";
 import { Modal } from "../ui/Modal";
@@ -141,6 +144,17 @@ function SecretField({
     </div>
   );
 }
+
+/** LinkAPI, AI Horde and BeaverNet ride the OpenAI-compatible provider but are online services. */
+const accountSource = (account: { provider: string; baseUrl?: string | null }) =>
+  sourceOfAccount(
+    account.provider,
+    account.baseUrl,
+    isLinkApiUrl(account.baseUrl ?? "") ||
+      Object.values(HOSTED_SERVICES).some(
+        (hosted) => serverAddressKey(hosted.baseUrl) === serverAddressKey(account.baseUrl),
+      ),
+  );
 
 export function ConnectionAccountEditor({
   accountId,
@@ -745,6 +759,8 @@ export function ConnectionAccountEditor({
             titlePlaceholder={t("connections.accounts.editor.name")}
             meta={
               <>
+                {/* The New connection tab this account belongs to (Online service, Proxy, On this computer). */}
+                <span data-account-source>{t(`connections.add.source.${accountSource(account)}`)}</span> ·{" "}
                 {serviceName(getConnectionIdentity(account, models).service, account.provider)} ·{" "}
                 {t("connections.list.models", { count: models.length })}
                 {state !== "ok" && (
