@@ -4843,7 +4843,9 @@ function AppearanceSettings({
                     type="range"
                     min={SHARED_SIDEBAR_WIDTH_MIN}
                     max={SHARED_SIDEBAR_WIDTH_MAX}
-                    step={8}
+                    // Every width: the default (380) and a width dragged at the sidebar's edge are not on an 8 px
+                    // step from 280, so the thumb stood at 384 while the label said 380 (QC panel 7, p9-08).
+                    step={1}
                     value={sharedSidebarWidth}
                     onChange={(event) => {
                       const width = Number(event.target.value);
