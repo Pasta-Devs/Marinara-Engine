@@ -898,9 +898,9 @@ export interface UIState {
   floatInUse: FloatPanelId | null;
   /**
    * Transient: the floating panels' stacking order, the last in front (#10024). A window comes to the front when it
-   * opens, is pressed or takes focus (setFloatInUse).
+   * opens, is pressed or takes focus (setFloatInUse). The floating section editor's window takes part too (#10447).
    */
-  floatStack: FloatPanelId[];
+  floatStack: FloatStackId[];
   /** Desktop: Prof. Mari docks as a companion panel beside an open editor (header toggle). */
   mariCompanionDocked: boolean;
   /** Companion panel width in rem. */
@@ -1578,6 +1578,8 @@ export interface UIState {
   setSettingsFloatOpen: (open: boolean) => void;
   /** Window `id` was (or stopped being) the last part of the app pressed or focused; in use, it comes to the front. */
   setFloatInUse: (id: FloatPanelId, inUse: boolean) => void;
+  /** The floating section editor was opened or pressed: its window comes in front of the panels' windows (#10447). */
+  raiseEditorFloat: () => void;
   /**
    * One panel per snap zone (#10024): any other open floating panel in `zone` leaves it for its free place. Prof. Mari
    * is not a panel here, so she keeps her dock beside them.
@@ -2342,6 +2344,9 @@ export const FLOAT_PANEL_IDS = [
   "chats",
 ] as const satisfies readonly (Panel | "chats")[];
 export type FloatPanelId = (typeof FLOAT_PANEL_IDS)[number];
+/** The section editors' one floating window, in the panels' stacking order (#10447). */
+export const EDITOR_FLOAT_ID = "section-editor";
+export type FloatStackId = FloatPanelId | typeof EDITOR_FLOAT_ID;
 
 /** The connection editor's floating place (#10124): a snap float's place, saved on this device. */
 export interface ConnectionEditorFloat {
@@ -2503,6 +2508,12 @@ export function selectFloatZIndex(
   if (zone === "left" || zone === "right") return base - FLOAT_PANEL_IDS.length - 1;
   const index = state.floatStack.indexOf(id);
   return index < 0 ? base - FLOAT_PANEL_IDS.length : base - (state.floatStack.length - 1 - index);
+}
+
+/** The floating section editor's z-index: in the panels' stack like a free panel window, last pressed in front. */
+export function selectEditorFloatZIndex(state: Pick<UIState, "floatStack">, base: number): number {
+  const index = state.floatStack.indexOf(EDITOR_FLOAT_ID);
+  return index < 0 ? base : base - (state.floatStack.length - 1 - index);
 }
 
 export function selectFloatInFront(state: Pick<UIState, "floatInUse" | "panelFloatOpen">): FloatPanelId | null {
@@ -3681,6 +3692,12 @@ export const useUIStore = create<UIState>()(
               floatStack: front ? s.floatStack : [...s.floatStack.filter((entry) => entry !== id), id],
             };
           }),
+        raiseEditorFloat: () =>
+          set((s) =>
+            s.floatStack.at(-1) === EDITOR_FLOAT_ID
+              ? s
+              : { floatStack: [...s.floatStack.filter((entry) => entry !== EDITOR_FLOAT_ID), EDITOR_FLOAT_ID] },
+          ),
         vacatePanelFloatZone: (keep, zone) =>
           set((s) => {
             let next: Pick<UIState, "panelFloats"> | null = null;

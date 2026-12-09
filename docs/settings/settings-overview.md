@@ -90,7 +90,7 @@ You can also pull a panel out of its button in the top bar: press the button and
 
 The character, persona, lorebook, preset, function and regex editors open as a full page. To keep reading the chat while you edit, click **Float over the chat** in the editor's header (the picture-in-picture button), or drag the header down firmly. The editor tears off into a window over the chat, and the chat stays live underneath. What you've typed stays as it was.
 
-- It moves, resizes and docks at the screen edges like a floating panel. A narrow window shows the narrow layout: pick a section from the list at the top.
+- It moves, resizes and docks at the screen edges like a floating panel, and stacks with the panels' windows: click one to bring it to the front. A narrow window shows the narrow layout: pick a section from the list at the top.
 - Its thin bar at the top holds **Back to a full page** (the picture-in-picture button) and **Close the editor**.
 - All these editors share one window: open a lorebook from a character, and it opens in the same window. The editor remembers that it floats, and where, for the next one you open.
 - Pick another chat while the editor floats, and the editor stays open over it.

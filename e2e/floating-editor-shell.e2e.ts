@@ -70,6 +70,42 @@ test("character editor floats over the chat and keeps an unsaved edit", async ({
   }
 });
 
+test("the editor window and a panel window stack last-pressed in front", async ({ page, request }, testInfo) => {
+  test.skip(testInfo.project.name.includes("mobile"), "Floating is a computer-only feature.");
+  const { id, chatId } = await openCharacterEditor(page, request, testInfo, "Stack Vale");
+  try {
+    const host = page.locator('[data-component="EditorFloatHost"]');
+    await page.getByRole("button", { name: "Float over the chat" }).click();
+    await expect(host).toHaveAttribute("data-editor-presentation", "float");
+
+    // Personas opened after the editor floats in front of it.
+    await clickTopbarPanel(page, "personas");
+    await page.getByRole("button", { name: "Float Personas" }).click();
+    const personas = page.locator('[data-panel-float="personas"] .mari-snap-float__panel');
+    await expect(personas).toBeVisible();
+    const box = (await personas.boundingBox())!;
+    const centre = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    const onTop = (selector: string) =>
+      page.evaluate(([x, y, sel]) => !!document.elementFromPoint(x, y)?.closest(sel), [
+        centre.x,
+        centre.y,
+        selector,
+      ] as const);
+    await expect.poll(() => onTop('[data-panel-float="personas"]')).toBe(true);
+    await page.screenshot({ path: testInfo.outputPath("personas-over-editor.png"), animations: "disabled" });
+
+    // Pressing the editor where Personas doesn't cover it brings the editor back in front.
+    const editorBox = (await host.locator(".mari-editor-float-panel").boundingBox())!;
+    const spot = { x: editorBox.x + 8, y: editorBox.y + editorBox.height - 40 };
+    expect(spot.x < box.x || spot.y > box.y + box.height, "the spot is outside the Personas window").toBe(true);
+    await page.mouse.click(spot.x, spot.y);
+    await expect.poll(() => onTop('[data-component="EditorFloatHost"]')).toBe(true);
+  } finally {
+    await request.delete("/api/chats/" + chatId);
+    await request.delete("/api/characters/" + id);
+  }
+});
+
 test("pulling the editor header down tears it off into a window", async ({ page, request }, testInfo) => {
   test.skip(testInfo.project.name.includes("mobile"), "Floating is a computer-only feature.");
   const { id, chatId } = await openCharacterEditor(page, request, testInfo, "Tear Vale");

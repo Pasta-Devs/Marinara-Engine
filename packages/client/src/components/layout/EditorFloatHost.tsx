@@ -1,13 +1,19 @@
-import { useMemo, useRef, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, type ReactNode } from "react";
 import { PictureInPicture2, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { requestCloseAllSurfaces, requestCloseTopSurface } from "../../lib/back-layers";
-import { hasEditorLeaveHandler } from "../../lib/editor-leave";
+import { editorLeaveKey, hasEditorLeaveHandler } from "../../lib/editor-leave";
 import { panelButtonSelector } from "../../lib/panel-button-selector";
 import { type FloatLimits, type FloatRect, type FloatView } from "../../lib/snap-dock-layout";
 import { cn } from "../../lib/utils";
 import { FLOATING_WINDOW_Z_BASE } from "../../stores/floating-window.store";
-import { useUIStore, type FloatPanelId, type UIState } from "../../stores/ui.store";
+import {
+  EDITOR_FLOAT_ID,
+  selectEditorFloatZIndex,
+  useUIStore,
+  type FloatPanelId,
+  type UIState,
+} from "../../stores/ui.store";
 import { EditorFloatContext, type EditorFloatControls } from "../ui/editor-float-context";
 import { FloatZonePreview } from "../ui/FloatZonePreview";
 import { useFloatWindowDismiss } from "../ui/use-float-window-dismiss";
@@ -23,7 +29,7 @@ import { SnapFloatResizeHandles, useSnapFloat, type SnapFloatPlace } from "../ui
 // the moving, like the panels' windows (PanelFloatHost) and the connection editor's (ConnectionEditorFloat).
 // ──────────────────────────────────────────────
 
-export const EDITOR_FLOAT_DOCK_ID = "section-editor";
+export const EDITOR_FLOAT_DOCK_ID = EDITOR_FLOAT_ID;
 
 /** The narrow editor (section switcher, drawer and bottom dock) still fits; editor-shell.css switches at 56rem. */
 const LIMITS: FloatLimits = { minWidth: 360, minHeight: 360 };
@@ -39,9 +45,6 @@ function startRect(view: FloatView, remPx: number): FloatRect {
 }
 
 const readPlace = (): SnapFloatPlace => useUIStore.getState().editorFloat;
-
-/** Over the panels' windows, like the connection editor: it opens from them, and a raised panel stays behind it. */
-const Z_INDEX = FLOATING_WINDOW_Z_BASE + 1;
 
 interface EditorFloatHostProps {
   /** Floating over the chat now; otherwise the full page it always was. */
@@ -122,6 +125,15 @@ export function EditorFloatHost({ floating, canFloat, children }: EditorFloatHos
   // Escape and the back gesture take one step back, as the editor's own Back does, through its unsaved-changes guard.
   useFloatWindowDismiss(floating, sectionRef, () => void requestCloseTopSurface());
 
+  // Last pressed in front, like the panels' windows: floated, opened on another item, or pressed, it comes up; a panel
+  // window opened or pressed after it goes over it (#10447).
+  const raise = useUIStore((s) => s.raiseEditorFloat);
+  const zIndex = useUIStore((s) => selectEditorFloatZIndex(s, FLOATING_WINDOW_Z_BASE));
+  const editorKey = useUIStore(editorLeaveKey);
+  useEffect(() => {
+    if (floating) raise();
+  }, [floating, editorKey, raise]);
+
   const labels = {
     window: localizeUi("ui.layout.editorFloat.window"),
     redock: localizeUi("ui.layout.editorFloat.redock"),
@@ -137,7 +149,8 @@ export function EditorFloatHost({ floating, canFloat, children }: EditorFloatHos
       data-snap-float={floating ? (place.zone ?? "free") : undefined}
       data-snap-float-dragging={floating && float.dragging ? "true" : undefined}
       className={cn("mari-editor-float-host", floating ? "mari-snap-float" : "flex min-h-0 flex-1 flex-col")}
-      style={floating ? { zIndex: Z_INDEX } : undefined}
+      style={floating ? { zIndex } : undefined}
+      onPointerDownCapture={floating ? raise : undefined}
     >
       {floating && <FloatZonePreview ref={float.previewRef} className="mari-snap-float__zone-preview" />}
       <section

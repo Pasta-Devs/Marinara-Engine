@@ -105,6 +105,22 @@ const PAGE = { presentation: "page", rect: null, zone: null, dockWidth: null };
   assert.equal(ui().profileDetailId, null, "so it closes");
 }
 
+// Stacking: the editor's window is in the panels' order, last pressed in front, like the panel windows.
+{
+  const { selectEditorFloatZIndex, selectFloatZIndex } =
+    await import("../../../packages/client/src/stores/ui.store.js");
+  const BASE = 70;
+  const editorZ = () => selectEditorFloatZIndex(ui(), BASE);
+  const personasZ = () => selectFloatZIndex(ui(), "personas", BASE);
+  ui().raiseEditorFloat();
+  ui().setFloatInUse("personas", true);
+  assert.ok(personasZ() > editorZ(), "Personas opened after the editor is in front of it");
+  ui().raiseEditorFloat();
+  assert.ok(editorZ() > personasZ(), "pressing the editor brings it back in front");
+  assert.equal(editorZ(), BASE, "at the front of the stack");
+  ui().setFloatInUse("personas", false);
+}
+
 // Home (closeFloatingPanels): every floating panel window closes and stays a window, and a library stepped aside for an
 // editor goes back to being its closed window instead of staying in the sidebar.
 {
