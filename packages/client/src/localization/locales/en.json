@@ -15482,6 +15482,7 @@
   "ui.layout.chatsidebar.whatWouldYouLikeToDelete": ". What would you like to delete?",
   "ui.layout.chatsidebar.youHaveUnsavedChangesDiscardAndContinue": "You have unsaved changes. Discard and continue?",
   "ui.layout.editorFloat.close": "Close the editor",
+  "ui.layout.editorFloat.float": "Float over the chat",
   "ui.layout.editorFloat.redock": "Back to a full page",
   "ui.layout.editorFloat.resize": "Drag to resize the editor",
   "ui.layout.editorFloat.window": "Editor",

@@ -1667,7 +1667,7 @@ export function AppShell({
                 )}
               >
                 {floatableEditorOpen ? (
-                  <EditorFloatHost floating={editorFloating}>
+                  <EditorFloatHost floating={editorFloating} canFloat={!shellOverlayMode}>
                     <Suspense fallback={<MainPaneFallback />}>{detailView}</Suspense>
                   </EditorFloatHost>
                 ) : (

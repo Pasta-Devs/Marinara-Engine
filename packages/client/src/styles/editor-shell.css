@@ -706,3 +706,7 @@
 .mari-editor-float-bar {
   background: color-mix(in srgb, var(--marinara-editor-surface-bg) 76%, transparent);
 }
+/* On the full page its header pulls it out into the window; its buttons and name field keep their own cursors. */
+.mari-editor-header[data-float-pull] {
+  cursor: grab;
+}

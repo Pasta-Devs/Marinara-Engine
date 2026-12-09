@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from "react";
+import { useMemo, useRef, type ReactNode } from "react";
 import { PictureInPicture2, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { requestCloseAllSurfaces, requestCloseTopSurface } from "../../lib/back-layers";
@@ -6,6 +6,7 @@ import { type FloatLimits, type FloatRect, type FloatView } from "../../lib/snap
 import { cn } from "../../lib/utils";
 import { FLOATING_WINDOW_Z_BASE } from "../../stores/floating-window.store";
 import { useUIStore } from "../../stores/ui.store";
+import { EditorFloatContext, type EditorFloatControls } from "../ui/editor-float-context";
 import { FloatZonePreview } from "../ui/FloatZonePreview";
 import { useFloatWindowDismiss } from "../ui/use-float-window-dismiss";
 import { SnapFloatResizeHandles, useSnapFloat, type SnapFloatPlace } from "../ui/use-snap-float";
@@ -43,10 +44,14 @@ const Z_INDEX = FLOATING_WINDOW_Z_BASE + 1;
 interface EditorFloatHostProps {
   /** Floating over the chat now; otherwise the full page it always was. */
   floating: boolean;
+  /** Where it can float at all (a computer; phones keep the sheet): the header shows Float and tears off. */
+  canFloat: boolean;
   children: ReactNode;
 }
 
-export function EditorFloatHost({ floating, children }: EditorFloatHostProps) {
+const floatEditor = () => useUIStore.getState().setEditorPresentation("float");
+
+export function EditorFloatHost({ floating, canFloat, children }: EditorFloatHostProps) {
   const { t: localizeUi } = useTranslation();
   const place = useUIStore((s) => s.editorFloat);
   const hostRef = useRef<HTMLDivElement>(null);
@@ -62,7 +67,31 @@ export function EditorFloatHost({ floating, children }: EditorFloatHostProps) {
     setPlace: (rect, zone) => useUIStore.getState().setEditorFloatPlace(rect, zone),
     setDockWidth: (width) => useUIStore.getState().setEditorFloatDockWidth(width),
     startRect,
+    // Its header pulls the full-page editor out into its window, like a panel out of the sidebar (#10021).
+    tearOff: {
+      enabled: canFloat && !floating,
+      panelRef: sectionRef,
+      onTear: (origin) => {
+        const ui = useUIStore.getState();
+        ui.setEditorFloatPlace(origin, null);
+        ui.setEditorPresentation("float");
+      },
+      // Let go near where it tore from, in the same press: back to the full page.
+      onReattach: () => useUIStore.getState().setEditorPresentation("page"),
+    },
   });
+  // The header's press goes to the hook's latest handler; the controls change only when floating does.
+  const pressRef = useRef(float.onHeaderPointerDown);
+  pressRef.current = float.onHeaderPointerDown;
+  const controls = useMemo<EditorFloatControls>(
+    () => ({
+      floating,
+      canFloat: canFloat && !floating,
+      float: floatEditor,
+      onHeaderPointerDown: (event) => void pressRef.current(event),
+    }),
+    [floating, canFloat],
+  );
 
   // Escape and the back gesture take one step back, as the editor's own Back does, through its unsaved-changes guard.
   useFloatWindowDismiss(floating, sectionRef, () => void requestCloseTopSurface());
@@ -123,7 +152,9 @@ export function EditorFloatHost({ floating, children }: EditorFloatHostProps) {
             </button>
           </header>
         )}
-        <div className="mari-editor-float-body flex min-h-0 flex-1 flex-col overflow-hidden">{children}</div>
+        <div className="mari-editor-float-body flex min-h-0 flex-1 flex-col overflow-hidden">
+          <EditorFloatContext.Provider value={controls}>{children}</EditorFloatContext.Provider>
+        </div>
       </section>
       {floating && (
         <SnapFloatResizeHandles
