@@ -2269,9 +2269,10 @@ function GeneralSettings() {
           />
           <ToggleSetting
             anchorId={getSettingsControlAnchorId("hide-chat-help-button")}
+            // Named for what on does (QC panel 7, p3-23): on shows the button; the stored setting still hides it.
             label={localizeUi("settings.controls.hideChatHelpButton.label")}
-            checked={chatHelpButtonHidden}
-            onChange={setChatHelpButtonHidden}
+            checked={!chatHelpButtonHidden}
+            onChange={(show) => setChatHelpButtonHidden(!show)}
             help={localizeUi("settings.controls.hideChatHelpButton.help")}
           />
           <ToggleSetting
@@ -2315,9 +2316,10 @@ function GeneralSettings() {
           />
           <ToggleSetting
             anchorId={getSettingsControlAnchorId("disable-seasonal-themes")}
-            label={localize("Disable seasonal Marinara themes")}
-            checked={seasonalThemesDisabled}
-            onChange={setSeasonalThemesDisabled}
+            // On means the themes come by themselves (QC panel 7, p3-23); the stored setting still disables them.
+            label={localizeUi("settings.controls.disableSeasonalThemes.label")}
+            checked={!seasonalThemesDisabled}
+            onChange={(on) => setSeasonalThemesDisabled(!on)}
             help={localizeUi("settings.controls.disableSeasonalThemes.help")}
           />
           <ToggleSetting

@@ -87,6 +87,6 @@ test("on October 31 Halloween greets once and the Settings toggle takes it off",
     useUIStore.getState().setSettingsTab("general");
     useUIStore.getState().openRightPanel("settings");
   });
-  await page.getByText("Disable seasonal ME themes", { exact: true }).click();
+  await page.getByText("Seasonal themes", { exact: true }).click();
   await expect(root).not.toHaveAttribute("data-seasonal-theme");
 });
