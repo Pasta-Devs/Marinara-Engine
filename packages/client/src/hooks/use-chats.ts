@@ -2891,6 +2891,15 @@ export function useSetActiveSwipe(chatId: string | null) {
 }
 
 /** Delete a single swipe while keeping the parent message */
+/**
+ * After swipes are deleted the server's text is the message's text. A remembered edit or continue is matched by swipe
+ * number only, and the swipe that moves into the deleted one's number would show the deleted text until a reload
+ * (QC7 p4-05: deleting a continued swipe "1 of 2" left its text on screen).
+ */
+export function forgetMessageContentEditAfterSwipeChange(chatId: string, messageId: string) {
+  return forgetRecentMessageContentEdit(chatId, messageId);
+}
+
 export function useDeleteSwipe(chatId: string | null) {
   const qc = useQueryClient();
   return useMutation({
@@ -2898,6 +2907,7 @@ export function useDeleteSwipe(chatId: string | null) {
       api.delete<Message>(`/chats/${chatId}/messages/${messageId}/swipes/${index}`),
     onSuccess: (_data, { messageId }) => {
       if (!chatId) return;
+      forgetMessageContentEditAfterSwipeChange(chatId, messageId);
       qc.invalidateQueries({ queryKey: chatKeys.messages(chatId) });
       qc.invalidateQueries({ queryKey: lorebookKeys.active(chatId) });
       qc.invalidateQueries({ queryKey: [...chatKeys.all, "swipes", messageId] });
@@ -2915,6 +2925,7 @@ export function useDeleteOtherSwipes(chatId: string | null) {
       api.delete<Message>(`/chats/${chatId}/messages/${messageId}/swipes/others/${index}`),
     onSuccess: (_data, { messageId }) => {
       if (!chatId) return;
+      forgetMessageContentEditAfterSwipeChange(chatId, messageId);
       qc.invalidateQueries({ queryKey: chatKeys.messages(chatId) });
       qc.invalidateQueries({ queryKey: lorebookKeys.active(chatId) });
       qc.invalidateQueries({ queryKey: [...chatKeys.all, "swipes", messageId] });
