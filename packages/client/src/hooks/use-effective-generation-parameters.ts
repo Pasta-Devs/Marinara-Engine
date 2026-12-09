@@ -48,6 +48,11 @@ export function useEffectiveGenerationParameters(
         ...(applyChatModel ? { applyChatModel: true } : {}),
       }),
     staleTime: 0,
+    // A change to the chat's own settings asks again: the fields keep showing (and stay usable) meanwhile, so Tab
+    // from a value just typed reaches the next field (QC panel 4, p4-15: the whole set went disabled and dropped the
+    // focus). Another connection or chat waits for its own.
+    placeholderData: (previous, previousQuery) =>
+      previousQuery?.queryKey[1] === connectionId && previousQuery?.queryKey[3] === chat?.id ? previous : undefined,
   });
   return { ...query, canPreview };
 }
