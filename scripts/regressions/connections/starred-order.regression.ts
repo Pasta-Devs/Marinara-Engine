@@ -34,6 +34,13 @@ assert.deepEqual(moveInStarOrder([nano("a"), claude("x"), nano("b")], [nano("a")
   nano("a"),
 ]);
 
+// Nothing saved, Starred shows [Claude x, Nano a, Nano b]: a move in the Nano pane names every star, so Claude x
+// stays on top instead of falling below the newly named Nano keys.
+const shownBefore = [claude("x"), nano("a"), nano("b")];
+const fromNanoPane = moveInStarOrder([], [nano("a"), nano("b")], 1, 0, () => true, shownBefore);
+assert.deepEqual(fromNanoPane, [claude("x"), nano("b"), nano("a")]);
+assert.deepEqual(sortByStarOrder(shownBefore, same, fromNanoPane!), [claude("x"), nano("b"), nano("a")]);
+
 // A key that is no longer starred goes; shown keys always stay.
 assert.deepEqual(
   moveInStarOrder([nano("gone"), nano("a"), nano("b")], [nano("a"), nano("b")], 1, 0, (key) => key !== nano("gone")),

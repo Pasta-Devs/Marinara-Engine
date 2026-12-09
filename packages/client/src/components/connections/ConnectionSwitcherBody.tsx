@@ -887,7 +887,14 @@ export function ConnectionSwitcherBody({
   };
   /** Moves `list[from]` into gap `to` (0 = above the first row, `list.length` = below the last). */
   const moveStarred = (list: readonly Entry[], from: number, to: number) => {
-    const next = moveInStarOrder(starredOrder, list.map(orderKeyOf), from, to, stillStarred);
+    const next = moveInStarOrder(
+      starredOrder,
+      list.map(orderKeyOf),
+      from,
+      to,
+      stillStarred,
+      starredEntries.map(orderKeyOf),
+    );
     if (next) setStarredOrder(next);
   };
   const [draggingKey, setDraggingKey] = useState<string | null>(null);
@@ -1841,7 +1848,15 @@ export function ConnectionSwitcherBody({
   const unplacedAccounts: SwitcherGroup[] = [];
   if (byFolder) {
     for (const group of accountGroups) {
-      const folderId = connectionGroupFolder({ account: group.account!, rows: group.rows });
+      // All of the account's Models, as the panel reads them: a picker that filters out its first Model must not
+      // move the account to another folder.
+      const accountRows = ((connectionsRaw ?? []) as SwitcherRow[]).filter(
+        (row) => row.accountId === group.account!.id && !hiddenIds.has(row.id),
+      );
+      const folderId = connectionGroupFolder({
+        account: group.account!,
+        rows: accountRows.length > 0 ? accountRows : group.rows,
+      });
       const placed = folderId && knownFolders.has(folderId) ? folderId : null;
       if (folderPanes.some((item) => (item.folder?.id ?? null) === placed)) {
         accountsInFolder.set(placed, [...(accountsInFolder.get(placed) ?? []), group]);

@@ -21,6 +21,8 @@ export function sortByStarOrder<T>(items: readonly T[], keyOf: (item: T) => stri
  * The saved order after moving `visible[from]` into gap `to` (0 = before the first, `visible.length` = after the
  * last). `visible` is a list as shown, already sorted by the order. Keys the list doesn't show (another job's
  * models, another account's) keep their places; keys `keep` rejects (no longer starred) are dropped.
+ * `starred` is every star in the order Starred shows them before the move. The result names them all, so a move in
+ * one account's list can't push another account's unnamed stars below the named ones.
  * Null when nothing moves.
  */
 export function moveInStarOrder(
@@ -29,6 +31,7 @@ export function moveInStarOrder(
   from: number,
   to: number,
   keep: (key: string) => boolean = () => true,
+  starred: readonly string[] = [],
 ): string[] | null {
   if (from < 0 || from >= visible.length || to < 0 || to > visible.length || to === from || to === from + 1) {
     return null;
@@ -38,7 +41,7 @@ export function moveInStarOrder(
   moved.splice(to > from ? to - 1 : to, 0, key!);
   const shown = new Set(visible);
   const named = [...new Set(order)];
-  const full = [...named, ...visible.filter((item) => !named.includes(item))];
+  const full = [...new Set([...named, ...starred, ...visible])];
   let next = 0;
   return full.map((item) => (shown.has(item) ? moved[next++]! : item)).filter((item) => shown.has(item) || keep(item));
 }

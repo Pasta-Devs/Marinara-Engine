@@ -112,7 +112,7 @@ A new chat uses your **Main** model. To give one chat a different model, click t
 
 - **Now** shows the model the chat uses. **This chat only** means the chat has its own pick. **follows Main** means it uses Main.
 - **Starred** lists your starred models, then **Recent** lists the last models you picked on this device. **Edit order** sets the order of **Starred** (see [Starred models](organizing-connections.md#starred-models)).
-- **Search models or paste an ID…** searches every account.
+- **Search models or paste an ID…** searches every account. With an account open, it searches that account only. Click **Search all accounts** to search the others.
 - Click an account to see its models: **Starred** first, then **Saved** (models you saved, with their own settings), then the rest. A long list starts folded behind **Browse all N models**. Click it to show every model.
 - The list of accounts follows **Group by account** / **Group by folder** in the Connections panel's **⋯** menu. Grouped by folder, each account is listed under its folder.
 - The chooser opens where you left it on this device: **Starred**, an account or a folder.

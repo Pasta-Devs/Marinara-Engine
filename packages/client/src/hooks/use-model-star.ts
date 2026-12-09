@@ -8,6 +8,8 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { create } from "zustand";
 import { isChatProvider, parsePinnedModels } from "@marinara-engine/shared";
+import { starOrderKey } from "../lib/starred-order";
+import { useUIStore } from "../stores/ui.store";
 import { connectionKeys, useSetConnectionModelPinned } from "./use-connections";
 import { usePickModel, useRemoveUnstarredModel, useUnstarModel, type ModelKeepReason } from "./use-connection-accounts";
 
@@ -80,6 +82,11 @@ export function useModelStar() {
       });
       await setPinned.mutateAsync({ id: connectionId, model: target.model, pinned: true });
       setHidden(connectionId, false);
+      // A model starred again joins the end of Starred like any new star, not the place it had before (#10468).
+      // Undo doesn't come through here, so an undone unstar keeps its place.
+      const key = starOrderKey(target.accountId, target.model);
+      const { starredModelOrder, setStarredModelOrder } = useUIStore.getState();
+      if (starredModelOrder.includes(key)) setStarredModelOrder(starredModelOrder.filter((item) => item !== key));
       return connectionId;
     } catch (error) {
       fail(error);
