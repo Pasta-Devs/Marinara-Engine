@@ -397,7 +397,9 @@ function WardrobeItemField({
       )}
       {open && (
         <>
-          <div className="space-y-1.5 [--primary:var(--marinara-editor-accent)]">
+          {/* The kind's and the default's explanations sit in one help tip, like Description and Sprites below (#10461):
+              on a phone two paragraphs here pushed the first field off the screen. */}
+          <div className="flex items-center gap-2 [--primary:var(--marinara-editor-accent)]">
             <Tabs
               variant="pill"
               label={t("ui.cards.wardrobe.modeLabel", { name: title })}
@@ -408,13 +410,19 @@ function WardrobeItemField({
                 { id: "outfit", label: t("ui.cards.wardrobe.modeOutfit") },
                 { id: "transformation", label: t("ui.cards.wardrobe.modeTransformation") },
               ]}
+              className="min-w-0 flex-1"
             />
-            <p className="text-xs text-[var(--muted-foreground)]">
-              {t(outfit ? "ui.cards.wardrobe.modeOutfitHint" : "ui.cards.wardrobe.modeTransformationHint")}
-            </p>
-            {isDefault && (
-              <p className="text-xs text-[var(--muted-foreground)]">{t("ui.cards.wardrobe.defaultHint")}</p>
-            )}
+            <HelpTooltip
+              wide
+              text={
+                <>
+                  <span className="block">
+                    {t(outfit ? "ui.cards.wardrobe.modeOutfitHint" : "ui.cards.wardrobe.modeTransformationHint")}
+                  </span>
+                  {isDefault && <span className="mt-1.5 block">{t("ui.cards.wardrobe.defaultHint")}</span>}
+                </>
+              }
+            />
           </div>
           <div className="space-y-1.5">
             <div className="flex items-center gap-2 text-xs">
