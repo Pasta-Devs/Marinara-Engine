@@ -189,17 +189,21 @@ export function LorebooksPanel() {
   const [exportLorebooks, setExportLorebooks] = useState<Lorebook[] | null>(null);
   const [exportCatalogLoading, setExportCatalogLoading] = useState(false);
   const [exportCatalogError, setExportCatalogError] = useState<string | null>(null);
+  const exportCatalogRequestIdRef = useRef(0);
   const [pendingExportIds, setPendingExportIds] = useState<string[] | null>(null);
 
   const loadExportLorebooks = useCallback(() => {
+    const requestId = ++exportCatalogRequestIdRef.current;
     setExportCatalogLoading(true);
     setExportCatalogError(null);
     void fetchAllLorebookPages()
       .then((all) => {
+        if (exportCatalogRequestIdRef.current !== requestId) return;
         setExportLorebooks(all);
         setExportCatalogLoading(false);
       })
       .catch((error) => {
+        if (exportCatalogRequestIdRef.current !== requestId) return;
         setExportCatalogError(error instanceof Error ? error.message : localizeUi("ui.modals.importExport.loadFailed"));
         setExportCatalogLoading(false);
       });
@@ -1411,8 +1415,10 @@ export function LorebooksPanel() {
       <ImportExportModal
         open={importExportOpen}
         onClose={() => {
+          exportCatalogRequestIdRef.current += 1;
           setImportExportOpen(false);
           setExportLorebooks(null);
+          setExportCatalogLoading(false);
           setExportCatalogError(null);
         }}
         title={localizeUi("ui.modals.importExport.lorebooksTitle")}

@@ -9,7 +9,6 @@ import { Checkbox } from "../ui/Checkbox";
 import { Spinner } from "../ui/Spinner";
 import { PickerFolderList, type PickerFolderItem } from "../ui/PickerFolderList";
 import { CharacterPickerList, type CharacterSelectKind } from "../characters/CharacterPickerList";
-import { useCharacterListRows, usePersonas } from "../../hooks/use-characters";
 import type { LibraryFolder } from "../../hooks/use-library-folders";
 import { cn } from "../../lib/utils";
 import { SHEET_BUTTON_PRIMARY, SHEET_BUTTON_QUIET, SHEET_BUTTON_SECONDARY } from "../ui/neutral-surface-styles";
@@ -91,34 +90,10 @@ export function CharacterExportPicker({
   setSelectedIds: (ids: string[]) => void;
 }) {
   const { t: localizeUi } = useUiTranslation();
-  const { data: characterRows } = useCharacterListRows({ enabled: kind === "character" });
-  const { data: personaRows } = usePersonas();
-
-  const allIds = useMemo(() => {
-    if (kind === "character") return (characterRows ?? []).map((row) => row.id);
-    return (personaRows ?? []).map((row) => row.id);
-  }, [characterRows, kind, personaRows]);
-
   const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds]);
-  const allSelected = allIds.length > 0 && allIds.every((id) => selectedSet.has(id));
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-      {allIds.length > 0 && (
-        <div className="mb-1 flex items-center justify-between px-1 py-1 text-xs">
-          <label className="flex cursor-pointer items-center gap-2 font-medium">
-            <Checkbox
-              checked={allSelected}
-              onChange={() => setSelectedIds(allSelected ? [] : allIds)}
-              className="h-4 w-4 accent-[var(--primary)]"
-            />
-            {localizeUi("ui.modals.importExport.selectAll")}
-          </label>
-          <span className="text-[0.6875rem] text-[var(--muted-foreground)]">
-            {selectedIds.length} {localizeUi("ui.agents.agenteditor.selected")}
-          </span>
-        </div>
-      )}
       <CharacterPickerList
         kind={kind}
         withCharacters={kind === "persona" ? false : undefined}
@@ -135,6 +110,33 @@ export function CharacterExportPicker({
         }
         onPickGroup={pickGroup}
         autoFocusSearch
+        renderHeader={(visibleIds) => {
+          if (visibleIds.length === 0) return null;
+          const allVisibleSelected = visibleIds.every((id) => selectedSet.has(id));
+          return (
+            <div className="flex items-center justify-between px-1 py-1 text-xs">
+              <label className="flex cursor-pointer items-center gap-2 font-medium">
+                <Checkbox
+                  checked={allVisibleSelected}
+                  onChange={() => {
+                    const next = new Set(selectedIds);
+                    if (allVisibleSelected) {
+                      for (const id of visibleIds) next.delete(id);
+                    } else {
+                      for (const id of visibleIds) next.add(id);
+                    }
+                    setSelectedIds(Array.from(next));
+                  }}
+                  className="h-4 w-4 accent-[var(--primary)]"
+                />
+                {localizeUi("ui.modals.importExport.selectAll")}
+              </label>
+              <span className="text-[0.6875rem] text-[var(--muted-foreground)]">
+                {selectedIds.length} {localizeUi("ui.agents.agenteditor.selected")}
+              </span>
+            </div>
+          );
+        }}
       />
     </div>
   );

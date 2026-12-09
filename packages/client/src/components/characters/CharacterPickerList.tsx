@@ -68,6 +68,8 @@ export interface CharacterPickerListProps {
   nonePicked?: boolean;
   /** Single pick: a row above None for a choice the caller defines, such as scene setup's "Source persona". */
   defaultChoice?: PickerDefaultChoice;
+  /** Dynamic header rendered between the search bar and pills, receiving currently matching visible IDs. */
+  renderHeader?: (visibleIds: string[]) => ReactNode;
   className?: string;
 }
 
@@ -159,6 +161,7 @@ export function CharacterPickerList({
   autoFocusSearch = false,
   nonePicked,
   defaultChoice,
+  renderHeader,
   className,
 }: CharacterPickerListProps) {
   const { t } = useUiTranslation();
@@ -232,7 +235,7 @@ export function CharacterPickerList({
     () => folderTree((rawCharacterGroups ?? []) as CharacterGroup[], sortByName),
     [rawCharacterGroups],
   );
-  const { characterContents, ungroupedGroup, characterCount } = useMemo(() => {
+  const { characterContents, ungroupedGroup, characterCount, visibleCharacterIds } = useMemo(() => {
     const visible = allCharacters.filter((c) => {
       const data = parseCharacterDisplayData(c);
       return characterMatchesSearch(data, query) || includesTextForMatch(data.comment, query);
@@ -250,6 +253,7 @@ export function CharacterPickerList({
       characterContents: contents,
       ungroupedGroup: ungrouped,
       characterCount: groups.reduce((sum, g) => sum + g.members.length, 0),
+      visibleCharacterIds: visible.map((c) => c.id),
     };
   }, [allCharacters, rawCharacterGroups, characterTree, query, t]);
   // The folders that show, at every level, "Ungrouped" last.
@@ -477,6 +481,8 @@ export function CharacterPickerList({
         onKeyDown={onSearchKey}
         autoFocus={autoFocusSearch}
       />
+
+      {renderHeader?.(isPersona ? visiblePersonas.map((p) => p.id) : visibleCharacterIds)}
 
       <PickerSelectedPills
         disabled={busy}
