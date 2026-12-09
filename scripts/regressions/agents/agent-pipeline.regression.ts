@@ -50,6 +50,9 @@ import {
 } from "../fixtures/prompt-helpers.js";
 import "../fixtures/regression-agent-definitions.js";
 
+const legacyPersonaPrompt =
+  'Track the PLAYER PERSONA\'s needs, condition bars, and status after the latest assistant message. These are physical/mental well-being stats, not combat stats.\nIf <user_persona> lists "Configured persona stat bars:", output ONLY those exact bars: same names, colors, max values, and count. Do not add, rename, or replace them. If no custom bars exist, use defaults: Satiety, Energy, Hygiene, Morale.\nRespond ONLY with valid JSON.\nSchema:\n{\n  "stats": [\n    { "name": "string", "value": number, "max": number, "color": "string (hex)" }\n  ],\n  "status": "string — SHORT status of the player persona (e.g. "Resting at camp", "In combat")",\n  "reasoning": "string — one sentence explanation of why stats changed."\n}\n1. Stats range from 0 to 100 (percentage-based). Never set any stat below 0 or above 100.\n2. Preserve previous values unless the latest narrative changes them. If nothing relevant happened, return values unchanged.\n3. Changes must be proportional: small routine actions 1-10%, moderate events 10-50%, major events 50-100%. Do not swing wildly over minor events.\n4. Time passage decays Energy, Satiety, and Hygiene only when meaningful time actually passes.\n5. Status is a short phrase for what the persona is doing or their condition.';
+
 const assistantCadenceMessages = [
   { id: "illustrator-anchor", role: "assistant" },
   { id: "accepted-user-turn", role: "user" },
@@ -207,6 +210,22 @@ const cases: RegressionCase[] = [
         normalizeCyoaChoiceOutput(JSON.parse(providerResponse)),
         "the shared agent-result boundary should normalize CYOA output before persistence and display",
       );
+    },
+  },
+  {
+    name: "stock Persona Stats prompts migrate while customized prompts survive",
+    run() {
+      for (const customized of [false, true]) {
+        const promptTemplate = legacyPersonaPrompt + (customized ? "\nUser customization" : "");
+        const update = buildLegacyDefaultAgentConfigUpdate({
+          type: "persona-stats",
+          promptTemplate,
+          settings: "{}",
+          phase: "post_processing",
+          description: "Custom description",
+        } as Parameters<typeof buildLegacyDefaultAgentConfigUpdate>[0]);
+        assert.equal(update.promptTemplate, customized ? undefined : "");
+      }
     },
   },
   {
