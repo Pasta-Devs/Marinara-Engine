@@ -2437,7 +2437,8 @@ export function ConnectionSwitcherBody({
         data-switcher-more
         aria-haspopup="menu"
         aria-expanded={!!moreAt}
-        onClick={(event) => setMoreAt(menuAt(event))}
+        // Opens above the button: the footer sits at the bottom of its host.
+        onClick={(event) => setMoreAt({ ...menuAt(event), y: event.currentTarget.getBoundingClientRect().top })}
         className={FOOTER_BUTTON}
       >
         <MoreHorizontal size="0.875rem" className="shrink-0" aria-hidden />
@@ -2450,6 +2451,7 @@ export function ConnectionSwitcherBody({
             x={moreAt.x}
             y={moreAt.y}
             align="end"
+            side="above"
             items={moreItems}
             autoFocus={moreAt.keyboard}
             onClose={() => setMoreAt(null)}

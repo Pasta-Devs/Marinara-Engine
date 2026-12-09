@@ -25,6 +25,8 @@ interface ContextMenuProps {
   autoFocus?: boolean;
   /** "end" puts the menu's right edge at x, so a button near the right edge opens it leftward. */
   align?: "start" | "end";
+  /** "above" puts the menu's bottom edge at y, for an opener near the bottom such as a footer button. */
+  side?: "below" | "above";
 }
 
 // The button under the last left press, so a menu knows which button opened it.
@@ -56,6 +58,7 @@ export function ContextMenu({
   destructiveTone = "destructive",
   autoFocus = false,
   align = "start",
+  side = "below",
 }: ContextMenuProps) {
   const ref = useRef<HTMLDivElement | null>(null);
   const opener = useRef(lastPressedButton);
@@ -73,13 +76,13 @@ export function ContextMenu({
     if (!el) return;
     const rect = el.getBoundingClientRect();
     let left = align === "end" ? x - rect.width : x;
-    let top = y;
+    let top = side === "above" ? y - rect.height : y;
     if (left + rect.width > window.innerWidth - 4) left = window.innerWidth - rect.width - 4;
     if (top + rect.height > window.innerHeight - 4) top = window.innerHeight - rect.height - 4;
     if (left < 4) left = 4;
     if (top < 4) top = 4;
     setPos({ left, top });
-  }, [x, y, align]);
+  }, [x, y, align, side]);
 
   // Keyboard users land inside the menu, and return to where they were when it closes.
   useEffect(() => {

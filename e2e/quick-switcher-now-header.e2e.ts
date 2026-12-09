@@ -1,0 +1,170 @@
+// #10473: the Quick Switcher's Now row gives the model name the room (it wraps instead of cutting the end, the jobs
+// are words on line 2, no pills), Follow Main, Shuffle and More actions sit in a footer row, the current model's row
+// is marked by its tint and bar instead of a check, and the Now row and footer stay while a pane is open on a phone.
+import { expect, test, type APIRequestContext, type Page, type TestInfo } from "@playwright/test";
+import { createServer } from "node:http";
+import { readFileSync } from "node:fs";
+import { seedUIState } from "./ui-state-fixture.js";
+import { hideExistingItems } from "./connections-panel.js";
+
+const APP_VERSION = (
+  JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }
+).version;
+const shots = ".tmp/quick-switcher-now-header";
+// Long names that differ only at their end, as the reporter's do.
+const OWN = "Roleplay reasoning model thinking LOW";
+const MAIN = "Roleplay reasoning model thinking max";
+
+async function setup(page: Page, request: APIRequestContext, testInfo: TestInfo) {
+  await hideExistingItems(page, request, "/api/connections");
+  await hideExistingItems(page, request, "/api/connection-accounts");
+  const server = createServer((req, res) => {
+    res.writeHead(req.url === "/v1/models" ? 200 : 404, { "content-type": "application/json" });
+    res.end(JSON.stringify({ data: [{ id: "vendor/low" }, { id: "vendor/max" }] }));
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const port = (server.address() as { port: number }).port;
+  const create = async (name: string, model: string) => {
+    const response = await request.post("/api/connections", {
+      data: { name, provider: "custom", baseUrl: `http://127.0.0.1:${port}/v1`, apiKey: "", model, maxContext: 8_000 },
+    });
+    expect(response.ok()).toBeTruthy();
+    return (await response.json()) as { id: string; accountId?: string };
+  };
+  const main = await create(MAIN, "vendor/max");
+  const own = await create(OWN, "vendor/low");
+  expect((await request.patch(`/api/connections/${main.id}`, { data: { isDefault: true } })).ok()).toBeTruthy();
+  const chatResponse = await request.post("/api/chats", {
+    data: { name: `Now header ${testInfo.project.name} ${Date.now()}`, mode: "roleplay", characterIds: [] },
+  });
+  const chat = (await chatResponse.json()) as { id: string };
+  expect((await request.patch(`/api/chats/${chat.id}`, { data: { connectionId: own.id } })).ok()).toBeTruthy();
+
+  await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
+  await seedUIState(page, {
+    hasCompletedOnboarding: true,
+    sidebarOpen: false,
+    rightPanelOpen: false,
+    showCostBadges: false,
+    chatHelpSeenModes: ["conversation", "roleplay", "game"],
+  });
+  await page.addInitScript(
+    ({ chatId, version }) => {
+      localStorage.setItem("marinara:whats-new:seen-version", version);
+      localStorage.setItem("marinara-active-chat-id", chatId);
+    },
+    { chatId: chat.id, version: APP_VERSION },
+  );
+  const rows = (await (await request.get("/api/connections")).json()) as Array<{ id: string; accountId?: string }>;
+  const accountIds = new Set(rows.filter((row) => [main.id, own.id].includes(row.id)).map((row) => row.accountId));
+  const cleanup = async () => {
+    await request.delete(`/api/chats/${chat.id}`);
+    const all = (await (await request.get("/api/connections")).json()) as Array<{ id: string; accountId?: string }>;
+    for (const row of all)
+      if (row.accountId && accountIds.has(row.accountId)) await request.delete(`/api/connections/${row.id}`);
+    for (const id of accountIds) if (id) await request.delete(`/api/connection-accounts/${id}`);
+    server.closeAllConnections();
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  };
+  return { chat, own, main, accountId: [...accountIds][0] as string, cleanup };
+}
+
+test("the Now row keeps the model's whole name, the footer holds the actions, and both stay in a pane (#10473)", async ({
+  page,
+  request,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "mobile-webkit", "one phone engine is enough for a layout check");
+  const phone = testInfo.project.name.includes("mobile");
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  const { chat, accountId, cleanup } = await setup(page, request, testInfo);
+  try {
+    await page.goto("/");
+    const openMenu = async () => {
+      await page.getByRole("button", { name: phone ? "Quick Switcher" : /^Model:/, exact: phone }).click();
+      const menu = page.locator(phone ? "[data-quick-switcher-mobile-menu]" : "[data-quick-connection-menu]");
+      await expect(menu).toBeVisible();
+      return menu;
+    };
+    let menu = await openMenu();
+    const now = menu.locator('[data-switcher-section="now"]');
+    const title = now.locator("[data-model-title]");
+    await expect(title).toHaveText(OWN);
+    // The whole name shows: it wraps rather than being cut, so nothing overflows its box.
+    expect(
+      await title.evaluate(
+        (el) => el.scrollWidth <= el.clientWidth && getComputedStyle(el).textOverflow !== "ellipsis",
+      ),
+    ).toBe(true);
+    // No pills beside the name, and line 2 no longer says "Now · this chat only".
+    await expect(now.locator("[data-connection-badges]")).toHaveCount(0);
+    await expect(now).not.toContainText("this chat only");
+
+    const actions = menu.locator("[data-switcher-actions]");
+    const followMain = actions.locator("[data-switcher-default]");
+    await expect(followMain).toHaveAttribute("aria-pressed", "false");
+    await expect(actions.locator("[data-switcher-shuffle]")).toHaveCount(phone ? 1 : 0);
+    await expect(actions.locator("[data-switcher-more]")).toBeVisible();
+    await page.screenshot({ path: `${shots}/now-header-${testInfo.project.name}.png` });
+
+    // In the account's pane the current model is marked without a check, and on a phone the Now row and footer stay.
+    const back = menu.locator("[data-switcher-back]");
+    if (await back.isVisible()) await back.click();
+    await menu.locator(`[data-switcher-pane="${accountId}"]`).click();
+    const current = menu.locator('[data-switcher-pane-models] [aria-current="true"]').first();
+    await expect(current).toBeVisible();
+    await expect(current.locator("svg.lucide-check")).toHaveCount(0);
+    expect(
+      await current.evaluate((el) => getComputedStyle(el.closest(".mari-connection-model")!).backgroundColor),
+    ).not.toBe("rgba(0, 0, 0, 0)");
+    await expect(now).toBeVisible();
+    await expect(actions).toBeVisible();
+    await page.screenshot({ path: `${shots}/pane-${testInfo.project.name}.png` });
+
+    // More actions: Add account and the Connections panel's view settings, the same settings the panel changes.
+    await actions.locator("[data-switcher-more]").click();
+    const sheet = page.getByRole("menu");
+    await expect(sheet.getByRole("menuitem", { name: "Add account" })).toBeVisible();
+    await expect(sheet.getByText("Group by folder")).toBeVisible();
+    // A clean shot: wait out the menu's fade-in. On a wide host it opens above its button, not over it.
+    await sheet.evaluate((el) => Promise.all(el.getAnimations().map((animation) => animation.finished)));
+    if (!phone) {
+      const more = (await actions.locator("[data-switcher-more]").boundingBox())!;
+      const box = (await sheet.boundingBox())!;
+      expect(box.y + box.height).toBeLessThanOrEqual(more.y + 1);
+    }
+    await page.screenshot({ path: `${shots}/more-${testInfo.project.name}.png` });
+    await sheet.getByText("Show cost badges").click();
+    await expect
+      .poll(() =>
+        page.evaluate(async () => {
+          const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+          return useUIStore.getState().showCostBadges as boolean;
+        }),
+      )
+      .toBe(true);
+    await expect(menu).toBeVisible();
+
+    // Follow Main: the chat drops its own pick; reopened, the button is pressed and line 2 names the job.
+    await followMain.click();
+    await expect(menu).toHaveCount(0);
+    await expect
+      .poll(
+        async () =>
+          ((await (await request.get(`/api/chats/${chat.id}`)).json()) as { connectionId?: string | null })
+            .connectionId ?? null,
+      )
+      .toBeNull();
+    menu = await openMenu();
+    await expect(menu.locator("[data-switcher-actions] [data-switcher-default]")).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect(menu.locator('[data-switcher-section="now"] [data-model-title]')).toHaveText(MAIN);
+    await expect(menu.locator('[data-switcher-section="now"]')).toContainText("Main ·");
+    await page.screenshot({ path: `${shots}/follows-main-${testInfo.project.name}.png` });
+    expect(errors).toEqual([]);
+  } finally {
+    await cleanup();
+  }
+});
