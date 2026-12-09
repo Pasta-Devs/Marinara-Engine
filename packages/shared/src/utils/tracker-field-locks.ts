@@ -240,22 +240,24 @@ export function renameTrackerFieldLockPrefix(
   fromPrefix: string,
   toPrefix: string,
 ) {
-  const normalized = normalizeTrackerFieldLocks(locks);
-  const source = fromPrefix.trim();
-  const target = toPrefix.trim();
-  if (!source || !target || source === target) return normalized;
+  return renameTrackerFieldLockPrefixes(locks, [[fromPrefix, toPrefix]]);
+}
 
+/** Apply the first matching rename to each original key, so swaps cannot move the same key twice. */
+export function renameTrackerFieldLockPrefixes(
+  locks: TrackerFieldLocks | null | undefined,
+  prefixes: ReadonlyArray<readonly [string, string]>,
+) {
+  const normalized = normalizeTrackerFieldLocks(locks);
+  const renames = prefixes
+    .map(([from, to]) => [from.trim(), to.trim()] as const)
+    .filter(([from, to]) => from && to && from !== to);
+  if (renames.length === 0) return normalized;
   const next: TrackerFieldLocks = {};
-  const sourceChildPrefix = `${source}.`;
   for (const [key, enabled] of Object.entries(normalized)) {
     if (enabled !== true) continue;
-    if (key === source) {
-      next[target] = true;
-    } else if (key.startsWith(sourceChildPrefix)) {
-      next[`${target}${key.slice(source.length)}`] = true;
-    } else {
-      next[key] = true;
-    }
+    const rename = renames.find(([from]) => key === from || key.startsWith(`${from}.`));
+    next[rename ? `${rename[1]}${key.slice(rename[0].length)}` : key] = true;
   }
   return next;
 }

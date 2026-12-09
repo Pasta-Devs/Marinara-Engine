@@ -19,6 +19,7 @@ import {
   normalizeTrackerFieldLocksForState,
   normalizeTrackerHiddenFields,
   renameTrackerFieldLockPrefix,
+  renameTrackerFieldLockPrefixes,
   trackerIdentitySlug,
   isTrackerFieldLocked,
   personaStatComparableName,
@@ -2834,6 +2835,7 @@ export function regeneratedSwipeTrackerBase(
   if (start.personaStats === null && configuredPersonaBars && Array.isArray(values.personaStats)) {
     const previousBars = Array.isArray(replacedState.personaStats) ? replacedState.personaStats : [];
     const usedSources = new Set<number>();
+    const keyRenames: Array<[string, string]> = [];
     values.personaStats = values.personaStats.map((bar, index) => {
       if (!isNamedTrackerRow(bar)) return bar;
       const sourceIndex = previousBars.findIndex(
@@ -2849,10 +2851,7 @@ export function regeneratedSwipeTrackerBase(
       if (source) {
         const from = personaStatTrackerLockPrefix(source, sourceIndex);
         const to = personaStatTrackerLockPrefix(bar, index);
-        if (from !== to) {
-          fieldLocks = renameTrackerFieldLockPrefix(fieldLocks, from, to);
-          if (hiddenTrackerFields) hiddenTrackerFields = renameTrackerFieldLockPrefix(hiddenTrackerFields, from, to);
-        }
+        if (from !== to) keyRenames.push([from, to]);
       }
       if (!Number.isFinite(bar.value) || !Number.isFinite(bar.max) || bar.max < 0 || bar.value <= bar.max) return bar;
       if (!isTrackerFieldLocked(locks, personaStatTrackerLockKey(lockRow, "value", lockIndex))) {
@@ -2863,6 +2862,10 @@ export function regeneratedSwipeTrackerBase(
       // Preserve the locked total and its previous valid definition rather than importing a smaller card max.
       return { ...bar, max: Math.max(bar.value, Number.isFinite(previousMax) ? previousMax! : bar.max) };
     });
+    if (keyRenames.length > 0) {
+      fieldLocks = renameTrackerFieldLockPrefixes(locks, keyRenames);
+      if (hiddenTrackerFields) hiddenTrackerFields = renameTrackerFieldLockPrefixes(hiddenTrackerFields, keyRenames);
+    }
   }
   // The empty list used to carry locks is not a user's saved deletion.
   if (personaStats === null && Array.isArray(values.personaStats) && values.personaStats.length === 0) {
