@@ -61,6 +61,8 @@ import {
   takesSelfHostedParameters,
   relevantGenerationParameters,
   type CharacterTrackerField,
+  DEFAULT_GENERATION_PARAMS,
+  capabilityModelId,
 } from "@marinara-engine/shared";
 import {
   appendRoleplayMessageNotes,
@@ -744,7 +746,9 @@ export async function registerDryRunRoute(app: FastifyInstance) {
     let frequencyPenalty = 0;
     let presencePenalty = 0;
     let showThoughts = true;
-    let reasoningEffort: "low" | "medium" | "high" | "xhigh" | "maximum" | null = null;
+    // The send's starting level (generate.routes.ts), so a chat that sets none previews the level it sends (QC7 p11-03).
+    let reasoningEffort: "low" | "medium" | "high" | "xhigh" | "maximum" | null =
+      DEFAULT_GENERATION_PARAMS.reasoningEffort;
     let verbosity: "low" | "medium" | "high" | null = null;
     let serviceTier: "flex" | "priority" | null = null;
     let assistantPrefill = "";
@@ -2734,7 +2738,9 @@ export async function registerDryRunRoute(app: FastifyInstance) {
     }
 
     // ── Parameter normalization (mirror /api/generate) ──
-    const modelLower = (conn.model ?? "").toLowerCase();
+    // The model as the send reads it for capabilities (resolveGenerationParameters): tag prefixes and modifier suffixes
+    // off, so a reasoning level resolves the same way.
+    const modelLower = capabilityModelId(conn.model ?? "");
     const providerLower = (conn.provider ?? "").toLowerCase();
     if (keepsCodexDefaultEffort(providerLower, connectionParams, chatParams)) reasoningEffort = null;
 

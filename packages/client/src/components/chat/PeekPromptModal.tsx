@@ -42,7 +42,7 @@ import { requestPromptViewerChat } from "../overhaul/prompt-viewer/followed-chat
 import { markThingTried } from "../../lib/things-to-try-progress";
 import { ReplyCheckupFacts } from "./ReplyCheckup";
 import { describeReplyOutput } from "../../lib/reply-end";
-import { peekSentTokens } from "../../lib/peek-sent-tokens";
+import { peekSentTokens, peekUnlistedTokens } from "../../lib/peek-sent-tokens";
 
 const PROMPT_TAG_CLASS =
   "border border-[var(--marinara-chat-chrome-button-border)] bg-[var(--marinara-chat-chrome-highlight-bg)] text-[var(--marinara-chat-chrome-highlight-text)]";
@@ -1071,6 +1071,26 @@ export function PeekPromptModal({ data: originalData, onClose }: PeekPromptModal
             : ovT("ui.chat.peekpromptmodal.ov.promptPreview", "Prompt preview");
     const sent = gen ? peekSentTokens(gen) : null;
     const sentTokens = sent?.total ?? null;
+    // The parts are local estimates; the provider's count also holds what no part shows (QC7 p4-02). Say which is
+    // which, and name the rest so the numbers add up.
+    const unlistedTokens = peekUnlistedTokens(sentTokens, kindTotals.system + kindTotals.character + kindTotals.you);
+    const partsBreakdown = ovT("ui.chat.peekpromptmodal.ov.partsEstimate", "Estimate: {{parts}}", {
+      parts: [
+        `${peekRoleName("system", ovT)} ~${fmtTokens(kindTotals.system)}`,
+        `${ovT("ui.chat.peekpromptmodal.ov.characters", "Replies")} ~${fmtTokens(kindTotals.character)}`,
+        `${peekRoleName("you", ovT)} ~${fmtTokens(kindTotals.you)}`,
+        ...(unlistedTokens != null
+          ? [ovT("ui.chat.peekpromptmodal.ov.otherTokens", "Other ~{{count}}", { count: fmtTokens(unlistedTokens) })]
+          : []),
+      ].join(" · "),
+    });
+    const partsBreakdownHint =
+      unlistedTokens != null
+        ? ovT(
+            "ui.chat.peekpromptmodal.ov.otherTokensHint",
+            "Other is what the provider counted beyond these estimates: message formatting, tools, images and its own tokenizer.",
+          )
+        : undefined;
     const canShowCurrent = !showTest && originalData.source === "cached" && !!originalData.chatId;
     const jumpTo = (id: string) => {
       setPartsOpen(false);
@@ -1255,10 +1275,10 @@ export function PeekPromptModal({ data: originalData, onClose }: PeekPromptModal
                       cached: fmtTokens(sent.cached),
                     })
                   : sentTokens != null
-                    ? ovT("ui.chat.peekpromptmodal.ov.tokensSent", "{{count}} tokens sent", {
+                    ? ovT("ui.chat.peekpromptmodal.ov.tokensSent", "{{count}} tokens sent (provider count)", {
                         count: fmtTokens(sentTokens),
                       })
-                    : ovT("ui.chat.peekpromptmodal.ov.tokensEst", "~{{count}} tokens", {
+                    : ovT("ui.chat.peekpromptmodal.ov.tokensEst", "~{{count}} tokens (estimate)", {
                         count: fmtTokens(totalTokens),
                       })}
               </span>
@@ -1470,11 +1490,7 @@ export function PeekPromptModal({ data: originalData, onClose }: PeekPromptModal
                   />
                   <span className="ov-peek__bar--you" style={{ width: `${(kindTotals.you / kindSum) * 100}%` }} />
                 </div>
-                <p>
-                  {peekRoleName("system", ovT)} {fmtTokens(kindTotals.system)} ·{" "}
-                  {ovT("ui.chat.peekpromptmodal.ov.characters", "Replies")} {fmtTokens(kindTotals.character)} ·{" "}
-                  {peekRoleName("you", ovT)} {fmtTokens(kindTotals.you)}
-                </p>
+                <p title={partsBreakdownHint}>{partsBreakdown}</p>
                 {!ovMobile && paramPills.length > 0 ? (
                   <p>{paramPills.map((pill) => `${pill.label} ${pill.value}`).join(" · ")}</p>
                 ) : null}
@@ -1589,11 +1605,7 @@ export function PeekPromptModal({ data: originalData, onClose }: PeekPromptModal
                 />
                 <span className="ov-peek__bar--you" style={{ width: `${(kindTotals.you / kindSum) * 100}%` }} />
               </div>
-              <p>
-                {peekRoleName("system", ovT)} {fmtTokens(kindTotals.system)} ·{" "}
-                {ovT("ui.chat.peekpromptmodal.ov.characters", "Replies")} {fmtTokens(kindTotals.character)} ·{" "}
-                {peekRoleName("you", ovT)} {fmtTokens(kindTotals.you)}
-              </p>
+              <p title={partsBreakdownHint}>{partsBreakdown}</p>
             </div>
           ) : null}
         </div>

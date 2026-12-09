@@ -92,6 +92,65 @@ try {
     assert.ok(JSON.stringify(body.messages).includes("Keep it tense."), `${mode}: the Author's Note is in the preview`);
     assert.equal(body.parameters?.temperature, 0.7, `${mode}: the chat's own temperature, not the preset's`);
   }
+  // QC7 p11-03: a chat that sets no reasoning level previews the level a send starts from, not "none".
+  const { resolveGenerationProviderRuntime } = await import(
+    "../../../packages/server/src/services/generation/provider-generation-runtime.js"
+  );
+  const { DEFAULT_GENERATION_PARAMS } = await import("../../../packages/shared/src/index.js");
+  const claude = await createConnectionsStorage(db).create({
+    name: "Claude fixture",
+    provider: "anthropic",
+    baseUrl: "http://127.0.0.1:1/v1",
+    model: "claude-opus-4-1",
+    apiKey: "fixture",
+    maxContext: 8192,
+  });
+  assert.ok(claude);
+  const plain = await createChatsStorage(db).create({
+    name: "No preset",
+    mode: "roleplay",
+    characterIds: [character.id],
+    connectionId: claude.id,
+    personaId: null,
+    groupId: null,
+  });
+  assert.ok(plain);
+  await createChatsStorage(db).createMessage({ chatId: plain.id, role: "user", content: "Hello." });
+  const dry = await app.inject({ method: "POST", url: "/api/generate/dryRun", payload: { chatId: plain.id, returnPrompt: true } });
+  assert.equal(dry.statusCode, 200, dry.body);
+  const send = resolveGenerationProviderRuntime({
+    connectionId: claude.id,
+    connection: claude as never,
+    baseUrl: "http://127.0.0.1:1/v1",
+    chatMode: "roleplay",
+    isSceneChat: false,
+    chatParameters: undefined,
+    managedParameterDefinitions: [],
+    modelAccessPolicy: { suppressModelParameters: false },
+    initial: {
+      temperature: 1,
+      maxTokens: 1024,
+      topP: 1,
+      topK: 0,
+      minP: 0,
+      frequencyPenalty: 0,
+      presencePenalty: 0,
+      showThoughts: true,
+      reasoningEffort: DEFAULT_GENERATION_PARAMS.reasoningEffort,
+      verbosity: null,
+      serviceTier: null,
+      assistantPrefill: "",
+      assistantReasoningPrefill: "",
+      customThinkingTags: [],
+      customParameters: {},
+      enabledParameters: undefined,
+      stopSequences: [],
+      effectiveMaxContext: undefined,
+    },
+  } as never) as { providerReasoningEffort?: string };
+  assert.ok(send.providerReasoningEffort && send.providerReasoningEffort !== "none", "the send has a level here");
+  assert.equal(dry.json().parameters?.reasoningEffort, send.providerReasoningEffort, "Inspect shows the level sent");
+
   console.info("Show current context matches the send.");
 } finally {
   await app.close();

@@ -22,3 +22,13 @@ export function peekSentTokens(gen: {
   const cached = single ? Math.min(total, count(gen.tokensCachedPrompt) ?? 0) : 0;
   return { total, cached };
 }
+
+/**
+ * What the provider counted beyond the parts' local estimate (QC7 p4-02): message formatting, tools, images and the
+ * tokenizer's own difference. Null when there is no provider count or the estimate already reaches it.
+ */
+export function peekUnlistedTokens(sentTotal: number | null | undefined, partsEstimate: number): number | null {
+  if (typeof sentTotal !== "number" || !Number.isFinite(sentTotal)) return null;
+  const other = Math.round(sentTotal - partsEstimate);
+  return other > 0 ? other : null;
+}

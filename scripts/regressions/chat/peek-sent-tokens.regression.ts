@@ -1,7 +1,7 @@
 // QC panel 6 p11-03: Peek prompt counts a cached Anthropic request's whole input, not only its uncached part, and
 // names what was read from the cache.
 import assert from "node:assert/strict";
-import { peekSentTokens } from "../../../packages/client/src/lib/peek-sent-tokens.js";
+import { peekSentTokens, peekUnlistedTokens } from "../../../packages/client/src/lib/peek-sent-tokens.js";
 
 // Anthropic: 4 new input tokens, 857 read from the cache; the server's one-request input counts both.
 assert.deepEqual(
@@ -21,4 +21,8 @@ assert.deepEqual(
   { total: 2000, cached: 0 },
 );
 assert.equal(peekSentTokens({}), null);
+// QC7 p4-02: the provider's 1,200 against parts estimated at 436 names the other 764, so the numbers add up.
+assert.equal(peekUnlistedTokens(1200, 436), 764);
+assert.equal(peekUnlistedTokens(400, 436), null, "an estimate over the count adds nothing");
+assert.equal(peekUnlistedTokens(null, 436), null, "no provider count, no remainder");
 console.log("peek-sent-tokens: ok");
