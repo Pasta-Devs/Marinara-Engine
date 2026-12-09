@@ -102,6 +102,7 @@ function formatAssetKind(asset: ChatAssetBrowserItem) {
   if (asset.kind === "chat-gallery") return "Chat gallery";
   if (asset.kind === "character-gallery") return "Character gallery";
   if (asset.kind === "persona-gallery") return "Persona gallery";
+  if (asset.kind === "avatar") return "Avatar";
   return "Sprite";
 }
 

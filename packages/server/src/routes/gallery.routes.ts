@@ -191,7 +191,7 @@ type ChatRow = NonNullable<Awaited<ReturnType<ReturnType<typeof createChatsStora
 
 interface ChatAssetBrowserItem {
   id: string;
-  kind: "chat-gallery" | "character-gallery" | "persona-gallery" | "sprite";
+  kind: "chat-gallery" | "character-gallery" | "persona-gallery" | "sprite" | "avatar";
   ownerType: "chat" | "character" | "persona";
   ownerId: string;
   ownerName: string;
@@ -680,6 +680,37 @@ export function createResponseAbortSignal(reply: FastifyReply, timeoutMs: number
   reply.raw.once("close", onClose);
   if (reply.raw.destroyed && !reply.raw.writableFinished) onClose();
   return controller.signal;
+}
+
+/**
+ * The card's avatar as a browsable asset. Its avatar is the picture people think of first, so a cast with
+ * no gallery images or sprites still has something to find under its name (panel 7 p10-12).
+ */
+function buildAvatarAsset(
+  ownerId: string,
+  ownerName: string,
+  ownerType: "character" | "persona",
+  avatarPath: string | null | undefined,
+): ChatAssetBrowserItem[] {
+  const url = typeof avatarPath === "string" ? avatarPath.trim() : "";
+  if (!url.startsWith("/api/")) return [];
+  return [
+    {
+      id: `avatar:${ownerType}:${ownerId}`,
+      kind: "avatar" as const,
+      ownerType,
+      ownerId,
+      ownerName,
+      name: "avatar",
+      prompt: "",
+      width: null,
+      height: null,
+      createdAt: null,
+      url,
+      // Avatars have no card:// scope; the plain file URL renders the same in a message.
+      cardUrl: url,
+    },
+  ];
 }
 
 function buildSpriteAssets(
@@ -1564,6 +1595,7 @@ export async function galleryRoutes(app: FastifyInstance) {
       const character = await characters.getById(characterId, chatId);
       if (!character) continue;
       const ownerName = getCharacterName(character, "Character");
+      assets.push(...buildAvatarAsset(characterId, ownerName, "character", character.avatarPath));
       const images = await characterGallery.listByCharacterId(characterId);
       for (const image of images) {
         const filename = getStoredFilename(image.filePath);
@@ -1590,6 +1622,7 @@ export async function galleryRoutes(app: FastifyInstance) {
       const persona = await characters.getPersona(personaId, chat.id).then(personaFieldsOrNull);
       if (!persona) continue;
       const ownerName = getPersonaName(persona, "Persona");
+      assets.push(...buildAvatarAsset(personaId, ownerName, "persona", persona.avatarPath));
       const images = await personaGallery.listByPersonaId(personaId);
       for (const image of images) {
         const filename = getStoredFilename(image.filePath);
