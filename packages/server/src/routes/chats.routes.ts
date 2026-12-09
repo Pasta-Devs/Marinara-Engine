@@ -4489,10 +4489,12 @@ export async function chatsRoutes(app: FastifyInstance) {
 
         const preset = presetId ? await presetStore.getById(presetId) : null;
         const chatMode = (chat.mode as string) ?? "roleplay";
-        if (!preset && chatMode === "roleplay") {
-          // Roleplay without a preset: the send adds the character cards, persona, author's note and summary
-          // around the history, so preview through the same read-only assembly a send uses (POST /generate/dryRun)
-          // instead of rebuilding it here. Not wrapped as <chat_history>/<last_message>, which a send never does.
+        {
+          // Preview through the same read-only assembly a send uses (POST /generate/dryRun) instead of rebuilding it
+          // here: the send adds the character cards, persona, Author's Note and summary around the history, and takes
+          // the chat's own sampler values over the preset's. A preset's chat is no exception, or "Show current
+          // context" leaves out the Author's Note and shows the preset's temperature (QC7 p4-01). Not wrapped as
+          // <chat_history>/<last_message>, which a send never does.
           const preview = await forwardPromptPreview(app, req, { chatId: chat.id, wrapLastMessage: false });
           if (preview.statusCode < 400 && Array.isArray(preview.body.prompt?.messages)) {
             return {

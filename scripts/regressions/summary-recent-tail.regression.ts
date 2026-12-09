@@ -161,8 +161,9 @@ try {
   const current = await peek({ current: true });
   assert.equal(current.source, "live_preview");
   assert.equal(current.agentNote, undefined, "asked for, so it never claims the saved request is missing");
-  // The tail ends with reply 6, which a live preview leaves out because the model does not get its own reply.
-  assert.equal(historyCount(current.messages), 9, "the current context keeps only the tail");
+  // The current context is built by the send's own read-only assembly (QC7 p4-01), the dry run below, so it is the
+  // same capped tail of 10 the next turn starts from.
+  assert.equal(historyCount(current.messages), 10, "the current context keeps only the tail");
   assert.match(JSON.stringify(current.messages), /Turn 6\./u);
   // The read-only preview that Decision tests use builds the same capped history.
   const dryRun = await app.inject({
