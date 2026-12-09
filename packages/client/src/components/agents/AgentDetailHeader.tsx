@@ -1,16 +1,19 @@
 import type { ReactNode, Ref } from "react";
-import { Sparkles } from "lucide-react";
+import { PictureInPicture2, Sparkles } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import type { OrganizerEntry } from "./organizer/organizer-model";
 import { cn } from "../../lib/utils";
 import { AgentArtwork } from "./AgentArtwork";
 import { StoreBanner } from "./organizer/OrganizerParts";
 import { SurfaceBackButton } from "../ui/SurfaceBackButton";
 import { SurfaceCloseButton } from "../ui/SurfaceCloseButton";
+import { useEditorFloatControls } from "../ui/editor-float-context";
 
 /**
  * The one header of every agent settings page: Back, store banner and logo, name, an optional
  * "author · version" line and actions. Downloaded agents show their store banner as the header,
- * with Back and actions on top and logo and name below; `compact` shrinks it to one row.
+ * with Back and actions on top and logo and name below; `compact` shrinks it to one row. In the editors' float host
+ * (#10454) it floats like EditorHeader: Float on the full page, a pull tears it off, and the window's bar holds Close.
  */
 export function AgentDetailHeader({
   storeEntry,
@@ -37,9 +40,13 @@ export function AgentDetailHeader({
   const hasBanner = Boolean(storeEntry?.store?.bannerSmallUrl ?? storeEntry?.store?.bannerUrl);
   const iconUrl = storeEntry?.store?.iconUrl;
   const tall = hasBanner && !compact;
+  const { t: localizeUi } = useTranslation();
+  const float = useEditorFloatControls();
   return (
     <div
       ref={headerRef}
+      data-float-pull={float?.canFloat || undefined}
+      onPointerDown={float?.canFloat ? float.onHeaderPointerDown : undefined}
       className={cn(
         "mari-editor-header",
         hasBanner &&
@@ -100,10 +107,24 @@ export function AgentDetailHeader({
           {actions}
         </div>
       )}
-      <SurfaceCloseButton
-        className={tall ? "order-2" : undefined}
-        dividerClassName={tall ? undefined : "max-md:hidden"}
-      />
+      {float?.canFloat && (
+        <button
+          type="button"
+          onClick={float.float}
+          aria-pressed="false"
+          aria-label={localizeUi("ui.layout.editorFloat.float")}
+          title={localizeUi("ui.layout.editorFloat.float")}
+          className={cn("mari-editor-action inline-flex", tall && "order-2")}
+        >
+          <PictureInPicture2 size="1.125rem" />
+        </button>
+      )}
+      {!float?.floating && (
+        <SurfaceCloseButton
+          className={tall ? "order-2" : undefined}
+          dividerClassName={tall ? undefined : "max-md:hidden"}
+        />
+      )}
       {/* Breaks the banner header into a top row (Back, actions) and a bottom row (logo, name). */}
       {tall && <span className="order-2 basis-full" />}
     </div>

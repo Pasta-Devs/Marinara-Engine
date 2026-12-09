@@ -67,9 +67,11 @@ const KIND_LABEL_KEYS = {
   preset: "ui.layout.editorFloat.kind.preset",
   tool: "ui.layout.editorFloat.kind.tool",
   regex: "ui.layout.editorFloat.kind.regex",
+  agent: "ui.layout.editorFloat.kind.agent",
 } as const;
 
 function editorKind(s: UIState): keyof typeof KIND_LABEL_KEYS {
+  if (s.agentDetailId) return "agent";
   if (s.personaDetailId) return "persona";
   if (s.lorebookDetailId) return "lorebook";
   if (s.presetDetailId) return "preset";
@@ -79,14 +81,15 @@ function editorKind(s: UIState): keyof typeof KIND_LABEL_KEYS {
 }
 
 /**
- * The panel each section editor opens from: its window goes home to that panel's top-bar button. Functions and regex
- * scripts are listed in Presets.
+ * The panel each editor opens from: its window goes home to that panel's top-bar button. Functions and regex scripts are
+ * listed in Presets, and agents (feature agents too) in Agents.
  */
 function homePanel(s: UIState): FloatPanelId | null {
   if (s.characterDetailId) return "characters";
   if (s.personaDetailId) return "personas";
   if (s.lorebookDetailId) return "lorebooks";
   if (s.presetDetailId || s.toolDetailId || s.regexDetailId) return "presets";
+  if (s.agentDetailId) return "agents";
   return null;
 }
 

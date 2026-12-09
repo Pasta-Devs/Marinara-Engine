@@ -15484,6 +15484,7 @@
   "ui.layout.chatsidebar.youHaveUnsavedChangesDiscardAndContinue": "You have unsaved changes. Discard and continue?",
   "ui.layout.editorFloat.close": "Close the editor",
   "ui.layout.editorFloat.float": "Float over the chat",
+  "ui.layout.editorFloat.kind.agent": "Agent",
   "ui.layout.editorFloat.kind.character": "Character",
   "ui.layout.editorFloat.kind.lorebook": "Lorebook",
   "ui.layout.editorFloat.kind.persona": "Persona",
