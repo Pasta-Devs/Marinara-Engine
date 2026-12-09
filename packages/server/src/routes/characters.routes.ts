@@ -108,7 +108,10 @@ import { compileImagePrompt } from "../services/image/image-prompt-compiler.js";
 import { readGalleryTagPayload } from "../services/image/gallery-tag-payload.js";
 import { resolveImagePromptReviewSize } from "../services/image/image-prompt-review.js";
 import { resolveImageConnectionFallback } from "../services/generation/media-connection-fallback.js";
-import { buildAvatarPortraitLeadPrompt } from "../services/image/avatar-generation-prompt.js";
+import {
+  buildAvatarPortraitLeadPrompt,
+  buildOutfitFullBodyLeadPrompt,
+} from "../services/image/avatar-generation-prompt.js";
 import {
   NOVELAI_V5_MAX_CHARACTER_PROMPTS,
   resolveNovelAiCharacterPromptLimit,
@@ -172,6 +175,7 @@ import {
   cardFieldGenerationSchema,
   generateCardField,
 } from "../services/generation/card-field-generation.js";
+import { generateWardrobeItem, wardrobeItemGenerationSchema } from "../services/generation/wardrobe-item-generation.js";
 import { importSTLorebook } from "../services/import/st-lorebook.importer.js";
 import { embeddedSpriteSizesAreWithinLimits, MAX_EMBEDDED_SPRITE_COUNT } from "../services/import/marinara.importer.js";
 import { readOptionalSpriteCatalog, spriteDirectory } from "../services/sprites/sprite-catalog.js";
@@ -656,10 +660,12 @@ type AvatarGenerationBody = {
   animation?: ImageAnimation;
 };
 
-type AvatarGenerationPurpose = "avatar" | "character-sheet" | "cover" | "background" | "sticker-sheet" | "emoji-sheet";
+type AvatarGenerationPurpose =
+  "avatar" | "outfit" | "character-sheet" | "cover" | "background" | "sticker-sheet" | "emoji-sheet";
 
 const AVATAR_GENERATION_PURPOSES: readonly AvatarGenerationPurpose[] = [
   "avatar",
+  "outfit",
   "character-sheet",
   "cover",
   "background",
@@ -697,6 +703,13 @@ function avatarGenerationPurposeInfo(purpose: AvatarGenerationBody["purpose"]) {
       } as const;
     case "cover":
       return { kind: "illustration", label: "Lorebook cover", hardNegative: COVER_HARD_NEGATIVE_PROMPT } as const;
+    // A wardrobe item's picture (#10462): an avatar in every respect but the framing, which shows the whole figure.
+    case "outfit":
+      return {
+        kind: "avatar",
+        label: "Wardrobe picture",
+        hardNegative: OUTFIT_GENERATION_HARD_NEGATIVE_PROMPT,
+      } as const;
     case "background":
       return {
         kind: "background",
@@ -772,6 +785,7 @@ const avatarGenerationPromptId = (name: string, purpose: AvatarGenerationBody["p
 
 const AVATAR_GENERATION_HARD_NEGATIVE_PROMPT =
   "text, captions, logos, watermarks, borders, UI, collage layouts, duplicate faces, extra people, cropped-off heads";
+const OUTFIT_GENERATION_HARD_NEGATIVE_PROMPT = `${AVATAR_GENERATION_HARD_NEGATIVE_PROMPT}, cropped legs, cropped feet, close-up`;
 const COVER_HARD_NEGATIVE_PROMPT = "text, captions, logos, watermarks, borders, UI, lettering, title text";
 const CHARACTER_SHEET_HARD_NEGATIVE_PROMPT =
   "text, captions, logos, watermarks, decorative borders, unrelated characters, extra limbs, inconsistent faces, cropped-off body parts";
@@ -875,6 +889,7 @@ async function buildAvatarGenerationPrompt(
     );
     return seeThrough ? withGallerySheetTransparency(sheetPrompt, transparencyTags) : sheetPrompt;
   }
+  if (body.purpose === "outfit") return buildOutfitFullBodyLeadPrompt({ name, promptMode: profile.promptMode });
   return buildAvatarPortraitLeadPrompt({
     name,
     profileSubjectTags: profile.subjectTags.avatar ?? "",
@@ -1975,55 +1990,75 @@ export async function charactersRoutes(app: FastifyInstance) {
     return result;
   });
 
-  // Both editors use the summary connection policy, without saving the generated draft.
+  // The editor wands (card fields, wardrobe items #10461) use the summary connection policy, without saving the
+  // generated draft. A closed request aborts the model call; the client words the output-limit error itself.
+  const runEditorGeneration = async (
+    kind: "character" | "persona",
+    id: string,
+    reply: FastifyReply,
+    label: string,
+    run: (
+      connection: Extract<Awaited<ReturnType<typeof resolveChatSummaryConnection>>, { ok: true }>,
+      signal: AbortSignal,
+    ) => Promise<unknown>,
+  ) => {
+    const controller = new AbortController();
+    const onClose = () => {
+      if (!reply.raw.writableFinished) controller.abort(new Error(`${label} cancelled`));
+    };
+    reply.raw.once("close", onClose);
+    if (reply.raw.destroyed) onClose();
+    try {
+      controller.signal.throwIfAborted();
+      const entity = kind === "persona" ? await storage.getPersona(id) : await storage.getById(id);
+      controller.signal.throwIfAborted();
+      if (!entity) return notFound(reply, kind === "persona" ? "Persona not found" : "Character not found");
+      const defaultConnection = await connections.getDefault();
+      const connection = await resolveChatSummaryConnection({
+        chatMetadata: {},
+        defaultConnectionId: defaultConnection?.id,
+        connections,
+        resolveBaseUrl,
+      });
+      controller.signal.throwIfAborted();
+      if (!connection.ok) return reply.status(400).send({ error: connection.error });
+      const body = await run(connection, controller.signal);
+      controller.signal.throwIfAborted();
+      return reply.send(body);
+    } catch (error) {
+      if (controller.signal.aborted || reply.raw.destroyed) return;
+      logger.error(error, `${label} failed`);
+      const code = (error as { code?: unknown } | null)?.code;
+      return reply.status(502).send({
+        error: error instanceof Error ? error.message : `${label} failed`,
+        ...(code === CARD_FIELD_OUTPUT_LIMIT ? { code } : {}),
+      });
+    } finally {
+      reply.raw.off("close", onClose);
+    }
+  };
+
   for (const kind of ["character", "persona"] as const) {
-    const path = kind === "persona" ? "/personas/:id/card-field/generate" : "/:id/card-field/generate";
-    app.post<{ Params: { id: string }; Body: unknown }>(path, async (req, reply) => {
+    const prefix = kind === "persona" ? "/personas/:id" : "/:id";
+    app.post<{ Params: { id: string }; Body: unknown }>(`${prefix}/card-field/generate`, async (req, reply) => {
       const parsed = cardFieldGenerationSchema.safeParse(req.body);
       if (!parsed.success) {
         return reply.status(400).send({ error: "Invalid card field generation request", issues: parsed.error.issues });
       }
-      const controller = new AbortController();
-      const onClose = () => {
-        if (!reply.raw.writableFinished) controller.abort(new Error("Card field generation cancelled"));
-      };
-      reply.raw.once("close", onClose);
-      if (reply.raw.destroyed) onClose();
-      try {
-        controller.signal.throwIfAborted();
-        const entity =
-          kind === "persona" ? await storage.getPersona(req.params.id) : await storage.getById(req.params.id);
-        controller.signal.throwIfAborted();
-        if (!entity) return notFound(reply, kind === "persona" ? "Persona not found" : "Character not found");
-        const defaultConnection = await connections.getDefault();
-        const connection = await resolveChatSummaryConnection({
-          chatMetadata: {},
-          defaultConnectionId: defaultConnection?.id,
-          connections,
-          resolveBaseUrl,
-        });
-        controller.signal.throwIfAborted();
-        if (!connection.ok) return reply.status(400).send({ error: connection.error });
-        const text = await generateCardField({
-          kind,
-          entityId: req.params.id,
-          ...parsed.data,
-          connection,
-          signal: controller.signal,
-        });
-        controller.signal.throwIfAborted();
-        return reply.send({ text });
-      } catch (error) {
-        if (controller.signal.aborted || reply.raw.destroyed) return;
-        logger.error(error, "Card field generation failed");
-        const code = (error as { code?: unknown } | null)?.code;
-        return reply.status(502).send({
-          error: error instanceof Error ? error.message : "Card field generation failed",
-          ...(code === CARD_FIELD_OUTPUT_LIMIT ? { code } : {}),
-        });
-      } finally {
-        reply.raw.off("close", onClose);
+      return runEditorGeneration(kind, req.params.id, reply, "Card field generation", async (connection, signal) => ({
+        text: await generateCardField({ kind, entityId: req.params.id, ...parsed.data, connection, signal }),
+      }));
+    });
+    app.post<{ Params: { id: string }; Body: unknown }>(`${prefix}/wardrobe-item/generate`, async (req, reply) => {
+      const parsed = wardrobeItemGenerationSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return reply
+          .status(400)
+          .send({ error: "Invalid wardrobe item generation request", issues: parsed.error.issues });
       }
+      return runEditorGeneration(kind, req.params.id, reply, "Wardrobe item generation", (connection, signal) =>
+        generateWardrobeItem({ kind, entityId: req.params.id, request: parsed.data, connection, signal }),
+      );
     });
   }
 
@@ -2273,6 +2308,8 @@ export async function charactersRoutes(app: FastifyInstance) {
       styleProfileId: body.styleProfileId,
       imageDefaults,
       hardNegative: purposeInfo.hardNegative,
+      // The outfit lead owns the framing; the profile's avatar tags would crop it to the upper body.
+      omitProfileSubjectTags: body.purpose === "outfit",
     });
     const previewSize = resolveImagePromptReviewSize({
       connection: resolved.conn,
@@ -2372,6 +2409,8 @@ export async function charactersRoutes(app: FastifyInstance) {
           styleProfileId: body.styleProfileId,
           imageDefaults,
           hardNegative: purposeInfo.hardNegative,
+          // The outfit lead owns the framing; the profile's avatar tags would crop it to the upper body.
+          omitProfileSubjectTags: body.purpose === "outfit",
         });
 
     // Any connection keeps them: generateImage sends them natively where NovelAI takes them, else as prompt lines.

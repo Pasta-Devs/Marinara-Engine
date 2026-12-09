@@ -423,6 +423,7 @@ export function CardStorySection({
       wardrobe={wardrobe}
       onWardrobeChange={(items) => updateExtension("wardrobe", { items })}
       wardrobeJumps={wardrobeJumps}
+      avatarUrl={avatarUrl}
       renderFooter={chipsFor}
       onTextareaRef={(key, element) => {
         fieldRefs.current[key] = element;
