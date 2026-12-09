@@ -2423,7 +2423,7 @@ function GeneralSettings() {
           >
             <div className="flex items-center gap-2">
               <span className="text-xs">{localize("Streaming speed")}</span>
-              <span className="text-xs tabular-nums text-[var(--muted-foreground)]">{streamingSpeed}</span>
+              {/* No bare number: the scale has no unit, so the Slow–Fast ends say it (QC panel 7, p3-09). */}
               <HelpTooltip
                 text={localize(
                   "How fast streaming tokens appear on screen. Lower values give a slower typewriter effect so you can read along. Higher values show text almost instantly.",
@@ -2760,7 +2760,7 @@ function GeneralSettings() {
             >
               <div className="flex items-center gap-2">
                 <span className="text-xs">{localize("Game narration speed")}</span>
-                <span className="text-xs tabular-nums text-[var(--muted-foreground)]">{gameTextSpeed}</span>
+                {/* No bare number: the scale has no unit, so the Slow–Fast ends say it (QC panel 7, p3-09). */}
                 <HelpTooltip
                   text={localize(
                     "How fast the typewriter effect displays narration text in Game mode. Lower values give a slower cinematic reveal. Higher values show text almost instantly.",

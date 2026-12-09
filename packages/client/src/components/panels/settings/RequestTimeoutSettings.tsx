@@ -38,15 +38,21 @@ export function RequestTimeoutSettings() {
         return (
           <label key={key} className="flex items-center justify-between gap-3 text-xs">
             <span>{t(`settings.timeouts.${key}`)}</span>
-            <DraftNumberInput
-              value={values[name]}
-              min={10}
-              max={spec.maxSeconds}
-              disabled={save.isPending}
-              ariaLabel={t(`settings.timeouts.${key}`)}
-              onCommit={(value) => setDraft((current) => ({ ...(current ?? values), [key]: value }))}
-              className="w-24 shrink-0 rounded-lg bg-[var(--secondary)] px-2.5 py-2 text-xs outline-none ring-1 ring-[var(--border)] focus:ring-[var(--ring)]"
-            />
+            {/* Each field names its unit, not only the paragraph above (QC panel 7, p3-09). */}
+            <span className="flex shrink-0 items-center gap-1.5">
+              <DraftNumberInput
+                value={values[name]}
+                min={10}
+                max={spec.maxSeconds}
+                disabled={save.isPending}
+                ariaLabel={t("settings.timeouts.fieldLabel", { name: t(`settings.timeouts.${key}`) })}
+                onCommit={(value) => setDraft((current) => ({ ...(current ?? values), [key]: value }))}
+                className="w-24 shrink-0 rounded-lg bg-[var(--secondary)] px-2.5 py-2 text-xs outline-none ring-1 ring-[var(--border)] focus:ring-[var(--ring)]"
+              />
+              <span className="text-[var(--muted-foreground)]" aria-hidden="true">
+                {t("settings.timeouts.secondsUnit")}
+              </span>
+            </span>
           </label>
         );
       })}
