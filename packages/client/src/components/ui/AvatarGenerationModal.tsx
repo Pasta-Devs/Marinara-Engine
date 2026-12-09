@@ -1134,6 +1134,8 @@ export function AvatarGenerationModal({
                       "relative overflow-hidden rounded-xl bg-[var(--secondary)] ring-1 ring-[var(--border)]",
                       // A full-body picture is tall: a square crop would cut off the outfit it is for.
                       isWide ? "aspect-video" : isOutfit ? "aspect-[2/3]" : "aspect-square",
+                      // A short wide box still fits the wait's spinner, line and Stop button.
+                      generating && "min-h-[11rem]",
                     )}
                   >
                     {generating && (
@@ -1141,7 +1143,12 @@ export function AvatarGenerationModal({
                       <div
                         role="status"
                         data-avatar-generation-wait=""
-                        className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-[var(--secondary)]/90 p-3 text-center"
+                        className={cn(
+                          "absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 p-3 text-center",
+                          // Over an earlier picture the wait stays see-through; over the empty box it is solid, so
+                          // nothing behind it shows through its text (panel 7 p10-03).
+                          previewSrc ? "bg-[var(--secondary)]/90" : "bg-[var(--secondary)]",
+                        )}
                       >
                         <Spinner size="lg" className="text-[var(--primary)]" />
                         <p className="text-[0.6875rem] text-[var(--muted-foreground)] max-sm:text-[13px]">
@@ -1188,7 +1195,7 @@ export function AvatarGenerationModal({
                           <ZoomIn size="0.875rem" />
                         </span>
                       </button>
-                    ) : (
+                    ) : generating ? null : (
                       <div className="flex h-full w-full flex-col items-center justify-center gap-2 text-[var(--muted-foreground)]">
                         <ImagePlus size="1.75rem" />
                         <span className="text-xs">{localizeUi("ui.ui.avatargenerationmodal.noPreviewYet")}</span>
