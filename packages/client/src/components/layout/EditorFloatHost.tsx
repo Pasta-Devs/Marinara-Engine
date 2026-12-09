@@ -198,9 +198,9 @@ export function EditorFloatHost({ floating, canFloat, children }: EditorFloatHos
             <div className="flex min-w-0 items-center gap-2.5">
               <div
                 className={cn(
-                  "flex h-6 w-6 shrink-0 items-center justify-center rounded-md shadow-sm",
-                  identity.gradientClass ??
-                    `bg-gradient-to-br ${identity.gradient ?? "from-slate-400 to-slate-500"} text-white`,
+                  // Theme tokens, the same colours as the panel's header (every editor's home panel has one).
+                  "mari-panel-gradient-surface flex h-6 w-6 shrink-0 items-center justify-center rounded-md shadow-sm",
+                  home && "mari-panel-gradient--" + home,
                 )}
               >
                 {identity.icon}
