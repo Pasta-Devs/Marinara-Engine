@@ -36,6 +36,7 @@ import {
   getRoleplaySoundSource,
   continuationStartsNewParagraph,
   resolvePersonaStatsFieldSettings,
+  proxyErrorFromReply,
 } from "@marinara-engine/shared";
 import {
   GAME_STARTING_GEAR_TAKEN_KEY,
@@ -2111,7 +2112,14 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
         data: { chatId: input.chatId, ...committedSpatialTransition },
       });
     }
-    const onFallback = createReplyFallbackNotifier(reply);
+    const notifyFallback = createReplyFallbackNotifier(reply);
+    // A chat with a Model of its own failed on that Model, not on Main: the notice says so and "Fix" opens this
+    // chat's model picker (QC7 p11-02).
+    const chatOwnModelFailed = runsChatModel && !!chat.connectionId;
+    const onFallback = (notice: GenerationFallbackNotice) =>
+      notifyFallback(
+        chatOwnModelFailed && notice.category === "main" ? { ...notice, scope: "chat", chatId: input.chatId } : notice,
+      );
     // Assigned inside a callback, which flow analysis cannot see.
     const pendingFallbackNotice = unavailableModelNotice as GenerationFallbackNotice | null;
     if (pendingFallbackNotice) await onFallback(pendingFallbackNotice);
@@ -10692,6 +10700,18 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           }
 
           await streamOutput.flush();
+
+          // A reverse proxy that failed answers with HTTP 200 and its error written as the reply. That is a failed
+          // request, never the character's words: it is not saved, so it is not sent back next turn (QC7 p11-02).
+          const proxyError = proxyErrorFromReply(fullResponse);
+          if (proxyError) {
+            if (!holdForTextRewrite) sendSseEvent(reply, { type: "content_replace", data: "" });
+            const answeredBy =
+              generationProviderOrigin.fallback?.connectionName ?? generationProviderOrigin.accountName ?? conn.name;
+            throw new Error(
+              `${answeredBy ? `${answeredBy}: the` : "The"} proxy answered with an error instead of a reply: ${proxyError}`,
+            );
+          }
 
           let durationMs = Date.now() - genStartTime;
 

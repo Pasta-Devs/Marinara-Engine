@@ -4,6 +4,7 @@
 // it opens the shared two-pane chooser. A pick applies to this chat only.
 // ──────────────────────────────────────────────
 import { openAddConnection } from "../../lib/add-connection";
+import { OPEN_CHAT_MODEL_PICKER_EVENT } from "../../lib/generation-fallback-notice";
 import { useState, useRef, useCallback, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { Cpu, Dices, X } from "lucide-react";
@@ -67,6 +68,17 @@ export function QuickConnectionSwitcher({
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  // A fallback toast's "Fix" asks the chip on screen to open, so the user can pick another model for this chat.
+  useEffect(() => {
+    const onOpenRequest = (event: Event) => {
+      if (event.defaultPrevented || !btnRef.current?.offsetParent) return;
+      event.preventDefault();
+      setOpen(true);
+    };
+    window.addEventListener(OPEN_CHAT_MODEL_PICKER_EVENT, onOpenRequest);
+    return () => window.removeEventListener(OPEN_CHAT_MODEL_PICKER_EVENT, onOpenRequest);
   }, []);
 
   // A press outside closes it. Escape stays below: it first steps back out of a pane.

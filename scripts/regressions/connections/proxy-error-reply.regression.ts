@@ -35,3 +35,15 @@ assert.equal(proxyErrorFromReply("The proxy error you saw means the key ran out.
 assert.equal(proxyErrorFromReply(""), null);
 
 console.log("proxy-error-reply: ok");
+
+// QC7 p11-02: a chat reply that is a proxy's error is a failed request. The generate route checks the finished
+// reply before any post-processing or saving and throws, so it is never saved as the character's words.
+{
+  const { readFileSync } = await import("node:fs");
+  const route = readFileSync(new URL("../../../packages/server/src/routes/generate.routes.ts", import.meta.url), "utf8");
+  const check = route.indexOf("const proxyError = proxyErrorFromReply(fullResponse);");
+  assert.ok(check > 0, "the generate route checks the reply for a proxy error");
+  assert.ok(check < route.indexOf("saveGeneratedReply("), "the check comes before the reply is saved");
+  assert.match(route.slice(check, check + 900), /throw new Error\(/);
+}
+console.log("proxy-error-reply: chat replies ok");

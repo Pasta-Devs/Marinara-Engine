@@ -2,8 +2,11 @@ import { toast } from "sonner";
 import type { GenerationFallbackUnavailableReason } from "@marinara-engine/shared";
 import { i18n, translate } from "../localization/i18n";
 import { useUIStore } from "../stores/ui.store";
+import { useChatStore } from "../stores/chat.store";
 
 export const GENERATION_FALLBACK_HEADER = "X-Marinara-Fallback-Used";
+/** Opens the model picker of the chat on screen (the composer's model chip listens for it). */
+export const OPEN_CHAT_MODEL_PICKER_EVENT = "marinara:open-chat-model-picker";
 
 type GenerationFallbackNotice = {
   category?: unknown;
@@ -16,6 +19,8 @@ type GenerationFallbackNotice = {
   unavailableAccountId?: unknown;
   failed?: unknown;
   agents?: unknown;
+  scope?: unknown;
+  chatId?: unknown;
 };
 
 type FallbackAgent = { id?: unknown; type?: unknown; name?: unknown; custom?: unknown };
@@ -26,6 +31,7 @@ type FailedConnection = {
   model?: unknown;
   reason?: unknown;
   status?: unknown;
+  detail?: unknown;
 };
 
 const UNAVAILABLE_REASONS = new Set<GenerationFallbackUnavailableReason>(["off", "needs_key", "review", "deleted"]);
@@ -34,16 +40,29 @@ function readNoticeText(value: unknown): string | null {
   return typeof value === "string" && value.trim() ? value.trim() : null;
 }
 
-/** "Fix" opens where the reason is fixed: the Connection (on/off, key, review), else the Model, else the panel. */
+/**
+ * "Fix" opens where the reason is fixed: the Connection (on/off, key, review), else the Model, else, when this chat's
+ * own Model failed, this chat's model picker (QC7 p11-02), else the panel.
+ */
 function openFix(
   reason: GenerationFallbackUnavailableReason | null,
   accountId: string | null,
   connectionId: string | null,
+  chatId: string | null,
 ): void {
   const ui = useUIStore.getState();
   if (reason && reason !== "deleted" && accountId) ui.openModal("connection-account", { accountId });
   else if (reason && reason !== "deleted" && connectionId) ui.openConnectionDetail(connectionId);
-  else ui.openRightPanel("connections");
+  else if (!(chatId && chatId === useChatStore.getState().activeChatId && openChatModelPicker()))
+    ui.openRightPanel("connections");
+}
+
+/** Asks the composer on screen to open its model picker; false when no composer took the request. */
+function openChatModelPicker(): boolean {
+  if (typeof window === "undefined") return false;
+  const request = new CustomEvent(OPEN_CHAT_MODEL_PICKER_EVENT, { cancelable: true });
+  window.dispatchEvent(request);
+  return request.defaultPrevented;
 }
 
 function readNotice<T>(raw: unknown): T | null {
@@ -65,7 +84,10 @@ function fallbackLabel(notice: GenerationFallbackNotice): string {
   return connectionLabel(connection, notice.model) ?? connection;
 }
 
-function categoryLabel(category: unknown): string {
+function categoryLabel(category: unknown, scope?: unknown): string {
+  // The chat's own Model failed, not Main: say so, as this chat never used Main (QC7 p11-02).
+  if (scope === "chat" && (category === "main" || category === undefined))
+    return translate("generation.fallback.category.chat");
   switch (category) {
     case "agents":
       return translate("generation.fallback.category.agents");
@@ -90,8 +112,14 @@ const REASON_KEYS: Record<string, string> = {
   empty: "generation.fallback.reason.empty",
 };
 
-/** The short reason, with the HTTP status when the failure had one (#10017). */
-function reasonLabel(reason: unknown, status: unknown): string {
+/** The short reason with the HTTP status (#10017), and what the provider said when it said something (QC7 p11-02). */
+function reasonLabel(reason: unknown, status: unknown, detail?: unknown): string {
+  const short = shortReasonLabel(reason, status);
+  const said = readNoticeText(detail);
+  return said ? translate("generation.fallback.reason.withDetail", { reason: short, detail: said }) : short;
+}
+
+function shortReasonLabel(reason: unknown, status: unknown): string {
   const key =
     typeof reason === "string" && Object.prototype.hasOwnProperty.call(REASON_KEYS, reason)
       ? REASON_KEYS[reason]
@@ -112,7 +140,7 @@ function failedParts(notice: GenerationFallbackNotice | null): { failed: string;
   if (!failed) return null;
   const failedLabel =
     connectionLabel(readNoticeText(failed.connectionName), failed.model) ?? readNoticeText(failed.connectionId);
-  return failedLabel ? { failed: failedLabel, reason: reasonLabel(failed.reason, failed.status) } : null;
+  return failedLabel ? { failed: failedLabel, reason: reasonLabel(failed.reason, failed.status, failed.detail) } : null;
 }
 
 /**
@@ -170,7 +198,7 @@ export function showGenerationFallbackToast(raw: unknown): void {
     : reasonDescription;
   toast.info(
     translate("generation.fallback.switched", {
-      category: categoryLabel(notice.category),
+      category: categoryLabel(notice.category, notice.scope),
       connection: fallbackLabel(notice),
     }),
     {
@@ -183,6 +211,7 @@ export function showGenerationFallbackToast(raw: unknown): void {
             unavailable,
             readNoticeText(notice.unavailableAccountId),
             readNoticeText(notice.unavailableConnectionId),
+            notice.scope === "chat" ? readNoticeText(notice.chatId) : null,
           ),
       },
       ...(agents.length

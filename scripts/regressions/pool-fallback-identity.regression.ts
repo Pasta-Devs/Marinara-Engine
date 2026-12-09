@@ -82,7 +82,14 @@ assert.deepEqual(authNotice, {
   connectionId: "fallback-connection",
   connectionName: "Backup",
   model: "backup-model",
-  failed: { connectionId: "pool-pick", connectionName: "Pool A", model: "pool-model", reason: "auth", status: 401 },
+  failed: {
+    connectionId: "pool-pick",
+    connectionName: "Pool A",
+    model: "pool-model",
+    reason: "auth",
+    status: 401,
+    detail: "bad key",
+  },
 });
 // An empty reply is its own reason; an unnamed pick is still named by its model.
 assert.deepEqual((await noticeFor(new FailingProvider())).failed, {
@@ -115,8 +122,22 @@ for (const [error, expected] of [
   [Object.assign(new Error("timed out"), { name: "TimeoutError" }), { reason: "timeout" }],
   [new Error("something else"), { reason: "error" }],
 ] as const) {
-  assert.deepEqual(describeFallbackFailure(error), expected, String(error));
+  const { detail: _detail, ...short } = describeFallbackFailure(error);
+  assert.deepEqual(short, expected, String(error));
 }
+
+// QC7 p11-02: the provider's own words go with the short reason, and a fetch that got no answer is a reach failure.
+assert.equal(
+  describeFallbackFailure(new LLMHttpError("LinkAPI error 400: Invalid model: claude-x", { status: 400 })).detail,
+  "Invalid model: claude-x",
+);
+assert.deepEqual(describeFallbackFailure(networkFailure), {
+  reason: "network",
+  detail: "fetch failed: refused",
+});
+assert.equal(describeFallbackFailure(new TypeError("fetch failed", { cause: new Error("bad port") })).reason, "network");
+assert.equal(describeFallbackFailure(new TypeError("fetch failed")).detail, undefined, "a bare fetch failed adds nothing");
+assert.ok((describeFallbackFailure(new Error("x".repeat(500))).detail ?? "").length <= 200, "a long body is cut");
 
 // The reply keeps the notice, so its model label and Peek can show the failed pick later.
 const savedInfo = (fallback?: GenerationFallbackNotice, continuedFallback?: GenerationFallbackNotice) =>
@@ -192,7 +213,8 @@ assert.match(
 );
 
 // The saved reply's note says both, in plain words, with the error code when the failure had one (#10017).
-const failedOver = "Pool A (pool-model) failed (key rejected, error 401); answered with Backup (backup-model).";
+const failedOver =
+  "Pool A (pool-model) failed (key rejected, error 401: bad key); answered with Backup (backup-model).";
 assert.equal(describeGenerationFallback(authNotice), failedOver);
 assert.equal(
   describeGenerationFallback({ ...authNotice, failed: { connectionId: "pool-pick", reason: "error", status: 400 } }),
@@ -205,7 +227,19 @@ showGenerationFallbackToast(authNotice);
 const shown = toast.getToasts().at(-1) as { title?: unknown; description?: unknown } | undefined;
 assert.equal(shown?.title, "Main switched to Backup (backup-model).");
 // The toast comes before the fallback's request, which can fail too, so it never says the fallback answered.
-assert.equal(shown?.description, "Pool A (pool-model) failed (key rejected, error 401).");
+assert.equal(shown?.description, "Pool A (pool-model) failed (key rejected, error 401: bad key).");
+
+// QC7 p11-02: a chat's own Model that failed is named as this chat's connection, not Main, and the reach failure
+// keeps its reason.
+showGenerationFallbackToast({
+  ...authNotice,
+  scope: "chat",
+  chatId: "chat-1",
+  failed: { connectionId: "dead", connectionName: "Default", reason: "network", detail: "connect ECONNREFUSED 10.0.0.9:5001" },
+});
+const chatToast = toast.getToasts().at(-1) as { title?: unknown; description?: unknown } | undefined;
+assert.equal(chatToast?.title, "This chat's connection switched to Backup (backup-model).");
+assert.equal(chatToast?.description, "Default failed (can't reach the address: connect ECONNREFUSED 10.0.0.9:5001).");
 assert.deepEqual(
   describeGenerationFallback({ ...authNotice, failed: { connectionId: "pool-pick", reason: "empty" } }),
   "pool-pick failed (empty reply); answered with Backup (backup-model).",

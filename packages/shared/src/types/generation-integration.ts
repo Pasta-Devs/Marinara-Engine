@@ -294,7 +294,16 @@ export type GenerationFallbackNotice = {
     reason: GenerationFallbackReason;
     /** The HTTP status the failure came with, when it had one. */
     status?: number;
+    /** What the provider said, in one short line ("Invalid model: foo", "connect ECONNREFUSED 127.0.0.1:5001"). */
+    detail?: string;
   };
+  /**
+   * "chat" when the Model that failed is the chat's own pick rather than Main, so the notice names this chat's
+   * connection and "Fix" opens this chat's model picker (QC7 p11-02).
+   */
+  scope?: "chat";
+  /** The chat the notice is about, with scope "chat". */
+  chatId?: string;
   /** The agents whose request failed over, every one of them for a batched request (#10017). */
   agents?: GenerationFallbackAgent[];
 };
