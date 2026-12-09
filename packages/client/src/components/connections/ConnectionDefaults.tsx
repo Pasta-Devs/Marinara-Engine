@@ -655,6 +655,23 @@ export function useJobModels(connectionsList: ConnectionRowData[]) {
   return modelFor;
 }
 
+/** The rest of the Main job: whether a chat's own model pick says so (#10474). */
+function MainSettings() {
+  const { t } = useTranslation();
+  const show = useUIStore((s) => s.showChatModelPickNotice);
+  const setShow = useUIStore((s) => s.setShowChatModelPickNotice);
+  return (
+    <div className="flex flex-col gap-3 p-4">
+      <ToggleSetting
+        label={t("connections.defaults.pickNotice")}
+        help={t("connections.defaults.pickNoticeHelp")}
+        checked={show}
+        onChange={setShow}
+      />
+    </div>
+  );
+}
+
 /** The rest of the Agents job: the paid-model warning and a reset of every agent's own Model. */
 function AgentsSettings() {
   const { t } = useTranslation();
@@ -737,7 +754,7 @@ function overridesOf(key: JobKey, rows: readonly ConnectionRowData[]) {
 }
 
 /** Jobs with behaviour of their own: a gear opens the job's settings window. */
-const JOB_SETTINGS = new Set<JobKey>(["voice", "stt", "decision", "agents", "vision"]);
+const JOB_SETTINGS = new Set<JobKey>(["main", "voice", "stt", "decision", "agents", "vision"]);
 
 /** A titled box in the job settings window. */
 function JobSettingsSection({ title, children }: { title: string; children: ReactNode }) {
@@ -960,6 +977,7 @@ function DefaultsJobRow({
                 ))}
               </JobSettingsSection>
             )}
+            {job.key === "main" && <MainSettings />}
             {job.key === "agents" && <AgentsSettings />}
           </div>
         </Modal>

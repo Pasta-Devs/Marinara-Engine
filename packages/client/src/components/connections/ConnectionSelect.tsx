@@ -214,7 +214,8 @@ export function ConnectionSelect({
 }: {
   /** A Model id, or `null` for "Default". */
   value: string | null;
-  onChange: (value: string | null) => void;
+  /** Voice saves asynchronously and resolves false when that failed (it reports the error itself). */
+  onChange: (value: string | null) => void | Promise<boolean | void>;
   kind?: ConnectionSelectKind;
   /** Text of the first option; without it the option names the Model the flags resolve to. */
   defaultLabel?: string;
@@ -370,7 +371,7 @@ export function ConnectionSelect({
             kind={kind}
             embedding={embedding}
             value={value}
-            onChange={(next) => next !== (valueRef.current || null) && onChangeRef.current(next)}
+            onChange={(next) => (next !== (valueRef.current || null) ? onChangeRef.current(next) : undefined)}
             defaultText={choices.defaultText}
             includeDefault={!required}
             fallback={fallback}

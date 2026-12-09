@@ -292,6 +292,8 @@ export function useChatModelPick(chatId: string | null) {
       const row = rows.find((candidate) => candidate.id === applied.connectionId);
       // Starring the chat's pick saves it and keeps the same model: no toast.
       if (!row || (previous && runsKey(previous, rows) === runsKey(applied, rows))) return;
+      // Main's settings can turn the notice off (#10474); the pick itself is done.
+      if (!useUIStore.getState().showChatModelPickNotice) return;
       const model = applied.model ? (applied.name ?? applied.model) : rowLabel(row);
       const makeMain = async () => {
         let id = row.id;

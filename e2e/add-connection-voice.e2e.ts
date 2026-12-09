@@ -119,3 +119,41 @@ test("The Voice job turns Text to Speech on with a built-in source", async ({ pa
     await request.delete(`/api/connection-accounts/${row.accountId}`);
   }
 });
+
+test("a Voice pick whose save fails says so, not that Voice now uses it (#10474)", async ({
+  page,
+  request,
+}, testInfo) => {
+  const original = await (await request.get("/api/tts/config")).json();
+  try {
+    const off = await request.put("/api/tts/config", { data: { ...original, enabled: false } });
+    expect(off.ok(), await off.text()).toBeTruthy();
+    await seedUIState(page, {
+      hasCompletedOnboarding: true,
+      sidebarOpen: false,
+      rightPanelOpen: true,
+      rightPanel: "connections",
+      connectionsCollapsed: [],
+    });
+    await page.addInitScript((value) => localStorage.setItem("marinara:whats-new:seen-version", value), version);
+    // The page's saves of the Text to Speech settings fail; the test's own requests still reach the server.
+    await page.route("**/api/tts/config", (route) =>
+      route.request().method() === "GET" ? route.continue() : route.fulfill({ status: 500, json: { error: "boom" } }),
+    );
+    await page.goto("/");
+    const jobs = await openJobsPage(page);
+    await jobs.locator('[data-defaults-role="voice"] [data-defaults-tile]').click();
+    const picker = page.getByRole("dialog", { name: "Model for Voice", exact: true });
+    if (testInfo.project.name.includes("mobile"))
+      await picker.getByRole("button", { name: "All connections", exact: true }).click();
+    await picker
+      .getByRole("button", { name: /This device/ })
+      .first()
+      .click();
+    await expect(page.locator("[data-sonner-toast]").filter({ hasText: "Could not save." })).toBeVisible();
+    await expect(page.locator("[data-sonner-toast]").filter({ hasText: /Voice now uses/ })).toHaveCount(0);
+    expect((await (await request.get("/api/tts/config")).json()).enabled).toBe(false);
+  } finally {
+    await request.put("/api/tts/config", { data: original });
+  }
+});

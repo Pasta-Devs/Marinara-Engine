@@ -78,7 +78,8 @@ function ModelPickerSlot({
   kind: ConnectionPickerKind;
   /** A Model row id, `null` (follows the default) or one of `extraOptions`. */
   value: string | null;
-  onChange: (value: string | null) => void;
+  /** Voice saves asynchronously and resolves false when that failed (it reports the error itself). */
+  onChange: (value: string | null) => void | Promise<boolean | void>;
   /** What the first row says when the job follows its default. */
   defaultText: string;
   includeDefault: boolean;
@@ -154,9 +155,10 @@ function ModelPickerSlot({
     return row?.name || row?.model || id || defaultText;
   };
 
-  const commit = (next: string | null, label?: string) => {
+  const commit = async (next: string | null, label?: string) => {
     const previous = value;
-    onChange(next);
+    // A failed save (Voice) has shown its error; "now uses" would be wrong (#10474).
+    if ((await onChange(next)) === false) return;
     toast.success(t("connections.picker.nowUses", { job: jobName, model: label ?? nameOf(next) }), {
       duration: 8000,
       action: { label: t("connections.switcher.undo"), onClick: () => onChangeRef.current(previous) },

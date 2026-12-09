@@ -300,9 +300,10 @@ export function CreateConnectionModalContent({
   // Adding for Main sets Main on Done, so the box would say the same thing twice.
   const offerMain = !hasMain && !alreadyMain && !modelsFor?.chat && job !== "main";
   // The picker that opened Add waits for its job to be set; Undo restores the job's previous model.
-  const assignJob = (connectionId: string, model: string) => {
+  const assignJob = async (connectionId: string, model: string) => {
     if (!jobFor?.assign) return;
-    jobFor.assign(connectionId);
+    // A failed save (Voice) has shown its error; "now uses" would be wrong. Add still closes: the account is saved (#10474).
+    if ((await jobFor.assign(connectionId)) === false) return;
     toast.success(
       t("connections.picker.nowUses", {
         job: job ? t(jobLabelKey(JOB[job])) : t("connections.picker.model"),
@@ -330,7 +331,7 @@ export function CreateConnectionModalContent({
                   ? "video"
                   : "chat"),
       );
-    if (jobPick) assignJob(jobPick.connectionId, modelName(jobPick.modelId));
+    if (jobPick) await assignJob(jobPick.connectionId, modelName(jobPick.modelId));
     // Added for the Decision job ("Use this key for decisions", a feature with no Decision model): the model that
     // passed its test becomes the Decision model, with Undo, as a pick in "Model for Decision" does.
     const decisionPick = job === "decision" ? picks.find((pick) => pick.kind === "decision") : undefined;
@@ -698,7 +699,7 @@ export function CreateConnectionModalContent({
         if (job === "music")
           return source === "elevenlabs" ? finishAdded(current) : editInstead(current.accountId, current.connectionId);
         if (!forJob?.assign && !newChatMode) return openUseFor(current);
-        assignJob(current.connectionId, selectedMedia.name);
+        await assignJob(current.connectionId, selectedMedia.name);
         await finishAdded(current);
         return;
       }
