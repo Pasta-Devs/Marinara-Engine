@@ -2833,13 +2833,16 @@ export function regeneratedSwipeTrackerBase(
   let hiddenTrackerFields = replacedState.hiddenTrackerFields;
   if (start.personaStats === null && configuredPersonaBars && Array.isArray(values.personaStats)) {
     const previousBars = Array.isArray(replacedState.personaStats) ? replacedState.personaStats : [];
+    const usedSources = new Set<number>();
     values.personaStats = values.personaStats.map((bar, index) => {
       if (!isNamedTrackerRow(bar)) return bar;
       const sourceIndex = previousBars.findIndex(
-        (previous) =>
+        (previous, previousIndex) =>
+          !usedSources.has(previousIndex) &&
           isNamedTrackerRow(previous) &&
           personaStatComparableName(previous.name) === personaStatComparableName(bar.name),
       );
+      if (sourceIndex >= 0) usedSources.add(sourceIndex);
       const source = sourceIndex >= 0 ? previousBars[sourceIndex] : undefined;
       const lockRow = source ?? bar;
       const lockIndex = source ? sourceIndex : index;

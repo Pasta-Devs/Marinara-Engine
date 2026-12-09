@@ -716,6 +716,13 @@ try {
       [compact, spaced],
       "internal whitespace does not transfer a lock to another bar",
     );
+    const second = { ...prior, value: 250, max: 300 };
+    const duplicates = regeneratedSwipeTrackerBase(
+      null,
+      { personaStats: [prior, second], fieldLocks: { [personaStatTrackerLockKey(prior, "value", 0)]: true } },
+      [energy, energy],
+    )!;
+    assert.deepEqual(duplicates.personaStats, [prior, second], "duplicate rows retain their own source maxima");
   }
 
   // ── #9697: the replaced swipe lends locked rows by id or name only, also to a list the start row lacks ──
