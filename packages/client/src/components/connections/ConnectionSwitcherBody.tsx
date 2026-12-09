@@ -2373,12 +2373,8 @@ export function ConnectionSwitcherBody({
     <section
       data-switcher-section="now"
       aria-label={nowLabel}
-      className={cn(
-        "mx-2 mt-1.5 shrink-0 rounded-[0.625rem] bg-foreground/[0.06] px-1 py-0.5",
-        // In Shuffle the pool list has no Back, so the strip stays to say so; with no models there are no panes and
-        // no Back either.
-        drilled && !searching && !shuffle?.active && !nothing && "@max-xl:hidden",
-      )}
+      // It stays while a pane is open on a narrow host too: a model picked outside Starred is still named here.
+      className="mx-2 mt-1.5 shrink-0 rounded-[0.625rem] bg-foreground/[0.06] px-1 py-0.5"
     >
       <div className="flex items-center gap-1">
         <div className="min-w-0 flex-1">

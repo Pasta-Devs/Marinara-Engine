@@ -599,8 +599,8 @@ test("the Connections menu lists, stars, picks, refreshes and types models witho
     await expect.poll(async () => (await chatState(request, chat.id)).connectionId).toBeNull();
     expect((await chatState(request, chat.id)).override).toBeNull();
     menu = await openMenu(page, testInfo);
-    await expect(menu.locator('[data-switcher-section="now"]')).toContainText("follows Main");
-    await expect(menu.locator("[data-switcher-default]")).toHaveCount(0);
+    // Following Main shows on the footer's pressed button, and the Now row names the model's job.
+    await expect(menu.locator("[data-switcher-default]")).toHaveAttribute("aria-pressed", "true");
     await closeMenu(page);
 
     // Back to the other Connection's own Model for the settings check below (this drops the catalog pick).
@@ -752,7 +752,7 @@ test("reselecting Main keeps the chat following it, and unavailable search picks
     ).toBeTruthy();
     await page.goto("/");
     let menu = await openMenu(page, testInfo);
-    await expect(menu.locator('[data-switcher-section="now"]')).toContainText("follows Main");
+    await expect(menu.locator("[data-switcher-default]")).toHaveAttribute("aria-pressed", "true");
     await menu.locator("[data-switcher-search]").fill("vendor/alpha");
     const current = menu.locator("[data-switcher-results] [data-switcher-entry]").first();
     await expect(current).toHaveAttribute("data-switcher-entry", main.id);
