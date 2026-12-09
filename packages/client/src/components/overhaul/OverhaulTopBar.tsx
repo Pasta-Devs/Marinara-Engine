@@ -390,9 +390,14 @@ export function useChatModelName(chat: Chat): { modelName: string | null | undef
       ? accounts?.find((account) => account.id === connection.accountId)?.name
       : undefined;
   const connectionName = nameOf(connection);
+  // The model id it runs, as the composer chip and Chat settings name it, not a saved Model's own name, which can
+  // read like a Connection ("my api") (QC7 p5-09, p11-17).
+  const savedModelId = String(connection?.model ?? "").trim();
   const modelName = override
     ? (override.name ?? override.model)
-    : loadedModelAccount && connectionName
+    : savedModelId
+      ? savedModelId
+      : loadedModelAccount && connectionName
       ? t("connections.loadedModel.ofAccount", { model: connectionName, account: loadedModelAccount })
       : connectionName;
   return { modelName, loaded: Boolean(connections) };
