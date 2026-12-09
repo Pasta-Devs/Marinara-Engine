@@ -102,7 +102,11 @@ export function ConnectionSection({
           effective.followsMain
             ? "chat.settings.connectionModel.followsMain"
             : "chat.settings.connectionModel.chosenForChat",
-          { connection: effective.connectionName },
+          {
+            connection: [effective.connectionName, effective.savedName]
+              .filter((part, index, parts) => part && parts.indexOf(part) === index)
+              .join(" · "),
+          },
         )
       : effective?.kind === "random"
         ? localizeUi("chat.settings.connectionModel.shuffleDetail")
