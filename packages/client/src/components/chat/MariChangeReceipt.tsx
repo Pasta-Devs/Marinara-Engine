@@ -64,9 +64,16 @@ function keptShare(before: string, after: string) {
 const OLD_NOISE = /^(?:id|.+Id|.+_id|(?:created|updated)(?:At|_at)|embedding)$/u;
 const oldFields = (result: MariWorkspaceActionResult) => result.changedFields.filter((field) => !OLD_NOISE.test(field));
 
-/** A lorebook's list of entries (its items), not a tag or greeting list. */
+/**
+ * A lorebook's list of entries (its items), not a tag or greeting list. A plain list's items carry only a name
+ * (older records kept them for tags too), so an entry list is one named "entries" or whose items have keys or
+ * text (panel 7 p10-08: "14 fields · 5 entries" counted five tags).
+ */
 const isEntryList = (change: MariChangeExcerpt): change is Extract<MariChangeExcerpt, { kind: "list" }> =>
-  change.kind === "list" && change.items !== undefined;
+  change.kind === "list" &&
+  change.items !== undefined &&
+  (change.field.split(".").at(-1) === "entries" ||
+    change.items.some((item) => (item.keys?.length ?? 0) > 0 || item.text !== undefined));
 
 /** "New character · 13 fields", or "Changed description, personality, scenario and 6 more". */
 export function receiptSummary(result: MariWorkspaceActionResult, t: Localize, lang: string): string {

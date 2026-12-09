@@ -695,6 +695,42 @@ assert.match(
   assert.match(summary, /marichangereceipt\.entryCount\{"count":3\}/u, "entries are counted on their own");
 }
 
+// A new character's tags are a field, not entries (panel 7 p10-08: "14 fields · 5 entries"), in an older record
+// whose tag list kept name-only items and in a new one, which keeps no items for plain values.
+{
+  const t = (key: string, options?: Record<string, unknown>) => `${key}${options ? JSON.stringify(options) : ""}`;
+  const tags = {
+    field: "tags",
+    kind: "list",
+    added: ["fantasy", "elf"],
+    edited: [],
+    removed: [],
+    count: { added: 2, edited: 0, removed: 0 },
+  };
+  for (const list of [{ ...tags, items: [{ name: "fantasy" }, { name: "elf" }] }, tags]) {
+    const character = {
+      status: "created",
+      resource: { kind: "character", id: "c1" },
+      changes: [{ field: "name", kind: "value", before: "", after: "Wren" }, list],
+      moreChanges: 0,
+    } as unknown as MariWorkspaceActionResult;
+    const summary = receiptSummary(character, t, "en");
+    assert.match(summary, /marichangereceipt\.fieldCount\{"count":2\}/u, summary);
+    assert.doesNotMatch(summary, /entryCount/u, "tags are not counted as entries");
+  }
+  const built = buildMariChangeExcerpts({
+    direct: {
+      table: "characters",
+      id: "c1",
+      action: "insert",
+      before: null,
+      after: { id: "c1", data: { name: "Wren", tags: ["fantasy", "elf"] } },
+    } as unknown as MariDbRowChange,
+  });
+  const tagList = built.changes.find((change) => change.field === "tags");
+  assert.ok(tagList?.kind === "list" && tagList.items === undefined, "a plain-value list keeps no items");
+}
+
 // ── Whole text: a long field keeps both sides whole, so the card can show every word that changed ──
 {
   const longOld = `${"The preset writes its own XML tags and keeps the lore in reach. ".repeat(30)}End.`;
