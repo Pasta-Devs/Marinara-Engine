@@ -230,7 +230,7 @@ async function openFixture(
   await clickTopbarPanel(page, "agents", page.viewportSize()!.width < 640 ? "tap" : "click");
   await page
     .getByRole("region", { name: "Agents", exact: true })
-    .getByRole("button", { name: "Agent Organizer", exact: true })
+    .getByRole("button", { name: "Browse agents", exact: true })
     .click();
   const catalog = page.locator('[data-component="AgentCatalogView"]');
   await catalog

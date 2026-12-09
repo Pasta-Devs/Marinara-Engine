@@ -151,7 +151,7 @@ test("standalone apps get their own group in the Agent Organizer and stay out of
   }
 
   // The Agent Organizer (#8440, formerly Download Agents) keeps the Apps group, as a store section.
-  await agentsPanel.getByRole("button", { name: "Agent Organizer", exact: true }).click();
+  await agentsPanel.getByRole("button", { name: "Browse agents", exact: true }).click();
   const catalogView = page.locator('[data-component="AgentCatalogView"]');
   const shelf = (title: string) => catalogView.getByRole("region", { name: title, exact: true });
   await expect(shelf("Apps").getByRole("listitem")).toHaveText([/Pocket Town/u]);
@@ -206,10 +206,7 @@ test("organizer and agent pages fit the viewport with long content", async ({ pa
   );
   await page.goto("/");
   await clickTopbarPanel(page, "agents");
-  await page
-    .getByLabel("Agents", { exact: true })
-    .getByRole("button", { name: "Agent Organizer", exact: true })
-    .click();
+  await page.getByLabel("Agents", { exact: true }).getByRole("button", { name: "Browse agents", exact: true }).click();
   const organizer = page.locator('[data-component="AgentCatalogView"]');
   const main = organizer.locator("main");
   async function fits() {

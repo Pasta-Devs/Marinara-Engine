@@ -182,7 +182,7 @@ test("Download Agents hand-off leaves an untouched setup chat eligible for clean
     for (let step = 0; step < 3; step += 1) await wizard.getByRole("button", { name: "Next", exact: true }).click();
     await expect(wizard.getByRole("heading", { name: "Automation", exact: true })).toBeVisible();
     // #8494 turned Download Agents into the Agent Organizer.
-    await wizard.getByRole("button", { name: "Agent Organizer", exact: true }).click();
+    await wizard.getByRole("button", { name: "Browse agents", exact: true }).click();
     await expect(wizard).toHaveCount(0);
     await page.getByRole("button", { name: "Home", exact: true }).click();
     await expect.poll(async () => (await page.request.get(`/api/chats/${chatId}`)).status()).toBe(404);

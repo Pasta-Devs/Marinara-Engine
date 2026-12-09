@@ -124,7 +124,7 @@ The same **Apply to** choice appears when you add Music DJ to a chat. A chat's o
 
 ## Use the music player
 
-The **Music Player** is a pill in the top bar on desktop and a draggable widget on mobile. To show or hide it, open **Settings → General → Extras** and toggle **Music Player**. It is on by default. With it on and Music DJ not installed, the player reads **Download Music DJ Agent to configure** and offers an **Agent Organizer** button.
+The **Music Player** is a pill in the top bar on desktop and a draggable widget on mobile. To show or hide it, open **Settings → General → Extras** and toggle **Music Player**. It is on by default. With it on and Music DJ not installed, the player reads **Download Music DJ Agent to configure** and offers a **Browse agents** button.
 
 On a fresh profile the source starts as **YouTube**. Change it with the round source switch on the player (tooltip "Switch to ... player"), the **Music Player** buttons in the editor, or a chat's **Music DJ** settings.
 

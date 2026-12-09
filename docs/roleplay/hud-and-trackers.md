@@ -12,7 +12,7 @@ The quickest way is **Add a basic HUD**. It is in the empty Tracker panel and in
 
 To pick the agents yourself:
 
-1. Get the agents once: open **Library → Agents**, find **World State** (and any of **Persona Stats**, **Character Tracker** or **Quest Tracker** you want) and install it. In Chat settings, the **Agent Organizer** button under **Agents** opens the same place.
+1. Get the agents once: open **Library → Agents**, find **World State** (and any of **Persona Stats**, **Character Tracker** or **Quest Tracker** you want) and install it. In Chat settings, the **Browse agents** button under **Agents** opens the same place.
 2. Open **Chat settings** (top right).
 3. Go to **Agents** and turn on **Enable agents**. In the **Quick** view, the **Agents** switch does the same.
 4. Add the agents from the lists below the switch. For a basic HUD, add **World State** first.

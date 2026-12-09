@@ -9,7 +9,7 @@ A ruleset is one JSON file. It is data, not code, so nothing in it runs and impo
 1. Copy the example file that matches how your system rolls:
    - [`ember-roads.json`](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/examples/rulesets/ember-roads.json) is a small 2d6 system with three stats. It shows that nothing in the format assumes a d20 or six abilities.
    - [`gravewatch.json`](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/examples/rulesets/gravewatch.json) is a small ten-sided dice pool with three ratings and six trades.
-   - The official [5e (SRD 5.1) package](https://github.com/Pasta-Devs/Marinara-Agents/tree/staging/packages/ruleset-5e-2014), a full-size example. Its `ruleset.json` and `catalogs/` are what the Agent Organizer installs.
+   - The official [5e (SRD 5.1) package](https://github.com/Pasta-Devs/Marinara-Agents/tree/staging/packages/ruleset-5e-2014), a full-size example. Its `ruleset.json` and `catalogs/` are what the Agents page installs.
 2. Change `id` to your own. An id is lowercase letters, digits, and single hyphens, such as `ember-roads`.
 3. Open your copy in a text editor such as Notepad or VS Code, and save it with the `.json` ending. Change `name` first, then the ability names in `sheet`, then `rests` and the `gm` text. [Parts of the file](#parts-of-the-file) lists each key, and [Reference pages](#reference-pages) links the pages that explain them.
 4. Import it (see [Try your ruleset](#try-your-ruleset)). The import checks the whole file and reports what is wrong, line by line, before it saves anything.

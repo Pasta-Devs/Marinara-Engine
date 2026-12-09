@@ -47,7 +47,7 @@ The page starts with one short part, **Who's playing**. Everything else sits fol
 | **More options: Game Master** | **Game Master** (**Standalone GM** or a character card), **GM intro message** (see [The GM intro message](#the-gm-intro-message)) and optional **Preferences**. |
 | **More options: the rest** | **Lorebooks** the GM treats as canon (a lorebook is a set of background world facts, see [Lorebooks](../lorebooks/overview.md)). **Features**: **Quick Time Events**, **Enable agents** with a card for each downloaded agent (**Illustrator**, **Music DJ**, **Lorebook Keeper**), **Game Audio**, **Custom HUD Widgets**, **Start Muted** and **Adjust Game Assets for this Game**. **GM instructions**: **Game presentation** and the **GM Prompt**. |
 
-With no agents downloaded, **Features** shows **No agents downloaded yet.** in place of **Enable agents**, with a button that opens the **Agent Organizer**, where you download them.
+With no agents downloaded, **Features** shows **No agents downloaded yet.** in place of **Enable agents**, with a **Browse agents** button that opens the **Agents** page, where you download them.
 
 **Import setup** at the bottom loads a saved setup file. **Export setup** (beside **Start**; only its icon on a narrow screen) saves this setup as a file.
 

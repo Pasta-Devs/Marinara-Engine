@@ -494,7 +494,7 @@ export const FEATURE_FINDER_ENTRIES: readonly FeatureEntry[] = [
   }),
   feature({
     id: "cardBrowser",
-    name: "Find characters online",
+    name: "Browse online characters",
     summary:
       "The Card browser finds and imports character cards from ChubAI, JannyAI, Pygmalion and more: Library > Characters > Browse online.",
     sillyTavern: [],

@@ -1066,7 +1066,7 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
       : omnibarContext.surface === "chat" && activeChat?.id === activeChatId
         ? activeChat.name
         : agentCatalogOpen
-          ? t("omnibar.aside.downloadAgents", "Agent Organizer")
+          ? t("omnibar.aside.downloadAgents", "Browse agents")
           : null;
   const asideState = useOmnibarAside({
     connectionId: asideAnswerConnectionId,

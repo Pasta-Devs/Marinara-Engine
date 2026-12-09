@@ -288,7 +288,7 @@ export function OmnibarAside({
               onClick={onOpenDownloadAgents}
               className="mari-chrome-control mari-chrome-control--compact"
             >
-              {t("omnibar.aside.downloadAgents", "Agent Organizer")}
+              {t("omnibar.aside.downloadAgents", "Browse agents")}
             </button>
           ) : null}
         </div>
