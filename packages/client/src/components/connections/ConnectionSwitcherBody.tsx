@@ -1847,12 +1847,16 @@ export function ConnectionSwitcherBody({
   const accountsInFolder = new Map<string | null, SwitcherGroup[]>();
   const unplacedAccounts: SwitcherGroup[] = [];
   if (byFolder) {
+    // All of each account's Models, grouped as the panel groups them (no catalog anchor, borrowed keys count): a
+    // picker that filters out an account's first Model must not move the account to another folder.
+    const panelRows = new Map(
+      groupModelsByAccount(
+        ((connectionsRaw ?? []) as SwitcherRow[]).filter((row) => !hiddenIds.has(row.id)),
+        accounts ?? [],
+      ).groups.map((item) => [item.account.id, item.rows]),
+    );
     for (const group of accountGroups) {
-      // All of the account's Models, as the panel reads them: a picker that filters out its first Model must not
-      // move the account to another folder.
-      const accountRows = ((connectionsRaw ?? []) as SwitcherRow[]).filter(
-        (row) => row.accountId === group.account!.id && !hiddenIds.has(row.id),
-      );
+      const accountRows = panelRows.get(group.account!.id) ?? [];
       const folderId = connectionGroupFolder({
         account: group.account!,
         rows: accountRows.length > 0 ? accountRows : group.rows,
