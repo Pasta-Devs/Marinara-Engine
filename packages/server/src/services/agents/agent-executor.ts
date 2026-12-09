@@ -4140,7 +4140,7 @@ function parseAgentResponse(
         }
       }
       let data = config.type === "cyoa" ? normalizeCyoaChoiceOutput(parsedData) : parsedData;
-      // Custom Tracker and Character Tracker each have one row group; tolerate
+      // Single-group trackers tolerate
       // the incremental envelope at the root as well as under its key, then use
       // the usual merge/lock path (#7208).
       const rowsKey = SINGLE_GROUP_TRACKER_KEYS[resultType];
