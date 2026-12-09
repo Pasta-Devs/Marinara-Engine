@@ -1,6 +1,5 @@
 import type { ReactNode, Ref } from "react";
 import { PictureInPicture2, Sparkles } from "lucide-react";
-import { useTranslation } from "react-i18next";
 import type { OrganizerEntry } from "./organizer/organizer-model";
 import { cn } from "../../lib/utils";
 import { AgentArtwork } from "./AgentArtwork";
@@ -40,7 +39,6 @@ export function AgentDetailHeader({
   const hasBanner = Boolean(storeEntry?.store?.bannerSmallUrl ?? storeEntry?.store?.bannerUrl);
   const iconUrl = storeEntry?.store?.iconUrl;
   const tall = hasBanner && !compact;
-  const { t: localizeUi } = useTranslation();
   const float = useEditorFloatControls();
   return (
     <div
@@ -112,8 +110,8 @@ export function AgentDetailHeader({
           type="button"
           onClick={float.float}
           aria-pressed="false"
-          aria-label={localizeUi("ui.layout.editorFloat.float")}
-          title={localizeUi("ui.layout.editorFloat.float")}
+          aria-label={float.floatLabel}
+          title={float.floatLabel}
           className={cn("mari-editor-action inline-flex", tall && "order-2")}
         >
           <PictureInPicture2 size="1.125rem" />

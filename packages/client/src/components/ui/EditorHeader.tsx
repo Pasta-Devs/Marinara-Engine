@@ -49,7 +49,6 @@ export function EditorHeader({
   className,
   shell = false,
 }: EditorHeaderProps) {
-  const { t: localizeUi } = useTranslation();
   // A section editor in its float host (#10447): Float on the full page, and its window's bar holds Close.
   const float = useEditorFloatControls();
   const identity = (
@@ -99,8 +98,8 @@ export function EditorHeader({
           type="button"
           onClick={float.float}
           aria-pressed="false"
-          aria-label={localizeUi("ui.layout.editorFloat.float")}
-          title={localizeUi("ui.layout.editorFloat.float")}
+          aria-label={float.floatLabel}
+          title={float.floatLabel}
           className="mari-editor-action inline-flex"
         >
           <PictureInPicture2 size="1.125rem" />

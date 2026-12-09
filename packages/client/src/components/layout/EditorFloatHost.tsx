@@ -167,14 +167,16 @@ export function EditorFloatHost({ floating, canFloat, children }: EditorFloatHos
   // The header's press goes to the hook's latest handler; the controls change only when floating does.
   const pressRef = useRef(float.onHeaderPointerDown);
   pressRef.current = float.onHeaderPointerDown;
+  const kindLabel = localizeUi(KIND_LABEL_KEYS[kind]);
   const controls = useMemo<EditorFloatControls>(
     () => ({
       floating,
       canFloat: canFloat && !floating,
       float: floatEditor,
+      floatLabel: localizeUi("ui.layout.editorFloat.float", { editor: kindLabel }),
       onHeaderPointerDown: (event) => void pressRef.current(event),
     }),
-    [floating, canFloat],
+    [floating, canFloat, kindLabel],
   );
 
   // Escape and the back gesture take one step back, as the editor's own Back does, through its unsaved-changes guard.
@@ -190,7 +192,7 @@ export function EditorFloatHost({ floating, canFloat, children }: EditorFloatHos
   }, [floating, editorKey, raise]);
 
   const labels = {
-    kind: localizeUi(KIND_LABEL_KEYS[kind]),
+    kind: kindLabel,
     redock: localizeUi("ui.layout.editorFloat.redock"),
     close: localizeUi("ui.layout.editorFloat.close"),
     resize: localizeUi("ui.layout.editorFloat.resize"),

@@ -58,11 +58,11 @@ test("character editor floats over the chat and keeps an unsaved edit", async ({
     await title.pressSequentially(" draft");
     await expect(title).toHaveValue(name + " draft");
 
-    await page.getByRole("button", { name: "Float over the chat" }).click();
+    await page.getByRole("button", { name: "Float Character", exact: true }).click();
     await expect(host).toHaveAttribute("data-editor-presentation", "float");
     await expect(title).toHaveValue(name + " draft");
     await expect(page.locator(".mari-editor-header .mari-surface-close")).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "Float over the chat" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Float Character", exact: true })).toHaveCount(0);
     await expect(page.locator('[data-chat-covered="true"]')).toHaveCount(0);
     await page.screenshot({ path: testInfo.outputPath("float.png"), animations: "disabled" });
 
@@ -121,7 +121,7 @@ test("the editor window and a panel window stack last-pressed in front", async (
   const { id, chatId } = await openCharacterEditor(page, request, testInfo, "Stack Vale");
   try {
     const host = page.locator('[data-component="EditorFloatHost"]');
-    await page.getByRole("button", { name: "Float over the chat" }).click();
+    await page.getByRole("button", { name: "Float Character", exact: true }).click();
     await expect(host).toHaveAttribute("data-editor-presentation", "float");
 
     // Personas opened after the editor floats in front of it.
@@ -236,7 +236,7 @@ test("phones never float the editor", async ({ page, request }, testInfo) => {
   test.skip(!testInfo.project.name.includes("mobile"), "Phone-only check.");
   const { id, chatId } = await openCharacterEditor(page, request, testInfo, "Phone Vale");
   try {
-    await expect(page.getByRole("button", { name: "Float over the chat" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Float Character", exact: true })).toHaveCount(0);
     await expect(page.locator('[data-component="EditorFloatHost"]')).toHaveAttribute(
       "data-editor-presentation",
       "page",
@@ -267,7 +267,7 @@ test("Home asks before dropping a floating editor's unsaved changes", async ({ p
     const host = page.locator('[data-component="EditorFloatHost"]');
     const field = page.getByPlaceholder(/^Describe what this tool does/);
     await field.fill("Keeps a ledger. edited");
-    await page.getByRole("button", { name: "Float over the chat" }).click();
+    await page.getByRole("button", { name: "Float Tool", exact: true }).click();
     await expect(host).toHaveAttribute("data-editor-presentation", "float");
 
     const home = page.locator('[data-topbar-hover-key="home"]');
@@ -322,7 +322,7 @@ test("the Agent editor floats, fits a narrow window and asks before dropping cha
     const top = async (locator: typeof characters) => (await locator.boundingBox())!.y;
     expect(Math.abs((await top(characters)) - (await top(persona)))).toBeLessThan(4);
 
-    await page.getByRole("button", { name: "Float over the chat" }).click();
+    await page.getByRole("button", { name: "Float Agent", exact: true }).click();
     await expect(host).toHaveAttribute("data-editor-presentation", "float");
     await expect(host.getByText("Agent", { exact: true })).toBeVisible();
     // A narrow window gets the narrow layout, though the screen is wide: one column, and a header that holds its rows.
