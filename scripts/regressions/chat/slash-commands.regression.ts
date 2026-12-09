@@ -141,3 +141,80 @@ i18n.addResourceBundle("en", "translation", english);
     (api as { patch: unknown }).patch = originalPatch;
   }
 }
+
+// SillyTavern's /swipe and /del (QC panel 6 p2-09), in Roleplay and Conversation. /gen has no equivalent and stays
+// unknown, so it is sent as text like any other unknown command.
+{
+  const { CHAT_DELETE_MESSAGES_REQUEST_EVENT, CHAT_REGENERATE_REQUEST_EVENT } =
+    await import("../../../packages/client/src/lib/chat-floating-ui-events.js");
+  for (const mode of ["roleplay", "conversation"] as const) {
+    assert.equal(matchSlashCommand("/swipe", { mode })?.command.name, "swipe");
+    assert.equal(matchSlashCommand("/del 2", { mode })?.command.name, "del");
+    assert.ok(getSlashCompletions("/sw", { mode }).some((command) => command.name === "swipe"));
+    assert.ok(getSlashCompletions("/de", { mode }).some((command) => command.name === "del"));
+    assert.equal(matchSlashCommand("/gen", { mode }), null);
+    assert.equal(shouldExecuteQuickPostAsCommand("/gen", { mode }), false);
+  }
+
+  const events: Array<[string, unknown]> = [];
+  const target = new EventTarget();
+  for (const type of [CHAT_REGENERATE_REQUEST_EVENT, CHAT_DELETE_MESSAGES_REQUEST_EVENT]) {
+    target.addEventListener(type, (event) => events.push([type, (event as CustomEvent).detail]));
+  }
+  const hadWindow = "window" in globalThis;
+  const originalWindow = (globalThis as { window?: unknown }).window;
+  (globalThis as { window?: unknown }).window = target;
+  const originalGet = api.get;
+  let storedMessages: Array<{ id: string; role: string; content: string; extra?: unknown }> = [
+    { id: "m1", role: "assistant", content: "Greeting" },
+    { id: "m2", role: "user", content: "Hi" },
+    { id: "m3", role: "assistant", content: "Internal", extra: { hiddenFromUser: true } },
+    { id: "m4", role: "assistant", content: "Reply" },
+  ];
+  (api as { get: unknown }).get = async () => storedMessages;
+  const context = (latestAssistantMessageId: string | null) =>
+    ({
+      chatId: "st-chat",
+      mode: "roleplay",
+      characterNames: [],
+      latestAssistantMessageId,
+      lastMessageRole: latestAssistantMessageId ? "assistant" : null,
+      invalidate: () => {},
+      generate: async () => assert.fail("these commands go through the chat's own regenerate and delete"),
+      createMessage: async () => assert.fail("these commands post nothing"),
+      prepareUserMessage: async (text: string) => text,
+    }) satisfies SlashCommandContext;
+  const run = (input: string, ctx: SlashCommandContext) => {
+    const match = matchSlashCommand(input, { mode: "roleplay" })!;
+    return match.command.execute(match.args, ctx);
+  };
+  try {
+    // /swipe regenerates the latest reply unguided, through the Regenerate button's path.
+    assert.equal((await run("/swipe", context("m4"))).feedback, undefined);
+    assert.deepEqual(events, [[CHAT_REGENERATE_REQUEST_EVENT, { chatId: "st-chat", unguided: true }]]);
+    events.length = 0;
+    assert.match(String((await run("/swipe", context(null))).feedback), /no AI reply/u);
+    assert.deepEqual(events, []);
+
+    // /del asks to delete the last visible messages; the chat then shows its usual confirmation.
+    await run("/del", context("m4"));
+    await run("/del 2", context("m4"));
+    await run("/del 9", context("m4"));
+    assert.deepEqual(events, [
+      [CHAT_DELETE_MESSAGES_REQUEST_EVENT, { chatId: "st-chat", messageIds: ["m4"] }],
+      [CHAT_DELETE_MESSAGES_REQUEST_EVENT, { chatId: "st-chat", messageIds: ["m2", "m4"] }],
+      [CHAT_DELETE_MESSAGES_REQUEST_EVENT, { chatId: "st-chat", messageIds: ["m1", "m2", "m4"] }],
+    ]);
+    events.length = 0;
+    for (const bad of ["/del 0", "/del two", "/del 1.5", "/del -1"]) {
+      assert.match(String((await run(bad, context("m4"))).feedback), /Usage: \/del/u, bad);
+    }
+    storedMessages = [];
+    assert.match(String((await run("/del", context(null))).feedback), /no messages/u);
+    assert.deepEqual(events, []);
+  } finally {
+    (api as { get: unknown }).get = originalGet;
+    if (hadWindow) (globalThis as { window?: unknown }).window = originalWindow;
+    else delete (globalThis as { window?: unknown }).window;
+  }
+}

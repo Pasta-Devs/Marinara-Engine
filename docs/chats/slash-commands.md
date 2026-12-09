@@ -30,6 +30,8 @@ These work in Conversation and Roleplay.
 | `/help` | Lists every slash command. |
 | `/send` | Posts a message as your persona without asking for a reply. Macros are filled in, as with **Send**. Format: `/send [message]`. |
 | `/continue` | Adds more text to the last AI reply, without a new message. Also `/cont`. **Settings → Chatting → Responses → Add a new line before Continue text** sets whether the text starts after a blank line or at the cutoff. |
+| `/swipe` | Makes a new swipe of the latest AI reply, as **Regenerate** does, as SillyTavern's `/swipe` does. Text in the message box is not used as guidance. See [Regenerate, continue and retry](messages.md#regenerate-continue-and-retry). |
+| `/del` | Deletes the last message, or the last few, as SillyTavern's `/del` does. It asks first, as **Delete** does: one message opens the **Delete message** dialog, more open the selection bar with them selected, and you press **Delete selected**. Format: `/del [count (optional)]`. See [Delete a message](messages.md#delete-a-message). |
 | `/goto` | Scrolls the chat to a message number. Also `/jump`, `/scroll`. Format: `/goto [number]`. |
 | `/hide` | Hides messages from the model on future turns. Format: `/hide [range] [name (optional)]`. |
 | `/unhide` | Puts globally hidden messages back. Format: `/unhide [range]`. |
