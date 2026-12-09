@@ -3989,7 +3989,13 @@ export const useUIStore = create<UIState>()(
           }),
         revealChat: () => {
           if (!isEditorFloating(get(), isMobileShellViewport())) return get().closeAllDetails();
-          set({ mainSurfaceHistory: [], detailReturnRightPanel: null, chatSettingsReturn: null });
+          // The regex editor's own return (to the character or preset that opened it) goes too (CodeRabbit).
+          set({
+            mainSurfaceHistory: [],
+            detailReturnRightPanel: null,
+            chatSettingsReturn: null,
+            regexDetailReturn: null,
+          });
         },
         closeTopMainSurface: () => {
           const actions = get();

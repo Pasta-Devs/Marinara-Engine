@@ -67,15 +67,16 @@ test("pulling the editor header down tears it off into a window", async ({ page,
     const y = box!.y + box!.height / 2;
     let x = 0;
     for (let px = box!.x + box!.width - 4; px > box!.x; px -= 8) {
-      const onControl = await page.evaluate(
-        ([cx, cy]) => !!document.elementFromPoint(cx, cy)?.closest("button, input, a, textarea, select, [role=button]"),
-        [px, y],
+      const free = await page.evaluate(
+        ({ cx, cy }) => {
+          const at = document.elementFromPoint(cx, cy);
+          return (
+            !!at?.closest(".mari-editor-header") && !at.closest("button, input, a, textarea, select, [role=button]")
+          );
+        },
+        { cx: px, cy: y },
       );
-      const inHeader = await page.evaluate(
-        ([cx, cy]) => !!document.elementFromPoint(cx, cy)?.closest(".mari-editor-header"),
-        [px, y],
-      );
-      if (inHeader && !onControl) {
+      if (free) {
         x = px;
         break;
       }

@@ -77,6 +77,13 @@ const PAGE = { presentation: "page", rect: null, zone: null, dockWidth: null };
   assert.equal(ui().lorebookDetailId, "book", "the floating editor stays over the chat");
   assert.deepEqual(ui().mainSurfaceHistory, [], "and closing it goes to the chat, not back to the card");
 
+  // A regex script opened from a preset would go back to that preset; over the next chat it goes to the chat.
+  ui().openRegexDetail("script", { returnTo: { presetId: "preset" } });
+  ui().revealChat();
+  assert.equal(ui().regexDetailId, "script", "the floating regex editor stays");
+  assert.equal(ui().regexDetailReturn, null, "and forgets the preset it would go back to");
+  ui().openLorebookDetail("book");
+
   ui().setEditorPresentation("page");
   ui().revealChat();
   assert.equal(ui().lorebookDetailId, null, "a full-page editor closes");
