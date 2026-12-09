@@ -69,7 +69,7 @@ export function GenerationStylePicker({
             onPick(value || null);
             setChoosing(false);
           }}
-          className="w-full rounded-lg px-3 py-2 text-xs max-sm:min-h-11 max-sm:text-[13px]"
+          className="w-full rounded-lg px-3 py-2 text-xs pointer-coarse:min-h-11 max-sm:text-[13px]"
         />
       </div>
     );
