@@ -57,7 +57,7 @@ async function requestSurfaceClose(close: () => void) {
 }
 
 /** Closes the front-most surface the way the on-screen Back button does: one step back through the surfaces opened before it. */
-function requestCloseDetails() {
+export function requestCloseTopSurface() {
   return requestSurfaceClose(() => useUIStore.getState().closeTopMainSurface());
 }
 
@@ -87,7 +87,7 @@ export function getStoreBackLayers(): BackLayer[] {
     layers.push({
       id: "detail",
       close: () => {
-        void requestCloseDetails();
+        void requestCloseTopSurface();
       },
     });
 

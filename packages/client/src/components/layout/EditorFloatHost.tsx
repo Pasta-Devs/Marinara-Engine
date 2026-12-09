@@ -1,0 +1,137 @@
+import { useRef, type ReactNode } from "react";
+import { PictureInPicture2, X } from "lucide-react";
+import { useTranslation } from "react-i18next";
+import { requestCloseAllSurfaces, requestCloseTopSurface } from "../../lib/back-layers";
+import { type FloatLimits, type FloatRect, type FloatView } from "../../lib/snap-dock-layout";
+import { cn } from "../../lib/utils";
+import { FLOATING_WINDOW_Z_BASE } from "../../stores/floating-window.store";
+import { useUIStore } from "../../stores/ui.store";
+import { FloatZonePreview } from "../ui/FloatZonePreview";
+import { useFloatWindowDismiss } from "../ui/use-float-window-dismiss";
+import { SnapFloatResizeHandles, useSnapFloat, type SnapFloatPlace } from "../ui/use-snap-float";
+
+// ──────────────────────────────────────────────
+// The section editors' floating window (#10447)
+//
+// Character, Persona, Lorebook, Preset, Tool and Regex script (the editors on EditorShell) show as a full page or
+// float over the chat on a computer, one window for all of them (ui.store editorFloat). The editor stays at one place
+// in the React tree either way: this host keeps the same elements and only changes their classes, so floating or
+// docking it back never remounts the editor or drops its unsaved edits. The shared snap float (use-snap-float) does
+// the moving, like the panels' windows (PanelFloatHost) and the connection editor's (ConnectionEditorFloat).
+// ──────────────────────────────────────────────
+
+export const EDITOR_FLOAT_DOCK_ID = "section-editor";
+
+/** The narrow editor (section switcher, drawer and bottom dock) still fits; editor-shell.css switches at 56rem. */
+const LIMITS: FloatLimits = { minWidth: 360, minHeight: 360 };
+/** A first window: wide enough for the side panel of sections (56rem), centred under the top bar. */
+const START_WIDTH_REM = 60;
+const START_HEIGHT_REM = 48;
+
+function startRect(view: FloatView, remPx: number): FloatRect {
+  const top = view.top ?? 0;
+  const width = Math.max(Math.min(START_WIDTH_REM * remPx, view.width - 48), LIMITS.minWidth);
+  const height = Math.max(Math.min(START_HEIGHT_REM * remPx, view.height - top - 24), LIMITS.minHeight);
+  return { left: Math.round((view.width - width) / 2), top: Math.round(top + 12), width, height };
+}
+
+const readPlace = (): SnapFloatPlace => useUIStore.getState().editorFloat;
+
+/** Over the panels' windows, like the connection editor: it opens from them, and a raised panel stays behind it. */
+const Z_INDEX = FLOATING_WINDOW_Z_BASE + 1;
+
+interface EditorFloatHostProps {
+  /** Floating over the chat now; otherwise the full page it always was. */
+  floating: boolean;
+  children: ReactNode;
+}
+
+export function EditorFloatHost({ floating, children }: EditorFloatHostProps) {
+  const { t: localizeUi } = useTranslation();
+  const place = useUIStore((s) => s.editorFloat);
+  const hostRef = useRef<HTMLDivElement>(null);
+  const sectionRef = useRef<HTMLElement>(null);
+
+  const float = useSnapFloat({
+    dockId: EDITOR_FLOAT_DOCK_ID,
+    limits: LIMITS,
+    active: floating,
+    hostRef,
+    place,
+    readPlace,
+    setPlace: (rect, zone) => useUIStore.getState().setEditorFloatPlace(rect, zone),
+    setDockWidth: (width) => useUIStore.getState().setEditorFloatDockWidth(width),
+    startRect,
+  });
+
+  // Escape and the back gesture take one step back, as the editor's own Back does, through its unsaved-changes guard.
+  useFloatWindowDismiss(floating, sectionRef, () => void requestCloseTopSurface());
+
+  const labels = {
+    window: localizeUi("ui.layout.editorFloat.window"),
+    redock: localizeUi("ui.layout.editorFloat.redock"),
+    close: localizeUi("ui.layout.editorFloat.close"),
+    resize: localizeUi("ui.layout.editorFloat.resize"),
+  };
+
+  return (
+    <div
+      ref={hostRef}
+      data-component="EditorFloatHost"
+      data-editor-presentation={floating ? "float" : "page"}
+      data-snap-float={floating ? (place.zone ?? "free") : undefined}
+      data-snap-float-dragging={floating && float.dragging ? "true" : undefined}
+      className={cn("mari-editor-float-host", floating ? "mari-snap-float" : "flex min-h-0 flex-1 flex-col")}
+      style={floating ? { zIndex: Z_INDEX } : undefined}
+    >
+      {floating && <FloatZonePreview ref={float.previewRef} className="mari-snap-float__zone-preview" />}
+      <section
+        ref={sectionRef}
+        role={floating ? "dialog" : undefined}
+        aria-modal={floating ? "false" : undefined}
+        aria-label={floating ? labels.window : undefined}
+        tabIndex={floating ? -1 : undefined}
+        // Its own container, so EditorShell's narrow layout follows the window's width, not the main pane's.
+        className={cn(
+          "mari-editor-float-panel @container flex min-h-0 flex-1 flex-col outline-none",
+          floating && "mari-snap-float__panel mari-editor-float-panel--floating",
+        )}
+      >
+        {floating && (
+          <header
+            className="mari-snap-float__header mari-editor-float-bar flex h-8 shrink-0 items-center justify-end gap-1 px-2"
+            onPointerDown={(event) => float.onHeaderPointerDown(event)}
+          >
+            <button
+              type="button"
+              onClick={() => useUIStore.getState().setEditorPresentation("page")}
+              aria-pressed="true"
+              aria-label={labels.redock}
+              title={labels.redock}
+              className="mari-chrome-control mari-chrome-control--small mari-accent-animated shrink-0 p-1 active:scale-90"
+            >
+              <PictureInPicture2 size="0.8125rem" />
+            </button>
+            <button
+              type="button"
+              onClick={() => void requestCloseAllSurfaces()}
+              aria-label={labels.close}
+              title={labels.close}
+              className="mari-chrome-control mari-chrome-control--small mari-accent-animated shrink-0 p-1 active:scale-90"
+            >
+              <X size="0.8125rem" />
+            </button>
+          </header>
+        )}
+        <div className="mari-editor-float-body flex min-h-0 flex-1 flex-col overflow-hidden">{children}</div>
+      </section>
+      {floating && (
+        <SnapFloatResizeHandles
+          title={labels.resize}
+          className="mari-snap-float__frame"
+          onResizePointerDown={float.onResizePointerDown}
+        />
+      )}
+    </div>
+  );
+}
