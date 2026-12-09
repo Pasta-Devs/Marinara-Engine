@@ -143,4 +143,4 @@ To keep the app fast, the Chats list doesn't reload itself all the time:
 
 ## Recent chats on the Home screen
 
-The Home screen has a **Recent chats** widget with your latest chats. Each shows its name, a mode badge, when it was last played and the start of its last message. Click a chat to open it. With no chats, it reads **Your chats will show here**. See [Home widgets](../home/welcome.md#home-widgets).
+The Home screen has a **Recent chats** widget with your latest chats. Each shows its name, a mode badge, when it was last played and the start of its last message. Chats are in the same order as the sidebar's **Recent** sort: newest message first. A regenerated or continued reply counts as new. Click a chat to open it. With no chats, it reads **Your chats will show here**. See [Home widgets](../home/welcome.md#home-widgets).
