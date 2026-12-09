@@ -17,7 +17,7 @@ import { useOverhaulStore, type LibrarySection, type OverhaulSidePane } from "..
 import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
 import { cn } from "../../lib/utils";
 import { ChatSidebar } from "../layout/ChatSidebar";
-import { LibraryNav, useLibraryCounts } from "./LibraryNav";
+import { LibraryNav, useLibraryCountLabel, useLibraryCounts } from "./LibraryNav";
 import { LIBRARY_SECTIONS, openLibrarySection } from "./library-navigation";
 import { batchBackLayers } from "../../lib/back-navigation";
 import { useOverlayFocus } from "../../hooks/use-overlay-focus";
@@ -102,6 +102,7 @@ function MobileLibraryList() {
   const tabCount = useOverhaulStore((s) => s.tabs.length);
   // The same counts as the desktop Library pane.
   const counts = useLibraryCounts();
+  const countLabel = useLibraryCountLabel();
   const pick = (run: () => void) => () => {
     closeSidePage();
     run();
@@ -130,7 +131,9 @@ function MobileLibraryList() {
             >
               <Icon size={20} aria-hidden="true" />
               <span>{localize(entry.label)}</span>
-              {counts[entry.id] !== undefined ? <small>{counts[entry.id]}</small> : null}
+              {counts[entry.id] !== undefined ? (
+                <small title={countLabel(entry.id, counts[entry.id])}>{counts[entry.id]}</small>
+              ) : null}
             </button>
           );
         })}
