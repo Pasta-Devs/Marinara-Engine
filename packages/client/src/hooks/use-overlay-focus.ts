@@ -18,6 +18,13 @@ export function focusableIn(root: HTMLElement | null): HTMLElement[] {
   );
 }
 
+/** A layer above every sheet (the welcome tour) shows and this overlay is under it: the layer owns focus and keys. */
+function underTopLayer(element: HTMLElement | null): boolean {
+  if (!element) return false;
+  const top = document.querySelector("[data-top-layer]");
+  return !!top && !top.contains(element);
+}
+
 type Options = {
   /** Off while the overlay is hidden but still mounted. */
   active?: boolean;
@@ -46,6 +53,8 @@ export function useOverlayFocus(ref: RefObject<HTMLElement | null>, options: Opt
       // Not drawn yet (it waits for its spot or animates in): try again next frame.
       if (!current) return false;
       if (current.contains(document.activeElement)) return true;
+      // The welcome tour opened this sheet on one of its steps: focus stays on the tour's card.
+      if (underTopLayer(current)) return true;
       const wanted = initialFocus ? current.querySelector<HTMLElement>(initialFocus) : null;
       const target = wanted ?? focusableIn(current)[0] ?? current;
       if (target === current && !current.hasAttribute("tabindex")) current.setAttribute("tabindex", "-1");
@@ -74,6 +83,7 @@ export function useOverlayFocus(ref: RefObject<HTMLElement | null>, options: Opt
     if (!active) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.isComposing) return;
+      if (underTopLayer(ref.current)) return;
       if (event.key === "Escape" && escapeRef.current) {
         // An open menu or window above this one gets the Escape first.
         const target = event.target instanceof Element ? event.target : null;

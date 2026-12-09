@@ -8419,6 +8419,7 @@
   "omnibar.showMore_one": "Show {{count}} more",
   "omnibar.showMore_other": "Show {{count}} more",
   "omnibar.title": "Search Marinara",
+  "onboarding.actions.closeTour": "Close the tour",
   "onboarding.actions.getStarted": "Get Started",
   "onboarding.actions.next": "Next",
   "onboarding.actions.skip": "Skip",
