@@ -1,18 +1,14 @@
 // ──────────────────────────────────────────────
-// Modal: Import Lorebook (JSON)
+// Modal: Import Lorebook (JSON / Markdown / CSV / ZIP)
 // ──────────────────────────────────────────────
-import { useState, useRef } from "react";
-import { createDecisionImportTracker } from "../../lib/decision-import-notice";
-import { Modal } from "../ui/Modal";
-import { lorebookKeys } from "../../hooks/use-lorebooks";
-import { SHEET_BUTTON_SECONDARY } from "../ui/neutral-surface-styles";
-import { Download, FileJson, CheckCircle, XCircle } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { api } from "../../lib/api-client";
 import { useTranslation as useUiTranslation } from "react-i18next";
-import { Spinner } from "../ui/Spinner";
+import { createDecisionImportTracker } from "../../lib/decision-import-notice";
+import { lorebookKeys } from "../../hooks/use-lorebooks";
+import { api } from "../../lib/api-client";
 import { describeLorebookImport, type LorebookImportNote } from "../../lib/st-import-report";
 import { formatZipReadError, isZipFile, readFilesFromZip } from "../../lib/read-zip-text";
+import { ImportFileModal, type ImportFileResult } from "./ImportFileModal";
 
 interface Props {
   open: boolean;
@@ -21,18 +17,10 @@ interface Props {
 
 export function ImportLorebookModal({ open, onClose }: Props) {
   const { t: localizeUi } = useUiTranslation();
-  const fileRef = useRef<HTMLInputElement>(null);
-  const [status, setStatus] = useState<"idle" | "loading" | "done">("idle");
-  const [results, setResults] = useState<Array<{ filename: string; success: boolean; message: string }>>([]);
-  const [dragOver, setDragOver] = useState(false);
   const qc = useQueryClient();
 
-  const handleFiles = async (files: File[]) => {
-    if (files.length === 0) return;
-    setStatus("loading");
-    setResults([]);
-
-    const nextResults: Array<{ filename: string; success: boolean; message: string }> = [];
+  const handleImportFiles = async (files: File[]): Promise<ImportFileResult[]> => {
+    const nextResults: ImportFileResult[] = [];
     const expandedFiles: File[] = [];
     for (const file of files) {
       if (isZipFile(file)) {
@@ -108,152 +96,44 @@ export function ImportLorebookModal({ open, onClose }: Props) {
           entriesImported?: number;
           notes?: LorebookImportNote[];
         }>(endpoint, payload);
-        // How many entries came in, and any SillyTavern placement moved to the closest one here.
         const lines = data.success ? describeLorebookImport(data, localizeUi) : [];
         nextResults.push({
           filename: file.name,
           success: data.success,
           message: data.success
             ? lines.join(" ") || localizeUi("ui.modals.importlorebook.imported")
-            : (data.error ?? "Import failed"),
+            : (data.error ?? localizeUi("ui.modals.importcharactermodal.importFailed")),
         });
       } catch (error) {
         nextResults.push({
           filename: file.name,
           success: false,
-          message: error instanceof Error ? error.message : "Failed to parse file",
+          message: error instanceof Error ? error.message : localizeUi("ui.modals.importcharactermodal.parseFailed"),
         });
       }
     }
 
-    setResults(nextResults);
     decisionImports.notify(nextResults, localizeUi);
-    setStatus("done");
     if (nextResults.some((result) => result.success)) {
       qc.invalidateQueries({ queryKey: lorebookKeys.all });
     }
-  };
-
-  const handleDrop = (e: React.DragEvent) => {
-    e.preventDefault();
-    setDragOver(false);
-    handleFiles(Array.from(e.dataTransfer.files));
-  };
-
-  const reset = () => {
-    setStatus("idle");
-    setResults([]);
+    return nextResults;
   };
 
   return (
-    <Modal
-      closeButtonClassName="max-sm:hidden"
+    <ImportFileModal
       open={open}
-      onClose={() => {
-        reset();
-        onClose();
-      }}
+      onClose={onClose}
       title={localizeUi("ui.modals.importcharactermodal.importLorebook")}
-      footer={
-        <button
-          onClick={() => {
-            reset();
-            onClose();
-          }}
-          className={SHEET_BUTTON_SECONDARY}
-        >
-          {localizeUi("capabilities.actions.close")}
-        </button>
-      }
-    >
-      <div className="flex flex-col gap-4">
-        <div
-          onDrop={handleDrop}
-          onDragOver={(e) => {
-            e.preventDefault();
-            setDragOver(true);
-          }}
-          onDragLeave={() => setDragOver(false)}
-          onClick={() => fileRef.current?.click()}
-          className={`flex cursor-pointer flex-col items-center gap-3 rounded-xl border-2 border-dashed p-8 transition-all ${
-            dragOver
-              ? "border-[var(--primary)] bg-[var(--primary)]/10"
-              : "border-[var(--border)] hover:border-[var(--muted-foreground)] hover:bg-[var(--secondary)]/50"
-          }`}
-        >
-          <Download size="2rem" className={dragOver ? "text-[var(--primary)]" : "text-[var(--muted-foreground)]"} />
-          <p className="text-sm font-medium">
-            {localizeUi("ui.modals.importlorebookmodal.dropOneOrMoreLorebookFilesHereOrClick")}
-          </p>
-          <div className="flex flex-wrap justify-center gap-2">
-            <span className="flex items-center gap-1 rounded-full bg-[var(--secondary)] px-2.5 py-1 text-xs text-[var(--muted-foreground)]">
-              <FileJson size="0.75rem" /> {localizeUi("ui.modals.importcharactermodal.json")}
-            </span>
-            <span className="flex items-center gap-1 rounded-full bg-[var(--secondary)] px-2.5 py-1 text-xs text-[var(--muted-foreground)]">
-              <FileJson size="0.75rem" /> {localizeUi("ui.modals.import.markdown")}
-            </span>
-            <span className="flex items-center gap-1 rounded-full bg-[var(--secondary)] px-2.5 py-1 text-xs text-[var(--muted-foreground)]">
-              <FileJson size="0.75rem" /> {localizeUi("ui.modals.import.csv")}
-            </span>
-            <span className="flex items-center gap-1 rounded-full bg-[var(--secondary)] px-2.5 py-1 text-xs text-[var(--muted-foreground)]">
-              <FileJson size="0.75rem" /> {localizeUi("ui.modals.import.zip")}
-            </span>
-          </div>
-        </div>
-
-        <input
-          ref={fileRef}
-          type="file"
-          accept=".json,.md,.csv,.zip"
-          multiple
-          className="hidden"
-          onChange={(e) => {
-            handleFiles(Array.from(e.target.files ?? []));
-            e.target.value = "";
-          }}
-        />
-
-        {status === "loading" && (
-          <div className="flex items-center gap-2 rounded-lg bg-[var(--secondary)] p-3 text-xs">
-            <Spinner size="sm" className="text-[var(--primary)]" />{" "}
-            {localizeUi("ui.modals.importconnectionmodal.importing")}
-          </div>
-        )}
-        {status === "done" && results.length > 0 && (
-          <div className="flex flex-col gap-2">
-            <div
-              className={`flex items-center gap-2 rounded-lg p-3 text-xs ${
-                results.some((result) => result.success)
-                  ? "bg-emerald-500/10 text-emerald-400"
-                  : "bg-[var(--destructive)]/10 text-[var(--destructive)]"
-              }`}
-            >
-              {results.some((result) => result.success) ? <CheckCircle size="0.875rem" /> : <XCircle size="0.875rem" />}
-              {results.filter((result) => result.success).length}{" "}
-              {localizeUi("ui.modals.importcharactermodal.succeeded")}{" "}
-              {results.filter((result) => !result.success).length} {localizeUi("ui.modals.importcharactermodal.failed")}
-            </div>
-            <div className="max-h-52 overflow-y-auto rounded-lg border border-[var(--border)]">
-              {results.map((result) => (
-                <div
-                  key={`${result.filename}-${result.message}`}
-                  className="flex items-start gap-2 border-b border-[var(--border)] px-3 py-2 text-xs last:border-b-0"
-                >
-                  {result.success ? (
-                    <CheckCircle size="0.8125rem" className="mt-0.5 shrink-0 text-emerald-400" />
-                  ) : (
-                    <XCircle size="0.8125rem" className="mt-0.5 shrink-0 text-[var(--destructive)]" />
-                  )}
-                  <div className="min-w-0">
-                    <div className="truncate font-medium">{result.filename}</div>
-                    <div className="text-[var(--muted-foreground)]">{result.message}</div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-      </div>
-    </Modal>
+      prompt={localizeUi("ui.modals.importlorebookmodal.dropOneOrMoreLorebookFilesHereOrClick")}
+      accept=".json,.md,.csv,.zip"
+      badges={[
+        { label: localizeUi("ui.modals.importcharactermodal.json") },
+        { label: localizeUi("ui.modals.import.markdown") },
+        { label: localizeUi("ui.modals.import.csv") },
+        { label: localizeUi("ui.modals.import.zip") },
+      ]}
+      onImportFiles={handleImportFiles}
+    />
   );
 }

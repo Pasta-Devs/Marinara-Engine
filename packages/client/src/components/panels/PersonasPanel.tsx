@@ -60,6 +60,7 @@ import { cn, getAvatarCropStyle } from "../../lib/utils";
 import { api } from "../../lib/api-client";
 import { EXPORT_FAILED_TOAST_ID } from "../../lib/file-download";
 import { ExportFormatDialog, type ExportFormatChoice } from "../ui/ExportFormatDialog";
+import { CharacterExportPicker, ImportExportModal } from "../modals/ImportExportModal";
 import { SelectionActionBar } from "../ui/SelectionActionBar";
 import { SmoothFolderContent } from "../ui/SmoothFolderContent";
 import { buildFolderCollapseActions, LibraryToolbar, useFolderExpansion } from "../ui/LibraryToolbar";
@@ -176,6 +177,8 @@ export function PersonasPanel() {
   const [selectedPersonaIds, setSelectedPersonaIds] = useState<Set<string>>(new Set());
   const [exportingSelected, setExportingSelected] = useState(false);
   const [exportDialogOpen, setExportDialogOpen] = useState(false);
+  const [importExportOpen, setImportExportOpen] = useState(false);
+  const [pendingExportIds, setPendingExportIds] = useState<string[] | null>(null);
   const [movingSelected, setMovingSelected] = useState(false);
   const clientOnlyPersonaFilterActive = includedTags.length > 0 || excludedTags.length > 0;
   const [completeFilteredPersonas, setCompleteFilteredPersonas] = useState<Persona[] | null>(null);
@@ -651,10 +654,11 @@ export function PersonasPanel() {
   }, []);
 
   const handleExportSelected = useCallback(
-    async (format: ExportFormatChoice) => {
-      const ids = [...selectedPersonaIds];
+    async (format: ExportFormatChoice, overrideIds?: string[]) => {
+      const ids = overrideIds ?? [...selectedPersonaIds];
       if (ids.length === 0) return;
       setExportDialogOpen(false);
+      setPendingExportIds(null);
       setExportingSelected(true);
       try {
         let saveStatus: string;
@@ -1111,9 +1115,10 @@ export function PersonasPanel() {
           onClick: handleCreate,
         }}
         importAction={{
-          label: localizeUi("ui.panels.personaspanel.importPersonas"),
-          title: localizeUi("ui.chat.chatbranchselector.import"),
-          onClick: () => openModal("import-persona"),
+          label: localizeUi("ui.modals.importExport.personasTitle"),
+          title: localizeUi("ui.modals.importExport.personasTitle"),
+          unified: true,
+          onClick: () => setImportExportOpen(true),
         }}
         select={{
           active: selectionMode,
@@ -1464,6 +1469,14 @@ export function PersonasPanel() {
         <SelectionActionBar
           placement="panel"
           selectedCount={selectedPersonaIds.size}
+          allSelected={list.length > 0 && list.every((persona) => selectedPersonaIds.has(persona.id))}
+          onToggleSelectAll={() => {
+            if (list.length > 0 && list.every((persona) => selectedPersonaIds.has(persona.id))) {
+              setSelectedPersonaIds(new Set());
+            } else {
+              setSelectedPersonaIds(new Set(list.map((persona) => persona.id)));
+            }
+          }}
           extraAction={
             <button
               type="button"
@@ -1476,11 +1489,38 @@ export function PersonasPanel() {
               {localizeUi("lorebook.editor.batch.move")}
             </button>
           }
-          onExport={() => setExportDialogOpen(true)}
+          onExport={() => {
+            setPendingExportIds(null);
+            setExportDialogOpen(true);
+          }}
           onDelete={handleDeleteSelected}
+          onDone={exitSelectionMode}
           exporting={exportingSelected}
         />
       )}
+      <ImportExportModal
+        open={importExportOpen}
+        onClose={() => setImportExportOpen(false)}
+        title={localizeUi("ui.modals.importExport.personasTitle")}
+        importDescription={localizeUi("ui.modals.importExport.personasImportDescription")}
+        exportDescription={localizeUi("ui.modals.importExport.personasExportDescription")}
+        exportEmpty={false}
+        renderExportPicker={({ selectedIds, toggleId, pickGroup, setSelectedIds }) => (
+          <CharacterExportPicker
+            kind="persona"
+            selectedIds={selectedIds}
+            toggleId={toggleId}
+            pickGroup={pickGroup}
+            setSelectedIds={setSelectedIds}
+          />
+        )}
+        onImport={() => openModal("import-persona")}
+        onExport={(ids) => {
+          setPendingExportIds(ids);
+          setExportDialogOpen(true);
+        }}
+        exporting={exportingSelected}
+      />
       <ExportFormatDialog
         open={exportDialogOpen}
         title={localizeUi("ui.personas.personaeditor.exportPersona_ae29ab5")}
@@ -1489,8 +1529,11 @@ export function PersonasPanel() {
         )}
         compatibleDescription={localizeUi("ui.modals.export.personaCompatibleDescription")}
         showPngOption
-        onClose={() => setExportDialogOpen(false)}
-        onSelect={(format) => void handleExportSelected(format)}
+        onClose={() => {
+          setExportDialogOpen(false);
+          setPendingExportIds(null);
+        }}
+        onSelect={(format) => void handleExportSelected(format, pendingExportIds ?? undefined)}
       />
     </div>
   );

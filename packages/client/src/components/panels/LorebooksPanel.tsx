@@ -76,6 +76,8 @@ import { handleFolderRenameKeyDown, useFolderRenameGesture } from "../../hooks/u
 import { useTouchFolderDrag } from "../../hooks/use-touch-folder-drag";
 import { Select } from "../ui/Select";
 import { ExportFormatDialog, type ExportFormatChoice } from "../ui/ExportFormatDialog";
+import { ImportExportModal } from "../modals/ImportExportModal";
+import { LIBRARY_ROW_ART, LibraryArt } from "../ui/LibraryPickers";
 import { SelectionActionBar } from "../ui/SelectionActionBar";
 import { SmoothFolderContent } from "../ui/SmoothFolderContent";
 import { buildFolderCollapseActions, LibraryToolbar, useFolderExpansion } from "../ui/LibraryToolbar";
@@ -183,6 +185,29 @@ export function LorebooksPanel() {
   const [selectedLorebookIds, setSelectedLorebookIds] = useState<Set<string>>(new Set());
   const [exportingSelected, setExportingSelected] = useState(false);
   const [exportDialogOpen, setExportDialogOpen] = useState(false);
+  const [importExportOpen, setImportExportOpen] = useState(false);
+  const [exportLorebooks, setExportLorebooks] = useState<Lorebook[] | null>(null);
+  const [exportCatalogLoading, setExportCatalogLoading] = useState(false);
+  const [exportCatalogError, setExportCatalogError] = useState<string | null>(null);
+  const exportCatalogRequestIdRef = useRef(0);
+  const [pendingExportIds, setPendingExportIds] = useState<string[] | null>(null);
+
+  const loadExportLorebooks = useCallback(() => {
+    const requestId = ++exportCatalogRequestIdRef.current;
+    setExportCatalogLoading(true);
+    setExportCatalogError(null);
+    void fetchAllLorebookPages()
+      .then((all) => {
+        if (exportCatalogRequestIdRef.current !== requestId) return;
+        setExportLorebooks(all);
+        setExportCatalogLoading(false);
+      })
+      .catch((error) => {
+        if (exportCatalogRequestIdRef.current !== requestId) return;
+        setExportCatalogError(error instanceof Error ? error.message : localizeUi("ui.modals.importExport.loadFailed"));
+        setExportCatalogLoading(false);
+      });
+  }, [localizeUi]);
   const [movingSelected, setMovingSelected] = useState(false);
   const isMobileOverlay = usePanelMobileOverlay();
   const [editingFolderId, setEditingFolderId] = useState<string | null>(null);
@@ -490,10 +515,11 @@ export function LorebooksPanel() {
   }, []);
 
   const handleExportSelected = useCallback(
-    async (format: ExportFormatChoice | "markdown" | "csv") => {
-      const ids = [...selectedLorebookIds];
+    async (format: ExportFormatChoice | "markdown" | "csv", overrideIds?: string[]) => {
+      const ids = overrideIds ?? [...selectedLorebookIds];
       if (ids.length === 0) return;
       setExportDialogOpen(false);
+      setPendingExportIds(null);
       setExportingSelected(true);
       try {
         let saveStatus: string;
@@ -1140,9 +1166,10 @@ export function LorebooksPanel() {
           onClick: () => openModal("create-lorebook"),
         }}
         importAction={{
-          label: localizeUi("ui.panels.lorebookspanel.importLorebooks"),
-          title: localizeUi("ui.chat.chatbranchselector.import"),
-          onClick: () => openModal("import-lorebook"),
+          label: localizeUi("ui.modals.importExport.lorebooksTitle"),
+          title: localizeUi("ui.modals.importExport.lorebooksTitle"),
+          unified: true,
+          onClick: () => setImportExportOpen(true),
         }}
         select={{
           active: selectionMode,
@@ -1353,6 +1380,14 @@ export function LorebooksPanel() {
         <SelectionActionBar
           placement="panel"
           selectedCount={selectedLorebookIds.size}
+          allSelected={sorted.length > 0 && sorted.every((lb) => selectedLorebookIds.has(lb.id))}
+          onToggleSelectAll={() => {
+            if (sorted.length > 0 && sorted.every((lb) => selectedLorebookIds.has(lb.id))) {
+              setSelectedLorebookIds(new Set());
+            } else {
+              setSelectedLorebookIds(new Set(sorted.map((lb) => lb.id)));
+            }
+          }}
           secondaryActions={
             <>
               <LorebookSelectionEnableActions selectedIds={selectedLorebookIds} />
@@ -1368,19 +1403,58 @@ export function LorebooksPanel() {
               </button>
             </>
           }
-          onExport={() => setExportDialogOpen(true)}
+          onExport={() => {
+            setPendingExportIds(null);
+            setExportDialogOpen(true);
+          }}
           onDelete={handleDeleteSelected}
+          onDone={exitSelectionMode}
           exporting={exportingSelected}
         />
       )}
+      <ImportExportModal
+        open={importExportOpen}
+        onClose={() => {
+          exportCatalogRequestIdRef.current += 1;
+          setImportExportOpen(false);
+          setExportLorebooks(null);
+          setExportCatalogLoading(false);
+          setExportCatalogError(null);
+        }}
+        title={localizeUi("ui.modals.importExport.lorebooksTitle")}
+        importDescription={localizeUi("ui.modals.importExport.lorebooksImportDescription")}
+        exportDescription={localizeUi("ui.modals.importExport.lorebooksExportDescription")}
+        items={(exportLorebooks ?? []).map((lb) => ({
+          id: lb.id,
+          name: lb.name,
+          icon: (
+            <LibraryArt src={lb.imagePath ?? null} crop={lb.imageCrop} kind="lorebook" className={LIBRARY_ROW_ART} />
+          ),
+        }))}
+        folders={lorebookFolders}
+        exportEmpty={false}
+        exportLoading={exportCatalogLoading}
+        exportError={exportCatalogError}
+        onRetryExportLoad={loadExportLorebooks}
+        onEnterExport={loadExportLorebooks}
+        onImport={() => openModal("import-lorebook")}
+        onExport={(ids) => {
+          setPendingExportIds(ids);
+          setExportDialogOpen(true);
+        }}
+        exporting={exportingSelected}
+      />
       <ExportFormatDialog
         open={exportDialogOpen}
         title={localizeUi("ui.lorebooks.lorebookeditor.exportLorebook")}
         description={localizeUi(
           "ui.lorebooks.lorebookeditor.nativeKeepsMarinaraFoldersAndEntryFieldsCompatibleExports",
         )}
-        onClose={() => setExportDialogOpen(false)}
-        onSelect={(format) => void handleExportSelected(format)}
+        onClose={() => {
+          setExportDialogOpen(false);
+          setPendingExportIds(null);
+        }}
+        onSelect={(format) => void handleExportSelected(format, pendingExportIds ?? undefined)}
         extraOptions={[
           {
             id: "markdown",
@@ -1395,7 +1469,9 @@ export function LorebooksPanel() {
             description: localizeUi("lorebook.textExport.csvDescription"),
           },
         ]}
-        onSelectExtra={(format) => void handleExportSelected(format as "markdown" | "csv")}
+        onSelectExtra={(format) =>
+          void handleExportSelected(format as "markdown" | "csv", pendingExportIds ?? undefined)
+        }
       />
     </div>
   );

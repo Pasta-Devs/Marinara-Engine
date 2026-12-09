@@ -78,6 +78,8 @@ export type PickerFolderListProps = {
   listLabel?: string;
   /** Optional control bar rendered below the search box and above the list (e.g. All/Any toggle). */
   headerSlot?: ReactNode;
+  /** Dynamic header builder receiving the currently matching visible item IDs (e.g. filtered Select all). */
+  renderHeader?: (visibleIds: string[]) => ReactNode;
   /** Show a selected-pills strip above the list (matches CharacterPickerList). */
   showSelectedPills?: boolean;
   /** Custom pills strip (used when callers need custom tones/clear button, such as TagFilterPicker). */
@@ -112,6 +114,7 @@ export function PickerFolderList({
   searchable = true,
   listLabel,
   headerSlot,
+  renderHeader,
   showSelectedPills = false,
   selectedPills,
   selectedPillsTrailing,
@@ -298,6 +301,7 @@ export function PickerFolderList({
       )}
 
       {headerSlot}
+      {renderHeader?.(visibleItems.map((item) => item.id))}
       <PickerSelectedPills pills={derivedPills} trailing={selectedPillsTrailing} />
 
       <div
@@ -313,7 +317,7 @@ export function PickerFolderList({
         onKeyDown={searchable ? undefined : (event) => event.target === event.currentTarget && onSearchKey(event)}
         className={cn(
           "min-h-0 flex-1 overflow-y-auto overscroll-contain p-1 outline-none",
-          (searchable || headerSlot || derivedPills.length > 0) && "mt-2 border-t border-foreground/10",
+          (searchable || headerSlot || renderHeader || derivedPills.length > 0) && "mt-2 border-t border-foreground/10",
         )}
       >
         {empty ? (
