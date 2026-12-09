@@ -287,3 +287,92 @@ test("Home asks before dropping a floating editor's unsaved changes", async ({ p
     await request.delete("/api/custom-tools/" + id);
   }
 });
+
+test("the Agent editor floats, fits a narrow window and asks before dropping changes", async ({
+  page,
+  request,
+}, testInfo) => {
+  test.skip(testInfo.project.name.includes("mobile"), "Floating is a computer-only feature.");
+  const response = await request.post("/api/agents", {
+    data: {
+      type: "world-state",
+      name: "World State",
+      phase: "post_processing",
+      promptTemplate: "Weather.",
+      settings: {},
+    },
+  });
+  expect(response.ok(), await response.text()).toBeTruthy();
+  const agent = (await response.json()) as { id: string };
+  try {
+    await seed(page);
+    await page.goto("/");
+    const openAgent = () =>
+      page.evaluate(async () => {
+        const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+        useUIStore.getState().openAgentDetail("world-state");
+      });
+    await openAgent();
+    const host = page.locator('[data-component="EditorFloatHost"]');
+    const characters = page.getByRole("radiogroup", { name: "Characters", exact: true });
+    const persona = page.getByRole("radiogroup", { name: "Persona", exact: true });
+    await expect(host).toHaveAttribute("data-editor-presentation", "page");
+    await expect(characters).toBeVisible();
+    // On the full page the context sources sit side by side.
+    const top = async (locator: typeof characters) => (await locator.boundingBox())!.y;
+    expect(Math.abs((await top(characters)) - (await top(persona)))).toBeLessThan(4);
+
+    await page.getByRole("button", { name: "Float over the chat" }).click();
+    await expect(host).toHaveAttribute("data-editor-presentation", "float");
+    await expect(host.getByText("Agent", { exact: true })).toBeVisible();
+    // A narrow window gets the narrow layout, though the screen is wide: one column, and a header that holds its rows.
+    await page.evaluate(async () => {
+      const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+      useUIStore.getState().setEditorFloatPlace({ left: 80, top: 40, width: 420, height: 640 }, null);
+    });
+    await characters.scrollIntoViewIfNeeded();
+    await expect.poll(async () => (await top(persona)) - (await top(characters))).toBeGreaterThan(20);
+    const header = host.locator(".mari-editor-header").last();
+    expect(await header.evaluate((el) => el.scrollHeight <= el.clientHeight + 1)).toBe(true);
+    await page.screenshot({ path: testInfo.outputPath("agent-narrow.png"), animations: "disabled" });
+
+    // Closed clean by its X, it zaps into the Agents button.
+    const zapped = page.evaluate(
+      () =>
+        new Promise<boolean>((resolve) => {
+          const watch = new MutationObserver(() => {
+            if (!document.querySelector("[data-zap-picture] .mari-editor-header")) return;
+            watch.disconnect();
+            resolve(true);
+          });
+          watch.observe(document.body, { childList: true, subtree: true });
+          window.setTimeout(() => {
+            watch.disconnect();
+            resolve(false);
+          }, 3000);
+        }),
+    );
+    await page.getByRole("button", { name: "Close the editor" }).click();
+    expect(await zapped).toBe(true);
+    await expect(host).toHaveCount(0);
+
+    // With an unsaved change, closing asks first, as on the full page.
+    await openAgent();
+    await expect(host).toHaveAttribute("data-editor-presentation", "float");
+    const name = host.locator(".mari-editor-title-input");
+    await name.press("End");
+    await name.pressSequentially(" edited");
+    const dialog = page.getByRole("dialog", { name: "Unsaved Changes" });
+    await page.getByRole("button", { name: "Close the editor" }).click();
+    await expect(dialog).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath("agent-asks.png"), animations: "disabled" });
+    await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
+    await expect(host).toHaveAttribute("data-editor-presentation", "float");
+    await expect(name).toHaveValue(/ edited$/);
+    await page.getByRole("button", { name: "Close the editor" }).click();
+    await dialog.getByRole("button", { name: "Discard", exact: true }).click();
+    await expect(host).toHaveCount(0);
+  } finally {
+    await request.delete("/api/agents/" + agent.id).catch(() => {});
+  }
+});
