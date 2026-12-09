@@ -10,7 +10,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from "react";
-import { Crosshair, Palette, Pipette, Sparkles, X, Plus, Trash2 } from "lucide-react";
+import { Crosshair, Palette, Pipette, RotateCcw, Sparkles, X, Plus, Trash2 } from "lucide-react";
 import { cn } from "../../lib/utils";
 import { SETTINGS_BUTTON_CLASS, SETTINGS_ICON_BUTTON_CLASS } from "../panels/settings/SettingControls";
 import {
@@ -45,6 +45,8 @@ interface ColorPickerProps {
   emptyPreviewValue?: string;
   /** Text shown for the clear/reset action. */
   clearLabel?: string;
+  /** The clear button puts back a default: it shows ↺ like every other Reset in Settings (QC panel 7, p2-12). */
+  clearIsReset?: boolean;
   /** Value restored by the clear/reset action. Defaults to empty string. */
   clearValue?: string;
   /** Optional compact control shown beside the label. */
@@ -487,6 +489,7 @@ export function ColorPicker({
   emptyText = "No color set — uses default",
   emptyPreviewValue = "",
   clearLabel = "Clear",
+  clearIsReset = false,
   clearValue = "",
   headerAction,
   disabled = false,
@@ -670,7 +673,8 @@ export function ColorPicker({
             <div className="flex shrink-0 items-center gap-1.5">
               {showClear && (
                 <button type="button" onClick={clearColor} disabled={disabled} className={SETTINGS_BUTTON_CLASS}>
-                  <X size="0.75rem" />
+                  {/* Reset puts back a default, with Settings' one Reset look (↺ and the word); Clear empties. */}
+                  {clearIsReset ? <RotateCcw size="0.75rem" /> : <X size="0.75rem" />}
                   {clearLabel}
                 </button>
               )}

@@ -8976,6 +8976,7 @@
   "settings.actions.openAssetBrowser": "Open asset browser",
   "settings.actions.removeTheme": "Remove theme",
   "settings.actions.resetAppearance": "Reset all Appearance settings to Marinara defaults",
+  "settings.actions.reset": "Reset",
   "settings.actions.resetTrackerOrder": "Reset tracker card order",
   "settings.agentImports.capabilities.access_vectors.description": "Allows the Agent to use configured vector or embedding context.",
   "settings.agentImports.capabilities.access_vectors.label": "Access vectors and embeddings",

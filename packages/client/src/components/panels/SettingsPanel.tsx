@@ -869,9 +869,11 @@ function TrackerPanelCardOrderSetting() {
           disabled={isDefaultOrder}
           title={localizeUi("settings.actions.resetTrackerOrder")}
           aria-label={localizeUi("settings.actions.resetTrackerOrder")}
-          className={SETTINGS_ICON_BUTTON_CLASS}
+          className={SETTINGS_BUTTON_CLASS}
         >
-          <RotateCcw size="0.75rem" />
+          {/* One Reset look in Settings: ↺ and the word (QC panel 7, p2-12). */}
+          <RotateCcw size="0.75rem" aria-hidden="true" />
+          {localizeUi("settings.actions.reset")}
         </button>
       </div>
       {orderOpen && (
@@ -1003,6 +1005,7 @@ function TrackerPanelAppearanceDrawer() {
                 value1: TRACKER_PANEL_DEFAULT_BACKGROUND_COLOR,
               })}
               clearLabel="Reset"
+              clearIsReset
             />
           </div>
           <SettingsChoiceRow
@@ -1158,6 +1161,7 @@ function TrackerPanelAppearanceDrawer() {
               value1: TRACKER_PANEL_DEFAULT_BACKGROUND_COLOR,
             })}
             clearLabel="Reset"
+            clearIsReset
           />
         </div>
         <div id={getSettingsControlAnchorId("tracker-desktop-size")} className="mt-2 grid scroll-mt-3 gap-1.5">
@@ -4268,7 +4272,7 @@ function AppearanceSettings({
           >
             <div className="flex flex-col gap-3">
               {/* Last in Theme on every device, as on a phone: a reset sits after the settings it resets. */}
-              <div className="ovm-risky--last order-last flex justify-start">
+              <div className="ovm-risky--last order-last flex justify-end">
                 <button
                   type="button"
                   onClick={() => {
@@ -4853,6 +4857,7 @@ function AppearanceSettings({
                       setRightPanelWidth(SHARED_SIDEBAR_WIDTH_DEFAULT);
                     }}
                   >
+                    <RotateCcw size="0.75rem" aria-hidden="true" />
                     {localizeUi("settings.appearance.resetSidebarWidth")}
                   </button>
                 </span>

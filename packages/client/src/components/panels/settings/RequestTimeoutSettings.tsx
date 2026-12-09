@@ -51,6 +51,13 @@ export function RequestTimeoutSettings() {
         );
       })}
       <p className="text-xs leading-relaxed text-[var(--muted-foreground)]">{t("settings.timeouts.restart")}</p>
+      {/* The rest of Settings saves at once; these wait for Save (a privileged server change), so say when a change
+          is waiting (QC panel 7, p2-12). */}
+      {draft ? (
+        <p role="status" className="text-xs font-medium text-[var(--primary)]">
+          ● {t("editor.save.unsaved")}
+        </p>
+      ) : null}
       <button
         type="button"
         disabled={!draft || save.isPending}
