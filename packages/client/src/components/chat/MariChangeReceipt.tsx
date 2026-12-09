@@ -37,6 +37,38 @@ export interface MariReceiptControls {
   renderRaw?: (approval: MariWorkspacePendingApproval) => ReactNode;
   /** Try again on a change that did not save: sends "try again" in her chat. */
   onRetry?: () => void;
+  /** A failed change a later message saved after all (a retry, maybe with another model): no Try again. */
+  isSuperseded?: (result: MariWorkspaceActionResult) => boolean;
+}
+
+/**
+ * The failed records a later message saved after all: same kind of record and the same id (or, for a new one,
+ * the same name). Their card then says so and drops Try again (panel 7 p10-08). `turns` is in chat order.
+ */
+/** A failed record's identity across re-reads of its message (each read makes new objects). */
+export function mariFailureKey(result: MariWorkspaceActionResult): string {
+  return [result.resource.kind, result.resource.id, result.resource.label ?? "", result.error ?? ""].join("\u0000");
+}
+
+export function supersededMariFailures(
+  turns: ReadonlyArray<readonly MariWorkspaceActionResult[]>,
+): ReadonlySet<string> {
+  const name = (result: MariWorkspaceActionResult) => result.resource.label?.trim().toLocaleLowerCase() ?? "";
+  const same = (failed: MariWorkspaceActionResult, saved: MariWorkspaceActionResult) =>
+    failed.resource.kind === saved.resource.kind &&
+    ((failed.resource.id !== "new" && failed.resource.id === saved.resource.id) ||
+      (name(failed) !== "" && name(failed) === name(saved)));
+  const superseded = new Set<string>();
+  turns.forEach((results, index) => {
+    for (const failed of results) {
+      if (failed.status !== "failed") continue;
+      const later = turns.slice(index + 1).some((turn) =>
+        turn.some((saved) => saved.status !== "failed" && saved.outcome !== "undone" && same(failed, saved)),
+      );
+      if (later) superseded.add(mariFailureKey(failed));
+    }
+  });
+  return superseded;
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -629,12 +661,15 @@ function FailedReceipt({
   name,
   busy,
   onRetry,
+  superseded = false,
 }: {
   result: MariWorkspaceActionResult;
   faceOf: (result: MariWorkspaceActionResult) => ReactNode;
   name: string;
   busy: boolean;
   onRetry?: () => void;
+  /** A later message saved it: the card folds to one line, with no error and no Try again. */
+  superseded?: boolean;
 }) {
   const { t } = useUiTranslation();
   // A record that was never found has no name: the server summary ("Not saved character.") is no title.
@@ -647,8 +682,11 @@ function FailedReceipt({
   return (
     <section
       className="mari-list mari-receipt"
-      data-state="failed"
-      aria-label={t("ui.chat.marichangereceipt.failedLabel", { name: title })}
+      data-state={superseded ? "superseded" : "failed"}
+      aria-label={t(
+        superseded ? "ui.chat.marichangereceipt.supersededLabel" : "ui.chat.marichangereceipt.failedLabel",
+        { name: title },
+      )}
     >
       <div className="mari-receipt__head">
         <span className="mari-receipt__face">{faceOf(result)}</span>
@@ -658,17 +696,26 @@ function FailedReceipt({
           </span>
         </span>
       </div>
-      <p className="mari-receipt__error">
-        <AlertTriangle aria-hidden="true" />
-        <span>{result.error}</span>
-      </p>
+      {superseded ? null : (
+        <p className="mari-receipt__error">
+          <AlertTriangle aria-hidden="true" />
+          <span>{result.error}</span>
+        </p>
+      )}
       <div className="mari-receipt__foot">
         <span className="mari-receipt__actions">
-          <span className="mari-receipt__state" data-tone="bad">
-            <AlertTriangle aria-hidden="true" />
-            {t("ui.chat.marichangereceipt.notSaved")}
-          </span>
-          {onRetry ? (
+          {superseded ? (
+            <span className="mari-receipt__state" data-tone="muted" title={result.error}>
+              <Check aria-hidden="true" />
+              {t("ui.chat.marichangereceipt.savedLater")}
+            </span>
+          ) : (
+            <span className="mari-receipt__state" data-tone="bad">
+              <AlertTriangle aria-hidden="true" />
+              {t("ui.chat.marichangereceipt.notSaved")}
+            </span>
+          )}
+          {onRetry && !superseded ? (
             <button type="button" className="mari-btn" disabled={busy} onClick={onRetry}>
               {t("ui.chat.marichangereceipt.tryAgain")}
             </button>
@@ -743,6 +790,7 @@ export function MariChangeReceipt({
         name={nameOf(results[0]!)}
         busy={controls?.busy ?? false}
         onRetry={controls?.onRetry}
+        superseded={controls?.isSuperseded?.(results[0]!) ?? false}
       />
     );
   }

@@ -25,7 +25,12 @@ import {
 } from "../../../packages/server/src/services/professor-mari/workspace-agent.service.js";
 import { recordMariReceiptOutcome } from "../../../packages/server/src/routes/professor-mari-workspace.routes.js";
 import { createChatsStorage } from "../../../packages/server/src/services/storage/chats.storage.js";
-import { receiptFieldCount, receiptSummary } from "../../../packages/client/src/components/chat/MariChangeReceipt.js";
+import {
+  mariFailureKey,
+  receiptFieldCount,
+  receiptSummary,
+  supersededMariFailures,
+} from "../../../packages/client/src/components/chat/MariChangeReceipt.js";
 
 function applied(preview: MariDbRowChange[], approvalId?: string): MariDbCommandResult {
   return {
@@ -932,6 +937,30 @@ assert.match(
     receiptSummary(created, (key, options) => `${key}:${JSON.stringify(options ?? {})}`, "en"),
     /"count":3/u,
   );
+}
+
+// A failed change a later message saved (Retry with another model) stops offering Try again (panel 7 p10-08).
+{
+  const failed = {
+    status: "failed",
+    resource: { kind: "character", id: "new", label: "Wren" },
+    changedFields: [],
+    error: "Model refused",
+    summary: "Not saved character “Wren”.",
+  } as MariWorkspaceActionResult;
+  const saved = {
+    status: "created",
+    resource: { kind: "character", id: "c9", label: "wren" },
+    changedFields: ["name"],
+    summary: "Created",
+  } as MariWorkspaceActionResult;
+  const otherFailure = { ...failed, resource: { kind: "lorebook", id: "new", label: "Wren" } } as MariWorkspaceActionResult;
+  const marks = supersededMariFailures([[failed, otherFailure], [], [saved]]);
+  assert.ok(marks.has(mariFailureKey({ ...failed })), "a later save of the same record supersedes the failure");
+  assert.ok(!marks.has(mariFailureKey(otherFailure)), "another kind of record stays failed");
+  assert.equal(supersededMariFailures([[saved], [failed]]).size, 0, "an earlier save does not supersede");
+  const undone = { ...saved, outcome: "undone" } as MariWorkspaceActionResult;
+  assert.equal(supersededMariFailures([[failed], [undone]]).size, 0, "an undone save does not supersede");
 }
 
 console.log("change-receipt regression passed");
