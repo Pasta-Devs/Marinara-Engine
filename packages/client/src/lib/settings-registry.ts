@@ -529,7 +529,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     label: "Streaming speed",
     description: "Tune how fast streamed tokens appear.",
     descriptionKey: "settings.search.streamingSpeed.description",
-    aliases: ["speed", "typewriter", "tokens"],
+    aliases: ["speed", "typewriter", "typewriter speed", "tokens"],
     keywords: ["typing speed", "typewriter speed"],
     kind: "Slider",
   },

@@ -53,7 +53,8 @@ const director = await import("../../../packages/client/src/features/avatars/dir
 const { createSpeechClock, followMouthEnvelope } =
   await import("../../../packages/client/src/features/avatars/director/speech-clock.js");
 const replyText = await import("../../../packages/client/src/features/avatars/director/reply-text.js");
-const { publishAvatarGameLine } = await import("../../../packages/client/src/features/avatars/director/game-line-feed.js");
+const { publishAvatarGameLine } =
+  await import("../../../packages/client/src/features/avatars/director/game-line-feed.js");
 
 // ── Reading the visible reply ──
 const segmentTexts = (text: string, from: number, done: boolean) => {
@@ -1676,7 +1677,8 @@ assert.match(
 );
 // The Expression Engine's pick keeps the message it was for, so a late pick finds its reply.
 assert.equal(
-  (generateSource.match(/addResult\(result\.agentType, \{[^}]*messageId: result\.messageId \?\? null,/gu) ?? []).length,
+  (generateSource.match(/addResult\(\s*result\.agentType,\s*\{[^}]*messageId: result\.messageId \?\? null,/gu) ?? [])
+    .length,
   2,
   "both agent-result paths keep the result's message",
 );

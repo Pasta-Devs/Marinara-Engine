@@ -5999,6 +5999,8 @@
     flex-wrap: nowrap;
     max-width: 100%;
     overflow-x: auto;
+    /* One row: it never scrolls up and down. */
+    overflow-y: hidden;
     scrollbar-width: none;
     /* Room for the buttons' 44 px tap areas, which the scroller would otherwise cut. */
     padding: 0.25rem 0;

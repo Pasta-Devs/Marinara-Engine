@@ -2236,6 +2236,8 @@
    tab scrolls into view (SettingsPage.tsx). */
 .ov-settings__tabs [role="tablist"] {
   flex-wrap: nowrap;
+  /* One row: it never scrolls up and down. */
+  overflow-y: hidden;
   scrollbar-width: thin;
 }
 /* A short window (under 600 px, 200% zoom on a laptop) can't spare the room: the strip scrolls away with the page. */

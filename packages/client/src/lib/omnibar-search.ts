@@ -511,9 +511,7 @@ function scoreText(query: string, values: readonly string[]) {
   const words = query.split(" ");
   if (words.length < 2) return best;
   const all = ` ${values.map(normalizeCandidate).join(" ")}`;
-  return words.every((word) => word.length >= 2 && all.includes(` ${word}`))
-    ? Math.max(best, 100 + query.length - words.length - 1)
-    : best;
+  return words.every((word) => word.length >= 2 && all.includes(` ${word}`)) ? Math.max(best, 100) : best;
 }
 
 function scoreEachText(query: string, values: readonly string[]) {

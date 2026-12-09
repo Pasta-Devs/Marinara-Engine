@@ -254,6 +254,7 @@ export const ENGINE_OWNED_METADATA_KEY_PREFIXES = Object.freeze([
   "semantic",
   "setup",
   "show",
+  "silly",
   "slurp2",
   "spatial",
   "spotify",
