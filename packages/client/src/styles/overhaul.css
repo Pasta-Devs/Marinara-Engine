@@ -9714,6 +9714,8 @@ input.ov-edhead__title:focus {
 [data-overhaul] input[type="search"]::-webkit-search-decoration {
   -webkit-appearance: none;
   appearance: none;
+  /* Safari on a phone still drew its own clear button beside ours (QC panel 7, p3-20). */
+  display: none;
 }
 
 /* Connections quick picker in the composer: a solid menu like the other overhaul popovers, never see-through. */

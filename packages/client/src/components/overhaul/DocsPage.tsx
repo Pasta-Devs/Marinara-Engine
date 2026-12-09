@@ -30,6 +30,7 @@ import { usePackageDocumentation } from "../../hooks/use-capability-packages";
 import { useDocsFind } from "../../hooks/use-docs-find";
 import { applyInlineMarkdown, renderMarkdownBlocks } from "../../lib/markdown";
 import { cn } from "../../lib/utils";
+import { translate } from "../../localization/i18n";
 import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
 import { useOverhaulMobile, useOverhaulStore } from "../../stores/overhaul.store";
 import { useMatchMedia } from "../../hooks/use-match-media";
@@ -346,7 +347,14 @@ export function OverhaulDocsPage({ tabId }: { tabId: string }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [zoomed]);
 
-  const results = search?.results ?? [];
+  // Guides for people using the app first; developer guides after them, as in the guide list (QC panel 7, p3-20).
+  const results = useMemo(() => {
+    const all = search?.results ?? [];
+    return [
+      ...all.filter((result) => !DEVELOPER_DOC_DIRS.has(result.dir.split("/")[0] ?? "")),
+      ...all.filter((result) => DEVELOPER_DOC_DIRS.has(result.dir.split("/")[0] ?? "")),
+    ];
+  }, [search?.results]);
   const findPosition = [Math.max(find.current + 1, 0), find.count].join(" / ");
   // One search box and one results list, shown in the page's own header on a computer and in the guide list on a
   // phone (QC panel 3, F8: the guide list beside the page was a second right-hand column next to the sidebar).
@@ -380,7 +388,11 @@ export function OverhaulDocsPage({ tabId }: { tabId: string }) {
   const resultsList = (
     <ul className="ov-docs__list ov-docs__results">
       {results.map((result) => {
-        const snippet = result.snippets[0] ? plainSnippet(result.snippets[0].text) : "";
+        // A first line that only repeats the guide's title says nothing new: show the next one (p3-20).
+        const sameAsTitle = (text: string) =>
+          text.replace(/^#+\s*/, "").trim().toLowerCase() === result.title.trim().toLowerCase();
+        const shown = result.snippets.map((item) => plainSnippet(item.text)).find((text) => text && !sameAsTitle(text));
+        const snippet = shown ?? "";
         return (
           <li key={result.path}>
             <button
@@ -390,7 +402,8 @@ export function OverhaulDocsPage({ tabId }: { tabId: string }) {
             >
               <span className="ov-docs__result-head">
                 {result.title}
-                <small>{result.matches}</small>
+                {/* A labelled count, not a bare number (p3-20). */}
+                <small>{translate("ui.overhaul.docs.matchCount", { count: result.matches })}</small>
               </span>
               {snippet ? (
                 <span className="ov-docs__snippet">
