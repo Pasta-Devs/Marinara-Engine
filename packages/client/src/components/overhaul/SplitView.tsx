@@ -41,6 +41,7 @@ import {
   ChatSettingsSummary,
   currentTabNow,
   GamePaneToggle,
+  useGamePaneToggleShown,
   TabIcon,
   TabLabel,
   useCurrentTab,
@@ -917,6 +918,7 @@ export function SplitPaneBar({ phone = false }: { phone?: boolean }) {
   const activeChatId = useChatStore((s) => s.activeChatId);
   const chatSettingsOpen = useFloatingWindowStore((s) => s.open[CHAT_SETTINGS_WINDOW_ID] === true);
   const activeChat = current?.kind === "chat" ? chats.find((chat) => chat.id === activeChatId) : undefined;
+  const gamePaneToggleShown = useGamePaneToggleShown(activeChat);
   const send = (action: "swap" | "only" | "close") =>
     window.parent.postMessage({ type: "ov-split", action } satisfies SplitMessage, origin());
 
@@ -971,7 +973,7 @@ export function SplitPaneBar({ phone = false }: { phone?: boolean }) {
           )}
         </button>
       ) : null}
-      {activeChat?.mode === "game" && !phone ? <GamePaneToggle /> : null}
+      {gamePaneToggleShown && !phone ? <GamePaneToggle /> : null}
       <span className="ov-splitbar__fill" />
       <button
         type="button"

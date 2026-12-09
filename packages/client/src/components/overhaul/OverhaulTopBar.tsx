@@ -6,6 +6,7 @@
 // Chat settings, Help, Library and the Library pane toggle on the right.
 // Sidebar collapse controls live here, never over the chat background.
 // ──────────────────────────────────────────────
+import { useGameModeStore } from "../../stores/game-mode.store";
 import { holdSidebarForThreePane } from "../../hooks/use-three-pane-sidebar-fold";
 import {
   requestCloseChatSettings,
@@ -707,6 +708,18 @@ export function TabDraftDot({ tab, current }: { tab: OverhaulTab; current: boole
   );
 }
 
+/**
+ * A game chat still on its setup page has no game pane yet, so it gets no toggle: one there changed nothing on
+ * screen (QC panel 7, p6-13). The same test GameSurface uses to show the setup page: no game made yet, or a game
+ * whose session is still being set up.
+ */
+export function useGamePaneToggleShown(chat: { mode?: string; metadata?: unknown } | undefined): boolean {
+  const setupActive = useGameModeStore((state) => state.isSetupActive);
+  if (chat?.mode !== "game") return false;
+  const meta = (chat.metadata ?? {}) as { gameId?: unknown; gameSessionStatus?: unknown };
+  return !setupActive && !!meta.gameId && meta.gameSessionStatus !== "setup";
+}
+
 /** Game chats: show or hide the right game pane (Party, Inventory, Journal, Map, Sessions). */
 export function GamePaneToggle({ touch = false }: { touch?: boolean }) {
   const { t: localizeUi } = useUiTranslation();
@@ -1119,6 +1132,7 @@ export const OverhaulTopBar = memo(function OverhaulTopBar({ tabRowSlot }: { tab
   useTabBookkeeping(current, chats);
 
   const activeChat = activeChatId ? chats.find((chat) => chat.id === activeChatId) : undefined;
+  const gamePaneToggleShown = useGamePaneToggleShown(activeChat);
   const chatOnScreen = current?.kind === "chat";
   // A narrow split main side shows its chat in its own frame (SplitMainFrame): Chat settings opens there.
   const mainFramed = useSplitMainFrameStore((s) => s.ready);
@@ -1264,7 +1278,7 @@ export const OverhaulTopBar = memo(function OverhaulTopBar({ tabRowSlot }: { tab
                 <span>{localize("Chat settings")}</span>
               </button>
             )}
-            {chatOnScreen && activeChat?.mode === "game" ? (
+            {chatOnScreen && gamePaneToggleShown ? (
               <GamePaneToggle />
             ) : gameTabOpen ? (
               <span className="ov-icon-btn ov-topbar__chat-spacer" aria-hidden="true" />

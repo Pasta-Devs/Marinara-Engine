@@ -607,6 +607,10 @@ function SaveSplit({
     document.addEventListener("pointerdown", close);
     return () => document.removeEventListener("pointerdown", close);
   }, [open]);
+  // A save from the keyboard (Ctrl+S) closes it as well.
+  useEffect(() => {
+    if (busy) setOpen(false);
+  }, [busy]);
   const canBump = version.next !== version.current;
   const keys = (shift: boolean) => (apple ? `${shift ? "⇧" : ""}⌘S` : `Ctrl+${shift ? "Shift+" : ""}S`);
   const choose = (action: () => void) => {
@@ -614,7 +618,14 @@ function SaveSplit({
     action();
   };
   return (
-    <div className="ov-savesplit" ref={wrapRef}>
+    <div
+      className="ov-savesplit"
+      ref={wrapRef}
+      // Save itself (the button beside ⌄) closes the menu too: it sat open after the save (QC panel 7, p6-13).
+      onClickCapture={(event) => {
+        if (open && !(event.target as Element).closest(".ov-savesplit__more, .ov-savesplit__menu")) setOpen(false);
+      }}
+    >
       {children}
       <button
         type="button"

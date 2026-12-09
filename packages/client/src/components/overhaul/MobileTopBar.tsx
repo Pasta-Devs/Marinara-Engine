@@ -39,6 +39,7 @@ import {
   usePublishTopBarHeight,
   DocumentTitle,
   GamePaneToggle,
+  useGamePaneToggleShown,
   useTabLabelText,
 } from "./OverhaulTopBar";
 import { useOverlayFocus } from "../../hooks/use-overlay-focus";
@@ -352,6 +353,7 @@ export function OverhaulMobileTopBar() {
   });
 
   const activeChat = activeChatId ? chats.find((chat) => chat.id === activeChatId) : undefined;
+  const gamePaneToggleShown = useGamePaneToggleShown(activeChat);
   const chatOnScreen = current?.kind === "chat" && activeChat && !sidebarOpen && !rightPanelOpen;
   const titleShowsHome = !sidebarOpen && !browsingOnline && !current;
   const modeLabel = activeChat
@@ -465,7 +467,7 @@ export function OverhaulMobileTopBar() {
           </button>
         ) : null}
         {/* Party, Inventory, Journal, Map and Sessions, as on a computer; the pane opens over the scene. */}
-        {chatOnScreen && activeChat?.mode === "game" ? <GamePaneToggle touch /> : null}
+        {chatOnScreen && gamePaneToggleShown ? <GamePaneToggle touch /> : null}
         {/* Safari's tabs button: the open-tab count, one tap to All Tabs. */}
         <button
           type="button"
