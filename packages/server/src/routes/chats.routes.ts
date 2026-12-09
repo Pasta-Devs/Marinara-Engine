@@ -20,6 +20,7 @@ import {
   planBranchNumbers,
   readHeldCardUpdates,
   type CharacterCardFieldUpdate,
+  type ChatUsageSummary,
   type HeldCardUpdate,
 } from "@marinara-engine/shared";
 import { randomUUID } from "node:crypto";
@@ -166,6 +167,7 @@ import { applyChatModelOverride, readChatModelOverride } from "../services/gener
 import { copyChatImageVersionsForBranch } from "../services/image/chat-image-variants.js";
 import { notifyLongTermMemoryChatBranched } from "../services/generation/long-term-memory-runtime.js";
 import { createAgentsStorage } from "../services/storage/agents.storage.js";
+import { summarizeChatUsage } from "../services/generation/chat-usage.js";
 import { createLorebooksStorage } from "../services/storage/lorebooks.storage.js";
 import {
   cachedPromptDecisionAnswers,
@@ -3203,6 +3205,18 @@ export async function chatsRoutes(app: FastifyInstance) {
   // Total message count for a chat (lightweight, for absolute numbering)
   app.get<{ Params: { id: string } }>("/:id/message-count", async (req) => {
     return { count: await storage.countMessages(req.params.id) };
+  });
+
+  // Tokens this chat used (Chat settings > Usage): its saved replies, every swipe, and its agents' runs.
+  app.get<{ Params: { id: string } }>("/:id/usage", async (req, reply): Promise<ChatUsageSummary | void> => {
+    const chat = await storage.getById(req.params.id);
+    if (!chat || isHomeProfessorMariChat(chat)) return notFound(reply, "Chat not found");
+    const messages = await storage.listMessages(chat.id);
+    const [swipesByMessage, agentRuns] = await Promise.all([
+      storage.getSwipesByMessageId(messages.map((message) => message.id)),
+      createAgentsStorage(app.db).listRunTokensForChat(chat.id),
+    ]);
+    return summarizeChatUsage({ messages, swipesByMessage, agentRuns });
   });
 
   // Older Roleplay messages no summary covers yet, which the next prompt still sends past the recent tail (#8831).

@@ -16,10 +16,19 @@ export function addGenerationUsage(total: LLMUsage | undefined, next: LLMUsage |
     "completionAudioTokens",
     "acceptedPredictionTokens",
     "rejectedPredictionTokens",
+    "cost",
   ] as const) {
     if (total[key] != null || next[key] != null) merged[key] = (total[key] ?? 0) + (next[key] ?? 0);
   }
   return merged;
+}
+
+/**
+ * Claude's native APIs report uncached input separately; OpenAI-compatible and Gemini prompt counts already include
+ * cached input.
+ */
+export function reportsCachedInputSeparately(provider: string): boolean {
+  return provider === "anthropic" || provider === "claude_subscription";
 }
 
 /** One request's occupied context, separate from the sum billed over a turn. */
@@ -28,13 +37,10 @@ export function getRequestContextTokens(usage: LLMUsage | undefined, provider: s
   const count = (value: number | undefined) =>
     typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : 0;
   const total = Math.max(count(usage.totalTokens), count(usage.promptTokens) + count(usage.completionTokens));
-  // Claude's native APIs report uncached input separately; OpenAI-compatible and
-  // Gemini prompt counts already include cached input. Gemini total also includes thinking.
+  // Gemini's total also includes thinking.
   return (
     total +
-    (provider === "anthropic" || provider === "claude_subscription"
-      ? count(usage.cachedPromptTokens) + count(usage.cacheWritePromptTokens)
-      : 0)
+    (reportsCachedInputSeparately(provider) ? count(usage.cachedPromptTokens) + count(usage.cacheWritePromptTokens) : 0)
   );
 }
 
@@ -45,9 +51,7 @@ export function getRequestInputTokens(usage: LLMUsage | undefined, provider: str
     typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : 0;
   return (
     usage.promptTokens +
-    (provider === "anthropic" || provider === "claude_subscription"
-      ? count(usage.cachedPromptTokens) + count(usage.cacheWritePromptTokens)
-      : 0)
+    (reportsCachedInputSeparately(provider) ? count(usage.cachedPromptTokens) + count(usage.cacheWritePromptTokens) : 0)
   );
 }
 

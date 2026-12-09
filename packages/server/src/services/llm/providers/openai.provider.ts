@@ -84,7 +84,14 @@ const GEMINI_UNSIGNED_CALL_SIGNATURE = "skip_thought_signature_validator";
 
 class StreamingUnsupportedError extends LLMHttpError {}
 
+/** A cost the service put in its usage, kept as it came; any other value is no cost, never an estimate. */
+function reportedCost(cost: unknown): { cost?: number } {
+  return typeof cost === "number" && Number.isFinite(cost) && cost >= 0 ? { cost } : {};
+}
+
 type ChatCompletionsUsagePayload = {
+  /** OpenRouter: what the request cost, in US dollars (credits). */
+  cost?: number;
   prompt_tokens?: number;
   completion_tokens?: number;
   total_tokens?: number;
@@ -2201,6 +2208,7 @@ export class OpenAIProvider extends BaseLLMProvider {
       completionAudioTokens: usage.completion_tokens_details?.audio_tokens,
       acceptedPredictionTokens: usage.completion_tokens_details?.accepted_prediction_tokens,
       rejectedPredictionTokens: usage.completion_tokens_details?.rejected_prediction_tokens,
+      ...reportedCost(usage.cost),
     };
   }
 

@@ -533,6 +533,12 @@ export function createAgentsStorage(db: DB) {
       return messages;
     },
 
+    /** Every agent run's saved token count for a chat, for its Usage section. */
+    async listRunTokensForChat(chatId: string) {
+      const rows = await db.select().from(agentRuns).where(eq(agentRuns.chatId, chatId));
+      return rows.map((row) => ({ tokensUsed: row.tokensUsed }));
+    },
+
     /** Get recent custom-agent runs for a chat, newest first. */
     async listCustomRunsForChat(chatId: string, limit = 50) {
       const finiteLimit = Number.isFinite(limit) ? limit : 50;

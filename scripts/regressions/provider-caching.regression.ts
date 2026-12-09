@@ -42,6 +42,8 @@ const server = createServer(async (request, response) => {
             prompt_tokens: 100,
             completion_tokens: 10,
             total_tokens: 110,
+            // OpenRouter reports what the request cost; Chat settings > Usage shows it as reported.
+            cost: 0.00042,
             prompt_tokens_details: { cached_tokens: 60, cache_write_tokens: 5 },
           },
         };
@@ -87,6 +89,7 @@ try {
           enableCaching,
         });
         assert.equal(getRequestContextTokens(result.usage, kind), 110, "compatible prompt counts include cached input");
+        assert.equal(result.usage?.cost, 0.00042, "a reported cost is kept as the service sent it");
         assert.deepEqual(
           requests.at(-1)?.cache_control,
           kind === "openrouter" && enableCaching ? { type: "ephemeral" } : undefined,
