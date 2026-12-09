@@ -9,8 +9,8 @@ Start with **Memory Recall**. It works with no extra setup, because **Marinara's
 | Feature | What it does | Works in |
 | --- | --- | --- |
 | **Memory Recall** | Searches older messages that no longer fit in the prompt for the parts related to what you just said, and adds them. | Every mode |
-| **Chat Summary** | Replaces old messages with short recaps. | Roleplay |
-| **Automatic summarization** | Summarizes each day, then each week. Always on. | Conversation |
+| **Summaries** (Roleplay) | Replaces old messages with short recaps. | Roleplay |
+| **Summaries** (Conversation) | Summarizes each day, then each week. Always on. | Conversation |
 | **Advanced Memory Recall** | Manages the live history, scene summaries and recalled excerpts together. Optional, and used instead of Memory Recall. | Roleplay and Game Mode |
 
 Memory Recall and summaries do different jobs and can run together. Memory Recall and Advanced Memory Recall cannot, so they are one choice in **Chat settings → Memory Recall**: **Memory** is **Off**, **Simple** or **Advanced**.
@@ -98,11 +98,11 @@ The live preview in [Peek Prompt](../chats/peek-prompt.md) does not run Memory R
 - After you change the embedding model, old chunks no longer match. Rebuild them.
 - Deleting a chat's messages also deletes its chunks.
 
-## Chat Summary (Roleplay)
+## Summaries in Roleplay
 
-Chat Summary compresses older messages into short recaps called summary entries. Each entry can be written by AI or by you, and each can be turned on or off. It is for Roleplay chats only.
+In Roleplay, the **Summaries** section compresses older messages into short recaps called summary entries. Each entry can be written by AI or by you, and each can be turned on or off.
 
-Open **Chat settings** and expand **Chat Summary**, under **Lorebooks**. On a computer you can pop it out into its own window. See [Chat Settings Overview](../chats/chat-settings.md#popping-a-section-out-into-its-own-window).
+Open **Chat settings** and expand **Summaries**, under **Lorebooks**. On a computer you can pop it out into its own window. See [Chat Settings Overview](../chats/chat-settings.md#popping-a-section-out-into-its-own-window).
 
 ### Create a summary entry
 
@@ -137,7 +137,7 @@ The **Automatic Summaries** panel keeps summaries current as you chat.
 - **Recent message tail**: keeps this many of the newest messages visible even when hiding is on. The default is 10. Any whole number from 0 up works. 0 hides the whole summarized batch. Higher values make prompts larger and costlier.
 - **Collapse hidden messages**: changes how hidden messages look in the transcript.
 
-The tail limits summarized messages. A summarized message older than the tail is left out of the prompt right away, even before the next summary hides it. An older message that no summary covers yet is still sent, because leaving it out would lose it. When there are such messages, Chat Summary shows how many under **Recent message tail**. Click **Summarize older messages** to summarize them.
+The tail limits summarized messages. A summarized message older than the tail is left out of the prompt right away, even before the next summary hides it. An older message that no summary covers yet is still sent, because leaving it out would lose it. When there are such messages, Summaries shows how many under **Recent message tail**. Click **Summarize older messages** to summarize them.
 
 ### Deleting messages
 
@@ -153,14 +153,14 @@ Remaining messages that a deleted entry hid are shown again, as when you delete 
 
 In a merged group chat, one reply speaks for every character. A part of an entry written for certain characters, such as `{{#if char == "Kaito"}}…{{/if}}`, is kept for every character it applies to and marked with who knows it, for example "known only to Kaito". Parts only the Advanced Memory **Narrator** gets stay out. In one-by-one group chats and one-character chats, each character reads the entries as before, and the Narrator reads every part.
 
-## Automatic summarization (Conversation)
+## Summaries in Conversation
 
 Conversation chats summarize each calendar day, then combine finished weeks into a week summary. The prompt then carries only the week summaries, the current week's day summaries and today's messages. This runs on its own and cannot be turned off.
 
 ### Edit summaries
 
 1. Open a Conversation chat and click **Chat settings**.
-2. Find **Automatic summarization**.
+2. Find **Summaries**.
 3. Click **Edit summaries**.
 
 The window lists weeks first, then days not yet folded into a week. Expand an entry to edit its **Summary** text and its **Key Details** rows.
@@ -204,7 +204,7 @@ For a chat that already has history, click **Prepare existing history** first (s
 
 The default budget is 10% of the default maximum. Changing the maximum later does not change it. The ceiling covers the whole estimated outgoing prompt: instructions, messages, recalled context, tools and attachments. Reply tokens and safety headroom are separate. It is an estimate, not an exact tokenizer or billing limit.
 
-All memory summary calls use **Chat Summary → Maximum output size**, with at least 8,196 output tokens to leave room for reasoning.
+All memory summary calls use **Summaries → Maximum output size** (Roleplay), with at least 8,196 output tokens to leave room for reasoning.
 
 ### Prepare existing history
 
@@ -336,7 +336,7 @@ Game Mode chats turn on Advanced Memory Recall the same way: set **Memory** to *
 | Nothing seems related | Recall adds only closely related memories. Adding nothing is normal. |
 | Memory Recall adds nothing while the chat is short | Expected. Recall adds only messages that no longer fit in the context window. See [What Memory Recall adds](#what-memory-recall-adds). |
 | Recall got worse after switching embedding models | Use the rebuild icon in **Memories for This Chat**. |
-| Summaries are not generating | The chat needs a working text account. Chat Summary uses **Summary Provider**. If none works, generation is skipped. |
+| Summaries are not generating | The chat needs a working text account. Roleplay **Summaries** use **Summary Provider**. If none works, generation is skipped. |
 | AI summaries never appear | **Review agent outputs** may be waiting for your approval. |
 | A summary is stuck | Failed summaries retry after a delay. Run **Summarize older messages** (Roleplay) or **Backfill** (Conversation). |
 | A scene is marked **Check who was there** | Press **Fix**, or open it in **Access memories for this chat** and use **Edit character access**. |

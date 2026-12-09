@@ -202,7 +202,7 @@ const DEEP: Partial<Record<GuideQuestGroupId, Row[]>> = {
       "DC4",
       "Daily summaries",
       "agents/memory.md",
-      "Automatic summarization (Conversation)",
+      "Summaries in Conversation",
       "",
       "Conversations summarize each day. You choose when a day ends and can fill in missing days. A short daily summary keeps months of texting in memory for a fraction of the tokens.",
       "Open a Conversation's summaries and read yesterday's.",

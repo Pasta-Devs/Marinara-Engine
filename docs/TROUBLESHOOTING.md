@@ -269,8 +269,8 @@ If **Fix** stops with an error, check the Helper model's account, then click **R
 
 Summaries need a working text account.
 
-- Roleplay: open **Chat settings → Chat Summary**, confirm an account is set, and use **Summarize older messages** to catch up an older chat.
-- Conversation: open **Automatic summarization** and use **Backfill** to retry failed days.
+- Roleplay: open **Chat settings → Summaries**, confirm an account is set, and use **Summarize older messages** to catch up an older chat.
+- Conversation: open **Chat settings → Summaries** and use **Backfill** to retry failed days.
 - If your chat requires agent write approval, an AI summary waits for your review.
 - A summary that keeps failing, for example from a bad API key, is retried later. Fix the account, then use **Backfill**.
 

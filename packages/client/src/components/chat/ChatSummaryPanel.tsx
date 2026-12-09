@@ -945,6 +945,7 @@ export function ChatSummaryPanel({
       setBatchRun({ completed: 0, total: ordered.length, currentStart: null, currentEnd: null });
 
       let completed = 0;
+      let succeeded = 0;
       let latestEntryIds: string[] | null = null;
       try {
         for (const range of ordered) {
@@ -988,6 +989,7 @@ export function ChatSummaryPanel({
             setEditingEntryId(null);
             setDraftEntry(null);
             completed += 1;
+            succeeded += 1;
           } catch (error) {
             if (controller.signal.aborted || batchRunTokenRef.current !== runToken) break;
             setBatchRanges((current) =>
@@ -997,6 +999,11 @@ export function ChatSummaryPanel({
             );
             completed += 1;
           }
+        }
+
+        // Say it's done and where the new entries are (QC panel 7 p11-12: the run ended without a word).
+        if (succeeded > 0 && batchRunTokenRef.current === runToken && !controller.signal.aborted) {
+          toast.success(localizeUi("ui.chat.summarypopover.summariesAdded", { count: succeeded }));
         }
 
         if (controller.signal.aborted && batchRunTokenRef.current === runToken) {
@@ -1066,6 +1073,7 @@ export function ChatSummaryPanel({
           }
           setEditingEntryId(null);
           setDraftEntry(null);
+          toast.success(localizeUi("ui.chat.summarypopover.summariesAdded", { count: 1 }));
         },
         onError: (error) => toast.error(summaryErrorMessage(error, localizeUi)),
       },

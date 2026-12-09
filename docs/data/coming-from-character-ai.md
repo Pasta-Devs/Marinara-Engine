@@ -48,7 +48,7 @@ See [Message Actions: Edit, Delete, Swipe, Regenerate](../chats/messages.md).
 Every model can read only so much text at once. In a long chat the oldest messages drop out, and the character "forgets" them. Marinara has a few ways to help:
 
 - **Memory Recall** finds older messages that relate to what you just said and adds them back. Start here.
-- **Chat Summary** (Roleplay) replaces old messages with short recaps.
+- **Summaries** (in Roleplay Chat settings) replaces old messages with short recaps.
 - **Lorebooks** hold facts the AI should always know about your world, added when their keywords come up.
 - **Author's Notes** (Roleplay) is a note the AI reads on every reply.
 

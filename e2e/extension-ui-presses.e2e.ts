@@ -160,7 +160,7 @@ test("a browser extension's card keeps the conversation Edit summaries editor an
     });
     expect(seeded.ok()).toBeTruthy();
     await section.getByRole("button", { name: "Edit summaries" }).click();
-    const editor = page.getByRole("dialog", { name: "Automatic summarization", exact: true });
+    const editor = page.getByRole("dialog", { name: "Summaries", exact: true });
     await editor.getByRole("button", { name: day }).click();
     const field = editor.getByRole("textbox").first();
     await expect(field).toHaveValue("Mari found teh key.");
