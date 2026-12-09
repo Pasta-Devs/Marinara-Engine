@@ -563,7 +563,10 @@ test("the Connections menu lists, stars, picks, refreshes and types models witho
     expect(provider.state.calls).toBeLessThanOrEqual(3);
 
     // Any model in two moves: the search finds catalog models of every Connection, and Enter picks it for this chat.
+    // The menu reopens on the account it was left in (#10468), which scopes the search, so start from Starred.
     menu = await openMenu(page, testInfo);
+    await showNow(menu);
+    await menu.locator('[data-switcher-pane="starred"]').click();
     const switcherSearch = menu.locator("[data-switcher-search]");
     await switcherSearch.fill("Delta");
     // Wait for the catalog hit (not just the typed custom-model fallback) before pressing Enter.

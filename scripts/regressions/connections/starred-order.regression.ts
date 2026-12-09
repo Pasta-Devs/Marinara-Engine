@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 
 const { moveInStarOrder, sortByStarOrder, starOrderKey } =
-  await import("../../packages/client/src/lib/starred-order.js");
+  await import("../../../packages/client/src/lib/starred-order.js");
 
 const nano = (model: string) => starOrderKey("nano", model);
 const claude = (model: string) => starOrderKey("claude", model);
