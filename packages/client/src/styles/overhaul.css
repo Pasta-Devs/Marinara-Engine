@@ -1580,6 +1580,8 @@
   color: var(--ov-dim);
   font-size: 0.75rem;
   line-height: 1.4;
+  /* It opens the card too (CardGallery). */
+  cursor: pointer;
 }
 .ov-gallery__note {
   color: var(--ov-muted);
