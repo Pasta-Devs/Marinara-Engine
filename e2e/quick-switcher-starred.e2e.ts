@@ -215,3 +215,104 @@ test("Starred orders across accounts by drag, reopens where it was left, and fol
   expect(writes).toEqual([]);
   expect(errors).toEqual([]);
 });
+
+test("a long Starred list on a phone scrolls while a grip is dragged past its edge (#10468)", async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== "mobile-chromium", "phone touch drag through Chromium's protocol");
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  const many = Array.from({ length: 16 }, (_, i) => `model-${String(i).padStart(2, "0")}`);
+  const first = many[0]!;
+  await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
+  await page.route("**/api/app-settings/feature-model-connections", (route) => route.fulfill({ json: {} }));
+  await page.route("**/api/connection-folders", (route) => route.fulfill({ json: [] }));
+  await page.route("**/api/connections", (route) =>
+    route.fulfill({
+      json: [
+        {
+          id: "nano-anchor",
+          name: "Model 00",
+          model: many[0],
+          provider: "nanogpt",
+          accountId: "nano",
+          createdAt: "2026-01-01T00:00:00.000Z",
+          isDefault: true,
+          pinnedModels: many,
+        },
+      ],
+    }),
+  );
+  await page.route("**/api/connection-accounts", (route) =>
+    route.fulfill({
+      json: [{ id: "nano", name: "NanoGPT", provider: "nanogpt", state: "ok", enabled: true, modelCount: 1 }],
+    }),
+  );
+  await seedUIState(page, {
+    hasCompletedOnboarding: true,
+    sidebarOpen: false,
+    rightPanelOpen: true,
+    rightPanel: "connections",
+    connectionsCollapsed: [],
+    chibiProfessorMariEnabled: false,
+  });
+  await page.addInitScript((v) => localStorage.setItem("marinara:whats-new:seen-version", v), version);
+  await page.goto("/");
+  await openJobsPage(page);
+  await page
+    .locator("[data-connections-panel]")
+    .filter({ visible: true })
+    .locator('[data-defaults-tile="agents"]')
+    .click();
+  const dialog = page.getByRole("dialog");
+  const starred = dialog.locator('[data-switcher-section="starred"]').first();
+  await expect(starred.locator("[data-switcher-entry]")).toHaveCount(16);
+  await dialog.locator("[data-switcher-edit-order]").click();
+  // The list's scroll box: the Starred section's nearest scrolling ancestor.
+  const scrollState = () =>
+    starred.evaluate((section) => {
+      let element: HTMLElement | null = section.parentElement;
+      while (element && getComputedStyle(element).overflowY !== "auto") element = element.parentElement;
+      const rect = element!.getBoundingClientRect();
+      return { bottom: rect.bottom, top: element!.scrollTop, scrolls: element!.scrollHeight > element!.clientHeight };
+    });
+  const start = await scrollState();
+  // The point of the test: the list is longer than the sheet shows.
+  expect(start.scrolls).toBe(true);
+  const box = { y: 0, height: start.bottom };
+  const grip = (await starred.locator(`[data-switcher-order-grip="${many[0]}"]`).boundingBox())!;
+  const x = grip.x + grip.width / 2;
+  const startY = grip.y + grip.height / 2;
+  const edgeY = box.y + box.height - 6;
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y: startY, id: 1 }] });
+  for (let step = 1; step <= 10; step++) {
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchMove",
+      touchPoints: [{ x, y: startY + ((edgeY - startY) * step) / 10, id: 1 }],
+    });
+    await page.waitForTimeout(30);
+  }
+  // Hold at the bottom edge: the list scrolls under the finger.
+  for (let tick = 0; tick < 25; tick++) {
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchMove",
+      touchPoints: [{ x, y: edgeY + (tick % 2), id: 1 }],
+    });
+    await page.waitForTimeout(40);
+  }
+  const held = await scrollState();
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await cdp.detach();
+  await expect(dialog).toBeVisible();
+  // Holding at the edge scrolled the list.
+  expect(held.top).toBeGreaterThan(start.top);
+  const order = await starred
+    .locator("[data-switcher-entry]")
+    .evaluateAll((items) => items.map((item) => item.getAttribute("data-switcher-model")));
+  // The dragged model went well below where it started, past the rows that showed at first.
+  expect(order.indexOf(first)).toBeGreaterThan(6);
+  expect(order.filter((model) => model !== first)).toEqual(many.slice(1));
+  await page.screenshot({ path: `${shots}/long-list-after-drag-${info.project.name}.png` });
+  expect(errors).toEqual([]);
+});

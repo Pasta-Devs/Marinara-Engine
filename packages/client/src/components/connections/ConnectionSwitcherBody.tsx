@@ -903,7 +903,8 @@ export function ConnectionSwitcherBody({
         x,
         y,
         itemSelector: '[data-touch-reorder-item="starred-model"]',
-        rootSelector: "[data-switcher-order-list]",
+        // Past the last row (the list's padding, Recent below) counts as the end of Starred.
+        rootSelector: "[data-switcher-order-list], [data-connection-switcher-scroll]",
         itemCount: list.length,
       });
       if (to !== null)
