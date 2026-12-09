@@ -63,11 +63,11 @@ If the chat has several branches, the dialog says how many and gives two choices
 
 To manage branches without deleting the chat, see [Chat Branches](branches.md).
 
-The app-wide setting **Confirm before deleting** controls these dialogs. It is on by default. Find it in **Settings → General → Confirmations & Help**.
+The app-wide setting **Confirm before deleting** controls these dialogs. It is on by default. Find it in **Settings → General → Confirmations & help**.
 
 ### Recently deleted
 
-Deleted chats wait in **Recently deleted** for 30 days, then they are removed for good. To open it, click **Recently deleted** (the box with an arrow) at the top of the Chats list. On a phone it is in the **⋯** menu beside **New**. You can also open it from **Settings → Data → Backup & Restore → Deleted chats → Open Recently deleted**.
+Deleted chats wait in **Recently deleted** for 30 days, then they are removed for good. To open it, click **Recently deleted** (the box with an arrow) at the top of the Chats list. On a phone it is in the **⋯** menu beside **New**. You can also open it from **Settings → Data → Backup & restore → Deleted chats → Open Recently deleted**.
 
 - **Restore** on a row puts that chat back in the list. **Delete now** removes that one chat for good.
 - **Empty trash** removes every chat in it for good. This can't be undone.

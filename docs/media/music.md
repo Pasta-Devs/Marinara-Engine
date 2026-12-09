@@ -103,7 +103,7 @@ A chat or a character can have its own music folder, so each story plays its own
 
 1. Open the chat and its **Chat settings**.
 2. In the **Music DJ** settings, with the **Custom** player selected, open **Apply to** and choose where the folder is saved.
-3. Click **Choose Folder**, or paste the path into **Music folder on this device**.
+3. Click **Choose folder**, or paste the path into **Music folder on this device**.
 
 | Apply to | Which chats use the folder |
 | --- | --- |
@@ -113,14 +113,14 @@ A chat or a character can have its own music folder, so each story plays its own
 
 Music DJ uses the first folder it finds: this chat's folder, then the character's folder, then the default. A group chat never uses a character's folder. A chat or character folder plays even when the default source is Game Assets.
 
-While a chat plays from Game Assets (it has no folder on this device of its own), **This chat** also shows **Game Assets Music Folder**. Type a subfolder of Game Assets, such as `music/combat`, to play it in this chat only. Leave it empty to use the default.
+While a chat plays from Game Assets (it has no folder on this device of its own), **This chat** also shows **Game Assets music folder**. Type a subfolder of Game Assets, such as `music/combat`, to play it in this chat only. Leave it empty to use the default.
 
 **In use:** shows the folder this chat plays and where it comes from: **This chat**, **From** and the character's name, or **Default**.
 
 - **Use default** removes this chat's folder. The chat then plays the character's folder, or the default.
 - **Unlink from** and the character's name removes the character's folder from every chat.
 
-The same **Apply to** choice appears when you add Music DJ to a chat. A chat's own folder is left out of chat exports, chat setups and **Export Profile** files. Agent exports leave out the default and character folders. Each path points to files on this server, so it means nothing on another one.
+The same **Apply to** choice appears when you add Music DJ to a chat. A chat's own folder is left out of chat exports, chat setups and **Export profile** files. Agent exports leave out the default and character folders. Each path points to files on this server, so it means nothing on another one.
 
 ## Use the music player
 

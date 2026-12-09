@@ -94,7 +94,7 @@ The questions are asked in the Roleplay and Conversation new chat wizards. Quick
 You can also answer after setup, from **Chat settings**:
 
 - The **Persona** picker in a Roleplay or Conversation chat lists **Create your persona** for every card in the chat that offers one. Use it when you skipped the wizard or want a new persona later. See [Choosing Your Persona in a Chat](choosing-your-persona.md).
-- The Player Setup marker next to a character in **Characters** reopens that card's character questions on their own. It opens on the answers the chat already holds, so saving one change leaves the others as they were. Saving also restores an answer you deleted from **Chat Variables**. Other cards' answers are not touched, except a name two cards share, which is one value, so both cards read the new answer.
+- The Player Setup marker next to a character in **Characters** reopens that card's character questions on their own. It opens on the answers the chat already holds, so saving one change leaves the others as they were. Saving also restores an answer you deleted from **Chat variables**. Other cards' answers are not touched, except a name two cards share, which is one value, so both cards read the new answer.
 
 Adding a card with character questions to a running Roleplay or Conversation chat, from **Chat settings** or by dropping it on the chat, asks its questions first. In a Roleplay chat it then offers its greeting with your answers filled in and marked. A Conversation chat has no greeting, so it stops after the questions.
 

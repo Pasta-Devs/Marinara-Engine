@@ -40,7 +40,7 @@ If it did not work: a wrong code or name gives an error or an unchanged text. Ch
 
 ### DeepL API
 
-Pick **DeepL API** and paste your DeepL account key into **DeepL API Key**. A key ending in `:fx` is a free-tier key, and Marinara sends it to DeepL's free service. Any other key is treated as paid.
+Pick **DeepL API** and paste your DeepL account key into **DeepL API key**. A key ending in `:fx` is a free-tier key, and Marinara sends it to DeepL's free service. Any other key is treated as paid.
 
 ```text
 xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx:fx
@@ -86,7 +86,7 @@ In Conversation you can always translate an unsent draft from the composer's smi
 
 **Save translator defaults**, below the toggles, saves this chat's translation settings for new chats in every mode. Settings from the setup wizard and from a chat setup come first. Existing chats keep their own settings. **Forget saved defaults** clears them. [Noodle](../agents/noodle-settings.md#translation) uses the same defaults.
 
-The DeepL API key and the DeepLX URL stay on this Marinara install. Chat exports, exported chat setups and **Export Profile** files leave them out, and importing any of them never sets them. Enter them again after you move a chat to another install.
+The DeepL API key and the DeepLX URL stay on this Marinara install. Chat exports, exported chat setups and **Export profile** files leave them out, and importing any of them never sets them. Enter them again after you move a chat to another install.
 
 ## Translate one message
 

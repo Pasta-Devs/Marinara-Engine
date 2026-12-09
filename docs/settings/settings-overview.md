@@ -6,11 +6,11 @@ Find which part of **Settings** holds a control, set up the **General** tab, and
 
 Open **Library → Settings**: click **Library** at the top right, then **Settings** under the Library list. You can also press <kbd>Ctrl</kbd>+<kbd>K</kbd> (<kbd>⌘</kbd>+<kbd>K</kbd> on a Mac) and type the name of a setting, such as `streaming` or `font`, to jump straight to it. On a phone, Settings is in the Library behind the stack button at the top right.
 
-**Search all settings** at the top of the page finds a setting by name. Type a word such as `delete`, `streaming` or `quotes`, and Marinara jumps to the matching section. Every word you type has to match, in any order. It matches names in your interface language and in English. When nothing matches it says so. For words like `temperature`, `max tokens` or `stop` it says under the results where those live: they are set per chat in **Chat settings → Advanced Parameters**, and per connection.
+**Search all settings** at the top of the page finds a setting by name. Type a word such as `delete`, `streaming` or `quotes`, and Marinara jumps to the matching section. Every word you type has to match, in any order. It matches names in your interface language and in English. When nothing matches it says so. For words like `temperature`, `max tokens` or `stop` it says under the results where those live: they are set per chat in **Chat settings → Advanced parameters**, and per connection.
 
-Settings has ten tabs. On a tablet with no keyboard it has nine: there is no **Shortcuts** tab, and **Touch Gestures** sits at the end of **General**. Under the tabs, a row of buttons jumps to each section of the open tab. On a computer the sections sit in two columns, read top to bottom on the left and then on the right. A section is never split between the columns. On a very wide screen (about 2560 pixels and up, measured on the page itself, so each side of a split view counts on its own) the columns stay at a readable width, and a third column joins them from about 3440 pixels. Settings is then centred on the page with room for the Live preview (below) on every tab, so the title and tabs stay put when you switch tabs.
+Settings has ten tabs. On a tablet with no keyboard it has nine: there is no **Shortcuts** tab, and **Touch gestures** sits at the end of **General**. Under the tabs, a row of buttons jumps to each section of the open tab. On a computer the sections sit in two columns, read top to bottom on the left and then on the right. A section is never split between the columns. On a very wide screen (about 2560 pixels and up, measured on the page itself, so each side of a split view counts on its own) the columns stay at a readable width, and a third column joins them from about 3440 pixels. Settings is then centred on the page with room for the Live preview (below) on every tab, so the title and tabs stay put when you switch tabs.
 
-**Live preview (very wide screens).** On **Appearance**, **Chatting**, **Conversation** and **Roleplay**, a **Live preview** panel sits beside the columns: your last chat of that kind, drawn with your current settings, so a change shows at once. Pick **Roleplay** or **Conversation** at its top. With no chat yet it shows a short sample. Nothing in the preview can be sent or edited. **Hide panel** puts it away on every device you use; **Show panel**, next to the search box, brings it back. Below that width, or when the page is split, there is no panel and Settings looks as it always has. In these guides a path such as **Settings → Chatting → Message Box** means: the **Chatting** tab, the **Message Box** section.
+**Live preview (very wide screens).** On **Appearance**, **Chatting**, **Conversation** and **Roleplay**, a **Live preview** panel sits beside the columns: your last chat of that kind, drawn with your current settings, so a change shows at once. Pick **Roleplay** or **Conversation** at its top. With no chat yet it shows a short sample. Nothing in the preview can be sent or edited. **Hide panel** puts it away on every device you use; **Show panel**, next to the search box, brings it back. Below that width, or when the page is split, there is no panel and Settings looks as it always has. In these guides a path such as **Settings → Chatting → Message box** means: the **Chatting** tab, the **Message box** section.
 
 ### I want to…
 
@@ -18,18 +18,18 @@ Settings has ten tabs. On a tablet with no keyboard it has nine: there is no **S
 | --- | --- |
 | Change the language | **Settings → General → Language** |
 | Choose which widgets show on Home | **Settings → General → Home** |
-| Make text bigger | **Settings → Appearance → Fonts & Text Size** |
-| Change the theme or colors | **Settings → Appearance → Theme**, or a ready-made look in **Settings → Appearance → CSS Themes** |
+| Make text bigger | **Settings → Appearance → Fonts & text size** |
+| Change the theme or colors | **Settings → Appearance → Theme**, or a ready-made look in **Settings → Appearance → CSS themes** |
 | Set a notification sound | **Settings → General → Notifications** |
-| Stop the delete confirmation | **Settings → General → Confirmations & Help** |
-| Replay the tour | **Settings → General → Confirmations & Help → Walkthroughs** |
-| Add quick replies | **Settings → Chatting → Message Box** |
-| Choose the buttons on each message | **Settings → Chatting → Message Buttons** |
-| See every keyboard shortcut | **Settings → Shortcuts → Keyboard Shortcuts** |
-| Turn off touch swipes | **Settings → Shortcuts → Touch Gestures** |
-| Import from SillyTavern | **Settings → Data → SillyTavern Import** |
-| Make a backup | **Settings → Data → Backup & Restore** |
-| Delete my data | **Settings → Data → Delete Data** |
+| Stop the delete confirmation | **Settings → General → Confirmations & help** |
+| Replay the tour | **Settings → General → Confirmations & help → Walkthroughs** |
+| Add quick replies | **Settings → Chatting → Message box** |
+| Choose the buttons on each message | **Settings → Chatting → Message buttons** |
+| See every keyboard shortcut | **Settings → Shortcuts → Keyboard shortcuts** |
+| Turn off touch swipes | **Settings → Shortcuts → Touch gestures** |
+| Import from SillyTavern | **Settings → Data → SillyTavern import** |
+| Make a backup | **Settings → Data → Backup & restore** |
+| Delete my data | **Settings → Data → Delete data** |
 | Update Marinara | **Settings → Advanced → Updates** |
 | Use Marinara from my phone | **Settings → Advanced → Access** and **Security** |
 | Find out why taps feel slow | **Settings → Advanced → Troubleshooting → Show tap timings** |
@@ -39,16 +39,16 @@ Settings has ten tabs. On a tablet with no keyboard it has nine: there is no **S
 
 | Tab | Sections |
 | --- | --- |
-| **General** | **Language**, **Home**, **Confirmations & Help**, **Extras**, **Professor Mari**, **Notifications** |
-| **Chatting** | **Responses**, **Message Box**, **Editing & Swipes**, **Thinking**, **Text Formatting**, **Message Info**, **Message Buttons** |
-| **Shortcuts** | **Keyboard Shortcuts**, **Touch Gestures**. See [Keyboard Shortcuts and Touch Gestures](../home/shortcuts-and-gestures.md). |
-| **Appearance** | **Theme**, **Fonts & Text Size**, **Accessibility**, **Text Colors**, **Layout**, **Effects**, **Backgrounds**, **Chat Buttons & Windows**, **CSS Themes**. See [Appearance Settings](../appearance/appearance-settings.md). |
-| **Conversation** | **Conversation Layout**, **Conversation Background** |
-| **Roleplay** | **Tracker panel**, **Roleplay Messages**, **Avatars**, **Visual Novel** |
-| **Game** | **Game Text**, **Game Art**, **Game Assets**. See [Game Assets](../game/game-assets.md). |
-| **Media** | **Generation Defaults**, **Image Generation**, **Video Generation**, **Prompt Overrides**. Picture sizes (canvases), styles and image prompt templates are in **Library → Chat setups → Image settings**; **Image Generation** here shows what is set and opens it. Until you install the Illustrator agent, this tab only offers to download it. See [Style Profiles](../media/style-profiles.md) and [Prompt Overrides](../prompts/prompt-overrides.md). |
-| **Data** | **SillyTavern Import**, **Backup & Restore**, **Chat Exports**, **Storage Cleanup**, **Delete Data**. See [Backing Up and Restoring Marinara](../data/backup-and-restore.md) and [Clearing or Resetting Your Data](../data/clearing-data.md). |
-| **Advanced** | **Updates**, **Server**, **Timeouts & Retries**, **Custom Request Parameters**, **Lorebooks**, **Security**, **Access**, **Multiplayer**, **Troubleshooting**. See [The Advanced tab](#the-advanced-tab). |
+| **General** | **Language**, **Home**, **Confirmations & help**, **Extras**, **Professor Mari**, **Notifications** |
+| **Chatting** | **Responses**, **Message box**, **Editing & swipes**, **Thinking**, **Text formatting**, **Message info**, **Message buttons** |
+| **Shortcuts** | **Keyboard shortcuts**, **Touch gestures**. See [Keyboard Shortcuts and Touch Gestures](../home/shortcuts-and-gestures.md). |
+| **Appearance** | **Theme**, **Fonts & text size**, **Accessibility**, **Text colors**, **Layout**, **Effects**, **Backgrounds**, **Chat buttons & windows**, **CSS themes**. See [Appearance Settings](../appearance/appearance-settings.md). |
+| **Conversation** | **Conversation layout**, **Conversation background** |
+| **Roleplay** | **Tracker panel**, **Roleplay messages**, **Avatars**, **Visual Novel** |
+| **Game** | **Game text**, **Game art**, **Game assets**. See [Game Assets](../game/game-assets.md). |
+| **Media** | **Generation defaults**, **Image generation**, **Video generation**, **Prompt overrides**. Picture sizes (canvases), styles and image prompt templates are in **Library → Chat setups → Image settings**; **Image generation** here shows what is set and opens it. Until you install the Illustrator agent, this tab only offers to download it. See [Style Profiles](../media/style-profiles.md) and [Prompt Overrides](../prompts/prompt-overrides.md). |
+| **Data** | **SillyTavern import**, **Backup & restore**, **Chat exports**, **Storage cleanup**, **Delete data**. See [Backing Up and Restoring Marinara](../data/backup-and-restore.md) and [Clearing or Resetting Your Data](../data/clearing-data.md). |
+| **Advanced** | **Updates**, **Server**, **Timeouts & retries**, **Custom request parameters**, **Lorebooks**, **Security**, **Access**, **Multiplayer**, **Troubleshooting**. See [The Advanced tab](#the-advanced-tab). |
 
 Personal and External Extensions are not in Settings. They have their own page, **Library → Extensions**. See [Personal Extensions](../extending/personal-extensions.md).
 
@@ -58,12 +58,12 @@ If you turned off **New layout** in **Settings → Appearance → Theme**, Setti
 
 | Classic tab | Holds the new layout's |
 | --- | --- |
-| **General** | General tab, plus **Responses**, **Message Box**, **Editing & Swipes**, **Thinking**, **Text Formatting** and **Game Text** |
-| **Appearance** | Appearance, Conversation and Roleplay tabs, plus **Game Art**, behind four buttons: **App**, **Conversation**, **Roleplay** and **Game** |
+| **General** | General tab, plus **Responses**, **Message box**, **Editing & swipes**, **Thinking**, **Text formatting** and **Game text** |
+| **Appearance** | Appearance, Conversation and Roleplay tabs, plus **Game art**, behind four buttons: **App**, **Conversation**, **Roleplay** and **Game** |
 | **Generations** | Media tab |
-| **Addons** | **CSS Themes** and Personal Extensions |
-| **Imports** | **SillyTavern Import**, **Game Assets** and profile import |
-| **Advanced** | Advanced tab, plus **Message Info**, **Backup & Restore**, **Chat Exports**, **Storage Cleanup** and **Delete Data** |
+| **Addons** | **CSS themes** and Personal Extensions |
+| **Imports** | **SillyTavern import**, **Game assets** and profile import |
+| **Advanced** | Advanced tab, plus **Message info**, **Backup & restore**, **Chat exports**, **Storage cleanup** and **Delete data** |
 
 ## The General tab
 
@@ -71,7 +71,7 @@ If you turned off **New layout** in **Settings → Appearance → Theme**, Setti
 | --- | --- |
 | **Language** | The interface language and the language of these guides. See [Language](#language). |
 | **Home** | One switch per Home widget, under **Built-in**, **Agents** and **Personal**. **Widgets** on Home opens this section. See [Home widgets](../home/welcome.md#home-widgets). |
-| **Confirmations & Help** | **Confirm before deleting**, **Hide chat Help button**, **Feature tips** (with **Show tips again**) and **Walkthroughs**. |
+| **Confirmations & help** | **Confirm before deleting**, **Hide chat Help button**, **Feature tips** (with **Show tips again**) and **Walkthroughs**. |
 | **Extras** | **Achievements**, **Disable seasonal Marinara themes** and **Music Player**. |
 | **Professor Mari** | Search, quick answers, the size of the Search and Professor Mari windows, her permissions and how she looks. See [Professor Mari](../home/professor-mari.md). |
 | **Notifications** | Where notices appear, notification sounds, browser and Android notifications, and push notifications through ntfy. See [Notifications](#notifications). |
@@ -81,11 +81,11 @@ If you turned off **New layout** in **Settings → Appearance → Theme**, Setti
 | Setting | What it does |
 | --- | --- |
 | **Language** | Sets the interface language. It does not change model prompts or chat content. Text not yet translated shows in English. Arabic uses a right-to-left layout. Default: English. |
-| **Documentation Language** | Sets the language of the built-in guides. See below. Default: English. |
+| **Documentation language** | Sets the language of the built-in guides. See below. Default: English. |
 
 The interface languages are Arabic, Simplified Chinese, English, French, German, Hindi, Japanese, Korean, Polish, Brazilian Portuguese, Russian and Spanish. To improve a translation or add a language, see [UI Localization](../development/localization.md).
 
-For **Documentation Language**, English is built in. Choose another language and click **Download & Replace**. Marinara downloads that language pack once and removes the previous one, so it keeps one downloaded language. Guides not yet translated open in English with a small `EN` badge. Docs search works in the active language. Your choice survives updates, and the pack refreshes after an update when its translations changed. If the downloaded guides go missing or break, a **Fix documentation** button appears. It downloads the pack again, or resets the guides to English if the download source cannot be reached.
+For **Documentation language**, English is built in. Choose another language and click **Download & Replace**. Marinara downloads that language pack once and removes the previous one, so it keeps one downloaded language. Guides not yet translated open in English with a small `EN` badge. Docs search works in the active language. Your choice survives updates, and the pack refreshes after an update when its translations changed. If the downloaded guides go missing or break, a **Fix documentation** button appears. It downloads the pack again, or resets the guides to English if the download source cannot be reached.
 
 ### Confirmations, help and extras
 
@@ -134,46 +134,46 @@ If the test fails, Marinara shows a message that says why. The most common cause
 
 ## The Chatting tab
 
-### Message Box and Editing & Swipes
+### Message box and Editing & swipes
 
 | Setting | Section | What it does |
 | --- | --- | --- |
-| **Send on Enter** | Message Box | Picks which modes send when you press Enter. |
-| **Keep guidance after regenerating** | Message Box | Leaves your direction in the message box after a guided regenerate. On by default. |
-| **Add CYOA choices to the message box instead of sending them** | Message Box | Puts a clicked choice in your message box so you can edit it first. |
-| **Quick replies** | Message Box | Adds draft actions beside the Send button. See [Guided Generation and Impersonate](../chats/guided-and-impersonate.md). |
-| **Speech-to-text microphone** | Message Box | Shows a microphone button in chat inputs. |
-| **Show characters in Persona pickers** | Message Box | Lists your characters in persona pickers so you can play as one. |
-| **Up Arrow edits last message** | Editing & Swipes | Press Up Arrow on an empty input to edit the latest message (Ctrl+Up: your own latest message). |
-| **Double-click edits messages** | Editing & Swipes | Double-click a Roleplay message to edit it. |
-| **Left/Right Arrow move between swipes** | Editing & Swipes | Moves between swipes (several answers kept on one message) with arrow keys or a touch swipe. |
-| **Reroll past the newest swipe** | Editing & Swipes | Makes a new reply when you swipe past the newest one. |
-| **Guide swipes/regens with chat input** | Editing & Swipes | Uses your draft as direction when you regenerate. |
-| **Show swipe arrows from the first reply (Conversation)** / **(Roleplay)** | Editing & Swipes | Shows the swipe arrows and the counter from the first reply. When off, they show only after you regenerate. |
-| **Ask before Regenerate on touch screens** | Editing & Swipes | On a phone or tablet, the next Regenerate or new swipe asks "Generate a new reply?" once. Picking **Generate** turns this off again. |
+| **Send on Enter** | Message box | Picks which modes send when you press Enter. |
+| **Keep guidance after regenerating** | Message box | Leaves your direction in the message box after a guided regenerate. On by default. |
+| **Add CYOA choices to the message box instead of sending them** | Message box | Puts a clicked choice in your message box so you can edit it first. |
+| **Quick replies** | Message box | Adds draft actions beside the Send button. See [Guided Generation and Impersonate](../chats/guided-and-impersonate.md). |
+| **Speech-to-text microphone** | Message box | Shows a microphone button in chat inputs. |
+| **Show characters in Persona pickers** | Message box | Lists your characters in persona pickers so you can play as one. |
+| **Up Arrow edits last message** | Editing & swipes | Press Up Arrow on an empty input to edit the latest message (Ctrl+Up: your own latest message). |
+| **Double-click edits messages** | Editing & swipes | Double-click a Roleplay message to edit it. |
+| **Left/Right Arrow move between swipes** | Editing & swipes | Moves between swipes (several answers kept on one message) with arrow keys or a touch swipe. |
+| **Reroll past the newest swipe** | Editing & swipes | Makes a new reply when you swipe past the newest one. |
+| **Guide swipes/regens with chat input** | Editing & swipes | Uses your draft as direction when you regenerate. |
+| **Show swipe arrows from the first reply (Conversation)** / **(Roleplay)** | Editing & swipes | Shows the swipe arrows and the counter from the first reply. When off, they show only after you regenerate. |
+| **Ask before Regenerate on touch screens** | Editing & swipes | On a phone or tablet, the next Regenerate or new swipe asks "Generate a new reply?" once. Picking **Generate** turns this off again. |
 
-**Swipe gestures on touch screens** is in **Settings → Shortcuts → Touch Gestures**. See [The Shortcuts tab](#the-shortcuts-tab).
+**Swipe gestures on touch screens** is in **Settings → Shortcuts → Touch gestures**. See [The Shortcuts tab](#the-shortcuts-tab).
 
-### Message Buttons
+### Message buttons
 
-**Settings → Chatting → Message Buttons** chooses which buttons sit on each message. The rest wait in the **⋯** menu. On phones and tablets, holding a message shows all of them.
+**Settings → Chatting → Message buttons** chooses which buttons sit on each message. The rest wait in the **⋯** menu. On phones and tablets, holding a message shows all of them.
 
 - **Always show the buttons**: with a mouse, every message shows its buttons all the time, not only while the pointer is over it.
 - **Roleplay** / **Conversation** picks which mode you set up. Each mode keeps its own buttons.
 - **Show all** and **Only ⋯** set every button at once. **Defaults** goes back to the starting set.
 - A preview message shows the result. Below it the buttons are grouped: **Top of the message** (free, nothing is sent to the AI, such as **Edit**, **Copy** and **Branch from here**) and **Under the message** (these ask the AI or a voice or translation service, so they can cost money, such as **Regenerate** and **Translate**).
 
-The **Responses** section has **Type out replies as they arrive (streaming)**, **Streaming speed**, **Trim incomplete sentences from the response**, **Add a new line before Continue text** (on by default) and **Messages per page**. See [Sending and Streaming Messages](../chats/sending-and-streaming.md). **Thinking** has **Show Thinking In Messages** and **Don't Collapse Thinking**. For message actions, see [Message Actions](../chats/messages.md).
+The **Responses** section has **Type out replies as they arrive (streaming)**, **Streaming speed**, **Trim incomplete sentences from the response**, **Add a new line before Continue text** (on by default) and **Messages per page**. See [Sending and Streaming Messages](../chats/sending-and-streaming.md). **Thinking** has **Show thinking in messages** and **Don't collapse thinking**. For message actions, see [Message Actions](../chats/messages.md).
 
-### Text Formatting
+### Text formatting
 
-These rules change how chat text is handled in **Settings → Chatting → Text Formatting**. **Bold dialogue in quotes** and **Convert LaTeX symbols** only change how text looks, so your saved messages stay the same. **Quote style** rewrites the quotation marks in text you type and save.
+These rules change how chat text is handled in **Settings → Chatting → Text formatting**. **Bold dialogue in quotes** and **Convert LaTeX symbols** only change how text looks, so your saved messages stay the same. **Quote style** rewrites the quotation marks in text you type and save.
 
 | Setting | What it does |
 | --- | --- |
 | **Bold dialogue in quotes** | Shows text inside quotation marks in bold. On by default. |
 | **Convert LaTeX symbols** | Shows LaTeX math commands as symbols. Code is left alone. On by default. |
-| **Force Solid Colors for Inline Names** | Shows character names inside messages in one solid color instead of a gradient. |
+| **Force solid colors for inline names** | Shows character names inside messages in one solid color instead of a gradient. |
 | **Quote style** | **Straight** keeps plain marks (default). **Typographic** rewrites them as curved quotation marks and apostrophes. |
 
 #### Bold dialogue in quotes
@@ -188,9 +188,9 @@ Some models write math as LaTeX commands. With this on, `\rightarrow`, `\neq`, `
 
 This switch is in **Settings → Advanced → Security**. Off by default. With it off, an image from another website in a message, greeting or card preview shows the website's name and a **Load image** button. This stops a message from contacting other sites on its own. Select **Load image** to show that image. Marinara remembers your choice on all your devices. Turn the setting on to show every image right away. Images stored in Marinara, such as gallery pictures, avatars and sprites, always show.
 
-### Message Info
+### Message info
 
-These switches are in **Settings → Chatting → Message Info**. All are off by default, except **Show context usage** and **Show "older messages not sent" note**.
+These switches are in **Settings → Chatting → Message info**. All are off by default, except **Show context usage** and **Show "older messages not sent" note**.
 
 | Switch | What it does |
 | --- | --- |
@@ -201,12 +201,12 @@ These switches are in **Settings → Chatting → Message Info**. All are off by
 | **Show message numbers** | Shows a number on each message. |
 | **Show "older messages not sent" note** | Shows a note under the newest reply when older messages did not fit the prompt. A cut-off or empty reply still shows its own note. |
 
-**Include reasoning in exports** and **Include private notes in exports** are in **Settings → Data → Chat Exports**. See [Exporting and Importing Chats](../chats/export-import.md).
+**Include reasoning in exports** and **Include private notes in exports** are in **Settings → Data → Chat exports**. See [Exporting and Importing Chats](../chats/export-import.md).
 
 ## The Shortcuts tab
 
-- **Keyboard Shortcuts** lists every key Marinara answers to, grouped by where it works, with **Read the guide**. Press <kbd>?</kbd> while not typing to open it.
-- **Touch Gestures** lists the swipes and pulls on phones and tablets, and holds **Swipe gestures on touch screens** (on by default). Hold a message to open its actions.
+- **Keyboard shortcuts** lists every key Marinara answers to, grouped by where it works, with **Read the guide**. Press <kbd>?</kbd> while not typing to open it.
+- **Touch gestures** lists the swipes and pulls on phones and tablets, and holds **Swipe gestures on touch screens** (on by default). Hold a message to open its actions.
 
 See [Keyboard Shortcuts and Touch Gestures](../home/shortcuts-and-gestures.md) and [Touch gestures](../chats/messages.md#touch-gestures).
 
@@ -214,15 +214,15 @@ See [Keyboard Shortcuts and Touch Gestures](../home/shortcuts-and-gestures.md) a
 
 | Section | What it holds | Read more |
 | --- | --- | --- |
-| **Updates** | **Release Channel**, **Check for Updates** and **Refresh App** | [Upgrading Marinara Engine](../UPGRADING.md) |
-| **Server** | **Restart Server** | |
-| **Timeouts & Retries** | How long to wait for slow backends, and **Retry failed provider calls** | [Server Configuration Reference](../CONFIGURATION.md) |
-| **Custom Request Parameters** | Reusable controls for provider-specific request fields | [Generation Parameters](../prompts/generation-parameters.md) |
+| **Updates** | **Release channel**, **Check for updates** and **Refresh app** | [Upgrading Marinara Engine](../UPGRADING.md) |
+| **Server** | **Restart server** | |
+| **Timeouts & retries** | How long to wait for slow backends, and **Retry failed provider calls** | [Server Configuration Reference](../CONFIGURATION.md) |
+| **Custom request parameters** | Reusable controls for provider-specific request fields | [Generation Parameters](../prompts/generation-parameters.md) |
 | **Lorebooks** | **Stable lorebook picks** and **Lorebook activation stats** | [Feature Switches](../configuration/features.md) |
 | **Security** | The admin secret, **Allow custom Agent imports**, **Allow third-party extension imports** and **Load images from other websites in messages** | [Remote Access](../REMOTE_ACCESS.md#the-admin-secret-and-privileged-actions) |
 | **Access** | The remote login, **Add a device** and what this server lets in | [Remote Access](../REMOTE_ACCESS.md) |
 | **Multiplayer** | Playing one chat together across devices (work in progress) | [Server Configuration Reference](../CONFIGURATION.md) |
-| **Troubleshooting** | **Copy Support Diagnostics**, **Debug mode** (logs model payloads in the server console), **Open Console** and **Show tap timings** | [Troubleshooting](../TROUBLESHOOTING.md#the-app-feels-slow-on-a-phone-or-tablet) |
+| **Troubleshooting** | **Copy support diagnostics**, **Debug mode** (logs model payloads in the server console), **Open console** and **Show tap timings** | [Troubleshooting](../TROUBLESHOOTING.md#the-app-feels-slow-on-a-phone-or-tablet) |
 
 ## How settings sync across devices
 
@@ -234,7 +234,7 @@ Marinara saves most settings on the server, so they follow you between browsers 
 
 The newest change wins. If you open Marinara on a second device soon after a change, its older copy can replace your change. Wait a moment before you switch devices.
 
-Besides **Settings**, these follow you too: how each list is sorted (the chat list and the Library pages), **Message Buttons**, the order and Quick pins of **Chat settings** sections, the Library's **List** view and **Folders** switch, your **Home** widgets, the Agents page's view, recent colours in the colour picker, the AIO viewer's options, and which tours, tips and **What's New** you have already seen.
+Besides **Settings**, these follow you too: how each list is sorted (the chat list and the Library pages), **Message buttons**, the order and Quick pins of **Chat settings** sections, the Library's **List** view and **Folders** switch, your **Home** widgets, the Agents page's view, recent colours in the colour picker, the AIO viewer's options, and which tours, tips and **What's New** you have already seen.
 
 ### Settings that stay on one device
 
@@ -242,12 +242,12 @@ A setting marked **This device only** next to its name is saved in this browser 
 
 | Setting                                                             | Where                                         |
 | ------------------------------------------------------------------- | --------------------------------------------- |
-| **Display Size**, **Chat Font Size**                                | **Settings → Appearance → Fonts & Text Size** |
+| **Display size**, **Chat font size**                                | **Settings → Appearance → Fonts & text size** |
 | **Desktop sidebar width** (also set by dragging the sidebar's edge) | **Settings → Appearance → Layout**            |
-| **New layout**, **Accent pulse**, **RGB Mode**                      | **Settings → Appearance → Theme**             |
+| **New layout**, **Accent pulse**, **RGB mode**                      | **Settings → Appearance → Theme**             |
 | **Reduced paint effects**                                           | **Settings → Appearance → Effects**           |
 | **Roleplay avatars** (avatar style), **Message avatar scale**       | **Settings → Appearance → Avatars**           |
-| **Send on Enter**                                                   | **Settings → Chatting → Message Box**         |
+| **Send on Enter**                                                   | **Settings → Chatting → Message box**         |
 | **Swipe gestures on touch screens**                                 | **Settings → Shortcuts**                      |
 | **Debug mode**, **Show tap timings**                                | **Settings → Advanced → Troubleshooting**     |
 

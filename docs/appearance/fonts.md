@@ -5,22 +5,22 @@ Change the font Marinara uses across the app. Pick the built-in font, add your o
 ## Choosing an app font
 
 1. Open **Settings** and click the **Appearance** tab.
-2. Find the **Fonts & Text Size** section.
+2. Find the **Fonts & text size** section.
 3. Open the **Font** dropdown and pick a font.
 
 The easiest way to get a new font is [Google Fonts](#downloading-from-google-fonts). The default is **Default (Inter)**, a clean font chosen for on-screen reading. Fonts you add appear in the same dropdown below it.
 
 Your font choice syncs across devices. Every browser connected to the same Marinara server switches to it. See [Settings Overview](../settings/settings-overview.md).
 
-Chat widgets have a separate **Font** choice under **Chat Buttons & Windows**. Turn on **Apply preset font** there to use it for messages, input boxes and chat controls too. See [Ready-made chat window styles](appearance-settings.md#chat-buttons--windows).
+Chat widgets have a separate **Font** choice under **Chat buttons & windows**. Turn on **Apply preset font** there to use it for messages, input boxes and chat controls too. See [Ready-made chat window styles](appearance-settings.md#chat-buttons--windows).
 
 ## Adding your own fonts
 
 Before you start: fonts go in a folder on the server. The server is the computer that runs Marinara. If you run Marinara on your own computer, that is the server, and the data folder is where Marinara keeps your data.
 
-1. Click **Open Fonts Folder**, next to the **Font** dropdown, to open `data/fonts/` on the server. Or find the `data/fonts/` folder in Marinara's data folder yourself.
+1. Click **Open Fonts folder**, next to the **Font** dropdown, to open `data/fonts/` on the server. Or find the `data/fonts/` folder in Marinara's data folder yourself.
 2. Copy your font file into it.
-3. Go to **Settings → Appearance → Fonts & Text Size**.
+3. Go to **Settings → Appearance → Fonts & text size**.
 4. Open the **Font** dropdown. Your font is in the list.
 5. Select it. The app text changes at once.
 
@@ -34,7 +34,7 @@ If it did not work: check the file type and that the file is in `data/fonts/` on
 
 The server needs internet access for this.
 
-1. Go to **Settings → Appearance → Fonts & Text Size**.
+1. Go to **Settings → Appearance → Fonts & text size**.
 2. In the **Google Fonts** field, type the exact font name, for example `Fira Code` or `Lora`.
 3. Click **Add**.
 4. Wait for the download. The font then appears in the **Font** dropdown.
@@ -48,7 +48,7 @@ If it did not work, read the error message.
 
 ## Open Fonts Folder
 
-The **Open Fonts Folder** button next to the **Font** dropdown opens `data/fonts/` in the file explorer on the server computer, not on the device you are using. If you run Marinara on your own computer, it opens the folder for you. From a phone or a second computer, copy your font files into the server's `data/fonts/` folder yourself.
+The **Open Fonts folder** button next to the **Font** dropdown opens `data/fonts/` in the file explorer on the server computer, not on the device you are using. If you run Marinara on your own computer, it opens the folder for you. From a phone or a second computer, copy your font files into the server's `data/fonts/` folder yourself.
 
 While the default font is selected, the preset editor's prompt fields and a character's Example Dialogue use a monospace font. Any other font applies to them too. Other prompt fields, such as an agent's prompt template, stay monospace.
 

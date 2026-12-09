@@ -18,13 +18,13 @@ Bring your SillyTavern data into Marinara Engine. Import one file at a time, or 
 
 ## Quick single-file imports
 
-1. Open **Settings → Data → SillyTavern Import**.
+1. Open **Settings → Data → SillyTavern import**.
 2. Click the button for your file type.
-3. Choose the file. **Import Character (JSON/PNG)**, **Import preset (JSON)** and **Import lorebook (JSON)** open the same window as **Import** in the Library, with the same choices and the same report of what came along and what didn't.
+3. Choose the file. **Import character (JSON/PNG)**, **Import preset (JSON)** and **Import lorebook (JSON)** open the same window as **Import** in the Library, with the same choices and the same report of what came along and what didn't.
 
 | Button | File |
 | --- | --- |
-| **Import Character (JSON/PNG)** | A `.json` or `.png` character card. |
+| **Import character (JSON/PNG)** | A `.json` or `.png` character card. |
 | **Import chat (JSONL)** | A `.jsonl` chat log (one JSON record per line, the format SillyTavern saves chats in). |
 | **Import preset (JSON)** | A `.json` preset. |
 | **Import lorebook (JSON)** | A `.json` World Info file. |
@@ -51,8 +51,8 @@ To pick the mode, use the import button at the top of the chat list. Its tooltip
 
 Before you start: the wizard reads files on the server computer. If SillyTavern is on another computer, copy its folder (the one where you installed SillyTavern) to the Marinara computer first. On the Marinara computer the wizard works right away. From another device, set the admin secret and enter it in **Settings → Advanced → Security**. See [Backing Up and Restoring Marinara](backup-and-restore.md) and the "Privileged APIs (ADMIN_SECRET)" section of the [Server Configuration Reference](../CONFIGURATION.md).
 
-1. Open **Settings → Data → SillyTavern Import**.
-2. Click **Import from SillyTavern Folder**.
+1. Open **Settings → Data → SillyTavern import**.
+2. Click **Import from SillyTavern folder**.
 3. Choose your SillyTavern folder. Pick the main folder, usually the one that holds a `data/` or `public/` folder. Use one of these ways:
    - Click **Browse** and pick the folder.
    - If there is no folder chooser (a remote server), an in-app folder browser opens. It lists only folders inside the home folder of the user that runs the server. Click **Select This Folder**.
@@ -78,7 +78,7 @@ If the scan finds characters, three more options appear:
 
 **Regex scripts** (default **Each character**):
 
-- **Each character** keeps each card's scripts scoped to that character. Chats with that character start with **Scoped Regex Scripts** set to **Exclusive**, so the scripts change that character's messages, as in SillyTavern. See [Regex Scripts](../extending/regex-scripts.md#the-per-chat-scoped-regex-scripts-setting).
+- **Each character** keeps each card's scripts scoped to that character. Chats with that character start with **Scoped regex scripts** set to **Exclusive**, so the scripts change that character's messages, as in SillyTavern. See [Regex Scripts](../extending/regex-scripts.md#the-per-chat-scoped-regex-scripts-setting).
 - **Global** adds them to **Library → Regex scripts**, where they run in every chat. See [Regex Scripts](../extending/regex-scripts.md#manage-your-scripts).
 
 **Lorebooks** (default **All**), for lorebooks inside character cards:
@@ -101,13 +101,13 @@ If it did not work:
 - Messages hidden from the AI in SillyTavern stay hidden.
 - Imported items keep the source file's last-changed date, not the date of the import. Each chat message keeps the date SillyTavern saved it with.
 - A chat's **Author's Note** comes along with its depth, frequency and role. If SillyTavern placed it before or after the story string, Marinara adds it in the chat at its depth, and the import says so. A note that was turned off in SillyTavern (frequency 0) stays off. A JSONL export writes the note back in SillyTavern's own keys.
-- A chat file gets your default prompt preset, as a chat you start here does, and a single import names it. With no default preset the chat has none, and the import says so. Pick another in **Chat settings > Prompt Preset**. A chat imported as a branch keeps the open chat's preset.
+- A chat file gets your default prompt preset, as a chat you start here does, and a single import names it. With no default preset the chat has none, and the import says so. Pick another in **Chat settings > Prompt preset**. A chat imported as a branch keeps the open chat's preset.
 - A card's **System Prompt** that holds `{{original}}` replaces the preset's **Main Prompt** in one-character Roleplay chats, as in SillyTavern: `{{original}}` becomes the Main Prompt's text, so it is sent once, and the card leaves its System Prompt out. A Main Prompt that had **Forbid Overrides** on in SillyTavern is kept, and so is the preset's Main Prompt in group chats. A card System Prompt without `{{original}}` is sent inside the card, as before.
 - A chat is linked to the persona SillyTavern used: the persona it was locked to, else the persona with the same name as the chat's user. Import personas in the same run, or make one with that name first. When there is no match, the chat has no persona and the import names the missing persona.
 - A preset keeps SillyTavern's two World Info places. **World Info (before)** and **World Info (after)** become their own sections, so entries set after the character still come after it. A preset that turns one of them off leaves those entries out, as SillyTavern does. A preset with only one World Info spot gets one **World Info** section that sends both. A preset imported before this change has one **World Info** section. To fix it, import it again, or in its **Prompt order** add **Lorebook Marker (Before)** and **Lorebook Marker (After)** where you want them and remove the old **World Info** section.
 - World Info entries placed around SillyTavern's Author's Note go in at depth 4 as system, where the Author's Note is (entries after the note come right behind those before it: their order goes up by 1, and the import says so). Entries placed around the example messages go after the character definitions. The import says how many moved.
-- A preset brings its sampler settings: temperature, Top P, Top K, Min P, frequency and presence penalty, reasoning effort, the assistant prefill and **Squash system messages**. They are the starting values for chats that use the preset; a connection's or chat's own values still win. Max response length and context size stay on your connection, and the import names the file's numbers so you can set them there. Repetition penalty is not kept in presets: the import names its value, and you can set it in **Advanced Parameters** under **Samplers for your own server**, on the connection or the chat. Top A has no setting here and is left out.
-- SillyTavern fills in its marker prompts (Chat History, Char Description, World Info and the like) itself, so some files name them only in the prompt order. Those still get their sections, and the import lists them. Prompt order entries with no prompt in the file are named as left out. A preset with no **Chat History** section sends none of the chat's messages: the import warns about it, and so does **Chat settings > Prompt Preset** while a chat uses it.
+- A preset brings its sampler settings: temperature, Top P, Top K, Min P, frequency and presence penalty, reasoning effort, the assistant prefill and **Squash system messages**. They are the starting values for chats that use the preset; a connection's or chat's own values still win. Max response length and context size stay on your connection, and the import names the file's numbers so you can set them there. Repetition penalty is not kept in presets: the import names its value, and you can set it in **Advanced parameters** under **Samplers for your own server**, on the connection or the chat. Top A has no setting here and is left out.
+- SillyTavern fills in its marker prompts (Chat History, Char Description, World Info and the like) itself, so some files name them only in the prompt order. Those still get their sections, and the import lists them. Prompt order entries with no prompt in the file are named as left out. A preset with no **Chat History** section sends none of the chat's messages: the import warns about it, and so does **Chat settings > Prompt preset** while a chat uses it.
 - Lorebooks are linked as SillyTavern linked them. A card's World Info book is linked to the character, and so are the extra books `settings.json` gives a character. A persona's lorebook is linked to the persona. Books SillyTavern had on for every chat become global. A book that is named but not in the folder or already here is listed, so you can import it and link it in the lorebook's settings. When a card's own lorebook has the same name as its World Info book, only the card's copy is linked.
 - Lorebooks from the folder use SillyTavern's World Info settings from `settings.json`: scan depth, recursive scanning, the recursion step limit (no limit becomes 10, the most here) and the token budget cap. SillyTavern's main budget is a share of the context, which has no match here, so books keep 2048 tokens unless a cap was set.
 - A chat's variables (`{{setvar}}` and `{{getvar}}`) become its chat variables, and each reply's reasoning becomes its thinking.

@@ -15,7 +15,7 @@ Image and video templates are in two places:
 | Where | Templates it covers |
 | --- | --- |
 | **Library → Chat setups → Image settings → Prompts** | Conversation selfies, Game NPC portraits, scene art, storyboard prompts, Maps location artwork, the **Noodle Post Image** template, and other image builders. |
-| **Settings → Media → Prompt Overrides** (**Video Generation Prompt Overrides**) | Game and Gallery scene videos, Conversation video messages, Conversation Call character clips, animated Expression portraits. Until the Illustrator agent is installed, the **Media** tab only offers to download it. |
+| **Settings → Media → Prompt overrides** (**Video generation prompt overrides**) | Game and Gallery scene videos, Conversation video messages, Conversation Call character clips, animated Expression portraits. Until the Illustrator agent is installed, the **Media** tab only offers to download it. |
 
 ## Editing a template
 

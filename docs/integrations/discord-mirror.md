@@ -22,18 +22,18 @@ Keep this URL private. Anyone who has it can post messages to your Discord chann
 
 ## Turn the mirror on
 
-The webhook box is in each chat's settings, inside **Connected Chats**. It is labeled **Discord Mirror**, and its placeholder reads `https://discord.com/api/webhooks/...`.
+The webhook box is in each chat's settings, inside **Connected chats**. It is labeled **Discord mirror**, and its placeholder reads `https://discord.com/api/webhooks/...`.
 
 1. Open the chat you want to mirror.
 2. Open **Chat settings**.
-3. Find the **Connected Chats** section.
+3. Find the **Connected chats** section.
 4. Paste your webhook URL into the input box near the bottom of that section.
 
 The mirror is now on for that chat. To turn it off, clear the box.
 
 If it did not work: a URL that is not a valid Discord webhook shows the red text "Invalid webhook URL format" below the box. Fix the URL and the mirror saves. Marinara checks the URL again on the server when you save.
 
-The webhook URL stays on this Marinara install. Chat exports, exported chat setups and **Export Profile** files leave it out, and importing any of them never turns on a mirror. To mirror a chat you moved to another install, paste the URL again there. A chat setup you saved on this install still sets your mirror when you apply it.
+The webhook URL stays on this Marinara install. Chat exports, exported chat setups and **Export profile** files leave it out, and importing any of them never turns on a mirror. To mirror a chat you moved to another install, paste the URL again there. A chat setup you saved on this install still sets your mirror when you apply it.
 
 ## What gets sent
 

@@ -109,7 +109,7 @@ Entries that share a name are joined in **Order**, separated by new lines. Outle
 
 ## Probability and timing
 
-**Probability** is the chance an entry fires when its keys match. The default is 100%. Set 25% for a one-in-four chance each time. When an entry matched on the last reply but lost its roll, **Active Context** in **Chat settings** lists it under "lost their chance roll on the last reply", with its chance and the keys that matched. The **Keyword test** and the scanner don't roll, so they show it as firing.
+**Probability** is the chance an entry fires when its keys match. The default is 100%. Set 25% for a one-in-four chance each time. When an entry matched on the last reply but lost its roll, **Active context** in **Chat settings** lists it under "lost their chance roll on the last reply", with its chance and the keys that matched. The **Keyword test** and the scanner don't roll, so they show it as firing.
 
 The **Timing** fields control behavior over several messages. All four start unset, which means off.
 
@@ -249,8 +249,8 @@ Folders show as groups only when the list is sorted by **Prompt order** (the def
 | An entry never fires. | Give it keys or make it **Constant**. Check that the lorebook is enabled and active in the chat. |
 | A key worked, then stopped. | Marinara scans only the last few messages (**Scan Depth**, default 2). Raise **Scan Depth**, add **Sticky**, or make the entry **Constant**. |
 | An entry fires in the wrong scenes. | Use **Whole Words**, **Selective** secondary keys, or a character filter. |
-| Important lore gets dropped. | Give it a lower **Order** or raise the **Token Budget**. **Active Context** in **Chat settings** shows what was skipped and why. See [Lorebook Token Budgets and Recursion](token-budgets.md). |
-| The AI ignores an entry. | Check **Active Context** to confirm it activated. A fact far from the latest message has less pull than one placed near the latest message with **@ Depth**. |
+| Important lore gets dropped. | Give it a lower **Order** or raise the **Token Budget**. **Active context** in **Chat settings** shows what was skipped and why. See [Lorebook Token Budgets and Recursion](token-budgets.md). |
+| The AI ignores an entry. | Check **Active context** to confirm it activated. A fact far from the latest message has less pull than one placed near the latest message with **@ Depth**. |
 
 ## Related guides
 

@@ -57,11 +57,11 @@ Open **Chat settings** (top right), go to **Agents**, and find the **Expression 
 
 | Control | What it does |
 | --- | --- |
-| **Sprite Source** | Choose **Expressions**, **Full-body**, or both. One must stay on. |
-| **Expression Size**, **Full-body Size** | Set how big each kind of sprite is. |
-| **Expression Opacity**, **Full-body Opacity** | Set how see-through each kind is. |
+| **Sprite source** | Choose **Expressions**, **Full-body**, or both. One must stay on. |
+| **Expression size**, **Full-body size** | Set how big each kind of sprite is. |
+| **Expression opacity**, **Full-body opacity** | Set how see-through each kind is. |
 | **Default side** | **Left** or **Right**: the side new sprites start on. |
-| **Expression Avatars** | When on, message avatars use the character's current expression sprite. |
+| **Expression avatars** | When on, message avatars use the character's current expression sprite. |
 
 The four size and opacity sliders are saved in this browser only. They do not sync to other devices.
 
@@ -205,7 +205,7 @@ You can also keep a note on one message:
 
 ### Video clips
 
-Before you start: add the Illustrator agent to the chat and choose a video connection under Illustrator's **Scene Videos**.
+Before you start: add the Illustrator agent to the chat and choose a video connection under Illustrator's **Scene videos**.
 
 Turn on **Video clips** to let characters ask for a short clip of a key moment with `[video: subject="the moment" motion="what moves and how the camera moves" characters="names"]`. The model is told to prefer it over `[illustrate]` when the moment is about motion. The clip starts from the picture set by Illustrator's **First frame** (a new Illustrator picture, the character's avatar or sprite, or none). It plays in the reply when ready. A clip is offered only while the **Video Run Interval** allows it, and it counts toward **Videos per reply**.
 
@@ -221,11 +221,11 @@ To get the original back, open the reply's command information and choose **Rest
 
 - On a computer, drag its title bar to move it and an edge to resize it. Pin it to keep it open. **X** closes it to a movable button.
 - On a phone, it starts as a compact window above the messages. Drag its title bar to move it, or an edge or corner to resize it. Pin keeps it open when you tap elsewhere, and lock stops accidental moves.
-- It follows your **Chat widget style** in **Settings → Appearance → Chat Buttons & Windows**. Each chat remembers its layout.
+- It follows your **Chat widget style** in **Settings → Appearance → Chat buttons & windows**. Each chat remembers its layout.
 
 ## CYOA choices
 
-CYOA means Choose Your Own Adventure. The CYOA Choices agent is off by default, and works only in Roleplay. When on, it adds clickable choice buttons after a reply, and clicking one sends it as your next message. Click **Re-roll** for a new set of choices, or **Guided** to type what the new set should do. To combine choices or edit one first, turn on **Add CYOA choices to the message box instead of sending them** in **Settings → Chatting → Message Box**. Clicking a choice then adds its text to your message box.
+CYOA means Choose Your Own Adventure. The CYOA Choices agent is off by default, and works only in Roleplay. When on, it adds clickable choice buttons after a reply, and clicking one sends it as your next message. Click **Re-roll** for a new set of choices, or **Guided** to type what the new set should do. To combine choices or edit one first, turn on **Add CYOA choices to the message box instead of sending them** in **Settings → Chatting → Message box**. Clicking a choice then adds its text to your message box.
 
 ## Troubleshooting
 

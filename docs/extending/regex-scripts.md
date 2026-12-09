@@ -160,11 +160,11 @@ A script can belong to specific characters instead of running everywhere. There 
 
 Opening the full editor from this card leaves the Character Editor. If the character has unsaved changes, the app warns you first.
 
-### The per-chat Scoped Regex Scripts setting
+### The per-chat Scoped regex scripts setting
 
 Deleting a character also deletes the scripts scoped only to it. A script scoped to several characters stays, scoped to the others.
 
-Character-scoped scripts do not run in every chat on their own. A per-chat setting controls them. Open **Chat settings**. The **Scoped Regex Scripts** section appears only when at least one character in that chat has scoped scripts.
+Character-scoped scripts do not run in every chat on their own. A per-chat setting controls them. Open **Chat settings**. The **Scoped regex scripts** section appears only when at least one character in that chat has scoped scripts.
 
 | Mode                   | What happens                                                     |
 | ---------------------- | ---------------------------------------------------------------- |
@@ -186,16 +186,16 @@ Below the modes, the panel lists each character's scoped scripts with a switch f
 
 Marinara reads regex scripts bundled in a SillyTavern character card. When you import a card, the **Regex scripts** option offers two choices:
 
-- **This character** (**Each character** in the folder import, the default): the scripts stay scoped to that character. Chats with that character start with **Scoped Regex Scripts** set to **Exclusive**, so the scripts change that character's messages, as SillyTavern's character scripts do.
+- **This character** (**Each character** in the folder import, the default): the scripts stay scoped to that character. Chats with that character start with **Scoped regex scripts** set to **Exclusive**, so the scripts change that character's messages, as SillyTavern's character scripts do.
 - **Global**: the scripts go to **Library → Regex scripts** (**Presets → Regexes** in the classic layout) and run in every chat.
 
-The choice appears in the single-character import window and in the **Import from SillyTavern Folder** flow. Scripts with an empty pattern or one that fails the safety check are skipped, and so are scripts that run only on slash commands, World Info or reasoning. The import report counts them. A folder import also brings SillyTavern's global scripts from `settings.json`.
+The choice appears in the single-character import window and in the **Import from SillyTavern folder** flow. Scripts with an empty pattern or one that fails the safety check are skipped, and so are scripts that run only on slash commands, World Info or reasoning. The import report counts them. A folder import also brings SillyTavern's global scripts from `settings.json`.
 
 To import a regex `.json` file exported from SillyTavern, open **Library → Regex scripts** and click **Import** at the top. On a character's **Advanced** tab, **Import regexes from JSON** in the **Regex Scripts** card imports scripts for that character. See [Importing from SillyTavern](../data/importing-from-sillytavern.md).
 
 Every install also has a global script, **Clean HTML (Outgoing Prompt)**. It removes HTML from what is sent to the AI and leaves the shown messages alone. Turn it off if a card's HTML must reach the AI.
 
-**Export regexes to JSON** saves all global scripts to one file. Use **Export** while selecting scripts to save only those scripts. A regex JSON export keeps individual script settings. Use **Export Profile** with **Marinara Native** to keep folder membership and pause settings too. See [Export a profile](../data/backup-and-restore.md#export-a-profile). Scripts imported from regex JSON appear at the top level. Move them into a folder after importing.
+**Export regexes to JSON** saves all global scripts to one file. Use **Export** while selecting scripts to save only those scripts. A regex JSON export keeps individual script settings. Use **Export profile** with **Marinara Native** to keep folder membership and pause settings too. See [Export a profile](../data/backup-and-restore.md#export-a-profile). Scripts imported from regex JSON appear at the top level. Move them into a folder after importing.
 
 ### Replace a regex pack
 

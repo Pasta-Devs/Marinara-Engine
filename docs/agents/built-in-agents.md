@@ -42,7 +42,7 @@ A private social app for your characters. Turn characters and personas into Crea
 
 - **Integration**: App in its own **Slurp** tab in **Home**.
 - **Where it works**: Home.
-- **Key settings**: install it, restart when prompted, then open **Home → Slurp**. To let a chat's characters remember recent Slurp posts and messages, turn on **Include Slurp activity** in that chat's **Chat settings**, under **Connected Chats**. Carryover must also be on for that chat mode in Slurp's settings. **Slurp Settings → Autopurge** removes old Slurp media to save space. It is off by default.
+- **Key settings**: install it, restart when prompted, then open **Home → Slurp**. To let a chat's characters remember recent Slurp posts and messages, turn on **Include Slurp activity** in that chat's **Chat settings**, under **Connected chats**. Carryover must also be on for that chat mode in Slurp's settings. **Slurp Settings → Autopurge** removes old Slurp media to save space. It is off by default.
 - **Older names**: older catalogs list it as **Slurp Remastered**, next to the retired **Slurp Legacy**, which gets no more updates.
 - **Full guide**: [Slurp package guide](https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/slurp2/README.md).
 
@@ -105,7 +105,7 @@ Rewrites the latest reply to remove banned words and repetition without changing
 
 - **Phase**: Post-Processing.
 - **Where it works**: Roleplay.
-- **Key settings**: **Banned Words** (default `ozone`), **Prefer In Writing** and **Remove From Writing** text boxes. **Hold Message Until Rewrite** (on by default) hides the reply until the cleanup finishes. Without it, the raw reply shows first and is swapped afterward.
+- **Key settings**: **Banned Words** (default `ozone`), **Prefer In Writing** and **Remove From Writing** text boxes. **Hold message until rewrite** (on by default) hides the reply until the cleanup finishes. Without it, the raw reply shows first and is swapped afterward.
 
 ### Continuity Checker
 
@@ -113,7 +113,7 @@ Fixes concrete logic errors in the latest reply, such as a character in two plac
 
 - **Phase**: Post-Processing.
 - **Where it works**: Roleplay.
-- **Key settings**: **Hold Message Until Rewrite** toggle.
+- **Key settings**: **Hold message until rewrite** toggle.
 
 ### Card Evolution Auditor
 
@@ -166,7 +166,7 @@ Reads the emotion in the latest reply and picks a matching sprite or expression 
 
 - **Phase**: Post-Processing.
 - **Where it works**: Roleplay.
-- **Key settings**: **Sprite Source** (**Expressions**, **Full-body**, or both), an **Expression Avatars** toggle, a **Sprite Owners** picker, and size and opacity sliders. See [Character sprites](../characters/sprites.md).
+- **Key settings**: **Sprite source** (**Expressions**, **Full-body**, or both), an **Expression avatars** toggle, a **Sprite Owners** picker, and size and opacity sliders. See [Character sprites](../characters/sprites.md).
 
 ### Quest Tracker
 
@@ -302,7 +302,7 @@ Makes images and videos. It writes visual prompts for important moments and send
 
 - **Phase**: Post-Processing.
 - **Where it works**: Roleplay.
-- **Key settings**: Illustrator runs once every 5 user and assistant messages by default. Set **Image Run Interval** on each Roleplay chat's card to change this. Automatic clips use **Video Run Interval** when **Illustrator makes** is **Pictures and clips** or **Clips only**. Set **Video Run Interval** to **0** to turn automatic clips off. Settings include **Prompt Model**, **Image style**, **Attach Card Appearance**, and **Send Avatar References**. For the full setup, see [Illustrator agent](../media/illustrator-agent.md).
+- **Key settings**: Illustrator runs once every 5 user and assistant messages by default. Set **Image Run Interval** on each Roleplay chat's card to change this. Automatic clips use **Video Run Interval** when **Illustrator makes** is **Pictures and clips** or **Clips only**. Set **Video Run Interval** to **0** to turn automatic clips off. Settings include **Prompt model**, **Image style**, **Attach card appearance**, and **Send avatar references**. For the full setup, see [Illustrator agent](../media/illustrator-agent.md).
 
 ### Lorebook Keeper
 
@@ -310,7 +310,7 @@ Creates and updates lorebook entries from important facts in your chat, so your 
 
 - **Phase**: Post-Processing.
 - **Where it works**: Roleplay. In Game Mode, a session-end variant called **Game Session Keeper** does the same job.
-- **Key settings**: runs once every 8 user and assistant messages by default. **Target Lorebook** chooses where entries go, with an auto-select option. Advanced prompts can return a writable lorebook name or an alias such as `world`, `npc`, `scene` or `player`. Missing alias destinations are created and linked to the chat. With no destination, the single-lorebook behavior stays.
+- **Key settings**: runs once every 8 user and assistant messages by default. **Target lorebook** chooses where entries go, with an auto-select option. Advanced prompts can return a writable lorebook name or an alias such as `world`, `npc`, `scene` or `player`. Missing alias destinations are created and linked to the chat. With no destination, the single-lorebook behavior stays.
 - **Leave stored messages out of Chat History** (on the chat's Lorebook Keeper card): messages up to the Keeper's last successful run leave Chat History, keeping the newest few (10 by default). They stay in the chat, and their facts reach the prompt through the lorebook. With **Drop old messages in steps** on, they leave a whole step at a time.
 - **Run with summaries** (on the chat's Lorebook Keeper card): with automatic summaries on, the Keeper runs on the same reply as each summary instead of on its own count. Its new entries, and the messages it leaves out of Chat History, then change the prompt on the summary turn, so prompt caching breaks once instead of twice. With automatic summaries off, it runs on its own count.
 
@@ -328,7 +328,7 @@ Adds in-world visual elements to the latest reply, such as a styled note or scre
 
 - **Phase**: Post-Processing.
 - **Where it works**: Roleplay only.
-- **Key settings**: **Hold Message Until Rewrite** toggle.
+- **Key settings**: **Hold message until rewrite** toggle.
 
 ### Music DJ
 
@@ -344,7 +344,7 @@ Reads the narrative and controls connected intimate toys in real time through In
 
 - **Phase**: Post-Processing.
 - **Where it works**: Conversation, Roleplay, and Game.
-- **Key settings**: a **Touch Sensitivity** choice (**Subtle**, **Standard**, or **Intense**) and an **Intiface URL** field. Sensitivity guides the Agent's choices without capping the available `0.0-1.0` intensity range. For the full setup, see [Haptic Feedback setup](../integrations/haptic-feedback.md).
+- **Key settings**: a **Touch sensitivity** choice (**Subtle**, **Standard**, or **Intense**) and an **Intiface URL** field. Sensitivity guides the Agent's choices without capping the available `0.0-1.0` intensity range. For the full setup, see [Haptic Feedback setup](../integrations/haptic-feedback.md).
 
 ### CYOA Choices
 
@@ -352,7 +352,7 @@ Adds clickable "What will you do?" choice buttons after each reply, for a choose
 
 - **Phase**: Post-Processing.
 - **Where it works**: Roleplay.
-- **Key settings**: **Edit** to rewrite the choices and **Re-roll** to generate new ones. **Guided** opens a window where you type what the new choices should do, then re-rolls them to follow it. Turn on **Add CYOA choices to the message box instead of sending them** in **Settings → Chatting → Message Box** to have clicked choices go into your message box.
+- **Key settings**: **Edit** to rewrite the choices and **Re-roll** to generate new ones. **Guided** opens a window where you type what the new choices should do, then re-rolls them to follow it. Turn on **Add CYOA choices to the message box instead of sending them** in **Settings → Chatting → Message box** to have clicked choices go into your message box.
 
 ### Storyboard
 

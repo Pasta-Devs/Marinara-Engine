@@ -2,7 +2,7 @@
 
 Link a Conversation chat to a Roleplay or Game chat so the two share context. A common use: you run a story in one chat and talk about it out of character (OOC) in a Conversation that stays aware of the story.
 
-The **Connected Chats** section of **Chat settings** holds two different features. A **Connected Chats** link is one-to-one and you set it up by hand. **Cross-chat awareness** is a toggle that works on its own and lets a character remember its other Conversation chats.
+The **Connected chats** section of **Chat settings** holds two different features. A **Connected chats** link is one-to-one and you set it up by hand. **Cross-chat awareness** is a toggle that works on its own and lets a character remember its other Conversation chats.
 
 ## How a link works
 
@@ -16,7 +16,7 @@ A link joins one Conversation to one Roleplay or Game chat. Each chat can have o
 Before you start: have both chats ready. See [Managing Your Chat List](managing-chats.md).
 
 1. Open the Conversation chat and open **Chat settings**. See [Chat settings](chat-settings.md).
-2. Open the **Connected Chats** section.
+2. Open the **Connected chats** section.
 3. Click **Link to Roleplay or Game**.
 4. Search for the chat in the picker, then click it.
 
@@ -24,15 +24,15 @@ The section now shows the linked chat's name and mode, with a small unlink butto
 
 If it did not work: only chats that are not already linked appear in the picker. Unlink the other chat first.
 
-To start from a Game chat, open its **Chat settings → Connected Chats**, click **Link to Conversation**, and pick the Conversation. A Roleplay chat has no link button. It shows the link once one exists, so create it from the Conversation side.
+To start from a Game chat, open its **Chat settings → Connected chats**, click **Link to Conversation**, and pick the Conversation. A Roleplay chat has no link button. It shows the link once one exists, so create it from the Conversation side.
 
 ### Remove a link
 
-Open **Chat settings → Connected Chats** and click the unlink button (labeled **Disconnect**). This also clears pending influences and saved notes tied to the link. Deleting a chat disconnects it too.
+Open **Chat settings → Connected chats** and click the unlink button (labeled **Disconnect**). This also clears pending influences and saved notes tied to the link. Deleting a chat disconnects it too.
 
 ## Cross-chat awareness
 
-**Cross-chat awareness** is a toggle in the **Connected Chats** section of a Conversation. Its description reads "Characters know what happens in their other chats". When a character is in more than one Conversation chat, it can remember and mention what happened in the others. Marinara matches those chats by shared character, not by shared user. It is on by default and needs no link.
+**Cross-chat awareness** is a toggle in the **Connected chats** section of a Conversation. Its description reads "Characters know what happens in their other chats". When a character is in more than one Conversation chat, it can remember and mention what happened in the others. Marinara matches those chats by shared character, not by shared user. It is on by default and needs no link.
 
 ## Passing information across the link
 
@@ -44,9 +44,9 @@ Characters write these tags inside their messages. You do not need to do anythin
 | `<note>` | Saves a lasting fact from the Conversation into the story chat. It stays in the story chat's prompt on every turn until you clear it. |
 | `<ooc>` | Lets a Roleplay character step out of the story and reply to the linked Conversation. Marinara posts the text there. |
 
-### Conversation Notes
+### Conversation notes
 
-Saved `<note>` facts appear in a **Conversation Notes** section in the story chat's **Chat settings**. Each note has a delete button. **Clear all notes** removes all of them after you confirm, and this cannot be undone. With no notes, the section says notes wrapped in a `<note>` tag will appear there.
+Saved `<note>` facts appear in a **Conversation notes** section in the story chat's **Chat settings**. Each note has a delete button. **Clear all notes** removes all of them after you confirm, and this cannot be undone. With no notes, the section says notes wrapped in a `<note>` tag will appear there.
 
 ## Switching between connected chats
 

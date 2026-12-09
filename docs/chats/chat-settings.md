@@ -7,7 +7,7 @@
 Open a chat, then click **Chat settings** at the top right. On a phone, or a tablet held upright, tap the sliders icon at the top right. How the sections open depends on the screen:
 
 - **Computer, or a tablet turned sideways**: Chat settings opens as a panel on the right, in place of the sidebar. Click a section's title to open it, and click it again to fold it away. **Edit** at the top lets you reorder, hide or pop out sections, choose **Docked** or **Floating** for the panel, and pick a chat setup. Click **Done** when you finish. **X** closes the panel.
-- **Phone, or a tablet held upright**: a sheet opens (from the bottom on a phone; on a tablet, a full-height sheet on the right that keeps its size as you move between pages) with the most used rows (**Connection**, **Prompt Preset**, **Persona**, **Lorebooks**), switches for **Agents**, **Trackers** and **Translate**, and **All settings**. **All settings** lists every section in groups: **Model**, **People**, **Memory**, **Agents and tools**, **Appearance**, **Writing** and **This chat**. Tap a row to open that section as its own page, and tap the back arrow to return.
+- **Phone, or a tablet held upright**: a sheet opens (from the bottom on a phone; on a tablet, a full-height sheet on the right that keeps its size as you move between pages) with the most used rows (**Connection**, **Prompt preset**, **Persona**, **Lorebooks**), switches for **Agents**, **Trackers** and **Translate**, and **All settings**. **All settings** lists every section in groups: **Model**, **People**, **Memory**, **Agents and tools**, **Appearance**, **Writing** and **This chat**. Tap a row to open that section as its own page, and tap the back arrow to return.
 
 Chat settings does not open by itself when you create a chat. After the first reply in your first chat, once you have stopped typing and tapping for a few seconds, a small tip points at **Chat settings**; click **Got it**. If you open Chat settings first, the tip never shows. The **?** Help button in the chat opens a help overlay that numbers the parts of the chat and explains the icons under messages. Click or tap anywhere to close it. **Hide Help button permanently**, at the bottom of the overlay, removes the Help button from your chats.
 
@@ -32,7 +32,7 @@ On a phone or tablet, the field is at the top of the Quick page and **All settin
 Pin the sections you use most so they are one tap away.
 
 - **Pin a section:** On a computer, point at a section's title and click the pin beside it. On a phone or tablet, open the section's page and tap the pin in its header, beside the close button. In **Edit**, each row has a pin beside the eye.
-- **Phone and tablet:** the Quick page shows your pinned sections, then the **Agents**, **Tracker panel** and **Translate** switches and **All settings**. It starts with Connection, Prompt Preset, Persona and Lorebooks.
+- **Phone and tablet:** the Quick page shows your pinned sections, then the **Agents**, **Tracker panel** and **Translate** switches and **All settings**. It starts with Connection, Prompt preset, Persona and Lorebooks.
 - **Computer:** switch between **Quick** and **All** beside the search field. Quick shows only your pinned sections, then the same **Agents**, **Tracker panel** and **Translate** switches as on a phone, with **All settings** at the end. All is the default.
 - **Order:** drag sections in **Edit**. Quick follows the same order.
 
@@ -45,22 +45,22 @@ Which sections you see depends on the chat mode. The **Impersonate** section is 
 - Chat setup: Applies or saves a bundle of chat settings. On a computer it is under **Edit**. See [Chat Setups](settings-profiles.md). (Conversation, Roleplay.)
 - **Search messages**: Finds messages by words, or by `#` and a message number. Its **Bookmarks** and **Trash** tabs list bookmarked and deleted messages. (Not Game.)
 - **Chat name**: The name in your chat list. Click it to rename. It is never sent to the model.
-- **Chat Branches**: Switch, rename, export and import branches. See [Chat Branches](branches.md).
+- **Chat branches**: Switch, rename, export and import branches. See [Chat Branches](branches.md).
 - **Connection**: Which model answers in this chat. See below.
-- **Prompt Preset**: The saved prompt structure for this chat. In a game, it also holds the story style, violence, content boundaries and rating guidelines. See [Change them during a game](../game/getting-started.md#change-them-during-a-game).
-- **Advanced Parameters**: Overrides generation settings such as temperature for this chat. See [Generation Parameters](../prompts/generation-parameters.md).
+- **Prompt preset**: The saved prompt structure for this chat. In a game, it also holds the story style, violence, content boundaries and rating guidelines. See [Change them during a game](../game/getting-started.md#change-them-during-a-game).
+- **Advanced parameters**: Overrides generation settings such as temperature for this chat. See [Generation Parameters](../prompts/generation-parameters.md).
 - **Persona**: Who you play. See [Choosing Your Persona in a Chat](../characters/choosing-your-persona.md). (Conversation, Roleplay.)
 - **Characters**: The characters in the chat. (Conversation, Roleplay.)
 - **Wardrobe**: The outfit and Form each character and your persona wear in this chat. Each item's menu shows its description. With no outfit picked, a card's default outfit is worn and the menu reads **Default (name)**; **None** takes it off. A Form with its own text takes the default off too. The default is also listed by its name: picking it there wears it as a full outfit, with its reminder after the chat history, over any Form. The expand button next to a worn item shows it in full, and **Edit in card** opens the card at that item. See [Dress a character with the wardrobe](../characters/creating-and-editing-characters.md#dress-a-character-with-the-wardrobe). (Shown only when a card in the chat has a wardrobe.)
 - **Ruleset**: Plays the chat by a tabletop ruleset, with dice checks and character sheets. See [Roleplay: Playing by a Ruleset](../roleplay/rulesets.md). (Roleplay.)
 - **Party**: Replaces **Persona** and **Characters** in one place. (Game.)
-- **Group Chat**: Who speaks in a group. See [Group Chats](group-chats.md). (Chats with more than one character.)
-- **Scoped Regex Scripts**: Per-chat control for regex scripts that belong to a character. See [Regex Scripts](../extending/regex-scripts.md#the-per-chat-scoped-regex-scripts-setting). (Shown only when a chat character has scoped scripts.)
-- **Chat Variables**: Named text you reuse with `{{name}}`. See below.
-- **Connected Chats**: Links a chat to another. See [Connected Chats](connected-chats.md).
+- **Group chat**: Who speaks in a group. See [Group Chats](group-chats.md). (Chats with more than one character.)
+- **Scoped regex scripts**: Per-chat control for regex scripts that belong to a character. See [Regex Scripts](../extending/regex-scripts.md#the-per-chat-scoped-regex-scripts-setting). (Shown only when a chat character has scoped scripts.)
+- **Chat variables**: Named text you reuse with `{{name}}`. See below.
+- **Connected chats**: Links a chat to another. See [Connected Chats](connected-chats.md).
 - **Lorebooks**: Attaches world facts. See [Lorebooks Overview](../lorebooks/overview.md).
 - **Chat Summary**: Reviews and creates summaries. See [Memory Recall and Chat Summaries](../agents/memory.md#chat-summary-roleplay). (Where summaries apply.)
-- **Active Context**: Shows the lorebooks and context active in this chat. See [Token Budgets and Recursion](../lorebooks/token-budgets.md#seeing-skipped-entries-in-active-context).
+- **Active context**: Shows the lorebooks and context active in this chat. See [Token Budgets and Recursion](../lorebooks/token-budgets.md#seeing-skipped-entries-in-active-context).
 - **Agents**: Turns on helpers. See [Agents: AI Helpers for Your Chats](../agents/agents-overview.md).
 - **Agent activity**: Shows what agents did. Re-run trackers, retry or stop agents, clear trackers. See [Agent activity](../roleplay/getting-started.md#agent-activity). (Roleplay, with agents or Advanced Memory on.)
 - **Author's Notes**: A note the model reads every turn. See [Author's Notes](../roleplay/getting-started.md#authors-notes). (Roleplay.)
@@ -69,11 +69,11 @@ Which sections you see depends on the chat mode. The **Impersonate** section is 
 - **Widgets**: Which HUD widgets show in the game. (Game.)
 - **Impersonate**: Settings for the `/impersonate` command. (Roleplay.)
 - **Memory Recall**: Remembers earlier parts of the chat. See [Memory Recall and Chat Summaries](../agents/memory.md). (Not in the Lite version.)
-- **Function Calling**: Lets the model use tools (functions) in this chat.
+- **Function calling**: Lets the model use tools (functions) in this chat.
 - **Translation**: Automatic message translation. See [Message Translation](../integrations/message-translation.md).
 - **Usage**: The tokens this chat used, and the cost where the service reports one. See [See what a chat used](#see-what-a-chat-used).
 
-Conversation chats also have Autonomous Messaging (characters message you first), Commands (actions characters take on their own) and notes sections. They are covered in [Conversation Mode: Getting Started](../conversation/getting-started.md).
+Conversation chats also have Autonomous messaging (characters message you first), Commands (actions characters take on their own) and notes sections. They are covered in [Conversation Mode: Getting Started](../conversation/getting-started.md).
 
 ## Choose the model for a chat
 
@@ -107,7 +107,7 @@ The **Usage** section, at the end of Chat settings, adds up the tokens this chat
 
 A chat variable is a name for a piece of text. For example, add `char1` with the value `Mary`, then write `{{char1}} walks in.` in a message. The model reads "Mary walks in."
 
-1. Open **Chat settings** and the **Chat Variables** section.
+1. Open **Chat settings** and the **Chat variables** section.
 2. Tap **Add variable**, then fill in the row's **name** and **value**.
 3. Press <kbd>Enter</kbd> or click outside the field to save. The trash button removes a variable.
 
@@ -141,10 +141,10 @@ Windows stay inside the chat area. A window or button can sit beside the message
 
 These buttons are in the title bar.
 
-- **Help** (the **?**) shows labels that explain the chat's controls. On a phone it closes Chat settings first. To hide it, turn on **Settings → General → Confirmations & Help → Hide chat Help button**.
+- **Help** (the **?**) shows labels that explain the chat's controls. On a phone it closes Chat settings first. To hide it, turn on **Settings → General → Confirmations & help → Hide chat Help button**.
 - **Reset view** (the circular arrow) asks you to confirm, then restores this chat's starting layout: popped-out sections go back, and window sizes, positions, pins and locks reset.
 - **Favorite layout** (the star) saves this arrangement for new chats. See [Choosing a layout for new chats](#choosing-a-layout-for-new-chats).
-- **Tracker panel** (the die) turns the panel on or off in a Roleplay chat that uses agents or Advanced Memory. It is in the title bar whether Chat settings is docked or floating. The **Tracker panel** switch in the **Quick** view (next to **Agents** and **Translate**) and the **Tracker panel** row in **Agents → Trackers Control** are the same switch, and "tracker" in **Find a setting** or **Ctrl+K** finds it. On a computer the panel opens beside the chat (over the chat's edge on an iPad held sideways). On a phone or upright tablet, the scene strip under the top bar opens it. It also changes the Tracker panel preference in **Settings → Roleplay → Tracker panel**.
+- **Tracker panel** (the die) turns the panel on or off in a Roleplay chat that uses agents or Advanced Memory. It is in the title bar whether Chat settings is docked or floating. The **Tracker panel** switch in the **Quick** view (next to **Agents** and **Translate**) and the **Tracker panel** row in **Agents → Trackers control** are the same switch, and "tracker" in **Find a setting** or **Ctrl+K** finds it. On a computer the panel opens beside the chat (over the chat's edge on an iPad held sideways). On a phone or upright tablet, the scene strip under the top bar opens it. It also changes the Tracker panel preference in **Settings → Roleplay → Tracker panel**.
 
 When the Tracker panel is not shown, desktop trackers use the [Trackers window](../roleplay/hud-and-trackers.md#the-trackers-window). With little room beside your messages, it starts as a small **Trackers** button. Use the die to show the Tracker panel again.
 
@@ -203,19 +203,19 @@ The star beside **Reset view** makes your current arrangement the starting layou
 
 1. Arrange the windows and buttons. Put tools inside Chat settings or pop them out.
 2. Hide the layout tips if new chats should hide them too.
-3. Click the star. It fills in when the current layout, tips and Scoped Regex Scripts mode match your saved favorite.
+3. Click the star. It fills in when the current layout, tips and Scoped regex scripts mode match your saved favorite.
 
-The favorite saves positions, sizes, pins, locks, popped-out or docked tools, the layout tips choice and the chat's [Scoped Regex Scripts](../extending/regex-scripts.md#the-per-chat-scoped-regex-scripts-setting) mode. A chat on **Use preset default** saves no mode, so new chats follow their prompt preset. Characters, model, AI settings and messages stay with the chat.
+The favorite saves positions, sizes, pins, locks, popped-out or docked tools, the layout tips choice and the chat's [Scoped regex scripts](../extending/regex-scripts.md#the-per-chat-scoped-regex-scripts-setting) mode. A chat on **Use preset default** saves no mode, so new chats follow their prompt preset. Characters, model, AI settings and messages stay with the chat.
 
 To replace the favorite, change the arrangement and click the star again. To stop using it, click the filled star. This only affects chats you create afterward.
 
-A chat setup with its own saved layout takes priority over the favorite when applied. A chat setup without one leaves the favorite arrangement in place. Chat setups still apply their own layout tips setting and Scoped Regex Scripts mode. See [Chat Setups](settings-profiles.md#favorite-window-layouts).
+A chat setup with its own saved layout takes priority over the favorite when applied. A chat setup without one leaves the favorite arrangement in place. Chat setups still apply their own layout tips setting and Scoped regex scripts mode. See [Chat Setups](settings-profiles.md#favorite-window-layouts).
 
 After an upgrade from an older version, your old arrangement of tool buttons is already starred for all three modes, until you replace or clear it. A fresh installation has the tools inside Chat settings and no favorite.
 
 ## Changing how chat windows look
 
-Open **Settings → Appearance → Chat Buttons & Windows** and find **Chat widget style**. **Default** keeps the Marinara look. **Dottore** uses icy blues, pale metal and cut corners. **Prof. Mari** uses gemstone blues, warm gold and arched frames. Both follow light and dark mode and style the movable buttons, windows and sections in all three chat modes.
+Open **Settings → Appearance → Chat buttons & windows** and find **Chat widget style**. **Default** keeps the Marinara look. **Dottore** uses icy blues, pale metal and cut corners. **Prof. Mari** uses gemstone blues, warm gold and arched frames. Both follow light and dark mode and style the movable buttons, windows and sections in all three chat modes.
 
 - **Font**, **Shape** and three color pickers below the presets mix the look. Fonts installed in Marinara appear in the font list. Choosing a preset again resets the font, shape and custom colors.
 - **Button size (px)** sets the size of movable chat buttons, from 32 to 96. An empty field keeps the default.

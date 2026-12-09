@@ -74,11 +74,11 @@ await runNamedCases([
   },
   {
     // QC Dec 8 p10-08: the Illustrator card's switches.
-    name: "the Illustrator's Attach Card Appearance and Send Avatar References are found inside its card",
+    name: "the Illustrator's Attach card appearance and Send avatar references are found inside its card",
     run: () => {
       for (const [query, label] of [
-        ["attach card", "Attach Card Appearance"],
-        ["avatar references", "Send Avatar References"],
+        ["attach card", "Attach card appearance"],
+        ["avatar references", "Send avatar references"],
       ] as const) {
         const found = searchChatSettings(query, roleplaySections, localize, roleplay).find(
           (result) => result.label === label,
@@ -169,7 +169,7 @@ await runNamedCases([
   {
     name: "a row for a section every mode has shows only in the modes that show it, and Lite drops what it never shows",
     run: () => {
-      const functionCalling = [{ id: "function-calling", title: "Function Calling" }];
+      const functionCalling = [{ id: "function-calling", title: "Function calling" }];
       const dice = (mode: "roleplay" | "game") =>
         searchChatSettings("dice", functionCalling, localize, { mode }).map((result) => result.label);
       // "Let the model use tools" is in every mode (its description mentions dice rolls); the dice switches are Game's.

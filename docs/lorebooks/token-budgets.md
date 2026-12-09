@@ -44,10 +44,10 @@ When more entries match than a budget allows, Marinara adds entries in this orde
 
 Marinara adds each entry that still fits. When one does not fit, it skips that entry and keeps checking the rest, so a smaller entry can still get in after a larger one was skipped.
 
-## Seeing skipped entries in Active Context
+## Seeing skipped entries in Active context
 
 1. Open **Chat settings**.
-2. Expand **Active Context**. It shows the most recent lorebook scan.
+2. Expand **Active context**. It shows the most recent lorebook scan.
 
 If matching entries were skipped, a notice at the top reads "N matching lore entries were skipped by token budget." It names each budget that skipped entries and where to change it. Expand it to see each skipped entry, its lorebook, its matched keywords, its estimated size and how much of the budget was used. The reason is one of these.
 
@@ -60,7 +60,7 @@ If matching entries were skipped, a notice at the top reads "N matching lore ent
 
 An entry with blank text, or text that macros turn into nothing, is not listed. Its macros still run, so a `{{setvar}}` in it still sets the variable. With both budgets at 0, only the location cap can list skipped entries.
 
-If large lorebooks keep being skipped, **Active Context** suggests the **Knowledge Retrieval** or **Knowledge Router** agents. See [Knowledge Sources](../agents/knowledge-sources.md). These often fit big lorebooks better than a higher cap.
+If large lorebooks keep being skipped, **Active context** suggests the **Knowledge Retrieval** or **Knowledge Router** agents. See [Knowledge Sources](../agents/knowledge-sources.md). These often fit big lorebooks better than a higher cap.
 
 ## Recursive scanning
 

@@ -15,7 +15,7 @@ If it did not work: with no model set for the chat, the reply fails at once with
 
 ### Send on Enter
 
-Find it in **Settings → Chatting → Message Box**. There is one toggle per chat mode, saved on the device you set it on, so a phone and a computer can differ.
+Find it in **Settings → Chatting → Message box**. There is one toggle per chat mode, saved on the device you set it on, so a phone and a computer can differ.
 
 | Chat mode     | Default | When off                                                                                                                             |
 | ------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------ |
@@ -33,7 +33,7 @@ Roleplay is off by default because roleplay messages are often long and need lin
 
 Marinara accepts images, PDF files, and plain text files (`.txt`, `.md`, `.markdown`, `.json`, `.jsonl`, `.csv`, `.log`, `.xml`, `.yaml`, `.yml`). Each file must be 20 MB or smaller. Marinara rejects a larger file or an unsupported type with a note.
 
-A model can see an image only if it supports vision. For a text-only model, turn on **Image captioning** in **Chat settings → Advanced Parameters**. It is off by default. Marinara then describes each image in text, with a model you pick, and sends that description in place of the image.
+A model can see an image only if it supports vision. For a text-only model, turn on **Image captioning** in **Chat settings → Advanced parameters**. It is off by default. Marinara then describes each image in text, with a model you pick, and sends that description in place of the image.
 
 ## Show a gallery image inside a message
 
@@ -97,7 +97,7 @@ Marinara rewrites some other errors into a next step:
 
 | Cause                                             | What the toast tells you                                                               |
 | ------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| The model rejects a parameter it does not support | Open **Chat settings → Advanced Parameters** and turn off **Send** for that parameter. |
+| The model rejects a parameter it does not support | Open **Chat settings → Advanced parameters** and turn off **Send** for that parameter. |
 | The model requires a parameter that is off        | Turn **Send** back on in the same place.                                               |
 | The reply came back empty                         | Send your message again.                                                               |
 | A reply is already generating                     | Wait, or stop it with the stop button.                                                 |

@@ -507,7 +507,7 @@ No path of active parents, children and available direct links connects the curr
 
 ### Automatic artwork prompts include unwanted material
 
-- Game genre always appears: open **Settings → Media → Prompt Overrides → Maps location artwork**, remove `${genreLine}` and save.
+- Game genre always appears: open **Settings → Media → Prompt overrides → Maps location artwork**, remove `${genreLine}` and save.
 - Campaign style appears when it should be off: check **Chat settings → Illustrator → Use campaign art style**. When off, `${campaignArtStyle}` and `${campaignArtStyleLine}` are empty.
 - A parent landmark appears in every child image: avoid `${parentLocationDescription}` and `${locationPath}` in the template unless needed.
 - The negative prompt has unexpected text: edit the negative field before confirming, then check the global negative image setting. The Maps template builds only the positive prompt.

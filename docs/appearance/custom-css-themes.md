@@ -10,22 +10,22 @@ A theme is a block of CSS, the code web pages use for colors, fonts and spacing,
 
 ## Where to find themes
 
-Open **Library → Settings → Appearance** and click **CSS Themes** in the row of sections. In the classic layout it is **Settings → Addons → Theme Library**.
+Open **Library → Settings → Appearance** and click **CSS themes** in the row of sections. In the classic layout it is **Settings → Addons → Theme Library**.
 
 The section has:
 
 - **Create Theme** and **Import File** at the top.
 - **Allow themes with HTML (I accept the risk)**, off by default. See [Themes with HTML](#themes-with-html).
-- **Installed Themes**: **Default Theme**, then your own themes, then the starter themes you downloaded.
+- **Installed themes**: **Default Theme**, then your own themes, then the starter themes you downloaded.
 - **Browse the theme gallery**: the starter themes you can download.
 
 ## Starter themes
 
 Starter themes aren't part of the install, so they take no space until you want one. They live in the theme gallery, and Marinara downloads a theme only when you pick it.
 
-1. Click **Browse the theme gallery** under **Installed Themes**. Marinara needs an internet connection for this.
+1. Click **Browse the theme gallery** under **Installed themes**. Marinara needs an internet connection for this.
 2. Each theme shows a preview, a short description, its size and its tags.
-3. Click **Download** next to the ones you like. They appear under **Starter themes** in **Installed Themes**, ready to switch on.
+3. Click **Download** next to the ones you like. They appear under **Starter themes** in **Installed themes**, ready to switch on.
 
 | Theme | Look |
 | --- | --- |
@@ -54,7 +54,7 @@ When the gallery has a newer version of a theme you downloaded, the theme shows 
 Downloaded starter themes are read-only, so they always stay as they were made. Each has four buttons:
 
 - **(i) Credits and licences**: who made the art and fonts, and how you may reuse them.
-- **Clone + Edit** (the copy icon): makes your own copy, such as "Petal OS (my copy)", and opens it in the editor.
+- **Clone + edit** (the copy icon): makes your own copy, such as "Petal OS (my copy)", and opens it in the editor.
 - **Export** (the upload icon): saves the theme as a file.
 - **Remove** (the bin icon): removes the theme from this install. You can download it again from the gallery any time.
 
@@ -62,11 +62,11 @@ You can also get the theme files without the app: they're in the `themes` folder
 
 ## Activating a theme
 
-1. Click a theme's name in **Installed Themes**. The theme turns on in this browser tab.
+1. Click a theme's name in **Installed themes**. The theme turns on in this browser tab.
 2. A bar asks **Keep this theme?** and counts down from 30 seconds. Pointing at the bar, or using the app to see how the theme looks, pauses the countdown.
 3. Click **Keep theme** to keep it. It now shows on your other devices too. Click **Go back**, or let the countdown run out, to return to your previous look.
 
-Click **Default Theme** to turn custom themes off. **Reset Appearance**, at the top of **Settings → Appearance → Theme**, also turns the theme off.
+Click **Default Theme** to turn custom themes off. **Reset appearance**, at the top of **Settings → Appearance → Theme**, also turns the theme off.
 
 To use a different theme on one device only, set **Look on this device** to **Only this device** in **Settings → Appearance → Theme** first.
 
@@ -98,7 +98,7 @@ Some themes add a small HTML box to every message, called a message template. Ma
 
 ## Creating a theme
 
-Click **Create Theme**, or **Clone + Edit** on a starter theme to start from something that already looks good. The editor has a name box, a large CSS box, **Preview** and **Save**. A new theme turns on when you save it, and asks **Keep this theme?**
+Click **Create Theme**, or **Clone + edit** on a starter theme to start from something that already looks good. The editor has a name box, a large CSS box, **Preview** and **Save**. A new theme turns on when you save it, and asks **Keep this theme?**
 
 The [Theme Author Guide](theme-author-guide.md#your-first-theme-step-by-step) has a step-by-step walkthrough for your first theme.
 
@@ -107,13 +107,13 @@ The [Theme Author Guide](theme-author-guide.md#your-first-theme-step-by-step) ha
 You don't have to write CSS yourself. Ask Professor Mari in plain words, such as "make me a cosy autumn theme that works on my phone" or "what's wrong with my Harbor theme?". She has a handbook for designing and reviewing themes and follows it:
 
 1. **She agrees the idea with you first.** She asks about the mood, Light or Dark (or both), your devices and whether you want pictures and weather, then sums up one look in a sentence, such as "frosted glass capsules on a sea backdrop".
-2. **She builds it switched off.** She tells you where to try it: pick it in **CSS Themes** and press **Keep theme** within 30 seconds. If you ask her to switch it on herself, your tab asks **Keep this theme?** the same way, and goes back if nobody answers.
+2. **She builds it switched off.** She tells you where to try it: pick it in **CSS themes** and press **Keep theme** within 30 seconds. If you ask her to switch it on herself, your tab asks **Keep this theme?** the same way, and goes back if nobody answers.
 3. **She asks you to look.** Mari can't see your screen, so she names exact spots to check, in Light and Dark, and asks for a screenshot of anything that looks off. If Marinara switched the theme off, tell her the message: it names the reason, and she fixes that.
 4. **She can make its pictures.** With an image model set up in Connections, she makes backdrops, frames and icons, shows you each one first, and saves it into the theme when you say yes. She can also recolour the drawn trims (SVG pictures) in a theme. See [Ask Professor Mari to make the art](theme-author-guide.md#ask-professor-mari-to-make-the-art).
 
 To review a theme, she lists what doesn't match (mixed corner shapes, shadows, hard-to-read labels), screen by screen, and changes nothing until you say which to fix.
 
-Mari works on your own themes only. Starter themes are read-only, so click **Clone + Edit** on one first and ask her to work on the copy. Fonts, credits and thumbnails are added by you under **Pictures and sharing details**.
+Mari works on your own themes only. Starter themes are read-only, so click **Clone + edit** on one first and ask her to work on the copy. Fonts, credits and thumbnails are added by you under **Pictures and sharing details**.
 
 ## Editing, exporting and removing your themes
 
@@ -141,7 +141,7 @@ On the computer that runs Marinara, no secret is needed. From another device, su
 
 Before you start: this needs no CSS.
 
-1. Open **Settings → Appearance → Chat Buttons & Windows**.
+1. Open **Settings → Appearance → Chat buttons & windows**.
 2. Under **Chat widget style**, pick a style.
 
 | Style          | Look                                                                                                                              |
@@ -155,8 +155,8 @@ Each style has its own font, works in light and dark mode, and styles buttons, w
 You can change these separately:
 
 - **Font** and **Shape** follow the style (**Preset font**, **Preset shape**) until you pick another.
-- **Border & Buttons Color** changes outlines and button icons. Icons use the first color of a gradient.
-- **Background Color** fills buttons, windows, expandable sections and editable fields.
+- **Border & buttons color** changes outlines and button icons. Icons use the first color of a gradient.
+- **Background color** fills buttons, windows, expandable sections and editable fields.
 - **Text Color** changes widget text. Gradients appear on headings and labels, and editable fields use the first color.
 
 Each color has a color picker for a solid color and a gradient option. **Reset color** beside a control follows the style's light or dark colors again. Decorative crests keep their original colors.
