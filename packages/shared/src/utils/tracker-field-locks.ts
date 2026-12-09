@@ -16,7 +16,7 @@ import {
   normalizeWorldCustomFields,
 } from "../constants/tracker-custom-field-icons.js";
 import { excludeInventoryTrackerCarriedDuplicates } from "./inventory-tracker-rows.js";
-import { isTrackerRowsUpdate, resolveTrackerRowsUpdate } from "./tracker-updates.js";
+import { isTrackerRowsUpdate, personaStatComparableName, resolveTrackerRowsUpdate } from "./tracker-updates.js";
 import { normalizeTextForMatch } from "./text-matching.js";
 
 type WorldTrackerField = "date" | "time" | "location" | "weather" | "temperature";
@@ -689,12 +689,11 @@ function findCurrentNamedMatch<T extends { name?: string }>(
   current: T[],
   fallbackIndex: number,
   usedCurrent: Set<number>,
+  comparableName: (value: unknown) => string = normalizeComparableText,
 ) {
-  const name = normalizeComparableText(next.name);
+  const name = comparableName(next.name);
   if (name) {
-    const byName = current.findIndex(
-      (item, index) => !usedCurrent.has(index) && normalizeComparableText(item.name) === name,
-    );
+    const byName = current.findIndex((item, index) => !usedCurrent.has(index) && comparableName(item.name) === name);
     if (byName >= 0) return { index: byName, matchedByIdentity: true };
   }
   return {
@@ -711,16 +710,18 @@ function mergeNamedRowsWithLocks<T extends { name?: string }>(
     mergeRow,
     prefixFor,
     byPosition = true,
+    comparableName = normalizeComparableText,
   }: {
     mergeRow: (nextRow: T, currentRow: T, currentIndex: number) => T;
     prefixFor: (currentRow: T, currentIndex: number) => string;
     byPosition?: boolean;
+    comparableName?: (value: unknown) => string;
   },
 ) {
   const current = currentRows ?? [];
   const usedCurrent = new Set<number>();
   const merged = nextRows.map((row, index) => {
-    const match = findCurrentNamedMatch(row, current, byPosition ? index : -1, usedCurrent);
+    const match = findCurrentNamedMatch(row, current, byPosition ? index : -1, usedCurrent, comparableName);
     const currentIndex = match.index;
     const currentRow = currentIndex >= 0 ? current[currentIndex] : null;
     if (!currentRow) return row;
@@ -745,9 +746,11 @@ function mergeStatsWithLocks(
   locks: TrackerFieldLocks,
   keyFor: (stat: CharacterStat, index: number, field: StatField) => string,
   byPosition = true,
+  comparableName: (value: unknown) => string = normalizeComparableText,
 ) {
   return mergeNamedRowsWithLocks(nextStats, currentStats, locks, {
     byPosition,
+    comparableName,
     mergeRow: (stat, currentStat, currentIndex) => {
       const next = { ...stat };
       if (isTrackerFieldLocked(locks, keyFor(currentStat, currentIndex, "name"))) next.name = currentStat.name;
@@ -1157,6 +1160,7 @@ export function applyTrackerFieldLocksToGameStatePatch<T extends Record<string, 
       locks,
       (stat, index, field) => personaStatTrackerLockKey(stat, field, index),
       byPosition,
+      personaStatComparableName,
     );
   }
 

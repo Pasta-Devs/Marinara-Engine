@@ -682,6 +682,40 @@ try {
       [{ ...energy, value: 250, max: 300 }],
     )!;
     assert.deepEqual(maxLocked.personaStats, [{ ...prior, value: 200 }], "an unlocked total respects the locked max");
+    const renamed = { ...energy, name: "energy" };
+    const renamedLocked = regeneratedSwipeTrackerBase(
+      null,
+      { personaStats: [prior], fieldLocks: { [personaStatTrackerLockKey(prior, "value", 0)]: true } },
+      [renamed],
+    )!;
+    assert.deepEqual(renamedLocked.personaStats, [{ ...renamed, value: 150, max: 200 }]);
+    assert.equal(
+      (renamedLocked.fieldLocks as Record<string, boolean>)[personaStatTrackerLockKey(renamed, "value", 0)],
+      true,
+    );
+    assert.equal(
+      buildLockedPersonaTrackerPatch({
+        stats: { updates: [{ name: "energy", value: 10 }] },
+        configuredBars: [renamed],
+        status: "",
+        snapshot: renamedLocked,
+        lockState: parseGameStateRow(renamedLocked),
+      }).changed,
+      false,
+      "the renamed lock also protects the next tracker write",
+    );
+    const spaced = { ...prior, name: "A  B" };
+    const compact = { ...energy, name: "A B", value: 60 };
+    const reordered = regeneratedSwipeTrackerBase(
+      null,
+      { personaStats: [spaced, compact], fieldLocks: { [personaStatTrackerLockKey(spaced, "value", 0)]: true } },
+      [compact, { ...spaced, value: 100, max: 100 }],
+    )!;
+    assert.deepEqual(
+      reordered.personaStats,
+      [compact, spaced],
+      "internal whitespace does not transfer a lock to another bar",
+    );
   }
 
   // ── #9697: the replaced swipe lends locked rows by id or name only, also to a list the start row lacks ──

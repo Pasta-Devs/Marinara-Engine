@@ -23,6 +23,7 @@ import {
   isTrackerFieldLocked,
   personaStatComparableName,
   personaStatTrackerLockKey,
+  personaStatTrackerLockPrefix,
   type TrackerFieldLocks,
   type TrackerHiddenFields,
   extractCharacterCardCastMembers,
@@ -2828,26 +2829,34 @@ export function regeneratedSwipeTrackerBase(
     locks,
     { wholeState: true },
   );
+  let fieldLocks = locks;
+  let hiddenTrackerFields = replacedState.hiddenTrackerFields;
   if (start.personaStats === null && configuredPersonaBars && Array.isArray(values.personaStats)) {
     const previousBars = Array.isArray(replacedState.personaStats) ? replacedState.personaStats : [];
     values.personaStats = values.personaStats.map((bar, index) => {
-      if (
-        !isNamedTrackerRow(bar) ||
-        !Number.isFinite(bar.value) ||
-        !Number.isFinite(bar.max) ||
-        bar.max < 0 ||
-        bar.value <= bar.max
-      )
-        return bar;
-      if (!isTrackerFieldLocked(locks, personaStatTrackerLockKey(bar, "value", index))) {
-        return { ...bar, value: bar.max };
-      }
-      if (isTrackerFieldLocked(locks, personaStatTrackerLockKey(bar, "max", index))) return bar;
-      const previousMax = previousBars.find(
+      if (!isNamedTrackerRow(bar)) return bar;
+      const sourceIndex = previousBars.findIndex(
         (previous) =>
           isNamedTrackerRow(previous) &&
           personaStatComparableName(previous.name) === personaStatComparableName(bar.name),
-      )?.max;
+      );
+      const source = sourceIndex >= 0 ? previousBars[sourceIndex] : undefined;
+      const lockRow = source ?? bar;
+      const lockIndex = source ? sourceIndex : index;
+      if (source) {
+        const from = personaStatTrackerLockPrefix(source, sourceIndex);
+        const to = personaStatTrackerLockPrefix(bar, index);
+        if (from !== to) {
+          fieldLocks = renameTrackerFieldLockPrefix(fieldLocks, from, to);
+          if (hiddenTrackerFields) hiddenTrackerFields = renameTrackerFieldLockPrefix(hiddenTrackerFields, from, to);
+        }
+      }
+      if (!Number.isFinite(bar.value) || !Number.isFinite(bar.max) || bar.max < 0 || bar.value <= bar.max) return bar;
+      if (!isTrackerFieldLocked(locks, personaStatTrackerLockKey(lockRow, "value", lockIndex))) {
+        return { ...bar, value: bar.max };
+      }
+      if (isTrackerFieldLocked(locks, personaStatTrackerLockKey(lockRow, "max", lockIndex))) return bar;
+      const previousMax = source?.max;
       // Preserve the locked total and its previous valid definition rather than importing a smaller card max.
       return { ...bar, max: Math.max(bar.value, Number.isFinite(previousMax) ? previousMax! : bar.max) };
     });
@@ -2859,8 +2868,8 @@ export function regeneratedSwipeTrackerBase(
   return {
     ...base,
     ...values,
-    fieldLocks: locks,
-    hiddenTrackerFields: replacedState.hiddenTrackerFields,
+    fieldLocks,
+    hiddenTrackerFields,
   };
 }
 
