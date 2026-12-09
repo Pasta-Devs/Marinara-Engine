@@ -42,6 +42,7 @@ import {
   useLorebookEntries,
   useEntriesAcrossLorebooks,
   useCreateLorebookEntry,
+  useDeleteLorebookEntry,
   useDeleteLorebook,
   useBulkDeleteLorebookEntries,
   useReorderLorebookEntries,
@@ -159,6 +160,7 @@ import { AvatarCropWidget } from "../ui/AvatarCropWidget";
 import { AvatarReplaceActions } from "../ui/AvatarReplaceActions";
 import { AvatarGenerationModal } from "../ui/AvatarGenerationModal";
 import { Spinner } from "../ui/Spinner";
+import { NEW_LOREBOOK_ENTRY_NAME, isUntouchedNewLorebookEntry } from "../../lib/lorebook-new-entry";
 
 // ──────────────────────────────────────────────
 // Folder collapse state lives in localStorage — purely a UI preference, not
@@ -412,6 +414,7 @@ export function LorebookEditor() {
   const { data: rawImageConnections } = useConnections();
   const deleteLorebook = useDeleteLorebook();
   const createEntry = useCreateLorebookEntry();
+  const deleteEntry = useDeleteLorebookEntry();
   const bulkDeleteEntries = useBulkDeleteLorebookEntries();
   const updateEntry = useUpdateLorebookEntry();
   const bulkUpdateEntries = useBulkUpdateLorebookEntries();
@@ -2227,16 +2230,38 @@ export function LorebookEditor() {
     if (review.fields.some(mine)) void restoreTakenOver();
   }, [mariReview.review, lorebookId, entryIds]);
 
+  // An entry made by New entry and left as it came (no name, text or keys typed) is taken away again when you open
+  // another entry or leave the book, instead of staying behind as an empty, switched-on "New Entry" (panel 7 p5-15).
+  const untouchedNewEntryRef = useRef<string | null>(null);
+  const entriesRef = useRef(entries);
+  entriesRef.current = entries;
+  const discardUntouchedNewEntry = useRef((_keepId?: string | null) => {});
+  discardUntouchedNewEntry.current = (keepId?: string | null) => {
+    const id = untouchedNewEntryRef.current;
+    if (!id || id === keepId || !lorebookId) return;
+    untouchedNewEntryRef.current = null;
+    if (entryDraftsRef.current.has(id)) return;
+    const entry = entriesRef.current.find((item) => item.id === id);
+    if (!entry || !isUntouchedNewLorebookEntry(entry)) return;
+    deleteEntry.mutate({ lorebookId, entryId: id });
+  };
+  useEffect(() => {
+    discardUntouchedNewEntry.current(expandedEntryId);
+  }, [expandedEntryId]);
+  useEffect(() => () => discardUntouchedNewEntry.current(), []);
+
   const handleAddEntry = useCallback(async () => {
     if (!lorebookId) return;
+    discardUntouchedNewEntry.current();
     const result = await createEntry.mutateAsync({
       lorebookId,
-      name: "New Entry",
+      name: NEW_LOREBOOK_ENTRY_NAME,
       content: "",
       keys: [],
       preventRecursion: true,
     });
     if (result && typeof result === "object" && "id" in result) {
+      untouchedNewEntryRef.current = (result as LorebookEntry).id;
       // Auto-expand the new entry's drawer so the user can fill it in.
       newlyCreatedEntryRef.current = (result as LorebookEntry).id;
       pendingNewEntryIdRef.current = (result as LorebookEntry).id;
