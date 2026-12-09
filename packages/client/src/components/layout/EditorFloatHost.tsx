@@ -53,13 +53,15 @@ interface EditorFloatHostProps {
 
 const floatEditor = () => useUIStore.getState().setEditorPresentation("float");
 
-/** The panel each section editor opens from: its window goes home to that panel's top-bar button. */
+/**
+ * The panel each section editor opens from: its window goes home to that panel's top-bar button. Functions and regex
+ * scripts are listed in Presets.
+ */
 function homePanel(s: UIState): FloatPanelId | null {
   if (s.characterDetailId) return "characters";
   if (s.personaDetailId) return "personas";
   if (s.lorebookDetailId) return "lorebooks";
-  if (s.presetDetailId) return "presets";
-  if (s.toolDetailId || s.regexDetailId) return "agents";
+  if (s.presetDetailId || s.toolDetailId || s.regexDetailId) return "presets";
   return null;
 }
 
