@@ -21,6 +21,31 @@ import { isApplePlatform } from "../../lib/command-center";
 import { bumpCardVersion } from "@marinara-engine/shared";
 
 /** A flex box's own content width (its children and gaps), even while it is stretched to a full line. */
+let measureCanvas: HTMLCanvasElement | null = null;
+/**
+ * The width the header's title or meta needs for its whole text, whatever width the layout gives it now: once the
+ * row splits, the title takes the whole first line, so its box no longer says how wide the name is.
+ */
+function naturalWidth(el: HTMLElement) {
+  const style = getComputedStyle(el);
+  const frame =
+    (parseFloat(style.paddingLeft) || 0) +
+    (parseFloat(style.paddingRight) || 0) +
+    (parseFloat(style.borderLeftWidth) || 0) +
+    (parseFloat(style.borderRightWidth) || 0);
+  const least = parseFloat(style.minWidth) || 0;
+  if (el instanceof HTMLInputElement) {
+    measureCanvas ??= document.createElement("canvas");
+    const context = measureCanvas.getContext("2d");
+    if (!context) return el.scrollWidth;
+    context.font = style.font;
+    return Math.max(least, Math.ceil(context.measureText(el.value || el.placeholder).width) + frame + 2);
+  }
+  const range = document.createRange();
+  range.selectNodeContents(el);
+  return Math.max(least, Math.ceil(range.getBoundingClientRect().width) + frame);
+}
+
 function contentWidth(box: HTMLElement) {
   const items = Array.from(box.children) as HTMLElement[];
   const gap = parseFloat(getComputedStyle(box).columnGap) || 0;
@@ -220,9 +245,9 @@ export function OvEditorHead({
       let needed = 0;
       let count = 0;
       for (const child of Array.from(row.children) as HTMLElement[]) {
-        // Natural widths: the title and meta report their full text even while cut short.
+        // Natural widths: the title and meta report their full text even while cut short or given a whole line.
         const width = child.matches(".ov-edhead__title, .ov-edhead__meta")
-          ? Math.max(child.scrollWidth, child.getBoundingClientRect().width)
+          ? naturalWidth(child)
           : child.classList.contains("ov-edhead__secondary")
             ? contentWidth(child)
             : child.getBoundingClientRect().width;

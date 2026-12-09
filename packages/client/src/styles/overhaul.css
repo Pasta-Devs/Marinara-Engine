@@ -14102,17 +14102,29 @@ input.ov-edhead__title:not(#ov-x) {
 :root[data-overhaul="on"] .ov-edhead__row.is-split {
   flex-wrap: wrap;
 }
+/* When it doesn't fit, the name takes the first line whole and every button shares the second, the editor's own
+   buttons then Save and ⋯, in one row. Splitting the buttons (Save beside the name, the rest under it) left Saved
+   and ⋯ on one line and Enabled and Export on the next at 1440 px (QC panel 7, p2-21). */
 :root[data-overhaul="on"] .ov-edhead__row.is-split .ov-edhead__title {
-  flex: 0 1 auto;
-}
-:root[data-overhaul="on"] .ov-edhead__row.is-split .ov-edhead__primary {
-  order: 1;
-  margin-left: auto;
+  flex: 1 0 100%;
 }
 :root[data-overhaul="on"] .ov-edhead__row.is-split .ov-edhead__secondary {
+  order: 1;
+  flex: none;
+  margin-left: auto;
+}
+:root[data-overhaul="on"] .ov-edhead__row.is-split .ov-edhead__primary {
   order: 2;
-  flex: 1 0 100%;
-  justify-content: flex-end;
+  margin-left: 0;
+}
+:root[data-overhaul="on"] .ov-edhead__row.is-split .ov-edhead__meta {
+  order: 0;
+}
+:root[data-overhaul="on"] .ov-edhead__row.is-split:not(:has(.ov-edhead__secondary)) .ov-edhead__primary {
+  margin-left: auto;
+}
+[dir="rtl"] .ov-edhead__row.is-split .ov-edhead__secondary {
+  margin-right: auto;
   margin-left: 0;
 }
 
@@ -16180,24 +16192,8 @@ input.ov-edhead__title:not(#ov-x) {
 }
 
 /* ─── Theme nitpick audit, batch 5: split view with the main side squeezed ─── */
-/* Character and persona editors in a narrow main side (near the 440px minimum): the picture rail
-   stacks above the fields like on a phone, instead of leaving the fields a column one word wide
-   (SV1). */
-@container mari-main (max-width: 32rem) {
-  /* The name gets its own line; the editor's buttons (Chat), Save and ⋯ share the next one. */
-  :root[data-overhaul="on"] .ov-edhead__row.is-split .ov-edhead__title {
-    flex: 1 0 100%;
-  }
-  :root[data-overhaul="on"] .ov-edhead__row.is-split .ov-edhead__secondary {
-    order: 1;
-    flex: none;
-    margin-left: auto;
-  }
-  :root[data-overhaul="on"] .ov-edhead__row.is-split .ov-edhead__primary {
-    order: 2;
-    margin-left: 0;
-  }
-}
+/* (SV1, the editor header in a narrow main side: the name on its own line and every button on the next is now the
+   header's layout at any width once it doesn't fit; see .ov-edhead__row.is-split.) */
 /* Game narration card (SV2): the tools (Logs, Inventory, Combat, then ⌄ to collapse the card) and
    the turn controls (stop, play, Next, pinned right) stay on one line. In a narrow main side the
    tools drop their words like on a phone, so the row fits instead of running past the card; only
