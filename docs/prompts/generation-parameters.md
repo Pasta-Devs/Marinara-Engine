@@ -33,10 +33,10 @@ Each numeric parameter has an input box and a Send switch (see below).
 | **Top P** | The model picks only from the most likely words whose combined chance reaches this value. 1 considers everything. | 0 to 1 |
 | **Top K** | Limits the model to the top few likely words at each step. 0 turns it off. Many services ignore it. | 0 to 500 |
 | **Min P** | Leaves out words less likely than this share of the most likely word. 0 turns it off. Sent only to the built-in model and to custom endpoints such as llama.cpp or KoboldCpp. | 0 to 1 |
-| **Frequency** | Penalizes words more the more often they already appeared. Positive values cut repeated words. | -2 to 2 |
-| **Presence** | Penalizes words that appeared at all. Positive values push toward new topics. | -2 to 2 |
+| **Frequency penalty** | Penalizes words more the more often they already appeared. Positive values cut repeated words. | -2 to 2 |
+| **Presence penalty** | Penalizes words that appeared at all. Positive values push toward new topics. | -2 to 2 |
 
-**Frequency** and **Presence** are the repetition penalties.
+**Frequency penalty** and **Presence penalty** are the repetition penalties.
 
 **Reasoning Effort** tells a thinking-capable model, one that works through a problem in hidden steps first, how much to reason before it answers. The choices are **Off**, **Low**, **Medium**, **High**, **Extra high** and **Maximum**. If the model does not support your tier, Marinara lowers it to the strongest tier the model allows. After you pick a model, the buttons are named after the level that model gets, so **Maximum** can show as **Max**, **Extra high** or **High**.
 
@@ -56,7 +56,7 @@ Change one setting at a time so you can tell what helped. These are rules of thu
 | Replies feel stiff or repetitive | Raise **Temperature** a little, to between 1.1 and 1.3. |
 | Replies feel chaotic or off-topic | Lower **Temperature**, to between 0.7 and 0.9. |
 | Replies are cut off | Raise **Max Output Tokens**. |
-| A character repeats the same phrasing | Raise **Frequency** or **Presence** a little, to between 0.3 and 0.6. |
+| A character repeats the same phrasing | Raise **Frequency penalty** or **Presence penalty** a little, to between 0.3 and 0.6. |
 
 To see which parameters were sent for a message, use **Peek Prompt**. For a reply from a chat completions service (OpenAI-compatible servers, OpenAI, OpenRouter and similar), its header lists every setting the request carried under its request key, and **Copy request JSON** copies the whole request body as it went out. For other services it shows the model, temperature, max tokens, reasoning effort and more.
 
@@ -69,7 +69,7 @@ Every numeric parameter, plus **Reasoning Effort** and **Verbosity**, has a smal
 
 Use it when a service says two settings cannot be used together (turn one off), or when an error says a parameter is not accepted (turn it off) or is required (turn it on).
 
-Until a switch is changed, a chat follows the switches of its account and preset. A number you set in a chat's own **Advanced parameters** (Temperature, Max Output Tokens, Top P, Top K, Min P, Frequency, Presence) is sent even when the model's own switch for it is off, and it stays sent when you switch the chat to another model. To stop sending it, turn its switch off in the chat. An account with no saved defaults sends every setting its model takes: **Temperature**, **Top P**, **Max Output Tokens** and **Reasoning Effort**, plus **Top K**, **Min P**, **Frequency** and **Presence** when they are not 0. Turning on **Use custom defaults for this model** on a model with no saved defaults starts each setting as it is sent now: its Send switch on with the value in use, or off. So turning it on changes nothing that is sent until you change a setting.
+Until a switch is changed, a chat follows the switches of its account and preset. A number you set in a chat's own **Advanced parameters** (Temperature, Max Output Tokens, Top P, Top K, Min P, Frequency penalty, Presence penalty) is sent even when the model's own switch for it is off, and it stays sent when you switch the chat to another model. To stop sending it, turn its switch off in the chat. An account with no saved defaults sends every setting its model takes: **Temperature**, **Top P**, **Max Output Tokens** and **Reasoning Effort**, plus **Top K**, **Min P**, **Frequency** and **Presence** when they are not 0. Turning on **Use custom defaults for this model** on a model with no saved defaults starts each setting as it is sent now: its Send switch on with the value in use, or off. So turning it on changes nothing that is sent until you change a setting.
 
 The **In use** line ("In use: 0.95 · from preset") follows what is really sent and says where the value comes from: the preset, the account (connection), this chat, or the built-in default. It shows on every device, including the Chat settings pages on a phone or tablet. For example, a custom endpoint on your own server gets a Reasoning Effort level only for a few model families, so for other models it reads **not sent** (**Off** is still sent, see [Connecting a Local or Self-Hosted Model](../connections/local-self-hosted.md#thinking-models)).
 
@@ -96,7 +96,7 @@ A value still shows in the box when its Send switch is off. It is not sent until
 **Assistant Prefill** is optional text added at the start of the AI's reply. Leave it empty unless a model supports it.
 
 - It is the last thing sent, after your message and every instruction that follows it.
-- If the chat ends on an AI reply and **Post-Processing Messages** is **Apply**, the prefill is added to the end of that reply.
+- If the chat ends on an AI reply and **Post-processing messages** is **Merge same-role messages**, the prefill is added to the end of that reply.
 - Some models refuse a prompt that ends on the AI's own words, including **Claude (Subscription)** with any model. For them, Marinara adds the prefill to the start of the AI's last reply instead, so the new reply does not start with it.
 - In a chat with no AI reply yet, the prefill is sent as your message at the end.
 

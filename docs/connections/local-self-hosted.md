@@ -112,7 +112,7 @@ Marinara sends every request to the server's chat completions endpoint (`/v1/cha
 | Setting in Marinara                               | Request key                             | Notes                                                                        |
 | ------------------------------------------------- | --------------------------------------- | ---------------------------------------------------------------------------- |
 | **Temperature**, **Top P**, **Max Output Tokens** | `temperature`, `top_p`, `max_tokens`    | Every server.                                                                |
-| **Frequency**, **Presence**                       | `frequency_penalty`, `presence_penalty` | Sent when not 0.                                                             |
+| **Frequency penalty**, **Presence penalty**       | `frequency_penalty`, `presence_penalty` | Sent when not 0.                                                             |
 | **Top K**, **Min P**                              | `top_k`, `min_p`                        | Sent to custom endpoints when not 0.                                         |
 | **Verbosity**                                     | `verbosity`                             | Only when the model id is a GPT-5 or GPT-6 model. Other models never get it. |
 | **Stop sequences**                                | `stop`                                  | One per line in **Advanced parameters**; write `\n` for a line break.        |
