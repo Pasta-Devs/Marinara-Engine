@@ -353,6 +353,39 @@ function showNote(after: HTMLElement, text: string, action?: { label: string; ru
 }
 
 /**
+ * Sections above the target render their bodies as they near the view, so the first scroll can land short and the
+ * target slides out again (QC panel 6: the first Enter on "branches" left Chat Branches off screen). Re-scrolls,
+ * without animation, while the target sits outside its scroll box, for about a second or until the user scrolls,
+ * taps or types.
+ */
+function followUntilSettled(element: HTMLElement, block: ScrollLogicalPosition) {
+  let stopped = false;
+  const stop = () => {
+    stopped = true;
+    for (const type of ["wheel", "touchstart", "pointerdown", "keydown"] as const)
+      window.removeEventListener(type, stop, true);
+  };
+  for (const type of ["wheel", "touchstart", "pointerdown", "keydown"] as const)
+    window.addEventListener(type, stop, { capture: true, passive: true });
+  let frames = 0;
+  const check = () => {
+    if (stopped || !element.isConnected) return stop();
+    frames += 1;
+    // Let a smooth scroll run first, then correct.
+    if (frames > 20 && frames % 6 === 0) {
+      const box = element.getBoundingClientRect();
+      let view: HTMLElement | null = element.parentElement;
+      while (view && !/(auto|scroll)/.test(getComputedStyle(view).overflowY)) view = view.parentElement;
+      const area = view ? view.getBoundingClientRect() : { top: 0, bottom: window.innerHeight };
+      if (box.top < area.top - 1 || box.top > area.bottom - 24) element.scrollIntoView({ block, behavior: "auto" });
+    }
+    if (frames < 72) requestAnimationFrame(check);
+    else stop();
+  };
+  requestAnimationFrame(check);
+}
+
+/**
  * Scrolls to what was found, marks it for a moment and moves the keyboard there: its control, else the first control
  * in it (a select beside a plain label), else its window. Focus only moves while the user has not moved on.
  */
@@ -364,6 +397,7 @@ function markFound(
 ) {
   // A section opens at its top, so what is in it reads from the start; a single control stays centred (panel 4 #52).
   element.scrollIntoView({ block, behavior: scrollBehavior() });
+  followUntilSettled(element, block);
   if (mayFocus) {
     const target =
       focusTarget ??
