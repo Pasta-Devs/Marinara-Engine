@@ -317,7 +317,8 @@ export function Modal({
       tracking = false;
       if (e.touches.length !== 1) return;
       const target = e.target as Element;
-      if (target.closest("input, textarea, select, [contenteditable='true']")) return;
+      // A control that owns its touch gesture (a reorder grip, #10468) is not the start of a pull.
+      if (target.closest("input, textarea, select, [contenteditable='true'], [data-sheet-gesture]")) return;
       // Only from the top: any scroller between the finger and the panel must be scrolled up.
       for (let el: Element | null = target; el && el !== panel; el = el.parentElement) if (el.scrollTop > 0) return;
       tracking = true;
