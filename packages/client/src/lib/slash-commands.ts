@@ -10,6 +10,8 @@ import { useGalleryStore } from "../stores/gallery.store";
 import { toast } from "sonner";
 import { startSceneWithPromptPreferences } from "./scene-generation";
 import { isMessageHidden } from "./message-visibility";
+import { isMessageHiddenFromUser } from "./chat-message-visibility";
+import { requestChatDeleteMessages, requestChatRegenerate } from "./chat-floating-ui-events";
 import { readChatMetadata } from "./chat-wizard-defaults";
 import { rollWithPersonalExtensionDiceFormats } from "./personal-extension-dice-formats";
 export { isMessageHidden } from "./message-visibility";
@@ -922,6 +924,44 @@ const COMMANDS: SlashCommand[] = [
         return { handled: true, feedback: "There is no assistant message to continue." };
       }
       await ctx.generate({ chatId: ctx.chatId, connectionId: null });
+      return { handled: true };
+    },
+  },
+  {
+    // SillyTavern's /swipe: a new swipe of the latest reply, as the Regenerate button makes it (QC panel 6 p2-09).
+    name: "swipe",
+    description: "Regenerate the latest AI reply as a new swipe",
+    usage: "/swipe",
+    async execute(_args, ctx) {
+      if (!ctx.latestAssistantMessageId) {
+        return { handled: true, feedback: await translateSlash("ui.chat.slash.swipe.noReply") };
+      }
+      // Unguided: the command's own text was in the message box, not guidance.
+      requestChatRegenerate(ctx.chatId, { unguided: true });
+      return { handled: true };
+    },
+  },
+  {
+    // SillyTavern's /del [n]: deletes the last messages through the usual delete confirmation (QC panel 6 p2-09).
+    name: "del",
+    description: "Delete the last message, or the last [count] messages, after the usual confirmation",
+    usage: "/del [count (optional)]",
+    local: true,
+    async execute(args, ctx) {
+      const raw = args.trim();
+      const count = raw ? Number.parseInt(raw, 10) : 1;
+      if (!Number.isFinite(count) || count < 1 || (raw && String(count) !== raw)) {
+        return { handled: true, feedback: await translateSlash("ui.chat.slash.del.usage") };
+      }
+      const messages = await api.get<Array<{ id: string; role: string; content?: unknown; extra?: unknown }>>(
+        `/chats/${ctx.chatId}/messages`,
+      );
+      const ids = messages
+        .filter((message) => !isMessageHiddenFromUser(message))
+        .slice(-count)
+        .map((message) => message.id);
+      if (ids.length === 0) return { handled: true, feedback: await translateSlash("ui.chat.slash.del.empty") };
+      requestChatDeleteMessages(ctx.chatId, ids);
       return { handled: true };
     },
   },

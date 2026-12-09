@@ -180,6 +180,7 @@ import {
 import { CHAT_RESOURCE_AGENT_SETUP_EVENT, hasPendingChatAgentSetup } from "../../lib/chat-resource-drag";
 import {
   blurActiveChatFloatingUiControl,
+  CHAT_DELETE_MESSAGES_REQUEST_EVENT,
   CHAT_FLOATING_UI_DISMISS_EVENT,
   CHAT_LOREBOOK_ENTRIES_OPEN_REQUEST_EVENT,
   CHAT_MESSAGE_RANGE_EXPORT_REQUEST_EVENT,
@@ -3202,7 +3203,7 @@ const LocalChatArea = memo(function LocalChatArea({
   }, [messages]);
 
   const handleRegenerate = useCallback(
-    async (messageId: string, options?: { fromSwipeGesture?: boolean }) => {
+    async (messageId: string, options?: { fromSwipeGesture?: boolean; unguided?: boolean }) => {
       if (!activeChatId || isStreaming) return;
       const focus = followRegeneratedMessageFocus(messageId, localizeUi("ui.agents.secretplotpanel.regenerate"));
       // Only a swipe gesture past the newest reply asks first (the first time, on touch), so a stray swipe never spends
@@ -3214,7 +3215,7 @@ const LocalChatArea = memo(function LocalChatArea({
       if (useChatStore.getState().activeChatId !== activeChatId) return focus.stop();
       const composer = document.querySelector<HTMLTextAreaElement>("textarea[data-chat-composer]");
       const currentInput = composer?.dataset.chatId === activeChatId ? composer.value : getCurrentInputSnapshot();
-      const isGuided = guideGenerations && currentInput.trim().length > 0;
+      const isGuided = !options?.unguided && guideGenerations && currentInput.trim().length > 0;
       // By default guidance stays in the composer so it can be adjusted for another regeneration (#7060).
       // With the setting off it is consumed so it cannot go out later as a chat message (#6815).
       const clearsGuidance = isGuided && !keepGuidanceAfterRegenerate;
@@ -3610,7 +3611,24 @@ const LocalChatArea = memo(function LocalChatArea({
       if (!(event instanceof CustomEvent)) return;
       if ((event.detail as { chatId?: unknown } | null)?.chatId !== activeChatId) return;
       if (!latestAssistantMessageForSwipes) return;
-      void handleRegenerate(latestAssistantMessageForSwipes.id);
+      const unguided = (event.detail as { unguided?: unknown }).unguided === true;
+      void handleRegenerate(latestAssistantMessageForSwipes.id, unguided ? { unguided } : undefined);
+    };
+    // /del: one message opens the delete dialog, more open the delete selection with them picked ("Delete more").
+    const handleDeleteMessagesRequest = (event: Event) => {
+      if (!(event instanceof CustomEvent)) return;
+      const detail = event.detail as { chatId?: unknown; messageIds?: unknown } | null;
+      if (detail?.chatId !== activeChatId || !Array.isArray(detail.messageIds)) return;
+      const ids = detail.messageIds.filter((id): id is string => typeof id === "string");
+      if (ids.length === 0) return;
+      if (ids.length === 1) {
+        setDeleteDialogMessageId(ids[0]!);
+        return;
+      }
+      setSelectedMessageIds(new Set(ids));
+      setSelectionAnchorIndex(null);
+      setExportSelection(false);
+      setMultiSelectMode(true);
     };
     const handleRetryWithConnectionRequest = (event: Event) => {
       if (!(event instanceof CustomEvent)) return;
@@ -3620,13 +3638,22 @@ const LocalChatArea = memo(function LocalChatArea({
     };
     window.addEventListener(CHAT_PEEK_PROMPT_REQUEST_EVENT, handlePeekPromptRequest);
     window.addEventListener(CHAT_REGENERATE_REQUEST_EVENT, handleRegenerateRequest);
+    window.addEventListener(CHAT_DELETE_MESSAGES_REQUEST_EVENT, handleDeleteMessagesRequest);
     window.addEventListener(CHAT_RETRY_WITH_CONNECTION_REQUEST_EVENT, handleRetryWithConnectionRequest);
     return () => {
       window.removeEventListener(CHAT_PEEK_PROMPT_REQUEST_EVENT, handlePeekPromptRequest);
       window.removeEventListener(CHAT_REGENERATE_REQUEST_EVENT, handleRegenerateRequest);
+      window.removeEventListener(CHAT_DELETE_MESSAGES_REQUEST_EVENT, handleDeleteMessagesRequest);
       window.removeEventListener(CHAT_RETRY_WITH_CONNECTION_REQUEST_EVENT, handleRetryWithConnectionRequest);
     };
-  }, [activeChatId, handlePeekPrompt, handleRegenerate, latestAssistantMessageForSwipes, handleRetryWithConnection]);
+  }, [
+    activeChatId,
+    handlePeekPrompt,
+    handleRegenerate,
+    latestAssistantMessageForSwipes,
+    handleRetryWithConnection,
+    setSelectedMessageIds,
+  ]);
 
   // Up Arrow edits the latest message, yours or the AI's; Ctrl+Up edits your own latest one (as in SillyTavern).
   const latestMessagesForEdit = useMemo(() => {

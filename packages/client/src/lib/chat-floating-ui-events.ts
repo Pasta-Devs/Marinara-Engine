@@ -7,6 +7,7 @@ export const CHAT_SEARCH_OPEN_REQUEST_EVENT = "marinara:chat-search-open-request
 export const CHAT_PEEK_PROMPT_REQUEST_EVENT = "marinara:chat-peek-prompt-request";
 export const CHAT_REGENERATE_REQUEST_EVENT = "marinara:chat-regenerate-request";
 export const CHAT_REPLY_CHECKUP_REQUEST_EVENT = "marinara:chat-reply-checkup-request";
+export const CHAT_DELETE_MESSAGES_REQUEST_EVENT = "marinara:chat-delete-messages-request";
 export const CHAT_RETRY_WITH_CONNECTION_REQUEST_EVENT = "marinara:chat-retry-with-connection-request";
 export const CHAT_SETTINGS_SECTION_OPEN_REQUEST_EVENT = "marinara:chat-settings-section-open-request";
 export const CHAT_MESSAGE_RANGE_EXPORT_REQUEST_EVENT = "marinara:chat-message-range-export-request";
@@ -57,9 +58,21 @@ export function requestChatReplyCheckup(chatId: string) {
   window.dispatchEvent(new CustomEvent(CHAT_REPLY_CHECKUP_REQUEST_EVENT, { detail: { chatId } }));
 }
 
-export function requestChatRegenerate(chatId: string) {
+/** Regenerates the chat's latest reply as a new swipe. `unguided` ignores text in the message box (/swipe). */
+export function requestChatRegenerate(chatId: string, options?: { unguided?: boolean }) {
   if (typeof window === "undefined") return;
-  window.dispatchEvent(new CustomEvent(CHAT_REGENERATE_REQUEST_EVENT, { detail: { chatId } }));
+  window.dispatchEvent(
+    new CustomEvent(CHAT_REGENERATE_REQUEST_EVENT, { detail: { chatId, unguided: options?.unguided === true } }),
+  );
+}
+
+/**
+ * Asks to delete these messages with the chat's usual confirmation (/del): one message opens the delete
+ * dialog, more open the delete selection with them picked.
+ */
+export function requestChatDeleteMessages(chatId: string, messageIds: string[]) {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new CustomEvent(CHAT_DELETE_MESSAGES_REQUEST_EVENT, { detail: { chatId, messageIds } }));
 }
 
 /** Retries the chat's last failed reply with a specific connection, one-off (O4 item 3). */
