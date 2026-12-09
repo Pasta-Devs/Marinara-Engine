@@ -26,9 +26,15 @@ const useFor = source("components/modals/create-connection/UseForStep.tsx");
 assert.match(useFor, /connections\.defaults\.purpose\.\$\{use\.job\}/u, "each Use-for row says what the job does");
 assert.ok(en["connections.defaults.purpose.main"], "Main's purpose line exists");
 
-// p1-03: chat names get two lines before "…", and the search box keeps a usable width.
+// p1-03: the search box keeps a usable width. Chat names: one line before "…", two only on a phone at Large text or
+// bigger (owner's call on QC panel 6, p5-01/p5-10/p9-16, replacing Dec 6's two lines everywhere).
 const sidebar = source("components/layout/ChatSidebar.tsx");
-assert.match(sidebar, /"line-clamp-2 min-w-0 text-sm \[overflow-wrap:anywhere\]"/u, "chat names wrap to two lines");
+assert.match(sidebar, /"mari-chat-row-name min-w-0 truncate text-sm"/u, "chat names keep one line");
+assert.match(
+  globals,
+  /@media \(max-width: 639\.98px\) \{\s*:root\[data-mari-large-text\] :is\(\.mari-chat-row-name, \.ov-recent__text strong\) \{[^}]*-webkit-line-clamp: 2;/u,
+  "a phone at Large text gives chat names two lines",
+);
 assert.match(
   sidebar,
   /<div className="flex flex-wrap gap-1\.5">\s*<div className="relative min-w-\[min\(100%,9rem\)\] flex-1">/u,
@@ -80,7 +86,11 @@ assert.match(regexEditor, /const n = others\.filter\(runsBefore\)\.length \+ 1;/
 // The editor asks the shared check, which tries the syntax before the safety rules.
 assert.match(regexEditor, /describeRegexPatternProblem\(findRegex, localFlags\)/u);
 const { describeRegexPatternProblem } = await import("../../../packages/shared/src/utils/regex-safety.js");
-assert.match(describeRegexPatternProblem("(a", "g") ?? "", /Invalid regular expression/u, "a syntax error is reported as such, not as unsafe");
+assert.match(
+  describeRegexPatternProblem("(a", "g") ?? "",
+  /Invalid regular expression/u,
+  "a syntax error is reported as such, not as unsafe",
+);
 
 // p5-09: the skills count says it is the user's own skills.
 const skills = source("components/chat/MariSkillsMenu.tsx");

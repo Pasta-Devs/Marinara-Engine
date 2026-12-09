@@ -10398,3 +10398,17 @@ html[data-mari-ios-webkit][data-mari-software-keyboard-open] .mari-window.ov-cs-
 [dir="rtl"] .ov-switch.is-on span {
   transform: translateX(-1rem);
 }
+
+/* Chat names in the Chats list and Home's Recent chats: one line before "…" everywhere (the full name is the row's
+   tooltip and its label for screen readers), but two lines on a phone at Large text or bigger, where two chats named
+   alike would both read "Rosie the …" (owner's call, QC panel 6: p5-01, p5-10, p9-16; replaces Dec 6's two lines). */
+@media (max-width: 639.98px) {
+  :root[data-mari-large-text] :is(.mari-chat-row-name, .ov-recent__text strong) {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
