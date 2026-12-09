@@ -1320,12 +1320,6 @@
   display: flex;
   flex-direction: column;
 }
-.ov-ed .mari-editor-content-inner > [data-editor-section="metadata"] {
-  order: 1;
-}
-.ov-ed .mari-editor-content-inner > [data-editor-section="advanced"] {
-  order: 2;
-}
 
 /* Field panels inside an overhaul editor: an eyebrow label over the input, no padded card. */
 .ov-ed .mari-editor-panel {
@@ -9430,7 +9424,8 @@ input.ov-edhead__title:focus {
   gap: 0.375rem;
   margin-top: 0.75rem !important;
 }
-/* Metadata / Advanced are moved to the end with `order`, so the sibling spacing rule misses them. */
+/* Metadata (Details) and Advanced close the editor (they come last in the DOM, so Tab follows what shows): a little
+   less space above them than between the card's own sections. */
 .ov-ed .mari-editor-content-inner > :is([data-editor-section="metadata"], [data-editor-section="advanced"]) {
   margin-top: 2rem;
 }

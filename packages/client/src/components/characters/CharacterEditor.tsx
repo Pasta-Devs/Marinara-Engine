@@ -1970,6 +1970,36 @@ export function CharacterEditor() {
     />
   ) : null;
 
+  const metadataSection = (
+    <section data-editor-section="metadata">
+      <MetadataTab
+        characterId={characterId}
+        formData={formData}
+        characterComment={characterComment}
+        updateCharacterComment={updateCharacterComment}
+        updateField={updateField}
+        updateExtension={updateExtension}
+        newTag={newTag}
+        setNewTag={setNewTag}
+        addTag={addTag}
+        removeTag={removeTag}
+        removeAllTags={removeAllTags}
+        avatarPreview={avatarPreview}
+        onSelectAvatar={() => fileInputRef.current?.click()}
+        onEditAvatar={avatarPreview && characterId ? () => void openAvatarEditor() : undefined}
+        avatarEditPreparing={prepareAvatarEdit.isPending}
+        onOpenGallery={characterId ? () => scrollToSection("gallery") : undefined}
+        onGenerateAvatar={() => setAvatarGeneratorOpen(true)}
+        imageGenerationAvailable={imageGenerationAvailable}
+        avatarUploading={avatarUploading}
+        onRemoveAvatar={handleAvatarRemove}
+        removingAvatar={removeAvatar.isPending}
+        hasUnsavedChanges={dirty}
+        onSplitDescription={() => handleSplitDescription()}
+        compact={overhaulActive}
+      />
+    </section>
+  );
   return (
     <MariFieldReviewProvider value={mariReview.value}>
       <div className="mari-editor-shell mari-editor-legacy-bridge flex flex-1 flex-col overflow-hidden">
@@ -2152,34 +2182,9 @@ export function CharacterEditor() {
               />
             </div>
           )}
-          <section data-editor-section="metadata">
-            <MetadataTab
-              characterId={characterId}
-              formData={formData}
-              characterComment={characterComment}
-              updateCharacterComment={updateCharacterComment}
-              updateField={updateField}
-              updateExtension={updateExtension}
-              newTag={newTag}
-              setNewTag={setNewTag}
-              addTag={addTag}
-              removeTag={removeTag}
-              removeAllTags={removeAllTags}
-              avatarPreview={avatarPreview}
-              onSelectAvatar={() => fileInputRef.current?.click()}
-              onEditAvatar={avatarPreview && characterId ? () => void openAvatarEditor() : undefined}
-              avatarEditPreparing={prepareAvatarEdit.isPending}
-              onOpenGallery={characterId ? () => scrollToSection("gallery") : undefined}
-              onGenerateAvatar={() => setAvatarGeneratorOpen(true)}
-              imageGenerationAvailable={imageGenerationAvailable}
-              avatarUploading={avatarUploading}
-              onRemoveAvatar={handleAvatarRemove}
-              removingAvatar={removeAvatar.isPending}
-              hasUnsavedChanges={dirty}
-              onSplitDescription={() => handleSplitDescription()}
-              compact={overhaulActive}
-            />
-          </section>
+          {/* Classic: Details first. New layout: Details after the card's sections, in the DOM too, so Tab and screen
+              readers meet them in the order they show (QC panel 7, p7-03: CSS `order` moved it down, Tab went there first). */}
+          {overhaulActive ? null : metadataSection}
           <section data-editor-section="card">
             <CharacterCardTab
               formData={formData}
@@ -2332,6 +2337,7 @@ export function CharacterEditor() {
               />
             </section>
           )}
+          {overhaulActive ? metadataSection : null}
           {showSection("advanced") && (
             <section data-editor-section="advanced">
               <AdvancedTab

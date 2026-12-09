@@ -133,8 +133,14 @@ function scrollToSection(id: SettingsSectionId, attempt = 0, controlId?: string 
       );
     scroller.scrollTo({ top: targetTop(), behavior: scrollBehavior() });
     highlightJumpTarget(target, scroller);
-    // A setting picked by name (this page's search, Search, Professor Mari): the keyboard goes to it too.
-    if (focus && controlId) focusJumpTarget(target);
+    // A setting picked by name (this page's search, Search, Professor Mari): the keyboard goes to it too. A section
+    // picked by name takes the keyboard itself, so Tab carries on inside it: focus fell to the page's title when the
+    // picked result went away (QC panel 7, p7-04).
+    if (focus && controlId && target.id !== `settings-section-${id}`) focusJumpTarget(target);
+    else if (focus) {
+      if (!target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
+      target.focus({ preventScroll: true });
+    }
     followTargetWhileLoading(scroller, target, targetTop);
   });
 }

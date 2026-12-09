@@ -2433,6 +2433,34 @@ export function PersonaEditor() {
     />
   ) : null;
 
+  const metadataSection = (
+    <section data-editor-section="metadata">
+      <PersonaMetadataTab
+        personaId={personaId}
+        formData={formData}
+        updateField={updateField}
+        avatarPreview={avatarPreview}
+        onSelectAvatar={() => {
+          if (!mutationBusy) fileInputRef.current?.click();
+        }}
+        onRemoveAvatar={() => void handleAvatarRemove()}
+        onEditAvatar={avatarPreview && personaId ? () => void openAvatarEditor() : undefined}
+        avatarEditPreparing={prepareAvatarEdit.isPending}
+        onOpenGallery={personaId ? () => scrollToSection("gallery") : undefined}
+        onGenerateAvatar={() => {
+          if (!mutationBusy) setAvatarGeneratorOpen(true);
+        }}
+        imageGenerationAvailable={imageGenerationAvailable}
+        avatarUploading={avatarUploading}
+        avatarRemoving={
+          mutationKind === "remove-avatar" && removeAvatar.isPending && removeAvatar.variables === personaId
+        }
+        hasUnsavedChanges={dirty}
+        avatarMutationBusy={mutationBusy}
+        compact={overhaulActive}
+      />
+    </section>
+  );
   return (
     <div className="mari-editor-shell mari-editor-legacy-bridge flex flex-1 flex-col overflow-hidden">
       <CardExportDialog
@@ -2589,32 +2617,8 @@ export function PersonaEditor() {
           )
         }
       >
-        <section data-editor-section="metadata">
-          <PersonaMetadataTab
-            personaId={personaId}
-            formData={formData}
-            updateField={updateField}
-            avatarPreview={avatarPreview}
-            onSelectAvatar={() => {
-              if (!mutationBusy) fileInputRef.current?.click();
-            }}
-            onRemoveAvatar={() => void handleAvatarRemove()}
-            onEditAvatar={avatarPreview && personaId ? () => void openAvatarEditor() : undefined}
-            avatarEditPreparing={prepareAvatarEdit.isPending}
-            onOpenGallery={personaId ? () => scrollToSection("gallery") : undefined}
-            onGenerateAvatar={() => {
-              if (!mutationBusy) setAvatarGeneratorOpen(true);
-            }}
-            imageGenerationAvailable={imageGenerationAvailable}
-            avatarUploading={avatarUploading}
-            avatarRemoving={
-              mutationKind === "remove-avatar" && removeAvatar.isPending && removeAvatar.variables === personaId
-            }
-            hasUnsavedChanges={dirty}
-            avatarMutationBusy={mutationBusy}
-            compact={overhaulActive}
-          />
-        </section>
+        {/* Classic: Details first. New layout: Details last, in the DOM too, so Tab follows what shows (QC panel 7, p7-03). */}
+        {overhaulActive ? null : metadataSection}
         <section data-editor-section="card">
           <PersonaCardTab
             avatarPreview={avatarPreview}
@@ -2725,6 +2729,7 @@ export function PersonaEditor() {
             />
           </section>
         )}
+        {overhaulActive ? metadataSection : null}
       </CardEditor>
     </div>
   );

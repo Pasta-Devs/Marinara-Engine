@@ -13,7 +13,7 @@ import { placeKey, placeTakesTyping, type Place } from "../../lib/navigation-key
 import { useChatStore } from "../../stores/chat.store";
 import { useOverhaulStore } from "../../stores/overhaul.store";
 import { useUIStore } from "../../stores/ui.store";
-import { currentTabNow } from "./OverhaulTopBar";
+import { historyPlaceNow } from "./place-history";
 
 /** The last thing the user did: a key press, or a tap or click. */
 let lastInput: "keyboard" | "pointer" = "pointer";
@@ -83,7 +83,9 @@ export function watchPageFocus(): () => void {
   window.addEventListener("keydown", onKey, true);
   window.addEventListener("pointerdown", onPointer, true);
 
-  let shownKey = useOverhaulStore.getState().enabled ? placeKey(currentTabNow()) : null;
+  // The places Back steps through, Browse online among them: "Find characters" on Home opened it with focus left on
+  // <body>, as the page under it (Home) was still the tab on screen (QC panel 7, p7-05).
+  let shownKey = useOverhaulStore.getState().enabled ? placeKey(historyPlaceNow()) : null;
   let timer = 0;
   let queued = false;
   const check = () => {
@@ -93,7 +95,7 @@ export function watchPageFocus(): () => void {
     queueMicrotask(() => {
       queued = false;
       if (!useOverhaulStore.getState().enabled) return;
-      const place = currentTabNow();
+      const place = historyPlaceNow();
       const key = placeKey(place);
       if (key === shownKey) return;
       shownKey = key;
