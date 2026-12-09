@@ -3641,14 +3641,17 @@ export const useUIStore = create<UIState>()(
           ),
         closeFloatingPanels: () =>
           set((s) => {
-            const returned = { ...s, ...asideReturned(s) };
-            // Docked windows (left, right, full) are part of the layout, like the sidebar: Home keeps them.
+            // Docked windows (left, right, full) are part of the layout, like the sidebar: Home keeps them. Only what is
+            // docked now counts, so a library stepped aside for an editor comes back closed instead of over Home.
             const panelFloatOpen: UIState["panelFloatOpen"] = {};
             for (const id of FLOAT_PANEL_IDS) {
-              if (selectPanelFloatOpen(returned, id) && selectPanelFloat(returned, id).zone !== null) {
+              const float = selectPanelFloat(s, id);
+              if (selectPanelFloatOpen(s, id) && float.presentation === "float" && float.zone !== null) {
                 panelFloatOpen[id] = true;
               }
             }
+            // A docked editor stays through Home, and the library that stepped aside for it stays in the sidebar.
+            if (mainSurfaceKey(s) !== null) return { panelFloatOpen };
             return { ...asideReturned(s), panelFloatOpen };
           }),
         setPanelFloatPlace: (id, rect, zone) => set((s) => patchPanelFloat(s, id, { rect, zone })),

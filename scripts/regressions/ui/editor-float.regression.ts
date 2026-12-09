@@ -162,13 +162,26 @@ const PAGE = { presentation: "page", rect: null, zone: null, dockWidth: null };
   ui().setPanelFloatOpen("presets", true);
   ui().setPanelFloatPlace("presets", null, "right");
   ui().setPanelFloatOpen("lorebooks", true);
-  ui().setPanelFloatPlace("lorebooks", null, "full");
+  ui().setPanelFloatPlace("lorebooks", null, "max");
   ui().setPanelPresentation("characters", "float");
   ui().setPanelFloatOpen("characters", true);
   ui().closeFloatingPanels();
   assert.equal(selectPanelFloatOpen(ui(), "presets"), true, "docked right: stays");
   assert.equal(selectPanelFloatOpen(ui(), "lorebooks"), true, "docked full: stays");
   assert.equal(selectPanelFloatOpen(ui(), "characters"), false, "free: closes");
+
+  // A library that stepped aside from full screen is not a docked window at Home: it comes back closed.
+  ui().openLorebookDetail("book");
+  ui().stepPanelAside("lorebooks");
+  assert.equal(ui().panelAside?.id, "lorebooks");
+  // With the editor still open (docked, so Home keeps it), the library stays aside with it.
+  ui().closeFloatingPanels();
+  assert.equal(ui().panelAside?.id, "lorebooks", "stays aside while its editor is open");
+  ui().closeAllDetails();
+  ui().closeFloatingPanels();
+  assert.equal(ui().panelAside, null);
+  assert.equal(selectPanelFloatOpen(ui(), "lorebooks"), false, "stepped aside: closes");
+  assert.equal(selectPanelFloatOpen(ui(), "presets"), true, "docked right: still stays");
 }
 
 console.log("editor-float regression passed");

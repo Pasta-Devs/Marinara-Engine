@@ -803,12 +803,15 @@ export function ChatSidebar() {
         {
           onSuccess: async (chat) => {
             const ui = useUIStore.getState();
+            const chatBefore = useChatStore.getState().activeChatId;
             if (ui.hasAnyDetailOpen()) {
               // Floating, the editor stays over the new chat. Docked back to a full page while the chat was being
               // created, it closes behind the unsaved-changes guard like any other.
               if (isEditorFloating(ui, isMobileShellViewport())) ui.revealChat();
               // Kept editing: the new chat stays in the list, unopened, and nothing queues behind the editor.
               else if (!(await requestCloseAllSurfaces())) return;
+              // Another chat picked while the editor saved is the newer choice: the new one stays in the list.
+              if (useChatStore.getState().activeChatId !== chatBefore) return;
             }
             setActiveChatId(chat.id);
             if (isMobileShellViewport()) setSidebarOpen(false);

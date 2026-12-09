@@ -312,6 +312,8 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
     const ui = useUIStore.getState();
     const editorDocked = isEditorFloating(ui, isMobileShellViewport()) && ui.editorFloat.zone !== null;
     const chatBefore = useChatStore.getState().activeChatId;
+    // Noted now: once a held save lets the editor close, its library may already be back as a docked window.
+    const asideBefore = editorDocked ? null : (ui.panelAside?.id ?? null);
     if (!editorDocked && !(await requestCloseAllSurfaces())) return;
     // A chat opened while an editor saved its way out is the newer choice: Home doesn't undo it.
     if (useChatStore.getState().activeChatId !== chatBefore) return;
@@ -319,6 +321,7 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
     setActiveChatId(null);
     if (!editorDocked) closeAllDetails();
     useUIStore.getState().closeFloatingPanels();
+    if (asideBefore) useUIStore.getState().setPanelFloatOpen(asideBefore, false);
     // Home always lands on Home's own page, not on the experience tab left open there, nor on one a scene
     // is still waiting to return to.
     setHomeTab("home");
