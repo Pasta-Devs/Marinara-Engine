@@ -115,7 +115,17 @@ export function RoleplayHUDActionsMenu({
   }, [chatId, recentRuns, reportedAgentTypes]);
   const [tab, setTab] = useState<AgentsMenuTab>("activity");
   const [stoppingAgents, setStoppingAgents] = useState(false);
-  const uniqueAgentCount = new Set(thoughtBubbles.map((bubble) => bubble.agentId)).size;
+  // Every agent that ran for this chat, with or without output, so the count matches the list below (QC7 p11-11).
+  const uniqueAgentCount = useMemo(
+    () =>
+      new Set([
+        ...thoughtBubbles.map((bubble) => bubble.agentId),
+        ...taskProgress
+          .filter((call) => call.chatId === chatId)
+          .flatMap((call) => call.agents.map((agent) => agent.type)),
+      ]).size,
+    [chatId, taskProgress, thoughtBubbles],
+  );
   const latestActiveCustomRuns = useMemo(
     () => getLatestActiveCustomRuns(customAgentRuns, agentConfigs ?? [], enabledAgentTypes),
     [customAgentRuns, agentConfigs, enabledAgentTypes],
