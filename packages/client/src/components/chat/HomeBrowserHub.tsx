@@ -254,18 +254,6 @@ const DEFAULT_HOME_WIDGET_ORDER = [
 type HomeGridColumns = 1 | 2 | 3 | 4;
 type HomeWidgetSlot = HomeWidgetId | null;
 type HomeWidgetLayouts = Record<HomeGridColumns, HomeWidgetSlot[]>;
-const HOME_WIDGET_LABEL_KEYS: Record<BuiltInHomeWidgetId, string> = {
-  "character-library": "home.widgets.characterLibrary",
-  professor: "home.widgets.professor",
-  recent: "home.widgets.recent",
-  "whats-new": "home.widgets.whatsNew",
-  discovery: "home.widgets.discovery",
-  character: "home.widgets.character",
-  learn: "home.widgets.learn",
-  community: "home.widgets.community",
-  clock: "home.widgets.clock",
-  achievements: "home.widgets.achievements",
-};
 const HOME_WIDGET_MIN_ROW_HEIGHT = 208;
 const HOME_WIDGET_MAX_ROW_HEIGHT = 640;
 /** Home's page area at least this tall (ultrawide 3440x1440, a 1440p monitor): rows are sized for the shown widgets. */
@@ -1247,7 +1235,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
   const [thingsToTryOpen, setThingsToTryOpen] = useState(false);
   const featureTipsEnabled = useUIStore((state) => state.featureTipsEnabled);
   const [achievementsOpen, setAchievementsOpen] = useState(false);
-  // Field notes' guide links: the widget's rows once Things to try is done or tips are off, and See all's links.
+  // Things to try's guide links: the widget's rows once Things to try is done or tips are off, and See all's links.
   const learnLinks = [
     {
       icon: "/home/tab-icons/documentation.png",
@@ -1890,7 +1878,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
     const agentWidget = agentWidgetsById.get(id);
     if (agentWidget) return agentWidget.label;
     const customWidget = customWidgetsById.get(id);
-    return customWidget?.title ?? t(HOME_WIDGET_LABEL_KEYS[id as BuiltInHomeWidgetId]);
+    return customWidget?.title ?? t(HOME_WIDGET_MANAGER_LABEL_KEYS[id as BuiltInHomeWidgetId].name);
   };
   // Keyboard moves say where the widget went (QC panel 7, p7-15): the arrows moved it without a word.
   const nudgeWidgetAloud = (id: HomeWidgetId, direction: -1 | 1) => {
@@ -2802,7 +2790,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                               data-mari-part="home-widget-title"
                               className="mt-0.5 text-[length:var(--mari-home-widget-title-size,0.875rem)] font-bold text-[var(--mari-home-widget-title-color,var(--foreground))] [font-family:var(--mari-home-widget-title-font,inherit)] sm:text-[length:var(--mari-home-widget-title-size,1rem)]"
                             >
-                              {t("home.shortcuts.professorMari")}
+                              {t("home.widgets.professor")}
                             </h2>
                             <p
                               className="mt-1 line-clamp-6 min-w-0 text-[length:var(--mari-home-widget-text-size,0.75rem)] leading-[1.3] text-[var(--mari-home-widget-muted,var(--muted-foreground))] sm:mt-1.5 sm:line-clamp-7"
@@ -2887,7 +2875,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                       <HomeWidgetFrame {...widgetFrameProps("recent")}>
                         <FeedModule
                           eyebrow={t("home.recentChats.eyebrow")}
-                          title={t("home.recentChats.title")}
+                          title={t("home.widgets.recent")}
                           accent={HOME_MODULE_ACCENTS.cyan}
                           art="/home/story-comet.webp"
                           artClassName={HOME_CARD_ART_CLASS}
@@ -2901,8 +2889,8 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
 
                       <HomeWidgetFrame {...widgetFrameProps("character-library")}>
                         <FeedModule
-                          eyebrow={t("home.widgets.characterLibrary")}
-                          title={t("home.characterLibrary.title")}
+                          eyebrow={t("home.characterLibrary.eyebrow")}
+                          title={t("home.widgets.characterLibrary")}
                           accent={HOME_MODULE_ACCENTS.cyan}
                           className="h-full"
                           onOpen={() => useUIStore.getState().openCharacterLibrary()}
@@ -2962,7 +2950,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                       <HomeWidgetFrame {...widgetFrameProps("discovery")}>
                         <FeedModule
                           eyebrow={t("home.discovery.eyebrow")}
-                          title={t("home.discovery.title")}
+                          title={t("home.widgets.discovery")}
                           accent={HOME_MODULE_ACCENTS.violet}
                           className="h-full"
                           action={
@@ -3049,7 +3037,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                       <HomeWidgetFrame {...widgetFrameProps("character")}>
                         <FeedModule
                           eyebrow={t("home.characterOfDay.eyebrow")}
-                          title={t("home.characterOfDay.title")}
+                          title={t("home.widgets.character")}
                           accent={HOME_MODULE_ACCENTS.accent}
                           className="h-full"
                         >
@@ -3143,8 +3131,8 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
 
                       <HomeWidgetFrame {...widgetFrameProps("learn")}>
                         <FeedModule
-                          eyebrow={t(featureTipsEnabled ? "thingsToTry.eyebrow" : "home.learn.eyebrow")}
-                          title={t(featureTipsEnabled ? "thingsToTry.title" : "home.learn.title")}
+                          eyebrow={t("thingsToTry.eyebrow")}
+                          title={t("home.widgets.learn")}
                           accent={HOME_MODULE_ACCENTS.cyan}
                           className="h-full"
                           action={
@@ -3160,7 +3148,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                       <HomeWidgetFrame {...widgetFrameProps("community")}>
                         <FeedModule
                           eyebrow={t("home.community.eyebrow")}
-                          title={t("home.community.title")}
+                          title={t("home.widgets.community")}
                           accent={HOME_MODULE_ACCENTS.accent}
                           className="h-full"
                         >
@@ -3199,7 +3187,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                       <HomeWidgetFrame {...widgetFrameProps("achievements")}>
                         <FeedModule
                           eyebrow={t("home.achievements.eyebrow")}
-                          title={t("home.achievements.title")}
+                          title={t("home.widgets.achievements")}
                           description={t("home.achievements.description")}
                           accent={HOME_MODULE_ACCENTS.orange}
                           art="/home/achievement-trophy.webp"

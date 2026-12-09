@@ -58,7 +58,7 @@ In the classic layout, these sections sit in the **Appearance** tab behind four 
 | **Extra extra large** | 30 px |
 | **Maximum**           | 34 px |
 
-On a phone at the larger sizes, the screens make room for the bigger text. The top bar's buttons stop growing, and the chat's title shows the mode's symbol without its short code (**CO**, **RP** or **GM**). Home's **Conversation**, **Roleplay** and **Game** buttons wrap onto more rows instead of cutting their names short. **Continue chatting** shows each chat's mode as its symbol, which leaves room for the chat's name on up to two lines.
+On a phone at the larger sizes, the screens make room for the bigger text. The top bar's buttons stop growing, and the chat's title shows the mode's symbol without its short code (**CO**, **RP** or **GM**). Home's **Conversation**, **Roleplay** and **Game** buttons wrap onto more rows instead of cutting their names short. **Recent chats** shows each chat's mode as its symbol, which leaves room for the chat's name on up to two lines.
 
 - **Chat font size** is a slider for chat message text, from 12 px to 72 px. The default is 16 px. The size shown is the size at the Default display size; a larger or smaller **Display size** scales chat text with the rest of the app.
 

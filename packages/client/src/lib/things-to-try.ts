@@ -472,7 +472,7 @@ const TRAIL_ROWS: Record<DiscoveryTrailId, Row[]> = {
     ["X10", "Open Achievements", "", "app", "home/achievements.md"],
   ],
   workspace: [
-    ["C10", "Add a widget to Home, like Daily encounter or Discovery desk", "", "app", "home/welcome.md"],
+    ["C10", "Add a widget to Home, like Character of the day or Agents to try", "", "app", "home/welcome.md"],
     ["C11", "Rearrange Chat settings and save it as your favorite layout", "C3", "app", "chats/chat-settings.md"],
     ["KW1", "Keep two things open as tabs and switch between them", "C2/C3", "app", "home/tabs-and-drafts.md"],
     ["KW2", "Put tabs in a group, then rename the group", "KW1", "app", "home/tabs-and-drafts.md"],

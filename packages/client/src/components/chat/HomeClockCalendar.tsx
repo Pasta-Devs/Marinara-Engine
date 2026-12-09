@@ -86,7 +86,7 @@ export function HomeClockCalendar() {
           >
             {t("home.clock.eyebrow")}
           </span>
-          <span className="block truncate text-sm font-bold text-[var(--foreground)]">{t("home.clock.title")}</span>
+          <span className="block truncate text-sm font-bold text-[var(--foreground)]">{t("home.widgets.clock")}</span>
         </span>
       </header>
 

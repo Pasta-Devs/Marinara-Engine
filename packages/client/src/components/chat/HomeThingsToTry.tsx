@@ -1,5 +1,5 @@
 // ──────────────────────────────────────────────
-// Home "Things to try": the next three tasks in the Field notes widget, and the full list by trail
+// Home "Things to try": the next three tasks in the Things to try widget, and the full list by trail
 // (See all). Show me opens the spot; a task ticks itself when Marinara sees it done, or by hand.
 // ──────────────────────────────────────────────
 import { onRovingTabsKeyDown } from "../../hooks/roving-tabs";
@@ -508,7 +508,14 @@ function ThingsToTryTrails({ onClose, links }: { onClose: () => void; links: Rea
           </h3>
           {DISCOVERY_TRAILS.filter((entry) => entry.part === part.id).map((entry) => {
             const tasks = THINGS_TO_TRY_TASKS.filter((task) => task.trail === entry.id);
-            const doneHere = tasks.filter((task) => things.done.has(task.id)).length;
+            // Counted as Home's "See all (n/N to start)" counts Core (QC panel 7, p1-11): optional tasks aren't part
+            // of the total, and a Core task no longer needed counts as settled.
+            const counted = tasks.filter((task) => !task.optional);
+            const doneHere =
+              entry.id === "core"
+                ? things.coreDoneCount
+                : counted.filter((task) => things.done.has(task.id)).length;
+            const totalHere = entry.id === "core" ? things.coreTotal : counted.length;
             const Icon = THINGS_TO_TRY_TRAIL_ICONS[entry.id];
             const expanded = openTrails.has(entry.id);
             return (
@@ -533,7 +540,7 @@ function ThingsToTryTrails({ onClose, links }: { onClose: () => void; links: Rea
                     <span className="shrink-0 text-xs tabular-nums text-[var(--muted-foreground)]">
                       {things.finished.includes(entry.id)
                         ? t("thingsToTry.trailDone", "Done")
-                        : t("thingsToTry.trailCount", "{{done}} of {{total}}", { done: doneHere, total: tasks.length })}
+                        : t("thingsToTry.trailCount", "{{done}} of {{total}}", { done: doneHere, total: totalHere })}
                     </span>
                     <ChevronDown
                       size="0.9rem"

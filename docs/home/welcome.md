@@ -64,20 +64,20 @@ Professor Mari can make a personal widget for you if you ask her. Installed agen
 
 ## Reference: built-in widgets
 
-The name is the one in **Settings → General → Home**. In brackets is what the card on Home is called, when that differs.
+Each widget has one name: the title of its card on Home, which is also its switch in **Settings → General → Home**. The small line above a card's title only sets the mood.
 
 | Widget | What it does | Shown at first |
 | --- | --- | --- |
-| **Your guide** (Professor Mari) | **Ask Professor Mari** opens her chat. | Yes |
-| **Continue chatting** (Recent chats) | Your latest chats. Click one to reopen it. Empty: **Your chats will show here**. | Yes |
-| **Field notes** (Things to try) | The next three small things to try, one feature each. When you've tried them all, or turn tips off, it shows **Documentation**, **Replay tutorial** and **Read FAQ** instead. See [Things to try](#things-to-try). | Yes |
-| **From the kitchen** (What's new) | **See what's new** and **Read release notes**. | Yes |
-| **Community** (Around the table) | Links to **Discord**, **Support** and **Credits**. | Yes |
-| **Character Library** | A fresh selection of your characters each day. | No |
-| **Discovery desk** | Agents you have not installed. **Browse agents** opens the catalog. | No |
-| **Daily encounter** (Character of the Day) | One character from your library, with **Start a chat** and **View character**. | No |
-| **Clock & calendar** (Right now) | Today's date and time. | No |
-| **Your shelf** (Achievements) | Your latest and closest achievements. Needs the Achievements setting on. | No |
+| **Professor Mari** | **Ask Professor Mari** opens her chat. | Yes |
+| **Recent chats** | Your latest chats. Click one to reopen it. Empty: **Your chats will show here**. | Yes |
+| **Things to try** | The next three small things to try, one feature each. When you've tried them all, or turn tips off, it shows **Documentation**, **Replay tutorial** and **Read FAQ** instead. See [Things to try](#things-to-try). | Yes |
+| **What's new** | **See what's new** and **Read release notes**. | Yes |
+| **Community** | Links to **Discord**, **Support** and **Credits**. | Yes |
+| **Character library** | A fresh selection of your characters each day. | No |
+| **Agents to try** | Agents you have not installed. **Browse agents** opens the catalog. | No |
+| **Character of the day** | One character from your library, with **Start a chat** and **View character**. | No |
+| **Clock & calendar** | Today's date and time. | No |
+| **Achievements** | Your latest and closest achievements. Needs the Achievements setting on. | No |
 
 ## Things to try
 

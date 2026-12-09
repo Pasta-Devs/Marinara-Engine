@@ -292,7 +292,7 @@ export const HOME_FAQ_ITEMS: HomeFaqItem[] = [
     id: "same-character-chats",
     category: "Core",
     question: "How do I switch between different chats with the same character?",
-    answer: "Use Recent Chats from the home screen or the Chat Branches section in Chat settings.",
+    answer: "Use Recent chats on Home or the Chat Branches section in Chat settings.",
     bullets: [
       "Chats with the same character are organized as branches rather than one giant flat thread.",
       "Conversation, Roleplay, and Game Mode all use branch tools now, and some modes can branch directly from user inputs.",

@@ -35,7 +35,7 @@ function storeDoneThings(): string[] {
   mark("KW4", !!overhaul.split);
   mark("KW5", overhaul.split?.page.kind === "library" && overhaul.split.page.id === "settings");
   mark("KW7", overhaul.allTabsOpen && !overhaul.desktop);
-  // A widget shown on Home that isn't there at first (Daily encounter, Discovery desk, a personal one…).
+  // A widget shown on Home that isn't there at first (Character of the day, Agents to try, a personal one…).
   mark(
     "C10",
     useHomeWidgetsStore.getState().visible.some((id) => !DEFAULT_WIDGETS.has(id)),

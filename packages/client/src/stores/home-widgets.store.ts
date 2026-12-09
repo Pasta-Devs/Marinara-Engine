@@ -64,17 +64,21 @@ export const DEFAULT_VISIBLE_HOME_WIDGETS = [
 
 export const NEW_DEFAULT_HOME_WIDGET_IDS: readonly BuiltInHomeWidgetId[] = ["community", "clock"];
 
+/**
+ * One name per built-in widget (QC panel 7, p3-01): the card's title on Home, its switch in Settings > General > Home,
+ * its drag handle and the Docs all use `name`. `purpose` is the one-line help under the switch.
+ */
 export const HOME_WIDGET_MANAGER_LABEL_KEYS: Record<BuiltInHomeWidgetId, { name: string; purpose: string }> = {
-  "character-library": { name: "home.widgets.characterLibrary", purpose: "home.characterLibrary.description" },
-  professor: { name: "home.professorMari.eyebrow", purpose: "home.widgets.professor" },
-  recent: { name: "home.recentChats.eyebrow", purpose: "home.recentChats.title" },
-  "whats-new": { name: "home.whatsNew.eyebrow", purpose: "home.widgets.whatsNew" },
-  discovery: { name: "home.discovery.eyebrow", purpose: "home.discovery.title" },
-  character: { name: "home.characterOfDay.eyebrow", purpose: "home.characterOfDay.title" },
-  learn: { name: "home.learn.eyebrow", purpose: "home.learn.title" },
-  community: { name: "home.community.eyebrow", purpose: "home.community.title" },
-  clock: { name: "home.clock.eyebrow", purpose: "home.clock.title" },
-  achievements: { name: "home.achievements.eyebrow", purpose: "home.achievements.title" },
+  "character-library": { name: "home.widgets.characterLibrary", purpose: "home.widgets.purpose.characterLibrary" },
+  professor: { name: "home.widgets.professor", purpose: "home.widgets.purpose.professor" },
+  recent: { name: "home.widgets.recent", purpose: "home.widgets.purpose.recent" },
+  "whats-new": { name: "home.widgets.whatsNew", purpose: "home.widgets.purpose.whatsNew" },
+  discovery: { name: "home.widgets.discovery", purpose: "home.widgets.purpose.discovery" },
+  character: { name: "home.widgets.character", purpose: "home.widgets.purpose.character" },
+  learn: { name: "home.widgets.learn", purpose: "home.widgets.purpose.learn" },
+  community: { name: "home.widgets.community", purpose: "home.widgets.purpose.community" },
+  clock: { name: "home.widgets.clock", purpose: "home.widgets.purpose.clock" },
+  achievements: { name: "home.widgets.achievements", purpose: "home.widgets.purpose.achievements" },
 };
 
 export function customHomeWidgetId(id: string): HomeWidgetId {
