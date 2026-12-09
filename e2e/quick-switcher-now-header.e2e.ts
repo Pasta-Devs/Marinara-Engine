@@ -24,49 +24,70 @@ async function setup(page: Page, request: APIRequestContext, testInfo: TestInfo)
   });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   const port = (server.address() as { port: number }).port;
-  const create = async (name: string, model: string) => {
-    const response = await request.post("/api/connections", {
-      data: { name, provider: "custom", baseUrl: `http://127.0.0.1:${port}/v1`, apiKey: "", model, maxContext: 8_000 },
-    });
-    expect(response.ok()).toBeTruthy();
-    return (await response.json()) as { id: string; accountId?: string };
-  };
-  const main = await create(MAIN, "vendor/max");
-  const own = await create(OWN, "vendor/low");
-  expect((await request.patch(`/api/connections/${main.id}`, { data: { isDefault: true } })).ok()).toBeTruthy();
-  const chatResponse = await request.post("/api/chats", {
-    data: { name: `Now header ${testInfo.project.name} ${Date.now()}`, mode: "roleplay", characterIds: [] },
-  });
-  const chat = (await chatResponse.json()) as { id: string };
-  expect((await request.patch(`/api/chats/${chat.id}`, { data: { connectionId: own.id } })).ok()).toBeTruthy();
-
-  await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
-  await seedUIState(page, {
-    hasCompletedOnboarding: true,
-    sidebarOpen: false,
-    rightPanelOpen: false,
-    showCostBadges: false,
-    chatHelpSeenModes: ["conversation", "roleplay", "game"],
-  });
-  await page.addInitScript(
-    ({ chatId, version }) => {
-      localStorage.setItem("marinara:whats-new:seen-version", version);
-      localStorage.setItem("marinara-active-chat-id", chatId);
-    },
-    { chatId: chat.id, version: APP_VERSION },
-  );
-  const rows = (await (await request.get("/api/connections")).json()) as Array<{ id: string; accountId?: string }>;
-  const accountIds = new Set(rows.filter((row) => [main.id, own.id].includes(row.id)).map((row) => row.accountId));
+  // Everything made here is tracked as it is made, so a setup step that fails still cleans up what came before it.
+  const made = { connections: [] as string[], chat: null as string | null };
   const cleanup = async () => {
-    await request.delete(`/api/chats/${chat.id}`);
+    if (made.chat) await request.delete(`/api/chats/${made.chat}`);
     const all = (await (await request.get("/api/connections")).json()) as Array<{ id: string; accountId?: string }>;
+    const accountIds = new Set(all.filter((row) => made.connections.includes(row.id)).map((row) => row.accountId));
     for (const row of all)
       if (row.accountId && accountIds.has(row.accountId)) await request.delete(`/api/connections/${row.id}`);
     for (const id of accountIds) if (id) await request.delete(`/api/connection-accounts/${id}`);
     server.closeAllConnections();
     await new Promise<void>((resolve) => server.close(() => resolve()));
   };
-  return { chat, own, main, accountId: [...accountIds][0] as string, cleanup };
+  try {
+    const create = async (name: string, model: string) => {
+      const response = await request.post("/api/connections", {
+        data: {
+          name,
+          provider: "custom",
+          baseUrl: `http://127.0.0.1:${port}/v1`,
+          apiKey: "",
+          model,
+          maxContext: 8_000,
+        },
+      });
+      expect(response.ok()).toBeTruthy();
+      const row = (await response.json()) as { id: string };
+      made.connections.push(row.id);
+      return row;
+    };
+    const main = await create(MAIN, "vendor/max");
+    const own = await create(OWN, "vendor/low");
+    expect((await request.patch(`/api/connections/${main.id}`, { data: { isDefault: true } })).ok()).toBeTruthy();
+    const chatResponse = await request.post("/api/chats", {
+      data: { name: `Now header ${testInfo.project.name} ${Date.now()}`, mode: "roleplay", characterIds: [] },
+    });
+    expect(chatResponse.ok()).toBeTruthy();
+    const chat = (await chatResponse.json()) as { id: string };
+    made.chat = chat.id;
+    expect((await request.patch(`/api/chats/${chat.id}`, { data: { connectionId: own.id } })).ok()).toBeTruthy();
+
+    await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
+    await seedUIState(page, {
+      hasCompletedOnboarding: true,
+      sidebarOpen: false,
+      rightPanelOpen: false,
+      showCostBadges: false,
+      chatHelpSeenModes: ["conversation", "roleplay", "game"],
+    });
+    await page.addInitScript(
+      ({ chatId, version }) => {
+        localStorage.setItem("marinara:whats-new:seen-version", version);
+        localStorage.setItem("marinara-active-chat-id", chatId);
+      },
+      { chatId: chat.id, version: APP_VERSION },
+    );
+    // The account the chat's own model sits on, whichever account the server put it in.
+    const rows = (await (await request.get("/api/connections")).json()) as Array<{ id: string; accountId?: string }>;
+    const accountId = rows.find((row) => row.id === own.id)?.accountId;
+    expect(accountId).toBeTruthy();
+    return { chat, accountId: accountId!, cleanup };
+  } catch (error) {
+    await cleanup();
+    throw error;
+  }
 }
 
 test("the Now row keeps the model's whole name, the footer holds the actions, and both stay in a pane (#10473)", async ({
