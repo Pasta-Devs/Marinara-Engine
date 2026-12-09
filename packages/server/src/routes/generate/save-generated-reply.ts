@@ -17,7 +17,7 @@ export type ReplyPart = { content: string; start: number; message: any; activity
 export interface SaveGeneratedReplyContext {
   chats: Pick<
     ReturnType<typeof createChatsStorage>,
-    "addSwipe" | "getMessage" | "updateMessageContent" | "updateMessageExtra" | "createMessage" | "removeMessage"
+    "addSwipe" | "markReplyActivity" | "getMessage" | "updateMessageContent" | "updateMessageExtra" | "createMessage" | "removeMessage"
   >;
   reply: GenerationOutput;
   input: Pick<
@@ -68,10 +68,12 @@ export async function saveGeneratedReply(
     const createdSwipe = await chats.addSwipe(input.regenerateMessageId, fullResponse);
     savedSwipeIndex = createdSwipe.index;
     savedMsg = await chats.getMessage(input.regenerateMessageId);
+    if (savedMsg?.chatId) await chats.markReplyActivity(savedMsg.chatId);
   } else if (input.continueMessageId) {
     const targetMessage = (await chats.getMessage(input.continueMessageId)) ?? continueTargetMessage;
     continuedSource = appendContinuationMessageContent(targetMessage?.content, fullResponse, input.continueAddsNewline);
     savedMsg = await chats.updateMessageContent(input.continueMessageId, continuedSource);
+    if (savedMsg?.chatId) await chats.markReplyActivity(savedMsg.chatId);
     // A reply the user stopped is finished once continued: its Stopped tag goes.
     if (parseExtra(savedMsg?.extra).stoppedByUser === true)
       savedMsg = (await chats.updateMessageExtra(input.continueMessageId, { stoppedByUser: null })) ?? savedMsg;

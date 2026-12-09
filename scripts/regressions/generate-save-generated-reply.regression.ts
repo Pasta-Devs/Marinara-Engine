@@ -48,7 +48,10 @@ try {
   );
   assert.equal((await chats.listMessages(chat.id)).length, 1);
 
-  // A regenerate adds a swipe to the message and returns its index.
+  // A regenerate adds a swipe to the message and returns its index. It is activity: the chat's last-activity time
+  // moves, so Home and the sidebar's Recent order it as they would a new message (QC7 p5-10).
+  const beforeRegen = (await chats.getById(chat.id))!.lastMessageAt!;
+  await new Promise((resolve) => setTimeout(resolve, 5));
   const regen = await saveGeneratedReply(
     context({ input: { ...context().input, regenerateMessageId: fresh.savedMsg.id } }),
     "Hi again.",
@@ -57,6 +60,8 @@ try {
   assert.equal(regen.savedSwipeIndex, 1);
   assert.equal(regen.savedMsg.content, "Hi again.");
   assert.equal((await chats.listMessages(chat.id)).length, 1);
+  const afterRegen = (await chats.getById(chat.id))!.lastMessageAt!;
+  assert.ok(afterRegen > beforeRegen, "a regenerated swipe moves the chat's last activity");
 
   // A continue appends to the message and hands back its whole new content; a Stopped tag goes (p11-04).
   await chats.updateMessageExtra(fresh.savedMsg.id, { stoppedByUser: true });
@@ -67,6 +72,7 @@ try {
   assert.equal(continued.continuedSource, "Hi again. More.");
   assert.equal(continued.savedMsg.content, "Hi again. More.");
   assert.equal(continued.savedSwipeIndex, 1);
+  assert.ok((await chats.getById(chat.id))!.lastMessageAt! > afterRegen, "a continued reply moves it too");
   const continuedExtra = (await chats.getMessage(fresh.savedMsg.id))?.extra;
   assert.notEqual(
     (typeof continuedExtra === "string" ? JSON.parse(continuedExtra) : continuedExtra)?.stoppedByUser,

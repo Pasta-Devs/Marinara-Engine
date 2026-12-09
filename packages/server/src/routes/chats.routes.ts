@@ -518,6 +518,15 @@ function shouldHideProfessorMariChat(chat: { metadata?: unknown }) {
   return isHomeProfessorMariChat(chat);
 }
 
+/** A chat's last activity for Recent lists: its last message, else when it was made (as the client's chat-recency). */
+function homeActivityMs(chat: { lastMessageAt?: string | null; createdAt: string; updatedAt: string }): number {
+  for (const value of [chat.lastMessageAt, chat.createdAt, chat.updatedAt]) {
+    const time = value ? Date.parse(value) : NaN;
+    if (Number.isFinite(time) && time > 0) return time;
+  }
+  return 0;
+}
+
 function isUsableTimestamp(value: unknown): value is string {
   return typeof value === "string" && value.trim().length > 0 && !Number.isNaN(new Date(value).getTime());
 }
@@ -1304,14 +1313,23 @@ export async function chatsRoutes(app: FastifyInstance) {
   // Bounded Home data. This deliberately returns one short visible-message
   // glimpse per chat instead of making the browser load recent transcripts.
   app.get("/home-feed", async (): Promise<HomeFeedSnapshot> => {
-    const recentChats = [];
+    // Up to 12: the new layout's Recent widget shows as many as fit; the classic grid shows 6. Ordered by last
+    // activity (the last message, else when the chat was made), as the sidebar's "Recent" sort is (QC7 p5-10).
+    // updatedAt is never earlier than that activity, so the scan in updatedAt order can stop once the next page
+    // cannot hold a chat newer than the twelfth found.
+    const recentLimit = 12;
+    const candidates: Awaited<ReturnType<typeof storage.listRecent>> = [];
     const seenRecentChatIds = new Set<string>();
     const pageSize = 24;
     let offset = 0;
-    // Up to 12: the new layout's Recent widget shows as many as fit; the classic grid shows 6.
-    while (recentChats.length < 12) {
+    for (;;) {
       const page = await storage.listRecent(pageSize, offset);
       if (page.length === 0) break;
+      if (candidates.length >= recentLimit) {
+        candidates.sort((a, b) => homeActivityMs(b) - homeActivityMs(a));
+        candidates.length = recentLimit;
+        if (Date.parse(page[0]!.updatedAt) <= homeActivityMs(candidates[recentLimit - 1]!)) break;
+      }
       for (const chat of page) {
         // A new chat still in its setup is a draft, not a recent chat (stray "New Conversation", Nov 15), and so is
         // one kept for later: it read as an identical "New Roleplay" row (QC panel 2, D9).
@@ -1322,13 +1340,13 @@ export async function chatsRoutes(app: FastifyInstance) {
           !seenRecentChatIds.has(chat.id)
         ) {
           seenRecentChatIds.add(chat.id);
-          recentChats.push(chat);
+          candidates.push(chat);
         }
-        if (recentChats.length === 12) break;
       }
       offset += page.length;
       if (page.length < pageSize) break;
     }
+    const recentChats = candidates.sort((a, b) => homeActivityMs(b) - homeActivityMs(a)).slice(0, recentLimit);
     return {
       generatedAt: new Date().toISOString(),
       recentChats: await Promise.all(
@@ -1395,8 +1413,8 @@ export async function chatsRoutes(app: FastifyInstance) {
               spriteCharacterIds,
               spriteDisplayModes,
               spriteExpressions,
-              // listRecent orders by updatedAt: Home shows the same time it orders by.
-              activityAt: chat.updatedAt,
+              // Home shows the same time it orders by, the sidebar's last-activity time.
+              activityAt: new Date(homeActivityMs(chat)).toISOString(),
             },
             latestMessage: latest
               ? {
