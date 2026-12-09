@@ -6,10 +6,11 @@
 // layout it opens this small window instead: one drop row and the two tag
 // checkboxes, the same as the Library's import windows.
 // ──────────────────────────────────────────────
-import { useRef, useState } from "react";
+import { useContext, useRef, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Modal } from "../ui/Modal";
+import { InlineModalContext } from "../ui/modal-context";
 import { ImportTagChecks, OvImportDrop, useImportTagChoice, type ImportTagChoice } from "./ImportTagChecks";
 
 export type ImportChatMode = "roleplay" | "conversation";
@@ -33,6 +34,8 @@ export function ImportChatModal({
   const fileRef = useRef<HTMLInputElement>(null);
   const [dragOver, setDragOver] = useState(false);
   const importTags = useImportTagChoice();
+  // As a strip in the Chats list the header's × closes it; a second Close row only costs height.
+  const inline = useContext(InlineModalContext);
   // Never taken from the open Chats tab: importing from the Game tab used to make a game of a plain log.
   const [mode, setMode] = useState<ImportChatMode>("roleplay");
 
@@ -95,15 +98,17 @@ export function ImportChatModal({
             {localizeUi("ui.modals.importconnectionmodal.importing")}
           </div>
         ) : null}
-        <div className="flex justify-end border-t border-[var(--border)] pt-3">
-          <button
-            type="button"
-            onClick={close}
-            className="rounded-lg px-4 py-2 text-xs font-medium text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)]"
-          >
-            {localizeUi("capabilities.actions.close")}
-          </button>
-        </div>
+        {inline ? null : (
+          <div className="flex justify-end border-t border-[var(--border)] pt-3">
+            <button
+              type="button"
+              onClick={close}
+              className="rounded-lg px-4 py-2 text-xs font-medium text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)]"
+            >
+              {localizeUi("capabilities.actions.close")}
+            </button>
+          </div>
+        )}
       </div>
     </Modal>
   );

@@ -2560,7 +2560,9 @@ export const ChatSidebar = memo(function ChatSidebar() {
                     [
                       {
                         key: "import",
-                        label: localize(isImportingChat ? "Importing chat" : "Import SillyTavern or Marinara chat JSONL"),
+                        label: localize(
+                          isImportingChat ? "Importing chat" : "Import SillyTavern or Marinara chat JSONL",
+                        ),
                         icon: <Download size="1rem" />,
                         disabled: isImportingChat,
                         onSelect: openChatImport,
@@ -2734,19 +2736,6 @@ export const ChatSidebar = memo(function ChatSidebar() {
         </div>
       </div>
 
-      {/* The new layout imports a chat in a strip above the list, not a floating window. */}
-      {importChatOpen ? (
-        <div className="px-3">
-          <InlineModalContext.Provider value>
-            <ImportChatModal
-              open
-              onClose={() => setImportChatOpen(false)}
-              busy={isImportingChat}
-              onImport={importChatFile}
-            />
-          </InlineModalContext.Provider>
-        </div>
-      ) : null}
       <div className={cn("flex gap-2 px-3 pt-2", (overhaulDesktop || overhaulMobile) && "hidden")}>
         <input
           ref={chatImportInputRef}
@@ -3140,6 +3129,18 @@ export const ChatSidebar = memo(function ChatSidebar() {
               )}
             </span>
           </div>
+        ) : null}
+        {/* The new layout imports a chat in a strip at the top of the list, not a floating window. It scrolls
+            with the list, so search, tags and sort stay in reach on short windows. */}
+        {importChatOpen ? (
+          <InlineModalContext.Provider value>
+            <ImportChatModal
+              open
+              onClose={() => setImportChatOpen(false)}
+              busy={isImportingChat}
+              onImport={importChatFile}
+            />
+          </InlineModalContext.Provider>
         ) : null}
         <ChatRowPeek containerRef={chatListRef} activeChatId={activeChatId} disabled={multiSelectMode} />
         {isLoading && <PanelListSkeleton />}

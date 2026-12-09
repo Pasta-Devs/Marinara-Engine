@@ -1696,6 +1696,16 @@
 .ov-vw__head > .ov-import-strip {
   margin: 0 2rem 0.75rem;
 }
+/* In the Chats list it is the list's first item and scrolls with the rows (search, tags and sort stay above it),
+   so it needs no height cap of its own and only a small gap to the rows. */
+.ov-chats-list > .ov-import-strip {
+  margin: 0.25rem 0 0.5rem;
+}
+.ov-chats-list > .ov-import-strip > .ov-import-strip__body {
+  max-height: none;
+  overflow: visible;
+  padding: 0.75rem;
+}
 [dir="rtl"] .ov-import-strip__head {
   padding: 0.25rem 1rem 0.25rem 0.5rem;
 }
