@@ -35,7 +35,6 @@ import {
   useUpdateLibraryFolder,
   type LibraryFolder,
 } from "../../hooks/use-library-folders";
-import { Checkbox } from "../ui/Checkbox";
 
 interface ProfilesSectionProps {
   selectionMode: boolean;
@@ -541,19 +540,6 @@ export function ProfilesSection({ selectionMode, setSelectionMode, activeChatMod
         <div className="mb-1.5 px-1 text-[0.625rem] text-[var(--muted-foreground)]">
           {localizeUi("ui.panels.profilessection.hint")}
         </div>
-        {selectionMode && (
-          <label className="mb-2 flex min-h-11 cursor-pointer items-center gap-2 px-2 text-xs">
-            <Checkbox
-              checked={selectable.length > 0 && selectable.every((profile) => selectedIds.has(profile.id))}
-              disabled={busy || selectable.length === 0}
-              onChange={(event) =>
-                setSelectedIds(new Set(event.target.checked ? selectable.map((profile) => profile.id) : []))
-              }
-              className="h-4 w-4 accent-[var(--primary)]"
-            />
-            {localizeUi("ui.panels.profilessection.selectAll")}
-          </label>
-        )}
         {foldersError && (
           <p className="mari-chrome-text-muted px-1 text-xs" role="status">
             {localizeUi("ui.panels.profilessection.folderLoadFailed")}
@@ -586,7 +572,12 @@ export function ProfilesSection({ selectionMode, setSelectionMode, activeChatMod
           exportDescription={localizeUi("ui.modals.importExport.profilesExportDescription")}
           items={profiles
             .filter((profile) => !profile.isDefault)
-            .map((profile) => ({ id: profile.id, name: profile.name }))}
+            .map((profile) => ({
+              id: profile.id,
+              name: profile.name,
+              subtitle: localizeUi(`navigation.chatSidebar.tabs.${profile.mode}`),
+            }))}
+          folders={folders}
           onImport={() => setImportOpen(true)}
           onExport={(ids) => {
             const idSet = new Set(ids);
@@ -613,6 +604,14 @@ export function ProfilesSection({ selectionMode, setSelectionMode, activeChatMod
           <SelectionActionBar
             placement="panel"
             selectedCount={selected.length}
+            allSelected={selectable.length > 0 && selectable.every((profile) => selectedIds.has(profile.id))}
+            onToggleSelectAll={() => {
+              if (selectable.length > 0 && selectable.every((profile) => selectedIds.has(profile.id))) {
+                setSelectedIds(new Set());
+              } else {
+                setSelectedIds(new Set(selectable.map((profile) => profile.id)));
+              }
+            }}
             extraAction={
               <button
                 type="button"

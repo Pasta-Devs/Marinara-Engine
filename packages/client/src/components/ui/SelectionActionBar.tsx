@@ -2,9 +2,14 @@ import { Check, Trash2, Upload } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "../../lib/utils";
 import { useTranslation as useUiTranslation } from "react-i18next";
+import { Checkbox } from "./Checkbox";
 
 interface SelectionActionBarProps {
   selectedCount: number;
+  /** Whether every selectable item in the current list is selected (used with `onToggleSelectAll`). */
+  allSelected?: boolean;
+  /** Toggles selecting or clearing all selectable items in the panel from the sticky header. */
+  onToggleSelectAll?: () => void;
   /** Optional extra button rendered inline before Export (for 3-button bars such as Move | Export | Delete). */
   extraAction?: ReactNode;
   /** Optional actions row rendered above Export | Delete (for 4–5 button bars to prevent truncation). */
@@ -23,6 +28,8 @@ interface SelectionActionBarProps {
 
 export function SelectionActionBar({
   selectedCount,
+  allSelected = false,
+  onToggleSelectAll,
   extraAction,
   secondaryActions,
   onExport,
@@ -37,6 +44,7 @@ export function SelectionActionBar({
 }: SelectionActionBarProps) {
   const { t: localizeUi } = useUiTranslation();
   const isPanelFooter = placement === "panel";
+  const actionBusy = exporting || deleteDisabled;
 
   const actionBar = (
     <div
@@ -49,19 +57,32 @@ export function SelectionActionBar({
     >
       <div
         className={cn(
-          "mb-2 flex items-center text-[0.6875rem] font-medium text-[var(--muted-foreground)]",
-          onDone ? "justify-between" : "justify-center",
+          "mb-2 flex items-center gap-2 text-[0.6875rem] font-medium text-[var(--muted-foreground)]",
+          onDone || onToggleSelectAll ? "justify-between" : "justify-center",
         )}
       >
-        <span>
-          {selectedCount} {localizeUi("ui.agents.agenteditor.selected")}
-        </span>
+        <div className="flex min-w-0 items-center gap-2">
+          {onToggleSelectAll && (
+            <label className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 text-[var(--foreground)] sm:min-h-7">
+              <Checkbox
+                checked={allSelected}
+                disabled={actionBusy}
+                onChange={onToggleSelectAll}
+                className="h-4 w-4 accent-[var(--primary)]"
+              />
+              <span>{localizeUi("ui.modals.importExport.selectAll")}</span>
+            </label>
+          )}
+          <span className="truncate">
+            {selectedCount} {localizeUi("ui.agents.agenteditor.selected")}
+          </span>
+        </div>
         {onDone && (
           <button
             type="button"
             onClick={onDone}
-            disabled={exporting}
-            className="inline-flex min-h-11 items-center gap-1 rounded-md px-2.5 text-[0.6875rem] font-medium text-[var(--foreground)] transition-colors hover:bg-[var(--accent)] disabled:opacity-45 sm:min-h-7 sm:py-0.5"
+            disabled={actionBusy}
+            className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-md px-2.5 text-[0.6875rem] font-medium text-[var(--foreground)] transition-colors hover:bg-[var(--accent)] disabled:opacity-45 sm:min-h-7 sm:py-0.5"
           >
             <Check size="0.75rem" />
             {localizeUi("ui.librarytoolbar.done")}

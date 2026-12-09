@@ -83,6 +83,7 @@ import { cn, getAvatarCropStyle } from "../../lib/utils";
 import { formatEstimatedTokens } from "../../lib/character-token-count";
 import { ExportFormatDialog, type ExportFormatChoice } from "../ui/ExportFormatDialog";
 import { ImportExportModal } from "../modals/ImportExportModal";
+import { CharacterPickerList } from "../characters/CharacterPickerList";
 import { SelectionActionBar } from "../ui/SelectionActionBar";
 import { SmoothFolderContent } from "../ui/SmoothFolderContent";
 import { buildFolderCollapseActions, LibraryToolbar, useFolderExpansion } from "../ui/LibraryToolbar";
@@ -346,32 +347,7 @@ export function CharactersPanel() {
   const [exportingSelected, setExportingSelected] = useState(false);
   const [exportDialogOpen, setExportDialogOpen] = useState(false);
   const [importExportOpen, setImportExportOpen] = useState(false);
-  const [exportCatalogItems, setExportCatalogItems] = useState<Array<{ id: string; name: string }> | null>(null);
   const [pendingExportIds, setPendingExportIds] = useState<string[] | null>(null);
-
-  useEffect(() => {
-    if (!importExportOpen) return;
-    let cancelled = false;
-    void fetchAllCharacterPages({ sort })
-      .then((all) => {
-        if (cancelled) return;
-        setExportCatalogItems(
-          all.map((char) => {
-            const parsed =
-              typeof char.data === "string"
-                ? (JSON.parse(char.data) as { name?: string })
-                : (char.data as { name?: string } | undefined);
-            return { id: String(char.id), name: String(parsed?.name ?? char.name ?? char.id) };
-          }),
-        );
-      })
-      .catch(() => {
-        // Fall back to loaded characters list if full-catalog fetch fails.
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [importExportOpen, sort]);
   const [movingSelected, setMovingSelected] = useState(false);
   const [bulkTagsOpen, setBulkTagsOpen] = useState(false);
 
@@ -1957,6 +1933,14 @@ export function CharactersPanel() {
         <SelectionActionBar
           placement="panel"
           selectedCount={selectedCharacterIds.size}
+          allSelected={characters.length > 0 && characters.every((char) => selectedCharacterIds.has(char.id))}
+          onToggleSelectAll={() => {
+            if (characters.length > 0 && characters.every((char) => selectedCharacterIds.has(char.id))) {
+              setSelectedCharacterIds(new Set());
+            } else {
+              setSelectedCharacterIds(new Set(characters.map((char) => char.id)));
+            }
+          }}
           secondaryActions={
             <>
               <button
@@ -1995,7 +1979,17 @@ export function CharactersPanel() {
         title={localizeUi("ui.modals.importExport.charactersTitle")}
         importDescription={localizeUi("ui.modals.importExport.charactersImportDescription")}
         exportDescription={localizeUi("ui.modals.importExport.charactersExportDescription")}
-        items={exportCatalogItems ?? characters.map((char) => ({ id: char.id, name: char.name }))}
+        exportEmpty={false}
+        renderExportPicker={({ selectedIds, toggleId, pickGroup }) => (
+          <CharacterPickerList
+            kind="character"
+            multiple
+            characterIds={selectedIds}
+            onPickCharacter={toggleId}
+            onPickGroup={pickGroup}
+            autoFocusSearch
+          />
+        )}
         onImport={() => openModal("import-character")}
         onExport={(ids) => {
           setPendingExportIds(ids);

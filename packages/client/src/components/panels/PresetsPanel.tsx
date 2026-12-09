@@ -766,6 +766,7 @@ export function PresetsPanel() {
           if (entries.length === 0) throw new Error(localizeUi("ui.panels.regexsection.noScriptsFound"));
 
           let imported = 0;
+          let maxSavedOrder = orderBase - 1;
           const failed: string[] = [];
           const warnings: string[] = [];
           for (const [index, entry] of entries.entries()) {
@@ -784,6 +785,9 @@ export function PresetsPanel() {
             try {
               await importRegexScript.mutateAsync(normalized);
               imported++;
+              if (typeof normalized.order === "number" && normalized.order > maxSavedOrder) {
+                maxSavedOrder = normalized.order;
+              }
               if (!isPatternSafe(normalized.findRegex.replace(/\{\{[^}]*\}\}/g, "x"))) {
                 warnings.push(
                   localizeUi("ui.regex.importUnsafePatternWarning", {
@@ -810,7 +814,7 @@ export function PresetsPanel() {
               );
             }
           }
-          orderBase += entries.length;
+          orderBase = Math.max(orderBase + entries.length, maxSavedOrder + 1);
           allWarnings.push(...warnings);
 
           if (imported > 0) {
@@ -1773,19 +1777,6 @@ export function PresetsPanel() {
       />
 
       <div className="flex flex-col gap-1">
-        {selectionMode && (
-          <label className="mb-2 flex min-h-11 cursor-pointer items-center gap-2 px-2 text-xs">
-            <Checkbox
-              checked={sortedPresets.length > 0 && sortedPresets.every((preset) => selectedPresetIds.has(preset.id))}
-              disabled={exportingSelected || sortedPresets.length === 0}
-              onChange={(event) =>
-                setSelectedPresetIds(new Set(event.target.checked ? sortedPresets.map((preset) => preset.id) : []))
-              }
-              className="h-4 w-4 accent-[var(--primary)]"
-            />
-            {localizeUi("ui.panels.presetspanel.selectAllPresets")}
-          </label>
-        )}
         {builtInPresets.length > 0 && (
           <div className="stagger-children flex flex-col gap-1 rounded-xl transition-colors">
             {builtInPresets.map(renderPresetRow)}
@@ -1862,6 +1853,14 @@ export function PresetsPanel() {
         <SelectionActionBar
           placement="panel"
           selectedCount={selectedPresetIds.size}
+          allSelected={sortedPresets.length > 0 && sortedPresets.every((preset) => selectedPresetIds.has(preset.id))}
+          onToggleSelectAll={() => {
+            if (sortedPresets.length > 0 && sortedPresets.every((preset) => selectedPresetIds.has(preset.id))) {
+              setSelectedPresetIds(new Set());
+            } else {
+              setSelectedPresetIds(new Set(sortedPresets.map((preset) => preset.id)));
+            }
+          }}
           extraAction={
             <button
               type="button"
@@ -1887,6 +1886,7 @@ export function PresetsPanel() {
         importDescription={localizeUi("ui.modals.importExport.presetsImportDescription")}
         exportDescription={localizeUi("ui.modals.importExport.presetsExportDescription")}
         items={(presets ?? []).map((preset) => ({ id: preset.id, name: preset.name }))}
+        folders={presetFolders}
         onImport={() => openModal("import-preset")}
         onExport={(ids) => void exportPresetIds(ids)}
         exporting={exportingSelected}
@@ -2510,19 +2510,6 @@ function RegexSection({
         )}
         {regexImportWarning && <div className="mb-1 px-1 text-xs text-amber-500">{regexImportWarning}</div>}
         {regexImportSuccess && <div className="mb-1 px-1 text-xs text-green-500">{regexImportSuccess}</div>}
-        {selectionMode && (
-          <label className="mb-2 flex min-h-11 cursor-pointer items-center gap-2 px-2 text-xs">
-            <Checkbox
-              checked={visibleScripts.length > 0 && visibleScripts.every((script) => selectedIds.has(script.id))}
-              disabled={busy}
-              onChange={(event) =>
-                setSelectedIds(new Set(event.target.checked ? visibleScripts.map((script) => script.id) : []))
-              }
-              className="h-4 w-4 accent-[var(--primary)]"
-            />
-            {localizeUi("regex.bulk.selectAll")}
-          </label>
-        )}
         {sortedRegexScripts.length === 0 && folders.length === 0 ? (
           <p className="mari-chrome-text-muted px-1 py-2 text-[0.625rem]">
             {localizeUi("ui.panels.regexsection.noRegexesYet")}
@@ -2559,6 +2546,14 @@ function RegexSection({
           <SelectionActionBar
             placement="panel"
             selectedCount={selectedScripts.length}
+            allSelected={visibleScripts.length > 0 && visibleScripts.every((script) => selectedIds.has(script.id))}
+            onToggleSelectAll={() => {
+              if (visibleScripts.length > 0 && visibleScripts.every((script) => selectedIds.has(script.id))) {
+                setSelectedIds(new Set());
+              } else {
+                setSelectedIds(new Set(visibleScripts.map((script) => script.id)));
+              }
+            }}
             onExport={() => handleExportRegex(selectedScripts)}
             onDelete={() => void deleteSelected()}
             onDone={() => {
@@ -2621,6 +2616,7 @@ function RegexSection({
           importDescription={localizeUi("ui.modals.importExport.regexesImportDescription")}
           exportDescription={localizeUi("ui.modals.importExport.regexesExportDescription")}
           items={sortedRegexScripts.map((script) => ({ id: script.id, name: script.name }))}
+          folders={folders}
           onImport={() => setRegexImportOpen(true)}
           onExport={(ids) => {
             const idSet = new Set(ids);
@@ -3217,19 +3213,6 @@ function FunctionsSection({
             {localizeUi("functions.library.loadFailed")}
           </p>
         )}
-        {selectionMode && (
-          <label className="mb-2 flex min-h-11 cursor-pointer items-center gap-2 px-2 text-xs">
-            <Checkbox
-              checked={visibleTools.length > 0 && visibleTools.every((tool) => selectedIds.has(tool.id))}
-              disabled={busy}
-              onChange={(event) =>
-                setSelectedIds(new Set(event.target.checked ? visibleTools.map((tool) => tool.id) : []))
-              }
-              className="h-4 w-4 accent-[var(--primary)]"
-            />
-            {localizeUi("functions.bulk.selectAll")}
-          </label>
-        )}
         {customToolRows.length === 0 && folders.length === 0 ? (
           <p className="mari-chrome-text-muted px-1 py-2 text-[0.625rem]">
             {localizeUi("ui.panels.functionssection.noFunctionsYet")}
@@ -3266,6 +3249,14 @@ function FunctionsSection({
           <SelectionActionBar
             placement="panel"
             selectedCount={selectedTools.length}
+            allSelected={visibleTools.length > 0 && visibleTools.every((tool) => selectedIds.has(tool.id))}
+            onToggleSelectAll={() => {
+              if (visibleTools.length > 0 && visibleTools.every((tool) => selectedIds.has(tool.id))) {
+                setSelectedIds(new Set());
+              } else {
+                setSelectedIds(new Set(visibleTools.map((tool) => tool.id)));
+              }
+            }}
             onExport={() => void handleExportFunctions(selectedTools)}
             onDelete={() => void deleteSelected()}
             onDone={() => {
@@ -3328,6 +3319,7 @@ function FunctionsSection({
           importDescription={localizeUi("ui.modals.importExport.toolsImportDescription")}
           exportDescription={localizeUi("ui.modals.importExport.toolsExportDescription")}
           items={customToolRows.map((tool) => ({ id: tool.id, name: tool.name }))}
+          folders={folders}
           onImport={() => setFunctionsImportOpen(true)}
           onExport={(ids) => {
             const idSet = new Set(ids);

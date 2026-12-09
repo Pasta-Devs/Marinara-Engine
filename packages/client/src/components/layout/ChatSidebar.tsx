@@ -12,7 +12,6 @@ import {
   Trash2,
   Plus,
   Check,
-  Download,
   GitBranch,
   AlertTriangle,
   X,
@@ -24,7 +23,9 @@ import {
   ChevronRight,
   CheckSquare,
   Square as SquareIcon,
+  ArrowLeftRight,
   ArrowUpDown,
+  MoreHorizontal,
   Loader2,
   PhoneIncoming,
   CalendarClock,
@@ -81,6 +82,11 @@ import { PanelErrorState, PanelListSkeleton } from "../ui/PanelStates";
 import { Select } from "../ui/Select";
 import { Tabs } from "../ui/Tabs";
 import { ACTION_BUTTON_LAYOUT, ActionContent, useActionIconsFit } from "../ui/LibraryToolbar";
+import { ContextMenu } from "../ui/ContextMenu";
+import { ImportFileModal, type ImportFileResult } from "../modals/ImportFileModal";
+import { ImportExportModal } from "../modals/ImportExportModal";
+import { formatZipReadError, isZipFile, readFilesFromZip } from "../../lib/read-zip-text";
+import type { LibraryFolder } from "../../hooks/use-library-folders";
 import { toast } from "sonner";
 import {
   BACKGROUND_THUMBNAIL_WIDTH,
@@ -336,7 +342,6 @@ export function ChatSidebar() {
 
   const [draggedChatId, setDraggedChatId] = useState<string | null>(null);
   const [isRootDropTarget, setIsRootDropTarget] = useState(false);
-  const chatImportInputRef = useRef<HTMLInputElement>(null);
   const chatActionsRef = useRef<HTMLDivElement>(null);
   const suppressTouchDragClickRef = useRef(false);
 
@@ -823,53 +828,93 @@ export function ChatSidebar() {
     handleNewChat(activeTab);
   }, [handleNewChat, activeTab]);
 
-  const handleImportChatFile = useCallback(
-    async (event: React.ChangeEvent<HTMLInputElement>) => {
-      const file = event.target.files?.[0];
-      event.target.value = "";
-      if (!file) return;
+  const [chatImportModalOpen, setChatImportModalOpen] = useState(false);
+  const [chatImportExportOpen, setChatImportExportOpen] = useState(false);
+  const [chatMoreMenu, setChatMoreMenu] = useState<{ x: number; y: number; keyboard: boolean } | null>(null);
 
+  const importChatFiles = useCallback(
+    async (files: File[]): Promise<ImportFileResult[]> => {
       setIsImportingChat(true);
-      try {
-        const formData = new FormData();
-        formData.append("file", file);
-        // No mode: the server uses the file's own type, else Roleplay, and the list switches to that tab.
-        const data = await api.upload<{
-          success?: boolean;
-          chatId?: string;
-          mode?: "conversation" | "roleplay" | "game";
-          error?: string;
-          messagesImported?: number;
-          importNotes?: STChatImportNote[];
-        }>("/import/st-chat", formData);
-        if (data.success === false || data.error) {
-          toast.error(
-            localizeUi("ui.layout.chatsidebar.importFailedValue1", {
-              value1: data.error ?? localizeUi("ui.layout.chatsidebar.unknownError"),
-            }),
-          );
-          return;
+      const nextResults: ImportFileResult[] = [];
+      const expandedFiles: File[] = [];
+      for (const file of files) {
+        if (isZipFile(file)) {
+          try {
+            const unpacked = await readFilesFromZip(file, [".jsonl"]);
+            if (unpacked.length === 0) {
+              nextResults.push({
+                filename: file.name,
+                success: false,
+                message: localizeUi("ui.modals.import.zipNoMatchingFiles"),
+              });
+            } else {
+              expandedFiles.push(...unpacked);
+            }
+          } catch (error) {
+            nextResults.push({
+              filename: file.name,
+              success: false,
+              message: formatZipReadError(error, localizeUi),
+            });
+          }
+        } else {
+          expandedFiles.push(file);
         }
+      }
 
-        // What came along (Author's Note, persona) and what didn't, so nothing is lost silently.
-        const notes = describeChatImportNotes(data.importNotes, localizeUi);
-        toast.success(
-          localizeUi("ui.layout.chatsidebar.importedValue1Messages", { value1: data.messagesImported ?? 0 }),
-          notes.length > 0 ? { description: notes.join(" "), duration: 8000 } : undefined,
-        );
-        await refetchChats();
-        // Show the tab the chat landed in, so it is in the list.
-        if (data.mode) setActiveTab(data.mode);
-        if (data.chatId) setActiveChatId(data.chatId);
-      } catch (error) {
-        toast.error(
-          error instanceof Error
-            ? localizeUi("ui.layout.chatsidebar.importFailedValue1", { value1: error.message })
-            : localizeUi("chat.branches.importFailed"),
-        );
+      let lastMode: "conversation" | "roleplay" | "game" | undefined;
+      let lastChatId: string | undefined;
+      let anySuccess = false;
+      try {
+        for (const file of expandedFiles) {
+          try {
+            const formData = new FormData();
+            formData.append("file", file);
+            const data = await api.upload<{
+              success?: boolean;
+              chatId?: string;
+              mode?: "conversation" | "roleplay" | "game";
+              error?: string;
+              messagesImported?: number;
+              importNotes?: STChatImportNote[];
+            }>("/import/st-chat", formData);
+            if (data.success === false || data.error) {
+              nextResults.push({
+                filename: file.name,
+                success: false,
+                message: data.error ?? localizeUi("ui.layout.chatsidebar.unknownError"),
+              });
+              continue;
+            }
+            anySuccess = true;
+            if (data.mode) lastMode = data.mode;
+            if (data.chatId) lastChatId = data.chatId;
+            const notes = describeChatImportNotes(data.importNotes, localizeUi);
+            nextResults.push({
+              filename: file.name,
+              success: true,
+              message: localizeUi("ui.layout.chatsidebar.importedValue1Messages", {
+                value1: data.messagesImported ?? 0,
+              }),
+              details: notes.length > 0 ? notes : undefined,
+            });
+          } catch (error) {
+            nextResults.push({
+              filename: file.name,
+              success: false,
+              message: error instanceof Error ? error.message : localizeUi("chat.branches.importFailed"),
+            });
+          }
+        }
+        if (anySuccess) {
+          await refetchChats();
+          if (lastMode) setActiveTab(lastMode);
+          if (lastChatId) setActiveChatId(lastChatId);
+        }
       } finally {
         setIsImportingChat(false);
       }
+      return nextResults;
     },
     [refetchChats, setActiveChatId, localizeUi],
   );
@@ -877,11 +922,7 @@ export function ChatSidebar() {
   const activeModeConfig = MODE_CONFIG[activeTab] ?? MODE_CONFIG.conversation;
   const chatActionIcons = useActionIconsFit(
     chatActionsRef,
-    [
-      localizeUi("ui.librarytoolbar.add"),
-      localizeUi("ui.librarytoolbar.import"),
-      localizeUi("ui.librarytoolbar.select"),
-    ].join("\n"),
+    [localizeUi("ui.librarytoolbar.add"), localizeUi("ui.librarytoolbar.importExport")].join("\n"),
   );
   const activeModeHasChats = modeChats.length > 0;
 
@@ -1068,24 +1109,28 @@ export function ChatSidebar() {
     exitMultiSelect();
   }, [selectedChatIds, deleteChat, activeChatId, setActiveChatId, exitMultiSelect, localizeUi]);
 
-  const handleBatchExport = useCallback(async () => {
-    if (selectedChatIds.size === 0) return;
-    try {
-      await bulkExportChats.mutateAsync({
-        chatIds: [...selectedChatIds],
-        format: "jsonl",
-        scope: "selected",
-      });
-      exitMultiSelect();
-    } catch (err) {
-      toast.error(
-        err instanceof Error
-          ? localizeUi("ui.layout.chatsidebar.exportFailedValue1", { value1: err.message })
-          : localizeUi("ui.layout.chatsidebar.exportFailed"),
-        { id: EXPORT_FAILED_TOAST_ID },
-      );
-    }
-  }, [selectedChatIds, bulkExportChats, exitMultiSelect, localizeUi]);
+  const handleBatchExport = useCallback(
+    async (overrideIds?: string[]) => {
+      const chatIds = overrideIds ?? [...selectedChatIds];
+      if (chatIds.length === 0) return;
+      try {
+        await bulkExportChats.mutateAsync({
+          chatIds,
+          format: "jsonl",
+          scope: "selected",
+        });
+        if (!overrideIds) exitMultiSelect();
+      } catch (err) {
+        toast.error(
+          err instanceof Error
+            ? localizeUi("ui.layout.chatsidebar.exportFailedValue1", { value1: err.message })
+            : localizeUi("ui.layout.chatsidebar.exportFailed"),
+          { id: EXPORT_FAILED_TOAST_ID },
+        );
+      }
+    },
+    [selectedChatIds, bulkExportChats, exitMultiSelect, localizeUi],
+  );
 
   const [movingSelected, setMovingSelected] = useState(false);
 
@@ -1784,15 +1829,8 @@ export function ChatSidebar() {
         />
       </div>
 
-      {/* New, Import and Select, labelled as in the other sidebars (LibraryToolbar's action row). */}
+      {/* Add and Import / Export: two equal halves aligned with LibraryToolbar's action row. */}
       <div ref={chatActionsRef} className="flex gap-2 px-3 pt-2">
-        <input
-          ref={chatImportInputRef}
-          type="file"
-          accept=".jsonl"
-          className="hidden"
-          onChange={handleImportChatFile}
-        />
         <button
           onClick={handleNewChatFromTab}
           disabled={createChat.isPending}
@@ -1812,26 +1850,18 @@ export function ChatSidebar() {
           />
         </button>
         <button
-          onClick={() => chatImportInputRef.current?.click()}
+          type="button"
+          onClick={() => setChatImportExportOpen(true)}
           disabled={isImportingChat}
           className={cn("mari-chrome-control mari-chrome-control--primary", ACTION_BUTTON_LAYOUT)}
-          title={localize(isImportingChat ? "Importing chat" : "Import SillyTavern or Marinara chat JSONL")}
-          aria-label={localize(isImportingChat ? "Importing chat" : "Import SillyTavern or Marinara chat JSONL")}
+          title={localizeUi("ui.modals.importExport.chatsTitle")}
+          aria-label={localizeUi("ui.modals.importExport.chatsTitle")}
         >
-          <ActionContent icon={Download} label={localizeUi("ui.librarytoolbar.import")} showIcon={chatActionIcons} />
-        </button>
-        <button
-          onClick={() => (multiSelectMode ? exitMultiSelect() : setMultiSelectMode(true))}
-          disabled={displayChats.length === 0}
-          className={cn(
-            "mari-chrome-control mari-chrome-control--primary",
-            ACTION_BUTTON_LAYOUT,
-            multiSelectMode && "mari-chrome-control--selected",
-          )}
-          title={localize(multiSelectMode ? "Cancel selection" : "Select chats")}
-          aria-label={localize(multiSelectMode ? "Cancel selection" : "Select chats")}
-        >
-          <ActionContent icon={Check} label={localizeUi("ui.librarytoolbar.select")} showIcon={chatActionIcons} />
+          <ActionContent
+            icon={ArrowLeftRight}
+            label={localizeUi("ui.librarytoolbar.importExport")}
+            showIcon={chatActionIcons}
+          />
         </button>
       </div>
 
@@ -1898,6 +1928,40 @@ export function ChatSidebar() {
           >
             <TextSearch size="0.875rem" />
           </button>
+          <button
+            type="button"
+            onClick={(event) => {
+              const rect = event.currentTarget.getBoundingClientRect();
+              setChatMoreMenu({ x: rect.right, y: rect.bottom + 4, keyboard: event.detail === 0 });
+            }}
+            className={cn(
+              "mari-chrome-control mari-chrome-control--small h-10 w-10 shrink-0 justify-center p-0! md:h-9 md:w-9",
+              multiSelectMode && "mari-chrome-control--selected",
+            )}
+            title={localizeUi("ui.librarytoolbar.moreActions")}
+            aria-label={localizeUi("ui.librarytoolbar.moreActions")}
+            aria-haspopup="menu"
+            aria-expanded={Boolean(chatMoreMenu)}
+          >
+            <MoreHorizontal size="0.875rem" aria-hidden="true" />
+          </button>
+          {chatMoreMenu && (
+            <ContextMenu
+              x={chatMoreMenu.x}
+              y={chatMoreMenu.y}
+              align="end"
+              autoFocus={chatMoreMenu.keyboard}
+              onClose={() => setChatMoreMenu(null)}
+              items={[
+                {
+                  label: localize(multiSelectMode ? "Cancel selection" : "Select chats"),
+                  icon: <Check size="0.75rem" />,
+                  disabled: displayChats.length === 0,
+                  onSelect: () => (multiSelectMode ? exitMultiSelect() : setMultiSelectMode(true)),
+                },
+              ]}
+            />
+          )}
         </div>
 
         {allTags.length > 0 && (
@@ -2063,6 +2127,14 @@ export function ChatSidebar() {
       {multiSelectMode && (
         <SelectionActionBar
           selectedCount={selectedChatIds.size}
+          allSelected={modeChats.length > 0 && modeChats.every((chat) => selectedChatIds.has(chat.id))}
+          onToggleSelectAll={() => {
+            if (modeChats.length > 0 && modeChats.every((chat) => selectedChatIds.has(chat.id))) {
+              setSelectedChatIds(new Set());
+            } else {
+              setSelectedChatIds(new Set(modeChats.map((chat) => chat.id)));
+            }
+          }}
           extraAction={
             <button
               type="button"
@@ -2083,6 +2155,42 @@ export function ChatSidebar() {
           className="static mx-0"
         />
       )}
+
+      <ImportExportModal
+        open={chatImportExportOpen}
+        onClose={() => setChatImportExportOpen(false)}
+        title={localizeUi("ui.modals.importExport.chatsTitle")}
+        importDescription={localizeUi("ui.modals.importExport.chatsImportDescription")}
+        exportDescription={localizeUi("ui.modals.importExport.chatsExportDescription")}
+        items={modeChats.map((chat) => ({
+          id: chat.id,
+          name: chat.name || localizeUi("ui.chat.swipepicker.untitled"),
+        }))}
+        folders={modeFolders.map((folder, index): LibraryFolder => ({
+          id: folder.id,
+          scope: "presets",
+          name: folder.name,
+          parentId: folder.parentId ?? null,
+          sortOrder: folder.sortOrder ?? index,
+          collapsed: Boolean(folder.collapsed),
+          paused: false,
+          itemIds: modeChats.filter((chat) => chat.folderId === folder.id).map((chat) => chat.id),
+          createdAt: folder.createdAt ?? 0,
+          updatedAt: folder.updatedAt ?? 0,
+        }))}
+        onImport={() => setChatImportModalOpen(true)}
+        onExport={(ids) => void handleBatchExport(ids)}
+        exporting={bulkExportChats.isPending}
+      />
+      <ImportFileModal
+        open={chatImportModalOpen}
+        onClose={() => setChatImportModalOpen(false)}
+        title={localizeUi("ui.modals.importExport.chatsTitle")}
+        prompt={localizeUi("ui.modals.import.dropChatFiles")}
+        accept=".jsonl,.zip,application/zip"
+        badges={[{ label: localizeUi("ui.modals.import.jsonl") }, { label: localizeUi("ui.modals.import.zip") }]}
+        onImportFiles={importChatFiles}
+      />
 
       <PersonalExtensionContributionSlot
         surface="chats"

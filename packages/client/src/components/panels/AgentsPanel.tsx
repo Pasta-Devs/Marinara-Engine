@@ -375,6 +375,7 @@ export function AgentsPanel() {
   const [agentImportError, setAgentImportError] = useState<string | null>(null);
   const [agentImportSuccess, setAgentImportSuccess] = useState<string | null>(null);
   const [agentImportModalOpen, setAgentImportModalOpen] = useState(false);
+  const [agentImportLoading, setAgentImportLoading] = useState(false);
   const [agentImportExportOpen, setAgentImportExportOpen] = useState(false);
   const [pendingAgentImport, setPendingAgentImport] = useState<PendingAgentImport | null>(null);
   const [pendingRulesetImport, setPendingRulesetImport] = useState<PendingRulesetImport | null>(null);
@@ -1141,68 +1142,108 @@ export function AgentsPanel() {
         return [{ filename: files[0]!.name, success: false, message: agentImportsDisabledHelp }];
       }
 
-      const allAgents: FolderPackageImportEntry[] = [];
-      let totalSkippedFunctions = 0;
-      const errors: ImportFileResult[] = [];
-      const rulesetFiles: File[] = [];
+      setAgentImportLoading(true);
+      try {
+        const allAgents: FolderPackageImportEntry[] = [];
+        let totalSkippedFunctions = 0;
+        const errors: ImportFileResult[] = [];
+        const rulesetFiles: File[] = [];
 
-      for (const file of files) {
-        try {
-          if (!isZipFile(file)) {
-            const parsed = JSON.parse(await file.text());
-            if (isRulesetPackageFile(parsed) || isRulesetLocalePackFile(parsed)) {
-              rulesetFiles.push(file);
-              continue;
-            }
-            allAgents.push(
-              ...getAgentImportEntries(parsed).map((raw): FolderPackageImportEntry => ({
+        for (const file of files) {
+          try {
+            if (!isZipFile(file)) {
+              const parsed = JSON.parse(await file.text());
+              if (
+                isRulesetPackageFile(parsed) ||
+                isRulesetLocalePackFile(parsed) ||
+                parseRulesetDefinition(parsed).ok
+              ) {
+                rulesetFiles.push(file);
+                continue;
+              }
+              const entries = getAgentImportEntries(parsed).map((raw): FolderPackageImportEntry => ({
                 raw,
                 path: file.name,
                 basePath: "",
                 resolveTextFile: () => null,
-              })),
-            );
-            totalSkippedFunctions += getFolderImportEntries(parsed, ["functions", "customTools", "tools"]).length;
-            continue;
+              }));
+              if (entries.length === 0) {
+                errors.push({
+                  filename: file.name,
+                  success: false,
+                  message: localizeUi("ui.panels.agentspanel.noAgentsFound"),
+                });
+                continue;
+              }
+              allAgents.push(...entries);
+              totalSkippedFunctions += getFolderImportEntries(parsed, ["functions", "customTools", "tools"]).length;
+              continue;
+            }
+
+            const zipFiles = await readTextFilesFromZip(file);
+            const agents = collectFolderPackageEntries(zipFiles, {
+              rootFilenames: ["marinara-agents.json", "marinara-agent.json"],
+              collectionKeys: ["agents"],
+            });
+            if (agents.length === 0) {
+              errors.push({
+                filename: file.name,
+                success: false,
+                message: localizeUi("ui.panels.agentspanel.noAgentsFound"),
+              });
+              continue;
+            }
+            const functions = collectFolderPackageEntries(zipFiles, {
+              rootFilenames: ["marinara-agents.json", "marinara-agent.json", "marinara-functions.json"],
+              collectionKeys: ["functions", "customTools", "tools"],
+            });
+            allAgents.push(...agents);
+            totalSkippedFunctions += countSkippedAgentImportFunctions(agents, functions);
+          } catch (error) {
+            const message = isZipFile(file)
+              ? formatZipReadError(error, localizeUi)
+              : error instanceof Error
+                ? error.message
+                : localizeUi("ui.modals.importcharactermodal.importFailed");
+            errors.push({ filename: file.name, success: false, message });
           }
-
-          const zipFiles = await readTextFilesFromZip(file);
-          const agents = collectFolderPackageEntries(zipFiles, {
-            rootFilenames: ["marinara-agents.json", "marinara-agent.json"],
-            collectionKeys: ["agents"],
-          });
-          const functions = collectFolderPackageEntries(zipFiles, {
-            rootFilenames: ["marinara-agents.json", "marinara-agent.json", "marinara-functions.json"],
-            collectionKeys: ["functions", "customTools", "tools"],
-          });
-          allAgents.push(...agents);
-          totalSkippedFunctions += countSkippedAgentImportFunctions(agents, functions);
-        } catch (error) {
-          const message = isZipFile(file)
-            ? formatZipReadError(error, localizeUi)
-            : error instanceof Error
-              ? error.message
-              : localizeUi("ui.modals.importcharactermodal.importFailed");
-          errors.push({ filename: file.name, success: false, message });
         }
-      }
 
-      if (rulesetFiles.length > 0 && allAgents.length === 0 && errors.length === 0) {
-        setAgentImportModalOpen(false);
-        await processRulesetFilesRef.current(rulesetFiles);
-        return;
-      }
-
-      if (allAgents.length > 0) {
-        setAgentImportModalOpen(false);
-        prepareAgentEntries(allAgents, "file", totalSkippedFunctions);
-        if (errors.length > 0) {
-          setAgentImportError(errors.map((err) => `${err.filename}: ${err.message}`).join(" "));
+        if (rulesetFiles.length > 0 && allAgents.length === 0 && errors.length === 0) {
+          setAgentImportModalOpen(false);
+          await processRulesetFilesRef.current(rulesetFiles);
+          return;
         }
-        return;
-      }
 
-      return errors;
+        if (rulesetFiles.length > 0) {
+          errors.push({
+            filename: rulesetFiles.map((file) => file.name).join(", "),
+            success: false,
+            message: localizeUi("ui.panels.agentspanel.rulesetMixedSkipped", { count: rulesetFiles.length }),
+          });
+        }
+
+        const hasValidAgent = allAgents.some((entry) => Boolean(normalizeAgentImportEntry(entry.raw)));
+        if (hasValidAgent) {
+          setAgentImportModalOpen(false);
+          prepareAgentEntries(allAgents, "file", totalSkippedFunctions);
+          if (errors.length > 0) {
+            setAgentImportError(errors.map((err) => `${err.filename}: ${err.message}`).join(" "));
+          }
+          return;
+        }
+
+        if (errors.length === 0) {
+          errors.push({
+            filename: files[0]!.name,
+            success: false,
+            message: localizeUi("ui.panels.agentspanel.noValidAgentsFound"),
+          });
+        }
+        return errors;
+      } finally {
+        setAgentImportLoading(false);
+      }
     },
     [agentImportsDisabledHelp, agentImportsEnabled, localizeUi, prepareAgentEntries],
   );
@@ -2198,6 +2239,14 @@ export function AgentsPanel() {
         <SelectionActionBar
           placement="panel"
           selectedCount={selectedAgents.length}
+          allSelected={selectableAgents.length > 0 && selectableAgents.every((agent) => selectedAgentIds.has(agent.id))}
+          onToggleSelectAll={() => {
+            if (selectableAgents.length > 0 && selectableAgents.every((agent) => selectedAgentIds.has(agent.id))) {
+              setSelectedAgentIds(new Set());
+            } else {
+              setSelectedAgentIds(new Set(selectableAgents.map((agent) => agent.id)));
+            }
+          }}
           extraAction={
             <button
               type="button"
@@ -2226,6 +2275,7 @@ export function AgentsPanel() {
         exportDescription={localizeUi("ui.modals.importExport.agentsExportDescription")}
         importDisabledReason={!agentImportsEnabled || agentImportPolicyLoading ? agentImportsDisabledHelp : undefined}
         items={selectableAgents.map((agent) => ({ id: agent.id, name: agent.name }))}
+        folders={agentFolders}
         onImport={() => void chooseAgentImportSource()}
         onExport={(ids) => {
           const idSet = new Set(ids);
@@ -2250,21 +2300,23 @@ export function AgentsPanel() {
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
+              disabled={agentImportLoading}
               onClick={() => {
                 setAgentImportModalOpen(false);
                 openAgentImportPicker("folder");
               }}
-              className={`${SHEET_BUTTON_SECONDARY} flex-1 justify-center`}
+              className={`${SHEET_BUTTON_SECONDARY} flex-1 justify-center disabled:opacity-45`}
             >
               {localizeUi("ui.chat.musicdjsetupfields.chooseFolder")}
             </button>
             <button
               type="button"
+              disabled={agentImportLoading}
               onClick={() => {
                 setAgentImportModalOpen(false);
                 openAgentImportPicker("ruleset");
               }}
-              className={`${SHEET_BUTTON_SECONDARY} flex-1 justify-center`}
+              className={`${SHEET_BUTTON_SECONDARY} flex-1 justify-center disabled:opacity-45`}
             >
               {localizeUi("game.ruleset.import.choice")}
             </button>

@@ -185,6 +185,7 @@ export function LorebooksPanel() {
   const [exportingSelected, setExportingSelected] = useState(false);
   const [exportDialogOpen, setExportDialogOpen] = useState(false);
   const [importExportOpen, setImportExportOpen] = useState(false);
+  const [exportLorebooks, setExportLorebooks] = useState<Array<{ id: string; name: string }> | null>(null);
   const [pendingExportIds, setPendingExportIds] = useState<string[] | null>(null);
   const [movingSelected, setMovingSelected] = useState(false);
   const isMobileOverlay = usePanelMobileOverlay();
@@ -1358,6 +1359,14 @@ export function LorebooksPanel() {
         <SelectionActionBar
           placement="panel"
           selectedCount={selectedLorebookIds.size}
+          allSelected={lorebooks.length > 0 && lorebooks.every((lb) => selectedLorebookIds.has(lb.id))}
+          onToggleSelectAll={() => {
+            if (lorebooks.length > 0 && lorebooks.every((lb) => selectedLorebookIds.has(lb.id))) {
+              setSelectedLorebookIds(new Set());
+            } else {
+              setSelectedLorebookIds(new Set(lorebooks.map((lb) => lb.id)));
+            }
+          }}
           secondaryActions={
             <>
               <LorebookSelectionEnableActions selectedIds={selectedLorebookIds} />
@@ -1384,11 +1393,21 @@ export function LorebooksPanel() {
       )}
       <ImportExportModal
         open={importExportOpen}
-        onClose={() => setImportExportOpen(false)}
+        onClose={() => {
+          setImportExportOpen(false);
+          setExportLorebooks(null);
+        }}
         title={localizeUi("ui.modals.importExport.lorebooksTitle")}
         importDescription={localizeUi("ui.modals.importExport.lorebooksImportDescription")}
         exportDescription={localizeUi("ui.modals.importExport.lorebooksExportDescription")}
-        items={lorebooks.map((lb) => ({ id: lb.id, name: lb.name }))}
+        items={exportLorebooks ?? lorebooks.map((lb) => ({ id: lb.id, name: lb.name }))}
+        folders={lorebookFolders}
+        exportEmpty={false}
+        onEnterExport={() => {
+          void fetchAllLorebookPages()
+            .then((all) => setExportLorebooks(all.map((lb) => ({ id: lb.id, name: lb.name }))))
+            .catch(() => undefined);
+        }}
         onImport={() => openModal("import-lorebook")}
         onExport={(ids) => {
           setPendingExportIds(ids);

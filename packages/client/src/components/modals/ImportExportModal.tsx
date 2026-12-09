@@ -1,11 +1,13 @@
 // ──────────────────────────────────────────────
-// Shared Modal: Unified Import / Export Choice + Item Picker
+// Shared Modal: Unified Import / Export Choice + Folder-Aware Export Picker
 // ──────────────────────────────────────────────
-import { useMemo, useState } from "react";
-import { ArrowLeft, Download, Search, Upload, X } from "lucide-react";
+import { useMemo, useState, type ReactNode } from "react";
+import { ArrowLeft, Download, Upload, X } from "lucide-react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Modal } from "../ui/Modal";
 import { Checkbox } from "../ui/Checkbox";
+import { PickerFolderList, type PickerFolderItem } from "../ui/PickerFolderList";
+import type { LibraryFolder } from "../../hooks/use-library-folders";
 import { cn } from "../../lib/utils";
 import { SHEET_BUTTON_PRIMARY, SHEET_BUTTON_QUIET } from "../ui/neutral-surface-styles";
 
@@ -13,6 +15,14 @@ export interface ImportExportItem {
   id: string;
   name: string;
   subtitle?: string;
+  icon?: ReactNode;
+}
+
+export interface ExportPickerRenderProps {
+  selectedIds: string[];
+  toggleId: (id: string) => void;
+  pickGroup: (ids: string[]) => void;
+  clearSelection: () => void;
 }
 
 interface ImportExportModalProps {
@@ -28,8 +38,19 @@ interface ImportExportModalProps {
   exportDescription: string;
   /** Optional reason Import is disabled (e.g. Agents when imports are disabled in Settings). */
   importDisabledReason?: string;
-  /** Exportable items shown in the Export picker step. */
-  items: ImportExportItem[];
+  /** Exportable items shown in the default PickerFolderList step. */
+  items?: ImportExportItem[];
+  /** Optional library folders for grouping items in the default PickerFolderList step. */
+  folders?: readonly LibraryFolder[];
+  /**
+   * Custom picker body for the Export step (e.g. CharacterPickerList for Characters and Personas,
+   * which loads its own lightweight catalog on demand only when the user picks Export).
+   */
+  renderExportPicker?: (props: ExportPickerRenderProps) => ReactNode;
+  /** When using renderExportPicker, marks whether there is nothing to export. */
+  exportEmpty?: boolean;
+  /** Called when the user enters the Export step (useful for lazy-loading an unfiltered catalog). */
+  onEnterExport?: () => void;
   /** Called when the user picks Import (closes this modal and opens the panel's dropzone modal). */
   onImport: () => void;
   /** Called when the user confirms selected item IDs in the Export picker step. */
@@ -40,6 +61,8 @@ interface ImportExportModalProps {
   exporting?: boolean;
 }
 
+const EMPTY_FOLDERS: readonly LibraryFolder[] = [];
+
 export function ImportExportModal({
   open,
   onClose,
@@ -48,7 +71,11 @@ export function ImportExportModal({
   importDescription,
   exportDescription,
   importDisabledReason,
-  items,
+  items = [],
+  folders = EMPTY_FOLDERS,
+  renderExportPicker,
+  exportEmpty,
+  onEnterExport,
   onImport,
   onExport,
   exportTitle,
@@ -57,31 +84,32 @@ export function ImportExportModal({
   const { t: localizeUi } = useUiTranslation();
   const [step, setStep] = useState<"choice" | "export">("choice");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
-  const [search, setSearch] = useState("");
 
   const handleClose = () => {
     setStep("choice");
     setSelectedIds(new Set());
-    setSearch("");
     onClose();
   };
 
-  const query = search.trim().toLowerCase();
-  const visibleItems = useMemo(() => {
-    if (!query) return items;
-    return items.filter(
-      (item) =>
-        item.name.toLowerCase().includes(query) ||
-        (item.subtitle ? item.subtitle.toLowerCase().includes(query) : false),
-    );
-  }, [items, query]);
-
-  const allVisibleSelected = visibleItems.length > 0 && visibleItems.every((item) => selectedIds.has(item.id));
-  const selectedArray = useMemo(
-    () => items.filter((item) => selectedIds.has(item.id)).map((item) => item.id),
-    [items, selectedIds],
+  const pickerItems: PickerFolderItem[] = useMemo(
+    () =>
+      items.map((item) => ({
+        id: item.id,
+        label: item.name,
+        subtitle: item.subtitle,
+        icon: item.icon,
+      })),
+    [items],
   );
-  const exportBlocked = items.length === 0 || exporting;
+
+  const selectedArray = useMemo(() => {
+    if (renderExportPicker) return Array.from(selectedIds);
+    return items.filter((item) => selectedIds.has(item.id)).map((item) => item.id);
+  }, [items, renderExportPicker, selectedIds]);
+
+  const allItemsSelected = items.length > 0 && items.every((item) => selectedIds.has(item.id));
+  const isEmpty = exportEmpty ?? items.length === 0;
+  const exportBlocked = isEmpty || exporting;
 
   const toggleItem = (id: string) => {
     setSelectedIds((prev) => {
@@ -92,16 +120,17 @@ export function ImportExportModal({
     });
   };
 
-  const toggleAllVisible = () => {
+  const pickGroup = (ids: string[]) => {
     setSelectedIds((prev) => {
       const next = new Set(prev);
-      if (allVisibleSelected) {
-        for (const item of visibleItems) next.delete(item.id);
-      } else {
-        for (const item of visibleItems) next.add(item.id);
-      }
+      for (const id of ids) next.add(id);
       return next;
     });
+  };
+
+  const toggleAllItems = () => {
+    if (allItemsSelected) setSelectedIds(new Set());
+    else setSelectedIds(new Set(items.map((item) => item.id)));
   };
 
   const modalTitle = step === "export" ? (exportTitle ?? localizeUi("ui.modals.importExport.selectToExport")) : title;
@@ -121,14 +150,7 @@ export function ImportExportModal({
           </button>
         ) : (
           <div className="flex w-full items-center justify-between gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                setStep("choice");
-                setSearch("");
-              }}
-              className={SHEET_BUTTON_QUIET}
-            >
+            <button type="button" onClick={() => setStep("choice")} className={SHEET_BUTTON_QUIET}>
               <ArrowLeft size="0.75rem" />
               {localizeUi("ui.modals.importExport.back")}
             </button>
@@ -188,7 +210,10 @@ export function ImportExportModal({
             <button
               type="button"
               disabled={exportBlocked}
-              onClick={() => setStep("export")}
+              onClick={() => {
+                onEnterExport?.();
+                setStep("export");
+              }}
               className={cn(
                 "group flex min-h-[8.5rem] flex-col items-start gap-3 rounded-xl border border-[var(--border)] bg-[var(--secondary)]/55 p-4 text-left transition-all",
                 "hover:border-[var(--primary)]/45 hover:bg-[var(--accent)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/35",
@@ -204,80 +229,52 @@ export function ImportExportModal({
                   {localizeUi("ui.characters.spritestab.export")}
                 </span>
                 <span className="mt-1 block text-[0.6875rem] leading-relaxed text-[var(--muted-foreground)]">
-                  {items.length === 0 ? localizeUi("ui.modals.importExport.nothingToExport") : exportDescription}
+                  {isEmpty ? localizeUi("ui.modals.importExport.nothingToExport") : exportDescription}
                 </span>
               </span>
             </button>
           </div>
         </div>
+      ) : renderExportPicker ? (
+        <div className="flex max-h-[26rem] flex-col overflow-hidden">
+          {renderExportPicker({
+            selectedIds: selectedArray,
+            toggleId: toggleItem,
+            pickGroup,
+            clearSelection: () => setSelectedIds(new Set()),
+          })}
+        </div>
       ) : (
-        <div className="flex flex-col gap-3">
-          {items.length > 5 && (
-            <div className="relative">
-              <Search
-                size="0.8125rem"
-                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted-foreground)]"
-              />
-              <input
-                type="text"
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder={localizeUi("ui.modals.importExport.searchItems")}
-                aria-label={localizeUi("ui.modals.importExport.searchItems")}
-                className="mari-chrome-field h-9 w-full py-0 pl-8 pr-3 text-xs"
-              />
-            </div>
-          )}
-
-          <div className="flex items-center justify-between px-1 text-xs">
-            <label className="flex cursor-pointer items-center gap-2 font-medium">
-              <Checkbox
-                checked={allVisibleSelected}
-                disabled={visibleItems.length === 0}
-                onChange={toggleAllVisible}
-                className="h-4 w-4 accent-[var(--primary)]"
-              />
-              {localizeUi("ui.panels.profilessection.selectAll")}
-            </label>
-            <span className="text-[0.6875rem] text-[var(--muted-foreground)]">
-              {selectedArray.length} {localizeUi("ui.agents.agenteditor.selected")}
-            </span>
-          </div>
-
-          <div className="max-h-72 overflow-y-auto rounded-xl border border-[var(--border)] divide-y divide-[var(--border)]">
-            {visibleItems.length === 0 ? (
-              <p className="px-3 py-6 text-center text-xs text-[var(--muted-foreground)]">
-                {localizeUi("search.panels.noMatches")}
-              </p>
-            ) : (
-              visibleItems.map((item) => {
-                const checked = selectedIds.has(item.id);
-                return (
-                  <label
-                    key={item.id}
-                    className={cn(
-                      "flex cursor-pointer items-center gap-3 px-3 py-2.5 text-xs transition-colors hover:bg-[var(--accent)]/60",
-                      checked && "bg-[var(--primary)]/8",
-                    )}
-                  >
+        <div className="flex max-h-[26rem] flex-col overflow-hidden">
+          <PickerFolderList
+            items={pickerItems}
+            folders={folders}
+            selectedIds={selectedArray}
+            multiple
+            showSelectedPills
+            onToggle={toggleItem}
+            onPickGroup={pickGroup}
+            searchLabel={localizeUi("ui.modals.importExport.searchItems")}
+            emptyLabel={localizeUi("ui.modals.importExport.nothingToExport")}
+            noMatchesLabel={localizeUi("search.panels.noMatches")}
+            headerSlot={
+              items.length > 0 ? (
+                <div className="flex items-center justify-between px-1 py-1 text-xs">
+                  <label className="flex cursor-pointer items-center gap-2 font-medium">
                     <Checkbox
-                      checked={checked}
-                      onChange={() => toggleItem(item.id)}
-                      className="h-4 w-4 shrink-0 accent-[var(--primary)]"
+                      checked={allItemsSelected}
+                      onChange={toggleAllItems}
+                      className="h-4 w-4 accent-[var(--primary)]"
                     />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate font-medium text-[var(--foreground)]">{item.name}</span>
-                      {item.subtitle && (
-                        <span className="block truncate text-[0.6875rem] text-[var(--muted-foreground)]">
-                          {item.subtitle}
-                        </span>
-                      )}
-                    </span>
+                    {localizeUi("ui.modals.importExport.selectAll")}
                   </label>
-                );
-              })
-            )}
-          </div>
+                  <span className="text-[0.6875rem] text-[var(--muted-foreground)]">
+                    {selectedArray.length} {localizeUi("ui.agents.agenteditor.selected")}
+                  </span>
+                </div>
+              ) : undefined
+            }
+          />
         </div>
       )}
     </Modal>
