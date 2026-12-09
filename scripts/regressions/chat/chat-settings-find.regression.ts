@@ -25,6 +25,23 @@ const roleplaySections: ChatSettingsFindSection[] = [
 
 await runNamedCases([
   {
+    // Owner call 16: the Usage section answers "tokens", "cost" and "usage" from its title and help.
+    name: "Usage is found by tokens, cost and usage",
+    run: () => {
+      const sections = [
+        ...roleplaySections,
+        { id: "roleplay-usage", title: en["chat.settings.usage"]!, help: en["chat.settings.usageHelp"] },
+      ];
+      for (const query of ["tokens", "cost", "usage", "cached"]) {
+        assert.equal(
+          searchChatSettings(query, sections, localize, roleplay)[0]?.sectionId,
+          "roleplay-usage",
+          `"${query}" finds Usage`,
+        );
+      }
+    },
+  },
+  {
     name: "every catalog key is in the English catalog",
     run: () => {
       const missing = CHAT_SETTINGS_CATALOG.flatMap((entry) =>

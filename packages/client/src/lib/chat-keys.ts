@@ -15,6 +15,8 @@ export const chatKeys = {
   /** Under `messages`, so whatever refreshes the transcript refreshes this count too. */
   summaryBacklog: (chatId: string, coverageKey: string) =>
     [...chatKeys.messages(chatId), "summaryBacklog", coverageKey] as const,
+  /** Under `messages`, so a new reply or a deleted one refreshes Chat settings > Usage. */
+  usage: (chatId: string) => [...chatKeys.messages(chatId), "usage"] as const,
   messageCount: (chatId: string) => [...chatKeys.all, "messageCount", chatId] as const,
   trash: (chatId: string) => [...chatKeys.all, "trash", chatId] as const,
   messagePeek: (chatId: string) => [...chatKeys.all, "messagePeek", chatId] as const,

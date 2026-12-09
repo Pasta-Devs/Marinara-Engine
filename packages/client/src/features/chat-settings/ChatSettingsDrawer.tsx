@@ -68,6 +68,7 @@ import {
   Wallpaper,
   Search,
   Dices,
+  Coins,
 } from "lucide-react";
 import {
   NEUTRAL_PANEL_SCROLL_AREA,
@@ -363,6 +364,7 @@ const ChatVariablesEditorModal = lazy(() =>
 );
 // Chat settings' own code was near the 500 KB chunk limit and downloaded about 1 MB on its first open (panel 4 #12).
 // What only a section's body, one chat mode, or a window opened from it needs loads when it shows.
+const ChatUsagePanel = lazy(() => import("./ChatUsagePanel").then((module) => ({ default: module.ChatUsagePanel })));
 const ChatBranchesPanel = lazy(() =>
   import("./ChatBranchesPanel").then((module) => ({ default: module.ChatBranchesPanel })),
 );
@@ -498,6 +500,8 @@ const CLASSIC_CHAT_SETTINGS_ORDER = {
   functionCalling: -200,
   translation: -100,
   gamePrompt: 0,
+  // A quiet read-out at the end, in the phone list's "This chat" group (owner call 16).
+  usage: 930,
 } as const;
 
 /**
@@ -3441,6 +3445,20 @@ export function ChatSettingsDrawer({
                       groupId={chat.groupId ?? null}
                       allowRangeExport={!isGame}
                     />
+                  </Suspense>
+                </Section>
+              )}
+
+              {chatTools && (
+                <Section
+                  id={`${chatMode}-usage`}
+                  style={{ order: CHAT_SETTINGS_ORDER.usage }}
+                  label={localizeUi("chat.settings.usage")}
+                  icon={<Coins size="0.875rem" />}
+                  help={localizeUi("chat.settings.usageHelp")}
+                >
+                  <Suspense fallback={<ChatToolLoading />}>
+                    <ChatUsagePanel chatId={chat.id} />
                   </Suspense>
                 </Section>
               )}

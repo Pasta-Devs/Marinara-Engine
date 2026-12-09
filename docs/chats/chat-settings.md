@@ -71,6 +71,7 @@ Which sections you see depends on the chat mode. The **Impersonate** section is 
 - **Memory Recall**: Remembers earlier parts of the chat. See [Memory Recall and Chat Summaries](../agents/memory.md). (Not in the Lite version.)
 - **Function Calling**: Lets the model use tools (functions) in this chat.
 - **Translation**: Automatic message translation. See [Message Translation](../integrations/message-translation.md).
+- **Usage**: The tokens this chat used, and the cost where the service reports one. See [See what a chat used](#see-what-a-chat-used).
 
 Conversation chats also have Autonomous Messaging (characters message you first), Commands (actions characters take on their own) and notes sections. They are covered in [Conversation Mode: Getting Started](../conversation/getting-started.md).
 
@@ -84,6 +85,23 @@ The **Connection** section picks the model that answers in this chat. A pick cha
 4. Pick a model. The chooser is the same as the model button in the chat input. The current model stays at the top, with recent and starred models below, grouped by account. Search across models and accounts, or use **Browse** to open one account's catalog.
 
 **Same as Main** clears the chat's own choice, so the chat changes when you change Main. **Shuffle** picks a different model from your pool for each reply. See [Shuffle](../connections/organizing-connections.md#shuffle). If an account needs a key or is off, its model leads to the repair action. To add an account, see [Connecting to an AI Provider](../connections/connecting-to-a-provider.md).
+
+## See what a chat used
+
+The **Usage** section, at the end of Chat settings, adds up the tokens this chat used. A token is a small piece of text, about three quarters of a word, and it is what most services bill by. Search for "tokens", "cost" or "usage" to jump to it.
+
+| Line | What it counts |
+| --- | --- |
+| **New input** | Prompt tokens the service read fresh, including tokens it wrote to its prompt cache. |
+| **Cached input** | Prompt tokens read from the service's prompt cache. These are usually billed for less. |
+| **Output** | The replies' tokens, including hidden reasoning. |
+| **Agents** | Tokens that agents and the Game tool planner used for this chat. |
+| **Total** | All of the above, with the number of replies counted. |
+| **Cost** | Shows only when a service reported what a call cost, such as OpenRouter. |
+
+- Every saved reply counts, including swipes you regenerated, because each one was a paid request.
+- The counts come from what the service reported for each reply. A reply that reported no token counts, and a message you deleted, are not counted.
+- Marinara never estimates a price. When some calls reported a cost and others did not (agents never do), the note under **Cost** says the cost covers only the calls that reported one.
 
 ## Use chat variables
 

@@ -51,6 +51,7 @@ import {
   mergeAgentLorebookAttachments,
   normalizeAdvancedMemorySettings,
   type ChatModelPick,
+  type ChatUsageSummary,
 } from "@marinara-engine/shared";
 import type {
   AdvancedMemoryStatus,
@@ -805,6 +806,16 @@ export function useSummaryBacklog(chatId: string, enabled: boolean, coverageKey:
   return useQuery({
     queryKey: chatKeys.summaryBacklog(chatId, coverageKey),
     queryFn: ({ signal }) => api.get<{ backlog: number }>(`/chats/${chatId}/summary-backlog`, { signal }),
+    enabled: enabled && !!chatId,
+    staleTime: 0,
+  });
+}
+
+/** Tokens this chat used, for Chat settings > Usage. */
+export function useChatUsage(chatId: string, enabled = true) {
+  return useQuery({
+    queryKey: chatKeys.usage(chatId),
+    queryFn: ({ signal }) => api.get<ChatUsageSummary>(`/chats/${chatId}/usage`, { signal }),
     enabled: enabled && !!chatId,
     staleTime: 0,
   });
