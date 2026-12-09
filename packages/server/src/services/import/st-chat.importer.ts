@@ -5,6 +5,11 @@ import { createHash } from "node:crypto";
 import { z } from "zod";
 import type { DB } from "../../db/connection.js";
 import { logger } from "../../lib/logger.js";
+import {
+  normalizeAuthorsNoteDepth,
+  normalizeAuthorsNoteInterval,
+  normalizeAuthorsNoteRole,
+} from "../prompt/authors-note.js";
 import { createChatsStorage } from "../storage/chats.storage.js";
 import { createPromptsStorage } from "../storage/prompts.storage.js";
 import { createSpatialContextStorage } from "../storage/spatial-context.storage.js";
@@ -324,11 +329,13 @@ function readSillyTavernVariables(meta: Record<string, unknown>): Record<string,
 
 // SillyTavern's extension prompt positions: 0 after the story string, 1 in the chat at a depth, 2 before it.
 const ST_NOTE_IN_CHAT = 1;
+// SillyTavern's extension prompt roles (note_role).
+const ST_NOTE_ROLES = ["system", "user", "assistant"] as const;
 
 /**
- * SillyTavern's Author's Note lives in `chat_metadata.note_*`. Marinara injects it as a system message at a
- * depth, which is SillyTavern's default ("In-chat @ depth 4", every message, system role). Anything else is kept
- * in metadata.sillyTavernAuthorsNote and reported, and a note SillyTavern had turned off (frequency 0) stays off.
+ * SillyTavern's Author's Note lives in `chat_metadata.note_*`. Its depth, frequency (note_interval, 0 = off) and role
+ * (note_role) come over as they are. Marinara always sends it in the chat at its depth, so a note SillyTavern placed
+ * before or after the story string is kept in metadata.sillyTavernAuthorsNote, for the export, and reported.
  */
 function readSillyTavernAuthorsNote(meta: Record<string, unknown>) {
   const prompt = typeof meta.note_prompt === "string" ? meta.note_prompt : "";
@@ -340,13 +347,16 @@ function readSillyTavernAuthorsNote(meta: Record<string, unknown>) {
   const depth = whole(meta.note_depth, 4);
   const interval = whole(meta.note_interval, 1);
   const position = whole(meta.note_position, ST_NOTE_IN_CHAT);
-  const role = whole(meta.note_role, 0);
+  const role = ST_NOTE_ROLES[whole(meta.note_role, 0)] ?? "system";
   const off = interval === 0;
-  const placementDiffers = !off && (interval !== 1 || position !== ST_NOTE_IN_CHAT || role !== 0);
-  const metadata: Record<string, unknown> = off ? {} : { authorNotes: prompt, authorNotesDepth: depth };
-  if (off || placementDiffers) {
-    metadata.sillyTavernAuthorsNote = { prompt, depth, interval, position, role };
-  }
+  const placementDiffers = position !== ST_NOTE_IN_CHAT;
+  const metadata: Record<string, unknown> = {
+    authorNotes: prompt,
+    authorNotesDepth: depth,
+    ...(interval !== 1 ? { authorNotesInterval: interval } : {}),
+    ...(role !== "system" ? { authorNotesRole: role } : {}),
+  };
+  if (placementDiffers) metadata.sillyTavernAuthorsNote = { prompt, position };
   const note: STChatImportNote = off
     ? { kind: "authorsNoteOff" }
     : placementDiffers
@@ -356,38 +366,40 @@ function readSillyTavernAuthorsNote(meta: Record<string, unknown>) {
 }
 
 /**
- * The chat's Author's Note in SillyTavern's `chat_metadata.note_*` keys, for a JSONL export, so SillyTavern keeps it.
- * A note imported with another placement (or turned off) goes back as it came; otherwise it is SillyTavern's
- * "In-chat @ depth", every message, system role, which is how it is sent here.
+ * The chat's Author's Note in SillyTavern's `chat_metadata.note_*` keys, for a JSONL export, so SillyTavern keeps it:
+ * its depth, frequency and role. The position is SillyTavern's "In-chat @ depth", where it is sent here, unless the
+ * same note came from SillyTavern with another position.
  */
 export function sillyTavernAuthorsNoteKeys(metadata: Record<string, unknown>): Record<string, unknown> {
   const prompt = typeof metadata.authorNotes === "string" ? metadata.authorNotes : "";
   const kept = isRecord(metadata.sillyTavernAuthorsNote) ? metadata.sillyTavernAuthorsNote : null;
   if (!prompt.trim()) {
-    // A note SillyTavern had turned off (frequency 0) was kept aside, not sent here: it goes back still off.
+    // Imported before notes had a frequency here, a note SillyTavern had turned off was only kept aside: still off.
     if (kept && kept.interval === 0 && typeof kept.prompt === "string" && kept.prompt.trim()) {
       return {
-        note_prompt: kept.prompt,
-        note_depth: kept.depth,
+        ...sillyTavernAuthorsNoteKeys({ authorNotes: kept.prompt, ...legacyNoteSettings(kept) }),
         note_interval: 0,
-        note_position: kept.position,
-        note_role: kept.role,
       };
     }
     return {};
   }
-  const depth =
-    typeof metadata.authorNotesDepth === "number" && Number.isFinite(metadata.authorNotesDepth)
-      ? Math.max(0, Math.floor(metadata.authorNotesDepth))
-      : 4;
-  const sameNote = kept && kept.prompt === prompt && kept.interval !== 0;
-  const number = (value: unknown, fallback: number) => (typeof value === "number" ? value : fallback);
+  const sameNote = kept && kept.prompt === prompt;
+  const settings = { ...(sameNote ? legacyNoteSettings(kept) : {}), ...metadata };
   return {
     note_prompt: prompt,
-    note_depth: depth,
-    note_interval: sameNote ? number(kept.interval, 1) : 1,
-    note_position: sameNote ? number(kept.position, ST_NOTE_IN_CHAT) : ST_NOTE_IN_CHAT,
-    note_role: sameNote ? number(kept.role, 0) : 0,
+    note_depth: normalizeAuthorsNoteDepth(settings.authorNotesDepth),
+    note_interval: normalizeAuthorsNoteInterval(settings.authorNotesInterval),
+    note_position: sameNote && typeof kept.position === "number" ? kept.position : ST_NOTE_IN_CHAT,
+    note_role: ST_NOTE_ROLES.indexOf(normalizeAuthorsNoteRole(settings.authorNotesRole)),
+  };
+}
+
+/** The settings an older import kept aside in metadata.sillyTavernAuthorsNote ({ depth, interval, role }). */
+function legacyNoteSettings(kept: Record<string, unknown>): Record<string, unknown> {
+  return {
+    ...(typeof kept.depth === "number" ? { authorNotesDepth: kept.depth } : {}),
+    ...(typeof kept.interval === "number" ? { authorNotesInterval: kept.interval } : {}),
+    ...(typeof kept.role === "number" ? { authorNotesRole: ST_NOTE_ROLES[kept.role] } : {}),
   };
 }
 

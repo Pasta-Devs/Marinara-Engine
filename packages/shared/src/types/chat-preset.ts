@@ -96,6 +96,8 @@ export const CHAT_PRESET_EXCLUDED_METADATA_KEYS: readonly string[] = [
   // The Author's Notes are written for this one chat.
   "authorNotes",
   "authorNotesDepth",
+  "authorNotesInterval",
+  "authorNotesRole",
   "spriteCharacterIds",
   "spritePlacements",
   "spriteCharacterVisualSettings",

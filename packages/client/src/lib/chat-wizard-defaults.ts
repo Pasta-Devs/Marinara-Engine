@@ -31,6 +31,8 @@ const excluded = new Set([
         "presetChoices",
         "authorNotes",
         "authorNotesDepth",
+        "authorNotesInterval",
+        "authorNotesRole",
         "spriteCharacterIds",
       ].includes(key),
   ),

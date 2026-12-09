@@ -81,11 +81,22 @@ The chat's tools (search, branches, summary, active context, Agent activity, Aut
 
 ### Author's Notes
 
-**Author's Notes** is a note the AI reads on every reply. Use it for a standing reminder, such as a tone rule or a hidden fact.
+**Author's Notes** is a note the AI reads on every reply, or every few replies. Use it for a standing reminder, such as a tone rule or a hidden fact.
 
 1. Open **Chat settings** and open **Author's Notes**. On a phone, or a tablet held upright, it is under **Writing** in **All settings**. On a computer, it comes after **Gallery**.
 2. Type your note, for example: "Keep the tone dark and suspenseful."
 3. Leave **Injection Depth** as it is if you are unsure. It sets where the note sits in the chat: 0 is after the newest message, and 4 is four messages before the end.
+
+Two more settings sit next to **Injection Depth**:
+
+| Setting | What it does |
+| --- | --- |
+| **Every N messages** | How often the note is sent. 1 (the default) sends it with every reply, and 0 turns it off. With 3, it is sent when the number of your messages in the chat is a multiple of 3, as in SillyTavern. |
+| **Role** | Who the note speaks as. **System** (the default) sends it as an instruction at its depth. **User** or **Assistant** adds it to the end of your message or the character's message at that depth, instead of sending a separate message, because most models expect one system message at the top and your turns and the AI's to alternate. If the message at that depth has the other role, the nearest older message with the chosen role takes it. |
+
+**Peek prompt** shows which message the note went into. See [Peek prompt](../chats/peek-prompt.md).
+
+You can also set the note from the message box: type `/note` and the text. See [Slash commands](../chats/slash-commands.md).
 
 For a longer note, drag the bottom corner of the box on a computer. Author's Notes works the same way in Game Mode and Conversation Mode.
 

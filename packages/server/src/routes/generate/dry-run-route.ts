@@ -129,6 +129,7 @@ import { buildImpersonateInstruction } from "../../services/conversation/imperso
 import { processLorebooks } from "../../services/lorebook/index.js";
 import { resolveLorebookScopeExclusions } from "../../services/lorebook/game-lorebook-scope.js";
 import { injectAtDepth } from "../../services/lorebook/prompt-injector.js";
+import { injectAuthorsNote, isAuthorsNoteDue, readAuthorsNoteSettings } from "../../services/prompt/authors-note.js";
 import { createLLMProvider } from "../../services/llm/provider-registry.js";
 import {
   isMemoryRecallVectorizerAvailable,
@@ -2453,23 +2454,25 @@ export async function registerDryRunRoute(app: FastifyInstance) {
       }
     }
 
-    const authorNotesRaw = typeof chatMeta.authorNotes === "string" ? chatMeta.authorNotes.trim() : "";
-    const authorNotes = authorNotesRaw
-      ? resolveMacros(
-          authorNotesRaw,
-          promptMacroContext,
-          deferCharacterMacros ? { deferCharacterMacros: "all" } : undefined,
-        ).trim()
-      : "";
-    if (authorNotes) {
-      const authorNotesDepth =
-        typeof chatMeta.authorNotesDepth === "number" && Number.isFinite(chatMeta.authorNotesDepth)
-          ? Math.max(0, Math.floor(chatMeta.authorNotesDepth))
-          : 4;
-      finalMessages = injectAtDepth(finalMessages as any, [
-        { content: authorNotes, role: "system", depth: authorNotesDepth },
-      ]) as any;
-      injectedBlocks.push({ label: "authorsNote", depth: authorNotesDepth, content: authorNotes });
+    // As the send does: every N of the person's messages (with the one being typed), merged into a message of its role.
+    const authorsNoteSettings = readAuthorsNoteSettings(chatMeta);
+    const authorNotes =
+      authorsNoteSettings &&
+      isAuthorsNoteDue(
+        authorsNoteSettings.interval,
+        allChatMessages.filter((message) => message.role === "user").length +
+          (chatMessages.some((message) => message.id === "__dryrun_user__") ? 1 : 0),
+      )
+        ? resolveMacros(
+            authorsNoteSettings.text,
+            promptMacroContext,
+            deferCharacterMacros ? { deferCharacterMacros: "all" } : undefined,
+          ).trim()
+        : "";
+    if (authorsNoteSettings && authorNotes) {
+      const placed = injectAuthorsNote(finalMessages, { ...authorsNoteSettings, content: authorNotes });
+      finalMessages = placed.messages;
+      injectedBlocks.push({ label: "authorsNote", depth: placed.depth, content: authorNotes });
     }
 
     // The character cards and persona a send adds when no preset places them (Roleplay without a preset, and every

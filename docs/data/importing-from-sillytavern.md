@@ -100,7 +100,7 @@ If it did not work:
 - Group chats import as Roleplay chats in **Individual** mode, so each character replies in turn, in SillyTavern's speaking order. A single group chat file links each reply to the character of the same name already in your Library, so import the characters first; a speaker with no match keeps its lines without a character.
 - Messages hidden from the AI in SillyTavern stay hidden.
 - Imported items keep the source file's last-changed date, not the date of the import. Each chat message keeps the date SillyTavern saved it with.
-- A chat's **Author's Note** comes along with its depth. If SillyTavern used another frequency, position or role for it, Marinara still adds it to every reply at that depth, and the import says so. A note that was turned off in SillyTavern stays off.
+- A chat's **Author's Note** comes along with its depth, frequency and role. If SillyTavern placed it before or after the story string, Marinara adds it in the chat at its depth, and the import says so. A note that was turned off in SillyTavern (frequency 0) stays off. A JSONL export writes the note back in SillyTavern's own keys.
 - A chat file gets your default prompt preset, as a chat you start here does, and a single import names it. With no default preset the chat has none, and the import says so. Pick another in **Chat settings > Prompt Preset**. A chat imported as a branch keeps the open chat's preset.
 - A card's **System Prompt** that holds `{{original}}` replaces the preset's **Main Prompt** in one-character Roleplay chats, as in SillyTavern: `{{original}}` becomes the Main Prompt's text, so it is sent once, and the card leaves its System Prompt out. A Main Prompt that had **Forbid Overrides** on in SillyTavern is kept, and so is the preset's Main Prompt in group chats. A card System Prompt without `{{original}}` is sent inside the card, as before.
 - A chat is linked to the persona SillyTavern used: the persona it was locked to, else the persona with the same name as the chat's user. Import personas in the same run, or make one with that name first. When there is no match, the chat has no persona and the import names the missing persona.
@@ -122,7 +122,7 @@ The wizard reads only the categories in the first table. Other SillyTavern data,
 Also left behind:
 
 - Regex scripts that run only on slash commands, World Info or reasoning, which regex scripts here don't cover. The import counts them.
-- The Author's Note frequency, position and role. The note goes in every reply at its depth.
+- The Author's Note position. The note always goes in the chat at its depth.
 - STscript, logit bias and CFG, which have no match here. See [Coming from SillyTavern](coming-from-sillytavern.md#not-available-or-different).
 
 Chats imported before message dates were read got the import time as their message dates. To fix one, delete it and import its file again (in a folder import, untick **Skip what's already here**).
