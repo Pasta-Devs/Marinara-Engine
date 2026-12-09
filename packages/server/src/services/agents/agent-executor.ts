@@ -2940,7 +2940,9 @@ export function appendAgentHistoryMessages(
         if (last.role === role) {
           messages[messages.length - 1] = { ...last, content: last.content + "\n\n" + content };
         } else {
-          messages.push({ role, content });
+          // Marked as history so a prompt larger than the model's window loses its oldest turns first. Unmarked,
+          // the context fit cut the agent's reply budget to its 128-token floor before dropping anything (#10452).
+          messages.push({ role, content, contextKind: "history" });
         }
       }
 
@@ -2957,7 +2959,7 @@ export function appendAgentHistoryMessages(
               content: `${lastAfterHistory.content}\n\n${trackerContext}`,
             };
           } else {
-            const trackerOnly: ChatMessage = { role: "user", content: trackerContext };
+            const trackerOnly: ChatMessage = { role: "user", content: trackerContext, contextKind: "history" };
             TRACKER_ONLY_HISTORY_MESSAGES.add(trackerOnly);
             messages.push(trackerOnly);
           }
