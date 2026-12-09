@@ -428,7 +428,7 @@ export function ActiveLorebookEntriesContent({ chatId }: { chatId: string }) {
 type AuthorNotesRole = "system" | "user" | "assistant";
 
 const AUTHOR_NOTES_NUMBER_FIELD =
-  "mari-chrome-field mari-chrome-field--compact w-14 !rounded-md px-2 py-0.5 text-center text-[0.625rem] [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none";
+  "mari-chrome-field mari-chrome-field--compact w-14 !rounded-md px-2 py-0.5 pointer-coarse:!min-h-[44px] text-center text-[0.625rem] [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none";
 
 function authorNotesInterval(value: unknown): number {
   return typeof value === "number" && Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 1;
@@ -565,7 +565,7 @@ export function AuthorNotesPanel({ chatId, chatMeta }: { chatId: string; chatMet
                 onChange={(next) => updateMeta.mutate({ id: chatId, authorNotesRole: next })}
                 label={localizeUi("ui.chat.authornotespanel.role")}
                 title={localizeUi("ui.chat.authornotespanel.roleHelp")}
-                className="mari-chrome-field mari-chrome-field--compact min-w-24 !rounded-md px-2 py-0.5 text-[0.625rem]"
+                className="mari-chrome-field mari-chrome-field--compact w-28 !rounded-md px-2 py-0.5 pointer-coarse:!min-h-[44px] text-[0.625rem]"
               />
             </div>
           </div>

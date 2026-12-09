@@ -85,9 +85,9 @@ The chat's tools (search, branches, summary, active context, Agent activity, Aut
 
 1. Open **Chat settings** and open **Author's Notes**. On a phone, or a tablet held upright, it is under **Writing** in **All settings**. On a computer, it comes after **Gallery**.
 2. Type your note, for example: "Keep the tone dark and suspenseful."
-3. Leave **Injection Depth** as it is if you are unsure. It sets where the note sits in the chat: 0 is after the newest message, and 4 is four messages before the end.
+3. Leave **Injection depth** as it is if you are unsure. It sets where the note sits in the chat: 0 is after the newest message, and 4 is four messages before the end.
 
-Two more settings sit next to **Injection Depth**:
+Two more settings sit next to **Injection depth**:
 
 | Setting | What it does |
 | --- | --- |

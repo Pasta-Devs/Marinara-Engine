@@ -12688,7 +12688,7 @@
   "ui.chat.authornotespanel.expandAuthorSNotes": "Expand author's notes",
   "ui.chat.authornotespanel.frequency": "Every N messages",
   "ui.chat.authornotespanel.frequencyHelp": "1 = every message, 0 = off. With 3, the note goes in when the number of your messages is a multiple of 3.",
-  "ui.chat.authornotespanel.injectionDepth": "Injection Depth",
+  "ui.chat.authornotespanel.injectionDepth": "Injection depth",
   "ui.chat.authornotespanel.macroGuidance": "Macros are supported here. Try",
   "ui.chat.authornotespanel.role": "Role",
   "ui.chat.authornotespanel.roleAssistant": "Assistant",
