@@ -162,6 +162,7 @@ import { AvatarGenerationModal } from "../ui/AvatarGenerationModal";
 import { Spinner } from "../ui/Spinner";
 import { NEW_LOREBOOK_ENTRY_NAME, isUntouchedNewLorebookEntry } from "../../lib/lorebook-new-entry";
 import { OvTagChipsField } from "../overhaul/TagChipsField";
+import { toastDeleted } from "../../lib/deleted-toast";
 
 // ──────────────────────────────────────────────
 // Folder collapse state lives in localStorage — purely a UI preference, not
@@ -2306,6 +2307,7 @@ export function LorebookEditor() {
       return;
     }
     await deleteLorebook.mutateAsync(lorebookId);
+    toastDeleted(lorebook?.name);
     leaveWithoutSaving(closeDetail);
   }, [closeDetail, deleteLorebook, lorebook?.name, lorebookId, localizeUi]);
 

@@ -51,6 +51,7 @@ import { useEditorLeaveSave } from "../../hooks/use-editor-leave-save";
 import { starAnchorOf } from "../../hooks/use-model-star";
 import { useVoiceRowId } from "../../hooks/use-tts";
 import { Spinner } from "../ui/Spinner";
+import { toastDeleted } from "../../lib/deleted-toast";
 
 type Draft = {
   name: string;
@@ -326,6 +327,7 @@ export function ConnectionAccountEditor({
       if (!(await confirmAccountDelete(account.name, deletionRows, t))) return;
       await deleteAccountModels(deletionRows);
       await remove.mutateAsync(account.id);
+      toastDeleted(account.name);
       onClose();
     } catch (error) {
       const blocked =

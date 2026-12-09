@@ -1703,7 +1703,15 @@ export async function kitDelete(
   const results = await Promise.allSettled(ids.map((id) => remove(id)));
   const failed = ids.filter((_, index) => results[index]?.status === "rejected");
   const done = ids.length - failed.length;
-  if (done) toast.success(translate("ui.overhaul.text.deletedNumber", { number: done }));
+  // The toast names what went, as the dialog did: Deleted "Wren", or Deleted 3 characters (QC panel 7, p3-12).
+  if (done)
+    toast.success(
+      !failed.length && names
+        ? translate("ui.overhaul.text.deletedName", { name: names })
+        : done > 1
+          ? translate("ui.overhaul.text.deletedName", { name: `${done} ${noun}` })
+          : translate("ui.overhaul.text.deletedNumber", { number: done }),
+    );
   if (failed.length) toast.error(translate("ui.overhaul.text.couldntDeleteNumber", { number: failed.length }));
   return failed;
 }

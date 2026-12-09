@@ -5990,7 +5990,7 @@ function showDeleteConfirm(kind) {
   return host
     .choice({
       title: "Delete " + label + "?",
-      message: "This will permanently delete this " + label + "." + extra + " This cannot be undone.",
+      message: "This will permanently delete this " + label + "." + extra + " This can't be undone.",
       choices: [{ key: "delete", label: "Delete", tone: "destructive" }],
       layout: "row",
     })
@@ -7084,7 +7084,7 @@ async function deletePresetSection(presetId, sectionId, label) {
   const confirmed = await host
     .choice({
       title: "Delete section?",
-      message: 'Permanently delete "' + label + '"? This cannot be undone.',
+      message: 'Permanently delete "' + label + '"? This can\'t be undone.',
       choices: [{ key: "delete", label: "Delete", tone: "destructive" }],
       layout: "row",
     })

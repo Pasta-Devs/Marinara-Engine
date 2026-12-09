@@ -192,6 +192,7 @@ import { useSidecarStore } from "../../stores/sidecar.store";
 import { Trans, useTranslation as useUiTranslation } from "react-i18next";
 import { LorebookListField, LorebookPickerField } from "../ui/LibraryPickers";
 import { Spinner } from "../ui/Spinner";
+import { toastDeleted } from "../../lib/deleted-toast";
 
 // The 2D and 3D Avatars setup loads only on those agents' pages.
 const AvatarAgentSetup = lazy(() =>
@@ -2833,6 +2834,7 @@ export function AgentEditor() {
       return;
     }
     await deleteAgent.mutateAsync(dbConfig.id);
+    toastDeleted(dbConfig.name);
     closeAgentDetail();
   };
 

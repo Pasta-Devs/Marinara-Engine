@@ -314,6 +314,7 @@ import { useTranslation, useTranslation as useUiTranslation } from "react-i18nex
 import { Spinner } from "../ui/Spinner";
 import { Select } from "../ui/Select";
 import { characterFavoriteUpdate } from "./character-export-lorebooks";
+import { toastDeleted } from "../../lib/deleted-toast";
 
 // ── Tabs ──
 const TABS = [
@@ -1505,6 +1506,7 @@ export function CharacterEditor() {
       return;
     }
     await deleteCharacter.mutateAsync(characterId);
+    toastDeleted(getPersistedCharacterName(rawCharacter as ParsedCharacter | undefined));
     leaveWithoutSaving(closeDetail);
   };
 
@@ -4905,7 +4907,7 @@ function characterGalleryClipDeleteMessage(clip: CharacterGalleryClip) {
   if (clip.source === "conversation-call") {
     return "Delete this call clip? The standard slot will stay available for regeneration or upload.";
   }
-  return "Delete this clip everywhere it appears in Marinara? This cannot be undone.";
+  return "Delete this clip everywhere it appears in Marinara? This can't be undone.";
 }
 
 function isCharacterCallVideoClip(clip: CharacterGalleryClip) {

@@ -2921,7 +2921,7 @@ test("bulk chat deletion uses the shared primary accent control", async ({ page 
     await firstChatRow.getByRole("button", { name: `Delete ${chatNames[0]}`, exact: true }).click();
     const namedDeleteDialog = page.getByRole("dialog", { name: "Delete Chat" });
     await expect(namedDeleteDialog).toContainText(
-      `Are you sure you want to delete ${chatNames[0]}? This cannot be undone.`,
+      `Delete "${chatNames[0]}"? This can't be undone.`,
     );
     await namedDeleteDialog.getByRole("button", { name: "Cancel", exact: true }).click();
 
@@ -11097,7 +11097,7 @@ test("roleplay quick preset editor uses chat settings spacing, surfaces, and saf
     const deleteButton = sectionCard.getByTitle("Delete");
     const deleteDialog = page.getByRole("dialog", { name: "Delete Prompt Block" });
     await deleteButton.click();
-    await expect(deleteDialog).toContainText("Are you sure you want to delete Quick Section? This cannot be undone.");
+    await expect(deleteDialog).toContainText("Delete \"Quick Section\"? This can't be undone.");
     await deleteDialog.getByRole("button", { name: "Cancel", exact: true }).click();
     await expect(deleteDialog).toBeHidden();
     expect(deleteRequests).toEqual([]);

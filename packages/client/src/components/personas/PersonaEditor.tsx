@@ -242,6 +242,7 @@ import {
 } from "./persona-editor-transitions";
 import { Spinner } from "../ui/Spinner";
 import { ColorField } from "../ui/ColorPicker";
+import { toastDeleted } from "../../lib/deleted-toast";
 
 // ── Tabs ──
 const TABS = [
@@ -2016,6 +2017,7 @@ export function PersonaEditor() {
     if (!deleteToken) return;
     try {
       await deletePersona.mutateAsync(deletedPersonaId);
+      toastDeleted(rawPersona?.name);
       if (isCurrentEditorSession(session) && loadedPersonaIdRef.current === deletedPersonaId)
         leaveWithoutSaving(closeDetail);
     } catch (error) {

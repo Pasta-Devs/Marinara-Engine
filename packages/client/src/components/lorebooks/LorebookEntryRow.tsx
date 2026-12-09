@@ -78,6 +78,7 @@ import type {
 import { ExpandableTextarea, FieldGroup, KeysEditor, NumberField, ToggleButton } from "./LorebookFormFields";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { MariFieldReview } from "../characters/MariFieldReview";
+import { toastDeleted } from "../../lib/deleted-toast";
 
 /** The open entry drawer's unsaved form, for Professor Mari's in-field review in the lorebook editor. */
 export interface LorebookEntryDraft {
@@ -563,7 +564,7 @@ export function LorebookEntryRow({
       ) {
         return;
       }
-      deleteEntry.mutate({ lorebookId, entryId: entry.id });
+      deleteEntry.mutate({ lorebookId, entryId: entry.id }, { onSuccess: () => toastDeleted(entry.name) });
     },
     [deleteEntry, entry.id, entry.name, localizeUi, lorebookId],
   );

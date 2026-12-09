@@ -1711,7 +1711,7 @@ export function useChatAgents({
       shouldWarn = true;
     }
     return shouldWarn
-      ? "Are you sure you want to remove Narrative Director from this chat? This will wipe its hidden secret plot arc for this chat. This cannot be undone."
+      ? "Are you sure you want to remove Narrative Director from this chat? This will wipe its hidden secret plot arc for this chat. This can't be undone."
       : null;
   };
 

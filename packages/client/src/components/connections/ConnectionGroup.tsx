@@ -68,6 +68,7 @@ import {
 } from "./ConnectionRow";
 import { ModelRow, ModelTile, mediaService, menuAt, modelRoleLabels, type MenuAt } from "./ModelRow";
 import { useVoiceRowId } from "../../hooks/use-tts";
+import { toastDeleted } from "../../lib/deleted-toast";
 
 /** A block in the Connections list: a tint and spacing, no outline. */
 export const GROUP_SURFACE = "rounded-xl bg-[color-mix(in_srgb,var(--foreground)_4%,transparent)]";
@@ -277,6 +278,7 @@ export function ConnectionGroup({
       if (!(await confirmAccountDelete(account.name, deletionRows, t))) return;
       await deleteAccountModels(deletionRows);
       await removeAccount.mutateAsync(account.id);
+      toastDeleted(account.name);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : t("connections.accounts.editor.deleteFailed"));
     }

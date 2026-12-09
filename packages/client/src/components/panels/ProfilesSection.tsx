@@ -35,6 +35,7 @@ import {
   useUpdateLibraryFolder,
   type LibraryFolder,
 } from "../../hooks/use-library-folders";
+import { toastDeleted } from "../../lib/deleted-toast";
 
 interface ProfilesSectionProps {
   selectionMode: boolean;
@@ -250,7 +251,7 @@ export function ProfilesSection({ selectionMode, setSelectionMode, activeChatMod
       confirmLabel: localizeUi("lorebook.editor.batch.delete"),
       tone: "destructive",
     });
-    if (ok) deleteProfile.mutate(profile.id);
+    if (ok) deleteProfile.mutate(profile.id, { onSuccess: () => toastDeleted(profile.name) });
   };
 
   const handleDeleteSelected = async () => {
