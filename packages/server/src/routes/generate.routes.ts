@@ -6702,6 +6702,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           return regeneratedSwipeTrackerBase(
             projectGameSnapshotLocation(start, ownerSpatialProjection),
             projectGameSnapshotLocation(replacedWithEdits, ownerSpatialProjection),
+            agentContext.persona?.personaStats?.enabled ? agentContext.persona.personaStats.bars : null,
           ) as typeof baseGameStateSnapshot;
         };
 

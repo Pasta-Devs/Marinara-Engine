@@ -35,7 +35,7 @@ const {
   questTrackerLockKey,
   worldTrackerLockKey,
 } = await import("../../../packages/shared/dist/index.js");
-const { parseGameStateRow, regeneratedSwipeTrackerBase } =
+const { parseGameStateRow, regeneratedSwipeTrackerBase, buildLockedPersonaTrackerPatch } =
   await import("../../../packages/server/src/routes/generate/generate-route-utils.js");
 
 const trackerTypes = ["world-state", "character-tracker", "custom-tracker"];
@@ -627,6 +627,42 @@ try {
       ["Alice", "Corvin"],
       "a ruleset swipe drops the first swipe's NPC",
     );
+  }
+
+  // ── #10445: first-reply regeneration initializes bars without resurrecting HUD deletions.
+  {
+    const energy = { name: "Energy", value: 100, max: 100, color: "#22c55e" };
+    const mana = { name: "Mana", value: 50, max: 200, color: "#123456" };
+    const discardedEnergy = { ...energy, value: 30 };
+    for (const locked of [false, true]) {
+      const replaced = {
+        personaStats: JSON.stringify([discardedEnergy, mana]),
+        fieldLocks: locked ? { [personaStatTrackerLockKey(energy, "value", 0)]: true } : {},
+      };
+      const baseline = regeneratedSwipeTrackerBase(null, replaced, [energy, mana])!;
+      const patch = buildLockedPersonaTrackerPatch({
+        stats: { updates: [{ name: "Energy", value: 80 }] },
+        configuredBars: [energy, mana],
+        status: "",
+        snapshot: baseline,
+        lockState: parseGameStateRow(baseline),
+      });
+      assert.deepEqual(JSON.parse(patch.updates.personaStats ?? JSON.stringify(baseline.personaStats)), [
+        { ...energy, value: locked ? 30 : 80 },
+        mana,
+      ]);
+      const deleted = regeneratedSwipeTrackerBase({ personaStats: "[]" }, { personaStats: "[]" }, [energy, mana])!;
+      const deletedPatch = buildLockedPersonaTrackerPatch({
+        stats: [{ name: "Energy", value: 80 }],
+        configuredBars: [energy, mana],
+        status: "",
+        snapshot: deleted,
+        lockState: parseGameStateRow(deleted),
+      });
+      assert.equal(deletedPatch.changed, false);
+      assert.deepEqual(deleted.personaStats, []);
+    }
+    assert.equal(regeneratedSwipeTrackerBase(null, { personaStats: JSON.stringify([energy]) })!.personaStats, null);
   }
 
   // ── #9697: the replaced swipe lends locked rows by id or name only, also to a list the start row lacks ──

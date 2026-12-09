@@ -2795,10 +2795,13 @@ export function parseGameStateRow(row: Record<string, unknown>): GameState {
 export function regeneratedSwipeTrackerBase(
   base: Record<string, unknown> | null,
   replaced: Record<string, unknown> | null,
+  configuredPersonaBars: readonly CharacterStat[] | null = null,
 ): Record<string, unknown> | null {
   if (!replaced) return base;
   const start = parseGameStateRow(base ?? {});
   const replacedState = parseGameStateRow(replaced);
+  const personaStats =
+    start.personaStats ?? (configuredPersonaBars ? resolvePersonaStatBars(null, configuredPersonaBars) : null);
   // A list or status the start row lacks starts empty, so the replaced swipe's locked rows still come over.
   const emptyLists = Object.fromEntries(
     Object.entries(replacedState.playerStats ?? {}).flatMap(([key, value]) =>
@@ -2814,13 +2817,17 @@ export function regeneratedSwipeTrackerBase(
       temperature: start.temperature ?? null,
       worldCustomFields: start.worldCustomFields,
       presentCharacters: start.presentCharacters,
-      personaStats: start.personaStats ?? (replacedState.personaStats ? [] : null),
+      personaStats: personaStats ?? (replacedState.personaStats ? [] : null),
       playerStats: replacedState.playerStats ? { status: "", ...emptyLists, ...start.playerStats } : start.playerStats,
     },
     replacedState,
     replacedState.fieldLocks,
     { wholeState: true },
   );
+  // The empty list used to carry locks is not a user's saved deletion.
+  if (personaStats === null && Array.isArray(values.personaStats) && values.personaStats.length === 0) {
+    values.personaStats = null;
+  }
   return {
     ...base,
     ...values,
