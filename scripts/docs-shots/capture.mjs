@@ -191,7 +191,8 @@ const SHOTS = [
     heading: "The Connections page",
     alt: "The Connections page: your accounts and models, and the model picked for each job.",
     steps: [...library("Connections")],
-    clip: CENTER,
+    // The page itself, left of the Library pane (the new layout has no chat list on the left).
+    clip: { x: 0, y: 44, width: 1056, height: 560 },
   },
   {
     name: "settings",
@@ -447,8 +448,8 @@ for (const shot of SHOTS) {
     content: "[data-sonner-toaster]{display:none!important} *{caret-color:transparent!important}",
   });
   try {
-    // A fresh data folder starts the first-run tutorial; skip it before anything else.
-    const skip = page.locator('button:has-text("Skip Tutorial")');
+    // A fresh data folder starts the first-run tutorial (its Skip button was "Skip Tutorial"); skip it first.
+    const skip = page.locator('button:has-text("Skip Tutorial"), [role="dialog"] button:text-is("Skip")');
     if (await skip.count()) {
       await skip.first().click();
       await page.waitForTimeout(500);
