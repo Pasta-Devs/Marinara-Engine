@@ -106,7 +106,7 @@ The classic panel shows the same folders and order as a list. At the top of the 
 Below them, three icon buttons show their names when you hover over them.
 
 - **New** opens the **Create Lorebook** window.
-- **Import** opens the **Import Lorebook** window. See [Importing and Exporting Lorebooks](import-export.md).
+- **Import** opens your file picker and the **Import lorebook** strip at the top of the page. See [Importing and Exporting Lorebooks](import-export.md).
 - **Select** turns on multi-select, so you can export or delete several lorebooks at once.
 
 Below the buttons:

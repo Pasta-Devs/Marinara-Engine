@@ -1,4 +1,5 @@
 import { scrollBehavior } from "../../lib/reduced-motion";
+import { InlineModalContext } from "../ui/modal-context";
 import { insertLibraryItems } from "../../lib/library-order";
 import { preloadChatSurface } from "../chat/chat-surface-preload";
 import { scheduleBackgroundPreload } from "../../lib/background-preload";
@@ -1178,7 +1179,7 @@ export const ChatSidebar = memo(function ChatSidebar() {
     },
     [importChatFile],
   );
-  // The new layout opens a small Import window (drop row + "Tag imported" / "Tag source"); the classic one
+  // The new layout opens a small Import strip (drop row + "Tag imported" / "Tag source"); the classic one
   // keeps the straight file picker, which tags with both.
   const [importChatOpen, setImportChatOpen] = useState(false);
   const openChatImport = useCallback(() => {
@@ -2733,6 +2734,19 @@ export const ChatSidebar = memo(function ChatSidebar() {
         </div>
       </div>
 
+      {/* The new layout imports a chat in a strip above the list, not a floating window. */}
+      {importChatOpen ? (
+        <div className="px-3">
+          <InlineModalContext.Provider value>
+            <ImportChatModal
+              open
+              onClose={() => setImportChatOpen(false)}
+              busy={isImportingChat}
+              onImport={importChatFile}
+            />
+          </InlineModalContext.Provider>
+        </div>
+      ) : null}
       <div className={cn("flex gap-2 px-3 pt-2", (overhaulDesktop || overhaulMobile) && "hidden")}>
         <input
           ref={chatImportInputRef}
@@ -2740,12 +2754,6 @@ export const ChatSidebar = memo(function ChatSidebar() {
           accept=".jsonl"
           className="hidden"
           onChange={handleImportChatFile}
-        />
-        <ImportChatModal
-          open={importChatOpen}
-          onClose={() => setImportChatOpen(false)}
-          busy={isImportingChat}
-          onImport={importChatFile}
         />
         <button
           onClick={handleNewChatFromTab}

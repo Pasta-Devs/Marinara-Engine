@@ -647,7 +647,7 @@ export function CharacterLibraryView() {
               }
         }
         onNew={() => openModal(isPersonaLibrary ? "create-persona" : "create-character")}
-        onImport={() => openModal(isPersonaLibrary ? "import-persona" : "import-character")}
+        onImport={() => openModal(isPersonaLibrary ? "import-persona" : "import-character", { inline: true })}
         // Personas open the browser on PlotLight Personas, its persona source (new-user panel CA-16).
         onBrowse={() =>
           isPersonaLibrary

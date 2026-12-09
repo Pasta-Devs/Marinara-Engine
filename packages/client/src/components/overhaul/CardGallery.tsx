@@ -5,6 +5,7 @@
 // then a grid of portraits with the token count, name and tags. Clicking a
 // portrait opens its editor; the tag selector beside search filters the list.
 // ──────────────────────────────────────────────
+import { LibraryImportStrip } from "../layout/ModalRenderer";
 import { DelayedFallback } from "../ui/DelayedFallback";
 import { cardArt } from "../../lib/placeholder-art";
 import { personaPaint } from "../../lib/persona-paint";
@@ -977,6 +978,7 @@ export function CardGallery({
           />
           {mobile ? viewSwitch : null}
         </header>
+        <LibraryImportStrip types={["import-character", "import-persona"]} />
         <LibraryToolbar
           search={
             <LibrarySearch

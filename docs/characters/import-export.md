@@ -7,11 +7,10 @@ A character card is one file that holds one character: name, description, person
 Before you start: have a character card file on your device. To find cards online instead, see [Card Browser](bot-browser.md).
 
 1. Open **Library**, then **Characters**.
-2. Click **Import** at the top. The **Import character** window opens.
-3. Set the import options below. They apply to every file in this batch.
-4. Drop your files on the window, or click **Browse…** to open your device's file picker. You can pick several files, and the types can be mixed. To import from a Chub or JannyAI page instead, paste its link in **Link** and click **Open**: the card opens in [Browse online](bot-browser.md#open-a-card-from-a-link), where **Import** downloads it.
-5. Wait for the result list. Each file shows a green check, or a red mark with an error. The text is `Imported "Name"`, `Imported "Name" with its embedded lorebook`, or `Imported "Name" without creating the embedded lorebook`.
-6. Find the new character in **Characters**.
+2. Click **Import** at the top. Your device's file picker opens, and the **Import character** strip opens at the top of the page, above your cards.
+3. Pick your files. You can pick several, and the types can be mixed. To change the import options below first, cancel the picker, set them in the strip, then click **Browse…**. They apply to every file in this batch. You can also drop files on the strip. To import from a Chub or JannyAI page instead, paste its link in **Link** and click **Open**: the card opens in [Browse online](bot-browser.md#open-a-card-from-a-link), where **Import** downloads it.
+4. Wait for the result list in the strip. Each file shows a green check, or a red mark with an error. The text is `Imported "Name"`, `Imported "Name" with its embedded lorebook`, or `Imported "Name" without creating the embedded lorebook`.
+5. Find the new character in **Characters**. Click **Close** or **×** to put the strip away.
 
 Marinara accepts four file types:
 
@@ -45,7 +44,7 @@ If it did not work: read the red message next to the file. The other files in th
 
 A card that Marinara itself exported (any **Compatible** or **Marinara Native** file) gets neither tag when you import it back, since it is your own card coming home. The hint under the boxes says so. Cards from the [Bot Browser](bot-browser.md) are still tagged with their site.
 
-Imported items keep their own name and description. To find everything you imported, pick **Imported** in the **Tags** filter next to search. Every Library import window (Characters, Personas, Lorebooks, Presets) and the chat import has the same two **Import tags** boxes. The [Bot Browser](bot-browser.md) uses the site's name as the source, for example **Chub**.
+Imported items keep their own name and description. To find everything you imported, pick **Imported** in the **Tags** filter next to search. Every Library import strip (Characters, Personas, Lorebooks, Presets) and the chat import has the same two **Import tags** boxes. The [Bot Browser](bot-browser.md) uses the site's name as the source, for example **Chub**.
 
 An imported character's **Created** date is when the card was made: the date saved in the card if it has one, otherwise the file's date on your computer. **Updated** is when you imported it. Updating a character from a newer card keeps its **Created** date. Sorting by **Newest** or **Oldest** uses **Created**.
 
@@ -59,7 +58,7 @@ A lorebook is a set of background facts the AI looks up during a chat. If a card
 - **Import hidden** creates it too, but keeps it out of your Lorebooks list. It still works for its character. Pick this when the lorebook only matters to this one character and you don't want it among your own lorebooks.
 - **Skip lorebook** keeps the lorebook only inside the card.
 
-While the import waits for an answer here or on **Already in your library**, files you drop or browse to are not lost: the window says how many are waiting, and they import right after you answer. The summary then counts every file, with cards you skipped (or cancelled) listed as **skipped** apart from the ones imported.
+While the import waits for an answer here or on **Already in your library**, files you drop or browse to are not lost: the strip says how many are waiting, and they import right after you answer. The summary then counts every file, with cards you skipped (or cancelled) listed as **skipped** apart from the ones imported.
 
 ### Import a whole SillyTavern folder
 
@@ -69,7 +68,7 @@ To move a whole SillyTavern install, use the bulk importer in **Settings** on th
 
 When a card's author releases a newer version, you can update your copy in place instead of adding a second one. The character keeps its chats, memories, gallery, sprites, folder, favorite star, colors and your own tags. Its current card is saved to **Version history** first (even with automatic versioning off), so you can go back.
 
-### From the Import window
+### From the Import strip
 
 1. Import the newer card file as usual (steps above).
 2. If it looks like a character you already have, the import pauses on **Already in your library**. Marinara matches a card downloaded from the same Card Browser page, or one with the same name and creator. The reason is shown under each choice.

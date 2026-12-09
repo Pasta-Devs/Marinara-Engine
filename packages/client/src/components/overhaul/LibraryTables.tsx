@@ -5,6 +5,8 @@
 // with Import / New, one toolbar row (search, filter chips, List/Gallery where
 // items have pictures, sort) and a dense table. Clicking a row opens its editor.
 // ──────────────────────────────────────────────
+import { InlineModalContext } from "../ui/modal-context";
+import { LibraryImportStrip } from "../layout/ModalRenderer";
 import { placeholderArt } from "../../lib/placeholder-art";
 import {
   Children,
@@ -523,6 +525,7 @@ function ListPage<T extends { id: string }>({
           {mobile ? view : null}
         </header>
         {headExtra}
+        <LibraryImportStrip types={["import-lorebook", "import-preset"]} />
         <LibraryToolbar
           search={<LibrarySearch value={search} onChange={onSearch} placeholder={searchPlaceholder} />}
           filters={searchExtra}
@@ -1240,7 +1243,7 @@ function LorebookBooksPage({ onTab }: { onTab: (tab: LorebooksTab) => void }) {
           openLorebookBrowser,
           localizeUi("ui.panels.resourceLibraryLauncher.downloadLorebooks"),
         ),
-        importHeadAction(localize("Import"), () => openModal("import-lorebook")),
+        importHeadAction(localize("Import"), () => openModal("import-lorebook", { inline: true })),
       ]}
       primary={newHeadPrimary(localize("New lorebook"), localize("New"), () => openModal("create-lorebook"))}
       searchPlaceholder={localize("Search lorebooks")}
@@ -1535,7 +1538,7 @@ export function PresetsLanding() {
   return (
     <ListPage
       title={localize("Presets")}
-      actions={[importHeadAction(localize("Import"), () => openModal("import-preset"))]}
+      actions={[importHeadAction(localize("Import"), () => openModal("import-preset", { inline: true }))]}
       primary={newHeadPrimary(localize("New preset"), localize("New"), () => openModal("create-preset"))}
       searchPlaceholder={localize("Search presets")}
       search={search}
@@ -2121,7 +2124,9 @@ export function RegexLanding() {
       title={localize("Regex scripts")}
       headExtra={
         <>
-          <ImportRegexModal open={importOpen} onClose={() => setImportOpen(false)} onImport={handleImport} />
+          <InlineModalContext.Provider value>
+            <ImportRegexModal open={importOpen} onClose={() => setImportOpen(false)} onImport={handleImport} />
+          </InlineModalContext.Provider>
           {regexFolders.fileInput}
         </>
       }

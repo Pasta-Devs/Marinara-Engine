@@ -1,12 +1,10 @@
 /**
- * Wardrobe JSON import & export modal (#10416).
- * Precedents:
- * - Two-card choice surface: `components/ui/ExportFormatDialog.tsx`
- * - JSON file dropzone: `components/modals/ImportLorebookModal.tsx`
- * - Review checklist: NovelAI metadata import checklist (all items selected by default, uncheck to skip)
+ * Wardrobe JSON import & export (#10416), without a window: a ⋯ menu on the Wardrobe heading (Import JSON file,
+ * Paste JSON, Export JSON) and an inline panel in the section for pasting and for picking the items to bring in.
+ * Review checklist precedent: NovelAI metadata import checklist (all items selected by default, uncheck to skip).
  */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, ArrowLeft, Download, FileJson, Image as ImageIcon, Upload, X } from "lucide-react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { AlertTriangle, ClipboardPaste, FileJson, Image as ImageIcon, MoreHorizontal, Upload } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import {
@@ -28,14 +26,10 @@ import { cn, generateClientId } from "../../lib/utils";
 import { useUIStore } from "../../stores/ui.store";
 import type { CardProseVariant } from "./CardProse";
 import { Checkbox } from "../ui/Checkbox";
-import { Modal } from "../ui/Modal";
-import { SHEET_BUTTON_PRIMARY, SHEET_BUTTON_QUIET, SHEET_BUTTON_SECONDARY } from "../ui/neutral-surface-styles";
+import { ContextMenu, type ContextMenuItem } from "../ui/ContextMenu";
 import { Spinner } from "../ui/Spinner";
-import { Tabs } from "../ui/Tabs";
 
 type Props = {
-  open: boolean;
-  onClose: () => void;
   variant: CardProseVariant;
   entityId: string | null;
   entityName?: string;
@@ -43,8 +37,7 @@ type Props = {
   onImport: (items: WardrobeItem[]) => void;
 };
 
-type ModalView = "choose" | "import-source" | "import-review";
-type SourceTab = "file" | "paste";
+type PanelView = "closed" | "paste" | "review";
 
 type ReviewState = {
   items: ParsedWardrobeImportItem[];
@@ -90,7 +83,11 @@ function dataUrlToFile(dataUrl: string, index: number): File | null {
   }
 }
 
-export function WardrobeImportExportModal({ open, onClose, variant, entityId, entityName, items, onImport }: Props) {
+/** The Wardrobe heading's ⋯ button and the inline import panel shown under it. */
+export function useWardrobeTransfer({ variant, entityId, entityName, items, onImport }: Props): {
+  menuButton: ReactNode;
+  panel: ReactNode;
+} {
   const { t } = useTranslation();
   const fileRef = useRef<HTMLInputElement>(null);
   const readSessionRef = useRef(0);
@@ -107,11 +104,9 @@ export function WardrobeImportExportModal({ open, onClose, variant, entityId, en
     latestRef.current = { variant, entityId, items, onImport };
   });
 
-  const [view, setView] = useState<ModalView>("choose");
-  const [includePictures, setIncludePictures] = useState(false);
-  const [sourceTab, setSourceTab] = useState<SourceTab>("file");
+  const [view, setView] = useState<PanelView>("closed");
+  const [menu, setMenu] = useState<{ x: number; y: number; keyboard: boolean } | null>(null);
   const [pasteText, setPasteText] = useState("");
-  const [dragOver, setDragOver] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -127,11 +122,8 @@ export function WardrobeImportExportModal({ open, onClose, variant, entityId, en
 
   const reset = () => {
     readSessionRef.current += 1;
-    setView("choose");
-    setIncludePictures(false);
-    setSourceTab("file");
+    setView("closed");
     setPasteText("");
-    setDragOver(false);
     setError("");
     setBusy(false);
     setReview(null);
@@ -142,10 +134,9 @@ export function WardrobeImportExportModal({ open, onClose, variant, entityId, en
   const handleClose = () => {
     if (busy) return;
     reset();
-    onClose();
   };
 
-  const handleExport = async () => {
+  const handleExport = async (includePictures: boolean) => {
     if (!items.length || busy) return;
     setBusy(true);
     setError("");
@@ -192,11 +183,9 @@ export function WardrobeImportExportModal({ open, onClose, variant, entityId, en
         } else {
           toast.success(t("ui.cards.wardrobe.transfer.exportSuccess", { count: items.length }));
         }
-        reset();
-        onClose();
       }
     } catch {
-      setError(t("ui.cards.wardrobe.transfer.exportError"));
+      toast.error(t("ui.cards.wardrobe.transfer.exportError"));
     } finally {
       setBusy(false);
     }
@@ -211,7 +200,7 @@ export function WardrobeImportExportModal({ open, onClose, variant, entityId, en
     setReview(parsed);
     setSelectedIndexes(new Set(parsed.items.map((_, index) => index)));
     setReplaceExisting(false);
-    setView("import-review");
+    setView("review");
   };
 
   const handleParseText = (raw: string) => {
@@ -279,7 +268,7 @@ export function WardrobeImportExportModal({ open, onClose, variant, entityId, en
 
     if (readSessionRef.current !== session) return;
     if (!combinedItems.length) {
-      setError(lastError || t("ui.cards.wardrobe.transfer.errorEmpty"));
+      toast.error(lastError || t("ui.cards.wardrobe.transfer.errorEmpty"));
       return;
     }
 
@@ -387,7 +376,6 @@ export function WardrobeImportExportModal({ open, onClose, variant, entityId, en
         toast.success(t("ui.cards.wardrobe.transfer.importSuccess", { count: importedCount }));
       }
       reset();
-      onClose();
     } catch {
       setError(t("ui.cards.wardrobe.transfer.importError"));
     } finally {
@@ -416,277 +404,131 @@ export function WardrobeImportExportModal({ open, onClose, variant, entityId, en
     else setSelectedIndexes(new Set(review.items.map((_, index) => index)));
   };
 
-  const title =
-    view === "choose"
-      ? t("ui.cards.wardrobe.transfer.title")
-      : view === "import-source"
-        ? t("ui.cards.wardrobe.transfer.importTitle")
-        : t("ui.cards.wardrobe.transfer.reviewTitle");
+  const openMenu = (event: MouseEvent<HTMLButtonElement>) => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    setMenu({ x: rect.right, y: rect.bottom + 4, keyboard: event.detail === 0 });
+  };
 
-  const footer =
-    view === "choose" ? (
-      <button type="button" onClick={handleClose} disabled={busy} className={SHEET_BUTTON_QUIET}>
-        <X size="0.75rem" aria-hidden />
-        {t("chat.delete.dialog.cancel")}
+  const menuItems: ContextMenuItem[] = [
+    {
+      label: t("ui.cards.wardrobe.transfer.menuImportFile"),
+      icon: <FileJson size="0.875rem" />,
+      disabled: busy,
+      onSelect: () => fileRef.current?.click(),
+    },
+    {
+      label: t("ui.cards.wardrobe.transfer.menuPaste"),
+      icon: <ClipboardPaste size="0.875rem" />,
+      disabled: busy,
+      onSelect: () => {
+        readSessionRef.current += 1;
+        setError("");
+        setView("paste");
+      },
+    },
+    {
+      label: t("ui.cards.wardrobe.transfer.exportCardTitle"),
+      icon: <Upload size="0.875rem" />,
+      disabled: busy || items.length === 0,
+      hint: items.length === 0 ? t("ui.cards.wardrobe.transfer.exportCardEmpty") : undefined,
+      onSelect: () => void handleExport(false),
+    },
+    ...(items.length > 0 && pictureCount > 0
+      ? [
+          {
+            label: t("ui.cards.wardrobe.transfer.menuExportWithPictures", { count: pictureCount }),
+            icon: <ImageIcon size="0.875rem" />,
+            disabled: busy,
+            hint: t("ui.cards.wardrobe.transfer.includePicturesHint"),
+            onSelect: () => void handleExport(true),
+          },
+        ]
+      : []),
+  ];
+
+  const menuLabel = t("ui.cards.wardrobe.transfer.menuLabel");
+  const menuButton = (
+    <>
+      <button
+        type="button"
+        onClick={openMenu}
+        disabled={busy}
+        className="mari-editor-action inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-lg md:min-h-9 md:min-w-9"
+        title={menuLabel}
+        aria-label={menuLabel}
+        aria-haspopup="menu"
+        aria-expanded={!!menu}
+        data-wardrobe-transfer-menu
+      >
+        {busy && view === "closed" ? <Spinner size="sm" /> : <MoreHorizontal size="1rem" aria-hidden />}
       </button>
-    ) : view === "import-source" ? (
-      <>
-        {sourceTab === "paste" && (
+      {menu && (
+        <ContextMenu
+          x={menu.x}
+          y={menu.y}
+          autoFocus={menu.keyboard}
+          align="end"
+          items={menuItems}
+          onClose={() => setMenu(null)}
+        />
+      )}
+      <input
+        ref={fileRef}
+        type="file"
+        accept=".json,application/json"
+        multiple
+        className="hidden"
+        onChange={(event) => {
+          void handleFiles(Array.from(event.target.files ?? []));
+          event.target.value = "";
+        }}
+      />
+    </>
+  );
+
+  const errorLine = error ? (
+    <p className="rounded-lg bg-[var(--marinara-app-accent-static)]/10 px-3 py-2 text-xs text-[var(--marinara-app-accent-static)] max-sm:text-[13px]">
+      {error}
+    </p>
+  ) : null;
+
+  const panelHeading = (text: string) => (
+    <p className="text-sm font-semibold text-[var(--marinara-editor-text,var(--foreground))]">{text}</p>
+  );
+
+  const panel =
+    view === "paste" ? (
+      <div className="mari-editor-panel mari-editor-panel--soft space-y-3 p-3" data-wardrobe-transfer-panel="paste">
+        <label htmlFor="wardrobe-json-paste" className="block">
+          {panelHeading(t("ui.cards.wardrobe.transfer.pasteLabel"))}
+        </label>
+        <textarea
+          id="wardrobe-json-paste"
+          value={pasteText}
+          onChange={(event) => setPasteText(event.target.value)}
+          rows={6}
+          autoFocus
+          placeholder={t("ui.cards.wardrobe.transfer.pastePlaceholder")}
+          className="mari-editor-field w-full resize-y p-3 font-mono text-base leading-relaxed sm:text-xs"
+        />
+        {errorLine}
+        <div className="flex flex-wrap justify-end gap-2">
+          <button type="button" disabled={busy} onClick={handleClose} className="mari-editor-action">
+            {t("chat.delete.dialog.cancel")}
+          </button>
           <button
             type="button"
             disabled={busy || !pasteText.trim()}
             onClick={() => handleParseText(pasteText)}
-            className={SHEET_BUTTON_PRIMARY}
+            className="mari-editor-action mari-editor-action--primary"
           >
             {t("ui.cards.wardrobe.transfer.readJson")}
           </button>
-        )}
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => {
-            readSessionRef.current += 1;
-            setError("");
-            setView("choose");
-          }}
-          className={SHEET_BUTTON_SECONDARY}
-        >
-          <ArrowLeft size="0.8125rem" aria-hidden />
-          {t("ui.cards.wardrobe.transfer.back")}
-        </button>
-      </>
-    ) : (
-      <>
-        <button
-          type="button"
-          disabled={busy || selectedCount === 0}
-          onClick={() => void handleCommitImport()}
-          className={SHEET_BUTTON_PRIMARY}
-        >
-          {busy ? (
-            <>
-              <Spinner size="sm" />
-              {t("ui.cards.wardrobe.transfer.importing")}
-            </>
-          ) : (
-            t("ui.cards.wardrobe.transfer.importSelected", { count: selectedCount })
-          )}
-        </button>
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => {
-            readSessionRef.current += 1;
-            setError("");
-            setView("import-source");
-          }}
-          className={SHEET_BUTTON_SECONDARY}
-        >
-          <ArrowLeft size="0.8125rem" aria-hidden />
-          {t("ui.cards.wardrobe.transfer.back")}
-        </button>
-      </>
-    );
-
-  return (
-    <Modal
-      open={open}
-      onClose={handleClose}
-      closeDisabled={busy}
-      pullToClose={view === "choose" && !busy}
-      title={title}
-      width="max-w-lg"
-      closeButtonClassName="max-sm:hidden"
-      footer={footer}
-    >
-      {view === "choose" && (
-        <div className="space-y-4">
-          <p className="text-xs leading-relaxed text-[var(--muted-foreground)] max-sm:text-[13px]">
-            {t("ui.cards.wardrobe.transfer.chooseDescription")}
-          </p>
-          {/* Precedent: ExportFormatDialog.tsx 2-column card-tile choices */}
-          <div className="grid gap-2 sm:grid-cols-2">
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => {
-                setError("");
-                setView("import-source");
-              }}
-              className={cn(
-                "group flex min-h-[8.5rem] flex-col items-start gap-3 rounded-xl border border-[var(--border)] bg-[var(--secondary)]/55 p-4 text-left transition-all",
-                "hover:border-[var(--primary)]/45 hover:bg-[var(--accent)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/35",
-              )}
-            >
-              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[var(--card)] text-[var(--foreground)] ring-1 ring-[var(--border)] transition-colors group-hover:text-[var(--primary)]">
-                <Download size="1.05rem" aria-hidden />
-              </span>
-              <span>
-                <span className="block text-sm font-semibold text-[var(--foreground)]">
-                  {t("ui.cards.wardrobe.transfer.importCardTitle")}
-                </span>
-                <span className="mt-1 block text-[0.6875rem] leading-relaxed text-[var(--muted-foreground)] max-sm:text-[13px]">
-                  {t("ui.cards.wardrobe.transfer.importCardDescription")}
-                </span>
-              </span>
-            </button>
-
-            <div className="flex flex-col gap-2">
-              <button
-                type="button"
-                disabled={busy || items.length === 0}
-                onClick={() => void handleExport()}
-                className={cn(
-                  "group flex min-h-[8.5rem] flex-1 flex-col items-start gap-3 rounded-xl border border-[var(--border)] bg-[var(--secondary)]/55 p-4 text-left transition-all",
-                  items.length === 0
-                    ? "cursor-not-allowed opacity-55"
-                    : "hover:border-[var(--primary)]/45 hover:bg-[var(--accent)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/35",
-                )}
-              >
-                <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[var(--card)] text-[var(--foreground)] ring-1 ring-[var(--border)] transition-colors group-hover:text-[var(--primary)]">
-                  {busy ? <Spinner size="sm" /> : <Upload size="1.05rem" aria-hidden />}
-                </span>
-                <span>
-                  <span className="block text-sm font-semibold text-[var(--foreground)]">
-                    {busy ? t("ui.cards.wardrobe.transfer.exporting") : t("ui.cards.wardrobe.transfer.exportCardTitle")}
-                  </span>
-                  <span className="mt-1 block text-[0.6875rem] leading-relaxed text-[var(--muted-foreground)] max-sm:text-[13px]">
-                    {items.length === 0
-                      ? t("ui.cards.wardrobe.transfer.exportCardEmpty")
-                      : t("ui.cards.wardrobe.transfer.exportCardDescription", { count: items.length })}
-                  </span>
-                </span>
-              </button>
-
-              {items.length > 0 && pictureCount > 0 && (
-                <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--secondary)]/40 px-3 py-2 text-xs max-sm:text-[13px]">
-                  <Checkbox
-                    checked={includePictures}
-                    disabled={busy}
-                    onChange={(event) => setIncludePictures(event.target.checked)}
-                  />
-                  <span className="min-w-0 flex-1">
-                    <span className="block font-medium text-[var(--foreground)]">
-                      {t("ui.cards.wardrobe.transfer.includePictures", { count: pictureCount })}
-                    </span>
-                    <span className="block text-[0.6875rem] text-[var(--muted-foreground)] max-sm:text-[13px]">
-                      {t("ui.cards.wardrobe.transfer.includePicturesHint")}
-                    </span>
-                  </span>
-                </label>
-              )}
-            </div>
-          </div>
-
-          {error && (
-            <p className="rounded-lg bg-[var(--marinara-app-accent-static)]/10 px-3 py-2 text-xs text-[var(--marinara-app-accent-static)] max-sm:text-[13px]">
-              {error}
-            </p>
-          )}
         </div>
-      )}
-
-      {view === "import-source" && (
-        <div className="space-y-4">
-          <Tabs
-            variant="pill"
-            label={t("ui.cards.wardrobe.transfer.sourceTabsLabel")}
-            value={sourceTab}
-            onChange={(next) => {
-              readSessionRef.current += 1;
-              setSourceTab(next as SourceTab);
-              setError("");
-            }}
-            items={[
-              { id: "file", label: t("ui.cards.wardrobe.transfer.tabFile") },
-              { id: "paste", label: t("ui.cards.wardrobe.transfer.tabPaste") },
-            ]}
-          />
-
-          {sourceTab === "file" ? (
-            <>
-              <div
-                onDrop={(event) => {
-                  event.preventDefault();
-                  setDragOver(false);
-                  void handleFiles(Array.from(event.dataTransfer.files));
-                }}
-                onDragOver={(event) => {
-                  event.preventDefault();
-                  setDragOver(true);
-                }}
-                onDragLeave={() => setDragOver(false)}
-                onClick={() => fileRef.current?.click()}
-                role="button"
-                tabIndex={0}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter" || event.key === " ") {
-                    event.preventDefault();
-                    fileRef.current?.click();
-                  }
-                }}
-                className={cn(
-                  "flex cursor-pointer flex-col items-center gap-3 rounded-xl border-2 border-dashed p-8 text-center transition-all",
-                  dragOver
-                    ? "border-[var(--primary)] bg-[var(--primary)]/10"
-                    : "border-[var(--border)] hover:border-[var(--muted-foreground)] hover:bg-[var(--secondary)]/50",
-                )}
-              >
-                <Download
-                  size="2rem"
-                  className={dragOver ? "text-[var(--primary)]" : "text-[var(--muted-foreground)]"}
-                  aria-hidden
-                />
-                <div>
-                  <p className="text-sm font-medium">{t("ui.cards.wardrobe.transfer.dropzoneTitle")}</p>
-                  <p className="mt-1 text-xs text-[var(--muted-foreground)] max-sm:text-[13px]">
-                    {t("ui.cards.wardrobe.transfer.dropzoneHint")}
-                  </p>
-                </div>
-                <span className="flex items-center gap-1 rounded-full bg-[var(--secondary)] px-2.5 py-1 text-xs text-[var(--muted-foreground)]">
-                  <FileJson size="0.75rem" aria-hidden /> {t("ui.modals.importcharactermodal.json")}
-                </span>
-              </div>
-              <input
-                ref={fileRef}
-                type="file"
-                accept=".json,application/json"
-                multiple
-                className="hidden"
-                onChange={(event) => {
-                  void handleFiles(Array.from(event.target.files ?? []));
-                  event.target.value = "";
-                }}
-              />
-            </>
-          ) : (
-            <div className="space-y-2">
-              <label
-                htmlFor="wardrobe-json-paste"
-                className="block text-xs font-medium text-[var(--foreground)] max-sm:text-[13px]"
-              >
-                {t("ui.cards.wardrobe.transfer.pasteLabel")}
-              </label>
-              <textarea
-                id="wardrobe-json-paste"
-                value={pasteText}
-                onChange={(event) => setPasteText(event.target.value)}
-                rows={8}
-                placeholder={t("ui.cards.wardrobe.transfer.pastePlaceholder")}
-                className="w-full resize-y rounded-xl border border-[var(--border)] bg-[var(--secondary)] p-3 font-mono text-base leading-relaxed outline-none placeholder:text-[var(--muted-foreground)]/50 focus:border-[var(--primary)]/40 focus:ring-1 focus:ring-[var(--primary)]/20 sm:text-xs"
-              />
-            </div>
-          )}
-
-          {error && (
-            <p className="rounded-lg bg-[var(--marinara-app-accent-static)]/10 px-3 py-2 text-xs text-[var(--marinara-app-accent-static)] max-sm:text-[13px]">
-              {error}
-            </p>
-          )}
-        </div>
-      )}
-
-      {view === "import-review" && review && (
+      </div>
+    ) : view === "review" && review ? (
+      <div className="mari-editor-panel mari-editor-panel--soft space-y-3 p-3" data-wardrobe-transfer-panel="review">
+        {panelHeading(t("ui.cards.wardrobe.transfer.reviewTitle"))}
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs max-sm:text-[13px]">
             <span className="text-[var(--muted-foreground)]">
@@ -730,7 +572,7 @@ export function WardrobeImportExportModal({ open, onClose, variant, entityId, en
             </div>
           )}
 
-          <div className="max-h-[42vh] divide-y divide-[var(--border)] overflow-y-auto rounded-xl border border-[var(--border)] bg-[var(--secondary)]/30">
+          <div className="max-h-[24rem] divide-y divide-[var(--border)] overflow-y-auto rounded-xl border border-[var(--border)] bg-[var(--secondary)]/30">
             {review.items.map((item, index) => {
               const checked = selectedIndexes.has(index);
               const outfit = item.mode === "outfit";
@@ -816,13 +658,30 @@ export function WardrobeImportExportModal({ open, onClose, variant, entityId, en
             </div>
           )}
 
-          {error && (
-            <p className="rounded-lg bg-[var(--marinara-app-accent-static)]/10 px-3 py-2 text-xs text-[var(--marinara-app-accent-static)] max-sm:text-[13px]">
-              {error}
-            </p>
-          )}
+          {errorLine}
         </div>
-      )}
-    </Modal>
-  );
+        <div className="flex flex-wrap justify-end gap-2">
+          <button type="button" disabled={busy} onClick={handleClose} className="mari-editor-action">
+            {t("chat.delete.dialog.cancel")}
+          </button>
+          <button
+            type="button"
+            disabled={busy || selectedCount === 0}
+            onClick={() => void handleCommitImport()}
+            className="mari-editor-action mari-editor-action--primary inline-flex items-center gap-1.5"
+          >
+            {busy ? (
+              <>
+                <Spinner size="sm" />
+                {t("ui.cards.wardrobe.transfer.importing")}
+              </>
+            ) : (
+              t("ui.cards.wardrobe.transfer.importSelected", { count: selectedCount })
+            )}
+          </button>
+        </div>
+      </div>
+    ) : null;
+
+  return { menuButton, panel };
 }

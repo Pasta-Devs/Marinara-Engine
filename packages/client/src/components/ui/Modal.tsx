@@ -3,7 +3,16 @@
 // Uses CSS animations instead of framer-motion to
 // avoid double-animation under React.StrictMode.
 // ──────────────────────────────────────────────
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type Ref, type RefObject } from "react";
+import {
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+  type Ref,
+  type RefObject,
+} from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { prefersReducedMotion } from "../../lib/reduced-motion";
@@ -16,7 +25,7 @@ import {
   NEUTRAL_PANEL_SHELL,
   NEUTRAL_PANEL_TITLE,
 } from "./neutral-surface-styles";
-import { InsideModalContext } from "./modal-context";
+import { InlineModalContext, InsideModalContext } from "./modal-context";
 import { useDialogFocusScope } from "../../hooks/use-dialog-focus-scope";
 import { useBackdropDismiss } from "../../hooks/use-backdrop-dismiss";
 import { useBackDismiss } from "../../hooks/use-back-dismiss";
@@ -118,6 +127,9 @@ export function Modal({
   const { t: localizeUi } = useUiTranslation();
   const localize = useLocalizedUiText();
   const localizedTitle = localize(title);
+  // In a Library page's import strip the dialog sits in the page: none of the floating machinery runs.
+  const inline = useContext(InlineModalContext);
+  const floating = open && !inline;
   // The overhaul keeps the classic two sidebars; a modeless dialog stays clear of whichever are open.
   const sidebarOpen = useUIStore((s) => modeless && s.sidebarOpen);
   const sidebarWidth = useUIStore((s) => (modeless ? s.sidebarWidth : 0));
@@ -135,7 +147,7 @@ export function Modal({
   const backdropDismiss = useBackdropDismiss(onClose, closeDisabled);
   const overlayRegistrationRef = useRef<ModalOverlayRegistration | null>(null);
   useDialogFocusScope(
-    open && mounted,
+    floating && mounted,
     panelRef,
     initialFocusRef,
     restoreFocusRef,
@@ -146,7 +158,7 @@ export function Modal({
   // Hardware / gesture back closes the topmost modal. While closing is disabled
   // the press is absorbed rather than ignored, matching Escape: an in-flight
   // operation must not be interrupted by backgrounding the app.
-  useBackDismiss(open, () => {
+  useBackDismiss(floating, () => {
     if (!closeDisabled) onClose();
   });
 
@@ -187,19 +199,19 @@ export function Modal({
   // and the Escape listener below asks whether THIS dialog is the topmost one,
   // since every open Modal hears the same keypress and none stops propagation.
   useEffect(() => {
-    if (!open) return;
+    if (!floating) return;
     const registration = registerModalOverlay(() => panelRef.current);
     overlayRegistrationRef.current = registration;
     return () => {
       registration.release();
       overlayRegistrationRef.current = null;
     };
-  }, [open]);
+  }, [floating]);
 
   // Close on Escape, but only the topmost open dialog: a confirm opened over a
   // settings dialog must not take the settings dialog down with it.
   useEffect(() => {
-    if (!open) return;
+    if (!floating) return;
     const handler = (e: KeyboardEvent) => {
       // Escape while an IME is composing cancels the composition first.
       if (e.isComposing) return;
@@ -222,7 +234,7 @@ export function Modal({
     };
     document.addEventListener("keydown", handler);
     return () => document.removeEventListener("keydown", handler);
-  }, [open, onClose, closeDisabled, modeless]);
+  }, [floating, onClose, closeDisabled, modeless]);
 
   // Remove from DOM after exit animation completes. A reopen during the exit (focus is already back on the opener)
   // keeps it: the late transitionend or the fallback below must not unmount an open dialog.
@@ -253,7 +265,7 @@ export function Modal({
   });
   useEffect(() => {
     const panel = panelRef.current;
-    if (!open || !mounted || !panel || !pullToClose || closeDisabled || mobileFullscreen || modeless || dragThrough)
+    if (!floating || !mounted || !panel || !pullToClose || closeDisabled || mobileFullscreen || modeless || dragThrough)
       return;
     if (!window.matchMedia("(max-width: 639px)").matches) return;
     let startX = 0;
@@ -320,7 +332,53 @@ export function Modal({
       panel.removeEventListener("touchend", onEnd);
       panel.removeEventListener("touchcancel", onEnd);
     };
-  }, [open, mounted, pullToClose, closeDisabled, mobileFullscreen, modeless, dragThrough]);
+  }, [floating, mounted, pullToClose, closeDisabled, mobileFullscreen, modeless, dragThrough]);
+
+  // An inline import strip opens its file picker at once: the Import press that opened it is the choice.
+  // Browsers still honour the press's activation here; where they don't, the strip's own Browse button stays.
+  const inlinePanelRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!open || !inline) return;
+    const strip = inlinePanelRef.current;
+    strip?.scrollIntoView({ block: "nearest" });
+    strip?.querySelector<HTMLInputElement>('input[type="file"]')?.click();
+  }, [open, inline]);
+
+  if (inline) {
+    if (!open) return null;
+    return (
+      <section
+        ref={inlinePanelRef}
+        aria-label={labelledBy ? undefined : localizedTitle}
+        aria-labelledby={labelledBy}
+        data-component={dataComponent}
+        data-inline-import-strip=""
+        className="ov-import-strip"
+      >
+        {!hideHeader && (
+          <header className="ov-import-strip__head">
+            {titleSlot ?? <h2 className="ov-import-strip__title">{localizedTitle}</h2>}
+            <button
+              type="button"
+              onClick={onClose}
+              disabled={closeDisabled}
+              aria-label={localizeUi("ui.ui.modal.value1Value2", { value1: localize("Close"), value2: localizedTitle })}
+              className="ov-import-strip__close"
+            >
+              <X size="1rem" />
+            </button>
+          </header>
+        )}
+        <div ref={contentRef} className={`ov-import-strip__body ${contentClassName ?? ""}`}>
+          {/* Pickers inside act as in a dialog (popovers); dialogs opened from inside float as usual. */}
+          <InsideModalContext.Provider value>
+            <InlineModalContext.Provider value={false}>{children}</InlineModalContext.Provider>
+          </InsideModalContext.Provider>
+        </div>
+        {footer && <footer className="ov-import-strip__foot">{footer}</footer>}
+      </section>
+    );
+  }
 
   // Render in the same commit as `open`: a modal that replaces another must not leave a frame with neither.
   if (!mounted && !open) return null;

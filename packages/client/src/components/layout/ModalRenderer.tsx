@@ -1,7 +1,8 @@
 // ──────────────────────────────────────────────
 // ModalRenderer: Maps store modal types → components
 // ──────────────────────────────────────────────
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect, useRef } from "react";
+import { InlineModalContext } from "../ui/modal-context";
 import { useUIStore } from "../../stores/ui.store";
 import type { ServiceId } from "../modals/CreateConnectionModal";
 import type { AddFor, ModelsFor } from "../../lib/add-connection";
@@ -113,13 +114,51 @@ const ActivityOverviewModal = lazy(() =>
   import("../modals/ActivityOverviewModal").then((module) => ({ default: module.ActivityOverviewModal })),
 );
 
+type OpenModal = { type: string; props?: Record<string, unknown> };
+
+/** Imports a Library page opened with `{ inline: true }`: that page draws them in its import strip, not here. */
+const INLINE_IMPORT_TYPES = new Set([
+  "import-character",
+  "import-persona",
+  "import-lorebook",
+  "import-preset",
+  "import-connection",
+]);
+const isInlineImport = (modal: OpenModal) => modal.props?.inline === true && INLINE_IMPORT_TYPES.has(modal.type);
+
 export function ModalRenderer() {
   const modal = useUIStore((s) => s.modal);
   const closeModal = useUIStore((s) => s.closeModal);
+  if (!modal?.type || isInlineImport(modal)) return null;
+  return <Suspense fallback={null}>{modalContent(modal, closeModal)}</Suspense>;
+}
 
-  const type = modal?.type ?? null;
-  if (!type) return null;
+/**
+ * A Library page's import strip, under the page head: the import this page opened with `{ inline: true }`,
+ * drawn in place (Modal's inline mode) instead of as a floating window. Leaving the page closes it.
+ */
+export function LibraryImportStrip({ types }: { types: string[] }) {
+  const modal = useUIStore((s) => s.modal);
+  const closeModal = useUIStore((s) => s.closeModal);
+  const shown = modal && isInlineImport(modal) && types.includes(modal.type) ? modal : null;
+  const shownRef = useRef<OpenModal | null>(null);
+  shownRef.current = shown;
+  useEffect(
+    () => () => {
+      if (shownRef.current && useUIStore.getState().modal === shownRef.current) closeModal();
+    },
+    [closeModal],
+  );
+  if (!shown) return null;
+  return (
+    <InlineModalContext.Provider value>
+      <Suspense fallback={null}>{modalContent(shown, closeModal)}</Suspense>
+    </InlineModalContext.Provider>
+  );
+}
 
+function modalContent(modal: OpenModal, closeModal: () => void): React.ReactNode {
+  const type = modal.type;
   let content: React.ReactNode;
   switch (type) {
     case "create-character":
@@ -367,5 +406,5 @@ export function ModalRenderer() {
       content = null;
   }
 
-  return <Suspense fallback={null}>{content}</Suspense>;
+  return content;
 }
