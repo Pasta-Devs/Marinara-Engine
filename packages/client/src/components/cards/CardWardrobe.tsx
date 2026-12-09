@@ -362,7 +362,8 @@ function WardrobeItemField({
     void wand.generate({ target, item: { ...before, mode: item.mode }, card }, title, (result) => {
       const current = latest.current;
       const entry = current.items.find((candidate) => candidate.id === item.id);
-      if (!mounted.current || current.entityId !== props.entityId || !entry) return false;
+      // A reply written for the other kind (the switch moved while it ran) would describe the wrong thing.
+      if (!mounted.current || current.entityId !== props.entityId || !entry || entry.mode !== item.mode) return false;
       if (target === "imageTags") {
         if ((entry.imageTags ?? "") !== before.imageTags || !result.imageTags) return false;
         const state = {
