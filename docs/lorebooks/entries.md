@@ -14,7 +14,7 @@ Above the list:
 - **Prompt order** opens the sort menu: **Prompt order**, **Entries**, **Name A→Z**, **Name Z→A**, **Tokens ↓**, **Keys ↓**, **Fired ↓**, **Newest** and **Oldest**. The ↓ options sort from highest to lowest.
 - **Select** turns on multi-select, so you can copy, move or delete several entries.
 - **New folder** makes a folder (see [Entry folders](#entry-folders)).
-- **New entry** adds a blank entry and opens it.
+- **New entry** adds a blank entry and opens it. If you open another entry or leave the lorebook without typing anything in it, the blank entry is removed again.
 
 The top of the page shows the entry count and the estimated token total of all entry content.
 
