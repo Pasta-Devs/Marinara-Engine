@@ -1215,7 +1215,7 @@ const playerId = chat?.player !== undefined ? (chat.player?.id ?? null) : (chat?
 의상의 태그는 키워드로도 쓸 수 있습니다(1.845부터는 모습도 가능). 마지막 메시지 2개 중 하나에 키워드가 나오면(완전한 단어로 일치하며 대소문자 구분 없음), `<current_wardrobe>`가 소유자에게 그 의상이나 모습이 있음을 내레이터에게 상기시킵니다. 한 사람당 턴마다 최대 3개입니다. 태그 자체는 모델에 절대 보내지 않습니다.
 
 - `wardrobe.list(ownerId)`는 각 항목에 `triggerTags`를 제공합니다. 키워드인 태그이며 `tags`의 부분집합입니다. 없으면 비어 있으며 1.845 이전의 모습에서도 비어 있습니다. 이전 Engine은 이 필드를 포함하지 않습니다.
-- `wardrobe.setTags(ownerId, itemId, tags, { triggerTags })`는 어떤 태그가 키워드인지 설정합니다. `tags`에 없는 항목은 버립니다. 모습은 1.845부터 지원합니다. `triggerTags`가 없으면 해당 태그가 남아 있는 한 저장된 키워드를 유지하므로 태그를 지우면 키워드도 지워집니다. 호출은 여전히 저장된 태그로 이행됩니다. 키워드는 `list`로 읽으세요. 이전 Engine은 옵션을 무시합니다.
+- `wardrobe.setTags(ownerId, itemId, tags, { triggerTags })`는 어떤 태그가 키워드인지 설정합니다. `tags`에 없는 항목은 버립니다. 모습은 1.845부터 지원합니다. `triggerTags`가 없으면 해당 태그가 남아 있는 한 저장된 키워드를 유지하므로 태그를 지우면 키워드도 지워집니다. 호출은 여전히 저장된 태그를 반환합니다. 키워드는 `list`로 읽으세요. 이전 Engine은 옵션을 무시합니다.
 
 ```ts
 const { wardrobe } = context.api.runtime;
@@ -1243,7 +1243,7 @@ if (now?.outfit) await wardrobe?.setActive(villagerId, { chatId, outfitOff: true
 옷장 항목에는 `date`, `formal`, `sportswear` 같은 태그를 붙일 수 있습니다. 사용자가 카드 편집기에서 의상을 분류하려고 추가하며 모델에는 절대 보내지 않으므로, 패키지는 모델 호출 없이 태그로 의상을 고르거나 정렬할 수 있습니다.
 
 - `wardrobe.list(ownerId)` 항목에는 문자열 배열인 `tags`가 있으며 태그가 없으면 비어 있습니다. 이전 Engine은 필드를 포함하지 않습니다.
-- `wardrobe.setTags(ownerId, itemId, tags)`는 항목 하나의 태그를 대체하고 카드의 나머지는 그대로 둡니다. 저장된 형태의 태그로 이행됩니다. 앞뒤 공백을 제거하고 각각 최대 40자, 항목당 20개까지 허용하며, 대소문자를 무시하고 중복을 버립니다(첫 표기 유지). `[]`는 태그를 지웁니다. 해당 카드의 편집기 저장과 함께 순서를 기다리며 카드 버전은 만들지 않습니다. `character-write`가 필요하며 소유자나 항목을 알 수 없으면 예외가 발생합니다. 이전 Engine에는 없으므로 먼저 확인하세요.
+- `wardrobe.setTags(ownerId, itemId, tags)`는 항목 하나의 태그를 대체하고 카드의 나머지는 그대로 둡니다. 저장된 형태의 태그를 반환합니다. 앞뒤 공백을 제거하고 각각 최대 40자, 항목당 20개까지 허용하며, 대소문자를 무시하고 중복을 버립니다(첫 표기 유지). `[]`는 태그를 지웁니다. 해당 카드의 편집기 저장과 함께 순서를 기다리며 카드 버전은 만들지 않습니다. `character-write`가 필요하며 소유자나 항목을 알 수 없으면 예외가 발생합니다. 이전 Engine에는 없으므로 먼저 확인하세요.
 
 패키지의 다른 카드 쓰기와 마찬가지로, 태그를 바꾸기 전에 열어 둔 카드 편집기 초안을 사용자가 저장하면 태그 변경이 덮어써질 수 있습니다. 편집기는 옷장 전체를 보내기 때문입니다. 태그에는 `resources.updateCharacterExtensions` 대신 `setTags`를 사용하세요. 전자는 `wardrobe` 값 전체를 대체하므로 패키지가 다시 보내지 않은 항목은 사라집니다.
 

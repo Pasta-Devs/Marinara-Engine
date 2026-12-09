@@ -84,7 +84,7 @@
     },
     {
       "path": "appearance/appearance-settings.md",
-      "sha256": "a3be0e53209fbddafb47cb48b6043a977e810637b76bf4c8a190b9511285fe84",
+      "sha256": "217315c8be42851fb885e9a75ddc997b9975234faa4ecb04110e861b5b6ad801",
       "bytes": 15857
     },
     {
@@ -124,8 +124,8 @@
     },
     {
       "path": "characters/creating-and-editing-characters.md",
-      "sha256": "ef2a8f03b8125b3bff82051e009613839c4ed8f472a1bfe08dc33c26a6c60b5e",
-      "bytes": 46891
+      "sha256": "3dadfc93226b2dda8c3a08ce6b27d2e5e125bc97f17dd773d785423dc70ee8ec",
+      "bytes": 46904
     },
     {
       "path": "characters/galleries.md",
@@ -394,7 +394,7 @@
     },
     {
       "path": "development/optional-agent-packages.md",
-      "sha256": "8427498445eed786229609d54002dec85cf7c7cdd5552b0f9fbfe05d72ce6bad",
+      "sha256": "5519331311feb68715e497ba60a13e5951571911cabc775966b646ae2bf45247",
       "bytes": 243605
     },
     {
@@ -664,7 +664,7 @@
     },
     {
       "path": "media/image-providers.md",
-      "sha256": "a70a46cf3344660d532e5c3eb1633b0acc6bac9ccd3b4bd213e8f1926a0dc416",
+      "sha256": "192b260ff6f83590b379b816cab0f1938114f62d0f7bf42a040fadc52137c5c0",
       "bytes": 31998
     },
     {

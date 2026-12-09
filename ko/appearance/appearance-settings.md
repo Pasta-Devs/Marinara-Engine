@@ -152,7 +152,7 @@
 
 ## 이 기기에만 저장되는 설정
 
-Appearance 설정 대부분은 다른 기기와 동기화됩니다. **Display Size**, **Chat Font Size**, **Roleplay Avatars**와 **Message avatar scale**는 동기화되지 않으며, 지금 쓰는 브라우저에 저장됩니다. 무엇이 동기화되는지는 [설정 개요](../settings/settings-overview.md)를 참고하세요.
+Appearance 설정 대부분은 다른 기기와 동기화됩니다. **Display Size**, **Chat Font Size**, **Roleplay Avatars**와 **Message avatar scale**은 동기화되지 않으며, 지금 쓰는 브라우저에 저장됩니다. 무엇이 동기화되는지는 [설정 개요](../settings/settings-overview.md)를 참고하세요.
 
 ## 관련 가이드
 
