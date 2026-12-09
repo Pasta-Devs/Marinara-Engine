@@ -286,6 +286,7 @@ export function CardFieldsTab({
                 <CardWardrobe
                   variant={variant}
                   entityId={entityId}
+                  entityName={name}
                   items={wardrobe}
                   onChange={onWardrobeChange}
                   {...wardrobeJumps}

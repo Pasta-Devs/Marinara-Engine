@@ -28,6 +28,7 @@ import {
   pickerFolderContents,
   pickerFoldersToOpen,
   PickerSearch,
+  PickerSelectedPills,
   PickRow,
   UNGROUPED_FOLDER_MIN,
   usePickerKeyboard,
@@ -79,6 +80,8 @@ export interface CharacterPickerListProps {
   nonePicked?: boolean;
   /** Single pick: a row above None for a choice the caller defines, such as scene setup's "Source persona". */
   defaultChoice?: PickerDefaultChoice;
+  /** Dynamic header rendered between the search bar and pills, receiving currently matching visible IDs. */
+  renderHeader?: (visibleIds: string[]) => ReactNode;
   className?: string;
 }
 
@@ -171,6 +174,7 @@ export function CharacterPickerList({
   autoFocusSearch = false,
   nonePicked,
   defaultChoice,
+  renderHeader,
   className,
 }: CharacterPickerListProps) {
   const { t } = useUiTranslation();
@@ -247,7 +251,7 @@ export function CharacterPickerList({
     () => folderTree((rawCharacterGroups ?? []) as CharacterGroup[], sortByName),
     [rawCharacterGroups],
   );
-  const { characterContents, ungroupedGroup, characterCount } = useMemo(() => {
+  const { characterContents, ungroupedGroup, characterCount, visibleCharacterIds } = useMemo(() => {
     const visible = allCharacters.filter((c) => {
       if (!query) return true;
       if (descriptionMatches?.has(c.id)) return true;
@@ -267,6 +271,7 @@ export function CharacterPickerList({
       characterContents: contents,
       ungroupedGroup: ungrouped,
       characterCount: groups.reduce((sum, g) => sum + g.members.length, 0),
+      visibleCharacterIds: visible.map((c) => c.id),
     };
   }, [allCharacters, rawCharacterGroups, characterTree, query, descriptionMatches, t]);
   // The folders that show, at every level, "Ungrouped" last.
@@ -495,6 +500,8 @@ export function CharacterPickerList({
         autoFocus={autoFocusSearch}
       />
 
+      {renderHeader?.(isPersona ? visiblePersonas.map((p) => p.id) : visibleCharacterIds)}
+
       {/* A multiple pick keeps the row's room from the start, so the first pick doesn't push the list down under the
           pointer and the next tap land on another row (QC panel 6, p11-12). */}
       {multiple && picked.length === 0 && (
@@ -502,32 +509,21 @@ export function CharacterPickerList({
           {t(isPersona ? "ui.characterselect.noPersonaPicked" : "ui.characterselect.noCharacterPicked")}
         </div>
       )}
-      {picked.length > 0 && (
-        <div className="flex max-h-24 min-h-11 shrink-0 flex-wrap gap-1.5 overflow-y-auto px-2 py-2 max-sm:min-h-[3.25rem]">
-          {picked.map((item) => (
-            <span
-              key={item.id}
-              className="inline-flex h-7 max-w-full items-center gap-1.5 rounded-full bg-foreground/10 pl-0.5 pr-1 text-[0.6875rem] max-sm:h-9 max-sm:text-[13px]"
-            >
-              {item.src ? (
-                <img src={item.src} alt="" className="h-5 w-5 rounded-full object-cover" />
-              ) : (
-                <span className="h-5 w-5 rounded-full bg-foreground/15" />
-              )}
-              <span className="truncate">{item.name}</span>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => (isPersona ? onPickPersona?.(item.id) : onPickCharacter?.(item.id))}
-                aria-label={t("ui.characterselect.remove", { name: item.name })}
-                className="relative after:absolute after:-inset-3 after:content-[''] flex h-5 w-5 items-center justify-center rounded-full text-foreground/55 hover:bg-foreground/10 hover:text-foreground"
-              >
-                <X size="0.6875rem" />
-              </button>
-            </span>
-          ))}
-        </div>
-      )}
+
+      <PickerSelectedPills
+        disabled={busy}
+        pills={picked.map((item) => ({
+          id: item.id,
+          label: item.name,
+          leading: item.src ? (
+            <img src={item.src} alt="" className="h-5 w-5 rounded-full object-cover" />
+          ) : (
+            <span className="h-5 w-5 rounded-full bg-foreground/15" />
+          ),
+          removeLabel: t("ui.characterselect.remove", { name: item.name }),
+          onRemove: () => (isPersona ? onPickPersona?.(item.id) : onPickCharacter?.(item.id)),
+        }))}
+      />
 
       <div
         ref={listRef}

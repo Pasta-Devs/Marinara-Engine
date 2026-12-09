@@ -1,5 +1,5 @@
 // ──────────────────────────────────────────────
-// Modal: Import Lorebook (JSON)
+// Modal: Import Lorebook (JSON / Markdown / CSV / ZIP)
 // ──────────────────────────────────────────────
 import { useState, useRef } from "react";
 import { createDecisionImportTracker } from "../../lib/decision-import-notice";
@@ -20,6 +20,7 @@ import {
 } from "./ImportTagChecks";
 import { Spinner } from "../ui/Spinner";
 import { describeLorebookImport, type LorebookImportNote } from "../../lib/st-import-report";
+import { formatZipReadError, isZipFile, readFilesFromZip } from "../../lib/read-zip-text";
 
 interface Props {
   open: boolean;
@@ -44,11 +45,46 @@ export function ImportLorebookModal({ open, onClose, importTags: initialImportTa
     setResults([]);
 
     const nextResults: Array<{ filename: string; success: boolean; message: string }> = [];
+    // A ZIP brings its lorebook files (JSON, Markdown, CSV) in one go.
+    const expandedFiles: File[] = [];
+    for (const file of files) {
+      if (!isZipFile(file)) {
+        expandedFiles.push(file);
+        continue;
+      }
+      try {
+        const unpacked = await readFilesFromZip(file, [".json", ".md", ".csv"]);
+        if (unpacked.length > 0) expandedFiles.push(...unpacked);
+        else
+          nextResults.push({
+            filename: file.name,
+            success: false,
+            message: localizeUi("ui.modals.import.zipNoMatchingFiles"),
+          });
+      } catch (error) {
+        nextResults.push({ filename: file.name, success: false, message: formatZipReadError(error, localizeUi) });
+      }
+    }
 
     const decisionImports = createDecisionImportTracker();
-    for (const file of files) {
+    for (const file of expandedFiles) {
       try {
         const text = await file.text();
+        const lower = file.name.toLowerCase();
+        if (lower.endsWith(".md") || lower.endsWith(".csv")) {
+          await api.post("/lorebooks/import-text", {
+            name: file.name.replace(/\.(md|csv)$/i, "").trim() || file.name,
+            format: lower.endsWith(".csv") ? "csv" : "markdown",
+            text,
+            duplicateMode: "skip",
+          });
+          nextResults.push({
+            filename: file.name,
+            success: true,
+            message: localizeUi("ui.modals.importlorebook.imported"),
+          });
+          continue;
+        }
         const json = JSON.parse(text) as Record<string, unknown>;
         decisionImports.note(file.name, json);
 
@@ -144,7 +180,7 @@ export function ImportLorebookModal({ open, onClose, importTags: initialImportTa
       <div className="flex flex-col gap-4">
         {overhaulActive ? (
           <OvImportDrop
-            types={localizeUi("ui.modals.importtags.typesJson")}
+            types={localizeUi("ui.modals.importtags.typesLorebook")}
             dragOver={dragOver}
             setDragOver={setDragOver}
             onFiles={(files) => void handleFiles(files)}
@@ -172,6 +208,15 @@ export function ImportLorebookModal({ open, onClose, importTags: initialImportTa
             <span className="flex items-center gap-1 rounded-full bg-[var(--secondary)] px-2.5 py-1 text-xs text-[var(--muted-foreground)]">
               <FileJson size="0.75rem" /> {localizeUi("ui.modals.importcharactermodal.json")}
             </span>
+            <span className="flex items-center gap-1 rounded-full bg-[var(--secondary)] px-2.5 py-1 text-xs text-[var(--muted-foreground)]">
+              <FileJson size="0.75rem" /> {localizeUi("ui.modals.import.markdown")}
+            </span>
+            <span className="flex items-center gap-1 rounded-full bg-[var(--secondary)] px-2.5 py-1 text-xs text-[var(--muted-foreground)]">
+              <FileJson size="0.75rem" /> {localizeUi("ui.modals.import.csv")}
+            </span>
+            <span className="flex items-center gap-1 rounded-full bg-[var(--secondary)] px-2.5 py-1 text-xs text-[var(--muted-foreground)]">
+              <FileJson size="0.75rem" /> {localizeUi("ui.modals.import.zip")}
+            </span>
           </div>
         )}
         <ImportTagChecks value={importTags.choice} onChange={importTags.setChoice} sources={["ST", "Marinara"]} />
@@ -179,7 +224,7 @@ export function ImportLorebookModal({ open, onClose, importTags: initialImportTa
         <input
           ref={fileRef}
           type="file"
-          accept=".json"
+          accept=".json,.md,.csv,.zip"
           multiple
           className="hidden"
           onChange={(e) => {

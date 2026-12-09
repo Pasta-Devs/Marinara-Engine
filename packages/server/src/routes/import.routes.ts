@@ -585,6 +585,7 @@ async function importCharacterBuffer(
   importTags?: ImportTagOptions,
   update?: CharacterUpdateTarget,
   hideEmbeddedLorebook?: boolean,
+  library?: "character" | "persona",
 ) {
   const updateOptions = update
     ? {
@@ -593,6 +594,7 @@ async function importCharacterBuffer(
         creatorNotes: update.creatorNotes ?? "merge",
       }
     : {};
+  const libraryOption = library ? { library } : {};
   if (fileName.toLowerCase().endsWith(".png")) {
     const charData = extractCharaFromPng(buffer);
     if (!charData) {
@@ -616,6 +618,7 @@ async function importCharacterBuffer(
           splitDescription,
           importTags,
           ...updateOptions,
+          ...libraryOption,
         }),
         charData,
       );
@@ -636,6 +639,7 @@ async function importCharacterBuffer(
         splitDescription,
         importTags,
         ...updateOptions,
+        ...libraryOption,
       });
     } catch (err) {
       return { success: false, error: err instanceof Error ? err.message : String(err) };
@@ -664,6 +668,7 @@ async function importCharacterBuffer(
         splitDescription,
         importTags,
         ...updateOptions,
+        ...libraryOption,
       }),
       json,
     );
@@ -1182,74 +1187,41 @@ export async function importRoutes(app: FastifyInstance) {
     };
   });
 
+  const parseImportLibrary = (value: unknown): "character" | "persona" | undefined | "invalid" => {
+    if (value === undefined || value === null || value === "") return undefined;
+    const trimmed = String(value).trim();
+    if (!trimmed) return undefined;
+    if (trimmed === "character" || trimmed === "persona") return trimmed;
+    return "invalid";
+  };
+
   /** Inspect character cards before importing, so clients can ask about embedded lorebooks and cards you already have. */
-  app.post("/st-character/inspect", { bodyLimit: IMPORT_BODY_LIMIT_BYTES }, async (req, reply) => {
-    const parts = req.parts({
-      limits: { files: MAX_BATCH_IMPORT_FILES, parts: MAX_BATCH_IMPORT_FILES + 8, fileSize: IMPORT_BODY_LIMIT_BYTES },
-    });
-    let totalBytes = 0;
-    const results: Array<{ filename: string; matches?: CharacterImportMatch[] } & STCharacterImportPreview> = [];
-    // The library is read once for every file in the request.
-    let candidates: CharacterMatchCandidates | null = null;
-
-    for await (const part of parts) {
-      if (part.type !== "file") continue;
-      const buffer = await part.toBuffer();
-      totalBytes += buffer.length;
-      if (totalBytes > IMPORT_BODY_LIMIT_BYTES) {
-        return reply.status(413).send({
-          success: false,
-          error: "Import exceeds the total upload limit",
-          results: [],
-        });
+  app.post<{ Querystring: { library?: string } }>(
+    "/st-character/inspect",
+    { bodyLimit: IMPORT_BODY_LIMIT_BYTES },
+    async (req, reply) => {
+      const parsedQueryLibrary = parseImportLibrary(req.query.library);
+      if (parsedQueryLibrary === "invalid") {
+        return reply.status(400).send({ success: false, error: "Invalid library parameter", results: [] });
       }
-      try {
-        const result = await inspectCharacterBuffer(part.filename ?? "character", buffer);
-        let matches: CharacterImportMatch[] = [];
-        if (result.success) {
-          candidates ??= await loadCharacterMatchCandidates(app.db);
-          matches = await findMatchingCharacters(app.db, result, candidates);
+      const parts = req.parts({
+        limits: { files: MAX_BATCH_IMPORT_FILES, parts: MAX_BATCH_IMPORT_FILES + 8, fileSize: IMPORT_BODY_LIMIT_BYTES },
+      });
+      let totalBytes = 0;
+      let library: "character" | "persona" | undefined = parsedQueryLibrary;
+      const files: Array<{ filename: string; buffer: Buffer }> = [];
+
+      for await (const part of parts) {
+        if (part.type !== "file") {
+          if (part.fieldname === "library") {
+            const parsedFieldLibrary = parseImportLibrary(part.value);
+            if (parsedFieldLibrary === "invalid") {
+              return reply.status(400).send({ success: false, error: "Invalid library parameter", results: [] });
+            }
+            if (parsedFieldLibrary) library = parsedFieldLibrary;
+          }
+          continue;
         }
-        results.push({ filename: part.filename ?? "character", ...result, matches });
-      } catch (error) {
-        results.push({
-          filename: part.filename ?? "character",
-          success: false,
-          error: error instanceof Error ? error.message : "Inspection failed",
-          hasEmbeddedLorebook: false,
-          embeddedLorebookEntries: 0,
-        });
-      }
-    }
-
-    return {
-      success: results.length > 0,
-      results,
-    };
-  });
-
-  /** Import multiple character cards in one multipart request. */
-  app.post("/st-character/batch", { bodyLimit: IMPORT_BODY_LIMIT_BYTES }, async (req, reply) => {
-    const parts = req.parts({
-      limits: { files: MAX_BATCH_IMPORT_FILES, parts: MAX_BATCH_IMPORT_FILES + 8, fileSize: IMPORT_BODY_LIMIT_BYTES },
-    });
-    const files: Array<{ filename: string; buffer: Buffer }> = [];
-    let totalBytes = 0;
-    const timestampEntries: Array<{ name?: string; lastModified?: number | string }> = [];
-    let importEmbeddedLorebook: boolean | undefined;
-    let hideEmbeddedLorebook: boolean | undefined;
-    let tagImportMode: STCharacterTagImportMode | undefined;
-    let invalidTagImportMode = false;
-    let regexScriptScope: "character" | "global" | undefined;
-    let invalidRegexScriptScope = false;
-    let splitDescription: boolean | undefined;
-    let importTags = readImportTagOptions(undefined);
-    let updateTargets: CharacterUpdateTargets = { byIndex: new Map(), byName: new Map() };
-    // Files (by upload position) that match a character you have and were added as new: named "Name (2)".
-    let copyTargets = new Set<number>();
-
-    for await (const part of parts) {
-      if (part.type === "file") {
         const buffer = await part.toBuffer();
         totalBytes += buffer.length;
         if (totalBytes > IMPORT_BODY_LIMIT_BYTES) {
@@ -1259,119 +1231,204 @@ export async function importRoutes(app: FastifyInstance) {
             results: [],
           });
         }
-        files.push({
-          filename: part.filename ?? "character",
-          buffer,
-        });
-        continue;
+        files.push({ filename: part.filename ?? "character", buffer });
       }
 
-      if (part.fieldname === "fileTimestamps") {
+      const results: Array<{ filename: string; matches?: CharacterImportMatch[] } & STCharacterImportPreview> = [];
+      // The library is resolved after reading all multipart fields so field order never skews candidate matching.
+      let candidates: CharacterMatchCandidates | null = null;
+
+      for (const file of files) {
         try {
-          const parsed = JSON.parse(String(part.value ?? "[]"));
-          if (Array.isArray(parsed)) {
-            // Only well-formed entries; a null or a string in the list is dropped instead of failing the upload.
-            timestampEntries.push(
-              ...parsed.filter(
-                (entry): entry is { name?: string; lastModified?: number | string } =>
-                  !!entry && typeof entry === "object" && !Array.isArray(entry),
-              ),
-            );
+          const result = await inspectCharacterBuffer(file.filename, file.buffer);
+          let matches: CharacterImportMatch[] = [];
+          if (result.success) {
+            candidates ??= await loadCharacterMatchCandidates(app.db, library);
+            matches = await findMatchingCharacters(app.db, result, candidates);
           }
-        } catch {
-          // ignore malformed metadata and continue importing
+          results.push({ filename: file.filename, ...result, matches });
+        } catch (error) {
+          results.push({
+            filename: file.filename,
+            success: false,
+            error: error instanceof Error ? error.message : "Inspection failed",
+            hasEmbeddedLorebook: false,
+            embeddedLorebookEntries: 0,
+          });
         }
       }
 
-      if (part.fieldname === "importEmbeddedLorebook") {
-        importEmbeddedLorebook = readBooleanOption(part.value);
+      return {
+        success: results.length > 0,
+        results,
+      };
+    },
+  );
+
+  /** Import multiple character cards in one multipart request. */
+  app.post<{ Querystring: { library?: string } }>(
+    "/st-character/batch",
+    { bodyLimit: IMPORT_BODY_LIMIT_BYTES },
+    async (req, reply) => {
+      const parsedQueryLibrary = parseImportLibrary(req.query.library);
+      if (parsedQueryLibrary === "invalid") {
+        return reply.status(400).send({ success: false, error: "Invalid library parameter", results: [] });
       }
-
-      if (part.fieldname === "hideEmbeddedLorebook") {
-        hideEmbeddedLorebook = readBooleanOption(part.value);
-      }
-
-      if (part.fieldname === "tagImportMode") {
-        tagImportMode = readTagImportMode(part.value);
-        invalidTagImportMode ||= part.value !== undefined && tagImportMode === undefined;
-      }
-
-      if (part.fieldname === "regexScriptScope") {
-        regexScriptScope = readRegexScriptScope(part.value);
-        invalidRegexScriptScope ||= part.value !== undefined && regexScriptScope === undefined;
-      }
-
-      if (part.fieldname === "splitDescription") {
-        splitDescription = readBooleanOption(part.value);
-      }
-
-      if (part.fieldname === IMPORT_TAGS_FIELD) {
-        importTags = readImportTagOptions(part.value);
-      }
-
-      if (part.fieldname === "updateTargets") {
-        updateTargets = readCharacterUpdateTargets(part.value);
-      }
-
-      if (part.fieldname === "copyTargets") {
-        copyTargets = readCopyTargets(part.value);
-      }
-    }
-
-    if (invalidTagImportMode) return { ...invalidTagImportModeResponse(), results: [] };
-    if (invalidRegexScriptScope) return { ...invalidRegexScriptScopeResponse(), results: [] };
-
-    if (files.length === 0) {
-      return { success: false, error: "No files uploaded", results: [] };
-    }
-
-    const timestampsByName = new Map<string, Array<{ lastModified?: number | string }>>();
-    for (const entry of timestampEntries) {
-      if (typeof entry.name !== "string" || !entry.name) continue;
-      const queue = timestampsByName.get(entry.name) ?? [];
-      queue.push(entry);
-      timestampsByName.set(entry.name, queue);
-    }
-
-    const results = [];
-    const existingTagKeys =
-      tagImportMode === "existing" && files.length > 0 ? await getExistingCharacterTagKeys(app.db) : undefined;
-    for (const [fileIndex, file] of files.entries()) {
-      const timestampEntry = timestampsByName.get(file.filename)?.shift();
-      const timestampOverrides = normalizeTimestampOverrides({
-        createdAt: timestampEntry?.lastModified,
-        updatedAt: timestampEntry?.lastModified,
+      const parts = req.parts({
+        limits: { files: MAX_BATCH_IMPORT_FILES, parts: MAX_BATCH_IMPORT_FILES + 8, fileSize: IMPORT_BODY_LIMIT_BYTES },
       });
-      try {
-        const result = await importCharacterBuffer(
-          file.filename,
-          file.buffer,
-          app.db,
-          timestampOverrides,
-          importEmbeddedLorebook,
-          tagImportMode,
-          existingTagKeys,
-          regexScriptScope,
-          splitDescription,
-          importTags,
-          takeCharacterUpdateTarget(updateTargets, fileIndex, file.filename),
-          hideEmbeddedLorebook,
-        );
-        results.push({ filename: file.filename, ...(await withCopyName(app.db, result, copyTargets.has(fileIndex))) });
-      } catch (error) {
-        results.push({
-          filename: file.filename,
-          success: false,
-          error: error instanceof Error ? error.message : "Import failed",
-        });
-      }
-    }
+      const files: Array<{ filename: string; buffer: Buffer }> = [];
+      let totalBytes = 0;
+      const timestampEntries: Array<{ name?: string; lastModified?: number | string }> = [];
+      let importEmbeddedLorebook: boolean | undefined;
+      let tagImportMode: STCharacterTagImportMode | undefined;
+      let invalidTagImportMode = false;
+      let regexScriptScope: "character" | "global" | undefined;
+      let invalidRegexScriptScope = false;
+      let splitDescription: boolean | undefined;
+      let library: "character" | "persona" | undefined = parsedQueryLibrary;
+      let invalidLibrary = false;
+      let hideEmbeddedLorebook: boolean | undefined;
+      let importTags = readImportTagOptions(undefined);
+      let updateTargets: CharacterUpdateTargets = { byIndex: new Map(), byName: new Map() };
+      // Files (by upload position) that match a character you have and were added as new: named "Name (2)".
+      let copyTargets = new Set<number>();
 
-    return {
-      success: results.some((result) => result.success),
-      results,
-    };
-  });
+      for await (const part of parts) {
+        if (part.type === "file") {
+          const buffer = await part.toBuffer();
+          totalBytes += buffer.length;
+          if (totalBytes > IMPORT_BODY_LIMIT_BYTES) {
+            return reply.status(413).send({
+              success: false,
+              error: "Import exceeds the total upload limit",
+              results: [],
+            });
+          }
+          files.push({
+            filename: part.filename ?? "character",
+            buffer,
+          });
+          continue;
+        }
+
+        if (part.fieldname === "library") {
+          const parsedFieldLibrary = parseImportLibrary(part.value);
+          if (parsedFieldLibrary === "invalid") invalidLibrary = true;
+          else if (parsedFieldLibrary) library = parsedFieldLibrary;
+        }
+
+        if (part.fieldname === "fileTimestamps") {
+          try {
+            const parsed = JSON.parse(String(part.value ?? "[]"));
+            if (Array.isArray(parsed)) {
+              // Only well-formed entries; a null or a string in the list is dropped instead of failing the upload.
+              timestampEntries.push(
+                ...parsed.filter(
+                  (entry): entry is { name?: string; lastModified?: number | string } =>
+                    !!entry && typeof entry === "object" && !Array.isArray(entry),
+                ),
+              );
+            }
+          } catch {
+            // ignore malformed metadata and continue importing
+          }
+        }
+
+        if (part.fieldname === "importEmbeddedLorebook") {
+          importEmbeddedLorebook = readBooleanOption(part.value);
+        }
+
+        if (part.fieldname === "tagImportMode") {
+          tagImportMode = readTagImportMode(part.value);
+          invalidTagImportMode ||= part.value !== undefined && tagImportMode === undefined;
+        }
+
+        if (part.fieldname === "regexScriptScope") {
+          regexScriptScope = readRegexScriptScope(part.value);
+          invalidRegexScriptScope ||= part.value !== undefined && regexScriptScope === undefined;
+        }
+
+        if (part.fieldname === "splitDescription") {
+          splitDescription = readBooleanOption(part.value);
+        }
+
+        if (part.fieldname === "hideEmbeddedLorebook") {
+          hideEmbeddedLorebook = readBooleanOption(part.value);
+        }
+
+        if (part.fieldname === IMPORT_TAGS_FIELD) {
+          importTags = readImportTagOptions(part.value);
+        }
+
+        if (part.fieldname === "updateTargets") {
+          updateTargets = readCharacterUpdateTargets(part.value);
+        }
+
+        if (part.fieldname === "copyTargets") {
+          copyTargets = readCopyTargets(part.value);
+        }
+      }
+
+      if (invalidLibrary) {
+        return reply.status(400).send({ success: false, error: "Invalid library parameter", results: [] });
+      }
+      if (invalidTagImportMode) return { ...invalidTagImportModeResponse(), results: [] };
+      if (invalidRegexScriptScope) return { ...invalidRegexScriptScopeResponse(), results: [] };
+
+      if (files.length === 0) {
+        return { success: false, error: "No files uploaded", results: [] };
+      }
+
+      const timestampsByName = new Map<string, Array<{ lastModified?: number | string }>>();
+      for (const entry of timestampEntries) {
+        if (typeof entry.name !== "string" || !entry.name) continue;
+        const queue = timestampsByName.get(entry.name) ?? [];
+        queue.push(entry);
+        timestampsByName.set(entry.name, queue);
+      }
+
+      const results = [];
+      const existingTagKeys =
+        tagImportMode === "existing" && files.length > 0 ? await getExistingCharacterTagKeys(app.db) : undefined;
+      for (const [fileIndex, file] of files.entries()) {
+        const timestampEntry = timestampsByName.get(file.filename)?.shift();
+        const timestampOverrides = normalizeTimestampOverrides({
+          createdAt: timestampEntry?.lastModified,
+          updatedAt: timestampEntry?.lastModified,
+        });
+        try {
+          const result = await importCharacterBuffer(
+            file.filename,
+            file.buffer,
+            app.db,
+            timestampOverrides,
+            importEmbeddedLorebook,
+            tagImportMode,
+            existingTagKeys,
+            regexScriptScope,
+            splitDescription,
+            importTags,
+            takeCharacterUpdateTarget(updateTargets, fileIndex, file.filename),
+            hideEmbeddedLorebook,
+            library,
+          );
+          results.push({ filename: file.filename, ...(await withCopyName(app.db, result, copyTargets.has(fileIndex))) });
+        } catch (error) {
+          results.push({
+            filename: file.filename,
+            success: false,
+            error: error instanceof Error ? error.message : "Import failed",
+          });
+        }
+      }
+
+      return {
+        success: results.some((result) => result.success),
+        results,
+      };
+    },
+  );
 
   /** Import a SillyTavern prompt preset (JSON body). */
   app.post("/st-preset", async (req) => {

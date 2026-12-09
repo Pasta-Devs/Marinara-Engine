@@ -1661,6 +1661,14 @@ export function AgentsPanel() {
         <SelectionActionBar
           placement="panel"
           selectedCount={selectedAgents.length}
+          allSelected={selectableAgents.length > 0 && selectableAgents.every((agent) => selectedAgentIds.has(agent.id))}
+          onToggleSelectAll={() => {
+            if (selectableAgents.length > 0 && selectableAgents.every((agent) => selectedAgentIds.has(agent.id))) {
+              setSelectedAgentIds(new Set());
+            } else {
+              setSelectedAgentIds(new Set(selectableAgents.map((agent) => agent.id)));
+            }
+          }}
           extraAction={
             <button
               type="button"
@@ -1675,6 +1683,7 @@ export function AgentsPanel() {
           }
           onExport={() => void handleExportSelectedAgents()}
           onDelete={handleDeleteSelectedAgents}
+          onDone={exitSelectionMode}
           deleteDisabled={!capabilityAgentRegistryReady}
           exporting={exportingSelected}
         />

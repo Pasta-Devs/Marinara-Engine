@@ -3,8 +3,10 @@
 // weekly routine summary's token budget.
 import assert from "node:assert/strict";
 import {
+  ConversationPresenceSkips,
   orderConversationRespondersByDelay,
   remainingConversationPresenceDelay,
+  waitForConversationPresenceDelay,
 } from "../../../packages/server/src/routes/generate/conversation-presence-runtime.js";
 import {
   shouldSuppressAutonomousMessages,
@@ -110,6 +112,27 @@ assert.deepEqual(
 );
 assert.equal(remainingConversationPresenceDelay(120_000, 1_000, 31_000), 90_000);
 assert.equal(remainingConversationPresenceDelay(120_000, 1_000, 151_000), 0);
+{
+  // #10413: Reply now ends only the waits that include its character, and Reply all every wait, without aborting the
+  // reply, so the characters still waiting keep their replies.
+  const skips = new ConversationPresenceSkips();
+  const signal = new AbortController().signal;
+  const wait = (characterIds: string[]) => waitForConversationPresenceDelay(60_000, signal, { skips, characterIds });
+  const settled = (waiting: Promise<void>) =>
+    Promise.race([waiting.then(() => true), new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 50))]);
+  const away = wait(["away"]);
+  const busy = wait(["busy"]);
+  const together = wait(["away", "online"]);
+  skips.skip("away");
+  assert.equal(await settled(away), true, "Reply now ends its character's wait");
+  assert.equal(await settled(together), true, "Reply now ends a merged wait that includes its character");
+  assert.equal(await settled(busy), false, "another character keeps waiting after Reply now");
+  assert.equal(await settled(wait(["away"])), true, "a later wait of a Reply now character in the same reply ends too");
+  skips.skip(null);
+  assert.equal(await settled(busy), true, "Reply all ends every wait");
+  assert.equal(await settled(wait(["later"])), true, "Reply all ends the waits still to come in the same reply");
+  assert.equal(signal.aborted, false);
+}
 
 async function captureRoutineSummaryOptions(maxTokensOverrideValue: number | null): Promise<ChatOptions> {
   let capturedOptions: ChatOptions | null = null;

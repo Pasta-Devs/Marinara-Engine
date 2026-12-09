@@ -26,6 +26,7 @@ import {
   type ConnectionSizesPatch,
   type STPresetImportResult,
 } from "../../lib/st-import-report";
+import { formatZipReadError, isZipFile, readFilesFromZip } from "../../lib/read-zip-text";
 import { useConnections, useUpdateConnection } from "../../hooks/use-connections";
 import {
   filterLanguageGenerationConnections,
@@ -66,9 +67,30 @@ export function ImportPresetModal({ open, onClose, importTags: initialImportTags
       sizes?: ConnectionSizesPatch;
     }> = [];
 
+    // A ZIP brings its preset JSON files in one go.
+    const expandedFiles: File[] = [];
+    for (const file of files) {
+      if (!isZipFile(file)) {
+        expandedFiles.push(file);
+        continue;
+      }
+      try {
+        const unpacked = await readFilesFromZip(file, [".json"]);
+        if (unpacked.length > 0) expandedFiles.push(...unpacked);
+        else
+          nextResults.push({
+            filename: file.name,
+            success: false,
+            message: localizeUi("ui.modals.import.zipNoMatchingFiles"),
+          });
+      } catch (error) {
+        nextResults.push({ filename: file.name, success: false, message: formatZipReadError(error, localizeUi) });
+      }
+    }
+
     const decisionImports = createDecisionImportTracker();
 
-    for (const file of files) {
+    for (const file of expandedFiles) {
       try {
         const text = await file.text();
         const json = JSON.parse(text);
@@ -178,7 +200,7 @@ export function ImportPresetModal({ open, onClose, importTags: initialImportTags
       <div className="flex flex-col gap-4">
         {overhaulActive ? (
           <OvImportDrop
-            types={localizeUi("ui.modals.importtags.typesJson")}
+            types={localizeUi("ui.modals.importtags.typesJsonZip")}
             dragOver={dragOver}
             setDragOver={setDragOver}
             onFiles={(files) => void handleFiles(files)}
@@ -206,6 +228,9 @@ export function ImportPresetModal({ open, onClose, importTags: initialImportTags
             <span className="flex items-center gap-1 rounded-full bg-[var(--secondary)] px-2.5 py-1 text-xs text-[var(--muted-foreground)]">
               <FileJson size="0.75rem" /> {localizeUi("ui.modals.importcharactermodal.json")}
             </span>
+            <span className="flex items-center gap-1 rounded-full bg-[var(--secondary)] px-2.5 py-1 text-xs text-[var(--muted-foreground)]">
+              <FileJson size="0.75rem" /> {localizeUi("ui.modals.import.zip")}
+            </span>
           </div>
         )}
         <ImportTagChecks value={importTags.choice} onChange={importTags.setChoice} sources={["ST", "Marinara"]} />
@@ -213,7 +238,7 @@ export function ImportPresetModal({ open, onClose, importTags: initialImportTags
         <input
           ref={fileRef}
           type="file"
-          accept=".json"
+          accept=".json,.zip"
           multiple
           className="hidden"
           onChange={(e) => {

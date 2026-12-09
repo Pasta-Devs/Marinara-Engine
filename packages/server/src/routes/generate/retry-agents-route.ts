@@ -3,6 +3,7 @@ import { allowsDefaultChatModel } from "../../services/llm/local-context-limit.j
 import { applyChatModelOverride, readChatModelOverride } from "../../services/generation/connection-resolution.js";
 import { resolveImagePromptWriterInstructions } from "../../services/generation/image-prompt-instructions.js";
 import type { FastifyInstance } from "fastify";
+import type { ConversationPresenceSkips } from "./conversation-presence-runtime.js";
 import { randomUUID } from "crypto";
 import { logger, logDebugOverride } from "../../lib/logger.js";
 import {
@@ -1143,6 +1144,8 @@ async function buildRetryAgentContext(args: {
   signal: AbortSignal;
   lorebookGenerationTriggers: string[];
   cyoaAgentWillRun: boolean;
+  /** The player's direction for a Guided CYOA re-roll; read only when the CYOA agent runs. */
+  cyoaGuidance?: string;
   chatId: string;
   /** Prose Beholder should read instead of the chat, when the operator typed a correction. */
   beholderDirective?: string;
@@ -1742,6 +1745,9 @@ async function buildRetryAgentContext(args: {
     if (lastExtra.cyoaChoices) {
       agentContext.memory._lastCyoaChoices = lastExtra.cyoaChoices;
     }
+  }
+  if (cyoaAgentWillRun && args.cyoaGuidance) {
+    agentContext.memory._cyoaGuidance = args.cyoaGuidance;
   }
 
   // If the expression agent is being retried, load available sprite expressions per character
@@ -5015,6 +5021,8 @@ export type ActiveAgentRun = {
   swipeIndex: number | null;
   /** #9999: a retry that has read the chat but not yet named its message and swipe; a swipe delete waits for it. */
   targetPending?: boolean;
+  /** #10413: a Conversation reply's presence waits, which Reply now and Reply all end early. */
+  presenceSkips?: ConversationPresenceSkips;
 };
 
 export async function runRetrySetupPhase<T>(signal: AbortSignal, operation: () => Promise<T>): Promise<T> {
@@ -5022,6 +5030,17 @@ export async function runRetrySetupPhase<T>(signal: AbortSignal, operation: () =
   const result = await operation();
   signal.throwIfAborted();
   return result;
+}
+
+/**
+ * A Guided CYOA re-roll's direction, trimmed and bounded like `illustratorRequest`. `undefined` when none was typed;
+ * `null` (a 400) when the value is not a string or the retry re-rolls anything besides the CYOA choices, because an
+ * agent batched with CYOA shares its prompt and would read the guidance too.
+ */
+export function parseCyoaGuidance(raw: unknown, agentTypes: readonly string[]): string | undefined | null {
+  if (raw === undefined) return undefined;
+  if (typeof raw !== "string" || agentTypes.length !== 1 || agentTypes[0] !== "cyoa") return null;
+  return raw.trim().slice(0, 2000) || undefined;
 }
 
 export async function registerRetryAgentsRoute(
@@ -5081,6 +5100,8 @@ export async function registerRetryAgentsRoute(
       musicPlayerEnabled?: boolean;
       /** Secret Plot re-run mode: full = refresh arc+turn data, turn_only = preserve arc and refresh only turn guidance. */
       secretPlotRerollMode?: "full" | "turn_only";
+      /** The player's direction for a Guided CYOA re-roll. */
+      cyoaGuidance?: unknown;
     };
   }>("/retry-agents", async (request, reply) => {
     const {
@@ -5105,6 +5126,7 @@ export async function registerRetryAgentsRoute(
       musicPlayerSource = "spotify",
       musicPlayerEnabled = true,
       secretPlotRerollMode,
+      cyoaGuidance: rawCyoaGuidance,
     } = request.body;
     const illustratorPromptReviewOverride = rawIllustratorPromptReviewOverride
       ? parseIllustratorPromptReviewOverride(rawIllustratorPromptReviewOverride)
@@ -5163,6 +5185,10 @@ export async function registerRetryAgentsRoute(
     // Trimmed and bounded like beholderDirective.
     const illustratorRequest =
       typeof rawIllustratorRequest === "string" ? rawIllustratorRequest.trim().slice(0, 2000) || undefined : undefined;
+    const cyoaGuidance = parseCyoaGuidance(rawCyoaGuidance, agentTypes);
+    if (cyoaGuidance === null) {
+      return reply.status(400).send({ error: "Invalid CYOA guidance" });
+    }
 
     startSseReply(reply, { "X-Accel-Buffering": "no" });
 
@@ -5405,6 +5431,7 @@ export async function registerRetryAgentsRoute(
         signal: abortController.signal,
         lorebookGenerationTriggers,
         cyoaAgentWillRun,
+        cyoaGuidance,
         chatId,
         beholderDirective: sanitisedDirective,
         historicalAnchorId: rangeTarget?.id ?? forMessageId ?? null,
@@ -5972,7 +5999,12 @@ export async function registerRetryAgentsRoute(
         throw new Error("Manual Illustrator requests require exactly one resolved Illustrator agent");
       }
       if (cyoaAgentWillRun) {
-        logger.info("[retry-agents] CYOA re-roll chatId=%s assistantMessageId=%s", chatId, lastAssistant?.id ?? "none");
+        logger.info(
+          "[retry-agents] CYOA re-roll chatId=%s assistantMessageId=%s guided=%s",
+          chatId,
+          lastAssistant?.id ?? "none",
+          cyoaGuidance ? "yes" : "no",
+        );
       }
       const preparedCapabilityContexts = new Map<string, AgentContext>();
       const rawResults = illustratorPromptReviewOverride

@@ -4394,7 +4394,9 @@ const EXTENDED_GEMINI_IMAGE_ASPECT_RATIOS = [...IMAGE_ASPECT_RATIOS, "1:4", "4:1
 
 function imageAspectRatio(model: string, width?: number, height?: number): string | null {
   if (!width || !height || !Number.isFinite(width) || !Number.isFinite(height) || width < 0 || height < 0) return null;
-  const extended = /(?:^|\/)(?:gemini-3\.1-flash-image|(?:gemini-)?nano-banana-2(?:\.1)?)(?:-preview)?$/i.test(model);
+  const extended = /(?:^|\/)(?:gemini-3\.1-flash-image|(?:gemini-)?nano-banana-(?:2(?:\.1)?|3))(?:-preview)?$/i.test(
+    model,
+  );
   return closestShape(extended ? EXTENDED_GEMINI_IMAGE_ASPECT_RATIOS : IMAGE_ASPECT_RATIOS, width, height);
 }
 
@@ -4421,7 +4423,7 @@ function openRouterImageAspectRatio(model: string | undefined, width?: number, h
 function geminiImageSupportsTiers(model: string): boolean {
   return (
     !/-lite(?:$|-)/i.test(model) &&
-    /(?:^|\/)(?:gemini-3(?:\.1)?-(?:flash-image|pro-image)|gemini-nano-banana-2\.1|nano-banana-(?:2|pro))(?:$|[-.])/i.test(
+    /(?:^|\/)(?:gemini-3(?:\.1)?-(?:flash-image|pro-image)|gemini-nano-banana-(?:2\.1|3)|nano-banana-(?:2|3|pro))(?:$|[-.])/i.test(
       model,
     )
   );

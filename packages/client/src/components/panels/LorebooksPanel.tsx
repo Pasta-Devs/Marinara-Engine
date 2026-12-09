@@ -1,5 +1,7 @@
 import { useLibraryFolderDrag } from "../../hooks/use-library-folder-drag";
 import { useLibraryOrder } from "../../hooks/use-library-order";
+import { TagFilterActiveChips, TagFilterPicker } from "../ui/TagFilterPicker";
+import { matchesTagFilter } from "../../lib/tag-filter";
 // ──────────────────────────────────────────────
 // Panel: Lorebooks (overhauled)
 // Category tabs, search, click-to-edit, AI generate
@@ -22,16 +24,14 @@ import {
   BookOpen,
   Library,
   UserRound,
-  Tag,
-  ChevronDown,
   ChevronRight,
-  ChevronUp,
-  X,
   Trash2,
   Camera,
   FolderInput,
   FolderPlus,
   Hash,
+  FileSpreadsheet,
+  FileText,
 } from "lucide-react";
 import { useUIStore, type LorebookPanelCategory, type LorebookPanelSort } from "../../stores/ui.store";
 import { sortFoldersByTokens, sortItemsByTokens, sortPanelFolders } from "../../lib/panel-sort";
@@ -74,6 +74,9 @@ import {
 import { handleFolderRenameKeyDown, useFolderRenameGesture } from "../../hooks/use-folder-rename-gesture";
 import { useTouchFolderDrag } from "../../hooks/use-touch-folder-drag";
 import { Select } from "../ui/Select";
+import { ExportFormatDialog, type ExportFormatChoice } from "../ui/ExportFormatDialog";
+import { ImportExportModal } from "../modals/ImportExportModal";
+import { LIBRARY_ROW_ART, LibraryArt } from "../ui/LibraryPickers";
 import { SelectionActionBar } from "../ui/SelectionActionBar";
 import { SmoothFolderContent } from "../ui/SmoothFolderContent";
 import { buildFolderCollapseActions, LibraryToolbar, useFolderExpansion } from "../ui/LibraryToolbar";
@@ -168,13 +171,39 @@ export function LorebooksPanel() {
   const setSearchQuery = useUIStore((s) => s.setLorebookPanelSearch);
   const sort = useUIStore((s) => s.lorebookPanelSort);
   const setSort = useUIStore((s) => s.setLorebookPanelSort);
-  const activeTag = useUIStore((s) => s.lorebookPanelActiveTag);
-  const setActiveTag = useUIStore((s) => s.setLorebookPanelActiveTag);
-  const tagsExpanded = useUIStore((s) => s.lorebookPanelTagsExpanded);
-  const setTagsExpanded = useUIStore((s) => s.setLorebookPanelTagsExpanded);
+  const includedTagValues = useUIStore((s) => s.lorebookPanelIncludedTags);
+  const setIncludedTagValues = useUIStore((s) => s.setLorebookPanelIncludedTags);
+  const excludedTagValues = useUIStore((s) => s.lorebookPanelExcludedTags);
+  const setExcludedTagValues = useUIStore((s) => s.setLorebookPanelExcludedTags);
+  const tagMode = useUIStore((s) => s.lorebookPanelTagMode);
+  const setTagMode = useUIStore((s) => s.setLorebookPanelTagMode);
   const [selectionMode, setSelectionMode] = useState(false);
   const [selectedLorebookIds, setSelectedLorebookIds] = useState<Set<string>>(new Set());
   const [exportingSelected, setExportingSelected] = useState(false);
+  const [exportDialogOpen, setExportDialogOpen] = useState(false);
+  const [importExportOpen, setImportExportOpen] = useState(false);
+  const [exportLorebooks, setExportLorebooks] = useState<Lorebook[] | null>(null);
+  const [exportCatalogLoading, setExportCatalogLoading] = useState(false);
+  const [exportCatalogError, setExportCatalogError] = useState<string | null>(null);
+  const exportCatalogRequestIdRef = useRef(0);
+  const [pendingExportIds, setPendingExportIds] = useState<string[] | null>(null);
+
+  const loadExportLorebooks = useCallback(() => {
+    const requestId = ++exportCatalogRequestIdRef.current;
+    setExportCatalogLoading(true);
+    setExportCatalogError(null);
+    void fetchAllLorebookPages()
+      .then((all) => {
+        if (exportCatalogRequestIdRef.current !== requestId) return;
+        setExportLorebooks(all);
+        setExportCatalogLoading(false);
+      })
+      .catch((error) => {
+        if (exportCatalogRequestIdRef.current !== requestId) return;
+        setExportCatalogError(error instanceof Error ? error.message : localizeUi("ui.modals.importExport.loadFailed"));
+        setExportCatalogLoading(false);
+      });
+  }, [localizeUi]);
   const [movingSelected, setMovingSelected] = useState(false);
   const isMobileOverlay = usePanelMobileOverlay();
   const [editingFolderId, setEditingFolderId] = useState<string | null>(null);
@@ -267,8 +296,15 @@ export function LorebooksPanel() {
     }
     return Array.from(tagSet).sort();
   }, [lorebooks]);
-  const categoryTagActive = activeCategory !== "all" && activeCategory !== "active";
-  const tagFilterActive = categoryTagActive || !!activeTag;
+  const hasTagFilter = includedTagValues.length > 0 || excludedTagValues.length > 0;
+
+  const handleTagFilterChange = useCallback(
+    (next: { includedTags: string[]; excludedTags: string[] }) => {
+      setIncludedTagValues(next.includedTags);
+      setExcludedTagValues(next.excludedTags);
+    },
+    [setExcludedTagValues, setIncludedTagValues],
+  );
 
   const handleDeleteTag = useCallback(
     async (tag: string) => {
@@ -289,12 +325,19 @@ export function LorebooksPanel() {
           const newTags = parseTags(lb).filter((t) => t !== tag);
           await updateLorebook.mutateAsync({ id: lb.id, tags: newTags });
         }
-        if (activeTag === tag) setActiveTag(null);
+        const { lorebookPanelIncludedTags: latestIncluded, lorebookPanelExcludedTags: latestExcluded } =
+          useUIStore.getState();
+        if (latestIncluded.includes(tag)) {
+          setIncludedTagValues(latestIncluded.filter((item) => item !== tag));
+        }
+        if (latestExcluded.includes(tag)) {
+          setExcludedTagValues(latestExcluded.filter((item) => item !== tag));
+        }
       } catch {
         toast.error(localizeUi("ui.panels.lorebookspanel.failedToRemoveTagFromSomeLorebooks"));
       }
     },
-    [sort, updateLorebook, activeTag, setActiveTag, localizeUi],
+    [sort, updateLorebook, setIncludedTagValues, setExcludedTagValues, localizeUi],
   );
 
   // Filter by search
@@ -314,8 +357,8 @@ export function LorebooksPanel() {
             (lb.chatId && lb.chatId === activeChatId)),
       );
     }
-    if (activeTag) {
-      list = list.filter((lb) => parseTags(lb).includes(activeTag));
+    if (hasTagFilter) {
+      list = list.filter((lb) => matchesTagFilter(parseTags(lb), includedTagValues, excludedTagValues, tagMode));
     }
     if (!searchQuery) return list;
     const q = searchQuery.toLowerCase();
@@ -335,7 +378,10 @@ export function LorebooksPanel() {
     activePersonaId,
     activeChatId,
     searchQuery,
-    activeTag,
+    hasTagFilter,
+    includedTagValues,
+    excludedTagValues,
+    tagMode,
     getCharacterNames,
     getPersonaNames,
   ]);
@@ -382,7 +428,7 @@ export function LorebooksPanel() {
   const orderFolders = folderDrag.orderItems;
   const lorebookFolderTree = useMemo(() => folderTree(orderFolders(sortedFolders)), [orderFolders, sortedFolders]);
 
-  const folderFilterActive = searchQuery.trim().length > 0 || activeCategory !== "all" || activeTag !== null;
+  const folderFilterActive = searchQuery.trim().length > 0 || activeCategory !== "all" || hasTagFilter;
 
   const folderedLorebookIds = useMemo(() => {
     const ids = new Set<string>();
@@ -461,31 +507,53 @@ export function LorebooksPanel() {
     });
   }, []);
 
-  const handleExportSelected = useCallback(async () => {
-    if (selectedLorebookIds.size === 0) return;
-    setExportingSelected(true);
-    try {
-      const saveStatus = await api.downloadPost(
-        "/lorebooks/export-bulk",
-        { ids: [...selectedLorebookIds], format: "native" },
-        "marinara-lorebooks.zip",
-      );
-      if (saveStatus === "saved")
-        toast.success(
-          localizeUi("ui.panels.lorebookspanel.exportedValue1LorebookValue2", {
-            value1: selectedLorebookIds.size,
-            value2: selectedLorebookIds.size === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-          }),
+  const handleExportSelected = useCallback(
+    async (format: ExportFormatChoice | "markdown" | "csv", overrideIds?: string[]) => {
+      const ids = overrideIds ?? [...selectedLorebookIds];
+      if (ids.length === 0) return;
+      setExportDialogOpen(false);
+      setPendingExportIds(null);
+      setExportingSelected(true);
+      try {
+        let saveStatus: string;
+        if (ids.length === 1) {
+          const singleId = ids[0]!;
+          saveStatus =
+            format === "markdown" || format === "csv"
+              ? await api.download(
+                  `/lorebooks/${singleId}/export-text?format=${format}`,
+                  format === "csv" ? "lorebook.csv" : "lorebook.md",
+                )
+              : await api.download(`/lorebooks/${singleId}/export?format=${format}`);
+        } else {
+          const fallbackName =
+            format === "compatible"
+              ? "compatible-lorebooks.zip"
+              : format === "markdown"
+                ? "markdown-lorebooks.zip"
+                : format === "csv"
+                  ? "csv-lorebooks.zip"
+                  : "marinara-lorebooks.zip";
+          saveStatus = await api.downloadPost("/lorebooks/export-bulk", { ids, format }, fallbackName);
+        }
+        if (saveStatus === "saved")
+          toast.success(
+            localizeUi("ui.panels.lorebookspanel.exportedValue1LorebookValue2", {
+              value1: ids.length,
+              value2: ids.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
+            }),
+          );
+      } catch (error) {
+        toast.error(
+          error instanceof Error ? error.message : localizeUi("ui.panels.lorebookspanel.failedToExportLorebooks"),
+          { id: EXPORT_FAILED_TOAST_ID },
         );
-    } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : localizeUi("ui.panels.lorebookspanel.failedToExportLorebooks"),
-        { id: EXPORT_FAILED_TOAST_ID },
-      );
-    } finally {
-      setExportingSelected(false);
-    }
-  }, [selectedLorebookIds, localizeUi]);
+      } finally {
+        setExportingSelected(false);
+      }
+    },
+    [selectedLorebookIds, localizeUi],
+  );
 
   const handleDeleteSelected = useCallback(async () => {
     const ids = [...selectedLorebookIds];
@@ -1023,9 +1091,10 @@ export function LorebooksPanel() {
           onClick: () => openModal("create-lorebook"),
         }}
         importAction={{
-          label: localizeUi("ui.panels.lorebookspanel.importLorebooks"),
-          title: localizeUi("ui.chat.chatbranchselector.import"),
-          onClick: () => openModal("import-lorebook"),
+          label: localizeUi("ui.modals.importExport.lorebooksTitle"),
+          title: localizeUi("ui.modals.importExport.lorebooksTitle"),
+          unified: true,
+          onClick: () => setImportExportOpen(true),
         }}
         select={{
           active: selectionMode,
@@ -1085,22 +1154,19 @@ export function LorebooksPanel() {
             options={CATEGORIES.map((cat) => ({ value: cat.id, label: cat.label }))}
           />
         </div>
-        <button
-          onClick={() => setTagsExpanded(!tagsExpanded)}
-          className={cn(
-            "mari-chrome-control mari-chrome-control--small shrink-0 whitespace-nowrap px-2 text-[0.6875rem]",
-            tagFilterActive && "mari-chrome-control--selected",
-          )}
-          title={
-            tagsExpanded
-              ? localizeUi("ui.panels.lorebookspanel.collapseTags")
-              : localizeUi("ui.panels.lorebookspanel.expandTags")
-          }
-        >
-          <Tag size="0.6875rem" />
-          {localizeUi("ui.characters.metadatatab.tags")}
-          {tagsExpanded ? <ChevronUp size="0.625rem" /> : <ChevronDown size="0.625rem" />}
-        </button>
+        {allTags.length > 0 && (
+          <TagFilterPicker
+            tags={allTags}
+            includedTags={includedTagValues}
+            excludedTags={excludedTagValues}
+            matchMode={tagMode}
+            onChange={handleTagFilterChange}
+            onMatchModeChange={setTagMode}
+            onDeleteTag={handleDeleteTag}
+            triggerClassName="mari-chrome-control mari-chrome-control--small shrink-0 whitespace-nowrap px-2 text-[0.6875rem]"
+            triggerData={{ "data-lorebook-tag-filter-trigger": "" }}
+          />
+        )}
       </div>
 
       <div className="hidden flex-wrap gap-1 md:flex">
@@ -1119,86 +1185,46 @@ export function LorebooksPanel() {
             </button>
           );
         })}
-        <button
-          onClick={() => setTagsExpanded(!tagsExpanded)}
-          className={cn(
-            "mari-chrome-control mari-chrome-control--small whitespace-nowrap text-[0.6875rem]",
-            tagFilterActive && "mari-chrome-control--selected",
-          )}
-          title={
-            tagsExpanded
-              ? localizeUi("ui.panels.lorebookspanel.collapseTags")
-              : localizeUi("ui.panels.lorebookspanel.expandTags")
-          }
-        >
-          <Tag size="0.6875rem" />
-          {localizeUi("ui.characters.metadatatab.tags")}
-          {tagsExpanded ? <ChevronUp size="0.625rem" /> : <ChevronDown size="0.625rem" />}
-        </button>
+        {allTags.length > 0 && (
+          <TagFilterPicker
+            tags={allTags}
+            includedTags={includedTagValues}
+            excludedTags={excludedTagValues}
+            matchMode={tagMode}
+            onChange={handleTagFilterChange}
+            onMatchModeChange={setTagMode}
+            onDeleteTag={handleDeleteTag}
+            triggerClassName="mari-chrome-control mari-chrome-control--small whitespace-nowrap text-[0.6875rem]"
+            triggerData={{ "data-lorebook-tag-filter-trigger": "" }}
+          />
+        )}
       </div>
 
-      {tagsExpanded && (
-        <div className="flex flex-wrap items-center gap-1">
-          {tagFilterActive && (
+      <div className="hidden flex-wrap items-center gap-1 border-t border-[var(--border)]/50 pt-1.5 md:flex">
+        {TAGGED_CATEGORIES.map((cat) => {
+          const isActive = activeCategory === cat.id;
+          return (
             <button
-              onClick={() => {
-                setActiveCategory("all");
-                setActiveTag(null);
-              }}
-              className="mari-chrome-control mari-chrome-control--compact mari-chrome-control--danger"
-            >
-              <X size="0.5rem" /> {localizeUi("lorebook.editor.batch.clear")}
-            </button>
-          )}
-          {TAGGED_CATEGORIES.map((cat) => {
-            const isActive = activeCategory === cat.id;
-            return (
-              <button
-                key={cat.id}
-                type="button"
-                onClick={() => setActiveCategory(isActive ? "all" : cat.id)}
-                className={cn(
-                  "mari-chrome-control mari-chrome-control--compact hidden cursor-pointer md:inline-flex",
-                  isActive && "mari-chrome-control--selected",
-                )}
-              >
-                {cat.label}
-              </button>
-            );
-          })}
-          {allTags.map((tag) => (
-            <div
-              key={tag}
-              role="button"
-              tabIndex={0}
-              onClick={() => setActiveTag(activeTag === tag ? null : tag)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  setActiveTag(activeTag === tag ? null : tag);
-                }
-              }}
+              key={cat.id}
+              type="button"
+              onClick={() => setActiveCategory(isActive ? "all" : cat.id)}
               className={cn(
-                "mari-chrome-control mari-chrome-control--compact group/tag cursor-pointer whitespace-nowrap",
-                activeTag === tag && "mari-chrome-control--selected",
+                "mari-chrome-control mari-chrome-control--compact cursor-pointer",
+                isActive && "mari-chrome-control--selected",
               )}
             >
-              {tag}
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleDeleteTag(tag);
-                }}
-                className="ml-0.5 rounded-full p-0.5 transition-colors hover:bg-[var(--destructive)]/20 hover:text-[var(--destructive)]"
-                title={localizeUi("ui.panels.characterspanel.deleteTagValue1", { value1: tag })}
-              >
-                <X size="0.5rem" />
-              </button>
-            </div>
-          ))}
-        </div>
-      )}
+              {cat.label}
+            </button>
+          );
+        })}
+      </div>
+
+      <TagFilterActiveChips
+        includedTags={includedTagValues}
+        excludedTags={excludedTagValues}
+        matchMode={tagMode}
+        onChange={handleTagFilterChange}
+      />
 
       <LorebookSetsSection />
 
@@ -1278,6 +1304,14 @@ export function LorebooksPanel() {
         <SelectionActionBar
           placement="panel"
           selectedCount={selectedLorebookIds.size}
+          allSelected={sorted.length > 0 && sorted.every((lb) => selectedLorebookIds.has(lb.id))}
+          onToggleSelectAll={() => {
+            if (sorted.length > 0 && sorted.every((lb) => selectedLorebookIds.has(lb.id))) {
+              setSelectedLorebookIds(new Set());
+            } else {
+              setSelectedLorebookIds(new Set(sorted.map((lb) => lb.id)));
+            }
+          }}
           secondaryActions={
             <>
               <LorebookSelectionEnableActions selectedIds={selectedLorebookIds} />
@@ -1293,11 +1327,76 @@ export function LorebooksPanel() {
               </button>
             </>
           }
-          onExport={() => void handleExportSelected()}
+          onExport={() => {
+            setPendingExportIds(null);
+            setExportDialogOpen(true);
+          }}
           onDelete={handleDeleteSelected}
+          onDone={exitSelectionMode}
           exporting={exportingSelected}
         />
       )}
+      <ImportExportModal
+        open={importExportOpen}
+        onClose={() => {
+          exportCatalogRequestIdRef.current += 1;
+          setImportExportOpen(false);
+          setExportLorebooks(null);
+          setExportCatalogLoading(false);
+          setExportCatalogError(null);
+        }}
+        title={localizeUi("ui.modals.importExport.lorebooksTitle")}
+        importDescription={localizeUi("ui.modals.importExport.lorebooksImportDescription")}
+        exportDescription={localizeUi("ui.modals.importExport.lorebooksExportDescription")}
+        items={(exportLorebooks ?? []).map((lb) => ({
+          id: lb.id,
+          name: lb.name,
+          icon: (
+            <LibraryArt src={lb.imagePath ?? null} crop={lb.imageCrop} kind="lorebook" className={LIBRARY_ROW_ART} />
+          ),
+        }))}
+        folders={lorebookFolders}
+        exportEmpty={false}
+        exportLoading={exportCatalogLoading}
+        exportError={exportCatalogError}
+        onRetryExportLoad={loadExportLorebooks}
+        onEnterExport={loadExportLorebooks}
+        onImport={() => openModal("import-lorebook")}
+        onExport={(ids) => {
+          setPendingExportIds(ids);
+          setExportDialogOpen(true);
+        }}
+        exporting={exportingSelected}
+      />
+      <ExportFormatDialog
+        open={exportDialogOpen}
+        title={localizeUi("ui.lorebooks.lorebookeditor.exportLorebook")}
+        description={localizeUi(
+          "ui.lorebooks.lorebookeditor.nativeKeepsMarinaraFoldersAndEntryFieldsCompatibleExports",
+        )}
+        onClose={() => {
+          setExportDialogOpen(false);
+          setPendingExportIds(null);
+        }}
+        onSelect={(format) => void handleExportSelected(format, pendingExportIds ?? undefined)}
+        extraOptions={[
+          {
+            id: "markdown",
+            label: localizeUi("lorebook.textExport.markdown"),
+            icon: FileText,
+            description: localizeUi("lorebook.textExport.markdownDescription"),
+          },
+          {
+            id: "csv",
+            label: localizeUi("lorebook.textExport.csv"),
+            icon: FileSpreadsheet,
+            description: localizeUi("lorebook.textExport.csvDescription"),
+          },
+        ]}
+        onSelectExtra={(format) =>
+          void handleExportSelected(format as "markdown" | "csv", pendingExportIds ?? undefined)
+        }
+      />
     </div>
   );
 }

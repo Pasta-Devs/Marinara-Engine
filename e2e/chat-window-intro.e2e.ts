@@ -199,7 +199,8 @@ test("intro dismissal persists on the server, across modes and fresh browsers de
     });
     expect(savedImmediately).toBe(true);
     await expect.poll(async () => (await readServerSettings()).chatWindowIntroDismissed).toBe(true);
-    for (const chat of chats.slice(1)) {
+    // Ends back on the roleplay chat: the address names the open chat, so the reload below reopens it (#10436).
+    for (const chat of [...chats.slice(1), chats[0]!]) {
       await page.evaluate(async (id) => {
         const module = (await import("/src/stores/chat.store.ts" as string)) as {
           useChatStore: { getState(): { setActiveChatId(id: string): void } };

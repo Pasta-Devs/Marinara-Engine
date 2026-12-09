@@ -55,10 +55,13 @@ export interface ChatMessage {
    */
   cacheBreakpoint?: boolean;
   /**
-   * Internal: the last message of the older history part when a preset splits the history with Recent History. When
-   * the connection caches, its history cache breakpoint goes here instead of Cache depth messages back.
+   * Internal: where the older history ends when a preset splits the history with Recent History: its last message
+   * before the closing wrapper line. When the connection caches, its history cache breakpoint goes here instead of
+   * Cache depth messages back.
    */
   historyCacheBreakpoint?: boolean;
+  /** Internal: which history marker sends this message when Recent History splits the history. */
+  historyPart?: "past" | "recent";
   /**
    * Internal: Past Events, kept as its own leading system message on a caching connection. Its text changes when a
    * summary is saved, so a cache breakpoint ends the fixed system prompt right before it.

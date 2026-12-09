@@ -11,6 +11,10 @@ export type GenerationPromptMessage = {
   historyPart?: "past" | "recent";
   /** Another speaker's history reply sent with the user role; context fitting never takes it for the person's turn. */
   scopedToUserRole?: boolean;
+  /** The end of the cacheable older history in a split history (see assembler.tagSectionsBetweenHistoryParts). */
+  historyCacheBreakpoint?: boolean;
+  /** Past Events starting its own system message, so a caching request keeps what comes before it cached. */
+  summaryCacheSegment?: boolean;
   characterId?: string | null;
   personaSnapshotName?: string | null;
   hiddenFromAICharacterIds?: string[];

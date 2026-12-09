@@ -277,6 +277,7 @@ export function PickerListWindow({
   onToggle,
   onAdd,
   onClose,
+  showSelectedPills,
   searchLabel,
   emptyLabel,
   noMatchesLabel,
@@ -291,6 +292,8 @@ export function PickerListWindow({
   /** "Add all" on a folder, with the ids of that folder not yet selected. */
   onAdd: (ids: string[]) => void;
   onClose: () => void;
+  /** Shows a removable pills strip of selected items above the list, like CharacterPickerList. */
+  showSelectedPills?: boolean;
 }) {
   const count = selectedIds.filter((id) => items.some((item) => item.id === id)).length;
   return (
@@ -300,6 +303,7 @@ export function PickerListWindow({
         folders={folders ?? []}
         selectedIds={selectedIds}
         multiple
+        showSelectedPills={showSelectedPills}
         onToggle={onToggle}
         onPickGroup={onAdd}
         searchLabel={searchLabel}

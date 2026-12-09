@@ -16387,7 +16387,7 @@ test("Conversation Agents exposes matching collapsible command and feature setti
     expect(clientLoadAttempts).toBe(2);
 
     await page.evaluate((chatId) => localStorage.setItem("marinara-active-chat-id", chatId), otherChat.id);
-    await page.reload();
+    await page.goto(`/?chat=${otherChat.id}`);
     await page.getByRole("button", { name: "Chat settings" }).click();
     drawer = page.locator(".mari-chat-settings-drawer");
     await openAgentsSection();
@@ -16400,7 +16400,7 @@ test("Conversation Agents exposes matching collapsible command and feature setti
     await expect(otherCallsSettings.getByRole("button", { name: "Audio/Video Calls", exact: true })).toBeVisible();
 
     await page.evaluate((chatId) => localStorage.setItem("marinara-active-chat-id", chatId), chat.id);
-    await page.reload();
+    await page.goto(`/?chat=${chat.id}`);
     await page.getByRole("button", { name: "Chat settings" }).click();
     drawer = page.locator(".mari-chat-settings-drawer");
     await openAgentsSection();
@@ -17588,7 +17588,7 @@ test("Roleplay and Game chat settings link empty agent libraries to Download Age
     await page.goto("/");
     for (const chat of chats) {
       await page.evaluate((chatId) => localStorage.setItem("marinara-active-chat-id", chatId), chat.id);
-      await page.reload();
+      await page.goto(`/?chat=${chat.id}`);
       await page.getByRole("button", { name: "Chat settings" }).click();
       const drawer = page.locator(".mari-chat-settings-drawer");
       await expect(drawer, `${chat.mode} Chat settings drawer should open`).toBeVisible();
@@ -17757,7 +17757,7 @@ test("Illustrator and Storyboard keep separate visual settings cards while agent
     await expect(removeButton).toHaveCount(0);
 
     await page.evaluate((chatId) => localStorage.setItem("marinara-active-chat-id", chatId), gameChat.id);
-    await page.reload();
+    await page.goto(`/?chat=${gameChat.id}`);
     drawer = await openAgentsSection();
 
     const gameIllustratorCard = drawer.locator(`#chat-settings-agent-menu-${gameChat.id}-illustrator`);
@@ -18019,7 +18019,7 @@ test("World Maps stays in Agents and Chat settings", async ({ page, request }, t
 
     for (const chat of chats) {
       await page.evaluate((chatId) => localStorage.setItem("marinara-active-chat-id", chatId), chat.id);
-      await page.reload();
+      await page.goto(`/?chat=${chat.id}`);
       await page.getByRole("button", { name: "Chat settings" }).click();
       const drawer = page.locator(".mari-chat-settings-drawer");
       await expect(drawer).toBeVisible();
@@ -23641,28 +23641,56 @@ test("mobile chat composer follows the visual viewport above the software keyboa
   }
 });
 
-test("a ?chat= launch link opens that chat once and leaves the address clean", async ({ page }) => {
-  // #9752: a tapped push notification opens Marinara at /?chat=<id>.
-  const response = await page.request.post("/api/chats", { data: { name: "Launch link chat", mode: "conversation" } });
-  expect(response.ok()).toBeTruthy();
-  const chat = (await response.json()) as { id: string };
+test("the address names the open chat, and a ?chat= link opens that chat", async ({ page }) => {
+  // #9752: a tapped push notification opens Marinara at /?chat=<id>. #10436: the address keeps naming the open chat,
+  // so a reload, bookmark or shared link opens it again.
+  const [first, second] = await Promise.all(
+    ["Launch link chat", "Second link chat"].map(async (name) => {
+      const response = await page.request.post("/api/chats", { data: { name, mode: "conversation" } });
+      expect(response.ok()).toBeTruthy();
+      return (await response.json()) as { id: string };
+    }),
+  );
   const activeChatId = () =>
     page.evaluate(async () => {
       const { useChatStore } = await import("/src/stores/chat.store.ts" as string);
       return useChatStore.getState().activeChatId as string | null;
     });
+  const addressChat = () => new URL(page.url()).searchParams.get("chat");
   try {
-    await page.goto(`/?chat=${chat.id}`);
+    await page.goto(`/?chat=${first!.id}`);
     await expect(page.locator('[data-component="AppShell"]')).toBeVisible();
-    await expect.poll(activeChatId).toBe(chat.id);
-    await expect.poll(() => new URL(page.url()).search).toBe("");
+    await expect.poll(activeChatId).toBe(first!.id);
+    await expect.poll(addressChat).toBe(first!.id);
+
+    // Switch chats under an overlay, then press Back: Back lands on the entry under the overlay's back entry,
+    // written while the first chat was open, and the address still names the second.
+    await page.evaluate(async () => {
+      const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+      useUIStore.getState().openModal("activity-overview");
+    });
+    await page.waitForFunction(() => (history.state as { marinaraOverlay?: unknown } | null)?.marinaraOverlay === true);
+    await page.evaluate(async (chatId) => {
+      const { useChatStore } = await import("/src/stores/chat.store.ts" as string);
+      useChatStore.getState().setActiveChatId(chatId);
+    }, second!.id);
+    await expect.poll(addressChat).toBe(second!.id);
+    await page.goBack();
+    await page.waitForFunction(() => (history.state as { marinaraOverlay?: unknown } | null)?.marinaraOverlay !== true);
+    await expect.poll(addressChat).toBe(second!.id);
+
+    await page.reload();
+    await expect(page.locator('[data-component="AppShell"]')).toBeVisible();
+    await expect.poll(activeChatId).toBe(second!.id);
 
     await page.goto("/?chat=no-such-chat");
     await expect(page.locator('[data-component="AppShell"]')).toBeVisible();
-    await expect.poll(() => new URL(page.url()).search).toBe("");
-    expect(await activeChatId()).not.toBe("no-such-chat");
+    await expect.poll(addressChat).toBe(second!.id);
+    expect(await activeChatId()).toBe(second!.id);
   } finally {
-    await page.request.delete(`/api/chats/${chat.id}`).catch(() => undefined);
+    await Promise.all(
+      [first, second].map((chat) => page.request.delete(`/api/chats/${chat!.id}`).catch(() => undefined)),
+    );
   }
 });
 
@@ -23877,7 +23905,7 @@ test("mobile composers preserve history position and restore focus in Conversati
       await page.evaluate((chatId) => {
         localStorage.setItem("marinara-active-chat-id", chatId);
       }, chat.id);
-      await page.reload();
+      await page.goto(`/?chat=${chat.id}`);
 
       const transcript = page.locator(".mari-messages-scroll:visible").first();
       await expect(page.locator(`[data-chat-mode="${mode}"]`)).toBeVisible();

@@ -171,6 +171,14 @@ try {
   assert.deepEqual(ids(modernAu).sort(), ["tag-search-target-a", "tag-search-target-b"]);
   assert.equal(modernAu.total, 2);
   assert.equal(ids(await catalog("", "&tag=Genshin&tag=FATUI%2C%20HARBINGER"))[0], "tag-search-target-a");
+  const allMatch = await catalog("", "&tag=Genshin&tag=Modern%20AU&tagMode=all");
+  assert.deepEqual(ids(allMatch).sort(), ["tag-search-target-a", "tag-search-target-b"]);
+  assert.equal(allMatch.total, 2);
+  const anyMatch = await catalog("", "&tag=Genshin&tag=Modern%20AU&tagMode=any");
+  assert.ok(anyMatch.total > 2, "tagMode=any should also include cards with only one of the tags");
+  assert.deepEqual(ids(await catalog("", "&tag=Genshin&tag=Modern%20AU&tagMode=all&excludeTag=Fatui%2C%20Harbinger")), [
+    "tag-search-target-b",
+  ]);
   assert.deepEqual(ids(await catalog("Target", "&excludeTag=Fatui%2C%20Harbinger")), ["tag-search-target-b"]);
   await db.insert(characterGroups).values({
     id: "tag-search-folder",

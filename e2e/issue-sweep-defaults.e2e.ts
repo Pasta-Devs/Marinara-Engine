@@ -254,7 +254,7 @@ for (const theme of ["dark", "light"] as const) {
         await expect(page.getByRole("button", { name: "Close chat settings", exact: true })).toBeVisible();
         const nextId = await create("Fresh setup");
         await page.evaluate((id) => localStorage.setItem("marinara-active-chat-id", id), nextId);
-        await page.reload();
+        await page.goto(`/?chat=${nextId}`);
         await open();
         await expect(nameInput).toHaveValue("Fresh setup");
         await lastStep();

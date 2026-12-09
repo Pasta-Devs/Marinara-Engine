@@ -112,7 +112,10 @@ import {
   type CustomToolImportReview,
 } from "../../lib/custom-tool-transfer";
 import { collectFolderPackageEntries, type FolderPackageImportEntry } from "../../lib/folder-package-transfer";
-import { isZipFile, readTextFilesFromZip } from "../../lib/read-zip-text";
+import { formatZipReadError, isZipFile, readFilesFromZip, readTextFilesFromZip } from "../../lib/read-zip-text";
+import { ImportFileModal, type ImportFileResult } from "../modals/ImportFileModal";
+import { ImportExportModal } from "../modals/ImportExportModal";
+import { LIBRARY_ROW_ART, LibraryArt } from "../ui/LibraryPickers";
 import { SettingsSwitch } from "./settings/SettingControls";
 import { PausableLibraryFolder, useLibraryMoveMenu, type EditingLibraryFolder } from "./PausableLibraryFolder";
 import {
@@ -411,6 +414,7 @@ export function PresetsPanel() {
   const selectionMode = selectionTarget === "presets";
   const [selectedPresetIds, setSelectedPresetIds] = useState<Set<string>>(new Set());
   const [exportingSelected, setExportingSelected] = useState(false);
+  const [presetImportExportOpen, setPresetImportExportOpen] = useState(false);
   const [movingSelected, setMovingSelected] = useState(false);
   const [regexImportError, setRegexImportError] = useState<string | null>(null);
   const [regexImportWarning, setRegexImportWarning] = useState<string | null>(null);
@@ -647,7 +651,10 @@ export function PresetsPanel() {
     if (ids.length === 0) return;
     setExportingSelected(true);
     try {
-      const saveStatus = await api.downloadPost("/prompts/export-bulk", { ids }, "marinara-presets.zip");
+      const saveStatus =
+        ids.length === 1
+          ? await api.download(`/prompts/${ids[0]}/export`, "preset.marinara.json")
+          : await api.downloadPost("/prompts/export-bulk", { ids }, "marinara-presets.zip");
       if (saveStatus === "saved")
         toast.success(
           localizeUi("ui.panels.presetspanel.exportedValue1PresetValue2", {
@@ -707,77 +714,126 @@ export function PresetsPanel() {
   );
 
   const handleImportRegex = useCallback(
-    async (event: ChangeEvent<HTMLInputElement>) => {
+    async (files: File[]): Promise<ImportFileResult[]> => {
       setRegexImportError(null);
       setRegexImportWarning(null);
       setRegexImportSuccess(null);
-      const file = event.target.files?.[0];
-      if (!file) return;
-
-      try {
-        const text = await file.text();
-        const parsed = JSON.parse(text);
-        const entries = getImportEntries(parsed, ["regexScripts", "regexes", "scripts"]);
-        if (entries.length === 0) throw new Error("No regex scripts found in file");
-
-        let imported = 0;
-        const failed: string[] = [];
-        const warnings: string[] = [];
-        const orderBase = getNextRegexOrderBase((regexScripts ?? []) as RegexScriptRow[]);
-        for (const [index, entry] of entries.entries()) {
-          const unsupportedPlacements = getUnsupportedStRegexPlacements(entry);
-          const normalized = normalizeRegexImportEntry(entry, orderBase + index);
-          if (!normalized) {
-            const skipReason = regexImportSkipReason(entry);
-            failed.push(
-              translate("ui.regex.importEntryRejected", {
-                number: index + 1,
-                reason: skipReason ?? translate("ui.regex.importEntryMissingFields"),
-              }),
-            );
-            continue;
-          }
+      const nextResults: ImportFileResult[] = [];
+      const expandedFiles: File[] = [];
+      for (const file of files) {
+        if (isZipFile(file)) {
           try {
-            await importRegexScript.mutateAsync(normalized);
-            imported++;
-            if (!isPatternSafe(normalized.findRegex.replace(/\{\{[^}]*\}\}/g, "x"))) {
-              warnings.push(
-                localizeUi("ui.regex.importUnsafePatternWarning", {
-                  value1: index + 1,
-                  value2: normalized.name,
-                }),
-              );
-            }
-            if (unsupportedPlacements.length > 0) {
-              warnings.push(
-                localizeUi("ui.panels.presetspanel.ignoredUnsupportedRegexPlacements", {
-                  value1: index + 1,
-                  value2: unsupportedPlacements.join(", "),
-                }),
-              );
+            const unpacked = await readFilesFromZip(file, [".json"]);
+            if (unpacked.length === 0) {
+              nextResults.push({
+                filename: file.name,
+                success: false,
+                message: localizeUi("ui.modals.import.zipNoMatchingFiles"),
+              });
+            } else {
+              expandedFiles.push(...unpacked);
             }
           } catch (error) {
-            failed.push(`Entry ${index + 1} (${normalized.name}): ${describeImportError(error)}`);
+            nextResults.push({
+              filename: file.name,
+              success: false,
+              message: formatZipReadError(error, localizeUi),
+            });
           }
+        } else {
+          expandedFiles.push(file);
         }
-
-        if (imported > 0) {
-          setRegexImportSuccess(`Imported ${imported} regex script${imported === 1 ? "" : "s"}.`);
-        }
-        if (failed.length > 0) {
-          setRegexImportError(`Skipped ${failed.length} regex script${failed.length === 1 ? "" : "s"}. ${failed[0]}`);
-        }
-        if (warnings.length > 0) {
-          setRegexImportWarning(warnings.join(" "));
-        }
-        if (imported === 0 && failed.length === 0) {
-          setRegexImportError("No valid regex scripts found in file.");
-        }
-      } catch (error) {
-        setRegexImportError(error instanceof Error ? error.message : "Failed to import regex scripts");
       }
 
-      event.target.value = "";
+      const allWarnings: string[] = [];
+      let orderBase = getNextRegexOrderBase((regexScripts ?? []) as RegexScriptRow[]);
+      for (const file of expandedFiles) {
+        try {
+          const text = await file.text();
+          const parsed = JSON.parse(text);
+          const entries = getImportEntries(parsed, ["regexScripts", "regexes", "scripts"]);
+          if (entries.length === 0) throw new Error(localizeUi("ui.panels.regexsection.noScriptsFound"));
+
+          let imported = 0;
+          let maxSavedOrder = orderBase - 1;
+          const failed: string[] = [];
+          const warnings: string[] = [];
+          for (const [index, entry] of entries.entries()) {
+            const unsupportedPlacements = getUnsupportedStRegexPlacements(entry);
+            const normalized = normalizeRegexImportEntry(entry, orderBase + index);
+            if (!normalized) {
+              const skipReason = regexImportSkipReason(entry);
+              failed.push(
+                translate("ui.regex.importEntryRejected", {
+                  number: index + 1,
+                  reason: skipReason ?? translate("ui.regex.importEntryMissingFields"),
+                }),
+              );
+              continue;
+            }
+            try {
+              await importRegexScript.mutateAsync(normalized);
+              imported++;
+              if (typeof normalized.order === "number" && normalized.order > maxSavedOrder) {
+                maxSavedOrder = normalized.order;
+              }
+              if (!isPatternSafe(normalized.findRegex.replace(/\{\{[^}]*\}\}/g, "x"))) {
+                warnings.push(
+                  localizeUi("ui.regex.importUnsafePatternWarning", {
+                    value1: index + 1,
+                    value2: normalized.name,
+                  }),
+                );
+              }
+              if (unsupportedPlacements.length > 0) {
+                warnings.push(
+                  localizeUi("ui.panels.presetspanel.ignoredUnsupportedRegexPlacements", {
+                    value1: index + 1,
+                    value2: unsupportedPlacements.join(", "),
+                  }),
+                );
+              }
+            } catch (error) {
+              failed.push(
+                localizeUi("ui.panels.regexsection.importEntryFailed", {
+                  number: index + 1,
+                  name: normalized.name,
+                  error: describeImportError(error),
+                }),
+              );
+            }
+          }
+          orderBase = Math.max(orderBase + entries.length, maxSavedOrder + 1);
+          allWarnings.push(...warnings);
+
+          if (imported > 0) {
+            nextResults.push({
+              filename: file.name,
+              success: true,
+              message:
+                failed.length > 0
+                  ? localizeUi("ui.panels.regexsection.importedWithSkipped", { imported, skipped: failed.length })
+                  : localizeUi("ui.panels.regexsection.importedCount", { count: imported }),
+              details: [...warnings, ...failed],
+            });
+          } else {
+            nextResults.push({
+              filename: file.name,
+              success: false,
+              message: failed[0] ?? localizeUi("ui.panels.regexsection.noValidScriptsFound"),
+              details: failed.slice(1),
+            });
+          }
+        } catch (error) {
+          nextResults.push({
+            filename: file.name,
+            success: false,
+            message: error instanceof Error ? error.message : localizeUi("ui.panels.regexsection.importFailed"),
+          });
+        }
+      }
+      if (allWarnings.length > 0) setRegexImportWarning(allWarnings.join(" "));
+      return nextResults;
     },
     [importRegexScript, localizeUi, regexScripts],
   );
@@ -821,56 +877,70 @@ export function PresetsPanel() {
   );
 
   const handleImportFunctions = useCallback(
-    async (event: ChangeEvent<HTMLInputElement>) => {
+    async (files: File[]): Promise<ImportFileResult[]> => {
       setFunctionImportError(null);
       setFunctionImportSuccess(null);
       setFunctionImportReviews([]);
-      const file = event.target.files?.[0];
-      if (!file) return;
+      const nextResults: ImportFileResult[] = [];
+      const allReviews: CustomToolImportReview[] = [];
 
-      try {
-        const entries: FolderPackageImportEntry[] = isZipFile(file)
-          ? collectFolderPackageEntries(await readTextFilesFromZip(file), {
-              rootFilenames: ["marinara-functions.json"],
-              collectionKeys: ["functions", "customTools", "tools"],
-            })
-          : getImportEntries(JSON.parse(await file.text()), ["functions", "customTools", "tools"]).map(
-              (raw): FolderPackageImportEntry => ({
-                raw,
-                path: file.name,
-                basePath: "",
-                resolveTextFile: () => null,
-              }),
-            );
-        if (entries.length === 0) {
-          throw new Error(localizeUi("ui.panels.functionssection.noFunctionsFoundInFile"));
-        }
+      for (const file of files) {
+        try {
+          const entries: FolderPackageImportEntry[] = isZipFile(file)
+            ? collectFolderPackageEntries(await readTextFilesFromZip(file), {
+                rootFilenames: ["marinara-functions.json"],
+                collectionKeys: ["functions", "customTools", "tools"],
+              })
+            : getImportEntries(JSON.parse(await file.text()), ["functions", "customTools", "tools"]).map(
+                (raw): FolderPackageImportEntry => ({
+                  raw,
+                  path: file.name,
+                  basePath: "",
+                  resolveTextFile: () => null,
+                }),
+              );
+          if (entries.length === 0) {
+            throw new Error(localizeUi("ui.panels.functionssection.noFunctionsFoundInFile"));
+          }
 
-        const { imported, failed, reviews } = await importCustomToolEntries(entries, createCustomTool);
-        setFunctionImportReviews(reviews);
+          const { imported, failed, reviews } = await importCustomToolEntries(entries, createCustomTool);
+          allReviews.push(...reviews);
 
-        if (imported === 0 && failed.length === 0) {
-          throw new Error(localizeUi("ui.panels.functionssection.noValidFunctionsFoundInFile"));
+          if (imported > 0) {
+            nextResults.push({
+              filename: file.name,
+              success: true,
+              message: localizeUi("ui.panels.functionssection.importedFunctions", { count: imported }),
+              details: failed,
+            });
+          } else {
+            nextResults.push({
+              filename: file.name,
+              success: false,
+              message:
+                failed.length > 0
+                  ? localizeUi("ui.panels.functionssection.failedFunctions", {
+                      count: failed.length,
+                      error: failed[0],
+                    })
+                  : localizeUi("ui.panels.functionssection.noValidFunctionsFoundInFile"),
+            });
+          }
+        } catch (error) {
+          nextResults.push({
+            filename: file.name,
+            success: false,
+            message: isZipFile(file)
+              ? formatZipReadError(error, localizeUi)
+              : error instanceof Error
+                ? error.message
+                : localizeUi("ui.panels.functionssection.failedToImportFunctions"),
+          });
         }
-
-        if (imported > 0) {
-          setFunctionImportSuccess(localizeUi("ui.panels.functionssection.importedFunctions", { count: imported }));
-        }
-        if (failed.length > 0) {
-          setFunctionImportError(
-            localizeUi("ui.panels.functionssection.failedFunctions", {
-              count: failed.length,
-              error: failed[0],
-            }),
-          );
-        }
-      } catch (error) {
-        setFunctionImportError(
-          error instanceof Error ? error.message : localizeUi("ui.panels.functionssection.failedToImportFunctions"),
-        );
       }
 
-      event.target.value = "";
+      setFunctionImportReviews(allReviews);
+      return nextResults;
     },
     [createCustomTool, localizeUi],
   );
@@ -1640,9 +1710,10 @@ export function PresetsPanel() {
           onClick: () => openModal("create-preset"),
         }}
         importAction={{
-          label: localizeUi("ui.panels.presetspanel.importPreset"),
-          title: localizeUi("ui.chat.chatbranchselector.import"),
-          onClick: () => openModal("import-preset"),
+          label: localizeUi("ui.modals.importExport.presetsTitle"),
+          title: localizeUi("ui.modals.importExport.presetsTitle"),
+          unified: true,
+          onClick: () => setPresetImportExportOpen(true),
         }}
         select={{
           active: selectionMode,
@@ -1695,19 +1766,6 @@ export function PresetsPanel() {
       />
 
       <div className="flex flex-col gap-1">
-        {selectionMode && (
-          <label className="mb-2 flex min-h-11 cursor-pointer items-center gap-2 px-2 text-xs">
-            <Checkbox
-              checked={sortedPresets.length > 0 && sortedPresets.every((preset) => selectedPresetIds.has(preset.id))}
-              disabled={exportingSelected || sortedPresets.length === 0}
-              onChange={(event) =>
-                setSelectedPresetIds(new Set(event.target.checked ? sortedPresets.map((preset) => preset.id) : []))
-              }
-              className="h-4 w-4 accent-[var(--primary)]"
-            />
-            {localizeUi("ui.panels.presetspanel.selectAllPresets")}
-          </label>
-        )}
         {builtInPresets.length > 0 && (
           <div className="stagger-children flex flex-col gap-1 rounded-xl transition-colors">
             {builtInPresets.map(renderPresetRow)}
@@ -1784,6 +1842,14 @@ export function PresetsPanel() {
         <SelectionActionBar
           placement="panel"
           selectedCount={selectedPresetIds.size}
+          allSelected={sortedPresets.length > 0 && sortedPresets.every((preset) => selectedPresetIds.has(preset.id))}
+          onToggleSelectAll={() => {
+            if (sortedPresets.length > 0 && sortedPresets.every((preset) => selectedPresetIds.has(preset.id))) {
+              setSelectedPresetIds(new Set());
+            } else {
+              setSelectedPresetIds(new Set(sortedPresets.map((preset) => preset.id)));
+            }
+          }}
           extraAction={
             <button
               type="button"
@@ -1798,9 +1864,26 @@ export function PresetsPanel() {
           }
           onExport={() => void handleExportSelected()}
           onDelete={handleDeleteSelected}
+          onDone={exitSelectionMode}
           exporting={exportingSelected}
         />
       )}
+      <ImportExportModal
+        open={presetImportExportOpen}
+        onClose={() => setPresetImportExportOpen(false)}
+        title={localizeUi("ui.modals.importExport.presetsTitle")}
+        importDescription={localizeUi("ui.modals.importExport.presetsImportDescription")}
+        exportDescription={localizeUi("ui.modals.importExport.presetsExportDescription")}
+        items={(presets ?? []).map((preset) => ({
+          id: preset.id,
+          name: preset.name,
+          icon: <LibraryArt src={resolvePresetArtwork(preset)} kind="preset" className={LIBRARY_ROW_ART} />,
+        }))}
+        folders={presetFolders}
+        onImport={() => openModal("import-preset")}
+        onExport={(ids) => void exportPresetIds(ids)}
+        exporting={exportingSelected}
+      />
     </>
   );
 
@@ -1942,7 +2025,7 @@ function RegexSection({
   selectionMode: boolean;
   setSelectionMode: (enabled: boolean) => void;
   handleCreateRegex: () => void;
-  handleImportRegex: (event: ChangeEvent<HTMLInputElement>) => void;
+  handleImportRegex: (files: File[]) => Promise<ImportFileResult[]>;
   handleExportRegex: (scripts?: RegexScriptRow[]) => void;
   regexImportError: string | null;
   regexImportWarning: string | null;
@@ -1977,6 +2060,8 @@ function RegexSection({
   const setScriptsEnabled = useSetRegexScriptsEnabled();
   const [search, setSearch] = useState("");
   const [movingSelected, setMovingSelected] = useState(false);
+  const [regexImportOpen, setRegexImportOpen] = useState(false);
+  const [regexImportExportOpen, setRegexImportExportOpen] = useState(false);
   const busy = deleting || setScriptsEnabled.isPending || moveScripts.isPending || movingSelected;
   const flat = showExecutionOrder || folders.length === 0;
   const query = search.trim().toLowerCase();
@@ -2344,10 +2429,10 @@ function RegexSection({
           onClick: handleCreateRegex,
         }}
         importAction={{
-          label: localizeUi("ui.characters.characterregexsection.importRegexesFromJson"),
-          title: localizeUi("ui.characters.characterregexsection.importRegexesFromJson"),
-          accept: "application/json",
-          onChange: handleImportRegex,
+          label: localizeUi("ui.modals.importExport.regexesTitle"),
+          title: localizeUi("ui.modals.importExport.regexesTitle"),
+          unified: true,
+          onClick: () => setRegexImportExportOpen(true),
         }}
         select={{
           active: selectionMode,
@@ -2418,19 +2503,6 @@ function RegexSection({
         )}
         {regexImportWarning && <div className="mb-1 px-1 text-xs text-amber-500">{regexImportWarning}</div>}
         {regexImportSuccess && <div className="mb-1 px-1 text-xs text-green-500">{regexImportSuccess}</div>}
-        {selectionMode && (
-          <label className="mb-2 flex min-h-11 cursor-pointer items-center gap-2 px-2 text-xs">
-            <Checkbox
-              checked={visibleScripts.length > 0 && visibleScripts.every((script) => selectedIds.has(script.id))}
-              disabled={busy}
-              onChange={(event) =>
-                setSelectedIds(new Set(event.target.checked ? visibleScripts.map((script) => script.id) : []))
-              }
-              className="h-4 w-4 accent-[var(--primary)]"
-            />
-            {localizeUi("regex.bulk.selectAll")}
-          </label>
-        )}
         {sortedRegexScripts.length === 0 && folders.length === 0 ? (
           <p className="mari-chrome-text-muted px-1 py-2 text-[0.625rem]">
             {localizeUi("ui.panels.regexsection.noRegexesYet")}
@@ -2467,10 +2539,23 @@ function RegexSection({
           <SelectionActionBar
             placement="panel"
             selectedCount={selectedScripts.length}
+            allSelected={visibleScripts.length > 0 && visibleScripts.every((script) => selectedIds.has(script.id))}
+            onToggleSelectAll={() => {
+              if (visibleScripts.length > 0 && visibleScripts.every((script) => selectedIds.has(script.id))) {
+                setSelectedIds(new Set());
+              } else {
+                setSelectedIds(new Set(visibleScripts.map((script) => script.id)));
+              }
+            }}
             onExport={() => handleExportRegex(selectedScripts)}
             onDelete={() => void deleteSelected()}
+            onDone={() => {
+              setSelectedIds(new Set());
+              setSelectionMode(false);
+            }}
             exportDisabled={busy}
             deleteDisabled={busy}
+            busy={busy}
             secondaryActions={
               <>
                 {([true, false] as const).map((enabled) => {
@@ -2518,6 +2603,32 @@ function RegexSection({
           />
         )}
         {moveMenu}
+        <ImportExportModal
+          open={regexImportExportOpen}
+          onClose={() => setRegexImportExportOpen(false)}
+          title={localizeUi("ui.modals.importExport.regexesTitle")}
+          importDescription={localizeUi("ui.modals.importExport.regexesImportDescription")}
+          exportDescription={localizeUi("ui.modals.importExport.regexesExportDescription")}
+          items={sortedRegexScripts.map((script) => ({ id: script.id, name: script.name }))}
+          folders={folders}
+          onImport={() => setRegexImportOpen(true)}
+          onExport={(ids) => {
+            const idSet = new Set(ids);
+            handleExportRegex(sortedRegexScripts.filter((script) => idSet.has(script.id)));
+          }}
+        />
+        <ImportFileModal
+          open={regexImportOpen}
+          onClose={() => setRegexImportOpen(false)}
+          title={localizeUi("ui.characters.characterregexsection.importRegexesFromJson")}
+          prompt={localizeUi("ui.modals.import.dropRegexFiles")}
+          accept=".json,.zip,application/json,application/zip"
+          badges={[
+            { label: localizeUi("ui.modals.importcharactermodal.json") },
+            { label: localizeUi("ui.modals.import.zip") },
+          ]}
+          onImportFiles={handleImportRegex}
+        />
       </div>
     </>
   );
@@ -2549,7 +2660,7 @@ function FunctionsSection({
   customToolRows: CustomToolRow[];
   customToolCapabilities?: CustomToolCapabilities;
   handleCreateFunction: () => void;
-  handleImportFunctions: (event: ChangeEvent<HTMLInputElement>) => void;
+  handleImportFunctions: (files: File[]) => Promise<ImportFileResult[]>;
   handleExportFunctions: (tools?: CustomToolRow[]) => void;
   functionImportError: string | null;
   functionImportSuccess: string | null;
@@ -2583,6 +2694,8 @@ function FunctionsSection({
   const setToolsEnabled = useSetCustomToolsEnabled();
   const [search, setSearch] = useState("");
   const [movingSelected, setMovingSelected] = useState(false);
+  const [functionsImportOpen, setFunctionsImportOpen] = useState(false);
+  const [functionsImportExportOpen, setFunctionsImportExportOpen] = useState(false);
   const busy = deleting || setToolsEnabled.isPending || moveTools.isPending || movingSelected;
   const flat = showManualOrder || folders.length === 0;
   const query = search.trim().toLowerCase();
@@ -2949,10 +3062,10 @@ function FunctionsSection({
           onClick: handleCreateFunction,
         }}
         importAction={{
-          label: localizeUi("ui.panels.functionssection.importFunctionsFromZipOrJson"),
-          title: localizeUi("ui.panels.functionssection.importFunctionsFromZipOrJson"),
-          accept: "application/json,application/zip,.json,.zip",
-          onChange: handleImportFunctions,
+          label: localizeUi("ui.modals.importExport.toolsTitle"),
+          title: localizeUi("ui.modals.importExport.toolsTitle"),
+          unified: true,
+          onClick: () => setFunctionsImportExportOpen(true),
         }}
         select={{
           active: selectionMode,
@@ -3094,19 +3207,6 @@ function FunctionsSection({
             {localizeUi("functions.library.loadFailed")}
           </p>
         )}
-        {selectionMode && (
-          <label className="mb-2 flex min-h-11 cursor-pointer items-center gap-2 px-2 text-xs">
-            <Checkbox
-              checked={visibleTools.length > 0 && visibleTools.every((tool) => selectedIds.has(tool.id))}
-              disabled={busy}
-              onChange={(event) =>
-                setSelectedIds(new Set(event.target.checked ? visibleTools.map((tool) => tool.id) : []))
-              }
-              className="h-4 w-4 accent-[var(--primary)]"
-            />
-            {localizeUi("functions.bulk.selectAll")}
-          </label>
-        )}
         {customToolRows.length === 0 && folders.length === 0 ? (
           <p className="mari-chrome-text-muted px-1 py-2 text-[0.625rem]">
             {localizeUi("ui.panels.functionssection.noFunctionsYet")}
@@ -3143,10 +3243,23 @@ function FunctionsSection({
           <SelectionActionBar
             placement="panel"
             selectedCount={selectedTools.length}
+            allSelected={visibleTools.length > 0 && visibleTools.every((tool) => selectedIds.has(tool.id))}
+            onToggleSelectAll={() => {
+              if (visibleTools.length > 0 && visibleTools.every((tool) => selectedIds.has(tool.id))) {
+                setSelectedIds(new Set());
+              } else {
+                setSelectedIds(new Set(visibleTools.map((tool) => tool.id)));
+              }
+            }}
             onExport={() => void handleExportFunctions(selectedTools)}
             onDelete={() => void deleteSelected()}
+            onDone={() => {
+              setSelectedIds(new Set());
+              setSelectionMode(false);
+            }}
             exportDisabled={busy}
             deleteDisabled={busy}
+            busy={busy}
             secondaryActions={
               <>
                 {([true, false] as const).map((enabled) => {
@@ -3194,6 +3307,32 @@ function FunctionsSection({
           />
         )}
         {moveMenu}
+        <ImportExportModal
+          open={functionsImportExportOpen}
+          onClose={() => setFunctionsImportExportOpen(false)}
+          title={localizeUi("ui.modals.importExport.toolsTitle")}
+          importDescription={localizeUi("ui.modals.importExport.toolsImportDescription")}
+          exportDescription={localizeUi("ui.modals.importExport.toolsExportDescription")}
+          items={customToolRows.map((tool) => ({ id: tool.id, name: tool.name }))}
+          folders={folders}
+          onImport={() => setFunctionsImportOpen(true)}
+          onExport={(ids) => {
+            const idSet = new Set(ids);
+            void handleExportFunctions(customToolRows.filter((tool) => idSet.has(tool.id)));
+          }}
+        />
+        <ImportFileModal
+          open={functionsImportOpen}
+          onClose={() => setFunctionsImportOpen(false)}
+          title={localizeUi("ui.panels.functionssection.importFunctionsFromZipOrJson")}
+          prompt={localizeUi("ui.modals.import.dropToolFiles")}
+          accept=".json,.zip,application/json,application/zip"
+          badges={[
+            { label: localizeUi("ui.modals.importcharactermodal.json") },
+            { label: localizeUi("ui.modals.import.zip") },
+          ]}
+          onImportFiles={handleImportFunctions}
+        />
       </div>
     </>
   );

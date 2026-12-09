@@ -9,13 +9,15 @@ import { ImportRounds } from "../../lib/import-rounds";
 import { SHEET_BUTTON_PRIMARY, SHEET_BUTTON_SECONDARY } from "../ui/neutral-surface-styles";
 import { Download, FileJson, Image, CheckCircle, XCircle, BookOpen, Scissors, RefreshCw } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { characterKeys } from "../../hooks/use-characters";
+import { characterKeys, fetchAllCharacterPages, fetchPersonaList } from "../../hooks/use-characters";
 import { lorebookKeys } from "../../hooks/use-lorebooks";
 import { regexKeys } from "../../hooks/use-regex-scripts";
-import { api } from "../../lib/api-client";
+import { api, formatFirstApiValidationIssue } from "../../lib/api-client";
+import { formatZipReadError, isMarinaraPackageZip, readFilesFromZip } from "../../lib/read-zip-text";
 import {
   inspectCharacterFiles,
   isOversizedMarinaraJson,
+  MAX_CHARACTER_IMPORT_BATCH_FILES,
   type CharacterFileInspection,
   type EmbeddedLorebookImportPreview,
 } from "../../lib/character-import";
@@ -28,6 +30,7 @@ import {
   type CardUpdateRow,
   type CreatorNotesUpdate,
 } from "../characters/CardUpdateChoices";
+import { withImportTags } from "@marinara-engine/shared";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { useOverhaulLook } from "../../stores/overhaul.store";
 import { cn } from "../../lib/utils";
@@ -58,6 +61,8 @@ interface Props {
   onClose: () => void;
   /** The opener's Tag imported / Tag source choice (Settings › Data); both on when left out. */
   importTags?: ImportTagChoice;
+  /** Which library imported cards land in (defaults to "character"). */
+  library?: "character" | "persona";
 }
 
 type ImportResultRow = {
@@ -83,6 +88,46 @@ type CardUpdatePlan = {
 };
 
 const fileKey = (file: File, index: number) => `${index}:${file.name}`;
+
+/** Recognizes Chara Card V2/V3 and Risu wrapped JSON cards so flat Persona JSON with arbitrary fields stays on `/characters/personas`. */
+function isStructuredCharacterCardJson(json: Record<string, unknown>): boolean {
+  if (
+    (json.spec === "chara_card_v2" || json.spec === "chara_card_v3") &&
+    json.data &&
+    typeof json.data === "object" &&
+    !Array.isArray(json.data)
+  ) {
+    return true;
+  }
+  if (
+    (json.type === "character" || json.type === "risu") &&
+    json.data &&
+    typeof json.data === "object" &&
+    !Array.isArray(json.data)
+  ) {
+    return true;
+  }
+  return false;
+}
+
+function readCardTags(entry: Record<string, unknown>): string[] {
+  if (Array.isArray(entry.tags)) {
+    return entry.tags.filter((tag): tag is string => typeof tag === "string");
+  }
+  const rawData = entry.data;
+  if (rawData && typeof rawData === "object" && !Array.isArray(rawData)) {
+    const tags = (rawData as Record<string, unknown>).tags;
+    if (Array.isArray(tags)) return tags.filter((tag): tag is string => typeof tag === "string");
+  } else if (typeof rawData === "string") {
+    try {
+      const parsed = JSON.parse(rawData) as Record<string, unknown>;
+      if (Array.isArray(parsed?.tags)) return parsed.tags.filter((tag): tag is string => typeof tag === "string");
+    } catch {
+      // Ignore malformed cached payloads.
+    }
+  }
+  return [];
+}
 
 const TAG_IMPORT_OPTIONS: Array<{ value: TagImportMode; label: string; short: string; description: string }> = [
   {
@@ -149,8 +194,9 @@ const REGEX_SCOPE_OPTIONS: Array<{ value: RegexScriptScope; label: string; short
   },
 ];
 
-export function ImportCharacterModal({ open, onClose, importTags: initialImportTags }: Props) {
+export function ImportCharacterModal({ open, onClose, library = "character", importTags: initialImportTags }: Props) {
   const { t: localizeUi } = useUiTranslation();
+  const isPersona = library === "persona";
   const fileRef = useRef<HTMLInputElement>(null);
   const [status, setStatus] = useState<"idle" | "loading" | "done">("idle");
   const [results, setResults] = useState<ImportResultRow[]>([]);
@@ -222,8 +268,39 @@ export function ImportCharacterModal({ open, onClose, importTags: initialImportT
       const stCharacterFiles: File[] = [];
       const marinaraPayloads: Array<{ file: File; payload: Record<string, unknown> }> = [];
       const marinaraPackages: File[] = [];
+      const compatiblePersonaPayloads: Array<{ file: File; payload: Record<string, unknown> }> = [];
+      const zipErrors: ImportResultRow[] = [];
 
+      // Unpack batch-exported .zip archives into their constituent card files while keeping single .marinara / .charx
+      // packages intact.
+      const expandedFiles: File[] = [];
       for (const file of files) {
+        const lower = file.name.toLowerCase();
+        if (lower.endsWith(".zip") && !(await isMarinaraPackageZip(file))) {
+          try {
+            const unpacked = await readFilesFromZip(file, [".json", ".png", ".charx", ".marinara"]);
+            if (unpacked.length === 0) {
+              zipErrors.push({
+                filename: file.name,
+                success: false,
+                message: localizeUi("ui.modals.import.zipNoMatchingFiles"),
+              });
+            } else {
+              expandedFiles.push(...unpacked);
+            }
+          } catch (error) {
+            zipErrors.push({
+              filename: file.name,
+              success: false,
+              message: formatZipReadError(error, localizeUi),
+            });
+          }
+          continue;
+        }
+        expandedFiles.push(file);
+      }
+
+      for (const file of expandedFiles) {
         const lower = file.name.toLowerCase();
         if (lower.endsWith(".png") || lower.endsWith(".charx")) {
           stCharacterFiles.push(file);
@@ -238,14 +315,26 @@ export function ImportCharacterModal({ open, onClose, importTags: initialImportT
           continue;
         }
 
-        const text = await file.text();
-        const json = JSON.parse(text) as Record<string, unknown>;
+        let json: Record<string, unknown>;
+        try {
+          const text = await file.text();
+          json = JSON.parse(text) as Record<string, unknown>;
+        } catch (error) {
+          zipErrors.push({
+            filename: file.name,
+            success: false,
+            message: error instanceof Error ? error.message : localizeUi("ui.modals.importcharactermodal.parseFailed"),
+          });
+          continue;
+        }
         decisionImports.note(file.name, json);
         const isMarinaraEnvelope =
           json.version === 1 && typeof json.type === "string" && (json.type as string).startsWith("marinara_");
 
         if (isMarinaraEnvelope) {
           marinaraPayloads.push({ file, payload: json });
+        } else if (isPersona && !isStructuredCharacterCardJson(json)) {
+          compatiblePersonaPayloads.push({ file, payload: json });
         } else {
           stCharacterFiles.push(file);
         }
@@ -253,10 +342,12 @@ export function ImportCharacterModal({ open, onClose, importTags: initialImportT
 
       // Card files are inspected once: cards you may already have (newer releases) are asked about first, then
       // embedded lorebooks. The files keep their positions, so a choice stays with its file.
-      const stKeys = new Map(stCharacterFiles.map((file) => [file, fileKey(file, files.indexOf(file))] as const));
+      const stKeys = new Map(
+        stCharacterFiles.map((file) => [file, fileKey(file, expandedFiles.indexOf(file))] as const),
+      );
       let inspections = knownInspections;
       if (stCharacterFiles.length > 0 && (updatePlan === undefined || embeddedLorebookChoice === undefined)) {
-        inspections ??= await inspectCharacterFiles(stCharacterFiles);
+        inspections ??= await inspectCharacterFiles(stCharacterFiles, library);
       }
       if (inspections && updatePlan === undefined) {
         const rows: CardUpdateRow[] = stCharacterFiles.flatMap((file, index) => {
@@ -317,86 +408,109 @@ export function ImportCharacterModal({ open, onClose, importTags: initialImportT
           : [];
       });
 
-      const nextResults: ImportResultRow[] = skippedFiles.map((file) => ({
-        filename: file.name,
-        success: true,
-        skipped: true,
-        message: localizeUi("ui.cardUpdate.skipped"),
-      }));
+      const nextResults: ImportResultRow[] = [
+        ...zipErrors,
+        ...skippedFiles.map((file) => ({
+          filename: file.name,
+          success: true,
+          skipped: true,
+          message: localizeUi("ui.cardUpdate.skipped"),
+        })),
+      ];
       let importedLorebook = false;
 
       if (filesToImport.length > 0) {
-        const form = new FormData();
-        appendImportTags(form, importTags.choice);
-        for (const file of filesToImport) {
-          form.append("files", file);
-        }
-        if (updateTargets.length > 0) form.append("updateTargets", JSON.stringify(updateTargets));
-        // Cards you already have, added as new: the server names them "Name (2)" so the twins can be told apart.
-        const copyTargets = filesToImport.flatMap((file, index) => (decisionFor(file) === "new" ? [index] : []));
-        if (copyTargets.length > 0) form.append("copyTargets", JSON.stringify(copyTargets));
-        form.append(
-          "fileTimestamps",
-          JSON.stringify(
-            filesToImport.map((file) => ({
-              name: file.name,
-              lastModified: file.lastModified,
-            })),
-          ),
-        );
-        form.append("importEmbeddedLorebook", String(embeddedLorebookChoice !== "none"));
-        form.append("hideEmbeddedLorebook", String(embeddedLorebookChoice === "hidden"));
-        form.append("tagImportMode", tagImportMode);
-        form.append("regexScriptScope", regexScriptScope);
-        form.append("splitDescription", String(splitDescription));
+        for (let offset = 0; offset < filesToImport.length; offset += MAX_CHARACTER_IMPORT_BATCH_FILES) {
+          const chunk = filesToImport.slice(offset, offset + MAX_CHARACTER_IMPORT_BATCH_FILES);
+          const chunkUpdateTargets = updateTargets
+            .filter((target) => target.index >= offset && target.index < offset + chunk.length)
+            .map((target) => ({ ...target, index: target.index - offset }));
 
-        const batchResult = await api.upload<{
-          success: boolean;
-          results: Array<
-            {
-              filename: string;
+          const form = new FormData();
+          appendImportTags(form, importTags.choice);
+          for (const file of chunk) {
+            form.append("files", file);
+          }
+          if (chunkUpdateTargets.length > 0) form.append("updateTargets", JSON.stringify(chunkUpdateTargets));
+          // Cards you already have, added as new: the server names them "Name (2)" so the twins can be told apart.
+          const copyTargets = chunk.flatMap((file, index) => (decisionFor(file) === "new" ? [index] : []));
+          if (copyTargets.length > 0) form.append("copyTargets", JSON.stringify(copyTargets));
+          form.append(
+            "fileTimestamps",
+            JSON.stringify(
+              chunk.map((file) => ({
+                name: file.name,
+                lastModified: file.lastModified,
+              })),
+            ),
+          );
+          form.append("importEmbeddedLorebook", String(embeddedLorebookChoice !== "none"));
+          form.append("hideEmbeddedLorebook", String(embeddedLorebookChoice === "hidden"));
+          form.append("tagImportMode", tagImportMode);
+          form.append("regexScriptScope", regexScriptScope);
+          form.append("splitDescription", String(splitDescription));
+          form.append("library", library);
+
+          try {
+            const batchResult = await api.upload<{
               success: boolean;
-              characterId?: string;
-              name?: string;
-              error?: string;
-              updated?: boolean;
-              lorebookError?: string;
-              lorebook?: { lorebookId?: string; notes?: LorebookImportNote[] };
-              embeddedLorebook?: { hasEmbeddedLorebook?: boolean; skipped?: boolean; entries?: number };
-              usesDecisions?: boolean;
-              descriptionSplit?: DescriptionSplitResult;
-            } & STCharacterImportResult
-          >;
-        }>("/import/st-character/batch", form);
+              results: Array<
+                {
+                  filename: string;
+                  success: boolean;
+                  characterId?: string;
+                  name?: string;
+                  error?: string;
+                  updated?: boolean;
+                  lorebookError?: string;
+                  lorebook?: { lorebookId?: string; notes?: LorebookImportNote[] };
+                  embeddedLorebook?: { hasEmbeddedLorebook?: boolean; skipped?: boolean; entries?: number };
+                  usesDecisions?: boolean;
+                  descriptionSplit?: DescriptionSplitResult;
+                } & STCharacterImportResult
+              >;
+            }>(`/import/st-character/batch?library=${library}`, form);
 
-        for (const result of batchResult.results) {
-          decisionImports.mark(result.filename, result.usesDecisions);
-          if (result.lorebook?.lorebookId) importedLorebook = true;
-          nextResults.push({
-            filename: result.filename,
-            success: result.success,
-            message: result.success
-              ? result.updated
-                ? localizeUi(
-                    result.lorebookError ? "ui.cardUpdate.updatedLorebookFailed" : "ui.cardUpdate.updatedName",
-                    { name: result.name ?? result.filename, error: result.lorebookError },
-                  )
-                : localizeUi(
-                    result.embeddedLorebook?.skipped
-                      ? "ui.modals.importcharactermodal.importedNameWithoutLorebook"
-                      : result.lorebook?.lorebookId
-                        ? embeddedLorebookChoice === "hidden"
-                          ? "ui.modals.importcharactermodal.importedNameWithHiddenLorebook"
-                          : "ui.modals.importcharactermodal.importedNameWithLorebook"
-                        : "ui.modals.importcharactermodal.importedName",
-                    { name: result.name ?? result.filename },
-                  )
-              : (result.error ?? localizeUi("ui.modals.importcharactermodal.importFailed")),
-            characterId: result.characterId,
-            name: result.name,
-            descriptionSplit: result.success ? result.descriptionSplit : undefined,
-            details: result.success ? describeCharacterImport(result, localizeUi) : undefined,
-          });
+            for (const result of batchResult.results) {
+              decisionImports.mark(result.filename, result.usesDecisions);
+              if (result.lorebook?.lorebookId) importedLorebook = true;
+              nextResults.push({
+                filename: result.filename,
+                success: result.success,
+                message: result.success
+                  ? result.updated
+                    ? localizeUi(
+                        result.lorebookError ? "ui.cardUpdate.updatedLorebookFailed" : "ui.cardUpdate.updatedName",
+                        { name: result.name ?? result.filename, error: result.lorebookError },
+                      )
+                    : localizeUi(
+                        result.embeddedLorebook?.skipped
+                          ? "ui.modals.importcharactermodal.importedNameWithoutLorebook"
+                          : result.lorebook?.lorebookId
+                            ? embeddedLorebookChoice === "hidden"
+                              ? "ui.modals.importcharactermodal.importedNameWithHiddenLorebook"
+                              : "ui.modals.importcharactermodal.importedNameWithLorebook"
+                            : "ui.modals.importcharactermodal.importedName",
+                        { name: result.name ?? result.filename },
+                      )
+                  : (result.error ?? localizeUi("ui.modals.importcharactermodal.importFailed")),
+                characterId: result.characterId,
+                name: result.name,
+                descriptionSplit: result.success ? result.descriptionSplit : undefined,
+                details: result.success ? describeCharacterImport(result, localizeUi) : undefined,
+              });
+            }
+          } catch (error) {
+            const message =
+              error instanceof Error ? error.message : localizeUi("ui.modals.importcharactermodal.importFailed");
+            for (const file of chunk) {
+              nextResults.push({
+                filename: file.name,
+                success: false,
+                message,
+              });
+            }
+          }
         }
       }
 
@@ -463,6 +577,57 @@ export function ImportCharacterModal({ open, onClose, importTags: initialImportT
         }
       }
 
+      let existingPersonaTagKeys: Set<string> | undefined;
+      if (compatiblePersonaPayloads.length > 0 && tagImportMode === "existing") {
+        const cachedChars = qc.getQueryData<Array<Record<string, unknown>>>(characterKeys.list());
+        const cachedPersonas = qc.getQueryData<Array<Record<string, unknown>>>(characterKeys.personas);
+        const [charList, personaList] = await Promise.all([
+          Array.isArray(cachedChars) ? cachedChars : fetchAllCharacterPages().catch(() => []),
+          Array.isArray(cachedPersonas)
+            ? cachedPersonas
+            : (fetchPersonaList().catch(() => []) as Promise<Array<Record<string, unknown>>>),
+        ]);
+        existingPersonaTagKeys = new Set(
+          [...charList, ...personaList]
+            .flatMap((entry) => readCardTags(entry))
+            .map((tag) => tag.trim().toLowerCase())
+            .filter(Boolean),
+        );
+      }
+
+      for (const item of compatiblePersonaPayloads) {
+        try {
+          let filteredTags: string[] | undefined;
+          if (tagImportMode === "none") {
+            filteredTags = [];
+          } else if (tagImportMode === "existing" && Array.isArray(item.payload.tags)) {
+            filteredTags = item.payload.tags.filter(
+              (tag): tag is string =>
+                typeof tag === "string" && !!existingPersonaTagKeys?.has(tag.trim().toLowerCase()),
+            );
+          }
+          const sourceTags = filteredTags ?? (Array.isArray(item.payload.tags) ? item.payload.tags : []);
+          const persona = await api.post<{ id: string; name: string }>("/characters/personas", {
+            ...item.payload,
+            // A plain JSON file has no known source, so it can only carry "Imported".
+            tags: withImportTags(sourceTags, null, importTags.choice),
+            createdAt: item.file.lastModified,
+            updatedAt: item.file.lastModified,
+          });
+          nextResults.push({
+            filename: item.file.name,
+            success: true,
+            message: localizeUi("ui.modals.importcharactermodal.importedName", { name: persona.name }),
+          });
+        } catch (error) {
+          nextResults.push({
+            filename: item.file.name,
+            success: false,
+            message: formatFirstApiValidationIssue(error, localizeUi("ui.modals.importcharactermodal.importFailed")),
+          });
+        }
+      }
+
       finishRound(nextResults);
       decisionImports.notify(nextResults, localizeUi);
       // A single split card gets the same summary dialog as the editor's split button; a batch keeps
@@ -473,6 +638,7 @@ export function ImportCharacterModal({ open, onClose, importTags: initialImportT
       if (nextResults.some((result) => result.success)) {
         // An update changes an existing character's card, versions and lorebook link, not only the list.
         qc.invalidateQueries({ queryKey: updateTargets.length > 0 ? characterKeys.all : characterKeys.list() });
+        qc.invalidateQueries({ queryKey: characterKeys.personas });
         // A card can bring regex scripts: the Regex list, the character's Advanced card and Chat settings read them.
         qc.invalidateQueries({ queryKey: regexKeys.all });
       }
@@ -626,7 +792,9 @@ export function ImportCharacterModal({ open, onClose, importTags: initialImportT
         reset();
         onClose();
       }}
-      title={localizeUi("ui.modals.importcharactermodal.importCharacter")}
+      title={localizeUi(
+        isPersona ? "ui.modals.importpersonamodal.importPersona" : "ui.modals.importcharactermodal.importCharacter",
+      )}
       footer={
         <button
           onClick={() => {
@@ -825,7 +993,7 @@ export function ImportCharacterModal({ open, onClose, importTags: initialImportT
                 {localizeUi("ui.modals.importcharactermodal.ovDropFiles")}
                 <span className="ov-imp__types">
                   {" "}
-                  {localizeUi("ui.modals.importcharactermodal.jsonPngCharxMarinara")}
+                  {localizeUi("ui.modals.importcharactermodal.jsonPngCharxMarinaraZip")}
                 </span>
               </span>
               <button type="button" className="ov-btn" onClick={() => fileRef.current?.click()}>
@@ -1077,7 +1245,7 @@ export function ImportCharacterModal({ open, onClose, importTags: initialImportT
                   {localizeUi("ui.modals.importcharactermodal.supportsJsonPngCharacterCardsCharxAndMarinaraExports")}
                 </p>
               </div>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap justify-center gap-2">
                 <span className="flex items-center gap-1 rounded-full bg-[var(--secondary)] px-2.5 py-1 text-xs text-[var(--muted-foreground)]">
                   <FileJson size="0.75rem" /> {localizeUi("ui.modals.importcharactermodal.json")}
                 </span>
@@ -1090,6 +1258,9 @@ export function ImportCharacterModal({ open, onClose, importTags: initialImportT
                 <span className="flex items-center gap-1 rounded-full bg-[var(--secondary)] px-2.5 py-1 text-xs text-[var(--muted-foreground)]">
                   <FileJson size="0.75rem" /> {localizeUi("ui.modals.importcharactermodal.marinara")}
                 </span>
+                <span className="flex items-center gap-1 rounded-full bg-[var(--secondary)] px-2.5 py-1 text-xs text-[var(--muted-foreground)]">
+                  <FileJson size="0.75rem" /> {localizeUi("ui.modals.import.zip")}
+                </span>
               </div>
             </div>
           </>
@@ -1098,7 +1269,7 @@ export function ImportCharacterModal({ open, onClose, importTags: initialImportT
         <input
           ref={fileRef}
           type="file"
-          accept=".json,.png,.marinara,.charx"
+          accept=".json,.png,.marinara,.charx,.zip"
           multiple
           className="hidden"
           onChange={(e) => {

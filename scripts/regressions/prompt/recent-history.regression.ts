@@ -5,6 +5,8 @@ import { assemblePrompt, type AssemblerInput } from "../../../packages/server/sr
 import {
   appendNonLeadingSystemMessagesToLastUser,
   dedupeLastMessageWrappers,
+  keepsHistoryCacheBoundary,
+  postProcessMessages,
 } from "../../../packages/server/src/routes/generate/generate-route-utils.js";
 import {
   dropPromptHistoryMessages,
@@ -131,10 +133,12 @@ const cases: RegressionCase[] = [
       const before = await assemble(history(4), chat(10));
       const after = await assemble(history(4), chat(12));
       const text = (messages: ChatMLMessage[]) => messages.map((message) => message.content).join("\u0000");
-      // Up to the old part's closing tag, the next turn's prompt starts with exactly the same text.
-      const pastEnd = before.findIndex((message) => message.content.endsWith("</chat_history>"));
-      const stable = text(before.slice(0, pastEnd + 1)).replace(/\n<\/chat_history>$/u, "");
-      assert.ok(text(after).startsWith(stable));
+      // Up to and including the message marked for the history cache, the next turn sends exactly the same messages.
+      const marked = before.findIndex((message) => message.historyCacheBreakpoint === true);
+      assert.ok(marked > 0, "the older part carries the history cache breakpoint");
+      assert.doesNotMatch(before[marked]!.content, /<\/chat_history>/u, "the moving closing tag stays after the mark");
+      assert.equal(text(after.slice(0, marked + 1)), text(before.slice(0, marked + 1)));
+      assert.ok(after.findIndex((message) => message.historyCacheBreakpoint === true) > marked);
     },
   },
   {
@@ -312,6 +316,52 @@ const cases: RegressionCase[] = [
       );
       assert.equal(resumed.at(-1)!.content, "MSG_4");
       assert.match(current.content as string, /^<\/recent_history>\n<last_message>\nMSG_5/u);
+    },
+  },
+  {
+    name: "strict role formatting keeps the end of the older part a turn of its own when the connection caches",
+    async run() {
+      const messages = [
+        { role: "user" as const, content: "MSG_1" },
+        { role: "assistant" as const, content: "MSG_2\n</chat_history>", historyCacheBreakpoint: true },
+        { role: "assistant" as const, content: "<recent_history>\nMSG_3" },
+        { role: "user" as const, content: "MSG_4" },
+      ];
+      const kept = postProcessMessages(messages, {}, false, { keepHistoryCacheBoundary: true });
+      assert.equal(kept.length, 4, "the turn that ends the older part is not merged with the next one");
+      assert.equal(kept[1]!.historyCacheBreakpoint, true);
+      assert.equal(kept[2]!.historyCacheBreakpoint, undefined);
+
+      const merged = postProcessMessages(messages, {}, false);
+      assert.equal(merged.length, 3, "without caching the same-role turns still merge");
+      assert.equal(merged[1]!.historyCacheBreakpoint, undefined, "a merged turn that runs past the mark drops it");
+
+      const marksLater = postProcessMessages(
+        [
+          { role: "user" as const, content: "MSG_1" },
+          { role: "user" as const, content: "MSG_2", historyCacheBreakpoint: true },
+          { role: "assistant" as const, content: "MSG_3" },
+        ],
+        {},
+        false,
+        { keepHistoryCacheBoundary: true },
+      );
+      assert.equal(marksLater.length, 2);
+      assert.equal(marksLater[0]!.historyCacheBreakpoint, true, "a merge that ends on the mark carries it");
+
+      const single = postProcessMessages(messages, { singleUserMessage: true }, false, {
+        keepHistoryCacheBoundary: true,
+      });
+      assert.equal(single.length, 1, "Single User Message still sends one message with caching on");
+    },
+  },
+  {
+    name: "the history boundary is kept when the connection or its fallback caches",
+    async run() {
+      assert.equal(keepsHistoryCacheBoundary({ enableCaching: "true" }, null), true);
+      assert.equal(keepsHistoryCacheBoundary({ enableCaching: "false" }, { enableCaching: "true" }), true);
+      assert.equal(keepsHistoryCacheBoundary({ enableCaching: "false" }, { enableCaching: "false" }), false);
+      assert.equal(keepsHistoryCacheBoundary({ enableCaching: "false" }, undefined), false);
     },
   },
 ];

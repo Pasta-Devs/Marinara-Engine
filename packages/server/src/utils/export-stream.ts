@@ -209,7 +209,7 @@ export function uniqueExportName(used: Set<string>, stem: string, extension: str
 
 /** Stream one bulk export ZIP, reading each file only as it is written; repeated names get a number. */
 export function streamExportZip(
-  files: AsyncIterable<{ stem: string; extension: string; content: AsyncIterable<string> }>,
+  files: AsyncIterable<{ stem: string; extension: string; content: AsyncIterable<string | Buffer> }>,
 ): Readable {
   return toByteStream(
     streamZip(
@@ -223,6 +223,6 @@ export function streamExportZip(
   );
 }
 
-export async function* singleChunk(text: string) {
-  yield text;
+export async function* singleChunk(chunk: string | Buffer) {
+  yield chunk;
 }
