@@ -328,6 +328,53 @@ function parseCombatStatusTagBody(body: string): CombatStatusTag | null {
  * content (the part after the colon, trimmed).  Also returns the text with
  * all matched tags removed.  Handles nested `[]` inside the tag body.
  */
+/**
+ * Every `[choices: …]` tag, found the same way for reading and for stripping so the two always agree (QC7 p11-04:
+ * a tag the reader took apart once stayed in the narration as raw text). Brackets inside double quotes (straight or
+ * curly) are text, apostrophes are not quotes, and a tag the model never closed ends at its line's end.
+ */
+export function stripChoicesTags(text: string): string {
+  return extractChoicesTags(text).remaining;
+}
+
+function extractChoicesTags(text: string): { contents: string[]; remaining: string } {
+  const prefix = "[choices:";
+  const lower = text.toLowerCase();
+  const contents: string[] = [];
+  const chunks: string[] = [];
+  let from = 0;
+  let index = lower.indexOf(prefix);
+  while (index !== -1) {
+    let depth = 0;
+    let quoted = false;
+    let end = -1;
+    for (let i = index; i < text.length; i++) {
+      const char = text[i]!;
+      if (char === '"') quoted = !quoted;
+      else if (char === "\u201c") quoted = true;
+      else if (char === "\u201d") quoted = false;
+      else if (quoted) continue;
+      else if (char === "[") depth++;
+      else if (char === "]" && --depth === 0) {
+        end = i;
+        break;
+      }
+    }
+    let close = end;
+    if (end === -1) {
+      // Never closed: the choices run to the end of the line.
+      const lineEnd = text.indexOf("\n", index);
+      close = lineEnd === -1 ? text.length : lineEnd;
+    }
+    contents.push(text.slice(index + prefix.length, end === -1 ? close : end).trim());
+    chunks.push(text.slice(from, index));
+    from = end === -1 ? close : end + 1;
+    index = lower.indexOf(prefix, from);
+  }
+  chunks.push(text.slice(from));
+  return { contents, remaining: chunks.join("") };
+}
+
 function extractBalancedTags(text: string, tagPrefix: string): { contents: string[]; remaining: string } {
   const lower = tagPrefix.toLowerCase();
   const prefixLen = tagPrefix.length;
@@ -455,7 +502,7 @@ export function parseSegmentInventoryUpdates(content: string): SegmentInventoryU
 
   source = stripClockCommandTags(stripSheetCommandTags(source));
   source = stripMapUpdateTag(source);
-  source = stripBalancedTag(source, "[choices:");
+  source = extractChoicesTags(source).remaining;
 
   const readableContents: Array<{ type: "note" | "book"; content: string }> = [];
   for (const tag of ["[Note:", "[Book:"] as const) {
@@ -643,12 +690,12 @@ export function parseGmTags(content: string): ParsedGmTags {
 
   // [choices: "A" | "B" | "C"] — use balanced bracket extraction for content with ]
   {
-    const { contents, remaining } = extractBalancedTags(text, "[choices:");
+    const { contents, remaining } = extractChoicesTags(text);
     if (contents.length > 0) {
       const raw = contents[0]!;
       const choices = raw
         .split("|")
-        .map((c) => c.trim().replace(/^["']|["']$/g, ""))
+        .map((c) => c.trim().replace(/^["'\u201c\u2018]|["'\u201d\u2019]$/g, ""))
         .filter((c) => c.length > 0);
       if (choices.length > 0) result.choices = choices;
     }
@@ -932,11 +979,12 @@ export function stripGmTags(content: string): string {
   // applied, so the bookkeeping is never narration.
   text = stripClockCommandTags(stripSheetCommandTags(text));
   text = stripGameBranchDelimiters(text);
+  // Choices first, as the reader finds them: the catch-all below reads an apostrophe as a quote and would stop.
+  text = extractChoicesTags(text).remaining;
   // Quote-aware catch-all for any remaining [tag: ...] the model may invent
   text = stripUnknownBracketTags(text);
   // Balanced bracket stripping for tags whose content may contain nested []
   text = stripMapUpdateTag(text);
-  text = stripBalancedTag(text, "[choices:");
   text = stripBalancedTag(text, "[Note:");
   text = stripBalancedTag(text, "[Book:");
   // Catch-all: strip any remaining [tag: ...] brackets the model may invent

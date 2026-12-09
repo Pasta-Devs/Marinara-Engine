@@ -4,6 +4,7 @@ import {
   stripGameRewardPromptLine,
   stripSheetCommandTags,
   stripClockCommandTags,
+  stripChoicesTags,
 } from "@marinara-engine/shared";
 import { escapeStandaloneGameNarrationAngleLines } from "../../lib/game-tag-parser";
 import { HTML_SAFE_DIALOGUE_QUOTE_PATTERN_SOURCE } from "../../lib/dialogue-quotes";
@@ -42,7 +43,11 @@ export function formatNarration(content: string, boldDialogue = true): string {
   // result, so leaving them in would narrate the bookkeeping twice. Stripped here as well as in
   // the tag parser because this formatter is also handed content that never passed through it
   // (a translated turn, a storyboard line).
-  let html = escapeStandaloneGameNarrationAngleLines(stripClockCommandTags(stripSheetCommandTags(content)))
+  // Choices show as their own cards, never as raw `"A" | "B"` text in the narration, the log or a translation, even
+  // when the tag was left in (QC7 p11-04).
+  let html = escapeStandaloneGameNarrationAngleLines(
+    stripChoicesTags(stripClockCommandTags(stripSheetCommandTags(content))),
+  )
     .replace(/\[combat_result]\s*([\s\S]*?)\s*\[\/combat_result]/gi, (_match, recap: string) => {
       // What the recap asks of the Game Master is not the player's to read.
       const cleaned = stripGameRewardPromptLine(recap).trim();
@@ -126,13 +131,6 @@ export function formatNarration(content: string, boldDialogue = true): string {
     })
     .replace(/\[qte:\s*([^\]]+)\]/gi, (_match, body: string) =>
       commandBadge("bg-amber-500/15 text-amber-700 dark:text-amber-200 ring-1 ring-amber-400/20", "⏱ QTE", body.trim()),
-    )
-    .replace(/\[choices:\s*([^\]]+)\]/gi, (_match, body: string) =>
-      commandBadge(
-        "bg-indigo-500/15 text-indigo-700 dark:text-indigo-200 ring-1 ring-indigo-400/20",
-        "☑ Choices",
-        body.trim(),
-      ),
     )
     .replace(/\[inventory:\s*([^\]]+)\]/gi, (_match, rawAttrs: string) => {
       const attrs = parseCommandAttributes(rawAttrs);
