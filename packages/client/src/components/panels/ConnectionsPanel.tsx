@@ -19,10 +19,7 @@ import {
   Link,
   RefreshCw,
   Upload,
-  BadgeDollarSign,
   ListFilter,
-  Folder,
-  Layers,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
@@ -39,11 +36,11 @@ import {
   useConnections,
   useDeleteConnection,
   useMoveConnection,
-  useOutsideReads,
   useLocalServers,
   type CachedCatalogFacts,
 } from "../../hooks/use-connections";
 import { useConnectionAccounts, useFeatureModels } from "../../hooks/use-connection-accounts";
+import { useConnectionViewItems } from "../connections/connection-view-items";
 import { starAnchorOf, useHiddenModelIds, useModelStar } from "../../hooks/use-model-star";
 import { useDeviceSetup, type DeviceItem } from "../../hooks/use-device-setup";
 import { useBackDismiss } from "../../hooks/use-back-dismiss";
@@ -201,9 +198,7 @@ export function ConnectionsPanel() {
   const collapsedConnections = useUIStore((s) => s.connectionsCollapsed);
   const accountManualOrder = useUIStore((s) => s.libraryManualOrders?.connection);
   const toggleConnectionCollapsed = useUIStore((s) => s.toggleConnectionCollapsed);
-  const showCostBadges = useUIStore((s) => s.showCostBadges);
-  const setShowCostBadges = useUIStore((s) => s.setShowCostBadges);
-  const outsideReads = useOutsideReads();
+  const viewItems = useConnectionViewItems();
   const byFolder = useUIStore((s) => s.connectionsGroupBy) === "folder";
   const setGroupBy = useUIStore((s) => s.setConnectionsGroupBy);
   const { data: folders } = useConnectionFolders();
@@ -1331,20 +1326,7 @@ export function ConnectionsPanel() {
               for (const id of foldIds) if (collapsedConnections.includes(id)) toggleConnectionCollapsed(id);
             },
           },
-          {
-            label: t("connections.folders.groupByConnection"),
-            icon: <Layers size="0.75rem" />,
-            toggle: true,
-            checked: !byFolder,
-            onSelect: () => setGroupBy("connection"),
-          },
-          {
-            label: t("connections.folders.groupByFolder"),
-            icon: <Folder size="0.75rem" />,
-            toggle: true,
-            checked: byFolder,
-            onSelect: () => setGroupBy("folder"),
-          },
+          ...viewItems.groupBy,
           ...(needsAttention || anyNotReady
             ? [
                 {
@@ -1356,25 +1338,7 @@ export function ConnectionsPanel() {
                 },
               ]
             : []),
-          {
-            label: t("connections.list.showCostBadges"),
-            icon: <BadgeDollarSign size="0.75rem" />,
-            toggle: true,
-            checked: showCostBadges,
-            onSelect: () => setShowCostBadges(!showCostBadges),
-          },
-          // One switch for NanoGPT plan badges, prices and balances; turning it on asks first.
-          ...(outsideReads.value !== undefined
-            ? [
-                {
-                  label: t("connections.outsideReads.toggle"),
-                  icon: <BadgeDollarSign size="0.75rem" />,
-                  toggle: true,
-                  checked: outsideReads.value === "on",
-                  onSelect: () => (outsideReads.value === "on" ? outsideReads.turnOff() : void outsideReads.ask()),
-                },
-              ]
-            : []),
+          ...viewItems.badges,
         ],
       }}
     />
