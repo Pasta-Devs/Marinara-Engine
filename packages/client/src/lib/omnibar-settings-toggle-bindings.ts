@@ -48,9 +48,10 @@ export const OMNIBAR_SETTINGS_TOGGLE_BINDINGS: Readonly<Record<string, OmnibarSe
     get: (state) => state.featureTipsEnabled,
     set: (value) => useUIStore.getState().setFeatureTipsEnabled(value),
   },
+  // Named for what on does ("Show the Help button in chats", QC panel 7 p3-23): on is the stored "hidden" off.
   "hide-chat-help-button": {
-    get: (state) => state.chatHelpButtonHidden,
-    set: (value) => useUIStore.getState().setChatHelpButtonHidden(value),
+    get: (state) => !state.chatHelpButtonHidden,
+    set: (value) => useUIStore.getState().setChatHelpButtonHidden(!value),
   },
   "a11y-reduce-motion": {
     get: (state) => state.a11yReduceMotion,
@@ -60,9 +61,10 @@ export const OMNIBAR_SETTINGS_TOGGLE_BINDINGS: Readonly<Record<string, OmnibarSe
     get: (state) => state.achievementsEnabled,
     set: (value) => useUIStore.getState().setAchievementsEnabled(value),
   },
+  // "Seasonal themes": on is the stored "disabled" off.
   "disable-seasonal-themes": {
-    get: (state) => state.seasonalThemesDisabled,
-    set: (value) => useUIStore.getState().setSeasonalThemesDisabled(value),
+    get: (state) => !state.seasonalThemesDisabled,
+    set: (value) => useUIStore.getState().setSeasonalThemesDisabled(!value),
   },
   "mini-mari": {
     get: (state) => state.chibiProfessorMariEnabled,

@@ -10424,15 +10424,15 @@ test("chat Help can be hidden permanently from the overlay or App Behavior", asy
     const settingRow = page.locator("#settings-control-hide-chat-help-button");
     await expect(settingRow).toBeVisible();
     const settingToggle = settingRow.locator('[role="switch"]');
-    await expect(settingToggle).toBeChecked();
+    await expect(settingToggle).not.toBeChecked();
     const rowBox = await settingRow.boundingBox();
     const confirmBox = await page.locator("#settings-control-confirm-before-delete").boundingBox();
     expect(rowBox).not.toBeNull();
     expect(confirmBox).not.toBeNull();
     expect(rowBox!.y).toBeGreaterThan(confirmBox!.y);
 
-    await settingRow.getByText("Hide chat Help button", { exact: true }).click();
-    await expect(settingToggle).not.toBeChecked();
+    await settingRow.getByText("Show the Help button in chats", { exact: true }).click();
+    await expect(settingToggle).toBeChecked();
     // Help lives beside the Chat Settings title (#7034); a phone's Settings panel covers the chat and its button.
     if (!mobile) {
       // Pressing the setting is a press outside Chat Settings, which closed the window.
