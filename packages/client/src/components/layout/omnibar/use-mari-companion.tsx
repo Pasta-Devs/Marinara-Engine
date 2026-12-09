@@ -51,9 +51,10 @@ const railBodyOf = (root: HTMLElement) =>
     ? null
     : root.closest<HTMLElement>(".mari-editor-body--sections:not([data-single])");
 
-/** The right edge of the editor root's content box, in viewport px: past its right padding and scrollbar. */
-const contentRightOf = (root: HTMLElement, padRight: number) =>
-  root.getBoundingClientRect().left + root.clientLeft + root.clientWidth - padRight;
+/** The right edge of the editor root's content box, in viewport px, inside its border and right padding. The scrollbar
+ *  is left in: it comes and goes as the column reflows, and the fold must not flip with it. */
+const contentRightOf = (root: HTMLElement, style: CSSStyleDeclaration) =>
+  root.getBoundingClientRect().right - parseFloat(style.borderRightWidth) - parseFloat(style.paddingRight);
 
 /**
  * Where her companion panel would sit beside the open editor, in viewport px, or null when no editor has room for
@@ -69,7 +70,7 @@ export function mariCompanionDockRect(): { left: number; top: number; width: num
   const s = shell.getBoundingClientRect();
   const layout = resolveMariCompanionLayout({
     shellLeft: s.left,
-    contentRight: contentRightOf(root, parseFloat(getComputedStyle(root).paddingRight)),
+    contentRight: contentRightOf(root, getComputedStyle(root)),
     railLeft: railBodyOf(root)?.getBoundingClientRect().left ?? null,
     rem,
     widthRem: ui.mariCompanionWidthRem,
@@ -213,7 +214,7 @@ export function useMariCompanion(mariSurface: boolean, panelRef: RefObject<HTMLE
       const s = shell.getBoundingClientRect();
       const layout = resolveMariCompanionLayout({
         shellLeft: s.left,
-        contentRight: contentRightOf(root, padRight),
+        contentRight: contentRightOf(root, rootStyle),
         railLeft: railBody?.getBoundingClientRect().left ?? null,
         rem,
         widthRem: widthRef.current,

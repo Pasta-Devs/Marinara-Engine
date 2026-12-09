@@ -763,7 +763,8 @@
   white-space: nowrap;
 }
 
-/* A section that needs attention keeps a dot on its icon: red when wrong, the accent when it still needs something. */
+/* A section that needs attention keeps a dot on its icon: red when wrong, the steady accent (not Accent Pulse's) when
+   it still needs something. */
 .mari-editor-body[data-mari-rail="icons"] .mari-editor-section-item-status[data-tone="bad"],
 .mari-editor-body[data-mari-rail="icons"] .mari-editor-section-item-status[data-tone="todo"] {
   top: 0.4375rem;
@@ -773,7 +774,7 @@
   margin: 0;
   clip-path: none;
   border-radius: 9999px;
-  background: var(--marinara-editor-accent);
+  background: var(--marinara-app-accent-static);
   color: transparent;
   font-size: 0;
 }

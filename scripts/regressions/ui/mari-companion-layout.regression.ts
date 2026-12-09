@@ -59,15 +59,14 @@ await runNamedCases([
     },
   },
   {
-    name: "the content box's padding and scrollbar count: a shell that would fit the whole rail folds it",
+    name: "the content box's padding counts: a shell that would fit the whole rail folds it",
     run() {
-      // A 1080px shell fits the whole rail (1060px) by its own edge, but the field column ends 24px of padding and a
-      // 15px scrollbar short of it, so the column would come out under its minimum.
+      // A 1080px shell fits the whole rail (1060px) by its own edge, but the field column ends 24px of padding short
+      // of it, so the column would come out under its minimum.
       const padding = 24;
-      const scrollbar = 15;
       const fits = resolveMariCompanionLayout({ ...shell(1080), railLeft: 100, widthRem: 24 });
       assert.equal(fits.rail, "full");
-      const layout = resolveMariCompanionLayout({ ...shell(1080 - padding - scrollbar), railLeft: 100, widthRem: 24 });
+      const layout = resolveMariCompanionLayout({ ...shell(1080 - padding), railLeft: 100, widthRem: 24 });
       assert.equal(layout.rail, "icons");
       assert.equal(layout.left, 100 + iconsPx + gap);
       assert.equal(layout.width, 24 * rem);

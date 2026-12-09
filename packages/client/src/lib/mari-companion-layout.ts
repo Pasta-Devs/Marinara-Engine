@@ -33,8 +33,8 @@ export type MariCompanionLayout = {
 const halfRem = (value: number) => Math.floor(value * 2) / 2;
 
 /**
- * The editor shell starts at `shellLeft`; the editor's content box (past its padding and scrollbar) ends at
- * `contentRight`, the right edge the field column can use. An editor with a section rail passes the rail's `railLeft`:
+ * The editor shell starts at `shellLeft`; the editor's content box ends at `contentRight`, inside its right padding,
+ * the right edge the field column can use. A scrollbar is not subtracted, so its appearing cannot flip the choice. An editor with a section rail passes the rail's `railLeft`:
  * she docks beside the whole rail when her width, a gap, and the minimum field column still fit there, otherwise the
  * rail folds to icons and she docks beside that. Two gaps are reserved, the one after the rail (or the shell's left
  * edge) and the one after her, which is what the field column is given. Only that geometry and the requested
