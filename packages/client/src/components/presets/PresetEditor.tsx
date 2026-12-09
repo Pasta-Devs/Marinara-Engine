@@ -148,6 +148,7 @@ import { useMariCompanionEditor, useMariEditorFields } from "../../hooks/use-mar
 import { MariFieldReview, MariFieldReviewProvider, useMariFieldReview } from "../characters/MariFieldReview";
 import { EditorHeader, EditorHeaderAction, EditorSaveButton } from "../ui/EditorHeader";
 import { GameStoryBoundariesFields } from "../game/GameStoryBoundariesFields";
+import { OvTagChipsField } from "../overhaul/TagChipsField";
 
 // ── Tab definitions ──
 const TABS = [
@@ -1690,54 +1691,6 @@ function OverviewTab({
 }
 
 /** Overhaul (v1 frame 24): one dense form, no boxed cards. */
-/** The preset's tags as removable chips plus a typing box (Enter or comma adds), as in the Lorebook editor. */
-function PresetTagChips({ tags, onChange }: { tags: string[]; onChange: (next: string[]) => void }) {
-  const { t: localizeUi } = useUiTranslation();
-  const [draft, setDraft] = useState("");
-  const add = () => {
-    const seen = new Set(tags.map((tag) => tag.toLowerCase()));
-    const additions = draft
-      .split(",")
-      .map((tag) => tag.trim())
-      .filter((tag) => {
-        const key = tag.toLowerCase();
-        if (!tag || seen.has(key)) return false;
-        seen.add(key);
-        return true;
-      });
-    setDraft("");
-    if (additions.length) onChange([...tags, ...additions]);
-  };
-  return (
-    <div className="ov-bk__chips">
-      {tags.map((tag) => (
-        <span key={tag} className="ov-bk__chip">
-          {tag}
-          <button
-            type="button"
-            aria-label={localizeUi("ui.agents.regexscripteditor.removeValue1", { value1: tag })}
-            onClick={() => onChange(tags.filter((value) => value !== tag))}
-          >
-            <X size={10} />
-          </button>
-        </span>
-      ))}
-      <input
-        value={draft}
-        onChange={(event) => setDraft(event.target.value)}
-        onKeyDown={(event) => {
-          if (event.key === "Enter" || event.key === ",") {
-            event.preventDefault();
-            add();
-          }
-        }}
-        onBlur={() => draft.trim() && add()}
-        placeholder={localizeUi("ui.presets.preseteditor.tagPlaceholder")}
-      />
-    </div>
-  );
-}
-
 function OvPresetOverview({
   preset,
   name,
@@ -1822,7 +1775,11 @@ function OvPresetOverview({
         </label>
         <div className="ov-lf ov-povw__full" data-mari-field="tags">
           <span>{localizeUi("ui.lorebooks.lorebookeditor.tags")}</span>
-          <PresetTagChips tags={tags} onChange={onTagsChange} />
+          <OvTagChipsField
+            tags={tags}
+            onChange={onTagsChange}
+            ariaLabel={localizeUi("ui.lorebooks.lorebookeditor.tags")}
+          />
         </div>
         <div className="ov-lf">
           <span>{localizeUi("commandCenter.preview.wrapFormat")}</span>

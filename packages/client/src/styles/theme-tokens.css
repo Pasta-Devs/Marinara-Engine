@@ -863,7 +863,7 @@
 :root[data-mari-min-ui-text] .ov-bk__num small,
 :root[data-mari-min-ui-text] .ov-bk__switch small,
 :root[data-mari-min-ui-text] .ov-bk__note,
-:root[data-mari-min-ui-text] .ov-bk__chip,
+:root[data-mari-min-ui-text] .ov-bk__chips .ov-tag,
 :root[data-mari-min-ui-text] .ov-preset__state,
 :root[data-mari-min-ui-text] .ov-docs__meta,
 :root[data-mari-min-ui-text] .ov-docs__find,

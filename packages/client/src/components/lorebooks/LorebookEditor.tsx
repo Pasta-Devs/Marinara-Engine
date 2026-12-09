@@ -161,6 +161,7 @@ import { AvatarReplaceActions } from "../ui/AvatarReplaceActions";
 import { AvatarGenerationModal } from "../ui/AvatarGenerationModal";
 import { Spinner } from "../ui/Spinner";
 import { NEW_LOREBOOK_ENTRY_NAME, isUntouchedNewLorebookEntry } from "../../lib/lorebook-new-entry";
+import { OvTagChipsField } from "../overhaul/TagChipsField";
 
 // ──────────────────────────────────────────────
 // Folder collapse state lives in localStorage — purely a UI preference, not
@@ -2814,35 +2815,14 @@ export function LorebookEditor() {
           <div className="ov-bk__grid ov-bk__grid--top">
             <div className="ov-bk__field">
               <span>{localizeUi("ui.lorebooks.lorebookeditor.tags")}</span>
-              <div className="ov-bk__chips">
-                {formTags.map((tag) => (
-                  <span key={tag} className="ov-bk__chip">
-                    {tag}
-                    <button
-                      type="button"
-                      aria-label={localizeUi("ui.agents.regexscripteditor.removeValue1", { value1: tag })}
-                      onClick={() => {
-                        setFormTags(formTags.filter((value) => value !== tag));
-                        markLorebookDirty();
-                      }}
-                    >
-                      <X size={10} />
-                    </button>
-                  </span>
-                ))}
-                <input
-                  value={newTag}
-                  onChange={(event) => setNewTag(event.target.value)}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter" || event.key === ",") {
-                      event.preventDefault();
-                      handleAddTags();
-                    }
-                  }}
-                  onBlur={() => newTag.trim() && handleAddTags()}
-                  placeholder={localizeUi("ui.lorebooks.expandeddrawer.tag_34527a8")}
-                />
-              </div>
+              <OvTagChipsField
+                tags={formTags}
+                ariaLabel={localizeUi("ui.lorebooks.lorebookeditor.tags")}
+                onChange={(next) => {
+                  setFormTags(next);
+                  markLorebookDirty();
+                }}
+              />
             </div>
             {/* Says what the switch does: "Linked to: [switch] Linked only" read as a link picker (QC Dec 6, p3-13). */}
             {ovSwitch(

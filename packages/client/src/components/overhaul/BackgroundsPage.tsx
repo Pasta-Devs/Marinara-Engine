@@ -978,13 +978,14 @@ function BackgroundDetail({
               <button
                 key={each}
                 type="button"
-                className="ov-chip"
+                // The same tag pill as the editors' tag fields, without a "#" (QC panel 7, p2-24).
+                className="ov-tag"
                 onClick={() => void library.removeTag(background.filename, background.tags, each)}
                 disabled={library.updateTags.isPending}
                 aria-label={t("ui.panels.backgroundpicker.removeTagValue1", { value1: each })}
                 title={t("ui.panels.backgroundpicker.removeTagValue1", { value1: each })}
               >
-                #{each}
+                {each}
                 <X size={11} aria-hidden="true" />
               </button>
             ))}
