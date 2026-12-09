@@ -23,7 +23,7 @@ A whole-chat **JSONL** file also keeps the chat's memory: the Memory Recall memo
 2. Open **Chat settings** and expand **Chat branches**, under **Chat name**. The export buttons are in this section even if the chat has only one branch.
 3. Select **Export**, then choose **JSONL**, **Plain text**, **Markdown** or **Story**.
 
-You can also open a chat's **⋯** menu in the chat list and choose **Export…**.
+You can also open a chat's **⋯** menu in the chat list and choose **Export**, then a format.
 
 Your browser downloads the file. It holds the branch you are viewing, with its messages.
 
