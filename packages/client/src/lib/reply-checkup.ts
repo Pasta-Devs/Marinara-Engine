@@ -133,7 +133,7 @@ export function replyCheckupFact(finding: ReplyCheckupFinding, t: OmnibarTransla
 export function replyCheckupLinkLabel(link: ReplyCheckupLink, t: OmnibarTranslate): string {
   if (link.kind === "chat-settings") {
     return link.section === "lorebooks"
-      ? t("chat.replyCheckup.link.lorebookBudget", "Lorebook token budget")
+      ? t("chat.replyCheckup.link.lorebookBudget", "Max lorebook tokens per reply")
       : t("chat.replyCheckup.link.maxTokens", "Max output tokens");
   }
   if (link.resource === "connection") return t("chat.replyCheckup.link.maxContext", "Max context window");

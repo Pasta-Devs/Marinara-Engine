@@ -826,7 +826,12 @@ export function MariComposer({
             title={localizeUi("ui.chat.homeprofessormarichat.permissionsMode")}
           >
             <ActivePermissionsModeIcon aria-hidden="true" />
-            <span>{localize(MARI_PERMISSIONS_MODE_LABELS[permissionsMode].label)}</span>
+            {/* Named as her permissions, so "Ask me when unsure" doesn't read like a reply (QC panel 7, p3-22). */}
+            <span>
+              {localizeUi("ui.chat.homeprofessormarichat.permissionsChip", {
+                mode: localize(MARI_PERMISSIONS_MODE_LABELS[permissionsMode].label),
+              })}
+            </span>
             <ChevronDown aria-hidden="true" />
           </button>
           {permissionsMenuOpen ? (
