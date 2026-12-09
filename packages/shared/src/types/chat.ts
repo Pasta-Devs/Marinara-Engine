@@ -1330,6 +1330,8 @@ export interface GenerationInfo {
   tokensReasoning?: number | null;
   tokensCachedPrompt?: number | null;
   tokensCacheWritePrompt?: number | null;
+  /** What the service reported this turn cost, in US dollars; null when it reported none. Never estimated. */
+  cost?: number | null;
   durationMs: number | null;
   /** Time from generation start until reasoning yielded to visible output. */
   reasoningDurationMs?: number | null;
@@ -1338,6 +1340,26 @@ export interface GenerationInfo {
   contextFit?: ContextFitSummary | null;
   /** Set when the chosen connection failed and the fallback wrote this reply (#7697). */
   fallback?: GenerationFallbackNotice | null;
+}
+
+/** Tokens one chat used, summed from its saved replies and its agents' runs (GET /chats/:id/usage). */
+export interface ChatUsageSummary {
+  /** Input the service read fresh, cache writes included. */
+  newInput: number;
+  /** Input read from the provider's prompt cache. */
+  cachedInput: number;
+  /** Reply tokens, hidden reasoning included. */
+  output: number;
+  /** Tokens agents and the separate Game planner used for this chat. */
+  agents: number;
+  /** Saved replies that reported usage. */
+  replies: number;
+  /** Agent and planner calls counted in `agents`. */
+  agentCalls: number;
+  /** Sum of the costs services reported, in US dollars; null when none reported a cost. */
+  cost: number | null;
+  /** True when some counted calls reported no cost, so `cost` covers only part of the chat. */
+  costPartial: boolean;
 }
 
 /** A swipe (alternate response) for a message. */

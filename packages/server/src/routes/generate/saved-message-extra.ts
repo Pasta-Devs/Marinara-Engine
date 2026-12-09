@@ -126,6 +126,7 @@ export function buildGenerationInfoExtra(o: {
       tokensAcceptedPrediction: usage?.acceptedPredictionTokens ?? null,
       tokensCachedPrompt: usage?.cachedPromptTokens ?? null,
       tokensCacheWritePrompt: usage?.cacheWritePromptTokens ?? null,
+      cost: usage?.cost ?? null,
       durationMs,
       reasoningDurationMs,
       finishReason: finishReason ?? null,

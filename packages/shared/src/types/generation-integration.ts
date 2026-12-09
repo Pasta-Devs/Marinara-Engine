@@ -219,6 +219,8 @@ export interface LLMUsage {
   acceptedPredictionTokens?: number;
   /** Predicted output tokens rejected by the model but still counted in output usage. */
   rejectedPredictionTokens?: number;
+  /** What the service says the request cost (OpenRouter's `usage.cost`, in US dollars). Never estimated. */
+  cost?: number;
   /** Provider-reported stream finish reason when usage is returned from a streaming generator. */
   finishReason?: "stop" | "tool_calls" | "length" | string;
 }

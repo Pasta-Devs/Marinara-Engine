@@ -69,6 +69,7 @@ assert.deepEqual(buildGenerationInfoExtra(absent), {
     tokensAcceptedPrediction: null,
     tokensCachedPrompt: null,
     tokensCacheWritePrompt: null,
+    cost: null,
     durationMs: 5,
     reasoningDurationMs: null,
     finishReason: null,
@@ -89,6 +90,8 @@ const usage = {
   completionReasoningTokens: 10,
   cachedPromptTokens: 20,
   cacheWritePromptTokens: 5,
+  // What the service reported the turn cost (OpenRouter's usage.cost); saved for Chat settings > Usage.
+  cost: 0.0042,
 };
 const injections = [{ agentId: "a", text: "guidance" }];
 const present = buildGenerationInfoExtra({
@@ -168,6 +171,7 @@ assert.deepEqual(present.generationInfo, {
   tokensAcceptedPrediction: null,
   tokensCachedPrompt: 20,
   tokensCacheWritePrompt: 5,
+  cost: 0.0042,
   durationMs: 5,
   reasoningDurationMs: 1234,
   finishReason: "stop",
