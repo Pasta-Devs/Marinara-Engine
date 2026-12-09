@@ -3596,6 +3596,7 @@ async function applyRetryResultEffects(args: {
     resolvedAgents.find((entry) => entry.resolved.type === "character-tracker")?.resolved.settings ?? null;
   const retryTrackerEffects: TrackerEffectTarget = {
     db: app.db,
+    personaStats: agentContext.persona?.personaStats,
     canEditTrackers: (trackerResult) => customAgentCanApplyRetryResult(trackerResult, resolvedAgents, "edit_trackers"),
     loadSnapshot: loadRetryTargetGameStateSnapshot,
     emitGameStatePatch: (patch) => sendSseEvent(reply, { type: "game_state_patch", data: patch }),

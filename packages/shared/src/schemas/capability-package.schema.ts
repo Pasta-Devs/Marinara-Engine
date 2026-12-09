@@ -1691,7 +1691,9 @@ const capabilityPackageManifestBaseSchema = z
 //        with post-macro groupTag wrappers and failed-provider native fallback. Requires prompt-context.
 // 1.851: `__MARINARA_HOST__.components.HelpTooltip`, the shared `?` help icon (hover or tap; one open at a time).
 //        Soft seam: feature-detect it. No permission.
-export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 851 } as const);
+// 1.852: Persona Stats accepts incremental totals with server-owned bar definitions and per-bar clamping.
+//        Tracker packages may require this minor and use direct incremental prompts without a host marker.
+export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 852 } as const);
 
 const capabilityApiVersionSchema = z
   .object({

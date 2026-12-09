@@ -56,6 +56,7 @@ import type { AdvancedMemoryJob, AdvancedMemoryReceipt, AdvancedMemoryStatus } f
 import { discardPendingGameStatePatch } from "./use-game-state-patcher";
 import { spatialContextKeys } from "./use-spatial-context";
 import { getCachedTTSConfig } from "./use-tts";
+import { formatTrackerAgentBubble } from "../lib/tracker-agent-bubble";
 import {
   shouldKeepPendingSpatialTransition,
   spatialOwnerTurnRecoveryPath,
@@ -4657,14 +4658,7 @@ function formatAgentBubble(agentType: string, agentName: string, data: unknown):
     }
 
     case "character-tracker": {
-      const chars = (d.presentCharacters as any[]) ?? [];
-      if (!chars.length) return null;
-      return chars
-        .map((c: any) => {
-          const emoji = c.emoji ? `${c.emoji} ` : "👤 ";
-          return `${emoji}${c.name}`;
-        })
-        .join(", ");
+      return formatTrackerAgentBubble("character-tracker", d);
     }
 
     case "background": {
@@ -4739,15 +4733,7 @@ function formatAgentBubble(agentType: string, agentName: string, data: unknown):
     }
 
     case "persona-stats": {
-      const stats = (d.stats as any[]) ?? [];
-      const status = d.status as string;
-      if (!stats.length && !status) return null;
-      const parts: string[] = [];
-      if (status) parts.push(status);
-      for (const s of stats) {
-        parts.push(`${s.name}: ${s.value}/${s.max ?? 100}`);
-      }
-      return `📊 ${parts.join(" · ")}`;
+      return formatTrackerAgentBubble("persona-stats", d);
     }
 
     case "illustrator": {

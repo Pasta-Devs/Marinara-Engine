@@ -1,4 +1,5 @@
 import { roomAgentAllowed } from "../multiplayer/generation-policy.js";
+import { resolvePersonaStatBars } from "./persona-stat-bars.js";
 // ──────────────────────────────────────────────
 // Agent Executor — Single & Batched LLM execution
 // ──────────────────────────────────────────────
@@ -3197,10 +3198,13 @@ export function buildLoreBlock(
     if (context.persona.backstory) parts.push(`Backstory: ${context.persona.backstory}`);
     if (context.persona.appearance) parts.push(`Appearance: ${context.persona.appearance}`);
     if (context.persona.scenario) parts.push(`Scenario: ${context.persona.scenario}`);
-    if (context.persona.personaStats?.enabled && context.persona.personaStats.bars.length > 0) {
+    if (context.persona.personaStats?.enabled) {
       parts.push(`Configured persona stat bars:`);
-      for (const bar of context.persona.personaStats.bars) {
-        parts.push(`- ${bar.name}: ${bar.value}/${bar.max}`);
+      for (const definition of resolvePersonaStatBars(
+        context.gameState?.personaStats,
+        context.persona.personaStats.bars,
+      )) {
+        parts.push(`- ${definition.name} (max ${definition.max}, color ${definition.color})`);
       }
     }
     if (context.persona.rpgStats?.enabled) {
@@ -3551,8 +3555,12 @@ function buildAgentExtras(
     data.push(formatBeholderRequestContext(context.memory._beholderState, context.persona?.name ?? "User"));
   }
 
+  const personaBars = context.persona?.personaStats;
+  const trackerState = personaBars?.enabled
+    ? { ...context.gameState, personaStats: resolvePersonaStatBars(context.gameState?.personaStats, personaBars.bars) }
+    : context.gameState;
   const currentGameState = sources.trackerData
-    ? buildCurrentGameStateJson(context.gameState, options.trackerSections ?? trackerSectionsForAgentTypes(agentTypes))
+    ? buildCurrentGameStateJson(trackerState, options.trackerSections ?? trackerSectionsForAgentTypes(agentTypes))
     : null;
   if (currentGameState) {
     turn.push(`<current_game_state>`);
@@ -4038,6 +4046,7 @@ function sanitizeTextAgentResponse(text: string): string {
 
 /** Tracker results with one row group, mapped to the key a root-level envelope belongs under. */
 const SINGLE_GROUP_TRACKER_KEYS: Partial<Record<AgentResultType, string>> = {
+  persona_stats_update: "stats",
   custom_tracker_update: "fields",
   character_tracker_update: "presentCharacters",
 };
@@ -4131,7 +4140,7 @@ function parseAgentResponse(
         }
       }
       let data = config.type === "cyoa" ? normalizeCyoaChoiceOutput(parsedData) : parsedData;
-      // Custom Tracker and Character Tracker each have one row group; tolerate
+      // Single-group trackers tolerate
       // the incremental envelope at the root as well as under its key, then use
       // the usual merge/lock path (#7208).
       const rowsKey = SINGLE_GROUP_TRACKER_KEYS[resultType];

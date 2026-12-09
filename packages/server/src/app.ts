@@ -255,7 +255,6 @@ export async function buildApp(https?: { cert: Buffer; key: Buffer }) {
     app.log.warn(error, "Starring saved models did not complete; it will retry next startup");
   }
   await startup.phase("seed.regex", () => seedDefaultRegexScripts(db));
-  await startup.phase("migrate.agent-prompts", () => migrateLegacyDefaultAgentPrompts(db));
   await startup.phase("migrate.extended-descriptions", () => migrateCharacterExtendedDescriptionsToLorebooks(db));
   try {
     const removedFolderIds = await startup.phase("migrate.lorebook-folder-references", () =>
@@ -410,6 +409,7 @@ export async function buildApp(https?: { cert: Buffer; key: Buffer }) {
   // functional readiness. Packages without a server entrypoint remain available
   // as soon as their verified files are installed.
   await startup.phase("capabilities.agents", () => initializeCapabilityAgentRegistry());
+  await startup.phase("migrate.agent-prompts", () => migrateLegacyDefaultAgentPrompts(db));
 
   // ── Server-side autonomous conversation scheduler ──
   startServerAutonomousScheduler(

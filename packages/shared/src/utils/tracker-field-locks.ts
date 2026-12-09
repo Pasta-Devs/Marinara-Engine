@@ -16,7 +16,7 @@ import {
   normalizeWorldCustomFields,
 } from "../constants/tracker-custom-field-icons.js";
 import { excludeInventoryTrackerCarriedDuplicates } from "./inventory-tracker-rows.js";
-import { isTrackerRowsUpdate, resolveTrackerRowsUpdate } from "./tracker-updates.js";
+import { isTrackerRowsUpdate, personaStatComparableName, resolveTrackerRowsUpdate } from "./tracker-updates.js";
 import { normalizeTextForMatch } from "./text-matching.js";
 
 type WorldTrackerField = "date" | "time" | "location" | "weather" | "temperature";
@@ -240,22 +240,24 @@ export function renameTrackerFieldLockPrefix(
   fromPrefix: string,
   toPrefix: string,
 ) {
-  const normalized = normalizeTrackerFieldLocks(locks);
-  const source = fromPrefix.trim();
-  const target = toPrefix.trim();
-  if (!source || !target || source === target) return normalized;
+  return renameTrackerFieldLockPrefixes(locks, [[fromPrefix, toPrefix]]);
+}
 
+/** Apply the first matching rename to each original key, so swaps cannot move the same key twice. */
+export function renameTrackerFieldLockPrefixes(
+  locks: TrackerFieldLocks | null | undefined,
+  prefixes: ReadonlyArray<readonly [string, string]>,
+) {
+  const normalized = normalizeTrackerFieldLocks(locks);
+  const renames = prefixes
+    .map(([from, to]) => [from.trim(), to.trim()] as const)
+    .filter(([from, to]) => from && to && from !== to);
+  if (renames.length === 0) return normalized;
   const next: TrackerFieldLocks = {};
-  const sourceChildPrefix = `${source}.`;
   for (const [key, enabled] of Object.entries(normalized)) {
     if (enabled !== true) continue;
-    if (key === source) {
-      next[target] = true;
-    } else if (key.startsWith(sourceChildPrefix)) {
-      next[`${target}${key.slice(source.length)}`] = true;
-    } else {
-      next[key] = true;
-    }
+    const rename = renames.find(([from]) => key === from || key.startsWith(`${from}.`));
+    next[rename ? `${rename[1]}${key.slice(rename[0].length)}` : key] = true;
   }
   return next;
 }
@@ -689,12 +691,11 @@ function findCurrentNamedMatch<T extends { name?: string }>(
   current: T[],
   fallbackIndex: number,
   usedCurrent: Set<number>,
+  comparableName: (value: unknown) => string = normalizeComparableText,
 ) {
-  const name = normalizeComparableText(next.name);
+  const name = comparableName(next.name);
   if (name) {
-    const byName = current.findIndex(
-      (item, index) => !usedCurrent.has(index) && normalizeComparableText(item.name) === name,
-    );
+    const byName = current.findIndex((item, index) => !usedCurrent.has(index) && comparableName(item.name) === name);
     if (byName >= 0) return { index: byName, matchedByIdentity: true };
   }
   return {
@@ -711,19 +712,24 @@ function mergeNamedRowsWithLocks<T extends { name?: string }>(
     mergeRow,
     prefixFor,
     byPosition = true,
+    comparableName = normalizeComparableText,
+    onSource,
   }: {
     mergeRow: (nextRow: T, currentRow: T, currentIndex: number) => T;
     prefixFor: (currentRow: T, currentIndex: number) => string;
     byPosition?: boolean;
+    comparableName?: (value: unknown) => string;
+    onSource?: (sourceIndex: number, resultIndex: number) => void;
   },
 ) {
   const current = currentRows ?? [];
   const usedCurrent = new Set<number>();
   const merged = nextRows.map((row, index) => {
-    const match = findCurrentNamedMatch(row, current, byPosition ? index : -1, usedCurrent);
+    const match = findCurrentNamedMatch(row, current, byPosition ? index : -1, usedCurrent, comparableName);
     const currentIndex = match.index;
     const currentRow = currentIndex >= 0 ? current[currentIndex] : null;
     if (!currentRow) return row;
+    onSource?.(currentIndex, index);
     if (!match.matchedByIdentity && hasLockWithPrefix(locks, prefixFor(currentRow, currentIndex))) {
       usedCurrent.add(currentIndex);
       return currentRow;
@@ -734,7 +740,10 @@ function mergeNamedRowsWithLocks<T extends { name?: string }>(
   for (let index = 0; index < current.length; index += 1) {
     if (usedCurrent.has(index)) continue;
     const currentRow = current[index]!;
-    if (hasLockWithPrefix(locks, prefixFor(currentRow, index))) merged.push(currentRow);
+    if (hasLockWithPrefix(locks, prefixFor(currentRow, index))) {
+      onSource?.(index, merged.length);
+      merged.push(currentRow);
+    }
   }
   return merged;
 }
@@ -745,9 +754,13 @@ function mergeStatsWithLocks(
   locks: TrackerFieldLocks,
   keyFor: (stat: CharacterStat, index: number, field: StatField) => string,
   byPosition = true,
+  comparableName: (value: unknown) => string = normalizeComparableText,
+  onSource?: (sourceIndex: number, resultIndex: number) => void,
 ) {
   return mergeNamedRowsWithLocks(nextStats, currentStats, locks, {
     byPosition,
+    comparableName,
+    onSource,
     mergeRow: (stat, currentStat, currentIndex) => {
       const next = { ...stat };
       if (isTrackerFieldLocked(locks, keyFor(currentStat, currentIndex, "name"))) next.name = currentStat.name;
@@ -1108,13 +1121,15 @@ export interface TrackerFieldLockMergeOptions {
    * when locked.
    */
   wholeState?: boolean;
+  /** Source row actually consumed for each resulting Persona bar, including appended locked bars. */
+  onPersonaStatSource?: (sourceIndex: number, resultIndex: number) => void;
 }
 
 export function applyTrackerFieldLocksToGameStatePatch<T extends Record<string, unknown>>(
   patch: T,
   currentState: GameState | null | undefined,
   fieldLocks: TrackerFieldLocks | null | undefined = currentState?.fieldLocks,
-  { wholeState = false }: TrackerFieldLockMergeOptions = {},
+  { wholeState = false, onPersonaStatSource }: TrackerFieldLockMergeOptions = {},
 ): T {
   const locks = normalizeEffectiveTrackerFieldLocks(fieldLocks, currentState);
   const byPosition = !wholeState;
@@ -1157,6 +1172,8 @@ export function applyTrackerFieldLocksToGameStatePatch<T extends Record<string, 
       locks,
       (stat, index, field) => personaStatTrackerLockKey(stat, field, index),
       byPosition,
+      personaStatComparableName,
+      onPersonaStatSource,
     );
   }
 

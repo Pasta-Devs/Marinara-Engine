@@ -7,6 +7,7 @@ import {
   AGENT_RESULT_TYPE_VALUES,
   characterDataSchema,
   characterTrackerLockKey,
+  personaStatTrackerLockKey,
   readChatWardrobePick,
   setChatWardrobePick,
   BACKGROUND_CHOICE_NOTE_KEY,
@@ -139,6 +140,7 @@ function fakeDeps(
     },
     trackers: {
       db,
+      personaStats: { enabled: true, bars: [{ name: "Energy", value: 100, max: 100, color: "#22c55e" }] },
       canEditTrackers: () => options.canEditTrackers ?? true,
       loadSnapshot: async () =>
         (await gameStates.getByChatAndMessage(chatId, "msg-1", 0)) as unknown as TrackerSnapshotRow | null,
@@ -563,6 +565,159 @@ try {
         );
         assert.deepEqual(playerStats.customTrackerFields, [{ name: "Clue", value: "north gate" }]);
         assert.equal(patches.length, 3);
+      },
+    },
+    {
+      name: "persona partial totals preserve definitions and omitted bars from generate and retry",
+      run: async () => {
+        const bars = [
+          { name: "Energy", value: 40, max: 100, color: "#22c55e" },
+          { name: "Hygiene", value: 80, max: 100, color: "#3b82f6" },
+          { name: "Mana", value: 100000, max: 3000000, color: "#123456" },
+        ];
+        for (const origin of ["generate", "retry"] as const) {
+          for (const incremental of [false, true]) {
+            const tracker = await trackerChat();
+            await gameStates.updateByMessage("msg-1", 0, tracker.chatId, { personaStats: bars } as never);
+            const { deps, patches } = fakeDeps({ origin }, { chatId: tracker.chatId });
+            deps.trackers.personaStats = { enabled: true, bars };
+            const updates = [
+              { name: " energy ", value: "150", max: 999, color: "#ffffff" },
+              { name: "Energy", value: 1 },
+              { name: "Mana", value: -50 },
+              { name: "Invented", value: 10, max: 100 },
+            ];
+            const data = { stats: incremental ? { updates, removed: ["Hygiene"] } : updates };
+            await applyAgentResultEffect(result({ type: "persona_stats_update", data }), deps);
+            const expected = [{ ...bars[0], value: 100 }, bars[1], { ...bars[2], value: 0 }];
+            assert.deepEqual(JSON.parse((await tracker.snapshot()).personaStats as string), expected);
+            assert.deepEqual(patches, [{ personaStats: expected }]);
+            await applyAgentResultEffect(result({ type: "persona_stats_update", data }), deps);
+            assert.equal(patches.length, 1, "repeated totals are a no-op");
+          }
+        }
+      },
+    },
+    {
+      name: "persona locked totals survive incremental writes",
+      run: async () => {
+        const tracker = await trackerChat();
+        const bar = { name: "Energy", value: 40, max: 100, color: "#22c55e" };
+        await gameStates.updateByMessage("msg-1", 0, tracker.chatId, {
+          personaStats: [bar],
+          fieldLocks: { [personaStatTrackerLockKey(bar, "value", 0)]: true },
+        } as never);
+        const { deps, patches } = fakeDeps({}, { chatId: tracker.chatId });
+        await applyAgentResultEffect(
+          result({ type: "persona_stats_update", data: { stats: { updates: [{ name: "energy", value: 99 }] } } }),
+          deps,
+        );
+        assert.deepEqual(JSON.parse((await tracker.snapshot()).personaStats as string), [bar]);
+        assert.deepEqual(patches, []);
+      },
+    },
+    {
+      name: "persona initialization, invalid values, disabled bars and no-op responses stay bounded",
+      run: async () => {
+        const tracker = await trackerChat();
+        const { deps, patches } = fakeDeps({}, { chatId: tracker.chatId });
+        deps.trackers.personaStats = undefined;
+        await applyAgentResultEffect(result({ type: "persona_stats_update", data: { status: "Resting" } }), deps);
+        assert.equal((await tracker.snapshot()).personaStats, null);
+        assert.equal(playerStatsOf(await tracker.snapshot()).status, "Resting");
+        patches.length = 0;
+        deps.trackers.personaStats = {
+          enabled: true,
+          bars: [{ name: "Energy", value: 100, max: 100, color: "#22c55e" }],
+        };
+        for (const data of [
+          {},
+          { stats: [] },
+          { stats: { updates: [], removed: ["Energy"] } },
+          ...[null, true, "", "bad", "Infinity", {}].map((value) => ({ stats: [{ name: "Energy", value }] })),
+          { stats: [{ name: "Invented", value: 5 }] },
+        ]) {
+          await applyAgentResultEffect(result({ type: "persona_stats_update", data }), deps);
+        }
+        assert.equal((await tracker.snapshot()).personaStats, null);
+        assert.deepEqual(patches, []);
+        deps.trackers.personaStats = { enabled: false, bars: [] };
+        await applyAgentResultEffect(
+          result({ type: "persona_stats_update", data: { stats: [{ name: "Energy", value: 40 }], status: "Resting" } }),
+          deps,
+        );
+        assert.equal((await tracker.snapshot()).personaStats, null);
+        assert.equal(playerStatsOf(await tracker.snapshot()).status, "Resting");
+        deps.trackers.personaStats = {
+          enabled: true,
+          bars: [
+            { name: "Energy", value: 100, max: 100, color: "#22c55e" },
+            { name: "Mana", value: 50, max: 500, color: "#123456" },
+          ],
+        };
+        await applyAgentResultEffect(
+          result({ type: "persona_stats_update", data: { stats: { updates: [{ name: "Energy", value: 40 }] } } }),
+          deps,
+        );
+        assert.deepEqual(JSON.parse((await tracker.snapshot()).personaStats as string), [
+          { name: "Energy", value: 40, max: 100, color: "#22c55e" },
+          { name: "Mana", value: 50, max: 500, color: "#123456" },
+        ]);
+      },
+    },
+    {
+      name: "persona saved lists preserve deletions, duplicate definitions and exact whitespace identities",
+      run: async () => {
+        const energy = { name: "Energy", value: 40, max: 100, color: "#22c55e" };
+        const mana = { name: "Mana", value: 50, max: 200, color: "#123456" };
+        const duplicate = { name: "New Stat", value: 25, max: 100, color: "#654321" };
+        for (const origin of ["generate", "retry"] as const) {
+          for (const saved of [[], [energy], [energy, duplicate, { ...duplicate, value: 75 }]]) {
+            const tracker = await trackerChat();
+            await gameStates.updateByMessage("msg-1", 0, tracker.chatId, { personaStats: saved } as never);
+            const { deps } = fakeDeps({ origin }, { chatId: tracker.chatId });
+            deps.trackers.personaStats = { enabled: true, bars: [energy, mana, duplicate, duplicate] };
+            await applyAgentResultEffect(
+              result({
+                type: "persona_stats_update",
+                data: {
+                  stats: {
+                    updates: [
+                      { name: "Energy", value: 30 },
+                      { name: "Mana", value: 99 },
+                      { name: "New Stat", value: 1 },
+                    ],
+                  },
+                },
+              }),
+              deps,
+            );
+            assert.deepEqual(
+              JSON.parse((await tracker.snapshot()).personaStats as string),
+              saved.map((bar) => (bar.name === "Energy" ? { ...bar, value: 30 } : bar)),
+            );
+          }
+          const tracker = await trackerChat();
+          const bars = [
+            { ...energy, name: "A  B" },
+            { ...mana, name: "A B" },
+          ];
+          await gameStates.updateByMessage("msg-1", 0, tracker.chatId, { personaStats: bars } as never);
+          const { deps } = fakeDeps({ origin }, { chatId: tracker.chatId });
+          await applyAgentResultEffect(
+            result({
+              type: "persona_stats_update",
+              data: {
+                stats: [{ name: "A B", value: 99 }],
+              },
+            }),
+            deps,
+          );
+          assert.deepEqual(JSON.parse((await tracker.snapshot()).personaStats as string), [
+            bars[0],
+            { ...bars[1], value: 99 },
+          ]);
+        }
       },
     },
     {

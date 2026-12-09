@@ -30,6 +30,8 @@ export type TrackerSnapshotRow = { id: string; playerStats?: unknown; personaSta
  */
 export interface TrackerEffectTarget {
   db: DB;
+  /** Card definitions initialize bars; model output can only change their current totals. */
+  personaStats: NonNullable<AgentContext["persona"]>["personaStats"];
   /** The capability gate: built-in agents always pass, a custom agent needs "edit trackers". */
   canEditTrackers: (result: AgentResult) => boolean;
   /** The snapshot for this message and swipe, created from the route's baseline when it doesn't exist yet. */
