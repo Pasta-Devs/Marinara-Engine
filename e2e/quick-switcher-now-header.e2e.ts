@@ -194,7 +194,10 @@ test("the Now row keeps the model's whole name, the footer holds the actions, an
     await more.click();
     await expect(sheet).toBeVisible();
     const nowBox = (await now.boundingBox())!;
-    await page.mouse.click(nowBox.x + nowBox.width / 3, nowBox.y + nowBox.height / 2);
+    // A phone closes on the finger's lift, and the tap's click comes after it: that is the case to guard.
+    const at = { x: nowBox.x + nowBox.width / 3, y: nowBox.y + nowBox.height / 2 };
+    if (phone) await page.touchscreen.tap(at.x, at.y);
+    else await page.mouse.click(at.x, at.y);
     await expect(sheet).toHaveCount(0);
     await expect(menu).toBeVisible();
     if (phone) {

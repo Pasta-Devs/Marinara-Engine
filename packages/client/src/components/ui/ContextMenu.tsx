@@ -29,8 +29,8 @@ interface ContextMenuProps {
   side?: "below" | "above";
   /** Its stacking layer. Defaults to the popover layer; a menu opened inside Prof. Mari's omnibar passes one above it. */
   zIndex?: number | string;
-  /** A wide screen's menu also catches the press that closes it, so it never lands on the row under it (a phone's
-   *  action sheet always does). */
+  /** The press outside that closes it goes no further, so it never also opens the row under it. A layer over the page
+   *  can't do this alone: a touch closes the menu on lift, and its click then lands on whatever is under the finger. */
   catchOutside?: boolean;
 }
 
@@ -98,6 +98,31 @@ export function ContextMenu({
     return () => observer.disconnect();
   }, [x, y, align, side]);
 
+  // A press outside swallows its own click (mouse: after the close; touch: the close comes on lift, the click after
+  // it). The next press drops the swallow, so a press with no click (a scroll) never eats a later tap.
+  useEffect(() => {
+    if (!catchOutside) return;
+    const onPress = (event: PointerEvent) => {
+      if (ref.current?.contains(event.target as Node)) return;
+      const swallow = (click: MouseEvent) => {
+        if (click.detail === 0) return; // keyboard / programmatic click: let it through
+        click.stopPropagation();
+        click.preventDefault();
+      };
+      window.addEventListener("click", swallow, { capture: true, once: true });
+      window.addEventListener("pointerdown", () => window.removeEventListener("click", swallow, true), {
+        capture: true,
+        once: true,
+      });
+    };
+    // Wait a frame, so the press that opened the menu is not taken for one outside it.
+    const frame = requestAnimationFrame(() => window.addEventListener("pointerdown", onPress, true));
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("pointerdown", onPress, true);
+    };
+  }, [catchOutside]);
+
   // Keyboard users land inside the menu, and return to where they were when it closes.
   useEffect(() => {
     if (!autoFocus) return;
@@ -142,9 +167,7 @@ export function ContextMenu({
   return createPortal(
     <>
       {/* Catches the outside tap: the outside-press handler closes the menu and the tap lands here, not on the page. */}
-      {(sheet || catchOutside) && (
-        <div aria-hidden="true" className={cn("fixed inset-0", sheet && "bg-black/55")} style={{ zIndex }} />
-      )}
+      {sheet && <div aria-hidden="true" className="fixed inset-0 bg-black/55" style={{ zIndex }} />}
       <div
         ref={ref}
         role="menu"
