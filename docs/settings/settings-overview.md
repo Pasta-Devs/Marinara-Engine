@@ -206,7 +206,7 @@ These switches are in **Settings → Chatting → Message Info**. All are off by
 ## The Shortcuts tab
 
 - **Keyboard Shortcuts** lists every key Marinara answers to, grouped by where it works, with **Read the guide**. Press <kbd>?</kbd> while not typing to open it.
-- **Touch Gestures** lists the swipes and pulls on phones and tablets, and holds **Swipe gestures on touch screens** (on by default). Each gesture also has a button that does the same thing.
+- **Touch Gestures** lists the swipes and pulls on phones and tablets, and holds **Swipe gestures on touch screens** (on by default). Hold a message to open its actions.
 
 See [Keyboard Shortcuts and Touch Gestures](../home/shortcuts-and-gestures.md) and [Touch gestures](../chats/messages.md#touch-gestures).
 

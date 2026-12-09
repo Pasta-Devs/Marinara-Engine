@@ -6593,7 +6593,7 @@
   "gestures.edgeBack.label": "Close what is on top, then go back to Home (also in the app added to your Home Screen)",
   "gestures.hold.gesture": "Press and hold",
   "gestures.hold.label": "A message, chat row or tab's menu",
-  "gestures.page.description": "Swipes and pulls on phones and tablets. Each one also has a button that does the same thing.",
+  "gestures.page.description": "Swipes and pulls on phones and tablets. Hold a message to open its actions.",
   "gestures.page.help": "The switch turns off the swipes marked below. Back from the edge, pulling down and pressing and holding always work.",
   "gestures.page.offNote": "(off: turn on the switch above)",
   "gestures.page.title": "Touch Gestures",
