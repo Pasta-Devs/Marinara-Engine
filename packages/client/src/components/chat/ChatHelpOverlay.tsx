@@ -33,7 +33,7 @@ import {
   Search,
   Shield,
   SmilePlus,
-  Star,
+  BadgeCheck,
   Trash2,
   Unlock,
   Volume2,
@@ -569,7 +569,7 @@ function SettingsActionLegend({ mode }: { mode: ChatMode }) {
   const { t } = useTranslation();
   const actions = [
     { icon: <RotateCcw size="0.875rem" />, labelKey: "chat.help.settings.resetView" },
-    { icon: <Star size="0.875rem" />, labelKey: "chat.help.settings.favoriteLayout" },
+    { icon: <BadgeCheck size="0.875rem" />, labelKey: "chat.help.settings.favoriteLayout" },
     ...(mode === "roleplay"
       ? [{ icon: <TrackerPanelIcon size="0.875rem" />, labelKey: "chat.help.settings.trackerPanel" }]
       : []),

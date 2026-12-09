@@ -95,7 +95,7 @@ export function LibraryHeadActions({
   menuActions?: KitAction[];
 }) {
   const localize = useLocalizedUiText();
-  const menu = useKitMenu();
+  const menu = useKitMenu({ keepOrder: true });
   const list = actions.filter((action): action is HeadAction => !!action);
   const rowRef = useRef<HTMLDivElement | null>(null);
   const rulerRef = useRef<HTMLDivElement | null>(null);
@@ -178,16 +178,14 @@ export function LibraryHeadActions({
           event,
           menuTitle ?? moreLabel,
           [
-            ...hidden.map(
-              (action): KitAction => ({
-                key: action.key,
-                label: action.label,
-                icon: action.icon,
-                disabled: action.disabled,
-                submenu: action.submenu,
-                onSelect: action.submenu ? undefined : () => action.onSelect?.(event),
-              }),
-            ),
+            ...hidden.map((action): KitAction => ({
+              key: action.key,
+              label: action.label,
+              icon: action.icon,
+              disabled: action.disabled,
+              submenu: action.submenu,
+              onSelect: action.submenu ? undefined : () => action.onSelect?.(event),
+            })),
             ...(menuActions ?? []),
           ],
           "button",

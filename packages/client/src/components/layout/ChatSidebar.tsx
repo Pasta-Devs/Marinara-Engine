@@ -179,6 +179,7 @@ import { useMatchMedia } from "../../hooks/use-match-media";
 import { SwipeActionsRow, type SwipeAction } from "../overhaul/SwipeActionsRow";
 import { RowActionSheet } from "../overhaul/RowActionSheet";
 import { KitMoreButton, useKitMenu, type KitAction } from "../overhaul/LibraryKit";
+import { orderRowMenu } from "../overhaul/row-menu-order";
 import { useChatRowPreviewSlot } from "../../lib/theme-slots";
 import { TagFilter, countItemTags, matchesPickedTags } from "../overhaul/TagFilter";
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
@@ -408,7 +409,8 @@ export const ChatSidebar = memo(function ChatSidebar() {
   const rowActionsRef = useRef(new Map<string, { title: string; actions: SwipeAction[] }>());
   const [rowSheet, setRowSheet] = useState<{ title: string; actions: SwipeAction[] } | null>(null);
   // Right-click, Shift+F10 or the menu key on a row (computer, new layout): the row's actions as a menu.
-  const rowMenu = useKitMenu();
+  // The list header ⋯ keeps its own order; chat rows are put in the shared row order where they are built.
+  const rowMenu = useKitMenu({ keepOrder: true });
   const closeRowSheet = useCallback(() => setRowSheet(null), []);
   const updateChatMetadata = useUpdateChatMetadata();
   // The overhaul look (compact rows, previews, mode counts) applies to phones too.
@@ -1824,6 +1826,19 @@ export const ChatSidebar = memo(function ChatSidebar() {
           ]
         : []),
     ];
+    const exportFormats: SwipeAction[] = (
+      [
+        ["jsonl", "ui.chat.chatbranchselector.jsonl"],
+        ["text", "ui.chat.chatbranchselector.text"],
+        ["markdown", "chatInsights.export.markdown"],
+        ["html", "chatInsights.export.html"],
+      ] as const
+    ).map(([format, labelKey]) => ({
+      key: `export:${format}`,
+      label: localizeUi(labelKey),
+      icon: <Upload size="1rem" />,
+      onSelect: () => exportChat.mutate({ chatId: chat.id, format }),
+    }));
     const rowActions: SwipeAction[] = [
       {
         key: "pin",
@@ -1851,23 +1866,7 @@ export const ChatSidebar = memo(function ChatSidebar() {
         key: "export",
         label: localizeUi("ui.layout.chatsidebar.exportChat"),
         icon: <Upload size="1rem" />,
-        onSelect: () =>
-          setRowSheet({
-            title: localizeUi("ui.layout.chatsidebar.exportChat"),
-            actions: (
-              [
-                ["jsonl", "ui.chat.chatbranchselector.jsonl"],
-                ["text", "ui.chat.chatbranchselector.text"],
-                ["markdown", "chatInsights.export.markdown"],
-                ["html", "chatInsights.export.html"],
-              ] as const
-            ).map(([format, labelKey]) => ({
-              key: `export:${format}`,
-              label: localizeUi(labelKey),
-              icon: <Upload size="1rem" />,
-              onSelect: () => exportChat.mutate({ chatId: chat.id, format }),
-            })),
-          }),
+        onSelect: () => setRowSheet({ title: localizeUi("ui.layout.chatsidebar.exportChat"), actions: exportFormats }),
       },
       // A click and keyboard way to file a chat; dragging was the only one (QC panel 2, p5-11).
       ...(folderMoveActions.length > 0
@@ -1895,18 +1894,21 @@ export const ChatSidebar = memo(function ChatSidebar() {
         },
       },
     ];
-    rowActionsRef.current.set(chat.id, { title: displayName, actions: rowActions });
+    // The long-press sheet and the ⋯ menu list them in the shared row order (QC panel 7, p2-08); the swipe tray
+    // keeps its own.
+    rowActionsRef.current.set(chat.id, { title: displayName, actions: orderRowMenu(rowActions) });
     // One menu for the row (tester, Dec 6): right-click, the ⋯ button and, on touch, the same actions as a sheet.
     const rowMenuOn = overhaulActive && !multiSelectMode && renamingChatId !== chat.id && taggingChatId !== chat.id;
     const openRowMenu = (event: React.MouseEvent<HTMLElement>, anchor: "pointer" | "button") => {
-      const actions = rowActions.map((action): KitAction => ({
+      const actions = orderRowMenu(rowActions).map((action): KitAction => ({
         key: action.key,
         label: action.label,
         icon: action.icon,
         danger: action.tone === "danger",
-        ...(action.key === "move"
+        // Move to folder › and Export › open their list in the same place, as on every Library row.
+        ...(action.key === "move" || action.key === "export"
           ? {
-              submenu: folderMoveActions.map((move) => ({
+              submenu: (action.key === "move" ? folderMoveActions : exportFormats).map((move) => ({
                 key: move.key,
                 label: move.label,
                 icon: move.icon,

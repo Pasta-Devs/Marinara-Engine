@@ -143,7 +143,7 @@ These buttons are in the title bar.
 
 - **Help** (the **?**) shows labels that explain the chat's controls. On a phone it closes Chat settings first. To hide it, turn on **Settings → General → Confirmations & help → Hide chat Help button**.
 - **Reset view** (the circular arrow) asks you to confirm, then restores this chat's starting layout: popped-out sections go back, and window sizes, positions, pins and locks reset.
-- **Favorite layout** (the star) saves this arrangement for new chats. See [Choosing a layout for new chats](#choosing-a-layout-for-new-chats).
+- **Use this layout for new chats** (the badge) saves this arrangement for new chats. See [Choosing a layout for new chats](#choosing-a-layout-for-new-chats).
 - **Tracker panel** (the die) turns the panel on or off in a Roleplay chat that uses agents or Advanced Memory. It is in the title bar whether Chat settings is docked or floating. The **Tracker panel** switch in the **Quick** view (next to **Agents** and **Translate**) and the **Tracker panel** row in **Agents → Trackers control** are the same switch, and "tracker" in **Find a setting** or **Ctrl+K** finds it. On a computer the panel opens beside the chat (over the chat's edge on an iPad held sideways). On a phone or upright tablet, the scene strip under the top bar opens it. It also changes the Tracker panel preference in **Settings → Roleplay → Tracker panel**.
 
 When the Tracker panel is not shown, desktop trackers use the [Trackers window](../roleplay/hud-and-trackers.md#the-trackers-window). With little room beside your messages, it starts as a small **Trackers** button. Use the die to show the Tracker panel again.
@@ -199,17 +199,17 @@ Each chat remembers window sizes and positions, pins and locks, popped-out secti
 
 ## Choosing a layout for new chats
 
-The star beside **Reset view** makes your current arrangement the starting layout for new chats in the same mode. Conversation, Roleplay and Game each have their own favorite.
+The badge beside **Reset view** makes your current arrangement the starting layout for new chats in the same mode. Conversation, Roleplay and Game each have their own saved layout.
 
 1. Arrange the windows and buttons. Put tools inside Chat settings or pop them out.
 2. Hide the layout tips if new chats should hide them too.
-3. Click the star. It fills in when the current layout, tips and Scoped regex scripts mode match your saved favorite.
+3. Click the badge. It shows a check when the current layout, tips and Scoped regex scripts mode match your saved layout.
 
-The favorite saves positions, sizes, pins, locks, popped-out or docked tools, the layout tips choice and the chat's [Scoped regex scripts](../extending/regex-scripts.md#the-per-chat-scoped-regex-scripts-setting) mode. A chat on **Use preset default** saves no mode, so new chats follow their prompt preset. Characters, model, AI settings and messages stay with the chat.
+The saved layout keeps positions, sizes, pins, locks, popped-out or docked tools, the layout tips choice and the chat's [Scoped regex scripts](../extending/regex-scripts.md#the-per-chat-scoped-regex-scripts-setting) mode. A chat on **Use preset default** saves no mode, so new chats follow their prompt preset. Characters, model, AI settings and messages stay with the chat.
 
-To replace the favorite, change the arrangement and click the star again. To stop using it, click the filled star. This only affects chats you create afterward.
+To replace it, change the arrangement and click the badge again. To stop using it, click the checked badge. This only affects chats you create afterward.
 
-A chat setup with its own saved layout takes priority over the favorite when applied. A chat setup without one leaves the favorite arrangement in place. Chat setups still apply their own layout tips setting and Scoped regex scripts mode. See [Chat Setups](settings-profiles.md#favorite-window-layouts).
+A chat setup with its own saved layout takes priority over this layout when applied. A chat setup without one leaves this arrangement in place. Chat setups still apply their own layout tips setting and Scoped regex scripts mode. See [Chat Setups](settings-profiles.md#favorite-window-layouts).
 
 After an upgrade from an older version, your old arrangement of tool buttons is already starred for all three modes, until you replace or clear it. A fresh installation has the tools inside Chat settings and no favorite.
 

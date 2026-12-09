@@ -4,7 +4,7 @@
 // the mode's default carries a star like the drawer's default toggle.
 // ──────────────────────────────────────────────
 import { useMemo } from "react";
-import { SlidersHorizontal, Star } from "lucide-react";
+import { BadgeCheck, SlidersHorizontal } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { ChatPreset } from "@marinara-engine/shared";
 import { PickerField, PickerTileArt } from "../ui/PickerField";
@@ -41,7 +41,7 @@ export function ProfilePickerField({
         icon: <PickerTileArt type="settings" icon={SlidersHorizontal} />,
         badge: profile.isActive ? (
           <span title={defaultLabel} className="shrink-0 text-yellow-400">
-            <Star size="0.75rem" fill="currentColor" strokeWidth={1.5} aria-hidden="true" />
+            <BadgeCheck size="0.75rem" strokeWidth={2} aria-hidden="true" />
             <span className="sr-only">{defaultLabel}</span>
           </span>
         ) : undefined,

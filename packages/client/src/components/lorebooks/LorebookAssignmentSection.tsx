@@ -128,7 +128,7 @@ export function LorebookAssignmentSection({
   const updateLorebook = useUpdateLorebook();
   const embedLorebook = useEmbedLorebook();
   const createLorebook = useCreateLorebook();
-  const menu = useKitMenu();
+  const menu = useKitMenu({ keepOrder: true });
   // One state line for the embedded book: in step with its Lorebooks copy, or not (panel 4 #49).
   const embeddedStatus = useEmbeddedLorebookStatus(
     ownerType === "character" ? ownerId : null,

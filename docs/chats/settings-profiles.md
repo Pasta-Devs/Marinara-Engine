@@ -77,7 +77,7 @@ When no other chat uses the chat setup, **Save** works without asking. Multiplay
 
 ## Choosing the default chat setup
 
-The star beside the dropdown marks the chat setup used automatically for new chats in that mode. Only one chat setup per mode can be the default. The labels are **Mark this chat setup as default for new chats in this mode**, **This chat setup is the default for new chats in this mode** and **Select a chat setup to mark it as default**. You can also tick **Make this the default** in the builder.
+The badge beside the dropdown marks the chat setup used automatically for new chats in that mode. Only one chat setup per mode can be the default. The labels are **Mark this chat setup as default for new chats in this mode**, **This chat setup is the default for new chats in this mode** and **Select a chat setup to mark it as default**. You can also tick **Make this the default** in the builder.
 
 ## Import and export a chat setup
 
@@ -91,9 +91,9 @@ Conversation and Roleplay each have a built-in **Default** chat setup. Applying 
 
 ## Favorite window layouts
 
-The star beside **Reset view** in the Chat settings title bar saves a favorite window layout for new chats. The star beside the **Chat setup** dropdown chooses the default chat setup instead. See [Choosing a layout for new chats](chat-settings.md#choosing-a-layout-for-new-chats) for the steps.
+The badge beside **Reset view** in the Chat settings title bar saves a window layout for new chats. The badge beside the **Chat setup** dropdown chooses the default chat setup instead. See [Choosing a layout for new chats](chat-settings.md#choosing-a-layout-for-new-chats) for the steps.
 
-When a new chat uses a default chat setup that has a saved layout, that layout takes priority over the favorite layout. A chat setup without a saved layout keeps the chat's arrangement, including one from a favorite. A chat setup still applies its own layout tips setting (older chat setups without one show the tips) and its own Scoped regex scripts mode, or the prompt preset's default when it has none.
+When a new chat uses a default chat setup that has a saved layout, that layout takes priority over the layout for new chats. A chat setup without a saved layout keeps the chat's arrangement, including one saved for new chats. A chat setup still applies its own layout tips setting (older chat setups without one show the tips) and its own Scoped regex scripts mode, or the prompt preset's default when it has none.
 
 ## What a chat setup includes
 

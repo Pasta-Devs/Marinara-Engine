@@ -91,6 +91,7 @@ import {
   useKitSelection,
   useLibraryFolderView,
   useSuppressClick,
+  toastDuplicated,
   type KitAction,
 } from "./LibraryKit";
 import { TagFilter, UNTAGGED, countItemTags, matchesPickedTags } from "./TagFilter";
@@ -369,7 +370,10 @@ export function CardGallery({
       icon: <Copy size={14} />,
       onSelect: () =>
         void (isCharacters ? duplicateCharacter.mutateAsync(card.id) : duplicatePersona.mutateAsync(card.id)).then(
-          () => toast.success(localizeUi("ui.overhaul.text.copiedName", { name: card.name })),
+          (copy) => {
+            const copyId = (copy as { id?: unknown } | null)?.id;
+            toastDuplicated(card.name, typeof copyId === "string" ? () => onOpen(copyId) : null);
+          },
           (error: unknown) => toast.error(error instanceof Error ? error.message : localize("Couldn't duplicate")),
         ),
     },
@@ -990,19 +994,17 @@ export function CardGallery({
           filters={
             // Always shown, for Personas too, so both toolbars have the same controls (panel 7 p2-09); with no tags
             // yet its list says "No tags yet". Characters pin Favorites first in it.
-            (
-              <TagFilter
-                tags={tagCounts.tags}
-                untagged={tagCounts.untagged}
-                picked={pickedTags}
-                onChange={setPickedTags}
-                favorites={
-                  kind === "characters"
-                    ? { count: favoriteCount, on: favoritesOnly, onChange: setFavoritesOnly }
-                    : undefined
-                }
-              />
-            )
+            <TagFilter
+              tags={tagCounts.tags}
+              untagged={tagCounts.untagged}
+              picked={pickedTags}
+              onChange={setPickedTags}
+              favorites={
+                kind === "characters"
+                  ? { count: favoriteCount, on: favoritesOnly, onChange: setFavoritesOnly }
+                  : undefined
+              }
+            />
           }
           extras={<KitFolderViewToggle folders={folders} view={folderView} />}
           // Computer: the card-size switch (List is its first stop) is the view switch. Phones and tablets: List /

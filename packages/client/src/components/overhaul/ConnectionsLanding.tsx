@@ -75,7 +75,7 @@ import { confirmModelDelete } from "../connections/ConnectionRow";
 import { moveBlockedKey, moveTargetsFor } from "../connections/ConnectionGroup";
 import { useFolderChooser } from "../connections/ConnectionFolderGroup";
 import { MoveConnectionDialog } from "../connections/MoveConnectionDialog";
-import { useKitMenu, type KitAction } from "./LibraryKit";
+import { toastDuplicated, useKitMenu, type KitAction } from "./LibraryKit";
 import { ACCOUNT_PREFIX } from "./LibraryViewers";
 import { formatCompactTokenCount } from "../../lib/professor-mari-context-budget";
 
@@ -538,8 +538,8 @@ export function ConnectionsLanding() {
     const folderName = (folders ?? []).find((folder) => folder.id === row.folderId)?.name;
     return [
       {
-        key: "edit",
-        label: t("connections.row.editModel"),
+        key: "open",
+        label: localize("Open"),
         icon: <Pencil size={14} />,
         onSelect: () => openConnectionDetail(row.id),
       },
@@ -558,7 +558,7 @@ export function ConnectionsLanding() {
           ]
         : []),
       {
-        key: "move",
+        key: "move-account",
         label: t("connections.accounts.row.moveTo"),
         icon: <MoveRight size={14} />,
         disabled: !canMove,
@@ -566,8 +566,11 @@ export function ConnectionsLanding() {
         ...(canMove || !blockedKey ? {} : { label: `${t("connections.accounts.row.moveTo")} (${t(blockedKey)})` }),
       },
       {
-        key: "folder",
-        label: folderName ? `${t("connections.folders.folder")}: ${folderName}` : t("connections.folders.moveSelected"),
+        // The same words as every other row menu; the folder it is in shows in the list's Folder grouping.
+        key: "move",
+        label: folderName
+          ? `${t("connections.folders.moveSelected")} (${folderName})`
+          : t("connections.folders.moveSelected"),
         icon: <Folder size={14} />,
         onSelect: () => void chooseFolder([row]),
       },
@@ -579,7 +582,7 @@ export function ConnectionsLanding() {
           duplicateConnection.mutate(row.id, {
             onSuccess: (data: unknown) => {
               const id = (data as { id?: string } | undefined)?.id;
-              if (id) openConnectionDetail(id);
+              toastDuplicated(title, id ? () => openConnectionDetail(id) : null);
             },
           }),
       },
@@ -602,8 +605,8 @@ export function ConnectionsLanding() {
         onSelect: () => void exportConnections([row]),
       },
       {
-        key: "remove",
-        label: t("connections.row.remove"),
+        key: "delete",
+        label: localize("Delete"),
         icon: <Trash2 size={14} />,
         danger: true,
         onSelect: () =>

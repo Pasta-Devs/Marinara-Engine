@@ -19,7 +19,20 @@ import {
   type MouseEvent,
   type ReactNode,
 } from "react";
-import { Check, Download, FolderInput, Layers, Pencil, Pin, Star, Tag, Trash2, Upload, User, X } from "lucide-react";
+import {
+  Badge,
+  BadgeCheck,
+  Download,
+  FolderInput,
+  Layers,
+  Pencil,
+  Star,
+  Tag,
+  Trash2,
+  Upload,
+  User,
+  X,
+} from "lucide-react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { backgroundDisplayTitle, backgroundVersionName } from "../../lib/background-version-label";
 import { useBackSteps } from "../../hooks/use-back-steps";
@@ -198,7 +211,7 @@ export function BackgroundsPage() {
       {
         key: "default",
         label: t(isDefault ? "library.backgrounds.removeDefault" : "library.backgrounds.useAsDefault"),
-        icon: <Pin size={14} />,
+        icon: <BadgeCheck size={14} />,
         onSelect: () => setDefaultRoleplayBackground(isDefault ? DEFAULT_ROLEPLAY_BACKGROUND_URL : background.url),
       },
       {
@@ -221,7 +234,7 @@ export function BackgroundsPage() {
       ...(editable
         ? [
             {
-              key: "edit",
+              key: "rename",
               label: t("library.backgrounds.renameOrTag"),
               icon: <Tag size={14} />,
               onSelect: () => setPicked({ kind: "library", id: background.id }),
@@ -229,9 +242,10 @@ export function BackgroundsPage() {
           ]
         : []),
       {
-        key: "download",
-        label: t("ui.panels.backgroundpicker.downloadBackground"),
-        icon: <Download size={14} />,
+        // "Export", as on every other row: it saves the picture's file (QC panel 7, p2-08).
+        key: "export",
+        label: localize("Export"),
+        icon: <Upload size={14} />,
         onSelect: () => void saveExportUrl(background.url, background.filename),
       },
       ...(editable && background.deletable !== false
@@ -1017,7 +1031,7 @@ function BackgroundDetail({
             aria-pressed={isDefault}
             onClick={() => onDefault(!isDefault)}
           >
-            {isDefault ? <Check size={14} aria-hidden="true" /> : <Pin size={14} aria-hidden="true" />}
+            {isDefault ? <BadgeCheck size={14} aria-hidden="true" /> : <Badge size={14} aria-hidden="true" />}
             {t(isDefault ? "library.backgrounds.isDefault" : "library.backgrounds.useAsDefault")}
           </button>
           <button
@@ -1128,7 +1142,7 @@ function OwnerDetail({
             aria-pressed={isDefault}
             onClick={() => onDefault(!isDefault)}
           >
-            {isDefault ? <Check size={14} aria-hidden="true" /> : <Pin size={14} aria-hidden="true" />}
+            {isDefault ? <BadgeCheck size={14} aria-hidden="true" /> : <Badge size={14} aria-hidden="true" />}
             {t(isDefault ? "library.backgrounds.isDefault" : "library.backgrounds.useAsDefault")}
           </button>
         </div>

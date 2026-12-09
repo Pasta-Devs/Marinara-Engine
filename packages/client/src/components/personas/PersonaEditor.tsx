@@ -2203,27 +2203,21 @@ export function PersonaEditor() {
   );
   // Every persona action sits behind "…" so the section pills keep their room.
   const headerMenuItems: ContextMenuItem[] = [
+    // The same order as the character editor and the row menus (row-menu-order.ts).
     {
-      label: localizeUi("professorMari.handoff.ask"),
-      icon: <MessageCircleQuestion size="0.75rem" />,
-      disabled: !personaId,
+      label: localizeUi("ui.personas.personaeditor.duplicatePersona"),
+      icon: <Copy size="0.75rem" />,
+      disabled: !personaId || duplicatePersona.isPending,
       onSelect: () => {
         if (!personaId) return;
-        requestProfessorMariOpen({
-          destination: "omnibar",
-          draft: localizeUi("professorMari.handoff.explainResourceDraft"),
-          context: {
-            source: "persona-editor",
-            capability: "explain",
-            resource: { kind: "persona", id: personaId, label: formData.name },
+        duplicatePersona.mutate(personaId, {
+          onSuccess: (copy) => {
+            toast.success(localizeUi("ui.personas.personaeditor.personaDuplicated"));
+            // As in the character editor: the copy opens, so the next edit lands on it.
+            if (copy?.id) useUIStore.getState().openPersonaDetail(copy.id);
           },
         });
       },
-    },
-    {
-      label: localizeUi("ui.personas.personaeditor.exportPersona"),
-      icon: <Upload size="0.75rem" />,
-      onSelect: () => setExportDialogOpen(true),
     },
     // The same card, filed under Characters (#10015, D4c).
     {
@@ -2241,14 +2235,23 @@ export function PersonaEditor() {
       onSelect: () => void handleAddAsCharacter(),
     },
     {
-      label: localizeUi("ui.personas.personaeditor.duplicatePersona"),
-      icon: <Copy size="0.75rem" />,
-      disabled: !personaId || duplicatePersona.isPending,
+      label: localizeUi("ui.personas.personaeditor.exportPersona"),
+      icon: <Upload size="0.75rem" />,
+      onSelect: () => setExportDialogOpen(true),
+    },
+    {
+      label: localizeUi("professorMari.handoff.ask"),
+      icon: <MessageCircleQuestion size="0.75rem" />,
+      disabled: !personaId,
       onSelect: () => {
         if (!personaId) return;
-        duplicatePersona.mutate(personaId, {
-          onSuccess: () => {
-            toast.success(localizeUi("ui.personas.personaeditor.personaDuplicated"));
+        requestProfessorMariOpen({
+          destination: "omnibar",
+          draft: localizeUi("professorMari.handoff.explainResourceDraft"),
+          context: {
+            source: "persona-editor",
+            capability: "explain",
+            resource: { kind: "persona", id: personaId, label: formData.name },
           },
         });
       },

@@ -229,7 +229,7 @@ The classes, data attributes and variables below let a theme style these parts t
 | Title bar                                                                                       | `.mari-window__header`                                            |
 | Title and its icon                                                                              | `.mari-window__title-row`                                         |
 | Title                                                                                           | `.mari-window__title`                                             |
-| Title bar buttons (Reset view, favorite layout star, Tracker panel, pin, lock, close, Put back) | `.mari-window__controls` (each button is `.mari-window__control`) |
+| Title bar buttons (Reset view, layout-for-new-chats badge, Tracker panel, pin, lock, close, Put back) | `.mari-window__controls` (each button is `.mari-window__control`) |
 | Window content                                                                                  | `.mari-window__body`                                              |
 | Resize edges and corners                                                                        | `.mari-window__resize-handle`                                     |
 | The corner mark shown while the pointer or focus is in a window                                 | `.mari-window__resize-grip`                                       |
