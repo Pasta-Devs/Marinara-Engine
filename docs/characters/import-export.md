@@ -10,7 +10,7 @@ Before you start: have a character card file on your device. To find cards onlin
 2. Click **Import** at the top. The **Import character** strip opens at the top of the page, above your cards, with the import options.
 3. Set the import options in the strip if you want, then click **Browse…** and pick your files. You can pick several, and the types can be mixed. The options apply to every file in this batch. You can also drop files on the strip. To import from a Chub or JannyAI page instead, paste its link in **Link** and click **Open**: the card opens in [Browse online](bot-browser.md#open-a-card-from-a-link), where **Import** downloads it.
 4. Wait for the result list in the strip. Each file shows a green check, or a red mark with an error. The text is `Imported "Name"`, `Imported "Name" with its embedded lorebook`, or `Imported "Name" without creating the embedded lorebook`.
-5. Find the new character in **Characters**. Click **Close** or **×** to put the strip away.
+5. Each imported character has **Open** (its editor) and **Start a chat** under its line, and a message with **Open** also appears when one card came in. Or find the new character in **Characters**. Click **Close** or **×** to put the strip away.
 
 Marinara accepts four file types:
 
@@ -71,14 +71,14 @@ When a card's author releases a newer version, you can update your copy in place
 ### From the Import strip
 
 1. Import the newer card file as usual (steps above).
-2. If it looks like a character you already have, the import pauses on **Already in your library**. Marinara matches a card downloaded from the same Card Browser page, or one with the same name and creator. The reason is shown under each choice.
+2. If it looks like a character you already have, the import pauses on **Already in your library**, and the window scrolls up to it. Marinara matches a card downloaded from the same Card Browser page, or one with the same name and creator. The reason is shown under each choice.
 3. For each card, pick one:
    - **Update "Name"**: update that character in place. This is the default only for a card from the same Card Browser page.
    - **Update another character…**: pick any character from a list. Use this for a card that came another way, for example from a website into SillyTavern and then into Marinara, so its name or creator no longer matches.
    - **Add as a new character**: keep both. This is the default when only the name and creator match, for example a card you exported yourself, so nothing is overwritten unless you choose to.
    - **Skip this card**: leave it out.
-4. Choose whether to **Use the new card's picture**, and what happens to **Creator's Notes** (see below).
-5. Click **Continue**. If the card has a built-in lorebook, the next step asks about it as usual. An updated character's linked lorebook is refreshed with the new entries, not copied a second time.
+4. Choose whether to **Use the new card's picture**, and what happens to **Creator notes** (see below).
+5. Click the button under the choices. For one card it says what it will do (**Update "Name"**, **Add as a new character** or **Skip this card**); for several it says **Continue**. **Cancel** leaves the cards out, and the result says how many were skipped. If the card has a built-in lorebook, the next step asks about it as usual. An updated character's linked lorebook is refreshed with the new entries, not copied a second time.
 6. The result says `Updated "Name". Its old card is in Version history.`
 
 ### From the character editor
@@ -89,13 +89,13 @@ When a card's author releases a newer version, you can update your copy in place
 
 For a character downloaded from the [Card Browser](bot-browser.md), the same menu has **Check for update**. It opens that card's page in the Card Browser, where you can compare and import the newer version.
 
-### Creator's Notes
+### Creator notes
 
-Creator's Notes are the short text under each card in **Characters**, and some people keep custom CSS there. Pick one:
+Creator notes are the short text under each card in **Characters**, and some people keep custom CSS there. Pick one:
 
 | Choice | What happens |
 | --- | --- |
-| **Merge: keep mine, add the author's changes** (default) | Your text and CSS stay. Lines the author added go in before your first style block, and lines the author removed are dropped if you hadn't changed them. If you never edited the notes, they simply become the new card's. |
+| **Merge mine and theirs** (default) | Your text and CSS stay. Lines the author added go in before your first style block, and lines the author removed are dropped if you hadn't changed them. If you never edited the notes, they simply become the new card's. |
 | **Use the card's notes** | Your notes are replaced by the card's. |
 | **Keep mine** | Your notes stay exactly as they are. |
 

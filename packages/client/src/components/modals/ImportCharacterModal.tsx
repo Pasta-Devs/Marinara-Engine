@@ -7,7 +7,19 @@ import { createDecisionImportTracker } from "../../lib/decision-import-notice";
 import { Modal } from "../ui/Modal";
 import { ImportRounds } from "../../lib/import-rounds";
 import { SHEET_BUTTON_PRIMARY, SHEET_BUTTON_SECONDARY } from "../ui/neutral-surface-styles";
-import { Download, FileJson, Image, CheckCircle, XCircle, BookOpen, Scissors, RefreshCw } from "lucide-react";
+import {
+  Download,
+  FileJson,
+  Image,
+  CheckCircle,
+  XCircle,
+  BookOpen,
+  Scissors,
+  RefreshCw,
+  MinusCircle,
+  MessageCircle,
+  ArrowRight,
+} from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { characterKeys, fetchAllCharacterPages, fetchPersonaList } from "../../hooks/use-characters";
 import { lorebookKeys } from "../../hooks/use-lorebooks";
@@ -665,23 +677,43 @@ export function ImportCharacterModal({ open, onClose, library = "character", imp
     setStatus("done");
     setResultsShown((count) => count + 1);
     if (roundsRef.current.queuedCount > 0) setDrainQueue((count) => count + 1);
-    // A phone's sheet shows the result at its very end, under every option: also say it where it is seen, with a
-    // way straight to the card (QC panel 4 #23b).
+    // Say it where it is seen, with a way straight to the card: a phone's sheet shows the result at its very end
+    // (QC panel 4 #23b), and an import from another page left nothing changed in view (panel 7 p1-05).
     const imported = rows.filter((row) => row.success && !row.skipped && row.characterId);
-    if (imported.length === 1 && window.matchMedia("(max-width: 639px)").matches) {
+    if (imported.length === 1) {
       const [row] = imported;
       toast.success(localizeUi("ui.modals.importcharactermodal.importedToast", { name: row!.name ?? row!.filename }), {
         action: {
           label: localizeUi("ui.modals.importcharactermodal.openImported"),
-          onClick: () => {
-            reset();
-            onClose();
-            useUIStore.getState().openCharacterDetail(row!.characterId!);
-          },
+          onClick: () => openImported(row!),
         },
       });
     }
   };
+
+  /** Open the imported card in its editor (the window closes). */
+  const openImported = (row: ImportResultRow) => {
+    if (!row.characterId) return;
+    reset();
+    onClose();
+    const ui = useUIStore.getState();
+    if (isPersona) ui.openPersonaDetail(row.characterId);
+    else ui.openCharacterDetail(row.characterId);
+  };
+
+  /** Start a chat with the imported character: the usual mode picker, with the import window closed. */
+  const startChatWithImported = (row: ImportResultRow) => {
+    if (!row.characterId) return;
+    reset();
+    onClose();
+    useUIStore
+      .getState()
+      .openModal("start-character-chat", { characterId: row.characterId, characterName: row.name ?? row.filename });
+  };
+
+  // The "Already in your library" question scrolls into view when it appears: it sits above the drop zone, so a
+  // window scrolled down to the drop zone showed only half of its buttons (panel 7 p3-10).
+  const updateChoiceRef = useRef<HTMLDivElement>(null);
 
   // When a round's result appears, it scrolls into view and the summary line takes focus, so a screen reader reads
   // it and a phone shows it instead of leaving it below the options (QC panel 4 #23b).
@@ -694,6 +726,10 @@ export function ImportCharacterModal({ open, onClose, library = "character", imp
     summary.scrollIntoView({ block: "nearest" });
     summary.focus({ preventScroll: true });
   }, [resultsShown]);
+  useEffect(() => {
+    if (!pendingUpdateChoice) return;
+    updateChoiceRef.current?.scrollIntoView({ block: "start" });
+  }, [pendingUpdateChoice]);
 
   // Runs from a fresh render, so the queued files use the window's current options.
   useEffect(() => {
@@ -784,6 +820,23 @@ export function ImportCharacterModal({ open, onClose, library = "character", imp
     importTags.reset();
   };
 
+  const summaryTone: "success" | "skipped" | "failed" = results.some((result) => result.success && !result.skipped)
+    ? "success"
+    : results.length > 0 && results.every((result) => result.skipped)
+      ? "skipped"
+      : "failed";
+
+  /** The question's button says what it will do for one card: "Update “Wren”", "Add as a new character", "Skip". */
+  const continueLabel = (rows: readonly CardUpdateRow[]) => {
+    if (rows.length !== 1) return localizeUi("ui.cardUpdate.continue");
+    const [row] = rows;
+    const decision = updateDecisions[row!.key] ?? defaultCardUpdateDecision(row!.matches);
+    if (decision === "new") return localizeUi("ui.cardUpdate.keepBoth");
+    if (decision === "skip") return localizeUi("ui.cardUpdate.skip");
+    const match = row!.matches.find((item) => item.id === decision);
+    return match ? localizeUi("ui.cardUpdate.update", { name: match.name }) : localizeUi("ui.cardUpdate.updateButton");
+  };
+
   return (
     <Modal
       closeButtonClassName="max-sm:hidden"
@@ -810,11 +863,13 @@ export function ImportCharacterModal({ open, onClose, library = "character", imp
       <div className="flex flex-col gap-4">
         {pendingUpdateChoice && (
           <div
-            className="rounded-xl border border-[var(--primary)]/30 bg-[var(--primary)]/10 p-4"
+            ref={updateChoiceRef}
+            className="scroll-mt-2 rounded-xl border border-[var(--primary)]/30 bg-[var(--primary)]/10 p-4 max-sm:p-3"
             data-import-card-update
           >
             <div className="flex items-start gap-3">
-              <RefreshCw className="mt-0.5 shrink-0 text-[var(--primary)]" size="1.125rem" />
+              {/* Phones: no icon column, so the choices get the width they need (p3-11). */}
+              <RefreshCw className="mt-0.5 shrink-0 text-[var(--primary)] max-sm:hidden" size="1.125rem" />
               <div className="min-w-0 flex-1">
                 <p className="mb-2 text-sm font-semibold text-[var(--foreground)]">
                   {localizeUi("ui.cardUpdate.title")}
@@ -858,7 +913,7 @@ export function ImportCharacterModal({ open, onClose, library = "character", imp
                     }
                     className={SHEET_BUTTON_PRIMARY}
                   >
-                    {localizeUi("ui.cardUpdate.continue")}
+                    {continueLabel(pendingUpdateChoice.rows)}
                   </button>
                 </div>
               </div>
@@ -1293,16 +1348,35 @@ export function ImportCharacterModal({ open, onClose, library = "character", imp
               role="status"
               data-import-summary=""
               className={`flex scroll-mb-4 items-center gap-2 rounded-lg p-3 text-xs outline-none ${
-                results.some((result) => result.success)
+                summaryTone === "success"
                   ? "bg-emerald-500/10 text-emerald-400"
-                  : "bg-[var(--destructive)]/10 text-[var(--destructive)]"
+                  : summaryTone === "skipped"
+                    ? "bg-[var(--secondary)] text-[var(--muted-foreground)]"
+                    : "bg-[var(--destructive)]/10 text-[var(--destructive)]"
               }`}
             >
-              {results.some((result) => result.success) ? <CheckCircle size="0.875rem" /> : <XCircle size="0.875rem" />}
-              {results.filter((result) => result.success && !result.skipped).length}{" "}
-              {localizeUi("ui.modals.importcharactermodal.succeeded")}{" "}
-              {results.filter((result) => !result.success).length} {localizeUi("ui.modals.importcharactermodal.failed")}
-              {results.some((result) => result.skipped) && (
+              {summaryTone === "success" ? (
+                <CheckCircle size="0.875rem" />
+              ) : summaryTone === "skipped" ? (
+                <MinusCircle size="0.875rem" />
+              ) : (
+                <XCircle size="0.875rem" />
+              )}
+              {summaryTone === "skipped" ? (
+                // Only skipped cards (Skip, or Cancel on the question): nothing went wrong and nothing came in
+                // (panel 7 p3-10), so no green "0 succeeded".
+                localizeUi("ui.modals.importcharactermodal.skippedOnly", {
+                  count: results.filter((result) => result.skipped).length,
+                })
+              ) : (
+                <>
+                  {results.filter((result) => result.success && !result.skipped).length}{" "}
+                  {localizeUi("ui.modals.importcharactermodal.succeeded")}{" "}
+                  {results.filter((result) => !result.success).length}{" "}
+                  {localizeUi("ui.modals.importcharactermodal.failed")}
+                </>
+              )}
+              {summaryTone !== "skipped" && results.some((result) => result.skipped) && (
                 <span>
                   {" · "}
                   {localizeUi("ui.modals.importcharactermodal.skippedCount", {
@@ -1329,7 +1403,9 @@ export function ImportCharacterModal({ open, onClose, library = "character", imp
                   key={`${index}-${result.filename}-${result.message}`}
                   className="flex items-start gap-2 border-b border-[var(--border)] px-3 py-2 text-xs last:border-b-0"
                 >
-                  {result.success ? (
+                  {result.skipped ? (
+                    <MinusCircle size="0.8125rem" className="mt-0.5 shrink-0 text-[var(--muted-foreground)]" />
+                  ) : result.success ? (
                     <CheckCircle size="0.8125rem" className="mt-0.5 shrink-0 text-emerald-400" />
                   ) : (
                     <XCircle size="0.8125rem" className="mt-0.5 shrink-0 text-[var(--destructive)]" />
@@ -1342,6 +1418,29 @@ export function ImportCharacterModal({ open, onClose, library = "character", imp
                         {line}
                       </div>
                     ))}
+                    {/* Straight on from the import: open the card, or chat with it (panel 7 p1-05). */}
+                    {result.success && !result.skipped && result.characterId ? (
+                      <div className="mt-1.5 flex flex-wrap gap-1.5" data-import-row-actions="">
+                        <button
+                          type="button"
+                          onClick={() => openImported(result)}
+                          className="inline-flex min-h-7 items-center gap-1 rounded-md px-2 font-medium text-[var(--primary)] ring-1 ring-[var(--border)] transition-colors hover:bg-[var(--accent)] max-sm:min-h-11"
+                        >
+                          <ArrowRight size="0.75rem" aria-hidden="true" />
+                          {localizeUi("ui.modals.importcharactermodal.openImported")}
+                        </button>
+                        {!isPersona ? (
+                          <button
+                            type="button"
+                            onClick={() => startChatWithImported(result)}
+                            className="inline-flex min-h-7 items-center gap-1 rounded-md px-2 font-medium text-[var(--primary)] ring-1 ring-[var(--border)] transition-colors hover:bg-[var(--accent)] max-sm:min-h-11"
+                          >
+                            <MessageCircle size="0.75rem" aria-hidden="true" />
+                            {localizeUi("ui.modals.importcharactermodal.startChat")}
+                          </button>
+                        ) : null}
+                      </div>
+                    ) : null}
                     {result.descriptionSplit && (
                       <div className="mt-1 flex items-center gap-1.5 text-[0.6875rem] max-sm:text-[13px] text-[var(--muted-foreground)]">
                         <Scissors size="0.6875rem" className="shrink-0" />
