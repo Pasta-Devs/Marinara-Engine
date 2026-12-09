@@ -1056,11 +1056,20 @@ export function ConnectionSwitcherBody({
     starredOrder,
   );
   // The picker opens on Starred when it has something for this job, else on the current pick's account.
-  // A remembered pane whose account or folder is gone (or a folder while grouping by account) opens the default.
+  // A remembered pane whose account is gone, or whose folder has no pane (gone, nothing of this kind in it, or grouping
+  // by account), opens the default. A folder pane lists the rows of its folder and subfolders, as `folderPanes` does.
+  const folderHasRows = (key: string) => {
+    const known = new Set((folders ?? []).map((folder) => folder.id));
+    if (key === "folder:none") return rows.some((row) => !row.folderId || !known.has(row.folderId));
+    const id = key.slice("folder:".length);
+    if (!known.has(id)) return false;
+    const subtree = folderTree(folders ?? []).subtreeOf(id);
+    return rows.some((row) => !!row.folderId && subtree.has(row.folderId));
+  };
   const paneExists = (key: string) =>
     key === "starred" ||
     groups.some((group) => group.key === key) ||
-    (byFolder && (key === "folder:none" || !!folders?.some((folder) => `folder:${folder.id}` === key)));
+    (byFolder && key.startsWith("folder:") && folderHasRows(key));
   const paneKey =
     (pane && paneExists(pane) ? pane : null) ??
     (starredEntries.length > 0 || knownGood
