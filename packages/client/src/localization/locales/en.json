@@ -2419,7 +2419,7 @@
   "connections.defaults.paidWarning": "Show paid account warning",
   "connections.defaults.pick": "Pick",
   "connections.defaults.pickNotice": "Show a message when I change a chat's model",
-  "connections.defaults.pickNoticeHelp": "After a pick in the model switcher: which model the chat uses now, with Undo and Make it my Main model.",
+  "connections.defaults.pickNoticeHelp": "After you change a chat's model, a message names the new one and offers Undo and Make it my Main model.",
   "connections.defaults.resetAgents": "Reset agents to default",
   "connections.defaults.resetAgentsConfirm_one": "{{count}} agent has its own model. Switch it back to the agents default?",
   "connections.defaults.resetAgentsConfirm_other": "{{count}} agents have their own model. Switch them back to the agents default?",

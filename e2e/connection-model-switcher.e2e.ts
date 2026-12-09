@@ -369,7 +369,8 @@ test("Main's settings turn off the message after a chat's model pick (#10474)", 
     // The pick is done and shows as current, with no message about it.
     const menu = await openMenu(page, testInfo);
     await expect(menu.locator('[data-switcher-section="now"]')).toContainText("Gamma");
-    await expect(notice).toHaveCount(0);
+    // Counted once: an absence check that retries would only wait for an 8-second toast to expire.
+    expect(await notice.count()).toBe(0);
   } finally {
     await cleanup();
   }

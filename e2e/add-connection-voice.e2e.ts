@@ -113,6 +113,10 @@ test("The Voice job turns Text to Speech on with a built-in source", async ({ pa
         return [config.enabled, config.source, config.connectionId];
       })
       .toEqual([true, "pockettts", ""]);
+    // The toast names the choice as the picker does, not its internal id (#10474).
+    await expect(page.locator("[data-sonner-toast]").filter({ hasText: /Voice now uses/ })).toContainText(
+      "This device",
+    );
   } finally {
     await request.put("/api/tts/config", { data: original });
     await request.delete(`/api/connections/${row.id}`);
@@ -124,9 +128,22 @@ test("a Voice pick whose save fails says so, not that Voice now uses it (#10474)
   page,
   request,
 }, testInfo) => {
+  // A Voice account makes the Voice tile open its picker; without one it opens Add account.
+  const response = await request.post("/api/connections", {
+    data: {
+      name: "ElevenLabs save-fail regression",
+      provider: "audio",
+      audioSource: "elevenlabs",
+      baseUrl: "https://api.elevenlabs.io",
+      apiKey: "",
+      model: "eleven_multilingual_v2",
+    },
+  });
+  expect(response.ok(), await response.text()).toBeTruthy();
+  const row = (await response.json()) as { id: string; accountId: string };
   const original = await (await request.get("/api/tts/config")).json();
   try {
-    const off = await request.put("/api/tts/config", { data: { ...original, enabled: false } });
+    const off = await request.put("/api/tts/config", { data: { ...original, enabled: false, connectionId: row.id } });
     expect(off.ok(), await off.text()).toBeTruthy();
     await seedUIState(page, {
       hasCompletedOnboarding: true,
@@ -151,9 +168,17 @@ test("a Voice pick whose save fails says so, not that Voice now uses it (#10474)
       .first()
       .click();
     await expect(page.locator("[data-sonner-toast]").filter({ hasText: "Could not save." })).toBeVisible();
-    await expect(page.locator("[data-sonner-toast]").filter({ hasText: /Voice now uses/ })).toHaveCount(0);
+    // Counted once: an absence check that retries would only wait for an 8-second toast to expire.
+    expect(
+      await page
+        .locator("[data-sonner-toast]")
+        .filter({ hasText: /Voice now uses/ })
+        .count(),
+    ).toBe(0);
     expect((await (await request.get("/api/tts/config")).json()).enabled).toBe(false);
   } finally {
     await request.put("/api/tts/config", { data: original });
+    await request.delete(`/api/connections/${row.id}`);
+    await request.delete(`/api/connection-accounts/${row.accountId}`);
   }
 });

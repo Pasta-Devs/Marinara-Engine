@@ -488,7 +488,8 @@ function ModelPickerSlot({
           ...extra,
           active: value === extra.value,
           onSelect: async () => {
-            if (value !== extra.value) commit(extra.value);
+            // Its own label: nameOf only knows Model rows, so the toast said "tts-source:pockettts" (#10474).
+            if (value !== extra.value) commit(extra.value, extra.label);
           },
         }))}
         modelFilter={embedding ? isEmbeddingModel : undefined}
