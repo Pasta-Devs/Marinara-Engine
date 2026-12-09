@@ -10,6 +10,8 @@ const {
   pickMobileFirstScreenSections,
   registerOpenChatSettingsSlots,
   renderChatSettingsSlotSections,
+  chatSettingsBodiesWanted,
+  showChatSettingsBodies,
 } = await import("../../../packages/client/src/features/chat-settings/lib/section-slots.js");
 
 const candidates = [
@@ -108,5 +110,25 @@ assert.deepEqual(
   "a jump made while Chat settings is still opening (Ctrl+K) renders its section once the list is there",
 );
 assert.deepEqual(jumpSlots.store.getState().rendered, { agents: "now" }, "a closed Chat settings is left alone");
+
+// A jump to a far section first draws the sections above it (QC panel 6: drawn as the list scrolled past them, they
+// pushed the found section off screen for a moment). That is for the open Chat settings only.
+const aroundSlots = createSlotsApi();
+const unregisterAround = registerOpenChatSettingsSlots(aroundSlots);
+renderChatSettingsSlotSections(["model", "persona"], true);
+assert.deepEqual(
+  aroundSlots.store.getState().rendered,
+  { model: "now", persona: "now" },
+  "the sections above a jump render now, with their bodies",
+);
+unregisterAround();
+renderChatSettingsSlotSections(["translation"], true);
+const nextSlots = createSlotsApi();
+registerOpenChatSettingsSlots(nextSlots);
+assert.deepEqual(nextSlots.store.getState().rendered, {}, "with no Chat settings open, nothing waits for the next one");
+showChatSettingsBodies(["model", "persona"]);
+assert.deepEqual([...chatSettingsBodiesWanted.getState()], ["model", "persona"], "their bodies are asked to show");
+showChatSettingsBodies(null);
+assert.equal(chatSettingsBodiesWanted.getState().size, 0, "once the jump is over, a later open waits as usual");
 
 console.log("Chat settings renders the first screen first and keeps each section once rendered.");

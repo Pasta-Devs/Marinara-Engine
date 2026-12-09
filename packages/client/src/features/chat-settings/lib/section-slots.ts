@@ -104,8 +104,20 @@ export function registerOpenChatSettingsSlots(api: SlotsApi): () => void {
   };
 }
 
-/** Renders these waiting sections now, with their bodies (a jump to one). The rest keep waiting. */
-export function renderChatSettingsSlotSections(ids: string[]) {
+/**
+ * Renders these waiting sections now, with their bodies (a jump to one). The rest keep waiting. `whileOpen`: only in
+ * the open Chat settings, never kept for the next one.
+ */
+export function renderChatSettingsSlotSections(ids: string[], whileOpen = false) {
   if (openSlots) openSlots.render(ids, "now");
-  else pendingIds = [...ids];
+  else if (!whileOpen) pendingIds = [...ids];
+}
+
+// Sections a jump (Find a setting, Ctrl+K) wants drawn in full now: the ones above where it lands, so their bodies do
+// not render as the list scrolls past them and push the found section off screen (QC panel 6).
+export const chatSettingsBodiesWanted = createStore<ReadonlySet<string>>(() => new Set());
+
+/** Shows these sections' bodies now, while they are mounted; `null` forgets the request (the jump is over). */
+export function showChatSettingsBodies(ids: readonly string[] | null) {
+  chatSettingsBodiesWanted.setState(new Set(ids ?? []), true);
 }

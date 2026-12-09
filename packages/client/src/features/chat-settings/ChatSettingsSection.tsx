@@ -20,6 +20,7 @@ import { useHostHasDetachedDrawers } from "../../components/ui/drawer-host";
 import { scheduleBackgroundPreload } from "../../lib/background-preload";
 import { useMobileChatSettingsNav } from "./mobile-nav";
 import {
+  chatSettingsBodiesWanted,
   createSlotsApi,
   pickFirstScreenSections,
   pickMobileFirstScreenSections,
@@ -186,7 +187,8 @@ function DeferredSectionBody({
 }) {
   // A section its slot rendered for the view (or a jump) shows its body with it, with no measuring.
   const slotNow = useContext(SlotRenderedContext) === "now";
-  const defer = deferWanted && !slotNow;
+  const wanted = useStore(chatSettingsBodiesWanted, (state) => !!sectionId && state.has(sectionId));
+  const defer = deferWanted && !slotNow && !wanted;
   const [reached, setReached] = useState(!defer);
   const show = reached || !defer;
   const placeholderRef = useRef<HTMLDivElement>(null);

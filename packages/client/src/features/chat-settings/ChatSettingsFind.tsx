@@ -45,7 +45,7 @@ import {
 } from "./chat-settings-find-catalog";
 import { useMobileChatSettingsNav } from "./mobile-nav";
 import type { MobileQuickSwitch } from "./MobileChatSettingsNav";
-import { renderChatSettingsSlotSections } from "./lib/section-slots";
+import { renderChatSettingsSlotSections, showChatSettingsBodies } from "./lib/section-slots";
 import { missingChatAgent } from "./missing-agent";
 
 const useChatSettingsSectionRegistry = create<{
@@ -306,6 +306,40 @@ function settingRow(label: HTMLElement, scope: Element) {
   return field && field !== scope && scope.contains(field) && !label.matches(FOCUSABLE) ? field : label;
 }
 
+/** Where the section list scrolls (computers), or null where each section is a page of its own. */
+function sectionList(root: HTMLElement): HTMLElement | null {
+  let view = root.parentElement;
+  while (view && !/(auto|scroll)/.test(getComputedStyle(view).overflowY)) view = view.parentElement;
+  return view;
+}
+
+/**
+ * The sections the list shows above this one, and a screen's worth below it (by place, since a saved arrangement
+ * reorders them with CSS): what can move it, or sit beside it, once it is scrolled to.
+ */
+function sectionsAround(root: HTMLElement): string[] {
+  const list = sectionList(root);
+  if (!list) return [];
+  const top = root.getBoundingClientRect().top + list.clientHeight;
+  const ids = new Set<string>();
+  for (const element of list.querySelectorAll<HTMLElement>("[data-chat-settings-section]")) {
+    const id = element.dataset.chatSettingsSection;
+    if (!id || element === root || root.contains(element) || element.getClientRects().length === 0) continue;
+    if (element.getBoundingClientRect().top < top) ids.add(id);
+  }
+  return [...ids];
+}
+
+/** Whether a section around this one (sectionsAround) is still a stand-in or waits to draw its body. */
+function pendingAround(root: HTMLElement) {
+  const list = sectionList(root);
+  if (!list) return false;
+  const top = root.getBoundingClientRect().top + list.clientHeight;
+  return Array.from(list.querySelectorAll<HTMLElement>("[data-ov-cs-slot], .ov-cs-deferred")).some(
+    (element) => !root.contains(element) && element.getBoundingClientRect().top < top,
+  );
+}
+
 function openToggle(toggle: HTMLElement | null | undefined) {
   if (toggle?.getAttribute("aria-expanded") === "false") toggle.click();
 }
@@ -468,7 +502,17 @@ export async function jumpToChatSettings(
   const header = root.querySelector<HTMLElement>(":scope > .mari-drawer__header");
   const sectionToggle = header?.querySelector<HTMLElement>("[data-drawer-toggle]") ?? null;
   openToggle(sectionToggle);
-  // Computers load a section's body as it nears the view: bring it there first.
+  // Computers load a section's body as it nears the view. The sections above (and the screen below) draw theirs
+  // first, so the section lands where it stays: drawn as the list went past them, they pushed it off screen for a
+  // moment (QC panel 6).
+  const around = sectionsAround(root);
+  if (around.length) {
+    renderChatSettingsSlotSections(around, true);
+    showChatSettingsBodies(around);
+    await waitFor(() => (pendingAround(root) ? null : true), 30);
+    showChatSettingsBodies(null);
+    if (stale()) return;
+  }
   root.scrollIntoView({ block: "start" });
   const gone = () =>
     stale() || root.getClientRects().length === 0 || sectionToggle?.getAttribute("aria-expanded") === "false";
@@ -595,12 +639,15 @@ export function OvChatSettingsFind({ mode }: { mode: ChatSettingsMode }) {
   const setView = useOverhaulStore((state) => state.setChatSettingsView);
   const hidden = useOverhaulStore((state) => state.chatSettingsLayouts[mode]?.hidden);
   const [query, setQuery] = useState("");
+  // The search a result was opened from: it stays in the field (selected on focus, so typing replaces it), without
+  // its results, which would cover what was found.
+  const [opened, setOpened] = useState<string | null>(null);
   const [selected, setSelected] = useState(0);
   const [states, setStates] = useState<Map<string, ResultState>>(new Map());
   const barRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
-  const searching = query.trim() !== "";
+  const searching = query.trim() !== "" && query !== opened;
 
   const results = useMemo(
     () => (searching ? searchChatSettings(query, inPageOrder(sections), (key) => t(key), { mode, lite: LITE }) : []),
@@ -639,7 +686,7 @@ export function OvChatSettingsFind({ mode }: { mode: ChatSettingsMode }) {
   }, []);
 
   const open = (result: ChatSettingsFindResult) => {
-    setQuery("");
+    setOpened(query);
     void jumpToChatSettings(result, t, { mode });
   };
   const focusRow = (index: number) => {
@@ -707,7 +754,13 @@ export function OvChatSettingsFind({ mode }: { mode: ChatSettingsMode }) {
         <SearchInput
           inputRef={inputRef}
           value={query}
-          onChange={setQuery}
+          onChange={(next) => {
+            setOpened(null);
+            setQuery(next);
+          }}
+          onFocus={(event) => {
+            if (opened !== null) event.currentTarget.select();
+          }}
           label={t("chat.settings.find.label")}
           placeholder={t("chat.settings.find.placeholder")}
           size={overhaulMobile ? "default" : "compact"}
