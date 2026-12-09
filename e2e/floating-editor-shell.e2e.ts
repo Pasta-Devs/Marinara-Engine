@@ -5,7 +5,15 @@ import { seedUIState } from "./ui-state-fixture.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version as string;
 
-/** Creates a character and opens its editor on the full page. Returns the card id. */
+async function seed(page: Page) {
+  await seedUIState(page, { hasCompletedOnboarding: true, sidebarOpen: false, rightPanelOpen: false });
+  await page.route("**/api/app-settings/ui", (route) =>
+    route.fulfill({ json: route.request().method() === "GET" ? { value: null } : { success: true } }),
+  );
+  await page.addInitScript((v) => localStorage.setItem("marinara:whats-new:seen-version", v), version);
+}
+
+/** Creates a character with a chat, opens the chat, then the character's editor on the full page. */
 async function openCharacterEditor(page: Page, request: APIRequestContext, testInfo: TestInfo, prefix: string) {
   // The mobile projects share one server, so each project gets its own card.
   const name = prefix + " " + testInfo.project.name;
@@ -14,22 +22,29 @@ async function openCharacterEditor(page: Page, request: APIRequestContext, testI
   });
   expect(res.ok(), await res.text()).toBeTruthy();
   const { id } = await res.json();
-  await seedUIState(page, { hasCompletedOnboarding: true, sidebarOpen: false, rightPanelOpen: false });
-  await page.route("**/api/app-settings/ui", (route) =>
-    route.fulfill({ json: route.request().method() === "GET" ? { value: null } : { success: true } }),
-  );
-  await page.addInitScript((v) => localStorage.setItem("marinara:whats-new:seen-version", v), version);
+  const chatRes = await request.post("/api/chats", {
+    data: { name: name + " chat", mode: "roleplay", characterIds: [id] },
+  });
+  expect(chatRes.ok(), await chatRes.text()).toBeTruthy();
+  const chatId = ((await chatRes.json()) as { id: string }).id;
+  await seed(page);
   await page.goto("/");
+  await page.evaluate(async (chat) => {
+    const { useChatStore } = await import("/src/stores/chat.store.ts" as string);
+    useChatStore.getState().setActiveChatId(chat);
+  }, chatId);
   await clickTopbarPanel(page, "characters");
   await page.getByText(name, { exact: true }).first().click();
   await expect(page.locator(".mari-editor-shell .mari-editor-title-input")).toHaveValue(name);
-  return { id, name };
+  return { id, name, chatId };
 }
 
 test("character editor floats over the chat and keeps an unsaved edit", async ({ page, request }, testInfo) => {
   test.skip(testInfo.project.name.includes("mobile"), "Floating is a computer-only feature.");
-  const { id, name } = await openCharacterEditor(page, request, testInfo, "Float Vale");
+  const { id, name, chatId } = await openCharacterEditor(page, request, testInfo, "Float Vale");
   try {
+    // The open chat is behind the full-page editor.
+    await expect(page.locator('[data-chat-covered="true"]')).toHaveCount(1);
     const host = page.locator('[data-component="EditorFloatHost"]');
     const title = page.locator(".mari-editor-shell .mari-editor-title-input");
     await expect(host).toHaveAttribute("data-editor-presentation", "page");
@@ -50,13 +65,14 @@ test("character editor floats over the chat and keeps an unsaved edit", async ({
     await expect(title).toHaveValue(name + " draft");
     await page.screenshot({ path: testInfo.outputPath("page.png"), animations: "disabled" });
   } finally {
+    await request.delete("/api/chats/" + chatId);
     await request.delete("/api/characters/" + id);
   }
 });
 
 test("pulling the editor header down tears it off into a window", async ({ page, request }, testInfo) => {
   test.skip(testInfo.project.name.includes("mobile"), "Floating is a computer-only feature.");
-  const { id } = await openCharacterEditor(page, request, testInfo, "Tear Vale");
+  const { id, chatId } = await openCharacterEditor(page, request, testInfo, "Tear Vale");
   try {
     const host = page.locator('[data-component="EditorFloatHost"]');
     await expect(host).toHaveAttribute("data-editor-presentation", "page");
@@ -92,13 +108,14 @@ test("pulling the editor header down tears it off into a window", async ({ page,
     await page.getByRole("button", { name: "Close the editor" }).click();
     await expect(host).toHaveCount(0);
   } finally {
+    await request.delete("/api/chats/" + chatId);
     await request.delete("/api/characters/" + id);
   }
 });
 
 test("phones never float the editor", async ({ page, request }, testInfo) => {
   test.skip(!testInfo.project.name.includes("mobile"), "Phone-only check.");
-  const { id } = await openCharacterEditor(page, request, testInfo, "Phone Vale");
+  const { id, chatId } = await openCharacterEditor(page, request, testInfo, "Phone Vale");
   try {
     await expect(page.getByRole("button", { name: "Float over the chat" })).toHaveCount(0);
     await expect(page.locator('[data-component="EditorFloatHost"]')).toHaveAttribute(
@@ -107,6 +124,47 @@ test("phones never float the editor", async ({ page, request }, testInfo) => {
     );
     await page.screenshot({ path: testInfo.outputPath("mobile.png"), animations: "disabled" });
   } finally {
+    await request.delete("/api/chats/" + chatId);
     await request.delete("/api/characters/" + id);
+  }
+});
+
+test("Home asks before dropping a floating editor's unsaved changes", async ({ page, request }, testInfo) => {
+  test.skip(testInfo.project.name.includes("mobile"), "Floating is a computer-only feature.");
+  // The function editor doesn't save itself on leave, so closing it with changes asks first.
+  const name = "float_home_" + testInfo.project.name.replace(/\W/g, "_");
+  const res = await request.post("/api/custom-tools", {
+    data: { name, description: "Keeps a ledger.", executionType: "static", staticResult: "ok" },
+  });
+  expect(res.ok(), await res.text()).toBeTruthy();
+  const { id } = await res.json();
+  try {
+    await seed(page);
+    await page.goto("/");
+    await page.evaluate(async (toolId) => {
+      const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+      useUIStore.getState().openToolDetail(toolId);
+    }, id);
+    const host = page.locator('[data-component="EditorFloatHost"]');
+    const field = page.getByPlaceholder(/^Describe what this tool does/);
+    await field.fill("Keeps a ledger. edited");
+    await page.getByRole("button", { name: "Float over the chat" }).click();
+    await expect(host).toHaveAttribute("data-editor-presentation", "float");
+
+    const home = page.locator('[data-topbar-hover-key="home"]');
+    const dialog = page.getByRole("dialog", { name: "Unsaved Changes" });
+    await home.click();
+    await expect(dialog).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath("home-asks.png"), animations: "disabled" });
+    await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(host).toHaveAttribute("data-editor-presentation", "float");
+    await expect(field).toHaveValue("Keeps a ledger. edited");
+
+    await home.click();
+    await dialog.getByRole("button", { name: "Discard", exact: true }).click();
+    await expect(host).toHaveCount(0);
+  } finally {
+    await request.delete("/api/custom-tools/" + id);
   }
 });

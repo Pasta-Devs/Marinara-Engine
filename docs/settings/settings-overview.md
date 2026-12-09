@@ -84,7 +84,7 @@ You can also pull a panel out of its button in the top bar: press the button and
 - Click **Dock Settings back into the sidebar** (the same button) to return it to the sidebar. **Reset Appearance** (**Settings → Appearance**) does this for every panel.
 - Floating and docking keep your place: the search, the open folders and the scroll position stay as they were.
 - In a window narrower than 1024 pixels, or when the app uses its phone layout, the panels open in the sidebar. They float again once the window is at least 1024 pixels wide and the app is out of its phone layout.
-- Click **Home** (the logo) to clear the screen: it closes every floating window and any open editor. If an editor has unsaved changes, you're asked first, and **Keep editing** leaves everything as it was.
+- Click **Home** (the logo) to clear the screen: it closes every floating window and any open editor. A character, persona, lorebook or preset editor saves your changes on the way. A function or regex script with unsaved changes asks first, and **Cancel** leaves everything as it was.
 
 ### Float an editor over the chat (computer)
 
@@ -94,7 +94,7 @@ The character, persona, lorebook, preset, function and regex editors open as a f
 - Its thin bar at the top holds **Back to a full page** (the picture-in-picture button) and **Close the editor**.
 - All these editors share one window: open a lorebook from a character, and it opens in the same window. The editor remembers that it floats, and where, for the next one you open.
 - Pick another chat while the editor floats, and the editor stays open over it.
-- Drop the window on its panel's button in the top bar (**Characters**, **Personas**, **Lorebooks**, or **Presets** for presets, functions and regex scripts) to close it. The next editor opens as a full page again. While it has unsaved changes you'd be asked about, use **Close the editor** instead.
+- Drop the window on its panel's button in the top bar (**Characters**, **Personas**, **Lorebooks**, or **Presets** for presets, functions and regex scripts) to close it. The next editor opens as a full page again. A function or regex script with unsaved changes can't be dropped there: save it first, or use **Close the editor**.
 - <kbd>Esc</kbd> inside the window goes back one step, like the editor's **Back** button.
 - In the phone layout, editors open as a sheet, as before.
 
