@@ -4022,13 +4022,16 @@ export const useUIStore = create<UIState>()(
           if (!isEditorFloating(get(), isMobileShellViewport())) return get().closeAllDetails();
           // Where the editor would go back to goes too: the regex editor's own return (to the character or preset
           // that opened it) and a full-page library kept beside a card editor, so closing it shows this chat.
-          set({
+          // A library stepped aside stays aside until the editor that stays closes: with the history gone, its depth
+          // would read as already closed and bring the library back over the chat.
+          set((s) => ({
             characterLibraryOpen: false,
             mainSurfaceHistory: [],
             detailReturnRightPanel: null,
             chatSettingsReturn: null,
             regexDetailReturn: null,
-          });
+            panelAside: s.panelAside ? { ...s.panelAside, depth: 0 } : null,
+          }));
         },
         closeTopMainSurface: () => {
           const actions = get();

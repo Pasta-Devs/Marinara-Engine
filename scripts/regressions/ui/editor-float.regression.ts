@@ -124,7 +124,7 @@ const PAGE = { presentation: "page", rect: null, zone: null, dockWidth: null };
 // Home (closeFloatingPanels): every floating panel window closes and stays a window, and a library stepped aside for an
 // editor goes back to being its closed window instead of staying in the sidebar.
 {
-  const { selectPanelFloat, selectPanelFloatOpen, PANEL_FLOAT_MEDIA } =
+  const { selectPanelAsideDone, selectPanelFloat, selectPanelFloatOpen, PANEL_FLOAT_MEDIA } =
     await import("../../../packages/client/src/stores/ui.store.js");
   // Panel windows float on a computer only.
   Object.defineProperty(globalThis, "window", {
@@ -182,6 +182,21 @@ const PAGE = { presentation: "page", rect: null, zone: null, dockWidth: null };
   assert.equal(ui().panelAside, null);
   assert.equal(selectPanelFloatOpen(ui(), "lorebooks"), false, "stepped aside: closes");
   assert.equal(selectPanelFloatOpen(ui(), "presets"), true, "docked right: still stays");
+
+  // A library that stepped aside for an editor opened from another one: over the next chat, the floating editor stays,
+  // and so does the library in the sidebar, until that editor closes.
+  ui().setPanelFloatOpen("lorebooks", true);
+  ui().openCharacterDetail("card");
+  ui().openLorebookDetail("book");
+  ui().stepPanelAside("lorebooks");
+  assert.equal(ui().panelAside?.depth, 1);
+  ui().setEditorPresentation("float");
+  ui().revealChat();
+  assert.equal(ui().lorebookDetailId, "book");
+  assert.equal(selectPanelAsideDone(ui()), false, "the library stays aside over the next chat");
+  ui().closeAllDetails();
+  assert.equal(selectPanelAsideDone(ui()), true, "and comes back once the editor closes");
+  ui().closeFloatingPanels();
 }
 
 console.log("editor-float regression passed");
