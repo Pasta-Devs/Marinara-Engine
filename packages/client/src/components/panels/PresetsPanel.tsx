@@ -116,6 +116,7 @@ import { collectFolderPackageEntries, type FolderPackageImportEntry } from "../.
 import { formatZipReadError, isZipFile, readFilesFromZip, readTextFilesFromZip } from "../../lib/read-zip-text";
 import { ImportFileModal, type ImportFileResult } from "../modals/ImportFileModal";
 import { ImportExportModal } from "../modals/ImportExportModal";
+import { LIBRARY_ROW_ART, LibraryArt } from "../ui/LibraryPickers";
 import { SettingsSwitch } from "./settings/SettingControls";
 import { PausableLibraryFolder, useLibraryMoveMenu, type EditingLibraryFolder } from "./PausableLibraryFolder";
 import {
@@ -1885,7 +1886,11 @@ export function PresetsPanel() {
         title={localizeUi("ui.modals.importExport.presetsTitle")}
         importDescription={localizeUi("ui.modals.importExport.presetsImportDescription")}
         exportDescription={localizeUi("ui.modals.importExport.presetsExportDescription")}
-        items={(presets ?? []).map((preset) => ({ id: preset.id, name: preset.name }))}
+        items={(presets ?? []).map((preset) => ({
+          id: preset.id,
+          name: preset.name,
+          icon: <LibraryArt src={resolvePresetArtwork(preset)} kind="preset" className={LIBRARY_ROW_ART} />,
+        }))}
         folders={presetFolders}
         onImport={() => openModal("import-preset")}
         onExport={(ids) => void exportPresetIds(ids)}
@@ -2562,6 +2567,7 @@ function RegexSection({
             }}
             exportDisabled={busy}
             deleteDisabled={busy}
+            busy={busy}
             secondaryActions={
               <>
                 {([true, false] as const).map((enabled) => {
@@ -3265,6 +3271,7 @@ function FunctionsSection({
             }}
             exportDisabled={busy}
             deleteDisabled={busy}
+            busy={busy}
             secondaryActions={
               <>
                 {([true, false] as const).map((enabled) => {

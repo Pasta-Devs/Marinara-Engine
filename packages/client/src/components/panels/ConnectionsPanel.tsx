@@ -1486,12 +1486,12 @@ export function ConnectionsPanel() {
         <SelectionActionBar
           placement="panel"
           selectedCount={selectedRows.length}
-          allSelected={connectionsList.length > 0 && connectionsList.every((row) => selectedIds.has(row.id))}
+          allSelected={selectableRows.length > 0 && selectableRows.every((row) => selectedIds.has(row.id))}
           onToggleSelectAll={() => {
-            if (connectionsList.length > 0 && connectionsList.every((row) => selectedIds.has(row.id))) {
+            if (selectableRows.length > 0 && selectableRows.every((row) => selectedIds.has(row.id))) {
               setSelectedIds(new Set());
             } else {
-              setSelectedIds(new Set(connectionsList.map((row) => row.id)));
+              setSelectedIds(new Set(selectableRows.map((row) => row.id)));
             }
           }}
           extraAction={
@@ -1510,6 +1510,7 @@ export function ConnectionsPanel() {
           onDelete={() => void deleteSelectedRows()}
           onDone={exitSelectionMode}
           exporting={bulkBusy}
+          busy={bulkBusy}
           deleteDisabled={bulkBusy}
         />
       )}

@@ -6,10 +6,13 @@ import { ArrowLeft, Download, Upload, X } from "lucide-react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Modal } from "../ui/Modal";
 import { Checkbox } from "../ui/Checkbox";
+import { Spinner } from "../ui/Spinner";
 import { PickerFolderList, type PickerFolderItem } from "../ui/PickerFolderList";
+import { CharacterPickerList, type CharacterSelectKind } from "../characters/CharacterPickerList";
+import { useCharacterListRows, usePersonas } from "../../hooks/use-characters";
 import type { LibraryFolder } from "../../hooks/use-library-folders";
 import { cn } from "../../lib/utils";
-import { SHEET_BUTTON_PRIMARY, SHEET_BUTTON_QUIET } from "../ui/neutral-surface-styles";
+import { SHEET_BUTTON_PRIMARY, SHEET_BUTTON_QUIET, SHEET_BUTTON_SECONDARY } from "../ui/neutral-surface-styles";
 
 export interface ImportExportItem {
   id: string;
@@ -22,6 +25,7 @@ export interface ExportPickerRenderProps {
   selectedIds: string[];
   toggleId: (id: string) => void;
   pickGroup: (ids: string[]) => void;
+  setSelectedIds: (ids: string[]) => void;
   clearSelection: () => void;
 }
 
@@ -43,12 +47,18 @@ interface ImportExportModalProps {
   /** Optional library folders for grouping items in the default PickerFolderList step. */
   folders?: readonly LibraryFolder[];
   /**
-   * Custom picker body for the Export step (e.g. CharacterPickerList for Characters and Personas,
+   * Custom picker body for the Export step (e.g. CharacterExportPicker for Characters and Personas,
    * which loads its own lightweight catalog on demand only when the user picks Export).
    */
   renderExportPicker?: (props: ExportPickerRenderProps) => ReactNode;
   /** When using renderExportPicker, marks whether there is nothing to export. */
   exportEmpty?: boolean;
+  /** True while an async unfiltered export catalog is loading (blocks selection until ready). */
+  exportLoading?: boolean;
+  /** Optional error message if loading the export catalog failed. */
+  exportError?: string | null;
+  /** Retry handler shown when exportError is set. */
+  onRetryExportLoad?: () => void;
   /** Called when the user enters the Export step (useful for lazy-loading an unfiltered catalog). */
   onEnterExport?: () => void;
   /** Called when the user picks Import (closes this modal and opens the panel's dropzone modal). */
@@ -63,6 +73,73 @@ interface ImportExportModalProps {
 
 const EMPTY_FOLDERS: readonly LibraryFolder[] = [];
 
+/**
+ * Shared Character / Persona export picker combining `CharacterPickerList` (lightweight catalog,
+ * avatars, folders, selected pills, virtualization) with a top-level `Select all` toggle.
+ */
+export function CharacterExportPicker({
+  kind,
+  selectedIds,
+  toggleId,
+  pickGroup,
+  setSelectedIds,
+}: {
+  kind: CharacterSelectKind;
+  selectedIds: string[];
+  toggleId: (id: string) => void;
+  pickGroup: (ids: string[]) => void;
+  setSelectedIds: (ids: string[]) => void;
+}) {
+  const { t: localizeUi } = useUiTranslation();
+  const { data: characterRows } = useCharacterListRows({ enabled: kind === "character" });
+  const { data: personaRows } = usePersonas();
+
+  const allIds = useMemo(() => {
+    if (kind === "character") return (characterRows ?? []).map((row) => row.id);
+    return (personaRows ?? []).map((row) => row.id);
+  }, [characterRows, kind, personaRows]);
+
+  const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds]);
+  const allSelected = allIds.length > 0 && allIds.every((id) => selectedSet.has(id));
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+      {allIds.length > 0 && (
+        <div className="mb-1 flex items-center justify-between px-1 py-1 text-xs">
+          <label className="flex cursor-pointer items-center gap-2 font-medium">
+            <Checkbox
+              checked={allSelected}
+              onChange={() => setSelectedIds(allSelected ? [] : allIds)}
+              className="h-4 w-4 accent-[var(--primary)]"
+            />
+            {localizeUi("ui.modals.importExport.selectAll")}
+          </label>
+          <span className="text-[0.6875rem] text-[var(--muted-foreground)]">
+            {selectedIds.length} {localizeUi("ui.agents.agenteditor.selected")}
+          </span>
+        </div>
+      )}
+      <CharacterPickerList
+        kind={kind}
+        withCharacters={kind === "persona" ? false : undefined}
+        multiple
+        characterIds={kind === "character" ? selectedIds : undefined}
+        personaIds={kind === "persona" ? selectedIds : undefined}
+        onPickCharacter={kind === "character" ? toggleId : undefined}
+        onPickPersona={
+          kind === "persona"
+            ? (id) => {
+                if (id) toggleId(id);
+              }
+            : undefined
+        }
+        onPickGroup={pickGroup}
+        autoFocusSearch
+      />
+    </div>
+  );
+}
+
 export function ImportExportModal({
   open,
   onClose,
@@ -75,6 +152,9 @@ export function ImportExportModal({
   folders = EMPTY_FOLDERS,
   renderExportPicker,
   exportEmpty,
+  exportLoading = false,
+  exportError = null,
+  onRetryExportLoad,
   onEnterExport,
   onImport,
   onExport,
@@ -97,6 +177,7 @@ export function ImportExportModal({
         id: item.id,
         label: item.name,
         subtitle: item.subtitle,
+        searchText: item.subtitle,
         icon: item.icon,
       })),
     [items],
@@ -107,7 +188,6 @@ export function ImportExportModal({
     return items.filter((item) => selectedIds.has(item.id)).map((item) => item.id);
   }, [items, renderExportPicker, selectedIds]);
 
-  const allItemsSelected = items.length > 0 && items.every((item) => selectedIds.has(item.id));
   const isEmpty = exportEmpty ?? items.length === 0;
   const exportBlocked = isEmpty || exporting;
 
@@ -126,11 +206,6 @@ export function ImportExportModal({
       for (const id of ids) next.add(id);
       return next;
     });
-  };
-
-  const toggleAllItems = () => {
-    if (allItemsSelected) setSelectedIds(new Set());
-    else setSelectedIds(new Set(items.map((item) => item.id)));
   };
 
   const modalTitle = step === "export" ? (exportTitle ?? localizeUi("ui.modals.importExport.selectToExport")) : title;
@@ -160,7 +235,7 @@ export function ImportExportModal({
               </button>
               <button
                 type="button"
-                disabled={selectedArray.length === 0 || exporting}
+                disabled={selectedArray.length === 0 || exporting || exportLoading || Boolean(exportError)}
                 onClick={() => {
                   const chosen = selectedArray;
                   handleClose();
@@ -235,12 +310,27 @@ export function ImportExportModal({
             </button>
           </div>
         </div>
+      ) : exportLoading ? (
+        <div className="flex items-center justify-center gap-2 py-12 text-xs text-[var(--muted-foreground)]">
+          <Spinner size="sm" className="text-[var(--primary)]" />
+          {localizeUi("ui.modals.importExport.loadingItems")}
+        </div>
+      ) : exportError ? (
+        <div className="flex flex-col items-center gap-3 py-10 text-center text-xs text-[var(--muted-foreground)]">
+          <p>{exportError}</p>
+          {onRetryExportLoad && (
+            <button type="button" onClick={onRetryExportLoad} className={SHEET_BUTTON_SECONDARY}>
+              {localizeUi("ui.modals.importExport.retry")}
+            </button>
+          )}
+        </div>
       ) : renderExportPicker ? (
         <div className="flex max-h-[26rem] flex-col overflow-hidden">
           {renderExportPicker({
             selectedIds: selectedArray,
             toggleId: toggleItem,
             pickGroup,
+            setSelectedIds: (ids) => setSelectedIds(new Set(ids)),
             clearSelection: () => setSelectedIds(new Set()),
           })}
         </div>
@@ -257,13 +347,25 @@ export function ImportExportModal({
             searchLabel={localizeUi("ui.modals.importExport.searchItems")}
             emptyLabel={localizeUi("ui.modals.importExport.nothingToExport")}
             noMatchesLabel={localizeUi("search.panels.noMatches")}
-            headerSlot={
-              items.length > 0 ? (
+            renderHeader={(visibleIds) => {
+              if (visibleIds.length === 0) return null;
+              const allVisibleSelected = visibleIds.every((id) => selectedIds.has(id));
+              return (
                 <div className="flex items-center justify-between px-1 py-1 text-xs">
                   <label className="flex cursor-pointer items-center gap-2 font-medium">
                     <Checkbox
-                      checked={allItemsSelected}
-                      onChange={toggleAllItems}
+                      checked={allVisibleSelected}
+                      onChange={() =>
+                        setSelectedIds((prev) => {
+                          const next = new Set(prev);
+                          if (allVisibleSelected) {
+                            for (const id of visibleIds) next.delete(id);
+                          } else {
+                            for (const id of visibleIds) next.add(id);
+                          }
+                          return next;
+                        })
+                      }
                       className="h-4 w-4 accent-[var(--primary)]"
                     />
                     {localizeUi("ui.modals.importExport.selectAll")}
@@ -272,8 +374,8 @@ export function ImportExportModal({
                     {selectedArray.length} {localizeUi("ui.agents.agenteditor.selected")}
                   </span>
                 </div>
-              ) : undefined
-            }
+              );
+            }}
           />
         </div>
       )}

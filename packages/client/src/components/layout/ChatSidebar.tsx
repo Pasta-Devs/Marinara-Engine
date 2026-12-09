@@ -23,7 +23,6 @@ import {
   ChevronRight,
   CheckSquare,
   Square as SquareIcon,
-  ArrowLeftRight,
   ArrowUpDown,
   MoreHorizontal,
   Loader2,
@@ -1858,7 +1857,7 @@ export function ChatSidebar() {
           aria-label={localizeUi("ui.modals.importExport.chatsTitle")}
         >
           <ActionContent
-            icon={ArrowLeftRight}
+            icon={ArrowUpDown}
             label={localizeUi("ui.librarytoolbar.importExport")}
             showIcon={chatActionIcons}
           />
@@ -2162,10 +2161,14 @@ export function ChatSidebar() {
         title={localizeUi("ui.modals.importExport.chatsTitle")}
         importDescription={localizeUi("ui.modals.importExport.chatsImportDescription")}
         exportDescription={localizeUi("ui.modals.importExport.chatsExportDescription")}
-        items={modeChats.map((chat) => ({
-          id: chat.id,
-          name: chat.name || localizeUi("ui.chat.swipepicker.untitled"),
-        }))}
+        items={modeChats.map((chat) => {
+          const displayName = getChatDisplayName(chat) || localizeUi("ui.chat.swipepicker.untitled");
+          return {
+            id: chat.id,
+            name: displayName,
+            subtitle: chat.name && chat.name !== displayName ? chat.name : undefined,
+          };
+        })}
         folders={modeFolders.map((folder, index): LibraryFolder => ({
           id: folder.id,
           scope: "presets",

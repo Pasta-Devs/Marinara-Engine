@@ -634,6 +634,7 @@ export function ProfilesSection({ selectionMode, setSelectionMode, activeChatMod
               setSelectionMode(false);
             }}
             exporting={busy}
+            busy={busy}
             deleteDisabled={busy}
           />
         )}

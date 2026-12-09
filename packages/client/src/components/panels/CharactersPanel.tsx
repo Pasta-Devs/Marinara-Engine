@@ -82,8 +82,7 @@ import type { CharacterCatalogSummaryEntry } from "@marinara-engine/shared";
 import { cn, getAvatarCropStyle } from "../../lib/utils";
 import { formatEstimatedTokens } from "../../lib/character-token-count";
 import { ExportFormatDialog, type ExportFormatChoice } from "../ui/ExportFormatDialog";
-import { ImportExportModal } from "../modals/ImportExportModal";
-import { CharacterPickerList } from "../characters/CharacterPickerList";
+import { CharacterExportPicker, ImportExportModal } from "../modals/ImportExportModal";
 import { SelectionActionBar } from "../ui/SelectionActionBar";
 import { SmoothFolderContent } from "../ui/SmoothFolderContent";
 import { buildFolderCollapseActions, LibraryToolbar, useFolderExpansion } from "../ui/LibraryToolbar";
@@ -1980,14 +1979,13 @@ export function CharactersPanel() {
         importDescription={localizeUi("ui.modals.importExport.charactersImportDescription")}
         exportDescription={localizeUi("ui.modals.importExport.charactersExportDescription")}
         exportEmpty={false}
-        renderExportPicker={({ selectedIds, toggleId, pickGroup }) => (
-          <CharacterPickerList
+        renderExportPicker={({ selectedIds, toggleId, pickGroup, setSelectedIds }) => (
+          <CharacterExportPicker
             kind="character"
-            multiple
-            characterIds={selectedIds}
-            onPickCharacter={toggleId}
-            onPickGroup={pickGroup}
-            autoFocusSearch
+            selectedIds={selectedIds}
+            toggleId={toggleId}
+            pickGroup={pickGroup}
+            setSelectedIds={setSelectedIds}
           />
         )}
         onImport={() => openModal("import-character")}

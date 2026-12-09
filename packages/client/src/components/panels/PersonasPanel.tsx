@@ -60,8 +60,7 @@ import { cn, getAvatarCropStyle } from "../../lib/utils";
 import { api } from "../../lib/api-client";
 import { EXPORT_FAILED_TOAST_ID } from "../../lib/file-download";
 import { ExportFormatDialog, type ExportFormatChoice } from "../ui/ExportFormatDialog";
-import { ImportExportModal } from "../modals/ImportExportModal";
-import { CharacterPickerList } from "../characters/CharacterPickerList";
+import { CharacterExportPicker, ImportExportModal } from "../modals/ImportExportModal";
 import { SelectionActionBar } from "../ui/SelectionActionBar";
 import { SmoothFolderContent } from "../ui/SmoothFolderContent";
 import { buildFolderCollapseActions, LibraryToolbar, useFolderExpansion } from "../ui/LibraryToolbar";
@@ -1470,12 +1469,12 @@ export function PersonasPanel() {
         <SelectionActionBar
           placement="panel"
           selectedCount={selectedPersonaIds.size}
-          allSelected={personas.length > 0 && personas.every((persona) => selectedPersonaIds.has(persona.id))}
+          allSelected={list.length > 0 && list.every((persona) => selectedPersonaIds.has(persona.id))}
           onToggleSelectAll={() => {
-            if (personas.length > 0 && personas.every((persona) => selectedPersonaIds.has(persona.id))) {
+            if (list.length > 0 && list.every((persona) => selectedPersonaIds.has(persona.id))) {
               setSelectedPersonaIds(new Set());
             } else {
-              setSelectedPersonaIds(new Set(personas.map((persona) => persona.id)));
+              setSelectedPersonaIds(new Set(list.map((persona) => persona.id)));
             }
           }}
           extraAction={
@@ -1506,17 +1505,13 @@ export function PersonasPanel() {
         importDescription={localizeUi("ui.modals.importExport.personasImportDescription")}
         exportDescription={localizeUi("ui.modals.importExport.personasExportDescription")}
         exportEmpty={false}
-        renderExportPicker={({ selectedIds, toggleId, pickGroup }) => (
-          <CharacterPickerList
+        renderExportPicker={({ selectedIds, toggleId, pickGroup, setSelectedIds }) => (
+          <CharacterExportPicker
             kind="persona"
-            withCharacters={false}
-            multiple
-            personaIds={selectedIds}
-            onPickPersona={(id) => {
-              if (id) toggleId(id);
-            }}
-            onPickGroup={pickGroup}
-            autoFocusSearch
+            selectedIds={selectedIds}
+            toggleId={toggleId}
+            pickGroup={pickGroup}
+            setSelectedIds={setSelectedIds}
           />
         )}
         onImport={() => openModal("import-persona")}

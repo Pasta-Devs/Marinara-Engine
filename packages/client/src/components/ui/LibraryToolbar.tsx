@@ -11,7 +11,6 @@ import {
 } from "react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import {
-  ArrowLeftRight,
   ArrowUpDown,
   Check,
   ChevronsDownUp,
@@ -470,11 +469,7 @@ export function LibraryToolbar({
           aria-disabled={importBlocked || undefined}
           title={importAction.disabledReason ?? importAction.title}
         >
-          <ActionContent
-            icon={isUnified ? ArrowLeftRight : Download}
-            label={actionLabels.import}
-            showIcon={showIcons}
-          />
+          <ActionContent icon={isUnified ? ArrowUpDown : Download} label={actionLabels.import} showIcon={showIcons} />
         </button>
         {"onChange" in importAction && (
           <input

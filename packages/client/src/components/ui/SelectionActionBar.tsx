@@ -2,7 +2,6 @@ import { Check, Trash2, Upload } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "../../lib/utils";
 import { useTranslation as useUiTranslation } from "react-i18next";
-import { Checkbox } from "./Checkbox";
 
 interface SelectionActionBarProps {
   selectedCount: number;
@@ -21,6 +20,8 @@ interface SelectionActionBarProps {
   deleteTone?: "accent" | "danger";
   exportDisabled?: boolean;
   deleteDisabled?: boolean;
+  /** True while a bulk mutation (delete, move, enable/disable) is actively in flight. */
+  busy?: boolean;
   exporting?: boolean;
   placement?: "sticky" | "panel";
   className?: string;
@@ -38,13 +39,14 @@ export function SelectionActionBar({
   deleteTone = "danger",
   exportDisabled = false,
   deleteDisabled = false,
+  busy = false,
   exporting = false,
   placement = "sticky",
   className,
 }: SelectionActionBarProps) {
   const { t: localizeUi } = useUiTranslation();
   const isPanelFooter = placement === "panel";
-  const actionBusy = exporting || deleteDisabled;
+  const actionInFlight = exporting || busy;
 
   const actionBar = (
     <div
@@ -63,15 +65,27 @@ export function SelectionActionBar({
       >
         <div className="flex min-w-0 items-center gap-2">
           {onToggleSelectAll && (
-            <label className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 text-[var(--foreground)] sm:min-h-7">
-              <Checkbox
-                checked={allSelected}
-                disabled={actionBusy}
-                onChange={onToggleSelectAll}
-                className="h-4 w-4 accent-[var(--primary)]"
-              />
+            <button
+              type="button"
+              role="checkbox"
+              aria-checked={allSelected}
+              disabled={actionInFlight}
+              onClick={onToggleSelectAll}
+              className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 text-[var(--foreground)] disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-7"
+            >
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "flex h-5 w-5 shrink-0 items-center justify-center rounded border-2 transition-colors",
+                  allSelected
+                    ? "border-[var(--marinara-chat-chrome-button-border-active)] bg-[var(--marinara-chat-chrome-highlight-bg)] text-[var(--marinara-chat-chrome-button-text-active)]"
+                    : "border-[var(--muted-foreground)]/40 bg-[var(--secondary)] text-transparent",
+                )}
+              >
+                {allSelected && <Check size="0.75rem" />}
+              </span>
               <span>{localizeUi("ui.modals.importExport.selectAll")}</span>
-            </label>
+            </button>
           )}
           <span className="truncate">
             {selectedCount} {localizeUi("ui.agents.agenteditor.selected")}
@@ -81,7 +95,7 @@ export function SelectionActionBar({
           <button
             type="button"
             onClick={onDone}
-            disabled={actionBusy}
+            disabled={actionInFlight}
             className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-md px-2.5 text-[0.6875rem] font-medium text-[var(--foreground)] transition-colors hover:bg-[var(--accent)] disabled:opacity-45 sm:min-h-7 sm:py-0.5"
           >
             <Check size="0.75rem" />

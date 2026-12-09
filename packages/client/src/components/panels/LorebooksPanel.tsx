@@ -77,6 +77,7 @@ import { useTouchFolderDrag } from "../../hooks/use-touch-folder-drag";
 import { Select } from "../ui/Select";
 import { ExportFormatDialog, type ExportFormatChoice } from "../ui/ExportFormatDialog";
 import { ImportExportModal } from "../modals/ImportExportModal";
+import { LIBRARY_ROW_ART, LibraryArt } from "../ui/LibraryPickers";
 import { SelectionActionBar } from "../ui/SelectionActionBar";
 import { SmoothFolderContent } from "../ui/SmoothFolderContent";
 import { buildFolderCollapseActions, LibraryToolbar, useFolderExpansion } from "../ui/LibraryToolbar";
@@ -185,8 +186,24 @@ export function LorebooksPanel() {
   const [exportingSelected, setExportingSelected] = useState(false);
   const [exportDialogOpen, setExportDialogOpen] = useState(false);
   const [importExportOpen, setImportExportOpen] = useState(false);
-  const [exportLorebooks, setExportLorebooks] = useState<Array<{ id: string; name: string }> | null>(null);
+  const [exportLorebooks, setExportLorebooks] = useState<Lorebook[] | null>(null);
+  const [exportCatalogLoading, setExportCatalogLoading] = useState(false);
+  const [exportCatalogError, setExportCatalogError] = useState<string | null>(null);
   const [pendingExportIds, setPendingExportIds] = useState<string[] | null>(null);
+
+  const loadExportLorebooks = useCallback(() => {
+    setExportCatalogLoading(true);
+    setExportCatalogError(null);
+    void fetchAllLorebookPages()
+      .then((all) => {
+        setExportLorebooks(all);
+        setExportCatalogLoading(false);
+      })
+      .catch((error) => {
+        setExportCatalogError(error instanceof Error ? error.message : localizeUi("ui.modals.importExport.loadFailed"));
+        setExportCatalogLoading(false);
+      });
+  }, [localizeUi]);
   const [movingSelected, setMovingSelected] = useState(false);
   const isMobileOverlay = usePanelMobileOverlay();
   const [editingFolderId, setEditingFolderId] = useState<string | null>(null);
@@ -1359,12 +1376,12 @@ export function LorebooksPanel() {
         <SelectionActionBar
           placement="panel"
           selectedCount={selectedLorebookIds.size}
-          allSelected={lorebooks.length > 0 && lorebooks.every((lb) => selectedLorebookIds.has(lb.id))}
+          allSelected={sorted.length > 0 && sorted.every((lb) => selectedLorebookIds.has(lb.id))}
           onToggleSelectAll={() => {
-            if (lorebooks.length > 0 && lorebooks.every((lb) => selectedLorebookIds.has(lb.id))) {
+            if (sorted.length > 0 && sorted.every((lb) => selectedLorebookIds.has(lb.id))) {
               setSelectedLorebookIds(new Set());
             } else {
-              setSelectedLorebookIds(new Set(lorebooks.map((lb) => lb.id)));
+              setSelectedLorebookIds(new Set(sorted.map((lb) => lb.id)));
             }
           }}
           secondaryActions={
@@ -1396,18 +1413,24 @@ export function LorebooksPanel() {
         onClose={() => {
           setImportExportOpen(false);
           setExportLorebooks(null);
+          setExportCatalogError(null);
         }}
         title={localizeUi("ui.modals.importExport.lorebooksTitle")}
         importDescription={localizeUi("ui.modals.importExport.lorebooksImportDescription")}
         exportDescription={localizeUi("ui.modals.importExport.lorebooksExportDescription")}
-        items={exportLorebooks ?? lorebooks.map((lb) => ({ id: lb.id, name: lb.name }))}
+        items={(exportLorebooks ?? []).map((lb) => ({
+          id: lb.id,
+          name: lb.name,
+          icon: (
+            <LibraryArt src={lb.imagePath ?? null} crop={lb.imageCrop} kind="lorebook" className={LIBRARY_ROW_ART} />
+          ),
+        }))}
         folders={lorebookFolders}
         exportEmpty={false}
-        onEnterExport={() => {
-          void fetchAllLorebookPages()
-            .then((all) => setExportLorebooks(all.map((lb) => ({ id: lb.id, name: lb.name }))))
-            .catch(() => undefined);
-        }}
+        exportLoading={exportCatalogLoading}
+        exportError={exportCatalogError}
+        onRetryExportLoad={loadExportLorebooks}
+        onEnterExport={loadExportLorebooks}
         onImport={() => openModal("import-lorebook")}
         onExport={(ids) => {
           setPendingExportIds(ids);
