@@ -79,6 +79,7 @@ test("An incremental Persona Stats result completes the chat stream", async ({ p
     await expect(page.locator('[data-message-role="assistant"]').last()).toContainText(
       "You feel your energy returning.",
     );
+    await expect(page.locator("button.mari-chat-send-btn")).toHaveAttribute("aria-label", "Send");
     expect(errors).toEqual([]);
   } finally {
     await request.delete(`/api/chats/${chat.id}?force=true`).catch(() => undefined);
