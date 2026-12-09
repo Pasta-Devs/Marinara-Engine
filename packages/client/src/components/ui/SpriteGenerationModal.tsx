@@ -2562,7 +2562,7 @@ export function SpriteGenerationModal({
           )}
         </button>
         <button onClick={handleReset} className={SHEET_BUTTON_SECONDARY}>
-          <ArrowLeft size={14} />
+          <RotateCcw size={13} />
           {localizeUi("ui.agents.secretplotpanel.regenerate")}
         </button>
       </>

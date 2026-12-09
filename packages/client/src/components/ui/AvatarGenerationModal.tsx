@@ -868,7 +868,8 @@ export function AvatarGenerationModal({
                 disabled={generating || saving}
                 className={SHEET_BUTTON_QUIET}
               >
-                {localizeUi("chat.delete.dialog.cancel")}
+                {/* A finished picture is kept in the gallery already, so leaving cancels nothing (p10-11). */}
+                {localizeUi(generatedAvatar && savedImageId ? "common.close" : "chat.delete.dialog.cancel")}
               </button>
             </>
           )
