@@ -138,6 +138,12 @@ Marinara can pick a style profile from three places. The most specific choice wi
 
 The **Local image defaults** section appears only for AUTOMATIC1111 / SD Web UI, ComfyUI and NovelAI. For every other service the choice falls through to the global **Default style**. To set a per-model profile, open the image model, expand **Local image defaults** and pick a profile in the style profile list. Leave it on **Use global default** to follow the global choice. When Marinara can guess a good profile from the model's name, it shows a "Use ..." button that applies it in one click.
 
+## Style for one picture
+
+The picture makers you open yourself show one line under the image model, **Style: <name> · Change**. They are the avatar maker in the character and persona editors, **Create with AI** (character sheets, backgrounds, stickers, emoji and lorebook covers) and the sprite maker. The line starts on the style of the chat you have open, or the style its chat setup or game setup chose. With no chat open, or a chat without a style, it shows the image model's own style, then the global **Default style**, in the order above.
+
+Select **Change** to pick another profile from the same list as the chat's **Image style**. The pick applies to the pictures you make while that window stays open. It does not change the chat, the image model or the global default. **Use default** goes back to the starting style. Animated expressions are videos, so the sprite maker hides the line for them.
+
 ## Images Professor Mari makes
 
 Professor Mari writes her image prompts herself, so her `mari images` command sends them to your image model exactly as she wrote them. No style profile, per-image tags or connection prompt prefix is added. Ask her to use your style and she adds `--style`, which applies the profile chosen above (the image model's own, then the global **Default style**), or `--style <name>` for a particular profile. She can list your profiles and read one in full before she picks.

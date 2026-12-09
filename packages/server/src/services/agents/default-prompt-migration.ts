@@ -5,6 +5,7 @@ import {
   DEFAULT_AGENT_PROMPT_TEMPLATE_ID,
   getDefaultAgentPrompt,
   getDefaultBuiltInAgentSettings,
+  ILLUSTRATOR_APPEARANCE_DEFAULT_VERSION,
   normalizeAgentPhaseForType,
   normalizeAgentPromptTemplateOptions,
   parseAgentSettingsRecord,
@@ -147,6 +148,19 @@ export function buildLegacyDefaultAgentConfigUpdate(row: typeof agentConfigs.$in
           ? { defaultPromptTemplateId: DEFAULT_AGENT_PROMPT_TEMPLATE_ID }
           : {}),
         illustratorDefaultPromptTemplateMigrationVersion: ILLUSTRATOR_DEFAULT_PROMPT_TEMPLATE_MIGRATION_VERSION,
+      };
+      settingsChanged = true;
+    }
+    // Attach card appearance became on by default. Setups from before then stored the package's Off
+    // whether or not anyone touched it, so turn it on once; the marker keeps a later explicit Off.
+    if (
+      row.type === "illustrator" &&
+      settings.illustratorAppearanceDefaultVersion !== ILLUSTRATOR_APPEARANCE_DEFAULT_VERSION
+    ) {
+      settings = {
+        ...settings,
+        includeCharacterAppearance: true,
+        illustratorAppearanceDefaultVersion: ILLUSTRATOR_APPEARANCE_DEFAULT_VERSION,
       };
       settingsChanged = true;
     }

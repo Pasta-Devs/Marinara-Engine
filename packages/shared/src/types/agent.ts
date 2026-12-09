@@ -998,11 +998,29 @@ export function isExternallyImportedAgent(type: unknown, settings: unknown): boo
   return typeof type === "string" && type.startsWith("repo-");
 }
 
+/** Version of the one-time switch that turned Illustrator's Attach card appearance on for existing setups. */
+export const ILLUSTRATOR_APPEARANCE_DEFAULT_VERSION = 1;
+
+/**
+ * Engine defaults that win over a downloaded package's own. Attach card appearance is text only and
+ * costs nothing, so Illustrator starts with it on. The version marker tells the startup migration
+ * that a setup already has this default, so a later explicit Off is kept.
+ * ponytail: the Illustrator package (Marinara-Agents) still ships `includeCharacterAppearance: false`;
+ * drop this entry once the package default is true.
+ */
+const ENGINE_AGENT_DEFAULT_SETTINGS: Record<string, Record<string, unknown>> = {
+  illustrator: {
+    includeCharacterAppearance: true,
+    illustratorAppearanceDefaultVersion: ILLUSTRATOR_APPEARANCE_DEFAULT_VERSION,
+  },
+};
+
 export function getDefaultBuiltInAgentSettings(agentType: string): Record<string, unknown> {
   const builtIn = BUILT_IN_AGENT_MANIFESTS.find((agent) => agent.id === agentType);
   const settings: Record<string, unknown> = {
     maxTokens: DEFAULT_AGENT_MAX_TOKENS,
     ...(builtIn?.defaultSettings ?? {}),
+    ...(builtIn ? ENGINE_AGENT_DEFAULT_SETTINGS[agentType] : undefined),
   };
 
   if (builtIn) {

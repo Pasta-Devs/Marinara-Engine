@@ -530,6 +530,37 @@ const cases: RegressionCase[] = [
     },
   },
   {
+    name: "Attach card appearance starts on and turns on once for older setups, keeping a later Off",
+    run() {
+      assert.equal(getDefaultBuiltInAgentSettings("illustrator").includeCharacterAppearance, true);
+      const row = (settings: Record<string, unknown>) => ({
+        id: "builtin:illustrator",
+        type: "illustrator",
+        name: "Illustrator",
+        description: "Responsible for image and video generations.",
+        phase: "post_processing",
+        enabled: "false",
+        connectionId: null,
+        imagePath: null,
+        promptTemplate: "",
+        settings: JSON.stringify(settings),
+        createdAt: "2026-01-01T00:00:00.000Z",
+        updatedAt: "2026-01-01T00:00:00.000Z",
+      });
+      // An older setup stored the package's Off without anyone touching it.
+      const older = buildLegacyDefaultAgentConfigUpdate(
+        row({ includeCharacterAppearance: false, illustratorDefaultPromptTemplateMigrationVersion: 2 }),
+      );
+      const migrated = JSON.parse(String(older.settings)) as Record<string, unknown>;
+      assert.equal(migrated.includeCharacterAppearance, true);
+      // Once migrated (or set up with the new default), an explicit Off stays off.
+      const turnedOff = { ...migrated, includeCharacterAppearance: false };
+      const again = buildLegacyDefaultAgentConfigUpdate(row(turnedOff));
+      const kept = again.settings === undefined ? turnedOff : (JSON.parse(String(again.settings)) as typeof turnedOff);
+      assert.equal(kept.includeCharacterAppearance, false);
+    },
+  },
+  {
     name: "Manual Illustrator preserves custom prompts with schema-first and inline instructions",
     async run() {
       for (const promptTemplate of [
