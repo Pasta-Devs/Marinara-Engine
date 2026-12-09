@@ -98,7 +98,15 @@ const PAGE = { presentation: "page", rect: null, zone: null, dockWidth: null };
   ui().revealChat();
   assert.equal(ui().lorebookDetailId, null, "a full-page editor closes");
 
+  // The Agent editor (and a feature agent's page) floats too (#10454), and stays over the next chat.
   ui().setEditorPresentation("float");
+  ui().openAgentDetail("prose-guardian");
+  assert.equal(isEditorFloating(ui(), false), true, "the Agent editor floats");
+  assert.equal(isEditorFloating(ui(), true), false, "phones keep the sheet");
+  ui().revealChat();
+  assert.equal(ui().agentDetailId, "prose-guardian", "the floating Agent editor stays over the chat");
+  ui().closeAllDetails();
+
   ui().openProfileDetail("profile");
   assert.equal(isEditorFloating(ui(), false), false, "the profile editor is not on EditorShell");
   ui().revealChat();

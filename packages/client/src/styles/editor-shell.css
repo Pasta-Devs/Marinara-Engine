@@ -839,3 +839,26 @@
 .mari-editor-header[data-float-pull] {
   cursor: grab;
 }
+
+/* The Agent editor's own header (#10454; not EditorShell's) in a window narrower than the page's tablet layout: the
+   phone header's shape (globals.css, max-width: 767px), which a narrow window on a wide screen would not get. The
+   touch-size buttons stay out: windows float on a computer only. */
+@container (max-width: 47.999rem) {
+  .mari-editor-float-panel .mari-editor-header:not(.mari-editor-header--shell) {
+    height: auto;
+    min-height: 3.8125rem;
+    flex-basis: auto;
+    gap: 0.5rem;
+    padding-inline: 0.75rem;
+  }
+
+  .mari-editor-float-panel .mari-editor-header:not(.mari-editor-header--shell) .mari-editor-title-input {
+    font-size: 0.9375rem;
+  }
+
+  .mari-editor-float-panel .mari-editor-header:not(.mari-editor-header--shell) .mari-editor-icon-tile {
+    height: 2rem;
+    width: 2rem;
+    border-radius: 0.625rem;
+  }
+}

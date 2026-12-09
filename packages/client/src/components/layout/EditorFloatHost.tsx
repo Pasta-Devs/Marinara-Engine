@@ -67,9 +67,11 @@ const KIND_LABEL_KEYS = {
   preset: "ui.layout.editorFloat.kind.preset",
   tool: "ui.layout.editorFloat.kind.tool",
   regex: "ui.layout.editorFloat.kind.regex",
+  agent: "ui.layout.editorFloat.kind.agent",
 } as const;
 
 function editorKind(s: UIState): keyof typeof KIND_LABEL_KEYS {
+  if (s.agentDetailId) return "agent";
   if (s.personaDetailId) return "persona";
   if (s.lorebookDetailId) return "lorebook";
   if (s.presetDetailId) return "preset";
@@ -79,14 +81,15 @@ function editorKind(s: UIState): keyof typeof KIND_LABEL_KEYS {
 }
 
 /**
- * The panel each section editor opens from: its window goes home to that panel's top-bar button. Functions and regex
- * scripts are listed in Presets.
+ * The panel each editor opens from: its window goes home to that panel's top-bar button. Functions and regex scripts are
+ * listed in Presets, and agents (feature agents too) in Agents.
  */
 function homePanel(s: UIState): FloatPanelId | null {
   if (s.characterDetailId) return "characters";
   if (s.personaDetailId) return "personas";
   if (s.lorebookDetailId) return "lorebooks";
   if (s.presetDetailId || s.toolDetailId || s.regexDetailId) return "presets";
+  if (s.agentDetailId) return "agents";
   return null;
 }
 
@@ -164,14 +167,16 @@ export function EditorFloatHost({ floating, canFloat, children }: EditorFloatHos
   // The header's press goes to the hook's latest handler; the controls change only when floating does.
   const pressRef = useRef(float.onHeaderPointerDown);
   pressRef.current = float.onHeaderPointerDown;
+  const kindLabel = localizeUi(KIND_LABEL_KEYS[kind]);
   const controls = useMemo<EditorFloatControls>(
     () => ({
       floating,
       canFloat: canFloat && !floating,
       float: floatEditor,
+      floatLabel: localizeUi("ui.layout.editorFloat.float", { editor: kindLabel }),
       onHeaderPointerDown: (event) => void pressRef.current(event),
     }),
-    [floating, canFloat],
+    [floating, canFloat, kindLabel],
   );
 
   // Escape and the back gesture take one step back, as the editor's own Back does, through its unsaved-changes guard.
@@ -187,7 +192,7 @@ export function EditorFloatHost({ floating, canFloat, children }: EditorFloatHos
   }, [floating, editorKey, raise]);
 
   const labels = {
-    kind: localizeUi(KIND_LABEL_KEYS[kind]),
+    kind: kindLabel,
     redock: localizeUi("ui.layout.editorFloat.redock"),
     close: localizeUi("ui.layout.editorFloat.close"),
     resize: localizeUi("ui.layout.editorFloat.resize"),
