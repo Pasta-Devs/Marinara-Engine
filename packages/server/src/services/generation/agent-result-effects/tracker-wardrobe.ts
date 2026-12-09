@@ -250,6 +250,8 @@ async function applyWardrobeChanges(
     let wrote = false;
     await deps.chats.patchMetadata(deps.chatId, (current) => {
       changed.length = 0;
+      // The write waits its turn in the chat's queue; a retry cancelled meanwhile changes nothing.
+      if (deps.signal?.aborted) return current;
       let next: Record<string, unknown> = current;
       // Forms first: whether the soft default is worn depends on the Form this same result may put on (#10255).
       const ordered = [...planned.values()].sort((a, b) => Number(a.slot === "outfit") - Number(b.slot === "outfit"));

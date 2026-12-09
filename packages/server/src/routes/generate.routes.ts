@@ -6894,7 +6894,10 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                 appearance: resolvePersonaPromptText(personaFields.appearance) || undefined,
                 outfit: resolvePersonaPromptText(personaFields.outfit) || undefined,
                 wardrobeOutfitTags: persona?.wardrobeOutfitTags ?? null,
-                ...(persona?.wardrobeChoices ? { wardrobe: persona.wardrobeChoices } : {}),
+                // A persona that is one of the chat's characters, active or not, is the Character Tracker's (#10465).
+                ...(persona?.wardrobeChoices && !allCharacterIds.includes(persona.wardrobeChoices.id)
+                  ? { wardrobe: persona.wardrobeChoices }
+                  : {}),
                 scenario: resolvePersonaPromptText(personaFields.scenario) || undefined,
                 publicFace: resolvePersonaPromptText(personaFields.publicFace) || undefined,
                 ...(persona?.personaStats

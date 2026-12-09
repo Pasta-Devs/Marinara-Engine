@@ -1559,7 +1559,11 @@ async function buildRetryAgentContext(args: {
         personaStats: personaContext.personaStats,
         rpgStats: personaContext.rpgStats,
         wardrobeOutfitTags: personaContext.wardrobeOutfitTags ?? null,
-        wardrobeChoices: personaContext.wardrobeChoices ?? null,
+        // A persona that is one of the chat's characters, active or not, is the Character Tracker's (#10465).
+        wardrobeChoices:
+          personaContext.wardrobeChoices && !allCharacterIds.includes(personaContext.wardrobeChoices.id)
+            ? personaContext.wardrobeChoices
+            : null,
         nameAliases: personaContext.nameAliases ?? [],
       },
       resolvePersonaPromptText,

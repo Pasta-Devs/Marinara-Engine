@@ -210,7 +210,15 @@ export function buildWardrobeUpdate(
     const unknownStored = Object.fromEntries(
       Object.entries(isRecord(current.raw) ? current.raw : {}).filter(([key]) => !ITEM_KEYS.includes(key)),
     );
-    entries[index] = { raw: { ...unknownStored, ...item }, item };
+    // Pictures this update doesn't send stay as stored: parsing would drop their fields the schema doesn't know.
+    const keptImages =
+      fields.images === undefined &&
+      isRecord(current.raw) &&
+      current.raw.images !== undefined &&
+      item.images !== undefined
+        ? { images: current.raw.images }
+        : {};
+    entries[index] = { raw: { ...unknownStored, ...item, ...keptImages }, item };
     markDefault(fields, item);
     counts.updated++;
   }

@@ -124,6 +124,18 @@ try {
   assert.equal(stored[0]!.packageNote, 7, "an updated item keeps fields packages can't see");
   assert.equal(stored[0]!.description, undefined);
 
+  // A picture field the schema doesn't know survives an update that doesn't touch pictures.
+  const picture = {
+    path: "/api/lorebooks/entry-images/0b1c2d3e-4f50-4617-8899-aabbccddeeff.png",
+    caption: "front",
+    packageNote: 3,
+  };
+  await characters.updateExtensions(character.id, {
+    wardrobe: { items: (await raw()).map((item) => (item.id === "suit" ? { ...item, images: [picture] } : item)) },
+  });
+  await writer.updateItem!(character.id, "suit", { summary: "black tie again" });
+  assert.deepEqual((await raw())[0]!.images, [picture], "stored pictures stay as written");
+
   const made = await writer.updateItem!(character.id, "suit", { default: true });
   assert.equal(made.default, true);
   assert.equal((await raw()).find((item) => item.id === swim.id)!.default, undefined, "one default at a time");

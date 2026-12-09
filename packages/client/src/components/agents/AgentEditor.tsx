@@ -1419,6 +1419,7 @@ export function AgentEditor() {
   // Illustrator agent — run interval setting
   const isIllustratorAgent = agentDetailId === "illustrator" || dbConfig?.type === "illustrator";
   const isCustomImagePromptAgent = (isCustomAgent || isNewCustomAgent) && localResultType === "image_prompt";
+  const supportsImagePromptSettings = isIllustratorAgent || isCustomImagePromptAgent;
   // Persona Stats changes the persona's outfit (#10465), the Character Tracker the chat characters' (#10134).
   const isWardrobePersonaAgent =
     agentDetailId === "persona-stats" ||
@@ -1436,7 +1437,6 @@ export function AgentEditor() {
   const defaultWardrobeInstruction = defaultWardrobeInstructionFor(
     isWardrobePersonaAgent ? "persona_stats_update" : "character_tracker_update",
   );
-  const supportsImagePromptSettings = isIllustratorAgent || isCustomImagePromptAgent;
   const isStoryboardAgent = agentDetailId === "storyboard" || dbConfig?.type === "storyboard";
 
   // Knowledge Retrieval agent — lorebook source selector
