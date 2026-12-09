@@ -8,6 +8,9 @@ import {
   activeWardrobeOutfitText,
   currentWardrobeLines,
   wardrobeTriggerCandidates,
+  wardrobeOutfitChoices,
+  TRACKER_WARDROBE_DESCRIPTION_MAX,
+  type PersonaWardrobeChoices,
   type WardrobeTriggerCandidate,
   characterDataSchema,
   normalizeAvatarCrop,
@@ -57,6 +60,8 @@ export type ChatUserIdentity = {
   wardrobeReferenceImages: WardrobeReferenceImages[];
   /** Every sprite folder the wardrobe links, worn or not (#10095): unworn ones stay out of a plain roll. */
   wardrobeSpriteFolderIds: string[];
+  /** The outfits and Forms Persona Stats may change (#10465); null without either. */
+  wardrobeChoices: PersonaWardrobeChoices | null;
   /** Other names (`nameAliases`); a named illustrate cast picks the user by them too. */
   nameAliases?: string[];
   /** Negative image tags (#10009) under the same checkmark; empty when off or unset. IMAGE path only. */
@@ -158,6 +163,7 @@ function characterIdentity(row: CardRow): ChatUserIdentity | null {
     wardrobeSpriteLink: activeWardrobeSpriteLink(data),
     wardrobeReferenceImages: activeWardrobeReferenceImages(data),
     wardrobeSpriteFolderIds: wardrobeLinkedSpriteFolderIds(data),
+    wardrobeChoices: wardrobeChoicesOf(row.id, "character", data),
     nameAliases: normalizeNameAliases(extensions.nameAliases),
     imageNegativeTags: readImageNegativeTags(extensions) ?? "",
     avatarPath: row.avatarPath ?? null,
@@ -172,6 +178,25 @@ function characterIdentity(row: CardRow): ChatUserIdentity | null {
     characterSheetImageId: stringValue(extensions.characterSheetImageId) || null,
     useCharacterSheetAsReference:
       extensions.useCharacterSheetAsReference === true || extensions.useCharacterSheetAsReference === "true",
+  };
+}
+
+/** The card's outfits and Forms with the worn ones, from the chat's projected card data (#10465). */
+function wardrobeChoicesOf(
+  id: string,
+  kind: PersonaWardrobeChoices["kind"],
+  data: unknown,
+): PersonaWardrobeChoices | null {
+  const choices = wardrobeOutfitChoices(data, TRACKER_WARDROBE_DESCRIPTION_MAX);
+  if (choices.outfits.length === 0 && choices.forms.length === 0) return null;
+  return {
+    id,
+    kind,
+    outfits: choices.outfits,
+    outfitId: choices.wornOutfitId,
+    outfitIsDefault: choices.wornOutfitIsDefault,
+    forms: choices.forms,
+    formId: choices.wornFormId,
   };
 }
 
@@ -197,6 +222,7 @@ function personaIdentity(persona: PersonaCardRow): ChatUserIdentity {
     wardrobeSpriteLink: activeWardrobeSpriteLink(persona.data),
     wardrobeReferenceImages: activeWardrobeReferenceImages(persona.data),
     wardrobeSpriteFolderIds: wardrobeLinkedSpriteFolderIds(persona.data),
+    wardrobeChoices: wardrobeChoicesOf(persona.id, "persona", persona.data),
     nameAliases: fields.nameAliases,
     imageNegativeTags: fields.activeImageNegativeTags,
     avatarPath: persona.avatarPath ?? null,

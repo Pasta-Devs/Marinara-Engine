@@ -13,6 +13,26 @@ export const DEFAULT_TRACKER_WARDROBE_INSTRUCTION = [
   'Leave "wardrobe" out when nothing changed, or when they already wear that outfit or are in that form.',
 ].join("\n");
 
+/**
+ * Persona Stats changes the persona's outfit and Form (#10465): the same rules and `wardrobe` array as the tracker's,
+ * worded for the one persona it tracks. Its `<wardrobe_options>` lists only the persona.
+ */
+export const DEFAULT_PERSONA_WARDROBE_INSTRUCTION = [
+  "Wardrobe: <wardrobe_options> lists the outfits and forms saved for the user's persona, and what they wear and are now.",
+  'Only when the latest message changes the clothing or form of the persona, add a top-level "wardrobe" array next to "stats":',
+  '"wardrobe": [{ "character": "their name exactly as in <wardrobe_options>", "outfit": "outfit name exactly as listed", "form": "form name exactly as listed" }]',
+  'Give only the keys that changed. "outfit": the outfit whose description matches what they wear now. If they change into clothing none of their outfits describe (a bathrobe after a shower), or undress, set "outfit": null.',
+  '"form": set it when the story transforms them into one of their listed forms, and "form": null when they change back to their usual self.',
+  'Leave "wardrobe" out when nothing changed, or when they already wear that outfit or are in that form.',
+].join("\n");
+
+/** The built-in instruction for an agent: Persona Stats gets the persona's, every other the tracker's. */
+export function defaultWardrobeInstructionFor(resultType: string | null | undefined): string {
+  return resultType === "persona_stats_update"
+    ? DEFAULT_PERSONA_WARDROBE_INSTRUCTION
+    : DEFAULT_TRACKER_WARDROBE_INSTRUCTION;
+}
+
 /** Longest item description sent in `<wardrobe_options>`; longer prose is cut to keep the tracker's prompt small. */
 export const TRACKER_WARDROBE_DESCRIPTION_MAX = 120;
 
@@ -23,30 +43,38 @@ export interface TrackerWardrobeSettings {
   instruction: string;
 }
 
-/** True when `value` is non-empty and differs from the built-in instruction. */
-export function isCustomTrackerWardrobeInstruction(value: string): boolean {
+/** True when `value` is non-empty and differs from the built-in instruction (the tracker's unless given). */
+export function isCustomTrackerWardrobeInstruction(
+  value: string,
+  defaultInstruction: string = DEFAULT_TRACKER_WARDROBE_INSTRUCTION,
+): boolean {
   const trimmed = value.trim();
-  return Boolean(trimmed) && trimmed !== DEFAULT_TRACKER_WARDROBE_INSTRUCTION.trim();
+  return Boolean(trimmed) && trimmed !== defaultInstruction.trim();
 }
 
 /** Saved settings keep only what differs from the defaults (off, built-in instruction). */
 export function serializeTrackerWardrobeSettings(args: {
   enabled: boolean;
   instruction: string;
+  /** The agent's built-in instruction (#10465); the tracker's when absent. */
+  defaultInstruction?: string;
 }): Record<string, unknown> {
   return {
     ...(args.enabled ? { changeOutfitsFromStory: true } : {}),
-    ...(isCustomTrackerWardrobeInstruction(args.instruction) ? { wardrobeInstruction: args.instruction.trim() } : {}),
+    ...(isCustomTrackerWardrobeInstruction(args.instruction, args.defaultInstruction)
+      ? { wardrobeInstruction: args.instruction.trim() }
+      : {}),
   };
 }
 
 export function resolveTrackerWardrobeSettings(
   settings: Record<string, unknown> | null | undefined,
+  defaultInstruction: string = DEFAULT_TRACKER_WARDROBE_INSTRUCTION,
 ): TrackerWardrobeSettings {
   const saved = typeof settings?.wardrobeInstruction === "string" ? settings.wardrobeInstruction.trim() : "";
   return {
     enabled: settings?.changeOutfitsFromStory === true,
-    instruction: saved || DEFAULT_TRACKER_WARDROBE_INSTRUCTION,
+    instruction: saved || defaultInstruction,
   };
 }
 

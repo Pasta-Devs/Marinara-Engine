@@ -10,6 +10,7 @@ import {
   personaStatTrackerLockKey,
   readChatWardrobePick,
   setChatWardrobePick,
+  wardrobePickKey,
   BACKGROUND_CHOICE_NOTE_KEY,
   LOCATION_BACKGROUND_PIN_SHOWN_KEY,
   type AgentResult,
@@ -99,6 +100,7 @@ function fakeDeps(
     cards?: Array<Record<string, unknown>>;
     history?: Array<Record<string, unknown>>;
     agentSettings?: Record<string, unknown> | null;
+    personaWardrobe?: { id: string; name: string; nameAliases?: string[]; kind: "persona" | "character" } | null;
   } = {},
 ) {
   const writes: Write[] = [];
@@ -141,6 +143,7 @@ function fakeDeps(
     trackers: {
       db,
       personaStats: { enabled: true, bars: [{ name: "Energy", value: 100, max: 100, color: "#22c55e" }] },
+      personaWardrobe: options.personaWardrobe ?? null,
       canEditTrackers: () => options.canEditTrackers ?? true,
       loadSnapshot: async () =>
         (await gameStates.getByChatAndMessage(chatId, "msg-1", 0)) as unknown as TrackerSnapshotRow | null,
@@ -1783,6 +1786,68 @@ try {
 
         const failing = fakeDeps({}, { fail: true });
         assert.equal(await applyAgentResultEffect(sprite, failing.deps), true);
+      },
+    },
+    {
+      name: "Persona Stats changes the persona's outfit and Form, only with the setting on (#10465)",
+      run: async () => {
+        const tracker = await trackerChat();
+        const persona = { id: raven.id, name: "Raven", nameAliases: ["Rae"], kind: "persona" as const };
+        const personaResult = (wardrobe: unknown) =>
+          result({
+            agentId: "agent-persona",
+            agentType: "persona-stats",
+            type: "persona_stats_update",
+            data: { wardrobe },
+          });
+        const storedPicks = async () => {
+          const metadata = await picksOf(tracker.chatId);
+          return (typeof metadata === "string" ? JSON.parse(metadata) : metadata)?.wardrobe ?? {};
+        };
+
+        const off = fakeDeps({}, { chatId: tracker.chatId, personaWardrobe: persona });
+        await applyAgentResultEffect(personaResult([{ character: "Raven", outfit: "Swimsuit" }]), off.deps);
+        assert.deepEqual(await storedPicks(), {}, "the setting off changes nothing");
+
+        const on = fakeDeps({}, { chatId: tracker.chatId, personaWardrobe: persona, agentSettings: outfitsOn });
+        await applyAgentResultEffect(
+          personaResult([
+            { character: "Alice", outfit: "Swimsuit" },
+            { character: "Rae", outfit: "swimsuit", form: "Wolf" },
+          ]),
+          on.deps,
+        );
+        assert.deepEqual(
+          Object.keys(await storedPicks()),
+          [wardrobePickKey("persona", raven.id)],
+          "the pick is stored under the persona, and another card's name changes nothing",
+        );
+        assert.deepEqual(readChatWardrobePick(await picksOf(tracker.chatId), "persona", raven.id), {
+          formId: "wolf",
+          outfitId: "swim",
+        });
+        assert.deepEqual(
+          on.wardrobeEvents.at(-1)?.map((event) => [event.characterName, event.slot, event.itemName]),
+          [
+            ["Raven", "outfit", "Swimsuit"],
+            ["Raven", "form", "Wolf"],
+          ],
+        );
+
+        const asCharacter = fakeDeps(
+          {},
+          { chatId: tracker.chatId, personaWardrobe: persona, agentSettings: outfitsOn, cards: ravenCards },
+        );
+        await applyAgentResultEffect(personaResult([{ character: "Raven", outfit: "Casual" }]), asCharacter.deps);
+        assert.equal(
+          readChatWardrobePick(await picksOf(tracker.chatId), "persona", raven.id)?.outfitId,
+          "swim",
+          "a persona that is also a chat character is left to the Character Tracker",
+        );
+
+        const noWardrobe = fakeDeps({}, { chatId: tracker.chatId, agentSettings: outfitsOn });
+        await applyAgentResultEffect(personaResult([{ character: "Raven", form: null }]), noWardrobe.deps);
+        assert.equal(readChatWardrobePick(await picksOf(tracker.chatId), "persona", raven.id)?.formId, "wolf");
       },
     },
     {

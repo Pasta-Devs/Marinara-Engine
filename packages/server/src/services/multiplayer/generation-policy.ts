@@ -267,6 +267,7 @@ export function roomHostIdentity(): ChatUserIdentity | null {
     wardrobeSpriteLink: null,
     wardrobeReferenceImages: [],
     wardrobeSpriteFolderIds: [],
+    wardrobeChoices: null,
     imageNegativeTags: "",
     avatarPath: null,
     avatarCrop: null,

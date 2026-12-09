@@ -13,7 +13,7 @@ import type { ResolvedAgent } from "../../agents/agent-pipeline.js";
 import type { createChatsStorage } from "../../storage/chats.storage.js";
 import type { createLorebooksStorage } from "../../storage/lorebooks.storage.js";
 import type { PinnedSceneBackground } from "../location-background-pins.js";
-import type { TrackerWardrobeChangeEvent } from "./tracker-wardrobe.js";
+import type { PersonaWardrobeOwner, TrackerWardrobeChangeEvent } from "./tracker-wardrobe.js";
 
 export type AgentResultEffectOrigin = "generate" | "retry";
 
@@ -32,6 +32,8 @@ export interface TrackerEffectTarget {
   db: DB;
   /** Card definitions initialize bars; model output can only change their current totals. */
   personaStats: NonNullable<AgentContext["persona"]>["personaStats"];
+  /** The card the user plays, when Persona Stats may change its outfit or Form (#10465). */
+  personaWardrobe?: PersonaWardrobeOwner | null;
   /** The capability gate: built-in agents always pass, a custom agent needs "edit trackers". */
   canEditTrackers: (result: AgentResult) => boolean;
   /** The snapshot for this message and swipe, created from the route's baseline when it doesn't exist yet. */

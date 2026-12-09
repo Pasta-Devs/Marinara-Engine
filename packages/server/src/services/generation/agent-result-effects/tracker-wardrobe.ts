@@ -20,6 +20,8 @@ import {
   type PresentCharacter,
   type TrackerFieldLocks,
   type TrackerWardrobeChange,
+  type AgentContext,
+  type WardrobeEntityKind,
   type WardrobeItem,
 } from "@marinara-engine/shared";
 import { logger } from "../../../lib/logger.js";
@@ -111,10 +113,81 @@ export async function applyTrackerWardrobeChanges(
   deps: AgentResultEffectDeps,
   tracked: { characters: ReadonlyArray<Record<string, unknown>>; fieldLocks: TrackerFieldLocks | null | undefined },
 ): Promise<TrackerWardrobeChangeEvent[]> {
-  const target = deps.trackers.characters;
-  if (!resolveTrackerWardrobeSettings(target.agentSettings(result)).enabled) return [];
+  if (!resolveTrackerWardrobeSettings(deps.trackers.characters.agentSettings(result)).enabled) return [];
   const changes = readTrackerWardrobeChanges(result.data);
   if (changes.length === 0) return [];
+  return applyWardrobeChanges(changes, deps, {
+    cards: deps.trackers.characters.cards,
+    kind: "character",
+    label: "tracker wardrobe",
+    locked: (card, slot) => {
+      const rowIndex = tracked.characters.findIndex((row) => row.characterId === card.id);
+      return (
+        rowIndex >= 0 &&
+        isTrackerFieldLocked(
+          tracked.fieldLocks,
+          characterTrackerLockKey(
+            tracked.characters[rowIndex] as unknown as Pick<PresentCharacter, "characterId" | "name">,
+            rowIndex,
+            SLOT_LOCK_FIELD[slot],
+          ),
+        )
+      );
+    },
+  });
+}
+
+/** The card the user plays, as the route knows it, when its Wardrobe has outfits or Forms (#10465). */
+export type PersonaWardrobeOwner = Card & { kind: WardrobeEntityKind };
+
+/** The persona's owner for the effect, from the agent context's persona (null without a Wardrobe). */
+export function personaWardrobeOwner(persona: AgentContext["persona"] | null | undefined): PersonaWardrobeOwner | null {
+  const wardrobe = persona?.wardrobe;
+  if (!persona || !wardrobe) return null;
+  return {
+    id: wardrobe.id,
+    name: persona.name,
+    ...(persona.nameAliases?.length ? { nameAliases: persona.nameAliases } : {}),
+    kind: wardrobe.kind,
+  };
+}
+
+/**
+ * Applies a Persona Stats result's `wardrobe` entries to the persona (#10465). An entry must name the persona; a
+ * persona that is also a chat character is the Character Tracker's to change. No field locks: Persona Stats has no
+ * Outfit field. Never throws.
+ */
+export async function applyPersonaWardrobeChanges(
+  result: AgentResult,
+  deps: AgentResultEffectDeps,
+): Promise<TrackerWardrobeChangeEvent[]> {
+  const owner = deps.trackers.personaWardrobe;
+  if (!owner) return [];
+  if (!resolveTrackerWardrobeSettings(deps.trackers.characters.agentSettings(result)).enabled) return [];
+  if (deps.trackers.characters.cards.some((card) => card.id === owner.id)) return [];
+  const changes = readTrackerWardrobeChanges(result.data);
+  if (changes.length === 0) return [];
+  return applyWardrobeChanges(changes, deps, {
+    cards: [owner],
+    kind: owner.kind,
+    label: "persona wardrobe",
+    locked: () => false,
+  });
+}
+
+/** Sets the chat's picks the changes name, for cards of one kind. */
+async function applyWardrobeChanges(
+  changes: readonly TrackerWardrobeChange[],
+  deps: AgentResultEffectDeps,
+  owner: {
+    cards: readonly Card[];
+    kind: WardrobeEntityKind;
+    /** For the logs. */
+    label: string;
+    locked: (card: Card, slot: Slot) => boolean;
+  },
+): Promise<TrackerWardrobeChangeEvent[]> {
+  const label = owner.label;
   try {
     const characters = createCharactersStorage(deps.trackers.db);
     type Planned = {
@@ -129,27 +202,16 @@ export async function applyTrackerWardrobeChanges(
     };
     const planned = new Map<string, Planned>();
     for (const change of changes) {
-      const card = findEither(change.character, change.rawCharacter, (name) => findCard(target.cards, name));
+      const card = findEither(change.character, change.rawCharacter, (name) => findCard(owner.cards, name));
       if (!card) {
-        logger.debug('[agent-effects] tracker wardrobe: no chat card named "%s"', change.character);
+        logger.debug('[agent-effects] %s: no card named "%s"', label, change.character);
         continue;
       }
-      const rowIndex = tracked.characters.findIndex((row) => row.characterId === card.id);
-      const locked = (slot: Slot) =>
-        rowIndex >= 0 &&
-        isTrackerFieldLocked(
-          tracked.fieldLocks,
-          characterTrackerLockKey(
-            tracked.characters[rowIndex] as unknown as Pick<PresentCharacter, "characterId" | "name">,
-            rowIndex,
-            SLOT_LOCK_FIELD[slot],
-          ),
-        );
       let cardItems: WardrobeItem[] | null = null;
       for (const slot of SLOTS) {
         if (change[slot] === undefined) continue;
-        if (locked(slot)) {
-          logger.debug("[agent-effects] tracker wardrobe: %s's %s is locked; keeping the pick", card.name, slot);
+        if (owner.locked(card, slot)) {
+          logger.debug("[agent-effects] %s: %s's %s is locked; keeping the pick", label, card.name, slot);
           continue;
         }
         // The authored card, not the chat's projection: the items are the same, and nothing else is needed.
@@ -160,7 +222,8 @@ export async function applyTrackerWardrobeChanges(
         const resolved = resolveSlot(change, slot, items);
         if (!resolved) {
           logger.debug(
-            '[agent-effects] tracker wardrobe: "%s" matches none or several of %s\'s %ss; keeping the pick',
+            '[agent-effects] %s: "%s" matches none or several of %s\'s %ss; keeping the pick',
+            label,
             change[slot],
             card.name,
             slot,
@@ -193,7 +256,7 @@ export async function applyTrackerWardrobeChanges(
       wrote = false;
       for (const { card, slot, item, isDefault, items } of ordered) {
         const wardrobe = { items };
-        const before = readChatWardrobePick(next, "character", card.id);
+        const before = readChatWardrobePick(next, owner.kind, card.id);
         const worn = (pick: ReturnType<typeof readChatWardrobePick>) => {
           const active = resolveActiveWardrobe(wardrobe, pick);
           return slot === "form" ? active.form : active.outfit;
@@ -210,8 +273,8 @@ export async function applyTrackerWardrobeChanges(
                 !wardrobeFormReplacesAppearance(resolveActiveWardrobe(wardrobe, before).form)
               ? null
               : (item?.id ?? null);
-        const after = setChatWardrobePick(next, "character", card.id, slot, value);
-        const afterPick = readChatWardrobePick(after, "character", card.id);
+        const after = setChatWardrobePick(next, owner.kind, card.id, slot, value);
+        const afterPick = readChatWardrobePick(after, owner.kind, card.id);
         // The pick is stored whenever it changes, even when the chat wears the same now: an outfit taken off under a
         // Form stays off after it, and a cleared pick of the default doesn't come back under a later Form.
         if (JSON.stringify(before) !== JSON.stringify(afterPick)) {
@@ -238,7 +301,8 @@ export async function applyTrackerWardrobeChanges(
     });
     for (const change of changed) {
       logger.info(
-        "[agent-effects] tracker wardrobe: %s %s %s origin=%s chatId=%s",
+        "[agent-effects] %s: %s %s %s origin=%s chatId=%s",
+        label,
         change.characterName,
         change.slot,
         change.itemName ?? "off",
@@ -251,7 +315,8 @@ export async function applyTrackerWardrobeChanges(
     deps.signal?.throwIfAborted();
     logger.warn(
       err,
-      "[agent-effects] tracker wardrobe: failed to change the wardrobe origin=%s chatId=%s",
+      "[agent-effects] %s: failed to change the wardrobe origin=%s chatId=%s",
+      label,
       deps.origin,
       deps.chatId,
     );

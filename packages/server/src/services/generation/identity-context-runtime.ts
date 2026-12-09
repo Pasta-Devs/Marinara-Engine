@@ -25,6 +25,7 @@ export function buildRetryAgentPersona(
     personaStats?: NonNullable<AgentContext["persona"]>["personaStats"];
     rpgStats?: NonNullable<AgentContext["persona"]>["rpgStats"];
     wardrobeOutfitTags?: NonNullable<AgentContext["persona"]>["wardrobeOutfitTags"];
+    wardrobeChoices?: NonNullable<AgentContext["persona"]>["wardrobe"] | null;
     nameAliases?: string[];
   },
   resolveText: (value?: string) => string | undefined,
@@ -41,6 +42,7 @@ export function buildRetryAgentPersona(
     scenario: resolveText(identity.scenario) || undefined,
     publicFace: resolveText(identity.publicFace) || undefined,
     ...(identity.wardrobeOutfitTags ? { wardrobeOutfitTags: identity.wardrobeOutfitTags } : {}),
+    ...(identity.wardrobeChoices ? { wardrobe: identity.wardrobeChoices } : {}),
     ...(identity.personaStats ? { personaStats: identity.personaStats } : {}),
     ...(identity.rpgStats ? { rpgStats: identity.rpgStats } : {}),
   };
