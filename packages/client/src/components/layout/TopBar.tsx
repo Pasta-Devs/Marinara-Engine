@@ -46,6 +46,7 @@ import { requestCloseAllSurfaces } from "../../lib/back-layers";
 import { zapSidebarHome } from "../../lib/zap-home";
 import { useChatStore } from "../../stores/chat.store";
 import { cn } from "../../lib/utils";
+import { setCompactHomeTabsHost } from "../../lib/compact-home-tabs-host";
 import { SpotifyMiniPlayer } from "../spotify/SpotifyMiniPlayer";
 import { YouTubePlayer } from "../chat/YouTubePlayer";
 import { LocalMusicPlayer } from "../chat/LocalMusicPlayer";
@@ -624,7 +625,7 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
         </div>
         {compactAppHeader ? (
           <div
-            id="compact-home-tabs"
+            ref={setCompactHomeTabsHost}
             data-component="TopBar.HomeTabs"
             className={cn("relative min-w-0 flex-1 items-center", isHomeSurface ? "flex" : "hidden")}
           />
