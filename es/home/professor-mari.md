@@ -9,7 +9,7 @@ Professor Mari es el asistente integrado de la pantalla de inicio. Explica la ap
 1. Ve a la pantalla de inicio. Aparece cuando no hay ningún chat abierto.
 2. Haz clic en **Ask Professor Mari** (Pregúntale a Professor Mari) en el widget **Professor Mari**, o haz clic en la pestaña **Professor**.
 
-Se abre su ventana. También puedes llegar a ella desde cualquier pantalla: escribe en Search (Búsqueda) y elige **Ask Prof. Mari** (Pregúntale a Professor Mari), pulsa <kbd>Ctrl</kbd>+<kbd>J</kbd> (<kbd>⌘</kbd>+<kbd>J</kbd> en un Mac), o desliza hacia abajo desde la barra superior en un teléfono. Su cabecera muestra **Ready to help** (Lista para ayudar) cuando está inactiva y **Working on it...** (Trabajando en ello...) mientras trabaja.
+Se abre su ventana. También puedes llegar a ella desde cualquier pantalla: escribe en Search (Búsqueda) y elige **Ask Prof. Mari** (Pregúntale a Professor Mari), pulsa <kbd>Ctrl</kbd>+<kbd>J</kbd> (<kbd>⌘</kbd>+<kbd>J</kbd> en un Mac), o desliza hacia abajo desde la barra superior (en una computadora, arrastra hacia abajo desde un lugar vacío de la barra). Su cabecera muestra **Ready to help** (Lista para ayudar) cuando está inactiva y **Working on it...** (Trabajando en ello...) mientras trabaja.
 
 Escribe tu mensaje en lenguaje sencillo y pulsa <kbd>Enter</kbd>. <kbd>Shift</kbd>+<kbd>Enter</kbd> añade una línea nueva. Si desactivas **Enter sends to Professor Mari** (Enter envía a Professor Mari) en sus ajustes, <kbd>Enter</kbd> añade una línea nueva y <kbd>Ctrl</kbd>+<kbd>Enter</kbd> o el botón de envío envía el mensaje. El ajuste se guarda por dispositivo, así que puedes desactivarlo en el teléfono y mantenerlo activado en la computadora. Tu primer mensaje desbloquea el logro **Hello World**.
 
@@ -27,7 +27,7 @@ Su ventana se abre en el centro de la pantalla, sobre la app atenuada. Para segu
 - Flota por encima de los paneles acoplados. Si la sueltas en un borde donde hay un panel acoplado, conserva el borde y el panel se coloca junto a ella. Mientras se mantiene sobre ese borde, el panel se desliza un poco hacia dentro para mostrarlo.
 - Junto a un editor, si la sueltas en el borde izquierdo, se acopla como acompañante del editor. Tira con firmeza de su cabecera para sacarla de nuevo a una ventana flotante: al principio se resiste, y vuelve a su sitio si la sueltas demasiado pronto. ¿La separaste sin querer? Llévala de vuelta al punto donde empezaste a tirar y suéltala, y vuelve a donde estaba.
 - Vuelve a abrirse flotando, donde la dejaste.
-- Pulsa <kbd>Esc</kbd> dentro de su ventana, o haz clic en **X**, para cerrarla. Haz clic en **Dock Prof. Mari back** (Volver a acoplar a Prof. Mari), el mismo botón, para volver a la ventana centrada.
+- Pulsa <kbd>Esc</kbd> dentro de su ventana, o haz clic en **X**, para cerrarla. En una computadora se pliega hasta su retrato y sube a la barra superior, igual que al tirar hacia abajo sale de ella (también desde la ventana centrada, con **X** o un clic a su lado). Haz clic en **Dock Prof. Mari back** (Volver a acoplar a Prof. Mari), el mismo botón, para volver a la ventana centrada.
 - Abrir Search con <kbd>Ctrl</kbd>+<kbd>J</kbd> dentro de ella o con **Back to Search** (Volver a la búsqueda) muestra la Search centrada de siempre. Al volver con ella, aparece donde flotaba.
 
 ## Crear un personaje con Mari

@@ -4,6 +4,8 @@
 
 컴퓨터에서는 **Chats**가 **Characters**(캐릭터)와 다른 패널처럼 사이드바에 열립니다. 한 번에 하나만 표시됩니다. 패널을 열면 **Chats**를 대체하고, **Chats**를 클릭하면 다시 돌아옵니다. **Sidebar side**(사이드바 위치)를 **Left**(왼쪽)로 설정하지 않으면 사이드바는 오른쪽에 있습니다([모양 설정](../appearance/appearance-settings.md#other-app-style-controls) 참고). 휴대폰이나 태블릿에서는 전체 화면 시트로 열립니다.
 
+컴퓨터에서는 **Chats**를 채팅 옆의 자기 창으로 띄울 수도 있으므로, 다른 패널이 사이드바를 사용해도 열린 채로 유지됩니다. 머리글의 **Float Chats**(Chats를 떠 있는 창으로 열기)를 클릭하거나 머리글을 밖으로 끄세요. 창에서 고른 채팅은 창 뒤에서 열리고 창은 열린 채로 유지됩니다. [작업 옆에 패널 띄워 두기](../settings/settings-overview.md#float-a-panel-beside-your-work-computer)를 참고하세요.
+
 ## 채팅 목록과 모드 탭
 
 패널 위쪽에는 모드 탭이 3개 있습니다. 각 탭에는 그 모드의 채팅만 표시됩니다.

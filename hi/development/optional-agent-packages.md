@@ -1196,6 +1196,77 @@ for (const book of books) {
 }
 ```
 
+### Capability API 1.845: Form और डिफ़ॉल्ट पोशाक, Form के कीवर्ड
+
+- पहना हुआ Form, जिसका गद्य टेक्स्ट Appearance की जगह लेता है, कार्ड की डिफ़ॉल्ट पोशाक उतार देता है। तब `wardrobe.active(ownerId, { chatId })` बिना `outfitIsDefault` के `outfit: null` लौटाता है, जब तक चैट ने Form के ऊपर पहनने के लिए पोशाक न चुनी हो। गद्य टेक्स्ट के बिना Form डिफ़ॉल्ट पोशाक पहनी रहने देता है। जहाँ डिफ़ॉल्ट पोशाक वैसे भी पहनी जाती, वहाँ उसे चुनने पर `outfitIsDefault: true` मिलता है।
+- Form भी कीवर्ड टैग लेते हैं: `wardrobe.list` Form के लिए `triggerTags` देता है, और `wardrobe.setTags` उन्हें रखता है। पुराने Engine Form के कीवर्ड हटा देते हैं।
+
+### Capability API 1.844: चैट का खिलाड़ी
+
+चैट का खिलाड़ी Personas का कार्ड या Characters से खेला जाने वाला कार्ड हो सकता है, और कार्ड अपनी चैट छोड़े बिना दोनों लाइब्रेरी के बीच जा सकता है। अब `getChat` और `listChats` हर चैट को `player` देते हैं: कार्ड की `id` और वह `library` जहाँ वह अब रहता है, या चैट में कोई खिलाड़ी न हो या उसका कार्ड अब मौजूद न हो तो `null`।
+
+`personaId` सेव की हुई Personas फ़ील्ड बनी रहती है। यूज़र Characters का कार्ड खेलता हो, तो यह खाली है, और पर्सोना के Characters में जाने के बाद भी उसकी id इसमें रहती है, इसलिए यूज़र किसे खेलता है यह जानने के लिए `player` पढ़ें। पुराने Engine `player` नहीं देते; वहाँ `personaId` पर लौटें।
+
+```ts
+const chat = await api.runtime.persistence.getChat(chatId);
+const playerId = chat?.player !== undefined ? (chat.player?.id ?? null) : (chat?.personaId ?? null);
+```
+
+### Capability API 1.843: कीवर्ड टैग
+
+पोशाक के टैग कीवर्ड का काम कर सकते हैं (1.845 से Form के भी)। आखिरी दो संदेशों में से कोई कीवर्ड का नाम ले (पूरा शब्द, बड़े-छोटे अक्षरों का फ़र्क किए बिना), तो `<current_wardrobe>` नैरेटर को याद दिलाता है कि मालिक के पास वह पोशाक या Form है, हर व्यक्ति और बारी के लिए ज़्यादा से ज़्यादा तीन। टैग खुद मॉडल को कभी नहीं भेजे जाते।
+
+- `wardrobe.list(ownerId)` हर आइटम को `triggerTags` देता है: वे टैग जो कीवर्ड हैं, `tags` का एक हिस्सा, कोई न हो तो खाली (और 1.845 से पहले Form पर भी खाली)। पुराने Engine यह फ़ील्ड नहीं देते।
+- `wardrobe.setTags(ownerId, itemId, tags, { triggerTags })` सेट करता है कि कौन से टैग कीवर्ड हैं। जो एंट्री `tags` में नहीं हैं वे हट जाती हैं। 1.845 से Form भी इन्हें लेते हैं। `triggerTags` न हो, तो सेव किए कीवर्ड तब तक बने रहते हैं जब तक उनका टैग है, इसलिए टैग हटाने से उसका कीवर्ड हटता है। कॉल अब भी सेव किए गए टैग लौटाती है; कीवर्ड के लिए `list` पढ़ें। पुराने Engine विकल्प अनदेखे करते हैं।
+
+```ts
+const { wardrobe } = context.api.runtime;
+// Make "party" bring up the club outfit when the chat mentions it.
+await wardrobe?.setTags(villagerId, "club", ["party", "night"], { triggerTags: ["party"] });
+```
+
+### Capability API 1.842: डिफ़ॉल्ट पोशाक
+
+कार्ड एक पोशाक को अपना डिफ़ॉल्ट बना सकता है: जिसे चैट तब पहनती है जब कोई पोशाक न चुनी हो। प्रॉम्प्ट, इमेज और स्प्राइट के लिए यह चुनी पोशाक की तरह काम करती है, लेकिन हिस्ट्री के बाद रिमाइंडर नहीं जोड़ती।
+
+- `wardrobe.list(ownerId)` उस आइटम पर `default: true` लगाता है। बाकी आइटम और पुराने Engine यह फ़ील्ड नहीं देते।
+- `wardrobe.active(ownerId, { chatId })` चैट में कोई पोशाक न चुनी हो तो डिफ़ॉल्ट को `outfit` के रूप में लौटाता है, साथ में `outfitIsDefault: true`। चैट ने डिफ़ॉल्ट समेत पोशाक उतार दी हो, तो `outfit` `null` है और `outfitOff: true` है।
+- `wardrobe.setActive(ownerId, { chatId, outfitId: null })` चुनाव साफ़ करता है, जिससे डिफ़ॉल्ट लौट आती है। `setActive(ownerId, { chatId, outfitOff: true })` डिफ़ॉल्ट समेत पोशाक उतार देता है। `outfitOff` और `outfitId` दोनों भेजने पर एरर आता है। पुराने Engine `outfitOff` अनदेखा करते हैं, इसलिए ज़रूरी हो तो पहले `capabilityApi` जाँचें।
+
+```ts
+const { wardrobe } = context.api.runtime;
+const now = await wardrobe?.active(villagerId, { chatId });
+// Swimming: take everything off, even the usual clothes, until the scene puts something on.
+if (now?.outfit) await wardrobe?.setActive(villagerId, { chatId, outfitOff: true });
+```
+
+### Capability API 1.841: Wardrobe टैग
+
+Wardrobe आइटम में `date`, `formal` या `sportswear` जैसे टैग हो सकते हैं। यूज़र पोशाकों को लेबल देने के लिए कार्ड एडिटर में इन्हें जोड़ते हैं, और ये मॉडल को कभी नहीं भेजे जाते, इसलिए पैकेज मॉडल कॉल के बिना टैग से पोशाक चुन या सॉर्ट कर सकता है।
+
+- `wardrobe.list(ownerId)` के आइटम में `tags` हैं: स्ट्रिंग का ऐरे, आइटम में कोई टैग न हो तो खाली। पुराने Engine यह फ़ील्ड नहीं देते।
+- `wardrobe.setTags(ownerId, itemId, tags)` एक आइटम के टैग बदलता है और बाकी कार्ड जैसा है वैसा रखता है। यह सेव किए गए टैग लौटाता है: किनारों की खाली जगह हटाकर, हर एक ज़्यादा से ज़्यादा 40 कैरेक्टर और हर आइटम पर 20, बड़े-छोटे अक्षरों का फ़र्क किए बिना दोहराव हटाकर (पहली स्पेलिंग रहती है)। `[]` इन्हें साफ़ करता है। यह उस कार्ड के एडिटर सेव के साथ अपनी बारी लेता है और कोई कार्ड वर्ज़न नहीं बनाता। इसे `character-write` चाहिए, और अनजान मालिक या आइटम पर एरर आता है। पुराने Engine इसे नहीं देते, इसलिए इसकी मौजूदगी जाँचें।
+
+कार्ड में पैकेज के हर बदलाव की तरह, यूज़र उस कार्ड का पहले से खुला एडिटर ड्राफ़्ट सेव करे, तो टैग का बदलाव ओवरराइट हो सकता है; एडिटर पूरा Wardrobe भेजता है। टैग के लिए `resources.updateCharacterExtensions` की जगह `setTags` इस्तेमाल करें: वह कॉल पूरी `wardrobe` वैल्यू बदलती है, इसलिए पैकेज ने जो आइटम वापस न भेजा हो वह खो जाता है।
+
+उदाहरण के लिए, ऐप एजेंट दो गाँववालों को उनकी `date` पोशाकों में से एक पहनाकर डेट के लिए तैयार करता है, और मैनेजर पैकेज बिना टैग वाले Wardrobe को एक बार टैग देता है:
+
+```ts
+const { wardrobe } = context.api.runtime;
+const items = (await wardrobe?.list(villagerId)) ?? [];
+// Tags keep the spelling the user typed, so compare without case.
+const dateOutfits = items.filter(
+  (item) => item.kind === "outfit" && item.tags?.some((tag) => tag.toLowerCase() === "date"),
+);
+const outfit = dateOutfits[Math.floor(Math.random() * dateOutfits.length)];
+if (outfit) save.villagers[villagerId].outfitId = outfit.id;
+
+// A manager with character-write: one model run suggests tags, then each item is written alone.
+for (const [itemId, tags] of Object.entries(suggestedTags)) {
+  await wardrobe?.setTags?.(villagerId, itemId, tags);
+}
+```
+
 <a id="capability-api-1840-package-calls-follow-the-connections-prompt-caching"></a>
 
 ### Capability API 1.840: पैकेज की कॉल कनेक्शन की प्रॉम्प्ट कैशिंग सेटिंग मानती हैं
@@ -1203,6 +1274,35 @@ for (const book of books) {
 `api.runtime.languageModels` के ज़रिए की गई `chatComplete` कॉल अपने कनेक्शन की **Enable prompt caching**, **Cache depth** और **Extended token caching (1 hour)** सेटिंग्स को उसी तरह मानती है जैसे उस कनेक्शन की कोई भी दूसरी कॉल। हर सेटिंग पैकेज की कॉल पर क्या असर डालती है, यह 1.814 और 1.815 सेक्शन बताते हैं।
 
 1.840 से पहले Anthropic मार्क की गई कॉल को कनेक्शन की कैशिंग बंद होने पर भी कैश करता था, लेकिन बिना मार्क वाली कॉल को कभी नहीं; OpenRouter को पैकेज की कॉल पर कोई `cache_control` नहीं मिलता था; Claude (Subscription) कनेक्शन का 1 घंटे वाला कैश सिर्फ़ मार्क की गई कॉल पर लेता था और `"5m"` कभी नहीं लेता था; और `cacheTtl` कनेक्शन के 1 घंटे वाले कैश पर भारी पड़ता था। पैकेज में कुछ बदलने की ज़रूरत नहीं है। 1.840 तभी घोषित करें, जब पैकेज इस व्यवहार पर निर्भर हो।
+
+### Capability API 1.839: Wardrobe
+
+`api.runtime.wardrobe` कैरेक्टर या पर्सोना का लिखा हुआ Wardrobe पढ़ता है। `wardrobe` न हो, तो Engine पुराना है। ऐप एजेंट चैट के चुनाव बदले बिना अपने सेव में कपड़ों के चुनाव रख सकता है।
+
+- `list(ownerId)` `{ id, name, kind, description, spriteFolder, pictures }` आइटम लौटाता है। `kind` `"outfit"` या `"form"` है, `description` आइटम का गद्य टेक्स्ट है, और `spriteFolder` लिंक किए फ़ोल्डर का नाम है या लिंक न होने या डिलीट होने पर null। तस्वीरों में `index` और सेव किए कैप्शन से वैकल्पिक `label` होता है, स्टोरेज पथ कभी नहीं। अनजान मालिक खाली लिस्ट लौटाते हैं।
+- `readPicture(ownerId, itemId, index)` `{ base64, mimeType }` लौटाता है, या तस्वीर हट गई हो तो null। इन्हें पढ़ने के लिए कोई परमिशन नहीं चाहिए।
+- `active(ownerId, { chatId })` `chat-read` के साथ चैट के `{ outfit, form }` को पढ़ता है। गायब चैट और पुरानी, अब न मिलती आइटम id के लिए null स्लॉट मिलते हैं।
+- `setActive(ownerId, { chatId, outfitId?, formId? })` `chat-write` के साथ चैट के चुनाव बदलता है। न दिए स्लॉट जैसे हैं वैसे रहते हैं; null स्लॉट साफ़ करता है। हर id को उसी तरह के मौजूद आइटम का नाम देना चाहिए। नैरेटर, Illustrator और स्प्राइट अगले जवाब से नया चुनाव अपनाते हैं। खुली चैट इसे चैट दोबारा लोड होने पर दिखाती है, जो वह हर जवाब के बाद करती है, इसलिए बारी के दौरान किया बदलाव (ट्रैकर एजेंट) उसी जवाब के साथ दिखता है; खाली बैठी चैट में किया बदलाव अगले जवाब पर दिखता है।
+
+`sprites.resolve` `wardrobeItem` भी लेता है, यानी आइटम की id। उसका मौजूद फ़ोल्डर `outfit` से पहले आता है; अनजान आइटम या डिलीट हुआ फ़ोल्डर सामान्य पोशाक मिलान को जैसा है वैसा रखता है। यह चैट जैसा फ़ोल्डर नियम इस्तेमाल करता है: पोशाक गायब एक्सप्रेशन के लिए दूसरे स्प्राइट लेने देती है, जबकि Form उस स्प्राइट परिवार के लिए अपने फ़ोल्डर में रहता है जो उसमें मौजूद है। क्लाइंट का `/api/sprites/:ownerId/match` रूट यही पैरामीटर लेता है।
+
+उदाहरण के लिए, ऐप एजेंट अपने सेव में गाँववाले को "Rain gear" पहनाता है और उस पोशाक का खुश स्प्राइट दिखाता है। सेव किया कोई स्प्राइट न मिले, तो वह इमेज जेनरेशन के रेफ़रेंस के लिए Wardrobe की तस्वीरें पढ़ता है:
+
+```ts
+const { wardrobe, sprites } = context.api.runtime;
+const item = (await wardrobe?.list(villagerId))?.find((entry) => entry.name === "Rain gear");
+if (item) {
+  save.villagers[villagerId].outfitId = item.id;
+  const picture = await sprites?.resolve(villagerId, {
+    kind: "expression", expression: "happy", wardrobeItem: item.id,
+  });
+  if (picture?.source === "selected" || picture?.source === "library") return picture.sprite.url;
+  const references = (await Promise.all(item.pictures.map(({ index }) =>
+    wardrobe!.readPicture(villagerId, item.id, index),
+  ))).filter((image) => image !== null).map((image) => image.base64);
+  // Pass `referenceImages: references` when generating the missing happy picture.
+}
+```
 
 <a id="capability-api-1838-persona-records-carry-the-card"></a>
 

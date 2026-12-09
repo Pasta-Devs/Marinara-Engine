@@ -4,6 +4,8 @@ O painel **Chats** guarda todos os seus chats. Use-o para começar, encontrar, o
 
 No computador, **Chats** abre na barra lateral, no mesmo lugar que **Personagens** e os outros painéis. Só um aparece por vez: abrir um painel substitui **Chats**, e clicar em **Chats** traz a lista de volta. A barra lateral fica à direita, a menos que você defina **Lado da barra lateral** como **Esquerda** (veja [Configurações de aparência](../appearance/appearance-settings.md#other-app-style-controls)). No celular ou tablet, ela abre como um painel em tela cheia.
 
+No computador, **Chats** também pode flutuar em uma janela própria ao lado do chat, para continuar aberto enquanto um painel usa a barra lateral: clique em **Float Chats** (deixar os Chats flutuando) no cabeçalho dele ou arraste o cabeçalho para fora. Um chat que você escolhe na janela abre atrás dela, e a janela continua aberta. Veja [Deixar um painel flutuando ao lado do seu trabalho](../settings/settings-overview.md#float-a-panel-beside-your-work-computer).
+
 ## A lista de chats e as abas de modo
 
 No topo do painel há três abas de modo. Cada aba lista apenas os chats daquele modo.

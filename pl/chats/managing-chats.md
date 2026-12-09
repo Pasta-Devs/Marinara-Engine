@@ -4,6 +4,8 @@ Panel **Czaty** zawiera wszystkie twoje czaty. Służy do zakładania, wyszukiwa
 
 Na komputerze **Czaty** otwierają się w pasku bocznym, w tym samym miejscu co **Postacie** i pozostałe panele. Widać tylko jeden panel naraz: otwarcie panelu zastępuje **Czaty**, a kliknięcie **Czaty** je przywraca. Pasek boczny jest po prawej, chyba że ustawisz opcję **Strona paska bocznego** na **Lewa** (zobacz [Ustawienia wyglądu](../appearance/appearance-settings.md#other-app-style-controls)). Na telefonie lub tablecie panel otwiera się na pełnym ekranie.
 
+Na komputerze panel **Chats** (Czaty) może też unosić się we własnym oknie obok czatu, żeby pozostać otwarty, gdy inny panel zajmuje pasek boczny: kliknij **Float Chats** (pływające okno czatów) w jego nagłówku albo wyciągnij nagłówek. Czat wybrany w oknie otwiera się za nim, a okno pozostaje otwarte. Zobacz [Pływające okno panelu obok twojej pracy](../settings/settings-overview.md#float-a-panel-beside-your-work-computer).
+
 ## Lista czatów i zakładki trybów
 
 U góry panelu są trzy zakładki trybów. Każda zakładka pokazuje tylko czaty z danego trybu.

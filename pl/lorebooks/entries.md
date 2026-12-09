@@ -120,7 +120,7 @@ Pola **Timing** (czas działania) sterują zachowaniem wpisu na przestrzeni kilk
 | **Delay** | Wpis nie może się uruchomić, dopóki czat nie dojdzie do tylu wiadomości. | Zwrot akcji z wartością 20 na początku pozostaje ukryty. |
 | **Ephemeral** | Wpis wyłącza się sam po tylu aktywacjach. 0 oznacza brak limitu. | Notatka wstępna z wartością 1 uruchamia się raz. |
 
-**Sticky**, **Cooldown** i **Delay** liczą wiadomości. **Ephemeral** liczy aktywacje.
+**Sticky**, **Cooldown** i **Delay** liczą wiadomości. **Ephemeral** liczy aktywacje. Ponowne wygenerowanie odpowiedzi (nowy swipe) nie zwiększa żadnego z tych liczników. Ponowne wygenerowanie najnowszej odpowiedzi zaczyna nowy swipe od czasu działania sprzed tej odpowiedzi, o ile zapisała ona swój czas działania, a czat zachowuje czas działania tego swipe'a, który właśnie oglądasz. Każde inne ponowne wygenerowanie zachowuje bieżący czas działania czatu: dotyczy to wcześniejszej odpowiedzi albo odpowiedzi, która go nie zapisała (zapisanej, zanim zaczęto go rejestrować, lub odpowiedzi po pierwszej w turze zapisującej ich kilka, na przykład późniejszych odpowiedzi postaci w czacie grupowym). Usunięcie odpowiedzi cofa jej czas działania.
 
 <a id="decision-activation"></a>
 

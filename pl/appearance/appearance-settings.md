@@ -130,9 +130,9 @@ Sekcja **Roleplay Presentation** (prezentacja trybu Roleplay) odpowiada za styl 
 | **Chat position** | Gdzie na szerokim ekranie stoją wiadomości i pole wpisywania: **Left**, **Center** lub **Right**. Otwarty pasek boczny lub Tracker Panel po tej samej stronie odsuwa je na bok (zobacz **Strona paska bocznego**). Na telefonie czat zajmuje całą szerokość. | **Center** |
 | **Visual Novel display** (widok visual novel) | Pokazuje po jednym gotowym akapicie naraz, z portretem dialogowym i twoimi sprite'ami. Zmienia bieżący czat w trybie Roleplay oraz ustawienie domyślne dla czatów bez zapisanego stylu. | Wyłączone |
 | **Roleplay Messages Background Opacity** | Suwak od 0% do 100%. Zmniejsz wartość, żeby tło prześwitywało przez dymki wiadomości. | 90% |
-| **Roleplay Avatars** | Styl awatara przy każdej wiadomości: **None**, **Small Circles**, **Small Rectangles** albo **Glued Side Panel**. | **Small Circles** |
+| **Roleplay Avatars** | Styl awatara przy każdej wiadomości: **None**, **Small Circles**, **Small Rectangles** albo **Glued Side Panel**. Zapisywane tylko na tym urządzeniu. | **Small Circles** |
 | **Scrollable Avatars** | Utrzymuje awatary na widoku podczas przewijania długiej wiadomości. | Wyłączone |
-| **Message avatar scale** | Suwak od 75% do 250%. | 100% |
+| **Message avatar scale** | Suwak od 75% do 250%. Zapisywane tylko na tym urządzeniu. | 100% |
 | **Default sprite scale** | Suwak od 50% do 175%. Rozmiar sprite'ów ustawiony dla czatu nadal ma pierwszeństwo. | 100% |
 
 W tej sekcji są też **Custom chat width** (własna szerokość czatu), **Always display swipe menu**, **Reduced paint effects** (ograniczone efekty rysowania, czyli spłaszczenie kosztownej przezroczystości i cieni, żeby nawigacja pozostała płynna), **Show Thinking In Messages** (pokazywanie myślenia w wiadomościach), **Don't Collapse Thinking** (bez zwijania myślenia) i **Narrator's Cycling Avatars** (zmieniające się awatary narratora). Przy włączonym **Visual Novel display** pojawiają się też **Auto-play VN paragraphs** (automatyczne odtwarzanie akapitów VN) z ustawieniem **Paragraph delay** (opóźnienie akapitu), **Dialogue portrait scale** i **Full-body sprite scale**.
@@ -150,7 +150,7 @@ Przełącznik **Game text effects** (efekty tekstu w trybie Game, domyślnie wł
 
 ## Ustawienia, które zostają na tym urządzeniu
 
-Większość ustawień wyglądu synchronizuje się z pozostałymi urządzeniami. **Display Size** i **Chat Font Size** nie. Zapisują się w przeglądarce, której używasz. Co się synchronizuje, opisuje [Przegląd ustawień](../settings/settings-overview.md).
+Większość ustawień wyglądu synchronizuje się z pozostałymi urządzeniami. **Display Size**, **Chat Font Size**, **Roleplay Avatars** i **Message avatar scale** nie. Zapisują się w przeglądarce, której używasz. Co się synchronizuje, opisuje [Przegląd ustawień](../settings/settings-overview.md).
 
 ## Powiązane przewodniki
 

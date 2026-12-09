@@ -1204,6 +1204,77 @@ for (const book of books) {
 }
 ```
 
+### Capability API 1.845: формы и наряд по умолчанию, ключевые теги форм
+
+- Надетая форма, чей текст заменяет Appearance, снимает наряд по умолчанию карточки. Тогда `wardrobe.active(ownerId, { chatId })` возвращает `outfit: null` без `outfitIsDefault`, если чат не выбрал наряд поверх формы. Форма без текста оставляет наряд по умолчанию. Выбор наряда по умолчанию там, где он и так носился бы, сообщает `outfitIsDefault: true`.
+- Формы тоже принимают ключевые теги: `wardrobe.list` возвращает для форм `triggerTags`, а `wardrobe.setTags` сохраняет их. Более старые версии Engine отбрасывают ключевые теги форм.
+
+### Capability API 1.844: игрок чата
+
+Игроком чата может быть карточка из Personas или карточка, которой играют из Characters, а карточка может перемещаться между библиотеками, не покидая своих чатов. `getChat` и `listChats` теперь возвращают для каждого чата `player`: `id` карточки и `library`, в которой она сейчас находится, либо `null`, когда у чата нет игрока или его карточка больше не существует.
+
+`personaId` остается сохраненным полем Personas. Оно пустое, когда пользователь играет карточкой из Characters, и всё еще содержит id персоны после перемещения карточки в Characters, поэтому читайте `player`, чтобы узнать, кем играет пользователь. Более старые версии Engine не возвращают `player`; для них используйте `personaId`.
+
+```ts
+const chat = await api.runtime.persistence.getChat(chatId);
+const playerId = chat?.player !== undefined ? (chat.player?.id ?? null) : (chat?.personaId ?? null);
+```
+
+### Capability API 1.843: ключевые теги
+
+Теги наряда могут работать как ключевые (и теги формы тоже, начиная с 1.845). Когда одно из двух последних сообщений называет ключевой тег (целым словом, независимо от регистра), `<current_wardrobe>` напоминает рассказчику, что у владельца есть этот наряд или форма, не больше трех на человека за раз. Сами теги никогда не отправляются модели.
+
+- `wardrobe.list(ownerId)` возвращает для каждого предмета `triggerTags`: теги, являющиеся ключевыми, подмножество `tags`, пустое при отсутствии таких тегов (а до 1.845 – и у форм). Более старые версии Engine не возвращают это поле.
+- `wardrobe.setTags(ownerId, itemId, tags, { triggerTags })` задает, какие теги являются ключевыми. Записи, отсутствующие в `tags`, отбрасываются. Формы принимают их начиная с 1.845. Без `triggerTags` сохраненные ключевые теги остаются, пока остается сам тег, поэтому удаление тега убирает и его ключевое свойство. Вызов по-прежнему возвращает теги в сохраненном виде; ключевые читайте через `list`. Более старые версии Engine игнорируют параметры.
+
+```ts
+const { wardrobe } = context.api.runtime;
+// Make "party" bring up the club outfit when the chat mentions it.
+await wardrobe?.setTags(villagerId, "club", ["party", "night"], { triggerTags: ["party"] });
+```
+
+### Capability API 1.842: наряд по умолчанию
+
+Карточка может отметить один наряд как наряд по умолчанию: то, что чат носит, пока не выбирает наряд. В промпте, для изображений и спрайтов он работает как выбранный наряд, но не добавляет напоминания после истории чата.
+
+- `wardrobe.list(ownerId)` отмечает этот предмет `default: true`. Другие предметы и более старые версии Engine не возвращают это поле.
+- `wardrobe.active(ownerId, { chatId })` возвращает наряд по умолчанию как `outfit`, если чат ничего не выбрал, с `outfitIsDefault: true`. Когда чат снял наряд, включая наряд по умолчанию, `outfit` равен `null`, а `outfitOff: true`.
+- `wardrobe.setActive(ownerId, { chatId, outfitId: null })` очищает выбор, возвращая наряд по умолчанию. `setActive(ownerId, { chatId, outfitOff: true })` снимает наряд, включая наряд по умолчанию. Одновременная передача `outfitOff` и `outfitId` вызывает исключение. Более старые версии Engine игнорируют `outfitOff`, поэтому сначала проверяйте `capabilityApi`, если это существенно.
+
+```ts
+const { wardrobe } = context.api.runtime;
+const now = await wardrobe?.active(villagerId, { chatId });
+// Swimming: take everything off, even the usual clothes, until the scene puts something on.
+if (now?.outfit) await wardrobe?.setActive(villagerId, { chatId, outfitOff: true });
+```
+
+### Capability API 1.841: теги гардероба
+
+Предметы гардероба могут иметь теги, например `date`, `formal` или `sportswear`. Пользователи добавляют их в редакторе карточки для пометки нарядов; они никогда не отправляются модели, поэтому пакет может выбирать или сортировать наряды по тегу без вызова модели.
+
+- Предметы `wardrobe.list(ownerId)` содержат `tags`: массив строк, пустой, когда тегов нет. Более старые версии Engine не возвращают поле.
+- `wardrobe.setTags(ownerId, itemId, tags)` заменяет теги одного предмета, не трогая остальную карточку. Вызов возвращает теги в сохраненном виде: без пробелов по краям, не больше 40 символов в каждом и 20 на предмет, без повторов независимо от регистра (сохраняется первое написание). `[]` очищает их. Он встает в очередь вместе с сохранениями этой карточки из редактора и не создает версию карточки. Требует `character-write` и вызывает исключение для неизвестного владельца или предмета. В более старых версиях Engine его нет, поэтому проверяйте наличие.
+
+Как и любую запись пакета в карточку, изменение тегов можно перезаписать, сохранив черновик редактора этой карточки, открытый до него: редактор отправляет весь гардероб. Для тегов используйте `setTags`, а не `resources.updateCharacterExtensions`: тот вызов заменяет всё значение `wardrobe`, поэтому любой предмет, который пакет не отправил обратно, теряется.
+
+Например, агент-приложение одевает двух жителей на свидание в один из их нарядов с тегом `date`, а пакет управления один раз добавляет теги в гардероб без тегов:
+
+```ts
+const { wardrobe } = context.api.runtime;
+const items = (await wardrobe?.list(villagerId)) ?? [];
+// Tags keep the spelling the user typed, so compare without case.
+const dateOutfits = items.filter(
+  (item) => item.kind === "outfit" && item.tags?.some((tag) => tag.toLowerCase() === "date"),
+);
+const outfit = dateOutfits[Math.floor(Math.random() * dateOutfits.length)];
+if (outfit) save.villagers[villagerId].outfitId = outfit.id;
+
+// A manager with character-write: one model run suggests tags, then each item is written alone.
+for (const [itemId, tags] of Object.entries(suggestedTags)) {
+  await wardrobe?.setTags?.(villagerId, itemId, tags);
+}
+```
+
 <a id="capability-api-1840-package-calls-follow-the-connections-prompt-caching"></a>
 
 ### Capability API 1.840: вызовы пакетов следуют настройкам кеширования промптов подключения
@@ -1211,6 +1282,35 @@ for (const book of books) {
 Вызов `chatComplete` через `api.runtime.languageModels` следует настройкам **Enable prompt caching**, **Cache depth** и **Extended token caching (1 hour)** своего подключения, как и любой другой вызов через это подключение. Что каждая настройка делает с вызовом пакета, описано в разделах 1.814 и 1.815.
 
 До 1.840 провайдер Anthropic кешировал отмеченный вызов, даже если кеширование промптов в подключении было выключено, но никогда не кешировал неотмеченный; вызов пакета уходил в OpenRouter без `cache_control`; провайдер Claude (Subscription) применял часовой кеш подключения только к отмеченным вызовам и никогда не принимал `"5m"`; а `cacheTtl` имел приоритет над часовым кешем подключения. Пакету ничего менять не нужно. Объявляйте 1.840, только если пакет полагается на это поведение.
+
+### Capability API 1.839: гардероб
+
+`api.runtime.wardrobe` читает созданный автором гардероб персонажа или персоны. Отсутствие `wardrobe` означает более старую версию Engine. Агент-приложение может хранить выбор одежды в собственном сохранении, не меняя выбор чата.
+
+- `list(ownerId)` возвращает предметы `{ id, name, kind, description, spriteFolder, pictures }`. `kind` равен `"outfit"` или `"form"`, `description` – текст предмета, а `spriteFolder` – имя связанной папки или null, если она не связана или удалена. Картинки содержат `index` и необязательное `label` из сохраненной подписи, но никогда не путь хранилища. Неизвестные владельцы возвращают пустой список.
+- `readPicture(ownerId, itemId, index)` возвращает `{ base64, mimeType }` или null, когда картинки больше нет. Эти чтения не требуют разрешений.
+- `active(ownerId, { chatId })` читает `{ outfit, form }` чата с разрешением `chat-read`. Отсутствующие чаты и устаревшие id предметов возвращают null в соответствующих полях.
+- `setActive(ownerId, { chatId, outfitId?, formId? })` меняет выбор чата с разрешением `chat-write`. Пропущенные поля остаются прежними; null очищает поле. Каждый id должен называть существующий предмет соответствующего вида. Рассказчик, Illustrator и спрайты следуют новому выбору со следующего ответа. Открытый чат показывает его после перезагрузки данных чата, которая происходит после каждого ответа, поэтому изменение во время ответа (агентом-трекером) появляется с этим ответом; изменение, пока чат бездействует, появляется со следующим.
+
+`sprites.resolve` также принимает `wardrobeItem`, id предмета. Его существующая папка имеет приоритет над `outfit`; неизвестный предмет или удаленная папка оставляет обычное сопоставление наряда. Правило папок такое же, как в чате: наряды разрешают замену отсутствующих выражений лица, а форма остается в своей папке для того семейства спрайтов, которое в папке есть. Клиентский маршрут `/api/sprites/:ownerId/match` принимает тот же параметр.
+
+Например, агент-приложение одевает жителя в "Rain gear" в собственном сохранении и показывает счастливый спрайт этого наряда. Если подходящего сохраненного спрайта нет, он читает картинки гардероба как референсы для генерации изображений:
+
+```ts
+const { wardrobe, sprites } = context.api.runtime;
+const item = (await wardrobe?.list(villagerId))?.find((entry) => entry.name === "Rain gear");
+if (item) {
+  save.villagers[villagerId].outfitId = item.id;
+  const picture = await sprites?.resolve(villagerId, {
+    kind: "expression", expression: "happy", wardrobeItem: item.id,
+  });
+  if (picture?.source === "selected" || picture?.source === "library") return picture.sprite.url;
+  const references = (await Promise.all(item.pictures.map(({ index }) =>
+    wardrobe!.readPicture(villagerId, item.id, index),
+  ))).filter((image) => image !== null).map((image) => image.base64);
+  // Pass `referenceImages: references` when generating the missing happy picture.
+}
+```
 
 <a id="capability-api-1838-persona-records-carry-the-card"></a>
 

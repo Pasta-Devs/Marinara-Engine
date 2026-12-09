@@ -2,9 +2,11 @@
 
 Ce guide explique comment garder tes comptes et tes modèles bien rangés dans le panneau **Connections** (Connexions) : repli, étoiles, déplacement, retrait, dossiers, Shuffle (le mélange de modèles) et export. Pour ajouter un compte, consulte [Se connecter à un fournisseur d'IA](connecting-to-a-provider.md).
 
+Sur un ordinateur, le panneau **Connections** peut flotter dans sa propre fenêtre. Il s'ouvre assez large pour afficher la page **Jobs** (tâches), un appareil ou une autre liste de modèles à côté de la liste des comptes. Voir [Faire flotter un panneau à côté de ton travail](../settings/settings-overview.md#float-a-panel-beside-your-work-computer).
+
 ## La liste des comptes
 
-Sous le récapitulatif **Jobs** (tâches), le panneau liste tes comptes. Chaque compte affiche son image, son nom, son nombre de modèles et son adresse. Quand un compte demande ton attention, il l'indique à côté de son nom : **Off** s'il est désactivé, **Needs key** s'il lui manque une clé, **Low balance** quand son solde est inférieur à 1 dans sa devise, ou **No credit left** quand il n'a plus de crédit. Quand Marinara peut lire le solde d'un compte ou la consommation de son forfait, ces informations s'affichent dans **Edit account** (modifier le compte), sous **Usage and balance** (utilisation et solde). Une ligne de modèle affiche l'image du modèle, son nom et des badges, comme la tâche dont il s'occupe (**Main**, **Agents**, **Images**), **Custom settings** (réglages personnalisés), son prix, ou **Plan** (forfait) pour les modèles inclus dans un abonnement. La carte **Built-in model** (modèle intégré) se trouve sous le récapitulatif **Jobs**. Voir [Configuration du modèle intégré](local-model.md).
+Sous le récapitulatif **Jobs**, le panneau liste tes comptes. Chaque compte affiche son image, son nom, son nombre de modèles et son adresse. Quand un compte demande ton attention, il l'indique à côté de son nom : **Off** s'il est désactivé, **Needs key** s'il lui manque une clé, **Low balance** quand son solde est inférieur à 1 dans sa devise, ou **No credit left** quand il n'a plus de crédit. Quand Marinara peut lire le solde d'un compte ou la consommation de son forfait, ces informations s'affichent dans **Edit account** (modifier le compte), sous **Usage and balance** (utilisation et solde). Une ligne de modèle affiche l'image du modèle, son nom et des badges, comme la tâche dont il s'occupe (**Main**, **Agents**, **Images**), **Custom settings** (réglages personnalisés), son prix, ou **Plan** (forfait) pour les modèles inclus dans un abonnement. La carte **Built-in model** (modèle intégré) se trouve sous le récapitulatif **Jobs**. Voir [Configuration du modèle intégré](local-model.md).
 
 Clique sur la ligne d'un compte pour replier ses modèles, et clique de nouveau pour les afficher. Marinara se souvient des comptes que tu as repliés. **More actions** (plus d'actions, trois points), en haut du panneau, propose ces éléments :
 
@@ -70,6 +72,16 @@ Clique sur **⋯** sur la ligne d'un modèle :
 Quand tu déplaces un modèle, son nom, son image, ses tâches et ses chats le suivent, et les options propres au service sont réinitialisées.
 
 Sur un ordinateur, tu peux faire glisser une ligne de modèle sur un chat pour utiliser ce modèle dans le chat.
+
+### La fenêtre de réglages d'un modèle (ordinateur)
+
+Sur un ordinateur, les réglages d'un modèle s'ouvrent dans une fenêtre flottante, sans assombrir le reste de l'écran. Tu peux continuer à utiliser le reste de Marinara pendant qu'elle est ouverte.
+
+- Fais glisser la fenêtre par son en-tête et redimensionne-la par ses bords. Dépose-la sur le bord gauche ou droit de l'écran pour l'y ancrer, ou sur le bord supérieur pour remplir l'écran. Elle s'ouvre là où tu l'as laissée, quel que soit le modèle.
+- Ouvre un modèle depuis une fenêtre **Connections** flottante : cette fenêtre rejoint la barre latérale pendant que les réglages sont ouverts. La liste y reste pour que tu puisses changer de modèle.
+- Clique sur un autre modèle dans la liste pour afficher ses réglages à la place. Si tu as des modifications non enregistrées, Marinara te demande d'abord quoi faire : **Keep editing** (continuer à modifier), **Discard** (abandonner) ou **Save & close** (enregistrer et fermer).
+- Quand la fenêtre est large, les réglages se présentent sur deux colonnes pour limiter le défilement.
+- **Escape** ou **×** la ferme, comme avant. Si la fenêtre **Connections** avait rejoint la barre latérale, elle revient dans sa propre fenêtre, ouverte là où tu l'avais laissée, et la barre latérale affiche ce qu'elle affichait avant. Sur un téléphone, les réglages d'un modèle s'ouvrent toujours dans un panneau.
 
 <a id="folders"></a>
 

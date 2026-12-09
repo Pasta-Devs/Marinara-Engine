@@ -985,3 +985,43 @@ These are translation choices, not a new native-reader review.
 | the folder above it (the parent) | 上一级文件夹 | "to the folder above it, or to the top level" is 移到上一级文件夹或顶层. A subfolder is 子文件夹, six levels 六层, the same level 同一层; settings-profile folders are 设置方案的文件夹. |
 
 These are translation choices, not a new native-reader review.
+
+## Wardrobe, panel follow-ups, card libraries and device-local settings (2026-12-09)
+
+These precedents accompany #10070, #10079, #10086, #10191, #10284 and #10410. Labels stay bold English with one tight half-width gloss on first mention per file, then run bare. Product and mode names stay Latin. These are translation choices checked by AI-assisted independent review, not a new native-human review.
+
+| English label or term | Accepted gloss / rendering | Current evidence |
+| --- | --- | --- |
+| Wardrobe | 衣橱 | `characters/creating-and-editing-characters.md`; current UI `ui.cards.wardrobe.title`, `ui.chatSettings.wardrobe.title`, `ui.agents.agenteditor.wardrobe`. |
+| Add outfit / Outfit / outfit | 添加服装 / 服装 / 服装 | Current UI `ui.cards.wardrobe.addOutfit`, `modeOutfit`, `ui.chatSettings.wardrobe.outfit`; lowercase bold outfit defines the concept. |
+| Add transformation / Transformation / transformation | 添加变身形态 / 变身形态 / 变身形态 | Current UI `ui.cards.wardrobe.addTransformation`, `modeTransformation`. |
+| Form | 形态 | Current UI `ui.chatSettings.wardrobe.form`; also used in API prose. |
+| Outfit 1 | 服装 1 | Current UI `ui.cards.wardrobe.defaultOutfitName`: `服装 {{index}}`. Preserve the English example label. |
+| Change outfits and forms from the story | 根据剧情更换服装和形态 | Current UI `ui.agents.agenteditor.changeOutfitsFromStory`; `agents/built-in-agents.md`. |
+| Wardrobe instruction | 衣橱指令 | Current UI `ui.agents.agenteditor.wardrobeInstruction`. |
+| Default (name) | 默认（名称） | Current UI `ui.chatSettings.wardrobe.defaultOutfit`: `默认（{{name}}）`; Chinese inner parentheses stay full-width. |
+| Edit in card | 在角色卡中编辑 | Current UI `ui.chatSettings.wardrobe.editInCard`; `chats/chat-settings.md`. |
+| Only the outfit | 仅服装 | Current UI `ui.cards.wardrobe.imageOutfitOnly`. |
+| Reference pictures per image | 每张生成图片的参考图数 | Current UI `ui.connections.imagegenerationdefaultspanel.novelaiReferenceBudget`; `media/image-providers.md`. |
+| Character references without their art style | 仅参考角色，不参考画风 | Current UI `ui.connections.imagegenerationdefaultspanel.novelaiCharacterReferenceWithoutStyle`. |
+| Add image | 添加图片 | Current UI `ui.lorebooks.expandeddrawer.addImage` and `ui.noodle.postimageeditcontrols.addImage`. |
+| Adjust crop | 调整裁剪 | Current UI `ui.noodle.noodlehome.adjustCrop`; the exact `editor.avatar.adjustCrop` key has no zh-Hans value. |
+| Avatar while worn | 穿着时用作头像 | Coined in the character guide; current UI has no `ui.cards.wardrobe.imageAsAvatar` value. |
+| Reference for image generation | 用作图像生成参考 | Coined in the character guide; current UI has no `ui.cards.wardrobe.imageAsReference` value. |
+| Current Wardrobe | 当前衣橱 | Coined in the character guide and `prompts/presets.md`; current UI has no `ui.presets.sectionstab.currentWardrobe` value. |
+| Prefer same outfit | 优先保持相同服装 | Coined in `media/image-providers.md` for NovelAI's control; no exact label in Engine's English catalog. |
+| Keyword tags | 关键词标签 | Coined from settled 关键词 and 标签; no exact English catalog label. Current related `tagsKeywordHint` says 点击标签可将其设为关键词. |
+| Chat Settings › Wardrobe | 聊天设置 › 衣橱 | Composite of existing Chat Settings and shipped Wardrobe; preserve English `›`. |
+| Images › Sprites | 图像 › 立绘 | Composite of existing Images and Sprites; preserve English `›`. |
+| Outfit · White Raven | 服装 · White Raven | Dynamic badge; mode glosses, example proper name and middle dot stay literal. |
+| Show White Raven in Sprites | 在立绘中显示 White Raven | Current UI `ui.cards.wardrobe.spritesShowFolder`: `在立绘中显示 {{name}}`. |
+| Move to Characters | 移至角色 | Current UI `ui.cards.move.toCharacters`; `characters/personas.md`. |
+| Move to Personas | 移至用户角色 | Current UI says 移至人设; docs deliberately retain 用户角色 under §3, §5.4 and R-6. |
+
+Historical missing-UI-key notes in earlier appendices describe their dates, not current coverage. The current-UI evidence above takes precedence for these labels; coined entries explicitly identify keys still absent. The UI remains a source rather than a terminology authority.
+
+Reused panel glosses include **Float Chats**(让 Chats 浮动), **Browse agents**(浏览智能体), **Jobs**(分工), **Keep editing**(继续编辑), **Discard**(放弃), **Save & close**(保存并关闭). Use 放弃 for editor discard, distinct from deleting a scene/proposal. Evidence: `chats/managing-chats.md`, `agents/agents-overview.md`, `connections/organizing-connections.md` and `prompts/presets.md`.
+
+Wardrobe prose distinguishes long authored 正文 from the short Description; the established **Prose** gloss remains (文字描述). Technical card library is 库, field 字段, an app agent's own save 存档, portable profile archive 档案, tracker paint 追踪器配色, and turn 回合. Keyword limits are 每回合每个人/每个角色, never 每条回复. A negative outfit tag joins the card's 负向标签.
+
+Device-local settings reuse **Roleplay Avatars**(Roleplay 头像), **Message avatar scale**(消息头像缩放), **Text & Scale**(文字与缩放) and **Settings → Appearance → Roleplay**(设置 → 外观 → Roleplay). The new linked sections in `characters/creating-and-editing-characters.md` and `characters/personas.md` have explicit `dress-a-character-with-the-wardrobe` and `move-a-card-between-characters-and-personas` anchors respectively; existing API 1.840/1.838 anchors remain with their original headings.

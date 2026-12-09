@@ -1202,6 +1202,77 @@ for (const book of books) {
 }
 ```
 
+### Capability API 1.845: Forms und das Standard-Outfit, Schlüsselwörter für Forms
+
+- Eine getragene Form, deren Prosa das Aussehen ersetzt, legt das Standard-Outfit der Karte ab. `wardrobe.active(ownerId, { chatId })` liefert dann `outfit: null` ohne `outfitIsDefault`, sofern der Chat kein Outfit ausgewählt hat, das über der Form getragen wird. Eine Form ohne Prosa lässt das Standard-Outfit an. Wird das Standard-Outfit dort ausgewählt, wo es ohnehin getragen würde, wird `outfitIsDefault: true` gemeldet.
+- Auch Forms nehmen Schlüsselwort-Tags an: `wardrobe.list` liefert ihre `triggerTags`, und `wardrobe.setTags` behält sie. Ältere Engines verwerfen Schlüsselwörter bei Forms.
+
+### Capability API 1.844: der Spieler eines Chats
+
+Der Spieler eines Chats kann eine Karte aus Personas oder eine aus Characters gespielte Karte sein. Eine Karte kann zwischen beiden Bibliotheken wechseln, ohne ihre Chats zu verlassen. `getChat` und `listChats` liefern für jeden Chat jetzt `player`: die `id` der Karte und die `library`, in der sie jetzt liegt, oder `null`, wenn der Chat keinen Spieler hat oder seine Karte nicht mehr existiert.
+
+`personaId` bleibt das gespeicherte Personas-Feld. Es ist leer, wenn der Nutzer eine Karte aus Characters spielt, und enthält weiterhin die ID einer Persona, nachdem diese Karte zu Characters verschoben wurde. Lies deshalb `player`, um zu wissen, wen der Nutzer spielt. Ältere Engines lassen `player` weg; greif dort auf `personaId` zurück.
+
+```ts
+const chat = await api.runtime.persistence.getChat(chatId);
+const playerId = chat?.player !== undefined ? (chat.player?.id ?? null) : (chat?.personaId ?? null);
+```
+
+### Capability API 1.843: Schlüsselwort-Tags
+
+Die Tags eines Outfits können als Schlüsselwörter dienen (seit 1.845 auch die einer Form). Nennt eine der letzten beiden Nachrichten ein Schlüsselwort (als ganzes Wort, unabhängig von Groß- und Kleinschreibung), erinnert `<current_wardrobe>` den Erzähler daran, dass der Besitzer dieses Outfit oder diese Form hat, höchstens drei pro Person und Zug. Die Tags selbst werden nie an das Modell gesendet.
+
+- `wardrobe.list(ownerId)` liefert für jeden Eintrag `triggerTags`: die Tags, die Schlüsselwörter sind, als Teilmenge von `tags`, leer, wenn es keine gibt (und bei Forms vor 1.845). Ältere Engines lassen das Feld weg.
+- `wardrobe.setTags(ownerId, itemId, tags, { triggerTags })` legt fest, welche Tags Schlüsselwörter sind. Einträge, die nicht in `tags` stehen, werden verworfen. Forms nehmen sie seit 1.845 an. Ohne `triggerTags` bleiben die gespeicherten Schlüsselwörter erhalten, solange ihr Tag noch vorhanden ist. Entfernst du ein Tag, entfernst du also auch sein Schlüsselwort. Der Aufruf liefert weiterhin die Tags in ihrer gespeicherten Form. Die Schlüsselwörter liest du über `list`. Ältere Engines ignorieren die Optionen.
+
+```ts
+const { wardrobe } = context.api.runtime;
+// Make "party" bring up the club outfit when the chat mentions it.
+await wardrobe?.setTags(villagerId, "club", ["party", "night"], { triggerTags: ["party"] });
+```
+
+### Capability API 1.842: das Standard-Outfit
+
+Eine Karte kann ein Outfit als Standard markieren: Es wird in einem Chat getragen, solange dieser kein Outfit auswählt. Im Prompt sowie bei Bildern und Sprites wirkt es wie ein gewähltes Outfit, ergänzt aber keine Erinnerung nach dem Verlauf.
+
+- `wardrobe.list(ownerId)` kennzeichnet diesen Eintrag mit `default: true`. Andere Einträge und ältere Engines lassen das Feld weg.
+- `wardrobe.active(ownerId, { chatId })` liefert den Standard als `outfit` mit `outfitIsDefault: true`, wenn der Chat keines ausgewählt hat. Hat der Chat das Outfit einschließlich des Standards abgelegt, ist `outfit` gleich `null` und `outfitOff: true`.
+- `wardrobe.setActive(ownerId, { chatId, outfitId: null })` hebt die Auswahl auf, wodurch das Standard-Outfit wieder angelegt wird. `setActive(ownerId, { chatId, outfitOff: true })` legt das Outfit einschließlich des Standards ab. Werden sowohl `outfitOff` als auch eine `outfitId` übergeben, wirft der Aufruf einen Fehler. Ältere Engines ignorieren `outfitOff`. Prüf deshalb zuerst `capabilityApi`, wenn es darauf ankommt.
+
+```ts
+const { wardrobe } = context.api.runtime;
+const now = await wardrobe?.active(villagerId, { chatId });
+// Swimming: take everything off, even the usual clothes, until the scene puts something on.
+if (now?.outfit) await wardrobe?.setActive(villagerId, { chatId, outfitOff: true });
+```
+
+### Capability API 1.841: Garderoben-Tags
+
+Garderobeneinträge können Tags wie `date`, `formal` oder `sportswear` tragen. Nutzer ergänzen sie im Karteneditor, um Outfits zu kennzeichnen. Sie werden nie an ein Modell gesendet. Ein Paket kann Outfits also ohne Modellaufruf nach Tag auswählen oder sortieren.
+
+- Die Einträge von `wardrobe.list(ownerId)` haben `tags`: ein Array aus Strings, leer, wenn der Eintrag keine Tags hat. Ältere Engines lassen das Feld weg.
+- `wardrobe.setTags(ownerId, itemId, tags)` ersetzt die Tags eines Eintrags und lässt den Rest der Karte unverändert. Der Aufruf liefert die Tags in ihrer gespeicherten Form: ohne Leerzeichen am Anfang und Ende, höchstens 40 Zeichen pro Tag und 20 Tags pro Eintrag, ohne Duplikate unabhängig von Groß- und Kleinschreibung (die erste Schreibweise bleibt). `[]` leert sie. Der Aufruf wird mit den Speichervorgängen des Editors für diese Karte eingereiht und legt keine Kartenversion an. Er braucht `character-write` und wirft bei einem unbekannten Besitzer oder Eintrag einen Fehler. Ältere Engines bieten ihn nicht an, prüf also, ob er vorhanden ist.
+
+Wie jede Kartenänderung durch ein Paket kann eine Tag-Änderung überschrieben werden, wenn der Nutzer einen schon davor geöffneten Editorentwurf dieser Karte speichert: Der Editor sendet seine gesamte Garderobe. Nutz für Tags `setTags` statt `resources.updateCharacterExtensions`. Letzteres ersetzt den gesamten Wert von `wardrobe`, sodass jeder Eintrag verloren geht, den das Paket nicht zurückgesendet hat.
+
+Zum Beispiel kleidet ein App-Agent zwei Dorfbewohner für ein Date in eines ihrer `date`-Outfits ein, und ein Verwaltungspaket versieht eine Garderobe ohne Tags einmalig damit:
+
+```ts
+const { wardrobe } = context.api.runtime;
+const items = (await wardrobe?.list(villagerId)) ?? [];
+// Tags keep the spelling the user typed, so compare without case.
+const dateOutfits = items.filter(
+  (item) => item.kind === "outfit" && item.tags?.some((tag) => tag.toLowerCase() === "date"),
+);
+const outfit = dateOutfits[Math.floor(Math.random() * dateOutfits.length)];
+if (outfit) save.villagers[villagerId].outfitId = outfit.id;
+
+// A manager with character-write: one model run suggests tags, then each item is written alone.
+for (const [itemId, tags] of Object.entries(suggestedTags)) {
+  await wardrobe?.setTags?.(villagerId, itemId, tags);
+}
+```
+
 <a id="capability-api-1840-package-calls-follow-the-connections-prompt-caching"></a>
 
 ### Capability API 1.840: Paketaufrufe folgen dem Prompt-Caching der Verbindung
@@ -1209,6 +1280,35 @@ for (const book of books) {
 Ein `chatComplete`-Aufruf über `api.runtime.languageModels` richtet sich wie jeder andere Aufruf über seine Verbindung nach deren Einstellungen **Enable prompt caching**, **Cache depth** und **Extended token caching (1 hour)**. Die Abschnitte 1.814 und 1.815 beschreiben, was jede dieser Einstellungen bei einem Paketaufruf bewirkt.
 
 Vor 1.840 speicherte Anthropic einen markierten Aufruf auch bei ausgeschaltetem Caching der Verbindung zwischen, einen unmarkierten aber nie; OpenRouter bekam bei einem Paketaufruf kein `cache_control`; Claude (Subscription) übernahm den 1-Stunden-Cache der Verbindung nur bei markierten Aufrufen und `"5m"` nie; und `cacheTtl` hatte Vorrang vor dem 1-Stunden-Cache der Verbindung. Ein Paket muss nichts ändern. Deklariere 1.840 nur, wenn es auf dieses Verhalten angewiesen ist.
+
+### Capability API 1.839: Garderobe
+
+`api.runtime.wardrobe` liest die vom Autor angelegte Garderobe eines Charakters oder einer Persona. Fehlt `wardrobe`, ist die Engine älter. Ein App-Agent kann seine Kleiderauswahl im eigenen Spielstand behalten, ohne die Auswahl eines Chats zu ändern.
+
+- `list(ownerId)` liefert Einträge mit `{ id, name, kind, description, spriteFolder, pictures }`. `kind` ist `"outfit"` oder `"form"`, `description` ist die Prosa des Eintrags und `spriteFolder` der Name des verknüpften Ordners oder null, wenn keiner verknüpft oder der Ordner gelöscht ist. Bilder enthalten einen `index` und ein optionales `label` aus der gespeicherten Bildunterschrift, nie einen Speicherpfad. Unbekannte Besitzer liefern eine leere Liste.
+- `readPicture(ownerId, itemId, index)` liefert `{ base64, mimeType }` oder null, wenn das Bild nicht mehr vorhanden ist. Diese Lesezugriffe brauchen keine Berechtigung.
+- `active(ownerId, { chatId })` liest `{ outfit, form }` des Chats mit `chat-read`. Bei fehlenden Chats und veralteten Eintrags-IDs sind die jeweiligen Werte null.
+- `setActive(ownerId, { chatId, outfitId?, formId? })` ändert die Auswahl des Chats mit `chat-write`. Nicht angegebene Werte bleiben unverändert; null hebt eine Auswahl auf. Jede ID muss einen vorhandenen Eintrag der passenden Art benennen. Erzähler, Illustrator und Sprites folgen der neuen Auswahl ab der nächsten Antwort. Ein geöffneter Chat zeigt sie, sobald er den Chat neu lädt. Das tut er nach jeder Antwort, sodass eine Änderung während eines Zugs (durch einen Tracker-Agenten) mit dieser Antwort erscheint; eine Änderung bei ruhendem Chat erscheint mit der nächsten.
+
+`sprites.resolve` nimmt außerdem `wardrobeItem` an, die ID des Eintrags. Sein vorhandener Ordner hat Vorrang vor `outfit`. Bei einem unbekannten Eintrag oder gelöschten Ordner bleibt der übliche Outfit-Abgleich erhalten. Es gilt dieselbe Ordnerregel wie im Chat: Outfits erlauben Ersatz für fehlende Gesichtsausdrücke, während eine Form bei einer Sprite-Art, die ihr Ordner enthält, innerhalb dieses Ordners bleibt. Die Client-Route `/api/sprites/:ownerId/match` nimmt denselben Parameter an.
+
+Zum Beispiel kleidet ein App-Agent einen Dorfbewohner in seinem eigenen Spielstand in „Rain gear“ und zeigt das fröhliche Sprite dieses Outfits. Passt kein gespeichertes Sprite, liest er die Garderobenbilder als Referenzen für die Bildgenerierung:
+
+```ts
+const { wardrobe, sprites } = context.api.runtime;
+const item = (await wardrobe?.list(villagerId))?.find((entry) => entry.name === "Rain gear");
+if (item) {
+  save.villagers[villagerId].outfitId = item.id;
+  const picture = await sprites?.resolve(villagerId, {
+    kind: "expression", expression: "happy", wardrobeItem: item.id,
+  });
+  if (picture?.source === "selected" || picture?.source === "library") return picture.sprite.url;
+  const references = (await Promise.all(item.pictures.map(({ index }) =>
+    wardrobe!.readPicture(villagerId, item.id, index),
+  ))).filter((image) => image !== null).map((image) => image.base64);
+  // Pass `referenceImages: references` when generating the missing happy picture.
+}
+```
 
 <a id="capability-api-1838-persona-records-carry-the-card"></a>
 

@@ -91,6 +91,8 @@ Si l'avertissement s'affiche, retire les agents dont tu n'as pas besoin ou bascu
 
 Ouvre le panneau **Agents** (l'icône Sparkles dans les onglets de droite) et clique sur **Agent Organizer**. Il fonctionne sur ordinateur comme sur mobile.
 
+Sur un ordinateur, le panneau **Agents** peut flotter dans sa propre fenêtre pour rester ouvert à côté du chat, tandis que Chats garde la barre latérale. Une fenêtre large affiche ses fiches en colonnes. Ouvre un agent ou **Browse agents** (parcourir les agents) depuis la fenêtre : elle rejoint la barre latérale jusqu'à ce que tu fermes ce que tu as ouvert, puis revient à sa place. Voir [Faire flotter un panneau à côté de ton travail](../settings/settings-overview.md#float-a-panel-beside-your-work-computer).
+
 - **Home** (accueil) présente les agents recommandés et une rangée pour chaque section : **Apps** (applications), **Chat games** (jeux de chat), **Trackers** et **Writing help** (aide à l'écriture).
 - **Updates** (mises à jour) liste les agents installés dont une version plus récente existe. **Installed** (installés) liste tout ce que tu as, avec la version et la taille.
 - La recherche et le filtre de mode affinent chaque liste.
@@ -105,7 +107,7 @@ Désinstaller un package retire son code et ses réglages, mais garde les messag
 
 ### Lire les guides d'un agent
 
-Ouvre la page de l'agent dans **Agent Organizer** et clique sur **Read how this agent works** (lire le fonctionnement de cet agent). Sa présentation s'ouvre dans la fenêtre de documentation. Choisis un sujet dans la liste pour en lire plus. Sur un téléphone, utilise la flèche de retour pour revenir à la liste des sujets. Ferme la fenêtre pour revenir à la page de l'agent.
+Ouvre la page de l'agent dans **Agent Organizer** et clique sur **Read how this agent works** (lire le fonctionnement de cet agent). Sa présentation s'ouvre dans la fenêtre de documentation. Tu peux aussi ouvrir cette même fenêtre avec le bouton en forme de livre dans l'en-tête de la page d'un agent téléchargé. Choisis un sujet dans la liste pour en lire plus. Sur un téléphone, utilise la flèche de retour pour revenir à la liste des sujets. Ferme la fenêtre pour revenir à la page de l'agent.
 
 **View source** (voir la source) ouvre le guide d'origine. Certains agents n'ont encore qu'un court résumé ou un lien externe, le temps que leurs auteurs ajoutent des guides par sujet. Si un guide ne se charge pas, réessaie quand tu es en ligne. Les guides déjà ouverts peuvent rester disponibles jusqu'à sept jours ; un guide enregistré peut être périmé.
 

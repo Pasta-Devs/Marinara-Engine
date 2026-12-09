@@ -120,7 +120,7 @@ Die **Timing**-Felder steuern das Verhalten über mehrere Nachrichten hinweg. Al
 | **Delay** | Er kann erst auslösen, wenn der Chat so viele Nachrichten erreicht hat. | Eine Wendung bei 20 bleibt anfangs verborgen. |
 | **Ephemeral** | Nach so vielen Aktivierungen schaltet er sich selbst ab. 0 bedeutet unbegrenzt. | Ein Intro-Hinweis bei 1 löst einmal aus. |
 
-**Sticky**, **Cooldown** und **Delay** zählen Nachrichten. **Ephemeral** zählt Aktivierungen.
+**Sticky**, **Cooldown** und **Delay** zählen Nachrichten. **Ephemeral** zählt Aktivierungen. Eine Antwort neu zu generieren (ein neuer Swipe) zählt bei keinem davon mit. Wenn du die neueste Antwort neu generierst, beginnt ihr neuer Swipe mit dem Timing vor dieser Antwort, sofern die Antwort ihr Timing gespeichert hat. Der Chat behält das Timing des Swipes, den du gerade ansiehst. Jede andere Neugenerierung behält das aktuelle Timing des Chats: bei einer früheren Antwort oder einer Antwort ohne gespeichertes Timing (einer Antwort, die gespeichert wurde, bevor das Timing mitgespeichert wurde, oder einer Antwort nach der ersten in einem Zug mit mehreren Antworten, etwa den später antwortenden Charakteren eines Gruppenchats). Löschst du eine Antwort, werden auch ihre Änderungen am Timing zurückgenommen.
 
 <a id="decision-activation"></a>
 

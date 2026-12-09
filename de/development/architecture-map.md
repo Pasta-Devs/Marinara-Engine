@@ -111,6 +111,7 @@ Das sind die globalen Grundlagen:
 
 - Persistenz von Chats und Nachrichten: `packages/server/src/routes/chats.routes.ts`, `packages/server/src/services/storage/chats.storage.ts`, gemeinsame Chat-Typen und -Schemas.
 - Charaktere und Personas: Charakter-Routen, Storage, Schemas sowie die Charakter-Hooks und -Editoren im Client.
+  - Der Spieler eines Chats ist eine Karten-ID aus einer der beiden Bibliotheken (#10015). Lies sie mit `chatPlayerCardId(chat)`, nie mit einem der beiden gespeicherten Felder allein (`personaCharacterId` für eine aus Characters gespielte Karte, `personaId` für eine Persona): Eine in die andere Bibliothek verschobene Karte behält ihre ID in dem Feld, unter dem sie abgelegt war, und ihre `library` gibt an, wie sie gelesen wird. Der Server löst sie mit `resolveChatUserIdentity` auf, Clients finden sie mit `findChatPlayerCard` in ihren Kartenlisten, und Lorebook-Verknüpfungen werden mit `lorebookLinkedToCards` abgeglichen. Schreibzugriffe senden `playerCardId`, das der Server nach der Bibliothek der Karte einsortiert. Pakete lesen `player` auf Chat-Datensätzen (Capability API 1.844).
 - Verbindungen und Anbieter: Verbindungs-Routen, Storage, gemeinsame Anbieter-Konstanten und `services/llm`.
 - Prompt-Presets, Lorebooks, Regex, eigene Tools: gemeinsame Grundlagen für Autorenarbeit und Prompt-Einfügung.
 - Transport der Generierung: `packages/client/src/hooks/use-generate.ts`, `packages/server/src/routes/generate.routes.ts` und die Anbieter-Registry.

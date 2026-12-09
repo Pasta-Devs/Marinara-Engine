@@ -132,9 +132,9 @@
 | **Chat position**(聊天位置) | 宽屏时消息和输入框的位置：**Left**、**Center**(居中) 或 **Right**。同一侧打开了侧边栏或 Tracker Panel 时，它们会随之移开（见 **Sidebar side**）。手机上聊天始终占满整个宽度。 | **Center** |
 | **Visual Novel display**(视觉小说显示) | 每次显示一个写完的段落，配上对白半身像和你的立绘。它会改变当前的 Roleplay 聊天，也会改变尚未保存样式的聊天所用的默认值。 | 关闭 |
 | **Roleplay Messages Background Opacity**(Roleplay 消息背景不透明度) | 0% 到 100% 的滑块。调低它，背景就会透过消息气泡显出来。 | 90% |
-| **Roleplay Avatars**(Roleplay 头像) | 每条消息旁边的头像样式：**None**(无)、**Small Circles**(小圆形)、**Small Rectangles**(小矩形) 或 **Glued Side Panel**(贴边侧面板)。 | **Small Circles** |
+| **Roleplay Avatars**(Roleplay 头像) | 每条消息旁边的头像样式：**None**(无)、**Small Circles**(小圆形)、**Small Rectangles**(小矩形) 或 **Glued Side Panel**(贴边侧面板)。仅保存在本设备上。 | **Small Circles** |
 | **Scrollable Avatars**(可滚动头像) | 滚动阅读长消息时，让头像一直留在视野内。 | 关闭 |
-| **Message avatar scale**(消息头像缩放) | 75% 到 250% 的滑块。 | 100% |
+| **Message avatar scale**(消息头像缩放) | 75% 到 250% 的滑块。仅保存在本设备上。 | 100% |
 | **Default sprite scale**(默认立绘缩放) | 50% 到 175% 的滑块。聊天自己设置的立绘尺寸依然优先。 | 100% |
 
 这个板块还有 **Custom chat width**(自定义聊天宽度)、**Always display swipe menu**、**Reduced paint effects**(降低绘制特效：把开销大的透明和阴影效果压平，让导航保持流畅)、**Show Thinking In Messages**(在消息中显示思考过程)、**Don't Collapse Thinking**(不折叠思考过程) 和 **Narrator's Cycling Avatars**(旁白头像轮换)。开启 **Visual Novel display** 后，还会出现 **Auto-play VN paragraphs**(自动播放视觉小说段落) 及其 **Paragraph delay**(段落间隔)、**Dialogue portrait scale**(对白半身像缩放) 和 **Full-body sprite scale**(全身立绘缩放)。
@@ -152,7 +152,7 @@
 
 ## 只保存在本设备的设置
 
-大多数外观设置会同步到你的其他设备，**Display Size** 和 **Chat Font Size** 不会。它们保存在你使用的浏览器里。哪些设置会同步，见[设置总览](../settings/settings-overview.md)。
+大多数外观设置会同步到你的其他设备，**Display Size**、**Chat Font Size**、**Roleplay Avatars** 和 **Message avatar scale** 不会。它们保存在你使用的浏览器里。哪些设置会同步，见[设置总览](../settings/settings-overview.md)。
 
 ## 相关指南
 

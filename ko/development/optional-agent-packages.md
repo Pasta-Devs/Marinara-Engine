@@ -1194,6 +1194,77 @@ for (const book of books) {
 }
 ```
 
+### Capability API 1.845: 모습과 기본 의상, 모습 키워드
+
+- 착용한 모습의 서술문이 Appearance를 대체하면 카드의 기본 의상을 벗습니다. 이때 `wardrobe.active(ownerId, { chatId })`는 채팅에서 모습 위에 입을 의상을 고르지 않은 한 `outfit: null`을 반환하고 `outfitIsDefault`는 포함하지 않습니다. 서술문이 없는 모습은 기본 의상을 유지합니다. 기본 의상을 원래 입고 있을 상황에서 직접 그 의상을 고르면 `outfitIsDefault: true`로 보고합니다.
+- 모습에도 키워드 태그를 지정할 수 있습니다. `wardrobe.list`는 모습에 `triggerTags`를 제공하며 `wardrobe.setTags`는 이를 유지합니다. 이전 Engine은 모습의 키워드를 버립니다.
+
+### Capability API 1.844: 채팅의 플레이어
+
+채팅의 플레이어는 Personas의 카드나 Characters에서 플레이하는 카드일 수 있으며, 카드는 채팅을 떠나지 않고 두 라이브러리 사이를 이동할 수 있습니다. 이제 `getChat`과 `listChats`는 채팅마다 `player`를 제공합니다. 카드의 `id`와 현재 속한 `library`이며, 채팅에 플레이어가 없거나 카드가 더 이상 존재하지 않으면 `null`입니다.
+
+`personaId`는 저장된 Personas 필드로 남습니다. 사용자가 Characters의 카드로 플레이하면 비어 있고, 페르소나가 Characters로 이동한 뒤에도 그 ID가 남으므로 사용자가 누구로 플레이하는지 알려면 `player`를 읽으세요. 이전 Engine은 `player`를 포함하지 않습니다. 그때는 `personaId`로 대체하세요.
+
+```ts
+const chat = await api.runtime.persistence.getChat(chatId);
+const playerId = chat?.player !== undefined ? (chat.player?.id ?? null) : (chat?.personaId ?? null);
+```
+
+### Capability API 1.843: 키워드 태그
+
+의상의 태그는 키워드로도 쓸 수 있습니다(1.845부터는 모습도 가능). 마지막 메시지 2개 중 하나에 키워드가 나오면(완전한 단어로 일치하며 대소문자 구분 없음), `<current_wardrobe>`가 소유자에게 그 의상이나 모습이 있음을 내레이터에게 상기시킵니다. 한 사람당 턴마다 최대 3개입니다. 태그 자체는 모델에 절대 보내지 않습니다.
+
+- `wardrobe.list(ownerId)`는 각 항목에 `triggerTags`를 제공합니다. 키워드인 태그이며 `tags`의 부분집합입니다. 없으면 비어 있으며 1.845 이전의 모습에서도 비어 있습니다. 이전 Engine은 이 필드를 포함하지 않습니다.
+- `wardrobe.setTags(ownerId, itemId, tags, { triggerTags })`는 어떤 태그가 키워드인지 설정합니다. `tags`에 없는 항목은 버립니다. 모습은 1.845부터 지원합니다. `triggerTags`가 없으면 해당 태그가 남아 있는 한 저장된 키워드를 유지하므로 태그를 지우면 키워드도 지워집니다. 호출은 여전히 저장된 태그를 반환합니다. 키워드는 `list`로 읽으세요. 이전 Engine은 옵션을 무시합니다.
+
+```ts
+const { wardrobe } = context.api.runtime;
+// Make "party" bring up the club outfit when the chat mentions it.
+await wardrobe?.setTags(villagerId, "club", ["party", "night"], { triggerTags: ["party"] });
+```
+
+### Capability API 1.842: 기본 의상
+
+카드는 의상 하나를 기본값으로 지정할 수 있습니다. 채팅에서 의상을 고르지 않았을 때 입는 옷입니다. 프롬프트, 이미지, 스프라이트에서는 직접 고른 의상처럼 동작하지만 채팅 기록 뒤에 상기 문구를 추가하지 않습니다.
+
+- `wardrobe.list(ownerId)`는 해당 항목에 `default: true`를 표시합니다. 다른 항목과 이전 Engine은 필드를 포함하지 않습니다.
+- `wardrobe.active(ownerId, { chatId })`는 채팅에서 의상을 고르지 않았으면 기본 의상을 `outfit`으로 반환하고 `outfitIsDefault: true`를 함께 반환합니다. 채팅에서 기본 의상까지 벗었으면 `outfit`은 `null`이며 `outfitOff: true`입니다.
+- `wardrobe.setActive(ownerId, { chatId, outfitId: null })`은 선택을 지워 기본 의상을 다시 입힙니다. `setActive(ownerId, { chatId, outfitOff: true })`는 기본 의상까지 벗깁니다. `outfitOff`와 `outfitId`를 둘 다 전달하면 예외가 발생합니다. 이전 Engine은 `outfitOff`를 무시하므로, 이 동작이 중요하면 먼저 `capabilityApi`를 확인하세요.
+
+```ts
+const { wardrobe } = context.api.runtime;
+const now = await wardrobe?.active(villagerId, { chatId });
+// Swimming: take everything off, even the usual clothes, until the scene puts something on.
+if (now?.outfit) await wardrobe?.setActive(villagerId, { chatId, outfitOff: true });
+```
+
+### Capability API 1.841: 옷장 태그
+
+옷장 항목에는 `date`, `formal`, `sportswear` 같은 태그를 붙일 수 있습니다. 사용자가 카드 편집기에서 의상을 분류하려고 추가하며 모델에는 절대 보내지 않으므로, 패키지는 모델 호출 없이 태그로 의상을 고르거나 정렬할 수 있습니다.
+
+- `wardrobe.list(ownerId)` 항목에는 문자열 배열인 `tags`가 있으며 태그가 없으면 비어 있습니다. 이전 Engine은 필드를 포함하지 않습니다.
+- `wardrobe.setTags(ownerId, itemId, tags)`는 항목 하나의 태그를 대체하고 카드의 나머지는 그대로 둡니다. 저장된 형태의 태그를 반환합니다. 앞뒤 공백을 제거하고 각각 최대 40자, 항목당 20개까지 허용하며, 대소문자를 무시하고 중복을 버립니다(첫 표기 유지). `[]`는 태그를 지웁니다. 해당 카드의 편집기 저장과 함께 순서를 기다리며 카드 버전은 만들지 않습니다. `character-write`가 필요하며 소유자나 항목을 알 수 없으면 예외가 발생합니다. 이전 Engine에는 없으므로 먼저 확인하세요.
+
+패키지의 다른 카드 쓰기와 마찬가지로, 태그를 바꾸기 전에 열어 둔 카드 편집기 초안을 사용자가 저장하면 태그 변경이 덮어써질 수 있습니다. 편집기는 옷장 전체를 보내기 때문입니다. 태그에는 `resources.updateCharacterExtensions` 대신 `setTags`를 사용하세요. 전자는 `wardrobe` 값 전체를 대체하므로 패키지가 다시 보내지 않은 항목은 사라집니다.
+
+예를 들어 앱 에이전트가 마을 주민 2명에게 각자의 `date` 의상 중 하나를 입혀 데이트를 준비하고, 관리 패키지가 태그 없는 옷장에 한 번 태그를 붙일 수 있습니다.
+
+```ts
+const { wardrobe } = context.api.runtime;
+const items = (await wardrobe?.list(villagerId)) ?? [];
+// Tags keep the spelling the user typed, so compare without case.
+const dateOutfits = items.filter(
+  (item) => item.kind === "outfit" && item.tags?.some((tag) => tag.toLowerCase() === "date"),
+);
+const outfit = dateOutfits[Math.floor(Math.random() * dateOutfits.length)];
+if (outfit) save.villagers[villagerId].outfitId = outfit.id;
+
+// A manager with character-write: one model run suggests tags, then each item is written alone.
+for (const [itemId, tags] of Object.entries(suggestedTags)) {
+  await wardrobe?.setTags?.(villagerId, itemId, tags);
+}
+```
+
 <a id="capability-api-1840-package-calls-follow-the-connections-prompt-caching"></a>
 
 ### Capability API 1.840: 연결의 프롬프트 캐싱을 따르는 패키지 호출
@@ -1201,6 +1272,35 @@ for (const book of books) {
 `api.runtime.languageModels`를 통한 `chatComplete` 호출은 연결의 다른 호출과 마찬가지로 그 연결의 **Enable prompt caching**, **Cache depth**, **Extended token caching (1 hour)**를 따릅니다. 각 설정이 패키지 호출에 어떤 영향을 주는지는 1.814와 1.815 섹션에서 설명합니다.
 
 1.840 이전에는 연결의 캐싱이 꺼져 있어도 Anthropic이 표시된 호출을 캐시했지만, 표시되지 않은 호출은 전혀 캐시하지 않았습니다. OpenRouter는 패키지 호출에서 `cache_control`을 받지 못했고, Claude (Subscription)는 표시된 호출에서만 연결의 1시간 캐시를 따랐으며 `"5m"`은 전혀 받지 않았습니다. 또 `cacheTtl`이 연결의 1시간 캐시보다 우선했습니다. 패키지는 아무것도 바꿀 필요가 없습니다. 이 동작에 의존할 때만 1.840을 선언하세요.
+
+### Capability API 1.839: 옷장
+
+`api.runtime.wardrobe`는 캐릭터나 페르소나에 작성된 옷장을 읽습니다. `wardrobe`가 없으면 이전 Engine입니다. 앱 에이전트는 채팅의 선택을 바꾸지 않고 자체 저장 데이터에 옷차림 선택을 보관할 수 있습니다.
+
+- `list(ownerId)`는 `{ id, name, kind, description, spriteFolder, pictures }` 항목을 반환합니다. `kind`는 `"outfit"` 또는 `"form"`이며, `description`은 항목의 서술문, `spriteFolder`는 연결된 폴더의 이름입니다. 연결되지 않았거나 삭제되었으면 null입니다. 그림에는 `index`와 저장된 설명에서 가져온 선택적 `label`이 있으며 저장소 경로는 절대 포함하지 않습니다. 알 수 없는 소유자는 빈 목록을 반환합니다.
+- `readPicture(ownerId, itemId, index)`는 `{ base64, mimeType }`을 반환하며 그림이 사라졌으면 null을 반환합니다. 이 읽기에는 권한이 필요하지 않습니다.
+- `active(ownerId, { chatId })`는 `chat-read`로 채팅의 `{ outfit, form }`을 읽습니다. 채팅이 없거나 항목 ID가 더 이상 유효하지 않으면 해당 슬롯은 null입니다.
+- `setActive(ownerId, { chatId, outfitId?, formId? })`는 `chat-write`로 채팅의 선택을 바꿉니다. 생략한 슬롯은 유지하고 null은 슬롯을 지웁니다. 각 ID는 종류가 맞는 기존 항목이어야 합니다. 내레이터, Illustrator, 스프라이트는 다음 답변부터 새 선택을 따릅니다. 열린 채팅은 채팅을 다시 불러올 때 이를 표시하며 답변마다 다시 불러오므로, 턴 도중의 변경(트래커 에이전트 등)은 그 답변과 함께 나타나고 채팅이 대기 중일 때의 변경은 다음 답변에 나타납니다.
+
+`sprites.resolve`는 항목의 ID인 `wardrobeItem`도 받습니다. 실제로 존재하는 연결 폴더가 `outfit`보다 우선하며, 알 수 없는 항목이나 삭제된 폴더이면 평소의 의상 일치 규칙을 유지합니다. 채팅과 같은 폴더 규칙을 사용합니다. 의상은 빠진 표정의 대체 스프라이트를 허용하지만, 모습은 폴더에 해당 스프라이트 종류가 있으면 그 폴더 안에서만 고릅니다. 클라이언트 `/api/sprites/:ownerId/match` 라우트도 같은 매개변수를 받습니다.
+
+예를 들어 앱 에이전트가 자체 저장 데이터에서 마을 주민에게 "Rain gear"를 입히고 그 의상의 기쁜 스프라이트를 보여 줍니다. 일치하는 저장된 스프라이트가 없으면 옷장 그림을 읽어 이미지 생성의 참조로 사용합니다.
+
+```ts
+const { wardrobe, sprites } = context.api.runtime;
+const item = (await wardrobe?.list(villagerId))?.find((entry) => entry.name === "Rain gear");
+if (item) {
+  save.villagers[villagerId].outfitId = item.id;
+  const picture = await sprites?.resolve(villagerId, {
+    kind: "expression", expression: "happy", wardrobeItem: item.id,
+  });
+  if (picture?.source === "selected" || picture?.source === "library") return picture.sprite.url;
+  const references = (await Promise.all(item.pictures.map(({ index }) =>
+    wardrobe!.readPicture(villagerId, item.id, index),
+  ))).filter((image) => image !== null).map((image) => image.base64);
+  // Pass `referenceImages: references` when generating the missing happy picture.
+}
+```
 
 <a id="capability-api-1838-persona-records-carry-the-card"></a>
 

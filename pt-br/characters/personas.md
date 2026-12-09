@@ -52,7 +52,7 @@ Abrir uma persona troca a área do chat pelo Persona Editor em página inteira. 
 - O quadro do avatar. Clique nele para fazer upload de uma imagem. Com uma conexão de geração de imagens configurada, um botão de varinha também gera uma.
 - O campo de nome e um campo de comentário, para um rótulo curto como `Modern AU version`.
 - **Save**, que fica desativado até você mudar alguma coisa.
-- O menu **…** (**More actions**, mais ações) reúne **Ask Professor Mari** (falar com a Professor Mari), **Export persona** (exportar a persona), **Add persona as character** (adicionar a persona como personagem), **Duplicate persona** (duplicar a persona) e **Delete persona** (excluir a persona).
+- O menu **…** (**More actions**, mais ações) reúne **Ask Professor Mari** (falar com a Professor Mari), **Export persona** (exportar a persona), **Move to Characters** (mover para Personagens), **Add persona as character** (adicionar a persona como personagem), **Duplicate persona** (duplicar a persona) e **Delete persona** (excluir a persona).
 
 Sair do editor salva as suas mudanças antes. Se o salvamento falhar, o editor continua aberto com o seu rascunho.
 
@@ -136,6 +136,22 @@ A exportação em massa baixa um único zip, com um arquivo por persona.
 Para duplicar, clique em **Duplicate** em uma linha ou em **Duplicate persona** no menu **…** do editor. A cópia recebe o nome "{original name} (Copy)" e mantém todos os campos do card, as cores, os stats e os campos de Convo. Nenhum chat muda de persona.
 
 Para excluir, clique em **Delete** em uma linha ou em **Delete persona** no menu **…** do editor e confirme. Não é possível desfazer. Para excluir várias, clique em **Select**, marque as personas e use **Delete** na barra de seleção. Se uma exclusão falhar, essas personas continuam selecionadas para você tentar de novo.
+
+<a id="move-a-card-between-characters-and-personas"></a>
+
+## Mover um card entre Characters e Personas
+
+**Move to Characters** no menu **…** do Persona Editor, e **Move to Personas** (mover para Personas) no do Character Editor, colocam o mesmo card na outra biblioteca. Nada é copiado: o card mantém os chats, a galeria, as versões, os lorebooks e a voz, e o editor continua aberto nele.
+
+- As mudanças não salvas são salvas primeiro. Se o salvamento falhar, o card fica onde está.
+- As pastas pertencem a uma biblioteca só, então o card sai das pastas dele.
+- Uma mensagem oferece **Undo** (desfazer) por alguns segundos. Ele move o card de volta para as pastas de onde saiu.
+- Professor Mari continua como personagem.
+- Em um chat em que você interpreta o card, continua interpretando-o, agora como um card da nova biblioteca. Os lorebooks, a roupa
+  e o histórico de mensagens dele nesse chat continuam com ele.
+- Um Game mantém o jogador depois de uma movimentação. Um novo jogador de Game ainda precisa vir das suas personas.
+
+Para manter o card e fazer uma cópia independente na outra biblioteca, use **Add persona as character** ou **Import character as persona**.
 
 ## Adicionar a persona como personagem
 

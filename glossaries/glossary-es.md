@@ -699,3 +699,35 @@ These are translation choices, not a new native-reader review.
 - The example folder name **Fantasy** becomes **Fantasía**: it is a name the reader types, not a UI string.
 
 These are translation choices, not a new native-reader review.
+
+## Wardrobe, cards and floating panels (2026-12-08)
+
+New glosses accepted in the independent AI-assisted review for #10070, #10079 and #10086. These current guide precedents supersede older UI-coverage notes where the shipped UI now supplies the labels. Existing per-file gloss frequency and established terms still apply.
+
+| English label | Accepted gloss | Guide evidence |
+| --- | --- | --- |
+| **Add image** | (Añadir imagen) | `characters/creating-and-editing-characters.md:248` |
+| **Add outfit** | (Añadir atuendo) | `characters/creating-and-editing-characters.md:242` |
+| **Add transformation** | (Añadir transformación) | `characters/creating-and-editing-characters.md:242` |
+| **Adjust crop** | (Ajustar recorte) | `characters/creating-and-editing-characters.md:275` |
+| **Avatar while worn** | (Avatar mientras se lleva puesto) | `characters/creating-and-editing-characters.md:275` |
+| **Change outfits and forms from the story** | (Cambiar los atuendos y las formas según la historia) | `agents/built-in-agents.md:198` |
+| **Character references without their art style** | (Referencias de personaje sin su estilo artístico) | `media/image-providers.md:259` |
+| **Chat Settings › Wardrobe** | (Ajustes del chat › Vestuario) | `characters/creating-and-editing-characters.md:244` |
+| **Current Wardrobe** | (Vestuario actual) | `characters/creating-and-editing-characters.md:269` |
+| **Default (name)** | (Predeterminado: nombre) | `characters/creating-and-editing-characters.md:253` |
+| **Edit in card** | (Editar en la tarjeta) | `chats/chat-settings.md:51` |
+| **Form** | (Forma) | `characters/creating-and-editing-characters.md:257` |
+| **Images › Sprites** | (Imágenes › Sprites) | `characters/creating-and-editing-characters.md:271` |
+| **Move to Characters** | (Mover a Personajes) | `characters/personas.md:55` |
+| **Move to Personas** | (Mover a Personas) | `characters/creating-and-editing-characters.md:36` |
+| **Only the outfit** | (Solo el atuendo) | `characters/creating-and-editing-characters.md:273` |
+| **Outfit 1** | (Atuendo 1) | `characters/creating-and-editing-characters.md:243` |
+| **Outfit · White Raven** | (Atuendo · White Raven) | `characters/creating-and-editing-characters.md:271` |
+| **Prefer same outfit** | (Preferir el mismo atuendo) | `media/image-providers.md:257` |
+| **Reference for image generation** | (Referencia para la generación de imágenes) | `characters/creating-and-editing-characters.md:273` |
+| **Reference pictures per image** | (Imágenes de referencia por imagen) | `media/image-providers.md:255` |
+| **Show White Raven in Sprites** | (Mostrar White Raven en Sprites) | `characters/creating-and-editing-characters.md:271` |
+| **Transformation** | (Transformación) | `characters/creating-and-editing-characters.md:245` |
+| **Wardrobe** | (Vestuario) | `agents/built-in-agents.md:198` |
+| **Wardrobe instruction** | (Instrucción de vestuario) | `agents/built-in-agents.md:198` |

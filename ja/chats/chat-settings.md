@@ -47,6 +47,7 @@ Chat Settingsの上部にある検索欄では、セクションとその中の�
 - **Advanced Parameters**(詳細パラメーター): temperatureなどの生成設定を、このチャットだけ上書きします。[生成パラメーター](../prompts/generation-parameters.md)を参照してください。
 - **Persona**(ペルソナ): 自分が演じる人物です。[チャットで使うペルソナの選択](../characters/choosing-your-persona.md)を参照してください。(Conversation、Roleplay)
 - **Characters**(キャラクター): チャットに登場するキャラクターです。(Conversation、Roleplay)
+- **Wardrobe**(ワードローブ): このチャットで各キャラクターとペルソナが着用する衣装と姿です。各アイテムのメニューの下に説明が表示されます。衣装を選んでいないとカードのデフォルトの衣装を着用し、メニューには**Default (name)**(デフォルト)と表示されます。**None**(なし)で外します。独自の文章を持つ姿もデフォルトを外します。デフォルトは固有の名前でも並び、そこで選ぶと、チャット履歴の後のリマインダーを含む通常の衣装として、どの姿の上にも重ねて着用します。着用中のアイテムの横の展開ボタンで全体を表示し、**Edit in card**(カードで編集)でカードのそのアイテムを開きます。[ワードローブでの着せ替え](../characters/creating-and-editing-characters.md#dress-a-character-with-the-wardrobe)を参照してください。(チャットのカードにワードローブがあるときだけ表示されます。)
 - **Ruleset**(ルールセット): 卓上ルールセットでチャットを遊びます。ダイス判定とキャラクターシートを使います。[Roleplay: ルールセットで遊ぶ](../roleplay/rulesets.md)を参照してください。(Roleplay)
 - **Party**(パーティー): **Persona**と**Characters**の代わりに、両方を1か所にまとめたものです。(Game)
 - **Group Chat**(グループチャット): グループで誰が発言するかを決めます。[グループチャット](group-chats.md)を参照してください。(キャラクターが2人以上いるチャット)

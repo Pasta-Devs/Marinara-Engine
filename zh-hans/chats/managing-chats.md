@@ -4,6 +4,8 @@
 
 在电脑上，**Chats** 与 **Characters**(角色) 等面板共用同一个侧边栏。一次只显示一个：打开面板会替换 **Chats**，点击 **Chats** 则切回聊天列表。侧边栏默认在右侧，除非你把 **Sidebar side**(侧边栏位置) 设为 **Left**(左侧)（见[外观设置](../appearance/appearance-settings.md#other-app-style-controls)）。在手机或平板上，它会作为全屏面板打开。
 
+在电脑上，**Chats** 也可以浮成聊天旁边的独立窗口，这样面板占用侧边栏时它仍会开着：点击标题栏里的 **Float Chats**(让 Chats 浮动)，或把标题栏拖出来。在窗口里选中的聊天会在它后面打开，窗口继续开着。见[让面板浮在你的工作旁边](../settings/settings-overview.md#float-a-panel-beside-your-work-computer)。
+
 ## 聊天列表与模式选项卡
 
 面板顶部有三个模式选项卡。每个选项卡只列出对应模式的聊天。

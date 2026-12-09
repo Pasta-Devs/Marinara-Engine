@@ -52,7 +52,7 @@ Otwarcie persony zastępuje obszar czatu pełnoekranowym edytorem **Persona Edit
 - Kafelek awatara. Kliknij go, żeby wgrać obraz. Przy skonfigurowanym połączeniu do generowania obrazów przycisk z różdżką może też go wygenerować.
 - Pole nazwy i pole komentarza, na krótką etykietę w rodzaju `Modern AU version`.
 - **Save**, nieaktywny, dopóki czegoś nie zmienisz.
-- Menu **…** (**More actions**, więcej działań) zawiera **Ask Professor Mari** (zapytaj Professor Mari), **Export persona** (eksport persony), **Add persona as character** (dodanie persony jako postaci), **Duplicate persona** (duplikowanie persony) i **Delete persona** (usunięcie persony).
+- Menu **…** (**More actions**, więcej działań) zawiera **Ask Professor Mari** (zapytaj Professor Mari), **Export persona** (eksport persony), **Move to Characters** (przeniesienie do postaci), **Add persona as character** (dodanie persony jako postaci), **Duplicate persona** (duplikowanie persony) i **Delete persona** (usunięcie persony).
 
 Opuszczenie edytora najpierw zapisuje zmiany. Jeśli zapis się nie powiedzie, edytor pozostaje otwarty z twoją wersją roboczą.
 
@@ -136,6 +136,21 @@ Eksport zbiorczy pobiera jeden plik zip z osobnym plikiem dla każdej persony.
 Aby zduplikować personę, kliknij **Duplicate** w wierszu albo **Duplicate persona** w menu **…** edytora. Kopia nosi nazwę "{oryginalna nazwa} (Copy)" i zachowuje wszystkie pola karty, kolory, statystyki i pola zakładki Convo. Żaden czat nie zmienia swojej persony.
 
 Aby usunąć personę, kliknij **Delete** w wierszu albo **Delete persona** w menu **…** edytora, a potem potwierdź. Tego nie da się cofnąć. Aby usunąć wiele person, kliknij **Select**, zaznacz persony i użyj **Delete** na pasku zaznaczenia. Jeśli usunięcie się nie powiedzie, te persony pozostają zaznaczone, więc da się spróbować ponownie.
+
+<a id="move-a-card-between-characters-and-personas"></a>
+
+## Przenoszenie karty między Characters a Personas
+
+**Move to Characters** w menu **…** edytora Persona Editor i **Move to Personas** (przeniesienie do person) w menu edytora Character Editor umieszczają tę samą kartę w drugiej bibliotece. Nic nie jest kopiowane: karta zachowuje czaty, galerię, wersje, lorebooki i głos, a edytor pozostaje na niej otwarty.
+
+- Niezapisane zmiany zapisują się najpierw. Jeśli zapis się nie powiedzie, karta pozostaje na miejscu.
+- Foldery należą do jednej biblioteki, więc karta opuszcza swoje foldery.
+- Komunikat przez kilka sekund oferuje **Undo** (cofnięcie). Przenosi kartę z powrotem do folderów, które opuściła.
+- Professor Mari pozostaje postacią.
+- W czacie, w którym grasz tą kartą, nadal nią grasz, teraz jako kartą z nowej biblioteki. Jej lorebooki, strój i historia wiadomości w tym czacie pozostają z nią.
+- Gra zachowuje gracza po przeniesieniu. Nowy gracz w trybie Game nadal musi pochodzić z twoich person.
+
+Żeby zachować kartę i utworzyć niezależną kopię w drugiej bibliotece, użyj zamiast tego **Add persona as character** albo **Import character as persona** (import postaci jako persony).
 
 ## Dodanie persony jako postaci
 

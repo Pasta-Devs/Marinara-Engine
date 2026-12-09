@@ -91,6 +91,8 @@ Se você vir o aviso, remova os agentes de que não precisa ou mova alguns para 
 
 Abra o painel **Agents** (o ícone de estrelinhas nas abas do lado direito) e clique em **Agent Organizer**. Ele funciona no computador e no celular.
 
+No computador, o painel **Agents** pode flutuar em uma janela própria, para continuar aberto ao lado do chat enquanto Chats mantém a barra lateral. Uma janela larga mostra seus cartões em colunas. Abra um agente ou **Browse agents** (navegar pelos agentes) pela janela, e ela vai para a barra lateral até você fechar o que abriu, depois voa de volta. Veja [Deixar um painel flutuando ao lado do seu trabalho](../settings/settings-overview.md#float-a-panel-beside-your-work-computer).
+
 - A **Home** (início) mostra agentes em destaque e uma prateleira para cada seção: **Apps**, **Chat games**, **Trackers** e **Writing help**.
 - **Updates** (atualizações) lista os agentes instalados que têm uma versão mais nova. **Installed** (instalados) lista tudo o que você tem, com a versão e o tamanho.
 - A busca e o filtro de modo restringem todas as listas.
@@ -105,7 +107,7 @@ Desinstalar um pacote remove o código e as configurações dele, mas preserva a
 
 ### Ler os guias de um agente
 
-Abra a página do agente no **Agent Organizer** e clique em **Read how this agent works** (ler como este agente funciona). A visão geral dele se abre na janela de documentação. Escolha um tópico na lista para ler mais. No celular, use a seta de voltar para retornar à lista de tópicos. Feche a janela para voltar à página do agente.
+Abra a página do agente no **Agent Organizer** e clique em **Read how this agent works** (ler como este agente funciona). A visão geral dele se abre na janela de documentação. Você também pode abrir a mesma janela pelo botão de livro no cabeçalho da página de um agente baixado. Escolha um tópico na lista para ler mais. No celular, use a seta de voltar para retornar à lista de tópicos. Feche a janela para voltar à página do agente.
 
 **View source** (ver a fonte) abre o guia original. Alguns agentes ainda têm só um resumo curto ou um link externo enquanto os autores acrescentam guias por tópico. Se um guia não carregar, tente de novo quando estiver online. Os guias abertos antes podem ficar disponíveis por até sete dias; um guia salvo pode estar desatualizado.
 

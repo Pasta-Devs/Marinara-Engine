@@ -130,9 +130,9 @@ La sección **Backgrounds** (fondos) contiene el selector **Chat Background** (f
 | **Posición del chat** | Dónde se ubican los mensajes y el cuadro de entrada en pantallas anchas: **Izquierda**, **Centro** o **Derecha**. Una barra lateral abierta o un Tracker Panel del mismo lado los desplaza (consulta **Lado de la barra lateral**). Los teléfonos conservan todo el ancho. | **Centro** |
 | **Visual Novel display** (visualización de novela visual) | Muestra un párrafo terminado a la vez, con un retrato de diálogo y tus sprites (imágenes del personaje). Cambia el Roleplay actual y el predeterminado de los chats que no tienen un estilo guardado. | Desactivado |
 | **Roleplay Messages Background Opacity** | Un control deslizante de 0% a 100%. Bájalo para dejar que el fondo se vea a través de las burbujas de mensaje. | 90% |
-| **Roleplay Avatars** | El estilo del avatar junto a cada mensaje: **None**, **Small Circles**, **Small Rectangles** o **Glued Side Panel**. | **Small Circles** |
+| **Roleplay Avatars** | El estilo del avatar junto a cada mensaje: **None**, **Small Circles**, **Small Rectangles** o **Glued Side Panel**. Se guarda solo en este dispositivo. | **Small Circles** |
 | **Scrollable Avatars** | Mantiene los avatares visibles mientras te desplazas por un mensaje largo. | Desactivado |
-| **Message avatar scale** | Un control deslizante de 75% a 250%. | 100% |
+| **Message avatar scale** | Un control deslizante de 75% a 250%. Se guarda solo en este dispositivo. | 100% |
 | **Default sprite scale** | Un control deslizante de 50% a 175%. El tamaño de sprite propio de un chat sigue teniendo prioridad. | 100% |
 
 Esta sección también tiene **Custom chat width** (ancho de chat personalizado), **Always display swipe menu**, **Reduced paint effects** (efectos de pintura reducidos: aplana las transparencias y las sombras costosas para que la navegación siga siendo fluida), **Show Thinking In Messages** (mostrar el razonamiento en los mensajes), **Don't Collapse Thinking** (no contraer el razonamiento) y **Narrator's Cycling Avatars** (avatares rotativos del Narrator). Con **Visual Novel display** activado, también aparecen **Auto-play VN paragraphs** (reproducir automáticamente los párrafos de la novela visual) con el ajuste **Paragraph delay** (pausa entre párrafos), **Dialogue portrait scale** (escala de los retratos de diálogo) y **Full-body sprite scale** (escala de los sprites de cuerpo entero).
@@ -150,7 +150,7 @@ En **Game Presentation** (presentación de Game), **Game VN Art** (arte de novel
 
 ## Configuraciones que se quedan en este dispositivo
 
-La mayoría de las configuraciones de Appearance se sincronizan con tus otros dispositivos. **Display Size** y **Chat Font Size** no. Se guardan en el navegador que usas. Consulta [Resumen de configuración](../settings/settings-overview.md) para ver qué se sincroniza.
+La mayoría de las configuraciones de Appearance se sincronizan con tus otros dispositivos. **Display Size**, **Chat Font Size**, **Roleplay Avatars** y **Message avatar scale** no. Se guardan en el navegador que usas. Consulta [Resumen de configuración](../settings/settings-overview.md) para ver qué se sincroniza.
 
 ## Guías relacionadas
 

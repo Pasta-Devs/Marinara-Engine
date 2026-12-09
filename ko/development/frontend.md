@@ -24,7 +24,7 @@ Marinara Engine은 Conversation(대화), Roleplay(롤플레이), Game(게임) �
 |  ChatConversationSurface          |  mode tabs)    |
 |  ChatRoleplaySurface              |                |
 |  GameSurface                      |  or a panel:   |
-|  CharacterEditor                  |  Characters    |
+|  CardEditorScreen                 |  Characters    |
 |  LorebookEditor                   |  Personas      |
 |  PresetEditor                     |  Lorebooks     |
 |  ...other editors                 |  Presets, ...  |
@@ -290,12 +290,13 @@ AI 게임 마스터(GM) 화면입니다. chat 폴더가 아니라 `components/ga
 
 | 편집기 | 파일 | 담당 범위 |
 | ----------------- | --------------------------------------------- | ------------------------------------------------------------------------------- |
-| 캐릭터 편집기 | `components/characters/CharacterEditor.tsx` | 캐릭터 카드 필드, 아바타, 인사말, 성격, 시스템 프롬프트, 메타데이터 |
+| 카드 편집기 | `components/cards/CardEditorScreen.tsx` | 캐릭터와 페르소나 카드: 필드, 아바타, 이미지, 스탯, 버전, 메타데이터 |
 | 로어북 편집기 | `components/lorebooks/LorebookEditor.tsx` | 로어북 메타데이터, 키워드와 활성화 규칙과 주입 설정을 갖춘 로어북 항목 |
 | 프리셋 편집기 | `components/presets/PresetEditor.tsx` | 프롬프트 섹션, 그룹, 마커, 생성 파라미터, 선택 블록 |
 | 연결 편집기 | `components/connections/ConnectionEditor.tsx` | API 제공자, 기본 URL, 모델, 컨텍스트 창, 플래그 |
 | 에이전트 편집기 | `components/agents/AgentEditor.tsx` | 에이전트 프롬프트 틀, 단계, 연결, 도구, 설정 |
-| 페르소나 편집기 | `components/personas/PersonaEditor.tsx` | 이름, 설명, 능력치, 아바타를 갖춘 사용자 페르소나 |
+
+**캐릭터와 페르소나를 위한 하나의 카드 편집기.** `AppShell`은 `library`(`character` 또는 `persona`)와 카드 ID로 `CardEditorScreen`을 마운트합니다. 키는 `${library}:${id}`이므로 다른 카드를 열면 새 화면을 마운트합니다. 화면은 두 라이브러리가 공유하는 부분입니다. 카드 읽기 하나(`useCharacter`), 초안 세션(`useCardEditorSession`), 쓰기 잠금(`useCardWriteLock`), 변경 상태와 페이지 이탈 경고, 나갈 때 저장, 저장 상태, Prof. Mari의 필드 검토를 담당합니다. 라이브러리마다 다른 동작(저장 규칙, 아바타, 삭제, 메뉴, 창, 표시할 섹션)은 카드 동작 훅인 `characters/use-character-card-actions.tsx` 또는 `personas/use-persona-card-actions.tsx`에서 `cards/card-editor-actions.ts`의 계약을 통해 전달합니다. 화면은 렌더링할 때마다 두 훅을 모두 호출하며, 열리지 않은 라이브러리의 훅은 `id: null`을 받아 대기 상태를 유지합니다. 섹션 자체는 `library`와 `cardId`를 props로 받는 공용 `components/cards/Card*Section.tsx` 컴포넌트입니다. 두 라이브러리에 모두 적용할 규칙은 한쪽 훅이 아니라 화면이나 공용 섹션에 두세요.
 
 ### 창 시스템(`components/modals/`)
 

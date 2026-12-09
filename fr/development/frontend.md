@@ -26,7 +26,7 @@ Le client se trouve dans `packages/client`. Il dialogue avec un serveur d'API Fa
 |  ChatConversationSurface          |  mode tabs)    |
 |  ChatRoleplaySurface              |                |
 |  GameSurface                      |  or a panel:   |
-|  CharacterEditor                  |  Characters    |
+|  CardEditorScreen                 |  Characters    |
 |  LorebookEditor                   |  Personas      |
 |  PresetEditor                     |  Lorebooks     |
 |  ...other editors                 |  Presets, ...  |
@@ -292,12 +292,13 @@ Chaque type de ressource a son éditeur plein écran, qui remplace la zone de ch
 
 | Éditeur | Fichier | Ce qu'il gère |
 | ----------------- | --------------------------------------------- | ------------------------------------------------------------------------------- |
-| Éditeur de personnage  | `components/characters/CharacterEditor.tsx`   | Champs de la fiche de personnage, avatar, message d'accueil, personnalité, prompt système, métadonnées |
+| Éditeur de fiche  | `components/cards/CardEditorScreen.tsx`       | Fiches de personnage et de persona : champs, avatar, images, caractéristiques, versions, métadonnées |
 | Éditeur de lorebook   | `components/lorebooks/LorebookEditor.tsx`     | Métadonnées du lorebook et entrées avec leurs clés, règles d'activation, réglages d'insertion |
 | Éditeur de preset     | `components/presets/PresetEditor.tsx`         | Sections de prompt, groupes, marqueurs, paramètres de génération, blocs de choix |
 | Éditeur de connexion | `components/connections/ConnectionEditor.tsx` | Fournisseur d'API, URL de base, modèle, fenêtre de contexte, options |
 | Éditeur d'agent      | `components/agents/AgentEditor.tsx`           | Modèle de prompt de l'agent, phase, connexion, outils, réglages |
-| Éditeur de persona    | `components/personas/PersonaEditor.tsx`       | Le persona de l'utilisateur, avec nom, description, caractéristiques, avatar |
+
+**Un seul éditeur de fiche pour les personnages et les personas.** `AppShell` monte `CardEditorScreen` avec une `library` (`character` ou `persona`) et l'identifiant de la fiche, avec la clé `${library}:${id}`, pour qu'ouvrir une autre fiche monte un nouvel écran. L'écran est la partie partagée par les deux bibliothèques : la lecture unique de la fiche (`useCharacter`), la session de brouillon (`useCardEditorSession`), le verrou d'écriture (`useCardWriteLock`), l'état modifié et l'avertissement de fermeture, l'enregistrement à la sortie, l'état d'enregistrement et la révision des champs par Prof. Mari. Ce qu'une bibliothèque fait différemment (ses règles d'enregistrement, l'avatar, la suppression, le menu, les fenêtres et les sections qu'elle affiche) vient de son hook d'actions de fiche, `characters/use-character-card-actions.tsx` ou `personas/use-persona-card-actions.tsx`, à travers le contrat dans `cards/card-editor-actions.ts`. L'écran appelle les deux hooks à chaque rendu, et celui dont la bibliothèque n'est pas ouverte reçoit `id: null` et reste inactif. Les sections elles-mêmes sont des composants partagés `components/cards/Card*Section.tsx` qui reçoivent `library` et `cardId` comme propriétés. Une règle qui doit valoir pour les deux bibliothèques va dans l'écran ou dans une section partagée, pas dans un seul hook.
 
 ### Système de fenêtres (`components/modals/`)
 

@@ -9,7 +9,7 @@ Professor Mari est l'assistante intégrée de l'écran d'accueil. Elle explique 
 1. Va sur l'écran d'accueil. Il s'affiche quand aucun chat n'est ouvert.
 2. Clique sur **Ask Professor Mari** (demander à Professor Mari) dans le widget **Professor Mari**, ou clique sur l'onglet **Professor**.
 
-Sa fenêtre s'ouvre. Tu peux aussi la joindre depuis n'importe quel écran : saisis du texte dans Search (la recherche de l'application) et choisis **Ask Prof. Mari** (demander à Prof. Mari), appuie sur <kbd>Ctrl</kbd>+<kbd>J</kbd> (<kbd>⌘</kbd>+<kbd>J</kbd> sur un Mac), ou tire vers le bas depuis la barre supérieure sur un téléphone. Son en-tête affiche **Ready to help** quand elle est disponible et **Working on it...** pendant qu'elle travaille.
+Sa fenêtre s'ouvre. Tu peux aussi la joindre depuis n'importe quel écran : saisis du texte dans Search (la recherche de l'application) et choisis **Ask Prof. Mari** (demander à Prof. Mari), appuie sur <kbd>Ctrl</kbd>+<kbd>J</kbd> (<kbd>⌘</kbd>+<kbd>J</kbd> sur un Mac), ou tire vers le bas depuis la barre supérieure (sur un ordinateur, fais glisser vers le bas depuis un endroit vide de la barre). Son en-tête affiche **Ready to help** quand elle est disponible et **Working on it...** pendant qu'elle travaille.
 
 Écris ton message en langage courant et appuie sur <kbd>Enter</kbd>. <kbd>Shift</kbd>+<kbd>Enter</kbd> ajoute une nouvelle ligne. Si tu désactives **Enter sends to Professor Mari** (Enter envoie à Professor Mari) dans ses réglages, <kbd>Enter</kbd> ajoute une nouvelle ligne et <kbd>Ctrl</kbd>+<kbd>Enter</kbd> ou le bouton d'envoi envoie le message. Le réglage est enregistré par appareil. Tu peux le désactiver sur ton téléphone et le laisser activé sur ton ordinateur. Ton premier message débloque le succès **Hello World**.
 
@@ -27,7 +27,7 @@ Sa fenêtre s'ouvre au milieu de l'écran, par-dessus l'application assombrie. P
 - Elle flotte par-dessus les panneaux ancrés. Dépose-la sur un bord où un panneau est ancré, et elle garde le bord : le panneau se place à côté d'elle. Tant qu'elle survole ce bord, le panneau glisse un peu vers l'intérieur pour le montrer.
 - À côté d'un éditeur, la déposer sur le bord gauche l'ancre comme compagne de l'éditeur. Tire fermement sur son en-tête pour la détacher de nouveau dans une fenêtre flottante : elle résiste d'abord, et revient à sa place si tu relâches trop tôt. Détachée par erreur ? Ramène-la à l'endroit où tu as commencé à tirer et relâche : elle retourne là où elle était.
 - Elle se rouvre en mode flottant, là où tu l'as laissée.
-- Appuie sur <kbd>Esc</kbd> dans sa fenêtre, ou clique sur **X**, pour la fermer. Clique sur **Dock Prof. Mari back** (réancrer Prof. Mari), le même bouton, pour revenir à la fenêtre centrée.
+- Appuie sur <kbd>Esc</kbd> dans sa fenêtre, ou clique sur **X**, pour la fermer. Sur un ordinateur, elle se replie dans son portrait et remonte dans la barre supérieure, à l'inverse du geste qui la fait sortir (même depuis la fenêtre centrée, avec **X** ou un clic à côté d'elle). Clique sur **Dock Prof. Mari back** (réancrer Prof. Mari), le même bouton, pour revenir à la fenêtre centrée.
 - Ouvrir Search (<kbd>Ctrl</kbd>+<kbd>J</kbd> dans sa fenêtre, ou **Back to Search** (retour à Search)) affiche Search au centre, comme d'habitude. Revenir vers elle la replace là où elle flottait.
 
 ## Créer un personnage avec Mari

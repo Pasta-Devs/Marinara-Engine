@@ -93,6 +93,8 @@ Si ves la advertencia, quita los agentes que no necesites o mueve algunos a una 
 
 Abre el panel **Agents** (el icono de las estrellas, Sparkles, en las pestañas del lado derecho) y haz clic en **Agent Organizer**. Funciona en computadora y en el teléfono.
 
+En una computadora, el panel **Agents** puede flotar en su propia ventana, para permanecer abierto junto al chat mientras Chats conserva la barra lateral. Una ventana ancha muestra sus tarjetas en columnas. Abre un agente o **Browse agents** (Explorar agentes) desde la ventana, y esta pasa a la barra lateral hasta que cierres lo que abriste; entonces vuelve a su sitio. Consulta [Hacer flotar un panel junto a tu trabajo](../settings/settings-overview.md#float-a-panel-beside-your-work-computer).
+
 - **Home** (Inicio) muestra agentes destacados y un estante para cada sección: **Apps**, **Chat games** (Juegos de chat), **Trackers** (Agentes de seguimiento) y **Writing help** (Ayuda para escribir).
 - **Updates** (Actualizaciones) enumera los agentes instalados que tienen una versión más reciente. **Installed** (Instalados) enumera todo lo que tienes, con la versión y el tamaño.
 - La búsqueda y el filtro de modo acotan todas las listas.
@@ -107,7 +109,7 @@ Desinstalar un paquete elimina su código y sus ajustes, pero conserva los mensa
 
 ### Leer las guías de un agente
 
-Abre la página del agente en **Agent Organizer** y haz clic en **Read how this agent works** (Leer cómo funciona este agente). Su descripción general se abre en la ventana de documentación. Elige un tema de la lista para leer más. En un teléfono, usa la flecha atrás para volver a la lista de temas. Cierra la ventana para volver a la página del agente.
+Abre la página del agente en **Agent Organizer** y haz clic en **Read how this agent works** (Leer cómo funciona este agente). Su descripción general se abre en la ventana de documentación. También puedes abrir la misma ventana con el botón del libro en la cabecera de la página de un agente descargado. Elige un tema de la lista para leer más. En un teléfono, usa la flecha atrás para volver a la lista de temas. Cierra la ventana para volver a la página del agente.
 
 **View source** (Ver el original) abre la guía original. Algunos agentes todavía tienen solo un resumen breve o un enlace externo mientras sus autores añaden guías por tema. Si una guía no carga, inténtalo de nuevo cuando tengas conexión. Las guías que abriste antes pueden estar disponibles hasta siete días; una guía guardada puede estar desactualizada.
 

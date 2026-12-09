@@ -2,9 +2,11 @@
 
 In dieser Anleitung erfährst du, wie du Konten und Modelle im Panel **Connections** (Verbindungen) aufgeräumt hältst: Einklappen, mit Stern markieren, Verschieben, Entfernen, Ordner, Shuffle und Export. Wie du ein Konto hinzufügst, steht unter [Verbindung zu einem KI-Anbieter herstellen](connecting-to-a-provider.md).
 
+Am Computer kann das Panel **Connections** in einem eigenen Fenster schweben. Es öffnet sich breit genug, um die Seite **Jobs** (Aufgaben), ein Gerät oder eine andere Modellliste neben der Kontoliste zu zeigen. Siehe [Ein Panel neben deiner Arbeit schweben lassen](../settings/settings-overview.md#float-a-panel-beside-your-work-computer).
+
 ## Die Kontoliste
 
-Unter der Übersicht **Jobs** (Aufgaben) listet das Panel deine Konten. Jedes Konto zeigt sein Bild, seinen Namen, die Zahl seiner Modelle und seine Adresse. Braucht etwas deine Aufmerksamkeit, steht das beim Konto neben seinem Namen: **Off**, **Needs key**, **Low balance** (weniger als 1 in der Währung des Kontos übrig) oder **No credit left**. Kann Marinara das Guthaben oder die Tarifnutzung eines Kontos auslesen, zeigt es beides in **Edit account** (Konto bearbeiten) unter **Usage and balance** (Nutzung und Guthaben). Eine Modellzeile zeigt das Bild des Modells, seinen Namen und Badges, etwa die Aufgabe, die es übernimmt (**Main**, **Agents**, **Images**), **Custom settings**, seinen Preis oder **Plan** für Modelle, die in einem Abo enthalten sind. Die Karte **Built-in model** (eingebautes Modell) sitzt unter der Übersicht **Jobs**. Siehe [Eingebautes Modell einrichten](local-model.md).
+Unter der Übersicht **Jobs** listet das Panel deine Konten. Jedes Konto zeigt sein Bild, seinen Namen, die Zahl seiner Modelle und seine Adresse. Braucht etwas deine Aufmerksamkeit, steht das beim Konto neben seinem Namen: **Off**, **Needs key**, **Low balance** (weniger als 1 in der Währung des Kontos übrig) oder **No credit left**. Kann Marinara das Guthaben oder die Tarifnutzung eines Kontos auslesen, zeigt es beides in **Edit account** (Konto bearbeiten) unter **Usage and balance** (Nutzung und Guthaben). Eine Modellzeile zeigt das Bild des Modells, seinen Namen und Badges, etwa die Aufgabe, die es übernimmt (**Main**, **Agents**, **Images**), **Custom settings**, seinen Preis oder **Plan** für Modelle, die in einem Abo enthalten sind. Die Karte **Built-in model** (eingebautes Modell) sitzt unter der Übersicht **Jobs**. Siehe [Eingebautes Modell einrichten](local-model.md).
 
 Ein Klick auf die Zeile eines Kontos klappt seine Modelle ein, ein weiterer Klick zeigt sie wieder. Marinara merkt sich, welche Konten du eingeklappt hast. **More actions** (Weitere Aktionen, drei Punkte) oben im Panel enthält diese Einträge:
 
@@ -70,6 +72,16 @@ Klick in einer Modellzeile auf **⋯**:
 Verschiebst du ein Modell, ziehen sein Name, sein Bild, seine Aufgaben und seine Chats mit, und die Dienstoptionen werden zurückgesetzt.
 
 Am Computer kannst du eine Modellzeile auf einen Chat ziehen, um das Modell in diesem Chat zu verwenden.
+
+### Das Einstellungsfenster eines Modells (Computer)
+
+Am Computer öffnen sich die Einstellungen eines Modells in einem schwebenden Fenster statt über einem abgedunkelten Bildschirm. Der Rest von Marinara bleibt währenddessen bedienbar.
+
+- Zieh das Fenster an seiner Kopfzeile und ändere seine Größe an den Kanten. Lass es am linken oder rechten Bildschirmrand los, um es dort anzudocken, oder am oberen Rand, um den Bildschirm zu füllen. Es öffnet sich für jedes Modell dort, wo du es gelassen hast.
+- Öffnest du ein Modell aus einem schwebenden Fenster **Connections**, wandert dieses Fenster in die Seitenleiste, solange die Einstellungen offen sind. Die Liste bleibt dort, damit du zwischen Modellen wechseln kannst.
+- Klick auf ein anderes Modell in der Liste, um stattdessen dessen Einstellungen zu sehen. Bei ungespeicherten Änderungen fragt Marinara zuerst nach: **Keep editing**, **Discard** oder **Save & close**.
+- Ist das Fenster breit, stehen die Einstellungen in zwei Spalten, damit du weniger scrollen musst.
+- **Escape** oder das **×** schließt es wie bisher. Ist das Fenster **Connections** in die Seitenleiste gewandert, fliegt es in sein Fenster zurück, offen an der vorherigen Stelle, und die Seitenleiste zeigt wieder, was sie vorher gezeigt hat. Auf dem Handy öffnen sich die Einstellungen eines Modells weiterhin als Sheet.
 
 <a id="folders"></a>
 

@@ -127,9 +127,11 @@ Um **Prompt Block** é um texto que você escreve: instruções de sistema, regr
 
 A linha de um marcador mostra o selo **MARKER**. Não é possível digitar na maioria dos marcadores. Use **Lorebook Marker (All)**, a menos que você queira dividir as entradas de lorebook entre antes e depois.
 
-Três marcadores mais raros:
+Quatro marcadores mais raros:
 
 - **Current Scene Summary** e **Recalled Scenes** posicionam os resumos que o Advanced Memory Recall cria. Sem um marcador **Recalled Scenes**, eles aparecem antes do histórico do chat. Veja [Memória](../agents/memory.md).
+- **Current Wardrobe** posiciona a nota sobre o que este chat faz cada um vestir. Sem esse marcador, ela vai logo depois do histórico do chat. Oculte o marcador para deixar a nota de fora. Veja [Criando e editando personagens](../characters/creating-and-editing-characters.md).
+
 - **ID Macro Cards** posiciona os cards de personagem que você puxa para um prompt digitando o ID do card de um personagem entre chaves duplas. Sem esse marcador, eles vão para o lugar padrão. Veja [Macros de prompt](macros.md).
 
 Sem um marcador **Dialogue Examples** ativado, os diálogos de exemplo preenchidos são acrescentados ao **Character Info** depois do cenário, no formato de envelopamento do preset. Acrescente o marcador para escolher a posição. Marinara nunca os inclui duas vezes.

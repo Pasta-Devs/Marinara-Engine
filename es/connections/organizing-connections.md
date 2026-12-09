@@ -2,9 +2,11 @@
 
 Esta guía explica cómo mantener ordenadas tus cuentas y tus modelos en el panel **Connections** (Conexiones): plegar, marcar con estrella, mover, quitar, las carpetas, Shuffle y la exportación. Para añadir una cuenta, consulta [Conectarse a un proveedor de IA](connecting-to-a-provider.md).
 
+En una computadora, el panel **Connections** puede flotar en su propia ventana. Se abre con ancho suficiente para mostrar la página **Jobs** (Tareas), un dispositivo u otra lista de modelos junto a la lista de cuentas. Consulta [Hacer flotar un panel junto a tu trabajo](../settings/settings-overview.md#float-a-panel-beside-your-work-computer).
+
 ## La lista de cuentas
 
-Debajo del resumen **Jobs** (Tareas), el panel enumera tus cuentas. Cada cuenta muestra su imagen, su nombre, su número de modelos y su dirección. Cuando algo necesita tu atención, la cuenta lo indica junto a su nombre: **Off**, **Needs key**, **Low balance** (queda menos de 1 en su moneda) o **No credit left**. Cuando Marinara puede leer el saldo o el uso del plan de una cuenta, los muestra en **Edit account** (Editar cuenta), en **Usage and balance** (Uso y saldo). Una fila de modelo muestra la imagen del modelo, su nombre e insignias como la tarea que hace —**Main** (Principal), **Agents** (Agentes), **Images** (Imágenes)—, **Custom settings** (Ajustes personalizados), su precio o **Plan** para los modelos incluidos en una suscripción. La tarjeta **Built-in model** (Modelo integrado) está debajo del resumen **Jobs**. Consulta [Configuración del modelo integrado](local-model.md).
+Debajo del resumen **Jobs**, el panel enumera tus cuentas. Cada cuenta muestra su imagen, su nombre, su número de modelos y su dirección. Cuando algo necesita tu atención, la cuenta lo indica junto a su nombre: **Off**, **Needs key**, **Low balance** (queda menos de 1 en su moneda) o **No credit left**. Cuando Marinara puede leer el saldo o el uso del plan de una cuenta, los muestra en **Edit account** (Editar cuenta), en **Usage and balance** (Uso y saldo). Una fila de modelo muestra la imagen del modelo, su nombre e insignias como la tarea que hace —**Main** (Principal), **Agents** (Agentes), **Images** (Imágenes)—, **Custom settings** (Ajustes personalizados), su precio o **Plan** para los modelos incluidos en una suscripción. La tarjeta **Built-in model** (Modelo integrado) está debajo del resumen **Jobs**. Consulta [Configuración del modelo integrado](local-model.md).
 
 Haz clic en la fila de una cuenta para plegar sus modelos, y haz clic de nuevo para mostrarlos. Marinara recuerda qué cuentas plegaste. **More actions** (Más acciones; tres puntos), en la parte superior del panel, tiene estos elementos:
 
@@ -70,6 +72,16 @@ Haz clic en **⋯** en una fila de modelo:
 Cuando mueves un modelo, su nombre, su imagen, sus tareas y sus chats se mueven con él, y las opciones del servicio se restablecen.
 
 En una computadora, puedes arrastrar una fila de modelo sobre un chat para usar ese modelo en el chat.
+
+### La ventana de ajustes de un modelo (computadora)
+
+En una computadora, los ajustes de un modelo se abren en una ventana flotante, sin atenuar la pantalla de fondo. Puedes seguir usando el resto de Marinara mientras está abierta.
+
+- Arrastra la ventana por su cabecera y cambia su tamaño desde los bordes. Suéltala en el borde izquierdo o derecho de la pantalla para acoplarla allí, o en el borde superior para que ocupe toda la pantalla. Se abre donde la dejaste, para cualquier modelo.
+- Abre un modelo desde una ventana flotante de **Connections**, y esa ventana pasa a la barra lateral mientras los ajustes están abiertos. La lista se queda allí, para que puedas cambiar de modelo.
+- Haz clic en otro modelo de la lista para mostrar sus ajustes. Si tienes cambios sin guardar, Marinara pregunta primero: **Keep editing** (Seguir editando), **Discard** (Descartar) o **Save & close** (Guardar y cerrar).
+- Cuando la ventana es ancha, los ajustes se distribuyen en dos columnas, para que tengas que desplazarte menos.
+- **Escape** o la **×** la cierra, como antes. Si la ventana de **Connections** pasó a la barra lateral, vuelve a su ventana, abierta donde la tenías, y la barra lateral muestra lo que mostraba antes. En un teléfono, los ajustes de un modelo se siguen abriendo como un panel.
 
 <a id="folders"></a>
 

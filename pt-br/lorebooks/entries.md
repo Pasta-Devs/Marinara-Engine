@@ -120,7 +120,7 @@ Os campos de **Timing** (momento de acionar) controlam o comportamento ao longo 
 | **Delay** (atraso) | Ela não pode ser acionada até o chat chegar a esta quantidade de mensagens. | Uma reviravolta em 20 fica escondida no começo. |
 | **Ephemeral** (efêmera) | Ela se desliga depois desta quantidade de ativações. 0 significa sem limite. | Uma nota de introdução em 1 é acionada uma vez. |
 
-**Sticky**, **Cooldown** e **Delay** contam mensagens. **Ephemeral** conta ativações.
+**Sticky**, **Cooldown** e **Delay** contam mensagens. **Ephemeral** conta ativações. Regenerar uma resposta (um novo swipe) não conta para nenhum deles. Ao regenerar a resposta mais recente, o novo swipe parte do momento de acionar anterior àquela resposta, desde que ela tenha registrado esse estado, e o chat mantém o estado do swipe que você está vendo. Qualquer outra regeneração mantém o estado atual do chat: uma resposta anterior, ou uma que não registrou esse estado (uma salva antes de esse registro existir, ou uma resposta depois da primeira em um turno que salvou várias, como as respostas seguintes em um chat em grupo). Excluir uma resposta reverte o momento de acionar dela.
 
 <a id="decision-activation"></a>
 

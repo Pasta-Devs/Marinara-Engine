@@ -250,7 +250,13 @@ Uma imagem de referência é uma figura já existente que você envia junto com 
 | Venice.ai, Z.AI | Sem suporte em texto para imagem |
 | Together AI, Pollinations, Stable Horde, fal.ai | Sem suporte |
 
-A referência precisa da NovelAI funciona nos modelos V4.5 e V5, como `nai-diffusion-4-5-full` ou `nai-diffusion-5-full`. Em um modelo mais antigo, Marinara gera a imagem sem as referências e registra um aviso no servidor. O V5 não tem fidelidade ao estilo, então ignora **Style fidelity (V4.5 only)**. Cada referência custa o preço da própria NovelAI, 5 Anlas por imagem.
+A referência precisa da NovelAI funciona nos modelos V4.5 e V5, como `nai-diffusion-4-5-full` ou `nai-diffusion-5-full`. Em um modelo mais antigo, Marinara gera a imagem sem as referências e registra um aviso no servidor. O V5 não tem fidelidade ao estilo, então ignora **Style fidelity (V4.5 only)**. Cada referência custa o preço da própria NovelAI, 5 Anlas por imagem de referência, em cada imagem gerada.
+
+Para limitar esse custo, defina **Reference pictures per image** (imagens de referência por imagem) nas configurações de NovelAI da conexão. Deixado vazio, não há limite. A referência de estilo conta para ele. Quando uma imagem de chat (Illustrator, selfies, Regenerate) tem mais referências que o limite, Marinara descarta primeiro as imagens de lorebook, depois o local de Maps, depois as imagens de roupa, e mantém por mais tempo as imagens próprias dos personagens. Outros recursos que enviam para essa conexão, como Game Mode e pacotes de agentes, mantêm as primeiras imagens. Um limite de 0 não envia nenhuma referência.
+
+No V5, as imagens de chat (Illustrator, selfies, Regenerate) informam à NovelAI para que serve cada referência. Um avatar, uma Character Sheet ou uma imagem de transformação mostra quem é o personagem, então vai com **Prefer same outfit** (preferir a mesma roupa) desativado e as roupas do prompt têm prioridade. Uma imagem de roupa em uso vai com a opção ativada, para a roupa ser mantida. Uma imagem marcada com **Only the outfit** (só a roupa) no guarda-roupa vai como referência Outfit da NovelAI, que usa a roupa, não o rosto. Isso funciona melhor quando o prompt cita a roupa, mesmo em uma ou duas palavras: sem roupa no prompt, a NovelAI ainda copia a roupa das referências. Imagens de local e de lorebook vão como antes.
+
+**Character references without their art style** (referências de personagem sem o estilo de arte delas) envia essas imagens como referência Character da NovelAI em vez de Character & Style, para as imagens levarem a identidade e a roupa do personagem, enquanto as tags de estilo do prompt definem o visual. Vem desativado por padrão e vale só para V5.
 
 <a id="queue-media-generation-requests"></a>
 

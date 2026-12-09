@@ -130,9 +130,9 @@
 | **Chat position** | 広い画面でメッセージと入力欄を置く位置です。**Left**、**Center**、**Right**から選びます。同じ側でサイドバーやTracker Panelが開いていると、それに合わせて位置がずれます(**Sidebar side**を参照)。スマートフォンでは画面幅いっぱいのままです。 | **Center** |
 | **Visual Novel display** | セリフ用のポートレートとスプライトを添えて、完成した段落を1つずつ表示します。変更は、現在のRoleplayチャットと、スタイルを保存していないチャットのデフォルトに適用されます。 | オフ |
 | **Roleplay Messages Background Opacity** | 0%から100%までのスライダーです。値を下げると、メッセージの吹き出しから背景が透けて見えます。 | 90% |
-| **Roleplay Avatars** | 各メッセージの横に表示するアバターのスタイルです。**None**、**Small Circles**、**Small Rectangles**、**Glued Side Panel**から選びます。 | **Small Circles** |
+| **Roleplay Avatars** | 各メッセージの横に表示するアバターのスタイルです。**None**、**Small Circles**、**Small Rectangles**、**Glued Side Panel**から選びます。このデバイスにだけ保存されます。 | **Small Circles** |
 | **Scrollable Avatars** | 長いメッセージをスクロールしている間もアバターを表示し続けます。 | オフ |
-| **Message avatar scale** | 75%から250%までのスライダーです。 | 100% |
+| **Message avatar scale** | 75%から250%までのスライダーです。このデバイスにだけ保存されます。 | 100% |
 | **Default sprite scale** | 50%から175%までのスライダーです。チャットごとのスプライトのサイズのほうが優先されます。 | 100% |
 
 このセクションには、**Custom chat width**(チャットの幅を指定)、**Always display swipe menu**(スワイプメニューを常に表示)、**Reduced paint effects**(描画効果を減らす。負荷の大きい透過と影を平らにして、画面の移動をなめらかに保ちます)、**Show Thinking In Messages**(メッセージ内に思考を表示)、**Don't Collapse Thinking**(思考を折りたたまない)、**Narrator's Cycling Avatars**(ナレーターのアバターを切り替える)もあります。**Visual Novel display**をオンにすると、**Paragraph delay**(段落の間隔)付きの**Auto-play VN paragraphs**(VNの段落を自動再生)、**Dialogue portrait scale**、**Full-body sprite scale**も表示されます。
@@ -150,7 +150,7 @@
 
 ## このデバイスにだけ残る設定
 
-Appearanceの設定はほとんどが他のデバイスにも同期されます。**Display Size**と**Chat Font Size**は同期されません。この2つは使っているブラウザーに保存されます。何が同期されるかは[設定の概要](../settings/settings-overview.md)を参照してください。
+Appearanceの設定はほとんどが他のデバイスにも同期されます。**Display Size**、**Chat Font Size**、**Roleplay Avatars**、**Message avatar scale**は同期されません。これらは使っているブラウザーに保存されます。何が同期されるかは[設定の概要](../settings/settings-overview.md)を参照してください。
 
 ## 関連ガイド
 

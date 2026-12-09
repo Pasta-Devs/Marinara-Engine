@@ -52,7 +52,7 @@ Ouvrir un persona remplace la zone de chat par le Persona Editor en pleine page.
 - La tuile d'avatar. Clique dessus pour téléverser une image. Si une connexion de génération d'images est configurée, un bouton baguette peut aussi en générer une.
 - Le champ de nom et un champ de commentaire, pour une courte étiquette comme `Modern AU version`.
 - **Save**, désactivé tant que tu n'as rien modifié.
-- Le menu **…** (**More actions**, Plus d'actions), avec **Ask Professor Mari** (demander à Professor Mari), **Export persona** (exporter le persona), **Add persona as character** (ajouter le persona comme personnage), **Duplicate persona** (dupliquer le persona) et **Delete persona** (supprimer le persona).
+- Le menu **…** (**More actions**, Plus d'actions), avec **Ask Professor Mari** (demander à Professor Mari), **Export persona** (exporter le persona), **Move to Characters** (déplacer vers Characters), **Add persona as character** (ajouter le persona comme personnage), **Duplicate persona** (dupliquer le persona) et **Delete persona** (supprimer le persona).
 
 Quitter l'éditeur enregistre d'abord tes modifications. Si l'enregistrement échoue, l'éditeur reste ouvert avec ton brouillon.
 
@@ -136,6 +136,21 @@ Un export groupé télécharge un seul zip, avec un fichier par persona.
 Pour dupliquer, clique sur **Duplicate** dans une ligne ou sur **Duplicate persona** dans le menu **…** de l'éditeur. La copie s'appelle "{original name} (Copy)" et garde tous les champs de fiche, les couleurs, les caractéristiques et les champs Convo. Aucun chat ne change de persona.
 
 Pour supprimer, clique sur **Delete** dans une ligne ou sur **Delete persona** dans le menu **…** de l'éditeur, puis confirme. Tu ne peux pas annuler la suppression. Pour en supprimer plusieurs, clique sur **Select**, coche les personas et utilise **Delete** dans la barre de sélection. Si une suppression échoue, ces personas restent sélectionnés pour que tu puisses réessayer.
+
+<a id="move-a-card-between-characters-and-personas"></a>
+
+## Déplacer une fiche entre Characters et Personas
+
+**Move to Characters**, dans le menu **…** du Persona Editor, et **Move to Personas** (déplacer vers Personas), dans celui du Character Editor, classent la même fiche dans l'autre bibliothèque. Rien n'est copié : la fiche garde ses chats, sa galerie, ses versions, ses lorebooks et sa voix, et l'éditeur reste ouvert sur elle.
+
+- Les modifications non enregistrées sont d'abord enregistrées. Si l'enregistrement échoue, la fiche reste où elle est.
+- Les dossiers appartiennent à une bibliothèque : la fiche quitte donc ses dossiers.
+- Un message propose **Undo** (annuler) pendant quelques secondes. Il remet la fiche dans sa bibliothèque et dans les dossiers qu'elle a quittés.
+- Professor Mari reste un personnage.
+- Dans un chat où tu incarnes la fiche, tu continues à l'incarner, maintenant depuis sa nouvelle bibliothèque. Ses lorebooks, sa tenue et l'historique de ses messages dans ce chat restent avec elle.
+- Une partie Game garde son joueur après un déplacement. Un nouveau joueur pour une partie Game doit toujours être choisi parmi tes personas.
+
+Pour garder la fiche et créer plutôt une copie indépendante dans l'autre bibliothèque, utilise **Add persona as character** ou **Import character as persona** (importer le personnage comme persona).
 
 ## Ajouter un persona comme personnage
 

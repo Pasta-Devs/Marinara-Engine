@@ -1164,6 +1164,77 @@ for (const book of books) {
 }
 ```
 
+### Capability API 1.845：形态与默认服装、形态关键词
+
+- 穿着的形态如果用正文替换 Appearance，就会脱下角色卡的默认服装。此时 `wardrobe.active(ownerId, { chatId })` 返回 `outfit: null`，不带 `outfitIsDefault`，除非聊天选了服装穿在形态外面。没有正文的形态会保留默认服装。在本来就会穿默认服装的情况下选用它，会报告 `outfitIsDefault: true`。
+- 形态也支持关键词标签：`wardrobe.list` 会为形态提供 `triggerTags`，`wardrobe.setTags` 会保留它们。旧版 Engine 会丢弃形态的关键词。
+
+### Capability API 1.844：聊天的玩家
+
+聊天的玩家可以是 Personas 中的卡片，也可以是从 Characters 中扮演的卡片；卡片可以在两个库之间移动，不会离开原有聊天。`getChat` 和 `listChats` 现在为每个聊天提供 `player`：卡片的 `id` 和它当前所在的 `library`，聊天没有玩家或卡片已不存在时则为 `null`。
+
+`personaId` 仍是存储中的 Personas 字段。用户扮演 Characters 中的卡片时，它为空；用户角色移到 Characters 后，它仍保留该卡片的 id，因此要读取 `player` 来确定用户扮演谁。旧版 Engine 不提供 `player`，这时才回退到 `personaId`。
+
+```ts
+const chat = await api.runtime.persistence.getChat(chatId);
+const playerId = chat?.player !== undefined ? (chat.player?.id ?? null) : (chat?.personaId ?? null);
+```
+
+### Capability API 1.843：关键词标签
+
+服装的标签可以用作关键词（从 1.845 起，形态也可以）。最近两条消息中只要有一条提到某个关键词（完整单词，不区分大小写），`<current_wardrobe>` 就会提醒旁白，该角色拥有这套服装或形态，每回合每个人最多三项。标签本身绝不会发送给模型。
+
+- `wardrobe.list(ownerId)` 为每个项目提供 `triggerTags`：用作关键词的标签，是 `tags` 的子集，没有时为空（1.845 之前的形态也为空）。旧版 Engine 不提供这个字段。
+- `wardrobe.setTags(ownerId, itemId, tags, { triggerTags })` 设置哪些标签用作关键词。不在 `tags` 里的项会被丢弃。从 1.845 起，形态也接受它们。未传入 `triggerTags` 时，只要对应标签还在，就保留已存的关键词，因此删除标签也会删除它的关键词。调用仍返回存储后的标签；关键词要从 `list` 读取。旧版 Engine 会忽略这些选项。
+
+```ts
+const { wardrobe } = context.api.runtime;
+// Make "party" bring up the club outfit when the chat mentions it.
+await wardrobe?.setTags(villagerId, "club", ["party", "night"], { triggerTags: ["party"] });
+```
+
+### Capability API 1.842：默认服装
+
+角色卡可以把一套服装标为默认服装：聊天未选服装时就穿它。它在提示词、图像和立绘里的作用与选中的服装一样，但不会在聊天历史之后添加提醒。
+
+- `wardrobe.list(ownerId)` 用 `default: true` 标记该项目。其他项目和旧版 Engine 都不提供这个字段。
+- 聊天未选服装时，`wardrobe.active(ownerId, { chatId })` 会把默认服装作为 `outfit` 返回，并带上 `outfitIsDefault: true`。聊天脱下服装（包括默认服装）时，`outfit` 为 `null`，并带上 `outfitOff: true`。
+- `wardrobe.setActive(ownerId, { chatId, outfitId: null })` 清除选择，让默认服装重新穿上。`setActive(ownerId, { chatId, outfitOff: true })` 会脱下服装，包括默认服装。同时传入 `outfitOff` 和 `outfitId` 会抛出异常。旧版 Engine 会忽略 `outfitOff`，因此需要依赖它时，先检查 `capabilityApi`。
+
+```ts
+const { wardrobe } = context.api.runtime;
+const now = await wardrobe?.active(villagerId, { chatId });
+// Swimming: take everything off, even the usual clothes, until the scene puts something on.
+if (now?.outfit) await wardrobe?.setActive(villagerId, { chatId, outfitOff: true });
+```
+
+### Capability API 1.841：衣橱标签
+
+衣橱项目可以带 `date`、`formal` 或 `sportswear` 之类的标签。用户在角色卡编辑器里添加标签，给服装归类。标签绝不会发送给模型，因此包可以按标签选择或排序服装，无需调用模型。
+
+- `wardrobe.list(ownerId)` 的项目带有 `tags`：一个字符串数组，项目没有标签时为空。旧版 Engine 不提供这个字段。
+- `wardrobe.setTags(ownerId, itemId, tags)` 替换一个项目的标签，不动角色卡其余内容。它返回存储后的标签：去掉首尾空白，每个最多 40 个字符，每个项目最多 20 个标签，不区分大小写去重（保留第一个的写法）。`[]` 清空标签。它与编辑器对同一张卡的保存操作依次执行，不生成角色卡版本。它需要 `character-write` 权限，所有者或项目不存在时抛出异常。旧版 Engine 不提供这个方法，因此调用前要检查。
+
+和包对角色卡的其他写入一样，如果用户保存了一份在标签更改前就已打开的编辑器草稿，这次标签更改可能会被覆盖，因为编辑器会发送整个衣橱。标签应使用 `setTags`，不要使用 `resources.updateCharacterExtensions`：后者会替换整个 `wardrobe` 值，包没有传回的项目都会丢失。
+
+例如，一个应用智能体在自己的存档里为两名村民选用带 `date` 标签的服装去约会，一个管理包则为还没有标签的衣橱做一次标注：
+
+```ts
+const { wardrobe } = context.api.runtime;
+const items = (await wardrobe?.list(villagerId)) ?? [];
+// Tags keep the spelling the user typed, so compare without case.
+const dateOutfits = items.filter(
+  (item) => item.kind === "outfit" && item.tags?.some((tag) => tag.toLowerCase() === "date"),
+);
+const outfit = dateOutfits[Math.floor(Math.random() * dateOutfits.length)];
+if (outfit) save.villagers[villagerId].outfitId = outfit.id;
+
+// A manager with character-write: one model run suggests tags, then each item is written alone.
+for (const [itemId, tags] of Object.entries(suggestedTags)) {
+  await wardrobe?.setTags?.(villagerId, itemId, tags);
+}
+```
+
 <a id="capability-api-1840-package-calls-follow-the-connections-prompt-caching"></a>
 
 ### Capability API 1.840：包调用遵循连接的提示词缓存设置
@@ -1171,6 +1242,35 @@ for (const book of books) {
 通过 `api.runtime.languageModels` 发出的 `chatComplete` 调用，会和该连接上的其他调用一样，遵循连接的 **Enable prompt caching**、**Cache depth** 和 **Extended token caching (1 hour)** 设置。1.814 和 1.815 两节说明了每项设置对包调用的影响。
 
 1.840 之前，即使连接的缓存已关闭，Anthropic 也会缓存带标记的调用，却从不缓存不带标记的调用；OpenRouter 在包调用上收不到 `cache_control`；Claude (Subscription) 只在带标记的调用上采用连接的 1 小时缓存，而且从不采用 `"5m"`；`cacheTtl` 优先于连接的 1 小时缓存。包无需任何改动。只有包依赖这一行为时，才声明 1.840。
+
+### Capability API 1.839：衣橱
+
+`api.runtime.wardrobe` 读取角色或用户角色编写好的衣橱。缺少 `wardrobe` 表示这是旧版 Engine。应用智能体可以在自己的存档里保留穿衣选择，不改变聊天的选择。
+
+- `list(ownerId)` 返回 `{ id, name, kind, description, spriteFolder, pictures }` 项目。`kind` 是 `"outfit"` 或 `"form"`，`description` 是项目的正文，`spriteFolder` 是关联的文件夹名称，未关联或已删除时为 null。图片带有 `index` 和来自已保存图片说明的可选 `label`，绝不携带存储路径。未知所有者返回空列表。
+- `readPicture(ownerId, itemId, index)` 返回 `{ base64, mimeType }`，图片已不存在时返回 null。这些读取无需权限。
+- `active(ownerId, { chatId })` 用 `chat-read` 权限读取聊天的 `{ outfit, form }`。聊天不存在或项目 id 失效时，对应槽位返回 null。
+- `setActive(ownerId, { chatId, outfitId?, formId? })` 用 `chat-write` 权限更改聊天的选择。未传入的槽位保持不变，null 清除槽位。每个 id 都必须指向一个存在且类型匹配的项目。旁白、Illustrator 和立绘从下一条回复起采用新选择。打开的聊天在重新加载聊天数据后显示改动，每条回复之后都会重新加载，所以在回合期间（由追踪器智能体）做的改动会随该条回复出现，聊天空闲时做的改动则会在下一条回复出现。
+
+`sprites.resolve` 也接受 `wardrobeItem`，值为项目的 id。它当前有效的文件夹优先于 `outfit`；项目未知或文件夹已删除时，照常按服装匹配。文件夹规则与聊天相同：服装允许用其他立绘补足缺少的表情，形态则在文件夹包含某一类立绘时，只从该文件夹内选取这一类。客户端 `/api/sprites/:ownerId/match` 路由也接受相同参数。
+
+例如，一个应用智能体在自己的存档里给村民穿上“Rain gear”，并显示那套服装的开心表情立绘。如果没有匹配的已保存立绘，它会读取衣橱图片，作为图像生成的参考：
+
+```ts
+const { wardrobe, sprites } = context.api.runtime;
+const item = (await wardrobe?.list(villagerId))?.find((entry) => entry.name === "Rain gear");
+if (item) {
+  save.villagers[villagerId].outfitId = item.id;
+  const picture = await sprites?.resolve(villagerId, {
+    kind: "expression", expression: "happy", wardrobeItem: item.id,
+  });
+  if (picture?.source === "selected" || picture?.source === "library") return picture.sprite.url;
+  const references = (await Promise.all(item.pictures.map(({ index }) =>
+    wardrobe!.readPicture(villagerId, item.id, index),
+  ))).filter((image) => image !== null).map((image) => image.base64);
+  // Pass `referenceImages: references` when generating the missing happy picture.
+}
+```
 
 <a id="capability-api-1838-persona-records-carry-the-card"></a>
 

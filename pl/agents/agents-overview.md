@@ -91,6 +91,8 @@ Jeśli widzisz ostrzeżenie, usuń niepotrzebnych agentów albo przenieś częś
 
 Otwórz panel **Agents** (ikona Sparkles w zakładkach po prawej stronie) i kliknij **Agent Organizer**. Działa on na komputerze i na telefonie.
 
+Na komputerze panel **Agents** może unosić się we własnym oknie, żeby pozostać otwarty obok czatu, a Chats zachował pasek boczny. Szerokie okno pokazuje karty w kolumnach. Otwórz agenta albo **Browse agents** (przeglądanie agentów) z okna, a panel przeniesie się na pasek boczny, dopóki nie zamkniesz otwartego elementu, po czym wróci do swojego okna. Zobacz [Pływające okno panelu obok twojej pracy](../settings/settings-overview.md#float-a-panel-beside-your-work-computer).
+
 - **Home** (strona główna) pokazuje wyróżnionych agentów i półkę dla każdej sekcji: **Apps** (aplikacje), **Chat games** (gry czatu), **Trackers** (trackery) i **Writing help** (pomoc w pisaniu).
 - **Updates** (aktualizacje) wymienia zainstalowanych agentów, dla których jest nowsza wersja. **Installed** (zainstalowane) pokazuje wszystko, co masz, z wersją i rozmiarem.
 - Wyszukiwanie i filtr trybu zawężają każdą listę.
@@ -105,7 +107,7 @@ Odinstalowanie pakietu usuwa jego kod i ustawienia, ale zachowuje wiadomości i 
 
 ### Czytanie przewodników agenta
 
-Otwórz stronę agenta w **Agent Organizer** i kliknij **Read how this agent works** (przeczytaj, jak działa ten agent). Jego omówienie otwiera się w oknie dokumentacji. Wybierz temat z listy, żeby przeczytać więcej. Na telefonie wróć do listy tematów strzałką wstecz. Zamknij okno, żeby wrócić do strony agenta.
+Otwórz stronę agenta w **Agent Organizer** i kliknij **Read how this agent works** (przeczytaj, jak działa ten agent). Jego omówienie otwiera się w oknie dokumentacji. To samo okno możesz też otworzyć przyciskiem z książką w nagłówku strony pobranego agenta. Wybierz temat z listy, żeby przeczytać więcej. Na telefonie wróć do listy tematów strzałką wstecz. Zamknij okno, żeby wrócić do strony agenta.
 
 **View source** (wyświetlenie źródła) otwiera oryginalny przewodnik. Niektórzy agenci mają na razie tylko krótkie podsumowanie albo link zewnętrzny, dopóki ich autorzy nie dodadzą przewodników po tematach. Jeśli przewodnik się nie wczytuje, spróbuj ponownie, gdy będziesz online. Wcześniej otwarte przewodniki mogą być dostępne przez najwyżej siedem dni; zapisany przewodnik może być nieaktualny.
 

@@ -4,6 +4,8 @@ Das Panel **Chats** enthält alle deine Chats. Hier kannst du Chats starten, fin
 
 Auf einem Computer öffnet sich **Chats** in der Seitenleiste, an derselben Stelle wie **Charaktere** und die anderen Panels. Es ist immer nur eines sichtbar: Öffnest du ein Panel, ersetzt es **Chats**; ein Klick auf **Chats** bringt die Chatliste zurück. Die Seitenleiste steht rechts, sofern du **Position der Seitenleiste** nicht auf **Links** setzt (siehe [Darstellungseinstellungen](../appearance/appearance-settings.md#other-app-style-controls)). Auf einem Smartphone oder Tablet öffnet sie sich als Vollbild-Panel.
 
+Am Computer kann **Chats** auch in einem eigenen Fenster neben dem Chat schweben. So bleibt die Liste offen, während ein Panel die Seitenleiste nutzt: Klick in ihrer Kopfzeile auf **Float Chats** (Chats schweben lassen) oder zieh die Kopfzeile heraus. Ein Chat, den du im Fenster auswählst, öffnet sich dahinter, und das Fenster bleibt offen. Siehe [Ein Panel neben deiner Arbeit schweben lassen](../settings/settings-overview.md#float-a-panel-beside-your-work-computer).
+
 ## Chatliste und Modus-Tabs
 
 Oben im Panel sitzen drei Modus-Tabs. Jeder Tab listet nur die Chats seines Modus.

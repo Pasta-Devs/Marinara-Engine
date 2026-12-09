@@ -963,3 +963,38 @@ These are translation choices, not a new native-reader review.
 - `ui/ru.json` has no `ui.folders.*` value yet, so **New subfolder** (новая вложенная папка), **Move folder** (переместить папку) and **Top level** (верхний уровень) are coined after **New Folder** (новая папка) and **Move to folder** (переместить в папку). The renamed dialog **Delete folder** keeps the `chats/managing-chats.md` gloss (удаление папки); the button elsewhere keeps (удалить папку). Recheck when the UI pack ships those keys.
 
 These are translation choices, not a new native-reader review.
+
+## Wardrobe, card libraries and floating-panel catchup (2026-12-08)
+
+Precedents from `characters/creating-and-editing-characters.md` (Wardrobe), `characters/personas.md` (card moves), `media/image-providers.md` (NovelAI references), `agents/agents-overview.md` and `settings/settings-overview.md` (floating panels), covering #10191, #10284, #10070, #10079 and #10086:
+
+- A wardrobe is **гардероб**, a saved outfit **наряд**, a transformation **превращение**, its form **форма**, and a default outfit **наряд по умолчанию**. Keyword tags are **ключевые теги**. The pre-existing label **Outfit** keeps **(одежда)** (`roleplay/hud-and-trackers.md`, reused in the character guide), although the current wardrobe UI reads **Наряд**. **Original** keeps **(исходный вариант)** from the character guide's field alternatives; the wardrobe UI reads **Исходная**. Prose about saved items uses **наряд**.
+- **Current Wardrobe** remains an unglossed marker name, like **ID Macro Cards** (`prompts/presets.md`). **Outfit 1**, **Outfit · White Raven** and literal prompt examples stay English. Definitions of outfit/transformation are prose, so their bold terms are Russian, not control labels.
+- New control glosses below are the final guide wording. English labels stay bold and exact; glosses are lowercase Russian, once per document. The current shipped `ui/ru.json` supports these terms except where absence or sibling evidence is noted.
+
+| Label | Gloss | Public guide evidence / UI distinction |
+| --- | --- | --- |
+| Wardrobe | гардероб | Character guide; current `ui.cards.wardrobe.title`. |
+| Add outfit / Add transformation | добавить наряд / добавить превращение | Character guide; current wardrobe add controls. |
+| Prose / Image tags | текстовое описание / теги изображения | Character guide; current Appearance tabs, with established prose wording. |
+| Transformation / Form | превращение / форма | Character guide; current wardrobe mode and form menu. |
+| Add image | добавить изображение | Character guide; wording also present in current lorebook/Noodle add-image controls. |
+| Default (name) | по умолчанию | Character guide and Chat Settings; the name remains in the English label. |
+| Change outfits and forms from the story | менять наряды и формы по ходу истории | Character guide and Built-in Agents; current tracker control. |
+| Wardrobe instruction | инструкция для гардероба | Built-in Agents; current tracker setting. |
+| Edit in card | изменить в карточке | Chat Settings; current wardrobe action. |
+| Only the outfit | только наряд | Character guide and Image Providers; current wardrobe picture option. |
+| Reference pictures per image | референсов на изображение | Image Providers; current NovelAI budget setting. |
+| Character references without their art style | референсы персонажей без их художественного стиля | Image Providers; current NovelAI setting. |
+| Browse agents | обзор агентов | Agents Overview and Settings Overview; current `home.discovery.browse`. |
+| Move to Characters / Move to Personas | переместить в персонажи / переместить в персоны | Personas and Character guide; current move actions, with lowercase glosses and no quoted panel names. |
+| Show White Raven in Sprites | показать White Raven в Sprites | Character guide; the UI template says `Показать {{name}} в спрайтах`. The guide keeps the English destination label. |
+| Adjust crop | настроить кадрирование | Character guide; exact `editor.avatar.adjustCrop` is absent, wording follows sibling `ui.noodle.noodlehome.adjustCrop`. |
+| Avatar while worn | аватар, пока предмет надет | Character guide; coined, exact `ui.cards.wardrobe.imageAsAvatar` is absent. |
+| Reference for image generation | референс для генерации изображений | Character guide; coined, exact `ui.cards.wardrobe.imageAsReference` is absent. |
+| Prefer same outfit | предпочитать тот же наряд | Image Providers; coined for the NovelAI reference option, no matching shipped Russian value found. |
+| Import character as persona | импортировать персонажа как персону | Personas; built from existing character/persona vocabulary. The older Character guide action runs bare. |
+
+Keep the established glosses **Send Avatar References** (отправлять аватары как образцы), **Reference pictures go to** (кому отправлять изображения-образцы), **None** (нет) and **Undo** (отменить). The three-item keyword cap uses **каждый раз / за раз**, following the existing every-turn convention outside Game Mode; this creates no new **каждый ход** precedent.
+
+The earlier 132-of-9,123 UI coverage measurement describes its historical snapshot, not the current shipped catalog. Recheck the specifically absent keys above when their translations ship; docs typography still takes precedence (`е`, en dashes and straight quotes). These are translation choices checked through AI-assisted independent review, not a native-human review.

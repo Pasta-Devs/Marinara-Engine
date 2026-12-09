@@ -24,7 +24,7 @@ Marinara Engine 是一个 AI 聊天应用，提供 Conversation(对话模式)、
 |  ChatConversationSurface          |  mode tabs)    |
 |  ChatRoleplaySurface              |                |
 |  GameSurface                      |  or a panel:   |
-|  CharacterEditor                  |  Characters    |
+|  CardEditorScreen                 |  Characters    |
 |  LorebookEditor                   |  Personas      |
 |  PresetEditor                     |  Lorebooks     |
 |  ...other editors                 |  Presets, ...  |
@@ -290,12 +290,13 @@ AI 游戏主持人（GM）界面。它不在 chat 文件夹里，而是位于 `c
 
 | 编辑器 | 文件 | 管理内容 |
 | ----------------- | --------------------------------------------- | ------------------------------------------------------------------------------- |
-| 角色编辑器 | `components/characters/CharacterEditor.tsx` | 角色卡字段、头像、开场白、性格、系统提示词、元数据 |
+| 卡片编辑器 | `components/cards/CardEditorScreen.tsx` | 角色和用户角色卡：字段、头像、图片、属性、版本、元数据 |
 | 世界书编辑器 | `components/lorebooks/LorebookEditor.tsx` | 世界书元数据，以及带关键词、激活规则和注入设置的条目 |
 | 预设编辑器 | `components/presets/PresetEditor.tsx` | 提示词段落、分组、标记、生成参数、choice block |
 | 连接编辑器 | `components/connections/ConnectionEditor.tsx` | API 服务商、基础 URL、模型、上下文窗口、各种开关 |
 | 智能体编辑器 | `components/agents/AgentEditor.tsx` | 智能体提示词模板、阶段、连接、工具、设置 |
-| 用户角色编辑器 | `components/personas/PersonaEditor.tsx` | 用户角色的名称、描述、属性、头像 |
+
+**角色和用户角色共用一个卡片编辑器。** `AppShell` 挂载 `CardEditorScreen`，传入 `library`（`character` 或 `persona`）和卡片 id，以 `${library}:${id}` 为 key，所以打开另一张卡会挂载新的界面。界面承载两个库共用的部分：统一的卡片读取（`useCharacter`）、草稿会话（`useCardEditorSession`）、写锁（`useCardWriteLock`）、未保存改动状态和卸载警告、离开时保存、保存状态，以及 Prof. Mari 的字段审查。库各自不同的行为（保存规则、头像、删除、菜单、窗口和显示哪些区域）由各自的卡片操作 hook 提供，即 `characters/use-character-card-actions.tsx` 或 `personas/use-persona-card-actions.tsx`，遵循 `cards/card-editor-actions.ts` 中的契约。界面每次渲染都调用这两个 hook，当前未打开的库对应的 hook 收到 `id: null` 并保持空闲。区域本身是共用的 `components/cards/Card*Section.tsx` 组件，以 `library` 和 `cardId` 为 props。两个库都应遵守的规则要放在界面或共享区域里，不要放在其中一个 hook 里。
 
 ### 窗口系统（`components/modals/`）
 

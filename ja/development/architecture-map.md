@@ -111,6 +111,7 @@ Fastify製のAPI、ファイルネイティブのストレージ、プロバイ�
 
 - チャットとメッセージの永続化: `packages/server/src/routes/chats.routes.ts`、`packages/server/src/services/storage/chats.storage.ts`、共有のチャット型とスキーマ。
 - キャラクターとペルソナ: キャラクターのルート、ストレージ、スキーマ、クライアント側のキャラクター用フックとエディター。
+  - チャットのプレイヤーは、どちらかのライブラリーの1つのカードIDです(#10015)。読み取りには`chatPlayerCardId(chat)`を使い、保存された2つのフィールドの片方だけを読まないでください(Charactersから演じるカードは`personaCharacterId`、ペルソナは`personaId`)。もう一方のライブラリーへ移動したカードは、元の所属先のフィールドにIDを保ち、`library`で現在の扱いを示すためです。サーバーは`resolveChatUserIdentity`で解決し、クライアントは`findChatPlayerCard`でカード一覧から探し、ロアブックのリンクは`lorebookLinkedToCards`で照合します。書き込みでは`playerCardId`を送り、サーバーがカードのライブラリーに応じて保存します。パッケージはチャットのレコードの`player`を読みます(Capability API 1.844)。
 - 接続とプロバイダー: 接続のルート、ストレージ、共有のプロバイダー定数、`services/llm`。
 - プロンプトプリセット、ロアブック、正規表現、カスタムツール: 共通の作成基盤とプロンプト挿入の土台。
 - 生成のトランスポート: `packages/client/src/hooks/use-generate.ts`、`packages/server/src/routes/generate.routes.ts`、プロバイダーのレジストリー。
