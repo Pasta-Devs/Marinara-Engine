@@ -267,7 +267,8 @@ try {
       [{ add: [{ id: "wolf", name: "Wolf again", mode: "transformation" }] }, /already exists/],
       [{ add: [{ name: "No mode" }] }, /mode/],
       [{}, /nothing to do/],
-      [undefined, /needs itemOps/],
+      [undefined, /^character\.wardrobe\.update: itemOps is missing \(none was sent\)/],
+      ['{"add":[]}', /itemOps must be a JSON object, not a string/],
     ];
     for (const [ops, pattern] of refusals) {
       const result = await update("miyu", ops);
@@ -303,6 +304,28 @@ try {
       (await items(personaId)).map((item) => item.id),
       ["cloak"],
     );
+    // 2026-12-09: DeepSeek 4.1 Flash sent persona.wardrobe.update four times with only personaId and reason. The
+    // refusal names the action she called, the id key that goes with it, and one whole call she can copy.
+    for (const [action, idKey] of [
+      ["persona.wardrobe.update", "personaId"],
+      ["character.wardrobe.update", "characterId"],
+    ] as const) {
+      const bare = await mari.executeAction({ action, [idKey]: personaId, reason: "test", apply: true });
+      assert.equal(bare.ok, false, `${action} without itemOps is refused`);
+      const error = bare.error ?? "";
+      assert.ok(error.startsWith(`${action}: itemOps is missing (none was sent)`), `names ${action}: ${error}`);
+      const other = action === "persona.wardrobe.update" ? "character.wardrobe.update" : "persona.wardrobe.update";
+      assert.ok(!error.includes(other), `does not name ${other}: ${error}`);
+      const example = JSON.parse(error.slice(error.indexOf("Example: ") + "Example: ".length)) as Record<string, any>;
+      assert.equal(example.action, action, "the example calls the same action");
+      assert.equal(example[idKey], "<id>", `the example carries ${idKey}`);
+      assert.equal(example.itemOps.add[0].name, "Volleyball kit", "the example adds one item");
+      // The example itself is a call that works.
+      const copied = await mari.executeAction({ ...example, [idKey]: personaId });
+      await drainKeep();
+      assert.equal(copied.ok, true, `the example call succeeds: ${copied.error ?? ""}`);
+      await update(personaId, { remove: ["volleyball-kit"] });
+    }
     const [personaRow] = await db.select().from(characters).where(eq(characters.id, personaId));
     assert.equal((personaRow as { library?: string }).library, "persona", "the card stays in the persona library");
   } finally {
