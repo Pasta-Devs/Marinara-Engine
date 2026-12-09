@@ -46,6 +46,7 @@ import { Spinner } from "./Spinner";
 import { Checkbox } from "./Checkbox";
 import { VisionDecisionHint } from "./VisionDecisionHint";
 import { useDecisionReadsPictures } from "../../hooks/use-decision-model";
+import { GenerationStylePicker, useGenerationStyle } from "../image-settings/GenerationStylePicker";
 
 // ── Types ──
 
@@ -157,6 +158,7 @@ type GenerationConnectionOption = {
   imageGenerationSource?: string | null;
   imageService?: string | null;
   imageTransparency?: "supported" | "unsupported" | null;
+  defaultParameters?: unknown;
 };
 
 interface SliceAdjustments {
@@ -926,6 +928,7 @@ export function SpriteGenerationModal({
     [animatedExpressionMode, effectiveConnectionId, imageConnections],
   );
   const selectedImageModel = selectedImageConnection?.model?.trim().toLowerCase() ?? "";
+  const generationStyle = useGenerationStyle(open, selectedImageConnection?.defaultParameters);
   // The same limit Create with AI uses: what the chosen connection takes (all of them while it is unknown).
   const referenceLimit = useImageReferencePictureLimit(open && !animatedExpressionMode ? effectiveConnectionId : null);
   // Video models take up to 4 (and use the first); pictures past the limit stay in the row, marked "Not sent".
@@ -1397,8 +1400,10 @@ export function SpriteGenerationModal({
         : undefined,
       ...(talkingHeadFaces ? { talkingHeadFaces: true } : {}),
       ...(checkExpressions && decisionReadsPictures && spriteType === "expressions" ? { checkExpressions: true } : {}),
+      styleProfileId: generationStyle.style.sentId,
     }),
     [
+      generationStyle.style.sentId,
       appearance,
       effectiveConnectionId,
       effectiveReferenceImages,
@@ -2771,6 +2776,17 @@ export function SpriteGenerationModal({
                   onChange={animatedExpressionMode ? setVideoConnectionId : setConnectionId}
                   className="rounded-lg px-3 py-2 text-xs"
                 />
+              )}
+              {!animatedExpressionMode && (
+                <div className="mt-1.5">
+                  <GenerationStylePicker
+                    style={generationStyle.style}
+                    picked={generationStyle.picked}
+                    onPick={generationStyle.setPicked}
+                    profiles={generationStyle.profiles}
+                    disabled={generationProgress !== null}
+                  />
+                </div>
               )}
             </div>
 

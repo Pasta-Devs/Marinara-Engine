@@ -46,6 +46,7 @@ import { useMatchMedia } from "../../hooks/use-match-media";
 import { GallerySheetCells, useGallerySheetCells, type GallerySheetCut } from "./GallerySheetCells";
 import type { GalleryImageUploadMetadata } from "../../lib/gallery-image-upload";
 import { rowUsesMediaSource } from "../../lib/media-source";
+import { GenerationStylePicker, useGenerationStyle } from "../image-settings/GenerationStylePicker";
 
 const NO_KEYS: ReadonlySet<string> = new Set();
 
@@ -132,6 +133,7 @@ type ImageConnectionOption = {
   imageGenerationSource?: string | null;
   imageService?: string | null;
   defaultForAgents?: boolean | string;
+  defaultParameters?: unknown;
 };
 
 function isDefaultImageConnection(connection: ImageConnectionOption): boolean {
@@ -277,6 +279,10 @@ export function AvatarGenerationModal({
   const sheetCells = useGallerySheetCells(mode === "emoji-sheet" ? "emoji" : "sticker");
   const referenceLimit = useImageReferencePictureLimit(open ? effectiveConnectionId : null);
   const referenceModelName = imageConnections.find((connection) => connection.id === effectiveConnectionId)?.name;
+  const generationStyle = useGenerationStyle(
+    open,
+    imageConnections.find((connection) => connection.id === effectiveConnectionId)?.defaultParameters,
+  );
   // On a computer the chooser takes the right column and the form stays beside it; touch screens get a page.
   const picturesAlwaysShown = useMatchMedia("(min-width: 1024px) and (pointer: fine)");
   const picturesVisible = chooserOpen || (open && picturesAlwaysShown);
@@ -522,6 +528,7 @@ export function AvatarGenerationModal({
     stickers: isStickerSheet ? sheetNames : undefined,
     width: canvasWidth,
     height: canvasHeight,
+    styleProfileId: generationStyle.style.sentId,
     debugMode,
     promptOverrides,
   });
@@ -953,6 +960,13 @@ export function AvatarGenerationModal({
                     />
                   )}
                 </label>
+                <GenerationStylePicker
+                  style={generationStyle.style}
+                  picked={generationStyle.picked}
+                  onPick={generationStyle.setPicked}
+                  profiles={generationStyle.profiles}
+                  disabled={busy}
+                />
 
                 <label className="space-y-1.5">
                   <span className="block text-xs font-medium text-[var(--foreground)]">

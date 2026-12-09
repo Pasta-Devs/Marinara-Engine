@@ -44,6 +44,7 @@ Before you start: add an image generation connection.
 
 1. Open **Images → Gallery** and click **Create with AI**.
 2. Pick a **Type**, and edit the prompt if you want a different look or place.
+   The **Style** line under the image model shows the art style the picture gets. Select **Change** to use another style for this picture only. See [Style for one picture](../media/style-profiles.md#style-for-one-picture).
 3. For a sticker or emoji sheet, list the names in **Stickers to draw** or **Emoji to draw**, separated by commas. Up to 16 fit on one sheet.
 4. Click **Generate**.
 5. Click **Save as Background**, **Save Stickers** or **Save Emoji**, or **Save as Character Sheet**.
