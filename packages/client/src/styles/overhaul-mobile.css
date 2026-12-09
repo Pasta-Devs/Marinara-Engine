@@ -6717,6 +6717,25 @@
     width: 1.125rem;
     height: 1.125rem;
   }
+  /* Save keeps its word, "Saved" or "Save", so you can see at a glance whether your edits are kept (QC panel 7,
+     p3-19, p7-08); Chat and Professor Mari stay icons. The tokens pill sits at the line's start, and when larger text
+     leaves no room for it the buttons wrap under it instead of covering it. */
+  :root[data-overhaul="mobile"] .ov-edhead--one .ov-savesplit > .ov-savebtn:first-child:not(#ovm-x):not(#ovm-y):not(#ovm-z),
+  :root[data-overhaul="mobile"] .ov-edhead--one .ov-edhead__bar > .ov-savebtn:not(#ovm-x):not(#ovm-y):not(#ovm-z) {
+    width: auto;
+    gap: 0.3125rem;
+    padding: 0 0.75rem;
+    font-size: 0.8125rem;
+  }
+  :root[data-overhaul="mobile"] .ov-edhead--one > .ov-edhead__bar:not(#ovm-x):not(#ovm-y) {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    row-gap: 0.25rem;
+  }
+  :root[data-overhaul="mobile"] .ov-edhead--one .ov-edhead__bar > .ov-edhead__meta:not(#ovm-x):not(#ovm-y) {
+    flex: 1 0 auto;
+    margin: 0;
+  }
   :root[data-overhaul="mobile"] .ov-edhead--one .ov-mari-assist:not(#ovm-x) {
     display: inline-flex;
     width: 2.75rem;
@@ -6908,4 +6927,25 @@
 :root[data-overhaul="mobile"] .ov-edhead--m:has(:is(.ov-menu-wrap, .ov-savesplit) > .ov-menu) {
   position: relative;
   z-index: 7;
+}
+
+/* A short window (under 600 px: 200% zoom on a laptop, Larger text on a tablet held sideways, a phone on its side): the
+   editor header and the section chips took half the screen (QC panel 7, p7-07). Where it is wide enough the header is
+   one line (‹, the name and ⋯, then tokens, Chat and Save), and the section chips scroll away with the fields. */
+@media (max-height: 37.5rem) and (min-width: 37.5rem) {
+  :root[data-overhaul="mobile"] .ov-edhead--m:has(> .ov-edhead__top + .ov-edhead__bar):not(#ovm-x) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 0.75rem;
+  }
+  :root[data-overhaul="mobile"] .ov-edhead--m > .ov-edhead__top + .ov-edhead__bar:not(#ovm-x):not(#ovm-y) {
+    flex-wrap: nowrap;
+  }
+  :root[data-overhaul="mobile"] .ov-edhead--m > .ov-edhead__bar > .ov-edhead__meta:not(#ovm-x):not(#ovm-y) {
+    flex: none;
+    margin: 0;
+  }
+  :root[data-overhaul] .ov-ed > .ov-rail[data-sticky-jump-bar]:not(#ov-x):not(#ov-y):not(#ov-z) {
+    position: static;
+  }
 }

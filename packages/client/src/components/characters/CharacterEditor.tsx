@@ -1925,7 +1925,12 @@ export function CharacterEditor() {
       }
       subtitle={characterComment}
       onSubtitleChange={updateCharacterComment}
-      subtitlePlaceholder={localizeUi("ui.characters.charactereditor.titleCommentEGModernAuVersion")}
+      // A phone's narrow field cut the example to "(e.g. 'Modern Al" (QC panel 7, p9-19): there it is just the name.
+      subtitlePlaceholder={localizeUi(
+        phoneEditor
+          ? "ui.characters.metadatatab.titleComment"
+          : "ui.characters.charactereditor.titleCommentEGModernAuVersion",
+      )}
       byline={
         <>
           {formData.creator
