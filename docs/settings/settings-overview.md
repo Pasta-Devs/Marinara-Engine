@@ -84,7 +84,7 @@ You can also pull a panel out of its button in the top bar: press the button and
 - Click **Dock Settings back into the sidebar** (the same button) to return it to the sidebar. **Reset Appearance** (**Settings → Appearance**) does this for every panel.
 - Floating and docking keep your place: the search, the open folders and the scroll position stay as they were.
 - In a window narrower than 1024 pixels, or when the app uses its phone layout, the panels open in the sidebar. They float again once the window is at least 1024 pixels wide and the app is out of its phone layout.
-- Click **Home** (the logo) to clear the screen: it closes every window floating free and any editor open as a page or floating free. Windows docked at an edge or filling the screen stay, like the sidebar, and so does an editor docked that way. A character, persona, lorebook or preset editor that closes saves your changes on the way. A function or regex script with unsaved changes asks first, and **Cancel** leaves everything as it was.
+- Click **Home** (the logo) to clear the screen: it closes every window floating free and any editor open as a page or floating free. Windows docked at an edge or filling the screen stay, like the sidebar, and so does an editor docked that way. A library that moved into the sidebar for the editor goes back to its window. A character, persona, lorebook or preset editor that closes saves your changes on the way. A function or regex script with unsaved changes asks first, and **Cancel** leaves everything as it was.
 
 ### Float an editor over the chat (computer)
 

@@ -76,6 +76,46 @@ test("character editor floats over the chat and keeps an unsaved edit", async ({
   }
 });
 
+test("Home brings a library that stepped aside back as a window you can use", async ({ page, request }, testInfo) => {
+  test.skip(testInfo.project.name.includes("mobile"), "Floating is a computer-only feature.");
+  const name = "Aside Vale " + testInfo.project.name;
+  const res = await request.post("/api/characters", { data: { data: { name, description: "Steps aside." } } });
+  expect(res.ok(), await res.text()).toBeTruthy();
+  const { id } = await res.json();
+  try {
+    await seed(page);
+    await page.goto("/");
+    await clickTopbarPanel(page, "characters");
+    await page.getByRole("button", { name: "Float Characters" }).click();
+    const characters = page.locator('[data-panel-float="characters"] .mari-snap-float__panel');
+    await expect(characters).toBeVisible();
+    // Opening a card from the floating library moves the library into the sidebar for the editor.
+    await characters.getByText(name, { exact: true }).first().click();
+    await expect(page.locator(".mari-editor-shell .mari-editor-title-input")).toHaveValue(name);
+    await expect(page.locator('[data-panel-float="characters"]')).toHaveCount(0);
+
+    // Home closes the editor; the library flies back to its window, which must take clicks again (Ylli: it stayed
+    // drawn but clicks went through it).
+    await page.locator('[data-topbar-hover-key="home"]').click();
+    await expect(page.locator(".mari-editor-shell")).toHaveCount(0);
+    await expect(characters).toBeVisible();
+    await page.waitForTimeout(800);
+    const box = (await characters.boundingBox())!;
+    const hit = () =>
+      page.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest('[data-panel-float="characters"]'), [
+        box.x + box.width / 2,
+        box.y + box.height / 2,
+      ] as const);
+    await expect.poll(hit).toBe(true);
+    await page.screenshot({ path: testInfo.outputPath("home-aside-back.png"), animations: "disabled" });
+    // And it works: opening the card again moves it aside again.
+    await characters.getByText(name, { exact: true }).first().click();
+    await expect(page.locator(".mari-editor-shell .mari-editor-title-input")).toHaveValue(name);
+  } finally {
+    await request.delete("/api/characters/" + id);
+  }
+});
+
 test("the editor window and a panel window stack last-pressed in front", async ({ page, request }, testInfo) => {
   test.skip(testInfo.project.name.includes("mobile"), "Floating is a computer-only feature.");
   const { id, chatId } = await openCharacterEditor(page, request, testInfo, "Stack Vale");

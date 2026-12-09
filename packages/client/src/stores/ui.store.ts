@@ -1554,9 +1554,10 @@ export interface UIState {
   setPanelFloatOpen: (id: FloatPanelId, open: boolean) => void;
   /**
    * Home (#10447): every free-floating panel window closes; docked ones (left, right, full) stay, like the sidebar. A
-   * library stepped aside for an editor goes back to being its own window.
+   * library stepped aside for an editor goes back to being its own window. `aside`, the library that was in the sidebar
+   * for an editor Home closed, comes back where it was, open: Home keeps the sidebar, and it was part of it.
    */
-  closeFloatingPanels: () => void;
+  closeFloatingPanels: (aside?: FloatPanelId | null) => void;
   setPanelFloatPlace: (id: FloatPanelId, rect: FloatRect | null, zone: SnapZone | null) => void;
   setPanelFloatDockWidth: (id: FloatPanelId, width: number | null) => void;
   /**
@@ -3642,20 +3643,21 @@ export const useUIStore = create<UIState>()(
           set((s) =>
             selectPanelFloatOpen(s, id) === open ? s : { panelFloatOpen: { ...s.panelFloatOpen, [id]: open } },
           ),
-        closeFloatingPanels: () =>
+        closeFloatingPanels: (aside) =>
           set((s) => {
-            // Docked windows (left, right, full) are part of the layout, like the sidebar: Home keeps them. Only what is
-            // docked now counts, so a library stepped aside for an editor comes back closed instead of over Home.
+            // A docked editor stays through Home, and the library that stepped aside for it stays in the sidebar.
+            const returned = mainSurfaceKey(s) === null ? asideReturned(s) : {};
+            const next = { ...s, ...returned };
+            // Docked windows (left, right, full) are part of the layout, like the sidebar: Home keeps them, and the
+            // library that was in the sidebar for the editor Home closed. Closing it under its flight back left a
+            // window drawn that took no clicks (Ylli).
             const panelFloatOpen: UIState["panelFloatOpen"] = {};
             for (const id of FLOAT_PANEL_IDS) {
-              const float = selectPanelFloat(s, id);
-              if (selectPanelFloatOpen(s, id) && float.presentation === "float" && float.zone !== null) {
-                panelFloatOpen[id] = true;
-              }
+              const float = selectPanelFloat(next, id);
+              if (!selectPanelFloatOpen(next, id) || float.presentation !== "float") continue;
+              if (float.zone !== null || id === aside) panelFloatOpen[id] = true;
             }
-            // A docked editor stays through Home, and the library that stepped aside for it stays in the sidebar.
-            if (mainSurfaceKey(s) !== null) return { panelFloatOpen };
-            return { ...asideReturned(s), panelFloatOpen };
+            return { ...returned, panelFloatOpen };
           }),
         setPanelFloatPlace: (id, rect, zone) => set((s) => patchPanelFloat(s, id, { rect, zone })),
         setPanelFloatDockWidth: (id, width) =>

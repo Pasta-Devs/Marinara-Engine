@@ -121,8 +121,8 @@ const PAGE = { presentation: "page", rect: null, zone: null, dockWidth: null };
   ui().setFloatInUse("personas", false);
 }
 
-// Home (closeFloatingPanels): every floating panel window closes and stays a window, and a library stepped aside for an
-// editor goes back to being its closed window instead of staying in the sidebar.
+// Home (closeFloatingPanels): every free floating panel window closes and stays a window, and a library stepped aside for
+// an editor Home closed comes back where it was, open: it was in the sidebar, which Home keeps.
 {
   const { selectPanelAsideDone, selectPanelFloat, selectPanelFloatOpen, PANEL_FLOAT_MEDIA } =
     await import("../../../packages/client/src/stores/ui.store.js");
@@ -149,14 +149,26 @@ const PAGE = { presentation: "page", rect: null, zone: null, dockWidth: null };
   assert.ok(ui().panelAside, "the library stepped aside for an editor");
   assert.equal(selectPanelFloat(ui(), "lorebooks").presentation, "sidebar");
 
-  // As Home does: the editors close first, then the windows.
+  // As Home does: the editors close first, then the windows. Closing the library under its flight back left it drawn
+  // but taking no clicks.
   ui().closeAllDetails();
-  ui().closeFloatingPanels();
+  ui().closeFloatingPanels("lorebooks");
   assert.equal(ui().panelAside, null);
+  assert.equal(selectPanelFloatOpen(ui(), "presets"), false, "free: closes");
+  assert.equal(selectPanelFloatOpen(ui(), "lorebooks"), true, "stepped aside: back in its window, open");
   for (const id of ["presets", "lorebooks"] as const) {
-    assert.equal(selectPanelFloatOpen(ui(), id), false, `${id} closed`);
     assert.equal(selectPanelFloat(ui(), id).presentation, "float", `${id} stays a window`);
   }
+  // Its flight back already ran (use-panel-aside) before Home closed the windows: the same.
+  ui().setPanelFloatOpen("presets", true);
+  ui().openLorebookDetail("book");
+  ui().stepPanelAside("lorebooks");
+  ui().closeAllDetails();
+  ui().returnPanelAside();
+  ui().closeFloatingPanels("lorebooks");
+  assert.equal(selectPanelFloatOpen(ui(), "lorebooks"), true, "returned first: stays open");
+  assert.equal(selectPanelFloatOpen(ui(), "presets"), false, "free: closes");
+  ui().setPanelFloatOpen("lorebooks", false);
 
   // A docked window is layout, like the sidebar: Home keeps it open and closes only the free ones.
   ui().setPanelFloatOpen("presets", true);
@@ -170,7 +182,7 @@ const PAGE = { presentation: "page", rect: null, zone: null, dockWidth: null };
   assert.equal(selectPanelFloatOpen(ui(), "lorebooks"), true, "docked full: stays");
   assert.equal(selectPanelFloatOpen(ui(), "characters"), false, "free: closes");
 
-  // A library that stepped aside from full screen is not a docked window at Home: it comes back closed.
+  // A library that stepped aside from full screen comes back full screen.
   ui().openLorebookDetail("book");
   ui().stepPanelAside("lorebooks");
   assert.equal(ui().panelAside?.id, "lorebooks");
@@ -178,9 +190,9 @@ const PAGE = { presentation: "page", rect: null, zone: null, dockWidth: null };
   ui().closeFloatingPanels();
   assert.equal(ui().panelAside?.id, "lorebooks", "stays aside while its editor is open");
   ui().closeAllDetails();
-  ui().closeFloatingPanels();
+  ui().closeFloatingPanels("lorebooks");
   assert.equal(ui().panelAside, null);
-  assert.equal(selectPanelFloatOpen(ui(), "lorebooks"), false, "stepped aside: closes");
+  assert.equal(selectPanelFloatOpen(ui(), "lorebooks"), true, "stepped aside: back, open");
   assert.equal(selectPanelFloatOpen(ui(), "presets"), true, "docked right: still stays");
 
   // A library that stepped aside for an editor opened from another one: over the next chat, the floating editor stays,
