@@ -427,6 +427,7 @@ export function MariComposer({
   };
   const connectionBody = (
     <ConnectionSwitcherBody
+      rememberAs="mari"
       current={effectiveConnectionId ? { connectionId: effectiveConnectionId } : null}
       onApply={applyMariPick}
       onDone={() => {

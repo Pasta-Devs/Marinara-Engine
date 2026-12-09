@@ -399,6 +399,7 @@ function ModelPickerSlot({
     >
       {header}
       <ConnectionSwitcherBody
+        rememberAs={`job:${decision ? "decision" : kind}`}
         ownRole={jobName}
         kind={decision ? "chat" : kind}
         rowFilter={rowFilter}

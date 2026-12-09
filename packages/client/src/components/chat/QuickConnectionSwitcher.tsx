@@ -210,6 +210,7 @@ export function QuickConnectionSwitcher({
               </button>
             </div>
             <ConnectionSwitcherBody
+              rememberAs="chat"
               onAdd={() => openAddConnection({ job: "main" })}
               current={chatPick.current}
               onApply={chatPick.apply}
