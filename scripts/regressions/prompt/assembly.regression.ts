@@ -70,7 +70,23 @@ const cases: RegressionCase[] = [
       assert.equal(continuationStartsNewParagraph("Done!"), true);
       assert.equal(continuationStartsNewParagraph("A list\n"), true);
       assert.match(CONTINUE_ASSISTANT_MESSAGE_MID_SENTENCE_PROMPT, /mid-sentence/i);
-      assert.match(CONTINUE_ASSISTANT_MESSAGE_MID_SENTENCE_PROMPT, /begin with a space/i);
+      assert.match(CONTINUE_ASSISTANT_MESSAGE_MID_SENTENCE_PROMPT, /last word of that message/i);
+    },
+  },
+  {
+    name: "Continue never glues two words together (QC7 p11-01)",
+    run: () => {
+      // The model left out the space it was asked for: one is added.
+      assert.equal(appendContinuationMessageContent("Ask anyone", "or no one."), "Ask anyone or no one.");
+      assert.equal(appendContinuationMessageContent("Well,", "maybe."), "Well, maybe.");
+      // The model repeated the last word, completed or whole, as it was asked to: no doubled or broken word.
+      assert.equal(appendContinuationMessageContent("Ask anyone", "anyone or no one."), "Ask anyone or no one.");
+      assert.equal(appendContinuationMessageContent("The experi", "experiment continues."), "The experiment continues.");
+      assert.equal(appendContinuationMessageContent("toward the", "the theater."), "toward the theater.");
+      // While the repeated word streams in, the stored text is shown as it is.
+      assert.equal(appendContinuationMessageContent("Ask anyone", "any"), "Ask anyone");
+      // Scripts without spaces between words are joined as they come.
+      assert.equal(appendContinuationMessageContent("彼女は扉の", "方へ歩いた。"), "彼女は扉の方へ歩いた。");
     },
   },
   {
