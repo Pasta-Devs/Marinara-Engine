@@ -101,9 +101,13 @@ const goHome = () =>
  * like the panel windows (#10240). The close may wait for a save or a question, so the picture is taken in the store
  * update that takes the last editor away, while the window is still drawn; kept editing, nothing zaps.
  */
+let stopPendingClose: (() => void) | null = null;
+
 function closeIntoHome(windowRef: RefObject<HTMLElement | null>, close: () => Promise<boolean>) {
+  // A held save that fails never settles its close: the next try takes over, so one close zaps once.
+  stopPendingClose?.();
   const home = homePanel(useUIStore.getState());
-  const stop = useUIStore.subscribe((state) => {
+  const unsubscribe = useUIStore.subscribe((state) => {
     if (isFloatableEditorOpen(state)) return;
     stop();
     const element = windowRef.current;
@@ -112,6 +116,11 @@ function closeIntoHome(windowRef: RefObject<HTMLElement | null>, close: () => Pr
     const layer = element.closest<HTMLElement>('[data-component="AppShell"]') ?? document.body;
     zapPictureInto(element, button, () => {}, { layer });
   });
+  const stop = () => {
+    unsubscribe();
+    if (stopPendingClose === stop) stopPendingClose = null;
+  };
+  stopPendingClose = stop;
   void close().finally(stop);
 }
 
