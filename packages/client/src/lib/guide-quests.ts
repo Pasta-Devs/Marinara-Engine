@@ -213,7 +213,7 @@ const DEEP: Partial<Record<GuideQuestGroupId, Row[]>> = {
       "chats/connected-chats.md",
       "Cross-chat awareness",
       "",
-      "A character remembers its other Conversations (on by default). Linked to a story chat, it can send a one-time influence tag, a lasting note tag (listed under Conversation Notes), and the story character can step out with an ooc tag.",
+      "A character remembers its other Conversations (on by default). Linked to a story chat, it can send a one-time influence tag, a lasting note tag (listed under Conversation notes), and the story character can step out with an ooc tag.",
       "Link a Conversation to a Roleplay and tell the character something to remember there.",
     ],
     [
