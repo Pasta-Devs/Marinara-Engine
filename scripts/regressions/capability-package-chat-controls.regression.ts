@@ -63,7 +63,7 @@ assert.match(homeBrowserHub, /const activeTab = useUIStore\(\(state\) => state\.
 // Back (browser or hardware) closes through closeTopMainSurface, which leaves every editor on the surface it came from.
 assert.match(
   read("packages/client/src/lib/back-layers.ts"),
-  /function requestCloseDetails\(\) \{\s*return requestSurfaceClose\(\(\) => useUIStore\.getState\(\)\.closeTopMainSurface\(\)\);/u,
+  /function requestCloseTopSurface\(\) \{\s*return requestSurfaceClose\(\(\) => useUIStore\.getState\(\)\.closeTopMainSurface\(\)\);/u,
 );
 const storage = new Map<string, string>();
 Object.defineProperty(globalThis, "localStorage", {

@@ -27,7 +27,7 @@ export function openActivityOverview() {
 /** Switch to a chat and scroll to a 1-based message number once it loads. */
 export function openChatAtMessage(chatId: string, messageNumber?: number) {
   const ui = useUIStore.getState();
-  if (ui.hasAnyDetailOpen()) ui.closeAllDetails();
+  if (ui.hasAnyDetailOpen()) ui.revealChat();
   const chat = useChatStore.getState();
   if (messageNumber && messageNumber > 0) chat.requestGotoMessage(chatId, messageNumber);
   chat.setActiveChatId(chatId);

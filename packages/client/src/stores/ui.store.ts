@@ -866,6 +866,11 @@ export interface UIState {
    */
   connectionEditorFloat: ConnectionEditorFloat;
   /**
+   * The section editors on EditorShell (#10447): full page, or one floating window over the chat on a computer, for
+   * every one of them. Remembered with its place. This device only.
+   */
+  editorFloat: EditorFloat;
+  /**
    * Floating windows docked at a side right now, by id (Prof. Mari is "mari"), so the app shell makes room
    * (#9818, #10004). Each window publishes its own dock while it shows docked. Not persisted.
    */
@@ -896,9 +901,9 @@ export interface UIState {
   floatInUse: FloatPanelId | null;
   /**
    * Transient: the floating panels' stacking order, the last in front (#10024). A window comes to the front when it
-   * opens, is pressed or takes focus (setFloatInUse).
+   * opens, is pressed or takes focus (setFloatInUse). The floating section editor's window takes part too (#10447).
    */
-  floatStack: FloatPanelId[];
+  floatStack: FloatStackId[];
   /** Desktop: Prof. Mari docks as a companion panel beside an open editor (header toggle). */
   mariCompanionDocked: boolean;
   /** Companion panel width in rem. */
@@ -1538,12 +1543,21 @@ export interface UIState {
   setMariFloatDockWidth: (width: number | null) => void;
   setConnectionEditorFloatPlace: (rect: FloatRect | null, zone: SnapZone | null) => void;
   setConnectionEditorFloatDockWidth: (width: number | null) => void;
+  setEditorPresentation: (presentation: EditorPresentation) => void;
+  setEditorFloatPlace: (rect: FloatRect | null, zone: SnapZone | null) => void;
+  setEditorFloatDockWidth: (width: number | null) => void;
   /** Publishes (or clears, with null) where window `id` is docked, for AppShell to make room (#10004). */
   setFloatDock: (id: string, dock: FloatDock | null) => void;
   setTopbarNeed: (width: number) => void;
   /** "float" lifts a panel out of the sidebar into its window, free (not docked at a side). */
   setPanelPresentation: (id: FloatPanelId, presentation: PanelPresentation) => void;
   setPanelFloatOpen: (id: FloatPanelId, open: boolean) => void;
+  /**
+   * Home (#10447): every free-floating panel window closes; docked ones (left, right, full) stay, like the sidebar. A
+   * library stepped aside for an editor goes back to being its own window. `aside`, the library that was in the sidebar
+   * for an editor Home closed, comes back where it was, open: Home keeps the sidebar, and it was part of it.
+   */
+  closeFloatingPanels: (aside?: FloatPanelId | null) => void;
   setPanelFloatPlace: (id: FloatPanelId, rect: FloatRect | null, zone: SnapZone | null) => void;
   setPanelFloatDockWidth: (id: FloatPanelId, width: number | null) => void;
   /**
@@ -1568,6 +1582,8 @@ export interface UIState {
   setSettingsFloatOpen: (open: boolean) => void;
   /** Window `id` was (or stopped being) the last part of the app pressed or focused; in use, it comes to the front. */
   setFloatInUse: (id: FloatPanelId, inUse: boolean) => void;
+  /** The floating section editor was opened or pressed: its window comes in front of the panels' windows (#10447). */
+  raiseEditorFloat: () => void;
   /**
    * One panel per snap zone (#10024): any other open floating panel in `zone` leaves it for its free place. Prof. Mari
    * is not a panel here, so she keeps her dock beside them.
@@ -1677,6 +1693,11 @@ export interface UIState {
   hasAnyDetailOpen: () => boolean;
   /** Close all detail editors at once */
   closeAllDetails: () => void;
+  /**
+   * Shows the chat on opening one: closes the main surface as closeAllDetails does, except a section editor floating
+   * over the chat (#10447), which stays and forgets where it would go back to, so closing it shows the new chat.
+   */
+  revealChat: () => void;
   /** Close the surface in front, returning to the one opened before it (what Back does) */
   closeTopMainSurface: () => void;
   /** Update the editor dirty flag (called by detail editors when their dirty state changes) */
@@ -1952,6 +1973,30 @@ type MainSurfaceFields = Pick<UIState, MainSurfaceKey | "cardLibraryKind">;
 
 function mainSurfaceKind(state: MainSurfaceFields): MainSurfaceKey | null {
   return MAIN_SURFACE_KEYS.find((key) => !!state[key]) ?? null;
+}
+
+/** The section editors on EditorShell, which can float over the chat (#10447). */
+const FLOATABLE_EDITOR_KEYS: readonly MainSurfaceKey[] = [
+  "regexDetailId",
+  "personaDetailId",
+  "toolDetailId",
+  "presetDetailId",
+  "characterDetailId",
+  "lorebookDetailId",
+];
+
+/** The surface in front is a section editor that can float (#10447). */
+export function isFloatableEditorOpen(state: MainSurfaceFields): boolean {
+  const kind = mainSurfaceKind(state);
+  return kind !== null && FLOATABLE_EDITOR_KEYS.includes(kind);
+}
+
+/**
+ * A section editor floats over the chat (#10447): one is in front and floating is on, outside the phone layout
+ * (`overlayShell`), where the editors stay a sheet.
+ */
+export function isEditorFloating(state: MainSurfaceFields & Pick<UIState, "editorFloat">, overlayShell: boolean) {
+  return !overlayShell && state.editorFloat.presentation === "float" && isFloatableEditorOpen(state);
 }
 
 /** Identifies the open surface; the two card libraries are distinct surfaces. */
@@ -2303,6 +2348,9 @@ export const FLOAT_PANEL_IDS = [
   "chats",
 ] as const satisfies readonly (Panel | "chats")[];
 export type FloatPanelId = (typeof FLOAT_PANEL_IDS)[number];
+/** The section editors' one floating window, in the panels' stacking order (#10447). */
+export const EDITOR_FLOAT_ID = "section-editor";
+export type FloatStackId = FloatPanelId | typeof EDITOR_FLOAT_ID;
 
 /** The connection editor's floating place (#10124): a snap float's place, saved on this device. */
 export interface ConnectionEditorFloat {
@@ -2325,6 +2373,23 @@ export function normalizeConnectionEditorFloat(value: unknown): ConnectionEditor
         ? Math.round(saved.dockWidth)
         : null,
   };
+}
+
+/** A section editor shows as a full page in the main pane or floats over the chat (#10447). */
+export type EditorPresentation = "page" | "float";
+
+/** The section editors' presentation and their one floating window's place (#10447). */
+export interface EditorFloat extends ConnectionEditorFloat {
+  presentation: EditorPresentation;
+}
+
+const NO_EDITOR_FLOAT: EditorFloat = { presentation: "page", ...NO_CONNECTION_EDITOR_FLOAT };
+
+/** As stored, or a full page with no place: anything malformed opens the way a first editor does. */
+export function normalizeEditorFloat(value: unknown): EditorFloat {
+  const place = normalizeConnectionEditorFloat(value);
+  const presentation = (value as { presentation?: unknown } | null | undefined)?.presentation;
+  return { presentation: presentation === "float" ? "float" : "page", ...place };
 }
 
 export function isFloatPanel(panel: unknown): panel is FloatPanelId {
@@ -2447,6 +2512,12 @@ export function selectFloatZIndex(
   if (zone === "left" || zone === "right") return base - FLOAT_PANEL_IDS.length - 1;
   const index = state.floatStack.indexOf(id);
   return index < 0 ? base - FLOAT_PANEL_IDS.length : base - (state.floatStack.length - 1 - index);
+}
+
+/** The floating section editor's z-index: in the panels' stack like a free panel window, last pressed in front. */
+export function selectEditorFloatZIndex(state: Pick<UIState, "floatStack">, base: number): number {
+  const index = state.floatStack.indexOf(EDITOR_FLOAT_ID);
+  return index < 0 ? base : base - (state.floatStack.length - 1 - index);
 }
 
 export function selectFloatInFront(state: Pick<UIState, "floatInUse" | "panelFloatOpen">): FloatPanelId | null {
@@ -2713,6 +2784,7 @@ export function pickPersistedUIState(current: UIState) {
     mariFloatZone: state.mariFloatZone,
     mariFloatDockWidth: state.mariFloatDockWidth,
     connectionEditorFloat: state.connectionEditorFloat,
+    editorFloat: state.editorFloat,
     panelFloats: state.panelFloats,
     mariCompanionDocked: state.mariCompanionDocked,
     mariCompanionWidthRem: state.mariCompanionWidthRem,
@@ -3023,6 +3095,7 @@ export const useUIStore = create<UIState>()(
         mariFloatZone: null,
         mariFloatDockWidth: null,
         connectionEditorFloat: NO_CONNECTION_EDITOR_FLOAT,
+        editorFloat: NO_EDITOR_FLOAT,
         floatDocks: {},
         topbarNeed: 0,
         panelFloats: {},
@@ -3533,6 +3606,15 @@ export const useUIStore = create<UIState>()(
               dockWidth: typeof width === "number" && Number.isFinite(width) ? Math.round(width) : null,
             },
           })),
+        setEditorPresentation: (presentation) => set((s) => ({ editorFloat: { ...s.editorFloat, presentation } })),
+        setEditorFloatPlace: (rect, zone) => set((s) => ({ editorFloat: { ...s.editorFloat, rect, zone } })),
+        setEditorFloatDockWidth: (width) =>
+          set((s) => ({
+            editorFloat: {
+              ...s.editorFloat,
+              dockWidth: typeof width === "number" && Number.isFinite(width) ? Math.round(width) : null,
+            },
+          })),
         setPanelPresentation: (id, presentation) =>
           set((s) => {
             if (presentation === "float") {
@@ -3561,6 +3643,22 @@ export const useUIStore = create<UIState>()(
           set((s) =>
             selectPanelFloatOpen(s, id) === open ? s : { panelFloatOpen: { ...s.panelFloatOpen, [id]: open } },
           ),
+        closeFloatingPanels: (aside) =>
+          set((s) => {
+            // A docked editor stays through Home, and the library that stepped aside for it stays in the sidebar.
+            const returned = mainSurfaceKey(s) === null ? asideReturned(s) : {};
+            const next = { ...s, ...returned };
+            // Docked windows (left, right, full) are part of the layout, like the sidebar: Home keeps them, and the
+            // library that was in the sidebar for the editor Home closed. Closing it under its flight back left a
+            // window drawn that took no clicks (Ylli).
+            const panelFloatOpen: UIState["panelFloatOpen"] = {};
+            for (const id of FLOAT_PANEL_IDS) {
+              const float = selectPanelFloat(next, id);
+              if (!selectPanelFloatOpen(next, id) || float.presentation !== "float") continue;
+              if (float.zone !== null || id === aside) panelFloatOpen[id] = true;
+            }
+            return { ...returned, panelFloatOpen };
+          }),
         setPanelFloatPlace: (id, rect, zone) => set((s) => patchPanelFloat(s, id, { rect, zone })),
         setPanelFloatDockWidth: (id, width) =>
           set((s) =>
@@ -3613,6 +3711,12 @@ export const useUIStore = create<UIState>()(
               floatStack: front ? s.floatStack : [...s.floatStack.filter((entry) => entry !== id), id],
             };
           }),
+        raiseEditorFloat: () =>
+          set((s) =>
+            s.floatStack.at(-1) === EDITOR_FLOAT_ID
+              ? s
+              : { floatStack: [...s.floatStack.filter((entry) => entry !== EDITOR_FLOAT_ID), EDITOR_FLOAT_ID] },
+          ),
         vacatePanelFloatZone: (keep, zone) =>
           set((s) => {
             let next: Pick<UIState, "panelFloats"> | null = null;
@@ -3919,6 +4023,21 @@ export const useUIStore = create<UIState>()(
             detailReturnRightPanel: null,
             chatSettingsReturn: null,
           }),
+        revealChat: () => {
+          if (!isEditorFloating(get(), isMobileShellViewport())) return get().closeAllDetails();
+          // Where the editor would go back to goes too: the regex editor's own return (to the character or preset
+          // that opened it) and a full-page library kept beside a card editor, so closing it shows this chat.
+          // A library stepped aside stays aside until the editor that stays closes: with the history gone, its depth
+          // would read as already closed and bring the library back over the chat.
+          set((s) => ({
+            characterLibraryOpen: false,
+            mainSurfaceHistory: [],
+            detailReturnRightPanel: null,
+            chatSettingsReturn: null,
+            regexDetailReturn: null,
+            panelAside: s.panelAside ? { ...s.panelAside, depth: 0 } : null,
+          }));
+        },
         closeTopMainSurface: () => {
           const actions = get();
           const closeTop: Record<MainSurfaceKey, () => void> = {
@@ -4260,6 +4379,7 @@ export const useUIStore = create<UIState>()(
             mariFloatZone: null,
             mariFloatDockWidth: null,
             connectionEditorFloat: NO_CONNECTION_EDITOR_FLOAT,
+            editorFloat: NO_EDITOR_FLOAT,
             panelFloats: {},
             // A library aside would put its window back after the reset (CodeRabbit, #10123).
             panelAside: null,
@@ -5186,6 +5306,7 @@ export const useUIStore = create<UIState>()(
               ? persisted.mariFloatDockWidth
               : null,
           connectionEditorFloat: normalizeConnectionEditorFloat(persisted.connectionEditorFloat),
+          editorFloat: normalizeEditorFloat(persisted.editorFloat),
           floatDocks: {},
           panelFloats: savedPanelFloats,
           panelFloatOpen: {},

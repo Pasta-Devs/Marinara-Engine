@@ -33,13 +33,16 @@ import { preloadRightPanel } from "./right-panel-panels";
 import { iconPullFor } from "./PanelFloatHost";
 import { useTranslation } from "react-i18next";
 import {
+  isEditorFloating,
   isFloatPanel,
+  isMobileShellViewport,
   selectIsHomeSurfaceVisible,
   selectPanelFloat,
   selectPanelInSidebar,
   selectSidebarShown,
   useUIStore,
 } from "../../stores/ui.store";
+import { requestCloseAllSurfaces } from "../../lib/back-layers";
 import { zapSidebarHome } from "../../lib/zap-home";
 import { useChatStore } from "../../stores/chat.store";
 import { cn } from "../../lib/utils";
@@ -297,15 +300,27 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
     [prepareMobileTopbarNavigation, toggleRightPanel],
   );
 
-  const handleHomeClick = useCallback(() => {
+  const handleHomeClick = useCallback(async () => {
     if (suppressHomeClickRef.current) {
       suppressHomeClickRef.current = false;
       return;
     }
 
+    // Home clears the screen back to Home (#10447): the open editors and the free-floating panel windows. What is
+    // docked (a panel or the editor's window at an edge, or full) is layout, like the sidebar, and stays. An editor's
+    // unsaved changes are asked about first, so Home never drops them; kept editing, Home stops.
+    const ui = useUIStore.getState();
+    const editorDocked = isEditorFloating(ui, isMobileShellViewport()) && ui.editorFloat.zone !== null;
+    const chatBefore = useChatStore.getState().activeChatId;
+    // Noted now: once a held save lets the editor close, its library is already back in its window.
+    const asideBefore = editorDocked ? null : (ui.panelAside?.id ?? null);
+    if (!editorDocked && !(await requestCloseAllSurfaces())) return;
+    // A chat opened while an editor saved its way out is the newer choice: Home doesn't undo it.
+    if (useChatStore.getState().activeChatId !== chatBefore) return;
     window.dispatchEvent(new Event("marinara:home-professor-mari-close"));
     setActiveChatId(null);
-    closeAllDetails();
+    if (!editorDocked) closeAllDetails();
+    useUIStore.getState().closeFloatingPanels(asideBefore);
     // Home always lands on Home's own page, not on the experience tab left open there, nor on one a scene
     // is still waiting to return to.
     setHomeTab("home");

@@ -1,4 +1,5 @@
 import { insertLibraryItems } from "../../lib/library-order";
+import { requestCloseAllSurfaces } from "../../lib/back-layers";
 import { librarySortOptions } from "../../lib/library-sort-options";
 import { useLibraryFolderDrag } from "../../hooks/use-library-folder-drag";
 import { useLibraryOrder } from "../../hooks/use-library-order";
@@ -64,7 +65,13 @@ import {
   showConfirmDialog,
 } from "../../lib/app-dialogs";
 import { folderTree, MAX_FOLDER_DEPTH, nestFolders, withFolderDescendants } from "../../lib/folder-tree";
-import { isMobileShellViewport, selectSidebarShown, useUIStore, type UserStatus } from "../../stores/ui.store";
+import {
+  isEditorFloating,
+  isMobileShellViewport,
+  selectSidebarShown,
+  useUIStore,
+  type UserStatus,
+} from "../../stores/ui.store";
 import { cn, getAvatarCropStyle } from "../../lib/utils";
 import { chatBackgroundMetadataToUrl } from "../../lib/backgrounds";
 import { formatRelativeContact } from "../../lib/relative-time";
@@ -288,7 +295,6 @@ export function ChatSidebar() {
   const chatListBackgrounds = useUIStore((s) => s.chatListBackgrounds);
   const hasAnyDetailOpen = useUIStore((s) => s.hasAnyDetailOpen);
   const editorDirty = useUIStore((s) => s.editorDirty);
-  const closeAllDetails = useUIStore((s) => s.closeAllDetails);
   const setSidebarOpen = useUIStore((s) => s.setSidebarOpen);
   const sidebarIsOpen = useUIStore(selectSidebarShown);
   // In its floating window the window's header stands in for this one (#10065).
@@ -775,9 +781,10 @@ export function ChatSidebar() {
         return;
       }
 
-      // Close any open detail editors so the chat area is visible
-      if (hasAnyDetailOpen()) {
-        closeAllDetails();
+      // Close any open detail editors so the chat area is visible. A floating one stays over it (#10447) and
+      // forgets where it would go back to once the new chat opens.
+      if (hasAnyDetailOpen() && !isEditorFloating(useUIStore.getState(), isMobileShellViewport())) {
+        useUIStore.getState().revealChat();
       }
       // Resolve the user's starred default settings profile for this mode.
       const presets = chatPresetsData ?? [];
@@ -794,7 +801,18 @@ export function ChatSidebar() {
           promptPresetId: starred?.settings.promptPresetId ?? undefined,
         },
         {
-          onSuccess: (chat) => {
+          onSuccess: async (chat) => {
+            const ui = useUIStore.getState();
+            const chatBefore = useChatStore.getState().activeChatId;
+            if (ui.hasAnyDetailOpen()) {
+              // Floating, the editor stays over the new chat. Docked back to a full page while the chat was being
+              // created, it closes behind the unsaved-changes guard like any other.
+              if (isEditorFloating(ui, isMobileShellViewport())) ui.revealChat();
+              // Kept editing: the new chat stays in the list, unopened, and nothing queues behind the editor.
+              else if (!(await requestCloseAllSurfaces())) return;
+              // Another chat picked while the editor saved is the newer choice: the new one stays in the list.
+              if (useChatStore.getState().activeChatId !== chatBefore) return;
+            }
             setActiveChatId(chat.id);
             if (isMobileShellViewport()) setSidebarOpen(false);
             useChatStore.getState().setShouldOpenSettings(true);
@@ -817,7 +835,6 @@ export function ChatSidebar() {
       setPendingNewChatMode,
       setSidebarOpen,
       hasAnyDetailOpen,
-      closeAllDetails,
       chatPresetsData,
       applyChatPreset,
     ],
@@ -1169,7 +1186,10 @@ export function ChatSidebar() {
   const openChat = useCallback(
     async (chatId: string) => {
       if (hasAnyDetailOpen()) {
-        if (editorDirty && !hasEditorLeaveHandler(useUIStore.getState())) {
+        const ui = useUIStore.getState();
+        // A section editor floating over the chat stays open over the next one (#10447): nothing to discard.
+        const floating = isEditorFloating(ui, isMobileShellViewport());
+        if (!floating && editorDirty && !hasEditorLeaveHandler(ui)) {
           if (
             !(await showConfirmDialog({
               title: localizeUi("ui.layout.chatsidebar.unsavedChanges"),
@@ -1181,13 +1201,13 @@ export function ChatSidebar() {
             return;
           }
         }
-        closeAllDetails();
+        ui.revealChat();
       }
       internalNavRef.current = true;
       setActiveChatId(chatId);
       if (isMobileShellViewport()) setSidebarOpen(false);
     },
-    [hasAnyDetailOpen, editorDirty, closeAllDetails, setActiveChatId, setSidebarOpen, localizeUi],
+    [hasAnyDetailOpen, editorDirty, setActiveChatId, setSidebarOpen, localizeUi],
   );
 
   // ── Chat row renderer (shared between unfiled + folder sections) ──

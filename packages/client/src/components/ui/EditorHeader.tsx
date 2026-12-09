@@ -2,10 +2,11 @@
 // The header of a full-page editor: Back, icon tile, name, actions and Close.
 // ──────────────────────────────────────────────
 import { useState, type ReactNode } from "react";
-import { MoreHorizontal, Save } from "lucide-react";
+import { MoreHorizontal, PictureInPicture2, Save } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { cn } from "../../lib/utils";
 import { ContextMenu, type ContextMenuItem } from "./ContextMenu";
+import { useEditorFloatControls } from "./editor-float-context";
 import { SurfaceBackButton } from "./SurfaceBackButton";
 import { SurfaceCloseButton } from "./SurfaceCloseButton";
 
@@ -48,6 +49,9 @@ export function EditorHeader({
   className,
   shell = false,
 }: EditorHeaderProps) {
+  const { t: localizeUi } = useTranslation();
+  // A section editor in its float host (#10447): Float on the full page, and its window's bar holds Close.
+  const float = useEditorFloatControls();
   const identity = (
     <>
       <SurfaceBackButton
@@ -71,7 +75,11 @@ export function EditorHeader({
     </>
   );
   return (
-    <div className={cn("mari-editor-header", shell && "mari-editor-header--shell", className)}>
+    <div
+      className={cn("mari-editor-header", shell && "mari-editor-header--shell", className)}
+      data-float-pull={float?.canFloat || undefined}
+      onPointerDown={float?.canFloat ? float.onHeaderPointerDown : undefined}
+    >
       {/* Outside a shell the parts sit in the header row itself, so on phones Close stays beside the name while the
           actions wrap below. */}
       {shell ? <div className="mari-editor-header-main">{identity}</div> : identity}
@@ -86,7 +94,19 @@ export function EditorHeader({
           {actions}
         </div>
       )}
-      <SurfaceCloseButton disabled={busy} dividerClassName={shell ? "hidden" : "max-md:hidden"} />
+      {float?.canFloat && (
+        <button
+          type="button"
+          onClick={float.float}
+          aria-pressed="false"
+          aria-label={localizeUi("ui.layout.editorFloat.float")}
+          title={localizeUi("ui.layout.editorFloat.float")}
+          className="mari-editor-action inline-flex"
+        >
+          <PictureInPicture2 size="1.125rem" />
+        </button>
+      )}
+      {!float?.floating && <SurfaceCloseButton disabled={busy} dividerClassName={shell ? "hidden" : "max-md:hidden"} />}
     </div>
   );
 }

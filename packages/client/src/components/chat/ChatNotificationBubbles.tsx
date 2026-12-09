@@ -44,13 +44,13 @@ export function ChatNotificationBubbles() {
   const setShouldOpenWizardInShortcutMode = useChatStore((s) => s.setShouldOpenWizardInShortcutMode);
   const setPendingNewChatMode = useChatStore((s) => s.setPendingNewChatMode);
   const setSetupActive = useGameModeStore((s) => s.setSetupActive);
-  const closeAllDetails = useUIStore((s) => s.closeAllDetails);
+  const revealChat = useUIStore((s) => s.revealChat);
   const [mobileExpanded, setMobileExpanded] = useState(false);
   const [pendingCallAction, setPendingCallAction] = useState<string | null>(null);
 
-  /** Navigate to a chat — close any editor/detail view first so ChatArea is visible. */
+  /** Navigate to a chat — close any editor/detail view first so ChatArea is visible (a floating editor stays). */
   const navigateToChat = (chatId: string) => {
-    closeAllDetails();
+    revealChat();
     setPendingNewChatMode(null);
     setShouldOpenSettings(false);
     setShouldOpenWizard(false);

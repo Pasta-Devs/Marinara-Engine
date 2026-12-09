@@ -10,7 +10,7 @@ interface StartCharacterChatModalProps {
 }
 
 export function StartCharacterChatModal({ open, onClose, characterId, characterName }: StartCharacterChatModalProps) {
-  const closeAllDetails = useUIStore((state) => state.closeAllDetails);
+  const revealChat = useUIStore((state) => state.revealChat);
   const closeRightPanel = useUIStore((state) => state.closeRightPanel);
   const { startChatFromCharacter, isStartingChat } = useStartChatFromCharacter();
 
@@ -21,7 +21,7 @@ export function StartCharacterChatModal({ open, onClose, characterId, characterN
       mode,
       shortcutMode: false,
       onSuccess: () => {
-        closeAllDetails();
+        revealChat();
         if (isMobileShellViewport()) closeRightPanel();
         onClose();
       },

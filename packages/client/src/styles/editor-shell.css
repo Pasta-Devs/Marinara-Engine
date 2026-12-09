@@ -830,3 +830,12 @@
     transition: none;
   }
 }
+
+/* ──────────────────────────────────────────────
+   The section editors' floating window (#10447, layout/EditorFloatHost). Its header is the panel windows' own; the
+   editor's header below it keeps every button it has on the full page.
+   ────────────────────────────────────────────── */
+/* On the full page its header pulls it out into the window; its buttons and name field keep their own cursors. */
+.mari-editor-header[data-float-pull] {
+  cursor: grab;
+}

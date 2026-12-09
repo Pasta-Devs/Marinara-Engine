@@ -20,7 +20,12 @@ import {
   MARI_COMPANION_WIDTH_MIN_REM,
   resolveMariCompanionLayout,
 } from "../../../lib/mari-companion-layout";
-import { normalizeMariCompanionWidthRem, useUIStore } from "../../../stores/ui.store";
+import {
+  isEditorFloating,
+  isMobileShellViewport,
+  normalizeMariCompanionWidthRem,
+  useUIStore,
+} from "../../../stores/ui.store";
 
 export type MariCompanionShape = "panel" | "sheet";
 export type MariSheetSnap = "peek" | "half" | "full";
@@ -63,7 +68,7 @@ const contentRightOf = (root: HTMLElement, style: CSSStyleDeclaration) =>
 export function mariCompanionDockRect(): { left: number; top: number; width: number; height: number } | null {
   const ui = useUIStore.getState();
   const root = ui.mariCompanionRoot;
-  if (!root) return null;
+  if (!root || isEditorFloating(ui, isMobileShellViewport())) return null;
   const shell = root.closest<HTMLElement>(".mari-editor-shell") ?? root;
   const header = shell.querySelector<HTMLElement>(".mari-editor-header");
   const rem = remPx();
@@ -92,7 +97,9 @@ export function mariCompanionDockRect(): { left: number; top: number; width: num
  */
 export function useMariCompanion(mariSurface: boolean, panelRef: RefObject<HTMLElement | null>) {
   const desktop = useMatchMedia("(min-width: 1024px)");
-  const root = useUIStore((s) => s.mariCompanionRoot);
+  // An editor floating over the chat (#10447) moves and stacks as a window; her panel is placed from the page and
+  // would stay behind, so she keeps her own window while it floats.
+  const root = useUIStore((s) => (isEditorFloating(s, isMobileShellViewport()) ? null : s.mariCompanionRoot));
   const docked = useUIStore((s) => s.mariCompanionDocked);
   const savedRem = useUIStore((s) => s.mariCompanionWidthRem);
   // Largest panel width the shell can draw; below the minimum the companion does not fit.

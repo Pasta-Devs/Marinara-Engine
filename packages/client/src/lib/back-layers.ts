@@ -12,7 +12,7 @@ import { useDialogStore } from "../stores/dialog.store";
 import { dismissActiveDialog, showConfirmDialog } from "./app-dialogs";
 import { translate } from "../localization/i18n";
 import type { BackLayer } from "./back-navigation";
-import { hasEditorLeaveHandler } from "./editor-leave";
+import { afterHeldEditorLeave, hasEditorLeaveHandler, heldEditorLeaves } from "./editor-leave";
 
 /**
  * The shell docks the sidebar / right panel / tracker panel on a desktop-sized
@@ -33,10 +33,10 @@ let detailCloseInFlight = false;
  * on-screen buttons can discard an edit silently. An editor with a leave handler saves itself on the way out
  * (the store's `set` routes the leave through it), so only an editor without one is asked.
  */
-async function requestSurfaceClose(close: () => void) {
-  if (detailCloseInFlight) return;
+async function requestSurfaceClose(close: () => void): Promise<boolean> {
+  if (detailCloseInFlight) return false;
   const ui = useUIStore.getState();
-  if (!ui.hasAnyDetailOpen()) return;
+  if (!ui.hasAnyDetailOpen()) return true;
 
   if (ui.editorDirty && !hasEditorLeaveHandler(ui)) {
     detailCloseInFlight = true;
@@ -47,21 +47,30 @@ async function requestSurfaceClose(close: () => void) {
         confirmLabel: translate("ui.agents.agenteditor.discard"),
         tone: "destructive",
       });
-      if (!discard) return;
+      if (!discard) return false;
     } finally {
       detailCloseInFlight = false;
     }
   }
 
+  const held = heldEditorLeaves();
   close();
+  const closed = () => !useUIStore.getState().hasAnyDetailOpen();
+  // An editor that saves itself holds the close until its save lands: report it then, and never if the save fails
+  // (the editor stays, so what the caller does after a close mustn't run).
+  if (heldEditorLeaves() !== held) return new Promise((resolve) => afterHeldEditorLeave(() => resolve(closed())));
+  return closed();
 }
 
 /** Closes the front-most surface the way the on-screen Back button does: one step back through the surfaces opened before it. */
-function requestCloseDetails() {
+export function requestCloseTopSurface() {
   return requestSurfaceClose(() => useUIStore.getState().closeTopMainSurface());
 }
 
-/** Closes every open full-page surface at once, straight to the chat (or Home), through the same unsaved-changes guard. */
+/**
+ * Closes every open full-page surface at once, straight to the chat (or Home), through the same unsaved-changes guard.
+ * Resolves true once none is open (also when none was).
+ */
 export function requestCloseAllSurfaces() {
   return requestSurfaceClose(() => useUIStore.getState().closeAllDetails());
 }
@@ -87,7 +96,7 @@ export function getStoreBackLayers(): BackLayer[] {
     layers.push({
       id: "detail",
       close: () => {
-        void requestCloseDetails();
+        void requestCloseTopSurface();
       },
     });
 
