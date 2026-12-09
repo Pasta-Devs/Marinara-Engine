@@ -848,7 +848,7 @@ function TourCardContent({
             {localize(isLast ? "Close" : "Skip")}
           </button>
           <button type="button" data-tour-primary="" onClick={onNext} className={TUTORIAL_PRIMARY_BUTTON_CLASS}>
-            {localize(isLast ? "Get Started" : "Next")}
+            {localize(isLast ? "Get started" : "Next")}
             {!isLast && <ChevronRight size="0.75rem" />}
           </button>
         </div>

@@ -375,7 +375,7 @@ const TABS = [
     label: "Addons",
     labelKey: "settings.tabs.addons.label",
     icon: Puzzle,
-    description: "Personal Extensions and custom themes.",
+    description: "Personal extensions and custom themes.",
     descriptionKey: "settings.tabs.addons.description",
   },
   {
@@ -630,17 +630,17 @@ const ROLEPLAY_AVATAR_STYLE_OPTIONS: Array<{ id: RoleplayAvatarStyle; label: str
   },
   {
     id: "circles",
-    label: "Small Circles",
+    label: "Small circles",
     desc: "Compact portrait bubbles beside each roleplay message.",
   },
   {
     id: "rectangles",
-    label: "Small Rectangles",
+    label: "Small rectangles",
     desc: "Compact side portraits with a taller frame for less top-edge cutoff.",
   },
   {
     id: "panel",
-    label: "Glued Side Panel",
+    label: "Glued side panel",
     desc: "A taller portrait strip fused into the message bubble.",
   },
   {
@@ -653,12 +653,12 @@ const ROLEPLAY_AVATAR_STYLE_OPTIONS: Array<{ id: RoleplayAvatarStyle; label: str
 const CHAT_LIST_BACKGROUND_OPTIONS: Array<{ id: ChatListBackgroundMode; label: string; desc: string }> = [
   {
     id: "hover",
-    label: "Active & Hovered",
+    label: "Active & hovered",
     desc: "Banner on the chat you are in and the one under the pointer. On touch devices, the active chat only.",
   },
   {
     id: "always",
-    label: "Every Row",
+    label: "Every row",
     desc: "Banner behind every chat in the list. Loads one downscaled image per chat.",
   },
   { id: "off", label: "Off", desc: "No banners. Chat rows keep the plain sidebar background." },
@@ -686,12 +686,12 @@ const VISUAL_STYLE_OPTIONS = [
 const GAME_DIALOGUE_DISPLAY_OPTIONS: Array<{ id: GameDialogueDisplayMode; label: string; desc: string }> = [
   {
     id: "classic",
-    label: "Classic Dialogue Box",
+    label: "Classic dialogue box",
     desc: "One active segment in the dialogue box, with logs available from the Logs button.",
   },
   {
     id: "stacked",
-    label: "History Above Dialogue Box",
+    label: "History above dialogue box",
     desc: "Shows prior segments above the dialogue box and keeps the full session scrollable there.",
   },
 ];
@@ -2469,7 +2469,7 @@ function GeneralSettings() {
             <span className="text-xs">{localize("Messages per page")}</span>
             <HelpTooltip
               text={localize(
-                "How many messages to load at a time. Click 'Load More' in the chat to see older messages. Set to 0 to load all messages at once.",
+                "How many messages to load at a time. Click Load more in the chat to see older messages. Set to 0 to load all messages at once.",
               )}
             />
             <DraftNumberInput
@@ -9134,7 +9134,7 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
   });
 
   const updateChannelOptions = updateCheck.data?.channels ?? [
-    { id: "stable" as const, label: "Latest Stable", branch: "main", targetRef: "origin/main", warning: null },
+    { id: "stable" as const, label: "Latest stable", branch: "main", targetRef: "origin/main", warning: null },
     {
       id: "staging" as const,
       label: "Staging/UAT",
@@ -9148,7 +9148,7 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
       branch: "ui/kolacheee",
       targetRef: "origin/ui/kolacheee",
       warning:
-        "ui/kolacheee is a playtest build that follows staging. Back up your app data first: once it upgrades your data, Latest Stable may not be able to read it until the next release.",
+        "ui/kolacheee is a playtest build that follows staging. Back up your app data first: once it upgrades your data, Latest stable may not be able to read it until the next release.",
     },
   ];
   const selectedUpdateChannel = updateChannelOptions.find((channel) => channel.id === selectedUpdateChannelId);
