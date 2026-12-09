@@ -266,7 +266,15 @@ export function CardTokenBreakdown({ kind, data }: Pick<CardInspectorProps, "kin
   const largest = kind === "character" ? largestGreetingTokens(data) : 0;
   const total = cardTokenTotal(rows, largest);
   const barTotal = rows.reduce((sum, entry) => sum + entry.tokens, 0) || 1;
-  if (!rows.length) return <p className="uw-ins__muted">{localize("This card has no text yet.")}</p>;
+  // What a token is, under the figure: the total alone never said why it matters (panel 7 p1-13).
+  const whatTokensAre = <p className="uw-ins__muted">{localize("Tokens are how the AI measures text; a word is one or two. The more a card has, the less room is left for the chat, and the more each reply can cost.")}</p>;
+  if (!rows.length)
+    return (
+      <>
+        <p className="uw-ins__muted">{localize("This card has no text yet.")}</p>
+        {whatTokensAre}
+      </>
+    );
   return (
     <section className="uw-ins__section">
       <h3 className="uw-ins__h">
@@ -294,6 +302,7 @@ export function CardTokenBreakdown({ kind, data }: Pick<CardInspectorProps, "kin
           ? localize("A chat starts with one greeting, so the total counts the longest one.")
           : localize("Estimated tokens, the same estimate as under each field.")}
       </p>
+      {whatTokensAre}
     </section>
   );
 }

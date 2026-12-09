@@ -91,7 +91,14 @@ export function MariContextChip({
 
   return (
     <>
-      <button type="button" onClick={() => open(false)} className={chipClass} title={genericLabel}>
+      {/* The two read alike, so each says what it does on hover (panel 7 p1-13): an empty box, or her box with the
+          field's request already written. */}
+      <button
+        type="button"
+        onClick={() => open(false)}
+        className={chipClass}
+        title={t("mari.contextChip.genericTitle")}
+      >
         <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         <span className="truncate">{genericLabel}</span>
       </button>
@@ -101,7 +108,7 @@ export function MariContextChip({
           onClick={() => open(true)}
           className={chipClass}
           data-mari-suggestion="true"
-          title={suggestionLabel}
+          title={t("mari.contextChip.suggestionTitle", { request: suggestion?.draft ?? suggestionLabel })}
         >
           <span className="truncate">{suggestionLabel}</span>
         </button>
