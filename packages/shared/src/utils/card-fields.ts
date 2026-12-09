@@ -139,3 +139,20 @@ export function readPersonaFields(row: {
 
 /** What `readPersonaFields` returns. */
 export type PersonaFields = ReturnType<typeof readPersonaFields>;
+
+/**
+ * The number "Save version" gives a card: the last part of a dotted number goes up one (1.0 → 1.1, 1.0.2 → 1.0.3).
+ * A label that is not such a number ("1.0-rc1") stays as it is.
+ */
+export function bumpCardVersion(version: string): string {
+  const trimmedVersion = version.trim();
+  const parts = trimmedVersion
+    .match(/^\d+(?:\.\d+){1,2}$/u)?.[0]
+    .split(".")
+    .map(Number);
+  if (!parts || parts.some((part) => !Number.isSafeInteger(part))) return trimmedVersion;
+  const last = parts.length - 1;
+  if (parts[last] === Number.MAX_SAFE_INTEGER) return trimmedVersion;
+  parts[last]! += 1;
+  return parts.join(".");
+}

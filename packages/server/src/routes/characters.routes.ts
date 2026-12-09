@@ -4276,7 +4276,13 @@ export async function charactersRoutes(app: FastifyInstance) {
       skipVersionSnapshot: rawBody.skipVersionSnapshot === true,
       bumpVersion: rawBody.bumpVersion === true,
     };
-    if (Object.keys(body).length === 0 && !hasCharacterSheetImageId && !hasUseCharacterSheetAsReference) {
+    // Save version with nothing else changed still raises the number.
+    if (
+      Object.keys(body).length === 0 &&
+      !hasCharacterSheetImageId &&
+      !hasUseCharacterSheetAsReference &&
+      !versionOptions.bumpVersion
+    ) {
       const current = await storage.getPersona(req.params.id);
       if (!current) return notFound(reply, "Persona not found");
       return personaApi(current);

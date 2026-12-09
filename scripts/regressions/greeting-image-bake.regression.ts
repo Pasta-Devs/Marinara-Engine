@@ -272,12 +272,12 @@ try {
     assert.equal((await createCharacterGalleryStorage(db).listByCharacterId(character.id)).length, 1);
 
     const mapping = saved.map(({ url, file }) => ({ url, file: file! }));
-    // The editor's Save button (bumpVersion): the one save that may raise the card's version number.
+    // The editor's Save button: it keeps the card's version number (only Save version raises it).
     const saveCard = async (data: Record<string, unknown>) => {
       const response = await app.inject({
         method: "PATCH",
         url: `/api/characters/${character.id}`,
-        payload: { data, bumpVersion: true },
+        payload: { data },
       });
       assert.equal(response.statusCode, 200, response.body);
       const row = await createCharactersStorage(db).getById(character.id);
@@ -324,7 +324,7 @@ try {
     assert.equal(unchanged.character_version, stale.character_version, "cache pruning is not an authored revision");
     assert.equal(await snapshotCount(), previousCount, "cache pruning alone creates no snapshot");
     const authored = await saveCard({ description: "A real authored edit after cleanup" });
-    assert.notEqual(authored.character_version, unchanged.character_version);
+    assert.equal(authored.character_version, unchanged.character_version, "Save keeps the version number");
     assert.equal(await snapshotCount(), previousCount + 1, "real content edits still create a snapshot");
     const commentSave = await app.inject({
       method: "PATCH",
