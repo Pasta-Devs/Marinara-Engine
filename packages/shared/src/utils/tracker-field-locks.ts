@@ -713,11 +713,13 @@ function mergeNamedRowsWithLocks<T extends { name?: string }>(
     prefixFor,
     byPosition = true,
     comparableName = normalizeComparableText,
+    onSource,
   }: {
     mergeRow: (nextRow: T, currentRow: T, currentIndex: number) => T;
     prefixFor: (currentRow: T, currentIndex: number) => string;
     byPosition?: boolean;
     comparableName?: (value: unknown) => string;
+    onSource?: (sourceIndex: number, resultIndex: number) => void;
   },
 ) {
   const current = currentRows ?? [];
@@ -727,6 +729,7 @@ function mergeNamedRowsWithLocks<T extends { name?: string }>(
     const currentIndex = match.index;
     const currentRow = currentIndex >= 0 ? current[currentIndex] : null;
     if (!currentRow) return row;
+    onSource?.(currentIndex, index);
     if (!match.matchedByIdentity && hasLockWithPrefix(locks, prefixFor(currentRow, currentIndex))) {
       usedCurrent.add(currentIndex);
       return currentRow;
@@ -737,7 +740,10 @@ function mergeNamedRowsWithLocks<T extends { name?: string }>(
   for (let index = 0; index < current.length; index += 1) {
     if (usedCurrent.has(index)) continue;
     const currentRow = current[index]!;
-    if (hasLockWithPrefix(locks, prefixFor(currentRow, index))) merged.push(currentRow);
+    if (hasLockWithPrefix(locks, prefixFor(currentRow, index))) {
+      onSource?.(index, merged.length);
+      merged.push(currentRow);
+    }
   }
   return merged;
 }
@@ -749,10 +755,12 @@ function mergeStatsWithLocks(
   keyFor: (stat: CharacterStat, index: number, field: StatField) => string,
   byPosition = true,
   comparableName: (value: unknown) => string = normalizeComparableText,
+  onSource?: (sourceIndex: number, resultIndex: number) => void,
 ) {
   return mergeNamedRowsWithLocks(nextStats, currentStats, locks, {
     byPosition,
     comparableName,
+    onSource,
     mergeRow: (stat, currentStat, currentIndex) => {
       const next = { ...stat };
       if (isTrackerFieldLocked(locks, keyFor(currentStat, currentIndex, "name"))) next.name = currentStat.name;
@@ -1113,13 +1121,15 @@ export interface TrackerFieldLockMergeOptions {
    * when locked.
    */
   wholeState?: boolean;
+  /** Source row actually consumed for each resulting Persona bar, including appended locked bars. */
+  onPersonaStatSource?: (sourceIndex: number, resultIndex: number) => void;
 }
 
 export function applyTrackerFieldLocksToGameStatePatch<T extends Record<string, unknown>>(
   patch: T,
   currentState: GameState | null | undefined,
   fieldLocks: TrackerFieldLocks | null | undefined = currentState?.fieldLocks,
-  { wholeState = false }: TrackerFieldLockMergeOptions = {},
+  { wholeState = false, onPersonaStatSource }: TrackerFieldLockMergeOptions = {},
 ): T {
   const locks = normalizeEffectiveTrackerFieldLocks(fieldLocks, currentState);
   const byPosition = !wholeState;
@@ -1163,6 +1173,7 @@ export function applyTrackerFieldLocksToGameStatePatch<T extends Record<string, 
       (stat, index, field) => personaStatTrackerLockKey(stat, field, index),
       byPosition,
       personaStatComparableName,
+      onPersonaStatSource,
     );
   }
 

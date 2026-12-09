@@ -741,6 +741,18 @@ try {
     )!;
     assert.deepEqual(swappedCase.fieldLocks, { [personaStatTrackerLockKey(lowerCase, "value", 0)]: true });
     assert.deepEqual(swappedCase.hiddenTrackerFields, { [personaStatTrackerLockKey(lowerCase, "max", 0)]: true });
+    const upper = { ...energy, value: 20 };
+    const lowerOverMax = { ...lowerCase, value: 150 };
+    const appendedLocks = { [personaStatTrackerLockKey(lowerOverMax, "value", 1)]: true };
+    const appendedHidden = { [personaStatTrackerLockKey(upper, "max", 0)]: true };
+    const appended = regeneratedSwipeTrackerBase(
+      null,
+      { personaStats: [upper, lowerOverMax], fieldLocks: appendedLocks, hiddenTrackerFields: appendedHidden },
+      [mana],
+    )!;
+    assert.deepEqual(appended.personaStats, [mana, { ...lowerOverMax, max: 150 }]);
+    assert.deepEqual(appended.fieldLocks, appendedLocks, "an appended locked row keeps its actual source key");
+    assert.deepEqual(appended.hiddenTrackerFields, appendedHidden, "a discarded bar's hidden field is not transferred");
   }
 
   // ── #9697: the replaced swipe lends locked rows by id or name only, also to a list the start row lacks ──

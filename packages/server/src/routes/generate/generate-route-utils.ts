@@ -2814,6 +2814,7 @@ export function regeneratedSwipeTrackerBase(
       Array.isArray(value) ? [[key, []]] : [],
     ),
   );
+  const personaStatSources: Array<number | undefined> = [];
   const values = applyTrackerFieldLocksToGameStatePatch(
     {
       date: start.date ?? null,
@@ -2828,37 +2829,33 @@ export function regeneratedSwipeTrackerBase(
     },
     replacedState,
     locks,
-    { wholeState: true },
+    {
+      wholeState: true,
+      onPersonaStatSource: (sourceIndex, resultIndex) => {
+        personaStatSources[resultIndex] = sourceIndex;
+      },
+    },
   );
   let fieldLocks = locks;
   let hiddenTrackerFields = replacedState.hiddenTrackerFields;
   if (start.personaStats === null && configuredPersonaBars && Array.isArray(values.personaStats)) {
     const previousBars = Array.isArray(replacedState.personaStats) ? replacedState.personaStats : [];
-    const usedSources = new Set<number>();
     const keyRenames: Array<[string, string]> = [];
     values.personaStats = values.personaStats.map((bar, index) => {
       if (!isNamedTrackerRow(bar)) return bar;
-      const sourceIndex = previousBars.findIndex(
-        (previous, previousIndex) =>
-          !usedSources.has(previousIndex) &&
-          isNamedTrackerRow(previous) &&
-          personaStatComparableName(previous.name) === personaStatComparableName(bar.name),
-      );
-      if (sourceIndex >= 0) usedSources.add(sourceIndex);
+      const sourceIndex = personaStatSources[index] ?? -1;
       const source = sourceIndex >= 0 ? previousBars[sourceIndex] : undefined;
-      const lockRow = source ?? bar;
-      const lockIndex = source ? sourceIndex : index;
       if (source) {
         const from = personaStatTrackerLockPrefix(source, sourceIndex);
         const to = personaStatTrackerLockPrefix(bar, index);
         if (from !== to) keyRenames.push([from, to]);
       }
       if (!Number.isFinite(bar.value) || !Number.isFinite(bar.max) || bar.max < 0 || bar.value <= bar.max) return bar;
-      if (!isTrackerFieldLocked(locks, personaStatTrackerLockKey(lockRow, "value", lockIndex))) {
+      if (!source || !isTrackerFieldLocked(locks, personaStatTrackerLockKey(source, "value", sourceIndex))) {
         return { ...bar, value: bar.max };
       }
-      if (isTrackerFieldLocked(locks, personaStatTrackerLockKey(lockRow, "max", lockIndex))) return bar;
-      const previousMax = source?.max;
+      if (isTrackerFieldLocked(locks, personaStatTrackerLockKey(source, "max", sourceIndex))) return bar;
+      const previousMax = source.max;
       // Preserve the locked total and its previous valid definition rather than importing a smaller card max.
       return { ...bar, max: Math.max(bar.value, Number.isFinite(previousMax) ? previousMax! : bar.max) };
     });
