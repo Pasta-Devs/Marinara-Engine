@@ -88,7 +88,6 @@ import { formatShortcutKey } from "../../lib/keyboard-shortcuts";
 import { executeStateNavigation } from "../../lib/state-navigation";
 import { requestProfessorMariOpen } from "../../lib/professor-mari-open";
 import { cn, getAvatarCropStyle } from "../../lib/utils";
-import { useCompactHomeTabsHost } from "../../lib/compact-home-tabs-host";
 import { MarinaraWordmark } from "../ui/MarinaraWordmark";
 import { MOBILE_SHELL_MEDIA_QUERY, selectIsHomeSurfaceVisible, useUIStore } from "../../stores/ui.store";
 import { startSceneWithPromptPreferences } from "../../lib/scene-generation";
@@ -923,6 +922,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
   const fontFamily = useUIStore((s) => s.fontFamily);
   const toggleHomeTabPin = useUIStore((s) => s.toggleHomeTabPin);
   const activeChatId = useChatStore((s) => s.activeChatId);
+  const [compactHeaderHost, setCompactHeaderHost] = useState<HTMLElement | null>(null);
   const {
     id: mariPackId,
     season: mariPackSeason,
@@ -1106,8 +1106,9 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
   const browserFullscreen = activeBrowserPackageId !== null && fullscreenPackageId === activeBrowserPackageId;
   const homeSurfaceVisible = useUIStore((s) => selectIsHomeSurfaceVisible(s, activeChatId, mobileShell));
   const compactHomeControlsVisible = compactAppHeader && pageActive && homeSurfaceVisible && !browserFullscreen;
-  const compactTabsHost = useCompactHomeTabsHost();
-  const compactHeaderHost = compactHomeControlsVisible ? compactTabsHost : null;
+  useLayoutEffect(() => {
+    setCompactHeaderHost(compactHomeControlsVisible ? document.getElementById("compact-home-tabs") : null);
+  }, [compactHomeControlsVisible]);
   // CapabilityElement delivers props in a child layout effect. Publish the committed identity
   // before that delivery, while leaving abandoned renders unable to change the request guard.
   useInsertionEffect(() => {
