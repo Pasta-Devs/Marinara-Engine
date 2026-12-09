@@ -334,6 +334,7 @@ import {
 import { setTapTimingsEnabled, useTapTimingsEnabled } from "../layout/TapTimings";
 import { Spinner } from "@/components/ui/Spinner";
 import { Checkbox } from "@/components/ui/Checkbox";
+import { Switch } from "@/components/ui/Switch";
 
 type CustomFontFace = {
   filename: string;
@@ -1651,10 +1652,11 @@ function QuickRepliesSetting() {
       <div className="flex min-h-9 items-stretch">
         <div className="flex min-w-0 items-center gap-1.5 py-2 pl-1.5 pr-2">
           <label className="flex min-w-0 cursor-pointer items-center gap-2.5">
-            <Checkbox
+            {/* A switch: it takes effect at once, like the other settings; checkboxes pick items (QC panel 7, p2-13). */}
+            <Switch
               checked={showQuickRepliesMenu}
-              onChange={(event) => handleEnabledChange(event.target.checked)}
-              className="h-3.5 w-3.5 shrink-0 rounded border-[var(--border)] accent-[var(--primary)]"
+              onCheckedChange={handleEnabledChange}
+              aria-label={localize("Quick replies")}
             />
             <span className="min-w-0 text-xs">{localize("Quick replies")}</span>
           </label>

@@ -10,6 +10,7 @@ import type { CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import type { Chat } from "@marinara-engine/shared";
 import { Select } from "../../../components/ui/Select";
+import { SettingsSwitch } from "../../../components/panels/settings/SettingControls";
 import { ChatSettingsSection } from "../ChatSettingsSection";
 import { useThemes } from "../../../hooks/use-themes";
 import { useUpdateChatMetadata } from "../../../hooks/use-chats";
@@ -96,15 +97,13 @@ export function ChatThemeSection({ chat, style }: { chat: Chat; style?: CSSPrope
           {t("theming.chat.sourcePages", "Settings and the Library always use the app's theme.")}
         </p>
         {characterId && value !== FOLLOW ? (
-          <label className="flex items-center gap-2 text-[0.6875rem] text-[var(--muted-foreground)]">
-            <input
-              type="checkbox"
-              className="mari-checkbox h-4 w-4 shrink-0"
-              checked={characterWide}
-              onChange={(event) => toggleCharacterWide(event.target.checked)}
-            />
-            {t("theming.chat.characterWide", "Use it for every chat with this character")}
-          </label>
+          // A switch: it saves at once, as the other chat settings do (QC panel 7, p2-13).
+          <SettingsSwitch
+            label={t("theming.chat.characterWide", "Use it for every chat with this character")}
+            checked={characterWide}
+            onChange={toggleCharacterWide}
+            labelPosition="start"
+          />
         ) : null}
       </div>
     </ChatSettingsSection>
