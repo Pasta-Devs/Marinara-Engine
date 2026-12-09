@@ -274,6 +274,12 @@ export function CardFieldsTab({
                     entityName={name}
                     items={wardrobe}
                     onChange={onWardrobeChange}
+                    card={{
+                      name,
+                      description: values.description ?? "",
+                      appearance: values.appearance ?? "",
+                      imageAppearance: imageAppearance.value,
+                    }}
                     {...wardrobeJumps}
                   />
                 </EditorSectionAnchor>

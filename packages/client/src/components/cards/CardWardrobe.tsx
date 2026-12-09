@@ -33,6 +33,8 @@ import { Checkbox } from "../ui/Checkbox";
 import { AvatarCropWidget } from "../ui/AvatarCropWidget";
 import { ReferenceImagesPanel } from "../ui/ReferenceImagesPanel";
 import { HelpTooltip } from "../ui/HelpTooltip";
+import { CardFieldWand } from "../characters/CardFieldWand";
+import { useWardrobeItemGeneration } from "../../hooks/use-wardrobe-item-generation";
 import { Select } from "../ui/Select";
 import { Tabs } from "../ui/Tabs";
 import {
@@ -47,12 +49,16 @@ import { CardProseSectionHeader, type CardProseVariant } from "./CardProse";
 import { WardrobeImportExportModal } from "./WardrobeImportExportModal";
 import { WardrobeItemTagChips, WardrobeItemTags } from "./WardrobeItemTags";
 
+/** The editor's unsaved card, the reference the item wand sends (#10461). */
+export type WardrobeCardDraft = { name: string; description: string; appearance: string; imageAppearance: string };
+
 type Props = {
   variant: CardProseVariant;
   entityId: string | null;
   entityName?: string;
   items: WardrobeItem[];
   onChange: (items: WardrobeItem[]) => void;
+  card: WardrobeCardDraft;
   /** A sprite folder badge asked for this item (#10095): it unfolds and reports its element once. */
   focusItem?: { itemId: string; nonce: number } | null;
   onItemFocused?: (element: HTMLElement) => void;
@@ -70,6 +76,7 @@ export function CardWardrobe({
   entityName,
   items,
   onChange,
+  card,
   focusItem,
   onItemFocused,
   onOpenSpriteFolder,
@@ -146,6 +153,7 @@ export function CardWardrobe({
             entityId={entityId}
             items={items}
             onChange={onChange}
+            card={card}
             item={item}
             spriteChoices={spriteChoices}
             allSpriteFolders={allSpriteFolders}
@@ -300,6 +308,52 @@ function WardrobeItemField({
     return next;
   };
   const showImageTags = tab === "imageTags";
+  // The wand (#10461) rewrites this item from its own draft and the card. It writes the open tab: name, description
+  // and prose, or the image tags. A reply that comes back after the author changed those fields is dropped.
+  const wand = useWardrobeItemGeneration(props.variant, props.entityId);
+  const generateItem = () => {
+    const target = tab;
+    const before = {
+      name: item.name,
+      description: item.description ?? "",
+      prose: item.prose,
+      imageTags: item.imageTags ?? "",
+    };
+    void wand.generate({ target, item: { ...before, mode: item.mode }, card: props.card }, title, (result) => {
+      const current = latest.current;
+      const entry = current.items.find((candidate) => candidate.id === item.id);
+      if (!mounted.current || current.entityId !== props.entityId || !entry) return false;
+      if (target === "imageTags") {
+        if ((entry.imageTags ?? "") !== before.imageTags || !result.imageTags) return false;
+        const state = {
+          enabled: entry.imageTagsEnabled === true,
+          value: entry.imageTags ?? "",
+          negative: entry.imageNegativeTags ?? "",
+        };
+        const patch: Partial<WardrobeItem> = { imageTags: result.imageTags };
+        if (shouldAutoTick(state, result.imageTags)) patch.imageTagsEnabled = true;
+        current.onChange(
+          current.items.map((candidate) => (candidate.id === item.id ? { ...candidate, ...patch } : candidate)),
+        );
+        return true;
+      }
+      if (
+        entry.name !== before.name ||
+        (entry.description ?? "") !== before.description ||
+        entry.prose !== before.prose
+      )
+        return false;
+      const patch: Partial<WardrobeItem> = {
+        ...(result.name ? { name: result.name } : {}),
+        ...(result.description ? { description: result.description } : {}),
+        ...(result.prose ? { prose: result.prose } : {}),
+      };
+      current.onChange(
+        current.items.map((candidate) => (candidate.id === item.id ? { ...candidate, ...patch } : candidate)),
+      );
+      return true;
+    });
+  };
   // A stored link to either folder of a name selects that name's choice. A link to a deleted folder stays visible, so
   // "Any sprite" can still clear it; the server ignores a missing one.
   const linkedFolderId = item.spriteFolderId;
@@ -474,7 +528,24 @@ function WardrobeItemField({
               </p>
             )}
           </div>
-          <AppearanceTabs tab={tab} onTabChange={setTab} state={imageTags} />
+          <div className="flex items-start gap-2">
+            <div className="min-w-0 flex-1">
+              <AppearanceTabs tab={tab} onTabChange={setTab} state={imageTags} />
+            </div>
+            <CardFieldWand
+              label={title}
+              onGenerate={generateItem}
+              disabled={!props.entityId || wand.isPending}
+              loading={wand.isPending}
+              tooltip={t(
+                showImageTags
+                  ? outfit
+                    ? "ui.cards.wardrobe.generateTooltipTagsOutfit"
+                    : "ui.cards.wardrobe.generateTooltipTagsTransformation"
+                  : "ui.cards.wardrobe.generateTooltipProse",
+              )}
+            />
+          </div>
           <MacroTextarea
             key={showImageTags ? "image-tags" : "prose"}
             value={showImageTags ? imageTags.value : item.prose}
