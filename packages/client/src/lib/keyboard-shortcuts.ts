@@ -305,6 +305,16 @@ export function formatShortcutKey(key: string, apple = isApplePlatform()): strin
   return key;
 }
 
+/**
+ * A button's own shortcut, for its tooltip and aria-keyshortcuts (QC panel 7 p7-12): ["Mod", "K"] shows as "Ctrl+K"
+ * (or "⌘K" on a Mac) and is announced as "Control+K" ("Meta+K"). Single letters are given upper case.
+ */
+export function buttonShortcut(keys: readonly string[], apple = isApplePlatform()): { label: string; aria: string } {
+  const label = keys.map((key) => formatShortcutKey(key, apple)).join(apple ? "" : "+");
+  const aria = keys.map((key) => (key === "Mod" ? (apple ? "Meta" : "Control") : key)).join("+");
+  return { label, aria };
+}
+
 /** Keys spelled as words, translated: the mouse's side buttons and Page Up / Page Down. */
 const KEY_WORD_LABELS: Record<string, string> = {
   "Mouse back": "shortcuts.keys.mouseBack",

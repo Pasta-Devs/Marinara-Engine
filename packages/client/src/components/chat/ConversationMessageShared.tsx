@@ -483,6 +483,7 @@ export function MsgAction({
   buttonRef,
   disabled,
   opensMenu,
+  shortcut,
 }: {
   icon: React.ReactNode;
   onClick: () => void;
@@ -493,9 +494,12 @@ export function MsgAction({
   disabled?: boolean;
   /** The message's ⋯: Shift+F10 on the bar opens it (openMessageMoreFromMenuKey). */
   opensMenu?: boolean;
+  /** Its key, named in the tooltip (buttonShortcut). */
+  shortcut?: { label: string; aria: string };
 }) {
   return (
     <MessageActionButton
+      shortcut={shortcut}
       opensMenu={opensMenu}
       buttonRef={buttonRef}
       disabled={disabled}

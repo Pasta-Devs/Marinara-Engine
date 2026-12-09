@@ -538,7 +538,12 @@ export function DesktopTabStrip({
         <TabDraftDot tab={entry.tab} current={entry.key === currentKey} />
         {extra?.compact ? null : <TabPresence tab={entry.tab} chats={chats} dotOnly />}
       </button>
-      <TabCloseButton tab={entry.tab} chats={chats} onClose={() => closeTab(entry.tab)} />
+      <TabCloseButton
+        tab={entry.tab}
+        chats={chats}
+        current={entry.key === currentKey}
+        onClose={() => closeTab(entry.tab)}
+      />
     </>
   );
 

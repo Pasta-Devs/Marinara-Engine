@@ -23,6 +23,9 @@ export function messageKeyStep(event: KeyLike): MessageStep | null {
   return null;
 }
 
+/** The regenerate key as buttons name it (buttonShortcut). */
+export const REGENERATE_KEYS = ["Alt", "R"] as const;
+
 /** Alt+R, read from the key's position (Option+R types "®" on a Mac). */
 export function isRegenerateKey(event: KeyLike): boolean {
   return event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey && event.code === "KeyR";

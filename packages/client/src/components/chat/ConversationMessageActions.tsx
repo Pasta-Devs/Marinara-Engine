@@ -33,6 +33,8 @@ import { ReactionAddButton } from "./ReactionAddButton";
 import { MessageMarksAction, OvMessageMarksPanel } from "./MessageMarks";
 import { OvMarksMenuContext } from "../overhaul/marks-menu-context";
 import { Spinner } from "../ui/Spinner";
+import { buttonShortcut } from "../../lib/keyboard-shortcuts";
+import { REGENERATE_KEYS } from "../../lib/message-keys";
 import { useFollowBubble } from "../../lib/follow-bubble";
 import { useMessageButtons, type MessageButtonId } from "../overhaul/message-buttons";
 import { useContinueMessage } from "../../stores/continue-message.store";
@@ -301,12 +303,15 @@ export function ConversationMessageActions({
       }
     />
   );
+  // The newest reply's Regenerate names Alt+R, the key that regenerates it (QC panel 7 p7-12).
+  const regenerateShortcut = isLastAssistantMessage && !isUser ? buttonShortcut(REGENERATE_KEYS) : undefined;
   const regenerateAction =
     canRegenerate && onRegenerate ? (
       <MsgAction
         icon={<RefreshCw size={MESSAGE_ACTION_ICON_SIZE} />}
         onClick={onRegenerate}
         title={regenerateButtonTitle}
+        shortcut={regenerateShortcut}
         className={regenerateGuidedClass}
       />
     ) : null;
@@ -726,6 +731,7 @@ export function ConversationMessageActions({
           icon={<RefreshCw size={MESSAGE_ACTION_ICON_SIZE} />}
           onClick={onRegenerate}
           title={regenerateButtonTitle}
+          shortcut={regenerateShortcut}
           className={regenerateGuidedClass}
         />
       )}

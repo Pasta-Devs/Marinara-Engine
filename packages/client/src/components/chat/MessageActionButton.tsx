@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type Ref } from "react";
 import { cn } from "../../lib/utils";
 import { useDismiss } from "../../hooks/use-dismiss";
+import { translate } from "../../localization/i18n";
 
 export const MESSAGE_ACTION_ICON_SIZE = "1em";
 
@@ -22,6 +23,7 @@ export function MessageActionButton({
   buttonRef,
   stopPropagation,
   opensMenu,
+  shortcut,
 }: {
   icon: ReactNode;
   onClick: () => void;
@@ -34,6 +36,8 @@ export function MessageActionButton({
   buttonRef?: Ref<HTMLButtonElement>;
   stopPropagation?: boolean;
   opensMenu?: boolean;
+  /** Its key (buttonShortcut): named in the tooltip and in aria-keyshortcuts, not in the button's name. */
+  shortcut?: { label: string; aria: string };
 }) {
   return (
     <button
@@ -43,8 +47,9 @@ export function MessageActionButton({
         if (stopPropagation) event.stopPropagation();
         onClick();
       }}
-      title={title}
+      title={shortcut ? translate("shortcuts.withKeys", { label: title, keys: shortcut.label }) : title}
       aria-label={title}
+      aria-keyshortcuts={shortcut?.aria}
       aria-pressed={ariaPressed}
       aria-haspopup={opensMenu ? "menu" : undefined}
       data-message-more={opensMenu ? "" : undefined}

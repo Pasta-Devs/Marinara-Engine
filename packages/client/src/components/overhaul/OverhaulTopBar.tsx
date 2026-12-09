@@ -98,6 +98,7 @@ import { markThingTried } from "../../lib/things-to-try-progress";
 import { HOME_PAGE, splitDragProps, toggleChatSettingsInMainFrame, useSplitMainFrameStore } from "./split-view";
 import { goBackPlace, goForwardPlace, usePlaceHistory } from "./place-history";
 import { isApplePlatform } from "../../lib/command-center";
+import { buttonShortcut } from "../../lib/keyboard-shortcuts";
 import { useNavigationKeys } from "./use-navigation-keys";
 import { requestPromptViewerTabClose } from "./prompt-viewer/close-guard";
 import { PancakeIcon } from "../../lib/pancake-icon";
@@ -399,8 +400,8 @@ export function useChatModelName(chat: Chat): { modelName: string | null | undef
     : savedModelId
       ? savedModelId
       : loadedModelAccount && connectionName
-      ? t("connections.loadedModel.ofAccount", { model: connectionName, account: loadedModelAccount })
-      : connectionName;
+        ? t("connections.loadedModel.ofAccount", { model: connectionName, account: loadedModelAccount })
+        : connectionName;
   return { modelName, loaded: Boolean(connections) };
 }
 
@@ -546,13 +547,35 @@ export function TabLabel({ tab, chats }: { tab: OverhaulTab; chats: Chat[] }) {
   );
 }
 
-/** A tab's ✕, named after its tab: "Close Storm at Gull Point", not one "Close tab" per tab (QC panel 3 AX16). */
-export function TabCloseButton({ tab, chats, onClose }: { tab: OverhaulTab; chats: Chat[]; onClose: () => void }) {
+/**
+ * A tab's ✕, named after its tab: "Close Storm at Gull Point", not one "Close tab" per tab (QC panel 3 AX16).
+ * The tab on screen's ✕ names Alt+W, which closes it (use-navigation-keys.ts, QC panel 7 p7-12).
+ */
+export function TabCloseButton({
+  tab,
+  chats,
+  onClose,
+  current = false,
+}: {
+  tab: OverhaulTab;
+  chats: Chat[];
+  onClose: () => void;
+  current?: boolean;
+}) {
   const { t } = useTranslation();
   const name = useTabLabelText(tab, chats);
   const label = t("ui.tabs.closeNamed", { name });
+  const keys = current ? buttonShortcut(["Alt", "W"]) : null;
   return (
-    <button type="button" draggable className="ov-tab__close" aria-label={label} title={label} onClick={onClose}>
+    <button
+      type="button"
+      draggable
+      className="ov-tab__close"
+      aria-label={label}
+      aria-keyshortcuts={keys?.aria}
+      title={keys ? t("shortcuts.withKeys", { label, keys: keys.label }) : label}
+      onClick={onClose}
+    >
       <X size={12} />
     </button>
   );
@@ -1068,6 +1091,7 @@ function PlaceArrows() {
  */
 export const OverhaulTopBar = memo(function OverhaulTopBar({ tabRowSlot }: { tabRowSlot: HTMLElement | null }) {
   const localize = useLocalizedUiText();
+  const { t } = useTranslation();
   useNavigationKeys();
   const mariEdgeGlow = useMariEdgeGlow();
   const autoHide = useWindowFullscreen();
@@ -1217,8 +1241,12 @@ export const OverhaulTopBar = memo(function OverhaulTopBar({ tabRowSlot }: { tab
           className="ov-icon-btn"
           onClick={() => setOmnibarOpen(true)}
           data-tour="omnibar-button"
-          title={localize("Search or open anything")}
+          title={t("shortcuts.withKeys", {
+            label: localize("Search or open anything"),
+            keys: buttonShortcut(["Mod", "K"]).label,
+          })}
           aria-label={localize("Search or open anything")}
+          aria-keyshortcuts={buttonShortcut(["Mod", "K"]).aria}
         >
           <Search size={15} />
         </button>

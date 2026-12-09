@@ -85,7 +85,7 @@ import {
 } from "../../lib/capability-package-localization";
 import { BrowserPackageTabIcon } from "./BrowserPackageTabIcon";
 import { isApplePlatform } from "../../lib/command-center";
-import { formatShortcutKey } from "../../lib/keyboard-shortcuts";
+import { buttonShortcut, formatShortcutKey } from "../../lib/keyboard-shortcuts";
 import { executeStateNavigation } from "../../lib/state-navigation";
 import { requestProfessorMariOpen } from "../../lib/professor-mari-open";
 import { cn, getAvatarCropStyle } from "../../lib/utils";
@@ -2817,6 +2817,12 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                             <button
                               type="button"
                               onClick={openProfessor}
+                              // Its key, Ctrl+J (⌘J), in the tooltip (QC panel 7 p7-12).
+                              title={t("shortcuts.withKeys", {
+                                label: t("home.professorMari.ask"),
+                                keys: buttonShortcut(["Mod", "J"]).label,
+                              })}
+                              aria-keyshortcuts={buttonShortcut(["Mod", "J"]).aria}
                               className="mari-chrome-control mari-chrome-control--compact mari-chrome-control--selected mari-accent-animated mt-2 h-auto min-h-8 max-w-full px-2 py-1 text-center text-[0.75rem] font-bold leading-tight sm:gap-1.5 sm:px-2.5"
                               data-home-professor-action
                             >

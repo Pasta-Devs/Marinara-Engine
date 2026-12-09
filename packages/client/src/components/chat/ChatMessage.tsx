@@ -212,6 +212,8 @@ import { RoleplayRulesetCheckCard } from "./RoleplayRulesetCheckCard";
 import { extractRoleplayRulesetRecords } from "../../lib/roleplay-ruleset-records";
 import { Spinner } from "../ui/Spinner";
 import { Popover } from "../ui/Popover";
+import { buttonShortcut } from "../../lib/keyboard-shortcuts";
+import { REGENERATE_KEYS } from "../../lib/message-keys";
 
 /** The full ⋯ menu: no action is showing as its own button (the classic layout's always-on row). */
 const NOTHING_ON_MESSAGE: ReadonlySet<MessageButtonId> = new Set();
@@ -4437,7 +4439,12 @@ export const ChatMessage = memo(function ChatMessage({
           disabled={switchingRewriteVersion}
         />
       )}
-      {onMessage.has("regenerate") ? null : <GuidedRegenerateActionBtn onClick={() => onRegenerate?.(message.id)} />}
+      {onMessage.has("regenerate") ? null : (
+        <GuidedRegenerateActionBtn
+          onClick={() => onRegenerate?.(message.id)}
+          latest={!!isLastAssistantMessage && !isUser}
+        />
+      )}
       {onContinueMessage && !onMessage.has("continue") ? (
         <ActionBtn
           icon={<FastForward size={MESSAGE_ACTION_ICON_SIZE} />}
@@ -4603,7 +4610,9 @@ export const ChatMessage = memo(function ChatMessage({
           style={messageHookProps.style}
           // Phones and tablets: hold the reply being read for its actions, as in the history (m3 H1).
           {...longPress}
-          aria-label={"role" in longPress ? localizeUi("chat.message.focusLabel", { name: shownSpeakerName }) : undefined}
+          aria-label={
+            "role" in longPress ? localizeUi("chat.message.focusLabel", { name: shownSpeakerName }) : undefined
+          }
         >
           {vnWrapPortrait ? null : vnPortrait}
           <div className={vnWrapPortrait ? "min-w-0" : "min-w-0 flex-1"}>
@@ -6000,7 +6009,10 @@ export const ChatMessage = memo(function ChatMessage({
               />
             )}
             {speakAction}
-            <GuidedRegenerateActionBtn onClick={() => onRegenerate?.(message.id)} />
+            <GuidedRegenerateActionBtn
+              onClick={() => onRegenerate?.(message.id)}
+              latest={!!isLastAssistantMessage && !isUser}
+            />
             <MessageMarksAction message={message} align={isUser ? "right" : "left"} noteSharing={noteSharing} />
             {onToggleConversationStart && (
               <ConversationStartAction
@@ -6279,7 +6291,14 @@ function TTSLineVolumeSlider({
 }
 
 // ── Action button ──
-const GuidedRegenerateActionBtn = memo(function GuidedRegenerateActionBtn({ onClick }: { onClick: () => void }) {
+// On the newest reply it names Alt+R, the key that regenerates that reply (lib/message-keys.ts, QC panel 7 p7-12).
+const GuidedRegenerateActionBtn = memo(function GuidedRegenerateActionBtn({
+  onClick,
+  latest,
+}: {
+  onClick: () => void;
+  latest?: boolean;
+}) {
   const { t: localizeUi } = useUiTranslation();
   const guideGenerations = useUIStore((state) => state.guideGenerations);
   const isGuided = useChatStore((state) => guideGenerations && state.hasCurrentInput);
@@ -6287,6 +6306,7 @@ const GuidedRegenerateActionBtn = memo(function GuidedRegenerateActionBtn({ onCl
     <ActionBtn
       icon={<RefreshCw size={MESSAGE_ACTION_ICON_SIZE} />}
       onClick={onClick}
+      shortcut={latest ? buttonShortcut(REGENERATE_KEYS) : undefined}
       title={
         isGuided ? localizeUi("ui.chat.chatmessage.regenerateGuided") : localizeUi("ui.chat.chatmessage.regenerate")
       }
@@ -6308,6 +6328,7 @@ function ActionBtn({
   ariaPressed,
   thinkingAction,
   buttonRef,
+  shortcut,
 }: {
   icon: React.ReactNode;
   onClick: () => void;
@@ -6317,9 +6338,11 @@ function ActionBtn({
   ariaPressed?: boolean;
   thinkingAction?: boolean;
   buttonRef?: React.Ref<HTMLButtonElement>;
+  shortcut?: { label: string; aria: string };
 }) {
   return (
     <MessageActionButton
+      shortcut={shortcut}
       buttonRef={buttonRef}
       icon={icon}
       onClick={onClick}
