@@ -92,7 +92,7 @@ Two more settings sit next to **Injection depth**:
 | Setting | What it does |
 | --- | --- |
 | **Every N messages** | How often the note is sent. 1 (the default) sends it with every reply, and 0 turns it off. With 3, it is sent when the number of your messages in the chat is a multiple of 3, as in SillyTavern. |
-| **Role** | Who the note speaks as. **System** (the default) sends it as an instruction at its depth. **User** or **Assistant** adds it to the end of your message or the character's message at that depth, instead of sending a separate message, because most models expect one system message at the top and your turns and the AI's to alternate. If the message at that depth has the other role, the nearest older message with the chosen role takes it. |
+| **Role** | Who the note speaks as. **System** (the default) sends it as an instruction at its depth. With **Post-processing messages** set to **Apply** (the default in the Model's and preset's generation settings), that instruction goes inside the message it lands after, yours or the character's, so Peek prompt shows it inside a **You** or character message. This is intended; **Don't apply** sends it as its own message instead. **User** or **Assistant** adds it to the end of your message or the character's message at that depth, instead of sending a separate message, because most models expect one system message at the top and your turns and the AI's to alternate. If the message at that depth has the other role, the nearest older message with the chosen role takes it. |
 
 **Peek prompt** shows which message the note went into. See [Peek prompt](../chats/peek-prompt.md).
 

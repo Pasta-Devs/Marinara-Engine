@@ -576,6 +576,12 @@ export function AuthorNotesPanel({ chatId, chatMeta }: { chatId: string; chatMet
       <p className="mt-1 text-[0.5625rem] text-[var(--muted-foreground)]/60">
         {localizeUi("ui.chat.authornotespanel.depth0AfterTheLatestMessage4FourMessages")}
       </p>
+      {/* A System note is merged into the neighbouring message by default, which Peek shows; say so here (QC7 p4-08). */}
+      {role === "system" ? (
+        <p className="mt-0.5 text-[0.5625rem] text-[var(--muted-foreground)]/60">
+          {localizeUi("ui.chat.authornotespanel.roleSystemMerged")}
+        </p>
+      ) : null}
     </>
   );
 }
