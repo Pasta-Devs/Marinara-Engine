@@ -2819,7 +2819,10 @@ export const ChatSidebar = memo(function ChatSidebar() {
             />
             <input
               type="text"
-              placeholder={t(`navigation.chatSidebar.search.${activeTab}`)}
+              // The mode tabs right above say what is searched, so the box just says "Search": "Search conversations"
+              // was cut to "Search conv…" beside the sort on a tablet (QC panel 7, p1-17). Its name keeps the mode.
+              placeholder={localize("Search")}
+              aria-label={t(`navigation.chatSidebar.search.${activeTab}`)}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               onKeyDown={(event) => {
