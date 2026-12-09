@@ -63,7 +63,7 @@ The image model that draws the picture is the one you set under **Before you sta
 
 ## Keep characters consistent
 
-Two settings on the card help characters look the same across pictures. Both start off.
+Two settings on the card help characters look the same across pictures. **Attach Card Appearance** starts on for images, because it adds only text and costs nothing extra. **Send Avatar References** starts off. Marinara turned it on once on Illustrators set up before this default, because an untouched Off could not be told apart from one you chose. If you want it off, turn it off again on the agent or in a chat, and it stays off.
 
 **Attach Card Appearance** adds each visible character's saved appearance text to the image prompt. In a Roleplay chat it is a list with four choices.
 
