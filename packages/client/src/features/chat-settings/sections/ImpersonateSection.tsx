@@ -29,6 +29,7 @@ export function ImpersonateSection({ presets }: ImpersonateSectionProps) {
   const setBlockAgents = useUIStore((state) => state.setImpersonateBlockAgents);
   const publicFaces = useUIStore((state) => state.impersonatePublicFaces);
   const setPublicFaces = useUIStore((state) => state.setImpersonatePublicFaces);
+  const quickRepliesOn = useUIStore((state) => state.showQuickRepliesMenu);
   const impersonateResult = useUIStore((state) => state.impersonateResult);
   const setImpersonateResult = useUIStore((state) => state.setImpersonateResult);
   const openRightPanel = useUIStore((state) => state.openRightPanel);
@@ -159,7 +160,12 @@ export function ImpersonateSection({ presets }: ImpersonateSectionProps) {
 
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)]/60 px-2 pt-2">
             <p className="min-w-0 flex-1 text-[0.65rem] leading-snug text-[var(--muted-foreground)]">
-              {localizeUi("ui.chatSettings.impersonatesection.enableQuickSendInSettingsGeneralInputEditingQuick")}
+              {/* Says what to do only while it is off; on, it says where to change it (panel 7 p10-15). */}
+              {localizeUi(
+                quickRepliesOn
+                  ? "ui.chatSettings.impersonatesection.quickRepliesOnChangeInSettings"
+                  : "ui.chatSettings.impersonatesection.enableQuickSendInSettingsGeneralInputEditingQuick",
+              )}
             </p>
             <button
               type="button"
