@@ -17438,7 +17438,7 @@ input.ov-edhead__title:not(#ov-x) {
 .ov-vw__filter option {
   background: var(--card);
 }
-.ov-prof-star {
+.ov-prof-default {
   display: inline-grid;
   width: 1.75rem;
   height: 1.75rem;
@@ -17446,14 +17446,11 @@ input.ov-edhead__title:not(#ov-x) {
   border-radius: 0.375rem;
   color: var(--ov-dim);
 }
-.ov-prof-star.is-on {
+.ov-prof-default.is-on {
   color: var(--ov-accent-text);
 }
-.ov-prof-star.is-on svg {
-  fill: currentColor;
-}
 @media (hover: hover) {
-  .ov-prof-star:not(.is-on):hover {
+  .ov-prof-default:not(.is-on):hover {
     color: var(--ov-text);
   }
 }
@@ -18103,7 +18100,7 @@ input.ov-edhead__title:not(#ov-x) {
   align-items: center;
 }
 :root[data-overhaul][data-marinara-touch-device="true"]
-  :is(.ov-rpf__swipes > button, .ov-kit-more:not(.ov-card__more), .ov-prof-star):not(#ov-hit) {
+  :is(.ov-rpf__swipes > button, .ov-kit-more:not(.ov-card__more), .ov-prof-default):not(#ov-hit) {
   position: relative;
 }
 :root[data-overhaul][data-marinara-touch-device="true"]
@@ -18111,7 +18108,7 @@ input.ov-edhead__title:not(#ov-x) {
     .ov-rpf__swipes > button,
     .ov-card__more,
     .ov-kit-more,
-    .ov-prof-star,
+    .ov-prof-default,
     .mari-home-widget__drag-handle,
     [data-sonner-toast] [data-close-button]
   ):not(#ov-hit)::after {

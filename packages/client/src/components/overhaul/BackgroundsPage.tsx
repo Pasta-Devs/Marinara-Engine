@@ -339,7 +339,7 @@ export function BackgroundsPage() {
           <span className="ov-card__name-text">{title}</span>
         </button>
         <p className="ov-card__tags">
-          {background.tags.length ? background.tags.map((tag) => `#${tag}`).join(" ") : sourceLabel(background)}
+          {background.tags.length ? background.tags.join(", ") : sourceLabel(background)}
         </p>
       </div>
     );
@@ -827,7 +827,7 @@ function BackgroundTable({
                 <td>{sourceLabel(background)}</td>
                 <td>
                   <span className="ov-table__clip">
-                    {background.tags.length ? background.tags.map((tag) => `#${tag}`).join(" ") : "—"}
+                    {background.tags.length ? background.tags.join(", ") : "—"}
                   </span>
                 </td>
                 <td className="ov-table__more">
@@ -1014,7 +1014,7 @@ function BackgroundDetail({
             </form>
           </div>
         ) : background.tags.length ? (
-          <p className="ov-bglib__meta">{background.tags.map((each) => `#${each}`).join(" ")}</p>
+          <p className="ov-bglib__meta">{background.tags.join(", ")}</p>
         ) : null}
         {versionOf ? (
           <p className="ov-bglib__meta">

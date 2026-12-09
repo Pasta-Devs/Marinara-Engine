@@ -66,7 +66,7 @@ function NewChatsStar({ profile, onSet }: { profile: ChatPreset; onSet: () => vo
   return (
     <button
       type="button"
-      className={cn("ov-prof-star", profile.isActive && "is-on")}
+      className={cn("ov-prof-default", profile.isActive && "is-on")}
       aria-pressed={profile.isActive}
       aria-label={label}
       title={label}
