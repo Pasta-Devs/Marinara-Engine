@@ -1225,8 +1225,11 @@ export const ChatInput = memo(function ChatInput({
         await startImpersonateDraft({ chatId: activeChatId, direction: text, before: typed });
         return;
       }
-      if (!text) return;
-      await runQuickSlashCommand(`/impersonate_post ${text}`, localizeUi("ui.chat.impersonateDraft.failed"));
+      // The direction is optional, as with /impersonate: an empty box lets the model choose.
+      await runQuickSlashCommand(
+        text ? `/impersonate_post ${text}` : "/impersonate_post",
+        localizeUi("ui.chat.impersonateDraft.failed"),
+      );
     },
     [activeChatId, isInputBusy, hasPendingAttachments, runQuickSlashCommand, localizeUi],
   );
@@ -1397,13 +1400,6 @@ export const ChatInput = memo(function ChatInput({
       if (!hasInput) return "Type a direction first.";
       return undefined;
     };
-    const getImpersonateDisabledReason = () => {
-      if (!activeChatId) return "Select or create a chat first.";
-      if (inputBusyReason) return inputBusyReason;
-      if (hasPendingAttachments) return "Clear or post attachments first.";
-      if (!hasInput) return "Type a direction first.";
-      return undefined;
-    };
     if (showQuickReplyPostOnly) {
       actions.push({
         id: "post-only",
@@ -1432,14 +1428,11 @@ export const ChatInput = memo(function ChatInput({
       const defaultResult = impersonateResult === "draft" ? "draft" : "post";
       const otherResult = defaultResult === "draft" ? "post" : "draft";
       const impersonateAction = (result: "post" | "draft", primary: boolean) => {
-        // A draft may start from an empty box; a posted impersonate needs a direction, as before.
-        const needsText = result === "post";
-        const disabledReason = needsText
-          ? getImpersonateDisabledReason()
-          : !activeChatId
-            ? localizeUi("ui.chat.impersonateDraft.noChat")
-            : (inputBusyReason ??
-              (hasPendingAttachments ? localizeUi("ui.chat.impersonateDraft.clearAttachments") : undefined));
+        // The direction is optional for both results, as with /impersonate: the typed text guides the model.
+        const disabledReason = !activeChatId
+          ? localizeUi("ui.chat.impersonateDraft.noChat")
+          : (inputBusyReason ??
+            (hasPendingAttachments ? localizeUi("ui.chat.impersonateDraft.clearAttachments") : undefined));
         return {
           id: primary ? "impersonate" : `impersonate-${result}`,
           label: primary
@@ -1456,7 +1449,7 @@ export const ChatInput = memo(function ChatInput({
               : localizeUi("ui.chat.impersonateDraft.quickPostDescription"),
           // The draft action reads as writing, so the two Impersonate buttons tell apart at a glance.
           icon: result === "draft" ? <PencilLine size="0.875rem" /> : <UserCheck size="0.875rem" />,
-          disabled: !activeChatId || isInputBusy || (needsText && !hasInput) || hasPendingAttachments,
+          disabled: !activeChatId || isInputBusy || hasPendingAttachments,
           disabledReason,
           onSelect: () => handleImpersonateQuickButton(result),
         };

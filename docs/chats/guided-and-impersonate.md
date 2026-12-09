@@ -94,7 +94,7 @@ To choose for one time only, without changing the setting:
 | `/impersonate_draft` | Writes a draft. Also `/impd` and `/imp_draft`. |
 | `/impersonate_post` | Posts the message. Also `/impp` and `/imp_post`. |
 
-The **Quick replies** menu next to **Send** has both as well: **Impersonate** follows the setting and the second action does the other one. A draft can start from an empty box, and the model then picks what you say.
+The **Quick replies** menu next to **Send** has both as well: **Impersonate** follows the setting and the second action does the other one. Both work from an empty box, as `/impersonate` does: the model then picks what you say. Text in the box is used as the direction.
 
 With **Use story choices as direction** on and **Result goes to** set to **Message draft**, clicking a CYOA option writes a draft that uses the option as its direction. The options stay on screen until you send.
 
