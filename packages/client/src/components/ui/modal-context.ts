@@ -7,3 +7,10 @@ import { createContext, useContext } from "react";
 export const InsideModalContext = createContext(false);
 
 export const useInsideModal = () => useContext(InsideModalContext);
+
+/**
+ * True where a Modal should sit in the page instead of floating over it: a Library page's import strip.
+ * The Modal draws its header, content and footer in place, with no backdrop, sheet or focus trap,
+ * and opens its first file input straight away. Dialogs nested inside it float as usual.
+ */
+export const InlineModalContext = createContext(false);

@@ -6,6 +6,8 @@
 // grouped the way you think about the items; the clicked item opens on the
 // right in its usual editor. One Library tab per section, not one per item.
 // ──────────────────────────────────────────────
+import { LibraryImportStrip } from "../layout/ModalRenderer";
+import { InlineModalContext } from "../ui/modal-context";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import {
   CheckSquare,
@@ -172,8 +174,11 @@ export function OvViewer({
   children,
   kit,
   findExtra,
+  headExtra,
 }: {
   kit?: OvViewerKit;
+  /** Under the page head, full width: the import strip (LibraryImportStrip). */
+  headExtra?: ReactNode;
   /** Beside the list's search box (Settings profiles' mode filter). */
   findExtra?: ReactNode;
   title: string;
@@ -268,6 +273,7 @@ export function OvViewer({
           <small>{meta}</small>
           {headActions}
         </header>
+        {headExtra}
       </div>
       <aside className="ov-vw__left" aria-label={title}>
         <ViewerListResizeHandle width={listWidth} />
@@ -619,8 +625,12 @@ export function OvRegexViewer({ children }: { children: ReactNode }) {
       )}
       emptyNew
       emptyDetail={localize("Pick a script on the left, or make a new one.")}
+      headExtra={
+        <InlineModalContext.Provider value>
+          <ImportRegexModal open={importOpen} onClose={() => setImportOpen(false)} onImport={handleImport} />
+        </InlineModalContext.Provider>
+      }
     >
-      <ImportRegexModal open={importOpen} onClose={() => setImportOpen(false)} onImport={handleImport} />
       {regexFolders.fileInput}
       {children}
     </OvViewer>
@@ -953,7 +963,10 @@ export function OvConnectionsViewer({ children }: { children: ReactNode }) {
     <OvViewer
       title={localize("Connections")}
       meta={`${accountCount} ${localize(accountCount === 1 ? "account" : "accounts")} · ${modelCount} ${localize(modelCount === 1 ? "model" : "models")}`}
-      tools={[{ label: localize("Import"), icon: Download, onClick: () => openModal("import-connection") }]}
+      tools={[
+        { label: localize("Import"), icon: Download, onClick: () => openModal("import-connection", { inline: true }) },
+      ]}
+      headExtra={<LibraryImportStrip types={["import-connection"]} />}
       listLabel={localize("Accounts")}
       search={search}
       onSearch={setSearch}

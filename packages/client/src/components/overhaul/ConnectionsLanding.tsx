@@ -4,6 +4,7 @@
 // says which Model each job uses. Model rows open the Model editor; the account name opens
 // the account editor. Add account opens the add window anchored under its button.
 // ──────────────────────────────────────────────
+import { LibraryImportStrip } from "../layout/ModalRenderer";
 import { LibraryHeadActions, importHeadAction, newHeadPrimary } from "./HeadActions";
 import { useMenuKeyboard } from "../../hooks/use-menu-keyboard";
 import { useMemo, useState, type MouseEvent, type ReactNode } from "react";
@@ -1169,7 +1170,7 @@ export function ConnectionsLanding() {
               disabled: allRows.length === 0,
               onSelect: () => void exportConnections(allRows),
             },
-            importHeadAction(localize("Import"), () => openModal("import-connection")),
+            importHeadAction(localize("Import"), () => openModal("import-connection", { inline: true })),
           ]}
           primary={{
             ...newHeadPrimary(localize("New connection"), localize("New"), () =>
@@ -1180,6 +1181,7 @@ export function ConnectionsLanding() {
           }}
         />
       </header>
+      <LibraryImportStrip types={["import-connection"]} />
       <MainLine connectionsList={rows} onJobs={() => openConnectionDetail(JOBS_PAGE_ID)} />
       {showSearch || showKind || showGroup ? (
         <LibraryToolbar

@@ -31,7 +31,7 @@ Bring your SillyTavern data into Marinara Engine. Import one file at a time, or 
 
 Above the buttons, **Tag imported** and **Tag source** (both on by default) add the tags **Imported** and **ST** to what you import. Untick either one to leave that tag off. The window that opens starts with the same choice. Imports keep their own name and description. A regex script is a find-and-replace rule for text. See [Importing and Exporting Character Cards](../characters/import-export.md).
 
-If a character card has a lorebook inside it, the Import Character window asks what to do with it: **Import lorebook** keeps it as a lorebook you can reuse, **Import hidden** keeps it linked to the character but out of the Lorebook list, and **Skip lorebook** imports only the character.
+If a character card has a lorebook inside it, the Import character strip asks what to do with it: **Import lorebook** keeps it as a lorebook you can reuse, **Import hidden** keeps it linked to the character but out of the Lorebook list, and **Skip lorebook** imports only the character.
 
 After a card comes in, its row says what came with it: its regex scripts, its Character's Note (kept as the **Depth Prompt**), lorebook entries moved to the closest place, and its World Info lorebook. A card names its World Info book, and it is linked when a lorebook of that name is here. Otherwise the row names the book. Import it with **Import lorebook (JSON)** and it links to the card then.
 
