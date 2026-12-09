@@ -177,6 +177,15 @@ assert.equal(
   buildCompatibleCharacterExport({ description: "Unchanged", extensions: {} }).data.description,
   "Unchanged",
 );
+{
+  // A sprite set an older import left in the stored card stays home unless this export adds sprites (p10-07).
+  const stale = buildCompatibleCharacterExport({
+    description: "",
+    extensions: { marinara: { sprites: [{ filename: "a.png", data: "data:image/png;base64,AA==" }], spriteCatalog: {} } },
+  }).data.extensions.marinara as Record<string, unknown>;
+  assert.equal(Object.hasOwn(stale, "sprites"), false, "stored embedded sprites are not exported again");
+  assert.equal(Object.hasOwn(stale, "spriteCatalog"), false);
+}
 assert.equal(
   compatibleSpriteSource.extensions.characterSheetImageId,
   "local-gallery-id",

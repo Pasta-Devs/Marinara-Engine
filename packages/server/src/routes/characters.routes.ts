@@ -1051,6 +1051,9 @@ async function readImageAsDataUrl(rootDir: string, filename: string): Promise<Da
   }
 }
 
+/** Sprite files a card export may embed, for the export window's size estimate (catalog.json is not one). */
+const SPRITE_EXPORT_FILE_RE = /\.(png|jpe?g|webp|gif|avif|apng)$/i;
+
 // Pull the avatar off disk for the persona/character row's avatarPath
 // (format: /api/avatars/file/<filename>). Returns null if missing/invalid.
 async function readAvatarDataUrl(avatarPath: string | null | undefined): Promise<DataUrl | null> {
@@ -1551,8 +1554,12 @@ export function buildCompatibleCharacterExport(
       specData.character_book = { ...(book as Record<string, unknown>), name: bookName.slice(prefix.length) };
     }
   }
+  // Sprites travel only when this export adds them: a copy left in the stored card (an older import) stays home.
+  const { sprites: _storedSprites, spriteCatalog: _storedCatalog, ...storedMarinara } = parseCharacterDataRecord(
+    extensions.marinara,
+  );
   extensions.marinara = {
-    ...parseCharacterDataRecord(extensions.marinara),
+    ...storedMarinara,
     exportedBy: MARINARA_EXPORT_MARKER,
     ...(typeof summary === "string" && summary.trim() ? { summary } : {}),
     ...(sprites.length > 0 || spriteCatalog !== undefined
@@ -3716,17 +3723,22 @@ export async function charactersRoutes(app: FastifyInstance) {
   type PersonaExportRow = NonNullable<Awaited<ReturnType<typeof storage.getPersona>>>;
   type CardBulkExportFormat = ExportFormat | "compatible-png";
 
-  /** Builds a Chara Card V2 PNG with the card's avatar and sprites baked in (works for characters and personas). */
+  /**
+   * Builds a Chara Card V2 PNG with the card's avatar baked in (works for characters and personas). Sprites go in
+   * only when asked for: a Compatible card is for other apps, and a sprite set can make it many megabytes (panel 7
+   * p10-07). Native keeps them always.
+   */
   async function buildCardPngBuffer(
     char: CardExportRow,
     budget?: ExportBudget,
+    { includeSprites = false }: { includeSprites?: boolean } = {},
   ): Promise<{ name: string; buffer: Buffer } | { limitExceeded: true }> {
-    const sprites = await readSpritesForId(char.id, true);
+    const sprites = includeSprites ? await readSpritesForId(char.id, true) : [];
     if (!sprites) return { limitExceeded: true };
     const charData = await embedCardReferenceImages(JSON.parse(char.data), budget);
     const v2Envelope = buildCompatibleCharacterExport(charData, sprites, {
       keepOnboarding: true,
-      spriteCatalog: readOptionalSpriteCatalog(char.id),
+      ...(includeSprites ? { spriteCatalog: readOptionalSpriteCatalog(char.id) } : {}),
     });
 
     let pngBuffer: Buffer;
@@ -3781,9 +3793,10 @@ export async function charactersRoutes(app: FastifyInstance) {
     index: number,
     format: CardBulkExportFormat,
     budget: ExportBudget,
+    includeSprites = false,
   ) {
     if (format === "compatible-png") {
-      const built = await buildCardPngBuffer(char, budget);
+      const built = await buildCardPngBuffer(char, budget, { includeSprites });
       if ("buffer" in built) {
         return {
           stem: toSafeExportName(built.name, `character-${index + 1}`),
@@ -3816,11 +3829,12 @@ export async function charactersRoutes(app: FastifyInstance) {
     format: CardBulkExportFormat,
     budget: ExportBudget,
     cardRow?: CardExportRow | null,
+    includeSprites = false,
   ) {
     if (format === "compatible-png") {
       const row = cardRow ?? (await storage.getById(persona.id));
       if (row) {
-        const built = await buildCardPngBuffer(row, budget);
+        const built = await buildCardPngBuffer(row, budget, { includeSprites });
         if ("buffer" in built) {
           return {
             stem: toSafeExportName(built.name, `unnamed-persona-${index + 1}`),
@@ -3878,7 +3892,11 @@ export async function charactersRoutes(app: FastifyInstance) {
   });
 
   app.post("/export-bulk", async (req, reply) => {
-    const { ids, format = "native" } = req.body as { ids?: string[]; format?: CardBulkExportFormat };
+    const {
+      ids,
+      format = "native",
+      includeSprites = false,
+    } = req.body as { ids?: string[]; format?: CardBulkExportFormat; includeSprites?: boolean };
     if (!Array.isArray(ids) || ids.length === 0) {
       return reply.status(400).send({ error: "ids array is required" });
     }
@@ -3903,8 +3921,8 @@ export async function charactersRoutes(app: FastifyInstance) {
     const files = (async function* () {
       for (const [index, card] of cards.entries()) {
         yield card.kind === "persona"
-          ? await personaExportFile(card.row, index, format, exportBudget, card.cardRow)
-          : await characterExportFile(card.row, index, format, exportBudget);
+          ? await personaExportFile(card.row, index, format, exportBudget, card.cardRow, includeSprites === true)
+          : await characterExportFile(card.row, index, format, exportBudget, includeSprites === true);
       }
     })();
     const batch = cards.every((card) => card.kind === "persona") ? "personas" : "characters";
@@ -4110,11 +4128,33 @@ export async function charactersRoutes(app: FastifyInstance) {
 
   // ── Export as PNG ──
 
-  app.get<{ Params: { id: string } }>("/:id/export-png", async (req, reply) => {
+  /** What the sprites would add to a Compatible PNG: the export window shows it next to "Include sprites". */
+  app.get<{ Params: { id: string } }>("/:id/export-png/sprites", async (req, reply) => {
+    const char = await storage.getById(req.params.id);
+    if (!char) return notFound(reply, "Character not found");
+    const dir = spriteDirectory(char.id);
+    let count = 0;
+    let bytes = 0;
+    if (existsSync(dir)) {
+      for (const entry of await readdir(dir).catch(() => [] as string[])) {
+        if (!SPRITE_EXPORT_FILE_RE.test(entry)) continue;
+        try {
+          bytes += (await stat(resolveInside(dir, entry))).size;
+          count += 1;
+        } catch {
+          // A file that vanished or cannot be read is left out, as the export leaves it out.
+        }
+      }
+    }
+    // Base64 inside the PNG text chunk is about a third larger than the files.
+    return { count, bytes: Math.ceil((bytes * 4) / 3) };
+  });
+
+  app.get<{ Params: { id: string }; Querystring: { sprites?: string } }>("/:id/export-png", async (req, reply) => {
     const char = await storage.getById(req.params.id);
     if (!char) return notFound(reply, "Character not found");
 
-    const built = await buildCardPngBuffer(char);
+    const built = await buildCardPngBuffer(char, undefined, { includeSprites: req.query.sprites === "1" });
     if ("limitExceeded" in built) {
       return reply.status(413).send({ error: "Sprite collection exceeds compatible PNG export limits" });
     }
@@ -4460,7 +4500,11 @@ export async function charactersRoutes(app: FastifyInstance) {
   );
 
   app.post("/personas/export-bulk", async (req, reply) => {
-    const { ids, format = "native" } = req.body as { ids?: string[]; format?: CardBulkExportFormat };
+    const {
+      ids,
+      format = "native",
+      includeSprites = false,
+    } = req.body as { ids?: string[]; format?: CardBulkExportFormat; includeSprites?: boolean };
     if (!Array.isArray(ids) || ids.length === 0) {
       return reply.status(400).send({ error: "ids array is required" });
     }
@@ -4478,7 +4522,7 @@ export async function charactersRoutes(app: FastifyInstance) {
     const exportBudget = { remainingBytes: LOREBOOK_EXPORT_IMAGE_MAX_BYTES };
     const files = (async function* () {
       for (const [index, persona] of personas.entries()) {
-        yield await personaExportFile(persona, index, format, exportBudget);
+        yield await personaExportFile(persona, index, format, exportBudget, null, includeSprites === true);
       }
     })();
     const zipPrefix =

@@ -1,9 +1,16 @@
 import { useState, type ReactNode } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { api } from "../../lib/api-client";
 import { useCharacter } from "../../hooks/use-characters";
 import { useLorebooks } from "../../hooks/use-lorebooks";
-import { ExportFormatDialog, type ExportFormatChoice, type ExportFormatNotice } from "../ui/ExportFormatDialog";
+import {
+  ExportFormatDialog,
+  type ExportFormatChoice,
+  type ExportFormatNotice,
+  type ExportFormatOptions,
+  type ExportPngSprites,
+} from "../ui/ExportFormatDialog";
 import { lorebookExportPath, unembeddedExportLorebooks } from "./character-export-lorebooks";
 
 export type CardExportKind = "character" | "persona";
@@ -16,11 +23,16 @@ export function embeddedLorebookIdOf(extensions: unknown): string | null {
 }
 
 /** Downloads a card in the chosen format, the same calls for the editor and the Library card menu. */
-export function downloadCardExport(kind: CardExportKind, cardId: string, format: ExportFormatChoice) {
+export function downloadCardExport(
+  kind: CardExportKind,
+  cardId: string,
+  format: ExportFormatChoice,
+  options?: ExportFormatOptions,
+) {
   if (kind === "persona") {
     void api.download(`/characters/personas/${cardId}/export?format=${format}`);
   } else if (format === "compatible-png") {
-    void api.download(`/characters/${cardId}/export-png`, "character.png");
+    void api.download(`/characters/${cardId}/export-png${options?.includeSprites ? "?sprites=1" : ""}`, "character.png");
   } else {
     void api.download(`/characters/${cardId}/export?format=${format}`);
   }
@@ -55,6 +67,13 @@ export function CardExportDialog({
   const { data: savedCharacter } = useCharacter(
     open && isCharacter && extensions === undefined && cardId ? cardId : null,
   );
+  // What the sprites would add to a Compatible PNG, for the window's "Include sprites" choice (p10-07).
+  const { data: pngSprites } = useQuery({
+    queryKey: ["characters", "export-png-sprites", cardId],
+    queryFn: () => api.get<ExportPngSprites>(`/characters/${cardId}/export-png/sprites`),
+    enabled: open && isCharacter && !!cardId,
+    staleTime: 0,
+  });
   const savedExtensions = (() => {
     if (extensions !== undefined) return extensions;
     const raw = (savedCharacter as { data?: unknown } | undefined)?.data;
@@ -116,11 +135,12 @@ export function CardExportDialog({
       }
       notices={notices}
       showPngOption={isCharacter}
+      pngSprites={pngSprites ?? { count: 0, bytes: 0 }}
       onClose={onClose}
-      onSelect={(format) => {
+      onSelect={(format, options) => {
         if (!cardId) return;
         onClose();
-        downloadCardExport(kind, cardId, format);
+        downloadCardExport(kind, cardId, format, options);
       }}
     />
   );

@@ -1,10 +1,29 @@
+import { useEffect, useId, useState } from "react";
 import { FileJson, ImageDown, Layers, X } from "lucide-react";
 import { Modal } from "./Modal";
+import { Checkbox } from "./Checkbox";
 import { cn } from "../../lib/utils";
 import { SHEET_BUTTON_QUIET, SHEET_BUTTON_SECONDARY } from "./neutral-surface-styles";
 import { useTranslation as useUiTranslation } from "react-i18next";
 
 export type ExportFormatChoice = "native" | "compatible" | "compatible-png";
+
+/** Choices the window adds to a format: whether a Compatible PNG card carries the sprites. */
+export interface ExportFormatOptions {
+  includeSprites: boolean;
+}
+
+/** What the sprites would add to one PNG card. `null` (a batch) offers the choice without a size. */
+export interface ExportPngSprites {
+  count: number;
+  bytes: number;
+}
+
+/** "about 7.5 MB" / "about 320 KB" for the export window. */
+export function formatApproxSize(bytes: number): string {
+  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+}
 
 /** Additional formats a caller can offer next to the standard ones. */
 export interface ExportFormatExtraOption {
@@ -24,7 +43,12 @@ interface ExportFormatDialogProps {
   showPngOption?: boolean;
   extraOptions?: ExportFormatExtraOption[];
   onClose: () => void;
-  onSelect: (format: ExportFormatChoice) => void;
+  onSelect: (format: ExportFormatChoice, options: ExportFormatOptions) => void;
+  /**
+   * With the PNG option: the sprites one card would add, or `null` for a batch. A card with no sprites passes
+   * `{ count: 0 }` and gets no choice. Left out, the window offers no sprite choice.
+   */
+  pngSprites?: ExportPngSprites | null;
   onSelectExtra?: (id: string) => void;
   /** A note under the description about what a format leaves out (e.g. a linked lorebook). */
   notice?: string | null;
@@ -52,8 +76,16 @@ export function ExportFormatDialog({
   onSelectExtra,
   notice,
   notices = [],
+  pngSprites,
 }: ExportFormatDialogProps) {
   const { t: localizeUi } = useUiTranslation();
+  const spritesId = useId();
+  // Off each time the window opens: a Compatible card is for other apps, and sprites can make it many MB (p10-07).
+  const [includeSprites, setIncludeSprites] = useState(false);
+  useEffect(() => {
+    if (open) setIncludeSprites(false);
+  }, [open]);
+  const offerSprites = showPngOption && pngSprites !== undefined && (pngSprites === null || pngSprites.count > 0);
   const resolvedDescription = description ?? localizeUi("ui.modals.export.defaultDescription");
   const resolvedNativeDescription = nativeDescription ?? localizeUi("ui.modals.export.nativeDescription");
   const resolvedCompatibleDescription =
@@ -140,7 +172,11 @@ export function ExportFormatDialog({
                 key={option.id}
                 type="button"
                 onClick={() =>
-                  extraIds.has(option.id) ? onSelectExtra?.(option.id) : onSelect(option.id as ExportFormatChoice)
+                  extraIds.has(option.id)
+                    ? onSelectExtra?.(option.id)
+                    : onSelect(option.id as ExportFormatChoice, {
+                        includeSprites: offerSprites && includeSprites && option.id === "compatible-png",
+                      })
                 }
                 className={cn(
                   "group flex min-h-[8.5rem] flex-col items-start gap-3 rounded-xl border border-[var(--border)] bg-[var(--secondary)]/55 p-4 text-left transition-all",
@@ -160,6 +196,27 @@ export function ExportFormatDialog({
             );
           })}
         </div>
+        {offerSprites ? (
+          <div className="flex items-start gap-2 text-xs leading-relaxed text-[var(--foreground)]" data-export-sprites="">
+            <Checkbox
+              id={spritesId}
+              className="mt-0.5 shrink-0"
+              checked={includeSprites}
+              onChange={(event) => setIncludeSprites(event.target.checked)}
+            />
+            <label htmlFor={spritesId} className="cursor-pointer">
+              {pngSprites
+                ? localizeUi("ui.modals.export.includeSpritesSized", {
+                    count: pngSprites.count,
+                    size: formatApproxSize(pngSprites.bytes),
+                  })
+                : localizeUi("ui.modals.export.includeSprites")}
+              <span className="block text-[0.6875rem] text-[var(--muted-foreground)]">
+                {localizeUi("ui.modals.export.includeSpritesHint")}
+              </span>
+            </label>
+          </div>
+        ) : null}
       </div>
     </Modal>
   );

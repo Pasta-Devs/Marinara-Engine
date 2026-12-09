@@ -828,7 +828,7 @@ export function CharactersPanel() {
   }, []);
 
   const handleExportSelected = useCallback(
-    async (format: ExportFormatChoice, overrideIds?: string[]) => {
+    async (format: ExportFormatChoice, overrideIds?: string[], includeSprites = false) => {
       const ids = overrideIds ?? [...selectedCharacterIds];
       if (ids.length === 0) return;
       setExportDialogOpen(false);
@@ -840,7 +840,10 @@ export function CharactersPanel() {
           const singleId = ids[0]!;
           saveStatus =
             format === "compatible-png"
-              ? await api.download(`/characters/${singleId}/export-png`, "character.png")
+              ? await api.download(
+                  `/characters/${singleId}/export-png${includeSprites ? "?sprites=1" : ""}`,
+                  "character.png",
+                )
               : await api.download(`/characters/${singleId}/export?format=${format}`);
         } else {
           const fallbackName =
@@ -849,7 +852,7 @@ export function CharactersPanel() {
               : format === "compatible"
                 ? "compatible-characters.zip"
                 : "marinara-characters.zip";
-          saveStatus = await api.downloadPost("/characters/export-bulk", { ids, format }, fallbackName);
+          saveStatus = await api.downloadPost("/characters/export-bulk", { ids, format, includeSprites }, fallbackName);
         }
         if (saveStatus === "saved")
           toast.success(
@@ -1998,7 +2001,10 @@ export function CharactersPanel() {
           setExportDialogOpen(false);
           setPendingExportIds(null);
         }}
-        onSelect={(format) => void handleExportSelected(format, pendingExportIds ?? undefined)}
+        pngSprites={null}
+        onSelect={(format, options) =>
+          void handleExportSelected(format, pendingExportIds ?? undefined, options.includeSprites)
+        }
       />
       <CharacterBulkTagsModal
         open={bulkTagsOpen}
