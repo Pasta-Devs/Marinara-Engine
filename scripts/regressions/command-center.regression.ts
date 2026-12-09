@@ -989,7 +989,7 @@ assert.deepEqual(streamingSetting && { tab: streamingSetting.tab, controlId: str
 });
 assert.equal(
   settingsDestinations.find((setting) => setting.controlId === "font-family")?.sectionLabel,
-  "Fonts & Text Size",
+  "Fonts & text size",
 );
 // Tab rows open the tab and nothing else. They used to scroll to a hand-picked
 // "representative" control; the 32 real section rows do that job properly now.
@@ -1698,7 +1698,7 @@ assert.ok(!("mariDetailId" in mariSession));
   // labels and lists real section labels - no ids, no descriptions, no aliases -
   // so it stays small and only ever names things the user can actually see.
   assert.ok(QUICK_ANSWER_SETTINGS_LABELS.includes("General:"), "a real tab label heads its group");
-  assert.ok(QUICK_ANSWER_SETTINGS_LABELS.includes("Backup & Restore"), "a real section label is present");
+  assert.ok(QUICK_ANSWER_SETTINGS_LABELS.includes("Backup & restore"), "a real section label is present");
   assert.ok(
     !QUICK_ANSWER_SETTINGS_LABELS.includes("backup-export"),
     "the internal section id does not leak into the prompt",

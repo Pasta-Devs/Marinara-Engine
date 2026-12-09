@@ -26,7 +26,7 @@ for (const tab of OVERHAUL_SETTINGS_TABS) {
 }
 assert.equal(
   settingsLocationPath("message-buttons", same, overhaulSettingsTabLabelFor("message-buttons")),
-  "Chatting › Message Buttons",
+  "Chatting › Message buttons",
 );
 // The classic layout keeps its own tabs.
 assert.match(settingsLocationPath("message-buttons", same) ?? "", /^Advanced › /u);

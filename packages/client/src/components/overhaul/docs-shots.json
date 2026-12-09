@@ -44,7 +44,7 @@
       "name": "selfie-settings",
       "guide": "conversation/selfies.md",
       "heading": "Selfie settings",
-      "alt": "Illustrator Settings in a Conversation chat's Chat settings, with Generated Selfies on and the selfie settings below it.",
+      "alt": "Illustrator settings in a Conversation chat's Chat settings, with Generated selfies on and the selfie settings below it.",
       "width": 912,
       "height": 1240
     },
@@ -219,8 +219,8 @@
     {
       "name": "chat-branches",
       "guide": "chats/branches.md",
-      "heading": "The Chat Branches section",
-      "alt": "The Chat Branches section of Chat settings.",
+      "heading": "The Chat branches section",
+      "alt": "The Chat branches section of Chat settings.",
       "width": 912,
       "height": 1240
     },
@@ -300,7 +300,7 @@
       "name": "fonts",
       "guide": "appearance/fonts.md",
       "heading": "Choosing an app font",
-      "alt": "Fonts & Text Size in Settings, Appearance.",
+      "alt": "Fonts & text size in Settings, Appearance.",
       "width": 1600,
       "height": 1240
     },
@@ -308,7 +308,7 @@
       "name": "starter-themes",
       "guide": "appearance/custom-css-themes.md",
       "heading": "Starter themes",
-      "alt": "CSS Themes in Settings, Appearance, with the starter themes.",
+      "alt": "CSS themes in Settings, Appearance, with the starter themes.",
       "width": 1600,
       "height": 1240
     },
