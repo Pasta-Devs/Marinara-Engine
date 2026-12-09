@@ -171,7 +171,7 @@ const cases: RegressionCase[] = [
     name: "persona bars use live totals, seed missing state and parse incremental output",
     async run() {
       const bars = [{ name: "Mana", value: 100000, max: 3000000, color: "#123456" }];
-      for (const saved of [null, [{ ...bars[0], value: 43210 }]]) {
+      for (const saved of [null, [{ ...bars[0], value: 43210, max: 4000000, color: "#654321" }]]) {
         const context = makeRegressionAgentContext({
           persona: { name: "Dungeon", personaStats: { enabled: true, bars } },
           gameState: saved ? ({ personaStats: saved } as any) : null,
@@ -184,7 +184,8 @@ const cases: RegressionCase[] = [
           stats: { updates: [{ name: "Mana", value: 40000 }], removed: undefined },
         });
         const text = requestText(capture.calls);
-        assert.match(text, /Mana \(max 3000000, color #123456\)/u);
+        const definition = saved?.[0] ?? bars[0]!;
+        assert.ok(text.includes(`Mana (max ${definition.max}, color ${definition.color})`));
         assert.deepEqual(blockJson(text, "current_game_state").personaStats, saved ?? bars);
         if (saved) assert.doesNotMatch(text, /100000/u, "card starting value must not compete with the live value");
         const batch = makeCapturingProvider("{}");

@@ -3200,7 +3200,11 @@ export function buildLoreBlock(
     if (context.persona.personaStats?.enabled && context.persona.personaStats.bars.length > 0) {
       parts.push(`Configured persona stat bars:`);
       for (const bar of context.persona.personaStats.bars) {
-        parts.push(`- ${bar.name} (max ${bar.max}, color ${bar.color})`);
+        const definition =
+          context.gameState?.personaStats?.find(
+            (saved) => saved.name.trim().toLowerCase() === bar.name.trim().toLowerCase(),
+          ) ?? bar;
+        parts.push(`- ${definition.name} (max ${definition.max}, color ${definition.color})`);
       }
     }
     if (context.persona.rpgStats?.enabled) {

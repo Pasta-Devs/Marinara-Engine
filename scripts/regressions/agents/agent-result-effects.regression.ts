@@ -621,6 +621,15 @@ try {
       run: async () => {
         const tracker = await trackerChat();
         const { deps, patches } = fakeDeps({}, { chatId: tracker.chatId });
+        deps.trackers.personaStats = undefined;
+        await applyAgentResultEffect(result({ type: "persona_stats_update", data: { status: "Resting" } }), deps);
+        assert.equal((await tracker.snapshot()).personaStats, null);
+        assert.equal(playerStatsOf(await tracker.snapshot()).status, "Resting");
+        patches.length = 0;
+        deps.trackers.personaStats = {
+          enabled: true,
+          bars: [{ name: "Energy", value: 100, max: 100, color: "#22c55e" }],
+        };
         for (const data of [
           {},
           { stats: [] },
