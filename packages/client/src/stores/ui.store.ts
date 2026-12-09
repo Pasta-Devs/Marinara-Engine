@@ -763,14 +763,14 @@ export interface UIState {
   showHomeBrowserAddressBar: boolean;
   compactAppHeader: boolean;
   /** Desktop: the top bar spans the whole window above the sidebar and docked windows, which start below it. */
-  pinnedTopBar: boolean;
+  fullWidthTopBar: boolean;
   /** All installed apps start pinned; only explicit hides need to be saved. */
   hiddenHomeTabIds: string[];
   homeTabOrder: string[];
   setHomeTabOrder: (ids: string[]) => void;
   toggleHomeTabPin: (id: string) => void;
   setCompactAppHeader: (compact: boolean) => void;
-  setPinnedTopBar: (pinned: boolean) => void;
+  setFullWidthTopBar: (fullWidth: boolean) => void;
   sidebarOpen: boolean;
   /** Transient: a fight on a board hides the chat list while its screen is up. `sidebarOpen` stays the
    *  player's own choice; what is drawn is `selectSidebarShown`. Opening or closing the list clears it. */
@@ -2128,7 +2128,7 @@ export function pickSyncedSettings(state: UIState) {
     libraryManualOrders: state.libraryManualOrders,
     showHomeBrowserAddressBar: state.showHomeBrowserAddressBar,
     compactAppHeader: state.compactAppHeader,
-    pinnedTopBar: state.pinnedTopBar,
+    fullWidthTopBar: state.fullWidthTopBar,
     hiddenHomeTabIds: state.hiddenHomeTabIds,
     homeTabOrder: state.homeTabOrder,
     sidebarOpen: state.sidebarOpen,
@@ -2701,7 +2701,7 @@ export function pickPersistedUIState(current: UIState) {
     connectionTestFailures: state.connectionTestFailures,
     showHomeBrowserAddressBar: state.showHomeBrowserAddressBar,
     compactAppHeader: state.compactAppHeader,
-    pinnedTopBar: state.pinnedTopBar,
+    fullWidthTopBar: state.fullWidthTopBar,
     hiddenHomeTabIds: state.hiddenHomeTabIds,
     homeTabOrder: state.homeTabOrder,
     sidebarOpen: state.sidebarOpen,
@@ -3003,7 +3003,7 @@ export const useUIStore = create<UIState>()(
         settingsSyncReady: false,
         showHomeBrowserAddressBar: true,
         compactAppHeader: false,
-        pinnedTopBar: false,
+        fullWidthTopBar: false,
         hiddenHomeTabIds: [],
         homeTabOrder: [],
         setHomeTabOrder: (ids) => set({ homeTabOrder: normalizePanelStringArray(ids) }),
@@ -3014,7 +3014,7 @@ export const useUIStore = create<UIState>()(
               : normalizePanelStringArray([...state.hiddenHomeTabIds, id]),
           })),
         setCompactAppHeader: (compactAppHeader) => set({ compactAppHeader }),
-        setPinnedTopBar: (pinnedTopBar) => set({ pinnedTopBar }),
+        setFullWidthTopBar: (fullWidthTopBar) => set({ fullWidthTopBar }),
         sidebarOpen: true,
         sidebarHiddenForFight: false,
         sidebarWidth: 320,
@@ -4353,7 +4353,7 @@ export const useUIStore = create<UIState>()(
           set({
             sidebarSide: "right" as SidebarSide,
             compactAppHeader: false,
-            pinnedTopBar: false,
+            fullWidthTopBar: false,
             trackerPanelEnabled: true,
             trackerPanelOpen: false,
             trackerPanelOpenByChatId: {},

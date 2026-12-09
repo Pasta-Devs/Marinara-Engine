@@ -688,13 +688,13 @@ export function AppShell({
 
   const shellOverlayMode = isMobile;
   // Desktop only: the top bar spans the window above the sidebar and the docks. Phones keep their own shell.
-  const pinnedTopBar = useUIStore((s) => s.pinnedTopBar) && !shellOverlayMode;
-  const pinnedTopBarRef = useRef<HTMLDivElement>(null);
-  // The docked windows start below the pinned bar (readFloatView): tell them when it comes, goes or changes height
+  const fullWidthTopBar = useUIStore((s) => s.fullWidthTopBar) && !shellOverlayMode;
+  const fullWidthTopBarRef = useRef<HTMLDivElement>(null);
+  // The docked windows start below the full-width bar (readFloatView): tell them when it comes, goes or changes height
   // (hidden for a fullscreen Home app), so they move without waiting for a window resize.
   useLayoutEffect(() => {
     const notify = () => window.dispatchEvent(new Event(FLOAT_VIEW_CHANGE_EVENT));
-    const bar = pinnedTopBarRef.current;
+    const bar = fullWidthTopBarRef.current;
     notify();
     if (!bar || typeof ResizeObserver === "undefined") return notify;
     const observer = new ResizeObserver(notify);
@@ -703,7 +703,7 @@ export function AppShell({
       observer.disconnect();
       notify();
     };
-  }, [pinnedTopBar]);
+  }, [fullWidthTopBar]);
   const editorPresentation = useUIStore((s) => s.editorFloat.presentation);
   // Chats and the panels share one sidebar (one sheet on a phone or tablet). An open panel takes Chats' place.
   const oneSidebarPanel = rightPanelOpen ? "right" : sidebarOpen ? "chats" : null;
@@ -1565,7 +1565,7 @@ export function AppShell({
       data-chat-surface-active={chatSurfaceActive ? "true" : undefined}
       className={cn(
         "mari-app mari-app-background-paint fixed inset-0 flex overflow-hidden",
-        pinnedTopBar && "flex-col",
+        fullWidthTopBar && "flex-col",
         showAmbientDecor && "retro-scanlines noise-bg geometric-grid",
       )}
       style={
@@ -1577,17 +1577,17 @@ export function AppShell({
           : undefined
       }
     >
-      {pinnedTopBar && (
-        <div ref={pinnedTopBarRef} data-pinned-top-bar="" className="relative z-20 flex-shrink-0">
+      {fullWidthTopBar && (
+        <div ref={fullWidthTopBarRef} data-full-width-top-bar="" className="relative z-20 flex-shrink-0">
           <TopBar mobileTopbarNavigation={false} />
         </div>
       )}
-      {/* Pinned, the bar takes the first row and the rest of the shell its own row below. Otherwise this wrapper is
+      {/* Full width, the bar takes the first row and the rest of the shell its own row below. Otherwise this wrapper is
           not drawn (contents), so the shell lays out as one row as before; it is always there, so turning the pin on
           or off never remounts the chat or an open editor. */}
       <div
         data-component="ShellRow"
-        className={pinnedTopBar ? "relative flex min-h-0 flex-1 overflow-hidden" : "contents"}
+        className={fullWidthTopBar ? "relative flex min-h-0 flex-1 overflow-hidden" : "contents"}
       >
         {/* Y2K decorative stars */}
         {showAmbientDecor && (
@@ -1628,7 +1628,7 @@ export function AppShell({
             shellOverlayMode && hasDetailView && "z-50",
           )}
         >
-          {!pinnedTopBar && <TopBar mobileTopbarNavigation={shellOverlayMode} />}
+          {!fullWidthTopBar && <TopBar mobileTopbarNavigation={shellOverlayMode} />}
           <div className="mari-app-background-paint relative flex flex-1 flex-col overflow-hidden">
             {/* Browser — kept mounted once opened so state persists across close/reopen */}
             <MountOnceWhenOpened open={botBrowserOpen} overlay>

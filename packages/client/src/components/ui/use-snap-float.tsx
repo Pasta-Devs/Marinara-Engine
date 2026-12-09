@@ -263,12 +263,12 @@ const SETTLE_MS = 200;
 
 export const floatRemPx = () => parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
 
-/** AppShell sends it when the pinned top bar comes, goes or changes height: the docks start below it. */
+/** AppShell sends it when the full-width top bar comes, goes or changes height: the docks start below it. */
 export const FLOAT_VIEW_CHANGE_EVENT = "mari:float-view-change";
 
 /**
- * The viewport, and the bottom of the app's top bar, which the whole-screen zone stays below. While the bar is pinned
- * across the window (AppShell), the side docks start below it too.
+ * The viewport, and the bottom of the app's top bar, which the whole-screen zone stays below. While the bar spans
+ * the whole window (AppShell), the side docks start below it too.
  */
 export const readFloatView = (): FloatView => {
   const bar = document.querySelector('[data-component="TopBar"]');
@@ -277,7 +277,7 @@ export const readFloatView = (): FloatView => {
     width: window.innerWidth,
     height: window.innerHeight,
     top,
-    ...(bar?.closest("[data-pinned-top-bar]") ? { dockTop: top } : {}),
+    ...(bar?.closest("[data-full-width-top-bar]") ? { dockTop: top } : {}),
   };
 };
 

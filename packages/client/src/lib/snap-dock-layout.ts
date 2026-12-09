@@ -37,7 +37,7 @@ export interface FloatView {
   height: number;
   /** The bottom of the app's top bar: the top zone starts below it. */
   top?: number;
-  /** Where the side docks start: the top bar's bottom while it is pinned across the window, else the screen's top. */
+  /** Where the side docks start: the top bar's bottom while it spans the whole window, else the screen's top. */
   dockTop?: number;
 }
 

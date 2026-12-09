@@ -899,14 +899,14 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     kind: "Toggle",
   },
   {
-    id: "pinned-top-bar",
+    id: "full-width-top-bar",
     sectionId: "app-style",
-    labelKey: "settings.appearance.pinnedTopBar",
-    label: "Pin the top bar",
+    labelKey: "settings.appearance.fullWidthTopBar",
+    label: "Full-width top bar",
     description:
-      "Keep the top bar across the whole window on desktop. The sidebar and docked windows start below it, so its buttons never move.",
-    descriptionKey: "settings.appearance.pinnedTopBarHelp",
-    aliases: ["header", "top bar", "pin", "full width", "dock", "navigation"],
+      "On desktop, the top bar spans the whole window. The sidebar and docked windows start below it, so its buttons stay put when a window docks.",
+    descriptionKey: "settings.appearance.fullWidthTopBarHelp",
+    aliases: ["header", "top bar", "full width", "wide", "dock", "navigation"],
     kind: "Toggle",
   },
   {
