@@ -709,7 +709,8 @@ assert.match(
 );
 assert.match(
   appShellSource,
-  /right: `calc\(\$\{rightPanelOpen \? liveRightPanelWidth : 0\}px \+ var\(\$\{CS_DOCK_COVER_PROPERTY\}, 0px\)\)`/u,
+  // Docked floating windows (the right dock column) add their width too.
+  /right: `calc\(\$\{\(rightPanelOpen \? liveRightPanelWidth : 0\) \+ rightDockWidth\}px \+ var\(\$\{CS_DOCK_COVER_PROPERTY\}, 0px\)\)`/u,
   "the right-side Trackers Panel should stay outside the open settings panel and a docked Chat settings pane",
 );
 assert.doesNotMatch(

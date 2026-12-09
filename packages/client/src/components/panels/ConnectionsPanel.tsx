@@ -603,7 +603,10 @@ export function ConnectionsPanel() {
     }
   }, [current, wide]);
 
-  const exportConnections = async (connectionsToExport: ConnectionRowData[]) => {
+  const exportConnections = async (
+    connectionsToExport: ConnectionRowData[],
+    options?: { includeUnreferencedAccounts?: boolean },
+  ) => {
     if (connectionsToExport.length === 0) return;
 
     const confirmed = await showConfirmDialog({
@@ -614,9 +617,16 @@ export function ConnectionsPanel() {
     });
     if (!confirmed) return;
 
+    const selectedAccountIds = new Set(
+      connectionsToExport.map((row) => row.accountId).filter((id): id is string => Boolean(id)),
+    );
+    const accountsToExport = options?.includeUnreferencedAccounts
+      ? (accounts ?? [])
+      : (accounts ?? []).filter((account) => selectedAccountIds.has(account.id));
+
     const envelope = createConnectionExportEnvelope(
       connectionsToExport as ConnectionTransferRow[],
-      accounts ?? [],
+      accountsToExport,
       featureModels ?? {},
     );
     const saveStatus =
@@ -1186,7 +1196,7 @@ export function ConnectionsPanel() {
               label: t("connections.list.exportAll"),
               icon: <Upload size="0.75rem" />,
               disabled: connectionsList.length === 0,
-              onSelect: () => void exportConnections(connectionsList),
+              onSelect: () => void exportConnections(connectionsList, { includeUnreferencedAccounts: true }),
             },
             ...(!wide
               ? SORT_OPTIONS.map(([value, key]) => ({

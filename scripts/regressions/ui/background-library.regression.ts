@@ -15,6 +15,7 @@ import {
   backgroundDisplayTitle,
   backgroundVersionGroups,
 } from "../../../packages/client/src/lib/background-version-label.js";
+import { cycleTagFilter, matchesTagFilter } from "../../../packages/client/src/lib/tag-filter.js";
 
 const backgroundOrganization = normalizeBackgroundLibraryOrganization({
   folders: [
@@ -82,6 +83,53 @@ assert.deepEqual(
   }).map((background) => background.id),
   ["game:backgrounds:modern:city-night", "user:forest.jpg"],
 );
+assert.deepEqual(
+  filterAndSortBackgrounds(backgroundLibraryFixtures, {
+    search: "",
+    includedTags: ["nature", "day"],
+    tagMode: "all",
+    sort: "name-asc",
+  }).map((background) => background.id),
+  ["user:forest.jpg"],
+);
+assert.deepEqual(
+  filterAndSortBackgrounds(backgroundLibraryFixtures, {
+    search: "",
+    includedTags: ["nature", "night"],
+    tagMode: "all",
+    sort: "name-asc",
+  }).map((background) => background.id),
+  [],
+);
+assert.deepEqual(
+  filterAndSortBackgrounds(backgroundLibraryFixtures, {
+    search: "",
+    includedTags: ["nature", "night"],
+    tagMode: "any",
+    sort: "name-asc",
+  }).map((background) => background.id),
+  ["game:backgrounds:modern:city-night", "user:forest.jpg"],
+);
+assert.deepEqual(
+  filterAndSortBackgrounds(backgroundLibraryFixtures, {
+    search: "",
+    includedTags: [],
+    excludedTags: ["night"],
+    tagMode: "all",
+    sort: "name-asc",
+  }).map((background) => background.id),
+  ["user:forest.jpg"],
+);
+const step1 = cycleTagFilter("Fantasy", [], []);
+assert.deepEqual(step1, { included: ["Fantasy"], excluded: [] });
+const step2 = cycleTagFilter("fantasy", step1.included, step1.excluded);
+assert.deepEqual(step2, { included: [], excluded: ["fantasy"] });
+const step3 = cycleTagFilter("FANTASY", step2.included, step2.excluded);
+assert.deepEqual(step3, { included: [], excluded: [] });
+assert.equal(matchesTagFilter(["Fantasy", "RPG"], ["fantasy", "rpg"], [], "all"), true);
+assert.equal(matchesTagFilter(["Fantasy"], ["fantasy", "rpg"], [], "all"), false);
+assert.equal(matchesTagFilter(["Fantasy"], ["fantasy", "rpg"], [], "any"), true);
+assert.equal(matchesTagFilter(["Fantasy", "Horror"], ["fantasy"], ["horror"], "all"), false);
 assert.equal(({} as { tags?: string[] }).tags, undefined, "Background metadata must not mutate Object.prototype");
 
 // Names are shown without the file extension, and a version reads as its picture and what it shows (QC: the picker

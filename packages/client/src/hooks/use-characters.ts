@@ -87,6 +87,7 @@ export const characterKeys = {
       excludeTags?: string[];
       folder?: string;
       tagMatch?: "all";
+      tagMode?: "all" | "any";
       untagged?: boolean;
       searchIn?: "names" | "descriptions";
     } = {},
@@ -152,8 +153,9 @@ export function useCharacterPages(options: {
   search?: string;
   sort?: string;
   favoriteFilter?: string;
-  /** Any of these tags. Sent to the server so filters cover cards that are not loaded yet. */
+  /** Included tags. Sent to the server so filters cover cards that are not loaded yet. */
   tags?: string[];
+  tagMode?: "all" | "any";
   excludeTags?: string[];
   /** A folder id, or "none" for cards that are in no folder. */
   folder?: string;
@@ -176,6 +178,7 @@ export function useCharacterPages(options: {
   return useInfiniteQuery({
     queryKey: characterKeys.page(includeBuiltIn, search, sort, favoriteFilter, {
       tags: options.tags,
+      tagMode: options.tagMode,
       excludeTags: options.excludeTags,
       folder: options.folder,
       tagMatch: options.tagMatch,
@@ -193,6 +196,7 @@ export function useCharacterPages(options: {
       if (sort) params.set("sort", sort);
       if (favoriteFilter) params.set("favoriteFilter", favoriteFilter);
       for (const tag of options.tags ?? []) params.append("tag", tag);
+      if (options.tagMode) params.set("tagMode", options.tagMode);
       for (const tag of options.excludeTags ?? []) params.append("excludeTag", tag);
       if (options.folder) params.set("folder", options.folder);
       if (options.tagMatch) params.set("tagMatch", options.tagMatch);
@@ -213,6 +217,7 @@ export function useCharacterPanelCatalog(options: {
   sort: string;
   favoriteFilter: string;
   tags: string[];
+  tagMode?: "all" | "any";
   excludeTags: string[];
   /** A folder id or several comma-separated (their own cards), "none" (cards in no folder) or "any". */
   folder: string;
@@ -226,6 +231,7 @@ export function useCharacterPanelCatalog(options: {
       if (options.sort) params.set("sort", options.sort);
       if (options.favoriteFilter) params.set("favoriteFilter", options.favoriteFilter);
       for (const tag of options.tags) params.append("tag", tag);
+      if (options.tagMode) params.set("tagMode", options.tagMode);
       for (const tag of options.excludeTags) params.append("excludeTag", tag);
       return api.get<CharacterCatalogSummaryPage>(`/characters/catalog?${params.toString()}`, { signal });
     },

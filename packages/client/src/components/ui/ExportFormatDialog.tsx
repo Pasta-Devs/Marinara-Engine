@@ -41,10 +41,10 @@ export interface ExportFormatNotice {
 export function ExportFormatDialog({
   open,
   title,
-  description = "Choose how Marinara should package this export.",
-  nativeDescription = "Keeps Marinara-specific fields, folders, metadata, and import fidelity.",
-  compatibleDescription = "Uses folderless, platform-friendly JSON where possible for tools like SillyTavern and Chub.",
-  pngDescription = "Chara Card V2 PNG with the avatar baked in — works in SillyTavern, Chub, and Risu.",
+  description,
+  nativeDescription,
+  compatibleDescription,
+  pngDescription,
   showPngOption = false,
   extraOptions = [],
   onClose,
@@ -54,16 +54,38 @@ export function ExportFormatDialog({
   notices = [],
 }: ExportFormatDialogProps) {
   const { t: localizeUi } = useUiTranslation();
+  const resolvedDescription = description ?? localizeUi("ui.modals.export.defaultDescription");
+  const resolvedNativeDescription = nativeDescription ?? localizeUi("ui.modals.export.nativeDescription");
+  const resolvedCompatibleDescription =
+    compatibleDescription ?? localizeUi("ui.modals.export.compatibleJsonDescription");
+  const resolvedPngDescription = pngDescription ?? localizeUi("ui.modals.export.compatiblePngDescription");
   const options: Array<{
     id: ExportFormatChoice | string;
     label: string;
     icon: typeof Layers;
     description: string;
   }> = [
-    { id: "native", label: "Marinara Native", icon: Layers, description: nativeDescription },
-    { id: "compatible", label: "Compatible JSON", icon: FileJson, description: compatibleDescription },
+    {
+      id: "native",
+      label: localizeUi("ui.modals.export.nativeLabel"),
+      icon: Layers,
+      description: resolvedNativeDescription,
+    },
+    {
+      id: "compatible",
+      label: localizeUi("ui.modals.export.compatibleJsonLabel"),
+      icon: FileJson,
+      description: resolvedCompatibleDescription,
+    },
     ...(showPngOption
-      ? [{ id: "compatible-png" as const, label: "Compatible PNG Card", icon: ImageDown, description: pngDescription }]
+      ? [
+          {
+            id: "compatible-png" as const,
+            label: localizeUi("ui.modals.export.compatiblePngLabel"),
+            icon: ImageDown,
+            description: resolvedPngDescription,
+          },
+        ]
       : []),
     ...extraOptions,
   ];
@@ -85,7 +107,7 @@ export function ExportFormatDialog({
       }
     >
       <div className="space-y-4">
-        <p className="text-xs leading-relaxed text-[var(--muted-foreground)]">{description}</p>
+        <p className="text-xs leading-relaxed text-[var(--muted-foreground)]">{resolvedDescription}</p>
         {[...(notice ? [{ id: "notice", text: notice } as ExportFormatNotice] : []), ...notices].map((entry) => (
           <div
             key={entry.id}

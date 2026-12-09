@@ -1,5 +1,7 @@
 import { useLibraryFolderDrag } from "../../hooks/use-library-folder-drag";
 import { useLibraryOrder } from "../../hooks/use-library-order";
+import { TagFilterActiveChips, TagFilterPicker } from "../ui/TagFilterPicker";
+import { matchesTagFilter, type TagMatchMode } from "../../lib/tag-filter";
 // ──────────────────────────────────────────────
 // Panel: User Personas
 // ──────────────────────────────────────────────
@@ -27,15 +29,12 @@ import {
   User,
   VenetianMask,
   Camera,
-  ChevronDown,
   ChevronRight,
   Copy,
-  X,
   Check,
   FolderInput,
   FolderPlus,
   UserMinus,
-  Tag,
   Bot,
   Hash,
 } from "lucide-react";
@@ -59,6 +58,8 @@ import { useTouchFolderDrag } from "../../hooks/use-touch-folder-drag";
 import { cn, getAvatarCropStyle } from "../../lib/utils";
 import { api } from "../../lib/api-client";
 import { EXPORT_FAILED_TOAST_ID } from "../../lib/file-download";
+import { ExportFormatDialog, type ExportFormatChoice } from "../ui/ExportFormatDialog";
+import { CharacterExportPicker, ImportExportModal } from "../modals/ImportExportModal";
 import { SelectionActionBar } from "../ui/SelectionActionBar";
 import { SmoothFolderContent } from "../ui/SmoothFolderContent";
 import { buildFolderCollapseActions, LibraryToolbar, useFolderExpansion } from "../ui/LibraryToolbar";
@@ -162,13 +163,17 @@ export function PersonasPanel() {
   const [avatarTargetId, setAvatarTargetId] = useState<string | null>(null);
   const [sort, setSort] = useState<SortOption>("name-asc");
   const [search, setSearch] = useState("");
-  const [activeTag, setActiveTag] = useState<string | null>(null);
-  const [tagsExpanded, setTagsExpanded] = useState(false);
+  const [includedTags, setIncludedTags] = useState<string[]>([]);
+  const [excludedTags, setExcludedTags] = useState<string[]>([]);
+  const [tagMode, setTagMode] = useState<TagMatchMode>("all");
   const [selectionMode, setSelectionMode] = useState(false);
   const [selectedPersonaIds, setSelectedPersonaIds] = useState<Set<string>>(new Set());
   const [exportingSelected, setExportingSelected] = useState(false);
+  const [exportDialogOpen, setExportDialogOpen] = useState(false);
+  const [importExportOpen, setImportExportOpen] = useState(false);
+  const [pendingExportIds, setPendingExportIds] = useState<string[] | null>(null);
   const [movingSelected, setMovingSelected] = useState(false);
-  const clientOnlyPersonaFilterActive = activeTag !== null;
+  const clientOnlyPersonaFilterActive = includedTags.length > 0 || excludedTags.length > 0;
   const [completeFilteredPersonas, setCompleteFilteredPersonas] = useState<Persona[] | null>(null);
   const [completePersonasLoading, setCompletePersonasLoading] = useState(false);
   const serverSearch = useMemo(() => parseCardLibrarySearchQuery(search).text, [search]);
@@ -281,12 +286,13 @@ export function PersonasPanel() {
           const newTags = p.tags.filter((t) => t !== tag);
           await updatePersona.mutateAsync({ id: p.id, tags: newTags });
         }
-        if (activeTag === tag) setActiveTag(null);
+        setIncludedTags((prev) => prev.filter((item) => item !== tag));
+        setExcludedTags((prev) => prev.filter((item) => item !== tag));
       } catch {
         toast.error(localizeUi("ui.panels.personaspanel.failedToRemoveTagFromSomePersonas"));
       }
     },
-    [sort, updatePersona, activeTag, localizeUi],
+    [sort, updatePersona, localizeUi],
   );
 
   const personaMap = useMemo(() => {
@@ -538,12 +544,12 @@ export function PersonasPanel() {
         query,
       );
     });
-    // Filter by active tag
-    if (activeTag) {
-      arr = arr.filter((p) => p.tags.includes(activeTag));
+    // Filter by included/excluded tags
+    if (includedTags.length > 0 || excludedTags.length > 0) {
+      arr = arr.filter((p) => matchesTagFilter(p.tags, includedTags, excludedTags, tagMode));
     }
     return arr;
-  }, [personas, search, activeTag]);
+  }, [personas, search, includedTags, excludedTags, tagMode]);
 
   const listBySort = useMemo(() => {
     const arr = [...filteredList];
@@ -584,7 +590,7 @@ export function PersonasPanel() {
   // Only the root cards near the viewport are in the DOM; a dragged card stays mounted (see PanelVirtualList).
   const draggedRootIndex = draggedPersonaId ? visibleRootPersonas.findIndex((p) => p.id === draggedPersonaId) : -1;
   const personaOrder = useMemo(() => new Map(list.map((persona, index) => [persona.id, index])), [list]);
-  const folderFilterActive = search.trim().length > 0 || activeTag !== null;
+  const folderFilterActive = search.trim().length > 0 || includedTags.length > 0 || excludedTags.length > 0;
   // A folder counts the personas in it and in its subfolders, once each; while filtering, the matching ones.
   const folderCounts = useMemo(
     () =>
@@ -640,31 +646,48 @@ export function PersonasPanel() {
     });
   }, []);
 
-  const handleExportSelected = useCallback(async () => {
-    if (selectedPersonaIds.size === 0) return;
-    setExportingSelected(true);
-    try {
-      const saveStatus = await api.downloadPost(
-        "/characters/personas/export-bulk",
-        { ids: [...selectedPersonaIds], format: "native" },
-        "marinara-personas.zip",
-      );
-      if (saveStatus === "saved")
-        toast.success(
-          localizeUi("ui.panels.personaspanel.exportedValue1PersonaValue2", {
-            value1: selectedPersonaIds.size,
-            value2: selectedPersonaIds.size === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-          }),
+  const handleExportSelected = useCallback(
+    async (format: ExportFormatChoice, overrideIds?: string[]) => {
+      const ids = overrideIds ?? [...selectedPersonaIds];
+      if (ids.length === 0) return;
+      setExportDialogOpen(false);
+      setPendingExportIds(null);
+      setExportingSelected(true);
+      try {
+        let saveStatus: string;
+        if (ids.length === 1) {
+          const singleId = ids[0]!;
+          saveStatus =
+            format === "compatible-png"
+              ? await api.download(`/characters/${singleId}/export-png`, "persona.png")
+              : await api.download(`/characters/personas/${singleId}/export?format=${format}`);
+        } else {
+          const fallbackName =
+            format === "compatible-png"
+              ? "compatible-png-personas.zip"
+              : format === "compatible"
+                ? "compatible-personas.zip"
+                : "marinara-personas.zip";
+          saveStatus = await api.downloadPost("/characters/personas/export-bulk", { ids, format }, fallbackName);
+        }
+        if (saveStatus === "saved")
+          toast.success(
+            localizeUi("ui.panels.personaspanel.exportedValue1PersonaValue2", {
+              value1: ids.length,
+              value2: ids.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
+            }),
+          );
+      } catch (error) {
+        toast.error(
+          error instanceof Error ? error.message : localizeUi("ui.panels.personaspanel.failedToExportPersonas"),
+          { id: EXPORT_FAILED_TOAST_ID },
         );
-    } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : localizeUi("ui.panels.personaspanel.failedToExportPersonas"),
-        { id: EXPORT_FAILED_TOAST_ID },
-      );
-    } finally {
-      setExportingSelected(false);
-    }
-  }, [selectedPersonaIds, localizeUi]);
+      } finally {
+        setExportingSelected(false);
+      }
+    },
+    [selectedPersonaIds, localizeUi],
+  );
 
   const handleDeleteSelected = useCallback(async () => {
     const ids = [...selectedPersonaIds];
@@ -1084,9 +1107,10 @@ export function PersonasPanel() {
           onClick: handleCreate,
         }}
         importAction={{
-          label: localizeUi("ui.panels.personaspanel.importPersonas"),
-          title: localizeUi("ui.chat.chatbranchselector.import"),
-          onClick: () => openModal("import-persona"),
+          label: localizeUi("ui.modals.importExport.personasTitle"),
+          title: localizeUi("ui.modals.importExport.personasTitle"),
+          unified: true,
+          onClick: () => setImportExportOpen(true),
         }}
         select={{
           active: selectionMode,
@@ -1131,63 +1155,31 @@ export function PersonasPanel() {
       >
         {allTags.length > 0 && (
           <div className="flex flex-wrap gap-1">
-            <button
-              onClick={() => setTagsExpanded(!tagsExpanded)}
-              className={cn(
-                "mari-chrome-control mari-chrome-control--compact",
-                activeTag && "mari-chrome-control--selected",
-              )}
-            >
-              <Tag size="0.625rem" />
-              {localizeUi("ui.panels.backgroundpicker.tagsValue1", { value1: allTags.length })}
-              <ChevronDown size="0.625rem" className={cn("transition-transform", tagsExpanded && "rotate-180")} />
-            </button>
+            <TagFilterPicker
+              tags={allTags}
+              includedTags={includedTags}
+              excludedTags={excludedTags}
+              matchMode={tagMode}
+              onChange={(next) => {
+                setIncludedTags(next.includedTags);
+                setExcludedTags(next.excludedTags);
+              }}
+              onMatchModeChange={setTagMode}
+              onDeleteTag={handleDeleteTag}
+              triggerData={{ "data-persona-tag-filter-trigger": "" }}
+            />
           </div>
         )}
 
-        {allTags.length > 0 && tagsExpanded && (
-          <div className="flex flex-wrap gap-1">
-            {activeTag && (
-              <button
-                onClick={() => setActiveTag(null)}
-                className="mari-chrome-control mari-chrome-control--compact mari-chrome-control--danger"
-              >
-                <X size="0.5rem" /> {localizeUi("lorebook.editor.batch.clear")}
-              </button>
-            )}
-            {allTags.map((tag) => (
-              <div
-                key={tag}
-                role="button"
-                tabIndex={0}
-                onClick={() => setActiveTag(activeTag === tag ? null : tag)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    setActiveTag(activeTag === tag ? null : tag);
-                  }
-                }}
-                className={cn(
-                  "mari-chrome-control mari-chrome-control--compact group/tag cursor-pointer",
-                  activeTag === tag && "mari-chrome-control--selected",
-                )}
-              >
-                {tag}
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleDeleteTag(tag);
-                  }}
-                  className="ml-0.5 rounded-full p-0.5 transition-colors hover:bg-[var(--destructive)]/20 hover:text-[var(--destructive)]"
-                  title={localizeUi("ui.panels.characterspanel.deleteTagValue1", { value1: tag })}
-                >
-                  <X size="0.5rem" />
-                </button>
-              </div>
-            ))}
-          </div>
-        )}
+        <TagFilterActiveChips
+          includedTags={includedTags}
+          excludedTags={excludedTags}
+          matchMode={tagMode}
+          onChange={(next) => {
+            setIncludedTags(next.includedTags);
+            setExcludedTags(next.excludedTags);
+          }}
+        />
       </LibraryToolbar>
 
       {/* Hidden file input for avatar uploads */}
@@ -1468,6 +1460,14 @@ export function PersonasPanel() {
         <SelectionActionBar
           placement="panel"
           selectedCount={selectedPersonaIds.size}
+          allSelected={list.length > 0 && list.every((persona) => selectedPersonaIds.has(persona.id))}
+          onToggleSelectAll={() => {
+            if (list.length > 0 && list.every((persona) => selectedPersonaIds.has(persona.id))) {
+              setSelectedPersonaIds(new Set());
+            } else {
+              setSelectedPersonaIds(new Set(list.map((persona) => persona.id)));
+            }
+          }}
           extraAction={
             <button
               type="button"
@@ -1480,11 +1480,52 @@ export function PersonasPanel() {
               {localizeUi("lorebook.editor.batch.move")}
             </button>
           }
-          onExport={() => void handleExportSelected()}
+          onExport={() => {
+            setPendingExportIds(null);
+            setExportDialogOpen(true);
+          }}
           onDelete={handleDeleteSelected}
+          onDone={exitSelectionMode}
           exporting={exportingSelected}
         />
       )}
+      <ImportExportModal
+        open={importExportOpen}
+        onClose={() => setImportExportOpen(false)}
+        title={localizeUi("ui.modals.importExport.personasTitle")}
+        importDescription={localizeUi("ui.modals.importExport.personasImportDescription")}
+        exportDescription={localizeUi("ui.modals.importExport.personasExportDescription")}
+        exportEmpty={false}
+        renderExportPicker={({ selectedIds, toggleId, pickGroup, setSelectedIds }) => (
+          <CharacterExportPicker
+            kind="persona"
+            selectedIds={selectedIds}
+            toggleId={toggleId}
+            pickGroup={pickGroup}
+            setSelectedIds={setSelectedIds}
+          />
+        )}
+        onImport={() => openModal("import-persona")}
+        onExport={(ids) => {
+          setPendingExportIds(ids);
+          setExportDialogOpen(true);
+        }}
+        exporting={exportingSelected}
+      />
+      <ExportFormatDialog
+        open={exportDialogOpen}
+        title={localizeUi("ui.personas.personaeditor.exportPersona_ae29ab5")}
+        description={localizeUi(
+          "ui.personas.personaeditor.nativeKeepsMarinaraPersonaMetadataSpritesAndAttachedLorebooks",
+        )}
+        compatibleDescription={localizeUi("ui.modals.export.personaCompatibleDescription")}
+        showPngOption
+        onClose={() => {
+          setExportDialogOpen(false);
+          setPendingExportIds(null);
+        }}
+        onSelect={(format) => void handleExportSelected(format, pendingExportIds ?? undefined)}
+      />
     </div>
   );
 }

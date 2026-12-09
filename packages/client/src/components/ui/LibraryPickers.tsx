@@ -225,6 +225,7 @@ export function LorebookPickerWindow({
       items={items}
       folders={folders}
       selectedIds={selectedIds}
+      showSelectedPills
       onToggle={onToggle}
       onAdd={onAdd}
       onClose={onClose}

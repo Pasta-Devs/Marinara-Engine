@@ -3621,7 +3621,7 @@ function SectionNameInput({ value, onCommit }: { value: string; onCommit: (v: st
           (e.target as HTMLInputElement).blur();
         }
       }}
-      className="mari-editor-field flex-1 px-2.5 py-1.5 text-xs"
+      className="mari-editor-field min-w-0 flex-1 px-2.5 py-1.5 text-xs"
       placeholder={localizeUi("ui.presets.sectionnameinput.sectionName")}
     />
   );

@@ -193,6 +193,8 @@ export interface STCharacterImportOptions {
    * "merge" (default) keeps yours and brings in the author's changes, "card" takes the card's, "mine" keeps yours.
    */
   creatorNotes?: CreatorNotesUpdate;
+  /** Which card library the imported card lands in (defaults to "character"). */
+  library?: "character" | "persona";
 }
 
 /** A character in the library that an imported card may be a newer release of. */
@@ -508,7 +510,7 @@ export async function importSTCharacter(raw: Record<string, unknown>, db: DB, op
 
   let character: unknown;
   try {
-    character = await storage.create(data, avatarPath, importTimestamps);
+    character = await storage.create(data, avatarPath, importTimestamps, null, options?.library);
   } catch (err) {
     // The picture was saved first; without a character it would stay behind as an orphan file.
     await removeUnusedImportedAvatar(db, avatarPath);
@@ -850,17 +852,22 @@ export type CharacterMatchCandidates = Array<{
   updatedAt: string;
 }>;
 
-export async function loadCharacterMatchCandidates(db: DB): Promise<CharacterMatchCandidates> {
+export async function loadCharacterMatchCandidates(
+  db: DB,
+  library?: "character" | "persona",
+): Promise<CharacterMatchCandidates> {
   const rows = await db
     .select({
       id: charactersTable.id,
       data: charactersTable.data,
       avatarPath: charactersTable.avatarPath,
       updatedAt: charactersTable.updatedAt,
+      library: charactersTable.library,
     })
     .from(charactersTable);
   const candidates: CharacterMatchCandidates = [];
   for (const row of rows) {
+    if (library && (row.library ?? "character") !== library) continue;
     try {
       const data = JSON.parse(row.data) as unknown;
       if (!data || typeof data !== "object") continue;

@@ -1144,6 +1144,7 @@ export function createCharactersStorage(db: DB) {
       avatarPath?: string,
       timestampOverrides?: TimestampOverrides | null,
       comment?: string | null,
+      library: CardLibrary = DEFAULT_LIBRARY,
     ): Promise<CharacterRow | null> {
       const create = async () => {
         const id = newId();
@@ -1159,7 +1160,7 @@ export function createCharactersStorage(db: DB) {
           comment: comment ?? "",
           avatarPath: avatarPath ?? null,
           spriteFolderPath: null,
-          library: DEFAULT_LIBRARY,
+          library,
           createdAt: timestamp.createdAt,
           updatedAt: timestamp.updatedAt,
         });

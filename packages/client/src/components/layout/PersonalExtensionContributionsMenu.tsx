@@ -89,8 +89,8 @@ export function PersonalExtensionContributionsMenu() {
   const { t } = useTranslation();
   const { contributions } = usePersonalExtensionContributions();
   const [open, setOpen] = useState(false);
-  // The menu hangs under its trigger's end of the bar: the right edge, or the left when the desktop sidebar (and the
-  // panel buttons with it) is docked left.
+  // The menu hangs under its trigger's end of the bar: the right edge, or the left when Sidebar side is Left (the panel
+  // buttons are then on the left, on every device).
   const [menuLeft, setMenuLeft] = useState<number | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const toggleMenu = () => {

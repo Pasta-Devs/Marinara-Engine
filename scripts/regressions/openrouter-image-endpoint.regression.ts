@@ -13,7 +13,7 @@ const server = createServer(async (request, response) => {
   for await (const chunk of request) chunks.push(Buffer.from(chunk));
   requests.push({ path: request.url ?? "", body: JSON.parse(Buffer.concat(chunks).toString()) });
   response.setHeader("content-type", "application/json");
-  if (requests.at(-1)?.body.model === "google/gemini-3.1-flash-image") {
+  if (["google/gemini-3.1-flash-image", "google/gemini-nano-banana-3"].includes(String(requests.at(-1)?.body.model))) {
     if (request.url === "/api/v1/chat/completions") {
       response.end(JSON.stringify({ choices: [{ message: { images: [{ url: `data:image/png;base64,${png}` }] } }] }));
     } else {
@@ -59,6 +59,26 @@ try {
     ["/api/v1/chat/completions"],
   );
   assert.deepEqual(requests[0]?.body.image_config, { aspect_ratio: "16:9", image_size: "4K" });
+
+  // #10428: Nano Banana 3 takes the size tiers and the extended shapes, like Nano Banana 2.1.
+  for (const [width, height, imageConfig] of [
+    [3840, 480, { aspect_ratio: "8:1", image_size: "4K" }],
+    [512, 2048, { aspect_ratio: "1:4", image_size: "2K" }],
+  ] as const) {
+    requests.length = 0;
+    await generateImage("openrouter", `http://127.0.0.1:${address.port}/api/v1`, "fixture-key", "openrouter", {
+      model: "google/gemini-nano-banana-3",
+      prompt: "a long panorama",
+      width,
+      height,
+      allowLocalUrls: true,
+    });
+    assert.deepEqual(
+      requests.map(({ path }) => path),
+      ["/api/v1/chat/completions"],
+    );
+    assert.deepEqual(requests[0]?.body.image_config, imageConfig);
+  }
 
   const generate = (model: string) =>
     generateImage("openrouter", `http://127.0.0.1:${address.port}/api/v1`, "fixture-key", "openrouter", {
