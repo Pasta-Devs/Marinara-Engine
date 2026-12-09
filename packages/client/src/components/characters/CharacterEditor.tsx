@@ -341,7 +341,7 @@ type TabId = (typeof TABS)[number]["id"];
 const OVERHAUL_SECTION_LABELS: Record<TabId, string> = {
   metadata: "Details",
   card: "Card",
-  onboarding: "Player Setup",
+  onboarding: "Player setup",
   convo: "Conversation profile",
   lorebook: "Character lorebook",
   images: "Images",
@@ -485,10 +485,10 @@ const CHARACTER_SCENARIO_HELP =
   "The default setting or situation for new interactions. Use it to establish where the scene starts and what is already happening.";
 
 const CHARACTER_DIALOGUE_HELP =
-  "First Message opens a new chat. Alternate Greetings provide other opening options. Example Dialogue teaches voice and formatting; use <START> to separate examples and {{user}} / {{char}} as placeholders.";
+  "First message opens new Roleplay chats. Alternate greetings are other openings to swipe to. Example dialogue teaches voice and formatting; use <START> to separate examples and {{user}} / {{char}} as placeholders.";
 
 const CHARACTER_ADVANCED_HELP =
-  "Character-specific prompt controls. System Prompt is injected through the preset's character block, Post-History Instructions appear near generation time, and Depth Prompt inserts a reminder at a selected point in chat history.";
+  "Character-specific prompt controls. System prompt is injected through the preset's character block, Post-history instructions appear near generation time, and Depth prompt inserts a reminder at a selected point in chat history.";
 
 const CHARACTER_GALLERY_HELP =
   "These images belong to the character, so deleting a chat does not remove them. Use this for reference sheets, outfit variants, or imported ST-style character image packs. Chat gallery is still best for scene-specific illustrations and generated message attachments.";

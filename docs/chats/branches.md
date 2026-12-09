@@ -14,7 +14,7 @@ Marinara copies the chat up to and including that message into a new branch. Unt
 The branch:
 
 - Keeps the same mode, characters, persona, prompt preset and connection.
-- Uses the same **Card field alternatives** as the source chat. Changing one in the branch leaves the source chat as it was. See [Use an alternative field in selected chats](../characters/creating-and-editing-characters.md#use-an-alternative-field-in-selected-chats).
+- Uses the same **Card field alternates** as the source chat. Changing one in the branch leaves the source chat as it was. See [Use an alternate field in selected chats](../characters/creating-and-editing-characters.md#use-an-alternate-field-in-selected-chats).
 - Copies every message with all swipes and which swipe was active. See [Message Actions](messages.md).
 - Copies tracker and game state tied to the copied messages.
 - Keeps Advanced Memory's work in a Roleplay chat. Memories of earlier, finished scenes stay ready to recall. The scene you branch from becomes the ongoing scene again, and its old memories are dropped. See [Memory Recall and Chat Summaries](../agents/memory.md).

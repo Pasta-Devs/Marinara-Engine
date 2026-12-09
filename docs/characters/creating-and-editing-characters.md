@@ -44,9 +44,9 @@ The top of the page holds the parts you use most:
   - **Duplicate character**, which makes a copy with the character's sprites and opens it.
   - **Delete character**.
 
-On the left are the avatar (**Add a picture** and **Upload**), a title or comment field for a short label such as `Modern AU version`, a line with the creator and version, tags, **Ask Professor Mari** and **Help me fill this**.
+On the left are the avatar (**Add a picture** and **Upload**), a title or comment field for a short label such as `Modern AU version`, a line with the creator and version, tags and **Ask Professor Mari**. Beside it sits a suggestion for the field you're working on, which changes with the field: for example **Help me fill this** when it is empty, or **Tighten this** when it is long.
 
-Below them, **On this card** lists the parts of the card: **Card** (with **Description** and **Dialogue & greetings**), **Lorebook** and **Details**. Click one to jump to it. The parts many cards leave empty have a **+**: **Onboarding**, **Images**, **Colors**, **Voice**, **Conversation profile**, **Roleplay stats**, **Game Mode** and **Advanced**. Click one to add it to the page.
+Below them, **On this card** lists the parts the card uses: always **Card** (with **Description** and **Dialogue & greetings**), **Character lorebook** and **Details**, plus any other part that holds something, such as **Images**. Click one to jump to it. The parts the card leaves empty have a **+**, in this order: **Player setup**, **Images**, **Colors**, **Voice**, **Conversation profile**, **Roleplay stats**, **Game Mode** and **Advanced**. Click one to add it to the page.
 
 While you type a tag in **+ tag**, tags your library already uses and that match show under it: click one (or press <kbd>↓</kbd> and <kbd>Enter</kbd>) to add it as it is spelled. A tag typed in other letter case than an existing one takes the existing spelling.
 
@@ -69,9 +69,9 @@ Parts that have their own guide:
 
 | Part                              | Guide                                                                                                             |
 | --------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| **Player Setup**                  | [Player Setup](interactive-onboarding.md)                                                                         |
+| **Player setup**                  | [Player Setup](interactive-onboarding.md)                                                                         |
 | **Conversation profile**          | [Conversation Mode Profiles](../conversation/profiles.md)                                                         |
-| **Lorebook**                      | [Linking Lorebooks to Characters](../lorebooks/linking-to-characters.md)                                          |
+| **Character lorebook**            | [Linking Lorebooks to Characters](../lorebooks/linking-to-characters.md)                                          |
 | **Images**                        | [Character Sprites](sprites.md) and [Character and Persona Galleries](galleries.md). See [Images](#images) below. |
 | **Colors** and **Roleplay stats** | [Character Colors and Roleplay Stats](colors-and-stats.md)                                                        |
 
@@ -216,30 +216,30 @@ If Text to Speech is off, or every character shares one voice, a short note repl
 
 The **Regex Scripts** section holds find-and-replace scripts for this one character. See [Regex Scripts](../extending/regex-scripts.md).
 
-## Use an alternative field in selected chats
+## Use an alternate field in selected chats
 
-An alternative field gives the same character a different description, appearance, backstory or other detail in chosen chats, while everyone else keeps the original. Each of the eight card fields has **Add alternative field** below it.
+An alternate field gives the same character a different description, appearance, backstory or other detail in chosen chats, while everyone else keeps the original. Each of the eight card fields has **Add alternate field** below it.
 
-1. Click **Add alternative field** under the field you want to vary. Marinara copies the field's text into a new alternative.
-2. Optional: click its title, such as **Backstory alternative 1**, and type a name such as `Young`. Names are up to 60 characters. Leave the name empty to keep the numbered title.
-3. Edit the alternative. It has its own wand, which uses the alternative's text as the starting details and does not change the original field.
+1. Click **Add alternate field** under the field you want to vary. Marinara copies the field's text into a new alternate.
+2. Optional: click its title, such as **Backstory alternate 1**, and type a name such as `Young`. Names are up to 60 characters. Leave the name empty to keep the numbered title.
+3. Edit the alternate. It has its own wand, which uses the alternate's text as the starting details and does not change the original field.
 4. Open **Active in 0 chats** and tick the chats that should use it. Only chats that include this character are listed.
 5. Click **Save**.
 
-You can also choose from inside a chat. Open **Chat settings** and expand **Card field alternatives**. It lists the chat's persona and each character in the chat that has alternatives, with one menu per field. Pick **Original** or an alternative by name. The card is saved right away, and the choice applies from the next reply. The section is hidden when nothing in the chat has alternatives.
+You can also choose from inside a chat. Open **Chat settings** and expand **Card field alternates**. It lists the chat's persona and each character in the chat that has alternates, with one menu per field. Pick **Original** or an alternate by name. The card is saved right away, and the choice applies from the next reply. The section is hidden when nothing in the chat has alternates.
 
 Rules:
 
-- A chat can use only one alternative per field. Ticking a chat in another alternative, or picking another one in Chat settings, moves it there.
-- With no chats ticked, the alternative stays inactive for later.
-- An empty alternative clears that field in its chats.
-- An **Appearance** alternative has its own **Prose** and **Image tags** tabs, with its own **Negative tags**. In its chats, its tags and negative tags replace the card's. With its tags empty or unticked, image prompts use the alternative's prose, never the card's tags. A new alternative copies the card's tags too. Its **Image tags** tab has its own wand, which reads the alternative's prose and tags.
+- A chat can use only one alternate per field. Ticking a chat in another alternate, or picking another one in Chat settings, moves it there.
+- With no chats ticked, the alternate stays inactive for later.
+- An empty alternate clears that field in its chats.
+- An **Appearance** alternate has its own **Prose** and **Image tags** tabs, with its own **Negative tags**. In its chats, its tags and negative tags replace the card's. With its tags empty or unticked, image prompts use the alternate's prose, never the card's tags. A new alternate copies the card's tags too. Its **Image tags** tab has its own wand, which reads the alternate's prose and tags.
 - Chat-specific scenario and image appearance overrides still win.
-- **Summary** alternatives stay metadata and are not sent to the AI.
+- **Summary** alternates stay metadata and are not sent to the AI.
 - If the character leaves a chat, its assignment pauses and resumes when you add the character again.
-- Card export, import, duplication and conversion between characters and personas keep the alternative text but clear the chat ticks. Whole-profile backups keep the ticks.
+- Card export, import, duplication and conversion between characters and personas keep the alternate text but clear the chat ticks. Whole-profile backups keep the ticks.
 
-To remove an alternative, click its trash button, confirm **Delete**, then **Save**. Its chats go back to the original field. The original field is never deleted with an alternative.
+To remove an alternate, click its trash button, confirm **Delete**, then **Save**. Its chats go back to the original field. The original field is never deleted with an alternate.
 
 ## Dress a character with the wardrobe
 

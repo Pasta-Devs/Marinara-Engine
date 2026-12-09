@@ -7107,7 +7107,7 @@ function ThemesSettings({ showIntro = true }: { showIntro?: boolean } = {}) {
               <strong>{localizeUi("ui.panels.themessettings.tip")}</strong>{" "}
               {localizeUi("theming.tip.body", {
                 defaultValue:
-                  "Create Theme starts from a template built on the stable theme tokens, such as {{a}}, {{b}} and {{c}}. They keep their names between updates, so your theme keeps working. Themes sync to every device on this server.",
+                  "New theme starts from a template built on the stable theme tokens, such as {{a}}, {{b}} and {{c}}. They keep their names between updates, so your theme keeps working. Themes sync to every device on this server.",
                 a: "--primary",
                 b: "--mari-font-ui",
                 c: "--mari-app-backdrop",

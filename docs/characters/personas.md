@@ -59,7 +59,7 @@ On the left are the avatar (**Add a picture** and **Upload**; with an image-gene
 
 Nothing saves on its own. If you leave the editor with unsaved changes, Marinara asks first: **Save**, **Don't save** or **Keep editing**.
 
-**On this persona** lists the parts of the persona: **Card** (with **Description**), **Lorebook** and **Details**. Click one to jump to it. The other parts have a **+**: **Images**, **Colors**, **Conversation profile**, **Roleplay stats** and **Game Mode**. Click one to add it to the page.
+**On this persona** lists the parts of the persona: **Card** (with **Description**), **Persona lorebook** and **Details**. Click one to jump to it. The other parts have a **+**: **Images**, **Colors**, **Conversation profile**, **Roleplay stats** and **Game Mode**. Click one to add it to the page.
 
 On a very wide window the persona editor has the same **Inspector** beside the fields as the Character Editor (see [The Inspector on a very wide window](creating-and-editing-characters.md#the-inspector-on-a-very-wide-window)). Its **Preview** shows the persona's **Description**, **Personality**, **Appearance** and **Backstory**, with `{{user}}` as the persona's name, and **Chats with this persona**.
 
@@ -108,7 +108,7 @@ These features work the same as on characters, with the persona as the subject:
 
 - The wand button above each field writes it for you. See [Write a card field with the wand](creating-and-editing-characters.md#write-a-card-field-with-the-wand).
 - The **Wardrobe** under **Appearance** holds outfits and transformations a chat can pick in **Chat settings → Wardrobe**. See [Dress a character with the wardrobe](creating-and-editing-characters.md#dress-a-character-with-the-wardrobe).
-- **Add alternative field** under each field gives selected chats a different version. The **Active in** list shows only chats that use this persona, and assignments pause when a chat selects another persona. You can name each alternative, and switch between them from **Chat settings → Card field alternatives**. See [Use an alternative field in selected chats](creating-and-editing-characters.md#use-an-alternative-field-in-selected-chats).
+- **Add alternate field** under each field gives selected chats a different version. The **Active in** list shows only chats that use this persona, and assignments pause when a chat selects another persona. You can name each alternate, and switch between them from **Chat settings → Card field alternates**. See [Use an alternate field in selected chats](creating-and-editing-characters.md#use-an-alternate-field-in-selected-chats).
 - **Version history** is under **Details**. Before your first edit it reads `Previous persona states will appear here after the next edit.` **Reset** deletes every snapshot and sets the version to 1.0. See [Version history](creating-and-editing-characters.md#version-history).
 
 ### Roleplay stats and Game Mode

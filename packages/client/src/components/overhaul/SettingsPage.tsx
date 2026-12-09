@@ -392,7 +392,7 @@ function SettingsNoMatch({
         <>
           {hasResults ? null : " "}
           {localize(
-            "Temperature, max tokens, stop sequences and other samplers are set per chat in Chat settings › Advanced Parameters, and per connection in Connections.",
+            "Temperature, max tokens, stop sequences and other samplers are set in each preset under Presets \u203a Parameters, per chat in Chat settings \u203a Advanced parameters, and per connection in Connections.",
           )}
         </>
       ) : null}
