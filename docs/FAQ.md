@@ -46,7 +46,7 @@ To get instant replies in one chat, turn **Conversation schedules** off in that 
 
 ## Do I need an API key to use Marinara?
 
-Yes, for online AI services. An **API key** is a secret code from an AI service that lets Marinara use your account there. You need at least one account before you can start a chat. Open **Library → Connections**, click **New connection** (on a phone, **New**), choose a service, paste your key and click **Connect**. See [Connecting to an AI Provider](connections/connecting-to-a-provider.md).
+Yes, for online AI services. An **API key** is a secret code from an AI service that lets Marinara use your account there. You need at least one account before you can start a chat. Open **Library → Connections**, click **New connection**, choose a service, paste your key and click **Connect**. See [Connecting to an AI Provider](connections/connecting-to-a-provider.md).
 
 Some options need no key. **AI Horde** works without an account: Marinara fills in its anonymous key. The subscription options (Claude, ChatGPT and Grok) sign in through a command-line tool. **Sidecar**, the built-in model, runs on the computer Marinara runs on, but it is made for helper jobs, not for your chats. See [Sidecar Setup](connections/local-model.md).
 

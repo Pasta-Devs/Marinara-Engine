@@ -123,7 +123,13 @@ function AccountStatus({ account }: { account: ConnectionAccountListItem }) {
 function MainLine({ connectionsList, onJobs }: { connectionsList: ConnectionRowData[]; onJobs: () => void }) {
   const { t, i18n } = useTranslation();
   const tiles = useConnectionDefaults(connectionsList);
-  const { main, own, problems } = groupJobs(tiles);
+  const { main, own: ownJobs, problems } = groupJobs(tiles);
+  // A job set to the very model Main runs reads as using Main: "except Agents" next to an Agents chip on Main's own
+  // model read as a contradiction (QC panel 7, p1-03, p4-04).
+  const own = ownJobs.filter((tile) => !main?.source || tile.source?.id !== main.source.id);
+  // With one problem, the link names it ("Quick answers: Not downloaded") instead of a bare count (p3-03, p4-04).
+  const problemTiles = tiles.filter((tile) => tile.warning && !tile.warning.quiet);
+  const onlyProblem = problemTiles.length === 1 ? problemTiles[0] : null;
   const { click, picker } = useJobTileClick();
   const { data: accounts } = useConnectionAccounts();
   if (!main) return null;
@@ -211,7 +217,12 @@ function MainLine({ connectionsList, onJobs }: { connectionsList: ConnectionRowD
           <>
             {" · "}
             <button type="button" className="ov-conn__link ov-conn-main__warn" onClick={onJobs} data-conn-attention>
-              {t("connections.home.needsAttention", { count: problems })}
+              {onlyProblem
+                ? t("connections.home.needsAttentionNamed", {
+                    job: onlyProblem.title,
+                    problem: onlyProblem.warning!.short ?? onlyProblem.warning!.text,
+                  })
+                : t("connections.home.needsAttention", { count: problems })}
             </button>
           </>
         ) : null}

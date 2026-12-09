@@ -468,8 +468,9 @@ export function ConnectionAccountEditor({
           </SectionHeading>
           {addressFirst && (
             <div className="block">
+              {/* Named as the add form names them (QC panel 7, p3-04): "Server address" and an optional key. */}
               <label htmlFor="account-address" className={labelClass}>
-                {t("connections.accounts.editor.address")}
+                {t("connections.add.serverAddress")}
               </label>
               <span className="relative block">
                 <input
@@ -495,7 +496,7 @@ export function ConnectionAccountEditor({
             </div>
           )}
           <SecretField
-            label={t("connections.accounts.editor.apiKey")}
+            label={t(addressFirst ? "connections.add.apiKeyOptional" : "connections.accounts.editor.apiKey")}
             saved={account.hasApiKey}
             last4={account.apiKeyLast4}
             value={apiKey}

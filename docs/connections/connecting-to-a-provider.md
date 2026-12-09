@@ -23,7 +23,7 @@ Before you start, get an API key from a service you want to use. After you pick 
 Most services ask you to sign up, and some ask you to add credit, before a key works. For other services, see [Supported AI Providers](providers-reference.md). To use a model on your own computer, see [Connecting a Local or Self-Hosted Model](local-self-hosted.md).
 
 1. Open **Library → Connections**. (Click **Library** at the top right, then **Connections**. Or press <kbd>Ctrl</kbd>+<kbd>K</kbd> and type `connections`. On a phone or tablet, tap the title in the top bar to search.)
-2. Click **New connection** (on a phone, **New**). At the top, choose where the model runs:
+2. Click **New connection**. At the top, choose where the model runs:
    - **Online service**: a hosted service such as OpenAI, Anthropic, Google or OpenRouter, with its key. This guide follows this choice.
    - **Proxy**: an OpenAI-compatible address, such as a proxy someone shared with you. See [Adding a proxy](#adding-a-proxy).
    - **On this computer**: a server you run, such as Ollama or LM Studio. See [Connecting a Local or Self-Hosted Model](local-self-hosted.md).
@@ -59,7 +59,7 @@ A proxy is a server that passes your requests on to a model, such as a reverse p
 
 A proxy that only speaks Claude's or Gemini's format is set up under **Online service**: pick **Anthropic** or **Google Gemini**, then type the proxy's address in **More options → Address**.
 
-**Edit account** names the choice an account belongs to (**Online service**, **Proxy** or **On this computer**) before the service's name.
+**Edit account** names where the account's model runs (**Online service**, **Proxy** or **On this computer**) before the service's name. This follows the address, not the tab you used: an address on this computer, such as `http://127.0.0.1:5001/v1`, shows **On this computer** even if you added it under **Proxy**.
 
 ### Optional account fields
 
@@ -92,14 +92,14 @@ If you start a chat before you have a model, Marinara opens the **New connection
 
 You manage accounts on the **Connections** page (**Library → Connections**). The title shows how many accounts and models you have. From top to bottom it shows:
 
-- **Import** (load an account file), the export button, and **New connection** (on a phone, **New**).
+- **Import** (load an account file), the export button, and **New connection**.
 - **Main model**: the model that writes your replies. Click it to pick another one. Below it, a sentence says which jobs use Main and which have a model of their own, with **Jobs ›**. **Jobs ›** opens the **Jobs** page (see [Choosing the model for each job](#choosing-the-model-for-each-job)). If a job needs a model, the line says how many **need attention**.
 - One card per account. The card lists the models you starred, with the jobs each one does (such as **Main** or **Agents**). **Browse all … models** at the bottom of the card opens the account's full list. **Key, address, balance ›** (or **Fix key** when the key is missing) opens the account's page. A card shows **Needs a key** or **Off** only when something is wrong.
 - **On this device**: [Sidecar](local-model.md) and the other parts Marinara can run on its own computer, such as a voice model. Parts you have not set up wait behind **… more on this device**.
 
 More tools appear as your list grows. **Search accounts and models** shows once you have about eight models or three accounts. **All kinds** (**Chat**, **Images**, **Video** or **Voice**) shows once you have more than one kind of account. **By account** / **By folder** shows once you make a folder.
 
-Each account has a **⋯** button with **Edit account**, **Replace key** and **Add model**. **Edit account** also holds **Test account**, **Use this account** (turn it off without deleting it) and the [optional fields](#optional-account-fields). To group models in folders, see [Organizing Connections](organizing-connections.md).
+Each account has a **⋯** button with **Edit account**, **Replace key** and **Add model**. **Edit account** also holds **Use this account** (turn it off without deleting it), the [optional fields](#optional-account-fields) and, in its **⋯** menu, **Delete account**. To group models in folders, see [Organizing Connections](organizing-connections.md).
 
 An **account** is one saved key, sign-in, or address for one service. If you use two keys for the same service, you have two accounts. A **model** is one AI model you saved from an account. Each saved model keeps its own settings.
 
@@ -137,7 +137,7 @@ A feature that cannot work without a kind of model shows a **Needs an image mode
 
 ## Testing an account
 
-**Connect** already tests the key. To test again later, click **⋯** on the account, choose **Edit account** and click **Test account**. It checks the key and address as you typed them, before you save.
+**Connect** already tests the key. To test again later, click **⋯** on the account and choose **Edit account**. The key and address are checked again as you type, before you save. Accounts that can't be checked that way, such as sign-in and media services, have a **Test account** button there instead.
 
 ## Choosing a model for one chat
 

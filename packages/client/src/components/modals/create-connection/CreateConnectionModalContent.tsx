@@ -712,6 +712,14 @@ export function CreateConnectionModalContent({
       );
     } else {
       const label = name.trim() || twinName || presetName || serviceName(service ?? provider!);
+      // Kept after "Continue anyway" while the server is silent: a warning, not a green "added" (QC panel 7, p3-03).
+      if (unanswered) {
+        toast.warning(t("connections.add.addedNoAnswer", { name: label }));
+        flashConnectionCard(account.accountId);
+        resetFields();
+        onClose();
+        return;
+      }
       toast.success(
         count === null
           ? t("connections.add.added", { name: label })

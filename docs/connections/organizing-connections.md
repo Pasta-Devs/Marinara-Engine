@@ -20,11 +20,11 @@ Click **⋯** on an account's row:
 
 | Action | What it does |
 | --- | --- |
-| **Edit account** | Opens its settings: **Name**, **Address**, **API key**, **Use this account** (turn it off without deleting it), **Test account**, **Usage and balance**, and **More options** with **Requests per minute** and **Parallel requests**. **Delete** is here too. |
+| **Edit account** | Opens its settings: **Name**, **Address**, **API key**, **Use this account** (turn it off without deleting it), **Usage and balance**, and **More options** with **Requests per minute** and **Parallel requests**. The key and address are checked as you type. Accounts that can't be checked that way, such as sign-in and media services, have a **Test account** button instead. **Delete account** is in the editor's **⋯** menu. |
 | **Replace key** | Pastes a new key. If the old key is on other accounts, Marinara asks whether to update them too. |
 | **Add model** | Opens the account's model list. |
 
-To delete an account, open **Edit account** and click **Delete**. Marinara asks you to confirm and lists what uses its models, under **Used by**: chats, agents, models, and jobs. Click **Delete with its N models** to remove the account and its models. Those chats and jobs then need another model. If a model cannot be removed, the editor lists it under **This account still has models. Remove these first:**. Open each one and remove it.
+To delete an account, open **Edit account**, click **⋯** at the top and choose **Delete account**. In the classic layout, **Delete account** is at the bottom of the window. Marinara asks you to confirm and lists what uses its models, under **Used by**: chats, agents, models, and jobs. Click **Delete with its N models** to remove the account and its models. Those chats and jobs then need another model. If a model cannot be removed, the editor lists it under **This account still has models. Remove these first:**. Open each one and remove it.
 
 ### Provider icons
 

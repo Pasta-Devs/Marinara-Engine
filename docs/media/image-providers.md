@@ -6,7 +6,7 @@ Image generation powers scene illustrations, selfies, scene backgrounds, and gen
 
 An API key is a secret code a service gives you so Marinara can use your account. Marinara fills in each service's web address for you, so you rarely type one.
 
-1. Open **Library → Connections** and click **New connection** (on a phone, **New**). The list of services opens.
+1. Open **Library → Connections** and click **New connection**. The list of services opens.
 2. Open the **Image** tab and find the service. **Search services** helps you find one.
 3. Paste your key into the **API key** field. Free and local services need none. For a server you run yourself, fill in the address field.
 4. Click **Connect**. Marinara tests the account.

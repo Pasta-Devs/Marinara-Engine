@@ -149,6 +149,7 @@ export function useConnectionDefaults(connectionsList: ConnectionRowData[]) {
   const deviceSetup = useDeviceSetup();
   const { data: tts } = useTTSConfig();
   const speechToTextEnabled = useUIStore((s) => s.speechToTextEnabled);
+  const quickAnswersOn = useUIStore((s) => s.omnibarAsideEnabled);
   const followVoiceJob = useFollowVoiceJob();
   const featureModels = useFeatureModels();
 
@@ -497,7 +498,14 @@ export function useConnectionDefaults(connectionsList: ConnectionRowData[]) {
     };
   });
 
-  const byKey = new Map([...tiles, embeddings, decision, stt, ...features].map((tile) => [tile.key, tile]));
+  // Quick answers run only with "Quick answers in Search" on: while it is off, a model they would need is an
+  // optional step, not a problem to count (QC panel 7, p1-02).
+  const shownFeatures = quickAnswersOn
+    ? features
+    : features.map((tile) =>
+        tile.key === "quick" && tile.warning ? { ...tile, warning: { ...tile.warning, quiet: true } } : tile,
+      );
+  const byKey = new Map([...tiles, embeddings, decision, stt, ...shownFeatures].map((tile) => [tile.key, tile]));
   const all = JOBS.map((job) => byKey.get(job.key)).filter((tile): tile is DefaultsTile => !!tile);
   // An empty job counts what the accounts' catalogs offer for it, so its row can say what to pick or that one is needed.
   const notSet = t("connections.defaults.notSet");

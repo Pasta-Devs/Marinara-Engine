@@ -4,7 +4,7 @@ Text to speech (TTS) reads chat messages and game narration out loud. This guide
 
 ## Quick start
 
-1. Open **Library → Connections** and click **New connection** (on a phone, **New**).
+1. Open **Library → Connections** and click **New connection**.
 2. Click the **Voice** tab, pick a service, and paste your key into **API key**. Click **Connect**.
 3. Under **Found in … — use it for:**, tick **Voice**, then click **Done**. Picking a Voice model is the on switch.
 4. Click **Jobs ›** under **Main model**, click **Voice**, then click **Voice settings** at the bottom of the window and click **Preview** to hear a sample. In a chat, click **Speak** under a message.
