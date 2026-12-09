@@ -1435,18 +1435,27 @@ export function ConversationView({
         {/* Welcome message at the start of a conversation */}
         {!isLoading && !hasNextPage && messages && messages.length === 0 && (
           <div className="px-4 pt-2">
-            <p className="text-xs text-[var(--marinara-chat-chrome-panel-muted)]">
-              {localizeUi("ui.chat.conversationview.thisIsTheStartOfYourConversationWith")}{" "}
-              <span className="font-medium text-[var(--marinara-chat-chrome-panel-title)]">
-                {(() => {
-                  const names = chatCharIds.map((id) => characterMap.get(id)?.name).filter(Boolean) as string[];
-                  if (names.length === 0) return "this group";
-                  if (names.length === 1) return names[0];
-                  return names.slice(0, -1).join(", ") + " & " + names[names.length - 1];
-                })()}
-              </span>
-              {localizeUi("ui.chat.conversationview.sayHi")}
-            </p>
+            {(() => {
+              const names = chatCharIds.map((id) => characterMap.get(id)?.name).filter(Boolean) as string[];
+              // Nobody picked yet: say so, instead of "your conversation with this group" (QC panel 7 p11-17).
+              if (names.length === 0)
+                return (
+                  <p className="text-xs text-[var(--marinara-chat-chrome-panel-muted)]">
+                    {localizeUi("ui.chat.conversationview.noCharactersYet")}
+                  </p>
+                );
+              return (
+                <p className="text-xs text-[var(--marinara-chat-chrome-panel-muted)]">
+                  {localizeUi("ui.chat.conversationview.thisIsTheStartOfYourConversationWith")}{" "}
+                  <span className="font-medium text-[var(--marinara-chat-chrome-panel-title)]">
+                    {names.length === 1
+                      ? names[0]
+                      : names.slice(0, -1).join(", ") + " & " + names[names.length - 1]}
+                  </span>
+                  {localizeUi("ui.chat.conversationview.sayHi")}
+                </p>
+              );
+            })()}
           </div>
         )}
 

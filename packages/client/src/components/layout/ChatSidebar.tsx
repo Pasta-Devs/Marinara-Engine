@@ -4018,7 +4018,8 @@ function UserStatusFooter({
         <button
           onClick={() => setOpen((v) => !v)}
           className="mari-chrome-control mari-chrome-control--small min-w-0 shrink-0 px-1.5 py-1 max-md:h-9 max-md:min-h-9"
-          title={localizeUi("ui.layout.userstatusfooter.changeActivityStatus")}
+          // What it is and who sees it, not only what clicking does (QC panel 7 p3-26).
+          title={localizeUi("ui.layout.userstatusfooter.statusHint")}
           aria-label={localizeUi("ui.layout.userstatusfooter.changeActivityStatus")}
         >
           <span className={`h-2 w-2 shrink-0 rounded-full ${current.color}`} />
@@ -4048,6 +4049,7 @@ function UserStatusFooter({
             }}
             maxLength={120}
             placeholder={localizeUi("ui.layout.userstatusfooter.whatAreYouDoing")}
+            title={localizeUi("ui.layout.userstatusfooter.activityHint")}
             aria-label={localizeUi("ui.layout.userstatusfooter.customActivity")}
             className="mari-chrome-field mari-chrome-field--compact min-w-0 flex-1 px-2 py-1 text-xs max-md:h-9 max-md:min-h-9"
           />

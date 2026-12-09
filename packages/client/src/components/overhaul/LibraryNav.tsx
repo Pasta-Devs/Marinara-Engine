@@ -19,6 +19,7 @@ import { useChatPresets } from "../../hooks/use-chat-presets";
 
 import { isProfileMode } from "../presets/profile-detail-id";
 import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
+import { useTranslation } from "react-i18next";
 import { cn } from "../../lib/utils";
 import { isAssetTab, LIBRARY_SECTIONS, openLibrarySection } from "./library-navigation";
 import { useOvAgentRows } from "./LibraryTables";
@@ -68,6 +69,7 @@ export function useLibraryCounts(): Partial<Record<string, number>> {
 
 export function LibraryNav() {
   const localize = useLocalizedUiText();
+  const { t } = useTranslation();
   const regexDetailId = useUIStore((s) => s.regexDetailId);
   const toolDetailId = useUIStore((s) => s.toolDetailId);
   const profileDetailId = useUIStore((s) => s.profileDetailId);
@@ -141,7 +143,19 @@ export function LibraryNav() {
                 >
                   <Icon size={16} aria-hidden="true" />
                   <span>{localize(entry.label)}</span>
-                  {counts[entry.id] !== undefined ? <small>{counts[entry.id]}</small> : null}
+                  {counts[entry.id] !== undefined ? (
+                    // Connections counts accounts, not models: the tooltip says so, in the page's own words
+                    // (QC panel 7 p11-17).
+                    <small
+                      title={
+                        entry.id === "connections"
+                          ? t("connections.switcher.accountCount", { count: counts[entry.id] })
+                          : undefined
+                      }
+                    >
+                      {counts[entry.id]}
+                    </small>
+                  ) : null}
                 </button>
                 {/* Settings' categories are the tabs on the page itself; the sidebar doesn't list them again (audit D18). */}
               </div>

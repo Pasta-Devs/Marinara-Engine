@@ -4543,7 +4543,11 @@ function AppearanceSettings({
                   <p className="text-[0.625rem] text-[var(--muted-foreground)]">
                     {localizeUi("ui.panels.appearancesettings.dropFontFilesTtfOtfWoffWoff2IntoThe")}{" "}
                     <span className="font-medium">{localizeUi("ui.panels.appearancesettings.dataFonts")}</span>{" "}
-                    {localizeUi("ui.panels.appearancesettings.folderToAddCustomFonts")}
+                    {/* A phone or another computer can't reach that folder: say whose folder it is, and offer Google
+                        Fonts instead (QC panel 7 p1-18). */}
+                    {isHostDeviceBrowser()
+                      ? localizeUi("ui.panels.appearancesettings.folderToAddCustomFonts")
+                      : localizeUi("ui.panels.appearancesettings.folderOnServerToAddCustomFonts")}
                   </p>
                 )}
                 {/* Android: the server runs in Termux, where "data/fonts" can't be reached from a file manager. */}

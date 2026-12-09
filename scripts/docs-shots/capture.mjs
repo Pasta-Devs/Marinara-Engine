@@ -364,7 +364,7 @@ const SHOTS = [
     guide: "conversation/getting-started.md",
     heading: "Your presence status",
     alt: "The presence status menu at the bottom of the chat list.",
-    steps: [...modeTab("Convo"), { click: '[aria-label="Change activity status"]' }, { wait: 600 }],
+    steps: [...modeTab("Convo"), { click: '[aria-label="Change your status"]' }, { wait: 600 }],
     clip: { x: 0, y: 560, width: 320, height: 340 },
   },
   {

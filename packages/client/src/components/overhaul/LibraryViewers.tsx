@@ -996,7 +996,8 @@ export function OvConnectionsViewer({ children }: { children: ReactNode }) {
       {body}
     </div>
   );
-  const accountCount = accounts?.length ?? 0;
+  // Models with no account count one each, as in the Library sidebar's Connections count (QC panel 7 p11-17).
+  const accountCount = (accounts?.length ?? 0) + grouped.standalone.length;
 
   return (
     <OvViewer
