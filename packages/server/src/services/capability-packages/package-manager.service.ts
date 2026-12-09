@@ -305,6 +305,13 @@ export class CapabilityPackageVersionMismatchError extends Error {}
  *  or declares something this Engine cannot install. The install route answers 409 with the message. */
 export class CapabilityPackageCompatibilityError extends Error {
   override name = "CapabilityPackageCompatibilityError";
+  /** "needs_app_update": the package was built for a newer Marinara, so updating the app is the fix. */
+  constructor(
+    message: string,
+    readonly code?: "needs_app_update",
+  ) {
+    super(message);
+  }
 }
 
 export function normalizeArchivePath(value: string): string {
@@ -569,6 +576,14 @@ async function fetchBytes(url: string, maximum: number): Promise<Buffer> {
   });
   if (!response.ok) throw new Error(`Download failed with HTTP ${response.status}`);
   return Buffer.from(await response.arrayBuffer());
+}
+
+/** A catalog entry built for a newer Marinara: a capability API or a minimum version this one has not reached. */
+export function needsAppUpdate(entry: CapabilityCatalogPackage, engineVersion = APP_VERSION): boolean {
+  return (
+    !!getCapabilityApiCompatibilityIssue(entry.manifest) ||
+    compareCapabilityPackageVersions(engineVersion, entry.manifest.engine.min) < 0
+  );
 }
 
 function supportsEngineVersion(entry: CapabilityCatalogPackage, engineVersion: string): boolean {
@@ -14578,10 +14593,11 @@ async function installCatalogPackage(
   const initiallyInstalled = await readInstalledVersion(manifest.id);
   assertNotDowngrade(initiallyInstalled, manifest.version);
   const capabilityApiIssue = getCapabilityApiCompatibilityIssue(manifest);
-  if (capabilityApiIssue) throw new CapabilityPackageCompatibilityError(capabilityApiIssue);
+  if (capabilityApiIssue) throw new CapabilityPackageCompatibilityError(capabilityApiIssue, "needs_app_update");
   if (!supportsEngineVersion(entry, APP_VERSION)) {
     throw new CapabilityPackageCompatibilityError(
       `Package requires Marinara Engine ${manifest.engine.min} to below ${manifest.engine.maxExclusive}`,
+      needsAppUpdate(entry) ? "needs_app_update" : undefined,
     );
   }
   const archive = await download(artifact.url, Math.min(artifact.bytes + 1, MAX_ARTIFACT_BYTES));
@@ -15194,6 +15210,8 @@ export const capabilityPackageManager = {
       // catalog cannot ship an entry that claims preview provenance for itself
       // and then ride through this spread.
       ...(preview ? { preview: true as const } : {}),
+      // Checked before Get, so the store says "Needs app update" instead of failing the install (QC7 p6-04).
+      ...(needsAppUpdate(entry) ? { needsAppUpdate: true as const } : {}),
       iconUrl: resolveCapabilityPackageIconUrl(entry, sourceUrl),
       artifact: {
         ...entry.artifact,

@@ -154,6 +154,20 @@ try {
   );
   assert.equal(withoutOverlay.packages[0]?.preview, undefined, "Published entries must not be stamped as preview");
   assert.ok(absent.requested.includes(previewUrl), "A staging Engine must actually request the overlay");
+  assert.equal(withoutOverlay.packages[0]?.needsAppUpdate, undefined, "A package this Engine runs is not marked");
+
+  // A preview built for a newer Marinara is marked before anyone presses Get (QC7 p6-04).
+  const newer = catalogEntry("newer-pkg", "staging");
+  newer.manifest.engine = { min: "98.0.0", maxExclusive: "99.0.0" };
+  const newerCatalog = await capabilityPackageManager.catalog(
+    trackingFetch(() => ok(catalogDocument([newer]))).fetchImpl,
+    previewUrl,
+  );
+  assert.equal(
+    newerCatalog.packages.find((entry) => entry.manifest.id === "newer-pkg")?.needsAppUpdate,
+    true,
+    "A package for a newer Marinara says it needs an app update",
+  );
 
   // Overlay present: merged, stamped, and artifact URLs resolved against staging.
   const present = trackingFetch(() => ok(catalogDocument([previewOnly])));

@@ -91,6 +91,7 @@ Open **Library → Agents**. It works on desktop and mobile.
 - **All sections** narrows the list to one section, such as **Apps**, **Chat games**, **Writing help** or **Trackers**, and **All modes** to one chat mode. **Search agents**, the sort menu and **List** / **Gallery** work on every list.
 - **Starter kits** installs a ready-made set of agents in one go. **New agent** starts a [custom agent](custom-agents.md).
 - Select an agent to see its description, download size, permissions, compatibility and **Version history**. Click **Get** to install it. The **⋯** menu offers **Uninstall**.
+- An agent made for a newer version of Marinara shows **Needs app update** instead of **Get**. Update the app, then get it. **Install all** skips it.
 - The **⋯** menu next to the title has **Update all**, **Install all**, **Refresh catalog** and **Uninstall all**.
 
 Installed agents are grouped as **Apps**, **Writer Agents**, **Tracker Agents** and **Misc Agents**, plus **Custom Agents** for ones you make. **Apps** are packages with their own Home tab, such as Noodle and Slurp. You use them on their own instead of adding them to a chat.

@@ -2405,6 +2405,8 @@ export type CapabilityCatalog = z.infer<typeof capabilityCatalogSchema>;
  *  can never reach a consumer. */
 export type StampedCapabilityCatalogPackage = CapabilityCatalogPackage & {
   preview?: true;
+  /** Built for a newer Marinara (its capability API or minimum version): it cannot be added until the app updates. */
+  needsAppUpdate?: true;
   store?: CapabilityStoreListing;
 };
 

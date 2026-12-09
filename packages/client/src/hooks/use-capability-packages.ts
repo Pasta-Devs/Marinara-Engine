@@ -739,19 +739,37 @@ async function runCapabilityPackageQueue(
   return { succeeded, failures, restartRequired, usesDecisions };
 }
 
+/** A catalog entry built for a newer Marinara: the store shows "Needs app update" instead of Get (QC7 p6-04). */
+export function entryNeedsAppUpdate(entry: object | null | undefined): boolean {
+  return (entry as { needsAppUpdate?: unknown } | null | undefined)?.needsAppUpdate === true;
+}
+
+/** The install refusal for a package built for a newer Marinara, in plain words; other errors pass through. */
+export function plainCapabilityInstallError(error: unknown): unknown {
+  const code = error instanceof ApiError ? (error.payload as { code?: unknown } | undefined)?.code : undefined;
+  if (error instanceof ApiError && code === "needs_app_update") {
+    return new ApiError(error.status, i18n.t("ui.agents.organizer.needsAppUpdateError"), error.payload);
+  }
+  return error;
+}
+
 export function useInstallCapabilityPackage() {
   const invalidate = useInvalidateCapabilityState();
   return useMutation({
     mutationFn: (variables: { id: string; expectedVersion: string; expectedArtifactSha256: string }) => {
       const { id, expectedVersion, expectedArtifactSha256 } = variables;
-      return api.post<InstalledCapabilityPackage & { usesDecisions?: boolean }>(
-        `/capability-packages/${encodeURIComponent(id)}/install`,
-        {
-          expectedVersion,
-          expectedArtifactSha256,
-          locale: rulesetPackLanguage(),
-        },
-      );
+      return api
+        .post<InstalledCapabilityPackage & { usesDecisions?: boolean }>(
+          `/capability-packages/${encodeURIComponent(id)}/install`,
+          {
+            expectedVersion,
+            expectedArtifactSha256,
+            locale: rulesetPackLanguage(),
+          },
+        )
+        .catch((error: unknown) => {
+          throw plainCapabilityInstallError(error);
+        });
     },
     onSettled: invalidate,
   });
@@ -807,14 +825,18 @@ export function useInstallAllCapabilityPackages() {
         packages.map((entry) => entry.manifest.id),
         async (id) => {
           const entry = packages.find((candidate) => candidate.manifest.id === id)!;
-          const result = await api.post<InstalledCapabilityPackage & { usesDecisions?: boolean }>(
-            `/capability-packages/${encodeURIComponent(id)}/install`,
-            {
-              expectedVersion: entry.manifest.version,
-              expectedArtifactSha256: entry.artifact.sha256,
-              locale: rulesetPackLanguage(),
-            },
-          );
+          const result = await api
+            .post<InstalledCapabilityPackage & { usesDecisions?: boolean }>(
+              `/capability-packages/${encodeURIComponent(id)}/install`,
+              {
+                expectedVersion: entry.manifest.version,
+                expectedArtifactSha256: entry.artifact.sha256,
+                locale: rulesetPackLanguage(),
+              },
+            )
+            .catch((error: unknown) => {
+              throw plainCapabilityInstallError(error);
+            });
           return { restartRequired: result.status === "restart-required", usesDecisions: result.usesDecisions };
         },
         onProgress,

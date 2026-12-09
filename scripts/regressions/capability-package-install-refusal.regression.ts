@@ -15,7 +15,7 @@ const serverRequire = createRequire(new URL("../../packages/server/package.json"
 const fastify = serverRequire("fastify") as typeof import("fastify").default;
 const { capabilityPackagesRoutes } = await import("../../packages/server/src/routes/capability-packages.routes.js");
 const { errorHandler } = await import("../../packages/server/src/middleware/error-handler.js");
-const { capabilityPackageManager, findCompatibleCapabilityPackageUpdates } =
+const { capabilityPackageManager, findCompatibleCapabilityPackageUpdates, needsAppUpdate } =
   await import("../../packages/server/src/services/capability-packages/package-manager.service.js");
 const { capabilityPackageManifestSchema, getCapabilityApiCompatibilityIssue, supportedCapabilityApi } =
   await import("../../packages/shared/src/schemas/capability-package.schema.js");
@@ -73,11 +73,15 @@ try {
   );
   const refusedApi = await install("newer-api");
   assert.equal(refusedApi.statusCode, 409, refusedApi.body);
-  assert.deepEqual(refusedApi.json(), { error: apiMessage });
+  // "needs_app_update" lets the store word it for people (QC7 p6-04).
+  assert.deepEqual(refusedApi.json(), { error: apiMessage, code: "needs_app_update" });
 
   const refusedEngine = await install("newer-engine");
   assert.equal(refusedEngine.statusCode, 409, refusedEngine.body);
-  assert.deepEqual(refusedEngine.json(), { error: "Package requires Marinara Engine 98.0.0 to below 99.0.0" });
+  assert.deepEqual(refusedEngine.json(), {
+    error: "Package requires Marinara Engine 98.0.0 to below 99.0.0",
+    code: "needs_app_update",
+  });
   assert.equal(downloads, 0, "the refusal comes before the download");
 
   // The update check refuses the same versions, so the two never disagree.
@@ -87,6 +91,12 @@ try {
     manifest: { ...item.manifest, version: "1.0.0", capabilityApi: { major: 1, minor: 1 } },
   }));
   assert.deepEqual(findCompatibleCapabilityPackageUpdates(installed as never, catalog as never), []);
+
+  // The catalog marks both before anyone presses Get, so the store shows "Needs app update" (QC7 p6-04); a package
+  // this Engine runs is not marked.
+  assert.equal(needsAppUpdate(newerApi as never), true);
+  assert.equal(needsAppUpdate(newerEngine as never), true);
+  assert.equal(needsAppUpdate(entry("current", {}) as never), false);
 
   // A failure that is not a refusal still goes through the error handler unchanged.
   capabilityPackageManager.catalog = async () => {

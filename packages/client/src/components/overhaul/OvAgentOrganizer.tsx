@@ -38,7 +38,7 @@ import {
   type OvAgentRow,
 } from "./LibraryTables";
 import { useUIStore } from "../../stores/ui.store";
-import { useCapabilityAgentRegistry } from "../../hooks/use-capability-packages";
+import { entryNeedsAppUpdate, useCapabilityAgentRegistry } from "../../hooks/use-capability-packages";
 import { useOverhaulMobile } from "../../stores/overhaul.store";
 import {
   checkReasonOf,
@@ -211,6 +211,12 @@ export function OvAgentAction({ entry }: { entry: OrganizerEntry }) {
     );
   if (checkReasonOf(installed) !== null)
     return <span className="ov-org__state is-warn">{localizeUi("ui.agents.organizer.needsCheck")}</span>;
+  if ((!installed || hasUpdate(entry, installed)) && entryNeedsAppUpdate(entry))
+    return (
+      <span className="ov-org__state is-warn" title={localizeUi("ui.agents.organizer.needsAppUpdateHint")}>
+        {localizeUi("ui.agents.organizer.needsAppUpdate")}
+      </span>
+    );
   if (!installed || hasUpdate(entry, installed)) {
     const update = Boolean(installed);
     return (

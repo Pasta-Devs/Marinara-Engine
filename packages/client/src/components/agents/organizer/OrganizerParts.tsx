@@ -4,6 +4,7 @@ import type { InstalledCapabilityPackage } from "@marinara-engine/shared";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { cn } from "../../../lib/utils";
 import { resolveCapabilityCatalogEntryDisplay } from "../../../lib/capability-package-localization";
+import { entryNeedsAppUpdate } from "../../../hooks/use-capability-packages";
 import { AgentArtwork } from "../AgentArtwork";
 import {
   hasUpdate,
@@ -88,6 +89,17 @@ export function AgentAction({
       <span className={cn(light ? LIGHT_ACTION : SECONDARY_ACTION, sizing, "pointer-events-none")} role="status">
         <Spinner size="sm" aria-hidden="true" />
         <span className="sr-only">{localizeUi("ui.agents.organizer.working")}</span>
+      </span>
+    );
+  }
+  if ((!installed || hasUpdate(entry, installed)) && entryNeedsAppUpdate(entry)) {
+    // Built for a newer Marinara: no Get that would only fail (QC7 p6-04).
+    return (
+      <span
+        className={cn(light ? LIGHT_ACTION : SECONDARY_ACTION, sizing, "cursor-default opacity-70")}
+        title={localizeUi("ui.agents.organizer.needsAppUpdateHint")}
+      >
+        {localizeUi("ui.agents.organizer.needsAppUpdate")}
       </span>
     );
   }
