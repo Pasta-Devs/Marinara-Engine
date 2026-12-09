@@ -75,7 +75,7 @@ import { TrackerWindowProvider } from "../../features/tracker-panel/components/T
 import { usePersonaPortraitSaveCoordinator } from "../../features/tracker-panel/hooks/use-persona-portrait-save";
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
-import { createPortal } from "react-dom";
+import { createPortal, flushSync } from "react-dom";
 import {
   lazy,
   Suspense,
@@ -2055,7 +2055,21 @@ export function AppShell({
     let discoveryObserver: MutationObserver | null = null;
     let observedChatColumn: HTMLElement | null = null;
     let observedChatArea: HTMLElement | null = null;
-    const observer = new ResizeObserver(() => scheduleUpdate());
+    // A size change is answered before that frame paints: answered a frame later (scheduleUpdate), the chat was drawn
+    // once in its new room and then moved again as it made room for the panel (Library opened beside docked Chat
+    // settings, Dec 9). flushSync puts the new room on the page within this callback.
+    const observer = new ResizeObserver(() => {
+      if (frame) window.cancelAnimationFrame(frame);
+      frame = 0;
+      flushSync(() => {
+        if (update()) {
+          discoveryObserver?.disconnect();
+          discoveryObserver = null;
+        } else {
+          discoverChatColumn();
+        }
+      });
+    });
     const update = () => {
       const main = mainRef.current;
       const chatColumn = main?.querySelector<HTMLElement>(ROLEPLAY_CHAT_COLUMN_SELECTOR) ?? null;
