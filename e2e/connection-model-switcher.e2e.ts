@@ -346,7 +346,7 @@ test("Main's settings turn off the message after a chat's model pick (#10474)", 
     await page.goto("/");
     await expect(page.locator("[data-chat-composer]").first()).toBeVisible();
     const settings = await openJobSettings(page, "main");
-    const toggle = settings.getByRole("switch", { name: /^Show a message when I change a chat's model/ });
+    const toggle = settings.getByRole("switch", { name: /^Show model switch notice/ });
     await expect(toggle).toBeChecked();
     await toggle.click();
     await expect(toggle).not.toBeChecked();
