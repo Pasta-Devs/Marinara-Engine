@@ -709,8 +709,8 @@ assert.match(
 );
 assert.match(
   appShellSource,
-  /right: `calc\(\$\{rightPanelOpen \? liveRightPanelWidth : 0\}px \+ var\(\$\{CS_DOCK_COVER_PROPERTY\}, 0px\)\)`/u,
-  "the right-side Trackers Panel should stay outside the open settings panel and a docked Chat settings pane",
+  /right: `calc\(\$\{\(rightPanelOpen \? liveRightPanelWidth : 0\) \+ rightDockWidth\}px \+ var\(\$\{CS_DOCK_COVER_PROPERTY\}, 0px\)\)`/u,
+  "the right-side Trackers Panel should stay outside the open settings panel, a docked window column and a docked Chat settings pane",
 );
 assert.doesNotMatch(
   peekPromptModalSource.match(/<div\s+className="fixed inset-0 z-\[100\][^\n]*/u)?.[0] ?? "",
