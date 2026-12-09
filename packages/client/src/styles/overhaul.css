@@ -906,26 +906,30 @@
   font: 600 1.875rem/1.1 var(--ov-serif);
   outline: none;
 }
+/* The comment line is a field, not a caption: a whole field border says it can be typed in. A rule under it alone
+   still read as grey caption text (QC panel 5 p9-24; panel 7 p9-09, p10-15). */
 .ov-rail__subtitle {
   width: 100%;
-  margin-top: -0.25rem;
+  margin-top: 0.125rem;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--ov-line);
+  border-radius: 0.375rem;
   background: transparent;
   color: var(--ov-muted);
   font-size: 0.8125rem;
   outline: none;
 }
-/* The comment line is a field, not a caption: a faint rule under it says it can be typed in (QC panel 5, p9-24). */
-.ov-rail__subtitle {
-  box-shadow: 0 1px 0 var(--ov-line);
-}
 @media (hover: hover) {
   .ov-rail__subtitle:hover {
-    box-shadow: 0 1px 0 var(--ov-muted);
+    border-color: var(--ov-muted);
   }
 }
-.ov-rail__name:focus,
-.ov-rail__subtitle:focus {
+.ov-rail__name:focus {
   box-shadow: 0 1px 0 var(--ov-accent);
+}
+.ov-rail__subtitle:focus {
+  border-color: var(--ov-accent);
+  color: var(--ov-text);
 }
 .ov-rail__byline {
   margin: 0;
@@ -9547,6 +9551,21 @@ input.ov-edhead__title:focus {
 }
 .ov-ed .ov-rail textarea.ov-rail__wrap:focus {
   box-shadow: 0 1px 0 var(--ov-accent) !important;
+}
+/* Title / comment keeps a whole field border (panel 7 p9-09, p10-15): the name above is a heading, this is a field. */
+.ov-ed .ov-rail textarea.ov-rail__wrap.ov-rail__subtitle {
+  padding: 0.25rem 0.5rem !important;
+  border: 1px solid var(--ov-line) !important;
+  border-radius: 0.375rem !important;
+}
+@media (hover: hover) {
+  .ov-ed .ov-rail textarea.ov-rail__wrap.ov-rail__subtitle:hover {
+    border-color: var(--ov-muted) !important;
+  }
+}
+.ov-ed .ov-rail textarea.ov-rail__wrap.ov-rail__subtitle:focus {
+  border-color: var(--ov-accent) !important;
+  box-shadow: none !important;
 }
 
 /* ─── Macro reference (2026-11-04) ─── */
