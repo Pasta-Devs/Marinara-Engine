@@ -22576,3 +22576,14 @@ button.ov-conn-card__name:hover b {
 .mari-dock-pane__head:has(.mari-dock-pane__tools:not(:empty)) .mari-dock-pane__more {
   display: none;
 }
+
+/* Chat settings › Background: the preview keeps one shape (16:9) whatever the picture's own. The drawer's generic
+   button rules (height auto, a little padding) let a portrait picture stretch it to 497 px on a phone (QC panel 7,
+   p6-11). */
+:root[data-overhaul] .ov-cs button[data-background-preview][class]:not(#ov-x):not(#ov-y) {
+  height: auto !important;
+  min-height: 0 !important;
+  aspect-ratio: 16 / 9;
+  padding: 0 !important;
+  border-radius: 0.75rem !important;
+}
