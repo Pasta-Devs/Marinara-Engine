@@ -3901,6 +3901,20 @@ function assertCliCardInput(
   }
 }
 
+/**
+ * A new card gets the same extension defaults the card schema gives a card made in the editor, so a card Mari
+ * creates never reaches the editor without them (a missing talkativeness read as "NaN%").
+ */
+function withNewCharacterDefaults(data: Record<string, unknown>): Record<string, unknown> {
+  const extensions = isRecord(data.extensions) ? { ...(data.extensions as Record<string, unknown>) } : {};
+  const talk = extensions.talkativeness;
+  if (typeof talk !== "number" || !Number.isFinite(talk)) extensions.talkativeness = 0.5;
+  if (typeof extensions.fav !== "boolean") extensions.fav = false;
+  if (typeof extensions.world !== "string") extensions.world = "";
+  if (!isRecord(extensions.depth_prompt)) extensions.depth_prompt = { prompt: "", depth: 4, role: "system" };
+  return { ...data, extensions };
+}
+
 function buildMinimalCharacterData(
   name: string,
   base: Record<string, unknown>,
@@ -4228,7 +4242,7 @@ export class MariDbService {
         const id = firstString(args, ["id", "characterId"]) ?? newId();
         const row: Row = {
           id,
-          data: buildMinimalCharacterData(name, data, new Map()),
+          data: withNewCharacterDefaults(buildMinimalCharacterData(name, data, new Map())),
           comment,
           createdAt: timestamp,
           updatedAt: timestamp,
@@ -8358,7 +8372,7 @@ export class MariDbService {
         assertCliCardInput(baseData, flags, "mari characters create");
         const charName = name ?? (typeof baseData.name === "string" ? baseData.name.trim() : "");
         if (!charName) throw new Error("Character name is required (--name or name field in --json)");
-        const charData = buildMinimalCharacterData(charName, baseData, flags);
+        const charData = withNewCharacterDefaults(buildMinimalCharacterData(charName, baseData, flags));
         const id = flagString(flags, "id") ?? newId();
         const timestamp = now();
         const row: Row = {

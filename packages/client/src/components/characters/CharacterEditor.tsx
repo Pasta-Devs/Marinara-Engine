@@ -3393,6 +3393,10 @@ function MetadataTab({
   const { data: allCharacters } = useAllCharacterCatalog(tagCatalogRequested);
   const tagListboxId = useId();
   const talkativenessId = useId();
+  // A card saved without one (an import or an older Mari card) reads as the schema default, not "NaN%".
+  const rawTalkativeness = formData.extensions.talkativeness as number | null | undefined;
+  const talkativeness =
+    typeof rawTalkativeness === "number" && Number.isFinite(rawTalkativeness) ? rawTalkativeness : 0.5;
   const tagSuggestionsContainerRef = useRef<HTMLDivElement>(null);
   const tagSuggestionRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const existingTagCounts = useMemo(() => {
@@ -3581,13 +3585,13 @@ function MetadataTab({
             min={0}
             max={1}
             step={0.05}
-            aria-valuetext={`${Math.round(formData.extensions.talkativeness * 100)}%`}
-            value={formData.extensions.talkativeness}
+            aria-valuetext={`${Math.round(talkativeness * 100)}%`}
+            value={talkativeness}
             onChange={(e) => updateExtension("talkativeness", parseFloat(e.target.value))}
             className="w-full accent-[var(--primary)]"
           />
           <span className="text-[0.625rem] text-[var(--muted-foreground)]" aria-hidden="true">
-            {Math.round(formData.extensions.talkativeness * 100)}%
+            {Math.round(talkativeness * 100)}%
           </span>
         </div>
         {/* The whole row, so a revision's details read in full instead of cut beside Talkativeness (panel 4 #49). */}
