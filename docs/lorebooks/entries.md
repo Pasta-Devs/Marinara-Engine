@@ -44,7 +44,7 @@ For example, an entry named `Silverhaven` with the keys `Silverhaven` and `the c
 
 ### Matching rules
 
-By default a key matches when it appears anywhere in the recent chat, ignoring upper and lower case. Three switches under **Match options** in the entry panel change that. All three are off by default. On a phone, or a tablet held upright, tap **Match options** under **Matching** to see them.
+By default a key matches when it appears anywhere in the recent chat, ignoring upper and lower case. Three switches below the keys in the entry panel change that. All three are off by default. On a phone, or a tablet held upright, they are folded away: tap **Match options** under **Matching** to see them.
 
 - **Regex keys**: treats each key as a regular expression, a text-matching pattern.
 - **Whole words**: the key must be a full word. `Ash` matches "Ash" but not "cash".
@@ -64,7 +64,7 @@ Open the entry and pick **Normal**, **Constant** or **Selective** under **Entry 
 
 Each **Constant** entry costs tokens on every message, so keep them few.
 
-For a **Selective** entry, add **Secondary keys** and pick the **Secondary logic** under **Match options** (in the classic layout, a **Logic** button).
+For a **Selective** entry, add **Secondary keys** and pick the **Secondary logic** below the keys (on a phone, under **Match options**; in the classic layout, a **Logic** button).
 
 | Logic | The entry fires when |
 | --- | --- |
