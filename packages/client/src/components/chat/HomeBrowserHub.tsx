@@ -1,3 +1,4 @@
+import { announce } from "../../lib/live-announcer";
 import { WindowTitle } from "../../lib/theme-slots";
 import { isTouchDevice } from "../../lib/touch-device";
 import {
@@ -686,6 +687,7 @@ function HomeWidgetFrame({
   onPointerDragEnd,
   onKeyboardMove,
   dragLabel,
+  dragHint,
   children,
 }: {
   id: HomeWidgetId;
@@ -699,6 +701,8 @@ function HomeWidgetFrame({
   onPointerDragEnd: (event: ReactPointerEvent<HTMLSpanElement>) => void;
   onKeyboardMove: (id: HomeWidgetId, direction: -1 | 1) => void;
   dragLabel: string;
+  /** How to move it from the keyboard, read after its name. */
+  dragHint: string;
   children: ReactNode;
 }) {
   if (!visible) return null;
@@ -732,8 +736,8 @@ function HomeWidgetFrame({
         role="button"
         tabIndex={0}
         data-home-drag-handle
-        aria-grabbed={dragging}
         aria-label={dragLabel}
+        aria-description={dragHint}
         title={dragLabel}
         className={cn(
           "mari-home-widget__drag-handle mari-chrome-accent-text-muted absolute right-2 top-2 z-20 flex h-7 w-5 cursor-grab touch:right-0.5 touch:top-0.5 touch:h-9 touch:w-9 touch-none select-none items-center justify-center opacity-100 transition-[opacity,color,transform] hover:text-[var(--foreground)] active:cursor-grabbing active:scale-95 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--marinara-app-accent-solid)] [@media(pointer:fine)]:opacity-0 [@media(pointer:fine)]:group-focus-within:opacity-100 [@media(pointer:fine)]:group-hover:opacity-100",
@@ -1888,6 +1892,20 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
     const customWidget = customWidgetsById.get(id);
     return customWidget?.title ?? t(HOME_WIDGET_LABEL_KEYS[id as BuiltInHomeWidgetId]);
   };
+  // Keyboard moves say where the widget went (QC panel 7, p7-15): the arrows moved it without a word.
+  const nudgeWidgetAloud = (id: HomeWidgetId, direction: -1 | 1) => {
+    const slots = widgetLayouts[gridColumns];
+    const from = slots.indexOf(id);
+    const to = Math.max(0, Math.min(slots.length - 1, from + direction));
+    nudgeWidget(id, direction);
+    const next = [...slots];
+    if (from >= 0 && from !== to) [next[from], next[to]] = [next[to], next[from]];
+    const shown = next.filter(
+      (slot): slot is HomeWidgetId => !!slot && availableWidgetIds.includes(slot) && visibleWidgets.includes(slot),
+    );
+    const position = shown.indexOf(id) + 1;
+    if (position > 0) announce(t("home.widgets.moved", { widget: widgetLabel(id), position, total: shown.length }));
+  };
   const widgetManagerLabel = (id: HomeWidgetId) => {
     const agentWidget = agentWidgetsById.get(id);
     if (agentWidget) return t("home.widgets.managerLabel", { name: agentWidget.ownerName, purpose: agentWidget.label });
@@ -1916,8 +1934,9 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
     onPointerDragStart: beginPointerWidgetDrag,
     onPointerDragMove: movePointerWidgetDrag,
     onPointerDragEnd: endPointerWidgetDrag,
-    onKeyboardMove: nudgeWidget,
+    onKeyboardMove: nudgeWidgetAloud,
     dragLabel: t("home.widgets.drag", { widget: widgetLabel(id) }),
+    dragHint: t("home.widgets.dragKeys"),
   });
   const renderWidgetManagerRow = (id: HomeWidgetId, index: number) => {
     const enabled = visibleWidgets.includes(id);

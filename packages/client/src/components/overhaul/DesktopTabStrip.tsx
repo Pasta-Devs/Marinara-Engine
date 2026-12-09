@@ -808,7 +808,9 @@ export function DesktopTabStrip({
             className="ov-tab ov-tab--preview is-on"
             aria-current="page"
             data-current-page-tab=""
-            title={localize("Shown while it's open. Double-click to keep it as a tab.")}
+            title={localize(
+              "Preview tab: the next page you open takes its place. Double-click it to keep it as a tab.",
+            )}
             onDoubleClick={() => store().touchTab(current)}
           >
             <span className="ov-tab__main pr-2.5">
