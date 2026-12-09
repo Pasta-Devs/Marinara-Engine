@@ -440,6 +440,33 @@ export function OvEditorHead({
  * Split view's second side in its tablet or phone layout: the crumb trail above a page inside an item (a
  * preset's Prompt order, a lorebook entry), so the section stays one click away there too. Nothing elsewhere.
  */
+/**
+ * Phones and tablets held upright: a Library page opened from Chat settings (Agents > Agent Organizer) filled the
+ * screen with no way back to the chat but the system Back (QC panel 7, p6-06). This ‹ sits before the page's title,
+ * like an editor's, and reopens Chat settings where it was. Nothing shows when the page wasn't opened from there.
+ */
+export function OvChatSettingsBack() {
+  const { t: localizeUi } = useUiTranslation();
+  const mobile = useOverhaulMobile();
+  const backsToChatSettings = useUIStore((s) => {
+    const destination = selectBackDestination(s);
+    return !!destination && "chatSettings" in destination;
+  });
+  if (!mobile || !backsToChatSettings) return null;
+  const label = localizeUi("navigation.back.toChatSettings");
+  return (
+    <button
+      type="button"
+      className="ov-edhead__back ov-gallery__back"
+      aria-label={label}
+      title={label}
+      onClick={() => useUIStore.getState().closeTopMainSurface()}
+    >
+      <ChevronLeft size={26} aria-hidden="true" />
+    </button>
+  );
+}
+
 export function OvSplitSubCrumbs({
   section,
   sectionLabel,

@@ -6,6 +6,7 @@
 import { api } from "./api-client";
 import { useChatStore } from "../stores/chat.store";
 import { isMobileShellViewport, useUIStore } from "../stores/ui.store";
+import { isOverhaulLook, useOverhaulStore } from "../stores/overhaul.store";
 
 export const GLOBAL_SEARCH_MODAL = "global-chat-search";
 export const CHAT_STATS_MODAL = "chat-stats";
@@ -40,6 +41,15 @@ export function openChatAtMessage(chatId: string, messageNumber?: number) {
   if (messageNumber && messageNumber > 0) chat.requestGotoMessage(chatId, messageNumber);
   chat.setActiveChatId(chatId);
   if (isMobileShellViewport()) ui.setSidebarOpen(false);
+  // New layout: a Library page (Settings on a phone), Docs or the Library / Chats page covered the chat it opened,
+  // so a `?chat=` link or a notification showed Settings over an inert composer (QC panel 7, p11-16). The chat shows,
+  // as picking it in the chat list does. Also when it was already the open chat behind that page.
+  if (isOverhaulLook()) {
+    const overhaul = useOverhaulStore.getState();
+    overhaul.leaveDocs();
+    if (overhaul.libraryPage) overhaul.setLibraryPage(null);
+    if (overhaul.mobileSidePageOpen) overhaul.setMobileSidePageOpen(false);
+  }
 }
 
 /** The query parameter that names the open chat: `/?chat=<id>`, also a push notification's tap target (#9752). */

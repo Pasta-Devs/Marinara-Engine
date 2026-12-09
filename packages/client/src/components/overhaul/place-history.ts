@@ -39,6 +39,23 @@ export const usePlaceHistory = create<PlaceHistoryState>(() => ({
 /** Places drawn above Browse online, so they stay the place while it is open underneath. */
 const OWN_PAGES = new Set(["docs", "mari", "schedules", "prompt-viewer", "app"]);
 const BROWSE_ONLINE_PREFIX = "browse-online:";
+/**
+ * A Docs tab's place also names the page it shows: the guides index and each guide are steps of their own, so Back
+ * from a guide returns to the index it was picked from (QC panel 7, p7-14: Back went from a guide straight past the
+ * index). The id reads `<tab id>|<path>`, the path without its heading, and empty for the index.
+ */
+const DOCS_PAGE_MARK = "|";
+
+function docsPlace(tabId: string, path: string | null | undefined): Place {
+  return { kind: "docs", id: `${tabId}${DOCS_PAGE_MARK}${(path ?? "").split("#")[0]}` };
+}
+
+/** The Docs tab and page a Docs place names (a place without a page names the tab's current one). */
+function docsPlaceParts(id: string): { tabId: string; path: string | null | undefined } {
+  const at = id.indexOf(DOCS_PAGE_MARK);
+  if (at < 0) return { tabId: id, path: undefined };
+  return { tabId: id.slice(0, at), path: id.slice(at + 1) || null };
+}
 
 /**
  * The place to remember for the page on screen. An agent's page shares the Agents Library tab, but it is a step of its
@@ -55,6 +72,7 @@ export function historyPlaceNow(): Place {
       id: `${BROWSE_ONLINE_PREFIX}${ui.botBrowserKind === "lorebooks" ? "lorebooks" : "cards"}`,
     };
   }
+  if (place?.kind === "docs") return docsPlace(place.id, useOverhaulStore.getState().docsTabs[place.id]);
   const agentId = ui.agentDetailId;
   if (place?.kind === "library" && place.id === "agents" && agentId) return { kind: "agent", id: agentId };
   return place;
@@ -68,7 +86,7 @@ export function placeStillThere(place: Place): boolean {
   if (!place) return true;
   const overhaul = useOverhaulStore.getState();
   if (place.kind === "library" || place.kind === "agent") return true;
-  if (place.kind === "docs") return place.id in overhaul.docsTabs;
+  if (place.kind === "docs") return docsPlaceParts(place.id).tabId in overhaul.docsTabs;
   const key = overhaulTabKey(place);
   return overhaul.tabs.some((tab) => overhaulTabKey(tab) === key);
 }
@@ -97,6 +115,12 @@ function show(place: Place) {
     const ui = useUIStore.getState();
     if (place.id.endsWith(":lorebooks")) ui.openLorebookBrowser();
     else ui.openBotBrowser();
+    return;
+  }
+  if (place?.kind === "docs") {
+    const { tabId, path } = docsPlaceParts(place.id);
+    if (path !== undefined) useOverhaulStore.getState().setDocsPath(tabId, path);
+    activateTab({ kind: "docs", id: tabId });
     return;
   }
   if (place) activateTab(place);

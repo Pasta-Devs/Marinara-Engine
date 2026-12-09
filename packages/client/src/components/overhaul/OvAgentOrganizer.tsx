@@ -6,16 +6,7 @@
 import { useThreePaneSidebarFold } from "../../hooks/use-three-pane-sidebar-fold";
 import { onRovingTabsKeyDown } from "../../hooks/roving-tabs";
 import { useEffect, useMemo, useState, type MouseEvent, type ReactNode } from "react";
-import {
-  CheckSquare,
-  Copy,
-  Loader2,
-  Package,
-  RefreshCw,
-  Search,
-  Trash2,
-  Upload,
-} from "lucide-react";
+import { CheckSquare, Copy, Loader2, Package, RefreshCw, Search, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import type { CapabilityStoreKit } from "@marinara-engine/shared";
@@ -25,7 +16,7 @@ import { translate } from "../../localization/i18n";
 import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
 import { EditorCrumbs } from "./EditorRail";
 import { openLibraryPane } from "./library-navigation";
-import { OvEditorHead } from "./EditorChrome";
+import { OvChatSettingsBack, OvEditorHead } from "./EditorChrome";
 import { LibraryHeadActions, importHeadAction, newHeadPrimary, selectHeadAction } from "./HeadActions";
 import {
   LibrarySearch,
@@ -584,6 +575,7 @@ export function OvAgentOrganizer(props: OvAgentOrganizerProps) {
     <section className="ov-list ov-org" data-component="OverhaulAgentOrganizer">
       <header className="ov-gallery__head">
         {/* The Installed / Available tabs carry the counts, so the title doesn't repeat them (audit C7). */}
+        {ovMobile ? <OvChatSettingsBack /> : null}
         {ovMobile ? (
           <h1 data-mari-part="page-title">{localize("Agents")}</h1>
         ) : (

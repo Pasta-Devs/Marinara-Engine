@@ -52,7 +52,7 @@ await settle();
 useUIStore.getState().openBotBrowser();
 await settle();
 assert.equal(useUIStore.getState().botBrowserOpen, true);
-assert.deepEqual(keys().places.slice(-3), ["docs:home/index.md", "home", "library:browse-online:cards"]);
+assert.deepEqual(keys().places.slice(-3), ["docs:home/index.md|home/index.md", "home", "library:browse-online:cards"]);
 assert.equal(usePlaceHistory.getState().canBack, true, "Back is on while Browse online is shown");
 
 assert.equal(goBackPlace(), true);

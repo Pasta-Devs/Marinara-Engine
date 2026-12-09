@@ -3858,6 +3858,25 @@
 :root[data-overhaul="mobile"] .ov-gallery__head > .ov-btn:not(.ov-btn--primary) {
   order: 3;
 }
+/* ‹ back to Chat settings before the title of a page opened from there (QC panel 7, p6-06): the editors' chevron. */
+:root[data-overhaul="mobile"] .ov-gallery__head > .ov-gallery__back:not(#ovm-x) {
+  order: 0;
+  width: 2.75rem;
+  min-width: 2.75rem;
+  height: 2.75rem;
+  margin-left: -0.625rem;
+  margin-right: -0.25rem;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+:root[dir="rtl"][data-overhaul="mobile"] .ov-gallery__head > .ov-gallery__back:not(#ovm-x) {
+  margin-right: -0.625rem;
+  margin-left: -0.25rem;
+}
+[dir="rtl"] .ov-gallery__back svg {
+  transform: scaleX(-1);
+}
 :root[data-overhaul="mobile"] .ov-gallery__head::after {
   content: "";
   order: 2;
