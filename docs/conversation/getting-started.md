@@ -76,7 +76,7 @@ Your presence is a colored pill at the bottom of the chat list. It is the same i
 
 If you stay **Active** and do nothing for 10 minutes, Marinara sets **Idle** and sets **Active** again when you return. If you pick a status yourself, this automatic change stops until you pick **Active** again. **Idle** does not stop check-ins.
 
-Next to the pill is the status box, which shows "Status for characters" when it is empty. Type your current activity there (up to 120 characters) so characters know. Recent entries appear under **Recent status** so you can reuse them. The **×** beside a recent entry removes it from the list; your current status stays.
+Next to the pill is the status box, which shows "Your status" when it is empty. Type your current activity there (up to 120 characters) so characters know. Recent entries appear under **Recent status** so you can reuse them. The **×** beside a recent entry removes it from the list; your current status stays.
 
 ## React and get notified
 

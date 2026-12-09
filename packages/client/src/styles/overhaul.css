@@ -16515,8 +16515,19 @@ input.ov-edhead__title:not(#ov-x) {
   :root[data-marinara-touch-device="true"] .mari-status-footer > .flex > button {
     margin-left: 0;
   }
-  :root[data-marinara-touch-device="true"] .mari-status-footer > .flex > button:first-child .mari-chrome-text {
+}
+/* QC panel 7 (p9-21, p1-17): the status chip keeps its "Active" word (a bare dot read as nothing), and the field's
+   placeholder is short enough to show whole beside it ("Your status"). Narrow touch sidebars drop the message
+   count from chat rows instead of cutting the names; the count stays in each row's description and hover text. */
+:root[data-overhaul]:not([data-overhaul="mobile"])[data-marinara-touch-device="true"] [data-component="ChatSidebar"] {
+  container: ov-chatside / inline-size;
+}
+@container ov-chatside (max-width: 360px) {
+  [data-chat-row] > [data-chat-row-messages] {
     display: none;
+  }
+  [data-chat-row] > [data-chat-row-time] {
+    min-width: 0;
   }
 }
 
