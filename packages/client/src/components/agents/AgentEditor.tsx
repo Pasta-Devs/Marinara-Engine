@@ -154,7 +154,7 @@ import {
   isChatProvider,
   NARRATIVE_DIRECTOR_SECRET_PLOT_PROMPT,
   DEFAULT_TRACKER_PORTRAIT_REWRITE_PROMPT,
-  DEFAULT_TRACKER_WARDROBE_INSTRUCTION,
+  defaultWardrobeInstructionFor,
   isCustomTrackerWardrobeInstruction,
   serializeTrackerWardrobeSettings,
   CHARACTER_TRACKER_FIELDS,
@@ -1419,6 +1419,23 @@ export function AgentEditor() {
   // Illustrator agent — run interval setting
   const isIllustratorAgent = agentDetailId === "illustrator" || dbConfig?.type === "illustrator";
   const isCustomImagePromptAgent = (isCustomAgent || isNewCustomAgent) && localResultType === "image_prompt";
+  // Persona Stats changes the persona's outfit (#10465), the Character Tracker the chat characters' (#10134).
+  const isWardrobePersonaAgent =
+    agentDetailId === "persona-stats" ||
+    dbConfig?.type === "persona-stats" ||
+    ((isCustomAgent || isNewCustomAgent) &&
+      localResultType === "persona_stats_update" &&
+      localCustomCapabilities.edit_trackers === true);
+  const isWardrobeAgent =
+    isWardrobePersonaAgent ||
+    agentDetailId === "character-tracker" ||
+    dbConfig?.type === "character-tracker" ||
+    ((isCustomAgent || isNewCustomAgent) &&
+      localResultType === "character_tracker_update" &&
+      localCustomCapabilities.edit_trackers === true);
+  const defaultWardrobeInstruction = defaultWardrobeInstructionFor(
+    isWardrobePersonaAgent ? "persona_stats_update" : "character_tracker_update",
+  );
   const supportsImagePromptSettings = isIllustratorAgent || isCustomImagePromptAgent;
   const isStoryboardAgent = agentDetailId === "storyboard" || dbConfig?.type === "storyboard";
 
@@ -1780,6 +1797,7 @@ export function AgentEditor() {
         ...serializeTrackerWardrobeSettings({
           enabled: localChangeOutfitsFromStory,
           instruction: localWardrobeInstruction,
+          defaultInstruction: defaultWardrobeInstruction,
         }),
         ...serializeCharacterTrackerFieldSettings({
           fieldsOff: localCharacterFieldsOff,
@@ -1880,6 +1898,7 @@ export function AgentEditor() {
     localPortraitRewritePrompt,
     localChangeOutfitsFromStory,
     localWardrobeInstruction,
+    defaultWardrobeInstruction,
     localCharacterFieldsOff,
     localDefaultCustomFields,
     localUseAvatarReferences,
@@ -2168,6 +2187,7 @@ export function AgentEditor() {
       ...serializeTrackerWardrobeSettings({
         enabled: localChangeOutfitsFromStory,
         instruction: localWardrobeInstruction,
+        defaultInstruction: defaultWardrobeInstruction,
       }),
       ...serializeCharacterTrackerFieldSettings({
         fieldsOff: localCharacterFieldsOff,
@@ -3627,20 +3647,24 @@ export function AgentEditor() {
             </FieldGroup>
           )}
 
-          {/* ── Wardrobe: trackers that change the chat's outfits (#10134) ── */}
-          {(agentDetailId === "character-tracker" ||
-            dbConfig?.type === "character-tracker" ||
-            ((isCustomAgent || isNewCustomAgent) &&
-              localResultType === "character_tracker_update" &&
-              localCustomCapabilities.edit_trackers === true)) && (
+          {/* ── Wardrobe: trackers that change the chat's outfits (#10134), Persona Stats the persona's (#10465) ── */}
+          {isWardrobeAgent && (
             <FieldGroup
               label={localizeUi("ui.agents.agenteditor.wardrobe")}
               icon={<Shirt size="0.875rem" className="text-[var(--primary)]" />}
-              help={localizeUi("ui.agents.agenteditor.wardrobeHelp")}
+              help={localizeUi(
+                isWardrobePersonaAgent
+                  ? "ui.agents.agenteditor.wardrobeHelpPersona"
+                  : "ui.agents.agenteditor.wardrobeHelp",
+              )}
             >
               <EditorSwitchRow
                 label={localizeUi("ui.agents.agenteditor.changeOutfitsFromStory")}
-                description={localizeUi("ui.agents.agenteditor.changeOutfitsFromStoryDescription")}
+                description={localizeUi(
+                  isWardrobePersonaAgent
+                    ? "ui.agents.agenteditor.changeOutfitsFromStoryPersonaDescription"
+                    : "ui.agents.agenteditor.changeOutfitsFromStoryDescription",
+                )}
                 checked={localChangeOutfitsFromStory}
                 onChange={(checked) => {
                   setLocalChangeOutfitsFromStory(checked);
@@ -3653,7 +3677,7 @@ export function AgentEditor() {
                     <span className="text-xs font-medium text-[var(--foreground)]">
                       {localizeUi("ui.agents.agenteditor.wardrobeInstruction")}
                     </span>
-                    {isCustomTrackerWardrobeInstruction(localWardrobeInstruction) ? (
+                    {isCustomTrackerWardrobeInstruction(localWardrobeInstruction, defaultWardrobeInstruction) ? (
                       <span className="flex items-center gap-1 rounded-lg bg-[var(--primary)]/10 px-2 py-0.5 text-[0.625rem] font-medium text-[var(--primary)]">
                         <FileText size="0.625rem" /> {localizeUi("ui.agents.agenteditor.customOverride")}
                       </span>
@@ -3666,9 +3690,7 @@ export function AgentEditor() {
                     <button
                       type="button"
                       onClick={() => {
-                        setLocalWardrobeInstruction(
-                          localWardrobeInstruction.trim() ? "" : DEFAULT_TRACKER_WARDROBE_INSTRUCTION,
-                        );
+                        setLocalWardrobeInstruction(localWardrobeInstruction.trim() ? "" : defaultWardrobeInstruction);
                         markDirty();
                       }}
                       className="flex items-center gap-1 rounded-lg px-2.5 py-1 text-[0.625rem] font-medium text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)]"
@@ -3691,7 +3713,7 @@ export function AgentEditor() {
                       setLocalWardrobeInstruction(event.target.value);
                       markDirty();
                     }}
-                    placeholder={DEFAULT_TRACKER_WARDROBE_INSTRUCTION}
+                    placeholder={defaultWardrobeInstruction}
                     rows={5}
                     className="min-h-[6rem] resize-y rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 font-mono text-xs text-[var(--foreground)] outline-none transition-colors placeholder:text-[var(--muted-foreground)]/45 focus:border-[var(--primary)]/50"
                   />
