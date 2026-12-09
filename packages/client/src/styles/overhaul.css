@@ -23,6 +23,8 @@
   --ov-muted: var(--muted-foreground);
   --ov-dim: color-mix(in srgb, var(--muted-foreground) 85%, transparent);
   --ov-accent: var(--primary);
+  /* Text on an accent fill. Read here, at the root: a dialog remaps --primary-foreground to its panel colour. */
+  --ov-on-accent: var(--primary-foreground);
   /* The accent when it is TEXT or an icon (small labels, active tabs, links). Fills keep --ov-accent.
      Light looks darken it and dark looks lighten it just enough to read (theme nitpick audit DD4/DD5/DD7),
      so a bright accent can stay bright on buttons. A theme can set its own with --mari-accent-text. */
@@ -14261,6 +14263,18 @@ input.ov-edhead__title:not(#ov-x) {
 :root[data-overhaul] [data-mari-modal-kind="confirm"] + .mari-modal-panel h2 {
   font-size: 0.9375rem;
   font-weight: 600;
+}
+/* Every dialog's title is at least as big as its text (QC panel 7, p9-07: 12.75 px title over 14.9 px text in "The game
+   couldn't be set up"). Phone sheets already set their own 17 px. */
+:root[data-overhaul] .mari-modal-panel > .marinara-chat-popover__header > h2 {
+  font-size: 1rem;
+  font-weight: 600;
+}
+/* A dialog's main button takes the app accent like "New" and "New Game": the dialog remaps --primary to its chrome
+   ink, a darker pink on light looks (rgb 187 13 110 vs 236 75 151). */
+:root[data-overhaul] .mari-sheet-primary:not(#ov-x) {
+  background: var(--ov-accent);
+  color: var(--ov-on-accent);
 }
 :root[data-overhaul] [data-dialog-action="confirm"][data-tone="destructive"] {
   border: 1px solid transparent;

@@ -897,14 +897,15 @@
   font-size: 1rem;
   font-weight: 600;
 }
+/* A plain 44 px X, like Chat settings' and every other sheet's close (QC panel 7, p6-07). */
 .ovm-actions-sheet__close {
   display: grid;
   width: 2.75rem;
   height: 2.75rem;
   place-items: center;
-  border: 1px solid var(--ov-line);
+  border: 0;
   border-radius: 0.75rem;
-  background: var(--ov-hover);
+  background: none;
   color: var(--ov-muted);
 }
 /* One column no wider than the sheet: an auto column grew to a hint's unwrapped width, so the rows were 382 px on a
