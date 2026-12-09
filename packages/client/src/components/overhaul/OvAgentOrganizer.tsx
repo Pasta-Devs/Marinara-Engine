@@ -495,7 +495,7 @@ export function OvAgentOrganizer(props: OvAgentOrganizerProps) {
         <aside className="ov-org-detail__list">
           <div className="ov-org-detail__head">
             <b>{localize("Agents")}</b>
-            <span>{localize(tab === "installed" ? "Installed" : tab === "updates" ? "Updates" : "Available")}</span>
+            <span>{localize(tab === "installed" ? "Installed" : tab === "updates" ? "Updates" : "All")}</span>
           </div>
           <label className="ov-search">
             <Search size={14} aria-hidden="true" />
@@ -550,7 +550,9 @@ export function OvAgentOrganizer(props: OvAgentOrganizerProps) {
       {(
         [
           ["installed", "Installed", installedCount],
-          ["available", "Available", all.length],
+          // "All", not "Available": the list and its count include installed agents, so the count doesn't drop when one is
+          // installed (QC panel 7 p11-10).
+          ["available", "All", all.length],
           ["updates", "Updates", updates.length],
         ] as const
       ).map(([id, label, count]) => (

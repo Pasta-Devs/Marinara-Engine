@@ -8,7 +8,7 @@ Music DJ plays songs that already exist. To have Marinara compose new music and 
 
 **Music DJ** is an optional downloadable agent. An agent is a helper that runs in the background of a chat. After each reply, it can read the mood of the scene and play matching music.
 
-Before you start: open **Library → Agents** and install **Music DJ** from **Available**. It is off after installation. Turn it on for a chat like any other agent. It works in Roleplay chats, in Game Mode through a separate toggle ([Music DJ in Game Mode](#music-dj-in-game-mode)), and in Conversation through the **Music** command ([The Conversation Music command](#the-conversation-music-command)).
+Before you start: open **Library → Agents** and install **Music DJ** from the **All** tab. It is off after installation. Turn it on for a chat like any other agent. It works in Roleplay chats, in Game Mode through a separate toggle ([Music DJ in Game Mode](#music-dj-in-game-mode)), and in Conversation through the **Music** command ([The Conversation Music command](#the-conversation-music-command)).
 
 It plays from three sources.
 

@@ -51,7 +51,7 @@ Copying is not linking. **Use template**, **Add to chat**, and **Independent cop
 
 ## Quick start
 
-1. Open **Library → Agents**, find **World Maps** under **Available** and click **Get**. Restart Marinara when prompted, because the package has server code.
+1. Open **Library → Agents**, find **World Maps** on the **All** tab and click **Get**. Restart Marinara when prompted, because the package has server code.
 2. Open a Roleplay or Game chat.
 3. Open **Agents → World Maps** (or the World Maps globe when your Engine has one) and enable it for the chat. You can also enable it in **Chat settings → Agents**.
 4. Create the map with **Use template**, **Create with AI** or **Build manually**. Existing chats can also import a map file.

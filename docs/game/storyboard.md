@@ -11,7 +11,7 @@ Both modes save keyframe images to the Gallery's **Images** tab and clips to its
 
 ## Install the agent
 
-1. Open **Library → Agents** and click **Available**.
+1. Open **Library → Agents** and click **All**.
 2. Find **Storyboard** and click **Get**.
 3. Open a Game or Roleplay chat, then open **Chat settings → Agents**.
 4. Turn on **Enable agents**, then turn on **Enable storyboards** in the Storyboard card.

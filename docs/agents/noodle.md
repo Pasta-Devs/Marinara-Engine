@@ -23,7 +23,7 @@ Noodle activity is off by default. Nothing is generated until you invite a chara
 
 Noodle is a downloadable agent package. Install it once.
 
-1. Open **Library → Agents** and go to **Available**.
+1. Open **Library → Agents** and go to the **All** tab.
 2. Find **Noodle** and click **Get**.
 3. Restart Marinara Engine when prompted, so its server code can load. To restart, close it and start it again the way you normally do. See [Installation](../INSTALLATION.md).
 4. Open **Home** and click **Noodle** beside **Professor**. It opens in its own tab.

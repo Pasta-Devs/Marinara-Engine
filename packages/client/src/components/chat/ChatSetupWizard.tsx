@@ -53,7 +53,13 @@ import {
 import { useChatPresets, useApplyChatPreset, useIsApplyingChatPreset } from "../../hooks/use-chat-presets";
 import { nextWizardApplyHold, type WizardApplyHold } from "../../lib/chat-preset-apply";
 import { useAgentConfigs, useCreateAgent, useUpdateAgent, type AgentConfigRow } from "../../hooks/use-agents";
-import { useCapabilityAgentRegistry, usePackageTurnGameCommands } from "../../hooks/use-capability-packages";
+import {
+  useCapabilityAgentRegistry,
+  useCapabilityCatalog,
+  usePackageTurnGameCommands,
+} from "../../hooks/use-capability-packages";
+import { ORGANIZER_SECTIONS, sectionLabelKey, sectionOf } from "../agents/organizer/organizer-model";
+import { getActiveAgentMenuDescription } from "../../features/chat-settings/agents/agent-menu-description";
 import {
   buildConversationCommandToggleOptions,
   readConversationCommandToggles,
@@ -369,6 +375,8 @@ type AvailableAgent = {
   builtIn: boolean;
   runtimeDisabled?: boolean;
   execution?: "pipeline" | "feature" | "host";
+  /** The downloaded package that owns it: the wizard lists it under that package's Library section. */
+  packageId?: string;
 };
 
 type AgentAddPreview = {
@@ -2347,6 +2355,13 @@ function RoleplaySetupWizard({
   const { data: lorebooks } = useLorebooks();
   const { data: agentConfigs, isLoading: agentConfigsLoading } = useAgentConfigs();
   const { data: installedAgentManifests = [], isLoading: installedAgentsLoading } = useCapabilityAgentRegistry();
+  // Downloaded agents are listed under their Library section (Pictures & sound, Trackers…), as on the Agents page
+  // (QC panel 7 p11-10); the user's own agents keep the Writer/Tracker/Misc/Custom groups.
+  const { data: agentCatalog } = useCapabilityCatalog();
+  const librarySectionByPackage = useMemo(
+    () => new Map((agentCatalog?.packages ?? []).map((entry) => [entry.manifest.id, sectionOf(entry)])),
+    [agentCatalog],
+  );
 
   // Chat settings profiles for the shortcut view (legacy hooks/types still use "chat preset").
   const supportsNarrativeDirectorSecretPlot = (chat as unknown as { mode?: string }).mode === "roleplay";
@@ -2540,6 +2555,7 @@ function RoleplaySetupWizard({
         builtIn: true,
         runtimeDisabled: isBuiltInAgentRuntimeDisabled(agent.id),
         execution: agent.execution,
+        packageId: agent.packageId,
       });
     }
     for (const config of (agentConfigs ?? []) as AgentConfigRow[]) {
@@ -3359,17 +3375,25 @@ function RoleplaySetupWizard({
     const unknownAgentCategories = Array.from(
       new Set(filteredAgents.map((agent) => agent.category).filter((category) => !knownAgentCategories.has(category))),
     );
+    const librarySectionOf = (agent: AvailableAgent) =>
+      agent.packageId ? librarySectionByPackage.get(agent.packageId) : undefined;
+    const ungroupedAgents = filteredAgents.filter((agent) => !librarySectionOf(agent));
     const filteredAgentSections = [
+      ...ORGANIZER_SECTIONS.map((id) => ({
+        category: `library:${id}`,
+        title: localizeUi(sectionLabelKey(id)),
+        agents: filteredAgents.filter((agent) => librarySectionOf(agent) === id),
+      })),
       ...agentCategorySections.map((section) => ({
         ...section,
-        agents: filteredAgents.filter((agent) => agent.category === section.category),
+        agents: ungroupedAgents.filter((agent) => agent.category === section.category),
       })),
       ...unknownAgentCategories.map((category) => ({
         category,
         title: category.trim()
           ? `${category.replace(/[-_]/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase())} Agents`
           : "Other Agents",
-        agents: filteredAgents.filter((agent) => agent.category === category),
+        agents: ungroupedAgents.filter((agent) => agent.category === category),
       })),
     ].filter((section) => section.agents.length > 0);
     const agentAddIntervalMeta = agentAddPreview
@@ -3393,7 +3417,7 @@ function RoleplaySetupWizard({
                   </span>
                 </div>
                 <p className="mt-1 text-xs leading-5 text-[var(--muted-foreground)]">
-                  {agentAddPreview.agent.description || "No description available."}
+                  {getActiveAgentMenuDescription(agentAddPreview.agent.description) || "No description available."}
                 </p>
               </div>
             </div>
@@ -3567,7 +3591,8 @@ function RoleplaySetupWizard({
                         <div className="min-w-0 flex-1">
                           <span className="block truncate text-xs font-medium">{agent.name}</span>
                           <span className="mt-0.5 line-clamp-2 block text-[0.625rem] leading-tight text-[var(--muted-foreground)]">
-                            {agent.description}
+                            {/* Without the package's "Add the Agent in Chat settings…" line: the Add is right here. */}
+                            {getActiveAgentMenuDescription(agent.description)}
                           </span>
                         </div>
                         <span className="text-[0.625rem] text-[var(--muted-foreground)]">

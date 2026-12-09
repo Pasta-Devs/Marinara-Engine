@@ -6,7 +6,7 @@ A ruleset tells Game Mode how a tabletop system works: which dice a check rolls,
 
 To install an official ruleset such as 5e (SRD 5.1):
 
-1. Open **Library → Agents** and click **Available**.
+1. Open **Library → Agents** and click **All**.
 2. Find the ruleset. Rulesets are marked **Rules**.
 3. Click **Get**.
 

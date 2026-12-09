@@ -10,7 +10,7 @@ A fresh install has no optional agents. Install them from **Library → Agents**
 
 ## Add an agent to a chat
 
-Before you start: install the agent first. Open **Library → Agents**, find the agent under **Available** and click **Get**. See [Install and update agents](#install-and-update-agents).
+Before you start: install the agent first. Open **Library → Agents**, find the agent on the **All** tab and click **Get**. See [Install and update agents](#install-and-update-agents).
 
 1. Open the chat.
 2. Open **Chat settings** and find the **Agents** section.
@@ -87,7 +87,7 @@ If you see the warning, remove agents you do not need or move some to a cheaper 
 
 Open **Library → Agents**. It works on desktop and mobile.
 
-- **Installed** lists everything you have, **Available** lists what you can download, and **Updates** lists installed agents with a newer version.
+- **Installed** lists everything you have, **All** lists every agent in the catalog, installed or not, and **Updates** lists installed agents with a newer version.
 - **All sections** narrows the list to one section, such as **Apps**, **Chat games**, **Writing help** or **Trackers**, and **All modes** to one chat mode. **Search agents**, the sort menu and **List** / **Gallery** work on every list.
 - **Starter kits** installs a ready-made set of agents in one go. **New agent** starts a [custom agent](custom-agents.md).
 - Select an agent to see its description, download size, permissions, compatibility and **Version history**. Click **Get** to install it. The **⋯** menu offers **Uninstall**.

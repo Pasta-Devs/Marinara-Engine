@@ -6,7 +6,7 @@ Live2D models are not supported. Live2D's licence needs a separate agreement eve
 
 ## Install the avatar agents
 
-Both agents are in **Library → Agents**, under **Available**, for every install, under the **Roleplay** and **Game** filters. They need Marinara Engine 2.5.1 or newer. An older Engine refuses to install them. They are separate downloads, so install only the one you want. Both work for characters and personas in Roleplay and Game chats, and send no extra requests to your AI models while you chat.
+Both agents are in **Library → Agents**, on the **All** tab, for every install, under the **Roleplay** and **Game** filters. They need Marinara Engine 2.5.1 or newer. An older Engine refuses to install them. They are separate downloads, so install only the one you want. Both work for characters and personas in Roleplay and Game chats, and send no extra requests to your AI models while you chat.
 
 1. Open **Library → Agents** and install **2D Avatars**, **3D Avatars** or both. Neither needs a restart.
 2. Set up each avatar on the agent's page (see [Set up an avatar](#set-up-an-avatar)).
