@@ -167,7 +167,7 @@ try {
     [[id, "browser"]],
   );
 
-  // With Automatic versioning off, the card before the update is still kept.
+  // With the Version history switch off, the card before the update is still kept.
   const current = JSON.parse((await get(`/api/characters/${id}`)).data);
   await send("PATCH", `/api/characters/${id}`, {
     data: { ...current, extensions: { ...current.extensions, versioningEnabled: false } },

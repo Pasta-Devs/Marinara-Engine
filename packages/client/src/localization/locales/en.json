@@ -11908,7 +11908,7 @@
   "ui.cardUpdate.updateFromFileTitle": "Update from card file",
   "ui.cardUpdate.updateOther": "Update another character…",
   "ui.cardUpdate.useCardPicture": "Use the new card's picture",
-  "ui.cardversionhistory.automaticVersioning": "Automatic versioning",
+  "ui.cardversionhistory.automaticVersioning": "Version history",
   "ui.cardversionhistory.automaticVersioningDescription": "Save prior revisions and automatically increase the card version whenever the card changes.",
   "ui.cardversionhistory.currentRevision": "Current revision",
   "ui.cardversionhistory.currentRevisionWithCardVersion": "Current revision · Card v{{version}}",
