@@ -10,6 +10,7 @@
 import { CHAT_SETTINGS_WINDOW_ID, useFloatingWindowStore } from "../stores/floating-window.store";
 import { requestCloseChatSettingsSubpage, useChatSettingsSubpage } from "../features/chat-settings/subpage";
 import { useMobileChatSettingsNav } from "../features/chat-settings/mobile-nav";
+import { useOverhaulStore } from "../stores/overhaul.store";
 
 /** The mounted drawer's own close (editor page, unsaved prose, inline card saves), when it is mounted. */
 let drawerCloser: (() => Promise<boolean>) | null = null;
@@ -34,8 +35,15 @@ export async function requestCloseChatSettings(): Promise<boolean> {
 /** The Chat settings buttons (top bar, chat toolbar, bubble): open it, or close it the guarded way. */
 export function toggleChatSettings(opener?: HTMLElement | null) {
   const windows = useFloatingWindowStore.getState();
-  if (windows.open[CHAT_SETTINGS_WINDOW_ID] === true) void requestCloseChatSettings();
-  else windows.openWindow(CHAT_SETTINGS_WINDOW_ID, opener ?? null);
+  if (windows.open[CHAT_SETTINGS_WINDOW_ID] === true) {
+    void requestCloseChatSettings();
+    return;
+  }
+  // Phones and tablets held upright: the Library / Chats page sits above the chat, so Chat settings opened under it
+  // and stayed hidden until the page was closed (QC panel 7, p3-17). Chat settings takes its place.
+  const overhaul = useOverhaulStore.getState();
+  if (overhaul.mobileSidePageOpen) overhaul.setMobileSidePageOpen(false);
+  windows.openWindow(CHAT_SETTINGS_WINDOW_ID, opener ?? null);
 }
 
 /**

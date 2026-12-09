@@ -6,6 +6,7 @@
 // top bar. When the focused element is removed and nothing else took focus, focus moves to the new page's
 // heading (or the main area), so Tab carries on from the page that just opened.
 import { useEffect } from "react";
+import { floatingWindowFocusHandoverPending } from "../stores/floating-window.store";
 
 function landingSpot(): HTMLElement | null {
   const main = document.getElementById("mari-main");
@@ -35,6 +36,8 @@ export function useKeepFocusOnPage() {
           if (lost.isConnected) return;
           const active = document.activeElement;
           if (active && active !== document.body) return;
+          // A window's loading placeholder went away and the real window is about to take its focus (QC panel 7, p7-01).
+          if (floatingWindowFocusHandoverPending()) return;
           // Only inside the main area's own pages: a dialog that closed returns focus itself.
           const spot = landingSpot();
           if (!spot) return;

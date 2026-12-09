@@ -64,6 +64,8 @@ import {
   TOP_LAYER_WINDOW_Z_INDEX,
   isPhoneWindowLayout,
   takeFloatingWindowFocusRequest,
+  takeFloatingWindowFocusHandover,
+  noteFloatingWindowFocusHandover,
   takeFloatingWindowOpener,
   useFloatingWindowStore,
 } from "../../stores/floating-window.store";
@@ -579,6 +581,8 @@ export function FloatingWindow({
   const pointerSessionRef = useRef<PointerSession | null>(null);
   const frameRef = useRef(0);
   const restoreFocusOnUnmountRef = useRef(false);
+  /** Focus is (or was last) inside this window: a placeholder that had it hands it over to the real window. */
+  const hadFocusRef = useRef(false);
   const getDefaultLayoutRef = useRef(getDefaultLayout);
   getDefaultLayoutRef.current = getDefaultLayout;
   const onRequestCloseRef = useRef(onRequestClose);
@@ -671,6 +675,8 @@ export function FloatingWindow({
   const gripEdge: ResizeEdge = geometry.x + geometry.width / 2 > (bounds.left + bounds.right) / 2 ? "sw" : "se";
   const canMinimize = !!minimizable && !sheet;
   const minimized = canMinimize ? layout.minimized === true : phoneBubble && !openInStore;
+  /** Not on screen: hidden, minimized, or docked behind another tab of its pane. */
+  const concealed = hidden || minimized || (docked && !dockedPane?.active);
   const chatBubbleBounds = useLiveBounds(readWindowBubbleBounds, minimized && !phoneBubble && layer === "chat");
   const desktopBubbleBounds = layer === "chat" && minimized && !phoneBubble ? chatBubbleBounds : bounds;
   const bubblePoint = savedDesktopBubble ??
@@ -874,28 +880,67 @@ export function FloatingWindow({
   // chat switch, or the loading placeholder giving way) only takes focus if nothing else has it.
   // Hiding and showing a kept-mounted window count as closing and opening it.
   useEffect(() => {
-    if (hidden || minimized) return;
+    if (concealed) return;
     restoreFocusOnUnmountRef.current = false;
+    let focusFrame = 0;
     const requested = takeFloatingWindowFocusRequest(id);
     const focusIsFree = !document.activeElement || document.activeElement === document.body;
+    // The loading placeholder took the open's focus and went away with it: the window that replaces it takes it on.
+    const handedOver = takeFloatingWindowFocusHandover(id) && focusIsFree;
     // A modal sheet takes focus on its root too (QC panel 3 AX12), never an input, so the iOS keyboard stays down.
     // Everything behind a modal sheet is inert, so focus left on the page (the loading placeholder it replaced
     // went away with it) belongs in the sheet.
     if (
       (requested && (!sheet || phoneMenu || modalWhenSheet)) ||
+      (handedOver && (!sheet || phoneMenu || modalWhenSheet)) ||
       (!sheet && autoFocus && focusIsFree) ||
       (sheet && modalWhenSheet && focusIsFree)
     ) {
-      rootRef.current?.focus({ preventScroll: true });
+      // A docked pane shows a frame or two after it opens (its place in the sidebar comes first), and a hidden root
+      // can't take focus: try again for a few frames (QC panel 7, p7-01: focus stayed on the button or the chat).
+      let tries = 20;
+      const attempt = () => {
+        const root = rootRef.current;
+        if (!root?.isConnected) return;
+        // Something the person started typing in meanwhile keeps the keyboard.
+        if (document.activeElement?.matches("input, textarea, select, [contenteditable='true']")) return;
+        root.focus({ preventScroll: true });
+        if (!root.contains(document.activeElement) && tries-- > 0) focusFrame = requestAnimationFrame(attempt);
+      };
+      attempt();
     }
     return () => {
-      // A placeholder swapped for the real window unmounts without a close request and keeps the opener.
+      cancelAnimationFrame(focusFrame);
       if (!restoreFocusOnUnmountRef.current) return;
       focusWindowOpener(id);
     };
     // Mount and unmount only; switching presentation keeps focus where it is.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, hidden, minimized]);
+  }, [id, concealed]);
+
+  // Docking moves the window into its pane, so the browser drops focus it had to the page. It keeps it (QC panel 7,
+  // p7-01: Chat settings opened docked left focus on the chat's heading, where the page's focus rescue put it).
+  const dockTarget = docked ? dockHost : null;
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    const active = document.activeElement;
+    if (!root || concealed || !hadFocusRef.current) return;
+    if (!active || active === document.body) root.focus({ preventScroll: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dockTarget]);
+
+  // A placeholder swapped for the real window unmounts without a close request and keeps the opener. Focus inside it
+  // goes with it, so the real window takes it on (QC panel 7, p7-01: the docked Chat settings left focus on the
+  // chat's heading, where the page's focus rescue put it). A layout cleanup still sees the old root in the page.
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    return () => {
+      if (restoreFocusOnUnmountRef.current) return;
+      const active = document.activeElement;
+      if (hadFocusRef.current && (!active || active === document.body || root?.contains(active)))
+        noteFloatingWindowFocusHandover(id);
+    };
+  }, [id]);
 
   // A restored minimizable window stacks with the others; a minimized one hands focus to its bubble.
   useEffect(() => {
@@ -1064,7 +1109,10 @@ export function FloatingWindow({
     // settings' search, which has focus when the pane opens, kept it from closing: phone panel p8-11).
     const field = target.closest(KEEPS_ESCAPE_SELECTOR);
     const emptyField = field instanceof HTMLInputElement && field.value === "";
-    if (pinned || (field && !emptyField) || isModalOverlayOpen()) return;
+    // A docked pane counts as pinned for presses elsewhere, but Escape from inside it closes it, as Escape closes
+    // every other window (QC panel 7, p7-02). A window the user pinned stays: its Pin button says so.
+    const keepsOpen = poppedOut || (pinned && !docked);
+    if (keepsOpen || (field && !emptyField) || isModalOverlayOpen()) return;
     // Menus inside the window close on Escape through document listeners, which run after this one.
     // Wait until the press has reached them all, and close only if none of them claimed it.
     const pressed = event.nativeEvent;
@@ -1204,7 +1252,7 @@ export function FloatingWindow({
       aria-modal={modalSheet ? "true" : "false"}
       aria-labelledby={titleId}
       tabIndex={-1}
-      hidden={hidden || minimized || (docked && !dockedPane?.active)}
+      hidden={concealed}
       data-window={id}
       data-docked={docked ? "true" : undefined}
       data-pinned={pinned ? "true" : "false"}
@@ -1221,7 +1269,14 @@ export function FloatingWindow({
       )}
       style={rootStyle}
       onPointerDownCapture={() => bringToFront(id)}
-      onFocusCapture={() => bringToFront(id)}
+      onFocusCapture={() => {
+        hadFocusRef.current = true;
+        bringToFront(id);
+      }}
+      onBlurCapture={(event) => {
+        if (event.relatedTarget instanceof Node && !rootRef.current?.contains(event.relatedTarget))
+          hadFocusRef.current = false;
+      }}
       onKeyDown={handleRootKeyDown}
     >
       <WindowTitle title={title} where="window" />

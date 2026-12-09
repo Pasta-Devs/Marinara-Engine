@@ -290,6 +290,28 @@ export function takeFloatingWindowFocusRequest(id: FloatingWindowId): boolean {
   return focusRequests.delete(id);
 }
 
+// A window's loading placeholder had focus when it went away: the real window takes it on (FloatingWindow.tsx).
+const focusHandovers = new Map<FloatingWindowId, number>();
+const FOCUS_HANDOVER_MS = 3000;
+
+export function noteFloatingWindowFocusHandover(id: FloatingWindowId) {
+  focusHandovers.set(id, performance.now());
+}
+
+/** True once when the window that replaces a placeholder should take the focus the placeholder had. */
+export function takeFloatingWindowFocusHandover(id: FloatingWindowId): boolean {
+  const at = focusHandovers.get(id);
+  focusHandovers.delete(id);
+  return at !== undefined && performance.now() - at < FOCUS_HANDOVER_MS;
+}
+
+/** A window is about to take focus from its placeholder: the page's focus rescue leaves focus alone meanwhile. */
+export function floatingWindowFocusHandoverPending(): boolean {
+  const now = performance.now();
+  for (const at of focusHandovers.values()) if (now - at < FOCUS_HANDOVER_MS) return true;
+  return false;
+}
+
 /** Returns (and forgets) the element that opened a window, while it is still on the page. */
 export function takeFloatingWindowOpener(id: FloatingWindowId): HTMLElement | null {
   const opener = openers.get(id) ?? null;

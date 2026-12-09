@@ -129,9 +129,9 @@ On a computer, Chat settings starts **Docked** on the right. To make it a window
 
 - Move it: Drag its title bar. Or focus the title bar and use the arrow keys, with <kbd>Shift</kbd> for larger steps.
 - Resize it: Drag an edge or corner. Or focus the bottom-right handle and use the arrow keys.
-- Pin it: Click **⋯** in its title bar, then **Pin window**. A pinned window stays open when you click elsewhere and reopens after a refresh. An unpinned window closes when you click outside it or press <kbd>Esc</kbd>, unless you are typing or using an open menu.
+- Pin it: Click **⋯** in its title bar, then **Pin window**. A pinned window stays open when you click elsewhere or press <kbd>Esc</kbd>, and reopens after a refresh. An unpinned window closes when you click outside it or press <kbd>Esc</kbd>, unless you are typing or using an open menu.
 - Lock it: Click **⋯**, then **Lock window**. The window cannot move or resize, and its button stays in place. You can still open it.
-- Close it: Click **X**.
+- Close it: Click **X**. Docked, it also closes when you press <kbd>Esc</kbd> inside it (not while typing in a field or using an open menu); a click elsewhere leaves it open.
 
 The window's title bar only holds **⋯** and **X**. Its other buttons, such as **Reset view**, are rows in the **⋯** menu, next to the dock choices, **Pin window** and **Lock window**.
 
