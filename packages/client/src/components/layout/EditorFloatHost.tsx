@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, type ReactNode, type RefObject } from "react";
 import { PictureInPicture2, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { requestCloseAllSurfaces, requestCloseTopSurface } from "../../lib/back-layers";
@@ -6,10 +6,12 @@ import { editorLeaveKey, hasEditorLeaveHandler } from "../../lib/editor-leave";
 import { panelButtonSelector } from "../../lib/panel-button-selector";
 import { type FloatLimits, type FloatRect, type FloatView } from "../../lib/snap-dock-layout";
 import { cn } from "../../lib/utils";
+import { shownElement, zapPictureInto, zapReducedMotion } from "../../lib/zap-home";
 import { FLOATING_WINDOW_Z_BASE } from "../../stores/floating-window.store";
 import {
   EDITOR_FLOAT_ID,
-  selectEditorFloatZIndex,
+  isFloatableEditorOpen,
+  selectFloatWindowZIndex,
   useUIStore,
   type FloatPanelId,
   type UIState,
@@ -31,6 +33,8 @@ import { SnapFloatResizeHandles, useSnapFloat, type SnapFloatPlace } from "../ui
 // ──────────────────────────────────────────────
 
 export const EDITOR_FLOAT_DOCK_ID = EDITOR_FLOAT_ID;
+
+const raiseEditorWindow = () => useUIStore.getState().raiseFloatWindow(EDITOR_FLOAT_ID);
 
 /** The narrow editor (section switcher, drawer and bottom dock) still fits; editor-shell.css switches at 56rem. */
 const LIMITS: FloatLimits = { minWidth: 360, minHeight: 360 };
@@ -94,6 +98,25 @@ const goHome = () =>
     if (closed) useUIStore.getState().setEditorPresentation("page");
   });
 
+/**
+ * Closed by hand while it floats (its X, or Escape on its last step), the window zaps into its panel's top-bar button,
+ * like the panel windows (#10240). The close may wait for a save or a question, so the picture is taken in the store
+ * update that takes the last editor away, while the window is still drawn; kept editing, nothing zaps.
+ */
+function closeIntoHome(windowRef: RefObject<HTMLElement | null>, close: () => Promise<boolean>) {
+  const home = homePanel(useUIStore.getState());
+  const stop = useUIStore.subscribe((state) => {
+    if (isFloatableEditorOpen(state)) return;
+    stop();
+    const element = windowRef.current;
+    const button = home ? shownElement(panelButtonSelector(home)) : null;
+    if (!element?.offsetWidth || !button || zapReducedMotion()) return;
+    const layer = element.closest<HTMLElement>('[data-component="AppShell"]') ?? document.body;
+    zapPictureInto(element, button, () => {}, { layer });
+  });
+  void close().finally(stop);
+}
+
 export function EditorFloatHost({ floating, canFloat, children }: EditorFloatHostProps) {
   const { t: localizeUi } = useTranslation();
   const place = useUIStore((s) => s.editorFloat);
@@ -145,12 +168,12 @@ export function EditorFloatHost({ floating, canFloat, children }: EditorFloatHos
   );
 
   // Escape and the back gesture take one step back, as the editor's own Back does, through its unsaved-changes guard.
-  useFloatWindowDismiss(floating, sectionRef, () => void requestCloseTopSurface());
+  useFloatWindowDismiss(floating, sectionRef, () => closeIntoHome(sectionRef, requestCloseTopSurface));
 
   // Last pressed in front, like the panels' windows: floated, opened on another item, or pressed, it comes up; a panel
   // window opened or pressed after it goes over it (#10447).
-  const raise = useUIStore((s) => s.raiseEditorFloat);
-  const zIndex = useUIStore((s) => selectEditorFloatZIndex(s, FLOATING_WINDOW_Z_BASE));
+  const raise = raiseEditorWindow;
+  const zIndex = useUIStore((s) => selectFloatWindowZIndex(s, EDITOR_FLOAT_ID, FLOATING_WINDOW_Z_BASE));
   const editorKey = useUIStore(editorLeaveKey);
   useEffect(() => {
     if (floating) raise();
@@ -220,7 +243,7 @@ export function EditorFloatHost({ floating, canFloat, children }: EditorFloatHos
               </button>
               <button
                 type="button"
-                onClick={() => void requestCloseAllSurfaces()}
+                onClick={() => closeIntoHome(sectionRef, requestCloseAllSurfaces)}
                 aria-label={labels.close}
                 title={labels.close}
                 className="mari-chrome-control mari-chrome-control--small mari-accent-animated shrink-0 p-1.5 active:scale-90"

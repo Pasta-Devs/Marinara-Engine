@@ -166,8 +166,26 @@ test("pulling the editor header down tears it off into a window", async ({ page,
     await expect(host).toHaveAttribute("data-editor-presentation", "float");
     await page.screenshot({ path: testInfo.outputPath("torn-off.png"), animations: "disabled" });
 
+    // Closed by its X, a picture of the window zaps into the Characters button, like a panel window (#10240).
+    const zapped = page.evaluate(
+      () =>
+        new Promise<boolean>((resolve) => {
+          const watch = new MutationObserver(() => {
+            if (!document.querySelector("[data-zap-picture] .mari-editor-header")) return;
+            watch.disconnect();
+            resolve(true);
+          });
+          watch.observe(document.body, { childList: true, subtree: true });
+          window.setTimeout(() => {
+            watch.disconnect();
+            resolve(false);
+          }, 3000);
+        }),
+    );
     await page.getByRole("button", { name: "Close the editor" }).click();
+    expect(await zapped).toBe(true);
     await expect(host).toHaveCount(0);
+    await expect(page.locator("[data-zap-picture]")).toHaveCount(0);
   } finally {
     await request.delete("/api/chats/" + chatId);
     await request.delete("/api/characters/" + id);

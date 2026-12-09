@@ -107,17 +107,23 @@ const PAGE = { presentation: "page", rect: null, zone: null, dockWidth: null };
 
 // Stacking: the editor's window is in the panels' order, last pressed in front, like the panel windows.
 {
-  const { selectEditorFloatZIndex, selectFloatZIndex } =
+  const { EDITOR_FLOAT_ID, MARI_FLOAT_ID, selectFloatWindowZIndex, selectFloatZIndex } =
     await import("../../../packages/client/src/stores/ui.store.js");
   const BASE = 70;
-  const editorZ = () => selectEditorFloatZIndex(ui(), BASE);
+  const editorZ = () => selectFloatWindowZIndex(ui(), EDITOR_FLOAT_ID, BASE);
+  const mariZ = () => selectFloatWindowZIndex(ui(), MARI_FLOAT_ID, BASE);
   const personasZ = () => selectFloatZIndex(ui(), "personas", BASE);
-  ui().raiseEditorFloat();
+  ui().raiseFloatWindow(EDITOR_FLOAT_ID);
   ui().setFloatInUse("personas", true);
   assert.ok(personasZ() > editorZ(), "Personas opened after the editor is in front of it");
-  ui().raiseEditorFloat();
+  ui().raiseFloatWindow(EDITOR_FLOAT_ID);
   assert.ok(editorZ() > personasZ(), "pressing the editor brings it back in front");
   assert.equal(editorZ(), BASE, "at the front of the stack");
+  // Prof. Mari's free window joins the same order: pressed, she covers the editor; pressing the editor covers her.
+  ui().raiseFloatWindow(MARI_FLOAT_ID);
+  assert.ok(mariZ() > editorZ() && mariZ() > personasZ(), "Mari pressed last is in front");
+  ui().raiseFloatWindow(EDITOR_FLOAT_ID);
+  assert.ok(editorZ() > mariZ(), "the editor pressed again covers her");
   ui().setFloatInUse("personas", false);
 }
 

@@ -131,7 +131,16 @@ import { cn } from "../../lib/utils";
 import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
 import { useChatStore } from "../../stores/chat.store";
 import { useSidecarStore } from "../../stores/sidecar.store";
-import { selectFloatInFront, selectSettingsInView, useUIStore } from "../../stores/ui.store";
+import { FLOATING_WINDOW_Z_BASE } from "../../stores/floating-window.store";
+import {
+  MARI_FLOAT_ID,
+  selectFloatInFront,
+  selectFloatWindowZIndex,
+  selectSettingsInView,
+  useUIStore,
+} from "../../stores/ui.store";
+
+const raiseMariWindow = () => useUIStore.getState().raiseFloatWindow(MARI_FLOAT_ID);
 import { InlineGhostText } from "../ui/InlineGhostText";
 import {
   getCommandCenterCategoryVisual,
@@ -1041,6 +1050,13 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
   } = useMariCompanion(mariSurface, dialogRef);
   // #9818: on a computer she can float instead: no backdrop, movable, open while the app is used.
   const float = useMariFloat(mariSurface, companion, companionAvailable, dialogRef);
+  // Her free window is in the panel windows' stack, last pressed in front, like the section editor's (#10447). Docked
+  // or centred, she stays on her own layer above them.
+  const freeFloat = float.active && float.zone === null;
+  const stackZIndex = useUIStore((s) => selectFloatWindowZIndex(s, MARI_FLOAT_ID, FLOATING_WINDOW_Z_BASE));
+  useEffect(() => {
+    if (freeFloat) raiseMariWindow();
+  }, [freeFloat]);
   // Both companion and float leave the app usable: no backdrop, no focus trap, Escape only from inside her.
   const nonModal = companion || float.active;
   const floatLabel = float.active
@@ -2160,7 +2176,14 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
       }
       // An empty bar sits lower, near the middle, so the hint field below it has
       // room; it rides back up as soon as results need the space.
-      style={{ "--omnibar-top": idle && !mariSurface ? "26vh" : "10vh" } as React.CSSProperties}
+      style={
+        {
+          "--omnibar-top": idle && !mariSurface ? "26vh" : "10vh",
+          ...(freeFloat ? { zIndex: stackZIndex } : {}),
+        } as React.CSSProperties
+      }
+      onPointerDownCapture={freeFloat ? raiseMariWindow : undefined}
+      onFocusCapture={freeFloat ? raiseMariWindow : undefined}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={reduceMotion ? { duration: 0 } : { duration: 0.12, ease: "easeOut" }}
