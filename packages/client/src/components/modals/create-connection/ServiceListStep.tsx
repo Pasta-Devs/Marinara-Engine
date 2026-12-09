@@ -15,6 +15,11 @@ import { useBuiltinEmbeddingState } from "../../connections/BuiltinEmbeddingDeta
 import { recommendedBuiltinTtsModel } from "@marinara-engine/shared";
 import { useBuiltinTts } from "../../../hooks/use-builtin-tts";
 import { FIRST_RUN_GROUPS } from "../../../lib/local-server-presets";
+import { serviceOfKey, type ConnectionSource } from "../../../lib/connection-sources";
+import { newLocalServers } from "../../../lib/local-servers";
+import { useLocalServers } from "../../../hooks/use-connections";
+import { useConnectionAccounts } from "../../../hooks/use-connection-accounts";
+import { hostOf } from "./shared";
 import { DECISION_DEVICE_ID, EMBEDDING_DEVICE_ID, useDecisionEngine } from "../../overhaul/decision-engine";
 import {
   DECISION_BUILTIN,
@@ -83,6 +88,11 @@ interface ServiceListStepProps {
    * it, and "Show all services" (p4: Ollama, LM Studio and the like hid behind it).
    */
   firstRun?: boolean;
+  /** New layout: the Online service / Proxy / On this computer selector above the list, and the tab it is on. */
+  source?: ConnectionSource;
+  sourceTabs?: React.ReactNode;
+  /** A pasted key whose prefix names one service (sk-ant-, sk-or-, AIza…): that service's key step opens with it. */
+  onKey?: (service: ServiceId, key: string) => void;
 }
 
 /** Group headings for the compact menu, in SERVICE_GROUPS order. */
@@ -162,6 +172,9 @@ export function ServiceListStep({
   kind,
   compact = false,
   firstRun = false,
+  source,
+  sourceTabs,
+  onKey,
 }: ServiceListStepProps) {
   const { t, i18n } = useTranslation();
   const localize = useLocalizedUiText();
@@ -373,26 +386,66 @@ export function ServiceListStep({
         : tile.types.includes(type)),
   );
 
+  // On this computer: servers Marinara found answering on its own machine, with no account yet, lead the list.
+  const local = compact && source === "local";
+  const { data: found } = useLocalServers(local);
+  const { data: accounts } = useConnectionAccounts();
+  if (local && !needle && (type === "text" || type === "all"))
+    visible.unshift(
+      ...newLocalServers(found ?? [], accounts ?? []).map((server): Tile => ({
+        id: `found:${server.baseUrl}`,
+        name: server.name,
+        tag: t("connections.device.foundServer", { count: server.models, address: hostOf(server.baseUrl) }),
+        good: true,
+        icon: <ServiceTile service="custom" baseUrl={server.baseUrl} name={server.name} />,
+        open: () => void choosePreset({ label: server.name, url: server.baseUrl }),
+        types: ["text"],
+        group: "local",
+      })),
+    );
+  // The selector's tab narrows the list (a search still finds everything): hosted services, or what runs on the
+  // computer that runs Marinara. Proxy is the address form itself, not a list.
+  const inSource = (tile: Tile) =>
+    !source || needle
+      ? true
+      : source === "local"
+        ? tile.device || tile.group === "local"
+        : !tile.device && tile.group !== "local" && tile.id !== "custom";
+  const shown = visible.filter(inSource);
+
   if (compact && onDevice) return <OnDeviceList onBack={() => setOnDevice(false)} />;
   if (compact) {
     // A first-time user sees a handful of services, not forty, and the servers they may already run as one compact set
     // under them; a search or "Show all" lists everything.
-    const shortList = firstRun && !showAll && !needle && type === "text";
-    const groups = SERVICE_GROUPS.map((group) => ({
-      id: group.id,
-      tiles: visible.filter((tile) => tile.group === group.id),
-    })).filter((group) => group.tiles.length > 0 && (!shortList || FIRST_RUN_GROUPS.includes(group.id)));
-    const hidden = shortList ? visible.filter((tile) => !FIRST_RUN_GROUPS.includes(tile.group ?? "")).length : 0;
+    const shortList = firstRun && !showAll && !needle && type === "text" && source !== "local";
+    // On this computer lists the servers people run first, then the models built into Marinara under their own name.
+    const groupOrder = local && !needle ? [...SERVICE_GROUPS].reverse() : SERVICE_GROUPS;
+    const groups = groupOrder
+      .map((group) => ({
+        id: group.id,
+        tiles: shown.filter((tile) => tile.group === group.id),
+      }))
+      .filter((group) => group.tiles.length > 0 && (!shortList || FIRST_RUN_GROUPS.includes(group.id)));
+    const hidden = shortList ? shown.filter((tile) => !FIRST_RUN_GROUPS.includes(tile.group ?? "")).length : 0;
     return (
       <div className="ov-add-list">
         <div className="ov-add-list__top">
+          {sourceTabs}
           <label className="ov-search">
             <Search size={14} aria-hidden="true" />
             <input
               autoFocus
               value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder={localize("Search services")}
+              onChange={(event) => {
+                // A whole key pasted here opens its service's key step with the key in it.
+                const keyService = onKey && serviceOfKey(event.target.value);
+                if (keyService) {
+                  setQuery("");
+                  return onKey(keyService as ServiceId, event.target.value.trim());
+                }
+                setQuery(event.target.value);
+              }}
+              placeholder={source === "service" ? t("connections.add.searchOrKey") : localize("Search services")}
               aria-label={t("connections.add.searchProviders")}
             />
           </label>
@@ -415,7 +468,19 @@ export function ServiceListStep({
           )}
         </div>
         <div className="ov-add-list__body">
-          {type === "text" && !needle && (
+          {/* One line per tab; the Decision tab's line says what decisions are instead. */}
+          {type !== "decision" && !needle && source && (
+            <p className="ov-add-list__note" data-add-connection-source-note={source}>
+              {t(
+                source === "service"
+                  ? "connections.add.source.serviceNote"
+                  : hostHere
+                    ? "connections.add.source.localNote"
+                    : "connections.add.source.localNoteHost",
+              )}
+            </p>
+          )}
+          {type === "text" && !needle && !source && (
             <p className="ov-add-list__note" data-add-connection-free-hint>
               {t("connections.add.freeHint")}
             </p>
@@ -428,8 +493,10 @@ export function ServiceListStep({
           {groups.map((group) => (
             <div key={group.id} data-add-connection-group={group.id}>
               <h4 className="ov-add-list__group">
-                {localize(GROUP_TITLES[group.id] ?? group.id)}
-                {group.id === "local" && (
+                {local && !needle && group.id === "popular"
+                  ? t("connections.add.device.builtIn")
+                  : localize(GROUP_TITLES[group.id] ?? group.id)}
+                {group.id === "local" && !(local && !needle) && (
                   <span className="ov-add-list__group-note">{t("connections.add.selfHostedNote")}</span>
                 )}
               </h4>
@@ -479,7 +546,7 @@ export function ServiceListStep({
               {t("connections.add.showAll", { count: hidden })}
             </button>
           )}
-          {visible.length === 0 && (
+          {shown.length === 0 && (
             <div data-add-connection-no-match className="ov-add-list__empty">
               <span>{t("connections.add.noMatch", { query: query.trim() })}</span>
               <button type="button" className="ov-btn" onClick={() => void chooseService("custom")}>

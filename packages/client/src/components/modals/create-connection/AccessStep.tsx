@@ -56,6 +56,8 @@ export interface AccessStepProps {
   serviceName: (service: ServiceId) => string;
   modelCount?: number;
   keyRef: RefObject<HTMLInputElement | null>;
+  /** The address example when no server was picked (the Proxy tab's is a remote address). */
+  addressExample?: string;
 }
 
 export function AccessStep(props: AccessStepProps) {
@@ -217,7 +219,7 @@ export function AccessStep(props: AccessStepProps) {
                     props.selectedMedia
                       ? undefined
                       : t("connections.add.example", {
-                          value: (preset ?? LOCAL_PRESETS[0]!).url,
+                          value: preset?.url ?? props.addressExample ?? LOCAL_PRESETS[0]!.url,
                         })
                   }
                   inputMode="url"

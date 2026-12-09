@@ -18,14 +18,7 @@ import {
   type PlanUsage,
 } from "@marinara-engine/shared";
 import type { RemoteConnectionModel } from "../lib/connection-model-selection";
-import {
-  notifyManager,
-  queryOptions,
-  useQueries,
-  useQuery,
-  useMutation,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { notifyManager, queryOptions, useQueries, useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { LIBRARY_LIST_QUERY_OPTIONS } from "../lib/query-client";
 import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { ApiError, api, isRequestTimeoutError, requestTimeoutSignal } from "../lib/api-client";
@@ -992,9 +985,10 @@ export function useUploadConnectionAccountImage() {
 }
 
 /** Model servers on the Marinara server's machine: asked once each time the panel opens, never polled. */
-export function useLocalServers() {
+export function useLocalServers(enabled = true) {
   return useQuery({
     queryKey: ["local-servers"],
+    enabled,
     queryFn: () => api.get<{ servers: LocalServer[] }>("/connections/local-servers"),
     select: (data) => data.servers,
     retry: false,

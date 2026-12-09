@@ -11842,12 +11842,15 @@ input.ov-edhead__title:focus {
 .ov-add-list__top .ov-search {
   width: 100%;
 }
-.ov-add-list__tabs {
+.ov-add-list__tabs,
+.ov-add-list__sources {
   display: flex;
   border-radius: 0.5rem;
 }
-.ov-add-list__tabs button {
+.ov-add-list__tabs button,
+.ov-add-list__sources button {
   flex: 1;
+  justify-content: center;
   border-radius: 0.375rem;
   padding: 0.1875rem 0.25rem;
   white-space: nowrap;
@@ -14806,7 +14809,10 @@ input.ov-edhead__title:not(#ov-x) {
 :root[data-overhaul] [data-tour="chat-modes"] .mari-chrome-segmented__button {
   color: var(--ov-muted);
 }
-:root[data-overhaul] [data-tour="chat-modes"] .mari-chrome-segmented__button:not([aria-pressed="true"]) :is(svg, small) {
+:root[data-overhaul]
+  [data-tour="chat-modes"]
+  .mari-chrome-segmented__button:not([aria-pressed="true"])
+  :is(svg, small) {
   color: inherit;
 }
 :root[data-overhaul] [data-tour="chat-modes"] .mari-chrome-segmented__button[aria-pressed="true"] {
@@ -17899,7 +17905,9 @@ input.ov-edhead__title:not(#ov-x) {
 }
 /* A Library toolbar on a touch screen: the search, Tags and the card-size switch take the selects' 44 px, so the row
    is one height (QC panel 6, p2-18: Tags 34, All kinds 47 on a tablet held sideways). */
-:root[data-overhaul][data-marinara-touch-device="true"] .ov-libbar > :is(.ov-search, .ov-tagfilter, .ov-seg):not(#ov-hit) {
+:root[data-overhaul][data-marinara-touch-device="true"]
+  .ov-libbar
+  > :is(.ov-search, .ov-tagfilter, .ov-seg):not(#ov-hit) {
   min-height: 2.75rem;
 }
 :root[data-overhaul][data-marinara-touch-device="true"] .ov-libbar > .ov-seg:not(#ov-hit) {

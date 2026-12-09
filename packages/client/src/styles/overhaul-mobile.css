@@ -4696,10 +4696,23 @@
   height: 2.75rem;
   font-size: 1rem;
 }
-:root[data-overhaul="mobile"] .ov-add-sheet .ov-add-list__tabs {
+:root[data-overhaul="mobile"] .ov-add-sheet .ov-add-list__tabs,
+:root[data-overhaul="mobile"] .ov-add-sheet .ov-add-list__sources {
   padding: 0.1875rem;
   border-radius: 0.75rem;
   background: var(--ovm-surface);
+}
+:root[data-overhaul="mobile"] .ov-add-sheet .ov-add-list__sources button:not(#ovm-x) {
+  min-height: 2.75rem;
+  min-width: 0;
+  /* Three labels of different lengths: each takes its text's width plus an even share of the rest, so "On this
+     computer" is not cut on a 375 px phone. */
+  flex: 1 1 auto;
+  padding-left: 0.375rem;
+  padding-right: 0.375rem;
+  border-radius: 0.5625rem;
+  font-size: 0.875rem;
+  white-space: nowrap;
 }
 :root[data-overhaul="mobile"] .ov-add-sheet .ov-add-list__tabs button:not(#ovm-x) {
   min-height: 2.375rem;
