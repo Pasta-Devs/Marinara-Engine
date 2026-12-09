@@ -32,7 +32,8 @@ import {
 import { useInstalledCapabilityPackages } from "../../hooks/use-capability-packages";
 import { showConfirmDialog, showPromptDialog } from "../../lib/app-dialogs";
 import { SpriteGenerationModal } from "../ui/SpriteGenerationModal";
-import { Trash2, X, Image, Upload, Plus, Crop, ImageDown, Eraser, Wand2, RotateCcw, Pencil } from "lucide-react";
+import { Trash2, X, Image, Upload, Plus, Crop, ImageDown, Eraser, RotateCcw, Pencil } from "lucide-react";
+import { ImageGenerateIcon } from "../ui/image-generate-icon";
 import { cn } from "../../lib/utils";
 import { downloadSpriteFile } from "../../lib/sprite-download";
 import { Modal } from "../ui/Modal";
@@ -689,7 +690,7 @@ export function CardSpritesTab({
                 title={spriteGenerationUnavailable ? spriteGenerationReason : undefined}
                 onClick={() => setSpriteGenOpen(true)}
               >
-                <Wand2 size={14} />
+                <ImageGenerateIcon size={14} />
                 {localizeUi("ui.characters.spritestab.generateSprite")}
               </button>
             </div>

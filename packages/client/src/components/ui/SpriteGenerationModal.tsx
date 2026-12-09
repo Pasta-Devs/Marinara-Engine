@@ -7,7 +7,8 @@
 // prompt review and model picker open inside it, not in windows over it (owner rule: no modals for editors).
 import { scrollBehavior } from "../../lib/reduced-motion";
 import { useState, useRef, useMemo, useCallback, useEffect, useId } from "react";
-import { X, Check, Sparkles, ArrowLeft, Crop, RotateCcw, Film, Loader2, AlertTriangle, Pencil } from "lucide-react";
+import { X, Check, ArrowLeft, Crop, RotateCcw, Film, Loader2, AlertTriangle, Pencil } from "lucide-react";
+import { ImageGenerateIcon } from "./image-generate-icon";
 import { SHEET_BUTTON_PRIMARY, SHEET_BUTTON_QUIET, SHEET_BUTTON_SECONDARY } from "./neutral-surface-styles";
 import { NeedsModelChip } from "../connections/NeedsModelChip";
 import { ConnectionSelect } from "../connections/ConnectionSelect";
@@ -2510,7 +2511,7 @@ export function SpriteGenerationModal({
           title={generationUnavailable ? generationUnavailableReason : undefined}
           className={SHEET_BUTTON_PRIMARY}
         >
-          <Sparkles size={14} />
+          <ImageGenerateIcon size={14} />
           {animatedExpressionMode
             ? singleImageMode
               ? localizeUi("ui.ui.spritegenerationmodal.generateAnimatedPortrait")

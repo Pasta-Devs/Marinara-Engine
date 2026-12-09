@@ -3,7 +3,8 @@
 // Preset page's Picture: a small thumbnail and text links. The editor owns the picture itself
 // (upload, Generate with AI, crop, remove), so the classic Image section and this field stay in step.
 // ──────────────────────────────────────────────
-import { BookOpen, Crop, Sparkles, Upload } from "lucide-react";
+import { BookOpen, Crop, Upload } from "lucide-react";
+import { ImageGenerateIcon } from "../ui/image-generate-icon";
 import { useTranslation } from "react-i18next";
 import type { AvatarCrop } from "@marinara-engine/shared";
 import { cn, getAvatarCropStyle } from "../../lib/utils";
@@ -51,7 +52,7 @@ export function LorebookPictureField({
           </button>
           {generationAvailable ? (
             <button type="button" className="ov-ed__link" onClick={onGenerate} disabled={busy}>
-              <Sparkles size={12} aria-hidden="true" />
+              <ImageGenerateIcon size={12} aria-hidden="true" />
               <span>{t("editor.avatar.generate")}</span>
             </button>
           ) : null}

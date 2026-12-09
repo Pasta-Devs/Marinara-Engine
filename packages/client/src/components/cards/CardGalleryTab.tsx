@@ -23,6 +23,7 @@ import {
   Wand2,
   X,
 } from "lucide-react";
+import { ImageGenerateIcon } from "../ui/image-generate-icon";
 import {
   BACKGROUND_THUMBNAIL_WIDTH,
   type CardLibrary,
@@ -526,7 +527,7 @@ export function CardGalleryTab({
               onClick={onCreateCharacterSheet}
               className="mari-editor-action mari-editor-action--primary inline-flex max-sm:w-full max-sm:justify-center"
             >
-              <Wand2 size="0.875rem" />
+              <ImageGenerateIcon size="0.875rem" />
               {localizeUi("ui.characters.charactersheet.createWithAi")}
             </button>
           </div>

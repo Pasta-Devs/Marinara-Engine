@@ -8,11 +8,11 @@ import {
   PencilLine,
   RotateCcw,
   Sticker,
-  Wand2,
   X,
   ZoomIn,
 } from "lucide-react";
 import { toast } from "sonner";
+import { ImageGenerateIcon } from "./image-generate-icon";
 import { useConnections, useImageReferencePictureLimit } from "../../hooks/use-connections";
 import { useCharacterGalleryImages, usePersonaGalleryImages } from "../../hooks/use-characters";
 import { useUIStore } from "../../stores/ui.store";
@@ -857,7 +857,7 @@ export function AvatarGenerationModal({
                 }
                 className={generatedAvatar ? SHEET_BUTTON_SECONDARY : SHEET_BUTTON_PRIMARY}
               >
-                {generating ? <Spinner size="sm" /> : <Wand2 size="0.875rem" />}
+                {generating ? <Spinner size="sm" /> : <ImageGenerateIcon size="0.875rem" />}
                 {generatedAvatar
                   ? localizeUi("ui.agents.secretplotpanel.regenerate")
                   : localizeUi("ui.characters.characterclipcard.generate")}

@@ -3,6 +3,7 @@ import { VersionDiffText } from "../cards/VersionDiffText";
 import { focusAvatarCrop } from "../../lib/avatar-default-crop";
 import { cardGalleryTileSrc } from "../../lib/card-gallery-tile-src";
 import { Images as VersionImagesIcon } from "lucide-react";
+import { ImageGenerateIcon } from "../ui/image-generate-icon";
 import { CardProseSectionHeader, type CardProseSectionHeaderProps } from "../cards/CardProse";
 import { CardImagesTab } from "../cards/CardImagesTab";
 import { ClassicCardSection } from "../overhaul/ClassicCardSection";
@@ -105,7 +106,6 @@ import {
   Eraser,
   RotateCcw,
   Crop,
-  Sparkles,
   Library,
   MessageCircle,
   Pencil,
@@ -776,7 +776,7 @@ function PersonaGalleryTab({
               onClick={onCreateCharacterSheet}
               className="mari-editor-action mari-editor-action--primary inline-flex max-sm:w-full max-sm:justify-center"
             >
-              <Wand2 size="0.875rem" />
+              <ImageGenerateIcon size="0.875rem" />
               {localizeUi("ui.characters.charactersheet.createWithAi")}
             </button>
           </div>
@@ -2364,7 +2364,7 @@ export function PersonaEditor() {
                 if (!mutationBusy) setAvatarGeneratorOpen(true);
               }}
             >
-              <Sparkles size={12} aria-hidden="true" />
+              <ImageGenerateIcon size={12} aria-hidden="true" />
               {localizeUi("ui.overhaul.generate", { defaultValue: "Generate" })}
             </button>
           ) : null}
@@ -3278,7 +3278,7 @@ function PersonaSpritesTab({
                     : localizeUi("ui.personas.personaspritestab.generateSpritesUsingAiImageGeneration")
                 }
               >
-                <Wand2 size="0.8125rem" />
+                <ImageGenerateIcon size="0.8125rem" />
                 {localizeUi("ui.personas.personaspritestab.generateSprite")}
               </button>
               <button
@@ -4538,7 +4538,7 @@ function PersonaCharacterSheetSection({
             disabled={upload.isPending}
             className="mari-editor-action mari-editor-action--primary inline-flex w-full justify-center disabled:cursor-wait disabled:opacity-60"
           >
-            <Wand2 size="0.875rem" />
+            <ImageGenerateIcon size="0.875rem" />
             {localizeUi("ui.characters.charactersheet.createWithAi")}
           </button>
 
