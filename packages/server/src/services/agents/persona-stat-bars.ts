@@ -11,7 +11,16 @@ export function resolvePersonaStatBars(saved: unknown, configured: readonly Char
     }
   }
   if (Array.isArray(parsed) && parsed.length === 0) return [];
-  const named = Array.isArray(parsed) ? parsed.filter(isNamedTrackerRow) : [];
+  const bars = (Array.isArray(parsed) ? parsed : []).filter(
+    (bar): bar is CharacterStat =>
+      isNamedTrackerRow(bar) &&
+      typeof bar.value === "number" &&
+      Number.isFinite(bar.value) &&
+      typeof bar.max === "number" &&
+      Number.isFinite(bar.max) &&
+      bar.max >= 0 &&
+      typeof bar.color === "string",
+  );
   // An old, wholly malformed result is not an intentional deletion. Recover from the card.
-  return (named.length > 0 ? named : configured).filter(isNamedTrackerRow).map((bar) => ({ ...bar }) as CharacterStat);
+  return (bars.length > 0 ? bars : configured).map((bar) => ({ ...bar }));
 }

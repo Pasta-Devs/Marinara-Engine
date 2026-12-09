@@ -177,6 +177,7 @@ const cases: RegressionCase[] = [
         [[], []],
         [[{ ...energy, value: 40 }], [{ ...energy, value: 40 }]],
         [[{ value: 5 }], [energy, mana]],
+        [[{ name: "Energy", value: 5 }], [energy, mana]],
         [[null, { value: 5 }, { ...energy, value: 40 }], [{ ...energy, value: 40 }]],
       ]) {
         const capture = makeCapturingProvider("{}");
