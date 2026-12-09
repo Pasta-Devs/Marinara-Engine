@@ -6422,6 +6422,17 @@ input.ov-edhead__title:focus {
   margin-left: 0 !important;
   margin-right: auto !important;
 }
+/* "No scene picture yet" centres in the uncovered part too, not under the pane's edge, and below the minimap when
+   that now shares its column (--game-top-float-reserve, GameSurface). */
+.ov-gwrap.is-pane-over .mari-game-no-picture:not(#mari-np) {
+  top: var(--game-top-float-reserve, 0px);
+  right: min(var(--ov-gpane-cover, 23.5rem), calc(100% - 18rem));
+}
+@media (orientation: portrait) and (max-width: 1024px) {
+  .ov-gwrap.is-pane-over .mari-game-no-picture:not(#mari-np) {
+    top: max(3.5rem, var(--game-top-float-reserve, 0px));
+  }
+}
 .ov-gwrap.is-pane-over .mari-game-narration-surface > .mt-2.flex,
 .ov-gwrap.is-pane-over .mari-game-narration-surface > .mt-2.flex > div {
   flex-wrap: wrap;

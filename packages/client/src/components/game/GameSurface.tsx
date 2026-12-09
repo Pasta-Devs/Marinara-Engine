@@ -12944,6 +12944,41 @@ function GameSurfaceComponent({
     // window resize happens to run the measurement again (#5654).
   }, [combatUiActive, hudSurfaceEl, normalizedWidgets.length]);
 
+  // The minimap (and party sheet) float over the top left. Where it reaches over the narration column (tablets
+  // sideways, a computer with side panes open), the narration and its choices start below it instead of under it
+  // (QC panel 6, p11-08): GameNarration pads its top by --game-top-float-reserve.
+  useEffect(() => {
+    const surface = hudSurfaceEl;
+    if (!surface) return;
+    const float = surface.querySelector<HTMLElement>('[data-game-float="map-and-party"]');
+    // Set on the layer around the surface, so "No scene picture yet" beside it can keep below the minimap too.
+    const layer = surface.parentElement;
+    if (!float || !layer) return;
+    let frame: number | null = null;
+    const update = () => {
+      frame = null;
+      const box = float.getBoundingClientRect();
+      const dialogueElement = surface.querySelector<HTMLElement>('[data-tour="game-dialogue"]');
+      // The game pane floating over the scene narrows the narration without resizing the surface.
+      if (dialogueElement) observer?.observe(dialogueElement);
+      const dialogue = dialogueElement?.getBoundingClientRect();
+      const top = layer.getBoundingClientRect().top;
+      const overlaps = !!dialogue && box.height > 0 && box.right > dialogue.left && box.left < dialogue.right;
+      layer.style.setProperty("--game-top-float-reserve", overlaps ? `${Math.ceil(box.bottom - top + 8)}px` : "0px");
+    };
+    const schedule = () => {
+      if (frame == null) frame = requestAnimationFrame(update);
+    };
+    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(schedule) : null;
+    observer?.observe(surface);
+    observer?.observe(float);
+    schedule();
+    return () => {
+      if (frame != null) cancelAnimationFrame(frame);
+      observer?.disconnect();
+    };
+  }, [hudSurfaceEl, activeChoices, narrationDone]);
+
   const effectiveBackgroundTag = replayActive ? replayBackgroundTag : currentBackground;
 
   // Resolve background image URL — supports exact tag match, partial/fuzzy match, and "black" override
