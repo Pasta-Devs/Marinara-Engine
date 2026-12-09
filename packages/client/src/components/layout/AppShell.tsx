@@ -2054,11 +2054,16 @@ export function AppShell({
     let frame = 0;
     let discoveryObserver: MutationObserver | null = null;
     let observedChatColumn: HTMLElement | null = null;
+    let observedChatArea: HTMLElement | null = null;
     const observer = new ResizeObserver(() => scheduleUpdate());
     const update = () => {
       const main = mainRef.current;
       const chatColumn = main?.querySelector<HTMLElement>(ROLEPLAY_CHAT_COLUMN_SELECTOR) ?? null;
-      const mainRect = main ? readVisibleElementRect(main) : null;
+      // The chat's own room: windows docked beside it (components/ui/window-dock) sit inside main, and counting their
+      // columns as room beside the chat made the chat move aside, then back, every frame (Library opened with Chat
+      // settings docked, Dec 9).
+      const chatArea = chatColumn?.closest<HTMLElement>("[data-dock-chat]") ?? main;
+      const mainRect = chatArea ? readVisibleElementRect(chatArea) : null;
       const chatColumnRect = chatColumn ? readVisibleElementRect(chatColumn) : null;
 
       if (!mainRect || !chatColumn || !chatColumnRect) {
@@ -2109,6 +2114,12 @@ export function AppShell({
         if (observedChatColumn) observer.unobserve(observedChatColumn);
         observer.observe(chatColumn);
         observedChatColumn = chatColumn;
+      }
+      // A docked column opening or closing resizes the chat's cell, not main.
+      if (chatArea && chatArea !== main && observedChatArea !== chatArea) {
+        if (observedChatArea) observer.unobserve(observedChatArea);
+        observer.observe(chatArea);
+        observedChatArea = chatArea;
       }
       return true;
     };
