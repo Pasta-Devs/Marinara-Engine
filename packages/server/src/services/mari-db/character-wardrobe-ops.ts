@@ -4,6 +4,7 @@
  * `character.update` can only replace the whole list, so a one-outfit fix meant resending every item, and a
  * weaker model on a big wardrobe drops or garbles the ones it only meant to copy.
  */
+import { describeReceived } from "./tool-error.js";
 import {
   normalizeWardrobeItems,
   WARDROBE_ITEM_DESCRIPTION_MAX,
@@ -115,19 +116,53 @@ function storedForm(item: WardrobeItem): WardrobeItem {
   return out;
 }
 
+export type WardrobeUpdateAction = "character.wardrobe.update" | "persona.wardrobe.update";
+
 /**
- * `character.wardrobe.update`: applies `itemOps` ({ add, update, remove, after }) to the stored wardrobe. Items it
- * doesn't touch are kept exactly as stored. Throws with a message she can fix and retry; nothing is saved then.
+ * The refusal for a call without a usable `itemOps`. It names the action she called and shows one whole call to copy:
+ * DeepSeek 4.1 Flash sent `persona.wardrobe.update` four times with only `personaId` and `reason`, filling unrelated
+ * fields with placeholders, and a message naming `character.wardrobe.update` with only the op shape didn't move her.
+ */
+function missingItemOpsError(action: WardrobeUpdateAction, itemOps: unknown): Error {
+  const idKey = action === "persona.wardrobe.update" ? "personaId" : "characterId";
+  const what =
+    itemOps === undefined
+      ? "itemOps is missing"
+      : typeof itemOps === "string"
+        ? "itemOps must be a JSON object, not a string"
+        : "itemOps must be an object";
+  const example = JSON.stringify({
+    action,
+    [idKey]: "<id>",
+    itemOps: {
+      add: [
+        {
+          name: "Volleyball kit",
+          mode: "outfit",
+          description: "team jersey, knee pads",
+          prose: "A blue team jersey, black shorts and knee pads.",
+        },
+      ],
+    },
+    reason: "Adds a volleyball outfit",
+    apply: true,
+  });
+  return new Error(
+    `${action}: ${what} (${describeReceived(itemOps)}), so nothing was saved. itemOps holds the item changes, next to ${idKey}: {"add":[whole items],"update":[partial items with id or name],"remove":[ids or names],"after":"id or name"}. Example: ${example}`,
+  );
+}
+
+/**
+ * `character.wardrobe.update` (and `persona.wardrobe.update`): applies `itemOps` ({ add, update, remove, after }) to
+ * the stored wardrobe. Items it doesn't touch are kept exactly as stored. Throws with a message she can fix and retry;
+ * nothing is saved then. `action` is the name she called, for that message.
  */
 export function buildWardrobeUpdate(
   data: Row,
   itemOps: unknown,
+  action: WardrobeUpdateAction = "character.wardrobe.update",
 ): { wardrobe: Row; counts: { added: number; updated: number; removed: number }; notices: string[] } {
-  if (!isRecord(itemOps)) {
-    throw new Error(
-      'character.wardrobe.update needs itemOps: {"add":[items],"update":[partial items with id or name],"remove":[ids or names],"after":"id or name"}.',
-    );
-  }
+  if (!isRecord(itemOps)) throw missingItemOpsError(action, itemOps);
   const unknownOps = Object.keys(itemOps).filter((key) => !OP_KEYS.includes(key));
   if (unknownOps.length > 0)
     throw new Error(`itemOps accepts add, update, remove and after (got ${unknownOps.join(", ")}).`);
