@@ -18167,6 +18167,11 @@ input.ov-edhead__title:not(#ov-x) {
   :is(.ov-rpf__swipes > button, .ov-kit-more:not(.ov-card__more), .ov-prof-default):not(#ov-hit) {
   position: relative;
 }
+/* The swipe arrows and the count sit side by side, so their hit areas overlapped and each arrow kept ~39 px across
+   (QC panel 7, p6-07). On touch each one is 44 px wide itself; the row has the room. */
+:root[data-overhaul][data-marinara-touch-device="true"] .ov-rpf__swipes > button:not(#ov-hit) {
+  min-width: 2.75rem;
+}
 :root[data-overhaul][data-marinara-touch-device="true"]
   :is(
     .ov-rpf__swipes > button,
