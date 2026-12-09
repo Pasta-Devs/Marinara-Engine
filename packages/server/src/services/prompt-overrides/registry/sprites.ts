@@ -151,7 +151,7 @@ export const SPRITES_ANIMATED_PORTRAIT: PromptOverrideKeyDef<SpritesAnimatedPort
   defaultBuilder: (ctx) =>
     [
       `Create a ${ctx.durationSeconds}-second ${ctx.aspectRatio} animated portrait clip for a visual novel Expression Engine sprite.`,
-      `Character appearance and constraints: ${ctx.appearance}.`,
+      `Character appearance and constraints: ${ctx.appearance.replace(/[.\s]+$/, "")}.`,
       `Expression to animate: ${ctx.expression}.`,
       `Start on the neutral reference face, transition into ${ctx.expression}, hold the expression briefly, then return to the exact same neutral reference face by the final frame so the GIF loops cleanly.`,
       `The first frame and final frame must match: same pose, expression, gaze, crop, hair, outfit, lighting, and background, with no visible jump when looped.`,
