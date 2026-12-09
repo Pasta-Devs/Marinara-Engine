@@ -2613,7 +2613,8 @@ export function AgentEditor() {
               disabled={isPending}
               className="mari-editor-action mari-editor-action--primary inline-flex disabled:opacity-50"
             >
-              <Save size="0.8125rem" /> <span className="max-md:hidden">{localizeUi("ui.noodle.noodlehome.save")}</span>
+              <Save size="0.8125rem" />{" "}
+              <span className="@max-3xl:hidden">{localizeUi("ui.noodle.noodlehome.save")}</span>
             </button>
             {packageId && (
               <button
@@ -2716,7 +2717,7 @@ export function AgentEditor() {
       {/* ── Body ── */}
       <div
         ref={mariContentRef}
-        className="mari-editor-content min-w-0 max-w-full overflow-x-hidden max-md:p-4"
+        className="mari-editor-content min-w-0 max-w-full overflow-x-hidden @max-3xl:p-4"
         onScroll={(e) => {
           // Two thresholds so the header height change cannot toggle it back at once.
           const el = e.currentTarget;
@@ -2750,7 +2751,7 @@ export function AgentEditor() {
             icon={<Info size="0.875rem" className="text-[var(--primary)]" />}
             help={localizeUi("ui.agents.agenteditor.aShortSummaryOfWhatThisAgentDoesPlus")}
           >
-            <div className="grid gap-3 sm:grid-cols-[1fr_14rem]">
+            <div className="grid gap-3 @min-[40rem]:grid-cols-[1fr_14rem]">
               <div className="flex min-w-0 flex-col gap-1.5" data-mari-field="description">
                 <span id={descriptionLabelId} className="text-[0.6875rem] font-medium text-[var(--muted-foreground)]">
                   {localizeUi("chat.settings.inlineEditor.fields.description")}
@@ -2811,7 +2812,7 @@ export function AgentEditor() {
               icon={<Zap size="0.875rem" className="text-[var(--primary)]" />}
               help={localizeUi("ui.agents.agenteditor.whenThisAgentRunsDuringGenerationPreGenerationRuns")}
             >
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+              <div className="grid grid-cols-1 gap-2 @min-[40rem]:grid-cols-3">
                 {(Object.entries(PHASE_META) as [AgentPhase, typeof phaseMeta][]).map(([phase, meta]) => {
                   const isActive = normalizedLocalPhase === phase;
                   const Icon = meta.icon;
@@ -2943,7 +2944,7 @@ export function AgentEditor() {
               icon={<Sparkles size="0.875rem" className="text-[var(--primary)]" />}
               help={localizeUi("ui.agents.agenteditor.optInPowersForCustomAgentsResultFormatsAnd")}
             >
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-2 @min-[40rem]:grid-cols-2">
                 {CUSTOM_AGENT_CAPABILITY_META.map((capability) => {
                   const enabled = localCustomCapabilities[capability.id] === true;
                   return (
@@ -2980,7 +2981,7 @@ export function AgentEditor() {
               icon={<Layers size="0.875rem" className="text-[var(--primary)]" />}
               help={localizeUi("ui.agents.agenteditor.contextSourcesHelp")}
             >
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-2 @min-[40rem]:grid-cols-2">
                 {CUSTOM_AGENT_CONTEXT_SOURCE_META.map((source) => {
                   const allowed =
                     !source.requiredCapability || localCustomCapabilities[source.requiredCapability] === true;
@@ -3074,7 +3075,7 @@ export function AgentEditor() {
               icon={<FileText size="0.875rem" className="text-[var(--primary)]" />}
               help={localizeUi("ui.agents.agenteditor.controlsHowMarinaraInterpretsThisCustomAgentSOutput")}
             >
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="grid grid-cols-1 gap-2 @min-[40rem]:grid-cols-2 @5xl:grid-cols-3">
                 {CUSTOM_AGENT_RESULT_TYPE_OPTIONS.map((option) => {
                   const isActive = localResultType === option.id;
                   const isAllowed = resultTypeAllowedByCapabilities(option.id, localCustomCapabilities);
@@ -3154,7 +3155,7 @@ export function AgentEditor() {
               icon={<Layers size="0.875rem" className="text-[var(--primary)]" />}
               help={localizeUi("ui.agents.agenteditor.optionalCurrentTurnDataForCustomPostProcessingAgents")}
             >
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-2 @min-[40rem]:grid-cols-2">
                 <EditorSwitchRow
                   label={localizeUi("ui.agents.agenteditor.preGenerationInjections")}
                   checked={localIncludePreGenInjections}
@@ -3447,7 +3448,7 @@ export function AgentEditor() {
                     : "ui.agents.agenteditor.customImageAgentsUseTheLlmConnectionAboveToWrite",
                 )}
               </p>
-              <div className="mt-3 grid gap-3 md:grid-cols-2">
+              <div className="mt-3 grid gap-3 @3xl:grid-cols-2">
                 <div className="flex flex-col gap-1.5">
                   <span className="text-[0.6875rem] font-medium text-[var(--muted-foreground)]">
                     {localizeUi("ui.agents.agenteditor.positivePromptTags")}
@@ -3585,7 +3586,7 @@ export function AgentEditor() {
               icon={<ListChecks size="0.875rem" className="text-[var(--primary)]" />}
               help={localizeUi("ui.agents.agenteditor.characterFieldsHelp")}
             >
-              <div className="grid gap-2 sm:grid-cols-2">
+              <div className="grid gap-2 @min-[40rem]:grid-cols-2">
                 {CHARACTER_TRACKER_FIELDS.map((field) => (
                   <EditorSwitchRow
                     key={field}
@@ -3835,7 +3836,7 @@ export function AgentEditor() {
               icon={<Clock size="0.875rem" className="text-[var(--primary)]" />}
               help={localizeUi("ui.agents.agenteditor.controlsHowMuchRecentChatContextTheAgentReads")}
             >
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid gap-3 @min-[40rem]:grid-cols-2">
                 <div>
                   <label className="mb-1 block text-[0.6875rem] font-medium text-[var(--muted-foreground)]">
                     {localizeUi("ui.agents.agenteditor.contextSize")}
@@ -3903,7 +3904,7 @@ export function AgentEditor() {
               icon={<Shield size="0.875rem" className="text-[var(--primary)]" />}
               help={localizeUi("ui.agents.agenteditor.theseValuesFillTheProseGuardianPromptMacrosChat")}
             >
-              <div className="grid gap-3 md:grid-cols-2">
+              <div className="grid gap-3 @3xl:grid-cols-2">
                 <label className="flex flex-col gap-1.5">
                   <span className="text-[0.6875rem] font-medium text-[var(--muted-foreground)]">
                     {localizeUi("ui.agents.agenteditor.bannedWords")} {localizeUi("ui.agents.agenteditor.banned")}
@@ -4092,7 +4093,7 @@ export function AgentEditor() {
               icon={<Activity size="0.875rem" className="text-[var(--primary)]" />}
               help={localizeUi("ui.agents.agenteditor.whenKeywordsAreSetThisCustomAgentIsSkipped")}
             >
-              <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
+              <div className="grid gap-3 @min-[40rem]:grid-cols-[1fr_auto]">
                 <div>
                   <label className="mb-1 block text-[0.6875rem] font-medium text-[var(--muted-foreground)]">
                     {localizeUi("ui.agents.agenteditor.keywords")}
@@ -4973,7 +4974,7 @@ export function AgentEditor() {
                     <label className="mb-1 block text-[0.6875rem] font-medium text-white/60">
                       {localizeUi("ui.agents.agenteditor.gameAssetsMusicFolder")}
                     </label>
-                    <div className="flex flex-col gap-2 sm:flex-row">
+                    <div className="flex flex-col gap-2 @min-[40rem]:flex-row">
                       <input
                         type="text"
                         value={localCustomMusicFolder}
@@ -5009,7 +5010,7 @@ export function AgentEditor() {
                     <label className="mb-1 block text-[0.6875rem] font-medium text-white/60">
                       {localizeUi("ui.agents.agenteditor.defaultMusicFolderOnThisDevice")}
                     </label>
-                    <div className="flex flex-col gap-2 sm:flex-row">
+                    <div className="flex flex-col gap-2 @min-[40rem]:flex-row">
                       <input
                         type="text"
                         value={localCustomMusicExternalFolder}

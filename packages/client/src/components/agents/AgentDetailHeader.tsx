@@ -1,16 +1,18 @@
 import type { ReactNode, Ref } from "react";
-import { Sparkles } from "lucide-react";
+import { PictureInPicture2, Sparkles } from "lucide-react";
 import type { OrganizerEntry } from "./organizer/organizer-model";
 import { cn } from "../../lib/utils";
 import { AgentArtwork } from "./AgentArtwork";
 import { StoreBanner } from "./organizer/OrganizerParts";
 import { SurfaceBackButton } from "../ui/SurfaceBackButton";
 import { SurfaceCloseButton } from "../ui/SurfaceCloseButton";
+import { useEditorFloatControls } from "../ui/editor-float-context";
 
 /**
  * The one header of every agent settings page: Back, store banner and logo, name, an optional
  * "author · version" line and actions. Downloaded agents show their store banner as the header,
- * with Back and actions on top and logo and name below; `compact` shrinks it to one row.
+ * with Back and actions on top and logo and name below; `compact` shrinks it to one row. In the editors' float host
+ * (#10454) it floats like EditorHeader: Float on the full page, a pull tears it off, and the window's bar holds Close.
  */
 export function AgentDetailHeader({
   storeEntry,
@@ -37,27 +39,30 @@ export function AgentDetailHeader({
   const hasBanner = Boolean(storeEntry?.store?.bannerSmallUrl ?? storeEntry?.store?.bannerUrl);
   const iconUrl = storeEntry?.store?.iconUrl;
   const tall = hasBanner && !compact;
+  const float = useEditorFloatControls();
   return (
     <div
       ref={headerRef}
+      data-float-pull={float?.canFloat || undefined}
+      onPointerDown={float?.canFloat ? float.onHeaderPointerDown : undefined}
       className={cn(
         "mari-editor-header",
         hasBanner &&
-          "relative isolate aspect-[16/7] w-full h-auto! max-h-[260px] content-between! border-b-0! bg-transparent! p-4! transition-[max-height] duration-300 motion-reduce:transition-none sm:aspect-[16/5]",
+          "relative isolate aspect-[16/7] w-full h-auto! max-h-[260px] content-between! border-b-0! bg-transparent! p-4! transition-[max-height] duration-300 motion-reduce:transition-none @min-[40rem]:aspect-[16/5]",
         compact && hasBanner && "max-h-[4.5rem] flex-nowrap! py-3!",
       )}
     >
       {hasBanner && storeEntry && (
         <>
           <div className="@container absolute inset-0 -z-10">
-            {/* The tall header's max-h-[260px] at aspect 16/5 (16/7 below sm) caps it at 832px (594px) wide; past that, centre the
+            {/* The tall header's max-h-[260px] at aspect 16/5 (16/7 in a window under 40rem) caps it at 832px (594px) wide; past that, centre the
                 artwork at that width and fade its sides, the fade growing from 0 with the spare width (100cqw - 100%) up to 15%. */}
             <StoreBanner
               entry={storeEntry}
               sizes="100vw"
               className={cn(
                 "mx-auto h-full w-full rounded-none! shadow-none! [--fade:clamp(0px,100cqw_-_100%,15%)] [mask-image:linear-gradient(to_right,transparent,black_var(--fade),black_calc(100%_-_var(--fade)),transparent)] transition-[max-width] duration-300 motion-reduce:transition-none",
-                tall ? "max-w-[832px] max-sm:max-w-[594px]" : "max-w-full",
+                tall ? "max-w-[832px] @max-[40rem]:max-w-[594px]" : "max-w-full",
               )}
             />
           </div>
@@ -82,7 +87,7 @@ export function AgentDetailHeader({
             <AgentArtwork imageUrl={iconUrl} alt="" iconSize="1.125rem" />
           </span>
         ) : (
-          <Sparkles size="1.125rem" className="max-md:h-[0.875rem]! max-md:w-[0.875rem]!" />
+          <Sparkles size="1.125rem" className="@max-3xl:h-[0.875rem]! @max-3xl:w-[0.875rem]!" />
         )}
       </div>
       <div className={cn("min-w-0 flex-1", tall && "order-3", hasBanner && "[text-shadow:0_1px_6px_rgb(0_0_0/0.6)]")}>
@@ -92,18 +97,32 @@ export function AgentDetailHeader({
       {actions && (
         <div
           className={cn(
-            "mari-editor-actions flex max-md:w-full max-md:justify-end max-md:border-t border-[var(--marinara-editor-divider)] max-md:pt-2",
-            tall ? "order-2" : !hasBanner && "max-md:order-2",
-            hasBanner && "ml-auto max-md:w-auto! max-md:border-t-0! max-md:pt-0!",
+            "mari-editor-actions flex @max-3xl:w-full @max-3xl:justify-end @max-3xl:border-t border-[var(--marinara-editor-divider)] @max-3xl:pt-2",
+            tall ? "order-2" : !hasBanner && "@max-3xl:order-2",
+            hasBanner && "ml-auto @max-3xl:w-auto! @max-3xl:border-t-0! @max-3xl:pt-0!",
           )}
         >
           {actions}
         </div>
       )}
-      <SurfaceCloseButton
-        className={tall ? "order-2" : undefined}
-        dividerClassName={tall ? undefined : "max-md:hidden"}
-      />
+      {float?.canFloat && (
+        <button
+          type="button"
+          onClick={float.float}
+          aria-pressed="false"
+          aria-label={float.floatLabel}
+          title={float.floatLabel}
+          className={cn("mari-editor-action inline-flex", tall && "order-2")}
+        >
+          <PictureInPicture2 size="1.125rem" />
+        </button>
+      )}
+      {!float?.floating && (
+        <SurfaceCloseButton
+          className={tall ? "order-2" : undefined}
+          dividerClassName={tall ? undefined : "@max-3xl:hidden"}
+        />
+      )}
       {/* Breaks the banner header into a top row (Back, actions) and a bottom row (logo, name). */}
       {tall && <span className="order-2 basis-full" />}
     </div>

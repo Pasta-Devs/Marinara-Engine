@@ -1975,7 +1975,10 @@ function mainSurfaceKind(state: MainSurfaceFields): MainSurfaceKey | null {
   return MAIN_SURFACE_KEYS.find((key) => !!state[key]) ?? null;
 }
 
-/** The section editors on EditorShell, which can float over the chat (#10447). */
+/**
+ * The editors that can float over the chat: the section editors on EditorShell (#10447), and the Agent editor and the
+ * feature agents' pages on their own header (#10454).
+ */
 const FLOATABLE_EDITOR_KEYS: readonly MainSurfaceKey[] = [
   "regexDetailId",
   "personaDetailId",
@@ -1983,9 +1986,10 @@ const FLOATABLE_EDITOR_KEYS: readonly MainSurfaceKey[] = [
   "presetDetailId",
   "characterDetailId",
   "lorebookDetailId",
+  "agentDetailId",
 ];
 
-/** The surface in front is a section editor that can float (#10447). */
+/** The surface in front is an editor that can float (#10447). */
 export function isFloatableEditorOpen(state: MainSurfaceFields): boolean {
   const kind = mainSurfaceKind(state);
   return kind !== null && FLOATABLE_EDITOR_KEYS.includes(kind);

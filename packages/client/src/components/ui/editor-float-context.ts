@@ -10,6 +10,8 @@ export interface EditorFloatControls {
   /** On the full page where it can float (a computer): the header shows Float and tears off when pulled. */
   canFloat: boolean;
   float: () => void;
+  /** The Float button's name, like the panels' own ("Float Character", "Float Agent"). */
+  floatLabel: string;
   /** The header's press: pulled far enough, the editor tears off into its window under the pointer. */
   onHeaderPointerDown: (event: PointerEvent<HTMLElement>) => void;
 }
