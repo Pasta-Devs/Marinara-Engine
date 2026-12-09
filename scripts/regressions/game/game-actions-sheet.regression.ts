@@ -58,7 +58,8 @@ assert.ok(
   ),
 );
 
-// Phones only: narrower than Tailwind's sm (640px), where the row's words were hidden.
-assert.equal(GAME_ACTIONS_PHONE_QUERY, "(max-width: 639.98px)");
+// Phones (narrower than Tailwind's sm, 640px) and tablets held upright get the Actions sheet; tablets held sideways
+// and computers keep the labelled row (QC panel 6, p8-05).
+assert.equal(GAME_ACTIONS_PHONE_QUERY, "(max-width: 639.98px), (orientation: portrait) and (max-width: 1024px)");
 
 console.log("game actions sheet regression passed");

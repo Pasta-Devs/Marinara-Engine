@@ -2219,12 +2219,13 @@ export const ChatSidebar = memo(function ChatSidebar() {
                 />
               ) : (
                 <span className="flex min-w-0 items-center gap-1">
-                  {/* Up to two lines before "…": two chats named alike ("Rosie the Gardener", "Rosie the Gardener
-                      (2)") cut at "Rosie the …" on a phone at Larger text (QC Dec 6, p1-03). */}
+                  {/* One line before "…", so rows keep one height (QC panel 6, p5-01, p9-16); the full name is the
+                      row's tooltip and the open button's label. A phone at Large text or bigger gives it two lines
+                      (globals.css, .mari-chat-row-name), as two chats named alike cut at "Rosie the …" there. */}
                   <span
                     aria-hidden="true"
                     className={cn(
-                      "line-clamp-2 min-w-0 text-sm [overflow-wrap:anywhere]",
+                      "mari-chat-row-name min-w-0 truncate text-sm",
                       isActive ? "mari-chrome-text-strong font-medium" : "mari-chrome-text",
                     )}
                   >

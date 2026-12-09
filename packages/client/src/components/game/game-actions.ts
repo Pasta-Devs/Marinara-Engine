@@ -4,12 +4,16 @@
 // A phone showed the game tools under the narration as four icons with no words (Logs, Inventory, Combat,
 // Collapse), and Map and Party were only tabs of the game pane behind the header's gamepad button. One labelled
 // "Actions" button now opens a bottom sheet that lists them all with a word and a line each (fix round 3, A5/A6).
-// Tablets and computers keep the labelled row. Which rows show, in which order and with what state is decided
+// Tablets held upright use the sheet too (QC panel 6, p8-05); tablets held sideways and computers keep the
+// labelled row. Which rows show, in which order and with what state is decided
 // here, apart from the drawing, so it can be checked without a browser.
 // ──────────────────────────────────────────────
 
-/** Phones: narrower than Tailwind's `sm`, where the tool buttons lose their words. */
-export const GAME_ACTIONS_PHONE_QUERY = "(max-width: 639.98px)";
+/**
+ * Phones (narrower than Tailwind's `sm`, where the tool buttons lose their words) and tablets held upright, where the
+ * row lost the words of Map, Party and Journal (QC panel 6, p8-05). Tablets held sideways and computers keep the row.
+ */
+export const GAME_ACTIONS_PHONE_QUERY = "(max-width: 639.98px), (orientation: portrait) and (max-width: 1024px)";
 
 /** Asks the game's message box to open its dice picker, as its own Roll dice button does. */
 export const GAME_OPEN_DICE_EVENT = "marinara:game-open-dice";

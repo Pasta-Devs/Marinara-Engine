@@ -329,7 +329,7 @@ export function RecentChats() {
                 {/* The name, then when it was last played and its last line, so chats with the same characters
                     can be told apart (QC panel 3 #12). */}
                 <span className="ov-recent__text">
-                  <strong>{stripChatDateSuffix(chat.name)}</strong>
+                  <strong title={stripChatDateSuffix(chat.name)}>{stripChatDateSuffix(chat.name)}</strong>
                   {when || preview ? (
                     <small data-recent-preview="">{[when, preview].filter(Boolean).join(" · ")}</small>
                   ) : null}

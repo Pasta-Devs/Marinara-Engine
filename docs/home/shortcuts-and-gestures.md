@@ -110,9 +110,9 @@ The tab keys use <kbd>Alt</kbd>+<kbd>Shift</kbd> because browsers keep <kbd>Ctrl
 
 In Safari, the left-edge swipe is Safari's own, and Marinara makes each swipe step back one level instead of leaving the app. An app added to the Home Screen with **Share › Add to Home Screen** has no back swipe of its own, so there Marinara draws its own: a round arrow follows your finger and turns colored once you have pulled far enough. Let go to go back, or slide back to the edge to cancel. In right-to-left languages it comes from the right edge.
 
-### Every gesture has a button
+### Buttons for the swipes and pulls
 
-You never need a gesture:
+Hold a message to open its actions. Each swipe and pull also has a button:
 
 - **Back:** the **‹** button at the top of a page, or **Home**.
 - **Changing tabs:** the tabs button at the top right shows **All Tabs**.

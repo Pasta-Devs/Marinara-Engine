@@ -4590,8 +4590,9 @@ export function GameNarration({
     </button>
   );
   // Phones: one labelled Actions button opens a bottom sheet with every game tool, each with a word and a line (fix
-  // round 3, A5/A6), instead of four icons with no words. Collapse narration moved into the sheet too. Tablets and
-  // computers keep the labelled row.
+  // round 3, A5/A6), instead of four icons with no words. Collapse narration moved into the sheet too. Tablets held
+  // upright use it as well (QC panel 6, p8-05: their row hid the words of Map, Party and Journal); tablets held
+  // sideways and computers keep the labelled row.
   const phoneGameActions = useMatchMedia(GAME_ACTIONS_PHONE_QUERY);
   // The game pane's Logs button opens this box's log, where the narration lives.
   useEffect(() => {

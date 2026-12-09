@@ -4112,17 +4112,16 @@
   min-width: 0;
   overflow: hidden;
 }
-/* Up to two lines before "…", like the chat list, so chats named alike can be told apart (QC Dec 6). */
+/* One line before "…", like the chat list (QC panel 6, owner's call 12); a phone at Large text or bigger gives it
+   two lines (globals.css, .mari-chat-row-name). */
 .ov-recent__text strong {
-  display: -webkit-box;
+  display: block;
   overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
   color: var(--ov-text);
   font-size: 0.875rem;
   font-weight: 600;
-  overflow-wrap: anywhere;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .ov-recent__text small {
   display: block;
