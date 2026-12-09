@@ -21,6 +21,8 @@ import {
   renameTrackerFieldLockPrefix,
   trackerIdentitySlug,
   isTrackerFieldLocked,
+  personaStatComparableName,
+  personaStatTrackerLockKey,
   type TrackerFieldLocks,
   type TrackerHiddenFields,
   extractCharacterCardCastMembers,
@@ -208,7 +210,7 @@ export function resolveTrackerGroupUpdate(
   value: unknown,
   previous: readonly unknown[],
   lockState: GameState | null | undefined,
-  group: InventoryTrackerGroup | "customTrackerFields" | "presentCharacters",
+  group: InventoryTrackerGroup | "customTrackerFields" | "presentCharacters" | "personaStats",
 ) {
   const locks = normalizeTrackerFieldLocksForState(lockState?.fieldLocks, lockState);
   return resolveTrackerRowsUpdate(
@@ -216,6 +218,7 @@ export function resolveTrackerGroupUpdate(
     previous,
     group === "presentCharacters" ? "characterId" : "name",
     (row, index) => {
+      if (group === "personaStats") return false;
       if (group === "customTrackerFields" && row.locked === true) return false;
       const identity = {
         name: typeof row.name === "string" ? row.name : "",
@@ -229,6 +232,7 @@ export function resolveTrackerGroupUpdate(
             : roleplayInventoryTrackerRowLockPrefix(group, identity, index);
       return !Object.entries(locks).some(([key, locked]) => locked && key.startsWith(`${prefix}.`));
     },
+    group === "personaStats" ? personaStatComparableName : undefined,
   );
 }
 
@@ -441,13 +445,13 @@ export function buildLockedPersonaTrackerPatch({
   const baseline = resolvePersonaStatBars(snapshot?.personaStats, configuredBars);
   const rows = Array.isArray(stats) ? stats : isTrackerRowsUpdate(stats) ? (stats.updates ?? []) : [];
   const seen = new Set<string>();
-  let changed = false;
+  const changes: Array<{ name: string; value: number }> = [];
   for (const row of rows) {
     if (!isNamedTrackerRow(row)) continue;
-    const key = row.name.trim().toLowerCase();
+    const key = personaStatComparableName(row.name);
     if (seen.has(key)) continue;
     seen.add(key);
-    const matches = baseline.flatMap((bar, index) => (bar.name.trim().toLowerCase() === key ? [index] : []));
+    const matches = baseline.flatMap((bar, index) => (personaStatComparableName(bar.name) === key ? [index] : []));
     // Duplicate configured names are ambiguous; preserve both rows rather than guessing or deleting one.
     if (matches.length !== 1) continue;
     const index = matches[0]!;
@@ -456,13 +460,12 @@ export function buildLockedPersonaTrackerPatch({
     const value =
       typeof row.value === "number" || (typeof row.value === "string" && row.value.trim()) ? Number(row.value) : NaN;
     if (Number.isFinite(value)) {
-      baseline[index] = { ...bar, value: Math.max(0, Math.min(value, bar.max)) };
-      changed = true;
+      changes.push({ name: bar.name, value: Math.max(0, Math.min(value, bar.max)) });
     }
   }
   const rawPatch: Record<string, unknown> = {};
-  if ((hasStats ?? rows.length > 0) && changed) {
-    rawPatch.personaStats = baseline;
+  if ((hasStats ?? rows.length > 0) && changes.length > 0) {
+    rawPatch.personaStats = resolveTrackerGroupUpdate({ updates: changes }, baseline, lockState, "personaStats");
   }
 
   const rawPlayerStatsPatch: Record<string, unknown> = {};
@@ -2802,6 +2805,7 @@ export function regeneratedSwipeTrackerBase(
   const replacedState = parseGameStateRow(replaced);
   const personaStats =
     start.personaStats ?? (configuredPersonaBars ? resolvePersonaStatBars(null, configuredPersonaBars) : null);
+  const locks = normalizeTrackerFieldLocksForState(replacedState.fieldLocks, replacedState);
   // A list or status the start row lacks starts empty, so the replaced swipe's locked rows still come over.
   const emptyLists = Object.fromEntries(
     Object.entries(replacedState.playerStats ?? {}).flatMap(([key, value]) =>
@@ -2821,9 +2825,33 @@ export function regeneratedSwipeTrackerBase(
       playerStats: replacedState.playerStats ? { status: "", ...emptyLists, ...start.playerStats } : start.playerStats,
     },
     replacedState,
-    replacedState.fieldLocks,
+    locks,
     { wholeState: true },
   );
+  if (start.personaStats === null && configuredPersonaBars && Array.isArray(values.personaStats)) {
+    const previousBars = Array.isArray(replacedState.personaStats) ? replacedState.personaStats : [];
+    values.personaStats = values.personaStats.map((bar, index) => {
+      if (
+        !isNamedTrackerRow(bar) ||
+        !Number.isFinite(bar.value) ||
+        !Number.isFinite(bar.max) ||
+        bar.max < 0 ||
+        bar.value <= bar.max
+      )
+        return bar;
+      if (!isTrackerFieldLocked(locks, personaStatTrackerLockKey(bar, "value", index))) {
+        return { ...bar, value: bar.max };
+      }
+      if (isTrackerFieldLocked(locks, personaStatTrackerLockKey(bar, "max", index))) return bar;
+      const previousMax = previousBars.find(
+        (previous) =>
+          isNamedTrackerRow(previous) &&
+          personaStatComparableName(previous.name) === personaStatComparableName(bar.name),
+      )?.max;
+      // Preserve the locked total and its previous valid definition rather than importing a smaller card max.
+      return { ...bar, max: Math.max(bar.value, Number.isFinite(previousMax) ? previousMax! : bar.max) };
+    });
+  }
   // The empty list used to carry locks is not a user's saved deletion.
   if (personaStats === null && Array.isArray(values.personaStats) && values.personaStats.length === 0) {
     values.personaStats = null;
@@ -2831,7 +2859,7 @@ export function regeneratedSwipeTrackerBase(
   return {
     ...base,
     ...values,
-    fieldLocks: normalizeTrackerFieldLocksForState(replacedState.fieldLocks, replacedState),
+    fieldLocks: locks,
     hiddenTrackerFields: replacedState.hiddenTrackerFields,
   };
 }

@@ -663,6 +663,25 @@ try {
       assert.deepEqual(deleted.personaStats, []);
     }
     assert.equal(regeneratedSwipeTrackerBase(null, { personaStats: JSON.stringify([energy]) })!.personaStats, null);
+    const prior = { ...energy, value: 150, max: 200 };
+    const valueLocked = regeneratedSwipeTrackerBase(
+      null,
+      {
+        personaStats: [prior],
+        fieldLocks: { [personaStatTrackerLockKey(prior, "value", 0)]: true },
+      },
+      [energy],
+    )!;
+    assert.deepEqual(valueLocked.personaStats, [prior], "a smaller card max does not invalidate a locked total");
+    const maxLocked = regeneratedSwipeTrackerBase(
+      null,
+      {
+        personaStats: [prior],
+        fieldLocks: { [personaStatTrackerLockKey(prior, "max", 0)]: true },
+      },
+      [{ ...energy, value: 250, max: 300 }],
+    )!;
+    assert.deepEqual(maxLocked.personaStats, [{ ...prior, value: 200 }], "an unlocked total respects the locked max");
   }
 
   // ── #9697: the replaced swipe lends locked rows by id or name only, also to a list the start row lacks ──
