@@ -4,6 +4,7 @@
 // says which Model each job uses. Model rows open the Model editor; the account name opens
 // the account editor. Add account opens the add window anchored under its button.
 // ──────────────────────────────────────────────
+import { ToolbarSelect } from "./ToolbarSelect";
 import { LibraryImportStrip } from "../layout/ModalRenderer";
 import { LibraryHeadActions, importHeadAction, newHeadPrimary } from "./HeadActions";
 import { useMenuKeyboard } from "../../hooks/use-menu-keyboard";
@@ -1133,30 +1134,31 @@ export function ConnectionsLanding() {
   const showSearch = modelCount >= 8 || (accounts ?? []).length >= 3 || !!needle;
 
   const kindSelect = (
-    <select
-      className="ov-select"
+    <ToolbarSelect<KindFilter>
       value={kind}
-      onChange={(event) => setKind(event.target.value as KindFilter)}
-      aria-label={localize("Kind")}
-    >
-      <option value="all">{localize(ovMobile ? "All" : "All kinds")}</option>
-      <option value="chat">{localize("Chat")}</option>
-      <option value="image">{localize("Images")}</option>
-      <option value="video">{localize("Video")}</option>
-      <option value="voice">{localize("Voice")}</option>
-    </select>
+      onChange={setKind}
+      label={localize("Kind")}
+      options={[
+        { value: "all", label: localize(ovMobile ? "All" : "All kinds") },
+        { value: "chat", label: localize("Chat") },
+        { value: "image", label: localize("Images") },
+        { value: "video", label: localize("Video") },
+        { value: "voice", label: localize("Voice") },
+      ]}
+    />
   );
 
   const groupSelect = (
-    <select
-      className="ov-select ovm-conn-group"
+    <ToolbarSelect<"connection" | "folder">
+      className="ovm-conn-group"
       value={groupBy}
-      onChange={(event) => setGroupBy(event.target.value as "connection" | "folder")}
-      aria-label={localize("Group")}
-    >
-      <option value="connection">{localize("By account")}</option>
-      <option value="folder">{localize("By folder")}</option>
-    </select>
+      onChange={setGroupBy}
+      label={localize("Group")}
+      options={[
+        { value: "connection", label: localize("By account") },
+        { value: "folder", label: localize("By folder") },
+      ]}
+    />
   );
 
   const nothing = visible.groups.length === 0 && visible.standalone.length === 0;

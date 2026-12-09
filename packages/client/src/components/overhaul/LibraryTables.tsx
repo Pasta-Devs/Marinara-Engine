@@ -5,6 +5,7 @@
 // with Import / New, one toolbar row (search, filter chips, List/Gallery where
 // items have pictures, sort) and a dense table. Clicking a row opens its editor.
 // ──────────────────────────────────────────────
+import { ToolbarSelect } from "./ToolbarSelect";
 import { InlineModalContext } from "../ui/modal-context";
 import { LibraryImportStrip } from "../layout/ModalRenderer";
 import { placeholderArt } from "../../lib/placeholder-art";
@@ -387,18 +388,15 @@ function ListPage<T extends { id: string }>({
   const { groups, loose } = groupByFolder(rows, flat ? null : (kit?.folders ?? null), !!kit?.filtering);
   // The kind filter is one dropdown on every page and device (like Connections' "All kinds"), never a row of pills.
   const chipSelect = chips?.length ? (
-    <select
-      className="ov-select"
-      value={chip}
-      onChange={(event) => onChip?.(event.target.value)}
-      aria-label={localize("Filter")}
-    >
-      {(chips ?? []).map((item) => (
-        <option key={item.id} value={item.id}>
-          {item.id === "all" ? localize(mobile ? "All" : "All kinds") : localize(item.label)}
-        </option>
-      ))}
-    </select>
+    <ToolbarSelect
+      value={chip ?? "all"}
+      onChange={(value) => onChip?.(value)}
+      label={localize("Filter")}
+      options={(chips ?? []).map((item) => ({
+        value: item.id,
+        label: item.id === "all" ? localize(mobile ? "All" : "All kinds") : localize(item.label),
+      }))}
+    />
   ) : null;
   const selecting = !!kit?.selection.on;
   const colCount = columns.length + (leading ? 1 : 0) + (selecting ? 1 : 0) + (kit ? 1 : 0);
@@ -782,18 +780,12 @@ function SortSelect<K extends string>({
 }) {
   const localize = useLocalizedUiText();
   return (
-    <select
-      className="ov-select"
+    <ToolbarSelect
       value={value}
-      onChange={(event) => onChange(event.target.value as K)}
-      aria-label={localize("Sort")}
-    >
-      {options.map((option) => (
-        <option key={option.id} value={option.id}>
-          {localize(option.label)}
-        </option>
-      ))}
-    </select>
+      onChange={onChange}
+      label={localize("Sort")}
+      options={options.map((option) => ({ value: option.id, label: localize(option.label) }))}
+    />
   );
 }
 

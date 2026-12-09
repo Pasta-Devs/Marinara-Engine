@@ -9,6 +9,7 @@
 // in place (no window). The chat's own picker stays a small window (BackgroundPicker).
 // Data is the classic window's (/backgrounds, /backgrounds/folders), so both layouts agree.
 // ──────────────────────────────────────────────
+import { ToolbarSelect } from "./ToolbarSelect";
 import {
   useEffect,
   useMemo,
@@ -485,16 +486,14 @@ export function BackgroundsPage() {
           </>
         }
         kind={
-          <select
-            className="ov-select"
+          <ToolbarSelect<Source>
             value={source}
-            onChange={(event) => {
-              setSourceFilter(event.target.value as Source);
+            onChange={(value) => {
+              setSourceFilter(value);
               setPicked(null);
             }}
-            aria-label={t("ui.panels.backgroundpicker.filterBySource")}
-          >
-            {(
+            label={t("ui.panels.backgroundpicker.filterBySource")}
+            options={(
               [
                 ["all", "ui.panels.backgroundpicker.allSources"],
                 ["user", "ui.panels.backgroundpicker.myUploads"],
@@ -502,38 +501,37 @@ export function BackgroundsPage() {
                 ["game_asset", "ui.panels.backgroundpicker.gameAssets"],
                 ["characters", "ui.panels.backgroundpicker.characters"],
               ] as const
-            ).map(([value, key]) => (
-              <option key={value} value={value}>
-                {sourceCounts[value] !== null
+            ).map(([value, key]) => ({
+              value,
+              label:
+                sourceCounts[value] !== null
                   ? t("ui.layout.personalextensiontopbarbuttons.value1Value2", {
                       value1: t(key),
                       value2: sourceCounts[value],
                     })
-                  : t(key)}
-              </option>
-            ))}
-          </select>
+                  : t(key),
+            }))}
+          />
         }
         view={<ViewSwitch gallery={!listView} onChange={(gallery) => setListView(!gallery)} />}
         sort={
           source !== "characters" ? (
-            <select
-              className="ov-select"
+            <ToolbarSelect<string>
               value={library.manualOrderActive ? "custom" : sort}
-              onChange={(event) => {
-                const value = event.target.value;
+              onChange={(value) => {
                 library.manualOrder.setActive(value === "custom");
                 library.folderDrag.setActive(value === "custom");
                 if (value !== "custom") setSort(value as BackgroundLibrarySort);
               }}
-              aria-label={t("ui.panels.backgroundpicker.sortBackgrounds")}
-            >
-              <option value="name-asc">{localize("A to Z")}</option>
-              <option value="name-desc">{localize("Z to A")}</option>
-              <option value="newest">{localize("Newest")}</option>
-              <option value="oldest">{localize("Oldest")}</option>
-              <option value="custom">{localize("My order")}</option>
-            </select>
+              label={t("ui.panels.backgroundpicker.sortBackgrounds")}
+              options={[
+                { value: "name-asc", label: localize("A to Z") },
+                { value: "name-desc", label: localize("Z to A") },
+                { value: "newest", label: localize("Newest") },
+                { value: "oldest", label: localize("Oldest") },
+                { value: "custom", label: localize("My order") },
+              ]}
+            />
           ) : null
         }
       />
@@ -1065,19 +1063,15 @@ function BackgroundDetail({
             <Download size={14} aria-hidden="true" />
           </button>
           {library.folders.length || background.folderId ? (
-            <select
-              className="ov-select"
+            <ToolbarSelect<string>
               value={background.folderId ?? ""}
-              onChange={(event) => library.assignBackground(background.id, event.target.value || null)}
-              aria-label={t("ui.panels.backgroundpicker.moveToFolder")}
-            >
-              <option value="">{localize("Not in a folder")}</option>
-              {library.folders.map((folder) => (
-                <option key={folder.id} value={folder.id}>
-                  {folder.name}
-                </option>
-              ))}
-            </select>
+              onChange={(value) => library.assignBackground(background.id, value || null)}
+              label={t("ui.panels.backgroundpicker.moveToFolder")}
+              options={[
+                { value: "", label: localize("Not in a folder") },
+                ...library.folders.map((folder) => ({ value: folder.id, label: folder.name })),
+              ]}
+            />
           ) : null}
           <span className="ov-bglib__gap" />
           {editable && background.deletable !== false ? (

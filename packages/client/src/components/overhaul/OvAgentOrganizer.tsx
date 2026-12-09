@@ -3,6 +3,7 @@
 // tabs, section and mode filters, starter kits in a menu, and a List (default) or Gallery view.
 // An agent's page keeps a narrow list of its neighbours on the left.
 // ──────────────────────────────────────────────
+import { ToolbarSelect } from "./ToolbarSelect";
 import { useThreePaneSidebarFold } from "../../hooks/use-three-pane-sidebar-fold";
 import { onRovingTabsKeyDown } from "../../hooks/roving-tabs";
 import { useEffect, useMemo, useState, type MouseEvent, type ReactNode } from "react";
@@ -625,44 +626,40 @@ export function OvAgentOrganizer(props: OvAgentOrganizerProps) {
           search={<LibrarySearch value={query} onChange={setQuery} placeholder={localize("Search agents")} />}
           kind={
             <>
-              <select
-                className="ov-select"
+              <ToolbarSelect<OrganizerSectionId | "all">
                 value={section}
-                onChange={(event) => setSection(event.target.value as OrganizerSectionId | "all")}
-                aria-label={localizeUi("ui.agents.organizer.sectionsHeading")}
-              >
-                <option value="all">{localize("All sections")}</option>
-                {sectionsPresent.map((id) => (
-                  <option key={id} value={id}>
-                    {localizeUi(sectionLabelKey(id))}
-                  </option>
-                ))}
-              </select>
-              <select
-                className="ov-select"
+                onChange={setSection}
+                label={localizeUi("ui.agents.organizer.sectionsHeading")}
+                options={[
+                  { value: "all", label: localize("All sections") },
+                  ...sectionsPresent.map((id) => ({ value: id, label: localizeUi(sectionLabelKey(id)) })),
+                ]}
+              />
+              <ToolbarSelect<AgentModeFilterValue>
                 value={modeFilter}
-                onChange={(event) => setModeFilter(event.target.value as AgentModeFilterValue)}
-                aria-label={localizeUi("ui.agents.agentcatalogview.filterByChatMode")}
-              >
-                <option value="all">{localize("All modes")}</option>
-                <option value="conversation">{localizeUi("ui.agents.agentcatalogview.conversationMode")}</option>
-                <option value="roleplay">{localizeUi("ui.agents.agentcatalogview.roleplayMode")}</option>
-                <option value="game">{localizeUi("ui.agents.agentcatalogview.gameMode")}</option>
-              </select>
+                onChange={setModeFilter}
+                label={localizeUi("ui.agents.agentcatalogview.filterByChatMode")}
+                options={[
+                  { value: "all", label: localize("All modes") },
+                  { value: "conversation", label: localizeUi("ui.agents.agentcatalogview.conversationMode") },
+                  { value: "roleplay", label: localizeUi("ui.agents.agentcatalogview.roleplayMode") },
+                  { value: "game", label: localizeUi("ui.agents.agentcatalogview.gameMode") },
+                ]}
+              />
             </>
           }
           view={<ViewSwitch gallery={gallery} onChange={setGallery} />}
           sort={
-            <select
-              className="ov-select"
+            <ToolbarSelect<SortKey>
               value={sort}
-              onChange={(event) => setSort(event.target.value as SortKey)}
-              aria-label={localize("Sort")}
-            >
-              <option value="section">{localize("By section")}</option>
-              <option value="name">{localize("A to Z")}</option>
-              <option value="featured">{localize("Featured")}</option>
-            </select>
+              onChange={setSort}
+              label={localize("Sort")}
+              options={[
+                { value: "section", label: localize("By section") },
+                { value: "name", label: localize("A to Z") },
+                { value: "featured", label: localize("Featured") },
+              ]}
+            />
           }
         />
       ) : null}

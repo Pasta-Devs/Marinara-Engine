@@ -5,6 +5,7 @@
 // then a grid of portraits with the token count, name and tags. Clicking a
 // portrait opens its editor; the tag selector beside search filters the list.
 // ──────────────────────────────────────────────
+import { ToolbarSelect } from "./ToolbarSelect";
 import { LibraryImportStrip } from "../layout/ModalRenderer";
 import { DelayedFallback } from "../ui/DelayedFallback";
 import { cardArt } from "../../lib/placeholder-art";
@@ -1012,21 +1013,21 @@ export function CardGallery({
           view={mobile ? viewSwitch : sizeSwitch}
           sort={
             <>
-              <select
-                className="ov-select"
+              <ToolbarSelect<SortKey>
                 value={sort}
-                onChange={(event) => setSort(event.target.value as SortKey)}
-                aria-label={localize("Sort")}
-              >
-                <option value="name-asc">{localize("A to Z")}</option>
-                <option value="name-desc">{localize("Z to A")}</option>
-                <option value="recent">{localize("Recent")}</option>
-                <option value="newest">{localize("Newest")}</option>
-                <option value="oldest">{localize("Oldest")}</option>
-                <option value="tokens-desc">{localize("Most tokens")}</option>
-                <option value="tokens-asc">{localize("Fewest tokens")}</option>
-                <option value="custom">{localize("My order")}</option>
-              </select>
+                onChange={setSort}
+                label={localize("Sort")}
+                options={[
+                  { value: "name-asc", label: localize("A to Z") },
+                  { value: "name-desc", label: localize("Z to A") },
+                  { value: "recent", label: localize("Recent") },
+                  { value: "newest", label: localize("Newest") },
+                  { value: "oldest", label: localize("Oldest") },
+                  { value: "tokens-desc", label: localize("Most tokens") },
+                  { value: "tokens-asc", label: localize("Fewest tokens") },
+                  { value: "custom", label: localize("My order") },
+                ]}
+              />
               {mobile ? sizeSwitch : null}
             </>
           }

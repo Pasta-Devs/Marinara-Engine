@@ -48,13 +48,18 @@ export function GameStoryBoundariesFields({
   const help = compact
     ? "text-[0.575rem] text-[var(--muted-foreground)]"
     : "text-[0.575rem] leading-relaxed text-[var(--muted-foreground)]";
+  // Prompt settings (Chat settings, the preset editor): the app's segmented control, like Quick | All at the top of
+  // Chat settings (QC panel 7, p2-15). The wizard keeps the content rating's pills beside it.
   const pill = (active: boolean) =>
-    cn(
-      "rounded-md px-3 py-1 text-xs transition-colors",
-      active
-        ? "bg-[var(--primary)]/20 text-[var(--primary)] ring-1 ring-[var(--primary)]/40"
-        : "bg-[var(--secondary)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]",
-    );
+    compact
+      ? cn(
+          "rounded-md px-3 py-1 text-xs transition-colors",
+          active
+            ? "bg-[var(--primary)]/20 text-[var(--primary)] ring-1 ring-[var(--primary)]/40"
+            : "bg-[var(--secondary)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]",
+        )
+      : cn(active && "is-on");
+  const choices = compact ? "flex gap-1.5" : "ov-seg self-start";
 
   // In the setup wizard each field is its own row, label first, like the content rating above it, so a
   // layout that puts labels in a column of their own lines these up with the rest.
@@ -72,7 +77,7 @@ export function GameStoryBoundariesFields({
         <label id="game-story-style-label" className={rowLabel}>
           {localizeUi("ui.game.storyStyle.label")}
         </label>
-        <div className="flex gap-1.5" role="radiogroup" aria-labelledby="game-story-style-label">
+        <div className={choices} role="radiogroup" aria-labelledby="game-story-style-label">
           {STYLES.map((style) => (
             <button
               key={style}
@@ -93,7 +98,7 @@ export function GameStoryBoundariesFields({
         <label id="game-violence-label" className={rowLabel}>
           {localizeUi("ui.game.violence.label")}
         </label>
-        <div className="flex gap-1.5" role="radiogroup" aria-labelledby="game-violence-label">
+        <div className={choices} role="radiogroup" aria-labelledby="game-violence-label">
           {followRatingOption && (
             <button
               type="button"

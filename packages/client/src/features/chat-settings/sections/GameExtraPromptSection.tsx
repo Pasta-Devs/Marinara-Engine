@@ -132,7 +132,7 @@ export function GameExtraPromptSection({
             ]}
             onChange={(value) => onPromptPresetChange(value || null)}
             disabled={promptPresets.length === 0}
-            className="mari-preset-native-select min-w-0 flex-1 truncate rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs text-[var(--foreground)] outline-none ring-1 ring-[var(--border)] transition-shadow focus:ring-[var(--primary)]/40 disabled:cursor-not-allowed disabled:opacity-60"
+            className="mari-preset-native-select w-full min-w-0 truncate rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs text-[var(--foreground)] outline-none ring-1 ring-[var(--border)] transition-shadow focus:ring-[var(--primary)]/40 disabled:cursor-not-allowed disabled:opacity-60"
           />
         </div>
         <div className="flex flex-col gap-1.5">

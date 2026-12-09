@@ -1,4 +1,5 @@
 import { scrollBehavior } from "../../lib/reduced-motion";
+import { Select } from "../ui/Select";
 import { InlineModalContext } from "../ui/modal-context";
 import { insertLibraryItems } from "../../lib/library-order";
 import { preloadChatSurface } from "../chat/chat-surface-preload";
@@ -2842,34 +2843,64 @@ export const ChatSidebar = memo(function ChatSidebar() {
               className="mari-chrome-control mari-chrome-control--small h-10 min-w-10 shrink-0 justify-center gap-1 px-2.5 md:h-9 md:min-w-9"
             />
           ) : null}
-          <div className={cn("relative", overhaulMobile && "hidden")}>
-            <select
-              value={manualOrderActive ? "manual" : sort}
-              onChange={(e) => {
-                manualOrder.setActive(e.target.value === "manual");
-                if (e.target.value !== "manual") setSort(e.target.value as ChatSortOption);
-              }}
-              className="mari-chrome-field mari-chrome-sort-field mari-accent-animated h-10 appearance-none py-0 pl-2.5 pr-7 text-[0.6875rem] md:h-9"
-              title={localize("Sort chats")}
-              aria-label={localize("Sort chats")}
-            >
-              <option value="manual" title={localizeUi("dragDrop.manualOrderHelp")}>
-                {localizeUi("dragDrop.manualOrder")}
-              </option>
-              <option value="recent">{localizeUi("ui.layout.chatsidebar.recent")}</option>
-              <option value="newest">{localize("Newest")}</option>
-              <option value="oldest">{localize("Oldest")}</option>
-              <option value="name-asc">{localize("A to Z")}</option>
-              <option value="name-desc">{localize("Z to A")}</option>
-              {/* Offered in both layouts: the sort follows you, so a device on the classic layout can be showing it. */}
-              <option value="messages-desc">{localizeUi("ui.layout.chatsidebar.sortMessagesDesc")}</option>
-              <option value="messages-asc">{localizeUi("ui.layout.chatsidebar.sortMessagesAsc")}</option>
-            </select>
-            <ArrowUpDown
-              size="0.625rem"
-              className="mari-chrome-field-icon mari-chrome-sort-icon mari-accent-animated pointer-events-none absolute right-2 top-1/2 -translate-y-1/2"
-            />
-          </div>
+          {overhaulActive ? (
+            // The overhaul's sort is the app's own dropdown, like every Library page's (QC panel 7, p9-06).
+            <div className={cn("relative", overhaulMobile && "hidden")} title={localize("Sort chats")}>
+              <Select<string>
+                value={manualOrderActive ? "manual" : sort}
+                onChange={(value) => {
+                  manualOrder.setActive(value === "manual");
+                  if (value !== "manual") setSort(value as ChatSortOption);
+                }}
+                label={localize("Sort chats")}
+                searchable={false}
+                className="ov-select ov-chats-sort"
+                options={[
+                  {
+                    value: "manual",
+                    label: localizeUi("dragDrop.manualOrder"),
+                    description: localizeUi("dragDrop.manualOrderHelp"),
+                  },
+                  { value: "recent", label: localizeUi("ui.layout.chatsidebar.recent") },
+                  { value: "newest", label: localize("Newest") },
+                  { value: "oldest", label: localize("Oldest") },
+                  { value: "name-asc", label: localize("A to Z") },
+                  { value: "name-desc", label: localize("Z to A") },
+                  { value: "messages-desc", label: localizeUi("ui.layout.chatsidebar.sortMessagesDesc") },
+                  { value: "messages-asc", label: localizeUi("ui.layout.chatsidebar.sortMessagesAsc") },
+                ]}
+              />
+            </div>
+          ) : (
+            <div className="relative">
+              <select
+                value={manualOrderActive ? "manual" : sort}
+                onChange={(e) => {
+                  manualOrder.setActive(e.target.value === "manual");
+                  if (e.target.value !== "manual") setSort(e.target.value as ChatSortOption);
+                }}
+                className="mari-chrome-field mari-chrome-sort-field mari-accent-animated h-10 appearance-none py-0 pl-2.5 pr-7 text-[0.6875rem] md:h-9"
+                title={localize("Sort chats")}
+                aria-label={localize("Sort chats")}
+              >
+                <option value="manual" title={localizeUi("dragDrop.manualOrderHelp")}>
+                  {localizeUi("dragDrop.manualOrder")}
+                </option>
+                <option value="recent">{localizeUi("ui.layout.chatsidebar.recent")}</option>
+                <option value="newest">{localize("Newest")}</option>
+                <option value="oldest">{localize("Oldest")}</option>
+                <option value="name-asc">{localize("A to Z")}</option>
+                <option value="name-desc">{localize("Z to A")}</option>
+                {/* Offered in both layouts: the sort follows you, so a device on the classic layout can be showing it. */}
+                <option value="messages-desc">{localizeUi("ui.layout.chatsidebar.sortMessagesDesc")}</option>
+                <option value="messages-asc">{localizeUi("ui.layout.chatsidebar.sortMessagesAsc")}</option>
+              </select>
+              <ArrowUpDown
+                size="0.625rem"
+                className="mari-chrome-field-icon mari-chrome-sort-icon mari-accent-animated pointer-events-none absolute right-2 top-1/2 -translate-y-1/2"
+              />
+            </div>
+          )}
           <button
             type="button"
             onClick={() => openGlobalSearch(searchQuery.trim())}
