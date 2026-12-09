@@ -267,6 +267,8 @@ const HOME_WIDGET_LABEL_KEYS: Record<BuiltInHomeWidgetId, string> = {
 };
 const HOME_WIDGET_MIN_ROW_HEIGHT = 208;
 const HOME_WIDGET_MAX_ROW_HEIGHT = 640;
+/** Home's page area at least this tall (ultrawide 3440x1440, a 1440p monitor): rows are sized for the shown widgets. */
+const HOME_TALL_PAGE_MIN_HEIGHT = 1200;
 const ENGINE_RELEASE_URL = `https://github.com/Pasta-Devs/Marinara-Engine/releases/tag/v${encodeURIComponent(APP_VERSION)}`;
 const HOME_MODULE_ACCENTS = {
   cyan: "var(--mari-mode-conversation)",
@@ -1482,9 +1484,15 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
         ? (Number.parseFloat(pagePadding.paddingTop) || 0) + (Number.parseFloat(pagePadding.paddingBottom) || 0)
         : 0;
       const pageHeight = content.clientHeight - hero.getBoundingClientRect().height - paddingBlock - 2;
+      // A tall page sizes its rows for the widgets on it, so they fill the page instead of ending in its top half
+      // with the rest empty (QC panel 6, p1-14, p6-09; owner's call 15). A normal desktop keeps the catalog's rows.
+      const referenceWidgets =
+        content.clientHeight >= HOME_TALL_PAGE_MIN_HEIGHT && availableVisibleWidgets.length > 0
+          ? availableVisibleWidgets
+          : rowHeightReferenceWidgets;
       const referenceRowCount = Math.max(
         1,
-        Math.ceil(homeWidgetSpotCount(columns, rowHeightReferenceWidgets, largeAgentWidgetIds) / columns),
+        Math.ceil(homeWidgetSpotCount(columns, referenceWidgets, largeAgentWidgetIds) / columns),
       );
       const referenceRowHeight = Math.min(
         HOME_WIDGET_MAX_ROW_HEIGHT,
@@ -1505,7 +1513,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
       observer?.disconnect();
       window.removeEventListener("resize", measure);
     };
-  }, [activeTab, rowHeightReferenceWidgets, largeAgentWidgetIds, continueShown]);
+  }, [activeTab, rowHeightReferenceWidgets, availableVisibleWidgets, largeAgentWidgetIds, continueShown]);
 
   useEffect(
     () => () => {
