@@ -3844,11 +3844,10 @@ export function AgentEditor() {
                     <input
                       type="number"
                       min={1}
-                      max={200}
                       value={localContextSize}
                       onChange={(e) => {
                         const v = e.target.value;
-                        setLocalContextSize(v === "" ? "" : Math.max(1, Math.min(200, parseInt(v) || 1)));
+                        setLocalContextSize(v === "" ? "" : Math.max(1, parseInt(v) || 1));
                         markDirty();
                       }}
                       placeholder={String(DEFAULT_AGENT_CONTEXT_SIZE)}

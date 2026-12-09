@@ -1982,7 +1982,11 @@ export function useChatAgents({
       setAgentAddPreview({
         agent,
         config,
-        contextSize: normalizePositiveInteger(mergedSettings.contextSize, DEFAULT_AGENT_CONTEXT_SIZE, 200),
+        contextSize: normalizePositiveInteger(
+          mergedSettings.contextSize,
+          DEFAULT_AGENT_CONTEXT_SIZE,
+          Number.MAX_SAFE_INTEGER,
+        ),
         maxTokens: normalizeAgentMaxTokens(mergedSettings.maxTokens),
         runInterval: !intervalMeta
           ? null

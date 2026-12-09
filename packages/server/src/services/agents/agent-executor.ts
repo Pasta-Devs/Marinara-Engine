@@ -109,7 +109,6 @@ import {
 // Kept exported from here: regressions and older callers import it from the executor.
 export { compactGameStateForAgentContext } from "./agent-tracker-context.js";
 
-const MAX_AGENT_CONTEXT_MESSAGES = 200;
 const EXPRESSION_AGENT_RECENT_CONTEXT_MESSAGES = 2;
 const EXPRESSION_AGENT_CONTEXT_CHAR_LIMIT = 1200;
 const EXPRESSION_AGENT_RESPONSE_CHAR_LIMIT = 6000;
@@ -406,11 +405,15 @@ export function renderAgentPromptTemplate(
   return resolveMacros(withSettingMacros, buildAgentPromptMacroContext(context, options), { trimResult: false });
 }
 
+/**
+ * How many recent messages an agent reads. There is no upper limit (#10452): a size larger than the chat reads
+ * every message the chat itself sends. The clamp only keeps the count an exact integer.
+ */
 export function normalizeAgentContextSize(value: unknown, fallback = DEFAULT_AGENT_CONTEXT_SIZE): number {
   const parsed =
     typeof value === "number" ? value : typeof value === "string" && value.trim() ? Number(value) : fallback;
   if (!Number.isFinite(parsed) || parsed < 1) return fallback;
-  return Math.max(1, Math.min(MAX_AGENT_CONTEXT_MESSAGES, Math.trunc(parsed)));
+  return Math.min(Number.MAX_SAFE_INTEGER, Math.trunc(parsed));
 }
 
 function redactSensitiveValue(value: unknown): unknown {
