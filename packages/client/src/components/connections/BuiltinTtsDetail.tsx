@@ -40,6 +40,7 @@ import { showConfirmDialog } from "../../lib/app-dialogs";
 import { JOB, jobLabelKey } from "../../lib/connection-jobs";
 import { cn } from "../../lib/utils";
 import { useUIStore } from "../../stores/ui.store";
+import { Select } from "../ui/Select";
 import { Spinner } from "../ui/Spinner";
 import { DEVICE_VOICE, useJobModels } from "./ConnectionDefaults";
 import type { ConnectionRowData } from "./ConnectionRow";
@@ -202,42 +203,30 @@ function VoiceSelect({
   }, [voices]);
   const gender = (voice: BuiltinTtsVoice) =>
     t(voice.gender === "female" ? "connections.builtinTts.female" : "connections.builtinTts.male");
+  const single = groups.length === 1 && groups[0]![0] === "any";
   return (
-    <select
+    <Select
       value={value}
       disabled={disabled}
-      onChange={(event) => onChange(event.target.value)}
-      aria-label={label}
+      onChange={onChange}
+      label={label}
       className={DEVICE_FIELD}
-    >
-      {groups.length === 1 && groups[0]![0] === "any"
-        ? voices.map((voice) => (
-            <option key={voice.id} value={voice.id}>
-              {voice.name}
-            </option>
-          ))
-        : groups.map(([language, list]) => (
-            <optgroup key={language} label={languageName(language)}>
-              {list.map((voice) => (
-                <option key={voice.id} value={voice.id}>
-                  {localizeUi("ui.agents.featureagentdetailhost.value1Value2", {
-                    value1: voice.name,
-                    value2: gender(voice),
-                  })}
-                </option>
-              ))}
-            </optgroup>
-          ))}
-      {mixes.length > 0 && (
-        <optgroup label={t("connections.builtinTts.savedMixes")}>
-          {mixes.map((mix) => (
-            <option key={mix.id} value={mix.id}>
-              {mix.name}
-            </option>
-          ))}
-        </optgroup>
-      )}
-    </select>
+      options={[
+        ...(single
+          ? voices.map((voice) => ({ value: voice.id, label: voice.name }))
+          : groups.flatMap(([language, list]) =>
+              list.map((voice) => ({
+                value: voice.id,
+                label: localizeUi("ui.agents.featureagentdetailhost.value1Value2", {
+                  value1: voice.name,
+                  value2: gender(voice),
+                }),
+                group: languageName(language),
+              })),
+            )),
+        ...mixes.map((mix) => ({ value: mix.id, label: mix.name, group: t("connections.builtinTts.savedMixes") })),
+      ]}
+    />
   );
 }
 
@@ -638,27 +627,25 @@ export function BuiltinTtsDetail() {
       <section className={DETAIL_CARD_CLASS}>
         <FactRow label={t("connections.device.fact.model")}>
           {/* A dropdown, not chips: a phone has room for the name on one line and little more. */}
-          <select
+          <Select
             value={shown.id}
             disabled={busy || !!downloading}
-            onChange={(event) => {
-              const model = data.models.find((entry) => entry.id === event.target.value);
+            onChange={(id) => {
+              const model = data.models.find((entry) => entry.id === id);
               if (model) void pickModel(model);
             }}
-            aria-label={t("connections.device.fact.model")}
+            label={t("connections.device.fact.model")}
             className={DEVICE_FIELD}
-          >
-            {data.models.map((model) => (
-              <option key={model.id} value={model.id}>
-                {installed(model.id)
-                  ? model.label
-                  : t("connections.builtinEmbedding.optionToDownload", {
-                      model: model.label,
-                      size: formatBytes(model.downloadBytes),
-                    })}
-              </option>
-            ))}
-          </select>
+            options={data.models.map((model) => ({
+              value: model.id,
+              label: installed(model.id)
+                ? model.label
+                : t("connections.builtinEmbedding.optionToDownload", {
+                    model: model.label,
+                    size: formatBytes(model.downloadBytes),
+                  }),
+            }))}
+          />
           <span className="mt-1 block text-[0.6875rem] text-[var(--muted-foreground)]">{describe(shown)}</span>
         </FactRow>
         <FactRow label={t("connections.builtinTts.languages")}>
@@ -677,22 +664,22 @@ export function BuiltinTtsDetail() {
         </FactRow>
         {active?.id === "supertonic-3" && (
           <FactRow label={t("connections.builtinTts.readsIn")}>
-            <select
+            <Select
               value={data.settings.language}
               disabled={busy}
-              onChange={(event) =>
-                setSettings.mutate({ language: event.target.value as BuiltinTtsReadingLanguage }, { onError: report })
+              onChange={(language) =>
+                setSettings.mutate({ language: language as BuiltinTtsReadingLanguage }, { onError: report })
               }
-              aria-label={t("connections.builtinTts.readsIn")}
+              label={t("connections.builtinTts.readsIn")}
               className={DEVICE_FIELD}
-            >
-              <option value="auto">{t("connections.builtinTts.readsInAuto")}</option>
-              {BUILTIN_TTS_SUPERTONIC_LANGUAGES.map((code) => (
-                <option key={code} value={code}>
-                  {languageName(code)}
-                </option>
-              ))}
-            </select>
+              options={[
+                { value: "auto", label: t("connections.builtinTts.readsInAuto") },
+                ...BUILTIN_TTS_SUPERTONIC_LANGUAGES.map((code) => ({
+                  value: code as string,
+                  label: languageName(code),
+                })),
+              ]}
+            />
             {data.settings.language === "auto" && (
               <span className="mt-1 block text-[0.6875rem] text-[var(--muted-foreground)]">
                 {t("connections.builtinTts.readsInAutoHint")}
@@ -702,24 +689,22 @@ export function BuiltinTtsDetail() {
         )}
         {active?.id === "supertonic-3" && data.settings.language === "auto" && (
           <FactRow label={t("connections.builtinTts.latinText")}>
-            <select
+            <Select
               value={data.settings.latinLanguage}
               disabled={busy}
-              onChange={(event) =>
+              onChange={(latinLanguage) =>
                 setSettings.mutate(
-                  { latinLanguage: event.target.value as BuiltinTtsSupertonicLanguage },
+                  { latinLanguage: latinLanguage as BuiltinTtsSupertonicLanguage },
                   { onError: report },
                 )
               }
-              aria-label={t("connections.builtinTts.latinText")}
+              label={t("connections.builtinTts.latinText")}
               className={DEVICE_FIELD}
-            >
-              {BUILTIN_TTS_LATIN_LANGUAGES.map((code) => (
-                <option key={code} value={code}>
-                  {languageName(code)}
-                </option>
-              ))}
-            </select>
+              options={BUILTIN_TTS_LATIN_LANGUAGES.map((code) => ({
+                value: code as string,
+                label: languageName(code),
+              }))}
+            />
           </FactRow>
         )}
       </section>

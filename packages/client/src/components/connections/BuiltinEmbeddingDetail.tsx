@@ -29,6 +29,7 @@ import { JOB, jobLabelKey } from "../../lib/connection-jobs";
 import { cn } from "../../lib/utils";
 import { builtInNamed } from "../../lib/connection-filters";
 import { useUIStore } from "../../stores/ui.store";
+import { Select } from "../ui/Select";
 import { Spinner } from "../ui/Spinner";
 import {
   DETAIL_CARD_CLASS,
@@ -289,27 +290,25 @@ export function BuiltinEmbeddingDetail() {
       <section className={DETAIL_CARD_CLASS}>
         <FactRow label={t("connections.device.fact.model")}>
           {/* A dropdown, not chips: a phone has room for the name on one line and little more. */}
-          <select
+          <Select
             value={(active ?? choice).id}
             disabled={busy || !!downloading}
-            onChange={(event) => {
-              const model = data.models.find((entry) => entry.id === event.target.value);
+            onChange={(id) => {
+              const model = data.models.find((entry) => entry.id === id);
               if (model) void pickModel(model);
             }}
-            aria-label={t("connections.device.fact.model")}
+            label={t("connections.device.fact.model")}
             className={DEVICE_FIELD}
-          >
-            {data.models.map((model) => (
-              <option key={model.id} value={model.id}>
-                {data.installed[model.id]
-                  ? model.label
-                  : t("connections.builtinEmbedding.optionToDownload", {
-                      model: model.label,
-                      size: formatBytes(model.downloadSizeBytes),
-                    })}
-              </option>
-            ))}
-          </select>
+            options={data.models.map((model) => ({
+              value: model.id,
+              label: data.installed[model.id]
+                ? model.label
+                : t("connections.builtinEmbedding.optionToDownload", {
+                    model: model.label,
+                    size: formatBytes(model.downloadSizeBytes),
+                  }),
+            }))}
+          />
           <span className="mt-1 block text-[0.6875rem] text-[var(--muted-foreground)]">
             {describe(active ?? choice)}
           </span>
@@ -328,16 +327,17 @@ export function BuiltinEmbeddingDetail() {
           {isDefault ? t(jobLabelKey(JOB.embeddings)) : t("connections.device.usedBy.none")}
         </FactRow>
         <FactRow label={t("connections.builtinEmbedding.runsOn")}>
-          <select
+          <Select
             value={data.device}
             disabled={busy}
-            onChange={(event) => setDevice.mutate(event.target.value as "auto" | "cpu", { onError: report })}
-            aria-label={t("connections.builtinEmbedding.runsOn")}
+            onChange={(device) => setDevice.mutate(device, { onError: report })}
+            label={t("connections.builtinEmbedding.runsOn")}
             className={DEVICE_FIELD}
-          >
-            <option value="auto">{t("connections.builtinEmbedding.device.auto")}</option>
-            <option value="cpu">{t("connections.builtinEmbedding.device.cpu")}</option>
-          </select>
+            options={[
+              { value: "auto" as const, label: t("connections.builtinEmbedding.device.auto") },
+              { value: "cpu" as const, label: t("connections.builtinEmbedding.device.cpu") },
+            ]}
+          />
           {data.device === "auto" && (
             <span className="mt-1 block text-[0.6875rem] text-[var(--muted-foreground)]">
               {t("connections.builtinEmbedding.device.autoHint")}

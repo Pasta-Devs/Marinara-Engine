@@ -55,6 +55,7 @@ import {
 import { showConfirmDialog } from "../../lib/app-dialogs";
 import { LocalModelSlotNote, UnloadWhenUnusedRow } from "../connections/LocalModelShared";
 import { useUIStore } from "../../stores/ui.store";
+import { Select } from "../ui/Select";
 import { Spinner } from "../ui/Spinner";
 
 function formatBytes(bytes: number): string {
@@ -518,17 +519,17 @@ export function DecisionModelModal() {
               <span className="block">{customModel.label}</span>
             ) : (
               // A dropdown, like the embedding model's: the name fits on one line on a phone.
-              <select
-                value={selected?.id ?? ""}
+              <Select
+                value={selected?.id ?? null}
                 disabled={busy}
-                onChange={(event) => setSelectedId(event.target.value)}
-                aria-label={localizeUi("connections.device.fact.model")}
+                onChange={setSelectedId}
+                label={localizeUi("connections.device.fact.model")}
                 className={DEVICE_FIELD}
-              >
-                {/* A model this computer cannot run stays choosable, so its reason can be read; its Download stays off. */}
-                {models.map((model) => (
-                  <option key={model.id} value={model.id}>
-                    {model.id === installedId
+                // A model this computer cannot run stays choosable, so its reason can be read; its Download stays off.
+                options={models.map((model) => ({
+                  value: model.id,
+                  label:
+                    model.id === installedId
                       ? model.label
                       : !model.preflight.installable
                         ? localizeUi("ui.modals.decisionmodelmodal.optionCannotRun", { model: model.label })
@@ -537,10 +538,9 @@ export function DecisionModelModal() {
                           : localizeUi("connections.builtinEmbedding.optionToDownload", {
                               model: model.label,
                               size: formatBytes(model.downloadSizeBytes),
-                            })}
-                  </option>
-                ))}
-              </select>
+                            }),
+                }))}
+              />
             )}
             {selected && (
               <span className="mt-1 block text-[0.6875rem] text-[var(--muted-foreground)]">{selected.description}</span>
@@ -567,23 +567,21 @@ export function DecisionModelModal() {
             {shown?.memory === "cpu" ? (
               <span className="block">{localizeUi("connections.builtinEmbedding.device.cpu")}</span>
             ) : data.devices.length > 1 ? (
-              <select
+              <Select
                 value={String(data.cudaDevice)}
                 disabled={busy}
-                onChange={(event) => device.mutate(Number(event.target.value), { onError: report })}
-                aria-label={localizeUi("connections.builtinEmbedding.runsOn")}
+                onChange={(index) => device.mutate(Number(index), { onError: report })}
+                label={localizeUi("connections.builtinEmbedding.runsOn")}
                 className={DEVICE_FIELD}
-              >
-                {data.devices.map((entry) => (
-                  <option key={entry.index} value={String(entry.index)}>
-                    {localizeUi("ui.modals.decisionmodelmodal.gpuOption", {
-                      index: entry.index,
-                      name: entry.name,
-                      memory: formatBytes(entry.totalBytes),
-                    })}
-                  </option>
-                ))}
-              </select>
+                options={data.devices.map((entry) => ({
+                  value: String(entry.index),
+                  label: localizeUi("ui.modals.decisionmodelmodal.gpuOption", {
+                    index: entry.index,
+                    name: entry.name,
+                    memory: formatBytes(entry.totalBytes),
+                  }),
+                }))}
+              />
             ) : (
               <span className="block">
                 {data.devices[0]?.name ?? localizeUi("connections.builtinEmbedding.device.auto")}
@@ -592,18 +590,17 @@ export function DecisionModelModal() {
           </FactRow>
           {/* Off by default, because a model that only answers gates does not need to hold memory from boot. */}
           <FactRow label={localizeUi("connections.decisionDevice.starts")}>
-            <select
+            <Select
               value={data.settings.startPolicy === "with_marinara" ? "with_marinara" : "on_demand"}
               disabled={busy || !hasInstall}
-              onChange={(event) =>
-                startPolicy.mutate(event.target.value as "with_marinara" | "on_demand", { onError: report })
-              }
-              aria-label={localizeUi("connections.decisionDevice.starts")}
+              onChange={(policy) => startPolicy.mutate(policy, { onError: report })}
+              label={localizeUi("connections.decisionDevice.starts")}
               className={DEVICE_FIELD}
-            >
-              <option value="on_demand">{localizeUi("connections.decisionDevice.startOnDemand")}</option>
-              <option value="with_marinara">{localizeUi("connections.decisionDevice.startWithMarinara")}</option>
-            </select>
+              options={[
+                { value: "on_demand" as const, label: localizeUi("connections.decisionDevice.startOnDemand") },
+                { value: "with_marinara" as const, label: localizeUi("connections.decisionDevice.startWithMarinara") },
+              ]}
+            />
           </FactRow>
           {hasInstall && <UnloadWhenUnusedRow />}
         </section>

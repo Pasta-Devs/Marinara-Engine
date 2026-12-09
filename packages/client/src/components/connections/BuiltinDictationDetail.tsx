@@ -23,6 +23,7 @@ import {
   StateWord,
   type DeviceEngine,
 } from "./DeviceDetail";
+import { Select } from "../ui/Select";
 import { ProviderIcon } from "./ProviderIcon";
 
 export function BuiltinDictationDetail({ engine }: { engine?: DeviceEngine }) {
@@ -129,22 +130,20 @@ export function BuiltinDictationDetail({ engine }: { engine?: DeviceEngine }) {
           {speechModelDownloaded ? (
             (speechModelDisplayName ?? shown?.label ?? "Whisper")
           ) : (
-            <select
-              value={shown?.id ?? ""}
+            <Select
+              value={shown?.id ?? null}
               disabled={downloading || !speechAvailable}
-              onChange={(event) => setChoice(event.target.value as SidecarSpeechModelId)}
-              aria-label={t("connections.device.fact.model")}
+              onChange={(id) => setChoice(id as SidecarSpeechModelId)}
+              label={t("connections.device.fact.model")}
               className={DEVICE_FIELD}
-            >
-              {speechModels.map((model) => (
-                <option key={model.id} value={model.id}>
-                  {t("connections.builtinEmbedding.optionToDownload", {
-                    model: model.label,
-                    size: formatBytes(model.sizeBytes),
-                  })}
-                </option>
-              ))}
-            </select>
+              options={speechModels.map((model) => ({
+                value: model.id as string,
+                label: t("connections.builtinEmbedding.optionToDownload", {
+                  model: model.label,
+                  size: formatBytes(model.sizeBytes),
+                }),
+              }))}
+            />
           )}
           {shown && (
             <span className="mt-1 block text-[0.6875rem] text-[var(--muted-foreground)]">

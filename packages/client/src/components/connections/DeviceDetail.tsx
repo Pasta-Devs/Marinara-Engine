@@ -171,12 +171,14 @@ export function DetailHero({
 }
 
 export function FactRow({ label, children }: { label: string; children: ReactNode }) {
-  // Label left on every screen size, so a page with a dropdown lines up with one without.
-  // On a phone values wrap to several lines, so the label sits on the first line, not the middle.
+  // Label left on every screen size, so a page with a dropdown lines up with one without. The label sits on the
+  // value's first line (a dropdown's text), not the middle of a value with notes under it (QC panel 4, p4-12).
   return (
-    <div className="flex min-h-9 items-center gap-3 text-xs max-sm:items-baseline max-sm:py-2">
+    <div className="flex items-baseline gap-3 text-xs max-sm:py-2">
       <span className="w-24 shrink-0 text-[var(--muted-foreground)]">{label}</span>
-      <span className="min-w-0 flex-1">{children}</span>
+      <span className="flex min-h-9 min-w-0 flex-1 flex-col justify-center max-sm:min-h-0">
+        <span className="block">{children}</span>
+      </span>
     </div>
   );
 }

@@ -970,6 +970,22 @@ export function OvConnectionsViewer({ children }: { children: ReactNode }) {
 
   const firstId = groups.find((group) => group.id !== "__jobs" && group.rows.length)?.rows[0]?.id;
   useAutoSelect("connections", selectedId, firstId, openConnectionDetail);
+  // A model on this device opens under Library › Connections › its name, like Jobs and the model editor; the page's
+  // own heading stays its one title (QC panel 4, p4-12).
+  const deviceName = groups.find((group) => group.id === "__device")?.rows.find((row) => row.id === selectedId)?.name;
+  const devicePage = (body: ReactNode) => (
+    <div className="ov-devpage">
+      <EditorCrumbs
+        className="ov-devpage__crumbs"
+        items={[
+          { label: t("ui.overhaul.oveditorhead.library"), onClick: openLibraryPane },
+          { label: t("connections.home.backToConnections"), onClick: () => openLibrarySection("connections") },
+          { label: deviceName ?? "" },
+        ]}
+      />
+      {body}
+    </div>
+  );
   const accountCount = accounts?.length ?? 0;
 
   return (
@@ -1004,17 +1020,11 @@ export function OvConnectionsViewer({ children }: { children: ReactNode }) {
         />
       ) : selectedId === EMBEDDING_DEVICE_ID ? (
         // Every model on this device fills the same page frame, so they line up when you switch between them.
-        <div className="ov-devpage">
-          <BuiltinEmbeddingDetail />
-        </div>
+        devicePage(<BuiltinEmbeddingDetail />)
       ) : selectedId === DECISION_DEVICE_ID ? (
-        <div className="ov-devpage">
-          <DecisionModelModal />
-        </div>
+        devicePage(<DecisionModelModal />)
       ) : device ? (
-        <div className="ov-devpage">
-          <DeviceDetail key={device} item={device} />
-        </div>
+        devicePage(<DeviceDetail key={device} item={device} />)
       ) : (
         children
       )}
