@@ -8,7 +8,7 @@ Function calling means the AI asks the app to run an action and then uses the re
 
 ## Create a tool
 
-Before you start: your tools live on the **Custom tools** page. Open **Library → Custom tools**. It lists your tools on the left and edits the selected one on the right. You can also start a tool from a chat with **Chat settings → Function Calling → Add functions → New custom function**. In the classic layout, tools are in the **Presets** panel's **Functions** section (wrench icon). If you open Marinara from another device, save the admin secret first under **Settings → Advanced → Security**. It must match the server's `ADMIN_SECRET`; see the [Server Configuration Reference](../CONFIGURATION.md).
+Before you start: your tools live on the **Custom tools** page. Open **Library → Custom tools**. It lists your tools on the left and edits the selected one on the right. You can also start a tool from a chat with **Chat settings → Function calling → Add functions → New custom function**. In the classic layout, tools are in the **Presets** panel's **Functions** section (wrench icon). If you open Marinara from another device, save the admin secret first under **Settings → Advanced → Security**. It must match the server's `ADMIN_SECRET`; see the [Server Configuration Reference](../CONFIGURATION.md).
 
 For a first try, pick **Static Result**: it needs nothing else.
 
@@ -147,7 +147,7 @@ This lets a tool personalize its result without the AI passing all that data.
 Creating a tool does not make the AI use it. You also turn tool use on for the chat.
 
 1. Open a chat, then open **Chat settings**.
-2. Open the **Function Calling** section (wrench icon).
+2. Open the **Function calling** section (wrench icon).
 3. Turn on **Let the model use tools**. Its description reads **Allow AI to call functions (dice rolls, game state, etc.)**. It is off by default for a new chat.
 4. Check it works: ask the AI something your tool answers, such as "What are your store hours?" for the `store_hours` example. The reply should use the tool's text.
 
@@ -175,7 +175,7 @@ You can also give a tool to an agent instead of a chat.
 2. Open its **Tools / Function Calling** group.
 3. Turn on the tools that agent may use.
 
-You still turn on **Let the model use tools** in the chat's **Function Calling** section. The agent editor's footer reminds you of this. For agents in general, see [Creating Custom Agents](../agents/custom-agents.md).
+You still turn on **Let the model use tools** in the chat's **Function calling** section. The agent editor's footer reminds you of this. For agents in general, see [Creating Custom Agents](../agents/custom-agents.md).
 
 ## Export and import tools
 

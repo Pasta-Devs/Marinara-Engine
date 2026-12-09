@@ -35,14 +35,14 @@ A disabled character stays in the list but is left out of every reply. Their car
 
 ## Choose who speaks
 
-Open **Chat settings → Group Chat**. The section appears only when the chat has two or more characters. Both modes use the same **Mode** toggle.
+Open **Chat settings → Group chat**. The section appears only when the chat has two or more characters. Both modes use the same **Mode** toggle.
 
 - One reply voices every character. It is **Merged (Narrator)** in Roleplay and **Grouped** in Conversation. This is the default. In Roleplay, the narrator is a voice that describes the scene, and it is part of the same reply.
 - **Individual** gives each character their own reply.
 
 Switching the mode changes only the replies written after it. A reply written as the **Narrator** keeps that label and its avatars, and a reply written by one character keeps that character's name.
 
-In Conversation, switching to **Individual** shows a warning, **Individual replies can use many tokens**. Each responding character uses a separate model request, and large groups with Autonomous Messaging use tokens quickly.
+In Conversation, switching to **Individual** shows a warning, **Individual replies can use many tokens**. Each responding character uses a separate model request, and large groups with Autonomous messaging use tokens quickly.
 
 ### Automate active characters (Roleplay, Merged only)
 
@@ -87,29 +87,29 @@ In Roleplay Individual mode, each character's turn sends only its own character 
 
 In Conversation Individual mode, each turn also leaves out text marked as another character's, such as a lorebook entry wrapped in `<Bob>` tags, and copies of another character's card text.
 
-### Scenario Override (Roleplay)
+### Scenario override (Roleplay)
 
-**Scenario Override** gives the whole group one shared scenario. Text in the box replaces each character's own scenario in the prompt. An empty box leaves each scenario as it is. There is no switch. To edit in a larger window, click the expand icon (**Expand editor**, titled **Group Scenario Override**). This text stays with one chat and is left out of chat setups.
+**Scenario override** gives the whole group one shared scenario. Text in the box replaces each character's own scenario in the prompt. An empty box leaves each scenario as it is. There is no switch. To edit in a larger window, click the expand icon (**Expand editor**, titled **Group scenario override**). This text stays with one chat and is left out of chat setups.
 
-### Character Exchanges (Conversation)
+### Character exchanges (Conversation)
 
-Turn on **Character Exchanges** in **Chat settings → Autonomous Messaging** to let characters talk to each other while you are away. It is off by default and appears only in a group chat. It runs only while Marinara is open in your browser, and it shares the daily message limit of autonomous messages. It works with or without character schedules. In an **Individual** group, exchanges and `@mention` replies never use the group's last check-in of the day.
+Turn on **Character exchanges** in **Chat settings → Autonomous messaging** to let characters talk to each other while you are away. It is off by default and appears only in a group chat. It runs only while Marinara is open in your browser, and it shares the daily message limit of autonomous messages. It works with or without character schedules. In an **Individual** group, exchanges and `@mention` replies never use the group's last check-in of the day.
 
 ## Settings and defaults
 
 | Setting | Where | Default |
 | --- | --- | --- |
-| **Mode** | Group Chat section | **Merged (Narrator)** in Roleplay, **Grouped** in Conversation |
+| **Mode** | Group chat section | **Merged (Narrator)** in Roleplay, **Grouped** in Conversation |
 | **Color dialogue** | Roleplay, Merged | Off |
 | **Automate active characters** | Roleplay, Merged | Off |
 | **Response order** | Individual | Sequential |
 | **Add turn to prompt** | Individual | On |
 | **Name prefix history** | Roleplay, Individual | Off |
 | **Others' Public summaries** | Roleplay, Individual | Off |
-| **Scenario Override** | Roleplay | Empty |
-| **Character Exchanges** | Conversation, Autonomous Messaging | Off |
+| **Scenario override** | Roleplay | Empty |
+| **Character exchanges** | Conversation, Autonomous messaging | Off |
 
-Chat setups save these, except **Scenario Override** and automation pins. See [Chat Setups](settings-profiles.md).
+Chat setups save these, except **Scenario override** and automation pins. See [Chat Setups](settings-profiles.md).
 
 ## Reference
 

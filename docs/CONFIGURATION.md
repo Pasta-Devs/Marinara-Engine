@@ -127,7 +127,7 @@ In a terminal, the server prints readable lines. Elsewhere, such as Docker logs,
 
 ## Timeouts
 
-A timeout is the longest the server waits for a slow job. Open **Settings → Advanced → Timeouts & Retries** to change text, agent, Game image-prompt, image, video, ComfyUI and embedding limits in seconds. Higher limits help slow local backends. They cannot override a limit the service sets. Saving needs server administration access.
+A timeout is the longest the server waits for a slow job. Open **Settings → Advanced → Timeouts & retries** to change text, agent, Game image-prompt, image, video, ComfyUI and embedding limits in seconds. Higher limits help slow local backends. They cannot override a limit the service sets. Saving needs server administration access.
 
 Those settings apply to every profile and are saved beside the active `.env` as `.env.timeouts.json` (or `<custom-env-path>.timeouts.json`). They override the matching variables without editing `.env`. Text, agent, Game image-prompt and embedding changes apply to new requests. Media changes and installed agent packages need a restart. To go back to variables, delete that file and restart.
 
@@ -164,7 +164,7 @@ On the server's own computer, these actions usually work without the secret. A r
 | --- | --- | --- |
 | `ADMIN_SECRET` | empty | Secret for privileged actions from remote devices. |
 | `MARINARA_REQUIRE_ADMIN_SECRET_ON_LOOPBACK` | `false` | `true` requires the secret on the server's own computer too. Set it when a reverse proxy or tunnel on that computer publishes Marinara. |
-| `UPDATES_APPLY_ENABLED` | `false` | Lets the browser apply same-channel updates (**Apply Update**). A release-channel switch from a browser on the server's computer works without it. Git installs only. |
+| `UPDATES_APPLY_ENABLED` | `false` | Lets the browser apply same-channel updates (**Apply update**). A release-channel switch from a browser on the server's computer works without it. Git installs only. |
 | `UPDATES_APPLY_DISABLED` | unset | Refuses all server-side update apply, including the channel switch. Wins over `UPDATES_APPLY_ENABLED`. The dev and e2e launchers set it. |
 | `UPDATES_ALLOW_REMOTE_APPLY` | `false` | Lets a remote device apply updates, with a valid secret. |
 | `HAPTICS_ALLOW_REMOTE` | `false` | Lets a remote device run haptic actions, with a valid secret. |
@@ -192,7 +192,7 @@ To connect a local or self-hosted model, see [Connecting a Local or Self-Hosted 
 
 ## Feature switches
 
-Optional server behaviors, such as retrying failed provider calls (**Settings → Advanced → Timeouts & Retries**) or keeping lorebook group picks stable (**Settings → Advanced → Lorebooks**), are switches in Settings. All are off by default. A few have a variable that wins over the switch when set. See [Feature Switches](configuration/features.md).
+Optional server behaviors, such as retrying failed provider calls (**Settings → Advanced → Timeouts & retries**) or keeping lorebook group picks stable (**Settings → Advanced → Lorebooks**), are switches in Settings. All are off by default. A few have a variable that wins over the switch when set. See [Feature Switches](configuration/features.md).
 
 ## Marinara notices
 
@@ -310,7 +310,7 @@ The tables above cover access control, storage, logging, timeouts, privileged ac
 | `MARINARA_NOTICES_ENABLED` | `true` | Whether the server fetches maintainer notices. See [Marinara notices](#marinara-notices). |
 | `MARINARA_NOTICES_URL` | `notices.json` on the `notices` branch | Notices file override for forks and mirrors. It is validated the same way, and links outside `https://github.com/Pasta-Devs/` are dropped. Its host must be in the hosts file or DNS. See [Marinara notices](#marinara-notices). |
 | `MARINARA_ENV_FILE` | project-root `.env` | Path override for the `.env` file. Set before startup. |
-| `MARINARA_MEDIA_GENERATION_CONCURRENCY` | `4` | Most image or video requests at once, across the whole server. Lower it to 1-2 if a local ComfyUI or SwarmUI runs out of VRAM. `0` removes the ceiling. Invalid values are ignored with a warning. Batch work never takes the last slot. Works on top of **Queue media generation requests** (**Settings → Media → Generation Defaults**, on by default), which queues image and video jobs per account. |
+| `MARINARA_MEDIA_GENERATION_CONCURRENCY` | `4` | Most image or video requests at once, across the whole server. Lower it to 1-2 if a local ComfyUI or SwarmUI runs out of VRAM. `0` removes the ceiling. Invalid values are ignored with a warning. Batch work never takes the last slot. Works on top of **Queue media generation requests** (**Settings → Media → Generation defaults**, on by default), which queues image and video jobs per account. |
 | `MARINARA_MEDIA_GENERATION_WAIT_TIMEOUT_MS` | `600000` (10 min) | How long a request waits for a free slot before it fails. `0` waits forever. |
 | `MARINARA_SHARED_GPU_HOSTS` | empty | Comma-separated `host:port` list for one GPU shared by a local model and a local image or video backend, such as llama-swap. Text and media requests to a listed host take turns, so a picture cannot wait forever behind chat replies. A picture or clip waits at most `MARINARA_MEDIA_GENERATION_WAIT_TIMEOUT_MS`. Embeddings are not held. Applies to new requests without a restart. |
 | `MARINARA_ENV_WATCH` | `1` | How `.env` is watched. Default: change events (about 250 ms debounce) with a 30-second check as fallback. `poll`: always the 30-second check. `0`: off. See [Restart or hot reload](#restart-or-hot-reload). |
@@ -352,13 +352,13 @@ All are off by default. `LOREBOOK_STABLE_GROUP_WINNERS` and `LOREBOOK_COMPACT_ST
 | --- | --- | --- |
 | `LOREBOOK_STABLE_GROUP_WINNERS` | `false` | Keeps the same inclusion-group winner per chat while the candidates stay the same, instead of re-rolling each generation. Keeps the prompt start stable for provider prompt caching. |
 | `LOREBOOK_NEW_BOOK_VECTORS` | `false` | Starts new lorebooks with **Vectors** on, so their entries can be vectorized and found by meaning straight away. Applies to lorebooks created in the app, imported without their own setting, or made by Game Mode and the Lorebook Keeper. Lorebooks Professor Mari creates already start with **Vectors** on. Existing lorebooks keep their own setting. |
-| `LOREBOOK_COMPACT_STORED_SCANS` | `false` | Stores the full text of activated entries only on the newest assistant or narrator message. Older messages keep entry ids, keys and scores. Makes chats with large lorebooks much smaller. If newer messages are deleted, Active Context and agent retries show the entry's current text for the message that is newest again. |
+| `LOREBOOK_COMPACT_STORED_SCANS` | `false` | Stores the full text of activated entries only on the newest assistant or narrator message. Older messages keep entry ids, keys and scores. Makes chats with large lorebooks much smaller. If newer messages are deleted, Active context and agent retries show the entry's current text for the message that is newest again. |
 
 `scripts/compact-lorebook-scans.mjs` applies the same rule to older chats. Stop the server first. It is a dry run unless you pass `--apply`, and it backs up both message tables before it writes.
 
 ### Robustness
 
-All are off by default, which keeps the old behavior. `STORAGE_CACHE_WINDOWS_BOOT_ID`, `SHUTDOWN_WINDOWS_CONSOLE_SIGNALS` and `SHUTDOWN_FORCE_EXIT_ON_REPEAT` need a restart. The rest apply after a `.env` change. When `PROVIDER_RETRY_TRANSIENT_ERRORS` is set, it wins over the **Retry failed provider calls** switch in **Settings → Advanced → Timeouts & Retries**. Otherwise the switch decides.
+All are off by default, which keeps the old behavior. `STORAGE_CACHE_WINDOWS_BOOT_ID`, `SHUTDOWN_WINDOWS_CONSOLE_SIGNALS` and `SHUTDOWN_FORCE_EXIT_ON_REPEAT` need a restart. The rest apply after a `.env` change. When `PROVIDER_RETRY_TRANSIENT_ERRORS` is set, it wins over the **Retry failed provider calls** switch in **Settings → Advanced → Timeouts & retries**. Otherwise the switch decides.
 
 | Variable | Default | What it does |
 | --- | --- | --- |

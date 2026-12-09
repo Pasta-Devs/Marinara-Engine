@@ -4,7 +4,7 @@ The tutorial is a guided tour that starts the first time you open Marinara Engin
 
 ## Replay the tutorial
 
-1. Open **Settings → General → Confirmations & Help**.
+1. Open **Settings → General → Confirmations & help**.
 2. Under **Walkthroughs**, click **Replay the welcome tour**.
 
 You can also open **See all** in the **Things to try** widget on Home and click **Replay tutorial**. The tour starts again from the first step.
@@ -38,13 +38,13 @@ Click **Next** to go to the next card. On a phone or tablet the cards and highli
 | 7 | **Tabs and Search** | The tabs in the top bar and the search button (<kbd>Ctrl</kbd>+<kbd>K</kbd>). |
 | 8 | **The Docs, and You're Set!** | The **Docs** button, the language list for the guides, and **Teach me the AI basics**. |
 
-On a phone or tablet the tour adds a **Handy Gestures** card (nine steps in all). It ends by saying where to turn the swipes off: **Settings → Shortcuts → Touch Gestures** (on a phone or tablet without a keyboard, **Touch Gestures** is at the end of **Settings → General**).
+On a phone or tablet the tour adds a **Handy Gestures** card (nine steps in all). It ends by saying where to turn the swipes off: **Settings → Shortcuts → Touch gestures** (on a phone or tablet without a keyboard, **Touch gestures** is at the end of **Settings → General**).
 
 A phone, and a tablet held upright, use the phone layout: the Library is behind the stack button at the top right, Chats are at the top of the same page, search is behind the title (or <kbd>⌘</kbd>/<kbd>Ctrl</kbd>+<kbd>K</kbd> with a keyboard), and the Docs are in the Library. A tablet turned sideways uses the computer layout, with the **Docs** button and search in the top bar. The tour shows the layout you are holding.
 
 ## Walkthroughs for each device
 
-Each kind of device (computer, tablet, phone) gets a short walkthrough the first time you use Marinara on that kind of device, even if you finished the full tour somewhere else. Once you have seen it on one computer, your other computers skip it. It shows where the chats, the Library and search are on that device, and on a touch screen the **Handy Gestures** card. Every card has a **Skip** button. It waits while a sheet, page or window is open. If you tap past its first card to do something else, it gets out of the way and shows the next time you open Marinara on that device. After a chat's first reply, one small tip may show (on a computer, where **Chat settings** is; on a phone or tablet, that you can hold a message for more). A chat shows at most one tip a visit, never while a menu or window is open, and the rest wait for another chat. Each chat mode's help opens from the **?** button in the chat; it no longer opens by itself. Replay the tips from **Settings → General → Confirmations & Help → Walkthroughs**.
+Each kind of device (computer, tablet, phone) gets a short walkthrough the first time you use Marinara on that kind of device, even if you finished the full tour somewhere else. Once you have seen it on one computer, your other computers skip it. It shows where the chats, the Library and search are on that device, and on a touch screen the **Handy Gestures** card. Every card has a **Skip** button. It waits while a sheet, page or window is open. If you tap past its first card to do something else, it gets out of the way and shows the next time you open Marinara on that device. After a chat's first reply, one small tip may show (on a computer, where **Chat settings** is; on a phone or tablet, that you can hold a message for more). A chat shows at most one tip a visit, never while a menu or window is open, and the rest wait for another chat. Each chat mode's help opens from the **?** button in the chat; it no longer opens by itself. Replay the tips from **Settings → General → Confirmations & help → Walkthroughs**.
 
 ## Related guides
 

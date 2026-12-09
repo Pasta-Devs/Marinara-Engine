@@ -18,8 +18,8 @@ Make a backup before any large jump, and always before you might go back to an o
 
 1. Open **Settings**.
 2. Go to the **Data** tab.
-3. Find the **Backup & Restore** section.
-4. Click **Download Backup**.
+3. Find the **Backup & restore** section.
+4. Click **Download backup**.
 5. Save the `.zip` file somewhere safe.
 
 The button shows **Creating backup…** while it works. When it finishes, your browser saves a `.zip` of your data. For restoring, see [Backing Up and Restoring Marinara](data/backup-and-restore.md).
@@ -130,17 +130,17 @@ Marinara can check GitHub for a newer version. Some installs can also apply the 
 
 ### Pick a release channel
 
-**Release Channel** sets which builds you follow.
+**Release channel** sets which builds you follow.
 
 - **Latest Stable:** tagged `vX.Y.Z` releases. This is the normal choice.
 - **Staging/UAT:** pre-release tester builds, which may be unfinished. Choosing it shows the warning "Staging builds are pre-release tester builds. Back up your app data before applying them."
 - **ui/kolacheee (UI overhaul playtest):** the `ui/kolacheee` branch with the new layout, for playtesters. It follows staging. Back up your app data first: once it upgrades your data, **Latest Stable** may not be able to read it until the next release. Git installs (Windows, macOS, Linux and Termux) can switch to it here. Docker has no image for it, so in a container the channel only shows a hint.
 
-When you pick a different channel in a browser on the server's own computer, the update button reads **Switch to** followed by the channel name. It works even when ordinary in-app updates are off, and shows **Switching…** while it runs. Remote devices cannot do this unless they meet the **Apply Update** conditions below.
+When you pick a different channel in a browser on the server's own computer, the update button reads **Switch to** followed by the channel name. It works even when ordinary in-app updates are off, and shows **Switching…** while it runs. Remote devices cannot do this unless they meet the **Apply update** conditions below.
 
 ### Check for Updates
 
-Click **Check for Updates**. The button shows **Checking…** while it works. Below it you see your **Release** version, your **Build** commit code and, when known, your **Branch**.
+Click **Check for updates**. The button shows **Checking…** while it works. Below it you see your **Release** version, your **Build** commit code and, when known, your **Branch**.
 
 - If you are current, a green row says "You're on the latest" with your version.
 - If a newer release exists, a card shows "vX.Y.Z available" with a **Release notes** link.
@@ -152,7 +152,7 @@ If the check fails, you see "Could not check for updates. Try again later." This
 
 ### Apply Update
 
-**Apply Update** updates a git copy from the browser. It appears only when all of these are true:
+**Apply update** updates a git copy from the browser. It appears only when all of these are true:
 
 - The install is a git copy. Containers and other installs cannot apply this way.
 - The branch is `main`, `master` or `staging`, or a detached checkout. A copy on any other branch counts as a development checkout and Marinara refuses.
@@ -172,9 +172,9 @@ Applying from another device is off by default. It needs all three of these:
 - `ADMIN_SECRET` set in the server `.env`. This is a second password for risky actions.
 - The same secret saved on your device in **Settings → Advanced → Security**.
 
-Click **Apply Update**. The button shows **Updating…** while the server fetches the code, reinstalls, rebuilds and shuts down. Then you see "Update applied successfully. Please relaunch the app to use the new version." Start Marinara again to finish.
+Click **Apply update**. The button shows **Updating…** while the server fetches the code, reinstalls, rebuilds and shuts down. Then you see "Update applied successfully. Please relaunch the app to use the new version." Start Marinara again to finish.
 
-If it did not work: when **Apply Update** is missing, Marinara shows why.
+If it did not work: when **Apply update** is missing, Marinara shows why.
 
 - Container installs show the image tag and the command `docker compose pull && docker compose up -d` to run on the host.
 - Git copies with apply turned off show a manual command you can copy.
@@ -182,7 +182,7 @@ If it did not work: when **Apply Update** is missing, Marinara shows why.
 
 ## Refresh the app in your browser
 
-**Refresh App** is in the same **Updates** section. It does not update the server. It removes the service worker (a small script your browser uses to load the app fast) and clears the browser caches, then reloads the page. Your chats and settings stay.
+**Refresh app** is in the same **Updates** section. It does not update the server. It removes the service worker (a small script your browser uses to load the app fast) and clears the browser caches, then reloads the page. Your chats and settings stay.
 
 Use it when the app looks old or blank after the server already updated. The button shows **Refreshing…** while it works.
 
@@ -204,7 +204,7 @@ The steps above are the same. A few changes affect a server that other devices o
 - **A reverse proxy or tunnel on the same computer.** Visitors that nginx, Caddy, Cloudflare Tunnel, Tailscale Serve or ngrok pass to Marinara now count as remote. Without a login they see the setup page, and backups and other protected actions need the admin secret. See [Reverse proxies and tunnels on the same computer](REMOTE_ACCESS.md#reverse-proxies-and-tunnels-on-the-same-computer).
 - **Tailscale login bypass.** Direct connections to this computer's Tailscale address still skip the login. Other connections from `100.64.0.0/10` no longer skip it, and Tailscale Serve and Funnel visitors need a login. See [Tailscale and Docker bypass](REMOTE_ACCESS.md#tailscale-and-docker-bypass).
 - **Docker with a password or an allowlist.** With a login set (an app login or Basic Auth), the browser on the host computer is now asked for it too. The same happens with `TRUSTED_AUTH_PROXY`, unless the proxy is the one that connects. With only `IP_ALLOWLIST` set, the host browser is refused unless you list the container's gateway, so use a login. See [Tailscale and Docker bypass](REMOTE_ACCESS.md#tailscale-and-docker-bypass).
-- **Chats and profiles moved to another install.** A chat log, chat setup or full profile no longer carries its **Discord Mirror**, **DeepLX URL**, **DeepL API Key** or **Intiface URL** to a different install. Enter them again there. Your own chat setups, and a full profile restored on the same install, keep them.
+- **Chats and profiles moved to another install.** A chat log, chat setup or full profile no longer carries its **Discord mirror**, **DeepLX URL**, **DeepL API key** or **Intiface URL** to a different install. Enter them again there. Your own chat setups, and a full profile restored on the same install, keep them.
 - **Locked out after updating?** See [Locked out after updating](REMOTE_ACCESS.md#locked-out-after-updating).
 
 </details>
@@ -230,7 +230,7 @@ To return to exactly where you were, make a backup before you update. See [Back 
 Most failures come from an old Node.js, a partial download or a stale browser cache.
 
 - If the launcher says Node.js is too old, install Node.js 24 LTS and start again.
-- If the app looks broken after the server updated, click **Refresh App**.
+- If the app looks broken after the server updated, click **Refresh app**.
 - If a git copy cannot update cleanly, use the [manual update](#manual-update-git-copy-no-launcher) commands.
 
 For error messages and fixes, see [Troubleshooting Marinara Engine](TROUBLESHOOTING.md).

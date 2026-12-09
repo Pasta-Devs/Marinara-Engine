@@ -284,7 +284,7 @@ With Advanced Memory on, a new character reply can switch scene or point of view
 - The break line stays at the top of the part after it. A break inside a code block or an HTML block such as `<details>` does not count.
 - The reply's thinking shows on the first part. It is not sent back to the model, even with **Exclude past reasoning** off.
 - Message info, trackers and agent results go with the last part.
-- Rewrite agents such as Prose Guardian rewrite each part on its own. With **Hold Message Until Rewrite** on, each part waits for its own rewrite. If one rewrite fails, that part stays as written.
+- Rewrite agents such as Prose Guardian rewrite each part on its own. With **Hold message until rewrite** on, each part waits for its own rewrite. If one rewrite fails, that part stays as written.
 - Speech autoplay reads every part in order.
 - Swiping or regenerating a part makes a new version of that message only. For an earlier part, the new version keeps the text before the first break.
 - Continue and Impersonate never split.

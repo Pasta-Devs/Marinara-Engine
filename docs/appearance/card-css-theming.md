@@ -8,7 +8,7 @@ Terms used in this guide:
 
 - **CSS** controls colors, fonts, borders and spacing.
 - **Card CSS** is CSS embedded in a card. It themes that card's messages.
-- **Card Theming** is the per-chat control that turns Card CSS on. It is in **Chat settings → Characters** (**Party** in Game).
+- **Card theming** is the per-chat control that turns Card CSS on. It is in **Chat settings → Characters** (**Party** in Game).
 - A **selector** is the part of a CSS rule that picks which elements to style. A space between two selectors means "inside", so `.a .b` matches a `.b` inside an `.a`.
 - A **layout** is how messages are arranged. Conversation has **Linear** rows and **Bubbles**.
 
@@ -41,7 +41,7 @@ You add CSS to the card, then turn it on in the chat.
 2. Paste the starter block into **Creator Notes** and save the card.
 3. Open a chat with that character.
 4. Open **Chat settings**, then **Characters** (**Party** in Game).
-5. Choose **Exclusive** or **Chat** under **Card Theming**. It starts on **Disabled**.
+5. Choose **Exclusive** or **Chat** under **Card theming**. It starts on **Disabled**.
 
 The character's messages change right away.
 
@@ -57,7 +57,7 @@ For a test you cannot miss, use this rule. It targets the message text, which ex
 }
 ```
 
-## How Card Theming works
+## How Card theming works
 
 When a character with CSS in **Creator Notes** is active, Marinara reads every `<style>` block, removes anything dangerous (see [What you cannot style](#what-you-cannot-style)), scopes the CSS so it can only reach the chat, and injects it so its selectors override the app's own message styling.
 
@@ -140,7 +140,7 @@ Roleplay and Conversation share the same skeleton. Stick to the `mari-*` classes
 | `[data-card-css] p`, `[data-card-css] span` | Paragraphs and inline spans inside the text. |
 | `[data-grouped]` | Continuation messages from the same character. Conversation only. Use `[data-card-css]:not([data-grouped])` for the first message in a group. |
 
-To change the layout, open **Settings → Conversation → Conversation Layout → Chat Layout**. In **Linear**, style `.mari-message-content` (the text) and `[data-card-css]` (the row), since there is no bubble.
+To change the layout, open **Settings → Conversation → Conversation layout → Chat Layout**. In **Linear**, style `.mari-message-content` (the text) and `[data-card-css]` (the row), since there is no bubble.
 
 A styled bubble:
 
@@ -269,7 +269,7 @@ For a custom font, embed it with a base64 `data:` URI, or use a system font stac
 
 ## Showcase: Eldritch Grimoire
 
-This example touches the main hooks in every mode: glowing names, themed serif text, a ringed avatar, an animated roleplay bubble with a corner rune, a Conversation bubble, an eerie typing indicator and the game surface. Paste it into **Creator Notes**, then choose a Card Theming mode in **Chat settings → Characters** (**Party** in Game). Set **Chat** for the game surface. Swap the colors, the `content` glyph and the fonts to make it your own.
+This example touches the main hooks in every mode: glowing names, themed serif text, a ringed avatar, an animated roleplay bubble with a corner rune, a Conversation bubble, an eerie typing indicator and the game surface. Paste it into **Creator Notes**, then choose a Card theming mode in **Chat settings → Characters** (**Party** in Game). Set **Chat** for the game surface. Swap the colors, the `content` glyph and the fonts to make it your own.
 
 ```html
 <style>

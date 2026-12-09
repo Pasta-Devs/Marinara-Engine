@@ -107,7 +107,7 @@ AUTO_OPEN_BROWSER=false
 
 ## Update Marinara
 
-Running `./start.sh` updates Marinara first. Your chats, characters and settings stay in place. If you changed the code yourself, the launcher sets your changes aside and puts them back after the update. For skipping an update, the in-app **Apply Update** button and manual commands, see [Upgrading Marinara Engine](../UPGRADING.md#macos-and-linux).
+Running `./start.sh` updates Marinara first. Your chats, characters and settings stay in place. If you changed the code yourself, the launcher sets your changes aside and puts them back after the update. For skipping an update, the in-app **Apply update** button and manual commands, see [Upgrading Marinara Engine](../UPGRADING.md#macos-and-linux).
 
 ## Manual setup without the launcher
 

@@ -109,7 +109,7 @@ Downloadable agents have the same section. See [Activation Keywords and question
 An agent can call tools: functions the AI runs to fetch or change something, then reads back. This is also called function calling.
 
 1. In the agent editor, open **Tools / Function Calling** and switch on each tool you want. The list has built-in tools and your own. To build one, see [Custom Tools](../extending/custom-tools.md).
-2. In **Chat settings**, open **Function Calling** and turn on **Let the model use tools**. Without it, agent tools stay off.
+2. In **Chat settings**, open **Function calling** and turn on **Let the model use tools**. Without it, agent tools stay off.
 
 Imported agents never get tool access. Review an imported agent, then select its tools yourself.
 
@@ -168,7 +168,7 @@ To export one agent, click **Export agent** (the upload icon) in the editor's to
 External imports are locked by default.
 
 1. Open **Settings → Advanced → Security** and turn on **Allow custom Agent imports**. No `.env` change is needed.
-2. Open **Library → Agents**, click **Import agents** (the download icon next to **Starter kits**), choose **Choose Files** or **Choose Folder**, and pick the agent files.
+2. Open **Library → Agents**, click **Import agents** (the download icon next to **Starter kits**), choose **Choose Files** or **Choose folder**, and pick the agent files.
 3. Review the permission list Marinara shows. Approve only what the agent needs. Unchecked capabilities stay blocked.
 
 This lock affects only agents from files, folders or custom repositories. Agents you create and official agents from **Library → Agents** work normally. Each imported file gets a new custom identity, so it cannot replace an official agent.

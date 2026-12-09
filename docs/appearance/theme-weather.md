@@ -36,7 +36,7 @@ While you work on your theme, Settings fills the middle of the window and the we
 
 Let's give the rain a colour and make the streaks longer, the way the NEON//GRID starter theme does.
 
-1. Open **Library → Settings → Appearance → CSS Themes** and click **Edit theme CSS** (the code icon) on your theme.
+1. Open **Library → Settings → Appearance → CSS themes** and click **Edit theme CSS** (the code icon) on your theme.
 2. Find the `:root {` line near the top of your CSS. If your theme doesn't have one, add `:root {` on a new line and `}` on the line after it.
 3. Add these lines inside it, before the `}`:
 
@@ -297,7 +297,7 @@ Your theme changes how the weather looks, never whether people see it:
 
 ## Learn from the starter themes
 
-Every starter theme in the theme gallery shows off weather. Download one, click **Clone + Edit** and scroll to the part of its CSS marked `Weather` to see how it's done.
+Every starter theme in the theme gallery shows off weather. Download one, click **Clone + edit** and scroll to the part of its CSS marked `Weather` to see how it's done.
 
 - **NEON//GRID**: long cyan rain streaks, square "data snow", magenta sparks for leaves and petals. Its painted rain overlay steps aside when real weather falls.
 - **Petal OS**: pixel style on a 3 px grid, its own pixel petals, pale pink rain at night and deep berry rain by day, and a city that greys over in bad weather.

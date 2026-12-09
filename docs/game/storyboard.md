@@ -59,12 +59,12 @@ Open **Chat settings → Agents → Storyboards**.
 | **Automatic storyboard animations** | From Automatic generation | MP4 clips for every keyframe. |
 | **Keyframes per turn** | 3 (1 to 200) | Target number of frames. Short turns may produce fewer. |
 | **Animation clip duration** | 5 seconds (1 to 15) | Requested length of each clip. A service may clamp it. |
-| **Viewer Display** | Floating | Draggable viewer, or full Game background. |
+| **Viewer display** | Floating | Draggable viewer, or full Game background. |
 | **Illustration Planner** | Still Keyframes | Plans completed still illustrations. |
 | **Animation Planner** | Comic Page Animation | Plans animation-ready first frames and motion directions. |
 | **Use storyboard template** | On | Applies the selected final illustration formatter. |
-| **Storyboard Illustration Prompt** | Game Scene Illustration | Formats the planned frame for the image service. |
-| **Storyboard Video Prompt** | Cinematic Scene Video | Formats the first frame and motion plan for the video service. |
+| **Storyboard illustration prompt** | Game Scene Illustration | Formats the planned frame for the image service. |
+| **Storyboard video prompt** | Cinematic Scene Video | Formats the first frame and motion plan for the video service. |
 
 The package also supplies NovelAI, comic, manga, anime and LTX-oriented planners. Choosing an animation planner does not turn video on by itself. **Automatic storyboard animations** and a video account are still required.
 
@@ -77,9 +77,9 @@ Game Mode keeps separate planners for stills and animations.
 ```text
 completed GM narration
   -> still or animation planner
-  -> Storyboard Illustration Prompt
+  -> Storyboard illustration prompt
   -> image account
-  -> optional Storyboard Video Prompt
+  -> optional Storyboard video prompt
   -> video account
 ```
 
@@ -102,7 +102,7 @@ Each recipe pairs a Storyboard chain with the other Game and service settings. A
 
 #### Google Comic Storyboards
 
-Chain: **Illustration Planner** Still Keyframes, **Animation Planner** Comic Page Animation, **Storyboard Illustration Prompt** Game Scene Illustration, **Storyboard Video Prompt** Comic Page Video, **Use storyboard template** On.
+Chain: **Illustration Planner** Still Keyframes, **Animation Planner** Comic Page Animation, **Storyboard illustration prompt** Game Scene Illustration, **Storyboard video prompt** Comic Page Video, **Use storyboard template** On.
 
 Game checklist:
 
@@ -117,7 +117,7 @@ This makes ordinary still Storyboards. The saved Comic Page animation chain appl
 
 #### NovelAI Direct Tags
 
-Chain: **Illustration Planner** NovelAI Keyframes. For **Storyboard Illustration Prompt**, create a custom option whose prompt contains only the text below. Set **Use storyboard template** to On. Leave the Animation Planner and Video Prompt unchanged.
+Chain: **Illustration Planner** NovelAI Keyframes. For **Storyboard illustration prompt**, create a custom option whose prompt contains only the text below. Set **Use storyboard template** to On. Leave the Animation Planner and Video Prompt unchanged.
 
 ```text
 ${scenePrompt}
@@ -127,8 +127,8 @@ Game checklist:
 
 - **Image style**: Danbooru. Its **Style text** is a sentence that describes the look; clear it if you want only tags in the prompt
 - **Use campaign art style**: Off
-- **Attach Card Appearance**: Off
-- **Send Avatar References**: Off
+- **Attach card appearance**: Off
+- **Send avatar references**: Off
 - **Use NovelAI character prompts**: Off
 - **Queue media generation requests**: On
 - Tune the positive, negative and illustration tags as needed
@@ -137,7 +137,7 @@ The pass-through template sends the planner's compact NovelAI tags without wrapp
 
 #### Local Krea 2 + LTX 2.3
 
-Chain: **Illustration Planner** Still Keyframes as the still-only fallback, **Animation Planner** LTX Simple Image-to-Video, **Storyboard Illustration Prompt** Storyboard First Frame, **Storyboard Video Prompt** Narration Passthrough, **Use storyboard template** On.
+Chain: **Illustration Planner** Still Keyframes as the still-only fallback, **Animation Planner** LTX Simple Image-to-Video, **Storyboard illustration prompt** Storyboard First Frame, **Storyboard video prompt** Narration Passthrough, **Use storyboard template** On.
 
 On an 8 GB VRAM GPU, start with one keyframe at 480p. After it works, move toward three keyframes and higher sizes. For the ComfyUI account, placeholders and full test, see [LTX 2.3 Storyboards in Game Mode](ltx-2-3-storyboards.md).
 
@@ -175,7 +175,7 @@ Roleplay builds one planner request from four selected prompts:
 | **Animation addon** | Simple Storyboard Motion | Used only for clips. Adds one achievable action, camera behavior, source dialogue and sound, ambience and an ending hold. |
 | **Output contract** | Roleplay Keyframe JSON | The structured keyframe fields the planner returns. |
 
-The **Storyboard Illustration Prompt** then formats each first frame for the image service, and with clips on, the **Storyboard Video Prompt** formats the motion plan. Open the collapsed **Prompt library** in Stage 1 to edit these. Use **Add option** for a custom prompt, then rename it, add a short description and edit the body. You can restore built-in options to their defaults. Editing a Roleplay visual style does not change Game Mode's planners.
+The **Storyboard illustration prompt** then formats each first frame for the image service, and with clips on, the **Storyboard video prompt** formats the motion plan. Open the collapsed **Prompt library** in Stage 1 to edit these. Use **Add option** for a custom prompt, then rename it, add a short description and edit the body. You can restore built-in options to their defaults. Editing a Roleplay visual style does not change Game Mode's planners.
 
 ### Storyboard and Illustrator together
 
@@ -195,8 +195,8 @@ Open **Library → Agents**, click **Storyboard** and open its setup. These valu
 | **Clip seconds** | 5 (1 to 15) | Requested length of each clip. |
 | **Viewer display** | Floating viewer | The Game viewer default. Roleplay always shows Storyboards inline. |
 | **Default Roleplay episode interval** | 1 (1 to 100) | New Roleplay material needed between automatic episodes. |
-| **Attach Card Appearance** | On | Adds matched character appearance to image prompts. A card or persona with **Image tags** in use supplies those instead of its **Appearance** prose. |
-| **Send Avatar References** | On | Sends matched character and persona avatars when the image service accepts references. |
+| **Attach card appearance** | On | Adds matched character appearance to image prompts. A card or persona with **Image tags** in use supplies those instead of its **Appearance** prose. |
+| **Send avatar references** | On | Sends matched character and persona avatars when the image service accepts references. |
 | **Use the final image template** | On | Formats a planned frame before it goes to the image service. In a Game chat, this is **Use storyboard template**. |
 | **Use NovelAI character prompts** | On | Native per-character prompting on supported official NovelAI V4 and V4.5 accounts only. Other services use the shared prompt path. |
 
@@ -217,8 +217,8 @@ When a planner already returns the exact syntax the image service should receive
 For steadier characters:
 
 - Keep character-card Appearance fields specific and current.
-- Keep **Attach Card Appearance** on unless the planner already repeats the needed details.
-- Keep **Send Avatar References** on when the service accepts references and the avatars match the look you want.
+- Keep **Attach card appearance** on unless the planner already repeats the needed details.
+- Keep **Send avatar references** on when the service accepts references and the avatars match the look you want.
 - Prefer a small, clearly visible cast per frame. Storyboard includes only matched visible characters and personas, not everyone in the chat.
 
 ## Cost and performance

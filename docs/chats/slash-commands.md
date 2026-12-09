@@ -123,7 +123,7 @@ With a name and no expression, it lists that character's expressions. It needs a
 /illustrate range=17 template="Comic Page" Aster holds the gate open and looks back
 ```
 
-With `template=`, the text you type tells the prompt writer what to show, up to 2,000 characters, and the style still comes from the mode. **Attach Card Appearance** and **Send Avatar References** work as they do for the Gallery's **Illustrate** button. Put `range=` and `template=` before your text, in either order. A name that matches no style lists the ones you can use. If two styles share a name, type the ID that the message shows in parentheses.
+With `template=`, the text you type tells the prompt writer what to show, up to 2,000 characters, and the style still comes from the mode. **Attach card appearance** and **Send avatar references** work as they do for the Gallery's **Illustrate** button. Put `range=` and `template=` before your text, in either order. A name that matches no style lists the ones you can use. If two styles share a name, type the ID that the message shows in parentheses.
 
 `/html a terminal readout` needs no agent and works whether or not **HTML Artifacts** is on. The narrator can ask for the same with `[html: prompt="..."]` when **HTML Artifacts** is on under **Roleplay Commands**. See [Artifacts on demand](../roleplay/getting-started.md#artifacts-on-demand).
 

@@ -8,8 +8,8 @@ This guide is for people who make or share their own themes. The first part walk
 
 A theme is a short list of settings written in CSS, the language web pages use for colours and fonts. You don't need to know CSS to start. Each line looks like `--name: value;`: a **token** (a named setting that starts with `--`), a colon, the value, and a semicolon.
 
-1. Open **Library → Settings → Appearance** and click **CSS Themes** in the row of sections.
-2. To change a starter theme, download one you like from **Browse the theme gallery**, find it under **Starter themes** and click **Clone + Edit** (the copy icon). Marinara makes your own copy, named for example "Petal OS (my copy)", and opens it in the editor. Starter themes stay read-only, so the original is always there. To start from scratch instead, click **Create Theme**. Its template has lines between `/*` and `*/`, which are switched off. Delete those marks around a line to switch it on.
+1. Open **Library → Settings → Appearance** and click **CSS themes** in the row of sections.
+2. To change a starter theme, download one you like from **Browse the theme gallery**, find it under **Starter themes** and click **Clone + edit** (the copy icon). Marinara makes your own copy, named for example "Petal OS (my copy)", and opens it in the editor. Starter themes stay read-only, so the original is always there. To start from scratch instead, click **Create Theme**. Its template has lines between `/*` and `*/`, which are switched off. Delete those marks around a line to switch it on.
 3. Type a name in the name box.
 4. Change a colour. Find a line such as `--primary: #3fae7a;` and replace the colour. `#3fae7a` is a hex colour code. Any colour picker on the web gives you one. Names such as `teal` work too.
 5. Leave **Preview** on. The app changes as you type, so you see each change at once.
@@ -57,7 +57,7 @@ Pictures and fonts must be inside the theme. A theme can't load anything from an
 
 If you have an image model set up in **Connections** (Codex, NovelAI, ComfyUI, an OpenAI image model and so on), Professor Mari can make a theme's pictures for you and put them in it. Ask her in plain words, for example "make my Harbor theme a night-sky backdrop" or "give the Home cards a brass frame".
 
-1. Mari works on your own themes only. For a starter theme, click **Clone + Edit** first and ask her to work on the copy.
+1. Mari works on your own themes only. For a starter theme, click **Clone + edit** first and ask her to work on the copy.
 2. She writes the picture prompt herself and sends it to your image model exactly as written. Your image style profiles and prompt prefixes (usually set up for character art) are left out, so a backdrop doesn't come back as a portrait.
 3. Mari looks at each picture herself (small ones enlarged, see-through parts on grey) before she describes it, and you see it before anything changes. Ask for a few versions to pick from (up to 4 at a time), or for fixes such as "crop it to the top half", "make the white background see-through" or "make it smaller". Each fix is a new version, and the earlier ones stay.
 4. When you say yes, Mari saves the picture into your theme (as WebP, the same way **Add pictures** does) and puts it in the theme's CSS. It shows up under **Pictures and sharing details** like any picture you added yourself.
@@ -154,7 +154,7 @@ Each one defaults to the app's own look. Light mode has its own readable values.
 | `--mari-user-avatar-placeholder`                                                                         | Kept for older themes; a persona with no picture now shows its own color (its name color, else its card's hue). To replace it, use `--mari-user-avatar-image` |
 | `--mari-art-saturation-1`, `--mari-art-lightness-1`, `--mari-art-saturation-2`, `--mari-art-lightness-2` | The gradient on cards without a picture. Each card keeps its own hue; set these (as percentages) to calm the gradients down |
 | `--mari-app-backdrop`                                                                                    | An image or gradient behind the whole app, painted once (see below)                                                         |
-| `--mari-accent-fx-animation`                                                                             | The Accent Pulse or RGB Mode animation while one is on, otherwise `none`                                                    |
+| `--mari-accent-fx-animation`                                                                             | The Accent pulse or RGB mode animation while one is on, otherwise `none`                                                    |
 
 ### Theme tokens added in v1.1
 
@@ -429,11 +429,11 @@ backdrop over in the rain, or to step your own ambient layer aside so it doesn't
 - On every device the weather stops drawing while a panel, an editor or Mari covers the chat.
 
 Petal OS (pixel weather and its own petals), NEON//GRID (cyan streak rain) and Lantern Path (painted
-leaves, backdrops that grey over in bad weather) are worked examples: **Clone + Edit** one to read its CSS.
+leaves, backdrops that grey over in bad weather) are worked examples: **Clone + edit** one to read its CSS.
 
 ## Accent effects
 
-Accent Pulse and RGB Mode animate a few accent spots in the new layout ("+ New", primary buttons,
+Accent pulse and RGB mode animate a few accent spots in the new layout ("+ New", primary buttons,
 the assistant's avatar tile) with a CSS filter. Nothing is rewritten per frame. A theme can:
 
 - turn Accent Pulse on for its users with `:root { --marinara-theme-accent-pulse: enabled; }`;
@@ -587,7 +587,7 @@ tags (`div`, `span`, `p`, `b`, `i`, `ul`, `table`, `details`, `progress`, …) w
 event attributes. A template whose text asks for keys or passwords is dropped.
 
 HTML is opt-in for users: a theme with a template can only be installed while **Settings →
-Appearance → CSS Themes → Allow themes with HTML** is on (off by default). The import preview warns
+Appearance → CSS themes → Allow themes with HTML** is on (off by default). The import preview warns
 about it, and with the switch off an installed theme shows without its HTML.
 
 ## Per-chat looks
@@ -818,7 +818,7 @@ The import preview tells the user when a theme tries to change any of these.
   Petal OS, NEON//GRID and Lantern Path use them.
 
 - **Round 6 and security audit** (November 2026, no new tokens, contract still version 1): the
-  starter themes are read-only, and **Clone + Edit** makes an editable copy (since November 9 they
+  starter themes are read-only, and **Clone + edit** makes an editable copy (since November 9 they
   download on demand from the theme gallery instead of shipping in the install); credits,
   licence and labels show in the import preview and behind the (i) button; trying a theme happens
   in that tab only until **Keep theme**; the theme text rules, URL check, SVG rebuild and suggested

@@ -1,6 +1,6 @@
 # Game Mode: Combat
 
-Combat in Game Mode comes in two kinds: **Turn-Based** menu battles and **Tactical** grid battles. You choose between them with **Combat** under **World** on the **New Game** setup page. To change it later, open **Chat settings**, expand **Combat Style** and pick a **Battle system**. A ruleset that runs its own fights can limit the choices. The Game Master (GM, the AI that runs the game) sets up the encounter and narrates the result. Marinara resolves the battle actions with fixed dice math, so the AI never decides who hits.
+Combat in Game Mode comes in two kinds: **Turn-Based** menu battles and **Tactical** grid battles. You choose between them with **Combat** under **World** on the **New Game** setup page. To change it later, open **Chat settings**, expand **Combat style** and pick a **Battle system**. A ruleset that runs its own fights can limit the choices. The Game Master (GM, the AI that runs the game) sets up the encounter and narrates the result. Marinara resolves the battle actions with fixed dice math, so the AI never decides who hits.
 
 ## Starting an encounter
 
@@ -43,7 +43,7 @@ The plain line shows first and the prose replaces it a moment later. Marinara as
 
 The model that runs the GM is never used for battle narration.
 
-To change how much is told, open **Chat settings**, expand **Combat Style** and pick a **Battle narration** option:
+To change how much is told, open **Chat settings**, expand **Combat style** and pick a **Battle narration** option:
 
 | Option | What it does |
 | --- | --- |
@@ -208,7 +208,7 @@ A Tactical battle takes turns in one of two ways:
 - **One at a time, by initiative**: every unit gets a place in a rolled order and only the unit whose turn it is can act. The board shows the order.
 - **Your whole party, then the enemies**: each party unit can act, then the enemy phase plays. VN games use this.
 
-To change it, open **Chat settings**, expand **Combat Style** and pick a **Turn order**. It appears while the **Battle system** is Tactical, unless the game's ruleset runs its own fights. The change applies from the next battle. A battle in progress keeps its order.
+To change it, open **Chat settings**, expand **Combat style** and pick a **Turn order**. It appears while the **Battle system** is Tactical, unless the game's ruleset runs its own fights. The change applies from the next battle. A battle in progress keeps its order.
 
 ### Sight, cover and height
 

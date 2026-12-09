@@ -93,7 +93,7 @@ Conversation and Roleplay each have a built-in **Default** chat setup. Applying 
 
 The star beside **Reset view** in the Chat settings title bar saves a favorite window layout for new chats. The star beside the **Chat setup** dropdown chooses the default chat setup instead. See [Choosing a layout for new chats](chat-settings.md#choosing-a-layout-for-new-chats) for the steps.
 
-When a new chat uses a default chat setup that has a saved layout, that layout takes priority over the favorite layout. A chat setup without a saved layout keeps the chat's arrangement, including one from a favorite. A chat setup still applies its own layout tips setting (older chat setups without one show the tips) and its own Scoped Regex Scripts mode, or the prompt preset's default when it has none.
+When a new chat uses a default chat setup that has a saved layout, that layout takes priority over the favorite layout. A chat setup without a saved layout keeps the chat's arrangement, including one from a favorite. A chat setup still applies its own layout tips setting (older chat setups without one show the tips) and its own Scoped regex scripts mode, or the prompt preset's default when it has none.
 
 ## What a chat setup includes
 
@@ -102,7 +102,7 @@ A chat setup stores how the chat talks to the model:
 - Connection.
 - Prompt preset (called the prompt source in Conversation), with the choices you made for its [preset variables](../prompts/preset-variables.md). Applying the chat setup gives the chat those choices. A chat setup saved before it held them leaves the chat's own choices.
 - Agents and tools.
-- Translation, Memory Recall and Advanced Parameters.
+- Translation, Memory Recall and Advanced parameters.
 - Window and button layout: positions, sizes, pins, locks, which tools are inside Chat settings or popped out, open control windows, and button positions on computers and phones. Chat setups without a saved layout, such as **Default**, leave the chat's layout as it is.
 - Whether the layout tips are hidden. Applying **Default**, or an older chat setup without this choice, shows the tips again.
 - Other reusable chat options.
@@ -139,4 +139,4 @@ Everything else stays as each chat has it:
 - Which Roleplay commands only its narrator may use.
 - Whether Noodle may use its messages.
 
-Advanced Parameters and image captioning (on or off, and which connection describes images) change only in chats that use the chat setup's connection, because they are set for that connection. Character schedules change only if they were turned on or off in the chat you save from. Knowledge Retrieval, Knowledge Router, Lorebook Keeper and Expression Engine stay on or off, with their prompt templates, as each chat has them. Each chat picks their sources, lorebook or sprites itself.
+Advanced parameters and image captioning (on or off, and which connection describes images) change only in chats that use the chat setup's connection, because they are set for that connection. Character schedules change only if they were turned on or off in the chat you save from. Knowledge Retrieval, Knowledge Router, Lorebook Keeper and Expression Engine stay on or off, with their prompt templates, as each chat has them. Each chat picks their sources, lorebook or sprites itself.

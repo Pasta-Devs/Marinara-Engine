@@ -25,11 +25,11 @@ You can type `/narrator`, `/narrate` or `/nar` instead of `/guided`. In a group 
 
 This reuses the text in your message box as a one-time direction for a regenerate.
 
-1. Open **Settings → Chatting → Editing & Swipes** and turn on **Guide swipes/regens with chat input**. It is off by default.
+1. Open **Settings → Chatting → Editing & swipes** and turn on **Guide swipes/regens with chat input**. It is off by default.
 2. In a chat, type a direction in the message box but do not send it.
 3. Click **Regenerate** on the AI message. With text in the box, the button is labeled **Regenerate (guided)**.
 
-Your direction stays in the box afterward, so you can adjust it and regenerate again. To clear it instead, turn off **Keep guidance after regenerating** in **Settings → Chatting → Message Box**.
+Your direction stays in the box afterward, so you can adjust it and regenerate again. To clear it instead, turn off **Keep guidance after regenerating** in **Settings → Chatting → Message box**.
 
 If it did not work: the button must be labeled **Regenerate (guided)**. If it says only **Regenerate**, the setting is off or the box is empty.
 
@@ -110,7 +110,7 @@ These settings apply to every `/impersonate` in all your chats, on every window 
 | **Connection** | The model for impersonate replies, such as a cheaper or faster one. Default: **Use chat default**. You can also pick **Random**. See [Connecting to an AI Provider](../connections/connecting-to-a-provider.md). |
 | **Skip agents for this reply** | Skips agents (trackers, lorebook routers and similar helpers) during impersonate. This keeps it fast and stops it from changing world state. Off by default. A draft always skips them. See [Agents](../agents/agents-overview.md). |
 | **Send Public summaries** | In Roleplay chats, a character with a **Public summary** appears in the impersonate prompt as its name and Public summary alone, so your reply knows only what you could know. That replaces everything else its card sends: Description, Personality, Backstory, Appearance, Scenario, System Prompt, example dialogue, RPG attributes, Post-History Instructions and Depth Prompt. A character with an empty Public summary keeps its full card. Macros you put in an impersonate preset or prompt template, such as `{{description}}`, still send what they name. **Regenerate** keeps the setting the message was written with. Off by default. See [Card tab](../characters/creating-and-editing-characters.md#card). |
-| **Use story choices as direction** | Clicking a CYOA (choose your own adventure) option uses it as the impersonate direction instead of posting it. Off by default. If **Add CYOA choices to the message box instead of sending them** is on in **Settings → Chatting → Message Box**, a click only adds the text to your message box and this setting has no effect. |
+| **Use story choices as direction** | Clicking a CYOA (choose your own adventure) option uses it as the impersonate direction instead of posting it. Off by default. If **Add CYOA choices to the message box instead of sending them** is on in **Settings → Chatting → Message box**, a click only adds the text to your message box and this setting has no effect. |
 
 ### Set a prompt for one chat
 
@@ -129,7 +129,7 @@ Quick replies add one-click **Send** alternatives, so you do not need to type a 
 
 Quick replies are on by default, with all three actions. To change them:
 
-1. Open **Settings → Chatting → Message Box**.
+1. Open **Settings → Chatting → Message box**.
 2. Turn **Quick replies** off to hide the button, or expand it to pick which actions appear.
 
 | Action | What it does |

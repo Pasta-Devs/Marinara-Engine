@@ -27,12 +27,12 @@ If an agent did not run, check that **Enable agents** is on, that the agent is a
 
 These controls are in the same **Agents** section.
 
-- **Agent Menus** (Roleplay only): click an agent's name to jump to its settings.
-- **Trackers Control** (Roleplay only): a closed card with the tracker options below.
+- **Agent menus** (Roleplay only): click an agent's name to jump to its settings.
+- **Trackers control** (Roleplay only): a closed card with the tracker options below.
 - **Agent Suite**: opens a viewer where you read and edit what agents stored for this chat.
-- **Review agent outputs**: makes lorebook, summary and character card changes wait for your approval. In Roleplay it is inside **Trackers Control**. See [Agent Approvals and the Agent Suite](approvals-and-agent-suite.md).
+- **Review agent outputs**: makes lorebook, summary and character card changes wait for your approval. In Roleplay it is inside **Trackers control**. See [Agent Approvals and the Agent Suite](approvals-and-agent-suite.md).
 
-Options inside **Trackers Control**:
+Options inside **Trackers control**:
 
 - **Attach chat summaries**: off by default. Adds saved chat summaries to agent requests, including retries. It does not remove summaries from the main reply or stop summary generation. Agents with full main-prompt access can still read summaries there.
 - **Attach lorebooks to trackers**: tracker agents also get the lorebook entries used for the main reply. Shows once the chat has a tracker agent.

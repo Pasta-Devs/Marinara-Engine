@@ -32,7 +32,7 @@ The **Asset Browser** is a file manager for game assets. Open it from **Settings
 
 1. Open **Settings**.
 2. Go to the **Game** tab.
-3. Find **Game Assets** and click **Asset Browser**.
+3. Find **Game assets** and click **Asset Browser**.
 
 Or open it from a game:
 
@@ -117,7 +117,7 @@ Each folder can hold a short note. Click the description text, or the **Add desc
 
 ### Rescan after outside changes
 
-Marinara keeps an internal list of assets so Game Mode finds them fast. Uploads through the app update it automatically. If you copy files into the game asset folder on your computer outside the app, click **Rescan** to read the folder again. **Rescan** is in the **Asset Browser** toolbar and in **Game Assets** under **Settings**.
+Marinara keeps an internal list of assets so Game Mode finds them fast. Uploads through the app update it automatically. If you copy files into the game asset folder on your computer outside the app, click **Rescan** to read the folder again. **Rescan** is in the **Asset Browser** toolbar and in **Game assets** under **Settings**.
 
 ### Open the folder on your computer
 
@@ -140,7 +140,7 @@ Game Mode and Roleplay **Sound Cues** pick an asset by the words in its folder a
 **Before you start:** pick a model in the **Embeddings** job in **Connections**, or keep **Marinara's own search**. See [Embeddings](../connections/providers-reference.md#embeddings).
 
 1. Open **Settings** and go to the **Imports** tab.
-2. In **Game Assets**, turn on **Match assets by meaning**.
+2. In **Game assets**, turn on **Match assets by meaning**.
 
 The setting starts off. When you turn it on, Marinara vectorizes every music, ambient, sound effect and background file: it makes the numbers for each file once. A large library takes a while, and until it is done a scene may use the match by words. After that, only new or changed files are vectorized, for example after an upload or **Rescan**. If you change the **Embeddings** model, Marinara vectorizes the library again.
 

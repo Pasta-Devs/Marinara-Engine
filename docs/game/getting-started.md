@@ -112,7 +112,7 @@ Under the rating buttons, expand **Edit rating guidelines** to see the text the 
 
 #### Change them during a game
 
-Open **Chat settings → Prompt Preset**. For a game, this section also has **Story style**, **Violence**, **Content boundaries** and **Rating guidelines**. Changes apply from the next turn. The content rating itself is fixed once the game is created.
+Open **Chat settings → Prompt preset**. For a game, this section also has **Story style**, **Violence**, **Content boundaries** and **Rating guidelines**. Changes apply from the next turn. The content rating itself is fixed once the game is created.
 
 A prompt preset can also carry a story style, violence level and boundaries, so you can reuse them in every game. See [Game story settings](../prompts/presets.md#game-story-settings).
 
@@ -136,7 +136,7 @@ Under **More options → GM instructions**, **Game presentation** can be **Stand
 
 The **GM Prompt** editor previews the prompt for the selected presentation. If you leave the text unchanged, the built-in preset stays selected. If you edit it, your text overrides the preset.
 
-An alternative single-shot anime setup stays available after setup: choose **Anime Episode Director** for the Animation Planner and **Anime Game Video** for the Storyboard Video Prompt.
+An alternative single-shot anime setup stays available after setup: choose **Anime Episode Director** for the Animation Planner and **Anime Game Video** for the Storyboard video prompt.
 
 ## Play your first turn
 
@@ -197,7 +197,7 @@ Game Mode makes three kinds of AI request:
 
 ## Optional tool planning and lore searches
 
-Open **Chat settings → Function Calling** during play.
+Open **Chat settings → Function calling** during play.
 
 - **Let the GM search lore** lets the GM look up lorebook facts by meaning. Turn on vectorization for the lorebooks and vectorize their entries first. Searches respect enabled books, folders and chat-specific entry switches. They use your embedding account and can add a model request. Game chats need this switch for lorebook lookups, even when **Let the model use tools** is on. While it is off, `search_lorebook` is unavailable in the tool picker.
 - **Game tool provider** defaults to **Same as narrator**, which keeps the normal tool loop (up to four tool rounds a turn). Choosing another account runs one separate planning request before narration. That model picks the tools and the narrator receives their results as text. This costs one extra request per turn on that account. A cheaper model can lower the cost but may choose different tools. One planning pass cannot chain a second lookup.
@@ -237,7 +237,7 @@ Check that the game's **Story style** is **Standard**: **Gentle** keeps setbacks
 A toast says **The model declined this request** when the model refused to write the turn. Some models refuse on certain wording in a game's rating guidelines, a preset or a character card. Try these in order:
 
 1. Retry the turn. Some refusals happen once.
-2. If you edited the rating guidelines, open **Chat settings → Prompt Preset** and reset **Rating guidelines** to the built-in text.
+2. If you edited the rating guidelines, open **Chat settings → Prompt preset** and reset **Rating guidelines** to the built-in text.
 3. Try another model for this game.
 
 ## Where each topic lives

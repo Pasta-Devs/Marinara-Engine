@@ -105,23 +105,23 @@ Open the Game Mode chat, then **Chat settings → Agents**. Turn on **Enable age
 | **Image model** | **Krea 2** |
 | **Image style** | **Z-Image Turbo Narrative** |
 | **Use campaign art style** | Off |
-| **Attach Card Appearance** | Off |
-| **Send Avatar References** | Off for this tested workflow |
+| **Attach card appearance** | Off |
+| **Send avatar references** | Off for this tested workflow |
 
-The Animation Planner already receives the turn's character-appearance context, so **Attach Card Appearance** stays off to avoid adding it twice. **Storyboard First Frame** also avoids repeating campaign art direction around the planner's finished first-frame scene.
+The Animation Planner already receives the turn's character-appearance context, so **Attach card appearance** stays off to avoid adding it twice. **Storyboard First Frame** also avoids repeating campaign art direction around the planner's finished first-frame scene.
 
-**Send Avatar References** controls reference images sent to the first-frame image service. It does not control LTX's first-frame input: LTX receives the finished illustration through `%reference_image_name%`. Turn avatar references on only after you confirm your image account supports them and they help.
+**Send avatar references** controls reference images sent to the first-frame image service. It does not control LTX's first-frame input: LTX receives the finished illustration through `%reference_image_name%`. Turn avatar references on only after you confirm your image account supports them and they help.
 
 The first frame strongly affects animation quality. It should show the exact moment before the planned movement, with the subject, route, hands, door, prop or target clearly visible.
 
-### Scene Videos
+### Scene videos
 
 | Setting | Recommended value |
 | --- | --- |
 | **Video model** | The LTX 2.3 ComfyUI account you created |
-| **Game Video Prompt** | **Narration Passthrough** |
+| **Game video prompt** | **Narration Passthrough** |
 
-**Game Video Prompt** controls manual Gallery and Game Assets animations. Storyboard clips can use their own prompt without changing those.
+**Game video prompt** controls manual Gallery and Game Assets animations. Storyboard clips can use their own prompt without changing those.
 
 ### Storyboards
 
@@ -132,12 +132,12 @@ The first frame strongly affects animation quality. It should show the exact mom
 | **Use NovelAI character prompts** | Off |
 | **Keyframes per turn** | 3 normally. Start with 1 for the first 8 GB VRAM test. |
 | **Animation clip duration** | 5 seconds |
-| **Viewer Display** | Floating while testing |
+| **Viewer display** | Floating while testing |
 | **Illustration Planner** | **Still Keyframes** (the fallback for turns without video) |
 | **Animation Planner** | **LTX Simple Image-to-Video** |
 | **Use storyboard template** | On |
-| **Storyboard Illustration Prompt** | **Storyboard First Frame** |
-| **Storyboard Video Prompt** | **Narration Passthrough** |
+| **Storyboard illustration prompt** | **Storyboard First Frame** |
+| **Storyboard video prompt** | **Narration Passthrough** |
 
 - **LTX Simple Image-to-Video** is the recommended planner. It plans one animation-ready first frame and one direct 4 to 8 sentence motion prompt, with one main action, one camera behavior, restrained motion around it and relevant audio or brief dialogue.
 - **LTX Director Storyboard** is an advanced option with more detailed, duration-aware direction and continuity rules. Try it once the simple path is stable, or when a longer clip needs more connected phases. Both use the same `%prompt%` contract.

@@ -1,14 +1,14 @@
 # Background Library
 
-The Background Library holds every picture that can sit behind a chat: the ones you upload, the ones Illustrator paints for you, and the art that comes with Marinara. This guide covers picking a picture for a chat, importing, tagging, folders, the default Roleplay background and **Background Blur**.
+The Background Library holds every picture that can sit behind a chat: the ones you upload, the ones Illustrator paints for you, and the art that comes with Marinara. This guide covers picking a picture for a chat, importing, tagging, folders, the default Roleplay background and **Background blur**.
 
 For backgrounds that change with the story (the Background agent, pinned places and pictures that follow a character), see [Backgrounds That Follow the Story](../roleplay/backgrounds.md). For pictures Illustrator paints, including rain and snow versions, see [Backgrounds Made by Illustrator](../media/scene-backgrounds.md).
 
-A chat background shows in all chat modes. In Conversation chats, the gradient from **Conversation Background** stays over the picture, and **Conversation background image opacity** sets how strongly it shows. See [Appearance Settings](appearance-settings.md).
+A chat background shows in all chat modes. In Conversation chats, the gradient from **Conversation background** stays over the picture, and **Conversation background image opacity** sets how strongly it shows. See [Appearance Settings](appearance-settings.md).
 
 ## Where to find it
 
-Open **Settings → Appearance** and find the **Backgrounds** section. It has the **Chat Background** picker, the **Background Blur** slider, and the **Conversation background image opacity** and **Chat List Backgrounds** controls.
+Open **Settings → Appearance** and find the **Backgrounds** section. It has the **Chat Background** picker, the **Background blur** slider, and the **Conversation background image opacity** and **Chat list backgrounds** controls.
 
 The picker shows a preview of the current background, or **Default background** when none is chosen. Under it, up to three **Recent** backgrounds are one tap away. **Browse library** opens the **Background Library** window. In a chat, **Chat settings → Background** opens the same library for that chat.
 
@@ -112,9 +112,9 @@ The thumbnail shows a **Default** label. To undo it, click the pin on that image
 
 ## Background Blur
 
-**Background Blur** softens the background behind the chat so text is easier to read. It applies to backgrounds in all chat modes.
+**Background blur** softens the background behind the chat so text is easier to read. It applies to backgrounds in all chat modes.
 
-1. In the **Backgrounds** section, find the **Background Blur** slider.
+1. In the **Backgrounds** section, find the **Background blur** slider.
 2. Drag it from 0 to 24. Higher means more blur.
 
 At 0 it reads **Off**, and backgrounds stay sharp. The default is 0.
@@ -125,7 +125,7 @@ At 0 it reads **Off**, and backgrounds stay sharp. The default is 0.
 | --- | --- |
 | The **Chat Background** for a chat | With that chat on the server. It follows the chat to any device. |
 | Folders and their assignments | On the server, with the library. |
-| The default Roleplay background and **Background Blur** | Per device. They do not sync between browsers or devices. |
+| The default Roleplay background and **Background blur** | Per device. They do not sync between browsers or devices. |
 
 For the full sync model, see [Appearance Settings](appearance-settings.md).
 

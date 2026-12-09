@@ -31,7 +31,7 @@ These are under **More options → Messages and commands**.
 
 Turn **Schedules** on, then pick your time zone in the field that appears. **Chat settings** has the same switch. Schedules and check-in limits are in [Character Schedules and Autonomous Messaging](schedules.md).
 
-Change these later in **Chat settings → Autonomous Messaging**. If characters write too often, turn **Autonomous messages** off there, or set your presence to **Do Not Disturb**.
+Change these later in **Chat settings → Autonomous messaging**. If characters write too often, turn **Autonomous messages** off there, or set your presence to **Do Not Disturb**.
 
 ## Choose which Commands a character can use
 

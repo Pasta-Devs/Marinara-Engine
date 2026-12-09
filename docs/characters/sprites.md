@@ -70,12 +70,12 @@ For sprites to appear, all of these must be true:
 - At least one character, or the persona, is chosen as a sprite owner.
 - At least one sprite source is on.
 
-Searching Chat settings for a sprite setting, such as Expression Avatars, in a chat without the Engine says so and offers **Add Expression Engine** (or **Get Expression Engine** when it is not installed).
+Searching Chat settings for a sprite setting, such as Expression avatars, in a chat without the Engine says so and offers **Add Expression Engine** (or **Get Expression Engine** when it is not installed).
 
 Open **Chat settings → Agents** and find the **Expression Engine** card:
 
-- **Sprite Source** is **Expressions**, **Full-body** or both. Both are on by default, and at least one must stay on.
-- **Expression Avatars** replaces the small message avatar with the matching expression sprite. It is off by default and works in Roleplay only.
+- **Sprite source** is **Expressions**, **Full-body** or both. Both are on by default, and at least one must stay on.
+- **Expression avatars** replaces the small message avatar with the matching expression sprite. It is off by default and works in Roleplay only.
 - **Only show active sprites** shows only the characters in the latest finished result and keeps the current sprites visible while the next result is made.
 
 ### Game Mode
@@ -88,14 +88,14 @@ In a Roleplay chat (outside Visual Novel), sprites stand in a column of their ow
 
 ### Move and resize sprites
 
-Once a sprite owner is on, the **Expression Engine** card shows **Sprite Layout**.
+Once a sprite owner is on, the **Expression Engine** card shows **Sprite layout**.
 
 1. Click **Arrange**, then drag each sprite where you want it. Outside Visual Novel a sprite moves within its column.
 2. Click **Done**.
 
 **Reset** clears your positions and goes back to the automatic layout. **Default side** is **Left** or **Right** and starts on Left. Changing it flips your current layout. **Apply to** lets you set the layout for all characters or for one.
 
-Four sliders set size and see-through level. **Expression Size** and **Full-body Size** run from 5% to 200%. **Expression Opacity** and **Full-body Opacity** run from 0% to 100%. Sizes and opacities start at 100%.
+Four sliders set size and see-through level. **Expression size** and **Full-body size** run from 5% to 200%. **Expression opacity** and **Full-body opacity** run from 0% to 100%. Sizes and opacities start at 100%.
 
 ## Generate sprites with AI
 

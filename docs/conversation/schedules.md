@@ -16,14 +16,14 @@ Jump to: [Turn on schedules](#turn-on-schedules) if you only want a schedule.
 Before you start: open a Conversation chat. New chats start with this on (see [Conversation Mode: Getting Started](getting-started.md)).
 
 1. Open **Chat settings** in the chat.
-2. Find the **Autonomous Messaging** section.
+2. Find the **Autonomous messaging** section.
 3. Turn on **Autonomous messages**.
 
 If it did not work: characters stay silent while your presence is **Do Not Disturb** (see [Your presence status](getting-started.md#your-presence-status)).
 
 ### Set the check-in limit
 
-In **Chat settings → Autonomous Messaging**, **Chat check-in cap** limits how many check-ins characters may send per day in this chat.
+In **Chat settings → Autonomous messaging**, **Chat check-in cap** limits how many check-ins characters may send per day in this chat.
 
 - **Default chat ceiling (talkativeness-based)** takes the limit from each character's talkativeness (table below).
 - **Numeric value** shows a number field. Enter any whole number of 1 or more. High numbers can mean many model requests and notifications.
@@ -46,7 +46,7 @@ A character can also have its own **Daily safety limit** (set in its schedule). 
 
 Before you start: turn on **Autonomous messages**.
 
-1. In **Chat settings → Autonomous Messaging**, turn on **Schedules**. Schedules that already exist appear at once.
+1. In **Chat settings → Autonomous messaging**, turn on **Schedules**. Schedules that already exist appear at once.
 2. Pick your time zone in the field below it.
 3. Click **Generate** to make schedules for characters that have none. The button reads **Regenerate** once schedules exist.
 4. Wait for it to finish. An **Edit schedules** list then appears with one row per character. A row says how many days are filled (for example **3 days scheduled**) or **Create schedule**. The list shows only once schedules exist.

@@ -32,7 +32,7 @@ linear-gradient(90deg, #f59e0b, #ef4444)
 
 **Other names** (nicknames, full names or titles, such as `Clark Kent, Kal-El, Mr. Kent`) are on the **Metadata** tab, under **Name**. In Roleplay chats they get the name color in messages, like the main name. Turn it on per chat: **Color character names in text** in **Chat settings → Characters**, and **Color persona name in text** in **Chat settings → Persona**.
 
-To change transparency, use **Settings → Roleplay → Roleplay Messages → Roleplay Messages Background Opacity**.
+To change transparency, use **Settings → Roleplay → Roleplay messages → Roleplay messages Background Opacity**.
 
 The slider scales the transparency saved in your character's and persona's Message Box Color: a color that carries its own alpha, such as `rgba(255, 255, 255, 0.25)` or `#FFFFFF40`, shows at that alpha times the slider. Your saved color values stay as they are. Name and dialogue colors are not affected.
 

@@ -20,7 +20,7 @@ A whole-chat **JSONL** file also keeps the chat's memory: the Memory Recall memo
 ## Export a single chat
 
 1. Open the chat.
-2. Open **Chat settings** and expand **Chat Branches**, under **Chat name**. The export buttons are in this section even if the chat has only one branch.
+2. Open **Chat settings** and expand **Chat branches**, under **Chat name**. The export buttons are in this section even if the chat has only one branch.
 3. Select **Export**, then choose **JSONL**, **Plain text**, **Markdown** or **Story**.
 
 You can also open a chat's **⋯** menu in the chat list and choose **Export…**.
@@ -31,7 +31,7 @@ Your browser downloads the file. It holds the branch you are viewing, with its m
 
 Use **Export a range** to save only some messages. It is not available in Game chats.
 
-1. In **Chat Branches**, click **Export a range**.
+1. In **Chat branches**, click **Export a range**.
 2. Click the first message, then the last message. A hint reads "Select the first and last message to export."
 3. Click **Export selected**.
 4. In the **Export messages** dialog, check the message count and the first and last message, then choose **Text**, **Markdown**, **JSONL** or **Story**.
@@ -65,14 +65,14 @@ If it did not work: a small message at the bottom of the screen reads **Import f
 This loads a `.jsonl` file into a chat you already have, as a new branch. See [Chat Branches](branches.md).
 
 1. Open the chat that should get the branch.
-2. Open **Chat settings**, expand **Chat Branches**, and click **Import**.
+2. Open **Chat settings**, expand **Chat branches**, and click **Import**.
 3. Choose your `.jsonl` file.
 
 You see "Imported N messages as a new branch". The branch reuses the open chat's characters, persona, connection and prompt preset.
 
 ## Include reasoning and private notes in exports
 
-Two settings decide whether hidden text goes into export files. Both are toggles in **Settings → Data → Chat Exports**, and both are off by default. They affect single-chat and `.zip` exports.
+Two settings decide whether hidden text goes into export files. Both are toggles in **Settings → Data → Chat exports**, and both are off by default. They affect single-chat and `.zip` exports.
 
 | Setting | When on |
 | --- | --- |

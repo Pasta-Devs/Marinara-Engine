@@ -55,7 +55,7 @@ In a Roleplay or Conversation chat, the picker can also offer **Create your pers
 
 ## Play as a character
 
-To use a character card as your identity, turn on **Show characters in Persona pickers** under **Settings → Chatting → Message Box**. The pickers then show a **Play as a character** group that lists your characters.
+To use a character card as your identity, turn on **Show characters in Persona pickers** under **Settings → Chatting → Message box**. The pickers then show a **Play as a character** group that lists your characters.
 
 ## Related guides
 

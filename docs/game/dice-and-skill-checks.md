@@ -118,7 +118,7 @@ In a game on a ruleset, such as 5e (SRD 5.1), checks use the ruleset's own dice,
 
 ### How a rolled turn is narrated
 
-When the GM calls for a check in text, Marinara resolves the dice and has three ways to finish the outcome. All three are in **Chat settings → Function Calling**.
+When the GM calls for a check in text, Marinara resolves the dice and has three ways to finish the outcome. All three are in **Chat settings → Function calling**.
 
 | Setting | Default | What happens |
 | --- | --- | --- |

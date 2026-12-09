@@ -91,7 +91,7 @@ It starts with the **Core** trail, the first things a new user needs: connect an
 - **See all** lists every task by trail, with **Show me**. Until the Core trail is done, its button counts only Core, for example **See all (3/10 to start)**. A trail's tasks show once the tasks they build on are done. Trails under **Only in this layout** cover features of the new layout.
 - Finishing a trail unlocks its **Explorer** achievement. Optional tasks aren't needed for it.
 
-The widget follows **Feature tips** in **Settings > General > Confirmations & Help**. With tips off, it shows the guide links. Progress is saved in this browser.
+The widget follows **Feature tips** in **Settings > General > Confirmations & help**. With tips off, it shows the guide links. Progress is saved in this browser.
 
 ### AI basics and Deep dives
 

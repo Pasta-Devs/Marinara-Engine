@@ -41,7 +41,7 @@ The layout is saved for that chat on this device. It does not sync to other devi
 
 ### Where avatar files live
 
-Imported files are checked before they are stored. The only size limit is the server's normal upload limit. Files live in the data folder under `avatar-models/<character or persona>/<id>/`, next to an `avatar.json` with the settings. Backups and profile exports include this folder. Deleting a character or persona deletes its avatar, and so does clearing all **Characters**, **Personas** or **Media & Assets** in **Settings → Data → Delete Data**. Character card exports never include avatars.
+Imported files are checked before they are stored. The only size limit is the server's normal upload limit. Files live in the data folder under `avatar-models/<character or persona>/<id>/`, next to an `avatar.json` with the settings. Backups and profile exports include this folder. Deleting a character or persona deletes its avatar, and so does clearing all **Characters**, **Personas** or **Media & Assets** in **Settings → Data → Delete data**. Character card exports never include avatars.
 
 ### Group chats
 

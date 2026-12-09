@@ -66,7 +66,7 @@ Marinara is free. The AI service usually is not: you pay what it charges, and ma
 
 ## Are my API keys safe?
 
-Yes. Every API key is encrypted with AES-256 before it is saved. Account and profile exports leave secret values out, so re-enter your keys after you use **Import Profile**, including on a full backup ZIP. A full backup ZIP holds the encrypted records and the key file that unlocks them, so keep it private. See [Backing Up and Restoring](data/backup-and-restore.md).
+Yes. Every API key is encrypted with AES-256 before it is saved. Account and profile exports leave secret values out, so re-enter your keys after you use **Import profile**, including on a full backup ZIP. A full backup ZIP holds the encrypted records and the key file that unlocks them, so keep it private. See [Backing Up and Restoring](data/backup-and-restore.md).
 
 ## What is a character card?
 
@@ -100,7 +100,7 @@ Models read only so much text at once, so old messages drop out of long chats. T
 
 ## How do I back up my data?
 
-Open **Settings → Data → Backup & Restore** and click **Download Backup**. This saves a `.zip` of your data and uploads. To restore, use **Import Profile (JSON/ZIP)** in the same section. The same section can run a daily, weekly or monthly backup. See [Backing Up and Restoring](data/backup-and-restore.md).
+Open **Settings → Data → Backup & restore** and click **Download backup**. This saves a `.zip` of your data and uploads. To restore, use **Import profile (JSON/ZIP)** in the same section. The same section can run a daily, weekly or monthly backup. See [Backing Up and Restoring](data/backup-and-restore.md).
 
 ## How do extensions work, and can I import third-party code?
 

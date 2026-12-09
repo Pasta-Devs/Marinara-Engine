@@ -116,7 +116,7 @@ The installer, its shortcut and `start.bat` let other devices on your network re
 
 ## Update Marinara
 
-Each time you start Marinara from the shortcut or `start.bat`, the launcher checks for updates, installs them, rebuilds and starts. Your chats, characters and settings stay in place. If you changed the code yourself, the launcher sets your changes aside and puts them back after the update. If it cannot, it keeps your current version and prints a note. For the in-app **Apply Update** button, skipping an update and manual commands, see [Upgrading Marinara Engine](../UPGRADING.md#windows).
+Each time you start Marinara from the shortcut or `start.bat`, the launcher checks for updates, installs them, rebuilds and starts. Your chats, characters and settings stay in place. If you changed the code yourself, the launcher sets your changes aside and puts them back after the update. If it cannot, it keeps your current version and prints a note. For the in-app **Apply update** button, skipping an update and manual commands, see [Upgrading Marinara Engine](../UPGRADING.md#windows).
 
 ## Find your data or uninstall
 

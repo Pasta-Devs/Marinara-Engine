@@ -47,7 +47,7 @@ More: [Peek Prompt](peek-prompt.md), [Chat Branches](branches.md), [Scenes](../r
 3. Click **Save** (**save** in Conversation), or press <kbd>Ctrl</kbd>+<kbd>Enter</kbd> (<kbd>Cmd</kbd>+<kbd>Enter</kbd> on a Mac). <kbd>Enter</kbd> alone starts a new line. On a computer, the buttons show the keys: **Esc cancel** and **Ctrl+Enter save**.
 4. To stop without saving, click **Cancel** (**cancel** in Conversation) or press <kbd>Esc</kbd>.
 
-Two settings in **Settings → Chatting → Editing & Swipes** start an edit faster. Both are on by default.
+Two settings in **Settings → Chatting → Editing & swipes** start an edit faster. Both are on by default.
 
 - **Up Arrow edits last message**: press <kbd>Up</kbd> while the input box is empty to edit the latest message, yours or the AI's. <kbd>Ctrl</kbd>+<kbd>Up</kbd> edits your own latest message instead. The cursor starts at the end of the text, and saving or cancelling puts you back in the input box.
 - **Double-click edits messages**: double-click or double-tap a Roleplay message.
@@ -91,9 +91,9 @@ In the new layout on a phone or tablet, swipes and long-presses replace the butt
 - **Long-press a message** for its actions: Regenerate, Edit, Copy, Branch and the rest. Holding a message doesn't select its text. To copy part of a message, open **Edit** and select the words there. On the newest reply, **⋯** under it opens the same actions with a tap.
 - **Long-press a chat** in the chat list for the same actions.
 
-Turn the swipes off with **Swipe gestures on touch screens** in **Settings › Shortcuts › Touch Gestures**. Long-press keeps working either way. See [Shortcuts and Gestures](../home/shortcuts-and-gestures.md#turning-swipes-off).
+Turn the swipes off with **Swipe gestures on touch screens** in **Settings › Shortcuts › Touch gestures**. Long-press keeps working either way. See [Shortcuts and Gestures](../home/shortcuts-and-gestures.md#turning-swipes-off).
 
-The first time Marinara opens on a phone, tablet or computer, a short walkthrough shows where things are on that kind of device, including these gestures on touch screens. After a chat's first reply, one small tip may show; a chat shows at most one a visit. Each chat mode's help opens from the **?** button in the chat. Replay any of them from **Settings › General › Confirmations & Help › Walkthroughs**.
+The first time Marinara opens on a phone, tablet or computer, a short walkthrough shows where things are on that kind of device, including these gestures on touch screens. After a chat's first reply, one small tip may show; a chat shows at most one a visit. Each chat mode's help opens from the **?** button in the chat. Replay any of them from **Settings › General › Confirmations & help › Walkthroughs**.
 
 ## Regenerate, continue and retry
 
@@ -101,7 +101,7 @@ These three look alike and do different things.
 
 | Action                        | Result                                                                                                                                                                            |
 | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Regenerate**                | A new swipe. The original is kept. On a touch screen the app asks "Generate a new reply?" the first time only, as a computer never asks; after you pick **Generate** it doesn't ask again (turn the question back on with **Ask before Regenerate on touch screens** in **Settings › Chatting › Editing & Swipes**). With guidance armed, the button reads **Regenerate (guided)**. |
+| **Regenerate**                | A new swipe. The original is kept. On a touch screen the app asks "Generate a new reply?" the first time only, as a computer never asks; after you pick **Generate** it doesn't ask again (turn the question back on with **Ask before Regenerate on touch screens** in **Settings › Chatting › Editing & swipes**). With guidance armed, the button reads **Regenerate (guided)**. |
 | **Continue** (or `/continue`) | More text on the same message, with no new swipe.                                                                                                                                 |
 | Empty **Send**                | A fresh reply.                                                                                                                                                                    |
 
@@ -141,7 +141,7 @@ Click or tap a character's picture beside their message to see it full size. The
 
 ## Message display toggles
 
-These are in **Settings → Chatting → Message Info**.
+These are in **Settings → Chatting → Message info**.
 
 | Toggle                                  | Default | What it shows                                                                                                                                                  |
 | --------------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |

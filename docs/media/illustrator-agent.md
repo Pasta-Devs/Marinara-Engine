@@ -34,7 +34,7 @@ An **Illustrator** card with its own options appears. Agents use extra tokens an
 
 ### Game Mode: the Game Illustrator toggle
 
-Game Mode has no **Prompt Mode** or **Prompt Model** options. Open the game's **Chat settings**, open **Agents**, and on the **Illustrator** card turn on **Game Illustrator** ("Auto-generate scene illustrations, NPC portraits, and location backgrounds during gameplay").
+Game Mode has no **Prompt Mode** or **Prompt model** options. Open the game's **Chat settings**, open **Agents**, and on the **Illustrator** card turn on **Game Illustrator** ("Auto-generate scene illustrations, NPC portraits, and location backgrounds during gameplay").
 
 The switch is there even if you have not downloaded any agents. Then pick an **Image model** on the same card. Until both are set, **Generate background** in the game's **Game Assets** window stays greyed out and says what is missing; its **Open Illustrator settings** link takes you to the card.
 
@@ -57,15 +57,15 @@ To draw one picture in another style without changing the chat's choice, type `/
 
 ## Choose the prompt model
 
-The **Prompt Model** is the text model that writes the image prompt. It does not draw. Pick it in the **Prompt Model** list on the card. The default is **Main chat model**, which reuses your chat's model. Choose another text model if you want a different one to write prompts.
+The **Prompt model** is the text model that writes the image prompt. It does not draw. Pick it in the **Prompt model** list on the card. The default is **Main chat model**, which reuses your chat's model. Choose another text model if you want a different one to write prompts.
 
 The image model that draws the picture is the one you set under **Before you start**.
 
 ## Keep characters consistent
 
-Two settings on the card help characters look the same across pictures. **Attach Card Appearance** starts on for images, because it adds only text and costs nothing extra. **Send Avatar References** starts off. Marinara turned it on once on Illustrators set up before this default, because an untouched Off could not be told apart from one you chose. If you want it off, turn it off again on the agent or in a chat, and it stays off.
+Two settings on the card help characters look the same across pictures. **Attach card appearance** starts on for images, because it adds only text and costs nothing extra. **Send avatar references** starts off. Marinara turned it on once on Illustrators set up before this default, because an untouched Off could not be told apart from one you chose. If you want it off, turn it off again on the agent or in a chat, and it stays off.
 
-**Attach Card Appearance** adds each visible character's saved appearance text to the image prompt. In a Roleplay chat it is a list with four choices.
+**Attach card appearance** adds each visible character's saved appearance text to the image prompt. In a Roleplay chat it is a list with four choices.
 
 - **Off**
 - **Images only**, the usual behavior.
@@ -76,18 +76,18 @@ When it is on, a card or persona with **Image tags** in use sends those tags ins
 
 A card's or persona's **Negative tags** reach the prompt writer the same way. It copies them into that character's own negative on NovelAI, or into the picture's negative prompt when the character is alone in it, unless a tag directly conflicts with the scene. With several characters on another image model they stay out of the negative prompt, which would hit everyone. Marinara adds nothing on top, so they are never sent twice, even with **Prompt grammar** set to **Off** (see [Style profiles](style-profiles.md#prompt-grammar-modes)).
 
-**Send Avatar References** sends character and persona avatars, or their sprites, to the image service as reference images, so the model can copy a face or outfit. Not every service accepts them. In a Roleplay chat it is a list like **Attach Card Appearance**. With videos included, a clip whose **First frame** is **Prompt only** starts from the character's avatar or sprite, and the choice reads **Prompt only (avatar from Send Avatar References)**.
+**Send avatar references** sends character and persona avatars, or their sprites, to the image service as reference images, so the model can copy a face or outfit. Not every service accepts them. In a Roleplay chat it is a list like **Attach card appearance**. With videos included, a clip whose **First frame** is **Prompt only** starts from the character's avatar or sprite, and the choice reads **Prompt only (avatar from Send avatar references)**.
 
-With **Send Avatar References** on for images, **Reference pictures go to** picks who gets them:
+With **Send avatar references** on for images, **Reference pictures go to** picks who gets them:
 
 - **Automatic** (default): the image model when its connection takes reference pictures, otherwise the prompt writer.
 - **Image model**: only the image model. A connection that can't take them gets none.
 - **Prompt writer**: only the Illustrator's prompt writer, which looks at them and describes what it sees in the image prompt.
 - **Both**: the image model and the prompt writer.
 
-The prompt writer is the way around image models that drop reference pictures, such as NovelAI V5. It needs a writer model that reads images. If the writer refuses them, its request is sent again without the pictures, and that writer gets none until the server restarts. A writer whose connection is marked as not reading images gets none. Sending pictures to the writer costs tokens on every run. Up to four pictures go: the cards named in `[illustrate: characters="…"]`, or else the chat's active characters and persona, then the pictures of their worn [wardrobe](../characters/creating-and-editing-characters.md#dress-a-character-with-the-wardrobe) items, then the pictures of active lorebook entries. **What to carry over from the pictures** says what the writer copies, such as only the look and not the art style. A Roleplay chat can set its own **Reference pictures go to** under **Send Avatar References**.
+The prompt writer is the way around image models that drop reference pictures, such as NovelAI V5. It needs a writer model that reads images. If the writer refuses them, its request is sent again without the pictures, and that writer gets none until the server restarts. A writer whose connection is marked as not reading images gets none. Sending pictures to the writer costs tokens on every run. Up to four pictures go: the cards named in `[illustrate: characters="…"]`, or else the chat's active characters and persona, then the pictures of their worn [wardrobe](../characters/creating-and-editing-characters.md#dress-a-character-with-the-wardrobe) items, then the pictures of active lorebook entries. **What to carry over from the pictures** says what the writer copies, such as only the look and not the art style. A Roleplay chat can set its own **Reference pictures go to** under **Send avatar references**.
 
-In a Roleplay chat, the pictures in a lorebook entry's **Reference images** go to the image model too, when the entry is active for the reply. Use them for a costume, a prop or a room the picture should match. No setting turns them on. Only an image service that accepts reference pictures gets them. Stability AI, Arli AI, SD Web UI and Draw Things get none, because they would start the picture from the entry's picture. With **Send Avatar References** on, they follow **Reference pictures go to** like the avatars: **Prompt writer** sends them to the writer instead, after the cast's pictures. They come after the [World Maps](../agents/hierarchical-maps.md) **Location reference image** and the avatars, with no more than six pictures in all. An entry with **Position** set to **Outlet** sends its pictures only when its Outlet is used, and never from the Gallery's **Illustrate** button.
+In a Roleplay chat, the pictures in a lorebook entry's **Reference images** go to the image model too, when the entry is active for the reply. Use them for a costume, a prop or a room the picture should match. No setting turns them on. Only an image service that accepts reference pictures gets them. Stability AI, Arli AI, SD Web UI and Draw Things get none, because they would start the picture from the entry's picture. With **Send avatar references** on, they follow **Reference pictures go to** like the avatars: **Prompt writer** sends them to the writer instead, after the cast's pictures. They come after the [World Maps](../agents/hierarchical-maps.md) **Location reference image** and the avatars, with no more than six pictures in all. An entry with **Position** set to **Outlet** sends its pictures only when its Outlet is used, and never from the Gallery's **Illustrate** button.
 
 ## Control how often it draws
 
@@ -107,14 +107,14 @@ In a Roleplay chat, **Chat settings → Agents → Illustrator** has an **Illust
 - **Pictures and clips**: Illustrator may also turn a new picture into a short clip when motion is the point, such as action, a chase or something breaking. This includes pictures the storyteller asks for with `[illustrate]`. It writes the motion itself, following the video model's **Video prompting instructions**. The picture shows first, and the clip joins the same message when ready.
 - **Clips only**: wherever Illustrator would show a picture, it shows a short clip. The picture it draws becomes the clip's starting frame and goes to the Gallery, not the reply. If the clip fails, the picture is shown.
 
-Clips use the video model under **Scene Videos**, and each clip is a video request. With no working video model, Illustrator makes pictures even with **Clips only**. Custom agents that make images follow the same setting. See [Scene Video Generation](scene-video.md).
+Clips use the video model under **Scene videos**, and each clip is a video request. With no working video model, Illustrator makes pictures even with **Clips only**. Custom agents that make images follow the same setting. See [Scene Video Generation](scene-video.md).
 
 **Video Run Interval** appears once Illustrator makes clips. It is how many user and assistant messages must pass after a clip before the next, and it is separate from **Image Run Interval**.
 
 - With **Clips only**, every run is a clip, the **Video Run Interval** sets how often Illustrator runs, and **Image Run Interval** is hidden.
 - A chat with no value uses the **Video Run Interval** on the **Open setup** screen, or 5.
 - **0**: no clips on its own, including for `[illustrate]` pictures, which get their picture instead.
-- A reply gets at most **Videos per reply** clips (**Settings → Media → Video Generation**).
+- A reply gets at most **Videos per reply** clips (**Settings → Media → Video generation**).
 - You can still animate a picture from the Gallery. With **Clips only**, a message's **Illustrate** button makes a clip.
 - A swipe of a reply that got a clip counts as a new reply and can get its own clip. The earlier swipe keeps its clip.
 
@@ -135,7 +135,7 @@ Illustrator also paints backgrounds. On the Illustrator card in **Chat settings 
 - **Generate scene backgrounds** paints a background when the story reaches a new place, unless you already have a picture for it.
 - **Weather versions of backgrounds** repaints the current background in the story's weather, with the moving rain or snow drawn only on the room's windows.
 - **Time of day versions of backgrounds** repaints the current background at dawn, day, sunset or night when the story's time of day changes.
-- **Decision Model Checks** has a Decision model check every reply for a new place, new weather or a new time of day, so backgrounds don't wait for the run interval.
+- **Decision model checks** has a Decision model check every reply for a new place, new weather or a new time of day, so backgrounds don't wait for the run interval.
 
 All three are off by default. See [Backgrounds Made by Illustrator](scene-backgrounds.md).
 
@@ -160,7 +160,7 @@ V5 accepts up to 22 characters. V4 and V4.5 accept up to 6. With more visible ch
 
 Fixed traits come from the **Appearance** field. If it is already Danbooru tags, they are copied as they are. If it is prose, the writer turns it into tags. Clothing comes from the character tracker's current outfit when the tracker runs, also turned into tags.
 
-With **Attach Card Appearance** on, the writer also gets the full Appearance text of every card and persona in the chat, so long or ensemble cards are not cut short. Ensemble cards that describe several characters as `[NAME] tags | [NAME] tags` are listed per character. The writer copies fixed traits into the matching caption, treats the card's clothing tags as a default that the tracker or scene overrides, and ignores characters who are not in the scene. When captions come back, Marinara adds an appearance line to the main prompt only for a visible character the writer left without a caption. When the writer skips captions altogether, Marinara adds the line only for the characters it listed as visible, and leaves out one whose tags are already in the main prompt.
+With **Attach card appearance** on, the writer also gets the full Appearance text of every card and persona in the chat, so long or ensemble cards are not cut short. Ensemble cards that describe several characters as `[NAME] tags | [NAME] tags` are listed per character. The writer copies fixed traits into the matching caption, treats the card's clothing tags as a default that the tracker or scene overrides, and ignores characters who are not in the scene. When captions come back, Marinara adds an appearance line to the main prompt only for a visible character the writer left without a caption. When the writer skips captions altogether, Marinara adds the line only for the characters it listed as visible, and leaves out one whose tags are already in the main prompt.
 
 No setting is needed. Captions appear only for NovelAI on its own host, so a proxy or another service is unaffected. With **Expose media prompts before sending** on, the review window lists the captions under the main prompt, read-only. Edit the main prompt as usual.
 

@@ -113,7 +113,7 @@ Illustrator normally looks at the scene only on its run interval, so a new place
 Before you start: pick a model for the **Decision** job on the **Jobs** page (**Jobs ›** on the Connections page), and turn on **Generate scene backgrounds**, **Weather versions of backgrounds**, **Time of day versions of backgrounds**, or any mix.
 
 1. Open **Chat settings → Agents → Illustrator**.
-2. Under **Decision Model Checks**, pick one check, such as **The scene moved to a new place**, **The weather changed** or **The time of day changed**, or all of the ones that are on, such as **New place, weather and time of day changes**. Only checks for settings that are on are listed. It is **Off** by default.
+2. Under **Decision model checks**, pick one check, such as **The scene moved to a new place**, **The weather changed** or **The time of day changed**, or all of the ones that are on, such as **New place, weather and time of day changes**. Only checks for settings that are on are listed. It is **Off** by default.
 
 After each reply:
 
@@ -127,7 +127,7 @@ If it did not work: with no Decision model chosen, the list is greyed out and sa
 
 ## Review the prompt before it is sent
 
-1. Open **Settings → Media → Generation Defaults**.
+1. Open **Settings → Media → Generation defaults**.
 2. Turn on **Expose media prompts before sending**.
 
 A **Review Image Prompt** window then opens before each image request, painted backgrounds included. Edit the prompt and negative prompt, then click **Generate** to send or **Cancel** to stop. The text you type is sent exactly as written.

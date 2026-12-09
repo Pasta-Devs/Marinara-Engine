@@ -81,7 +81,7 @@ Roleplay and Game Mode chats can make scene videos from the Gallery. Open **Chat
 - **Avatar**: the clip starts from whoever your description names first, including your persona. A part of a name no one else shares is enough, with a capital ("Lena" for "Dr. Lena Kowalski"). With no one named, it starts from the chat's character.
 - **Review**: with **Expose media prompts before sending** on, you can review and edit the clip's prompt first.
 - **Context**: the AI reads as many recent messages as Illustrator does for a picture (Illustrator's **Chat history**, under **Agent Budget** on its setup screen).
-- **No picture**: when the clip starts from no picture or an avatar, the AI describes the scene itself. Its instructions are **Roleplay Clip Director**, under **Settings → Media → Prompt Overrides**.
+- **No picture**: when the clip starts from no picture or an avatar, the AI describes the scene itself. Its instructions are **Roleplay Clip Director**, under **Settings → Media → Prompt overrides**.
 
 The finished clip plays inline under the latest reply, even when the picture came from an earlier one. Clips do not open in a floating window on their own. To float one, use **Pin video to chat** under **Videos**. Remove a clip from a message with its **X** button. It stays in the Gallery.
 
@@ -89,7 +89,7 @@ The finished clip plays inline under the latest reply, even when the picture cam
 
 1. Make sure at least one picture is under **Images**. Use **Illustrate** or upload one.
 2. Click **Video** in the action row at the top of the Gallery.
-3. If **Expose media prompts before sending** is on (**Settings → Media → Generation Defaults**), review or edit the prompt and click **Generate**. Canceling does not start a request.
+3. If **Expose media prompts before sending** is on (**Settings → Media → Generation defaults**), review or edit the prompt and click **Generate**. Canceling does not start a request.
 4. The button shows **Generating...** and a banner says video generation is running.
 5. When it finishes, the clip appears under **Videos**.
 
@@ -101,7 +101,7 @@ If there is no picture, Marinara says "Add or generate a gallery image before ge
 2. Hover over the picture.
 3. Click **Animate illustration** (the film icon).
 
-With prompt review on, a window shows the exact compiled prompt, duration, aspect ratio and resolution for that picture. Your edit applies only to that clip. In Roleplay, the AI planning the motion reads as many recent messages as Illustrator does, ending at the reply the picture belongs to. Its reusable instructions are **Roleplay Gallery Animation Director** under **Settings → Media → Prompt Overrides**.
+With prompt review on, a window shows the exact compiled prompt, duration, aspect ratio and resolution for that picture. Your edit applies only to that clip. In Roleplay, the AI planning the motion reads as many recent messages as Illustrator does, ending at the reply the picture belongs to. Its reusable instructions are **Roleplay Gallery Animation Director** under **Settings → Media → Prompt overrides**.
 
 Each clip under **Videos** plays inline with its length and model name. Use **Pin video to chat** or **Download scene video**. With no clips, the tab reads **No videos yet**.
 
@@ -156,33 +156,33 @@ Game Mode has a second place to make a scene video, **Game Assets**. Click its f
 
 ## Choose a video model for a chat
 
-Each chat picks its own video model under **Chat settings → Agents → Scene Videos**.
+Each chat picks its own video model under **Chat settings → Agents → Scene videos**.
 
-- **Roleplay** shows a **Scene Videos** card ("Generate manual MP4 scene videos from gallery images"). It has one control, the video model list.
-- **Game Mode** shows a **Scene Videos** card ("Generate MP4 scene videos from game illustrations") with more controls. The video model list picks the model. **Game Video Prompt** is the template that decides how the picture animates. The built-in default is **Cinematic Scene Video**. **Edit Video Prompt Presets** adds and edits your own copies for this chat.
+- **Roleplay** shows a **Scene videos** card ("Generate manual MP4 scene videos from gallery images"). It has one control, the video model list.
+- **Game Mode** shows a **Scene videos** card ("Generate MP4 scene videos from game illustrations") with more controls. The video model list picks the model. **Game video prompt** is the template that decides how the picture animates. The built-in default is **Cinematic Scene Video**. **Edit Video Prompt Presets** adds and edits your own copies for this chat.
 
-**Game Video Prompt** controls manual Gallery and Game Assets videos in Game Mode. Roleplay Gallery animations use **Roleplay Gallery Animation Director** instead. The Storyboard Agent has its own default **Storyboard Video Prompt**. Each chat can override it under **Chat settings → Agents → Storyboards**. Resetting returns to the Storyboard Agent default.
+**Game video prompt** controls manual Gallery and Game Assets videos in Game Mode. Roleplay Gallery animations use **Roleplay Gallery Animation Director** instead. The Storyboard Agent has its own default **Storyboard video prompt**. Each chat can override it under **Chat settings → Agents → Storyboards**. Resetting returns to the Storyboard Agent default.
 
 When you create a Game Mode chat, the setup wizard has a video model picker on the **Features** step, after you turn on visual generation.
 
 ## Video generation settings
 
-Some video defaults are app-wide. Open **Settings → Media** and find **Video Generation** ("Set default clip lengths and edit reusable video prompts for Game, Gallery, and Calls").
+Some video defaults are app-wide. Open **Settings → Media** and find **Video generation** ("Set default clip lengths and edit reusable video prompts for Game, Gallery, and Calls").
 
 - **Scene video fallback length**: used only when the selected video model has no length of its own. The default is 10 seconds. The range is 1 to 60.
-- **Video Generation Prompt Overrides**: edit the reusable video prompt templates. **Roleplay Gallery Animation Director** sets the instructions sent to the Prompt Model before a Roleplay Gallery clip. Its `${durationSeconds}` variable becomes the clip length.
+- **Video generation prompt overrides**: edit the reusable video prompt templates. **Roleplay Gallery Animation Director** sets the instructions sent to the Prompt model before a Roleplay Gallery clip. Its `${durationSeconds}` variable becomes the clip length.
 - **Videos per reply**: how many video messages Conversation characters can send in one reply, and how many clips Illustrator adds to one Roleplay reply. The default is 3. The range is 1 to 10. Each Conversation character sends at most one. It exists for group chats and for asking for several videos at once. Raise it to let more characters send a clip. Lower it to save requests. Clips past the limit are skipped. `/video` and the Gallery's **Video** button do not count.
 - **Animated expression length** belongs to animated portrait sprites. See [Animated Expressions](animated-expressions.md).
 
 ## Storyboards
 
-The downloadable Storyboard Agent builds ordered keyframe images and clips in Roleplay and Game Mode. When animations are on, Marinara animates each successful keyframe with the selected video model and the agent's **Storyboard Video Prompt**. See the [Storyboard Agent Guide](../game/storyboard.md).
+The downloadable Storyboard Agent builds ordered keyframe images and clips in Roleplay and Game Mode. When animations are on, Marinara animates each successful keyframe with the selected video model and the agent's **Storyboard video prompt**. See the [Storyboard Agent Guide](../game/storyboard.md).
 
 ## Troubleshooting
 
 ### "Choose a Video Generation connection"
 
-Your chat has no video model. Open **Chat settings → Agents → Scene Videos** and pick one. If the list is empty, add one under **Connections**.
+Your chat has no video model. Open **Chat settings → Agents → Scene videos** and pick one. If the list is empty, add one under **Connections**.
 
 ### "Add or generate a gallery image before generating a scene video"
 

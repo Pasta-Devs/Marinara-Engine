@@ -264,7 +264,7 @@ On V5, chat pictures (Illustrator, selfies, Regenerate) tell NovelAI what each r
 
 ## Queue media generation requests
 
-The **Queue media generation requests** toggle is in **Settings → Media → Generation Defaults**. It is on by default.
+The **Queue media generation requests** toggle is in **Settings → Media → Generation defaults**. It is on by default.
 
 When on, Marinara sends image jobs to each image account one at a time, and video jobs to each video account one at a time, in separate queues. An image and a video for the same account can run together. It applies to every feature that asks for them: the Illustrator, trackers, commands, the Gallery, Game assets and downloaded agents such as Slurp. Two models with the same address and API key share a queue. Different accounts still run at the same time. NovelAI also gets a short pause between jobs, and when it answers that it is busy, Marinara waits and tries twice more.
 

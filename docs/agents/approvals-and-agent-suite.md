@@ -8,7 +8,7 @@ By default, some agent writes save on their own. **Review agent outputs** makes 
 
 1. Open the chat and click **Chat settings**.
 2. Scroll to the **Agents** section.
-3. In a Roleplay chat, open **Trackers Control**. In a Game, skip this step.
+3. In a Roleplay chat, open **Trackers control**. In a Game, skip this step.
 4. Turn on **Review agent outputs**.
 
 With it on, lorebook updates, summary updates and other reviewable writer-agent outputs wait for you. With it off, lorebook and summary updates can save automatically.

@@ -30,7 +30,7 @@ The **Tracker panel** switch decides where the trackers show. It is in three pla
 
 - the die button in the Chat settings title bar (docked or floating),
 - the **Tracker panel** switch in the **Quick** view, next to **Agents** and **Translate**,
-- the **Tracker panel** row at the top of **Agents → Trackers Control**.
+- the **Tracker panel** row at the top of **Agents → Trackers control**.
 
 With the Tracker panel on:
 
@@ -40,7 +40,7 @@ With the Tracker panel on:
 With the Tracker panel off:
 
 - On a computer, the trackers sit in the movable **Trackers** window. See [The Trackers window](#the-trackers-window).
-- On a phone, the trackers are the movable **World State** and **Player & Tracker** buttons. Tap one to open its panel, and **X** to close it. Once World State has details, its button shows a small banner with the location, day, time, weather and temperature. Drag the buttons anywhere. Your chat remembers where you put them. They follow your **Chat widget style** in **Settings → Appearance → Chat Buttons & Windows**.
+- On a phone, the trackers are the movable **World State** and **Player & Tracker** buttons. Tap one to open its panel, and **X** to close it. Once World State has details, its button shows a small banner with the location, day, time, weather and temperature. Drag the buttons anywhere. Your chat remembers where you put them. They follow your **Chat widget style** in **Settings → Appearance → Chat buttons & windows**.
 
 A value no tracker has filled in yet reads **Not set yet**. Click it to type one yourself.
 
@@ -95,7 +95,7 @@ When someone the tracker kept as a side character gets their own character card 
 
 To update a tracker now instead of waiting for the next message, click the circular-arrow button inside it. It re-runs only that tracker for the latest turn. The tooltip names the tracker, for example **Re-run world state tracker only**.
 
-To make a tracker run only when you ask, open **Chat settings → Agents → Trackers Control** and turn the tracker on under **Individual tracker schedule**. A manual tracker does not run after every reply. A chat that had the old **Manual Trackers** switch on shows every tracker turned on there.
+To make a tracker run only when you ask, open **Chat settings → Agents → Trackers control** and turn the tracker on under **Individual tracker schedule**. A manual tracker does not run after every reply. A chat that had the old **Manual Trackers** switch on shows every tracker turned on there.
 
 While at least one tracker is manual, a refresh button appears: in the HUD row on a phone, and next to the Trackers window title on a computer. Click it to run the manual trackers for the current turn.
 
