@@ -33,23 +33,26 @@ export type MariCompanionLayout = {
 const halfRem = (value: number) => Math.floor(value * 2) / 2;
 
 /**
- * The editor shell spans `shellLeft`..`shellRight`. An editor with a section rail passes the rail's `railLeft`: she docks
- * beside the whole rail when her width, a gap, and the minimum field column still fit there, otherwise the rail folds
- * to icons and she docks beside that. Only the shell's geometry and the requested `widthRem` decide, never the rail's
- * current width, so the choice cannot flip back and forth. Without a rail she sits at the shell's left edge.
+ * The editor shell starts at `shellLeft`; the editor's content box (past its padding and scrollbar) ends at
+ * `contentRight`, the right edge the field column can use. An editor with a section rail passes the rail's `railLeft`:
+ * she docks beside the whole rail when her width, a gap, and the minimum field column still fit there, otherwise the
+ * rail folds to icons and she docks beside that. Two gaps are reserved, the one after the rail (or the shell's left
+ * edge) and the one after her, which is what the field column is given. Only that geometry and the requested
+ * `widthRem` decide, never the rail's current width, so the choice cannot flip back and forth. Without a rail she
+ * sits at the shell's left edge.
  */
 export function resolveMariCompanionLayout(input: {
   shellLeft: number;
-  shellRight: number;
+  contentRight: number;
   railLeft: number | null;
   rem: number;
   widthRem: number;
 }): MariCompanionLayout {
-  const { shellLeft, shellRight, railLeft, rem, widthRem } = input;
+  const { shellLeft, contentRight, railLeft, rem, widthRem } = input;
   const gap = MARI_COMPANION_GAP_PX;
   // The room she, the gaps around her and the minimum column share, after what stands left of her.
   const roomRem = (from: number, railRem: number) =>
-    (shellRight - from - 3 * gap) / rem - railRem - MARI_COMPANION_MIN_COLUMN_REM;
+    (contentRight - from - 2 * gap) / rem - railRem - MARI_COMPANION_MIN_COLUMN_REM;
   const maxFor = (from: number, railRem: number) =>
     halfRem(Math.min(MARI_COMPANION_WIDTH_MAX_REM, roomRem(from, railRem)));
   const drawn = (max: number) => Math.max(MARI_COMPANION_WIDTH_MIN_REM, Math.min(widthRem, max));

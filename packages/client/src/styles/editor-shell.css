@@ -763,8 +763,9 @@
   white-space: nowrap;
 }
 
-/* A section that needs attention keeps a red dot on its icon. */
-.mari-editor-body[data-mari-rail="icons"] .mari-editor-section-item-status[data-tone="bad"] {
+/* A section that needs attention keeps a dot on its icon: red when wrong, the accent when it still needs something. */
+.mari-editor-body[data-mari-rail="icons"] .mari-editor-section-item-status[data-tone="bad"],
+.mari-editor-body[data-mari-rail="icons"] .mari-editor-section-item-status[data-tone="todo"] {
   top: 0.4375rem;
   right: 0.5rem;
   width: 0.5rem;
@@ -772,9 +773,13 @@
   margin: 0;
   clip-path: none;
   border-radius: 9999px;
-  background: var(--marinara-editor-danger, var(--destructive));
+  background: var(--marinara-editor-accent);
   color: transparent;
   font-size: 0;
+}
+
+.mari-editor-body[data-mari-rail="icons"] .mari-editor-section-item-status[data-tone="bad"] {
+  background: var(--marinara-editor-danger, var(--destructive));
 }
 
 /* The full panel opened from the icon rail's search, over Prof. Mari: in a portal on the page (Mari's panel sits

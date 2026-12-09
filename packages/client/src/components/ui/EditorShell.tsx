@@ -25,8 +25,13 @@ import { EditorHeader } from "./EditorHeader";
 import { useEditorTabLabel, type EditorTabItem } from "./EditorTabNavigation";
 import { HelpTooltip } from "./HelpTooltip";
 
-/** A section's status: a count or short text, red with `tone: "bad"`. */
-export type EditorSectionStatus = { text: string; tone?: "bad" } | string | number | null;
+/**
+ * A section's status: a count or short text. `tone: "bad"` is red (something is wrong); `tone: "todo"` marks a
+ * section that still needs something (empty, not set) and keeps the rail's neutral look. On the folded rail both
+ * tones leave a dot on the section's icon.
+ */
+export type EditorSectionStatusTone = "bad" | "todo";
+export type EditorSectionStatus = { text: string; tone?: EditorSectionStatusTone } | string | number | null;
 
 type EditorHeaderProps = ComponentProps<typeof EditorHeader>;
 
@@ -55,7 +60,9 @@ interface EditorShellProps<T extends string> extends Pick<
   children: ReactNode;
 }
 
-function resolveStatus(status: EditorSectionStatus | undefined): { text: string; tone?: "bad" } | null {
+function resolveStatus(
+  status: EditorSectionStatus | undefined,
+): { text: string; tone?: EditorSectionStatusTone } | null {
   if (status == null || status === "") return null;
   return typeof status === "object" ? status : { text: String(status) };
 }
@@ -69,7 +76,12 @@ type EditorShellSectionContextValue = {
 
 /** Where the sections panel opens over Prof. Mari when the icon rail's search is pressed (viewport px). */
 type RailFlyout = { left: number; top: number; height: number };
-type RailTip = { top: number; left: number; name: string; status: { text: string; tone?: "bad" } | null };
+type RailTip = {
+  top: number;
+  left: number;
+  name: string;
+  status: { text: string; tone?: EditorSectionStatusTone } | null;
+};
 
 const EditorShellSectionContext = createContext<EditorShellSectionContextValue | null>(null);
 

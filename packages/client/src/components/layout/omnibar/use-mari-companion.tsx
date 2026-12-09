@@ -51,6 +51,10 @@ const railBodyOf = (root: HTMLElement) =>
     ? null
     : root.closest<HTMLElement>(".mari-editor-body--sections:not([data-single])");
 
+/** The right edge of the editor root's content box, in viewport px: past its right padding and scrollbar. */
+const contentRightOf = (root: HTMLElement, padRight: number) =>
+  root.getBoundingClientRect().left + root.clientLeft + root.clientWidth - padRight;
+
 /**
  * Where her companion panel would sit beside the open editor, in viewport px, or null when no editor has room for
  * it. The floating window's left snap zone previews this rectangle in an editor (#9818). Mirrors place() below.
@@ -65,7 +69,7 @@ export function mariCompanionDockRect(): { left: number; top: number; width: num
   const s = shell.getBoundingClientRect();
   const layout = resolveMariCompanionLayout({
     shellLeft: s.left,
-    shellRight: s.right,
+    contentRight: contentRightOf(root, parseFloat(getComputedStyle(root).paddingRight)),
     railLeft: railBodyOf(root)?.getBoundingClientRect().left ?? null,
     rem,
     widthRem: ui.mariCompanionWidthRem,
@@ -209,7 +213,7 @@ export function useMariCompanion(mariSurface: boolean, panelRef: RefObject<HTMLE
       const s = shell.getBoundingClientRect();
       const layout = resolveMariCompanionLayout({
         shellLeft: s.left,
-        shellRight: s.right,
+        contentRight: contentRightOf(root, padRight),
         railLeft: railBody?.getBoundingClientRect().left ?? null,
         rem,
         widthRem: widthRef.current,
@@ -291,9 +295,12 @@ export function MariCompanionResizeHandle({
     handle.setPointerCapture(event.pointerId);
     handle.dataset.dragging = "true";
     let width = drawnRem;
+    const startX = event.clientX;
+    const startWidth = drawnRem;
     const onMove = (move: globalThis.PointerEvent) => {
-      // Her left edge moves when the rail folds or unfolds mid-drag, so read it afresh.
-      width = clamp((move.clientX - panel.getBoundingClientRect().left) / remPx());
+      // Her left edge jumps when the rail folds or unfolds mid-drag, so the width follows the pointer's movement
+      // from where the drag began, and a fold does not change it a second time.
+      width = clamp(startWidth + (move.clientX - startX) / remPx());
       preview(width);
     };
     const onUp = () => {
