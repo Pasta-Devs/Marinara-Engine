@@ -74,9 +74,10 @@ try {
     );
   }
 
-  // ui/kolacheee: only a deliberate Save raises the version (`bumpVersion`), so these PATCHes send it as the editor's
-  // Save does; an autosave or a bare API PATCH keeps the version.
-  const patchPersona = (id: string, payload: Json) =>
+  // These PATCHes are the editor's Save, which keeps the version; `saveVersion` is its Save version (`bumpVersion`),
+  // the one write that raises it (QC panel 6, p3-06/p6-13).
+  const patchPersona = (id: string, payload: Json) => requestJson("PATCH", `/api/characters/personas/${id}`, payload);
+  const saveVersion = (id: string, payload: Json) =>
     requestJson("PATCH", `/api/characters/personas/${id}`, { ...payload, bumpVersion: true });
   const getPersona = (id: string) => requestJson("GET", `/api/characters/personas/${id}`);
 
@@ -309,13 +310,13 @@ try {
   await request("POST", "/api/characters/personas/no-such-persona/duplicate", 404, {});
 
   // ════════════════════════════════════════════════════════════════════
-  // 3. PATCH semantics (each content change also bumps personaVersion)
+  // 3. PATCH semantics (Save keeps personaVersion)
   // ════════════════════════════════════════════════════════════════════
 
-  // (a) One scalar field changes only that field, plus the automatic version bump.
-  rich = { ...rich, description: "Edited description", personaVersion: "2.4" };
+  // (a) One scalar field changes only that field, and keeps the version.
+  rich = { ...rich, description: "Edited description", personaVersion: "2.3" };
   const scalarPatched = await patchPersona(richId, { description: "Edited description" });
-  assertPersona(scalarPatched, rich, "3a: a description PATCH changes description and bumps the version");
+  assertPersona(scalarPatched, rich, "3a: a description PATCH changes description and keeps the version");
   assert.equal(scalarPatched.createdAt, richCreatedAt, "3a: createdAt never moves on PATCH");
   assert.deepEqual(await getPersona(richId), scalarPatched, "3a: the PATCH response equals the next GET");
 
@@ -323,7 +324,7 @@ try {
   rich = {
     ...rich,
     personaStats: { enabled: true, bars: richBars, rpgStats: richRpgStats },
-    personaVersion: "2.5",
+    personaVersion: "2.3",
   };
   assertPersona(
     await patchPersona(richId, { personaStats: { enabled: true, bars: richBars, rpgStats: richRpgStats } }),
@@ -332,7 +333,7 @@ try {
   );
   assert.equal("rulesetSheets" in (await rawCard(richId)).extensions, false, "3b: rulesetSheets left the stored card");
 
-  rich = { ...rich, personaStats: { enabled: true, bars: richBars }, personaVersion: "2.6" };
+  rich = { ...rich, personaStats: { enabled: true, bars: richBars }, personaVersion: "2.3" };
   assertPersona(
     await patchPersona(richId, { personaStats: { enabled: true, bars: richBars } }),
     rich,
@@ -340,7 +341,7 @@ try {
   );
   assert.equal("rpgStats" in (await rawCard(richId)).extensions, false, "3b: rpgStats left the stored card");
 
-  rich = { ...rich, personaStats: { enabled: false, bars: [richBars[1]] }, personaVersion: "2.7" };
+  rich = { ...rich, personaStats: { enabled: false, bars: [richBars[1]] }, personaVersion: "2.3" };
   assertPersona(
     await patchPersona(richId, { personaStats: { enabled: false, bars: [richBars[1]] } }),
     rich,
@@ -348,14 +349,14 @@ try {
   );
 
   // (c) personaStats: null clears: the key leaves the response (see the minimal-create quirk).
-  rich = { ...rich, personaVersion: "2.8" };
+  rich = { ...rich, personaVersion: "2.3" };
   delete rich.personaStats;
   assertPersona(await patchPersona(richId, { personaStats: null }), rich, "3c: personaStats null clears");
   assertPersona(await getPersona(richId), rich, "3c: the cleared personaStats persists");
 
   // A new crop alone is kept in history but does not raise the version number (QC panel 3, p3-04/p3-05).
   // (d) avatarCrop: null clears.
-  rich = { ...rich, avatarCrop: null, personaVersion: "2.8" };
+  rich = { ...rich, avatarCrop: null, personaVersion: "2.3" };
   assertPersona(await patchPersona(richId, { avatarCrop: null }), rich, "3d: avatarCrop null clears");
 
   // (e) trackerCardColors.
@@ -373,7 +374,7 @@ try {
       statIcons: [{ name: "Health", occurrence: 0, icon: "heart-pulse" }],
       boxColor: "#333",
     },
-    personaVersion: "2.9",
+    personaVersion: "2.3",
   };
   assertPersona(
     await patchPersona(richId, {
@@ -384,7 +385,7 @@ try {
   );
 
   // `{ mode: "chat" }` alone is the paint clear: everything goes except the portrait keys.
-  rich = { ...rich, trackerCardColors: { mode: "chat", portraitFocusX: 30 }, personaVersion: "2.10" };
+  rich = { ...rich, trackerCardColors: { mode: "chat", portraitFocusX: 30 }, personaVersion: "2.3" };
   assertPersona(
     await patchPersona(richId, { trackerCardColors: { mode: "chat" } }),
     rich,
@@ -392,7 +393,7 @@ try {
   );
 
   // The empty string is the complete reset, portrait included.
-  rich = { ...rich, trackerCardColors: { mode: "chat" }, personaVersion: "2.11" };
+  rich = { ...rich, trackerCardColors: { mode: "chat" }, personaVersion: "2.3" };
   assertPersona(
     await patchPersona(richId, { trackerCardColors: "" }),
     rich,
@@ -400,11 +401,11 @@ try {
   );
 
   // (f) comment: "" clears the comment.
-  rich = { ...rich, comment: "", personaVersion: "2.12" };
+  rich = { ...rich, comment: "", personaVersion: "2.3" };
   assertPersona(await patchPersona(richId, { comment: "" }), rich, '3f: comment "" clears the comment');
 
   // (g) imageAppearanceEnabled: false keeps the authored tags.
-  rich = { ...rich, imageAppearanceEnabled: false, personaVersion: "2.13" };
+  rich = { ...rich, imageAppearanceEnabled: false, personaVersion: "2.3" };
   assertPersona(
     await patchPersona(richId, { imageAppearanceEnabled: false }),
     rich,
@@ -412,7 +413,7 @@ try {
   );
 
   // Clearing an optional string removes the key from the response.
-  rich = { ...rich, personaVersion: "2.14" };
+  rich = { ...rich, personaVersion: "2.3" };
   delete rich.phoneticName;
   delete rich.publicFace;
   delete rich.convoDisplayName;
@@ -432,7 +433,7 @@ try {
     savedStatusOptions: [],
     nameAliases: ["Solo"],
     cardFieldAlternatives: [richAlternatives[1]],
-    personaVersion: "2.15",
+    personaVersion: "2.3",
   };
   delete rich.convoBehavior;
   assertPersona(
@@ -463,7 +464,7 @@ try {
     savedVersions(historyBeforeNoop),
     "the no-op PATCH saves no version",
   );
-  assert.equal(beforeNoop.personaVersion, "2.15");
+  assert.equal(beforeNoop.personaVersion, "2.3");
   await request("PATCH", "/api/characters/personas/no-such-persona", 404, { description: "x" });
 
   // ════════════════════════════════════════════════════════════════════
@@ -526,11 +527,11 @@ try {
     convoBehavior: JSON.stringify({ instruction: "Be brief.", insertionStrategy: "constant_after" }),
   };
 
-  // A content PATCH snapshots the replaced card and bumps the version.
+  // Save version snapshots the replaced card and bumps the version.
   const cardV1 = await rawCard(versionedId);
   await sleep(5);
-  const v2 = await patchPersona(versionedId, { description: "Description v2" });
-  assert.equal(v2.personaVersion, "1.1", "a content PATCH bumps 1.0 to 1.1");
+  const v2 = await saveVersion(versionedId, { description: "Description v2" });
+  assert.equal(v2.personaVersion, "1.1", "Save version bumps 1.0 to 1.1");
   let versions = await listVersions(versionedId);
   assert.equal(versions.length, 2);
   const savedV1Id = versions[1]!.id as string;
@@ -774,6 +775,11 @@ try {
 
   // Reset: history is emptied and the version returns to 1.0; content stays.
   await patchPersona(versionedId, { description: "Description before reset", personaVersion: "9.9" });
+  // Save version with no other change still raises the number, and keeps the 9.9 card in history.
+  const versionsBeforeBareBump = (await listVersions(versionedId)).length;
+  const bareBump = await saveVersion(versionedId, {});
+  assert.equal(bareBump.personaVersion, "9.10");
+  assert.equal((await listVersions(versionedId)).length, versionsBeforeBareBump + 1);
   const reset = await requestJson("POST", `${versionsUrl(versionedId)}/reset`, {});
   assert.equal(reset.personaVersion, "1.0");
   assert.equal(reset.description, "Description before reset");
@@ -801,7 +807,7 @@ try {
 
     assertPersona(
       await patchPersona(minimalId, { description: "Patched through REST" }),
-      { ...minimalDefaults, description: "Patched through REST", personaVersion: "1.1" },
+      { ...minimalDefaults, description: "Patched through REST", personaVersion: "1.0" },
       "foreign card data does not leak into the decoded Persona",
     );
     const after = await rawCard(minimalId);
@@ -809,7 +815,7 @@ try {
     assert.equal(after.first_mes, "Kept greeting", "a PATCH keeps the card's greeting");
     assert.deepEqual(after.alternate_greetings, ["Kept alternate"]);
     assert.equal(after.description, "Patched through REST");
-    assert.equal(after.character_version, "1.1");
+    assert.equal(after.character_version, "1.0");
 
     // The same holds for the other write paths that rewrite the card.
     await requestJson("PATCH", `/api/characters/personas/${minimalId}/tracker-card-colors`, {

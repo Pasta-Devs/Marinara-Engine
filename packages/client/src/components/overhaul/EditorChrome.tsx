@@ -8,7 +8,7 @@
 import { useMenuKeyboard } from "../../hooks/use-menu-keyboard";
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { ChevronLeft, MoreHorizontal, Save } from "lucide-react";
+import { ChevronDown, ChevronLeft, MoreHorizontal, Save } from "lucide-react";
 import { cn } from "../../lib/utils";
 import { openLibraryPane, openLibrarySection } from "./library-navigation";
 import { useOverhaulMobile, type LibrarySection } from "../../stores/overhaul.store";
@@ -17,6 +17,8 @@ import { EditorCrumbs, publishSplitItemTrail, useSplitTouchCrumbs, type RailCrum
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
 import { useEditorDraftOfferStore } from "../../hooks/use-editor-leave-save";
+import { isApplePlatform } from "../../lib/command-center";
+import { bumpCardVersion } from "@marinara-engine/shared";
 
 /** A flex box's own content width (its children and gaps), even while it is stretched to a full line. */
 function contentWidth(box: HTMLElement) {
@@ -103,7 +105,32 @@ export type OvEditorSave = {
    * jump to a second row each time it appears (the Lorebook editor, QC panel 3, p3-16).
    */
   steady?: boolean;
+  /**
+   * The card editors' Save version: a ⌄ joined to Save opens Save and "Save version (v1.0 → v1.1)". Save keeps the
+   * card's number; only Save version raises it (QC panel 6, p3-06/p6-13).
+   */
+  version?: OvSaveVersion;
 };
+
+export type OvSaveVersion = {
+  /** The number the card has now, as shown ("1.0"). */
+  current: string;
+  /** The number Save version gives it; the same as `current` when the label is not a number it can raise. */
+  next: string;
+  onSave: () => unknown;
+  /** The editor is busy (a save or an upload in flight). Save version works with no unsaved edits too. */
+  disabled?: boolean;
+};
+
+/** Save version's numbers for a card's version label, as the server raises it (a blank label reads 1.0). */
+export function saveVersionLabels(
+  version: string | undefined,
+  onSave: () => unknown,
+  disabled?: boolean,
+): OvSaveVersion {
+  const current = version?.trim() || "1.0";
+  return { current, next: bumpCardVersion(current), onSave, disabled };
+}
 
 /**
  * The one header every Library editor shares: Library › Section › Item crumbs, the item's
@@ -451,12 +478,19 @@ export function OvSaveButton({
   disabled,
   steady,
   quiet,
+  version,
 }: OvEditorSave & {
   /** Phones: no "Unsaved changes" note; the Save button turning on says it. */
   quiet?: boolean;
 }) {
   const { t } = useUiTranslation();
-  const shortcut = /Mac|iPhone|iPad/.test(globalThis.navigator?.platform ?? "") ? "⌘S" : "Ctrl+S";
+  const apple = isApplePlatform();
+  const shortcut = apple ? "⌘S" : "Ctrl+S";
+  // The editor shows its own save error; a rejected save must not surface as an uncaught error.
+  const run = (action: () => unknown) =>
+    void Promise.resolve()
+      .then(action)
+      .catch(() => undefined);
   // A touch screen has no keyboard to press it on, so its tooltip (and VoiceOver) just say Save.
   const keyboardHint = globalThis.matchMedia?.("(hover: hover) and (pointer: fine)").matches ?? true;
   return (
@@ -474,15 +508,29 @@ export function OvSaveButton({
           {t("editor.save.unsaved")}
         </span>
       ) : null}
+      {version ? (
+        <SaveSplit
+          canSave={dirty && !saving && !disabled}
+          busy={!!saving || !!version.disabled}
+          apple={apple}
+          version={version}
+          onSave={() => run(onSave)}
+          onSaveVersion={() => run(version.onSave)}
+        >
+          {saveButton()}
+        </SaveSplit>
+      ) : (
+        saveButton()
+      )}
+    </>
+  );
+
+  function saveButton() {
+    return (
       <button
         type="button"
         className={cn("ov-savebtn", dirty && "is-dirty")}
-        // The editor shows its own save error; a rejected save must not surface as an uncaught error.
-        onClick={() =>
-          void Promise.resolve()
-            .then(onSave)
-            .catch(() => undefined)
-        }
+        onClick={() => run(onSave)}
         disabled={!dirty || saving || disabled}
         title={
           keyboardHint
@@ -497,7 +545,83 @@ export function OvSaveButton({
         <Save size={14} aria-hidden="true" />
         {dirty || saving ? t("ui.noodle.noodlehome.save") : t("chat.settings.inlineEditor.saved")}
       </button>
-    </>
+    );
+  }
+}
+
+/** Save with a ⌄ joined to it: a short menu of Save and Save version, each with its keys. */
+function SaveSplit({
+  canSave,
+  busy,
+  apple,
+  version,
+  onSave,
+  onSaveVersion,
+  children,
+}: {
+  canSave: boolean;
+  busy: boolean;
+  apple: boolean;
+  version: OvSaveVersion;
+  onSave: () => void;
+  onSaveVersion: () => void;
+  children: ReactNode;
+}) {
+  const { t } = useUiTranslation();
+  const [open, setOpen] = useState(false);
+  // A div, not a span: touch rules restyle a `span > button` with one icon as an icon button.
+  const wrapRef = useRef<HTMLDivElement | null>(null);
+  const menuKeys = useMenuKeyboard({ open, onOpen: () => setOpen(true), onClose: () => setOpen(false) });
+  useEffect(() => {
+    if (!open) return;
+    const close = (event: PointerEvent) => {
+      if (!wrapRef.current?.contains(event.target as Node)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", close);
+    return () => document.removeEventListener("pointerdown", close);
+  }, [open]);
+  const canBump = version.next !== version.current;
+  const keys = (shift: boolean) => (apple ? `${shift ? "⇧" : ""}⌘S` : `Ctrl+${shift ? "Shift+" : ""}S`);
+  const choose = (action: () => void) => {
+    setOpen(false);
+    action();
+  };
+  return (
+    <div className="ov-savesplit" ref={wrapRef}>
+      {children}
+      <button
+        type="button"
+        className={cn("ov-savebtn ov-savesplit__more", canSave && "is-dirty", open && "is-on")}
+        aria-label={t("editor.save.moreOptions")}
+        title={t("editor.save.moreOptions")}
+        disabled={busy}
+        {...menuKeys.triggerProps}
+        onClick={(event) => {
+          menuKeys.noteOpener(event);
+          setOpen((was) => !was);
+        }}
+      >
+        <ChevronDown size={14} aria-hidden="true" />
+      </button>
+      {open ? (
+        <div ref={menuKeys.menuRef} className="ov-menu ov-savesplit__menu" role="menu">
+          <button type="button" role="menuitem" disabled={!canSave} onClick={() => choose(onSave)}>
+            {t("ui.noodle.noodlehome.save")}
+            <span className="ov-menu__keys" aria-hidden="true">
+              {keys(false)}
+            </span>
+          </button>
+          <button type="button" role="menuitem" disabled={!canBump || busy} onClick={() => choose(onSaveVersion)}>
+            {canBump
+              ? t("editor.save.saveVersionTo", { from: `v${version.current}`, to: `v${version.next}` })
+              : t("editor.save.saveVersion")}
+            <span className="ov-menu__keys" aria-hidden="true">
+              {keys(true)}
+            </span>
+          </button>
+        </div>
+      ) : null}
+    </div>
   );
 }
 

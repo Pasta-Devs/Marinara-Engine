@@ -4950,6 +4950,58 @@ input.ov-edhead__title:focus {
 .ov-savebtn.is-dirty:disabled {
   opacity: 0.6;
 }
+/* Save with a ⌄ joined to it (the card editors): Save keeps the version, the ⌄ menu offers Save version
+   (QC panel 6, p3-06/p6-13). The two halves read as one pill. */
+.ov-savesplit {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+}
+.ov-savesplit > .ov-savebtn:first-child {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.ov-savesplit > .ov-savesplit__more {
+  width: 1.875rem;
+  justify-content: center;
+  /* One shared line between the quiet halves; a hairline gap between the coloured ones. */
+  margin-left: -1px;
+  padding: 0;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+[dir="rtl"] .ov-savesplit > .ov-savebtn:first-child {
+  border-radius: 0 999px 999px 0;
+}
+.ov-savesplit > .ov-savesplit__more.is-dirty {
+  margin-left: 1px;
+}
+[dir="rtl"] .ov-savesplit > .ov-savesplit__more {
+  margin-right: -1px;
+  margin-left: 0;
+  border-radius: 999px 0 0 999px;
+}
+[dir="rtl"] .ov-savesplit > .ov-savesplit__more.is-dirty {
+  margin-right: 1px;
+}
+.ov-savesplit__more.is-on {
+  background: var(--ov-hover);
+}
+.ov-savesplit__menu {
+  min-width: max-content;
+}
+.ov-savesplit__menu button:disabled {
+  opacity: 0.5;
+}
+@media (pointer: coarse) {
+  .ov-savesplit > .ov-savesplit__more {
+    min-width: 2.75rem;
+  }
+  .ov-savesplit__menu button {
+    min-height: 2.75rem;
+  }
+}
 .ov-edbtn {
   display: inline-flex;
   height: 1.875rem;

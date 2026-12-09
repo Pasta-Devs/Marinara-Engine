@@ -469,6 +469,15 @@ export function registerEditorLeave(
 
 /** Ctrl+S / ⌘S saves the open editor instead of the browser's "Save page". */
 export function useEditorSaveShortcut(save: () => unknown, busy = false, off = false) {
+  useSaveKey(save, busy, off, false);
+}
+
+/** Ctrl+Shift+S / ⇧⌘S: the card editors' Save version, which also raises the card's version number. */
+export function useEditorSaveVersionShortcut(saveVersion: () => unknown, busy = false, off = false) {
+  useSaveKey(saveVersion, busy, off, true);
+}
+
+function useSaveKey(save: () => unknown, busy: boolean, off: boolean, shift: boolean) {
   const { t } = useTranslation();
   const savedText = t("chat.settings.inlineEditor.saved");
   const latest = useRef({ save, busy, savedText });
@@ -478,7 +487,7 @@ export function useEditorSaveShortcut(save: () => unknown, busy = false, off = f
   useEffect(() => {
     if (off) return;
     const onKey = (event: KeyboardEvent) => {
-      if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return;
+      if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey !== shift) return;
       if (event.key.toLowerCase() !== "s") return;
       event.preventDefault();
       if (latest.current.busy) return;
@@ -499,5 +508,5 @@ export function useEditorSaveShortcut(save: () => unknown, busy = false, off = f
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [off]);
+  }, [off, shift]);
 }

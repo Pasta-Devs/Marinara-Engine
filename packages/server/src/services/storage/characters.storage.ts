@@ -39,6 +39,7 @@ import {
   isTokenSort,
   normalizeNameAliases,
   applyCharacterCardFieldAlternatives,
+  bumpCardVersion,
   normalizeCardFieldAlternatives,
   applyCardWardrobe,
   readChatWardrobePick,
@@ -102,21 +103,6 @@ function characterVersionedContentChanged(current: CharacterData, next: Characte
   return JSON.stringify(characterVersionedContent(current)) !== JSON.stringify(characterVersionedContent(next));
 }
 
-/**
- * The card as it is released: versioned content minus library marks and the picture's framing. A favourite, a tag or
- * a new avatar crop is still kept in history, but only a change to what the card says raises its version number
- * (QC panel 3, p3-04/p3-05). The avatar file itself is compared by the caller, and does not count either.
- */
-function characterReleaseContent(data: CharacterData) {
-  const { tags: _tags, extensions, ...content } = characterVersionedContent(data);
-  const { fav: _fav, avatarCrop: _avatarCrop, ...releaseExtensions } = extensions as Record<string, unknown>;
-  return { ...content, extensions: releaseExtensions };
-}
-
-function characterReleaseContentChanged(current: CharacterData, next: CharacterData) {
-  return JSON.stringify(characterReleaseContent(current)) !== JSON.stringify(characterReleaseContent(next));
-}
-
 function personaVersionedContent(data: PersonaCardSnapshot) {
   const { personaVersion: _version, versioningEnabled: _versioningEnabled, ...content } = data;
   return content;
@@ -126,27 +112,7 @@ function personaVersionedContentChanged(current: PersonaCardSnapshot, next: Pers
   return JSON.stringify(personaVersionedContent(current)) !== JSON.stringify(personaVersionedContent(next));
 }
 
-/** As `characterReleaseContent`: tags and the avatar crop are kept in history but do not raise the version. */
-function personaReleaseContentChanged(current: PersonaCardSnapshot, next: PersonaCardSnapshot) {
-  const release = (data: PersonaCardSnapshot) => {
-    const { tags: _tags, avatarCrop: _avatarCrop, ...content } = personaVersionedContent(data);
-    return content;
-  };
-  return JSON.stringify(release(current)) !== JSON.stringify(release(next));
-}
-
-export function bumpCardVersion(version: string): string {
-  const trimmedVersion = version.trim();
-  const parts = trimmedVersion
-    .match(/^\d+(?:\.\d+){1,2}$/u)?.[0]
-    .split(".")
-    .map(Number);
-  if (!parts || parts.some((part) => !Number.isSafeInteger(part))) return trimmedVersion;
-  const last = parts.length - 1;
-  if (parts[last] === Number.MAX_SAFE_INTEGER) return trimmedVersion;
-  parts[last]! += 1;
-  return parts.join(".");
-}
+export { bumpCardVersion };
 
 function characterVersioningEnabled(data: CharacterData): boolean {
   return data.extensions?.versioningEnabled !== false;
@@ -1180,8 +1146,9 @@ export function createCharactersStorage(db: DB) {
         versionReason?: string | null;
         skipVersionSnapshot?: boolean;
         /**
-         * A deliberate Save (the card editor's Save button): only then does an edit raise the card's public
-         * version number. Autosaves, avatar uploads, agents, imports and syncs keep the number as it is.
+         * "Save version" in the card editor (Ctrl+Shift+S): the one write that raises the card's public version number,
+         * even with nothing else changed. Save, autosaves, avatar uploads, agents, imports, exports and syncs keep the
+         * number as it is (QC panel 6, p3-06/p6-13).
          */
         bumpVersion?: boolean;
         mergeExtensions?: boolean;
@@ -1211,16 +1178,21 @@ export function createCharactersStorage(db: DB) {
           nextComment !== (existing.comment ?? "") ||
           nextAvatarPath !== existing.avatarPath;
         // Labels compare as shown: a blank label reads "1.0", so sending "" for "1.0" is no new version.
-        const releaseContentChanged =
-          characterReleaseContentChanged(normalizeCharacterData(currentData), merged) ||
-          nextComment !== (existing.comment ?? "");
         const requestedVersionChanged =
           Object.hasOwn(data, "character_version") &&
           cardVersionLabel(merged.character_version) !== cardVersionLabel(currentData.character_version);
+        // Save version raises the number unless the same write types one itself. With versioning off the number
+        // stays as it is, as the editor's Version field does.
+        const bumpedVersion =
+          options?.bumpVersion && !requestedVersionChanged && characterVersioningEnabled(merged)
+            ? bumpCardVersion(cardVersionLabel(currentData.character_version))
+            : null;
+        const versionBumped =
+          bumpedVersion !== null && bumpedVersion !== cardVersionLabel(currentData.character_version);
         const shouldSnapshot =
           !options?.skipVersionSnapshot &&
           characterVersioningEnabled(merged) &&
-          (versionedContentChanged || requestedVersionChanged);
+          (versionedContentChanged || requestedVersionChanged || versionBumped);
         if (shouldSnapshot) {
           await this.createVersionSnapshot(id, {
             source: options?.versionSource ?? "manual",
@@ -1230,11 +1202,8 @@ export function createCharactersStorage(db: DB) {
             // restored version keeps its real date in history (#4040).
             createdAt: existing.updatedAt ?? options?.updatedAt ?? null,
           });
-          // Only a deliberate Save raises the public version number.
-          if (options?.bumpVersion && releaseContentChanged && !requestedVersionChanged) {
-            merged = { ...merged, character_version: bumpCardVersion(cardVersionLabel(currentData.character_version)) };
-          }
         }
+        if (versionBumped) merged = { ...merged, character_version: bumpedVersion };
         const updatedAt = normalizeTimestampOverrides({
           createdAt: options?.updatedAt,
           updatedAt: options?.updatedAt,
@@ -1799,7 +1768,7 @@ export function createCharactersStorage(db: DB) {
         versionSource?: string | null;
         versionReason?: string | null;
         skipVersionSnapshot?: boolean;
-        /** A deliberate Save: only then does an edit raise the persona's version number (see `update`). */
+        /** Save version: the one write that raises the persona's version number (see `update`). */
         bumpVersion?: boolean;
         /** Internal recursion guard for avatar-reference lifecycle serialization. */
         _avatarLifecycleLocked?: boolean;
@@ -1826,14 +1795,17 @@ export function createCharactersStorage(db: DB) {
           personaVersionedContentChanged(currentData, nextData) ||
           next.comment !== (current.comment ?? "") ||
           next.avatarPath !== current.avatarPath;
-        const releaseContentChanged =
-          personaReleaseContentChanged(currentData, nextData) || next.comment !== (current.comment ?? "");
         const requestedVersionChanged =
           writeSetsPersonaVersion(write) && nextData.personaVersion !== currentData.personaVersion;
+        const bumpedVersion =
+          options?.bumpVersion && !requestedVersionChanged && nextData.versioningEnabled !== "false"
+            ? bumpCardVersion(currentData.personaVersion)
+            : null;
+        const versionBumped = bumpedVersion !== null && bumpedVersion !== currentData.personaVersion;
         const shouldSnapshot =
           !options?.skipVersionSnapshot &&
           nextData.versioningEnabled !== "false" &&
-          (versionedContentChanged || requestedVersionChanged);
+          (versionedContentChanged || requestedVersionChanged || versionBumped);
         if (shouldSnapshot) {
           await insertPersonaVersionSnapshot(database, current, {
             source: options?.versionSource ?? "manual",
@@ -1841,10 +1813,8 @@ export function createCharactersStorage(db: DB) {
             // Keep the replaced card's own edit time in history (#4040).
             createdAt: current.updatedAt ?? null,
           });
-          if (options?.bumpVersion && releaseContentChanged && !requestedVersionChanged) {
-            next.data = { ...next.data, character_version: bumpCardVersion(currentData.personaVersion) };
-          }
         }
+        if (versionBumped) next.data = { ...next.data, character_version: bumpedVersion };
         await writePersonaCardRow(database, next);
         return selectPersonaCardRow(database, id);
       };
