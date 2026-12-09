@@ -57,10 +57,6 @@ interface EditorFloatHostProps {
 
 const floatEditor = () => useUIStore.getState().setEditorPresentation("float");
 
-/**
- * The panel each section editor opens from: its window goes home to that panel's top-bar button. Functions and regex
- * scripts are listed in Presets.
- */
 /** The window's title: which editor it is, singular beside its panel's plural (Personas → Persona). */
 const KIND_LABEL_KEYS = {
   character: "ui.layout.editorFloat.kind.character",
@@ -80,6 +76,10 @@ function editorKind(s: UIState): keyof typeof KIND_LABEL_KEYS {
   return "character";
 }
 
+/**
+ * The panel each section editor opens from: its window goes home to that panel's top-bar button. Functions and regex
+ * scripts are listed in Presets.
+ */
 function homePanel(s: UIState): FloatPanelId | null {
   if (s.characterDetailId) return "characters";
   if (s.personaDetailId) return "personas";

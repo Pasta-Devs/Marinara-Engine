@@ -807,7 +807,8 @@ export function ChatSidebar() {
               // Floating, the editor stays over the new chat. Docked back to a full page while the chat was being
               // created, it closes behind the unsaved-changes guard like any other.
               if (isEditorFloating(ui, isMobileShellViewport())) ui.revealChat();
-              else await requestCloseAllSurfaces();
+              // Kept editing: the new chat stays in the list, unopened, and nothing queues behind the editor.
+              else if (!(await requestCloseAllSurfaces())) return;
             }
             setActiveChatId(chat.id);
             if (isMobileShellViewport()) setSidebarOpen(false);

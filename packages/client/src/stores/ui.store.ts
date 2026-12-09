@@ -1550,10 +1550,9 @@ export interface UIState {
   setPanelPresentation: (id: FloatPanelId, presentation: PanelPresentation) => void;
   setPanelFloatOpen: (id: FloatPanelId, open: boolean) => void;
   /**
-   * Home (#10447): every floating panel window closes. A library stepped aside for an editor goes back to being its
-   * (closed) window, not a sidebar panel.
+   * Home (#10447): every free-floating panel window closes; docked ones (left, right, full) stay, like the sidebar. A
+   * library stepped aside for an editor goes back to being its own window.
    */
-  /** Home: closes every free-floating panel window; docked ones (left, right, full) stay, like the sidebar. */
   closeFloatingPanels: () => void;
   setPanelFloatPlace: (id: FloatPanelId, rect: FloatRect | null, zone: SnapZone | null) => void;
   setPanelFloatDockWidth: (id: FloatPanelId, width: number | null) => void;
