@@ -108,7 +108,10 @@ import { compileImagePrompt } from "../services/image/image-prompt-compiler.js";
 import { readGalleryTagPayload } from "../services/image/gallery-tag-payload.js";
 import { resolveImagePromptReviewSize } from "../services/image/image-prompt-review.js";
 import { resolveImageConnectionFallback } from "../services/generation/media-connection-fallback.js";
-import { buildAvatarPortraitLeadPrompt } from "../services/image/avatar-generation-prompt.js";
+import {
+  buildAvatarPortraitLeadPrompt,
+  buildOutfitFullBodyLeadPrompt,
+} from "../services/image/avatar-generation-prompt.js";
 import {
   NOVELAI_V5_MAX_CHARACTER_PROMPTS,
   resolveNovelAiCharacterPromptLimit,
@@ -657,10 +660,12 @@ type AvatarGenerationBody = {
   animation?: ImageAnimation;
 };
 
-type AvatarGenerationPurpose = "avatar" | "character-sheet" | "cover" | "background" | "sticker-sheet" | "emoji-sheet";
+type AvatarGenerationPurpose =
+  "avatar" | "outfit" | "character-sheet" | "cover" | "background" | "sticker-sheet" | "emoji-sheet";
 
 const AVATAR_GENERATION_PURPOSES: readonly AvatarGenerationPurpose[] = [
   "avatar",
+  "outfit",
   "character-sheet",
   "cover",
   "background",
@@ -698,6 +703,13 @@ function avatarGenerationPurposeInfo(purpose: AvatarGenerationBody["purpose"]) {
       } as const;
     case "cover":
       return { kind: "illustration", label: "Lorebook cover", hardNegative: COVER_HARD_NEGATIVE_PROMPT } as const;
+    // A wardrobe item's picture (#10462): an avatar in every respect but the framing, which shows the whole figure.
+    case "outfit":
+      return {
+        kind: "avatar",
+        label: "Wardrobe picture",
+        hardNegative: OUTFIT_GENERATION_HARD_NEGATIVE_PROMPT,
+      } as const;
     case "background":
       return {
         kind: "background",
@@ -773,6 +785,7 @@ const avatarGenerationPromptId = (name: string, purpose: AvatarGenerationBody["p
 
 const AVATAR_GENERATION_HARD_NEGATIVE_PROMPT =
   "text, captions, logos, watermarks, borders, UI, collage layouts, duplicate faces, extra people, cropped-off heads";
+const OUTFIT_GENERATION_HARD_NEGATIVE_PROMPT = `${AVATAR_GENERATION_HARD_NEGATIVE_PROMPT}, cropped legs, cropped feet, close-up`;
 const COVER_HARD_NEGATIVE_PROMPT = "text, captions, logos, watermarks, borders, UI, lettering, title text";
 const CHARACTER_SHEET_HARD_NEGATIVE_PROMPT =
   "text, captions, logos, watermarks, decorative borders, unrelated characters, extra limbs, inconsistent faces, cropped-off body parts";
@@ -876,6 +889,7 @@ async function buildAvatarGenerationPrompt(
     );
     return seeThrough ? withGallerySheetTransparency(sheetPrompt, transparencyTags) : sheetPrompt;
   }
+  if (body.purpose === "outfit") return buildOutfitFullBodyLeadPrompt({ name, promptMode: profile.promptMode });
   return buildAvatarPortraitLeadPrompt({
     name,
     profileSubjectTags: profile.subjectTags.avatar ?? "",
@@ -2294,6 +2308,8 @@ export async function charactersRoutes(app: FastifyInstance) {
       styleProfileId: body.styleProfileId,
       imageDefaults,
       hardNegative: purposeInfo.hardNegative,
+      // The outfit lead owns the framing; the profile's avatar tags would crop it to the upper body.
+      omitProfileSubjectTags: body.purpose === "outfit",
     });
     const previewSize = resolveImagePromptReviewSize({
       connection: resolved.conn,
@@ -2393,6 +2409,8 @@ export async function charactersRoutes(app: FastifyInstance) {
           styleProfileId: body.styleProfileId,
           imageDefaults,
           hardNegative: purposeInfo.hardNegative,
+          // The outfit lead owns the framing; the profile's avatar tags would crop it to the upper body.
+          omitProfileSubjectTags: body.purpose === "outfit",
         });
 
     // Any connection keeps them: generateImage sends them natively where NovelAI takes them, else as prompt lines.

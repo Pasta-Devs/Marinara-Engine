@@ -7,9 +7,10 @@
  * Tags (#10142) copy the character Metadata tab's Tags field (WardrobeItemTags).
  */
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ArrowUpDown, Camera, ChevronRight, Crop, Plus, Star, Trash2, User } from "lucide-react";
+import { ArrowUpDown, Camera, ChevronRight, Crop, Plus, Star, Trash2, User, Wand2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import {
+  applyCardWardrobe,
   WARDROBE_ITEM_DESCRIPTION_MAX,
   WARDROBE_ITEM_NAME_MAX,
   WARDROBE_ITEMS_MAX,
@@ -33,6 +34,7 @@ import { Checkbox } from "../ui/Checkbox";
 import { AvatarCropWidget } from "../ui/AvatarCropWidget";
 import { ReferenceImagesPanel } from "../ui/ReferenceImagesPanel";
 import { HelpTooltip } from "../ui/HelpTooltip";
+import { AvatarGenerationModal } from "../ui/AvatarGenerationModal";
 import { CardFieldWand } from "../characters/CardFieldWand";
 import { useWardrobeItemGeneration } from "../../hooks/use-wardrobe-item-generation";
 import { Select } from "../ui/Select";
@@ -49,8 +51,40 @@ import { CardProseSectionHeader, type CardProseVariant } from "./CardProse";
 import { WardrobeImportExportModal } from "./WardrobeImportExportModal";
 import { WardrobeItemTagChips, WardrobeItemTags } from "./WardrobeItemTags";
 
-/** The editor's unsaved card, the reference the item wand sends (#10461). */
-export type WardrobeCardDraft = { name: string; description: string; appearance: string; imageAppearance: string };
+/** The editor's unsaved card: the reference the item wand sends (#10461) and an item picture's prompt (#10462). */
+export type WardrobeCardDraft = {
+  name: string;
+  description: string;
+  appearance: string;
+  imageAppearance: string;
+  imageAppearanceEnabled: boolean;
+  imageNegativeTags: string;
+  avatarUrl: string | null;
+};
+
+/**
+ * What a picture of one item is drawn from (#10462): the card as a chat wearing only that item would send it
+ * (`applyCardWardrobe`), so Appearance plus the outfit, or the Form alone, as image tags when the card sends tags.
+ */
+function wardrobePicturePrompt(card: WardrobeCardDraft, item: WardrobeItem): { prompt: string; negative?: string } {
+  const projected = applyCardWardrobe(
+    {
+      appearance: card.appearance,
+      extensions: {
+        imageAppearanceEnabled: card.imageAppearanceEnabled,
+        imageAppearance: card.imageAppearance,
+        imageNegativeTags: card.imageNegativeTags,
+        wardrobe: { items: [item] },
+      },
+    },
+    item.mode === "outfit" ? { outfitId: item.id } : { formId: item.id },
+  );
+  const extensions = projected.extensions as Record<string, unknown>;
+  const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
+  const tags = extensions.imageAppearanceEnabled === true ? text(extensions.imageAppearance) : "";
+  if (tags) return { prompt: tags, negative: text(extensions.imageNegativeTags) || undefined };
+  return { prompt: text(extensions.appearance) };
+}
 
 type Props = {
   variant: CardProseVariant;
@@ -319,7 +353,13 @@ function WardrobeItemField({
       prose: item.prose,
       imageTags: item.imageTags ?? "",
     };
-    void wand.generate({ target, item: { ...before, mode: item.mode }, card: props.card }, title, (result) => {
+    const card = {
+      name: props.card.name,
+      description: props.card.description,
+      appearance: props.card.appearance,
+      imageAppearance: props.card.imageAppearance,
+    };
+    void wand.generate({ target, item: { ...before, mode: item.mode }, card }, title, (result) => {
       const current = latest.current;
       const entry = current.items.find((candidate) => candidate.id === item.id);
       if (!mounted.current || current.entityId !== props.entityId || !entry) return false;
@@ -580,6 +620,8 @@ function WardrobeItemField({
           )}
           <WardrobeItemImages
             item={item}
+            title={title}
+            card={props.card}
             help={t(outfit ? "ui.cards.wardrobe.imagesHelpOutfit" : "ui.cards.wardrobe.imagesHelpTransformation")}
             hint={t("ui.cards.wardrobe.imagesHint")}
             openSignal={imagesSignal}
@@ -678,12 +720,16 @@ function WardrobeItemAvatar({
 /** An item's pictures (avatar and references, #10274): uploaded at once, kept in the card draft until the card is saved, like the text. */
 function WardrobeItemImages({
   item,
+  title,
+  card,
   help,
   hint,
   openSignal,
   onImagesChange,
 }: {
   item: WardrobeItem;
+  title: string;
+  card: WardrobeCardDraft;
   help: string;
   hint: string;
   openSignal: number;
@@ -704,6 +750,17 @@ function WardrobeItemImages({
       }),
     );
   };
+  const [generatorOpen, setGeneratorOpen] = useState(false);
+  const full = (item.images?.length ?? 0) >= MAX_LOREBOOK_ENTRY_IMAGES;
+  // A generated picture joins the item's pictures like a dropped file (#10462). Errors reach the dialog, which says so.
+  const addGenerated = async (dataUrl: string) => {
+    const blob = await (await fetch(dataUrl)).blob();
+    const type = blob.type || "image/png";
+    const file = new File([blob], `wardrobe-${item.id}.${type.split("/")[1] ?? "png"}`, { type });
+    const image = await uploadReferenceImage(file);
+    onImagesChange((images) => (images.length >= MAX_LOREBOOK_ENTRY_IMAGES ? images : [...images, image]));
+  };
+  const picture = generatorOpen ? wardrobePicturePrompt(card, item) : null;
   const upload = async (files: File[]) => {
     setBusy(true);
     setError("");
@@ -729,6 +786,32 @@ function WardrobeItemImages({
       error={error}
       onError={setError}
       onFiles={(files) => void upload(files)}
+      extraActions={
+        <>
+          <button
+            type="button"
+            disabled={busy || full}
+            onClick={() => setGeneratorOpen(true)}
+            className="mari-editor-field flex min-h-11 items-center gap-2 px-3 text-xs disabled:opacity-50"
+          >
+            <Wand2 size={16} aria-hidden="true" />
+            {t("editor.avatar.generate")}
+          </button>
+          {picture && (
+            <AvatarGenerationModal
+              open
+              mode="outfit"
+              title={t("ui.cards.wardrobe.generateImageTitle", { name: title })}
+              entityName={card.name}
+              defaultAppearance={picture.prompt}
+              negativeTags={picture.negative}
+              defaultAvatarUrl={card.avatarUrl}
+              onClose={() => setGeneratorOpen(false)}
+              onUseAvatar={addGenerated}
+            />
+          )}
+        </>
+      }
       onCaptionChange={(path, caption) =>
         onImagesChange((images) => images.map((image) => (image.path === path ? { ...image, caption } : image)))
       }

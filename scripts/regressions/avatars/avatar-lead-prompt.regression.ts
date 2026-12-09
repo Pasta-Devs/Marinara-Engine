@@ -6,7 +6,10 @@
 // checkpoints treat as noise. The profile's avatar subject tags already say what the image is.
 import assert from "node:assert/strict";
 import { compileImagePrompt, DEFAULT_IMAGE_STYLE_PROFILES } from "../../../packages/shared/src/index.js";
-import { buildAvatarPortraitLeadPrompt } from "../../../packages/server/src/services/image/avatar-generation-prompt.js";
+import {
+  buildAvatarPortraitLeadPrompt,
+  buildOutfitFullBodyLeadPrompt,
+} from "../../../packages/server/src/services/image/avatar-generation-prompt.js";
 
 const subjectTags = "solo, upper body, looking at viewer, centered composition";
 
@@ -66,6 +69,32 @@ for (const promptMode of ["natural", "hybrid", "tagged", "danbooru"] as const) {
   assert.ok(compiled.prompt.includes(appearance), `${promptMode} must preserve the complete appearance`);
   assert.ok(compiled.prompt.includes("<lora:portrait-style:0.8>"));
   assert.ok(compiled.negativePrompt.includes("<lora:negative-style:1.2>"));
+}
+
+// #10462: a wardrobe item's picture shows the whole figure. Tag grammars get tags only, prose a full-body sentence,
+// and with the profile's avatar subject tags left out nothing crops it back to the upper body.
+const outfitTags = buildOutfitFullBodyLeadPrompt({ name: "Lyra", promptMode: "danbooru" });
+assert.match(outfitTags, /full body/u);
+assert.doesNotMatch(outfitTags, /Lyra|Create a/u, "no prose or name in the tag lead");
+assert.match(
+  buildOutfitFullBodyLeadPrompt({ name: "Lyra", promptMode: "natural" }),
+  /full-body .* of Lyra.*head to feet/u,
+);
+for (const promptMode of ["natural", "danbooru"] as const) {
+  const profile = { ...DEFAULT_IMAGE_STYLE_PROFILES[0]!, promptMode, subjectTags: { avatar: subjectTags } };
+  const compiled = compileImagePrompt({
+    kind: "avatar",
+    prompt: buildOutfitFullBodyLeadPrompt({ name: "Lyra", promptMode }),
+    userPositive: appearance,
+    styleProfiles: { defaultProfileId: profile.id, profiles: [profile] },
+    omitProfileSubjectTags: true,
+  });
+  assert.doesNotMatch(
+    compiled.prompt,
+    /upper body/u,
+    `${promptMode}: the outfit picture is not cropped to the upper body`,
+  );
+  assert.ok(compiled.prompt.includes(appearance), `${promptMode}: the outfit picture keeps the appearance`);
 }
 
 console.log("Avatar lead prompt regression passed.");
