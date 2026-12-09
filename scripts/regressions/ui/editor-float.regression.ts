@@ -84,6 +84,16 @@ const PAGE = { presentation: "page", rect: null, zone: null, dockWidth: null };
   assert.equal(ui().regexDetailReturn, null, "and forgets the preset it would go back to");
   ui().openLorebookDetail("book");
 
+  // A card editor opened from the full-page library keeps the library beside it; over the next chat it lets it go.
+  ui().closeAllDetails();
+  ui().openCharacterLibrary();
+  ui().openCharacterDetail("card", { preserveCharacterLibrary: true });
+  assert.equal(ui().characterLibraryOpen, true, "the library is kept beside the editor");
+  ui().revealChat();
+  assert.equal(ui().characterDetailId, "card", "the floating card editor stays");
+  assert.equal(ui().characterLibraryOpen, false, "and closing it shows the chat, not the library");
+  ui().openLorebookDetail("book");
+
   ui().setEditorPresentation("page");
   ui().revealChat();
   assert.equal(ui().lorebookDetailId, null, "a full-page editor closes");

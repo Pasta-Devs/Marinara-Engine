@@ -780,8 +780,9 @@ export function ChatSidebar() {
         return;
       }
 
-      // Close any open detail editors so the chat area is visible (a floating one stays over it, #10447)
-      if (hasAnyDetailOpen()) {
+      // Close any open detail editors so the chat area is visible. A floating one stays over it (#10447) and
+      // forgets where it would go back to once the new chat opens.
+      if (hasAnyDetailOpen() && !isEditorFloating(useUIStore.getState(), isMobileShellViewport())) {
         useUIStore.getState().revealChat();
       }
       // Resolve the user's starred default settings profile for this mode.
@@ -800,6 +801,7 @@ export function ChatSidebar() {
         },
         {
           onSuccess: (chat) => {
+            if (useUIStore.getState().hasAnyDetailOpen()) useUIStore.getState().revealChat();
             setActiveChatId(chat.id);
             if (isMobileShellViewport()) setSidebarOpen(false);
             useChatStore.getState().setShouldOpenSettings(true);

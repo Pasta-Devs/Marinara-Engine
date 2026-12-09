@@ -12,7 +12,7 @@ import { useDialogStore } from "../stores/dialog.store";
 import { dismissActiveDialog, showConfirmDialog } from "./app-dialogs";
 import { translate } from "../localization/i18n";
 import type { BackLayer } from "./back-navigation";
-import { hasEditorLeaveHandler } from "./editor-leave";
+import { afterHeldEditorLeave, hasEditorLeaveHandler, heldEditorLeaves } from "./editor-leave";
 
 /**
  * The shell docks the sidebar / right panel / tracker panel on a desktop-sized
@@ -53,9 +53,13 @@ async function requestSurfaceClose(close: () => void): Promise<boolean> {
     }
   }
 
+  const held = heldEditorLeaves();
   close();
-  // An editor's leave handler can hold the leave (its own unsaved-changes prompt): closed only once nothing is open.
-  return !useUIStore.getState().hasAnyDetailOpen();
+  const closed = () => !useUIStore.getState().hasAnyDetailOpen();
+  // An editor that saves itself holds the close until its save lands: report it then, and never if the save fails
+  // (the editor stays, so what the caller does after a close mustn't run).
+  if (heldEditorLeaves() !== held) return new Promise((resolve) => afterHeldEditorLeave(() => resolve(closed())));
+  return closed();
 }
 
 /** Closes the front-most surface the way the on-screen Back button does: one step back through the surfaces opened before it. */

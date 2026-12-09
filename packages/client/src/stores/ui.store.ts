@@ -3989,8 +3989,10 @@ export const useUIStore = create<UIState>()(
           }),
         revealChat: () => {
           if (!isEditorFloating(get(), isMobileShellViewport())) return get().closeAllDetails();
-          // The regex editor's own return (to the character or preset that opened it) goes too (CodeRabbit).
+          // Where the editor would go back to goes too: the regex editor's own return (to the character or preset
+          // that opened it) and a full-page library kept beside a card editor, so closing it shows this chat.
           set({
+            characterLibraryOpen: false,
             mainSurfaceHistory: [],
             detailReturnRightPanel: null,
             chatSettingsReturn: null,

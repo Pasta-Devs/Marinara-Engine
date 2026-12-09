@@ -118,6 +118,7 @@ import { EditorMoreMenu, EditorSaveButton } from "../ui/EditorHeader";
 import { EditorSection, EditorShell } from "../ui/EditorShell";
 import { EditorRevertButton, EditorSaveFailedBanner, EditorSaveStatus } from "../ui/EditorSaveState";
 import { useEditorSaveState } from "../../hooks/use-editor-save-state";
+import { useDismiss } from "../../hooks/use-dismiss";
 import { GameStoryBoundariesFields } from "../game/GameStoryBoundariesFields";
 
 // ── Tab definitions ──
@@ -1474,27 +1475,8 @@ function SectionsTab({
     }
   }, [presetId]);
 
-  useEffect(() => {
-    if (!showAddMenu) return;
-    const handlePointerDown = (event: PointerEvent) => {
-      const target = event.target as Node | null;
-      if (target && addMenuRef.current?.contains(target)) return;
-      setShowAddMenu(false);
-    };
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      // Claimed, so the Chat Settings window around the quick editor stays open.
-      event.preventDefault();
-      setShowAddMenu(false);
-    };
-
-    window.addEventListener("pointerdown", handlePointerDown, true);
-    window.addEventListener("keydown", handleKeyDown);
-    return () => {
-      window.removeEventListener("pointerdown", handlePointerDown, true);
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [showAddMenu]);
+  // Its Escape is claimed first, so the Chat Settings window or floating editor around it stays open.
+  useDismiss(addMenuRef, showAddMenu, () => setShowAddMenu(false));
 
   const dismissLorebookWarning = useCallback(() => {
     try {

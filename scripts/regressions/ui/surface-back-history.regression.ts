@@ -354,13 +354,17 @@ Object.defineProperty(globalThis, "localStorage", { configurable: true, value: s
     },
   });
   ui().setEditorDirty(true);
-  const closing = requestCloseAllSurfaces();
+  let reported: boolean | null = null;
+  const closing = requestCloseAllSurfaces().then((closed) => (reported = closed));
   await settle();
   assert.ok(heldAll, "the editor was asked to save");
   assert.equal(ui().characterDetailId, "C2", "the close waits for the editor");
   assert.equal(useDialogStore.getState().dialog, null, "no discard prompt for an editor that saves itself");
+  // Home and the top-bar drop act on the result, so it comes only once the save let the close through (#10447).
+  assert.equal(reported, null, "nothing reported while the save runs");
   (heldAll as () => void)();
   await closing;
+  assert.equal(reported, true, "reported closed once the editor proceeded");
   assert.equal(ui().hasAnyDetailOpen(), false, "closed once the editor proceeded");
   assert.equal(ui().mainSurfaceHistory.length, 0);
   unregisterAll();
