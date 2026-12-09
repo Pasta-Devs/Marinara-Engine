@@ -6,6 +6,7 @@ import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
 import { seedUIState } from "./ui-state-fixture.js";
 import { hideExistingItems } from "./connections-panel.js";
+import { openChatSettings } from "./chat-settings-tools.js";
 
 const APP_VERSION = (
   JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }
@@ -117,14 +118,14 @@ test("the Now row keeps the model's whole name, the footer holds the actions, an
         (el) => el.scrollWidth <= el.clientWidth && getComputedStyle(el).textOverflow !== "ellipsis",
       ),
     ).toBe(true);
-    // No pills beside the name, and line 2 no longer says "Now · this chat only".
+    // Only job pills beside the name (this model has none), no cost pill, and line 2 no longer says "this chat only".
     await expect(now.locator("[data-connection-badges]")).toHaveCount(0);
     await expect(now).not.toContainText("this chat only");
 
     const actions = menu.locator("[data-switcher-actions]");
     const followMain = actions.locator("[data-switcher-default]");
     await expect(followMain).toHaveAttribute("aria-pressed", "false");
-    await expect(actions.locator("[data-switcher-shuffle]")).toHaveCount(phone ? 1 : 0);
+    await expect(actions.locator("[data-switcher-shuffle]")).toHaveCount(1);
     await expect(actions.locator("[data-switcher-more]")).toBeVisible();
     await page.screenshot({ path: `${shots}/now-header-${testInfo.project.name}.png` });
 
@@ -135,9 +136,23 @@ test("the Now row keeps the model's whole name, the footer holds the actions, an
     const current = menu.locator('[data-switcher-pane-models] [aria-current="true"]').first();
     await expect(current).toBeVisible();
     await expect(current.locator("svg.lucide-check")).toHaveCount(0);
-    expect(
-      await current.evaluate((el) => getComputedStyle(el.closest(".mari-connection-model")!).backgroundColor),
-    ).not.toBe("rgba(0, 0, 0, 0)");
+    const rowLook = () =>
+      current.evaluate(async (el) => {
+        const row = el.closest<HTMLElement>(".mari-connection-model")!;
+        await Promise.all(row.getAnimations().map((animation) => animation.finished));
+        return {
+          background: getComputedStyle(row).backgroundColor,
+          weight: getComputedStyle(row.querySelector("[data-model-title]")!).fontWeight,
+        };
+      });
+    const look = await rowLook();
+    expect(look.background).not.toBe("rgba(0, 0, 0, 0)");
+    expect(look.weight).toBe("600");
+    // A pointer over the current row keeps its tint rather than swapping it for the grey hover.
+    if (!phone) {
+      await current.hover();
+      expect((await rowLook()).background).toBe(look.background);
+    }
     await expect(now).toBeVisible();
     await expect(actions).toBeVisible();
     await page.screenshot({ path: `${shots}/pane-${testInfo.project.name}.png` });
@@ -146,7 +161,9 @@ test("the Now row keeps the model's whole name, the footer holds the actions, an
     await actions.locator("[data-switcher-more]").click();
     const sheet = page.getByRole("menu");
     await expect(sheet.getByRole("menuitem", { name: "Add account" })).toBeVisible();
-    await expect(sheet.getByText("Group by folder")).toBeVisible();
+    // Group by changes the list of accounts, so it is offered only while that list shows: beside the pane on a wide
+    // host, and not on a phone, where the pane covers it.
+    await expect(sheet.getByText("Group by folder")).toHaveCount(phone ? 0 : 1);
     // A clean shot: wait out the menu's fade-in. On a wide host it opens above its button, not over it.
     await sheet.evaluate((el) => Promise.all(el.getAnimations().map((animation) => animation.finished)));
     if (!phone) {
@@ -166,6 +183,46 @@ test("the Now row keeps the model's whole name, the footer holds the actions, an
       .toBe(true);
     await expect(menu).toBeVisible();
 
+    // Escape (and Back on a phone) closes only More; the switcher stays open.
+    const more = actions.locator("[data-switcher-more]");
+    await more.click();
+    await expect(sheet).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(sheet).toHaveCount(0);
+    await expect(menu).toBeVisible();
+    // A press outside closes More and goes no further: on the Now row it would otherwise close the switcher.
+    await more.click();
+    await expect(sheet).toBeVisible();
+    const nowBox = (await now.boundingBox())!;
+    await page.mouse.click(nowBox.x + nowBox.width / 3, nowBox.y + nowBox.height / 2);
+    await expect(sheet).toHaveCount(0);
+    await expect(menu).toBeVisible();
+    if (phone) {
+      await more.click();
+      await expect(sheet).toBeVisible();
+      await page.goBack();
+      await expect(sheet).toHaveCount(0);
+      await expect(menu).toBeVisible();
+    }
+
+    // "Prices, plan badges and balances" asks first, in a dialog on top of the switcher; Not now changes nothing.
+    await more.click();
+    await sheet.getByText("Prices, plan badges and balances").click();
+    const confirm = page.getByRole("dialog").filter({ hasText: "Show prices, plan badges and balances?" });
+    const notNow = confirm.getByRole("button", { name: "Not now", exact: true });
+    await expect(notNow).toBeVisible();
+    await confirm.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)));
+    expect(
+      await notNow.evaluate((el) => {
+        const box = el.getBoundingClientRect();
+        return el.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+      }),
+    ).toBe(true);
+    await page.screenshot({ path: `${shots}/confirm-${testInfo.project.name}.png` });
+    await notNow.click();
+    await expect(confirm).toHaveCount(0);
+    await expect(menu).toBeVisible();
+
     // Follow Main: the chat drops its own pick; reopened, the button is pressed and line 2 names the job.
     await followMain.click();
     await expect(menu).toHaveCount(0);
@@ -182,8 +239,33 @@ test("the Now row keeps the model's whole name, the footer holds the actions, an
       "true",
     );
     await expect(menu.locator('[data-switcher-section="now"] [data-model-title]')).toHaveText(MAIN);
-    await expect(menu.locator('[data-switcher-section="now"]')).toContainText("Main ·");
+    await expect(menu.locator('[data-switcher-section="now"] [data-connection-badges]')).toHaveText("Main");
     await page.screenshot({ path: `${shots}/follows-main-${testInfo.project.name}.png` });
+
+    // Chat Settings hosts the same chooser: More works there too, and picking an item leaves the chooser open.
+    await page.keyboard.press("Escape");
+    await expect(menu).toHaveCount(0);
+    const settings = await openChatSettings(page);
+    const hideTips = settings.getByRole("button", { name: "Hide these tips for this chat" });
+    if (await hideTips.count()) await hideTips.click();
+    const field = settings.locator("[data-chat-settings-model-field]");
+    await field.scrollIntoViewIfNeeded();
+    await field.locator("button[aria-expanded]").click();
+    const fieldBack = field.locator("[data-switcher-back]");
+    if (await fieldBack.isVisible()) await fieldBack.click();
+    const fieldMore = field.locator("[data-switcher-actions] [data-switcher-more]");
+    await fieldMore.click();
+    await sheet.getByText("Group by folder").click();
+    const groupBy = () =>
+      page.evaluate(async () => {
+        const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+        return useUIStore.getState().connectionsGroupBy as string;
+      });
+    await expect.poll(groupBy).toBe("folder");
+    await expect(field.locator('[data-switcher-section="now"]')).toBeVisible();
+    await fieldMore.click();
+    await sheet.getByText("Group by account").click();
+    await expect.poll(groupBy).toBe("connection");
     expect(errors).toEqual([]);
   } finally {
     await cleanup();

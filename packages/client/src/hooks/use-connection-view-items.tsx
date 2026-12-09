@@ -2,9 +2,9 @@
 // switcher's ⋯, so both menus change the same settings and stay in step.
 import { BadgeDollarSign, Folder, Layers } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { useOutsideReads } from "../../hooks/use-connections";
-import { useUIStore } from "../../stores/ui.store";
-import type { MenuItem } from "../ui/Popover";
+import { useOutsideReads } from "./use-connections";
+import { useUIStore } from "../stores/ui.store";
+import type { MenuItem } from "../components/ui/Popover";
 
 /** Group by account / folder, then the cost badges and NanoGPT's plan badges, prices and balances. */
 export function useConnectionViewItems(): { groupBy: MenuItem[]; badges: MenuItem[] } {

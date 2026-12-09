@@ -40,7 +40,7 @@ import {
   type CachedCatalogFacts,
 } from "../../hooks/use-connections";
 import { useConnectionAccounts, useFeatureModels } from "../../hooks/use-connection-accounts";
-import { useConnectionViewItems } from "../connections/connection-view-items";
+import { useConnectionViewItems } from "../../hooks/use-connection-view-items";
 import { starAnchorOf, useHiddenModelIds, useModelStar } from "../../hooks/use-model-star";
 import { useDeviceSetup, type DeviceItem } from "../../hooks/use-device-setup";
 import { useBackDismiss } from "../../hooks/use-back-dismiss";

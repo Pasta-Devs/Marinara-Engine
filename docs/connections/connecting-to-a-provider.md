@@ -100,7 +100,7 @@ In **Model for**:
 
 ### When a feature needs a model
 
-A feature that cannot work without a kind of model shows a **Needs an image model** label (or video, audio, decision, or chat). You see it on the agent's card in the **Agents** panel, in **Chat Settings**, in the agent editor, and in the image and video windows. Click **Set up** next to it, then pick a model or click **Add account**. The label goes away once the job has a model.
+A feature that cannot work without a kind of model shows a **Needs an image model** label (or video, audio, decision, or chat). You see it on the agent's card in the **Agents** panel, in **Chat Settings**, in the agent editor, and in the image and video windows. Click **Set up** next to it, then pick a model, or open **More actions** at the bottom and click **Add account**. The label goes away once the job has a model.
 
 ## Testing an account
 
@@ -110,14 +110,14 @@ A feature that cannot work without a kind of model shows a **Needs an image mode
 
 A new chat uses your **Main** model. To give one chat a different model, click the model button in the chat input (the link icon, labeled with the current model), or use the **Model** field in **Chat Settings → Connection**. Both open **Model for this chat**:
 
-- **Now** shows the model the chat uses, with its jobs (such as **Main**) and its account under the name. It stays in view while an account or **Starred** is open.
+- **Now** shows the model the chat uses, with its jobs (such as **Main**) beside the whole name and its account under it. It stays in view while an account or **Starred** is open.
 - **Starred** lists your starred models, then **Recent** lists the last models you picked on this device. **Edit order** sets the order of **Starred** (see [Starred models](organizing-connections.md#starred-models)).
 - **Search models or paste an ID…** searches every account. With an account open, it searches that account only. Click **Search all accounts** to search the others.
 - Click an account to see its models: **Starred** first, then **Saved** (models you saved, with their own settings), then the rest. A long list starts folded behind **Browse all N models**. Click it to show every model.
 - The list of accounts follows **Group by account** / **Group by folder**. Grouped by folder, each account is listed under its folder.
 - The chooser opens where you left it on this device: **Starred**, an account or a folder.
 - In a long list, buttons such as **Claude**, **GPT** and **DeepSeek** show one model family at a time. **All** shows every model again. The search box ignores these buttons.
-- The row at the bottom has **Follow Main**, **Shuffle** and **More actions**. **Follow Main** clears the chat's own pick, and it looks pressed while the chat follows Main. **Shuffle** picks a different model each time. **More actions** has **Add account** and the view settings of the Connections panel's **⋯** menu: **Group by account** / **Group by folder**, **Show cost badges**, and **Prices, plan badges and balances**. A change there also changes the panel.
+- The row at the bottom has **Follow Main**, **Shuffle** and **More actions**. **Follow Main** clears the chat's own pick, and it looks pressed while the chat follows Main. **Shuffle** picks a different model each time. **More actions** has **Add account** and the view settings of the Connections panel's **⋯** menu: **Show cost badges**, **Prices, plan badges and balances** and, while the list of accounts is in view, **Group by account** / **Group by folder**. A change there also changes the panel.
 
 A pick changes only that chat. The message after a pick offers **Make it my Main model** and **Undo**. In Game Mode the field is labeled **Game Master model**.
 

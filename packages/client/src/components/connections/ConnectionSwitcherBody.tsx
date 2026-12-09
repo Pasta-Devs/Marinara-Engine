@@ -100,7 +100,7 @@ import { sortPanelFolders } from "../../lib/panel-sort";
 import { folderIndentStyle, folderPathLabel, folderTree, folderTreeRows } from "../../lib/folder-tree";
 import type { ConnectionModelRow } from "../../lib/connection-groups";
 import { menuAt, modelRoleLabels, type MenuAt } from "./ModelRow";
-import { useConnectionViewItems } from "./connection-view-items";
+import { useConnectionViewItems } from "../../hooks/use-connection-view-items";
 import { ContextMenu } from "../ui/ContextMenu";
 import type { MenuItem } from "../ui/Popover";
 import { ListFrame, ListHeading, ListStatus } from "./ListFrame";
@@ -264,7 +264,9 @@ export const ROW_CLASS =
   "relative flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs outline-none transition-colors hover:bg-foreground/10 focus-visible:bg-foreground/10 focus-visible:ring-1 focus-visible:ring-foreground/25 disabled:cursor-wait max-md:min-h-11 [@media(pointer:coarse)]:min-h-11";
 
 /** The current model's row: the connection screens' selection tint and a semibold name, beside the accent bar. */
-const CURRENT_ROW = "bg-[var(--mari-connection-tint)] [&_[data-model-title]]:font-semibold";
+// The hover background is repeated so a pointer over the row does not swap the tint for the grey hover.
+const CURRENT_ROW =
+  "bg-[var(--mari-connection-tint)] hover:bg-[var(--mari-connection-tint)] [&_[data-model-title]]:font-semibold";
 
 /** The footer's buttons: an icon and a short label each, sharing the row; a pressed one wears the selection tint. */
 const FOOTER_BUTTON =
@@ -1462,10 +1464,10 @@ export function ConnectionSwitcherBody({
         // The Now row's name may take two lines: many names differ only at their end ("… thinking low / max").
         wrapTitle={now}
         routeId={routeId}
-        // The Now row names its jobs in words before the account instead of pills beside the name; whether the host
-        // follows its default shows on the footer's pressed button.
-        subtitle={now ? [...roleLabels, entry.subtitle].filter(Boolean).join(" · ") : entry.subtitle}
-        roles={now ? [] : roleLabels}
+        // The Now row keeps its job pills (Main, Agents) like the list rows; the name wraps beside them. Whether the
+        // host follows its default shows on the footer's pressed button.
+        subtitle={entry.subtitle}
+        roles={roleLabels}
         status={
           rowStateOf
             ? { label: rowStateOf.label, state: rowStateOf.state, detail: rowStateOf.detail }
@@ -1588,12 +1590,15 @@ export function ConnectionSwitcherBody({
   // account and the Connections panel's view settings (the same settings, so both menus agree). Unlike the Now strip
   // it stays while a pane is open on a narrow host.
   const viewItems = useConnectionViewItems();
-  const [moreAt, setMoreAt] = useState<MenuAt | null>(null);
+  const [moreAt, setMoreAt] = useState<(MenuAt & { list: boolean }) | null>(null);
+  const accountsRef = useRef<HTMLDivElement | null>(null);
+  // Group by only changes the list of accounts, so it is offered while that list is on screen (a narrow host hides
+  // it behind an open pane, where Group by would change nothing you can see).
   const moreItems: MenuItem[] = [
     ...(onAdd
       ? [{ label: t("connections.switcher.addProvider"), icon: <Plus size="0.75rem" />, onSelect: onAdd }]
       : []),
-    ...viewItems.groupBy,
+    ...(moreAt?.list ? viewItems.groupBy : []),
     ...viewItems.badges,
   ];
   const pickDefault = () => {
@@ -1924,6 +1929,7 @@ export function ConnectionSwitcherBody({
 
   const leftPane = (
     <div
+      ref={accountsRef}
       data-switcher-accounts
       className={cn(
         "flex min-h-0 w-full flex-col @xl:w-[15.5rem] @xl:shrink-0 @xl:border-r @xl:border-foreground/10",
@@ -2438,7 +2444,13 @@ export function ConnectionSwitcherBody({
         aria-haspopup="menu"
         aria-expanded={!!moreAt}
         // Opens above the button: the footer sits at the bottom of its host.
-        onClick={(event) => setMoreAt({ ...menuAt(event), y: event.currentTarget.getBoundingClientRect().top })}
+        onClick={(event) =>
+          setMoreAt({
+            ...menuAt(event),
+            y: event.currentTarget.getBoundingClientRect().top,
+            list: (accountsRef.current?.getClientRects().length ?? 0) > 0,
+          })
+        }
         className={FOOTER_BUTTON}
       >
         <MoreHorizontal size="0.875rem" className="shrink-0" aria-hidden />
@@ -2452,6 +2464,10 @@ export function ConnectionSwitcherBody({
             y={moreAt.y}
             align="end"
             side="above"
+            // The switcher can sit inside Prof. Mari's omnibar, which is above the popover layer; one above hers
+            // works on every host, and the menu closes before anything it opens shows.
+            zIndex="calc(var(--mari-layer-omnibar) + 1)"
+            catchOutside
             items={moreItems}
             autoFocus={moreAt.keyboard}
             onClose={() => setMoreAt(null)}
