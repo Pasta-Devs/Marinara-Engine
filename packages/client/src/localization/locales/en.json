@@ -3308,6 +3308,7 @@
   "editor.sections.find": "Find a setting",
   "editor.sections.noMatch": "No setting matches that. Try another word.",
   "editor.sections.position": "{{current}} of {{total}}",
+  "editor.sections.tip": "{{name}} · <status>{{status}}</status>",
   "editor.status.done": "Done",
   "editor.status.empty": "Empty",
   "editor.status.needsName": "Needs a name",

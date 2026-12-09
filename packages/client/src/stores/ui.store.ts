@@ -36,6 +36,11 @@ import { deferEditorLeave } from "../lib/editor-leave";
 import { OMNIBAR_ASIDE_DELAY_MS } from "../lib/omnibar-aside-text";
 import { stageLegacyFeatureModels } from "../lib/legacy-feature-models";
 import { markOmnibarOpenStart } from "../lib/omnibar-open-timing";
+import {
+  MARI_COMPANION_WIDTH_DEFAULT_REM,
+  MARI_COMPANION_WIDTH_MAX_REM,
+  MARI_COMPANION_WIDTH_MIN_REM,
+} from "../lib/mari-companion-layout";
 import { readUIPersistence, UI_PERSISTENCE, UI_PERSISTENCE_HOST_COPY } from "../lib/ui-persistence";
 import { addApprovedRemoteImageUrl, normalizeApprovedRemoteImageUrls } from "../lib/remote-images";
 import { normalizeChatWidgetFont } from "../lib/font-family";
@@ -215,10 +220,8 @@ export function normalizeOmnibarWindowHeightRem(value: unknown): number | null {
     : null;
 }
 
-/** Companion panel width. The minimum lets her dock at 1440px with both sidebars open; her tabs still fit. */
-export const MARI_COMPANION_WIDTH_MIN_REM = 20;
-export const MARI_COMPANION_WIDTH_DEFAULT_REM = 24;
-export const MARI_COMPANION_WIDTH_MAX_REM = 32;
+// The companion's width bounds live with its layout (lib/mari-companion-layout), which a Node regression imports.
+export { MARI_COMPANION_WIDTH_MIN_REM, MARI_COMPANION_WIDTH_DEFAULT_REM, MARI_COMPANION_WIDTH_MAX_REM };
 
 export function normalizeMariCompanionWidthRem(value: unknown): number {
   return typeof value === "number" && Number.isFinite(value)

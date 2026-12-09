@@ -1072,21 +1072,21 @@ export function useCharacterCardActions({
           total: 5,
         });
       case "appearance":
-        return localizeUi(filled(extensions.appearance) ? "editor.status.written" : "editor.status.empty");
+        return filled(extensions.appearance)
+          ? localizeUi("editor.status.written")
+          : { text: localizeUi("editor.status.empty"), tone: "todo" as const };
       case "greetings":
         return filled(formData.first_mes, ...formData.alternate_greetings) || localizeUi("editor.status.none");
       case "onboarding":
         return switched((storedOnboarding as CharacterOnboarding | undefined)?.enabled === true);
       case "convo":
-        return localizeUi(
-          filled(
-            extensions.convoDisplayName,
-            extensions.aboutMe,
-            (extensions.convoBehavior as ConvoBehaviorConfig | undefined)?.instruction,
-          )
-            ? "editor.status.set"
-            : "editor.status.notSet",
-        );
+        return filled(
+          extensions.convoDisplayName,
+          extensions.aboutMe,
+          (extensions.convoBehavior as ConvoBehaviorConfig | undefined)?.instruction,
+        )
+          ? localizeUi("editor.status.set")
+          : { text: localizeUi("editor.status.notSet"), tone: "todo" as const };
       case "stats":
         return switched((extensions.rpgStats as RPGStatsConfig | undefined)?.enabled === true);
       case "advanced": {
