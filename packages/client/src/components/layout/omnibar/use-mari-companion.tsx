@@ -15,15 +15,12 @@ import {
   type ChatVisualViewportChangeDetail,
 } from "../../../hooks/use-visual-viewport-chat-bottom";
 import {
+  MARI_COMPANION_GAP_PX as GAP_PX,
   MARI_COMPANION_WIDTH_MAX_REM,
   MARI_COMPANION_WIDTH_MIN_REM,
-  normalizeMariCompanionWidthRem,
-  useUIStore,
-} from "../../../stores/ui.store";
-
-const GAP_PX = 12;
-/** The editor's field column keeps at least this much room; the panel stops growing first. */
-const MIN_COLUMN_REM = 24;
+  resolveMariCompanionLayout,
+} from "../../../lib/mari-companion-layout";
+import { normalizeMariCompanionWidthRem, useUIStore } from "../../../stores/ui.store";
 
 export type MariCompanionShape = "panel" | "sheet";
 export type MariSheetSnap = "peek" | "half" | "full";
@@ -47,7 +44,12 @@ export function revealWaitingField(): boolean {
 }
 
 const remPx = () => parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-const halfRem = (value: number) => Math.floor(value * 2) / 2;
+/** The section rail of an editor on EditorShell with two or more sections; her panel docks beside it. */
+// ponytail: RTL docks at the shell edge as before and never folds the rail; mirror the geometry to lift it.
+const railBodyOf = (root: HTMLElement) =>
+  getComputedStyle(root).direction === "rtl"
+    ? null
+    : root.closest<HTMLElement>(".mari-editor-body--sections:not([data-single])");
 
 /**
  * Where her companion panel would sit beside the open editor, in viewport px, or null when no editor has room for
@@ -61,12 +63,17 @@ export function mariCompanionDockRect(): { left: number; top: number; width: num
   const header = shell.querySelector<HTMLElement>(".mari-editor-header");
   const rem = remPx();
   const s = shell.getBoundingClientRect();
-  const fit = halfRem(Math.min(MARI_COMPANION_WIDTH_MAX_REM, (s.width - 3 * GAP_PX) / rem - MIN_COLUMN_REM));
-  if (fit < MARI_COMPANION_WIDTH_MIN_REM) return null;
-  const width = Math.max(MARI_COMPANION_WIDTH_MIN_REM, Math.min(ui.mariCompanionWidthRem, fit)) * rem;
+  const layout = resolveMariCompanionLayout({
+    shellLeft: s.left,
+    shellRight: s.right,
+    railLeft: railBodyOf(root)?.getBoundingClientRect().left ?? null,
+    rem,
+    widthRem: ui.mariCompanionWidthRem,
+  });
+  if (layout.maxRem < MARI_COMPANION_WIDTH_MIN_REM) return null;
   const top = (header?.getBoundingClientRect().bottom ?? s.top) + GAP_PX;
   const bottom = window.innerHeight - Math.max(GAP_PX, window.innerHeight - s.bottom + GAP_PX);
-  return { left: s.left + GAP_PX, top, width, height: Math.max(0, bottom - top) };
+  return { left: layout.left, top, width: layout.width, height: Math.max(0, bottom - top) };
 }
 
 /**
@@ -74,6 +81,8 @@ export function mariCompanionDockRect(): { left: number; top: number; width: num
  * and its shell has room for her panel plus a sane field column, her window becomes a solid panel
  * fixed at the left, 12px below the editor header bar. Only the editor's field column moves right,
  * as far as needed: shift = max(0, panelRight + gap - columnLeft); when room runs out it narrows.
+ * An editor with a section rail keeps it beside her; when that leaves no room the rail folds to icons
+ * (`data-mari-rail` on the editor body, see resolveMariCompanionLayout).
  * `available` shows the dock toggle; `active` is the companion layout itself.
  */
 export function useMariCompanion(mariSurface: boolean, panelRef: RefObject<HTMLElement | null>) {
@@ -182,6 +191,7 @@ export function useMariCompanion(mariSurface: boolean, panelRef: RefObject<HTMLE
     const shell = root.closest<HTMLElement>(".mari-editor-shell") ?? root;
     const header = shell.querySelector<HTMLElement>(".mari-editor-header");
     const column = root.querySelector<HTMLElement>(":scope > .mari-editor-content-inner");
+    const railBody = railBodyOf(root);
     // Static per editor; read once before any inline override.
     const columnMax = column ? parseFloat(getComputedStyle(column).maxWidth) || Infinity : Infinity;
     const rootStyle = getComputedStyle(root);
@@ -197,11 +207,22 @@ export function useMariCompanion(mariSurface: boolean, panelRef: RefObject<HTMLE
     const place = () => {
       const rem = remPx();
       const s = shell.getBoundingClientRect();
-      const fit = halfRem(Math.min(MARI_COMPANION_WIDTH_MAX_REM, (s.width - 3 * GAP_PX) / rem - MIN_COLUMN_REM));
-      setMaxRem(fit);
+      const layout = resolveMariCompanionLayout({
+        shellLeft: s.left,
+        shellRight: s.right,
+        railLeft: railBody?.getBoundingClientRect().left ?? null,
+        rem,
+        widthRem: widthRef.current,
+      });
+      setMaxRem(layout.maxRem);
       const panel = panelRef.current;
-      if (!active || !panel || fit < MARI_COMPANION_WIDTH_MIN_REM) return;
-      const width = Math.max(MARI_COMPANION_WIDTH_MIN_REM, Math.min(widthRef.current, fit)) * rem;
+      if (!active || !panel || layout.maxRem < MARI_COMPANION_WIDTH_MIN_REM) {
+        railBody?.removeAttribute("data-mari-rail");
+        return;
+      }
+      // Fold or unfold the rail before measuring the column: it moves the column's natural left.
+      if (railBody && layout.rail) railBody.dataset.mariRail = layout.rail;
+      const { width, left: panelLeft } = layout;
       const top = (header?.getBoundingClientRect().bottom ?? s.top) + GAP_PX;
       // The column is centered by margin-inline: auto, so its natural left follows from the root's content box.
       const box = root.getBoundingClientRect();
@@ -209,10 +230,10 @@ export function useMariCompanion(mariSurface: boolean, panelRef: RefObject<HTMLE
       const contentWidth = root.clientWidth - padLeft - padRight;
       const columnWidth = Math.min(columnMax, contentWidth);
       const naturalLeft = contentLeft + (contentWidth - columnWidth) / 2;
-      const shift = Math.max(0, Math.round(s.left + GAP_PX + width + GAP_PX - naturalLeft));
+      const shift = Math.max(0, Math.round(panelLeft + width + GAP_PX - naturalLeft));
 
       panel.style.setProperty("--mari-companion-top", `${top}px`);
-      panel.style.setProperty("--mari-companion-left", `${s.left + GAP_PX}px`);
+      panel.style.setProperty("--mari-companion-left", `${panelLeft}px`);
       panel.style.setProperty(
         "--mari-companion-bottom",
         `${Math.max(GAP_PX, window.innerHeight - s.bottom + GAP_PX)}px`,
@@ -233,6 +254,7 @@ export function useMariCompanion(mariSurface: boolean, panelRef: RefObject<HTMLE
     return () => {
       observer.disconnect();
       placeRef.current = () => {};
+      railBody?.removeAttribute("data-mari-rail");
       clearColumn();
     };
   }, [root, mariSurface, desktop, active, panelRef]);
@@ -268,10 +290,10 @@ export function MariCompanionResizeHandle({
     const handle = event.currentTarget;
     handle.setPointerCapture(event.pointerId);
     handle.dataset.dragging = "true";
-    const left = panel.getBoundingClientRect().left;
     let width = drawnRem;
     const onMove = (move: globalThis.PointerEvent) => {
-      width = clamp((move.clientX - left) / remPx());
+      // Her left edge moves when the rail folds or unfolds mid-drag, so read it afresh.
+      width = clamp((move.clientX - panel.getBoundingClientRect().left) / remPx());
       preview(width);
     };
     const onUp = () => {
