@@ -2510,6 +2510,10 @@ export const ChatSidebar = memo(function ChatSidebar() {
     );
   };
 
+  // The empty list has its own "+ New Game" button: the toolbar's "+ New" steps aside while it shows, so there is one
+  // (QC panel 7, p3-25).
+  const showEmptyListCta = displayChats.length === 0 && !isLoading && !chatsError;
+
   return (
     <nav
       ref={sidebarNavRef}
@@ -2655,16 +2659,18 @@ export const ChatSidebar = memo(function ChatSidebar() {
               >
                 <ArchiveRestore size="0.8125rem" />
               </button>
-              <button
-                onClick={handleNewChatFromTab}
-                disabled={createChat.isPending}
-                className="ov-new-pill"
-                title={t(`navigation.chatSidebar.new.${activeTab}`)}
-                aria-label={t(`navigation.chatSidebar.new.${activeTab}`)}
-              >
-                <Plus size="0.8125rem" aria-hidden="true" />
-                <span>{localize("New")}</span>
-              </button>
+              {showEmptyListCta ? null : (
+                <button
+                  onClick={handleNewChatFromTab}
+                  disabled={createChat.isPending}
+                  className="ov-new-pill"
+                  title={t(`navigation.chatSidebar.new.${activeTab}`)}
+                  aria-label={t(`navigation.chatSidebar.new.${activeTab}`)}
+                >
+                  <Plus size="0.8125rem" aria-hidden="true" />
+                  <span>{localize("New")}</span>
+                </button>
+              )}
             </>
           ) : null}
           {/* New layout on phones: the top bar's left button closes the list, as on desktop. */}
@@ -2876,7 +2882,7 @@ export const ChatSidebar = memo(function ChatSidebar() {
           >
             <TextSearch size="0.875rem" />
           </button>
-          {overhaulMobile ? (
+          {overhaulMobile && !showEmptyListCta ? (
             // "+ New" lives with the list's own tools, as on the Library pages (panel 3, PV7).
             <button
               type="button"
@@ -3164,7 +3170,7 @@ export const ChatSidebar = memo(function ChatSidebar() {
           />
         )}
 
-        {displayChats.length === 0 && !isLoading && !chatsError && (
+        {showEmptyListCta && (
           <div className="flex flex-col items-center gap-2 px-3 py-12 text-center">
             <div className="mari-chrome-accent-soft-tile mari-accent-animated animate-float flex h-12 w-12 items-center justify-center rounded-2xl">
               <ChatModeIcon mode={activeTab} size="1.25rem" />
