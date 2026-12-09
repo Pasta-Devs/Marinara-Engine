@@ -723,6 +723,17 @@ try {
       [energy, energy],
     )!;
     assert.deepEqual(duplicates.personaStats, [prior, second], "duplicate rows retain their own source maxima");
+    const lowerCase = { ...energy, name: "energy" };
+    const originalLocks = { [personaStatTrackerLockKey(energy, "value", 0)]: true };
+    const originalHidden = { [personaStatTrackerLockKey(energy, "max", 0)]: true };
+    const caseDistinct = regeneratedSwipeTrackerBase(
+      null,
+      { personaStats: [energy, lowerCase], fieldLocks: originalLocks, hiddenTrackerFields: originalHidden },
+      [energy, lowerCase],
+    )!;
+    assert.deepEqual(caseDistinct.personaStats, [energy, lowerCase]);
+    assert.deepEqual(caseDistinct.fieldLocks, originalLocks, "a second case-distinct bar cannot steal the first lock");
+    assert.deepEqual(caseDistinct.hiddenTrackerFields, originalHidden, "hidden fields stay on their source bar");
   }
 
   // ── #9697: the replaced swipe lends locked rows by id or name only, also to a list the start row lacks ──
