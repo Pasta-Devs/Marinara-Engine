@@ -12,6 +12,7 @@ import { toast } from "sonner";
 import { api, ApiError } from "../lib/api-client";
 import { shouldSuppressAutonomousMessages, toAutonomousPresenceStatus } from "../lib/user-status";
 import { useChatStore } from "../stores/chat.store";
+import { isChatOnScreen } from "../lib/chat-on-screen";
 import { useUIStore } from "../stores/ui.store";
 import { showLocalMessageNotification, showNativeMessageNotification } from "../lib/local-notifications";
 import { playConfiguredNotificationPing } from "../lib/notification-sound";
@@ -144,7 +145,8 @@ export function useBackgroundAutonomousPolling() {
       // Client-side exclusions the server can't know: the open chat and
       // chats we're already generating for.
       const backgroundChats = candidateChats.filter((chat) => {
-        if (chat.id === activeChatId) return false;
+        // A chat on screen (the open one, or the one in the split pane) gets no background notice (QC7 p11-17).
+        if (chat.id === activeChatId || isChatOnScreen(chat.id)) return false;
         if (generatingForRef.current.has(chat.id)) return false;
         return true;
       });
