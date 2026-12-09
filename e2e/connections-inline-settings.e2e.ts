@@ -153,6 +153,9 @@ test("Job settings open in a window and retain inherited Main without changing f
     await queryClient.invalidateQueries({ queryKey: ["connections"] });
   });
   await agents.click();
+  // The picker reopens where it was left (#10468): a phone closed from the list shows the list, so open Starred.
+  const starredPane = dialog.locator('[data-switcher-pane="starred"]');
+  if (await starredPane.isVisible()) await starredPane.click();
   await expect(dialog.locator('[data-switcher-section="starred"] [data-switcher-entry="inline-main"]')).toBeVisible();
   await closePicker();
   await agents.click();

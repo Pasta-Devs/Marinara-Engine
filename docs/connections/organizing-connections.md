@@ -54,6 +54,8 @@ To star a model, click its star in the account's **Add model** list, or choose *
 
 To unstar a model, click its star again. Marinara removes the model and shows **Undo** for a few seconds. The model stays, without its star, when a chat uses it, it has a role in **Jobs**, it has its own settings, or it is the last model of its account. The message names the reason.
 
+To change the order, click **Edit order** beside **Starred** in a model picker, then drag a model by its grip. Models from different accounts can be mixed in any order. With the keyboard, focus a grip and press **Alt + Up** or **Alt + Down**. Click **Done** when you finish. While you edit the order, clicking a model does not pick it. The order is saved with your other settings, so every device shows the same order. An account's own **Starred** list uses it too. A model you star later goes to the end.
+
 ## Model actions
 
 Click **⋯** on a model row:

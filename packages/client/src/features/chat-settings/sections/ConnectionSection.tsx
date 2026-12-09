@@ -176,6 +176,7 @@ export function ConnectionSection({
               className="mt-2 flex h-[min(28rem,65dvh)] flex-col overflow-hidden rounded-lg bg-[var(--card)] ring-1 ring-foreground/10 [--mari-chat-existing-bg:var(--card)]"
             >
               <ConnectionSwitcherBody
+                rememberAs="chat-settings"
                 onAdd={() => openAddConnection()}
                 current={chatPick.current}
                 onApply={chatPick.apply}

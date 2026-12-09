@@ -1013,6 +1013,7 @@ export function JobPickerWindow({ job, onClose }: { job: Job; onClose: () => voi
       open
       onOpenChange={(open) => !open && onClose()}
       job={t(jobLabelKey(job))}
+      jobKey={job.key as JobKey}
       showJobSettings={job.key === "vision"}
       {...model}
     />

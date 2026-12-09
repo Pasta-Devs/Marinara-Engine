@@ -524,6 +524,24 @@ function normalizePanelText(value: unknown) {
   return typeof value === "string" ? value : "";
 }
 
+export type SwitcherPaneMemory = { pane: string; drilled: boolean };
+
+/** Starred order keys hold a newline between account and model, which the panel-array trim would keep anyway. */
+function normalizeStarredModelOrder(value: unknown) {
+  if (!Array.isArray(value)) return [];
+  return [...new Set(value.filter((item): item is string => typeof item === "string" && item.includes("\n")))];
+}
+
+function normalizeSwitcherPanes(value: unknown): Record<string, SwitcherPaneMemory> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  return Object.fromEntries(
+    Object.entries(value as Record<string, unknown>).flatMap(([place, memory]) => {
+      const { pane, drilled } = (memory ?? {}) as Partial<SwitcherPaneMemory>;
+      return typeof pane === "string" && pane ? [[place, { pane, drilled: drilled !== false }]] : [];
+    }),
+  );
+}
+
 function normalizePanelStringArray(value: unknown) {
   if (!Array.isArray(value)) return [];
   return Array.from(
@@ -1407,6 +1425,10 @@ export interface UIState {
   connectionsCollapsed: string[];
   /** Account models picked in the model chooser on this device, newest first, for its Recent list. */
   recentModelPicks: RecentModelPick[];
+  /** The Quick Switcher's Starred order across accounts (`starOrderKey`s, #10468); synced, so every device agrees. */
+  starredModelOrder: string[];
+  /** The pane each model picker last showed on this device, by place (#10468): Starred, an account or a folder. */
+  switcherPanes: Record<string, SwitcherPaneMemory>;
   /** Model rows show what a model costs ("Included", "2x", "Free"). */
   showCostBadges: boolean;
   /** The Connections list and quick picker group Models by Connection or by the user's folders. */
@@ -1885,6 +1907,8 @@ export interface UIState {
   dismissConnectionsUpgradeNote: () => void;
   toggleConnectionCollapsed: (id: string) => void;
   rememberModelPick: (pick: RecentModelPick) => void;
+  setStarredModelOrder: (keys: string[]) => void;
+  rememberSwitcherPane: (place: string, memory: SwitcherPaneMemory) => void;
   setShowCostBadges: (v: boolean) => void;
   setConnectionsGroupBy: (v: "connection" | "folder") => void;
   dismissChatSettingsMoveTip: () => void;
@@ -2303,6 +2327,7 @@ export function pickSyncedSettings(state: UIState) {
     linkApiBannerDismissed: state.linkApiBannerDismissed,
     connectionsUpgradeNoteDismissed: state.connectionsUpgradeNoteDismissed,
     connectionsCollapsed: state.connectionsCollapsed,
+    starredModelOrder: state.starredModelOrder,
     showCostBadges: state.showCostBadges,
     connectionsGroupBy: state.connectionsGroupBy,
     connectionsPanelTab: state.connectionsPanelTab,
@@ -2949,8 +2974,10 @@ export function pickPersistedUIState(current: UIState) {
     linkApiBannerDismissed: state.linkApiBannerDismissed,
     connectionsUpgradeNoteDismissed: state.connectionsUpgradeNoteDismissed,
     connectionsCollapsed: state.connectionsCollapsed,
-    // This device only: pickSyncedSettings leaves it out.
+    starredModelOrder: state.starredModelOrder,
+    // This device only: pickSyncedSettings leaves them out.
     recentModelPicks: state.recentModelPicks,
+    switcherPanes: state.switcherPanes,
     showCostBadges: state.showCostBadges,
     connectionsGroupBy: state.connectionsGroupBy,
     connectionsPanelTab: state.connectionsPanelTab,
@@ -3357,6 +3384,8 @@ export const useUIStore = create<UIState>()(
         connectionsUpgradeNoteDismissed: false,
         connectionsCollapsed: [],
         recentModelPicks: [],
+        starredModelOrder: [],
+        switcherPanes: {},
         showCostBadges: true,
         connectionsGroupBy: "connection",
         connectionsPanelTab: "accounts" as ConnectionsPanelTab,
@@ -4552,6 +4581,9 @@ export const useUIStore = create<UIState>()(
           })),
         rememberModelPick: (pick) =>
           set((state) => ({ recentModelPicks: addRecentModelPick(state.recentModelPicks, pick) })),
+        setStarredModelOrder: (keys) => set({ starredModelOrder: normalizeStarredModelOrder(keys) }),
+        rememberSwitcherPane: (place, memory) =>
+          set((state) => ({ switcherPanes: { ...state.switcherPanes, [place]: memory } })),
         setShowCostBadges: (v) => set({ showCostBadges: v }),
         setConnectionsGroupBy: (v) => set({ connectionsGroupBy: v }),
         setConnectionsPanelTab: (tab) =>
@@ -5340,6 +5372,8 @@ export const useUIStore = create<UIState>()(
           recentModelPicks: Array.isArray(persisted.recentModelPicks)
             ? addRecentModelPick(persisted.recentModelPicks)
             : [],
+          starredModelOrder: normalizeStarredModelOrder(persisted.starredModelOrder),
+          switcherPanes: normalizeSwitcherPanes(persisted.switcherPanes),
           connectionTestFailures:
             persisted.connectionTestFailures && typeof persisted.connectionTestFailures === "object"
               ? Object.fromEntries(
