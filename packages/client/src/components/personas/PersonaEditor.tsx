@@ -109,6 +109,7 @@ import {
 } from "lucide-react";
 import type { AvatarCrop } from "@marinara-engine/shared";
 import {
+  bumpCardVersion,
   cardFromPersona,
   defaultPersonaBars,
   independentCardFields,
@@ -189,7 +190,7 @@ import { formFieldValue } from "../../lib/mari-editor-fields";
 import { useMariCompanionEditor, useMariEditorFields } from "../../hooks/use-mari-editor-fields";
 import { MariFieldReview, MariFieldReviewProvider, useMariFieldReview } from "../characters/MariFieldReview";
 import { useEditorSections } from "../../hooks/use-editor-sections";
-import { useEditorLeaveSave } from "../../hooks/use-editor-leave-save";
+import { useEditorLeaveSave, useEditorSaveVersionShortcut } from "../../hooks/use-editor-leave-save";
 import { useMoveCard } from "../../hooks/use-move-card";
 import { LazyEditorSection } from "../ui/LazyEditorSection";
 import { leaveWithoutSaving } from "../../lib/editor-leave";
@@ -197,7 +198,7 @@ import { isOverhaulLook, useOverhaulLook } from "../../stores/overhaul.store";
 import { AddFieldChips, EditorRail } from "../overhaul/EditorRail";
 import { CardInspector } from "../overhaul/ultrawide/CardInspector";
 import { CardTokenTotal } from "../overhaul/CardTokenTotal";
-import { OvEditorHead } from "../overhaul/EditorChrome";
+import { OvEditorHead, saveVersionLabels } from "../overhaul/EditorChrome";
 import { MariContextChip } from "../chat/MariContextChip";
 import { CopyIdLine } from "../overhaul/CopyIdLine";
 import { GameModeSheet } from "../overhaul/GameModeSheet";
@@ -1680,12 +1681,17 @@ export function PersonaEditor() {
   );
 
   /** Resolves true when the save landed and no later draft change is still unsaved. */
-  // `bumpVersion`: only the Save button (and the save offered on leaving) raises the version number.
+  // `bumpVersion`: Save version (Ctrl+Shift+S, or the ⌄ beside Save), the one save that raises the version number.
+  // Save, the save offered on leaving and a save before a Mari change keep it (QC panel 6, p3-06/p6-13).
   const savePersonaDraft = useCallback(
     async (bumpVersion: boolean) => {
-      const draft = formDataRef.current;
+      let draft = formDataRef.current;
       const baseline = baselineFormRef.current;
       if (!personaId || !draft || !baseline) return false;
+      const label = (version: string) => version.trim() || "1.0";
+      // A number typed in the Version field and not saved yet is the one Save version raises.
+      const typedVersion = bumpVersion && label(draft.personaVersion) !== label(baseline.personaVersion);
+      if (typedVersion) draft = { ...draft, personaVersion: bumpCardVersion(label(draft.personaVersion)) };
       // Rejected locally: an empty name never reaches the network and the draft is kept.
       if (!draft.name.trim()) {
         toast.error(localizeUi("ui.personas.personaeditor.nameIsRequired"));
@@ -1693,7 +1699,7 @@ export function PersonaEditor() {
       }
 
       const submittedFields = personaFieldsDifferingFromBaseline(draft, baseline);
-      if (submittedFields.length === 0) return true;
+      if (submittedFields.length === 0 && !bumpVersion) return true;
 
       const saveToken = beginMutation("save");
       if (!saveToken) return false;
@@ -1709,7 +1715,7 @@ export function PersonaEditor() {
           () =>
             updatePersona.mutateAsync({
               id: savedPersonaId,
-              ...(bumpVersion && { bumpVersion: true }),
+              ...(bumpVersion && !typedVersion && { bumpVersion: true }),
               ...pickPersonaUpdateFields(draft, submittedFields),
             }),
           (authoritativePersona) => {
@@ -1745,7 +1751,8 @@ export function PersonaEditor() {
       updatePersona,
     ],
   );
-  const handleSave = useCallback(() => savePersonaDraft(true), [savePersonaDraft]);
+  const handleSave = useCallback(() => savePersonaDraft(false), [savePersonaDraft]);
+  const handleSaveVersion = useCallback(() => savePersonaDraft(true), [savePersonaDraft]);
 
   /**
    * Replace the Persona avatar from an already-read data URL. The caller owns the
@@ -2093,6 +2100,7 @@ export function PersonaEditor() {
   }, [closeDetail]);
 
   // Unsaved edits survive a reload, as in the Character editor (user panel 3, PN2).
+  useEditorSaveVersionShortcut(handleSaveVersion, mutationBusy, !personaId || !formData?.versioningEnabled);
   useEditorLeaveSave(`personaDetailId:${personaId}`, dirty, handleSave, mutationBusy, {
     ready: !!formData && !!baselineForm && loadedPersonaIdRef.current === personaId,
     name: formData?.name,
@@ -2308,7 +2316,14 @@ export function PersonaEditor() {
       onTitleChange={(value) => updateField("name", value)}
       titlePlaceholder={localizeUi("ui.personas.personaeditor.personaName")}
       meta={<CardTokenTotal kind="persona" data={formData as unknown as Record<string, unknown>} />}
-      save={{ dirty, onSave: handleSave, disabled: saveDisabled }}
+      save={{
+        dirty,
+        onSave: handleSave,
+        disabled: saveDisabled,
+        version: formData.versioningEnabled
+          ? saveVersionLabels(formData.personaVersion, handleSaveVersion, mutationBusy)
+          : undefined,
+      }}
       menu={headerMenuItems.map((item) => ({
         label: item.label,
         icon: item.icon,
@@ -4248,7 +4263,7 @@ function PersonaMetadataTab({
               }}
               label={localizeUi("ui.cardversionhistory.automaticVersioning")}
               labelPosition="end"
-              title={localizeUi("ui.cardversionhistory.automaticVersioningDescription")}
+              title={localizeUi("ui.cardversionhistory.versionHistoryDescription")}
               className="min-h-11 gap-2 rounded-md px-1 py-0"
               labelClassName="text-xs font-medium text-[var(--muted-foreground)]"
             />

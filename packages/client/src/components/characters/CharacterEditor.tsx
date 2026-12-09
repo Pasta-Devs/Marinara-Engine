@@ -213,6 +213,7 @@ import {
   hasBakedGreetingImages,
   restoreBakedGreetingImages,
   splitCharacterDescription,
+  bumpCardVersion,
   type DescriptionSplitResult,
   type WeekSchedule,
 } from "@marinara-engine/shared";
@@ -241,7 +242,7 @@ import { ContextMenu, type ContextMenuItem } from "../ui/ContextMenu";
 import { CardExportDialog } from "./CardExportDialog";
 import { useEditorSections } from "../../hooks/use-editor-sections";
 import { useMariCompanionEditor, useMariEditorFields } from "../../hooks/use-mari-editor-fields";
-import { useEditorLeaveSave } from "../../hooks/use-editor-leave-save";
+import { useEditorLeaveSave, useEditorSaveVersionShortcut } from "../../hooks/use-editor-leave-save";
 import { useMoveCard } from "../../hooks/use-move-card";
 import { LazyEditorSection } from "../ui/LazyEditorSection";
 import { leaveWithoutSaving } from "../../lib/editor-leave";
@@ -302,7 +303,7 @@ import { ClassicCardSection } from "../overhaul/ClassicCardSection";
 import { AddFieldChips, EditorRail } from "../overhaul/EditorRail";
 import { CardInspector } from "../overhaul/ultrawide/CardInspector";
 import { CardTokenTotal } from "../overhaul/CardTokenTotal";
-import { OvEditorHead } from "../overhaul/EditorChrome";
+import { OvEditorHead, saveVersionLabels } from "../overhaul/EditorChrome";
 import { CopyIdLine } from "../overhaul/CopyIdLine";
 import { openLibrarySection } from "../overhaul/library-navigation";
 import { CharacterChatButton } from "../overhaul/CharacterChatButton";
@@ -1122,8 +1123,18 @@ export function CharacterEditor() {
     setAvatarUploading(false);
   }, []);
 
-  // The Save button (and the save offered on leaving) is the deliberate save that raises the version number.
-  const handleSave = () => saveCard(formDataRef.current, undefined, { bumpVersion: true });
+  // Save (Ctrl+S, and the save offered on leaving or before an export) keeps the card's version number; only Save
+  // version (Ctrl+Shift+S, or the ⌄ beside Save) raises it (QC panel 6, p3-06/p6-13).
+  const handleSave = () => saveCard(formDataRef.current);
+  const handleSaveVersion = () => {
+    const data = formDataRef.current;
+    const label = (version: string | undefined) => version?.trim() || "1.0";
+    // A number typed in the Version field and not saved yet is the one Save version raises.
+    if (data && label(data.character_version) !== label(loadedDataRef.current?.character_version)) {
+      return saveCard({ ...data, character_version: bumpCardVersion(label(data.character_version)) });
+    }
+    return saveCard(data, undefined, { bumpVersion: true });
+  };
   // A Keep or pre-send can outlast a render while it waits for the first PATCH.
   const latestSave = useRef<(() => Promise<boolean>) | null>(null);
   useLayoutEffect(() => {
@@ -1200,6 +1211,12 @@ export function CharacterEditor() {
     );
   };
 
+  const versioningOn = formData?.extensions.versioningEnabled !== false;
+  useEditorSaveVersionShortcut(
+    handleSaveVersion,
+    saving || updateSheet.isPending || avatarUploading || lorebookEmbedding,
+    !characterId || !versioningOn,
+  );
   useEditorLeaveSave(
     `characterDetailId:${characterId}`,
     dirty,
@@ -1835,7 +1852,18 @@ export function CharacterEditor() {
           </>
         ) : null
       }
-      save={{ dirty, onSave: handleSave, disabled: saveDisabled }}
+      save={{
+        dirty,
+        onSave: handleSave,
+        disabled: saveDisabled,
+        version: versioningOn
+          ? saveVersionLabels(
+              formData.character_version,
+              handleSaveVersion,
+              unreadableOnboarding || saving || updateSheet.isPending || avatarUploading || lorebookEmbedding,
+            )
+          : undefined,
+      }}
       menu={[
         {
           label: favoriteLabel,
@@ -3508,7 +3536,7 @@ function MetadataTab({
               }}
               label={localizeUi("ui.cardversionhistory.automaticVersioning")}
               labelPosition="end"
-              title={localizeUi("ui.cardversionhistory.automaticVersioningDescription")}
+              title={localizeUi("ui.cardversionhistory.versionHistoryDescription")}
               className="min-h-11 gap-2 rounded-md px-1 py-0"
               labelClassName="text-xs font-medium text-[var(--muted-foreground)]"
             />

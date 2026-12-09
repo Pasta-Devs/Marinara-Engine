@@ -200,6 +200,8 @@ export const KEYBOARD_SHORTCUT_GROUPS: readonly KeyboardShortcutGroup[] = [
       { keys: [["Esc"], ["Tab"]], labelKey: "shortcuts.editors.leaveBox", sequence: true },
       // useEditorSaveShortcut (every editor) and FileEditorModal
       { keys: [["Mod", "S"]], labelKey: "shortcuts.editors.save" },
+      // useEditorSaveVersionShortcut (CharacterEditor, PersonaEditor): Save version
+      { keys: [["Mod", "Shift", "S"]], labelKey: "shortcuts.editors.saveVersion" },
       // GameAssetsBrowserView
       { keys: [["Mod", "A"]], labelKey: "shortcuts.editors.selectAllAssets" },
       { keys: [["Esc"]], labelKey: "shortcuts.editors.clearAssetSelection" },

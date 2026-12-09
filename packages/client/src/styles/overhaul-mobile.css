@@ -6827,3 +6827,44 @@
     max-width: 14rem;
   }
 }
+
+/* Phones and tablets: Save and its ⌄ stay one pill (the phone Save rule above rounds every Save button), and the ⌄
+   menu drops down from it like the editor's ⋯ instead of a bottom sheet (QC panel 6, p3-06/p6-13). */
+:root[data-overhaul="mobile"] .ov-savesplit > .ov-savebtn:first-child:not(#ovm-x):not(#ovm-y):not(#ovm-z) {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+:root[data-overhaul="mobile"] .ov-savesplit > .ov-savesplit__more:not(#ovm-x):not(#ovm-y):not(#ovm-z) {
+  width: 2.75rem;
+  min-width: 2.75rem;
+  padding: 0;
+  justify-content: center;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+:root[data-overhaul="mobile"][dir="rtl"] .ov-savesplit > .ov-savebtn:first-child:not(#ovm-x):not(#ovm-y):not(#ovm-z) {
+  border-radius: 0 999px 999px 0;
+}
+:root[data-overhaul="mobile"][dir="rtl"] .ov-savesplit > .ov-savesplit__more:not(#ovm-x):not(#ovm-y):not(#ovm-z) {
+  border-radius: 999px 0 0 999px;
+}
+:root[data-overhaul="mobile"] .ov-savesplit > .ov-menu:not(#ovm-x) {
+  position: absolute;
+  top: calc(100% + 0.375rem);
+  right: 0;
+  bottom: auto;
+  left: auto;
+  width: max-content;
+  max-width: calc(100vw - 1.5rem);
+  border-radius: 0.875rem;
+  box-shadow: 0 12px 30px -16px rgb(0 0 0 / 0.7);
+}
+:root[data-overhaul="mobile"] .ov-savesplit > .ov-menu:not(#ovm-x)::before {
+  content: none;
+}
+/* While the header's ⋯ or Save ⌄ menu is open, the header sits above the sticky rail below it (both had z-index 6,
+   so the rail, later in the page, covered the menu's lower rows on phones). */
+:root[data-overhaul="mobile"] .ov-edhead--m:has(:is(.ov-menu-wrap, .ov-savesplit) > .ov-menu) {
+  position: relative;
+  z-index: 7;
+}

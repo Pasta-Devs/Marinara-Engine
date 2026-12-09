@@ -51,7 +51,8 @@ In **Manual order**, drag a row, or press <kbd>Alt</kbd>+<kbd>Up</kbd> or <kbd>A
 
 The Persona Editor opens as a page in its own tab. The path at the top reads **Library › Personas ›** and the persona's name; click **Personas** to go back to the list. The top of the page has:
 
-- **Save**. It reads **Saved** when there is nothing to save, and **Unsaved changes** with a **Save** button after you change something. <kbd>Ctrl</kbd>+<kbd>S</kbd> (<kbd>Cmd</kbd>+<kbd>S</kbd> on a Mac) saves too.
+- **Save**. It reads **Saved** when there is nothing to save, and **Unsaved changes** with a **Save** button after you change something. <kbd>Ctrl</kbd>+<kbd>S</kbd> (<kbd>Cmd</kbd>+<kbd>S</kbd> on a Mac) saves too. **Save** keeps the persona's version number.
+- **Save version**. The arrow beside **Save** opens **Save** and **Save version**, which raises the version number one step (1.0 → 1.1), as in the [Character Editor](creating-and-editing-characters.md). <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> (<kbd>Shift</kbd>+<kbd>Cmd</kbd>+<kbd>S</kbd> on a Mac) does the same.
 - The **⋯** (**More actions**) menu, with **Ask Professor Mari**, **Export persona**, **Move to Characters**, **Add persona as character**, **Duplicate persona** and **Delete persona**.
 
 On the left are the avatar (**Add a picture** and **Upload**; with an image-generation connection set up, a wand button generates one too), a title or comment field for a short label such as `Modern AU version`, tags, **Ask Professor Mari** and **Help me fill this**.

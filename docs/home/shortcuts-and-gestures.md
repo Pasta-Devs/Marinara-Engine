@@ -81,6 +81,7 @@ The tab keys use <kbd>Alt</kbd>+<kbd>Shift</kbd> because browsers keep <kbd>Ctrl
 | Shortcut                                                 | What it does                                                           |
 | -------------------------------------------------------- | ---------------------------------------------------------------------- |
 | <kbd>Ctrl</kbd>+<kbd>S</kbd>                             | Save the open editor                                                   |
+| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd>             | Save version: save the character or persona and raise its version      |
 | <kbd>Tab</kbd> / <kbd>Shift</kbd>+<kbd>Tab</kbd>         | Indent or outdent in prompt and file editors                           |
 | <kbd>Esc</kbd>, then <kbd>Tab</kbd>                      | Leave a prompt box                                                     |
 | <kbd>Ctrl</kbd>+<kbd>A</kbd> / <kbd>Esc</kbd>            | Select all / clear the selection in the Game Assets browser            |
