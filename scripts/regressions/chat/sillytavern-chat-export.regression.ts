@@ -69,6 +69,27 @@ try {
     note_role: 0,
   });
   assert.deepEqual(sillyTavernAuthorsNoteKeys({}), {});
+  // Frequency and role set here go out in SillyTavern's keys.
+  assert.deepEqual(
+    sillyTavernAuthorsNoteKeys({
+      authorNotes: "Hi",
+      authorNotesDepth: 2,
+      authorNotesInterval: 5,
+      authorNotesRole: "assistant",
+    }),
+    { note_prompt: "Hi", note_depth: 2, note_interval: 5, note_position: 1, note_role: 2 },
+  );
+  // A chat imported before this kept SillyTavern's frequency and role aside; they still go back.
+  const legacy = { prompt: "Old.", depth: 4, interval: 2, position: 1, role: 1 };
+  assert.deepEqual(
+    sillyTavernAuthorsNoteKeys({ authorNotes: "Old.", authorNotesDepth: 3, sillyTavernAuthorsNote: legacy }),
+    { note_prompt: "Old.", note_depth: 3, note_interval: 2, note_position: 1, note_role: 1 },
+  );
+  assert.equal(
+    sillyTavernAuthorsNoteKeys({ sillyTavernAuthorsNote: { ...legacy, interval: 0 } }).note_interval,
+    0,
+    "an older import's turned-off note stays off",
+  );
 
   console.info("sillytavern-chat-export: ok");
 } finally {

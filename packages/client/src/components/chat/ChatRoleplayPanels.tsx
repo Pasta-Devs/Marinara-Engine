@@ -12,6 +12,7 @@ import { useUIStore } from "../../stores/ui.store";
 import { NEUTRAL_PANEL_SUBTITLE } from "../ui/neutral-surface-styles";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { MacroTextarea } from "../ui/MacroTextarea";
+import { Select } from "../ui/Select";
 import { Spinner } from "../ui/Spinner";
 
 type LorebookEntryStatus = "normal" | "constant" | "selective";
@@ -424,12 +425,29 @@ export function ActiveLorebookEntriesContent({ chatId }: { chatId: string }) {
   );
 }
 
+type AuthorNotesRole = "system" | "user" | "assistant";
+
+const AUTHOR_NOTES_NUMBER_FIELD =
+  "mari-chrome-field mari-chrome-field--compact w-14 !rounded-md px-2 py-0.5 text-center text-[0.625rem] [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none";
+
+function authorNotesInterval(value: unknown): number {
+  return typeof value === "number" && Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 1;
+}
+
 /** Author's Notes for one chat (a Chat Settings drawer). */
 export function AuthorNotesPanel({ chatId, chatMeta }: { chatId: string; chatMeta: Record<string, any> }) {
   const { t: localizeUi } = useUiTranslation();
   const [notes, setNotes] = useState((chatMeta.authorNotes as string) ?? "");
   const [depthStr, setDepthStr] = useState(String((chatMeta.authorNotesDepth as number) ?? 4));
   const updateMeta = useUpdateChatMetadata({ serialize: true });
+  // Every N of the person's messages (1 = every message, 0 = off) and the role it is sent as.
+  const savedInterval = authorNotesInterval(chatMeta.authorNotesInterval);
+  const [intervalStr, setIntervalStr] = useState(String(savedInterval));
+  useEffect(() => setIntervalStr(String(savedInterval)), [chatId, savedInterval]);
+  const role: AuthorNotesRole =
+    chatMeta.authorNotesRole === "user" || chatMeta.authorNotesRole === "assistant"
+      ? chatMeta.authorNotesRole
+      : "system";
 
   const initialBaseline = {
     notes: (chatMeta.authorNotes as string) ?? "",
@@ -496,22 +514,60 @@ export function AuthorNotesPanel({ chatId, chatMeta }: { chatId: string; chatMet
         ariaLabel={localizeUi("ui.chat.authornotespanel.authorSNotes")}
         wrapperClassName="mari-author-notes-field flex min-w-0 flex-auto flex-col"
         tokenCountFooter={
-          <div className="flex items-center gap-2">
-            <span className="shrink-0 text-[0.625rem] text-[var(--muted-foreground)]">
-              {localizeUi("ui.chat.authornotespanel.injectionDepth")}
-            </span>
-            <input
-              type="text"
-              inputMode="numeric"
-              value={depthStr}
-              onChange={(e) => setDepthStr(e.target.value.replace(/[^0-9]/g, ""))}
-              onBlur={() => {
-                const nextDepth = Math.max(0, parseInt(depthStr, 10) || 0);
-                setDepthStr(String(nextDepth));
-                updateMeta.mutate({ id: chatId, authorNotes: notes, authorNotesDepth: nextDepth });
-              }}
-              className="mari-chrome-field mari-chrome-field--compact w-14 !rounded-md px-2 py-0.5 text-center text-[0.625rem] [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-            />
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <label className="flex items-center gap-2">
+              <span className="shrink-0 text-[0.625rem] text-[var(--muted-foreground)]">
+                {localizeUi("ui.chat.authornotespanel.injectionDepth")}
+              </span>
+              <input
+                type="text"
+                inputMode="numeric"
+                value={depthStr}
+                onChange={(e) => setDepthStr(e.target.value.replace(/[^0-9]/g, ""))}
+                onBlur={() => {
+                  const nextDepth = Math.max(0, parseInt(depthStr, 10) || 0);
+                  setDepthStr(String(nextDepth));
+                  updateMeta.mutate({ id: chatId, authorNotes: notes, authorNotesDepth: nextDepth });
+                }}
+                className={AUTHOR_NOTES_NUMBER_FIELD}
+              />
+            </label>
+            <label className="flex items-center gap-2" title={localizeUi("ui.chat.authornotespanel.frequencyHelp")}>
+              <span className="shrink-0 text-[0.625rem] text-[var(--muted-foreground)]">
+                {localizeUi("ui.chat.authornotespanel.frequency")}
+              </span>
+              <input
+                type="text"
+                inputMode="numeric"
+                value={intervalStr}
+                onChange={(e) => setIntervalStr(e.target.value.replace(/[^0-9]/g, ""))}
+                onBlur={() => {
+                  const nextInterval = intervalStr === "" ? 1 : Math.max(0, parseInt(intervalStr, 10) || 0);
+                  setIntervalStr(String(nextInterval));
+                  if (nextInterval !== savedInterval) {
+                    updateMeta.mutate({ id: chatId, authorNotesInterval: nextInterval });
+                  }
+                }}
+                className={AUTHOR_NOTES_NUMBER_FIELD}
+              />
+            </label>
+            <div className="flex items-center gap-2">
+              <span className="shrink-0 text-[0.625rem] text-[var(--muted-foreground)]">
+                {localizeUi("ui.chat.authornotespanel.role")}
+              </span>
+              <Select<AuthorNotesRole>
+                value={role}
+                options={[
+                  { value: "system", label: localizeUi("ui.chat.authornotespanel.roleSystem") },
+                  { value: "user", label: localizeUi("ui.chat.authornotespanel.roleUser") },
+                  { value: "assistant", label: localizeUi("ui.chat.authornotespanel.roleAssistant") },
+                ]}
+                onChange={(next) => updateMeta.mutate({ id: chatId, authorNotesRole: next })}
+                label={localizeUi("ui.chat.authornotespanel.role")}
+                title={localizeUi("ui.chat.authornotespanel.roleHelp")}
+                className="mari-chrome-field mari-chrome-field--compact min-w-24 !rounded-md px-2 py-0.5 text-[0.625rem]"
+              />
+            </div>
           </div>
         }
         className="mari-chrome-field !min-h-24 flex-auto !rounded-md px-2.5 py-2 text-xs leading-relaxed"

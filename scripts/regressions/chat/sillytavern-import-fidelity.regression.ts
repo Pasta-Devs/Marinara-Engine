@@ -146,10 +146,15 @@ try {
   assert.equal((await chats.getById(chosenPreset.chatId!))?.promptPresetId ?? null, null, "a chosen preset is kept");
   assert.ok(!chosenPreset.importNotes?.some((note) => note.kind === "preset" || note.kind === "presetNone"));
 
-  // A note placed differently comes in and says so; one SillyTavern turned off stays off.
+  // The note's frequency and role come over (owner call 5); a note placed outside the chat comes in and says so; one
+  // SillyTavern turned off stays off.
   const placed = await importSTChat(
     jsonl(
-      { user_name: "Nobody Here", character_name: "Alice", chat_metadata: { note_prompt: "Odd.", note_interval: 3 } },
+      {
+        user_name: "Nobody Here",
+        character_name: "Alice",
+        chat_metadata: { note_prompt: "Odd.", note_interval: 3, note_role: 2, note_position: 0 },
+      },
       sampleMessages,
     ),
     db,
@@ -159,12 +164,25 @@ try {
   const placedMeta = await metadataOf(placed.chatId!);
   assert.equal(placedMeta.authorNotes, "Odd.");
   assert.equal(placedMeta.authorNotesDepth, 4, "ST's default depth");
-  assert.deepEqual(placedMeta.sillyTavernAuthorsNote, { prompt: "Odd.", depth: 4, interval: 3, position: 1, role: 0 });
+  assert.equal(placedMeta.authorNotesInterval, 3, "every 3 messages, as in SillyTavern");
+  assert.equal(placedMeta.authorNotesRole, "assistant", "note_role 2 is the assistant role");
+  assert.deepEqual(placedMeta.sillyTavernAuthorsNote, { prompt: "Odd.", position: 0 });
   assert.equal((await chats.getById(placed.chatId!))?.personaId ?? null, null, "no persona of that name");
   assert.deepEqual(withoutPresetNote(placed.importNotes), [
     { kind: "authorsNotePlacement" },
     { kind: "personaMissing", name: "Nobody Here" },
   ]);
+  const everyThird = await importSTChat(
+    jsonl(
+      { user_name: "User", character_name: "Alice", chat_metadata: { note_prompt: "Third.", note_interval: 3 } },
+      sampleMessages,
+    ),
+    db,
+    {},
+  );
+  assert.ok("chatId" in everyThird && everyThird.chatId);
+  assert.equal((await metadataOf(everyThird.chatId!)).sillyTavernAuthorsNote, undefined, "in-chat needs no note");
+  assert.deepEqual(withoutPresetNote(everyThird.importNotes), [{ kind: "authorsNote" }], "frequency is kept as is");
 
   const off = await importSTChat(
     jsonl(
@@ -176,7 +194,8 @@ try {
   );
   assert.ok("chatId" in off && off.chatId);
   const offMeta = await metadataOf(off.chatId!);
-  assert.equal(offMeta.authorNotes, undefined, "a note turned off in ST is not switched on");
+  assert.equal(offMeta.authorNotes, "Off.");
+  assert.equal(offMeta.authorNotesInterval, 0, "a note turned off in ST is not switched on");
   assert.deepEqual(
     withoutPresetNote(off.importNotes),
     [{ kind: "authorsNoteOff" }],

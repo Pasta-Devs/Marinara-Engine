@@ -548,6 +548,7 @@ import {
 } from "../services/lorebook/game-lorebook-scope.js";
 import { lorebookEntryPassesContextFilters, type GameStateForScanning } from "../services/lorebook/keyword-scanner.js";
 import { injectAtDepth } from "../services/lorebook/prompt-injector.js";
+import { injectAuthorsNote, isAuthorsNoteDue, readAuthorsNoteSettings } from "../services/prompt/authors-note.js";
 import { stripMemoryRecallSlot } from "../services/prompt/memory-recall-slot.js";
 import { otherPublicFacesSlot } from "../services/prompt/prompt-slot.js";
 import {
@@ -5145,20 +5146,24 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
         }
 
         // ── Author's Notes injection ──
-        const authorNotesRaw = (chatMeta.authorNotes as string | undefined)?.trim();
-        const authorNotes = authorNotesRaw
-          ? resolveMacros(
-              authorNotesRaw,
-              promptMacroContext,
-              deferCharacterMacros ? { deferCharacterMacros: "all" } : undefined,
-            ).trim()
-          : "";
-        if (authorNotes) {
-          const authorNotesDepth = (chatMeta.authorNotesDepth as number) ?? 4;
-          finalMessages = injectAtDepth(finalMessages, [
-            { content: authorNotes, role: "system", depth: authorNotesDepth },
-          ]);
-          peekInjectedBlocks.push({ label: "authorsNote", depth: authorNotesDepth, content: authorNotes });
+        // Sent every N of the person's messages (SillyTavern's frequency), merged into a message of its role.
+        const authorsNoteSettings = readAuthorsNoteSettings(chatMeta);
+        const authorNotes =
+          authorsNoteSettings &&
+          isAuthorsNoteDue(
+            authorsNoteSettings.interval,
+            allChatMessages.filter((message) => message.role === "user").length,
+          )
+            ? resolveMacros(
+                authorsNoteSettings.text,
+                promptMacroContext,
+                deferCharacterMacros ? { deferCharacterMacros: "all" } : undefined,
+              ).trim()
+            : "";
+        if (authorsNoteSettings && authorNotes) {
+          const placed = injectAuthorsNote(finalMessages, { ...authorsNoteSettings, content: authorNotes });
+          finalMessages = placed.messages;
+          peekInjectedBlocks.push({ label: "authorsNote", depth: placed.depth, content: authorNotes });
         }
 
         // Skip OOC injection entirely for scene chats — scenes are self-contained
