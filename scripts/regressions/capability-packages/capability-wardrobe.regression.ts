@@ -86,6 +86,7 @@ try {
     name: "Rain gear",
     kind: "outfit",
     description: "A yellow rain coat.",
+    summary: "",
     spriteFolder: "Rain sprites",
     pictures: [{ index: 0, label: "Rain coat front" }],
     tags: [],

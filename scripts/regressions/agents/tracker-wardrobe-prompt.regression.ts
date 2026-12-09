@@ -3,6 +3,8 @@
 import assert from "node:assert/strict";
 import {
   DEFAULT_TRACKER_WARDROBE_INSTRUCTION,
+  DEFAULT_PERSONA_WARDROBE_INSTRUCTION,
+  defaultWardrobeInstructionFor,
   readTrackerWardrobeChanges,
   serializeTrackerWardrobeSettings,
   wardrobeOutfitChoices,
@@ -280,6 +282,114 @@ await runNamedCases([
         changeOutfitsFromStory: true,
         wardrobeInstruction: "mine",
       });
+    },
+  },
+  {
+    name: "Persona Stats with the setting on sees only the persona's outfits and gets the persona instruction (#10465)",
+    run: async () => {
+      const personaStats = (settings: Record<string, unknown>) =>
+        makeRegressionAgentConfig({
+          type: "persona-stats",
+          name: "Persona Stats",
+          promptTemplate: 'Return JSON: {"stats": []}',
+          settings: { resultType: "persona_stats_update", ...settings },
+        });
+      const kit = {
+        id: "persona-kit",
+        kind: "persona",
+        outfits: [
+          { id: "uniform", name: "Uniform", description: "A navy uniform." },
+          { id: "swim", name: "Swimsuit", description: "A red swimsuit." },
+        ],
+        outfitId: "uniform",
+        outfitIsDefault: true,
+        forms: [{ id: "fox", name: "Fox", description: "A red fox." }],
+        formId: null,
+      };
+      const run = async (configs: unknown[], characters: unknown[] = [raven], wardrobe: unknown = kit) => {
+        const capture = makeCapturingProvider("{}");
+        const context = makeRegressionAgentContext({
+          characters,
+          persona: { name: "Kit", description: "The user.", ...(wardrobe ? { wardrobe } : {}) },
+        } as any);
+        await executeAgentBatch(configs as any, context, capture.provider as any, "m");
+        return capture.calls[0]!.map((message: { content: string }) => message.content).join("\n");
+      };
+
+      const text = await run([personaStats({ changeOutfitsFromStory: true })]);
+      assert.ok(text.includes(DEFAULT_PERSONA_WARDROBE_INSTRUCTION), "the persona's own instruction");
+      assert.ok(!text.includes(DEFAULT_TRACKER_WARDROBE_INSTRUCTION));
+      assert.match(
+        text,
+        /<wardrobe_options>\nThe user's persona is Kit\.\nKit wears: Uniform \(their default, unless the story changed it\)\n- Uniform: A navy uniform\.\n- Swimsuit: A red swimsuit\.\nKit's form: none \(their usual self\)\n- Fox: A red fox\.\n<\/wardrobe_options>/,
+      );
+      assert.doesNotMatch(text, /Raven wears/, "Persona Stats isn't shown the chat characters' outfits");
+
+      assert.doesNotMatch(await run([personaStats({})]), /wardrobe_options/, "off: no block, no instruction");
+      assert.doesNotMatch(
+        await run([personaStats({ changeOutfitsFromStory: true })], [raven], null),
+        /wardrobe_options/,
+        "a persona without outfits or Forms gets neither",
+      );
+      assert.doesNotMatch(
+        await run([personaStats({ changeOutfitsFromStory: true })], [{ ...raven, id: "persona-kit" }]),
+        /wardrobe_options/,
+        "a persona that is also a chat character is left to the Character Tracker",
+      );
+
+      const both = await run([
+        tracker({ changeOutfitsFromStory: true }),
+        personaStats({ changeOutfitsFromStory: true }),
+      ]);
+      assert.equal(both.split("<wardrobe_options>\n").length, 2, "one shared block");
+      assert.match(
+        both,
+        /Raven wears: Casual[\s\S]*The user's persona is Kit\./,
+        "it lists the characters and the persona",
+      );
+      assert.ok(
+        both.includes(DEFAULT_TRACKER_WARDROBE_INSTRUCTION) && both.includes(DEFAULT_PERSONA_WARDROBE_INSTRUCTION),
+      );
+
+      // The answer keeps its wardrobe key in a shared request and in a root-level stats envelope.
+      const wardrobe = [{ character: "Kit", outfit: "Swimsuit" }];
+      const shared = makeCapturingProvider(
+        JSON.stringify({ "persona-stats": { stats: [{ name: "Energy", value: 50 }], wardrobe }, background: {} }),
+      );
+      const results = await executeAgentBatch(
+        [personaStats({ changeOutfitsFromStory: true }), makeRegressionAgentConfig({ type: "background" })] as any,
+        makeRegressionAgentContext({
+          characters: [raven],
+          persona: { name: "Kit", description: "", wardrobe: kit },
+        } as any),
+        shared.provider as any,
+        "m",
+      );
+      const personaResult = results.find((entry) => entry.agentType === "persona-stats");
+      assert.deepEqual((personaResult?.data as { wardrobe?: unknown })?.wardrobe, wardrobe, "shared request");
+      const single = makeCapturingProvider(JSON.stringify({ updates: [{ name: "Energy", value: 50 }], wardrobe }));
+      const alone = await executeAgent(
+        personaStats({ changeOutfitsFromStory: true }) as any,
+        makeRegressionAgentContext({
+          characters: [raven],
+          persona: { name: "Kit", description: "", wardrobe: kit },
+        } as any),
+        single.provider as any,
+        "m",
+      );
+      assert.deepEqual((alone.data as { wardrobe?: unknown }).wardrobe, wardrobe, "root-level envelope");
+
+      assert.equal(defaultWardrobeInstructionFor("persona_stats_update"), DEFAULT_PERSONA_WARDROBE_INSTRUCTION);
+      assert.equal(defaultWardrobeInstructionFor("character_tracker_update"), DEFAULT_TRACKER_WARDROBE_INSTRUCTION);
+      assert.deepEqual(
+        serializeTrackerWardrobeSettings({
+          enabled: true,
+          instruction: DEFAULT_PERSONA_WARDROBE_INSTRUCTION,
+          defaultInstruction: DEFAULT_PERSONA_WARDROBE_INSTRUCTION,
+        }),
+        { changeOutfitsFromStory: true },
+        "the persona's built-in instruction isn't saved as a custom one",
+      );
     },
   },
 ]);

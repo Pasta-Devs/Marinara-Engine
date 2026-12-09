@@ -890,7 +890,13 @@ export interface CapabilityWardrobeItem {
   id: string;
   name: string;
   kind: "outfit" | "form";
+  /** The item's prose: what it looks like, sent with the card. */
   description: string;
+  /**
+   * Capability API 1.853. The one-line description the Character Tracker and Persona Stats see when they pick outfits;
+   * empty when none (they read the start of `description` then). Older Engines leave it out.
+   */
+  summary?: string;
   spriteFolder: string | null;
   /** The item's reference pictures; read one with `readPicture(ownerId, id, index)`. */
   pictures: { index: number; label?: string }[];
@@ -938,7 +944,44 @@ export interface CapabilityWardrobeHost {
    * dropped; Forms take them since 1.845). Without it the stored keywords stay where their tag does. Older Engines ignore the options.
    */
   setTags?(ownerId: string, itemId: string, tags: string[], options?: { triggerTags?: string[] }): Promise<string[]>;
+  /**
+   * Capability API 1.853. Add an outfit or Form to the card and resolve it as `list` shows it, with its new id. Needs a
+   * name and a kind. `default: true` (outfits only) makes it the default outfit in place of any other. Requires
+   * `character-write`; queued behind the Engine's own saves of that card, no card version taken. Throws for an
+   * unknown owner, a bad field, or a full wardrobe.
+   */
+  addItem?(
+    ownerId: string,
+    item: CapabilityWardrobeItemInput & { name: string; kind: "outfit" | "form" },
+  ): Promise<CapabilityWardrobeItem>;
+  /**
+   * Capability API 1.853. Change one item and resolve it as `list` shows it. Fields left out stay; `null` clears
+   * `summary`, `description`, `tags` or `triggerTags`. The id never changes (chats store it). Same permission and
+   * queue as `addItem`; throws for an unknown owner or item, or a bad field.
+   */
+  updateItem?(ownerId: string, itemId: string, changes: CapabilityWardrobeItemChanges): Promise<CapabilityWardrobeItem>;
 }
+
+/** Capability API 1.853. The fields a package may write on a wardrobe item; pictures and sprite folders stay out. */
+export interface CapabilityWardrobeItemInput {
+  name?: string;
+  kind?: "outfit" | "form";
+  /** One line, at most 120 characters (longer is cut). */
+  summary?: string;
+  /** The prose. */
+  description?: string;
+  tags?: string[];
+  /** Which of `tags` are keywords; entries that aren't tags are dropped. */
+  triggerTags?: string[];
+  /** Outfits only. `true` makes it the default outfit; `false` stops it being the default. */
+  default?: boolean;
+}
+
+/** Capability API 1.853. `updateItem` changes: an input field, or `null` to clear an optional one. */
+export type CapabilityWardrobeItemChanges = {
+  [K in keyof CapabilityWardrobeItemInput]?:
+    CapabilityWardrobeItemInput[K] | (K extends "summary" | "description" | "tags" | "triggerTags" ? null : never);
+};
 
 export interface CapabilityRuntimeHost {
   /** Capability API 1.816. The Engine's supportedCapabilityApi; absent on older Engines. */

@@ -36,6 +36,7 @@ import {
   AGENT_RESULT_TYPE_VALUES,
   customAgentHasCapability,
   resolveTrackerWardrobeSettings,
+  DEFAULT_PERSONA_WARDROBE_INSTRUCTION,
   DEFAULT_AGENT_CONTEXT_SIZE,
   DEFAULT_AGENT_MAX_TOKENS,
   DEFAULT_CUSTOM_AGENT_CONTEXT_SOURCES,
@@ -1816,7 +1817,7 @@ function buildBatchSystemPrompt(
       trackerSections: trackerSectionsForAgents(configs),
       cyoaChoices: configs.some((config) => resolveAgentResultType(config) === "cyoa_choices"),
       changesBackgrounds: configs.some(agentChangesBackgrounds),
-      wardrobeOptions: configs.some(agentChangesOutfits),
+      wardrobeOptions: new Set<WardrobeTarget>(configs.flatMap((config) => agentWardrobeTarget(config) ?? [])),
     },
   );
 
@@ -2359,7 +2360,7 @@ function buildStandardAgentMessages(config: AgentExecConfig, template: string, c
       trackerSections: resolveAgentTrackerSections(config),
       cyoaChoices: resolveAgentResultType(config) === "cyoa_choices",
       changesBackgrounds: agentChangesBackgrounds(config),
-      wardrobeOptions: agentChangesOutfits(config),
+      wardrobeOptions: new Set<WardrobeTarget>([config].flatMap((one) => agentWardrobeTarget(one) ?? [])),
     },
   );
   const turnContext = joinAgentPromptBlocks([
@@ -3353,14 +3354,17 @@ function anyAgentProducesImagePrompt(configs: readonly AgentExecConfig[]): boole
  * that go into the system message after lore.
  */
 /**
- * A tracker with "Change outfits from the story" on (#10134): the built-in Character Tracker, or a custom agent that
- * returns Character Tracker results. The effect checks the edit-trackers capability again before it writes.
+ * Whose Wardrobe an agent may change from the story: a tracker with "Change outfits from the story" on (#10134) the
+ * chat characters', Persona Stats with it on the persona's (#10465). Built-in agents, or custom agents returning those
+ * results; the effect checks the edit-trackers capability again before it writes.
  */
-function agentChangesOutfits(config: Pick<AgentExecConfig, "type" | "settings">): boolean {
-  return (
-    resolveAgentResultType(config) === "character_tracker_update" &&
-    resolveTrackerWardrobeSettings(config.settings).enabled
-  );
+type WardrobeTarget = "characters" | "persona";
+
+function agentWardrobeTarget(config: Pick<AgentExecConfig, "type" | "settings">): WardrobeTarget | null {
+  const resultType = resolveAgentResultType(config);
+  if (resultType !== "character_tracker_update" && resultType !== "persona_stats_update") return null;
+  if (!resolveTrackerWardrobeSettings(config.settings).enabled) return null;
+  return resultType === "persona_stats_update" ? "persona" : "characters";
 }
 
 /** The chat characters whose cards have Wardrobe outfits or Forms; nothing to offer without one. */
@@ -3370,43 +3374,85 @@ function charactersWithOutfits(context: AgentContext) {
   );
 }
 
-/** The instruction appended to a tracker's own prompt, or "" when it doesn't change outfits or no card has one. */
-function trackerWardrobeInstruction(config: AgentExecConfig, context: AgentContext): string {
-  if (!agentChangesOutfits(config) || charactersWithOutfits(context).length === 0) return "";
-  return resolveTrackerWardrobeSettings(config.settings).instruction;
+/** The persona's Wardrobe, unless the persona is also a chat character: the Character Tracker owns that one. */
+function personaWardrobe(context: AgentContext) {
+  const wardrobe = context.persona?.wardrobe;
+  if (!wardrobe || context.characters.some((char) => char.id === wardrobe.id)) return null;
+  return wardrobe;
 }
 
-/** Each chat character's Wardrobe outfits and Forms and the ones this chat has on, for a tracker that changes them. */
-function buildWardrobeOptionsBlock(context: AgentContext): string {
-  const characters = charactersWithOutfits(context);
-  if (characters.length === 0) return "";
-  const parts = [`<wardrobe_options>`];
+/** The instruction appended to an agent's own prompt, or "" when it changes no outfits or there are none to offer. */
+function trackerWardrobeInstruction(config: AgentExecConfig, context: AgentContext): string {
+  const target = agentWardrobeTarget(config);
+  if (target === "characters" && charactersWithOutfits(context).length > 0) {
+    return resolveTrackerWardrobeSettings(config.settings).instruction;
+  }
+  if (target === "persona" && personaWardrobe(context)) {
+    return resolveTrackerWardrobeSettings(config.settings, DEFAULT_PERSONA_WARDROBE_INSTRUCTION).instruction;
+  }
+  return "";
+}
+
+/** One card's outfit and Form lines: what it wears and is now, then each choice. */
+function wardrobeOptionLines(
+  name: string,
+  wardrobe: {
+    outfits: readonly { id: string; name: string; description: string }[];
+    outfitId: string | null | undefined;
+    outfitIsDefault: boolean | undefined;
+    forms: readonly { id: string; name: string; description: string }[];
+    formId: string | null | undefined;
+  },
+): string[] {
+  const lines: string[] = [];
   const list = (choices: readonly { name: string; description: string }[]) => {
     for (const choice of choices) {
-      parts.push(`- ${escapeXml(choice.name)}${choice.description ? `: ${escapeXml(choice.description)}` : ""}`);
+      lines.push(`- ${escapeXml(choice.name)}${choice.description ? `: ${escapeXml(choice.description)}` : ""}`);
     }
   };
-  for (const char of characters) {
-    const name = escapeXml(char.name);
-    const outfits = char.wardrobeOutfits ?? [];
-    if (outfits.length > 0) {
-      const worn = outfits.find((outfit) => outfit.id === char.wardrobeOutfitId);
-      // A soft default (#10170) is their usual clothing: worn until the story changes it.
-      const wornLabel = worn
-        ? `${escapeXml(worn.name)}${char.wardrobeOutfitIsDefault ? " (their default, unless the story changed it)" : ""}`
-        : "none of these (the clothing in their card)";
-      parts.push(`${name} wears: ${wornLabel}`);
-      list(outfits);
-    }
-    const forms = char.wardrobeForms ?? [];
-    if (forms.length > 0) {
-      const current = forms.find((form) => form.id === char.wardrobeFormId);
-      parts.push(`${name}'s form: ${current ? escapeXml(current.name) : "none (their usual self)"}`);
-      list(forms);
+  if (wardrobe.outfits.length > 0) {
+    const worn = wardrobe.outfits.find((outfit) => outfit.id === wardrobe.outfitId);
+    // A soft default (#10170) is their usual clothing: worn until the story changes it.
+    const wornLabel = worn
+      ? `${escapeXml(worn.name)}${wardrobe.outfitIsDefault ? " (their default, unless the story changed it)" : ""}`
+      : "none of these (the clothing in their card)";
+    lines.push(`${name} wears: ${wornLabel}`);
+    list(wardrobe.outfits);
+  }
+  if (wardrobe.forms.length > 0) {
+    const current = wardrobe.forms.find((form) => form.id === wardrobe.formId);
+    lines.push(`${name}'s form: ${current ? escapeXml(current.name) : "none (their usual self)"}`);
+    list(wardrobe.forms);
+  }
+  return lines;
+}
+
+/**
+ * The outfits and Forms an agent in the request may change, and the ones this chat has on: the chat characters' for a
+ * tracker, the persona's for Persona Stats. One block, so a batch with both agents lists both.
+ */
+function buildWardrobeOptionsBlock(context: AgentContext, targets: ReadonlySet<WardrobeTarget>): string {
+  const parts: string[] = [];
+  if (targets.has("characters")) {
+    for (const char of charactersWithOutfits(context)) {
+      parts.push(
+        ...wardrobeOptionLines(escapeXml(char.name), {
+          outfits: char.wardrobeOutfits ?? [],
+          outfitId: char.wardrobeOutfitId,
+          outfitIsDefault: char.wardrobeOutfitIsDefault,
+          forms: char.wardrobeForms ?? [],
+          formId: char.wardrobeFormId,
+        }),
+      );
     }
   }
-  parts.push(`</wardrobe_options>`);
-  return parts.join("\n");
+  const persona = targets.has("persona") ? personaWardrobe(context) : null;
+  if (persona && context.persona) {
+    parts.push(`The user's persona is ${escapeXml(context.persona.name)}.`);
+    parts.push(...wardrobeOptionLines(escapeXml(context.persona.name), persona));
+  }
+  if (parts.length === 0) return "";
+  return [`<wardrobe_options>`, ...parts, `</wardrobe_options>`].join("\n");
 }
 
 /** A custom agent allowed to change backgrounds sees the same list and rules as the Background agent. */
@@ -3480,8 +3526,8 @@ function buildAgentExtras(
     cyoaChoices?: boolean;
     /** Whether an agent in the request picks backgrounds (Background, or a custom agent allowed to). */
     changesBackgrounds?: boolean;
-    /** Whether an agent in the request may change Wardrobe outfits (#10134). */
-    wardrobeOptions?: boolean;
+    /** Whose Wardrobe outfits an agent in the request may change (#10134, #10465). */
+    wardrobeOptions?: ReadonlySet<WardrobeTarget>;
   } = {},
 ): AgentExtraSections {
   // Each block goes where its kind belongs in the agent prompt (#10162): rules with the instructions,
@@ -3632,8 +3678,8 @@ function buildAgentExtras(
     turn.push(`</character_tracker_history>`);
   }
 
-  if (options.wardrobeOptions) {
-    const wardrobeOptions = buildWardrobeOptionsBlock(context);
+  if (options.wardrobeOptions?.size) {
+    const wardrobeOptions = buildWardrobeOptionsBlock(context, options.wardrobeOptions);
     if (wardrobeOptions) data.push(wardrobeOptions);
   }
 

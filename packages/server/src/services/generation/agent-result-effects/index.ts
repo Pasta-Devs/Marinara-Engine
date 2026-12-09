@@ -19,6 +19,7 @@ import type { AgentResultEffect, AgentResultEffectDeps } from "./types.js";
 import { applyWorldStateResult } from "./world-state.js";
 
 export { CHARACTER_TRACKER_STEPS } from "./character-tracker.js";
+export { personaWardrobeOwner } from "./tracker-wardrobe.js";
 export type {
   AgentResultEffectDeps,
   BackgroundEffectTarget,

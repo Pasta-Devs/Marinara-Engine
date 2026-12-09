@@ -23,6 +23,7 @@ import {
 import { addInventoryEntry, upsertQuest } from "../../game/journal.service.js";
 import { updateJournal } from "../game-journal-runtime.js";
 import type { AgentResultEffectDeps, TrackerSnapshotRow } from "./types.js";
+import { applyPersonaWardrobeChanges } from "./tracker-wardrobe.js";
 
 /** The lock state stored next to a tracker write, migrated to the current shape (null when nothing is locked). */
 function serializeMigratedTrackerLocks(state: ReturnType<typeof parseGameStateRow> | null): string | null {
@@ -110,6 +111,9 @@ export async function applyPersonaStatsResult(result: AgentResult, deps: AgentRe
   } catch (err) {
     logFailure(err, deps, "persona-stats tracker update");
   }
+  // The persona's outfit and Form (#10465), after the stats: it never throws, and a failed stats write doesn't stop it.
+  const changed = await applyPersonaWardrobeChanges(result, deps);
+  if (changed.length > 0) deps.trackers.characters.emitWardrobeChanged(changed);
 }
 
 /** Inventory Tracker agent: full item lists or item changes; newly acquired items go into the journal. */
