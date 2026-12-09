@@ -419,7 +419,8 @@ function CrossfadeBackground({
         )}
         style={{
           opacity: aActive && bgA ? 1 : 0,
-          transition: `opacity ${BACKGROUND_CROSSFADE_MS}ms ease-in-out, filter 180ms ease-out, transform 180ms ease-out`,
+          // left/width: the picture reaches under a Tracker panel the chat makes room for, as the chat slides (globals.css).
+          transition: `opacity ${BACKGROUND_CROSSFADE_MS}ms ease-in-out, filter 180ms ease-out, transform 180ms ease-out, left 160ms ease, width 160ms ease`,
           ...backgroundBlurStyle,
         }}
       />
@@ -435,7 +436,8 @@ function CrossfadeBackground({
         )}
         style={{
           opacity: !aActive && bgB ? 1 : 0,
-          transition: `opacity ${BACKGROUND_CROSSFADE_MS}ms ease-in-out, filter 180ms ease-out, transform 180ms ease-out`,
+          // left/width: the picture reaches under a Tracker panel the chat makes room for, as the chat slides (globals.css).
+          transition: `opacity ${BACKGROUND_CROSSFADE_MS}ms ease-in-out, filter 180ms ease-out, transform 180ms ease-out, left 160ms ease, width 160ms ease`,
           ...backgroundBlurStyle,
         }}
       />

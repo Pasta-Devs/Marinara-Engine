@@ -7438,6 +7438,30 @@ strong {
     margin-left 160ms ease,
     margin-right 160ms ease;
 }
+/* Only the chat's content makes that room: its picture and the layers over it (tint, vignette, weather) reach back
+   under the panel, so the theme's own art never shows in a strip beside the chat (Dec 9). The chat area lets them out
+   and its parent (ChatArea.Roleplay, the same height) clips instead. Not overflow-x: visible + overflow-y: clip:
+   WebKit then clips both ways. min-width/min-height keep the flex item from growing with its content as it did
+   while it clipped. */
+.rpg-chat-area {
+  overflow: visible;
+  min-width: 0;
+  min-height: 0;
+}
+.rpg-chat-area
+  > :is(.mari-background[data-mari-part="backdrop"], [data-mari-part="weather"], .rpg-overlay, .rpg-vignette) {
+  left: calc(-1 * var(--tracker-panel-reflow-left, 0px));
+  right: calc(-1 * var(--tracker-panel-reflow-right, 0px));
+  /* A picture or canvas with width: auto keeps its own size instead of stretching between left and right, and
+     Tailwind's preflight caps pictures at max-width: 100%. */
+  width: calc(100% + var(--tracker-panel-reflow-left, 0px) + var(--tracker-panel-reflow-right, 0px));
+  max-width: none;
+}
+.rpg-chat-area > :is(.rpg-overlay, .rpg-vignette, [data-mari-part="weather"]) {
+  transition:
+    left 160ms ease,
+    width 160ms ease;
+}
 
 [data-chat-mode="roleplay"] {
   /* 100cqw is the chat pane (CenterContent is a container). A docked Tracker Panel needs room on each
