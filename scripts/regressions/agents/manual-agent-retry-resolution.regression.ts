@@ -329,6 +329,17 @@ assert.equal(
   normalizeAgentContextSize(undefined),
   "an empty retry Agent set must use the canonical context-size default",
 );
+// #10452: an agent's context size has no upper limit, so an agent can read a whole long chat.
+assert.equal(normalizeAgentContextSize(5000), 5000, "a context size above the old 200 cap is kept");
+assert.equal(normalizeAgentContextSize("1200"), 1200, "a stored string size above the old cap is kept");
+assert.equal(normalizeAgentContextSize(1e21), Number.MAX_SAFE_INTEGER, "an absurd size stays an exact integer");
+assert.equal(normalizeAgentContextSize(0), normalizeAgentContextSize(undefined), "a size below 1 falls back");
+const hungryAgent = makeAgent("hungry", "custom", { contextSize: 5000 });
+assert.equal(
+  resolveRetryAgentContextPolicy([resolvedMalformedBuiltIn, hungryAgent]).contextSize,
+  5000,
+  "the shared retry history is sized for the hungriest agent, past the old cap",
+);
 
 const historicalContext: AgentContext = {
   chatId: "retry-chat",
