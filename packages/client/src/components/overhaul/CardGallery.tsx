@@ -988,8 +988,9 @@ export function CardGallery({
             />
           }
           filters={
-            // Characters: Favorites is pinned first in the Tags list, so the button shows even with no tags.
-            tagCounts.tags.length || pickedTags.length || kind === "characters" ? (
+            // Always shown, for Personas too, so both toolbars have the same controls (panel 7 p2-09); with no tags
+            // yet its list says "No tags yet". Characters pin Favorites first in it.
+            (
               <TagFilter
                 tags={tagCounts.tags}
                 untagged={tagCounts.untagged}
@@ -1001,7 +1002,7 @@ export function CardGallery({
                     : undefined
                 }
               />
-            ) : null
+            )
           }
           extras={<KitFolderViewToggle folders={folders} view={folderView} />}
           // Computer: the card-size switch (List is its first stop) is the view switch. Phones and tablets: List /
