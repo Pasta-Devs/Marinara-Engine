@@ -154,9 +154,9 @@ The active mode shows **On** in the menu. Click the same entry again to turn it 
 
 ## The tools under the narration
 
-Under the narration box sit **Logs** (everything the GM has narrated), **Inventory** (with how many items you carry), **Combat** (start a fight with who is here) and a button that folds the narration box away so you can see the scene. On a tablet or computer they are a row of labelled buttons.
+Under the narration box sit **Logs** (everything the GM has narrated), **Inventory** (with how many items you carry), **Combat** (start a fight with who is here) and a button that folds the narration box away so you can see the scene. On a computer, or a tablet held sideways, they are a row of labelled buttons.
 
-On a phone they are one **Actions** button. It opens a sheet from the bottom of the screen that lists **Logs**, **Inventory**, **Combat**, **Map**, **Party**, **Roll dice** and **Collapse narration**, each with a line on what it does. **Map** and **Party** open the game pane on that tab, and **Roll dice** opens the same dice picker as the dice button in the message box (it is ready when it is your turn to write). On a note or book the GM shows you, **Inventory** and **Combat** are not offered. Tap outside the sheet, tap **Close** or swipe back to close it.
+On a phone, or a tablet held upright, they are one **Actions** button. It opens a sheet from the bottom of the screen that lists **Logs**, **Inventory**, **Combat**, **Map**, **Party**, **Journal**, **Roll dice** and **Collapse narration**, each with a line on what it does. **Map**, **Party** and **Journal** open the game pane on that tab, and **Roll dice** opens the same dice picker as the dice button in the message box (it is ready when it is your turn to write). On a note or book the GM shows you, **Inventory** and **Combat** are not offered. Tap outside the sheet, tap **Close** or swipe back to close it.
 
 ## The Game's controls
 
