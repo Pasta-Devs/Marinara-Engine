@@ -124,16 +124,41 @@ export function RecentChats() {
     const card = list.closest<HTMLElement>(".mari-home-widget");
     card?.style.removeProperty("--recent-fit-height");
     let standardFit = 0;
+    // The Home row height and fill state the fit was made for. A resize that changes either (a window going from
+    // 1440x900 to 3440x1440 and back) drops the fit and measures the card at its new standard size, so the fit of
+    // the old size neither keeps the card short on a page Home fills nor too tall once the page shrinks again.
+    let fittedFor = "";
+    const feed = card?.parentElement ?? null;
+    const layoutKey = () =>
+      feed
+        ? `${feed.style.getPropertyValue("--home-grid-row-height")}|${feed.hasAttribute("data-home-fill-page")}`
+        : "";
     const measure = () => {
       const row = list.firstElementChild as HTMLElement | null;
       const rowHeight = row?.getBoundingClientRect().height ?? 0;
       if (rowHeight < 8) return;
+      const key = layoutKey();
+      if (card?.style.getPropertyValue("--recent-fit-height") && key !== fittedFor)
+        card.style.removeProperty("--recent-fit-height");
       const listBox = list.getBoundingClientRect();
-      const fits = Math.max(1, Math.floor((listBox.height + 0.5) / rowHeight));
       const fitted = card?.style.getPropertyValue("--recent-fit-height");
+      // Rows shown for a taller size can stretch the card past its standard size (the grid row grows with its
+      // content), and the list then measures room for all of them: count only the room the standard size gives.
+      let overflow = 0;
+      if (card && feed && !fitted) {
+        const feedStyle = getComputedStyle(feed);
+        const standardRows = Number.parseFloat(getComputedStyle(card).getPropertyValue("--home-widget-rows")) || 1;
+        const standard =
+          (Number.parseFloat(feedStyle.getPropertyValue("--home-grid-row-height")) || 0) * standardRows +
+          (Number.parseFloat(feedStyle.rowGap) || 0) * (standardRows - 1);
+        if (standard > 0) overflow = Math.max(0, card.getBoundingClientRect().height - standard);
+      }
+      const fits = Math.max(1, Math.floor((listBox.height - overflow + 0.5) / rowHeight));
       if (!fitted) standardFit = fits;
       setFitRows((current) => (fitted ? Math.max(current, fits) : current === fits ? current : fits));
-      if (!card || fitted || overhaulRowsRef.current < 3 || overhaulRowsRef.current > standardFit) return;
+      // On a page Home fills (data-home-fill-page), the card keeps its standard size so the widgets reach the bottom.
+      if (!card || fitted || feed?.hasAttribute("data-home-fill-page")) return;
+      if (overhaulRowsRef.current < 3 || overhaulRowsRef.current > standardFit) return;
       const last = list.lastElementChild as HTMLElement | null;
       if (!last || list.children.length < overhaulRowsRef.current) return;
       const emptyBelow = listBox.bottom - last.getBoundingClientRect().bottom;
@@ -142,11 +167,15 @@ export function RecentChats() {
         "--recent-fit-height",
         `${Math.ceil(card.getBoundingClientRect().height - emptyBelow + 8)}px`,
       );
+      fittedFor = key;
     };
     // No measure() here: the observer's first report comes after layout and before paint, when reading
     // sizes is free. Measuring in this effect made Safari lay out the page again on every Home visit.
     const observer = new ResizeObserver(measure);
     observer.observe(list);
+    // A fitted card keeps its size when Home's rows change, so the list reports nothing: the feed does (it is
+    // repacked to the new rows), which lets measure() see the change.
+    if (feed) observer.observe(feed);
     return () => {
       observer.disconnect();
       card?.style.removeProperty("--recent-fit-height");

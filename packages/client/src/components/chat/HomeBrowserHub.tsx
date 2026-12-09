@@ -1290,6 +1290,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
   );
   const [gridColumns, setGridColumns] = useState<HomeGridColumns>(1);
   const [gridRowHeight, setGridRowHeight] = useState(HOME_WIDGET_MIN_ROW_HEIGHT);
+  const [gridFillsPage, setGridFillsPage] = useState(false);
   const contentRef = useRef<HTMLDivElement | null>(null);
   // Phone Home keeps Conversation / Roleplay / Game on one row. When a theme's font or the phone
   // is too narrow for icon + label, data-compact drops the icons; when even the labels alone are cut
@@ -1486,10 +1487,8 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
       const pageHeight = content.clientHeight - hero.getBoundingClientRect().height - paddingBlock - 2;
       // A tall page sizes its rows for the widgets on it, so they fill the page instead of ending in its top half
       // with the rest empty (QC panel 6, p1-14, p6-09; owner's call 15). A normal desktop keeps the catalog's rows.
-      const referenceWidgets =
-        content.clientHeight >= HOME_TALL_PAGE_MIN_HEIGHT && availableVisibleWidgets.length > 0
-          ? availableVisibleWidgets
-          : rowHeightReferenceWidgets;
+      const fillsPage = content.clientHeight >= HOME_TALL_PAGE_MIN_HEIGHT && availableVisibleWidgets.length > 0;
+      const referenceWidgets = fillsPage ? availableVisibleWidgets : rowHeightReferenceWidgets;
       const referenceRowCount = Math.max(
         1,
         Math.ceil(homeWidgetSpotCount(columns, referenceWidgets, largeAgentWidgetIds) / columns),
@@ -1500,6 +1499,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
       );
       setGridColumns(columns);
       setGridRowHeight(Math.floor(referenceRowHeight * 2) / 2);
+      setGridFillsPage(fillsPage);
     };
     // With ResizeObserver, its first report (after layout, before paint) measures for free; reading
     // sizes here made Safari lay out the whole page again on every Home visit (Nov 15).
@@ -2737,6 +2737,9 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                     className="mari-home-feed-grid"
                     data-component="HomeBrowserHub.Feed"
                     data-home-grid-columns={gridColumns}
+                    // Rows sized to fill a tall page: Recent keeps its standard size instead of ending under its
+                    // last chat, so the widgets reach the bottom (RecentChats reads this).
+                    data-home-fill-page={gridFillsPage ? "" : undefined}
                     style={
                       {
                         gridTemplateColumns: `repeat(${gridColumns}, minmax(0, 1fr))`,
