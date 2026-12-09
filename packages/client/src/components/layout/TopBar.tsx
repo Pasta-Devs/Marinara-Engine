@@ -40,6 +40,7 @@ import {
   selectSidebarShown,
   useUIStore,
 } from "../../stores/ui.store";
+import { requestCloseAllSurfaces } from "../../lib/back-layers";
 import { zapSidebarHome } from "../../lib/zap-home";
 import { useChatStore } from "../../stores/chat.store";
 import { cn } from "../../lib/utils";
@@ -297,15 +298,19 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
     [prepareMobileTopbarNavigation, toggleRightPanel],
   );
 
-  const handleHomeClick = useCallback(() => {
+  const handleHomeClick = useCallback(async () => {
     if (suppressHomeClickRef.current) {
       suppressHomeClickRef.current = false;
       return;
     }
 
+    // Home clears the screen back to Home (#10447): the open editors, floating ones too, and every floating panel
+    // window. An editor's unsaved changes are asked about first, so Home never drops them; kept editing, Home stops.
+    if (!(await requestCloseAllSurfaces())) return;
     window.dispatchEvent(new Event("marinara:home-professor-mari-close"));
     setActiveChatId(null);
     closeAllDetails();
+    useUIStore.getState().closeFloatingPanels();
     // Home always lands on Home's own page, not on the experience tab left open there, nor on one a scene
     // is still waiting to return to.
     setHomeTab("home");

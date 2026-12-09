@@ -88,4 +88,42 @@ const PAGE = { presentation: "page", rect: null, zone: null, dockWidth: null };
   assert.equal(ui().profileDetailId, null, "so it closes");
 }
 
+// Home (closeFloatingPanels): every floating panel window closes and stays a window, and a library stepped aside for an
+// editor goes back to being its closed window instead of staying in the sidebar.
+{
+  const { selectPanelFloat, selectPanelFloatOpen, PANEL_FLOAT_MEDIA } =
+    await import("../../../packages/client/src/stores/ui.store.js");
+  // Panel windows float on a computer only.
+  Object.defineProperty(globalThis, "window", {
+    configurable: true,
+    value: {
+      innerWidth: 1440,
+      innerHeight: 900,
+      matchMedia: (query: string) => ({
+        matches: query === PANEL_FLOAT_MEDIA,
+        addEventListener() {},
+        removeEventListener() {},
+      }),
+    },
+  });
+  ui().closeAllDetails();
+  ui().setPanelPresentation("presets", "float");
+  ui().setPanelFloatOpen("presets", true);
+  ui().setPanelPresentation("lorebooks", "float");
+  ui().setPanelFloatOpen("lorebooks", true);
+  ui().openLorebookDetail("book");
+  ui().stepPanelAside("lorebooks");
+  assert.ok(ui().panelAside, "the library stepped aside for an editor");
+  assert.equal(selectPanelFloat(ui(), "lorebooks").presentation, "sidebar");
+
+  // As Home does: the editors close first, then the windows.
+  ui().closeAllDetails();
+  ui().closeFloatingPanels();
+  assert.equal(ui().panelAside, null);
+  for (const id of ["presets", "lorebooks"] as const) {
+    assert.equal(selectPanelFloatOpen(ui(), id), false, `${id} closed`);
+    assert.equal(selectPanelFloat(ui(), id).presentation, "float", `${id} stays a window`);
+  }
+}
+
 console.log("editor-float regression passed");

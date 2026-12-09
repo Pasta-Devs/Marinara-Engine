@@ -2,10 +2,12 @@ import { useMemo, useRef, type ReactNode } from "react";
 import { PictureInPicture2, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { requestCloseAllSurfaces, requestCloseTopSurface } from "../../lib/back-layers";
+import { hasEditorLeaveHandler } from "../../lib/editor-leave";
+import { panelButtonSelector } from "../../lib/panel-button-selector";
 import { type FloatLimits, type FloatRect, type FloatView } from "../../lib/snap-dock-layout";
 import { cn } from "../../lib/utils";
 import { FLOATING_WINDOW_Z_BASE } from "../../stores/floating-window.store";
-import { useUIStore } from "../../stores/ui.store";
+import { useUIStore, type FloatPanelId, type UIState } from "../../stores/ui.store";
 import { EditorFloatContext, type EditorFloatControls } from "../ui/editor-float-context";
 import { FloatZonePreview } from "../ui/FloatZonePreview";
 import { useFloatWindowDismiss } from "../ui/use-float-window-dismiss";
@@ -51,11 +53,32 @@ interface EditorFloatHostProps {
 
 const floatEditor = () => useUIStore.getState().setEditorPresentation("float");
 
+/** The panel each section editor opens from: its window goes home to that panel's top-bar button. */
+function homePanel(s: UIState): FloatPanelId | null {
+  if (s.characterDetailId) return "characters";
+  if (s.personaDetailId) return "personas";
+  if (s.lorebookDetailId) return "lorebooks";
+  if (s.presetDetailId) return "presets";
+  if (s.toolDetailId || s.regexDetailId) return "agents";
+  return null;
+}
+
+/** Dropped on its button, the editor closes and the next one opens as a full page again. */
+const goHome = () =>
+  void requestCloseAllSurfaces().then((closed) => {
+    if (closed) useUIStore.getState().setEditorPresentation("page");
+  });
+
 export function EditorFloatHost({ floating, canFloat, children }: EditorFloatHostProps) {
   const { t: localizeUi } = useTranslation();
   const place = useUIStore((s) => s.editorFloat);
   const hostRef = useRef<HTMLDivElement>(null);
   const sectionRef = useRef<HTMLElement>(null);
+  const home = useUIStore(homePanel);
+  // Unsaved changes a drop would have to ask about: no way home by dragging, so the window never collapses into its
+  // button only to come back when Keep editing is chosen. Close asks instead. An editor that saves itself on leaving
+  // (a leave handler) goes home as usual.
+  const leaveAsks = useUIStore((s) => s.editorDirty && !hasEditorLeaveHandler(s));
 
   const float = useSnapFloat({
     dockId: EDITOR_FLOAT_DOCK_ID,
@@ -79,6 +102,7 @@ export function EditorFloatHost({ floating, canFloat, children }: EditorFloatHos
       // Let go near where it tore from, in the same press: back to the full page.
       onReattach: () => useUIStore.getState().setEditorPresentation("page"),
     },
+    homeBeacon: home && !leaveAsks ? { selector: panelButtonSelector(home), onDrop: goHome } : undefined,
   });
   // The header's press goes to the hook's latest handler; the controls change only when floating does.
   const pressRef = useRef(float.onHeaderPointerDown);

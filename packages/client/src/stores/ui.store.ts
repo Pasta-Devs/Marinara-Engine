@@ -1549,6 +1549,11 @@ export interface UIState {
   /** "float" lifts a panel out of the sidebar into its window, free (not docked at a side). */
   setPanelPresentation: (id: FloatPanelId, presentation: PanelPresentation) => void;
   setPanelFloatOpen: (id: FloatPanelId, open: boolean) => void;
+  /**
+   * Home (#10447): every floating panel window closes. A library stepped aside for an editor goes back to being its
+   * (closed) window, not a sidebar panel.
+   */
+  closeFloatingPanels: () => void;
   setPanelFloatPlace: (id: FloatPanelId, rect: FloatRect | null, zone: SnapZone | null) => void;
   setPanelFloatDockWidth: (id: FloatPanelId, width: number | null) => void;
   /**
@@ -3623,6 +3628,7 @@ export const useUIStore = create<UIState>()(
           set((s) =>
             selectPanelFloatOpen(s, id) === open ? s : { panelFloatOpen: { ...s.panelFloatOpen, [id]: open } },
           ),
+        closeFloatingPanels: () => set((s) => ({ ...asideReturned(s), panelFloatOpen: {} })),
         setPanelFloatPlace: (id, rect, zone) => set((s) => patchPanelFloat(s, id, { rect, zone })),
         setPanelFloatDockWidth: (id, width) =>
           set((s) =>
