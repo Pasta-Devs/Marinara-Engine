@@ -168,6 +168,34 @@ const BUILT_IN_TRACKERS: Array<[string, string, string]> = [
 
 const cases: RegressionCase[] = [
   {
+    name: "persona context preserves chat deletions and recovers malformed old rows",
+    async run() {
+      const energy = { name: "Energy", value: 100, max: 100, color: "#22c55e" };
+      const mana = { name: "Mana", value: 50, max: 200, color: "#123456" };
+      for (const [saved, expected] of [
+        [null, [energy, mana]],
+        [[], []],
+        [[{ ...energy, value: 40 }], [{ ...energy, value: 40 }]],
+        [[{ value: 5 }], [energy, mana]],
+        [[null, { value: 5 }, { ...energy, value: 40 }], [{ ...energy, value: 40 }]],
+      ]) {
+        const capture = makeCapturingProvider("{}");
+        await executeAgent(
+          tracker("persona-stats", "persona_stats_update") as any,
+          makeRegressionAgentContext({
+            persona: { name: "Player", personaStats: { enabled: true, bars: [energy, mana] } },
+            gameState: { personaStats: saved, location: "Gate" } as any,
+          }),
+          capture.provider as any,
+          "m",
+        );
+        const text = requestText(capture.calls);
+        assert.deepEqual(blockJson(text, "current_game_state").personaStats ?? [], expected);
+        if (!(expected as any[]).some((bar) => bar.name === "Mana")) assert.doesNotMatch(text, /Mana/u);
+      }
+    },
+  },
+  {
     name: "persona bars use live totals, seed missing state and parse incremental output",
     async run() {
       const bars = [{ name: "Mana", value: 100000, max: 3000000, color: "#123456" }];

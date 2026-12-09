@@ -666,6 +666,61 @@ try {
       },
     },
     {
+      name: "persona saved lists preserve deletions, duplicate definitions and exact whitespace identities",
+      run: async () => {
+        const energy = { name: "Energy", value: 40, max: 100, color: "#22c55e" };
+        const mana = { name: "Mana", value: 50, max: 200, color: "#123456" };
+        const duplicate = { name: "New Stat", value: 25, max: 100, color: "#654321" };
+        for (const origin of ["generate", "retry"] as const) {
+          for (const saved of [[], [energy], [energy, duplicate, { ...duplicate, value: 75 }]]) {
+            const tracker = await trackerChat();
+            await gameStates.updateByMessage("msg-1", 0, tracker.chatId, { personaStats: saved } as never);
+            const { deps } = fakeDeps({ origin }, { chatId: tracker.chatId });
+            deps.trackers.personaStats = { enabled: true, bars: [energy, mana, duplicate, duplicate] };
+            await applyAgentResultEffect(
+              result({
+                type: "persona_stats_update",
+                data: {
+                  stats: {
+                    updates: [
+                      { name: "Energy", value: 30 },
+                      { name: "Mana", value: 99 },
+                      { name: "New Stat", value: 1 },
+                    ],
+                  },
+                },
+              }),
+              deps,
+            );
+            assert.deepEqual(
+              JSON.parse((await tracker.snapshot()).personaStats as string),
+              saved.map((bar) => (bar.name === "Energy" ? { ...bar, value: 30 } : bar)),
+            );
+          }
+          const tracker = await trackerChat();
+          const bars = [
+            { ...energy, name: "A  B" },
+            { ...mana, name: "A B" },
+          ];
+          await gameStates.updateByMessage("msg-1", 0, tracker.chatId, { personaStats: bars } as never);
+          const { deps } = fakeDeps({ origin }, { chatId: tracker.chatId });
+          await applyAgentResultEffect(
+            result({
+              type: "persona_stats_update",
+              data: {
+                stats: [{ name: "A B", value: 99 }],
+              },
+            }),
+            deps,
+          );
+          assert.deepEqual(JSON.parse((await tracker.snapshot()).personaStats as string), [
+            bars[0],
+            { ...bars[1], value: 99 },
+          ]);
+        }
+      },
+    },
+    {
       name: "the character list is saved the same way from generate and retry, and a card keeps its card avatar",
       run: async () => {
         for (const origin of ["generate", "retry"] as const) {

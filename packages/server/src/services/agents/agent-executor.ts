@@ -1,4 +1,5 @@
 import { roomAgentAllowed } from "../multiplayer/generation-policy.js";
+import { resolvePersonaStatBars } from "./persona-stat-bars.js";
 // ──────────────────────────────────────────────
 // Agent Executor — Single & Batched LLM execution
 // ──────────────────────────────────────────────
@@ -3197,13 +3198,12 @@ export function buildLoreBlock(
     if (context.persona.backstory) parts.push(`Backstory: ${context.persona.backstory}`);
     if (context.persona.appearance) parts.push(`Appearance: ${context.persona.appearance}`);
     if (context.persona.scenario) parts.push(`Scenario: ${context.persona.scenario}`);
-    if (context.persona.personaStats?.enabled && context.persona.personaStats.bars.length > 0) {
+    if (context.persona.personaStats?.enabled) {
       parts.push(`Configured persona stat bars:`);
-      for (const bar of context.persona.personaStats.bars) {
-        const definition =
-          context.gameState?.personaStats?.find(
-            (saved) => saved.name.trim().toLowerCase() === bar.name.trim().toLowerCase(),
-          ) ?? bar;
+      for (const definition of resolvePersonaStatBars(
+        context.gameState?.personaStats,
+        context.persona.personaStats.bars,
+      )) {
         parts.push(`- ${definition.name} (max ${definition.max}, color ${definition.color})`);
       }
     }
@@ -3556,10 +3556,9 @@ function buildAgentExtras(
   }
 
   const personaBars = context.persona?.personaStats;
-  const trackerState =
-    personaBars?.enabled && !context.gameState?.personaStats?.length
-      ? { ...context.gameState, personaStats: personaBars.bars }
-      : context.gameState;
+  const trackerState = personaBars?.enabled
+    ? { ...context.gameState, personaStats: resolvePersonaStatBars(context.gameState?.personaStats, personaBars.bars) }
+    : context.gameState;
   const currentGameState = sources.trackerData
     ? buildCurrentGameStateJson(trackerState, options.trackerSections ?? trackerSectionsForAgentTypes(agentTypes))
     : null;

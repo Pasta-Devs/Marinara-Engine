@@ -55,6 +55,7 @@ import {
   type WrapFormat,
 } from "@marinara-engine/shared";
 import { wrapContent } from "../../services/prompt/format-engine.js";
+import { resolvePersonaStatBars } from "../../services/agents/persona-stat-bars.js";
 import { resolveChatUserIdentity } from "../../services/chat-user-identity.js";
 import type { createCharactersStorage } from "../../services/storage/characters.storage.js";
 import {
@@ -437,29 +438,31 @@ export function buildLockedPersonaTrackerPatch({
 }) {
   const existingPersonaStats = parseSnapshotPersonaStats(snapshot);
   // Definitions belong to the card/snapshot. Ignore model additions, removals and definition edits.
-  const baseline = new Map<string, CharacterStat>();
-  for (const bar of [...existingPersonaStats, ...configuredBars]) {
-    if (!isNamedTrackerRow(bar)) continue;
-    const key = bar.name.trim().toLowerCase();
-    if (!baseline.has(key)) baseline.set(key, bar);
-  }
+  const baseline = resolvePersonaStatBars(snapshot?.personaStats, configuredBars);
   const rows = Array.isArray(stats) ? stats : isTrackerRowsUpdate(stats) ? (stats.updates ?? []) : [];
   const seen = new Set<string>();
-  const changes: CharacterStat[] = [];
+  let changed = false;
   for (const row of rows) {
     if (!isNamedTrackerRow(row)) continue;
     const key = row.name.trim().toLowerCase();
     if (seen.has(key)) continue;
     seen.add(key);
-    const bar = baseline.get(key);
+    const matches = baseline.flatMap((bar, index) => (bar.name.trim().toLowerCase() === key ? [index] : []));
+    // Duplicate configured names are ambiguous; preserve both rows rather than guessing or deleting one.
+    if (matches.length !== 1) continue;
+    const index = matches[0]!;
+    const bar = baseline[index]!;
     if (!bar || !Number.isFinite(bar.max) || bar.max < 0) continue;
     const value =
       typeof row.value === "number" || (typeof row.value === "string" && row.value.trim()) ? Number(row.value) : NaN;
-    if (Number.isFinite(value)) changes.push({ ...bar, value: Math.max(0, Math.min(value, bar.max)) });
+    if (Number.isFinite(value)) {
+      baseline[index] = { ...bar, value: Math.max(0, Math.min(value, bar.max)) };
+      changed = true;
+    }
   }
   const rawPatch: Record<string, unknown> = {};
-  if ((hasStats ?? rows.length > 0) && changes.length > 0) {
-    rawPatch.personaStats = resolveTrackerRowsUpdate({ updates: changes }, [...baseline.values()]);
+  if ((hasStats ?? rows.length > 0) && changed) {
+    rawPatch.personaStats = baseline;
   }
 
   const rawPlayerStatsPatch: Record<string, unknown> = {};

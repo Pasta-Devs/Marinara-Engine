@@ -93,6 +93,7 @@ function isKnownDefaultDescription(agentType: string, description: string, curre
 
 function migratePromptTemplateOptions(agentType: string, settings: unknown) {
   const parsed = parseAgentSettingsRecord(settings);
+  if (!getDefaultAgentPrompt(agentType).trim()) return { settings: parsed, changed: false };
   const savedOptions = normalizeAgentPromptTemplateOptions(parsed.promptTemplates);
   if (savedOptions.length === 0) return { settings: parsed, changed: false };
 
@@ -123,7 +124,7 @@ function migratePromptTemplateOptions(agentType: string, settings: unknown) {
 export function buildLegacyDefaultAgentConfigUpdate(row: typeof agentConfigs.$inferSelect) {
   const update: Partial<typeof agentConfigs.$inferInsert> = {};
   const hasKnownDefaultPrompt = isKnownDefaultPrompt(row.type, row.promptTemplate);
-  if (hasKnownDefaultPrompt) {
+  if (hasKnownDefaultPrompt && getDefaultAgentPrompt(row.type).trim()) {
     update.promptTemplate = "";
   }
 
