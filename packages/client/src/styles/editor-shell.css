@@ -700,12 +700,9 @@
 }
 
 /* ──────────────────────────────────────────────
-   The section editors' floating window (#10447, layout/EditorFloatHost). Its slim bar is the grip above the editor's
-   own header, which keeps every button it has on the full page; the bar holds only Redock and Close.
+   The section editors' floating window (#10447, layout/EditorFloatHost). Its header is the panel windows' own; the
+   editor's header below it keeps every button it has on the full page.
    ────────────────────────────────────────────── */
-.mari-editor-float-bar {
-  background: color-mix(in srgb, var(--marinara-editor-surface-bg) 76%, transparent);
-}
 /* On the full page its header pulls it out into the window; its buttons and name field keep their own cursors. */
 .mari-editor-header[data-float-pull] {
   cursor: grab;

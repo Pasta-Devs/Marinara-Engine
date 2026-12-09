@@ -6,7 +6,13 @@ import { seedUIState } from "./ui-state-fixture.js";
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version as string;
 
 async function seed(page: Page) {
-  await seedUIState(page, { hasCompletedOnboarding: true, sidebarOpen: false, rightPanelOpen: false });
+  // The chats here are opened for the window to float over; their first-visit help would cover the lists.
+  await seedUIState(page, {
+    hasCompletedOnboarding: true,
+    sidebarOpen: false,
+    rightPanelOpen: false,
+    chatHelpSeenModes: ["conversation", "roleplay", "game"],
+  });
   await page.route("**/api/app-settings/ui", (route) =>
     route.fulfill({ json: route.request().method() === "GET" ? { value: null } : { success: true } }),
   );
@@ -100,6 +106,25 @@ test("the editor window and a panel window stack last-pressed in front", async (
     expect(spot.x < box.x || spot.y > box.y + box.height, "the spot is outside the Personas window").toBe(true);
     await page.mouse.click(spot.x, spot.y);
     await expect.poll(() => onTop('[data-component="EditorFloatHost"]')).toBe(true);
+
+    // Docked, the editor's window is layout: Home closes the free Personas window and keeps the editor.
+    await page.evaluate(async () => {
+      const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+      useUIStore.getState().setEditorFloatPlace(null, "right");
+    });
+    await expect(host).toHaveAttribute("data-snap-float", "right");
+    await expect(host.getByRole("heading", { name: "Character", exact: true })).toBeVisible();
+    await page.locator('[data-topbar-hover-key="home"]').click();
+    await expect
+      .poll(() =>
+        page.evaluate(async () => {
+          const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+          return !!useUIStore.getState().panelFloatOpen.personas;
+        }),
+      )
+      .toBe(false);
+    await expect(host).toHaveAttribute("data-editor-presentation", "float");
+    await page.screenshot({ path: testInfo.outputPath("home-keeps-docked.png"), animations: "disabled" });
   } finally {
     await request.delete("/api/chats/" + chatId);
     await request.delete("/api/characters/" + id);

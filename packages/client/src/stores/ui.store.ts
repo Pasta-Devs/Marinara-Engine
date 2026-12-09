@@ -1553,6 +1553,7 @@ export interface UIState {
    * Home (#10447): every floating panel window closes. A library stepped aside for an editor goes back to being its
    * (closed) window, not a sidebar panel.
    */
+  /** Home: closes every free-floating panel window; docked ones (left, right, full) stay, like the sidebar. */
   closeFloatingPanels: () => void;
   setPanelFloatPlace: (id: FloatPanelId, rect: FloatRect | null, zone: SnapZone | null) => void;
   setPanelFloatDockWidth: (id: FloatPanelId, width: number | null) => void;
@@ -3639,7 +3640,18 @@ export const useUIStore = create<UIState>()(
           set((s) =>
             selectPanelFloatOpen(s, id) === open ? s : { panelFloatOpen: { ...s.panelFloatOpen, [id]: open } },
           ),
-        closeFloatingPanels: () => set((s) => ({ ...asideReturned(s), panelFloatOpen: {} })),
+        closeFloatingPanels: () =>
+          set((s) => {
+            const returned = { ...s, ...asideReturned(s) };
+            // Docked windows (left, right, full) are part of the layout, like the sidebar: Home keeps them.
+            const panelFloatOpen: UIState["panelFloatOpen"] = {};
+            for (const id of FLOAT_PANEL_IDS) {
+              if (selectPanelFloatOpen(returned, id) && selectPanelFloat(returned, id).zone !== null) {
+                panelFloatOpen[id] = true;
+              }
+            }
+            return { ...asideReturned(s), panelFloatOpen };
+          }),
         setPanelFloatPlace: (id, rect, zone) => set((s) => patchPanelFloat(s, id, { rect, zone })),
         setPanelFloatDockWidth: (id, width) =>
           set((s) =>

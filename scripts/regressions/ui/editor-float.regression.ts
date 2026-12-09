@@ -157,6 +157,18 @@ const PAGE = { presentation: "page", rect: null, zone: null, dockWidth: null };
     assert.equal(selectPanelFloatOpen(ui(), id), false, `${id} closed`);
     assert.equal(selectPanelFloat(ui(), id).presentation, "float", `${id} stays a window`);
   }
+
+  // A docked window is layout, like the sidebar: Home keeps it open and closes only the free ones.
+  ui().setPanelFloatOpen("presets", true);
+  ui().setPanelFloatPlace("presets", null, "right");
+  ui().setPanelFloatOpen("lorebooks", true);
+  ui().setPanelFloatPlace("lorebooks", null, "full");
+  ui().setPanelPresentation("characters", "float");
+  ui().setPanelFloatOpen("characters", true);
+  ui().closeFloatingPanels();
+  assert.equal(selectPanelFloatOpen(ui(), "presets"), true, "docked right: stays");
+  assert.equal(selectPanelFloatOpen(ui(), "lorebooks"), true, "docked full: stays");
+  assert.equal(selectPanelFloatOpen(ui(), "characters"), false, "free: closes");
 }
 
 console.log("editor-float regression passed");

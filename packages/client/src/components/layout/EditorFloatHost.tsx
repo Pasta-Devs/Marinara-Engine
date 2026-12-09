@@ -15,6 +15,7 @@ import {
   type UIState,
 } from "../../stores/ui.store";
 import { EditorFloatContext, type EditorFloatControls } from "../ui/editor-float-context";
+import { FALLBACK_PANEL_CONFIG, PANEL_CONFIG } from "./panel-config";
 import { FloatZonePreview } from "../ui/FloatZonePreview";
 import { useFloatWindowDismiss } from "../ui/use-float-window-dismiss";
 import { SnapFloatResizeHandles, useSnapFloat, type SnapFloatPlace } from "../ui/use-snap-float";
@@ -60,6 +61,25 @@ const floatEditor = () => useUIStore.getState().setEditorPresentation("float");
  * The panel each section editor opens from: its window goes home to that panel's top-bar button. Functions and regex
  * scripts are listed in Presets.
  */
+/** The window's title: which editor it is, singular beside its panel's plural (Personas → Persona). */
+const KIND_LABEL_KEYS = {
+  character: "ui.layout.editorFloat.kind.character",
+  persona: "ui.layout.editorFloat.kind.persona",
+  lorebook: "ui.layout.editorFloat.kind.lorebook",
+  preset: "ui.layout.editorFloat.kind.preset",
+  tool: "ui.layout.editorFloat.kind.tool",
+  regex: "ui.layout.editorFloat.kind.regex",
+} as const;
+
+function editorKind(s: UIState): keyof typeof KIND_LABEL_KEYS {
+  if (s.personaDetailId) return "persona";
+  if (s.lorebookDetailId) return "lorebook";
+  if (s.presetDetailId) return "preset";
+  if (s.toolDetailId) return "tool";
+  if (s.regexDetailId) return "regex";
+  return "character";
+}
+
 function homePanel(s: UIState): FloatPanelId | null {
   if (s.characterDetailId) return "characters";
   if (s.personaDetailId) return "personas";
@@ -80,6 +100,8 @@ export function EditorFloatHost({ floating, canFloat, children }: EditorFloatHos
   const hostRef = useRef<HTMLDivElement>(null);
   const sectionRef = useRef<HTMLElement>(null);
   const home = useUIStore(homePanel);
+  const kind = useUIStore(editorKind);
+  const identity = (home && PANEL_CONFIG[home]) || FALLBACK_PANEL_CONFIG;
   // Unsaved changes a drop would have to ask about: no way home by dragging, so the window never collapses into its
   // button only to come back when Keep editing is chosen. Close asks instead. An editor that saves itself on leaving
   // (a leave handler) goes home as usual.
@@ -135,7 +157,7 @@ export function EditorFloatHost({ floating, canFloat, children }: EditorFloatHos
   }, [floating, editorKey, raise]);
 
   const labels = {
-    window: localizeUi("ui.layout.editorFloat.window"),
+    kind: localizeUi(KIND_LABEL_KEYS[kind]),
     redock: localizeUi("ui.layout.editorFloat.redock"),
     close: localizeUi("ui.layout.editorFloat.close"),
     resize: localizeUi("ui.layout.editorFloat.resize"),
@@ -151,13 +173,14 @@ export function EditorFloatHost({ floating, canFloat, children }: EditorFloatHos
       className={cn("mari-editor-float-host", floating ? "mari-snap-float" : "flex min-h-0 flex-1 flex-col")}
       style={floating ? { zIndex } : undefined}
       onPointerDownCapture={floating ? raise : undefined}
+      onFocusCapture={floating ? raise : undefined}
     >
       {floating && <FloatZonePreview ref={float.previewRef} className="mari-snap-float__zone-preview" />}
       <section
         ref={sectionRef}
         role={floating ? "dialog" : undefined}
         aria-modal={floating ? "false" : undefined}
-        aria-label={floating ? labels.window : undefined}
+        aria-label={floating ? labels.kind : undefined}
         tabIndex={floating ? -1 : undefined}
         // Its own container, so EditorShell's narrow layout follows the window's width, not the main pane's.
         className={cn(
@@ -166,29 +189,45 @@ export function EditorFloatHost({ floating, canFloat, children }: EditorFloatHos
         )}
       >
         {floating && (
+          // The panel windows' header: same height and buttons, its panel's icon and the editor's singular name.
           <header
-            className="mari-snap-float__header mari-editor-float-bar flex h-8 shrink-0 items-center justify-end gap-1 px-2"
+            className="mari-snap-float__header mari-right-panel-header relative flex h-12 flex-shrink-0 items-center justify-between gap-2 px-4"
             onPointerDown={(event) => float.onHeaderPointerDown(event)}
           >
-            <button
-              type="button"
-              onClick={() => useUIStore.getState().setEditorPresentation("page")}
-              aria-pressed="true"
-              aria-label={labels.redock}
-              title={labels.redock}
-              className="mari-chrome-control mari-chrome-control--small mari-accent-animated shrink-0 p-1 active:scale-90"
-            >
-              <PictureInPicture2 size="0.8125rem" />
-            </button>
-            <button
-              type="button"
-              onClick={() => void requestCloseAllSurfaces()}
-              aria-label={labels.close}
-              title={labels.close}
-              className="mari-chrome-control mari-chrome-control--small mari-accent-animated shrink-0 p-1 active:scale-90"
-            >
-              <X size="0.8125rem" />
-            </button>
+            <div className="absolute inset-x-0 bottom-0 h-px bg-[var(--border)]/30" />
+            <div className="flex min-w-0 items-center gap-2.5">
+              <div
+                className={cn(
+                  "flex h-6 w-6 shrink-0 items-center justify-center rounded-md shadow-sm",
+                  identity.gradientClass ??
+                    `bg-gradient-to-br ${identity.gradient ?? "from-slate-400 to-slate-500"} text-white`,
+                )}
+              >
+                {identity.icon}
+              </div>
+              <h2 className="mari-chrome-text-strong truncate text-sm font-semibold">{labels.kind}</h2>
+            </div>
+            <div className="flex shrink-0 items-center gap-1">
+              <button
+                type="button"
+                onClick={() => useUIStore.getState().setEditorPresentation("page")}
+                aria-pressed="true"
+                aria-label={labels.redock}
+                title={labels.redock}
+                className="mari-chrome-control mari-chrome-control--small mari-accent-animated shrink-0 p-1.5 active:scale-90"
+              >
+                <PictureInPicture2 size="0.875rem" />
+              </button>
+              <button
+                type="button"
+                onClick={() => void requestCloseAllSurfaces()}
+                aria-label={labels.close}
+                title={labels.close}
+                className="mari-chrome-control mari-chrome-control--small mari-accent-animated shrink-0 p-1.5 active:scale-90"
+              >
+                <X size="0.875rem" />
+              </button>
+            </div>
           </header>
         )}
         <div className="mari-editor-float-body flex min-h-0 flex-1 flex-col overflow-hidden">

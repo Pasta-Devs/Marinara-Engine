@@ -1,4 +1,5 @@
 import { insertLibraryItems } from "../../lib/library-order";
+import { requestCloseAllSurfaces } from "../../lib/back-layers";
 import { librarySortOptions } from "../../lib/library-sort-options";
 import { useLibraryFolderDrag } from "../../hooks/use-library-folder-drag";
 import { useLibraryOrder } from "../../hooks/use-library-order";
@@ -800,8 +801,14 @@ export function ChatSidebar() {
           promptPresetId: starred?.settings.promptPresetId ?? undefined,
         },
         {
-          onSuccess: (chat) => {
-            if (useUIStore.getState().hasAnyDetailOpen()) useUIStore.getState().revealChat();
+          onSuccess: async (chat) => {
+            const ui = useUIStore.getState();
+            if (ui.hasAnyDetailOpen()) {
+              // Floating, the editor stays over the new chat. Docked back to a full page while the chat was being
+              // created, it closes behind the unsaved-changes guard like any other.
+              if (isEditorFloating(ui, isMobileShellViewport())) ui.revealChat();
+              else await requestCloseAllSurfaces();
+            }
             setActiveChatId(chat.id);
             if (isMobileShellViewport()) setSidebarOpen(false);
             useChatStore.getState().setShouldOpenSettings(true);

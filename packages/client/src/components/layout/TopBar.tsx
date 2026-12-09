@@ -33,7 +33,9 @@ import { preloadRightPanel } from "./right-panel-panels";
 import { iconPullFor } from "./PanelFloatHost";
 import { useTranslation } from "react-i18next";
 import {
+  isEditorFloating,
   isFloatPanel,
+  isMobileShellViewport,
   selectIsHomeSurfaceVisible,
   selectPanelFloat,
   selectPanelInSidebar,
@@ -304,12 +306,18 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
       return;
     }
 
-    // Home clears the screen back to Home (#10447): the open editors, floating ones too, and every floating panel
-    // window. An editor's unsaved changes are asked about first, so Home never drops them; kept editing, Home stops.
-    if (!(await requestCloseAllSurfaces())) return;
+    // Home clears the screen back to Home (#10447): the open editors and the free-floating panel windows. What is
+    // docked (a panel or the editor's window at an edge, or full) is layout, like the sidebar, and stays. An editor's
+    // unsaved changes are asked about first, so Home never drops them; kept editing, Home stops.
+    const ui = useUIStore.getState();
+    const editorDocked = isEditorFloating(ui, isMobileShellViewport()) && ui.editorFloat.zone !== null;
+    const chatBefore = useChatStore.getState().activeChatId;
+    if (!editorDocked && !(await requestCloseAllSurfaces())) return;
+    // A chat opened while an editor saved its way out is the newer choice: Home doesn't undo it.
+    if (useChatStore.getState().activeChatId !== chatBefore) return;
     window.dispatchEvent(new Event("marinara:home-professor-mari-close"));
     setActiveChatId(null);
-    closeAllDetails();
+    if (!editorDocked) closeAllDetails();
     useUIStore.getState().closeFloatingPanels();
     // Home always lands on Home's own page, not on the experience tab left open there, nor on one a scene
     // is still waiting to return to.
