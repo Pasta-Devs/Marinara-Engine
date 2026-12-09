@@ -753,8 +753,8 @@ function WardrobeItemImages({
       }),
     );
   };
-  // Taken when the dialog opens and kept while it is open: a wand reply landing meanwhile must not reset its edits.
-  const [picture, setPicture] = useState<{ prompt: string; negative?: string } | null>(null);
+  // Taken when the dialog opens and kept while it is open: a wand reply or an avatar change landing meanwhile must not reset its edits.
+  const [picture, setPicture] = useState<{ prompt: string; negative?: string; avatarUrl: string | null } | null>(null);
   const full = (item.images?.length ?? 0) >= MAX_LOREBOOK_ENTRY_IMAGES;
   // A generated picture joins the item's pictures like a dropped file (#10462). Errors reach the dialog, which says so.
   const addGenerated = async (dataUrl: string) => {
@@ -794,7 +794,7 @@ function WardrobeItemImages({
           <button
             type="button"
             disabled={busy || full}
-            onClick={() => setPicture(wardrobePicturePrompt(card, item))}
+            onClick={() => setPicture({ ...wardrobePicturePrompt(card, item), avatarUrl: card.avatarUrl })}
             className="mari-editor-field flex min-h-11 items-center gap-2 px-3 text-xs disabled:opacity-50"
           >
             <Wand2 size={16} aria-hidden="true" />
@@ -808,7 +808,7 @@ function WardrobeItemImages({
               entityName={card.name}
               defaultAppearance={picture.prompt}
               negativeTags={picture.negative}
-              defaultAvatarUrl={card.avatarUrl}
+              defaultAvatarUrl={picture.avatarUrl}
               onClose={() => setPicture(null)}
               onUseAvatar={addGenerated}
             />
