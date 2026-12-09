@@ -21338,8 +21338,13 @@ button.ov-conn-card__name:hover b {
 [dir="rtl"] .ov-cs-quick-switch.is-on .ov-cs-quick-switch__thumb {
   transform: translateX(-0.75rem);
 }
-/* One focus ring on the field (the box), not a second one on the input inside it. */
-:root[data-overhaul] .ov-cs .ov-cs-find input[data-list-search]:focus-visible {
+/* One box and one focus ring on a search field (the box), not a second one on the input inside it: Chat settings'
+   Find, and the connection picker's search there, which the panel's field style framed again (QC panel 4, p4-08). */
+:root[data-overhaul] .mari-search-field input[data-list-search]:not(#ov-x) {
+  border: 0 !important;
+  background: transparent !important;
+}
+:root[data-overhaul] .mari-search-field input[data-list-search]:focus-visible:not(#ov-x) {
   outline: none;
 }
 /* A found setting: the outline sits just outside the row, so its text isn't clipped. */
