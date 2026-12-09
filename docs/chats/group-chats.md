@@ -40,7 +40,7 @@ Open **Chat settings → Group chat**. The section appears only when the chat ha
 - One reply voices every character. It is **Merged (Narrator)** in Roleplay and **Grouped** in Conversation. This is the default. In Roleplay, the narrator is a voice that describes the scene, and it is part of the same reply.
 - **Individual** gives each character their own reply.
 
-Switching the mode changes only the replies written after it. A reply written as the **Narrator** keeps that label and its avatars, and a reply written by one character keeps that character's name.
+Switching the mode changes only the replies written after it. A reply written as the **Narrator** keeps that label and its avatars, and a reply written by one character keeps that character's name. Adding a character to a one-on-one chat works the same way: the replies from before keep their character's name, and a greeting you add with **Choose a greeting** is shown as that character's.
 
 In Conversation, switching to **Individual** shows a warning, **Individual replies can use many tokens**. Each responding character uses a separate model request, and large groups with Autonomous messaging use tokens quickly.
 

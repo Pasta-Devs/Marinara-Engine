@@ -813,6 +813,7 @@ import {
   resolveGameExperiencePackageId,
 } from "../lib/capability-client-events";
 import { messageHasPendingPostProcessing, parseMessageExtraRecord } from "../lib/chat-message-extra";
+import { isMergedNarratorReply } from "../components/chat/merged-avatar-roster";
 import { applyMessageTextRewrite } from "../lib/message-rewrite-versions";
 import type { APIConnection, Chat, GameMap, Message } from "@marinara-engine/shared";
 import { combatSetupFailureKind } from "../lib/combat-setup-failures";
@@ -1524,8 +1525,23 @@ export function useGenerate() {
         if (assistantRows.length === 0) return;
         replyAnnounced = true;
         const chat = getCachedChatForGeneration(qc, params.chatId);
-        const fallbackCharacterId = parseChatCharacterIds(chat?.characterIds)[0] ?? null;
+        const chatCharacterIds = parseChatCharacterIds(chat?.characterIds);
+        const fallbackCharacterId = chatCharacterIds[0] ?? null;
+        const groupChatMode = normalizeGroupChatMode(parseChatMetadata(chat?.metadata).groupChatMode);
         const names = assistantRows.map((message) => {
+          // A merged Roleplay reply shows as "Narrator", so it is announced as the Narrator's (QC7 p7-10).
+          if (
+            chat?.mode === "roleplay" &&
+            isMergedNarratorReply({
+              groupChatMode,
+              isUser: false,
+              isGroupGreeting: false,
+              characterId: message.characterId,
+              extra: parseMessageExtraRecord(message.extra),
+              memberCount: chatCharacterIds.length,
+            })
+          )
+            return translate("ui.chat.chatmessage.narrator");
           // A Game Master turn has no character; the party's first member did not write it.
           const id = isGameGeneration
             ? message.characterId

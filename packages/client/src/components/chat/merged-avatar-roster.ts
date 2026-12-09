@@ -124,8 +124,11 @@ export function splitReplyLastParts(
  * the chat's mode is now: a merged reply saved its roster (`mergedRosterCharacterIds` with members) and stays
  * "Narrator" after the chat switches to individual turns (QC panel 3 #9), and a reply written while the chat had
  * one character, or in individual turns, saved an empty roster (`mergedRosterCharacterIds: []`) and stays its own
- * character's after others join or the chat switches to merged (QC Nov 28 p2 M6). Only a reply saved before
- * rosters existed has none and follows the chat's current mode as before.
+ * character's after others join or the chat switches to merged (QC Nov 28 p2 M6). A reply with no saved roster
+ * (imported, added through the API, a greeting picked with "Choose a greeting", or saved before rosters existed)
+ * that names its character stays that character's too, so adding a second character never rewrites the history as
+ * "Narrator" (QC7 p6-03); only one whose expression result names another member was a merged scene. One with no
+ * character follows the chat's current mode as before.
  */
 export function isMergedNarratorReply({
   groupChatMode,
@@ -146,8 +149,18 @@ export function isMergedNarratorReply({
   const roster = Array.isArray(extra.mergedRosterCharacterIds) ? extra.mergedRosterCharacterIds : null;
   if (roster && roster.some((id) => typeof id === "string")) return true;
   if (groupChatMode !== "merged") return false;
-  const writtenAlone = !!characterId && roster !== null && roster.length === 0;
-  return !writtenAlone;
+  if (!characterId) return true;
+  if (roster !== null) return false;
+  return expressionOwners(extra).some((id) => id !== characterId);
+}
+
+/** The characters a reply's expression result names (an older merged reply's only record of its scene). */
+function expressionOwners(extra: MergedRosterExtra): string[] {
+  const expressions = extra.spriteExpressions;
+  return [
+    ...(Array.isArray(extra.expressionSpriteIds) ? extra.expressionSpriteIds : []),
+    ...(expressions && typeof expressions === "object" ? Object.keys(expressions) : []),
+  ].filter((id): id is string => typeof id === "string");
 }
 
 const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

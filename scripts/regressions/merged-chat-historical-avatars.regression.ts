@@ -25,12 +25,19 @@ import {
 import { normalizeSpriteDisplayModes } from "../../packages/client/src/components/chat/sprite-display-modes.ts";
 
 // A reply written while the chat had one character saved an empty roster and keeps its own name once others join
-// (QC Nov 28 p2 M6); a merged reply, or one saved before rosters existed, is the Narrator's.
+// (QC Nov 28 p2 M6); a merged reply is the Narrator's.
 {
   const reply = { groupChatMode: "merged", isUser: false, isGroupGreeting: false, characterId: "ana", memberCount: 3 };
   assert.equal(isMergedNarratorReply({ ...reply, extra: { mergedRosterCharacterIds: [] } }), false);
   assert.equal(isMergedNarratorReply({ ...reply, extra: { mergedRosterCharacterIds: ["ana", "ben"] } }), true);
-  assert.equal(isMergedNarratorReply({ ...reply, extra: {} }), true);
+  // QC7 p6-03: a reply with no saved roster that names its character (imported, an older 1:1 reply, a greeting picked
+  // with "Choose a greeting") stays that character's when a second one joins; one whose expression result names
+  // another member was an older merged scene, and one with no character follows the mode.
+  assert.equal(isMergedNarratorReply({ ...reply, extra: {} }), false);
+  assert.equal(isMergedNarratorReply({ ...reply, extra: { spriteExpressions: { ana: "happy" } } }), false);
+  assert.equal(isMergedNarratorReply({ ...reply, extra: { spriteExpressions: { ana: "happy", ben: "sad" } } }), true);
+  assert.equal(isMergedNarratorReply({ ...reply, extra: { expressionSpriteIds: ["ben"] } }), true);
+  assert.equal(isMergedNarratorReply({ ...reply, characterId: null, extra: {} }), true);
   assert.equal(isMergedNarratorReply({ ...reply, characterId: null, extra: { mergedRosterCharacterIds: [] } }), true);
   assert.equal(isMergedNarratorReply({ ...reply, memberCount: 1, extra: {} }), false);
   assert.equal(isMergedNarratorReply({ ...reply, groupChatMode: "individual", extra: {} }), false);
