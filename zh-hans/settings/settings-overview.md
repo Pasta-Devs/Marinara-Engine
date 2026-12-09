@@ -249,7 +249,7 @@ Marinara 把大部分设置保存在服务器上，因此它们会跟着你在�
 部分外观设置依赖屏幕尺寸，因此永远不会同步。请在每台设备上分别设置：
 
 - **Display Size** 和 **Chat Font Size**，位于 **Settings → Appearance → Text & Scale**(设置 → 外观 → 文字与缩放)
-- **Roleplay Avatars**(Roleplay 头像)和 **Message avatar scale**(消息头像缩放)，位于 **Settings → Appearance → Roleplay**(设置 → 外观 → Roleplay)
+- **Roleplay Avatars**(Roleplay 头像) 和 **Message avatar scale**(消息头像缩放)，位于 **Settings → Appearance → Roleplay**(设置 → 外观 → Roleplay)
 
 参见[外观设置](../appearance/appearance-settings.md)。如果无法连接服务器，应用会继续使用本地设置，并在你下次改动设置时再次尝试。
 

@@ -244,7 +244,7 @@ Character Editor 会把聊天区域换成一整页的工作区。屏幕较宽时
 
 1. 点击 **Add outfit**(添加服装) 或 **Add transformation**(添加变身形态)。
 2. 可选：点击它的标题，例如 **Outfit 1**(服装 1)，输入 `Pyjamas` 之类的名称。名称最多 60 个字符。
-3. 可选：填写一行 **Description**，例如 `white terry bathrobe`，最多 120 个字符。它会显示在 **Chat Settings › Wardrobe**(聊天设置 › 衣橱) 中该项目的菜单下方，Character Tracker 会读取它来选择项目。穿着该项目时，或关键词标签提到它时（见下方的 **Keyword tags**），故事会在简短的 `<current_wardrobe>` 提醒里看到这段描述。
+3. 可选：填写一行 **Description**，例如 `white terry bathrobe`，最多 120 个字符。它会显示在 **Chat Settings › Wardrobe**(聊天设置 › 衣橱) 中该项目的菜单下方，Character Tracker 会读取它来选择项目。穿着该项目时，或关键词标签提到它时（见下方的 **Keyword tags**(关键词标签)），故事会在简短的 `<current_wardrobe>` 提醒里看到这段描述。
 4. 在 **Prose** 标签页写下它的外观。随时都可以在 **Outfit**(服装) 和 **Transformation**(变身形态) 之间切换。
 5. 可选：打开 **Image tags**，像 Appearance 一样添加图片提示词的标签和 **Negative tags**。
 6. 可选：在 **Sprites** 下选择一个立绘文件夹，例如 `Pyjamas` 文件夹。菜单会列出表情和全身立绘文件夹；同名的面部和全身文件夹合为一个选项。只有一种立绘的文件夹会注明，例如 `Beach (full-body only)`。在 **Images** 选项卡的 **Sprites** 下创建文件夹。
@@ -255,7 +255,7 @@ Character Editor 会把聊天区域换成一整页的工作区。屏幕较宽时
 
 **默认服装**是聊天没有选择服装时角色穿的衣服，例如平常的衣着。它和选中的服装一样：AI 在 Appearance 之后读取它，它的图片标签、立绘文件夹和参考图也会生效。不过它不会反复提醒：选中的服装还会在聊天历史之后重复给 AI，免得旁白忘记，默认服装则不会，所以故事可以自由换装。在聊天里选择另一套服装会替换它；再次选择 **Default (name)**(默认（名称）) 就能恢复。**None**(无) 会完全脱下服装，包括默认服装，让聊天按角色卡原样读取 Appearance。穿着有正文的变身形态也会脱下默认服装，因为它自带外观，可能有衣服，也可能没有。菜单还会按默认服装自己的名称列出它：从那里选择，会把它作为完整选择穿上，包含提醒，并且在任何变身形态下都保留。
 
-**Keyword tags**(关键词标签) 会在故事情境适合时，提起角色拥有但没有穿着的服装和变身形态。最近两条消息中只要有一条提到某个关键词（完整单词，不区分大小写），`<current_wardrobe>` 提醒就会列出该项目及其描述，例如 `Saved outfits Miyu owns that fit the scene, to use only if the story calls for a change` 或 `Forms Miyu can take that fit the scene, to use only if the story calls for one`。每回合每个角色最多列出三个项目；匹配更多时，例如多套带 `casual` 标签的服装，会轮流出现。已经穿着的项目绝不会列出，标签本身也绝不会发送给 AI。
+**Keyword tags** 会在故事情境适合时，提起角色拥有但没有穿着的服装和变身形态。最近两条消息中只要有一条提到某个关键词（完整单词，不区分大小写），`<current_wardrobe>` 提醒就会列出该项目及其描述，例如 `Saved outfits Miyu owns that fit the scene, to use only if the story calls for a change` 或 `Forms Miyu can take that fit the scene, to use only if the story calls for one`。每回合每个角色最多列出三个项目；匹配更多时，例如多套带 `casual` 标签的服装，会轮流出现。已经穿着的项目绝不会列出，标签本身也绝不会发送给 AI。
 
 想在聊天里选择角色的穿着，打开 **Chat Settings**，展开 **Wardrobe**。每个拥有衣橱项目的角色和用户角色都会有一个 **Outfit** 菜单；角色卡有变身形态时，还会有一个 **Form**(形态) 菜单。选 **None** 脱下服装，选 **Original** 移除变身形态。角色卡有默认服装时，菜单还有 **Default (name)**，聊天未另选服装前就穿这套；同一套服装也会按自己的名称列出，供完整选用。选中了有正文的变身形态时，菜单改为从 **None** 开始，因为变身形态会脱下不带提醒的默认服装。每个菜单只清除自己的选择，两项都清除后，角色卡就恢复原样。选择保存在聊天中，不保存在角色卡上，从下一条回复开始生效。
 
