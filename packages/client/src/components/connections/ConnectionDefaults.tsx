@@ -525,13 +525,20 @@ export function useJobModels(connectionsList: ConnectionRowData[]) {
   const setFeatureModels = useSetFeatureModels();
   const lite = import.meta.env.VITE_MARINARA_LITE === "true";
 
+  // Resolves true once saved; a failed save says so and resolves false, so the picker doesn't say "now uses" (#10474).
   const setRole = (field: RoleField, current: { id: string } | null, nextId: string | null) => {
     if (nextId === (current?.id ?? null)) return;
-    if (!nextId) {
-      if (current) updateConnection.mutate({ id: current.id, [field]: false });
-      return;
-    }
-    updateConnection.mutate({ id: nextId, [field]: true });
+    if (!nextId && !current) return;
+    const save = nextId
+      ? updateConnection.mutateAsync({ id: nextId, [field]: true })
+      : updateConnection.mutateAsync({ id: current!.id, [field]: false });
+    return save.then(
+      () => true,
+      () => {
+        toast.error(t("connections.defaults.saveFailed"));
+        return false;
+      },
+    );
   };
   // Read the sidecar flags fresh: an Undo can run after the window that set the job closed.
   const setMainDefault = (current: { id: string } | null, nextId: string | null) => {
@@ -544,7 +551,7 @@ export function useJobModels(connectionsList: ConnectionRowData[]) {
       return;
     }
     if (mainIsBuiltIn) void updateSidecarConfig({ useAsMainDefault: false });
-    setRole("isDefault", current, nextId);
+    return setRole("isDefault", current, nextId);
   };
   const setAgentsDefault = (current: { id: string } | null, nextId: string | null) => {
     const sidecarAsAgentsDefault = useSidecarStore.getState().config.useAsAgentsDefault;
@@ -556,7 +563,7 @@ export function useJobModels(connectionsList: ConnectionRowData[]) {
       return;
     }
     if (sidecarAsAgentsDefault) void updateSidecarConfig({ useAsAgentsDefault: false });
-    setRole("defaultForAgents", current, nextId);
+    return setRole("defaultForAgents", current, nextId);
   };
 
   /** What a job's picker needs: its two slots' values and setters. */
@@ -567,11 +574,19 @@ export function useJobModels(connectionsList: ConnectionRowData[]) {
       return {
         kind: job.kind ?? "chat",
         value: featureModels.data?.[feature] ?? null,
-        onChange: (id: string | null) => setFeatureModels.mutate({ [feature]: id }),
+        onChange: (id: string | null) =>
+          setFeatureModels.mutateAsync({ [feature]: id }).then(
+            () => true,
+            () => false,
+          ),
         fallback: fallbackKey
           ? {
               value: featureModels.data?.[fallbackKey] ?? null,
-              onChange: (id: string | null) => setFeatureModels.mutate({ [fallbackKey]: id }),
+              onChange: (id: string | null) =>
+                setFeatureModels.mutateAsync({ [fallbackKey]: id }).then(
+                  () => true,
+                  () => false,
+                ),
             }
           : undefined,
         defaultLabel: t(`connections.defaults.featureDefault.${feature}`),
