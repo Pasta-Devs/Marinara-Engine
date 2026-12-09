@@ -853,3 +853,35 @@ Precedents from the #10404 sync of `characters/library-organization.md` and the 
 - *subfolder* is サブフォルダー, *nest* 入れ子にする (as in `lorebooks/entries.md`), *level* 階層 (6階層まで, as 3階層 in `game/game-assets.md`), *the folder above it* 1つ上のフォルダー, and a picker's *their folder* 親フォルダー (`ui.lorebooks.lorebookfolderrow.parentFolder`). *Picker* stays ピッカー. The drop position *above or below a folder* is フォルダーの上下の位置, kept apart from 名前の上にドラッグ (onto it).
 
 These are translation choices, not a new native-reader review.
+
+## Floating panels, wardrobe, card libraries and device-local avatars (2026-12-09)
+
+Precedents from the six-issue catchup (#10070, #10079, #10086, #10191, #10284 and #10410). These are translation choices checked by AI-assisted independent review, not a new native-human review.
+
+- **Current shipped UI:** `ui/ja.json` now contains the wardrobe and card-move strings below. Earlier glossary statements about low Japanese UI coverage or missing keys describe their dated snapshots, not current coverage. Established documentation glosses still take priority where this pack already has a precedent.
+- Wardrobe is **ワードローブ**, an outfit **衣装**, a transformation **変身**, and the **Form** menu **姿**. Evidence: `characters/creating-and-editing-characters.md`, `chats/chat-settings.md`; shipped `ui.cards.wardrobe.*` and `ui.chatSettings.wardrobe.form`. Keep the older tracker **Outfit** prose term 服装 and **Include the outfit in portraits**(ポートレートに服装を含める), despite current UI 衣装.
+
+| English label | Accepted gloss | Evidence/status |
+| --- | --- | --- |
+| **Add outfit** | 衣装を追加 | `characters/creating-and-editing-characters.md`; shipped `ui.cards.wardrobe.addOutfit` |
+| **Add transformation** | 変身を追加 | Same guide; shipped `ui.cards.wardrobe.addTransformation` |
+| **Change outfits and forms from the story** | 物語に合わせて衣装や姿を変更 | Same guide and `agents/built-in-agents.md`; shipped `ui.agents.agenteditor.changeOutfitsFromStory` |
+| **Wardrobe instruction** | ワードローブへの指示 | `agents/built-in-agents.md`; shipped `ui.agents.agenteditor.wardrobeInstruction` |
+| **Only the outfit** | 衣装のみ | `characters/creating-and-editing-characters.md`, `media/image-providers.md`; shipped `ui.cards.wardrobe.imageOutfitOnly` |
+| **Reference pictures per image** | 画像1枚あたりの参照画像数 | `media/image-providers.md`; shipped `ui.connections.imagegenerationdefaultspanel.novelaiReferenceBudget` |
+| **Character references without their art style** | 画風を含めずにキャラクターを参照 | Same guide; shipped `ui.connections.imagegenerationdefaultspanel.novelaiCharacterReferenceWithoutStyle` |
+| **Edit in card** | カードで編集 | `chats/chat-settings.md`; shipped `ui.chatSettings.wardrobe.editInCard` |
+| **Original** | 元の姿 | `characters/creating-and-editing-characters.md`; shipped `ui.chatSettings.wardrobe.original` |
+| **Move to Characters** | キャラクターに移動 | `characters/personas.md`; shipped `ui.cards.move.toCharacters` |
+| **Move to Personas** | ペルソナに移動 | `characters/personas.md`, `characters/creating-and-editing-characters.md`; shipped `ui.cards.move.toPersonas` |
+| **Browse agents** | エージェントを閲覧 | `agents/agents-overview.md`, `settings/settings-overview.md`; shipped `home.discovery.browse` |
+| **Avatar while worn** | 着用中のアバターにする | `characters/creating-and-editing-characters.md`; coined, `ui.cards.wardrobe.imageAsAvatar` absent from current Japanese UI |
+| **Reference for image generation** | 画像生成の参照にする | Same guide; coined, `ui.cards.wardrobe.imageAsReference` absent from current Japanese UI |
+| **Current Wardrobe** | 現在のワードローブ | Same guide and `prompts/presets.md`; coined after **Current Scene Summary**(現在のシーンの要約), `ui.presets.sectionstab.currentWardrobe` absent from current Japanese UI |
+| **Keyword tags** | キーワードタグ | `characters/creating-and-editing-characters.md`; composed from shipped タグ/キーワード vocabulary; no separate heading-label key |
+| **Prefer same outfit** | 同じ衣装を優先 | `media/image-providers.md`; coined for NovelAI's reference-role label, no corresponding shipped Marinara UI value |
+
+- Composed examples follow shipped patterns: **Outfit 1**(衣装1), **Outfit · White Raven**(衣装 · White Raven), **Show White Raven in Sprites**(スプライトでWhite Ravenを表示), all in `characters/creating-and-editing-characters.md`. **Default (name)** takes (デフォルト), omitting the example parenthesis as in the rank-display precedent. Whole navigation chains retain their source separator: **Chat Settings › Wardrobe**(チャット設定 › ワードローブ), **Images › Sprites**(画像 › スプライト).
+- Reused floating labels remain **Float Chats**(チャットをフローティング表示), **Float Settings**(Settingsをフローティング表示), **Drag and drop it**(ドラッグ&ドロップしてください) and **Dock Settings back into the sidebar**(Settingsをサイドバーに戻す). See `chats/managing-chats.md` and `settings/settings-overview.md`. **Keep editing**(編集を続ける), **Discard**(破棄) and **Save & close**(保存して閉じる) appear in `connections/organizing-connections.md`.
+- New headings: ワードローブでの着せ替え, CharactersとPersonasの間でのカードの移動, カードのライブラリー(形式12), モデルの設定ウィンドウ(コンピューター). Linked Wardrobe/move headings carry their English-slug anchors. Technical terms retain ライブラリー, キュー, ロック, トランザクション and コミット. Keyword limits are **各ターンにキャラクター1人あたり**, not per reply; outfit negative tags join the card's ネガティブタグ.
+- The #10410 update reuses existing field labels and browser/device vocabulary. It establishes no new gloss precedent.

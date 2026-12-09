@@ -124,8 +124,8 @@
     },
     {
       "path": "characters/creating-and-editing-characters.md",
-      "sha256": "95c096cf0e223f63135f00e918c3e10da8092dd22240b10768ce078f7d704706",
-      "bytes": 51834
+      "sha256": "d5a06594469f3210cfbd2f904d6aafc1917d3982c7b2efa934cdf2a54a533158",
+      "bytes": 51849
     },
     {
       "path": "characters/galleries.md",
@@ -759,8 +759,8 @@
     },
     {
       "path": "settings/settings-overview.md",
-      "sha256": "ed9eaa82d6da1b19266b64bd37ce1adb9ddd8ed1fd744a3fd4a3b6c8d4064a74",
-      "bytes": 31239
+      "sha256": "58bd992398471c813f4fb2ddf68357c10b767f9b3f15cb32a30716fc8275ecb8",
+      "bytes": 31267
     }
   ]
 }
