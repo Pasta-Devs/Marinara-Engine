@@ -75,6 +75,7 @@ Quote names that contain spaces. The older name-first forms such as `/hide Mauki
 | `/impersonate_draft` | Writes your persona's reply into the message box to edit before you send it. Nothing is posted. Also `/impd`, `/imp_draft`. Format: `/impersonate_draft [direction (optional)]`. |
 | `/impersonate_post` | Writes and posts your persona's reply right away, whatever **Result goes to** says. Also `/impp`, `/imp_post`. Format: `/impersonate_post [direction (optional)]`. |
 | `/impersonate_prompt` | Sets the instruction `/impersonate` uses in this chat. Also `/imp_prompt`. Format: `/impersonate_prompt [prompt or reset]`. |
+| `/note` | Roleplay only. Sets this chat's Author's Note, as SillyTavern's `/note` does. With no text, it shows the note. Also `/authors_note`. Format: `/note [text (optional)]`. See [Author's Notes](../roleplay/getting-started.md#authors-notes). |
 
 Most of these work best in Roleplay. `/scene` is run from a Conversation. `/impersonate` and `/impersonate_prompt` are not available in Conversation.
 

@@ -10,6 +10,7 @@ import { useGalleryStore } from "../stores/gallery.store";
 import { toast } from "sonner";
 import { startSceneWithPromptPreferences } from "./scene-generation";
 import { isMessageHidden } from "./message-visibility";
+import { readChatMetadata } from "./chat-wizard-defaults";
 import { rollWithPersonalExtensionDiceFormats } from "./personal-extension-dice-formats";
 export { isMessageHidden } from "./message-visibility";
 import {
@@ -23,6 +24,7 @@ import {
   formatKeptRolls,
   parseDicePool,
   rollParsedDice,
+  type Chat,
   type MessageReply,
   type ParsedDiceNotation,
 } from "@marinara-engine/shared";
@@ -1282,6 +1284,34 @@ const COMMANDS: SlashCommand[] = [
       await api.patch(`/chats/${ctx.chatId}/metadata`, { impersonatePrompt: prompt });
       ctx.invalidate();
       return { handled: true, feedback: `Impersonate prompt updated:\n${prompt}` };
+    },
+  },
+  {
+    // SillyTavern's /note: sets this chat's Author's Note (QC panel 6 p2-09).
+    name: "note",
+    aliases: ["authors_note"],
+    description: "Set this chat's Author's Note, or show it with no text",
+    usage: "/note [text (optional)]",
+    modes: ["roleplay"],
+    local: true,
+    async execute(args, ctx) {
+      const text = args.trim();
+      if (!text) {
+        const current = readChatMetadata(await api.get<Chat>(`/chats/${ctx.chatId}`)).authorNotes;
+        return {
+          handled: true,
+          feedback:
+            typeof current === "string" && current.trim()
+              ? await translateSlash("ui.chat.slash.note.current", {
+                  note: current.trim(),
+                  interpolation: { escapeValue: false },
+                })
+              : await translateSlash("ui.chat.slash.note.empty"),
+        };
+      }
+      await api.patch(`/chats/${ctx.chatId}/metadata`, { authorNotes: text });
+      ctx.invalidate();
+      return { handled: true, feedback: await translateSlash("ui.chat.slash.note.set") };
     },
   },
   {
