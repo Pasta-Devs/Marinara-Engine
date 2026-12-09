@@ -899,6 +899,17 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     kind: "Toggle",
   },
   {
+    id: "full-width-top-bar",
+    sectionId: "app-style",
+    labelKey: "settings.appearance.fullWidthTopBar",
+    label: "Full-width top bar",
+    description:
+      "On desktop, the top bar spans the whole window. The sidebar and docked windows start below it, so its buttons stay put when a window docks.",
+    descriptionKey: "settings.appearance.fullWidthTopBarHelp",
+    aliases: ["header", "top bar", "full width", "wide", "dock", "navigation"],
+    kind: "Toggle",
+  },
+  {
     id: "desktop-sidebar-side",
     sectionId: "app-style",
     labelKey: "settings.appearance.sidebarSide",

@@ -7697,6 +7697,8 @@
   "settings.appearance.displaySize.extraExtraLarge": "Extra extra large (30 px)",
   "settings.appearance.displaySize.extraLarge": "Extra large (26 px)",
   "settings.appearance.displaySize.maximum": "Maximum (34 px)",
+  "settings.appearance.fullWidthTopBar": "Full-width top bar",
+  "settings.appearance.fullWidthTopBarHelp": "On desktop, the top bar spans the whole window. The sidebar and docked windows start below it, so its buttons stay put when a window docks.",
   "settings.appearance.groups.conversation": "Conversation",
   "settings.appearance.groups.game": "Game",
   "settings.appearance.groups.general": "General Appearance",

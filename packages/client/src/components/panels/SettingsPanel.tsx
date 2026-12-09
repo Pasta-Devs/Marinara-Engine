@@ -3420,6 +3420,8 @@ function AppearanceSettings({ group = "app" }: { group?: AppearanceGroup }) {
   const { t: localizeUi } = useUiTranslation();
   const compactAppHeader = useUIStore((s) => s.compactAppHeader);
   const setCompactAppHeader = useUIStore((s) => s.setCompactAppHeader);
+  const fullWidthTopBar = useUIStore((s) => s.fullWidthTopBar);
+  const setFullWidthTopBar = useUIStore((s) => s.setFullWidthTopBar);
   const theme = useUIStore((s) => s.theme);
   const setTheme = useUIStore((s) => s.setTheme);
   const sharedSidebarWidth = useUIStore(selectSharedSidebarWidth);
@@ -3875,6 +3877,13 @@ function AppearanceSettings({ group = "app" }: { group?: AppearanceGroup }) {
                 help={localizeUi("settings.appearance.compactAppHeaderHelp")}
                 checked={compactAppHeader}
                 onChange={setCompactAppHeader}
+              />
+              <ToggleSetting
+                anchorId={getSettingsControlAnchorId("full-width-top-bar")}
+                label={localizeUi("settings.appearance.fullWidthTopBar")}
+                help={localizeUi("settings.appearance.fullWidthTopBarHelp")}
+                checked={fullWidthTopBar}
+                onChange={setFullWidthTopBar}
               />
               <div id={getSettingsControlAnchorId("visual-theme")} className="flex scroll-mt-3 flex-col gap-2">
                 <div className="flex items-center gap-1.5">

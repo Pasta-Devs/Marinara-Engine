@@ -37,6 +37,8 @@ export interface FloatView {
   height: number;
   /** The bottom of the app's top bar: the top zone starts below it. */
   top?: number;
+  /** Where the side docks start: the top bar's bottom while it spans the whole window, else the screen's top. */
+  dockTop?: number;
 }
 
 /** The smallest size a window can be dragged or docked to. */
@@ -129,11 +131,12 @@ export function snapZoneRect(zone: SnapZone, view: FloatView, dockWidth: number,
     const top = view.top ? Math.round(view.top + MAX_TOP_GAP_PX) : gap;
     return { left: gap, top, width: view.width - 2 * gap, height: Math.max(0, view.height - top - gap) };
   }
+  const top = Math.round(view.dockTop ?? 0);
   return {
     left: zone === "left" ? outside : view.width - outside - dockWidth,
-    top: 0,
+    top,
     width: dockWidth,
-    height: view.height,
+    height: Math.max(0, view.height - top),
   };
 }
 

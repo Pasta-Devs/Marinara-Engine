@@ -18,6 +18,12 @@ Object.defineProperty(globalThis, "localStorage", {
 });
 const { pickSyncedSettings, useUIStore } = await import("../../../packages/client/src/stores/ui.store.js");
 assert.equal(useUIStore.getState().compactAppHeader, false, "Compact navigation must be opt-in");
+assert.equal(useUIStore.getState().fullWidthTopBar, false, "The full-width top bar must be opt-in");
+useUIStore.getState().setFullWidthTopBar(true);
+assert.equal(pickSyncedSettings(useUIStore.getState()).fullWidthTopBar, true);
+assert.equal(useUIStore.persist.getOptions().partialize(useUIStore.getState()).fullWidthTopBar, true);
+useUIStore.getState().resetAppearanceSettings();
+assert.equal(useUIStore.getState().fullWidthTopBar, false, "Reset appearance turns the full-width top bar off");
 useUIStore.getState().setCompactAppHeader(true);
 assert.equal(pickSyncedSettings(useUIStore.getState()).compactAppHeader, true);
 assert.equal(
