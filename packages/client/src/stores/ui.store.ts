@@ -1581,11 +1581,8 @@ export interface UIState {
   setSettingsFloatOpen: (open: boolean) => void;
   /** Window `id` was (or stopped being) the last part of the app pressed or focused; in use, it comes to the front. */
   setFloatInUse: (id: FloatPanelId, inUse: boolean) => void;
-  /**
-   * The floating section editor, or Prof. Mari's free window, was opened, pressed or focused: it comes in front of the
-   * panels' windows and the other one (#10447).
-   */
-  raiseFloatWindow: (id: FloatWindowId) => void;
+  /** The floating section editor was opened or pressed: its window comes in front of the panels' windows (#10447). */
+  raiseEditorFloat: () => void;
   /**
    * One panel per snap zone (#10024): any other open floating panel in `zone` leaves it for its free place. Prof. Mari
    * is not a panel here, so she keeps her dock beside them.
@@ -2352,11 +2349,7 @@ export const FLOAT_PANEL_IDS = [
 export type FloatPanelId = (typeof FLOAT_PANEL_IDS)[number];
 /** The section editors' one floating window, in the panels' stacking order (#10447). */
 export const EDITOR_FLOAT_ID = "section-editor";
-/** Prof. Mari's window while it floats free: in the same order (#10447). Docked or centred, she stays above. */
-export const MARI_FLOAT_ID = "prof-mari";
-/** The windows besides the panels' that share their stacking order. */
-export type FloatWindowId = typeof EDITOR_FLOAT_ID | typeof MARI_FLOAT_ID;
-export type FloatStackId = FloatPanelId | FloatWindowId;
+export type FloatStackId = FloatPanelId | typeof EDITOR_FLOAT_ID;
 
 /** The connection editor's floating place (#10124): a snap float's place, saved on this device. */
 export interface ConnectionEditorFloat {
@@ -2505,7 +2498,7 @@ export function selectSettingsShown(state: SidebarPick & Pick<UIState, "panelFlo
  */
 /**
  * A floating panel's z-index (#10024): the one in front at `base`, each one behind it a step lower. The panels stay
- * under the app's other floating windows (they start one above `base`) and under a docked or centred Prof. Mari. A panel docked
+ * under the app's other floating windows (they start one above `base`) and under Prof. Mari's window. A panel docked
  * at a side sits below every free one, so a free window can float over it like over the sidebar (#10047); with one
  * panel per side, docked ones never overlap each other.
  */
@@ -2520,9 +2513,9 @@ export function selectFloatZIndex(
   return index < 0 ? base - FLOAT_PANEL_IDS.length : base - (state.floatStack.length - 1 - index);
 }
 
-/** The floating section editor's or Prof. Mari's free window's z-index: in the panels' stack, last pressed in front. */
-export function selectFloatWindowZIndex(state: Pick<UIState, "floatStack">, id: FloatWindowId, base: number): number {
-  const index = state.floatStack.indexOf(id);
+/** The floating section editor's z-index: in the panels' stack like a free panel window, last pressed in front. */
+export function selectEditorFloatZIndex(state: Pick<UIState, "floatStack">, base: number): number {
+  const index = state.floatStack.indexOf(EDITOR_FLOAT_ID);
   return index < 0 ? base : base - (state.floatStack.length - 1 - index);
 }
 
@@ -3716,9 +3709,11 @@ export const useUIStore = create<UIState>()(
               floatStack: front ? s.floatStack : [...s.floatStack.filter((entry) => entry !== id), id],
             };
           }),
-        raiseFloatWindow: (id) =>
+        raiseEditorFloat: () =>
           set((s) =>
-            s.floatStack.at(-1) === id ? s : { floatStack: [...s.floatStack.filter((entry) => entry !== id), id] },
+            s.floatStack.at(-1) === EDITOR_FLOAT_ID
+              ? s
+              : { floatStack: [...s.floatStack.filter((entry) => entry !== EDITOR_FLOAT_ID), EDITOR_FLOAT_ID] },
           ),
         vacatePanelFloatZone: (keep, zone) =>
           set((s) => {

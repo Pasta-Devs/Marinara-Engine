@@ -11,7 +11,7 @@ import { FLOATING_WINDOW_Z_BASE } from "../../stores/floating-window.store";
 import {
   EDITOR_FLOAT_ID,
   isFloatableEditorOpen,
-  selectFloatWindowZIndex,
+  selectEditorFloatZIndex,
   useUIStore,
   type FloatPanelId,
   type UIState,
@@ -33,8 +33,6 @@ import { SnapFloatResizeHandles, useSnapFloat, type SnapFloatPlace } from "../ui
 // ──────────────────────────────────────────────
 
 export const EDITOR_FLOAT_DOCK_ID = EDITOR_FLOAT_ID;
-
-const raiseEditorWindow = () => useUIStore.getState().raiseFloatWindow(EDITOR_FLOAT_ID);
 
 /** The narrow editor (section switcher, drawer and bottom dock) still fits; editor-shell.css switches at 56rem. */
 const LIMITS: FloatLimits = { minWidth: 360, minHeight: 360 };
@@ -172,8 +170,8 @@ export function EditorFloatHost({ floating, canFloat, children }: EditorFloatHos
 
   // Last pressed in front, like the panels' windows: floated, opened on another item, or pressed, it comes up; a panel
   // window opened or pressed after it goes over it (#10447).
-  const raise = raiseEditorWindow;
-  const zIndex = useUIStore((s) => selectFloatWindowZIndex(s, EDITOR_FLOAT_ID, FLOATING_WINDOW_Z_BASE));
+  const raise = useUIStore((s) => s.raiseEditorFloat);
+  const zIndex = useUIStore((s) => selectEditorFloatZIndex(s, FLOATING_WINDOW_Z_BASE));
   const editorKey = useUIStore(editorLeaveKey);
   useEffect(() => {
     if (floating) raise();

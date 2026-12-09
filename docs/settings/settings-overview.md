@@ -96,7 +96,7 @@ The character, persona, lorebook, preset, function and regex editors open as a f
 - Pick another chat while the editor floats, and the editor stays open over it. Docked at an edge or filling the screen, it also stays open when you click **Home**.
 - Drop the window on its panel's button in the top bar (**Characters**, **Personas**, **Lorebooks**, or **Presets** for presets, functions and regex scripts) to close it. The next editor opens as a full page again. A function or regex script with unsaved changes can't be dropped there: save it first, or use **Close the editor**.
 - <kbd>Esc</kbd> inside the window goes back one step, like the editor's **Back** button.
-- Prof. Mari doesn't dock beside a floating editor; she keeps her own window. While she floats free, her window stacks with the editor and the panel windows: the one you clicked last is in front.
+- Prof. Mari doesn't dock beside a floating editor; she keeps her own window.
 - In the phone layout, editors open as a sheet, as before.
 
 ## The General tab
