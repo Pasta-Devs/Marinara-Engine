@@ -9,7 +9,8 @@ import { toast } from "sonner";
 import { showConfirmDialog } from "../../lib/app-dialogs";
 import { useCreatePersona, useUploadPersonaAvatar } from "../../hooks/use-characters";
 import { useUIStore } from "../../stores/ui.store";
-import { Camera, User } from "lucide-react";
+import { UserPlus } from "lucide-react";
+import { CreateCardAvatarPicker } from "./CreateCardAvatarPicker";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Spinner } from "../ui/Spinner";
 
@@ -129,7 +130,7 @@ export function CreatePersonaModal({ open, onClose, defaultName = "", forChatId 
             disabled={!name.trim() || createPersona.isPending || uploadAvatar.isPending}
             className={SHEET_BUTTON_PRIMARY}
           >
-            {createPersona.isPending || uploadAvatar.isPending ? <Spinner size="sm" /> : <User size="0.75rem" />}
+            {createPersona.isPending || uploadAvatar.isPending ? <Spinner size="sm" /> : <UserPlus size="0.75rem" />}
             {localizeUi("ui.modals.createpersonamodal.createPersona")}
           </button>
           <button onClick={guardedClose} className={SHEET_BUTTON_QUIET}>
@@ -139,22 +140,8 @@ export function CreatePersonaModal({ open, onClose, defaultName = "", forChatId 
       }
     >
       <div className="flex flex-col items-center gap-4">
-        {/* Avatar picker, as in Create Character (QC panel 3, p3-18) */}
-        <button
-          type="button"
-          onClick={() => fileInputRef.current?.click()}
-          aria-label={localizeUi("ui.modals.createcharactermodal.chooseAvatar")}
-          className="mari-chrome-accent-tile mari-accent-animated group relative flex h-24 w-24 items-center justify-center overflow-hidden rounded-full transition-transform hover:scale-105"
-        >
-          {avatarDataUrl ? (
-            <img src={avatarDataUrl} alt={localizeUi("editor.avatar.label")} className="h-full w-full object-cover" />
-          ) : (
-            <User size="2.25rem" className="text-current" />
-          )}
-          <div className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 transition-opacity group-hover:opacity-100">
-            <Camera size="1.25rem" className="text-white" />
-          </div>
-        </button>
+        {/* Avatar picker, the same as in Create character (QC panel 3, p3-18; panel 7 p10-16) */}
+        <CreateCardAvatarPicker avatarDataUrl={avatarDataUrl} onChoose={() => fileInputRef.current?.click()} />
         <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleAvatarPick} />
         <p className="w-full text-xs text-[var(--muted-foreground)]">
           {localizeUi("ui.modals.createpersonamodal.personasDefineYourIdentityAndDescriptionThatGetInjected")}

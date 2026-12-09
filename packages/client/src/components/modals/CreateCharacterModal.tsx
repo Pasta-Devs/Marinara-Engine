@@ -7,7 +7,8 @@ import { SHEET_BUTTON_PRIMARY, SHEET_BUTTON_QUIET } from "../ui/neutral-surface-
 import { showConfirmDialog } from "../../lib/app-dialogs";
 import { useCreateCharacter, useUploadAvatar } from "../../hooks/use-characters";
 import { useUIStore } from "../../stores/ui.store";
-import { Sparkles, User, Camera } from "lucide-react";
+import { UserPlus } from "lucide-react";
+import { CreateCardAvatarPicker } from "./CreateCardAvatarPicker";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Spinner } from "../ui/Spinner";
 import type { SourceRectAvatarCrop } from "@marinara-engine/shared";
@@ -142,7 +143,7 @@ export function CreateCharacterModal({ open, onClose, defaultName = "" }: Props)
             disabled={!name.trim() || createCharacter.isPending}
             className={SHEET_BUTTON_PRIMARY}
           >
-            {createCharacter.isPending ? <Spinner size="sm" /> : <Sparkles size="0.75rem" />}
+            {createCharacter.isPending ? <Spinner size="sm" /> : <UserPlus size="0.75rem" />}
             {localizeUi("ui.modals.createcharactermodal.createCharacter")}
           </button>
           <button onClick={guardedClose} className={SHEET_BUTTON_QUIET}>
@@ -152,28 +153,16 @@ export function CreateCharacterModal({ open, onClose, defaultName = "" }: Props)
       }
     >
       <div className="flex flex-col items-center gap-4">
-        {/* Avatar picker */}
-        <button
-          type="button"
-          onClick={() => fileInputRef.current?.click()}
-          aria-label={localizeUi("ui.modals.createcharactermodal.chooseAvatar")}
-          className="mari-chrome-accent-tile mari-accent-animated group relative flex h-24 w-24 items-center justify-center overflow-hidden rounded-full transition-transform hover:scale-105"
-        >
-          {avatarDataUrl ? (
-            <img
-              src={avatarDataUrl}
-              alt={localizeUi("editor.avatar.label")}
-              className="h-full w-full object-cover"
-              style={getAvatarCropStyle(avatarCrop)}
-            />
-          ) : (
-            <User size="2.25rem" className="text-current" />
-          )}
-          <div className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 transition-opacity group-hover:opacity-100">
-            <Camera size="1.25rem" className="text-white" />
-          </div>
-        </button>
+        {/* Avatar picker, the same as in Create persona (panel 7 p10-16) */}
+        <CreateCardAvatarPicker
+          avatarDataUrl={avatarDataUrl}
+          imageStyle={getAvatarCropStyle(avatarCrop)}
+          onChoose={() => fileInputRef.current?.click()}
+        />
         <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleAvatarPick} />
+        <p className="w-full text-xs text-[var(--muted-foreground)]">
+          {localizeUi("ui.modals.createcharactermodal.explain")}
+        </p>
 
         {/* Name */}
         <div className="w-full">
