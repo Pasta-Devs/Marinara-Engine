@@ -401,7 +401,7 @@ export function buildOmnibarControlResults({
     [
       "notificationSoundsOnlyWhenUnfocused",
       "commandCenter.controls.unfocusedSounds",
-      "Sounds only when unfocused",
+      "Sounds only when Marinara isn't focused",
       notificationSoundsOnlyWhenUnfocused,
       setters.setNotificationSoundsOnlyWhenUnfocused,
       "notification-unfocused-only",

@@ -107,6 +107,8 @@ Marinara plays a built-in tone for notifications. To use your own sound:
 1. Open **Settings → General → Notifications**.
 2. Click **Choose sound** under **Custom sound**: MP3, WAV, OGG, M4A, MP4 or WebM, up to 10 MB.
 
+**Conversation reply sound**, **Roleplay reply sound** and **Game reply sound** choose which chats ping when a reply arrives while you are on a different chat. **Sounds only when Marinara isn't focused** keeps them quiet while you are looking at Marinara.
+
 The sound plays on every device connected to this server. You can preview, replace or remove it. If the file cannot be read, Marinara plays the built-in tone. The file is part of backups and profile exports.
 
 **Background Notifications** cover Conversation messages that characters send on their own. **Generation Completion Notifications** cover replies you start yourself in Conversation, Roleplay and Game Mode. Both work while Marinara is open but not in focus. They never show message contents. **Notification position** chooses where error messages and other notices appear, on computers, tablets and phones alike. **Bottom** (the default) shows them in the bottom-right corner on a computer or a tablet held sideways, and along the bottom edge on a phone or an upright tablet, always above the message box and a dialog's buttons. **Top** shows them at the top centre, just below the top bar and any page header, toolbar or chat buttons under it, so they don't cover those controls. When you move to another page, notices about the page you left go away.
