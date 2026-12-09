@@ -16959,6 +16959,7 @@
   "ui.game.gamesetupwizard.theWorldIsReadyNowDraftingItsMapFor": "The world is ready. Now drafting its map for your review.",
   "ui.game.gamesetupwizard.tone": "Tone (",
   "ui.game.gamesetupwizard.useAnExistingCharacterAsGm": "Use an existing character as GM",
+  "ui.game.gamesetupwizard.gmModelHint": "The Game Master's model. Use a strong one for the first world generation; you can change it later in Chat settings.",
   "ui.game.gamesetupwizard.useAStrongModelForTheInitialWorldGeneration": "Use a strong model for the initial world generation. You can change it later in Chat settings.",
   "ui.game.gamesetupwizard.useATemplate": "Use a template",
   "ui.game.gamesetupwizard.useATemplateOrSharedWorld": "Use a template or shared world",

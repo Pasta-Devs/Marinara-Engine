@@ -90,7 +90,7 @@ Tag pictures with the places they show, such as `guest bedroom` or `harbor taver
 
 ### Download a background
 
-Click the download icon (**Download background**) on any image, including built-in ones. On an iPhone or iPad, the share sheet opens. If it does not, tap **Save file** in the message that appears.
+Click the download icon (**Download background**) on any image, including built-in ones. In **Library → Assets**, it is **Export** in the picture's **⋯** menu. On an iPhone or iPad, the share sheet opens. If it does not, tap **Save file** in the message that appears.
 
 ### Delete a background
 

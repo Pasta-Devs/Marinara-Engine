@@ -21,8 +21,8 @@ Everything else is optional and off by default. You can add it later:
 ## Start a game
 
 1. Click **Game** on the Home screen. Or open your chats (**Library** at the top right, then **Chats** at the top of the sidebar), pick the **Game** tab and click **New**. The **New Game** page opens in its own tab. See [Managing Chats](../chats/managing-chats.md).
-2. Under **Who's playing**, check **Your persona** (it starts on the persona you used last, as in a new Conversation or Roleplay), pick **Party members**, and type **Your goals**.
-3. Check the **Game Master model**, the model that runs the GM, at the end of the same part. Choose an account you added before. If the list is empty, add one first. For world generation, pick a strong paid model (see [Choosing a model](#choosing-a-model)).
+2. Under **Who's playing**, pick **Party members**, check **Your persona** (it starts on the persona you used last, as in a new Conversation or Roleplay), and type **Your goals**.
+3. Check the **Model**, the model that runs the Game Master, at the end of the same part. Choose an account you added before. If the list is empty, add one first. For world generation, pick a strong paid model (see [Choosing a model](#choosing-a-model)).
 4. Everything else is under **More options** and has a default, so you can leave it as it is. Click the title at the top to name your adventure.
 5. Click **Start** at the bottom (**Create world** in the classic layout). The button shows **Generating World…** while Marinara builds your world. This is one large request to your model, so wait until it finishes.
 6. When the world is ready, the game screen shows **Start Game**. Click it. The GM then writes the first message.
@@ -41,7 +41,7 @@ The page starts with one short part, **Who's playing**. Everything else sits fol
 
 | Part | What you set |
 | --- | --- |
-| **Who's playing** | **Your persona** (the character you play), **Party members**, **Your goals** for the adventure and the **Game Master model**. Each member's starting MRPG tree comes from the **Game Mode** section of their card (see [Choose a character's trees](mrpg-classes.md#choose-a-characters-trees)). |
+| **Who's playing** | **Party members**, **Your persona** (the character you play), **Your goals** for the adventure and the **Model** that runs the Game Master. Each member's starting MRPG tree comes from the **Game Mode** section of their card (see [Choose a character's trees](mrpg-classes.md#choose-a-characters-trees)). |
 | **More options: Game** | An optional **Scene effects model**, **Custom parameters** and the **Game Mode** (**Visual novel** only for now, shown as plain text rather than a choice). **Experiences** plays the game through a downloaded experience. |
 | **More options: World** | **Genre**, **Setting**, **Tone**, **Difficulty**, **Combat** (**Turn-Based** or **Tactical**), the boss and companion options, **Content rating**, **Story style**, **Violence**, **Content boundaries** and **Language**. Every new game plays on **MRPG** (Marinara RPG) classes (see [MRPG classes](mrpg-classes.md)). When a ruleset is installed, a **Rules** choice appears (see [Choose rules](#choose-rules)). |
 | **More options: Game Master** | **Game Master** (**Standalone GM** or a character card), **GM intro message** (see [The GM intro message](#the-gm-intro-message)) and optional **Preferences**. |
@@ -49,7 +49,7 @@ The page starts with one short part, **Who's playing**. Everything else sits fol
 
 With no agents downloaded, **Features** shows **No agents downloaded yet.** in place of **Enable agents**, with a button that opens the **Agent Organizer**, where you download them.
 
-**Import setup** at the bottom loads a saved setup file. **Download setup** (the download icon beside **Start**) saves this setup as a file.
+**Import setup** at the bottom loads a saved setup file. **Export setup** (beside **Start**; only its icon on a narrow screen) saves this setup as a file.
 
 The **Ideas** buttons beside **Setting** and **Your goals** offer suggestions that change each time the page opens. In a Tactical game, the GM writes a short brief for each fight and Marinara builds a board from it. See [Combat](combat.md#tactical-battles-and-terrain).
 

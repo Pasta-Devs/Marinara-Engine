@@ -5118,25 +5118,12 @@ export function GameSetupWizard({
   );
 
   /**
-   * The quick path (panel p8-03): who's playing, the party, the goal and the Game Master model, then Start. The
+   * The quick path (panel p8-03): the party, who's playing, the goal and the Game Master's model, then Start. The
    * game, world, Game Master and content settings sit folded under More options on the same page.
    */
   const renderPageQuick = () => (
     <SetupSection title={localizeUi("game.setupPage.whosPlaying")}>
       {multiplayerPlayers ? <p className="ov-setup__sub">{localizeUi("multiplayer.game.preparationHelp")}</p> : null}
-      {!multiplayerPlayers && (
-        <OvRow label={localizeUi("chat.setupPage.yourPersona")} top>
-          <div className="ov-grow ov-setup__field">
-            <CharacterSelect
-              kind="persona"
-              allowNone
-              withCharacters={false}
-              value={personaId ? { persona: personaId } : null}
-              onChange={(next) => setPersonaId(next && "persona" in next ? next.persona : null)}
-            />
-          </div>
-        </OvRow>
-      )}
       <OvRow
         label={
           multiplayerPlayers
@@ -5193,6 +5180,20 @@ export function GameSetupWizard({
           </p>
         </div>
       </OvRow>
+      {/* Who you play with, then who you are: the order of the Conversation and Roleplay setup pages (QC panel 7, p1-07). */}
+      {!multiplayerPlayers && (
+        <OvRow label={localizeUi("chat.setupPage.yourPersona")} top>
+          <div className="ov-grow ov-setup__field">
+            <CharacterSelect
+              kind="persona"
+              allowNone
+              withCharacters={false}
+              value={personaId ? { persona: personaId } : null}
+              onChange={(next) => setPersonaId(next && "persona" in next ? next.persona : null)}
+            />
+          </div>
+        </OvRow>
+      )}
       <OvRow label={<label htmlFor={`${activeChatId}:goals`}>{localizeUi("game.setupPage.playerGoals")}</label>} top>
         <div className="ov-grow ov-setup__field">
           <div className="ov-gsp__withideas is-top">
@@ -5217,8 +5218,9 @@ export function GameSetupWizard({
         </div>
       </OvRow>
       <OvRow
-        label={<label htmlFor={`${activeChatId}:gm-model`}>{localizeUi("game.setupPage.gmModel")}</label>}
-        hint={localizeUi("ui.game.gamesetupwizard.useAStrongModelForTheInitialWorldGeneration")}
+        // "Model", as on the other setup pages; the hint says it is the Game Master's (QC panel 7, p1-07).
+        label={<label htmlFor={`${activeChatId}:gm-model`}>{localizeUi("chat.settings.connectionModel.label")}</label>}
+        hint={localizeUi("ui.game.gamesetupwizard.gmModelHint")}
         top
       >
         <div className="ov-grow ov-setup__field">
