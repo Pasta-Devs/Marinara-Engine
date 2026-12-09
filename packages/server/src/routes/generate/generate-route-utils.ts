@@ -420,21 +420,47 @@ function parseSnapshotPersonaStats(snapshot: { personaStats?: unknown } | null |
 
 export function buildLockedPersonaTrackerPatch({
   stats,
+  configuredBars,
   status,
   hasStats,
   hasStatus,
   snapshot,
   lockState,
 }: {
-  stats: CharacterStat[];
+  stats: unknown;
+  configuredBars: readonly CharacterStat[];
   status: string;
   hasStats?: boolean;
   hasStatus?: boolean;
   snapshot: { personaStats?: unknown; playerStats?: unknown } | null | undefined;
   lockState: GameState | null | undefined;
 }) {
+  const existingPersonaStats = parseSnapshotPersonaStats(snapshot);
+  // Definitions belong to the card/snapshot. Ignore model additions, removals and definition edits.
+  const baseline = new Map<string, CharacterStat>();
+  for (const bar of [...existingPersonaStats, ...configuredBars]) {
+    if (!isNamedTrackerRow(bar)) continue;
+    const key = bar.name.trim().toLowerCase();
+    if (!baseline.has(key)) baseline.set(key, bar);
+  }
+  const rows = Array.isArray(stats) ? stats : isTrackerRowsUpdate(stats) ? (stats.updates ?? []) : [];
+  const seen = new Set<string>();
+  const changes: CharacterStat[] = [];
+  for (const row of rows) {
+    if (!isNamedTrackerRow(row)) continue;
+    const key = row.name.trim().toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const bar = baseline.get(key);
+    if (!bar || !Number.isFinite(bar.max) || bar.max < 0) continue;
+    const value =
+      typeof row.value === "number" || (typeof row.value === "string" && row.value.trim()) ? Number(row.value) : NaN;
+    if (Number.isFinite(value)) changes.push({ ...bar, value: Math.max(0, Math.min(value, bar.max)) });
+  }
   const rawPatch: Record<string, unknown> = {};
-  if (hasStats ?? stats.length > 0) rawPatch.personaStats = stats;
+  if ((hasStats ?? rows.length > 0) && changes.length > 0) {
+    rawPatch.personaStats = resolveTrackerRowsUpdate({ updates: changes }, [...baseline.values()]);
+  }
 
   const rawPlayerStatsPatch: Record<string, unknown> = {};
   if (hasStatus ?? !!status) rawPlayerStatsPatch.status = status;
@@ -442,7 +468,6 @@ export function buildLockedPersonaTrackerPatch({
 
   const patch = applyTrackerFieldLocksToGameStatePatch(rawPatch, lockState);
   const updates: Record<string, string> = {};
-  const existingPersonaStats = parseSnapshotPersonaStats(snapshot);
   const existingPlayerStats = parseSnapshotPlayerStats(snapshot);
 
   const lockedPersonaStats = extractPatchArray<CharacterStat>(patch, "personaStats", []);

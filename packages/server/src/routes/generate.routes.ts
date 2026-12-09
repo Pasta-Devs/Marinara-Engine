@@ -15009,6 +15009,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               );
             return {
               db: app.db,
+              personaStats: agentContext.persona?.personaStats,
               canEditTrackers: (trackerResult) =>
                 customAgentCanApplyResult(trackerResult, resolvedAgents, builtInAgentTypes, "edit_trackers"),
               // A world-state run may not have made this swipe's snapshot; clone the generation baseline into one

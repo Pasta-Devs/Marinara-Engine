@@ -168,6 +168,32 @@ const BUILT_IN_TRACKERS: Array<[string, string, string]> = [
 
 const cases: RegressionCase[] = [
   {
+    name: "persona bars use live totals, seed missing state and parse incremental output",
+    async run() {
+      const bars = [{ name: "Mana", value: 100000, max: 3000000, color: "#123456" }];
+      for (const saved of [null, [{ ...bars[0], value: 43210 }]]) {
+        const context = makeRegressionAgentContext({
+          persona: { name: "Dungeon", personaStats: { enabled: true, bars } },
+          gameState: saved ? ({ personaStats: saved } as any) : null,
+        });
+        const config = tracker("persona-stats", "persona_stats_update");
+        const capture = makeCapturingProvider('{"updates":[{"name":"Mana","value":40000}]}');
+        const result = await executeAgent(config as any, context, capture.provider as any, "m");
+        assert.deepEqual(result.data, {
+          updates: [{ name: "Mana", value: 40000 }],
+          stats: { updates: [{ name: "Mana", value: 40000 }], removed: undefined },
+        });
+        const text = requestText(capture.calls);
+        assert.match(text, /Mana \(max 3000000, color #123456\)/u);
+        assert.deepEqual(blockJson(text, "current_game_state").personaStats, saved ?? bars);
+        if (saved) assert.doesNotMatch(text, /100000/u, "card starting value must not compete with the live value");
+        const batch = makeCapturingProvider("{}");
+        await executeAgentBatch([config] as any, context, batch.provider as any, "m");
+        assert.deepEqual(blockJson(requestText(batch.calls), "current_game_state").personaStats, saved ?? bars);
+      }
+    },
+  },
+  {
     name: "no built-in tracker request carries a marked internal, in any block",
     async run() {
       for (const [type, resultType, ownValue] of BUILT_IN_TRACKERS) {

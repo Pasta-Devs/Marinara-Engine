@@ -83,12 +83,14 @@ export async function applyPersonaStatsResult(result: AgentResult, deps: AgentRe
   if (!deps.trackers.canEditTrackers(result)) return;
   try {
     const data = result.data as Record<string, unknown>;
-    const hasStats = Array.isArray(data.stats);
+    const hasStats =
+      deps.trackers.personaStats?.enabled === true && (Array.isArray(data.stats) || isTrackerRowsUpdate(data.stats));
     const hasStatus = typeof data.status === "string";
     const snapshot = await loadSnapshot(deps);
     const lockState = lockStateOf(snapshot);
     const personaPatch = buildLockedPersonaTrackerPatch({
-      stats: hasStats ? (data.stats as any[]) : [],
+      stats: data.stats,
+      configuredBars: deps.trackers.personaStats?.bars ?? [],
       status: hasStatus ? (data.status as string) : "",
       hasStats,
       hasStatus,
