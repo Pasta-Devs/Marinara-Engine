@@ -115,7 +115,9 @@ Open the character, find **Version history** under **Details** and restore the v
 | --- | --- | --- |
 | **Marinara Native** | A `.marinara.json` file with Marinara metadata, sprites, gallery images and attached lorebooks. | Moving a character between Marinara installs with full detail. |
 | **Compatible JSON** | A plain card file other apps can read. It drops Marinara-only extras such as sprites and gallery images. | Other apps that read JSON cards. |
-| **Compatible PNG Card** | A card image with the data inside the picture. It carries your sprites but not gallery images. | Apps and sites that expect a PNG card, such as SillyTavern, Chub and Risu. |
+| **Compatible PNG Card** | A card image with the data inside the picture. It leaves out sprites and gallery images unless you tick **Include sprites** (see below). | Apps and sites that expect a PNG card, such as SillyTavern, Chub and Risu. |
+
+When the character has sprites, the window shows an **Include sprites** checkbox under the formats with how much they add to the file (for example "about 7.5 MB more"). It starts unticked: other apps ignore Marinara sprites, and they can make a PNG card many times larger. Tick it when the PNG is going to another Marinara user, who then gets the sprites on import. **Marinara Native** always keeps them.
 
 **Compatible PNG Card** uses the avatar as you cropped it in the editor, so the framing is the same in other apps. Without a crop, the whole picture is used.
 
