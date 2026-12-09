@@ -5219,6 +5219,14 @@
   padding: 0 0.3125rem;
   font-size: 0.875rem;
 }
+/* An upright iPad: Safari's wider text put "Advanced" past the edge at 744 px (QC panel 7, p9-20); a step smaller
+   keeps all nine in view. */
+@media (max-width: 52rem) {
+  :root[data-overhaul="mobile"] .ovm-settings-tablet .ov-settings__tabs [role="tab"] {
+    padding: 0 0.25rem;
+    font-size: 0.8125rem;
+  }
+}
 /* One column on a tablet, as sideways already gets: two 355px columns upright squeezed every section
    (mobile QC m2 L5), and balancing the columns made WebKit lay all of General's text out several times,
    a 0.67 s frame each time Settings opened (m2 H3). */

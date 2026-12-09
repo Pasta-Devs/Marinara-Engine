@@ -768,6 +768,26 @@ function OverhaulSettingsDesktop({ tablet = false }: { tablet?: boolean }) {
     if (rect.left < box.left) list.scrollLeft -= box.left - rect.left;
     else if (rect.right > box.right) list.scrollLeft += rect.right - box.right;
   }, [scrollEl, tab.id]);
+  // A strip that doesn't fit fades at the edge that has more tabs past it, in place of a scrollbar (QC panel 7,
+  // p9-20, p1-17: "Advanc" cut at a tablet's edge above a raw grey scrollbar).
+  useEffect(() => {
+    const list = scrollEl?.querySelector<HTMLElement>(".ov-settings__tabs [role='tablist']");
+    if (!list || typeof ResizeObserver === "undefined") return;
+    const check = () => {
+      const past = Math.abs(list.scrollLeft);
+      const rest = list.scrollWidth - list.clientWidth - past;
+      list.toggleAttribute("data-more-start", past > 2);
+      list.toggleAttribute("data-more-end", rest > 2);
+    };
+    check();
+    const observer = new ResizeObserver(check);
+    observer.observe(list);
+    list.addEventListener("scroll", check, { passive: true });
+    return () => {
+      observer.disconnect();
+      list.removeEventListener("scroll", check);
+    };
+  }, [scrollEl]);
   useSettingsJumpTarget((sectionId, controlId) => scrollToSection(sectionId, 0, controlId, true), tabs);
 
   const results = useSettingsSearch(query, tabs).filter((result) => !tablet || !HIDDEN_ON_DEVICE.has(result.id));

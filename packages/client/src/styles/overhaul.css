@@ -2347,7 +2347,32 @@
   flex-wrap: nowrap;
   /* One row: it never scrolls up and down. */
   overflow-y: hidden;
-  scrollbar-width: thin;
+  /* No scrollbar under the tabs: the edge that has more tabs past it fades instead (QC panel 7, p9-20), and a tab
+     cut at that edge reads as "more this way". SettingsPage.tsx sets data-more-start / data-more-end. */
+  scrollbar-width: none;
+}
+.ov-settings__tabs [role="tablist"]::-webkit-scrollbar {
+  display: none;
+}
+.ov-settings__tabs [role="tablist"][data-more-end] {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 3rem), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 3rem), transparent);
+}
+.ov-settings__tabs [role="tablist"][data-more-start] {
+  -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 3rem), transparent);
+  mask-image: linear-gradient(to left, #000 calc(100% - 3rem), transparent);
+}
+.ov-settings__tabs [role="tablist"][data-more-start][data-more-end] {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 3rem, #000 calc(100% - 3rem), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 3rem, #000 calc(100% - 3rem), transparent);
+}
+[dir="rtl"] .ov-settings__tabs [role="tablist"][data-more-end]:not([data-more-start]) {
+  -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 3rem), transparent);
+  mask-image: linear-gradient(to left, #000 calc(100% - 3rem), transparent);
+}
+[dir="rtl"] .ov-settings__tabs [role="tablist"][data-more-start]:not([data-more-end]) {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 3rem), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 3rem), transparent);
 }
 /* A short window (under 600 px, 200% zoom on a laptop) can't spare the room: the strip scrolls away with the page. */
 @media (max-height: 37.5rem) {
