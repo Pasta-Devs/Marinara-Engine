@@ -799,7 +799,7 @@ export function ChatGallery({
             label={localizeUi("ui.chat.chatgallery.searchGalleryImages")}
             placeholder={localizeUi("ui.chat.chatgallery.searchChatCharacterPersonaAndSpriteImages")}
           />
-          <div className="grid shrink-0 grid-cols-2 gap-2 @md:flex">
+          <div className="flex shrink-0 gap-2">
             <button
               type="button"
               disabled={!images?.length}
@@ -816,20 +816,6 @@ export function ChatGallery({
               {selectingImages ? <X size="0.875rem" /> : <Check size="0.875rem" />}
               {localizeUi(selectingImages ? "ui.gallery.batch.cancel" : "settings.common.select")}
             </button>
-            <button
-              type="button"
-              disabled={selectableImageIds.length === 0}
-              onClick={() => {
-                setConfirmDeleteId(null);
-                setActiveTab("images");
-                setSelectingImages(true);
-                setSelectedImageIds(new Set(selectableImageIds));
-              }}
-              className="mari-editor-action inline-flex h-10 min-w-28 justify-center disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <Check size="0.875rem" />
-              {localizeUi("ui.gallery.batch.selectAll")}
-            </button>
           </div>
         </div>
 
@@ -839,6 +825,16 @@ export function ChatGallery({
               {localizeUi("ui.gallery.batch.selected", { count: selectedImages.length })}
             </span>
             <div className="flex flex-wrap gap-2">
+              {/* One way in: Select; Select all lives with the other selection actions (panel 7 p10-13). */}
+              <button
+                type="button"
+                disabled={selectableImageIds.length === 0}
+                onClick={() => setSelectedImageIds(new Set(selectableImageIds))}
+                className="mari-editor-action inline-flex disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <Check size="0.875rem" />
+                {localizeUi("ui.gallery.batch.selectAll")}
+              </button>
               <GalleryDescribeButton
                 images={selectedImages}
                 target={{ scope: "chat", ownerId: chatId }}

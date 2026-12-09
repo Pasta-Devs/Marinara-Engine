@@ -5382,18 +5382,18 @@ function CharacterGalleryTab({
                 {selectingImages ? <X size="0.875rem" /> : <Check size="0.875rem" />}
                 {localizeUi(selectingImages ? "ui.gallery.batch.cancel" : "ui.gallery.batch.selectImages")}
               </button>
-              <button
-                type="button"
-                disabled={!images?.length}
-                onClick={() => {
-                  setSelectingImages(true);
-                  setSelectedImageIds(new Set(displayedImages.map((image) => image.id)));
-                }}
-                className="mari-editor-action inline-flex disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                <Check size="0.875rem" />
-                {localizeUi("ui.gallery.batch.selectAll")}
-              </button>
+              {/* One way in: Select images; Select all only once selecting (panel 7 p10-13). */}
+              {selectingImages ? (
+                <button
+                  type="button"
+                  disabled={!images?.length}
+                  onClick={() => setSelectedImageIds(new Set(displayedImages.map((image) => image.id)))}
+                  className="mari-editor-action inline-flex disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <Check size="0.875rem" />
+                  {localizeUi("ui.gallery.batch.selectAll")}
+                </button>
+              ) : null}
               {selectingImages ? (
                 <span className="text-xs font-semibold text-[var(--muted-foreground)]">
                   {localizeUi("ui.gallery.batch.selected", { count: selectedImages.length })}
@@ -5423,10 +5423,6 @@ function CharacterGalleryTab({
               {localizeUi("ui.characters.charactersheet.createWithAi")}
             </button>
           </div>
-
-          <p className="rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs leading-relaxed text-[var(--muted-foreground)] ring-1 ring-[var(--border)]">
-            {localizeUi("ui.gallery.batch.hint")}
-          </p>
 
           <ImageUploadDropzone
             label={localizeUi("ui.characters.charactergallerytab.uploadCharacterImages")}

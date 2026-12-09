@@ -18,7 +18,7 @@ At the top of the section, action buttons appear only when the matching feature 
 - **Browse Images**: opens a browser of saved images to insert.
 - **View storyboard**: opens the latest Game Mode storyboard.
 
-Below the buttons is the **Upload Images** dropzone. Drag images onto it to add your own pictures to this chat's Gallery.
+Below the buttons is the **Upload images** dropzone. Drag images onto it to add your own pictures to this chat's Gallery.
 
 ### Per-image actions
 

@@ -16,7 +16,7 @@ A chat's own gallery is different. It holds scene illustrations and generated at
 ### Add images
 
 1. Open **Images → Gallery** and select **Images**.
-2. Drag image files onto **Upload Character Images**, or click it to pick files. In a persona the box reads **Upload Persona Images**.
+2. Drag image files onto **Upload character images**, or click it to pick files. In a persona the box reads **Upload persona images**.
 3. Wait for the upload to finish. The new images appear in the grid.
 
 Click an image to see it larger. Each tile has a download control and a delete control.
@@ -24,7 +24,7 @@ Click an image to see it larger. Each tile has a download control and a delete c
 ### Add videos
 
 1. Open **Images → Gallery** and select **Videos**.
-2. Drag video files onto **Upload Character Videos**, or click it to pick files. In a persona the box reads **Upload Persona Videos**.
+2. Drag video files onto **Upload character videos**, or click it to pick files. In a persona the box reads **Upload persona videos**.
 3. Wait for the upload to finish.
 
 Supported types are MP4, WebM and MOV. Newest videos are listed first. To see which scene videos and clips appear for which character, see [Which videos are listed](#which-videos-are-listed).
