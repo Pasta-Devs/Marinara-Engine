@@ -1579,6 +1579,7 @@
   "chat.setupPage.moreOptions": "More options",
   "chat.setupPage.needsCharacter": "Add someone to message to start",
   "chat.setupPage.needsModel": "Pick a model to start",
+  "chat.setupPage.noCharactersNarrates": "No characters: the AI narrates.",
   "chat.setupPage.parameters": "Parameters",
   "chat.setupPage.plain.language": "Reply language",
   "chat.setupPage.plain.length": "Reply length",

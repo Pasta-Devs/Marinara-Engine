@@ -3265,6 +3265,10 @@ function RoleplaySetupWizard({
           onPickGroup={addCharacterIds}
           getCharactersFor={`${chat.id}:characters`}
         />
+        {chatCharIds.length === 0 ? (
+          // A roleplay may start with no one picked; the AI then narrates (QC panel 6, p1-06).
+          <p className="text-xs text-[var(--muted-foreground)]">{localizeUi("chat.setupPage.noCharactersNarrates")}</p>
+        ) : null}
         {available.length > 0 && (
           <div className="mt-1.5 overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--secondary)]/50">
             {available.length > 0 && (

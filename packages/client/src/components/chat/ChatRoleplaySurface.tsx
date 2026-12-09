@@ -2373,6 +2373,10 @@ export function ChatRoleplaySurface({
                         : localizeUi("ui.chat.chatroleplaysurface.emptyTitle")}
                     </strong>
                     <span>{localizeUi("ui.chat.chatroleplaysurface.emptyHint")}</span>
+                    {chatCharIds.length === 0 ? (
+                      // No one picked is allowed: the AI narrates (QC panel 6, p1-06).
+                      <span>{localizeUi("chat.setupPage.noCharactersNarrates")}</span>
+                    ) : null}
                   </div>
                 ) : null}
 
