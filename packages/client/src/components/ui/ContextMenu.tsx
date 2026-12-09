@@ -74,7 +74,7 @@ export function ContextMenu({
   const [sheet] = useState(() => window.matchMedia("(max-width: 639px) and (pointer: coarse)").matches);
 
   // Escape, a press outside, back, and a press on the opener (which only closes).
-  useDismiss(ref, true, onClose, { openerRef: opener });
+  useDismiss(ref, true, onClose, { openerRef: opener, swallowOutsideClick: catchOutside });
 
   // Flip / clamp the menu so it always stays inside the viewport. A layout effect, so it never paints at the
   // unadjusted spot first.
@@ -97,31 +97,6 @@ export function ContextMenu({
     observer.observe(el);
     return () => observer.disconnect();
   }, [x, y, align, side]);
-
-  // A press outside swallows its own click (mouse: after the close; touch: the close comes on lift, the click after
-  // it). The next press drops the swallow, so a press with no click (a scroll) never eats a later tap.
-  useEffect(() => {
-    if (!catchOutside) return;
-    const onPress = (event: PointerEvent) => {
-      if (ref.current?.contains(event.target as Node)) return;
-      const swallow = (click: MouseEvent) => {
-        if (click.detail === 0) return; // keyboard / programmatic click: let it through
-        click.stopPropagation();
-        click.preventDefault();
-      };
-      window.addEventListener("click", swallow, { capture: true, once: true });
-      window.addEventListener("pointerdown", () => window.removeEventListener("click", swallow, true), {
-        capture: true,
-        once: true,
-      });
-    };
-    // Wait a frame, so the press that opened the menu is not taken for one outside it.
-    const frame = requestAnimationFrame(() => window.addEventListener("pointerdown", onPress, true));
-    return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener("pointerdown", onPress, true);
-    };
-  }, [catchOutside]);
 
   // Keyboard users land inside the menu, and return to where they were when it closes.
   useEffect(() => {

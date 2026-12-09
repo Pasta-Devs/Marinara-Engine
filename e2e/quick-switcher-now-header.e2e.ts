@@ -96,6 +96,7 @@ test("the Now row keeps the model's whole name, the footer holds the actions, an
   request,
 }, testInfo) => {
   test.skip(testInfo.project.name === "mobile-webkit", "one phone engine is enough for a layout check");
+  test.setTimeout(120_000); // one long walk through every host and dismiss path
   const phone = testInfo.project.name.includes("mobile");
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
@@ -108,6 +109,11 @@ test("the Now row keeps the model's whole name, the footer holds the actions, an
       await expect(menu).toBeVisible();
       return menu;
     };
+    const costBadges = () =>
+      page.evaluate(async () => {
+        const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+        return useUIStore.getState().showCostBadges as boolean;
+      });
     let menu = await openMenu();
     const now = menu.locator('[data-switcher-section="now"]');
     const title = now.locator("[data-model-title]");
@@ -173,14 +179,7 @@ test("the Now row keeps the model's whole name, the footer holds the actions, an
     }
     await page.screenshot({ path: `${shots}/more-${testInfo.project.name}.png` });
     await sheet.getByText("Show cost badges").click();
-    await expect
-      .poll(() =>
-        page.evaluate(async () => {
-          const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
-          return useUIStore.getState().showCostBadges as boolean;
-        }),
-      )
-      .toBe(true);
+    await expect.poll(costBadges).toBe(true);
     await expect(menu).toBeVisible();
 
     // Escape (and Back on a phone) closes only More; the switcher stays open.
@@ -245,7 +244,8 @@ test("the Now row keeps the model's whole name, the footer holds the actions, an
     await expect(menu.locator('[data-switcher-section="now"] [data-connection-badges]')).toHaveText("Main");
     await page.screenshot({ path: `${shots}/follows-main-${testInfo.project.name}.png` });
 
-    // Chat Settings hosts the same chooser: More works there too, and picking an item leaves the chooser open.
+    // Chat Settings hosts the same chooser: More works there too, and picking an item leaves the chooser open. Show
+    // cost badges is turned back off, so no later test inherits a changed setting.
     await page.keyboard.press("Escape");
     await expect(menu).toHaveCount(0);
     const settings = await openChatSettings(page);
@@ -258,17 +258,9 @@ test("the Now row keeps the model's whole name, the footer holds the actions, an
     if (await fieldBack.isVisible()) await fieldBack.click();
     const fieldMore = field.locator("[data-switcher-actions] [data-switcher-more]");
     await fieldMore.click();
-    await sheet.getByText("Group by folder").click();
-    const groupBy = () =>
-      page.evaluate(async () => {
-        const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
-        return useUIStore.getState().connectionsGroupBy as string;
-      });
-    await expect.poll(groupBy).toBe("folder");
+    await sheet.getByText("Show cost badges").click();
+    await expect.poll(costBadges).toBe(false);
     await expect(field.locator('[data-switcher-section="now"]')).toBeVisible();
-    await fieldMore.click();
-    await sheet.getByText("Group by account").click();
-    await expect.poll(groupBy).toBe("connection");
     expect(errors).toEqual([]);
   } finally {
     await cleanup();

@@ -20,6 +20,11 @@ export interface DismissOptions {
    * bubble), so a press on it is not outside.
    */
   openerInside?: boolean;
+  /**
+   * The press outside that closes the layer goes no further: its click is swallowed, so it never also opens the row
+   * under it. A touch closes on lift, and its click comes after the layer is gone, so a catcher layer can't do this.
+   */
+  swallowOutsideClick?: boolean;
 }
 
 /**
@@ -38,14 +43,21 @@ export function useDismiss(
   ref: RefObject<Element | null>,
   open: boolean,
   onDismiss: () => void,
-  { outsideClick = true, escape = true, back = true, openerRef, openerInside = false }: DismissOptions = {},
+  {
+    outsideClick = true,
+    escape = true,
+    back = true,
+    openerRef,
+    openerInside = false,
+    swallowOutsideClick = false,
+  }: DismissOptions = {},
 ) {
   const dismissRef = useRef(onDismiss);
   // Options are read at event time, so changing them never re-registers an open layer above its submenu.
-  const optionsRef = useRef({ outsideClick, escape, back, openerRef, openerInside });
+  const optionsRef = useRef({ outsideClick, escape, back, openerRef, openerInside, swallowOutsideClick });
   useEffect(() => {
     dismissRef.current = onDismiss;
-    optionsRef.current = { outsideClick, escape, back, openerRef, openerInside };
+    optionsRef.current = { outsideClick, escape, back, openerRef, openerInside, swallowOutsideClick };
   });
 
   useEffect(() => {
@@ -75,9 +87,12 @@ export function useDismiss(
       dismissRef.current();
     };
 
-    // A press on the opener only closes; without this, the click that follows would open the layer again.
+    // A press on the opener only closes; without this, the click that follows would open the layer again. With
+    // swallowOutsideClick, every closing press does. The next press drops it, so a press with no click (a scroll)
+    // never eats a later one.
     const swallowNextClickOnOpener = (target: EventTarget | null) => {
-      if (!optionsRef.current.openerRef?.current?.contains(target as Node)) return;
+      if (!optionsRef.current.swallowOutsideClick && !optionsRef.current.openerRef?.current?.contains(target as Node))
+        return;
       const swallow = (click: MouseEvent) => {
         if (click.detail === 0) return; // keyboard / programmatic click: let it through
         click.stopPropagation();
