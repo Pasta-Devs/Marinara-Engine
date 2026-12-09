@@ -263,12 +263,23 @@ const SETTLE_MS = 200;
 
 export const floatRemPx = () => parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
 
-/** The viewport, and the bottom of the app's top bar, which the whole-screen zone stays below. */
-export const readFloatView = (): FloatView => ({
-  width: window.innerWidth,
-  height: window.innerHeight,
-  top: document.querySelector('[data-component="TopBar"]')?.getBoundingClientRect().bottom ?? 0,
-});
+/** AppShell sends it when the pinned top bar comes, goes or changes height: the docks start below it. */
+export const FLOAT_VIEW_CHANGE_EVENT = "mari:float-view-change";
+
+/**
+ * The viewport, and the bottom of the app's top bar, which the whole-screen zone stays below. While the bar is pinned
+ * across the window (AppShell), the side docks start below it too.
+ */
+export const readFloatView = (): FloatView => {
+  const bar = document.querySelector('[data-component="TopBar"]');
+  const top = bar?.getBoundingClientRect().bottom ?? 0;
+  return {
+    width: window.innerWidth,
+    height: window.innerHeight,
+    top,
+    ...(bar?.closest("[data-pinned-top-bar]") ? { dockTop: top } : {}),
+  };
+};
 
 /**
  * The panel and the resize frame, which are drawn where the host's rectangle says. The rectangle is written on these
@@ -533,7 +544,11 @@ export function useSnapFloat({
     const onResize = () => setView(readFloatView());
     onResize();
     window.addEventListener("resize", onResize);
-    return () => window.removeEventListener("resize", onResize);
+    window.addEventListener(FLOAT_VIEW_CHANGE_EVENT, onResize);
+    return () => {
+      window.removeEventListener("resize", onResize);
+      window.removeEventListener(FLOAT_VIEW_CHANGE_EVENT, onResize);
+    };
   }, [active]);
 
   const drawnRect = (at: SnapFloatPlace, atView: FloatView, docks: DockContext): FloatRect => {

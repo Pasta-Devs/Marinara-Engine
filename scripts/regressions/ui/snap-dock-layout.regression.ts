@@ -76,6 +76,14 @@ const limits = { minWidth: 400, minHeight: 300 };
   const docks: FloatDocks = { mari: { side: "right", width: 448 } };
   assert.equal(outsideDockWidth(docks, "settings", "right"), 448);
   assert.deepEqual(snapZoneRect("right", view, 500, 448), { left: 1440 - 448 - 500, top: 0, width: 500, height: 900 });
+  // With the top bar pinned across the window, a side dock starts below it; the bar's bottom alone does not move it.
+  assert.deepEqual(snapZoneRect("right", { ...view, top: 48, dockTop: 48 }, 500), {
+    left: 1440 - 500,
+    top: 48,
+    width: 500,
+    height: 852,
+  });
+  assert.equal(snapZoneRect("left", { ...view, top: 48 }, 500).top, 0);
   const both: FloatDocks = { ...docks, settings: { side: "right", width: 500 } };
   assert.ok(floatDockOrder(both, "mari")! > floatDockOrder(both, "settings")!);
   assert.ok(floatDockOrder(both, "settings")! > 0);

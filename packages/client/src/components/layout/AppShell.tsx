@@ -5,6 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { preloadedLazy } from "../../lib/preloaded-lazy";
 import { DelayedFallback } from "../ui/DelayedFallback";
 import { TopBar } from "./TopBar";
+import { FLOAT_VIEW_CHANGE_EVENT } from "../ui/use-snap-float";
 import { GlobalOmnibar } from "./GlobalOmnibarHost";
 import { EditorFloatHost } from "./EditorFloatHost";
 import { PanelFloatHosts } from "./PanelFloatHosts";
@@ -686,6 +687,23 @@ export function AppShell({
   }, []);
 
   const shellOverlayMode = isMobile;
+  // Desktop only: the top bar spans the window above the sidebar and the docks. Phones keep their own shell.
+  const pinnedTopBar = useUIStore((s) => s.pinnedTopBar) && !shellOverlayMode;
+  const pinnedTopBarRef = useRef<HTMLDivElement>(null);
+  // The docked windows start below the pinned bar (readFloatView): tell them when it comes, goes or changes height
+  // (hidden for a fullscreen Home app), so they move without waiting for a window resize.
+  useLayoutEffect(() => {
+    const notify = () => window.dispatchEvent(new Event(FLOAT_VIEW_CHANGE_EVENT));
+    const bar = pinnedTopBarRef.current;
+    notify();
+    if (!bar || typeof ResizeObserver === "undefined") return notify;
+    const observer = new ResizeObserver(notify);
+    observer.observe(bar);
+    return () => {
+      observer.disconnect();
+      notify();
+    };
+  }, [pinnedTopBar]);
   const editorPresentation = useUIStore((s) => s.editorFloat.presentation);
   // Chats and the panels share one sidebar (one sheet on a phone or tablet). An open panel takes Chats' place.
   const oneSidebarPanel = rightPanelOpen ? "right" : sidebarOpen ? "chats" : null;
@@ -1547,6 +1565,7 @@ export function AppShell({
       data-chat-surface-active={chatSurfaceActive ? "true" : undefined}
       className={cn(
         "mari-app mari-app-background-paint fixed inset-0 flex overflow-hidden",
+        pinnedTopBar && "flex-col",
         showAmbientDecor && "retro-scanlines noise-bg geometric-grid",
       )}
       style={
@@ -1558,393 +1577,406 @@ export function AppShell({
           : undefined
       }
     >
-      {/* Y2K decorative stars */}
-      {showAmbientDecor && (
-        <>
-          <div className="y2k-star hidden md:block" style={{ top: "10%", left: "5%", animationDelay: "0s" }} />
-          <div className="y2k-star-md hidden md:block" style={{ top: "25%", right: "8%", animationDelay: "1.5s" }} />
-          <div className="y2k-star-lg hidden md:block" style={{ top: "60%", left: "3%", animationDelay: "3s" }} />
-          <div className="y2k-star hidden md:block" style={{ top: "80%", right: "12%", animationDelay: "0.8s" }} />
-          <div className="y2k-star-md hidden md:block" style={{ top: "45%", left: "50%", animationDelay: "2.2s" }} />
-        </>
+      {pinnedTopBar && (
+        <div ref={pinnedTopBarRef} data-pinned-top-bar="" className="relative z-20 flex-shrink-0">
+          <TopBar mobileTopbarNavigation={false} />
+        </div>
       )}
-
-      {/* Mobile navigation backdrop */}
-      {mobileNavigationPanel && (
-        <div
-          className={cn(
-            "fixed bottom-0 z-[45] bg-black/50 backdrop-blur-sm",
-            MOBILE_SHELL_PANEL_TOP_CLASS,
-            MOBILE_SHELL_PANEL_X_CLASS,
-          )}
-          onClick={() => {
-            setSidebarOpen(false);
-            closeRightPanel();
-          }}
-        />
-      )}
-
-      {/* Center content */}
-      <main
-        ref={mainRef}
-        data-tour="chat-area"
-        data-component="CenterContent"
-        data-center-compact={centerCompact ? "true" : undefined}
-        data-shell-overlay-mode={shellOverlayMode ? "true" : undefined}
-        aria-label={localizeUi("ui.layout.appshell.mainContent")}
-        className={cn(
-          "@container mari-main mari-app-background-paint relative flex min-w-0 flex-1 flex-col overflow-hidden",
-          shellOverlayMode && hasDetailView && "z-50",
-        )}
+      {/* Pinned, the bar takes the first row and the rest of the shell its own row below. Otherwise this wrapper is
+          not drawn (contents), so the shell lays out as one row as before; it is always there, so turning the pin on
+          or off never remounts the chat or an open editor. */}
+      <div
+        data-component="ShellRow"
+        className={pinnedTopBar ? "relative flex min-h-0 flex-1 overflow-hidden" : "contents"}
       >
-        <TopBar mobileTopbarNavigation={shellOverlayMode} />
-        <div className="mari-app-background-paint relative flex flex-1 flex-col overflow-hidden">
-          {/* Browser — kept mounted once opened so state persists across close/reopen */}
-          <MountOnceWhenOpened open={botBrowserOpen} overlay>
-            <BotBrowserView />
-          </MountOnceWhenOpened>
-          {/* Game Assets Browser — kept mounted once opened so state persists across close/reopen */}
-          <MountOnceWhenOpened open={gameAssetsBrowserOpen} overlay>
-            <GameAssetsBrowserView />
-          </MountOnceWhenOpened>
-          {/* Overlay mode keeps the chat mounted under panels and editors; globals.css hides its windows then. */}
+        {/* Y2K decorative stars */}
+        {showAmbientDecor && (
+          <>
+            <div className="y2k-star hidden md:block" style={{ top: "10%", left: "5%", animationDelay: "0s" }} />
+            <div className="y2k-star-md hidden md:block" style={{ top: "25%", right: "8%", animationDelay: "1.5s" }} />
+            <div className="y2k-star-lg hidden md:block" style={{ top: "60%", left: "3%", animationDelay: "3s" }} />
+            <div className="y2k-star hidden md:block" style={{ top: "80%", right: "12%", animationDelay: "0.8s" }} />
+            <div className="y2k-star-md hidden md:block" style={{ top: "45%", left: "50%", animationDelay: "2.2s" }} />
+          </>
+        )}
+
+        {/* Mobile navigation backdrop */}
+        {mobileNavigationPanel && (
           <div
-            data-chat-covered={chatSurfaceActive ? undefined : "true"}
             className={cn(
-              "mari-app-background-paint flex flex-1 flex-col overflow-hidden",
-              (botBrowserOpen || gameAssetsBrowserOpen || (!shellOverlayMode && detailCoversChat)) && "hidden",
+              "fixed bottom-0 z-[45] bg-black/50 backdrop-blur-sm",
+              MOBILE_SHELL_PANEL_TOP_CLASS,
+              MOBILE_SHELL_PANEL_X_CLASS,
             )}
-            style={
-              {
-                "--tracker-panel-hud-clear-left": `${trackerPanelSide === "left" ? trackerPanelHudClearance : 0}px`,
-                "--tracker-panel-hud-clear-right": `${trackerPanelSide === "right" ? trackerPanelHudClearance : 0}px`,
-                "--tracker-panel-overlay-clearance": `${trackerPanelOverlayClearance}px`,
-                "--tracker-panel-chat-clearance": `${trackerPanelChatClearance}px`,
-                "--tracker-panel-column-room": `${trackerPanelColumnRoom}px`,
-              } as CSSProperties
-            }
-          >
-            <Suspense fallback={<MainPaneFallback />}>
-              {(shellOverlayMode || !detailCoversChat) && (
-                <ChatArea
-                  chatWindowIntroAllowed={
-                    chatWindowIntroAllowed &&
-                    !chatWindowIntroNavigationBlocked &&
-                    (!shellOverlayMode || (!mobileNavigationPanel && !trackerPanelVisible))
-                  }
-                  onChatWindowIntroOpenChange={onChatWindowIntroOpenChange}
-                />
+            onClick={() => {
+              setSidebarOpen(false);
+              closeRightPanel();
+            }}
+          />
+        )}
+
+        {/* Center content */}
+        <main
+          ref={mainRef}
+          data-tour="chat-area"
+          data-component="CenterContent"
+          data-center-compact={centerCompact ? "true" : undefined}
+          data-shell-overlay-mode={shellOverlayMode ? "true" : undefined}
+          aria-label={localizeUi("ui.layout.appshell.mainContent")}
+          className={cn(
+            "@container mari-main mari-app-background-paint relative flex min-w-0 flex-1 flex-col overflow-hidden",
+            shellOverlayMode && hasDetailView && "z-50",
+          )}
+        >
+          {!pinnedTopBar && <TopBar mobileTopbarNavigation={shellOverlayMode} />}
+          <div className="mari-app-background-paint relative flex flex-1 flex-col overflow-hidden">
+            {/* Browser — kept mounted once opened so state persists across close/reopen */}
+            <MountOnceWhenOpened open={botBrowserOpen} overlay>
+              <BotBrowserView />
+            </MountOnceWhenOpened>
+            {/* Game Assets Browser — kept mounted once opened so state persists across close/reopen */}
+            <MountOnceWhenOpened open={gameAssetsBrowserOpen} overlay>
+              <GameAssetsBrowserView />
+            </MountOnceWhenOpened>
+            {/* Overlay mode keeps the chat mounted under panels and editors; globals.css hides its windows then. */}
+            <div
+              data-chat-covered={chatSurfaceActive ? undefined : "true"}
+              className={cn(
+                "mari-app-background-paint flex flex-1 flex-col overflow-hidden",
+                (botBrowserOpen || gameAssetsBrowserOpen || (!shellOverlayMode && detailCoversChat)) && "hidden",
               )}
-            </Suspense>
-          </div>
-          {/* Keep the detail host at one React tree position across the mobile breakpoint.
+              style={
+                {
+                  "--tracker-panel-hud-clear-left": `${trackerPanelSide === "left" ? trackerPanelHudClearance : 0}px`,
+                  "--tracker-panel-hud-clear-right": `${trackerPanelSide === "right" ? trackerPanelHudClearance : 0}px`,
+                  "--tracker-panel-overlay-clearance": `${trackerPanelOverlayClearance}px`,
+                  "--tracker-panel-chat-clearance": `${trackerPanelChatClearance}px`,
+                  "--tracker-panel-column-room": `${trackerPanelColumnRoom}px`,
+                } as CSSProperties
+              }
+            >
+              <Suspense fallback={<MainPaneFallback />}>
+                {(shellOverlayMode || !detailCoversChat) && (
+                  <ChatArea
+                    chatWindowIntroAllowed={
+                      chatWindowIntroAllowed &&
+                      !chatWindowIntroNavigationBlocked &&
+                      (!shellOverlayMode || (!mobileNavigationPanel && !trackerPanelVisible))
+                    }
+                    onChatWindowIntroOpenChange={onChatWindowIntroOpenChange}
+                  />
+                )}
+              </Suspense>
+            </div>
+            {/* Keep the detail host at one React tree position across the mobile breakpoint.
               Moving an editor between separate desktop/mobile branches remounts it and
               discards component-local unsaved form state. */}
-          <AnimatePresence mode="wait">
-            {detailView && (
-              <motion.aside
-                key="detail-editor"
-                // A fade, not a slide: the sheet sits between the camera strips, and any sideways travel crosses one.
-                initial={shellOverlayMode ? { opacity: 0 } : false}
-                animate={{ opacity: 1 }}
-                exit={shellOverlayMode ? { opacity: 0 } : undefined}
-                transition={{ type: "spring", damping: 30, stiffness: 360 }}
-                data-component={shellOverlayMode ? "MobileDetailSheet" : "DetailEditor"}
-                aria-label={localizeUi("ui.layout.appshell.detailEditor")}
-                tabIndex={-1}
-                className={cn(
-                  // Floating, it takes no room beside the chat: its window is fixed over it.
-                  editorFloating
-                    ? "contents"
-                    : "mari-detail-editor-surface mari-app-background-paint flex min-h-0 flex-1 flex-col overflow-hidden",
-                  shellOverlayMode &&
-                    cn(
-                      "mari-mobile-detail-sheet !fixed bottom-0 z-50 bg-[var(--background)]/95 shadow-2xl backdrop-blur-xl",
-                      MOBILE_SHELL_PANEL_TOP_CLASS,
-                      MOBILE_SHELL_PANEL_X_CLASS,
-                      MOBILE_SHELL_PANEL_BOTTOM_PADDING_CLASS,
-                    ),
-                )}
-              >
-                {floatableEditorOpen ? (
-                  <EditorFloatHost floating={editorFloating} canFloat={!shellOverlayMode}>
+            <AnimatePresence mode="wait">
+              {detailView && (
+                <motion.aside
+                  key="detail-editor"
+                  // A fade, not a slide: the sheet sits between the camera strips, and any sideways travel crosses one.
+                  initial={shellOverlayMode ? { opacity: 0 } : false}
+                  animate={{ opacity: 1 }}
+                  exit={shellOverlayMode ? { opacity: 0 } : undefined}
+                  transition={{ type: "spring", damping: 30, stiffness: 360 }}
+                  data-component={shellOverlayMode ? "MobileDetailSheet" : "DetailEditor"}
+                  aria-label={localizeUi("ui.layout.appshell.detailEditor")}
+                  tabIndex={-1}
+                  className={cn(
+                    // Floating, it takes no room beside the chat: its window is fixed over it.
+                    editorFloating
+                      ? "contents"
+                      : "mari-detail-editor-surface mari-app-background-paint flex min-h-0 flex-1 flex-col overflow-hidden",
+                    shellOverlayMode &&
+                      cn(
+                        "mari-mobile-detail-sheet !fixed bottom-0 z-50 bg-[var(--background)]/95 shadow-2xl backdrop-blur-xl",
+                        MOBILE_SHELL_PANEL_TOP_CLASS,
+                        MOBILE_SHELL_PANEL_X_CLASS,
+                        MOBILE_SHELL_PANEL_BOTTOM_PADDING_CLASS,
+                      ),
+                  )}
+                >
+                  {floatableEditorOpen ? (
+                    <EditorFloatHost floating={editorFloating} canFloat={!shellOverlayMode}>
+                      <Suspense fallback={<MainPaneFallback />}>{detailView}</Suspense>
+                    </EditorFloatHost>
+                  ) : (
                     <Suspense fallback={<MainPaneFallback />}>{detailView}</Suspense>
-                  </EditorFloatHost>
+                  )}
+                </motion.aside>
+              )}
+            </AnimatePresence>
+          </div>
+          {/* Floating avatar notification bubbles (right edge) */}
+          <Suspense fallback={null}>
+            <ChatNotificationBubbles />
+          </Suspense>
+        </main>
+
+        <AnimatePresence initial={false} mode="wait">
+          {!shellOverlayMode && trackerPanelSurfaceAvailable && trackerPanelDesktop(trackerPanelSide)}
+        </AnimatePresence>
+
+        {trackerPanelWindowTarget && trackerPanelActive && trackerPanelModeAvailable && (
+          <DetachedWindow
+            host={trackerPanelHost}
+            target={trackerPanelWindowTarget}
+            onClosed={handleTrackerPanelWindowClosed}
+          />
+        )}
+
+        {trackerPanelPortal}
+
+        {/* Overlay tracker panel backdrop */}
+        {trackerPanelVisible && shellOverlayMode && (
+          <div
+            className={cn(
+              "fixed bottom-0 z-[45] bg-black/50 backdrop-blur-sm",
+              MOBILE_SHELL_PANEL_TOP_CLASS,
+              MOBILE_SHELL_PANEL_X_CLASS,
+            )}
+            onClick={closeTrackerPanel}
+          />
+        )}
+
+        {/* Overlay tracker panel */}
+        {shellOverlayMode && (
+          <AnimatePresence mode="wait">
+            {trackerPanelVisible && (
+              <motion.aside
+                ref={overlayTrackerPanelRef}
+                tabIndex={-1}
+                key="mobile-tracker"
+                // A whole screen, not the sheet's width: an inset sheet would leave a slice in the camera strip.
+                initial={{ x: trackerPanelSide === "left" ? "-100vw" : "100vw" }}
+                animate={{ x: 0 }}
+                exit={{ x: trackerPanelSide === "left" ? "-100vw" : "100vw" }}
+                transition={{ type: "spring", damping: 28, stiffness: 350 }}
+                data-component="TrackerDataSidebarMobile"
+                aria-label={localizeUi("ui.layout.appshell.trackerDataPanel")}
+                className={cn(
+                  "mari-tracker-panel !fixed bottom-0 z-50 max-w-none overflow-hidden bg-zinc-950/95 shadow-2xl outline-none ring-1 ring-[var(--marinara-app-accent-solid)] backdrop-blur-xl",
+                  MOBILE_SHELL_PANEL_TOP_CLASS,
+                  MOBILE_SHELL_PANEL_BOTTOM_PADDING_CLASS,
+                  MOBILE_SHELL_PANEL_X_CLASS,
+                )}
+                style={trackerPanelBackgroundStyle}
+              >
+                <TrackerPanelHostSlot host={trackerPanelHost} />
+              </motion.aside>
+            )}
+          </AnimatePresence>
+        )}
+
+        {shellOverlayMode && <ChatResourceMobileDropDock />}
+
+        {/* Chats and the panels share one sidebar: a sheet from the right on a phone or tablet, docked on desktop. */}
+        {shellOverlayMode ? (
+          <AnimatePresence mode="wait">
+            {mobileNavigationPanel && (
+              <motion.aside
+                key="mobile-navigation"
+                initial={{ x: "100vw" }}
+                animate={{ x: 0 }}
+                exit={{ x: "100vw" }}
+                transition={{ type: "spring", damping: 28, stiffness: 350 }}
+                data-tour={mobileNavigationPanel === "chats" ? "sidebar" : undefined}
+                data-component={mobileNavigationPanel === "chats" ? "ChatSidebarPanel" : "RightPanelMobile"}
+                aria-label={localizeUi(
+                  mobileNavigationPanel === "chats"
+                    ? "ui.layout.appshell.chatList"
+                    : "ui.layout.appshell.settingsAndToolsPanel",
+                )}
+                className={cn(
+                  // contain: layout makes the sheet the frame for its fixed selection bar on every engine; its blur
+                  // already does that except on iOS, where the blur is switched off for this sheet.
+                  "!fixed bottom-0 z-50 overflow-hidden shadow-2xl backdrop-blur-xl [contain:layout]",
+                  MOBILE_SHELL_PANEL_TOP_CLASS,
+                  MOBILE_SHELL_PANEL_X_CLASS,
+                  MOBILE_SHELL_PANEL_BOTTOM_PADDING_CLASS,
+                  mobileNavigationPanel === "chats"
+                    ? "mari-sidebar bg-[var(--background)]/95"
+                    : "mari-right-panel bg-[var(--background)]/80",
+                )}
+                style={
+                  {
+                    "--mari-right-panel-width": `calc(100vw - ${MOBILE_SHELL_INSET_LEFT} - ${MOBILE_SHELL_INSET_RIGHT})`,
+                  } as CSSProperties
+                }
+              >
+                {mobileNavigationPanel === "chats" ? (
+                  <PanelSlot id="chats" layout="narrow" />
                 ) : (
-                  <Suspense fallback={<MainPaneFallback />}>{detailView}</Suspense>
+                  <Suspense fallback={<SidePanelFallback />}>
+                    <RightPanel />
+                  </Suspense>
                 )}
               </motion.aside>
             )}
           </AnimatePresence>
-        </div>
-        {/* Floating avatar notification bubbles (right edge) */}
-        <Suspense fallback={null}>
-          <ChatNotificationBubbles />
-        </Suspense>
-      </main>
-
-      <AnimatePresence initial={false} mode="wait">
-        {!shellOverlayMode && trackerPanelSurfaceAvailable && trackerPanelDesktop(trackerPanelSide)}
-      </AnimatePresence>
-
-      {trackerPanelWindowTarget && trackerPanelActive && trackerPanelModeAvailable && (
-        <DetachedWindow
-          host={trackerPanelHost}
-          target={trackerPanelWindowTarget}
-          onClosed={handleTrackerPanelWindowClosed}
-        />
-      )}
-
-      {trackerPanelPortal}
-
-      {/* Overlay tracker panel backdrop */}
-      {trackerPanelVisible && shellOverlayMode && (
-        <div
-          className={cn(
-            "fixed bottom-0 z-[45] bg-black/50 backdrop-blur-sm",
-            MOBILE_SHELL_PANEL_TOP_CLASS,
-            MOBILE_SHELL_PANEL_X_CLASS,
-          )}
-          onClick={closeTrackerPanel}
-        />
-      )}
-
-      {/* Overlay tracker panel */}
-      {shellOverlayMode && (
-        <AnimatePresence mode="wait">
-          {trackerPanelVisible && (
-            <motion.aside
-              ref={overlayTrackerPanelRef}
-              tabIndex={-1}
-              key="mobile-tracker"
-              // A whole screen, not the sheet's width: an inset sheet would leave a slice in the camera strip.
-              initial={{ x: trackerPanelSide === "left" ? "-100vw" : "100vw" }}
-              animate={{ x: 0 }}
-              exit={{ x: trackerPanelSide === "left" ? "-100vw" : "100vw" }}
-              transition={{ type: "spring", damping: 28, stiffness: 350 }}
-              data-component="TrackerDataSidebarMobile"
-              aria-label={localizeUi("ui.layout.appshell.trackerDataPanel")}
-              className={cn(
-                "mari-tracker-panel !fixed bottom-0 z-50 max-w-none overflow-hidden bg-zinc-950/95 shadow-2xl outline-none ring-1 ring-[var(--marinara-app-accent-solid)] backdrop-blur-xl",
-                MOBILE_SHELL_PANEL_TOP_CLASS,
-                MOBILE_SHELL_PANEL_BOTTOM_PADDING_CLASS,
-                MOBILE_SHELL_PANEL_X_CLASS,
-              )}
-              style={trackerPanelBackgroundStyle}
-            >
-              <TrackerPanelHostSlot host={trackerPanelHost} />
-            </motion.aside>
-          )}
-        </AnimatePresence>
-      )}
-
-      {shellOverlayMode && <ChatResourceMobileDropDock />}
-
-      {/* Chats and the panels share one sidebar: a sheet from the right on a phone or tablet, docked on desktop. */}
-      {shellOverlayMode ? (
-        <AnimatePresence mode="wait">
-          {mobileNavigationPanel && (
-            <motion.aside
-              key="mobile-navigation"
-              initial={{ x: "100vw" }}
-              animate={{ x: 0 }}
-              exit={{ x: "100vw" }}
-              transition={{ type: "spring", damping: 28, stiffness: 350 }}
-              data-tour={mobileNavigationPanel === "chats" ? "sidebar" : undefined}
-              data-component={mobileNavigationPanel === "chats" ? "ChatSidebarPanel" : "RightPanelMobile"}
-              aria-label={localizeUi(
-                mobileNavigationPanel === "chats"
-                  ? "ui.layout.appshell.chatList"
-                  : "ui.layout.appshell.settingsAndToolsPanel",
-              )}
-              className={cn(
-                // contain: layout makes the sheet the frame for its fixed selection bar on every engine; its blur
-                // already does that except on iOS, where the blur is switched off for this sheet.
-                "!fixed bottom-0 z-50 overflow-hidden shadow-2xl backdrop-blur-xl [contain:layout]",
-                MOBILE_SHELL_PANEL_TOP_CLASS,
-                MOBILE_SHELL_PANEL_X_CLASS,
-                MOBILE_SHELL_PANEL_BOTTOM_PADDING_CLASS,
-                mobileNavigationPanel === "chats"
-                  ? "mari-sidebar bg-[var(--background)]/95"
-                  : "mari-right-panel bg-[var(--background)]/80",
-              )}
-              style={
-                {
-                  "--mari-right-panel-width": `calc(100vw - ${MOBILE_SHELL_INSET_LEFT} - ${MOBILE_SHELL_INSET_RIGHT})`,
-                } as CSSProperties
-              }
-            >
-              {mobileNavigationPanel === "chats" ? (
-                <PanelSlot id="chats" layout="narrow" />
-              ) : (
-                <Suspense fallback={<SidePanelFallback />}>
-                  <RightPanel />
-                </Suspense>
-              )}
-            </motion.aside>
-          )}
-        </AnimatePresence>
-      ) : (
-        // The one desktop sidebar: Chats or a panel, swapped in place. It keeps its place in the tree and moves to
-        // the left with CSS order, so changing sides never remounts a panel and loses what it holds.
-        <aside
-          data-component="SidebarSlot"
-          data-sidebar-side={sidebarOnLeft ? "left" : "right"}
-          data-tour={desktopSidebarPanel === "chats" ? "sidebar" : undefined}
-          aria-label={localizeUi(
-            desktopSidebarPanel === "chats"
-              ? "ui.layout.appshell.chatList"
-              : "ui.layout.appshell.settingsAndToolsPanel",
-          )}
-          aria-hidden={!desktopSidebarOpen}
-          inert={!desktopSidebarOpen}
-          // Closed because its panel left for a window (a tear-off or Float): it waits for the window to grow out of
-          // it before it closes (CSS), so the two don't reflow the app in the same frames.
-          data-left-for-window={
-            !desktopSidebarOpen && (desktopSidebarPanel === "chats" ? chatsFloating : rightPanelFloating)
-              ? "true"
-              : undefined
-          }
-          className={cn(
-            "mari-shell-panel-slot relative flex-shrink-0 overflow-hidden",
-            sidebarDragWidth != null && "!transition-none",
-            !desktopSidebarOpen && "pointer-events-none",
-          )}
-          style={
-            {
-              order: sidebarOnLeft ? -1 : undefined,
-              width: desktopSidebarOpen ? liveSidebarWidth : 0,
-              "--mari-right-panel-width": `${liveSidebarWidth}px`,
-            } as CSSProperties
-          }
-        >
-          <div
-            data-component="SidebarSlotPanel"
-            className={cn(
-              "mari-shell-panel-motion mari-shell-panel-edge absolute inset-y-0 overflow-hidden",
-              sidebarOnLeft
-                ? cn(
-                    "mari-shell-panel-edge--right left-0",
-                    desktopSidebarOpen ? "mari-shell-panel-enter-left" : "mari-shell-panel-exit-left",
-                  )
-                : cn(
-                    "mari-shell-panel-edge--left right-0",
-                    desktopSidebarOpen ? "mari-shell-panel-enter-right" : "mari-shell-panel-exit-right",
-                  ),
+        ) : (
+          // The one desktop sidebar: Chats or a panel, swapped in place. It keeps its place in the tree and moves to
+          // the left with CSS order, so changing sides never remounts a panel and loses what it holds.
+          <aside
+            data-component="SidebarSlot"
+            data-sidebar-side={sidebarOnLeft ? "left" : "right"}
+            data-tour={desktopSidebarPanel === "chats" ? "sidebar" : undefined}
+            aria-label={localizeUi(
+              desktopSidebarPanel === "chats"
+                ? "ui.layout.appshell.chatList"
+                : "ui.layout.appshell.settingsAndToolsPanel",
             )}
-            style={{ width: liveSidebarWidth }}
+            aria-hidden={!desktopSidebarOpen}
+            inert={!desktopSidebarOpen}
+            // Closed because its panel left for a window (a tear-off or Float): it waits for the window to grow out of
+            // it before it closes (CSS), so the two don't reflow the app in the same frames.
+            data-left-for-window={
+              !desktopSidebarOpen && (desktopSidebarPanel === "chats" ? chatsFloating : rightPanelFloating)
+                ? "true"
+                : undefined
+            }
+            className={cn(
+              "mari-shell-panel-slot relative flex-shrink-0 overflow-hidden",
+              sidebarDragWidth != null && "!transition-none",
+              !desktopSidebarOpen && "pointer-events-none",
+            )}
+            style={
+              {
+                order: sidebarOnLeft ? -1 : undefined,
+                width: desktopSidebarOpen ? liveSidebarWidth : 0,
+                "--mari-right-panel-width": `${liveSidebarWidth}px`,
+              } as CSSProperties
+            }
           >
-            {/* Chats' one instance (PanelHome, #10065) sits here and keeps running behind a panel, as it always did. */}
             <div
-              data-component="ChatSidebarPanel"
-              aria-hidden={desktopSidebarPanel !== "chats"}
-              inert={desktopSidebarPanel !== "chats"}
+              data-component="SidebarSlotPanel"
               className={cn(
-                "mari-sidebar absolute inset-0 overflow-hidden bg-[var(--background)]/95",
-                desktopSidebarPanel !== "chats" && "pointer-events-none invisible",
+                "mari-shell-panel-motion mari-shell-panel-edge absolute inset-y-0 overflow-hidden",
+                sidebarOnLeft
+                  ? cn(
+                      "mari-shell-panel-edge--right left-0",
+                      desktopSidebarOpen ? "mari-shell-panel-enter-left" : "mari-shell-panel-exit-left",
+                    )
+                  : cn(
+                      "mari-shell-panel-edge--left right-0",
+                      desktopSidebarOpen ? "mari-shell-panel-enter-right" : "mari-shell-panel-exit-right",
+                    ),
               )}
+              style={{ width: liveSidebarWidth }}
             >
-              {!chatsFloating && <PanelSlot id="chats" layout="narrow" />}
-            </div>
-            {(rightPanelOpen || rightPanelEverOpened) && (
+              {/* Chats' one instance (PanelHome, #10065) sits here and keeps running behind a panel, as it always did. */}
               <div
-                data-component="RightPanelDesktop"
-                aria-hidden={desktopSidebarPanel !== "right"}
-                inert={desktopSidebarPanel !== "right"}
+                data-component="ChatSidebarPanel"
+                aria-hidden={desktopSidebarPanel !== "chats"}
+                inert={desktopSidebarPanel !== "chats"}
                 className={cn(
-                  "mari-right-panel absolute inset-0 overflow-hidden bg-[var(--background)]/95",
-                  desktopSidebarPanel !== "right" && "pointer-events-none invisible",
+                  "mari-sidebar absolute inset-0 overflow-hidden bg-[var(--background)]/95",
+                  desktopSidebarPanel !== "chats" && "pointer-events-none invisible",
                 )}
               >
-                <Suspense fallback={<SidePanelFallback />}>
-                  <RightPanel />
-                </Suspense>
+                {!chatsFloating && <PanelSlot id="chats" layout="narrow" />}
               </div>
-            )}
-          </div>
-        </aside>
-      )}
+              {(rightPanelOpen || rightPanelEverOpened) && (
+                <div
+                  data-component="RightPanelDesktop"
+                  aria-hidden={desktopSidebarPanel !== "right"}
+                  inert={desktopSidebarPanel !== "right"}
+                  className={cn(
+                    "mari-right-panel absolute inset-0 overflow-hidden bg-[var(--background)]/95",
+                    desktopSidebarPanel !== "right" && "pointer-events-none invisible",
+                  )}
+                >
+                  <Suspense fallback={<SidePanelFallback />}>
+                    <RightPanel />
+                  </Suspense>
+                </div>
+              )}
+            </div>
+          </aside>
+        )}
 
-      {/* Stay mounted and hide: adding a sibling to the shell row restyles the whole chat column. */}
-      {!shellOverlayMode && (
-        <div
-          role="separator"
-          hidden={!desktopSidebarOpen}
-          aria-orientation="vertical"
-          aria-label={localizeUi("ui.layout.appshell.resizeSidebar")}
-          aria-valuemin={SHARED_SIDEBAR_WIDTH_MIN}
-          aria-valuemax={SHARED_SIDEBAR_WIDTH_MAX}
-          aria-valuenow={Math.round(liveSidebarWidth)}
-          tabIndex={0}
-          onMouseDown={startSidebarResize}
-          onKeyDown={adjustSidebarWidth}
-          className="absolute inset-y-0 z-40 hidden w-1 cursor-col-resize bg-transparent transition-colors hover:bg-[var(--primary)]/30 focus-visible:bg-[var(--primary)]/40 focus-visible:outline-none md:block"
-          style={
-            sidebarOnLeft
-              ? { left: floatDockSameSide + (desktopSidebarOpen ? liveSidebarWidth : 0) }
-              : { right: floatDockSameSide + (desktopSidebarOpen ? Math.max(0, liveSidebarWidth - 4) : 0) }
-          }
-        />
-      )}
+        {/* Stay mounted and hide: adding a sibling to the shell row restyles the whole chat column. */}
+        {!shellOverlayMode && (
+          <div
+            role="separator"
+            hidden={!desktopSidebarOpen}
+            aria-orientation="vertical"
+            aria-label={localizeUi("ui.layout.appshell.resizeSidebar")}
+            aria-valuemin={SHARED_SIDEBAR_WIDTH_MIN}
+            aria-valuemax={SHARED_SIDEBAR_WIDTH_MAX}
+            aria-valuenow={Math.round(liveSidebarWidth)}
+            tabIndex={0}
+            onMouseDown={startSidebarResize}
+            onKeyDown={adjustSidebarWidth}
+            className="absolute inset-y-0 z-40 hidden w-1 cursor-col-resize bg-transparent transition-colors hover:bg-[var(--primary)]/30 focus-visible:bg-[var(--primary)]/40 focus-visible:outline-none md:block"
+            style={
+              sidebarOnLeft
+                ? { left: floatDockSameSide + (desktopSidebarOpen ? liveSidebarWidth : 0) }
+                : { right: floatDockSameSide + (desktopSidebarOpen ? Math.max(0, liveSidebarWidth - 4) : 0) }
+            }
+          />
+        )}
 
-      {spatialMapDetailChatId ? (
-        <CapabilityElement
-          packageId="hierarchical-maps"
-          view="workspace"
-          capabilityProps={{
-            chatId: spatialMapDetailChatId,
-            chatName: activeChat?.id === spatialMapDetailChatId ? activeChat.name : null,
-            chatMode: activeChat?.id === spatialMapDetailChatId ? activeChat.mode : null,
-            debugMode,
-            pendingDraftReview: pendingSpatialMapDraftReview,
-            confirmAction: showConfirmDialog,
-            onClearPendingDraftReview: clearPendingSpatialMapDraftReview,
-            onDirtyChange: setEditorDirty,
-            onOpenLorebook: openSpatialLorebook,
-            onLorebooksChanged: refreshLorebooks,
-            onClose: closeSpatialMapDetail,
-          }}
-        />
-      ) : null}
+        {spatialMapDetailChatId ? (
+          <CapabilityElement
+            packageId="hierarchical-maps"
+            view="workspace"
+            capabilityProps={{
+              chatId: spatialMapDetailChatId,
+              chatName: activeChat?.id === spatialMapDetailChatId ? activeChat.name : null,
+              chatMode: activeChat?.id === spatialMapDetailChatId ? activeChat.mode : null,
+              debugMode,
+              pendingDraftReview: pendingSpatialMapDraftReview,
+              confirmAction: showConfirmDialog,
+              onClearPendingDraftReview: clearPendingSpatialMapDraftReview,
+              onDirtyChange: setEditorDirty,
+              onOpenLorebook: openSpatialLorebook,
+              onLorebooksChanged: refreshLorebooks,
+              onClose: closeSpatialMapDetail,
+            }}
+          />
+        ) : null}
 
-      {/* The Starred model window opens over the page the user is on. */}
-      {connectionDetailId && (
-        <Suspense fallback={null}>
-          <ConnectionEditor />
-        </Suspense>
-      )}
-      {/* First-time onboarding tutorial */}
-      {!hasCompletedOnboarding && (
-        <Suspense fallback={null}>
-          <OnboardingTutorial />
-        </Suspense>
-      )}
-      {/* Room for each floating window docked at a side (#9818, #10004); the window is drawn over it (Prof. Mari by
+        {/* The Starred model window opens over the page the user is on. */}
+        {connectionDetailId && (
+          <Suspense fallback={null}>
+            <ConnectionEditor />
+          </Suspense>
+        )}
+        {/* First-time onboarding tutorial */}
+        {!hasCompletedOnboarding && (
+          <Suspense fallback={null}>
+            <OnboardingTutorial />
+          </Suspense>
+        )}
+        {/* Room for each floating window docked at a side (#9818, #10004); the window is drawn over it (Prof. Mari by
           the omnibar). Outside the sidebar, outermost first (FLOAT_DOCK_ORDER), so where a dock sits never depends
           on the sidebar. The window's own drag resizes its room by hand (floatDockSpace). Its width is a variable,
           so a new room can start at 0 and slide open (#10080). */}
-      {dockSpaces.map(({ id, width, order }) => (
-        <div
-          key={id}
-          aria-hidden="true"
-          data-component="FloatDockSpace"
-          data-dock-id={id}
-          data-dock-instant={id === MARI_DOCK_ID ? "true" : undefined}
-          className="mari-dock-space shrink-0"
-          style={{ "--mari-dock-space-width": `${width}px`, order } as CSSProperties}
-        />
-      ))}
-      <PanelFloatHosts />
-      <PanelHomes />
-      <GlobalOmnibar />
-      <div data-component="MobileMusicWidgetLayer" className="contents">
-        {isMobile && musicDjInstalled ? (
-          <>
-            <SpotifyMobileWidget />
-            <YouTubeMobileWidget />
-            <LocalMusicMobileWidget />
-          </>
-        ) : null}
+        {dockSpaces.map(({ id, width, order }) => (
+          <div
+            key={id}
+            aria-hidden="true"
+            data-component="FloatDockSpace"
+            data-dock-id={id}
+            data-dock-instant={id === MARI_DOCK_ID ? "true" : undefined}
+            className="mari-dock-space shrink-0"
+            style={{ "--mari-dock-space-width": `${width}px`, order } as CSSProperties}
+          />
+        ))}
+        <PanelFloatHosts />
+        <PanelHomes />
+        <GlobalOmnibar />
+        <div data-component="MobileMusicWidgetLayer" className="contents">
+          {isMobile && musicDjInstalled ? (
+            <>
+              <SpotifyMobileWidget />
+              <YouTubeMobileWidget />
+              <LocalMusicMobileWidget />
+            </>
+          ) : null}
+        </div>
       </div>
     </div>
   );

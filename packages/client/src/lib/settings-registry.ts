@@ -899,6 +899,17 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     kind: "Toggle",
   },
   {
+    id: "pinned-top-bar",
+    sectionId: "app-style",
+    labelKey: "settings.appearance.pinnedTopBar",
+    label: "Pin the top bar",
+    description:
+      "Keep the top bar across the whole window on desktop. The sidebar and docked windows start below it, so its buttons never move.",
+    descriptionKey: "settings.appearance.pinnedTopBarHelp",
+    aliases: ["header", "top bar", "pin", "full width", "dock", "navigation"],
+    kind: "Toggle",
+  },
+  {
     id: "desktop-sidebar-side",
     sectionId: "app-style",
     labelKey: "settings.appearance.sidebarSide",
