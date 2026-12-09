@@ -483,12 +483,12 @@ const DEEP: Partial<Record<GuideQuestGroupId, Row[]>> = {
     ],
     [
       "DK2",
-      "Card field alternatives",
+      "Card field alternates",
       "characters/creating-and-editing-characters.md",
       "Use an alternate field in selected chats",
       "",
       'One card, a different description, backstory or look in chosen chats (a "Young" version, an AU). Better than copying the card, because fixes to the original reach every chat.',
-      "Add an alternative backstory and use it in one chat.",
+      "Add an alternate backstory and use it in one chat.",
       panel("characters"),
     ],
     [
