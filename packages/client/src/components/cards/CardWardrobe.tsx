@@ -81,9 +81,11 @@ function wardrobePicturePrompt(card: WardrobeCardDraft, item: WardrobeItem): { p
   );
   const extensions = projected.extensions as Record<string, unknown>;
   const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
-  const tags = extensions.imageAppearanceEnabled === true ? text(extensions.imageAppearance) : "";
-  if (tags) return { prompt: tags, negative: text(extensions.imageNegativeTags) || undefined };
-  return { prompt: text(extensions.appearance) };
+  const tagsOn = extensions.imageAppearanceEnabled === true;
+  const tags = tagsOn ? text(extensions.imageAppearance) : "";
+  // Ticked negatives count even when the prompt falls back to prose (an outfit with negatives and no tags).
+  const negative = (tagsOn && text(extensions.imageNegativeTags)) || undefined;
+  return { prompt: tags || text(extensions.appearance), negative };
 }
 
 type Props = {
@@ -751,7 +753,8 @@ function WardrobeItemImages({
       }),
     );
   };
-  const [generatorOpen, setGeneratorOpen] = useState(false);
+  // Taken when the dialog opens and kept while it is open: a wand reply landing meanwhile must not reset its edits.
+  const [picture, setPicture] = useState<{ prompt: string; negative?: string } | null>(null);
   const full = (item.images?.length ?? 0) >= MAX_LOREBOOK_ENTRY_IMAGES;
   // A generated picture joins the item's pictures like a dropped file (#10462). Errors reach the dialog, which says so.
   const addGenerated = async (dataUrl: string) => {
@@ -761,7 +764,6 @@ function WardrobeItemImages({
     const image = await uploadReferenceImage(file);
     onImagesChange((images) => (images.length >= MAX_LOREBOOK_ENTRY_IMAGES ? images : [...images, image]));
   };
-  const picture = generatorOpen ? wardrobePicturePrompt(card, item) : null;
   const upload = async (files: File[]) => {
     setBusy(true);
     setError("");
@@ -792,7 +794,7 @@ function WardrobeItemImages({
           <button
             type="button"
             disabled={busy || full}
-            onClick={() => setGeneratorOpen(true)}
+            onClick={() => setPicture(wardrobePicturePrompt(card, item))}
             className="mari-editor-field flex min-h-11 items-center gap-2 px-3 text-xs disabled:opacity-50"
           >
             <Wand2 size={16} aria-hidden="true" />
@@ -807,7 +809,7 @@ function WardrobeItemImages({
               defaultAppearance={picture.prompt}
               negativeTags={picture.negative}
               defaultAvatarUrl={card.avatarUrl}
-              onClose={() => setGeneratorOpen(false)}
+              onClose={() => setPicture(null)}
               onUseAvatar={addGenerated}
             />
           )}

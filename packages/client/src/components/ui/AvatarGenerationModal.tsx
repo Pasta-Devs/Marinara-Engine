@@ -256,6 +256,8 @@ export function AvatarGenerationModal({
     appearance: appearance.trim() || (options.forPreview ? "" : fullPrompt?.prompt.trim()) || payloadName,
     negativeTags: negativeTags?.trim() || undefined,
     referenceImages,
+    // An item's picture takes only the likeness from the avatar, not its clothes (NovelAI V5 reference outfit).
+    ...(isOutfit ? { preferReferenceOutfit: false } : {}),
     stickers: isStickerSheet ? sheetNames : undefined,
     width: canvasWidth,
     height: canvasHeight,
