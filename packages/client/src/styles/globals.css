@@ -7999,8 +7999,9 @@ strong {
   /* From 360px it sits in the bar's true middle instead. The slot spans the bar minus the widest side's
      buttons on both sides (the compact header's 44px logo and Professor, or Chat Settings and the menu),
      so the pill centres on the screen and never runs under them. Below 360px that would leave the
-     temperature no room at all. */
-  @media (min-width: 360px) {
+     temperature no room at all. From 640px the panel buttons show again (they hide only below 640px
+     without the compact header), so the pill goes back into the bar's flow beside them. */
+  @media (min-width: 360px) and (max-width: 639px) {
     [data-component="TopBar.Dock.center"] {
       position: absolute;
       inset-block: 0;

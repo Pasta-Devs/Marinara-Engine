@@ -230,7 +230,7 @@ test("the docked World State pill fits a phone bar with every field filled", asy
         },
         { compact, mirrored },
       );
-    for (const width of [390, 320]) {
+    for (const width of [390, 320, 700]) {
       await page.setViewportSize({ width, height: 844 });
       for (const [name, compact, mirrored] of [
         ["plain", false, false],
@@ -259,8 +259,9 @@ test("the docked World State pill fits a phone bar with every field filled", asy
           .toBe(true);
         await expect(settings).toBeVisible();
         const bar = (await topBar.boundingBox())!;
-        // From 360px the pill sits in the bar's middle; narrower phones give it the room beside Home instead.
-        if (width >= 360) {
+        // From 360px the pill sits in the bar's middle. Narrower phones, and 640px up where the panel buttons
+        // show, keep it in the bar's flow.
+        if (width >= 360 && width < 640) {
           const box = (await pill.boundingBox())!;
           expect(Math.abs(box.x + box.width / 2 - (bar.x + bar.width / 2))).toBeLessThanOrEqual(2);
         }
