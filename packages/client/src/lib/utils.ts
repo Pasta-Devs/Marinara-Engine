@@ -123,6 +123,25 @@ export function fitAvatarCropToAspect(crop: AvatarCrop | null | undefined, aspec
   };
 }
 
+/** Width / height of Roleplay's message avatar frames, matching their classes in ChatMessage: Small
+ *  Circles, Small Rectangles (2.75 × 3.5) and the Glued Side Panel (6 × 11, or 5.5 × 11 on a phone). */
+const ROLEPLAY_AVATAR_FRAME_ASPECTS = { circle: 1, rectangle: 2.75 / 3.5, panel: 6 / 11, phonePanel: 5.5 / 11 };
+export type RoleplayAvatarFrame = keyof typeof ROLEPLAY_AVATAR_FRAME_ASPECTS;
+
+/** The crop style of a Roleplay message avatar. A current-format crop is fitted to the frame's shape,
+ *  except on merged avatars shown side by side: those are flex slices whose shape depends on how many
+ *  there are, and the crop's absolute positioning would take them out of the row, so they show the
+ *  whole picture. Legacy crops are a transform and apply in every frame. */
+export function roleplayAvatarCropStyle(
+  crop: AvatarCrop | null | undefined,
+  frame: RoleplayAvatarFrame,
+  sideBySide = false,
+): CSSProperties {
+  if (sideBySide && crop && !isLegacyAvatarCrop(crop)) return {};
+  const aspect = ROLEPLAY_AVATAR_FRAME_ASPECTS[frame];
+  return getAvatarCropStyle(aspect === 1 ? crop : fitAvatarCropToAspect(crop, aspect));
+}
+
 /** Inline style for the name-color border over one merged Narrator avatar. The border is its own
  *  overlay because a crop may transform or pan the `<img>`, and it outlines whatever box it is
  *  given, following that box's corner radius. With a `share`, the box is the whole frame and only

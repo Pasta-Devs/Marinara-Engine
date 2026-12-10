@@ -6,10 +6,10 @@ import { createPortal } from "react-dom";
 import {
   cn,
   copyToClipboard,
-  fitAvatarCropToAspect,
   getAvatarCropStyle,
   getMergedAvatarBorderStyle,
-  isLegacyAvatarCrop,
+  roleplayAvatarCropStyle,
+  type RoleplayAvatarFrame,
 } from "../../lib/utils";
 import {
   normalizeAvatarCrop,
@@ -3799,39 +3799,22 @@ export const ChatMessage = memo(function ChatMessage({
   const compactAvatarFrameClass = useCompactRectangleAvatar
     ? "h-[calc(3.5rem*var(--roleplay-avatar-scale))] w-[calc(2.75rem*var(--roleplay-avatar-scale))] rounded-xl"
     : "h-[calc(2.5rem*var(--roleplay-avatar-scale))] w-[calc(2.5rem*var(--roleplay-avatar-scale))] rounded-full";
-  // A current-format crop is a square of the source, so the rectangle avatars (the compact "rectangles"
-  // style, 2.75 × 3.5, and the Glued Side Panel, 5.5 × 11 or 6 × 11 from md) fit it to their own shape:
-  // the crop sits at the top and more of the picture shows below it. The panel is cut off at the bottom
-  // on a short message, so its top has to be the crop. Legacy {zoom, offsetX, offsetY} crops are a
-  // transform over object-cover and pass through unchanged.
-  const rectangleAvatarAspect = 2.75 / 3.5;
-  const panelAvatarAspect = (phoneAvatarPanel ? 5.5 : 6) / 11;
-  const fittedAvatarCropStyle = (crop: AvatarCrop | null | undefined, aspect: number): React.CSSProperties =>
-    getAvatarCropStyle(fitAvatarCropToAspect(crop, aspect));
-  // Side-by-side merged avatars are flex slices whose shape depends on how many there are, and a
-  // current-format crop's absolute positioning would take them out of the row, so they show the whole
-  // picture.
-  const sideBySideAvatarCropStyle = (crop: AvatarCrop | null | undefined): React.CSSProperties =>
-    crop && !isLegacyAvatarCrop(crop) ? {} : getAvatarCropStyle(crop);
+  // roleplayAvatarCropStyle fits a crop to the frame's shape; its frame sizes match the classes here.
+  const compactAvatarFrame: RoleplayAvatarFrame = useCompactRectangleAvatar ? "rectangle" : "circle";
+  const panelAvatarFrame: RoleplayAvatarFrame = phoneAvatarPanel ? "phonePanel" : "panel";
   const compactAvatarCrop: AvatarCrop | null = expressionAvatarUrl
     ? null
     : isUser
       ? (personaAvatarCrop ?? null)
       : (resolvedCharacterInfo?.avatarCrop ?? null);
   const compactAvatarCropStyle: React.CSSProperties = useCompactRectangleAvatar
-    ? fittedAvatarCropStyle(compactAvatarCrop, rectangleAvatarAspect)
+    ? roleplayAvatarCropStyle(compactAvatarCrop, "rectangle")
     : avatarCropStyle;
   const compactMergedAvatarCropStyle = (avatar: { crop?: AvatarCrop | null }): React.CSSProperties =>
-    !cycleMergedNarratorAvatars
-      ? sideBySideAvatarCropStyle(avatar.crop)
-      : useCompactRectangleAvatar
-        ? fittedAvatarCropStyle(avatar.crop, rectangleAvatarAspect)
-        : getAvatarCropStyle(avatar.crop);
-  const panelAvatarCropStyle: React.CSSProperties = fittedAvatarCropStyle(compactAvatarCrop, panelAvatarAspect);
+    roleplayAvatarCropStyle(avatar.crop, compactAvatarFrame, !cycleMergedNarratorAvatars);
+  const panelAvatarCropStyle: React.CSSProperties = roleplayAvatarCropStyle(compactAvatarCrop, panelAvatarFrame);
   const panelMergedAvatarCropStyle = (avatar: { crop?: AvatarCrop | null }): React.CSSProperties =>
-    cycleMergedNarratorAvatars
-      ? fittedAvatarCropStyle(avatar.crop, panelAvatarAspect)
-      : sideBySideAvatarCropStyle(avatar.crop);
+    roleplayAvatarCropStyle(avatar.crop, panelAvatarFrame, !cycleMergedNarratorAvatars);
   const compactAvatarSpacerClass = useCompactRectangleAvatar
     ? "w-[calc(2.75rem*var(--roleplay-avatar-scale))]"
     : "w-[calc(2.5rem*var(--roleplay-avatar-scale))]";
