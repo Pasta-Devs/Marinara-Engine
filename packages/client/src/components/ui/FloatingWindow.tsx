@@ -49,7 +49,7 @@ import {
   type WindowGeometry,
   type WindowLayout,
 } from "../../lib/floating-window-layout";
-import { isModalOverlayOpen } from "../../lib/layer-stack";
+import { isInsideOpenLayer, isModalOverlayOpen } from "../../lib/layer-stack";
 import { isBrowserExtensionUi } from "../../lib/chat-floating-ui-events";
 import { CHAT_VISUAL_VIEWPORT_CHANGE_EVENT } from "../../hooks/use-visual-viewport-chat-bottom";
 import { BUBBLE_SNAP_GAP_PX } from "../../lib/window-bubble-snap";
@@ -784,6 +784,8 @@ export function FloatingWindow({
       // The window's own toggle closes it on click; closing here too would let that click reopen it.
       if (target.closest(`[data-window-opener="${id}"]`)) return;
       if (target.closest(".mari-window, [data-chat-help-overlay], [role='dialog'][aria-modal='true']")) return;
+      // A menu or popover it opened renders in a portal; a press there (or on its backdrop) is not elsewhere.
+      if (isInsideOpenLayer(target)) return;
       if (ignoreOutsidePointerRef.current?.(target)) return;
       requestClose("outside-pointer");
     };

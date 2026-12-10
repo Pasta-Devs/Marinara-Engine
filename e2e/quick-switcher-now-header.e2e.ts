@@ -262,9 +262,13 @@ test("the Now row keeps the model's whole name, the footer holds the actions, an
     const fieldBack = field.locator("[data-switcher-back]");
     if (await fieldBack.isVisible()) await fieldBack.click();
     const fieldMore = field.locator("[data-switcher-actions] [data-switcher-more]");
-    await fieldMore.click();
-    await sheet.getByText("Show cost badges").click();
-    await expect.poll(costBadges).toBe(false);
+    // Toggle and toggle back, so no later test inherits a changed setting.
+    const before = await costBadges();
+    for (const expected of [!before, before]) {
+      await fieldMore.click();
+      await sheet.getByText("Show cost badges").click();
+      await expect.poll(costBadges).toBe(expected);
+    }
     await expect(field.locator('[data-switcher-section="now"]')).toBeVisible();
     expect(errors).toEqual([]);
   } finally {

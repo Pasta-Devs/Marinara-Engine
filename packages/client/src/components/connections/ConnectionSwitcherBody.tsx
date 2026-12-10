@@ -2379,8 +2379,13 @@ export function ConnectionSwitcherBody({
     <section
       data-switcher-section="now"
       aria-label={nowLabel}
-      // It stays while a pane is open on a narrow host too: a model picked outside Starred is still named here.
-      className="mx-2 mt-1.5 shrink-0 rounded-[0.625rem] bg-foreground/[0.06] px-1 py-0.5"
+      // It stays while a pane is open on a narrow host too: a model picked outside Starred is still named here. Edit
+      // order is the exception: a narrow host gives the list the room (a drag near its edges scrolls it), and a tap
+      // picks nothing while ordering.
+      className={cn(
+        "mx-2 mt-1.5 shrink-0 rounded-[0.625rem] bg-foreground/[0.06] px-1 py-0.5",
+        editOrder && "@max-xl:hidden",
+      )}
     >
       <div className="flex items-center gap-1">
         <div className="min-w-0 flex-1">
@@ -2406,7 +2411,11 @@ export function ConnectionSwitcherBody({
   );
 
   const actionRow = (
-    <div data-switcher-actions className="flex shrink-0 gap-1 border-t border-foreground/10 p-1.5">
+    <div
+      data-switcher-actions
+      // Like the Now row, it makes room for the list while Edit order is on in a narrow host.
+      className={cn("flex shrink-0 gap-1 border-t border-foreground/10 p-1.5", editOrder && "@max-xl:hidden")}
+    >
       {followDefault && (
         <button
           type="button"

@@ -142,7 +142,7 @@ export function ContextMenu({
   return createPortal(
     <>
       {/* Catches the outside tap: the outside-press handler closes the menu and the tap lands here, not on the page. */}
-      {sheet && <div aria-hidden="true" className="fixed inset-0 bg-black/55" style={{ zIndex }} />}
+      {sheet && <div aria-hidden="true" data-layer-backdrop className="fixed inset-0 bg-black/55" style={{ zIndex }} />}
       <div
         ref={ref}
         role="menu"
