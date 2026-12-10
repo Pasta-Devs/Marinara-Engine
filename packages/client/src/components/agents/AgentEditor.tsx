@@ -677,6 +677,9 @@ function createBlankPromptOption(existingOptions: AgentPromptTemplateOption[]): 
   };
 }
 
+/** A built-in's description comes from its package: a held Mari edit to it waits for her chat's Accept, not here. */
+const BUILT_IN_READ_ONLY_MARI_FIELDS: ReadonlySet<string> = new Set(["description"]);
+
 function normalizeAuthor(value: unknown, fallback: string): string {
   const author = typeof value === "string" ? value.trim() : "";
   return author || fallback;
@@ -797,14 +800,26 @@ export function AgentEditor() {
     return index.imageIds.has(connectionId) ? connectionId : "";
   }, []);
 
-  // Find built-in meta (null for custom agents)
-  const builtIn = useMemo(() => BUILT_IN_AGENTS.find((a) => a.id === agentDetailId) ?? null, [agentDetailId]);
-
   // Find DB config — for built-ins, match by type; for custom agents, match by id
   const dbConfig = useMemo(() => {
     if (!agentDetailId || !agentConfigs) return null;
     return (agentConfigs as AgentConfigRow[]).find((c) => c.type === agentDetailId || c.id === agentDetailId) ?? null;
   }, [agentDetailId, agentConfigs]);
+
+  const { data: capabilityAgents } = useCapabilityAgentRegistry();
+  const capabilityAgentsLoaded = capabilityAgents !== undefined;
+  // Find built-in meta (null for custom agents). Mari opens a saved config by its id, so match its type too.
+  // It changes only when the registry first loads: a later refresh must not rerun the populate effect and
+  // drop unsaved edits (#10500).
+  const dbConfigType = dbConfig?.type;
+  const builtIn = useMemo(
+    () => BUILT_IN_AGENTS.find((a) => a.id === (dbConfigType ?? agentDetailId)) ?? null,
+    // capabilityAgentsLoaded: the registry is mutable module state, filled by that query.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [agentDetailId, dbConfigType, capabilityAgentsLoaded],
+  );
+  // The read-only description and author follow the live registry, so a package update shows at once.
+  const liveBuiltIn = builtIn ? (BUILT_IN_AGENTS.find((a) => a.id === builtIn.id) ?? builtIn) : null;
 
   // Custom agent = DB entry with no matching built-in
   const isCustomAgent = !builtIn && !!dbConfig;
@@ -813,7 +828,6 @@ export function AgentEditor() {
   const activationGateAvailable =
     isCustomAgent || isNewCustomAgent || (!!builtIn && agentSupportsActivationGate(builtIn.id));
   // Downloaded agents show their store logo and banner, like their Organizer page.
-  const { data: capabilityAgents } = useCapabilityAgentRegistry();
   const capabilityCatalog = useCapabilityCatalog();
   const packageId = useMemo(() => {
     if (isCustomAgent || isNewCustomAgent) return undefined;
@@ -1033,7 +1047,7 @@ export function AgentEditor() {
       const fresh = {
         id: dbConfig.id,
         name: builtIn ? builtIn.name : dbConfig.name,
-        description: dbConfig.description,
+        description: builtIn ? builtIn.description : dbConfig.description,
         promptTemplate: dbConfig.promptTemplate || "",
       };
       setLocalName((current) => (current === loaded.name ? fresh.name : current));
@@ -1054,7 +1068,7 @@ export function AgentEditor() {
       ? {
           id: dbConfig.id,
           name: builtIn ? builtIn.name : dbConfig.name,
-          description: dbConfig.description,
+          description: builtIn ? builtIn.description : dbConfig.description,
           promptTemplate: dbConfig.promptTemplate || "",
         }
       : null;
@@ -1064,7 +1078,7 @@ export function AgentEditor() {
     const defaultSettings = getDefaultBuiltInAgentSettings(agentType);
     if (dbConfig) {
       setLocalName(builtIn ? builtIn.name : dbConfig.name);
-      setLocalDescription(dbConfig.description);
+      setLocalDescription(builtIn ? builtIn.description : dbConfig.description);
       setLocalPhase(normalizeAgentPhaseForType(agentType, dbConfig.phase));
       setLocalConnectionId(normalizeTextConnectionOverride(dbConfig.connectionId));
       const settings = mergeBuiltInAgentSettings(agentType, dbConfig.settings);
@@ -1073,7 +1087,9 @@ export function AgentEditor() {
       setLocalStoryboardSettings(normalizeStoryboardAgentSettings(settings));
       const promptTemplateSource = settings.promptTemplates ?? defaultSettings.promptTemplates;
       setLocalAuthor(
-        normalizeAuthor(settings.author, builtIn?.author ?? (isCustomAgent ? "Unknown" : DEFAULT_AGENT_AUTHOR)),
+        builtIn
+          ? (builtIn.author ?? DEFAULT_AGENT_AUTHOR)
+          : normalizeAuthor(settings.author, isCustomAgent ? "Unknown" : DEFAULT_AGENT_AUTHOR),
       );
       setLocalPromptTemplates(normalizeAgentPromptTemplateOptions(promptTemplateSource));
       setLocalContextSize(normalizeOptionalNumber(settings.contextSize));
@@ -1414,12 +1430,14 @@ export function AgentEditor() {
 
   // Default prompt for this agent type. Music DJ has a separate built-in prompt per
   // provider, so show the service-specific prompt when that provider is selected.
+  // Mari opens a saved config by its id: look the prompt up by the built-in's type, not that id.
+  const defaultPromptType = builtIn?.id ?? agentDetailId;
   const defaultPrompt = useMemo(
     () =>
-      agentDetailId
-        ? getDefaultAgentPrompt(musicDjCustomMode ? "local-music" : musicDjYoutubeMode ? "youtube" : agentDetailId)
+      defaultPromptType
+        ? getDefaultAgentPrompt(musicDjCustomMode ? "local-music" : musicDjYoutubeMode ? "youtube" : defaultPromptType)
         : "",
-    [agentDetailId, musicDjCustomMode, musicDjYoutubeMode],
+    [defaultPromptType, musicDjCustomMode, musicDjYoutubeMode],
   );
 
   // Lorebook Keeper agent — run interval setting
@@ -1681,7 +1699,7 @@ export function AgentEditor() {
           : localEnabledTools.filter((tool) => tool !== LOREBOOK_WRITE_TOOL_NAME),
       ),
     ).filter((tool) => customCapabilities.edit_messages === true || tool !== MESSAGE_EDIT_TOOL_NAME);
-    const savedAuthor = localAuthor.trim() || (builtIn ? DEFAULT_AGENT_AUTHOR : "Unknown");
+    const savedAuthor = liveBuiltIn ? (liveBuiltIn.author ?? DEFAULT_AGENT_AUTHOR) : localAuthor.trim() || "Unknown";
     const savedPromptTemplates = normalizeAgentPromptTemplateOptions(localPromptTemplates);
 
     // Preserve OAuth fields the form doesn't expose. The server replaces
@@ -1709,9 +1727,10 @@ export function AgentEditor() {
     const savedImageConnectionId =
       agentType === "background" ? "" : normalizeImageConnectionOverride(localImageConnectionId);
 
+    // A built-in's description and author come from its package manifest (#10500); the server enforces both.
     const payload = {
       name: localName,
-      description: localDescription,
+      description: liveBuiltIn ? liveBuiltIn.description : localDescription,
       phase: savedPhase,
       enabled: true,
       connectionId: savedConnectionId || null,
@@ -2114,7 +2133,7 @@ export function AgentEditor() {
           : localEnabledTools.filter((tool) => tool !== LOREBOOK_WRITE_TOOL_NAME),
       ),
     ).filter((tool) => customCapabilities.edit_messages === true || tool !== MESSAGE_EDIT_TOOL_NAME);
-    const savedAuthor = localAuthor.trim() || (builtIn ? DEFAULT_AGENT_AUTHOR : "Unknown");
+    const savedAuthor = liveBuiltIn ? (liveBuiltIn.author ?? DEFAULT_AGENT_AUTHOR) : localAuthor.trim() || "Unknown";
     const savedPromptTemplates = normalizeAgentPromptTemplateOptions(localPromptTemplates);
     const exportingMusicAgent = agentType === "spotify";
     if (
@@ -2258,7 +2277,7 @@ export function AgentEditor() {
         {
           type: agentType,
           name: localName,
-          description: localDescription,
+          description: liveBuiltIn ? liveBuiltIn.description : localDescription,
           phase: savedPhase,
           enabled: true,
           connectionId: null,
@@ -2308,7 +2327,7 @@ export function AgentEditor() {
     ({ name: localName, description: localDescription, promptTemplate: localPrompt })[fieldId] ?? "";
   const editMariField = (fieldId: string, text: string) => {
     const set = { name: setLocalName, description: setLocalDescription, promptTemplate: setLocalPrompt }[fieldId];
-    if (!set) return;
+    if (!set || (builtIn && fieldId === "description")) return;
     set(text);
     markDirty();
   };
@@ -2322,12 +2341,13 @@ export function AgentEditor() {
   }, [agentRecordId]);
   const mariReview = useMariFieldReview({
     entityId: agentRecordId,
+    readOnlyFields: builtIn ? BUILT_IN_READ_ONLY_MARI_FIELDS : undefined,
     current: mariFieldText,
     touched: (fieldId) => {
       if (!dirty || !dbConfig) return false;
       const saved: Record<string, unknown> = {
         name: dbConfig.name,
-        description: dbConfig.description,
+        description: builtIn ? builtIn.description : dbConfig.description,
         promptTemplate: dbConfig.promptTemplate || "",
       };
       return mariFieldText(fieldId) !== saved[fieldId];
@@ -2798,40 +2818,69 @@ export function AgentEditor() {
             help={localizeUi("ui.agents.agenteditor.aShortSummaryOfWhatThisAgentDoesPlus")}
           >
             <div className="grid gap-3 @min-[40rem]:grid-cols-[1fr_14rem]">
-              <div className="flex min-w-0 flex-col gap-1.5" data-mari-field="description">
-                <span id={descriptionLabelId} className="text-[0.6875rem] font-medium text-[var(--muted-foreground)]">
-                  {localizeUi("chat.settings.inlineEditor.fields.description")}
-                </span>
-                <MariFieldReviewProvider value={mariReview.value}>
-                  <MariFieldReview field="description">
+              {builtIn ? (
+                <>
+                  <div className="flex min-w-0 flex-col gap-1.5">
+                    <span className="text-[0.6875rem] font-medium text-[var(--muted-foreground)]">
+                      {localizeUi("chat.settings.inlineEditor.fields.description")}
+                    </span>
+                    <p className="rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm text-[var(--muted-foreground)] ring-1 ring-[var(--border)] leading-relaxed">
+                      {liveBuiltIn?.description}
+                    </p>
+                  </div>
+                  <div className="flex min-w-0 flex-col gap-1.5">
+                    <span className="text-[0.6875rem] font-medium text-[var(--muted-foreground)]">
+                      {localizeUi("ui.agents.agenteditor.author")}
+                    </span>
+                    <p className="rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm text-[var(--muted-foreground)] ring-1 ring-[var(--border)]">
+                      {liveBuiltIn?.author ?? DEFAULT_AGENT_AUTHOR}
+                    </p>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="flex min-w-0 flex-col gap-1.5" data-mari-field="description">
+                    <span
+                      id={descriptionLabelId}
+                      className="text-[0.6875rem] font-medium text-[var(--muted-foreground)]"
+                    >
+                      {localizeUi("chat.settings.inlineEditor.fields.description")}
+                    </span>
+                    <MariFieldReviewProvider value={mariReview.value}>
+                      <MariFieldReview field="description">
+                        <input
+                          value={localDescription}
+                          aria-labelledby={descriptionLabelId}
+                          onChange={(e) => {
+                            setLocalDescription(e.target.value);
+                            markDirty();
+                          }}
+                          onFocus={reportField(
+                            "description",
+                            localizeUi("chat.settings.inlineEditor.fields.description"),
+                          )}
+                          className="w-full rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm ring-1 ring-[var(--border)] placeholder:text-[var(--muted-foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
+                          placeholder={localizeUi("ui.agents.agenteditor.whatDoesThisAgentDo")}
+                        />
+                      </MariFieldReview>
+                    </MariFieldReviewProvider>
+                  </div>
+                  <label className="flex min-w-0 flex-col gap-1.5">
+                    <span className="text-[0.6875rem] font-medium text-[var(--muted-foreground)]">
+                      {localizeUi("ui.agents.agenteditor.author")}
+                    </span>
                     <input
-                      value={localDescription}
-                      aria-labelledby={descriptionLabelId}
+                      value={localAuthor}
                       onChange={(e) => {
-                        setLocalDescription(e.target.value);
+                        setLocalAuthor(e.target.value);
                         markDirty();
                       }}
-                      onFocus={reportField("description", localizeUi("chat.settings.inlineEditor.fields.description"))}
                       className="w-full rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm ring-1 ring-[var(--border)] placeholder:text-[var(--muted-foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
-                      placeholder={localizeUi("ui.agents.agenteditor.whatDoesThisAgentDo")}
+                      placeholder={localizeUi("ui.agents.agenteditor.yourName")}
                     />
-                  </MariFieldReview>
-                </MariFieldReviewProvider>
-              </div>
-              <label className="flex min-w-0 flex-col gap-1.5">
-                <span className="text-[0.6875rem] font-medium text-[var(--muted-foreground)]">
-                  {localizeUi("ui.agents.agenteditor.author")}
-                </span>
-                <input
-                  value={localAuthor}
-                  onChange={(e) => {
-                    setLocalAuthor(e.target.value);
-                    markDirty();
-                  }}
-                  className="w-full rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm ring-1 ring-[var(--border)] placeholder:text-[var(--muted-foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
-                  placeholder={builtIn ? DEFAULT_AGENT_AUTHOR : localizeUi("ui.agents.agenteditor.yourName")}
-                />
-              </label>
+                  </label>
+                </>
+              )}
             </div>
           </FieldGroup>
 
