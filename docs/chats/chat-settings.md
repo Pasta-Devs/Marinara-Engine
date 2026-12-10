@@ -10,6 +10,8 @@
 
 Chat Settings opens by itself when you create a chat. To close it, tap its **X** or the sliders button again.
 
+On a phone, the button floats over the chat and you can drag it anywhere. To put it in the top bar instead, next to the **More** button, turn on **Chat Settings in the top bar** in **Settings → Appearance → App**.
+
 On a computer, the sliders button starts at the top right of the chat. With the Tracker Panel shown on the right, it starts left of that panel. The Tracker Panel is a side panel in Roleplay that shows what agents (helpers that run alongside replies) track, such as characters in the scene.
 
 You can drag the sliders button to a better spot. It lines up with nearby chat buttons as you drag. On a computer, hold <kbd>Alt</kbd> to place it freely. Each chat remembers the position. A small dot on the button means agents are working. In a Roleplay chat with Advanced Memory Recall, a steady dot in the other corner means some scene memories need attention. See [Fixing memory problems](../agents/memory.md#fixing-memory-problems).
