@@ -3,6 +3,7 @@
 // ──────────────────────────────────────────────
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "../lib/api-client";
+import { chatKeys } from "../lib/chat-keys";
 import type {
   GalleryTagKind,
   GeneratedSceneVideo,
@@ -162,10 +163,12 @@ export function useGenerateGallerySelfie(chatId: string) {
       negativePromptOverride?: string;
       queueImageGenerationRequests?: boolean;
       debugMode?: boolean;
-    }) => api.post<ChatImage>(`/gallery/${chatId}/selfie`, input),
+    }) => api.post<ChatImage & { messageId: string | null }>(`/gallery/${chatId}/selfie`, input),
     onSettled: () => {
       qc.invalidateQueries({ queryKey: galleryKeys.chat(chatId) });
       qc.invalidateQueries({ queryKey: galleryKeys.assets(chatId) });
+      // The selfie is posted in the chat as a message from whoever is in it.
+      qc.invalidateQueries({ queryKey: chatKeys.messages(chatId) });
     },
   });
 }

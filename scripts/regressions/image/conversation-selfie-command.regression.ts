@@ -5,6 +5,9 @@
 // - a group selfie, asked for in the request, describes every character and not the user's Persona, and is saved to
 //   every depicted character's gallery; an ordinary selfie only to the speaker's;
 // - a selfie of one character adds that card's negative tags to the negative prompt, a group selfie adds none;
+// - the Gallery's selfie (and /selfie) posts the picture as a message from the character, and its prompt writer reads
+//   the recent conversation with the request last; words in the conversation never make it a group shot, and a
+//   selfie that fails or is only previewed posts nothing;
 // - an activated lorebook entry's picture goes only to an image connection that takes references, and never to one
 //   that would start the picture from it.
 import assert from "node:assert/strict";
@@ -41,6 +44,8 @@ const { saveLorebookImage } = await import("../../../packages/server/src/service
 const png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
 // Which address each prompt-writer request reached, and every prompt sent to the image service.
 const writerUrls: string[] = [];
+// What each prompt-writer request asked, as JSON of its messages.
+const writerRequests: string[] = [];
 const imagePrompts: string[] = [];
 // Reference pictures sent: init images to SD Web UI, edit inputs to xAI.
 const initImages: string[] = [];
@@ -53,6 +58,11 @@ const provider = createServer(async (request, response) => {
   for await (const chunk of request) chunks.push(Buffer.from(chunk));
   const body = JSON.parse(Buffer.concat(chunks).toString());
   response.setHeader("content-type", "application/json");
+  if (request.url?.startsWith("/fail/")) {
+    response.statusCode = 500;
+    response.end(JSON.stringify({ error: { message: "FIXTURE_IMAGE_DOWN" } }));
+    return;
+  }
   if (request.url?.endsWith(":generateContent")) {
     nativeCanvas = body.generationConfig?.imageConfig;
     imagePrompts.push(String(body.contents[0].parts.at(-1).text));
@@ -73,6 +83,7 @@ const provider = createServer(async (request, response) => {
     return;
   }
   writerUrls.push(request.url ?? "");
+  writerRequests.push(JSON.stringify(body.messages ?? []));
   // The writer names the user, Pat, who is taking the photo, as a real model often does.
   response.end(
     JSON.stringify({
@@ -291,6 +302,78 @@ try {
   assert.match(galleryWith, /CHAT_NEG/u);
   assert.match(galleryWith, /NEG_ASTER/u, "the Gallery selfie adds its character's negative tags");
   assert.doesNotMatch(await galleryNegatives(false), /NEG_ASTER/u);
+
+  // The Gallery's selfie (and /selfie) is posted as a message from the character. Its writer reads the recent
+  // conversation, with the request last, and "group selfie" talk in the conversation keeps it a selfie of one.
+  await chats.patchMetadata(conversation.id, {
+    imageGenConnectionId: image.id,
+    selfieIncludeCharacterAppearance: true,
+    selfieNegativePrompt: "",
+  });
+  await chats.createMessage({ chatId: conversation.id, role: "user", characterId: null, content: "Look, JELLYFISH!" });
+  await chats.createMessage({
+    chatId: conversation.id,
+    role: "assistant",
+    characterId: aster.id,
+    content: "We should take a group selfie with everyone sometime.",
+  });
+  writerRequests.length = 0;
+  imagePrompts.length = 0;
+  const posted = await app.inject({
+    method: "POST",
+    url: `/api/gallery/${conversation.id}/selfie`,
+    payload: { characterId: aster.id, context: "at the beach" },
+  });
+  assert.equal(posted.statusCode, 200, posted.body);
+  const postedBody = posted.json() as { id: string; url: string; messageId: string | null };
+  const asked = writerRequests.at(-1) ?? "";
+  assert.match(asked, /The latest moment of this conversation:[\s\S]*JELLYFISH/u, "the writer reads the conversation");
+  assert.match(asked, /JELLYFISH[\s\S]*Context for the selfie: at the beach/u, "the request comes after it");
+  assert.match(imagePrompts.at(-1) ?? "", /ASTER_LOOK/u);
+  assert.doesNotMatch(imagePrompts.at(-1) ?? "", /BRIN_LOOK/u, "conversation words never make it a group selfie");
+  assert.ok(postedBody.messageId, "the selfie is posted in the chat");
+  const postedMessage = await chats.getMessage(postedBody.messageId);
+  assert.equal(postedMessage?.role, "assistant");
+  assert.equal(postedMessage?.characterId, aster.id, "the character who took it sends it");
+  const postedAttachments = (JSON.parse(String(postedMessage?.extra ?? "{}")) as { attachments?: unknown[] })
+    .attachments as Array<Record<string, unknown>>;
+  assert.equal(postedAttachments.length, 1);
+  assert.equal(postedAttachments[0]!.type, "image");
+  assert.match(String(postedAttachments[0]!.filename), /^selfie_aster_1\./u, "later replies read it as a sent selfie");
+  assert.equal(postedAttachments[0]!.galleryId, postedBody.id);
+  assert.equal(postedAttachments[0]!.characterName, "Aster");
+  const swipeExtra = JSON.parse(String((await chats.getSwipes(postedBody.messageId))[0]?.extra ?? "{}"));
+  assert.equal(swipeExtra.attachments?.length, 1, "the first swipe keeps the picture too");
+
+  // A previewed selfie or one whose picture fails posts nothing.
+  const messageCount = async () => (await chats.listMessages(conversation.id)).length;
+  const countBefore = await messageCount();
+  const previewed = await app.inject({
+    method: "POST",
+    url: `/api/gallery/${conversation.id}/selfie`,
+    payload: { characterId: aster.id, previewOnly: true },
+  });
+  assert.equal(previewed.statusCode, 200, previewed.body);
+  assert.equal(await messageCount(), countBefore, "a preview posts no message");
+  const downImage = await connections.create({
+    name: "Image that fails",
+    provider: "image_generation",
+    baseUrl: `http://127.0.0.1:${address.port}/fail/v1`,
+    model: "dall-e-3",
+    imageService: "openai",
+    imageGenerationSource: "openai",
+    apiKey: "fixture",
+  });
+  assert.ok(downImage);
+  await chats.patchMetadata(conversation.id, { imageGenConnectionId: downImage.id });
+  const failed = await app.inject({
+    method: "POST",
+    url: `/api/gallery/${conversation.id}/selfie`,
+    payload: { characterId: aster.id },
+  });
+  assert.equal(failed.statusCode, 502, failed.body);
+  assert.equal(await messageCount(), countBefore, "a failed selfie posts no message");
+  await chats.patchMetadata(conversation.id, { imageGenConnectionId: image.id });
 
   const model = "gemini-3.1-flash-image";
   const nativeConnection = await connections.create({

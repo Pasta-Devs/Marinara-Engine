@@ -92,6 +92,9 @@ type PersonaReference = {
   appearanceOverride?: string | null;
 } | null;
 
+/** How much of the recent conversation the prompt writer gets, as for a video message's selfie. */
+const SELFIE_CONVERSATION_MAX_CHARS = 2_000;
+
 const GROUP_SELFIE_REQUEST_RE =
   /\bgroup\s+(?:selfie|photo|picture|video|clip)\b|\b(?:selfie|photo|picture|video|clip)\b[^\n.!?]{0,80}\b(?:together|everyone|everybody|all (?:of us|participants|characters))\b/iu;
 
@@ -130,9 +133,15 @@ export async function handleConversationSelfieCommand(args: {
   chatMeta: Record<string, unknown>;
   charInfo: PromptCharacter[];
   persona: PersonaReference;
-  promptConnection: IllustratorPromptConnection;
+  /** The chat's own connection; null when it has none stored, and the Prompt Model setting or Main writes instead. */
+  promptConnection: IllustratorPromptConnection | null;
   promptConnectionId: string;
   generationGuide?: string | null;
+  /**
+   * The end of the conversation, for a selfie someone asks for by hand. Only the prompt writer reads it: words in it
+   * never make the selfie a group shot.
+   */
+  recentConversation?: string | null;
   debugMode?: boolean;
   serviceTier: "flex" | "priority" | null;
   db: DB;
@@ -272,9 +281,16 @@ async function generateSelfie(
     selfieSystemPrompt,
     imgConnFull.imagePromptInstructions,
   );
-  const userPrompt = args.command.context
-    ? `Context for the selfie: ${args.command.context}`
-    : `Generate a casual selfie of ${args.charName} based on the current conversation context.`;
+  const recentConversation = args.recentConversation?.trim().slice(-SELFIE_CONVERSATION_MAX_CHARS);
+  // The request comes last, so it steers the moment the conversation sets.
+  const userPrompt = [
+    recentConversation ? `The latest moment of this conversation:\n${recentConversation}` : "",
+    args.command.context
+      ? `Context for the selfie: ${args.command.context}`
+      : `Generate a casual selfie of ${args.charName} based on the current conversation context.`,
+  ]
+    .filter(Boolean)
+    .join("\n\n");
   const debugOverrideEnabled = args.debugMode === true || isDebugAgentsEnabled();
   if (debugOverrideEnabled || logger.isLevelEnabled("debug")) {
     // Log the system prompt as sent, with the image connection's instructions (#7357).
@@ -575,17 +591,17 @@ async function generateSelfie(
 
       const filename = filePath.split("/").pop()!;
       const imageUrl = `/api/gallery/file/${args.chatId}/${encodeURIComponent(filename)}`;
+      const attachment = {
+        type: "image",
+        url: imageUrl,
+        filename: `selfie_${args.charName.toLowerCase().replace(/\s+/g, "_")}_${variantIndex + 1}.${imageResult.ext}`,
+        prompt: selfieSubmission.prompt,
+        galleryId: galleryEntry?.id,
+        // Names the sender in later prompt history; a merged group reply can hold several speakers.
+        characterName: args.charName,
+      };
       if (args.messageId) {
         const generationSwipeIndex = Number.isInteger(args.swipeIndex) ? args.swipeIndex! : 0;
-        const attachment = {
-          type: "image",
-          url: imageUrl,
-          filename: `selfie_${args.charName.toLowerCase().replace(/\s+/g, "_")}_${variantIndex + 1}.${imageResult.ext}`,
-          prompt: selfieSubmission.prompt,
-          galleryId: galleryEntry?.id,
-          // Names the sender in later prompt history; a merged group reply can hold several speakers.
-          characterName: args.charName,
-        };
         await args.chats.appendSwipeAttachment(args.messageId, generationSwipeIndex, attachment);
 
         const currentMsgRow = await args.chats.getMessage(args.messageId);
@@ -603,6 +619,8 @@ async function generateSelfie(
           imageUrl,
           prompt: selfieSubmission.prompt,
           galleryId: galleryEntry?.id,
+          // The message attachment, for a caller that posts the selfie in a message of its own.
+          attachment,
         },
       });
       logger.debug("[commands] Selfie generated for %s", args.charName);
