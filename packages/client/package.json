@@ -21,7 +21,7 @@
     "@tanstack/react-virtual": "^3.14.28",
     "clsx": "^2.1.1",
     "dompurify": "^3.5.0",
-    "framer-motion": "14.14.0",
+    "framer-motion": "15.0.1",
     "framer-motion-v13": "npm:framer-motion@13.5.1",
     "i18next": "^26.5.11",
     "lucide-react": "^1.80.0",
