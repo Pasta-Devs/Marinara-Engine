@@ -467,6 +467,7 @@ export interface AgentContext {
   personaStatsFieldSettings?: import("../features/agents/tracker-persona-fields.js").PersonaStatsFieldSettings;
   /** Persona Stats is active and supplies live pools for this chat. */
   personaPoolsLive?: boolean;
+  liveCharacterPoolKeys?: ReadonlySet<string>;
   /** User persona info */
   persona: {
     name: string;

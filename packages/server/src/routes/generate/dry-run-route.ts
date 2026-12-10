@@ -102,6 +102,7 @@ import {
   loadCharacterTrackerFieldsOff,
   loadPersonaStatsFieldSettings,
   snapshotHasPersonaPools,
+  liveTrackedCharacterPoolKeys,
 } from "../../services/agents/agent-tracker-context.js";
 import { createRegexScriptsStorage } from "../../services/storage/regex-scripts.storage.js";
 import {
@@ -832,6 +833,15 @@ export async function registerDryRunRoute(app: FastifyInstance) {
       personaFieldSettings.fieldsOn.includes("pools") &&
       resolvedInjectTrackers &&
       snapshotHasPersonaPools(await loadLatestGameSnapshot(app, chatId, visibleGameStateAnchor, regenerateMessageId));
+    const liveCharacterPoolKeys =
+      dryRunChatEnableAgents &&
+      dryRunActiveAgentIds.includes("character-tracker") &&
+      !(await loadCharacterTrackerFieldsOff(createAgentsStorage(app.db))).includes("stats") &&
+      resolvedInjectTrackers
+        ? liveTrackedCharacterPoolKeys(
+            await loadLatestGameSnapshot(app, chatId, visibleGameStateAnchor, regenerateMessageId),
+          )
+        : new Set<string>();
     const contextMessageLimit = chatMeta.contextMessageLimit as number | null;
     if (
       !advancedMemoryEnabled &&
@@ -1994,6 +2004,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
         personaFields,
         sendPersonaPublicFace,
         personaPoolsLive,
+        liveCharacterPoolKeys,
         personaStats: (() => {
           if (!persona?.personaStats) return undefined;
           if (typeof persona.personaStats !== "string") return persona.personaStats;

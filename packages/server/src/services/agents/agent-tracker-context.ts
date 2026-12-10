@@ -26,6 +26,11 @@ import {
   type PresentCharacter,
   type TrackerHiddenFields,
 } from "@marinara-engine/shared";
+import {
+  buildTrackerCharacterLookup,
+  trackerCharacterIdKey,
+  trackerCharacterNameKey,
+} from "../../routes/generate/generate-route-utils.js";
 import { isRecord } from "../../utils/large-json.js";
 
 /** The user-facing sections plus `legacyPlayer`, Game Mode's old player sheet, which only "All sections" sends. */
@@ -376,6 +381,42 @@ export function snapshotHasPersonaPools(snapshot: unknown): boolean {
     }
   }
   return Array.isArray(pools);
+}
+
+/** Live pool keys use the tracker's ID-first, unique-name fallback, including rows without stats. */
+export function liveTrackedCharacterPoolKeys(snapshot: unknown): Set<string> {
+  const keys = new Set<string>();
+  if (!isRecord(snapshot)) return keys;
+  let characters = snapshot.presentCharacters;
+  if (typeof characters === "string") {
+    try {
+      characters = JSON.parse(characters);
+    } catch {
+      return keys;
+    }
+  }
+  if (!Array.isArray(characters)) return keys;
+  const rows = characters.filter(isRecord);
+  const findCharacter = buildTrackerCharacterLookup(rows);
+  for (const row of rows) {
+    const id = trackerCharacterIdKey(row);
+    // Remember exact IDs even without stats: a name fallback must not override an exact match.
+    if (id) {
+      keys.add(`known-id:${id}`);
+      if (Array.isArray(findCharacter({ characterId: id })?.stats)) keys.add(`id:${id}`);
+    }
+    const name = trackerCharacterNameKey(row);
+    if (name && Array.isArray(findCharacter({ name })?.stats)) keys.add(`name:${name}`);
+  }
+  return keys;
+}
+
+export function characterHasLivePools(keys: ReadonlySet<string> | undefined, id: string, name: string): boolean {
+  if (!keys) return false;
+  const idKey = trackerCharacterIdKey({ characterId: id });
+  return keys.has(`known-id:${idKey}`)
+    ? keys.has(`id:${idKey}`)
+    : keys.has(`name:${trackerCharacterNameKey({ name })}`);
 }
 
 /** Copy only the state being sent, keeping switched-off values in storage. */

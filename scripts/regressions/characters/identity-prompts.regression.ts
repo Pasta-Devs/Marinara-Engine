@@ -7,6 +7,10 @@ import {
   resolveActivePersonaCandidate,
 } from "../../../packages/server/src/routes/generate/generate-route-utils.js";
 import { injectIdentityFallbackMessages } from "../../../packages/server/src/services/generation/character-prompt-context.js";
+import {
+  liveTrackedCharacterPoolKeys,
+  loadCharacterTrackerFieldsOff,
+} from "../../../packages/server/src/services/agents/agent-tracker-context.js";
 import { expandMarker } from "../../../packages/server/src/services/prompt/marker-expander.js";
 import {
   formatAgentInjections,
@@ -27,6 +31,90 @@ import { type RegressionCase, runNamedCases } from "../fixtures/named-cases.js";
 import "../fixtures/regression-agent-definitions.js";
 
 const cases: RegressionCase[] = [
+  {
+    name: "character markers suppress only tracked pools in automatic and explicit stats fields",
+    async run() {
+      const rows = ["Mira", "Lin"].map((name, index) => ({
+        id: name.toLowerCase(),
+        data: JSON.stringify({
+          name,
+          description: "Mage",
+          extensions: {
+            rpgStats: {
+              enabled: true,
+              hp: { value: 100 - index * 20, max: 100 },
+              pools: [{ name: "HP", value: 100 - index * 20, max: 100, color: "#123456" }],
+              attributes: [{ name: "INT", value: 12 }],
+            },
+          },
+        }),
+      }));
+      const snapshot = {
+        presentCharacters: [{ characterId: "mira", name: "Mira", stats: [{ name: "HP", value: 35, max: 100 }] }],
+      };
+      for (const characterFields of [undefined, ["description", "stats"]]) {
+        const render = async (liveCharacterPoolKeys?: ReadonlySet<string>) => {
+          let index = 0;
+          const db = { select: () => ({ from: () => ({ where: async () => [rows[index++]] }) }) } as unknown as DB;
+          return (
+            await expandMarker(
+              { type: "character", characterFields },
+              {
+                db,
+                chatId: "",
+                characterIds: ["mira", "lin"],
+                personaName: "Player",
+                personaDescription: "",
+                chatMessages: [],
+                chatSummary: null,
+                wrapFormat: "xml",
+                enableAgents: true,
+                activeAgentIds: ["character-tracker"],
+                activeLorebookIds: [],
+                macroCtx: { user: "Player", char: "Mira", characters: [], variables: {} },
+                liveCharacterPoolKeys,
+              },
+            )
+          ).content;
+        };
+        const legacy = await render();
+        const field = characterFields ? "stats" : "rpg_attributes";
+        assert.equal(
+          legacy,
+          ["mira", "lin"]
+            .map(
+              (name, index) =>
+                `<${name}>\n    <description>\n        Mage\n    </description>\n    <${field}>\n        HP: ${100 - index * 20}/100\n        INT: 12\n    </${field}>\n</${name}>`,
+            )
+            .join("\n"),
+        );
+        const live = await render(liveTrackedCharacterPoolKeys(snapshot));
+        assert.doesNotMatch(live, /HP: 100\/100/u);
+        assert.match(live, /HP: 80\/100/u);
+        assert.match(live, /INT: 12/u);
+        for (const control of [
+          null,
+          {},
+          { presentCharacters: [] },
+          { presentCharacters: [{ characterId: "mira", name: "Mira" }] },
+        ]) {
+          assert.equal(await render(liveTrackedCharacterPoolKeys(control)), legacy);
+        }
+        for (const [enabled, active, fieldsOff] of [
+          [false, true, []],
+          [true, false, []],
+          [true, true, ["stats"]],
+        ] as const) {
+          const off = await loadCharacterTrackerFieldsOff({
+            getByType: async () => ({ settings: { characterFieldsOff: fieldsOff } }),
+          });
+          const keys =
+            enabled && active && !off.includes("stats") ? liveTrackedCharacterPoolKeys(snapshot) : new Set<string>();
+          assert.equal(await render(keys), legacy);
+        }
+      }
+    },
+  },
   {
     name: "persona marker and identity fallback suppress frozen pools only when live pools are sent",
     async run() {

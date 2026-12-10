@@ -260,6 +260,7 @@ import {
   loadCharacterTrackerFieldsOff,
   loadPersonaStatsFieldSettings,
   snapshotHasPersonaPools,
+  liveTrackedCharacterPoolKeys,
 } from "../services/agents/agent-tracker-context.js";
 import {
   buildOtherPublicFacesBlock,
@@ -4609,6 +4610,12 @@ export async function chatsRoutes(app: FastifyInstance) {
             activePromptAgentIds.includes("persona-stats") &&
             personaFieldSettings.fieldsOn.includes("pools") &&
             snapshotHasPersonaPools(await readGameSnapshot());
+          const liveCharacterPoolKeys =
+            chatMeta.enableAgents === true &&
+            activePromptAgentIds.includes("character-tracker") &&
+            !(await loadCharacterTrackerFieldsOff(createAgentsStorage(app.db))).includes("stats")
+              ? liveTrackedCharacterPoolKeys(await readGameSnapshot())
+              : new Set<string>();
           const activeChatSummary = resolveRoleplayChatSummary(chatMode, chatMeta);
           // #9425: an Individual Roleplay group chat sends each responder the others' Public Faces. This preview
           // holds every card, so it shows every active character's face where the next reply would get them. It
@@ -4645,6 +4652,7 @@ export async function chatsRoutes(app: FastifyInstance) {
             otherPublicFacesDefaultSlot: true,
             personaStats,
             personaPoolsLive,
+            liveCharacterPoolKeys,
             chatMessages: mappedMessages,
             chatSummary: activeChatSummary,
             // Read the summary as the next merged reply will, so the preview matches it (#7252).

@@ -159,6 +159,7 @@ import {
   omitPersonaStatsFieldsFromAgentContext,
   omitCharacterTrackerFieldsFromAgentContext,
   snapshotHasPersonaPools,
+  liveTrackedCharacterPoolKeys,
 } from "../../services/agents/agent-tracker-context.js";
 import { buildDirectorSecretPlotAgent } from "../../services/generation/director-secret-plot-runtime.js";
 import {
@@ -1739,6 +1740,12 @@ async function buildRetryAgentContext(args: {
     activeTrackerTypes.has("persona-stats") &&
     personaFieldSettings.fieldsOn.includes("pools") &&
     snapshotHasPersonaPools(agentContext.gameState);
+  agentContext.liveCharacterPoolKeys =
+    isChatAgentsEnabled(chatMeta) &&
+    activeTrackerTypes.has("character-tracker") &&
+    !characterFieldsOff.includes("stats")
+      ? liveTrackedCharacterPoolKeys(agentContext.gameState)
+      : new Set<string>();
   omitPersonaStatsFieldsFromAgentContext(agentContext, personaFieldSettings);
   const beholderConfig =
     readsTrackerState && chatMode === "roleplay" && activeTrackerTypes.has("beholder")

@@ -1919,11 +1919,11 @@ export function wrapFields(
   return parts;
 }
 
-function trackerCharacterIdKey(character: Record<string, unknown>) {
+export function trackerCharacterIdKey(character: Record<string, unknown>) {
   return typeof character.characterId === "string" ? character.characterId.trim().toLowerCase() : "";
 }
 
-function trackerCharacterNameKey(character: Record<string, unknown>) {
+export function trackerCharacterNameKey(character: Record<string, unknown>) {
   return normalizeTextForMatch(character.name);
 }
 
@@ -2701,7 +2701,7 @@ function findMatchedTrackerCharacter(
   return name && nameCounts.get(name) === 1 ? (byName.get(name) ?? null) : null;
 }
 
-function buildTrackerCharacterLookup(characters: Array<Record<string, unknown>>) {
+export function buildTrackerCharacterLookup(characters: Array<Record<string, unknown>>) {
   const byKey = new Map<string, Record<string, unknown>>();
   const byName = new Map<string, Record<string, unknown>>();
   const nameCounts = new Map<string, number>();

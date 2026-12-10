@@ -1152,6 +1152,7 @@ import {
   omitPersonaStatsFieldsFromAgentContext,
   omitCharacterTrackerFieldsFromAgentContext,
   snapshotHasPersonaPools,
+  liveTrackedCharacterPoolKeys,
 } from "../services/agents/agent-tracker-context.js";
 import { loadPriorBeholderState } from "../services/agents/beholder-state.js";
 import { gameGmPromptDecisionTexts, injectGameGmPromptRuntime } from "../services/generation/game-gm-prompt-runtime.js";
@@ -2757,6 +2758,12 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
         chatActiveAgentIds.includes("persona-stats") &&
         personaFieldSettings.fieldsOn.includes("pools") &&
         snapshotHasPersonaPools(await rawSelectedGameStateSnapshotPromise);
+      const liveCharacterPoolKeys =
+        chatEnableAgents &&
+        chatActiveAgentIds.includes("character-tracker") &&
+        !(await loadCharacterTrackerFieldsOff(agentsStore)).includes("stats")
+          ? liveTrackedCharacterPoolKeys(await rawSelectedGameStateSnapshotPromise)
+          : new Set<string>();
       const agentPromptTemplateSelections = normalizeAgentPromptTemplateSelectionMap(chatMeta.agentPromptTemplateIds);
       const hasPerChatAgentList = chatActiveAgentIds.length > 0;
       const perChatAgentSet = new Set(chatActiveAgentIds);
@@ -4398,6 +4405,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             personaFields,
             sendPersonaPublicFace,
             personaPoolsLive,
+            liveCharacterPoolKeys,
             personaStats: (() => {
               if (!persona?.personaStats) return undefined;
               if (typeof persona.personaStats !== "string") return persona.personaStats;
@@ -7002,6 +7010,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
         };
         omitCharacterTrackerFieldsFromAgentContext(agentContext, characterFieldsOff);
         agentContext.personaPoolsLive = personaPoolsLive;
+        agentContext.liveCharacterPoolKeys = liveCharacterPoolKeys;
         omitPersonaStatsFieldsFromAgentContext(agentContext, personaFieldSettings);
 
         const latestBeholderState = await loadPriorBeholderState({

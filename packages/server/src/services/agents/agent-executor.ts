@@ -98,6 +98,7 @@ import { formatImagePromptInstructions, formatOptionalVideoOffer } from "../gene
 import { isRecord } from "../../utils/large-json.js";
 import {
   buildAgentTrackerKeysLine,
+  characterHasLivePools,
   buildCommittedTrackerSummary,
   buildCurrentGameStateJson,
   compactCharacterTrackerHistoryForContext,
@@ -3185,7 +3186,7 @@ export function buildLoreBlock(
         const pools = normalizeRpgStatPools(char.rpgStats);
         if (pools.length > 0) {
           parts.push(
-            `Configured RPG pools: ${pools.map((pool) => `${pool.name}: ${pool.value}/${pool.max}`).join(", ")}`,
+            `Configured RPG pools: ${pools.map((pool) => (characterHasLivePools(context.liveCharacterPoolKeys, char.id, char.name) && sources.trackerData ? `${pool.name} (max ${pool.max})` : `${pool.name}: ${pool.value}/${pool.max}`)).join(", ")}`,
           );
         }
         if (Array.isArray(char.rpgStats.attributes) && char.rpgStats.attributes.length > 0) {

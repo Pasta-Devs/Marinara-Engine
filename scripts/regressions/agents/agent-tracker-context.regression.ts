@@ -24,6 +24,8 @@ import {
   omitCharacterTrackerFieldsFromAgentContext,
   omitCharacterTrackerFieldsFromPreviousOutput,
   snapshotHasPersonaPools,
+  liveTrackedCharacterPoolKeys,
+  characterHasLivePools,
 } from "../../../packages/server/src/services/agents/agent-tracker-context.js";
 import { resolveAgentGenerationTools } from "../../../packages/server/src/services/generation/tool-resolution-runtime.js";
 import { trackerRankingHint } from "../../../packages/server/src/services/advanced-memory.js";
@@ -173,6 +175,72 @@ const BUILT_IN_TRACKERS: Array<[string, string, string]> = [
 ];
 
 const cases: RegressionCase[] = [
+  {
+    name: "live character pool keys parse snapshots and reuse ID-first unique-name matching",
+    run() {
+      const rows = [
+        { characterId: "mira", name: "Mira Vale", stats: [{ name: "HP", value: 35, max: 100 }] },
+        { characterId: "other", name: "Lin" },
+        { characterId: "guard-a", name: "Guard", stats: [] },
+        { characterId: "guard-b", name: "Guard" },
+        { name: "No ID", stats: [] },
+        null,
+      ];
+      for (const presentCharacters of [rows, JSON.stringify(rows)]) {
+        const keys = liveTrackedCharacterPoolKeys({ presentCharacters });
+        assert.equal(characterHasLivePools(keys, " MIRA ", "Changed"), true);
+        assert.equal(characterHasLivePools(keys, "old-id", "  MIRA   VALE "), true);
+        assert.equal(characterHasLivePools(keys, "other", "Mira Vale"), false, "exact ID without stats wins");
+        assert.equal(characterHasLivePools(keys, "guard-a", "Guard"), true);
+        assert.equal(characterHasLivePools(keys, "guard-b", "Guard"), false);
+        assert.equal(characterHasLivePools(keys, "new-guard", "Guard"), false, "ambiguous names cannot match");
+        assert.equal(characterHasLivePools(keys, "missing", "no id"), true);
+        assert.equal(characterHasLivePools(keys, "missing", "Absent"), false);
+      }
+      for (const snapshot of [
+        null,
+        {},
+        { presentCharacters: null },
+        { presentCharacters: "bad JSON" },
+        { presentCharacters: "{}" },
+        { presentCharacters: [{ name: "Mira", stats: null }] },
+      ]) {
+        assert.equal(liveTrackedCharacterPoolKeys(snapshot).size, 0);
+      }
+      assert.equal(characterHasLivePools(undefined, "mira", "Mira"), false);
+    },
+  },
+  {
+    name: "character lore keeps pool definitions only for live characters when tracker data is sent",
+    run() {
+      const rpgStats = {
+        enabled: true,
+        hp: { value: 100, max: 100 },
+        pools: [{ name: "HP", value: 100, max: 100, color: "#123456" }],
+        attributes: [{ name: "INT", value: 12 }],
+      };
+      const context = makeRegressionAgentContext({
+        characters: [
+          { id: "mira", name: "Mira", description: "", rpgStats },
+          { id: "lin", name: "Lin", description: "", rpgStats },
+        ],
+        liveCharacterPoolKeys: liveTrackedCharacterPoolKeys({
+          presentCharacters: [{ characterId: "mira", name: "Mira", stats: [] }],
+        }),
+      });
+      const lore = buildLoreBlock(context);
+      assert.match(lore, /name="Mira">[\s\S]*?Configured RPG pools: HP \(max 100\)/u);
+      assert.match(lore, /name="Lin">[\s\S]*?Configured RPG pools: HP: 100\/100/u);
+      assert.equal((lore.match(/HP: 100\/100/gu) ?? []).length, 1);
+      assert.match(lore, /INT: 12/u);
+      assert.equal(
+        (buildLoreBlock(context, { characters: true, trackerData: false } as any).match(/HP: 100\/100/gu) ?? []).length,
+        2,
+      );
+      context.liveCharacterPoolKeys = new Set();
+      assert.equal((buildLoreBlock(context).match(/HP: 100\/100/gu) ?? []).length, 2);
+    },
+  },
   {
     name: "persona fields filter current and historical state and seed custom names before first write",
     async run() {
