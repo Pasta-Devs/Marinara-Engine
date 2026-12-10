@@ -8,7 +8,8 @@ import { join } from "node:path";
 // #10312: a provider that drops the connection partway through a streamed reply ("terminated: other side closed")
 // keeps the text that already arrived, as the reply on a send and as a new swipe on a regenerate. A drop before any
 // reply text (nothing, only the model's inline thinking, or only the chat's prefill) and a drop in a game turn still
-// end with the provider's error and save no reply.
+// end with the provider's error and save no reply. A provider that sends nothing back within the Text generation
+// timeout ends with a message that names that setting, not undici's "fetch failed: Headers Timeout Error".
 const dir = mkdtempSync(join(tmpdir(), "marinara-dropped-stream-"));
 process.env.DATA_DIR = dir;
 process.env.FILE_STORAGE_DIR = join(dir, "storage");
@@ -25,11 +26,13 @@ const { createConnectionsStorage } =
   await import("../../../packages/server/src/services/storage/connections.storage.js");
 const { characterDataSchema } = await import("../../../packages/shared/dist/index.js");
 
-// Streams `tokens`, then cuts the socket without finishing the response.
+// Streams `tokens`, then cuts the socket without finishing the response. While `silent`, it never answers.
 let tokens: string[] = [];
+let silent = false;
 const provider = createServer((req, res) => {
   req.resume();
   req.on("end", () => {
+    if (silent) return;
     res.writeHead(200, { "content-type": "text/event-stream" });
     res.flushHeaders();
     for (const content of tokens) {
@@ -144,6 +147,15 @@ try {
   );
   tokens = ["The Game Master describes ", "the cellar door"];
   await expectFailure(await newChat("game"), "a game turn");
+
+  silent = true;
+  process.env.CHAT_GENERATION_TIMEOUT_MS = "10000"; // the setting's minimum
+  const timedOut = await generate({ userMessage: "Hello?" });
+  assert.equal(
+    timedOut.find((event) => event.type === "error")?.data,
+    "The provider didn't start replying within 10 seconds. If your model needs longer, raise the Text generation timeout in Settings > Advanced > Request timeouts.",
+    JSON.stringify(timedOut),
+  );
   console.log("A reply the provider cuts off keeps the text that arrived.");
 } finally {
   provider.closeAllConnections();

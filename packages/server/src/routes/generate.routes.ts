@@ -17070,7 +17070,10 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
       if (!generationSignal.aborted) {
         abortController.abort();
       }
-      sendSseEvent(reply, { type: "error", data: errorMessageWithCause(err) || "Generation failed" });
+      sendSseEvent(reply, {
+        type: "error",
+        data: errorMessageWithCause(err, chatGenerationTimeoutMs) || "Generation failed",
+      });
     } finally {
       dispatchAutomaticTranslations(translationAfterFailure);
       if (restoredRoleplayInterruption && input.regenerateMessageId) {
