@@ -2,7 +2,6 @@
 // text is remembered by swipe number for a few minutes, so the swipe that moved into that number kept showing it.
 // Deleting swipes forgets it; the server's text is the message's text again.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 
 const stored = new Map<string, string>();
 Object.defineProperty(globalThis, "localStorage", {
@@ -14,8 +13,13 @@ Object.defineProperty(globalThis, "localStorage", {
   },
 });
 
-const { rememberRecentMessageContentEdit, preserveRecentMessageContentEdit, forgetMessageContentEditAfterSwipeChange } =
-  await import("../../../packages/client/src/hooks/use-chats.js");
+const {
+  rememberRecentMessageContentEdit,
+  preserveRecentMessageContentEdit,
+  forgetMessageContentEditAfterSwipeChange,
+  reloadAfterSwipesDeleted,
+  chatKeys,
+} = await import("../../../packages/client/src/hooks/use-chats.js");
 
 const server = (content: string, activeSwipeIndex: number) =>
   ({ id: "m1", chatId: "c1", role: "assistant", content, activeSwipeIndex, swipeCount: 1, extra: {} }) as never;
@@ -34,11 +38,26 @@ assert.equal(
   "after a swipe delete the server's text shows",
 );
 
-// Both swipe-delete mutations forget it before they reload the transcript.
-const source = readFileSync(new URL("../../../packages/client/src/hooks/use-chats.ts", import.meta.url), "utf8");
-for (const hook of ["useDeleteSwipe", "useDeleteOtherSwipes"]) {
-  const body = source.slice(source.indexOf(`export function ${hook}(`));
-  const onSuccess = body.slice(body.indexOf("onSuccess"), body.indexOf("invalidateQueries"));
-  assert.match(onSuccess, /forgetMessageContentEditAfterSwipeChange\(chatId, messageId\)/, `${hook} forgets it`);
+// Both swipe-delete mutations reload through reloadAfterSwipesDeleted, which forgets it before the transcript reloads.
+for (const chatDetail of [true, false]) {
+  rememberRecentMessageContentEdit("c1", "m1", "The deleted swipe, continued.", 0);
+  const reloads: Array<{ key: unknown; shown: string }> = [];
+  const qc = {
+    invalidateQueries: ({ queryKey }: { queryKey: unknown }) => {
+      const shown = (preserveRecentMessageContentEdit("c1", server("The market square…", 0)) as { content: string })
+        .content;
+      reloads.push({ key: queryKey, shown });
+      return Promise.resolve();
+    },
+  };
+  reloadAfterSwipesDeleted(qc as never, "c1", "m1", { chatDetail });
+  const messages = reloads.find((entry) => JSON.stringify(entry.key) === JSON.stringify(chatKeys.messages("c1")));
+  assert.ok(messages, "the transcript reloads");
+  for (const entry of reloads) assert.equal(entry.shown, "The market square…", "forgotten before any reload");
+  assert.equal(
+    reloads.some((entry) => JSON.stringify(entry.key) === JSON.stringify(chatKeys.detail("c1"))),
+    chatDetail,
+    "the chat itself reloads only when asked (deleting the shown swipe)",
+  );
 }
 console.log("swipe-delete-forgets-continue regression passed");

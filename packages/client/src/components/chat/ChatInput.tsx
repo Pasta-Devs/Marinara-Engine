@@ -35,6 +35,7 @@ import { useUIStore } from "../../stores/ui.store";
 import { useOverhaulActive } from "../../stores/overhaul.store";
 import { isApplePlatform } from "../../lib/command-center";
 import { composerPlaceholder } from "../../lib/composer-placeholder";
+import { quickImpersonateAvailability, quickImpersonatePostCommand } from "../../lib/quick-impersonate";
 import { useHasKeyboard } from "../../lib/hardware-keyboard";
 import { RpEnterTip } from "../overhaul/RpEnterTip";
 import { useSidecarStore } from "../../stores/sidecar.store";
@@ -1226,10 +1227,7 @@ export const ChatInput = memo(function ChatInput({
         return;
       }
       // The direction is optional, as with /impersonate: an empty box lets the model choose.
-      await runQuickSlashCommand(
-        text ? `/impersonate_post ${text}` : "/impersonate_post",
-        localizeUi("ui.chat.impersonateDraft.failed"),
-      );
+      await runQuickSlashCommand(quickImpersonatePostCommand(typed), localizeUi("ui.chat.impersonateDraft.failed"));
     },
     [activeChatId, isInputBusy, hasPendingAttachments, runQuickSlashCommand, localizeUi],
   );
@@ -1429,10 +1427,13 @@ export const ChatInput = memo(function ChatInput({
       const otherResult = defaultResult === "draft" ? "post" : "draft";
       const impersonateAction = (result: "post" | "draft", primary: boolean) => {
         // The direction is optional for both results, as with /impersonate: the typed text guides the model.
-        const disabledReason = !activeChatId
-          ? localizeUi("ui.chat.impersonateDraft.noChat")
-          : (inputBusyReason ??
-            (hasPendingAttachments ? localizeUi("ui.chat.impersonateDraft.clearAttachments") : undefined));
+        const { disabled, disabledReason } = quickImpersonateAvailability(
+          { hasChat: !!activeChatId, isInputBusy, inputBusyReason, hasPendingAttachments },
+          {
+            noChat: localizeUi("ui.chat.impersonateDraft.noChat"),
+            clearAttachments: localizeUi("ui.chat.impersonateDraft.clearAttachments"),
+          },
+        );
         return {
           id: primary ? "impersonate" : `impersonate-${result}`,
           label: primary
@@ -1449,7 +1450,7 @@ export const ChatInput = memo(function ChatInput({
               : localizeUi("ui.chat.impersonateDraft.quickPostDescription"),
           // The draft action reads as writing, so the two Impersonate buttons tell apart at a glance.
           icon: result === "draft" ? <PencilLine size="0.875rem" /> : <UserCheck size="0.875rem" />,
-          disabled: !activeChatId || isInputBusy || hasPendingAttachments,
+          disabled,
           disabledReason,
           onSelect: () => handleImpersonateQuickButton(result),
         };

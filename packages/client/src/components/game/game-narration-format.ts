@@ -39,6 +39,16 @@ function formatSignedNumber(value: string): string {
 }
 
 export function formatNarration(content: string, boldDialogue = true): string {
+  // `title` is allowed so the one-request dice marker can carry its roll breakdown as a
+  // hover. It is an inert text attribute: no script, no URL, no style.
+  return DOMPurify.sanitize(narrationHtml(content, boldDialogue), {
+    ALLOWED_TAGS: ["strong", "em", "u", "small", "br", "span"],
+    ALLOWED_ATTR: ["class", "title"],
+  });
+}
+
+/** The narration's HTML before sanitizing: badges, emphasis and dialogue, with bookkeeping tags taken out. */
+export function narrationHtml(content: string, boldDialogue = true): string {
   // Sheet commands get no badge: the Engine has already applied them and the sheet shows the
   // result, so leaving them in would narrate the bookkeeping twice. Stripped here as well as in
   // the tag parser because this formatter is also handed content that never passed through it
@@ -252,10 +262,5 @@ export function formatNarration(content: string, boldDialogue = true): string {
     html = html.replace(narrationQuoteRe, (match) => `<strong>${match}</strong>`);
   }
 
-  // `title` is allowed so the one-request dice marker can carry its roll breakdown as a
-  // hover. It is an inert text attribute: no script, no URL, no style.
-  return DOMPurify.sanitize(html, {
-    ALLOWED_TAGS: ["strong", "em", "u", "small", "br", "span"],
-    ALLOWED_ATTR: ["class", "title"],
-  });
+  return html;
 }

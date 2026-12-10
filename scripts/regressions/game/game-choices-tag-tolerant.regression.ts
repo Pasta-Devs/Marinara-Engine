@@ -29,13 +29,14 @@ for (const { text, choices } of cases) {
 assert.match(stripGmTags(`[choices: "A" | "B"]\nThe wind rises.`), /The wind rises\./u);
 console.log("game choices tag: ok");
 
-// The formatter strips the tag rather than showing it as a badge.
+// The narration formatter strips the tag rather than showing it as a badge or text.
 {
-  const { readFileSync } = await import("node:fs");
-  const formatter = readFileSync(
-    new URL("../../../packages/client/src/components/game/game-narration-format.ts", import.meta.url),
-    "utf8",
-  );
-  assert.match(formatter, /stripChoicesTags\(/u);
-  assert.doesNotMatch(formatter, /☑ Choices/u);
+  const { narrationHtml } = await import("../../../packages/client/src/components/game/game-narration-format.ts");
+  for (const { text } of cases) {
+    const html = narrationHtml(text);
+    assert.doesNotMatch(html, /choices/iu, html);
+    assert.doesNotMatch(html, /☑/u, html);
+  }
+  assert.match(narrationHtml(`[choices: "A" | "B"]\nThe wind rises.`), /The wind rises\./u);
 }
+console.log("game narration strips choices: ok");

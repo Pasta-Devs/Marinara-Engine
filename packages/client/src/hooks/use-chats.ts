@@ -2900,6 +2900,23 @@ export function forgetMessageContentEditAfterSwipeChange(chatId: string, message
   return forgetRecentMessageContentEdit(chatId, messageId);
 }
 
+/**
+ * After swipes of a message are deleted: forget its remembered continue first, then reload the transcript, so the
+ * swipe that moved into the deleted one's number shows the server's text.
+ */
+export function reloadAfterSwipesDeleted(
+  qc: Pick<QueryClient, "invalidateQueries">,
+  chatId: string,
+  messageId: string,
+  options: { chatDetail?: boolean } = {},
+) {
+  forgetMessageContentEditAfterSwipeChange(chatId, messageId);
+  qc.invalidateQueries({ queryKey: chatKeys.messages(chatId) });
+  qc.invalidateQueries({ queryKey: lorebookKeys.active(chatId) });
+  qc.invalidateQueries({ queryKey: [...chatKeys.all, "swipes", messageId] });
+  if (options.chatDetail) qc.invalidateQueries({ queryKey: chatKeys.detail(chatId) });
+}
+
 export function useDeleteSwipe(chatId: string | null) {
   const qc = useQueryClient();
   return useMutation({
@@ -2907,12 +2924,8 @@ export function useDeleteSwipe(chatId: string | null) {
       api.delete<Message>(`/chats/${chatId}/messages/${messageId}/swipes/${index}`),
     onSuccess: (_data, { messageId }) => {
       if (!chatId) return;
-      forgetMessageContentEditAfterSwipeChange(chatId, messageId);
-      qc.invalidateQueries({ queryKey: chatKeys.messages(chatId) });
-      qc.invalidateQueries({ queryKey: lorebookKeys.active(chatId) });
-      qc.invalidateQueries({ queryKey: [...chatKeys.all, "swipes", messageId] });
       // Deleting the telling that is shown shows another, and a game's inventory follows it.
-      qc.invalidateQueries({ queryKey: chatKeys.detail(chatId) });
+      reloadAfterSwipesDeleted(qc, chatId, messageId, { chatDetail: true });
     },
   });
 }
@@ -2925,10 +2938,7 @@ export function useDeleteOtherSwipes(chatId: string | null) {
       api.delete<Message>(`/chats/${chatId}/messages/${messageId}/swipes/others/${index}`),
     onSuccess: (_data, { messageId }) => {
       if (!chatId) return;
-      forgetMessageContentEditAfterSwipeChange(chatId, messageId);
-      qc.invalidateQueries({ queryKey: chatKeys.messages(chatId) });
-      qc.invalidateQueries({ queryKey: lorebookKeys.active(chatId) });
-      qc.invalidateQueries({ queryKey: [...chatKeys.all, "swipes", messageId] });
+      reloadAfterSwipesDeleted(qc, chatId, messageId);
     },
   });
 }
