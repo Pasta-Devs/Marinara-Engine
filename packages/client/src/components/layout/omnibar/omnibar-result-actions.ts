@@ -29,6 +29,8 @@ import {
 import { resolveChatResourceDropAction } from "../../../lib/chat-resource-drop-capabilities";
 import { type OmnibarResult, isDirectActiveChatAction, type OmnibarAction } from "../../../lib/omnibar-search";
 import { activatePersonalExtensionCommand } from "../../../lib/personal-extension-contributions";
+import { requestBackgroundOpen } from "../../../lib/background-open-request";
+import { openDeletedChatsPage, openLibrarySection } from "../../overhaul/library-navigation";
 import type { ProfessorMariNavigationTarget } from "../../../lib/professor-mari-navigation";
 import { useChatStore } from "../../../stores/chat.store";
 import { useUIStore } from "../../../stores/ui.store";
@@ -303,6 +305,19 @@ export function createOmnibarResultActions({
             /* The create mutation's own onError already surfaces a toast. */
           })
           .finally(() => onClose());
+        return;
+      case "open-library-item":
+        recordUse(result.id);
+        onClose();
+        if (action.section === "deleted-chats") openDeletedChatsPage();
+        else if (action.section === "regex" && action.id) {
+          if (!(await confirmLeaveEditor())) return;
+          ui().openRegexDetail(action.id);
+        } else {
+          // The Backgrounds page opens on the picture once it has loaded (lib/background-open-request.ts).
+          if (action.id) requestBackgroundOpen(action.id);
+          openLibrarySection("backgrounds");
+        }
         return;
       case "open-lorebook-entry":
         if (!(await confirmLeaveEditor())) return;

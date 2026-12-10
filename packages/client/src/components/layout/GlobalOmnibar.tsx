@@ -2146,6 +2146,8 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
         return t("commandCenter.split.enter", "Close");
       case "open-lorebook-entry":
         return t("commandCenter.edit", "Edit");
+      case "open-library-item":
+        return result.action.section === "regex" ? t("commandCenter.edit", "Edit") : t("commandCenter.open", "Open");
       case "create-named":
         return t("commandCenter.enter.create", "Create");
       case "start-character-chat":

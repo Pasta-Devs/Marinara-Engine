@@ -576,6 +576,12 @@ export async function jumpToChatSettings(
     return;
   }
   markFound(header ?? root, sectionToggle, mayFocus(), "start");
+  // A story choice exists only while the chat's prompt preset asks it (QC panel 7 p8-06: "Reply length" landed on a
+  // Prompt preset of None with no word about why).
+  if (setting.card === "story-choices") {
+    showNote(header ?? root, t("chat.settings.find.needsStoryChoices", { setting: setting.label }));
+    return;
+  }
   showNote(header ?? root, t("chat.settings.find.notShown", { setting: setting.label }));
 }
 

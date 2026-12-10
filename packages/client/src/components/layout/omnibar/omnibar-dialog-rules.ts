@@ -32,6 +32,7 @@ const NAVIGATION_OMNIBAR_ACTION_KINDS = new Set<OmnibarAction["kind"]>([
   "open-faq",
   "open-global-search",
   "open-lorebook-entry",
+  "open-library-item",
   "start-character-chat",
   "start-chat",
 ]);

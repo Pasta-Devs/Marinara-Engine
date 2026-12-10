@@ -65,6 +65,9 @@ const WINDOW_SIZE_CONTROL_IDS = new Set([
   "omnibar-window-width",
 ]);
 
+// Sections a system command already opens under the same name: one row, not two (QC panel 7 p7-21).
+const SECTIONS_WITH_A_COMMAND = new Set<string>(["keyboard-shortcuts"]);
+
 export function getOmnibarSettingsDestinations(): readonly OmnibarSettingsDestination[] {
   // The registry is static, so this is built once. The caller localizes the
   // strings, which is the only part that varies. The phone filter depends on the
@@ -91,6 +94,7 @@ function buildDestinations(): OmnibarSettingsDestination[] {
   }
 
   for (const section of SETTINGS_SECTIONS) {
+    if (SECTIONS_WITH_A_COMMAND.has(section.id)) continue;
     result.push({
       id: `settings-section-detail:${section.id}`,
       title: section.label,

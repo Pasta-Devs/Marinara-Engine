@@ -32,6 +32,7 @@ export function useOmnibarLocalResults({
 }) {
   const { t } = useTranslation();
   const localize = useLocalizedUiText();
+  const themeAuto = useUIStore((state) => state.themeAuto);
   const reduceAmbientEffects = useUIStore((state) => state.reduceAmbientEffects);
   const musicPlayerEnabled = useUIStore((state) => state.musicPlayerEnabled);
   const speechToTextEnabled = useUIStore((state) => state.speechToTextEnabled);
@@ -115,6 +116,7 @@ export function useOmnibarLocalResults({
         speechToTextEnabled,
         t,
         theme,
+        themeAuto,
         userStatus,
         illustratorMissing,
       }),
@@ -133,6 +135,7 @@ export function useOmnibarLocalResults({
       speechToTextEnabled,
       t,
       theme,
+      themeAuto,
       userStatus,
     ],
   );

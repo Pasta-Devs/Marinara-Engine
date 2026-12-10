@@ -3,6 +3,10 @@ import { useCharacterSummaries } from "../../../hooks/use-characters";
 import { getChatCharacterIds } from "../../../lib/chat-macros";
 import { mergeCardsById } from "../../../lib/chat-cards";
 import { useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { api } from "../../../lib/api-client";
+import { useRegexScripts } from "../../../hooks/use-regex-scripts";
+import { isOverhaulLook } from "../../../stores/overhaul.store";
 import { useTranslation } from "react-i18next";
 import { readNamedRow } from "./omnibar-result-view";
 import type {
@@ -183,6 +187,52 @@ export function useOmnibarEntityRows({
     return { byCharacter, byPersona };
   }, [lorebooks]);
 
+  // Regex scripts and backgrounds by name, and the Recently deleted page (QC panel 7 p2-14, p8-04): Library records
+  // the search used to miss. Backgrounds share the Backgrounds page's cached list.
+  const regexScripts = useRegexScripts();
+  const backgrounds = useQuery({
+    queryKey: ["backgrounds"],
+    queryFn: () => api.get<{ id: string; filename: string; tags?: string[]; versionOf?: string | null }[]>("/backgrounds"),
+    staleTime: 60_000,
+  });
+  const libraryItemCommands = useMemo(() => {
+    const stem = (name: string) => name.replace(/\.[^.]+$/u, "");
+    return [
+      ...(isOverhaulLook()
+        ? [
+            {
+              id: "recently-deleted",
+              title: t("commandCenter.system.recentlyDeleted", "Recently deleted"),
+              kind: "navigation" as const,
+              icon: "trash" as const,
+              aliases: ["recently deleted", "deleted chats", "trash", "bin", "recycle bin", "restore chat", "undelete"],
+              keywords: ["deleted", "restore deleted chat", "get a chat back"],
+              action: { kind: "open-library-item", section: "deleted-chats" } as const,
+            },
+          ]
+        : []),
+      ...(Array.isArray(regexScripts.data) ? regexScripts.data : []).map((script) => ({
+        id: `regex:${script.id}`,
+        title: script.name,
+        kind: "navigation" as const,
+        icon: "regex" as const,
+        keywords: [t("commandCenter.system.regexPage", "Regex scripts")],
+        action: { kind: "open-library-item", section: "regex", id: script.id } as const,
+      })),
+      ...(Array.isArray(backgrounds.data) ? backgrounds.data : [])
+        .filter((background) => !background.versionOf)
+        .map((background) => ({
+          id: `background:${background.id}`,
+          title: stem(background.filename),
+          kind: "navigation" as const,
+          icon: "image" as const,
+          aliases: [background.filename],
+          keywords: [t("commandCenter.system.backgroundsPage", "Backgrounds"), ...(background.tags ?? [])],
+          action: { kind: "open-library-item", section: "backgrounds", id: background.id } as const,
+        })),
+    ];
+  }, [backgrounds.data, regexScripts.data, t]);
+
   const data = useMemo(() => {
     const commands = [
       {
@@ -213,6 +263,7 @@ export function useOmnibarEntityRows({
         }),
       ),
       ...packageTabCommands,
+      ...libraryItemCommands,
       ...extensionCommands.map((command) => ({
         ...command,
         action: { kind: "personal-extension", commandId: command.id } as const,
@@ -276,6 +327,7 @@ export function useOmnibarEntityRows({
     connectionById,
     extensionCommands,
     latestMessageByChatId,
+    libraryItemCommands,
     packageTabCommands,
     lorebooks,
     lorebookLinks,

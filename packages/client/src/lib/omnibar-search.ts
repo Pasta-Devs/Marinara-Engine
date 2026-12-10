@@ -57,6 +57,11 @@ export type OmnibarAction =
   | { kind: "open-faq"; itemId: string }
   | { kind: "open-global-search"; query: string }
   | { kind: "open-lorebook-entry"; lorebookId: string; entryId: string }
+  /**
+   * A Library record without an entity row of its own (QC panel 7 p2-14, p8-04): a regex script or a background
+   * by name, or the Recently deleted page.
+   */
+  | { kind: "open-library-item"; section: "regex" | "backgrounds" | "deleted-chats"; id?: string }
   | {
       kind: "create-named";
       modal: "create-character" | "create-persona" | "create-lorebook" | "create-preset";

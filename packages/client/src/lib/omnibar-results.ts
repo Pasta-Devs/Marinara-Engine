@@ -172,6 +172,7 @@ export type OmnibarUserStatus = "active" | "idle" | "dnd" | "invisible";
 /** The UI-store setters the settings rows drive, passed in rather than imported. */
 export type OmnibarControlSetters = {
   setTheme: (value: "dark" | "light") => void;
+  setThemeAuto: (mode: "off" | "system" | "time") => void;
   setUserStatusManual: (value: OmnibarUserStatus) => void;
   setReduceAmbientEffects: (value: boolean) => void;
   setMusicPlayerEnabled: (value: boolean) => void;
@@ -202,6 +203,8 @@ export type OmnibarControlResultsInput = {
   speechToTextEnabled: boolean;
   t: OmnibarTranslate;
   theme: string;
+  /** Whether the color scheme follows the system (or the clock) rather than a fixed Dark or Light. */
+  themeAuto?: "off" | "system" | "time";
   userStatus: OmnibarUserStatus;
   /**
    * The Illustrator agent is not installed, so Settings > Media shows only its download (SettingsPanel
@@ -367,6 +370,7 @@ export function buildOmnibarControlResults({
   speechToTextEnabled,
   t,
   theme,
+  themeAuto = "off",
   userStatus,
   illustratorMissing = false,
 }: OmnibarControlResultsInput): OmnibarResult[] {
@@ -511,14 +515,18 @@ export function buildOmnibarControlResults({
   return [
     ...settingsDestinations,
     {
+      // Named like the Settings control it sets, "Color scheme", not "Theme" (that's the Appearance section, which
+      // "theme" now finds first), and it offers Follow system too (QC panel 7 p9-14, p5-06).
       id: "control:theme",
-      title: t("commandCenter.controls.theme", "Theme"),
+      title: t("commandCenter.controls.colorScheme", "Color scheme"),
+      aliases: ["dark mode", "light mode", "night mode", "day mode", "dark theme", "light theme"],
+      description: t("commandCenter.controls.colorSchemeHint", "Set it here: dark, light, or follow your system"),
       category: "settings",
       score: 180,
       control: {
         type: "choice",
-        label: t("commandCenter.controls.theme", "Theme"),
-        value: theme,
+        label: t("commandCenter.controls.colorScheme", "Color scheme"),
+        value: themeAuto === "system" ? "system" : theme,
         options: [
           {
             value: "dark",
@@ -530,8 +538,20 @@ export function buildOmnibarControlResults({
             label: t("commandCenter.values.light", "Light"),
             aliases: ["light mode", "light theme", "day mode"],
           },
+          {
+            value: "system",
+            label: t("commandCenter.values.followSystem", "Follow system"),
+            aliases: ["system theme", "auto", "automatic"],
+          },
         ],
-        onChange: (value) => setters.setTheme(String(value) as "dark" | "light"),
+        onChange: (value) => {
+          if (value === "system") {
+            setters.setThemeAuto("system");
+            return;
+          }
+          setters.setThemeAuto("off");
+          setters.setTheme(String(value) as "dark" | "light");
+        },
       },
     },
     {

@@ -46,6 +46,11 @@ import { saveExportUrl } from "../../lib/file-download";
 import { avatarPreviewSrc } from "../../lib/avatar-preview";
 import { type BackgroundLibrarySort } from "../../lib/background-library";
 import { clearActiveChatResourceDrag } from "../../lib/chat-resource-drag";
+import {
+  clearBackgroundOpenRequest,
+  pendingBackgroundOpen,
+  subscribeBackgroundOpenRequest,
+} from "../../lib/background-open-request";
 import type { OwnerBackground } from "../../hooks/use-chat-gallery-owners";
 import {
   backgroundSourceLabelKey,
@@ -115,6 +120,15 @@ export function BackgroundsPage() {
     active: true,
   });
   libraryRef.current = library;
+  // A background picked in search (Ctrl+K) opens once the list has it (QC panel 7 p2-14).
+  const [searchPick, setSearchPick] = useState(pendingBackgroundOpen);
+  useEffect(() => subscribeBackgroundOpenRequest(() => setSearchPick(pendingBackgroundOpen())), []);
+  useEffect(() => {
+    if (!searchPick || !library.backgrounds.some((background) => background.id === searchPick)) return;
+    setPicked({ kind: "library", id: searchPick });
+    clearBackgroundOpenRequest();
+    setSearchPick(null);
+  }, [library.backgrounds, searchPick]);
   useEffect(() => {
     if (!openWhenListed) return;
     const match = library.backgrounds.find((background) => background.url === openWhenListed);

@@ -1017,9 +1017,10 @@ assert.deepEqual(
   new Set(settingsDestinations.flatMap((setting) => (setting.controlId ? [setting.controlId] : []))),
   new Set(SETTINGS_SEARCHABLE_CONTROLS.map((control) => control.id)),
 );
+// Keyboard shortcuts is the one section a command of the same name already opens: one row (QC panel 7 p7-21).
 assert.deepEqual(
   new Set(settingsDestinations.flatMap((setting) => (setting.sectionId ? [setting.sectionId] : []))),
-  new Set(SETTINGS_SECTIONS.map((section) => section.id)),
+  new Set(SETTINGS_SECTIONS.map((section) => section.id).filter((id) => id !== "keyboard-shortcuts")),
 );
 for (const tab of SETTINGS_TABS) {
   assert.ok(
@@ -1029,7 +1030,7 @@ for (const tab of SETTINGS_TABS) {
 }
 assert.equal(
   settingsDestinations.length,
-  SETTINGS_TABS.length + SETTINGS_SECTIONS.length + SETTINGS_SEARCHABLE_CONTROLS.length,
+  SETTINGS_TABS.length + SETTINGS_SECTIONS.length - 1 + SETTINGS_SEARCHABLE_CONTROLS.length,
 );
 
 // Every registry control resolves its copy through en.json keys, and search matches the translated text as

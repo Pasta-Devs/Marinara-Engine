@@ -296,9 +296,9 @@ export function OmnibarResultList({
                             label={result.control.label}
                             checked={Boolean(result.control.value)}
                             stateLabel={
-                              result.control.value
-                                ? t("commandCenter.values.enabled", "Enabled")
-                                : t("commandCenter.values.disabled", "Disabled")
+                              // On / Off, as switches say elsewhere: "Disabled" beside a switch read as a switch that
+                              // can't be used (QC panel 7 p9-14).
+                              result.control.value ? t("commandCenter.values.on", "On") : t("commandCenter.values.off", "Off")
                             }
                             onCheckedChange={(value) => flipToggleControl(result, value)}
                             disabled={resultControlPending(result)}

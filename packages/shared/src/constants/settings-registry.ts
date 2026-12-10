@@ -465,7 +465,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionMeta[] = [
     tab: "advanced",
     label: "Backup & restore",
     description: "Automatic and manual backups, profile export and restore.",
-    aliases: ["backup", "export", "download", "archive", "automatic", "scheduled"],
+    aliases: ["backup", "export", "download", "automatic", "scheduled"],
   },
   {
     id: "storage-optimization",
