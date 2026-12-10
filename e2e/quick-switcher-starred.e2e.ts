@@ -55,6 +55,8 @@ const starredTitles = (dialog: Locator) =>
 
 /** Drags a grip by mouse, or by touch on a touch project, to just above `target`. */
 async function dragGrip(page: Page, grip: Locator, target: Locator, touch: boolean) {
+  // A phone keeps the Now row and the footer in view (#10473), so the last row can sit clipped under the footer.
+  await grip.evaluate((el) => el.scrollIntoView({ block: "center" }));
   const from = (await grip.boundingBox())!;
   const to = (await target.boundingBox())!;
   const start = { x: from.x + from.width / 2, y: from.y + from.height / 2 };

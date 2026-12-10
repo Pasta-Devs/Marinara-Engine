@@ -6,7 +6,7 @@ import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
 import { seedUIState } from "./ui-state-fixture.js";
 import { hideExistingItems } from "./connections-panel.js";
-import { openChatSettings } from "./chat-settings-tools.js";
+import { drawerToggle, openChatSettings } from "./chat-settings-tools.js";
 
 const APP_VERSION = (
   JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }
@@ -251,6 +251,11 @@ test("the Now row keeps the model's whole name, the footer holds the actions, an
     const settings = await openChatSettings(page);
     const hideTips = settings.getByRole("button", { name: "Hide these tips for this chat" });
     if (await hideTips.count()) await hideTips.click();
+    // The Connection section may start folded.
+    const section = settings.locator('[data-drawer$="connection"]').first();
+    await section.scrollIntoViewIfNeeded();
+    const sectionToggle = drawerToggle(section);
+    if ((await sectionToggle.getAttribute("aria-expanded")) !== "true") await sectionToggle.click();
     const field = settings.locator("[data-chat-settings-model-field]");
     await field.scrollIntoViewIfNeeded();
     await field.locator("button[aria-expanded]").click();

@@ -501,8 +501,10 @@ test("the Connections menu lists, stars, picks, refreshes and types models witho
     }
 
     // A search with one match picks that model, and focus goes back to the menu button.
+    // Enter acts on the highlighted row, and a row under the resting pointer takes the highlight when the list
+    // renders under it; move the pointer off the list, then wait for the new results.
+    await page.mouse.move(1, 1);
     await search.fill("kapp");
-    // Enter acts on the highlighted row, so wait for the list to show the new results first.
     await expect(
       modelScreen(page).locator("[data-switcher-results]").getByRole("button", { name: "Kappa", exact: true }),
     ).toBeVisible();
