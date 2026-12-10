@@ -2807,13 +2807,17 @@ export function AgentEditor() {
                     <span className="text-[0.6875rem] font-medium text-[var(--muted-foreground)]">
                       {localizeUi("chat.settings.inlineEditor.fields.description")}
                     </span>
-                    <p className="px-1 text-sm leading-relaxed">{localDescription}</p>
+                    <p className="rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm text-[var(--muted-foreground)] ring-1 ring-[var(--border)] leading-relaxed">
+                      {localDescription}
+                    </p>
                   </div>
                   <div className="flex min-w-0 flex-col gap-1.5">
                     <span className="text-[0.6875rem] font-medium text-[var(--muted-foreground)]">
                       {localizeUi("ui.agents.agenteditor.author")}
                     </span>
-                    <p className="px-1 text-sm">{localAuthor}</p>
+                    <p className="rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm text-[var(--muted-foreground)] ring-1 ring-[var(--border)]">
+                      {localAuthor}
+                    </p>
                   </div>
                 </>
               ) : (
