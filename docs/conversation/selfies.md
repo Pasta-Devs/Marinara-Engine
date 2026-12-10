@@ -47,7 +47,7 @@ Type `/selfie` in the message box, or click **Selfie** in the chat's **Gallery**
    - `/selfie at the beach`: the first character in the chat, at the beach.
    - `/selfie Emma at the beach`: the character Emma. A first name works when only one character has it. Otherwise, type the full name.
    - `/selfie me in the rain`: your persona. `myself` and your persona's name work too.
-2. Press <kbd>Enter</kbd>.
+2. Click **Send**, or press <kbd>Enter</kbd> if **Send on Enter** is on for your chat mode.
 3. If **Expose media prompts before sending** is on (**Settings → Generations → Overall Generations**), review or edit the prompt and click **Generate**. Canceling sends no request.
 
 The selfie arrives as a new message from whoever is in it, and it is saved in the Gallery. Your own selfie is posted as your message and does not ask for a reply. Send a message when you want the characters to answer. Later replies see a short note of what the picture shows, as they do for a selfie a character sends.

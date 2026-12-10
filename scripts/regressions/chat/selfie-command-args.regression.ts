@@ -21,6 +21,9 @@ const cases: Array<[string, ReturnType<typeof parse>]> = [
   // No leading name: the default subject, and all of it is guidance.
   ["a cozy morning", { kind: "request", request: { context: "a cozy morning" } }],
   ["jam session vibes", { kind: "request", request: { context: "jam session vibes" } }],
+  // Guidance without a name keeps its leading punctuation; only the separator after a name goes.
+  ["...sleepy morning", { kind: "request", request: { context: "...sleepy morning" } }],
+  ["James — on stage", { kind: "request", request: { characterId: "james", context: "on stage" } }],
   // The user: "me", "myself" or the persona's name.
   ["me at the beach", { kind: "request", request: { persona: true, context: "at the beach" } }],
   ["Myself", { kind: "request", request: { persona: true } }],
@@ -55,6 +58,13 @@ assert.deepEqual(parse("Emma at the beach", { characters: twoEmmas }), {
 assert.deepEqual(parse("Emma Stone at the beach", { characters: twoEmmas }), {
   kind: "request",
   request: { characterId: "emma-s", context: "at the beach" },
+});
+// A quoted name that is nobody's says so, even when its first name is shared.
+assert.deepEqual(parse('"Emma Smith" waving', { characters: twoEmmas }), { kind: "unknown", name: "Emma Smith" });
+assert.deepEqual(parse('"Emma" waving', { characters: twoEmmas }), {
+  kind: "ambiguous",
+  name: "Emma",
+  matches: ["Emma Frost", "Emma Stone"],
 });
 assert.deepEqual(parse("Emma", { persona: { name: "Emma Lee" } }), {
   kind: "ambiguous",

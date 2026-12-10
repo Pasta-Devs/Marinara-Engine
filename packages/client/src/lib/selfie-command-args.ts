@@ -20,7 +20,9 @@ export type SelfieCommandTarget =
   | { kind: "ambiguous"; name: string; matches: string[] };
 
 type Candidate = { id: string | null; name: string; words: string[] };
-type NameMatch = { kind: "match"; id: string | null; used: number } | { kind: "ambiguous"; matches: Candidate[] };
+/** `used`: how many leading words the name took. */
+type NameMatch =
+  { kind: "match"; id: string | null; used: number } | { kind: "ambiguous"; matches: Candidate[]; used: number };
 
 const SELF_WORDS = new Set(["me", "myself"]);
 const CLOSING_QUOTES: Record<string, string> = { '"': '"', "“": "”" };
@@ -46,12 +48,13 @@ export function parseSelfieCommandArgs(
   const quoted = readLeadingQuote(text);
   if (quoted) {
     const words = nameWords(quoted.name);
-    if (words.length === 0) return request(undefined, quoted.rest);
+    if (words.length === 0) return request(undefined, afterName(quoted.rest));
     const match = matchLeadingName(words, candidates, !!persona);
     if (match === "no-persona") return { kind: "no-persona" };
-    if (match?.kind === "ambiguous") return ambiguous(quoted.name, match.matches);
+    // The whole quoted name has to be someone's: "Emma Smith" is nobody, even with two Emmas here.
     if (!match || match.used !== words.length) return { kind: "unknown", name: quoted.name };
-    return request(match.id, quoted.rest);
+    if (match.kind === "ambiguous") return ambiguous(quoted.name, match.matches);
+    return request(match.id, afterName(quoted.rest));
   }
 
   const tokens = [...text.matchAll(/\S+/gu)];
@@ -61,10 +64,19 @@ export function parseSelfieCommandArgs(
     !!persona,
   );
   if (match === "no-persona") return { kind: "no-persona" };
-  if (match?.kind === "ambiguous") return ambiguous(tokens[0]![0], match.matches);
+  if (match?.kind === "ambiguous") {
+    return ambiguous(
+      tokens
+        .slice(0, match.used)
+        .map((token) => token[0])
+        .join(" "),
+      match.matches,
+    );
+  }
+  // No name: all of it is guidance, as typed.
   if (!match) return request(undefined, text);
   const rest = match.used < tokens.length ? text.slice(tokens[match.used]!.index) : "";
-  return request(match.id, rest);
+  return request(match.id, afterName(rest));
 }
 
 /** "me" first, then the longest full name, then a first name only one candidate has. */
@@ -78,16 +90,21 @@ function matchLeadingName(
   const longest = Math.max(0, ...full.map((candidate) => candidate.words.length));
   const fullMatches = full.filter((candidate) => candidate.words.length === longest);
   if (fullMatches.length === 1) return { kind: "match", id: fullMatches[0]!.id, used: longest };
-  if (fullMatches.length > 1) return { kind: "ambiguous", matches: fullMatches };
+  if (fullMatches.length > 1) return { kind: "ambiguous", matches: fullMatches, used: longest };
   const firstName = candidates.filter((candidate) => candidate.words.length > 1 && candidate.words[0] === words[0]);
   if (firstName.length === 1) return { kind: "match", id: firstName[0]!.id, used: 1 };
-  if (firstName.length > 1) return { kind: "ambiguous", matches: firstName };
+  if (firstName.length > 1) return { kind: "ambiguous", matches: firstName, used: 1 };
   return null;
 }
 
+/** What follows a name, without the separator after it ("Emma: waving" is "waving"). */
+function afterName(rest: string): string {
+  return rest.replace(/^[\s,:;.\-–—]+/u, "");
+}
+
 /** `id` null is the persona; undefined is no name, so the default subject. */
-function request(id: string | null | undefined, rest: string): SelfieCommandTarget {
-  const context = rest.replace(/^[\s,:;.\-–—]+/u, "").trim();
+function request(id: string | null | undefined, guidance: string): SelfieCommandTarget {
+  const context = guidance.trim();
   return {
     kind: "request",
     request: {
