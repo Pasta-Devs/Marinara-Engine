@@ -61,9 +61,18 @@ async function setup(
   seedMode: "replace" | "if-missing" = "replace",
 ) {
   // The page sees only this test's Models and accounts: the shared server keeps other specs' ones, and a run that
-  // timed out before its cleanup keeps its starred models, which would open the menu on Starred.
-  await hideExistingItems(page, request, "/api/connections");
-  await hideExistingItems(page, request, "/api/connection-accounts");
+  // timed out before its cleanup keeps its starred models, which would open the menu on Starred. A test running at
+  // the same time (another worker, --repeat-each) adds its own while this one runs, so the lists keep only this
+  // test's accounts and the Models under them; picks add Models there too.
+  const ownRows = new Set<string>();
+  const ownAccounts = new Set<string>();
+  await hideExistingItems(
+    page,
+    request,
+    "/api/connections",
+    (row) => ownRows.has(row.id) || (typeof row.accountId === "string" && ownAccounts.has(row.accountId)),
+  );
+  await hideExistingItems(page, request, "/api/connection-accounts", (account) => ownAccounts.has(account.id));
   const provider = await startProvider();
   const suffix = `${testInfo.project.name} ${theme} ${Date.now()}`;
   const createConnection = async (name: string, model: string, baseUrl = provider.baseUrl, apiKey = "") => {
@@ -87,6 +96,11 @@ async function setup(
   const other = await createConnection(`Backup ${suffix}`, "vendor/kappa", provider.baseUrl, "fixture-other-key");
   // A custom endpoint whose model list cannot be read (its /models answers 404).
   const broken = await createConnection(`Offline ${suffix}`, "offline/unlisted", `${provider.baseUrl}/offline`);
+  for (const row of await connectionRows(request)) {
+    if (![main.id, other.id, broken.id].includes(row.id as string)) continue;
+    ownRows.add(row.id as string);
+    if (typeof row.accountId === "string") ownAccounts.add(row.accountId);
+  }
   const chatResponse = await request.post("/api/chats", {
     data: { name: `Model switcher ${suffix}`, mode: "roleplay", characterIds: [] },
   });
