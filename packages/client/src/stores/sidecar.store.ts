@@ -124,7 +124,7 @@ interface SidecarState {
         | "runtimePreference"
       >
     >,
-  ) => Promise<void>;
+  ) => Promise<boolean>;
   setShowDownloadModal: (open: boolean) => void;
   markPrompted: () => void;
 }
@@ -692,8 +692,11 @@ export const useSidecarStore = create<SidecarState>((set, get) => ({
       const response = await api.patch<{ config: SidecarConfig }>("/sidecar/config", partial);
       set({ config: response.config });
       void get().fetchStatus();
+      return true;
     } catch {
+      // Reverts quietly; false lets a caller say the save failed (#10474).
       set({ config: previous });
+      return false;
     }
   },
 

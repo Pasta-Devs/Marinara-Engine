@@ -540,30 +540,45 @@ export function useJobModels(connectionsList: ConnectionRowData[]) {
       },
     );
   };
+  // The sidecar store reverts a failed save quietly; say so here, so no "now uses" follows (#10474).
+  const saveSidecar = (partial: Parameters<typeof updateSidecarConfig>[0]) =>
+    updateSidecarConfig(partial).then((saved) => {
+      if (!saved) toast.error(t("connections.defaults.saveFailed"));
+      return saved;
+    });
+  // A job change that takes two saves is saved once both are; nothing to save stays undefined.
+  const bothSaved = (...saves: Array<Promise<boolean> | undefined>) =>
+    saves.some(Boolean) ? Promise.all(saves).then((done) => done.every((ok) => ok !== false)) : undefined;
   // Read the sidecar flags fresh: an Undo can run after the window that set the job closed.
   const setMainDefault = (current: { id: string } | null, nextId: string | null) => {
     const mainIsBuiltIn = useSidecarStore.getState().config.useAsMainDefault;
     if (nextId === LOCAL_SIDECAR_CONNECTION_ID) {
       if (mainIsBuiltIn) return;
-      void updateSidecarConfig({ useAsMainDefault: true });
       // The built-in model replaces any row-level Main; keep one source.
-      if (current) updateConnection.mutate({ id: current.id, isDefault: false });
-      return;
+      return bothSaved(
+        saveSidecar({ useAsMainDefault: true }),
+        current ? setRole("isDefault", current, null) : undefined,
+      );
     }
-    if (mainIsBuiltIn) void updateSidecarConfig({ useAsMainDefault: false });
-    return setRole("isDefault", current, nextId);
+    return bothSaved(
+      mainIsBuiltIn ? saveSidecar({ useAsMainDefault: false }) : undefined,
+      setRole("isDefault", current, nextId),
+    );
   };
   const setAgentsDefault = (current: { id: string } | null, nextId: string | null) => {
     const sidecarAsAgentsDefault = useSidecarStore.getState().config.useAsAgentsDefault;
     if (nextId === LOCAL_SIDECAR_CONNECTION_ID) {
       if (sidecarAsAgentsDefault) return;
-      void updateSidecarConfig({ useAsAgentsDefault: true });
       // The sidecar default replaces any row-flag default; keep one source.
-      if (current) updateConnection.mutate({ id: current.id, defaultForAgents: false });
-      return;
+      return bothSaved(
+        saveSidecar({ useAsAgentsDefault: true }),
+        current ? setRole("defaultForAgents", current, null) : undefined,
+      );
     }
-    if (sidecarAsAgentsDefault) void updateSidecarConfig({ useAsAgentsDefault: false });
-    return setRole("defaultForAgents", current, nextId);
+    return bothSaved(
+      sidecarAsAgentsDefault ? saveSidecar({ useAsAgentsDefault: false }) : undefined,
+      setRole("defaultForAgents", current, nextId),
+    );
   };
 
   /** What a job's picker needs: its two slots' values and setters. */
