@@ -16,8 +16,8 @@ The toolbar shows a few pinned buttons and **More actions** (⋯). More lists ev
 
 Pinned by default:
 
-- **Roleplay**: Copy, Edit, Regenerate, Delete.
-- **Conversation**: Reply, Add reaction, Copy, Edit, Regenerate.
+- **Roleplay**: Copy, Edit, Regenerate, Peek prompt, View model thoughts, Branch from here, Delete.
+- **Conversation**: Reply, Add reaction, Copy, Edit, Regenerate, Peek prompt, View model thoughts, Branch from here.
 
 ### Choose what stays on the toolbar
 

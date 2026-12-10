@@ -59,8 +59,8 @@ export const MESSAGE_ACTION_IDS: Record<MessageActionMode, readonly string[]> = 
 };
 
 export const DEFAULT_MESSAGE_ACTION_PINS: MessageActionPins = {
-  roleplay: ["copy", "edit", "regenerate", "delete"],
-  conversation: ["reply", "react", "copy", "edit", "regenerate"],
+  roleplay: ["copy", "edit", "regenerate", "peekPrompt", "reasoning", "branch", "delete"],
+  conversation: ["reply", "react", "copy", "edit", "regenerate", "peekPrompt", "reasoning", "branch"],
 };
 
 function normalizeModePins(mode: MessageActionMode, value: unknown): string[] {

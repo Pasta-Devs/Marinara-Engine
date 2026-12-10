@@ -20,7 +20,15 @@ assert.deepEqual(normalizeMessageActionPins({ roleplay: ["delete", "nope", "copy
 assert.deepEqual(normalizeMessageActionPins({ roleplay: [], conversation: [] }), { roleplay: [], conversation: [] });
 // The defaults are copies: editing one result never changes the next.
 normalizeMessageActionPins(undefined).roleplay.push("translate");
-assert.deepEqual(DEFAULT_MESSAGE_ACTION_PINS.roleplay, ["copy", "edit", "regenerate", "delete"]);
+assert.deepEqual(DEFAULT_MESSAGE_ACTION_PINS.roleplay, [
+  "copy",
+  "edit",
+  "regenerate",
+  "peekPrompt",
+  "reasoning",
+  "branch",
+  "delete",
+]);
 
 const actions = (...ids: string[]) => ids.map((id) => ({ id }));
 const ids = (list: { id: string }[]) => list.map((action) => action.id);

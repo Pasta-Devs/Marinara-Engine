@@ -108,19 +108,24 @@ async function barLabels(bar: Locator) {
   );
 }
 
+// Roleplay's default pins this message shows, before Delete.
+const DEFAULTS = ["Copy", "Edit", "Regenerate", "Peek prompt", "View model thoughts", "Branch from here"];
+
 test("Roleplay: the default bar, pin and reorder from More, and a reload keeps them", async ({ page, request }) => {
   test.setTimeout(120_000);
   const fixture = await createChat(request, "roleplay");
   try {
     await openChat(page, fixture.chatId);
     let bar = await revealBar(page, fixture.messageId);
-    expect(await barLabels(bar)).toEqual(["Copy", "Edit", "Regenerate", "Delete", "More actions"]);
+    expect(await barLabels(bar)).toEqual([...DEFAULTS, "Delete", "More actions"]);
 
     await bar.getByRole("button", { name: "More actions" }).click();
     const more = page.getByRole("dialog", { name: "More actions" });
     await expect(more).toBeInViewport({ ratio: 1 });
     // Every action is listed with its name; the pinned ones first.
-    await expect(more.locator("[data-message-action-pinned] [data-message-action-id]")).toHaveCount(4);
+    await expect(more.locator("[data-message-action-pinned] [data-message-action-id]")).toHaveCount(
+      DEFAULTS.length + 1,
+    );
     await expect(more.getByRole("button", { name: "Translate", exact: true })).toBeVisible();
     await expect(more.getByRole("button", { name: "View model thoughts" })).toBeVisible();
     await settled(more);
@@ -132,10 +137,10 @@ test("Roleplay: the default bar, pin and reorder from More, and a reload keeps t
     const grip = more.getByRole("button", { name: "Reorder Translate" });
     await grip.focus();
     await grip.press("Alt+ArrowUp");
-    expect(await barLabels(bar)).toEqual(["Copy", "Edit", "Regenerate", "Translate", "Delete", "More actions"]);
+    expect(await barLabels(bar)).toEqual([...DEFAULTS, "Translate", "Delete", "More actions"]);
     // Unpin Delete: it goes back to More.
     await more.getByRole("button", { name: "Move Delete to More" }).click();
-    expect(await barLabels(bar)).toEqual(["Copy", "Edit", "Regenerate", "Translate", "More actions"]);
+    expect(await barLabels(bar)).toEqual([...DEFAULTS, "Translate", "More actions"]);
     await settled(more);
     await page.screenshot({ path: test.info().outputPath("more-arranged.png") });
 
@@ -151,10 +156,10 @@ test("Roleplay: the default bar, pin and reorder from More, and a reload keeps t
     // Alt+Down keeps focus on the grip it moved.
     await grip.focus();
     await grip.press("Alt+ArrowUp");
-    expect(await barLabels(bar)).toEqual(["Copy", "Edit", "Translate", "Regenerate", "More actions"]);
+    expect(await barLabels(bar)).toEqual([...DEFAULTS.slice(0, -1), "Translate", "Branch from here", "More actions"]);
     await grip.press("Alt+ArrowDown");
     await expect(grip).toBeFocused();
-    expect(await barLabels(bar)).toEqual(["Copy", "Edit", "Regenerate", "Translate", "More actions"]);
+    expect(await barLabels(bar)).toEqual([...DEFAULTS, "Translate", "More actions"]);
 
     // A row acts like the icon: Model thoughts opens its window and More closes.
     await more.getByRole("button", { name: "View model thoughts" }).click();
@@ -164,7 +169,7 @@ test("Roleplay: the default bar, pin and reorder from More, and a reload keeps t
 
     await page.reload();
     bar = await revealBar(page, fixture.messageId);
-    expect(await barLabels(bar)).toEqual(["Copy", "Edit", "Regenerate", "Translate", "More actions"]);
+    expect(await barLabels(bar)).toEqual([...DEFAULTS, "Translate", "More actions"]);
   } finally {
     await fixture.remove();
   }
@@ -180,6 +185,7 @@ test("Conversation keeps its own pins", async ({ page, request }) => {
     expect(labels).toContain("Reply");
     expect(labels).toContain("Copy");
     expect(labels).toContain("Edit");
+    expect(labels).toContain("View model thoughts");
     expect(labels).not.toContain("Delete");
     expect(labels.at(-1)).toBe("More actions");
     await bar.getByRole("button", { name: "More actions" }).click();
