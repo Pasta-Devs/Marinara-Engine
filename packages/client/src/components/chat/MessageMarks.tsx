@@ -120,6 +120,7 @@ export function MessageMarksAction({
         className={cn(marks.any && ACTIVE_ICON_CLASS)}
         ariaPressed={open}
         stopPropagation={stopPropagation}
+        hasPopup
       />
       {open &&
         createPortal(

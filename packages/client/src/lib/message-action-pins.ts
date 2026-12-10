@@ -16,6 +16,7 @@ export const ROLEPLAY_MESSAGE_ACTION_IDS = [
   "delete",
   "translate",
   "speak",
+  "voice",
   "rewrite",
   "marks",
   "conversationStart",
@@ -36,6 +37,7 @@ export const CONVERSATION_MESSAGE_ACTION_IDS = [
   "regenerate",
   "translate",
   "speak",
+  "voice",
   "marks",
   "hideFromAi",
   "peekPrompt",
@@ -43,6 +45,10 @@ export const CONVERSATION_MESSAGE_ACTION_IDS = [
   "reasoning",
   "branch",
   "delete",
+  // The texting layout of a Roleplay surface (ChatMessage) also offers these.
+  "rewrite",
+  "conversationStart",
+  "cloneScene",
 ] as const;
 
 export type MessageActionPins = Record<MessageActionMode, string[]>;
@@ -102,12 +108,22 @@ export function toggleMessageActionPin(pins: readonly string[], id: string): str
   return pins.includes(id) ? pins.filter((pinned) => pinned !== id) : [...pins, id];
 }
 
-/** Moves a pinned action to `index` (clamped); an id that isn't pinned leaves the list as it is. */
-export function moveMessageActionPin(pins: readonly string[], id: string, index: number): string[] {
-  const from = pins.indexOf(id);
+/**
+ * Moves pinned action `id` among the pins this message shows (`visible`, in bar order) to insertion point `to`
+ * (0 = first, visible.length = last; the drop and Alt+arrow both count before removing it). Pins this message doesn't
+ * show keep their slots, so reordering on one message never shuffles actions another message shows.
+ */
+export function reorderMessageActionPins(
+  pins: readonly string[],
+  visible: readonly string[],
+  id: string,
+  to: number,
+): string[] {
+  const from = visible.indexOf(id);
   if (from < 0) return [...pins];
-  const next = pins.filter((pinned) => pinned !== id);
-  const to = Math.max(0, Math.min(index, next.length));
-  next.splice(to, 0, id);
-  return next;
+  const order = visible.filter((pinned) => pinned !== id);
+  const at = Math.max(0, Math.min(to > from ? to - 1 : to, order.length));
+  order.splice(at, 0, id);
+  let next = 0;
+  return pins.map((pinned) => (visible.includes(pinned) ? order[next++]! : pinned));
 }

@@ -2,11 +2,11 @@
 import assert from "node:assert/strict";
 import {
   DEFAULT_MESSAGE_ACTION_PINS,
-  moveMessageActionPin,
   normalizeMessageActionPins,
+  reorderMessageActionPins,
   splitMessageActions,
   toggleMessageActionPin,
-} from "../../packages/client/src/lib/message-action-pins.js";
+} from "../../../packages/client/src/lib/message-action-pins.js";
 
 // Nothing saved yet: both modes get their defaults.
 assert.deepEqual(normalizeMessageActionPins(undefined), DEFAULT_MESSAGE_ACTION_PINS);
@@ -39,11 +39,19 @@ const ids = (list: { id: string }[]) => list.map((action) => action.id);
 // Nothing pinned: every action is in More.
 assert.deepEqual(ids(splitMessageActions("conversation", actions("copy", "reply"), []).more), ["reply", "copy"]);
 
-// Pin goes to the end, unpin removes; moving clamps and ignores ids that aren't pinned.
+// Pin goes to the end, unpin removes.
 assert.deepEqual(toggleMessageActionPin(["copy", "edit"], "speak"), ["copy", "edit", "speak"]);
 assert.deepEqual(toggleMessageActionPin(["copy", "edit"], "copy"), ["edit"]);
-assert.deepEqual(moveMessageActionPin(["copy", "edit", "delete"], "delete", 0), ["delete", "copy", "edit"]);
-assert.deepEqual(moveMessageActionPin(["copy", "edit", "delete"], "copy", 99), ["edit", "delete", "copy"]);
-assert.deepEqual(moveMessageActionPin(["copy", "edit"], "speak", 0), ["copy", "edit"]);
+
+// Reordering counts insertion points among the pins this message shows (Alt+Up = at, Alt+Down = at + 2).
+const pins = ["copy", "reasoning", "edit", "delete"];
+const shown = ["copy", "edit", "delete"]; // this message has no reasoning
+assert.deepEqual(reorderMessageActionPins(pins, shown, "delete", 0), ["delete", "reasoning", "copy", "edit"]);
+assert.deepEqual(reorderMessageActionPins(pins, shown, "copy", 2), ["edit", "reasoning", "copy", "delete"]);
+assert.deepEqual(reorderMessageActionPins(pins, shown, "copy", 3), ["edit", "reasoning", "delete", "copy"]);
+// Past either end clamps; an id that isn't shown leaves the pins alone.
+assert.deepEqual(reorderMessageActionPins(pins, shown, "edit", 99), ["copy", "reasoning", "delete", "edit"]);
+assert.deepEqual(reorderMessageActionPins(pins, shown, "copy", -1), pins);
+assert.deepEqual(reorderMessageActionPins(pins, shown, "reasoning", 0), pins);
 
 console.log("message-action-pins: ok");
