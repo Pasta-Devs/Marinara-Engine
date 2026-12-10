@@ -101,8 +101,7 @@ import { createAgentsStorage } from "../../services/storage/agents.storage.js";
 import {
   loadCharacterTrackerFieldsOff,
   loadPersonaStatsFieldSettings,
-  snapshotHasPersonaPools,
-  liveTrackedCharacterPoolKeys,
+  resolveLivePromptPools,
 } from "../../services/agents/agent-tracker-context.js";
 import { createRegexScriptsStorage } from "../../services/storage/regex-scripts.storage.js";
 import {
@@ -827,21 +826,14 @@ export async function registerDryRunRoute(app: FastifyInstance) {
     const visibleGameStateAnchor = regenerateMessageId
       ? resolveRegenerationGameStateAnchor(scopedMessages, regenerateMessageId)
       : resolveVisibleGameStateAnchor(allChatMessages);
-    const personaPoolsLive =
-      dryRunChatEnableAgents &&
-      dryRunActiveAgentIds.includes("persona-stats") &&
-      personaFieldSettings.fieldsOn.includes("pools") &&
-      resolvedInjectTrackers &&
-      snapshotHasPersonaPools(await loadLatestGameSnapshot(app, chatId, visibleGameStateAnchor, regenerateMessageId));
-    const liveCharacterPoolKeys =
-      dryRunChatEnableAgents &&
-      dryRunActiveAgentIds.includes("character-tracker") &&
-      !(await loadCharacterTrackerFieldsOff(createAgentsStorage(app.db))).includes("stats") &&
-      resolvedInjectTrackers
-        ? liveTrackedCharacterPoolKeys(
-            await loadLatestGameSnapshot(app, chatId, visibleGameStateAnchor, regenerateMessageId),
-          )
-        : new Set<string>();
+    // A dry run without tracker injection sends no live values, so the cards keep theirs.
+    const { personaPoolsLive, liveCharacterPoolKeys } = await resolveLivePromptPools({
+      agentsEnabled: dryRunChatEnableAgents && resolvedInjectTrackers,
+      activeAgentIds: dryRunActiveAgentIds,
+      personaFieldSettings,
+      characterFieldsOff: await loadCharacterTrackerFieldsOff(createAgentsStorage(app.db)),
+      readSnapshot: () => loadLatestGameSnapshot(app, chatId, visibleGameStateAnchor, regenerateMessageId),
+    });
     const contextMessageLimit = chatMeta.contextMessageLimit as number | null;
     if (
       !advancedMemoryEnabled &&

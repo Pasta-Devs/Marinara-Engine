@@ -1838,7 +1838,7 @@ function buildBatchSystemPrompt(
       role,
       parts.join("\n"),
       extras.rules,
-      buildLoreBlock(context, contextSources),
+      buildLoreBlock(context, contextSources, trackerSectionsForAgents(configs)),
       extras.data,
       extras.summary,
       extras.lorebook,
@@ -2392,7 +2392,7 @@ function buildStandardAgentMessages(config: AgentExecConfig, template: string, c
     ].join("\n"),
     extras.rules,
     buildCustomAgentCapabilityBlock(config, context),
-    buildLoreBlock(context, contextSources),
+    buildLoreBlock(context, contextSources, resolveAgentTrackerSections(config)),
     extras.data,
     extras.summary,
     extras.lorebook,
@@ -3162,8 +3162,12 @@ export function formatAgentMainResponseForPrompt(context: AgentContext, preserve
 export function buildLoreBlock(
   context: AgentContext,
   sources: CustomAgentContextSources = ALL_AGENT_CONTEXT_SOURCES,
+  trackerSections: TrackerContextSections = new Set(),
 ): string {
   const parts: string[] = [];
+  // Card pool values leave the lore only when this agent's own game state carries them live.
+  const characterPoolsLive = sources.trackerData && trackerSections.has("characters");
+  const personaPoolsLive = !!context.personaPoolsLive && sources.trackerData && trackerSections.has("persona");
   parts.push(`<lore>`);
 
   // Public Face sends the name and that field only. An empty one sends the name alone, never the card.
@@ -3186,7 +3190,7 @@ export function buildLoreBlock(
         const pools = normalizeRpgStatPools(char.rpgStats);
         if (pools.length > 0) {
           parts.push(
-            `Configured RPG pools: ${pools.map((pool) => (characterHasLivePools(context.liveCharacterPoolKeys, char.id, char.name) && sources.trackerData ? `${pool.name} (max ${pool.max})` : `${pool.name}: ${pool.value}/${pool.max}`)).join(", ")}`,
+            `Configured RPG pools: ${pools.map((pool) => (characterPoolsLive && characterHasLivePools(context.liveCharacterPoolKeys, char.id, char.name) ? `${pool.name} (max ${pool.max})` : `${pool.name}: ${pool.value}/${pool.max}`)).join(", ")}`,
           );
         }
         if (Array.isArray(char.rpgStats.attributes) && char.rpgStats.attributes.length > 0) {
@@ -3233,9 +3237,7 @@ export function buildLoreBlock(
         parts.push(`Pools:`);
         for (const pool of pools) {
           parts.push(
-            context.personaPoolsLive && sources.trackerData
-              ? `- ${pool.name} (max ${pool.max})`
-              : `- ${pool.name}: ${pool.value}/${pool.max}`,
+            personaPoolsLive ? `- ${pool.name} (max ${pool.max})` : `- ${pool.name}: ${pool.value}/${pool.max}`,
           );
         }
       } else {

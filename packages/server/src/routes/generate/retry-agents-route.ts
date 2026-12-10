@@ -158,8 +158,7 @@ import {
   loadPersonaStatsFieldSettings,
   omitPersonaStatsFieldsFromAgentContext,
   omitCharacterTrackerFieldsFromAgentContext,
-  snapshotHasPersonaPools,
-  liveTrackedCharacterPoolKeys,
+  resolveLivePromptPools,
 } from "../../services/agents/agent-tracker-context.js";
 import { buildDirectorSecretPlotAgent } from "../../services/generation/director-secret-plot-runtime.js";
 import {
@@ -1735,17 +1734,15 @@ async function buildRetryAgentContext(args: {
   const characterFieldsOff = await loadCharacterTrackerFieldsOff(agentsStore);
   omitCharacterTrackerFieldsFromAgentContext(agentContext, characterFieldsOff);
   const personaFieldSettings = await loadPersonaStatsFieldSettings(agentsStore);
-  agentContext.personaPoolsLive =
-    isChatAgentsEnabled(chatMeta) &&
-    activeTrackerTypes.has("persona-stats") &&
-    personaFieldSettings.fieldsOn.includes("pools") &&
-    snapshotHasPersonaPools(agentContext.gameState);
-  agentContext.liveCharacterPoolKeys =
-    isChatAgentsEnabled(chatMeta) &&
-    activeTrackerTypes.has("character-tracker") &&
-    !characterFieldsOff.includes("stats")
-      ? liveTrackedCharacterPoolKeys(agentContext.gameState)
-      : new Set<string>();
+  const livePools = await resolveLivePromptPools({
+    agentsEnabled: isChatAgentsEnabled(chatMeta),
+    activeAgentIds: activeTrackerTypes,
+    personaFieldSettings,
+    characterFieldsOff,
+    readSnapshot: () => agentContext.gameState,
+  });
+  agentContext.personaPoolsLive = livePools.personaPoolsLive;
+  agentContext.liveCharacterPoolKeys = livePools.liveCharacterPoolKeys;
   omitPersonaStatsFieldsFromAgentContext(agentContext, personaFieldSettings);
   const beholderConfig =
     readsTrackerState && chatMode === "roleplay" && activeTrackerTypes.has("beholder")

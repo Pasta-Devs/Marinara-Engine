@@ -419,6 +419,32 @@ export function characterHasLivePools(keys: ReadonlySet<string> | undefined, id:
     : keys.has(`name:${trackerCharacterNameKey({ name })}`);
 }
 
+/**
+ * Which card pool values a prompt leaves out because a tracker sends them live (#10479, #10480): the persona's while
+ * Persona Stats is active with RPG pools on and the snapshot holds its own pool list, and each character's that the
+ * snapshot tracks while the Character Tracker is active with Stats on. Every prompt route asks here, so the narrator,
+ * Peek and the agents agree. The snapshot is read only when a gate passes.
+ */
+export async function resolveLivePromptPools(args: {
+  agentsEnabled: boolean;
+  activeAgentIds: Iterable<string>;
+  personaFieldSettings: PersonaStatsFieldSettings;
+  characterFieldsOff: readonly string[];
+  readSnapshot: () => Promise<unknown> | unknown;
+}): Promise<{ personaPoolsLive: boolean; liveCharacterPoolKeys: Set<string> }> {
+  const active = new Set(args.activeAgentIds);
+  const personaGate =
+    args.agentsEnabled && active.has("persona-stats") && args.personaFieldSettings.fieldsOn.includes("pools");
+  const characterGate =
+    args.agentsEnabled && active.has("character-tracker") && !args.characterFieldsOff.includes("stats");
+  if (!personaGate && !characterGate) return { personaPoolsLive: false, liveCharacterPoolKeys: new Set() };
+  const snapshot = await args.readSnapshot();
+  return {
+    personaPoolsLive: personaGate && snapshotHasPersonaPools(snapshot),
+    liveCharacterPoolKeys: characterGate ? liveTrackedCharacterPoolKeys(snapshot) : new Set(),
+  };
+}
+
 /** Copy only the state being sent, keeping switched-off values in storage. */
 export function omitPersonaStatsFields(
   state: unknown,
@@ -444,7 +470,6 @@ export function omitPersonaStatsFields(
   ] as const) {
     if (settings.fieldsOff.includes(field)) delete playerStats[key];
   }
-  if (settings.fieldsOff.includes("stats")) delete playerStats.stats;
   if (
     seedCustomFields &&
     settings.fieldsOn.includes("customFields") &&

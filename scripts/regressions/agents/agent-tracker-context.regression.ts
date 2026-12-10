@@ -228,7 +228,13 @@ const cases: RegressionCase[] = [
           presentCharacters: [{ characterId: "mira", name: "Mira", stats: [] }],
         }),
       });
-      const lore = buildLoreBlock(context);
+      const characterSections = new Set(["characters"] as const);
+      const lore = buildLoreBlock(context, undefined, characterSections);
+      // An agent whose own game state leaves out the characters (World State) keeps the card values.
+      assert.equal(
+        (buildLoreBlock(context, undefined, new Set(["scene"] as const)).match(/HP: 100\/100/gu) ?? []).length,
+        2,
+      );
       assert.match(lore, /name="Mira">[\s\S]*?Configured RPG pools: HP \(max 100\)/u);
       assert.match(lore, /name="Lin">[\s\S]*?Configured RPG pools: HP: 100\/100/u);
       assert.equal((lore.match(/HP: 100\/100/gu) ?? []).length, 1);
@@ -254,7 +260,8 @@ const cases: RegressionCase[] = [
       const original = {
         personaStats: [pool],
         personaPools: [pool],
-        playerStats: { status: "SECRET_STATUS", personaOutfit: "Cloak" },
+        // Game Mode's legacy sheet is not a Persona Stats field: switching the bars off must not hide it.
+        playerStats: { status: "SECRET_STATUS", personaOutfit: "Cloak", stats: [{ name: "Grit", value: 3, max: 5 }] },
       };
       const context = makeRegressionAgentContext({
         persona: {
@@ -274,6 +281,7 @@ const cases: RegressionCase[] = [
       });
       omitPersonaStatsFieldsFromAgentContext(context, settings);
       assert.equal(original.playerStats.status, "SECRET_STATUS");
+      assert.deepEqual(context.gameState?.playerStats?.stats, [{ name: "Grit", value: 3, max: 5 }]);
       assert.equal(context.gameState?.personaStats, undefined);
       assert.equal(context.gameState?.playerStats?.status, undefined);
       assert.deepEqual(context.gameState?.playerStats?.personaCustomFields, [{ name: "Title", value: "" }]);
@@ -286,9 +294,14 @@ const cases: RegressionCase[] = [
       assert.equal(state.playerStats.personaOutfit, "Cloak");
       assert.deepEqual(state.personaPools, [pool]);
       assert.deepEqual(state.playerStats.personaCustomFields, [{ name: "Title", value: "" }]);
-      assert.match(buildLoreBlock(context), /MP \(max 350\)/u);
-      assert.doesNotMatch(buildLoreBlock(context), /MP: 300\/350/u);
-      assert.match(buildLoreBlock(context), /INT: 12/u);
+      // Persona Stats reads the persona section, so its own lore lists the pool without the card value.
+      assert.match(requestText(capture.calls), /MP \(max 350\)/u);
+      assert.doesNotMatch(requestText(capture.calls), /MP: 300\/350/u);
+      const personaSections = new Set(["persona"] as const);
+      assert.match(buildLoreBlock(context, undefined, personaSections), /MP \(max 350\)/u);
+      assert.doesNotMatch(buildLoreBlock(context, undefined, personaSections), /MP: 300\/350/u);
+      assert.match(buildLoreBlock(context, undefined, personaSections), /INT: 12/u);
+      assert.match(buildLoreBlock(context, undefined, new Set(["scene"] as const)), /MP: 300\/350/u);
       assert.match(buildLoreBlock(context, { trackerData: false, persona: true } as any), /MP: 300\/350/u);
       context.personaPoolsLive = false;
       assert.match(buildLoreBlock(context), /MP: 300\/350/u);

@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { resolveChatPersonaCandidate, type ChatMLMessage, nameToXmlTag } from "../../../packages/shared/src/index.js";
+import {
+  resolveChatPersonaCandidate,
+  resolvePersonaStatsFieldSettings,
+  type ChatMLMessage,
+  nameToXmlTag,
+} from "../../../packages/shared/src/index.js";
 import {
   prefixGroupIndividualHistorySpeakers,
   readPersonaSnapshotName,
@@ -10,6 +15,7 @@ import { injectIdentityFallbackMessages } from "../../../packages/server/src/ser
 import {
   liveTrackedCharacterPoolKeys,
   loadCharacterTrackerFieldsOff,
+  resolveLivePromptPools,
 } from "../../../packages/server/src/services/agents/agent-tracker-context.js";
 import { expandMarker } from "../../../packages/server/src/services/prompt/marker-expander.js";
 import {
@@ -108,11 +114,50 @@ const cases: RegressionCase[] = [
           const off = await loadCharacterTrackerFieldsOff({
             getByType: async () => ({ settings: { characterFieldsOff: fieldsOff } }),
           });
-          const keys =
-            enabled && active && !off.includes("stats") ? liveTrackedCharacterPoolKeys(snapshot) : new Set<string>();
-          assert.equal(await render(keys), legacy);
+          const { liveCharacterPoolKeys } = await resolveLivePromptPools({
+            agentsEnabled: enabled,
+            activeAgentIds: active ? ["character-tracker"] : [],
+            personaFieldSettings: resolvePersonaStatsFieldSettings({ personaFieldsOn: ["pools"] }),
+            characterFieldsOff: off,
+            readSnapshot: () => snapshot,
+          });
+          assert.equal(await render(liveCharacterPoolKeys), legacy);
         }
       }
+    },
+  },
+  {
+    name: "live prompt pools need the agent on, active, its field on and live values in the snapshot",
+    async run() {
+      const snapshot = {
+        personaPools: [{ name: "MP", value: 120, max: 350 }],
+        presentCharacters: [{ characterId: "mira", name: "Mira", stats: [{ name: "HP", value: 80, max: 100 }] }],
+      };
+      const on = {
+        agentsEnabled: true,
+        activeAgentIds: ["persona-stats", "character-tracker"],
+        personaFieldSettings: resolvePersonaStatsFieldSettings({ personaFieldsOn: ["pools"] }),
+        characterFieldsOff: [] as string[],
+        readSnapshot: () => snapshot,
+      };
+      const live = await resolveLivePromptPools(on);
+      assert.equal(live.personaPoolsLive, true);
+      assert.ok(live.liveCharacterPoolKeys.size > 0);
+      for (const [label, change, persona, characters] of [
+        ["agents off", { agentsEnabled: false }, false, false],
+        ["persona inactive", { activeAgentIds: ["character-tracker"] }, false, true],
+        ["tracker inactive", { activeAgentIds: ["persona-stats"] }, true, false],
+        ["pools off", { personaFieldSettings: resolvePersonaStatsFieldSettings({}) }, false, true],
+        ["stats off", { characterFieldsOff: ["stats"] }, true, false],
+        ["no live values", { readSnapshot: () => ({ presentCharacters: [] }) }, false, false],
+      ] as const) {
+        const result = await resolveLivePromptPools({ ...on, ...change });
+        assert.equal(result.personaPoolsLive, persona, label);
+        assert.equal(result.liveCharacterPoolKeys.size > 0, characters, label);
+      }
+      let reads = 0;
+      await resolveLivePromptPools({ ...on, agentsEnabled: false, readSnapshot: () => (reads++, snapshot) });
+      assert.equal(reads, 0, "the snapshot is read only when a gate passes");
     },
   },
   {

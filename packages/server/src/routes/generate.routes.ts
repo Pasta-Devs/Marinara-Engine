@@ -1151,8 +1151,7 @@ import {
   loadPersonaStatsFieldSettings,
   omitPersonaStatsFieldsFromAgentContext,
   omitCharacterTrackerFieldsFromAgentContext,
-  snapshotHasPersonaPools,
-  liveTrackedCharacterPoolKeys,
+  resolveLivePromptPools,
 } from "../services/agents/agent-tracker-context.js";
 import { loadPriorBeholderState } from "../services/agents/beholder-state.js";
 import { gameGmPromptDecisionTexts, injectGameGmPromptRuntime } from "../services/generation/game-gm-prompt-runtime.js";
@@ -2753,17 +2752,13 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           .map((agent) => agent.type as string),
       );
       const chatActiveAgentIds = rawChatActiveAgentIds.filter((agentId) => !deletedBuiltInAgentTypes.has(agentId));
-      const personaPoolsLive =
-        chatEnableAgents &&
-        chatActiveAgentIds.includes("persona-stats") &&
-        personaFieldSettings.fieldsOn.includes("pools") &&
-        snapshotHasPersonaPools(await rawSelectedGameStateSnapshotPromise);
-      const liveCharacterPoolKeys =
-        chatEnableAgents &&
-        chatActiveAgentIds.includes("character-tracker") &&
-        !(await loadCharacterTrackerFieldsOff(agentsStore)).includes("stats")
-          ? liveTrackedCharacterPoolKeys(await rawSelectedGameStateSnapshotPromise)
-          : new Set<string>();
+      const { personaPoolsLive, liveCharacterPoolKeys } = await resolveLivePromptPools({
+        agentsEnabled: chatEnableAgents,
+        activeAgentIds: chatActiveAgentIds,
+        personaFieldSettings,
+        characterFieldsOff: await loadCharacterTrackerFieldsOff(agentsStore),
+        readSnapshot: () => rawSelectedGameStateSnapshotPromise,
+      });
       const agentPromptTemplateSelections = normalizeAgentPromptTemplateSelectionMap(chatMeta.agentPromptTemplateIds);
       const hasPerChatAgentList = chatActiveAgentIds.length > 0;
       const perChatAgentSet = new Set(chatActiveAgentIds);
