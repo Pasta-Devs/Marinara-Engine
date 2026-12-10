@@ -94,7 +94,7 @@ test("phones dock Chat Settings and World State in the top bar; desktop keeps th
     await expect
       .poll(async () => {
         const lefts = await Promise.all(order.map(async (button) => (await button.boundingBox())?.x ?? -1));
-        return lefts.every((left, index) => left >= 0 && (index === 0 || left > lefts[index - 1]));
+        return lefts.every((left, index) => left >= 0 && left > (lefts[index - 1] ?? -1));
       })
       .toBe(true);
     await page.screenshot({ path: testInfo.outputPath("docked.png") });
