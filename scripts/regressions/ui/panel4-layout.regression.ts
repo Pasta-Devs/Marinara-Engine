@@ -171,10 +171,11 @@ assert.match(
 for (const file of [
   "components/panels/settings/ProfileImportChoices.tsx",
   "components/panels/settings/ThemeImportPreview.tsx",
-  "features/chat-settings/sections/ChatThemeSection.tsx",
 ]) {
   assert.match(source(file), /mari-checkbox/u, file);
 }
+// Chat settings > Theme's "every chat with this character" saves at once, so it is a switch (QC panel 7, p2-13).
+assert.match(source("features/chat-settings/sections/ChatThemeSection.tsx"), /<SettingsSwitch/u);
 assert.match(css, /\.ov-switch \{[^}]*width: 2\.25rem;/u);
 assert.match(css, /\[data-ov-settings-sections\] \.omnibar-settings-menu__segmented \{/u);
 assert.match(source("components/ui/DraftNumberInput.tsx"), /data-number-field=""/u);
