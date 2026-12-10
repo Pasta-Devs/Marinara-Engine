@@ -122,7 +122,7 @@ The **Backgrounds** section holds the **Chat Background** picker and **Backgroun
 
 ## Roleplay button
 
-**World State in the top bar** (off by default, in the **Tracker Panel** card) moves the **World State** button into the top bar on a phone, right after **Home**, instead of over the chat. Tap it to open World State and tap it again to close it. Computers and tablets are unchanged.
+**World State in the top bar** (off by default, in the **Tracker Panel** card) moves the **World State** button into the middle of the top bar on a phone, instead of over the chat. On the narrowest phones it sits beside **Home** instead, so its temperature keeps some room. Tap it to open World State and tap it again to close it. Computers and tablets are unchanged.
 
 **Tracker Panel** styles the Roleplay tracker side panel. See [Roleplay HUD and Trackers](../roleplay/hud-and-trackers.md).
 
