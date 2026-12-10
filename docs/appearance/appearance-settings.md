@@ -66,6 +66,7 @@ If your device asks for reduced motion, both animations are skipped.
 - **Show Dice Rolls as Text** (off by default) shows each dice roll as a short line of text with the dice, their results and the total, instead of animated dice. Rolls still happen, and the model and the game still get their results. It applies in every chat mode, including the dice inside skill checks.
 - **Desktop sidebar width** sets the width of the sidebar on a computer, from 280 to 480 px. **Chats** and the panels, such as **Characters** and **Settings**, all open in this one sidebar. **Reset width** sets it back to 320 px. You can also drag the sidebar's inner edge. Phones and tablets keep their full-screen panels.
 - **Sidebar side** docks the sidebar on the **Right** (the default) or the **Left** of the window. With **Left**, the top bar mirrors: **Chats** and the panel buttons move to the left, and **Home** moves to the right. Phones and tablets mirror the top bar too: on an upright phone, the **More** button moves to the left and its menu opens from there. Their panels still open full screen.
+- **Chat Settings in the top bar** (off by default) moves the **Chat Settings** button into the top bar on a phone or narrow window (under 768 pixels wide), next to the **More** button, instead of floating over the chat. It works in every chat mode. Wider windows keep the floating button.
 
 ### Chat widget style
 
@@ -120,6 +121,8 @@ The **Backgrounds** section holds the **Chat Background** picker and **Backgroun
 - **Conversation Theme** sets a two-color gradient behind every Conversation chat. The **Dark** and **Light** tabs each keep their own gradient. This is a device-wide default, not a per-chat setting.
 
 ## Roleplay button
+
+**World State in the top bar** (off by default, in the **Tracker Panel** card) moves the **World State** button into the top bar on a phone or narrow window (under 768 pixels wide), centred where there is room, instead of over the chat. Tap it to open World State and tap it again to close it. Wider windows are unchanged.
 
 **Tracker Panel** styles the Roleplay tracker side panel. See [Roleplay HUD and Trackers](../roleplay/hud-and-trackers.md).
 

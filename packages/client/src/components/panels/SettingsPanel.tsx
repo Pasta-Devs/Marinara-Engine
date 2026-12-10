@@ -1212,6 +1212,8 @@ function TrackerPanelAppearanceDrawer() {
   const trackerPanelHideHudWidgets = useUIStore((state) => state.trackerPanelHideHudWidgets);
   const setTrackerPanelHideHudWidgets = useUIStore((state) => state.setTrackerPanelHideHudWidgets);
   const trackerPanelUseExpressionSprites = useUIStore((state) => state.trackerPanelUseExpressionSprites);
+  const worldStateInTopBar = useUIStore((state) => state.worldStateInTopBar);
+  const setWorldStateInTopBar = useUIStore((state) => state.setWorldStateInTopBar);
   const setTrackerPanelUseExpressionSprites = useUIStore((state) => state.setTrackerPanelUseExpressionSprites);
   const trackerPanelThoughtBubbleDisplay = useUIStore((state) => state.trackerPanelThoughtBubbleDisplay);
   const setTrackerPanelThoughtBubbleDisplay = useUIStore((state) => state.setTrackerPanelThoughtBubbleDisplay);
@@ -1256,6 +1258,17 @@ function TrackerPanelAppearanceDrawer() {
           onChange={setTrackerPanelEnabled}
           ariaLabel={trackerPanelEnabled ? "Disable Tracker Panel" : "Enable Tracker Panel"}
           className="p-0 hover:bg-transparent"
+        />
+      </div>
+
+      {/* Phones only, where the Tracker Panel never shows, so it stays outside the fieldset the switch disables. */}
+      <div className="border-t border-[var(--border)] px-3 py-1">
+        <ToggleSetting
+          anchorId={getSettingsControlAnchorId("world-state-in-top-bar")}
+          label={localizeUi("settings.appearance.worldStateInTopBar")}
+          help={localizeUi("settings.appearance.worldStateInTopBarHelp")}
+          checked={worldStateInTopBar}
+          onChange={setWorldStateInTopBar}
         />
       </div>
 
@@ -3422,6 +3435,8 @@ function AppearanceSettings({ group = "app" }: { group?: AppearanceGroup }) {
   const setCompactAppHeader = useUIStore((s) => s.setCompactAppHeader);
   const fullWidthTopBar = useUIStore((s) => s.fullWidthTopBar);
   const setFullWidthTopBar = useUIStore((s) => s.setFullWidthTopBar);
+  const chatSettingsInTopBar = useUIStore((s) => s.chatSettingsInTopBar);
+  const setChatSettingsInTopBar = useUIStore((s) => s.setChatSettingsInTopBar);
   const theme = useUIStore((s) => s.theme);
   const setTheme = useUIStore((s) => s.setTheme);
   const sharedSidebarWidth = useUIStore(selectSharedSidebarWidth);
@@ -3884,6 +3899,13 @@ function AppearanceSettings({ group = "app" }: { group?: AppearanceGroup }) {
                 help={localizeUi("settings.appearance.fullWidthTopBarHelp")}
                 checked={fullWidthTopBar}
                 onChange={setFullWidthTopBar}
+              />
+              <ToggleSetting
+                anchorId={getSettingsControlAnchorId("chat-settings-in-top-bar")}
+                label={localizeUi("settings.appearance.chatSettingsInTopBar")}
+                help={localizeUi("settings.appearance.chatSettingsInTopBarHelp")}
+                checked={chatSettingsInTopBar}
+                onChange={setChatSettingsInTopBar}
               />
               <div id={getSettingsControlAnchorId("visual-theme")} className="flex scroll-mt-3 flex-col gap-2">
                 <div className="flex items-center gap-1.5">

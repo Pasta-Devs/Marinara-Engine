@@ -994,6 +994,19 @@
     white-space: nowrap;
   }
 
+  /* The same pill docked in the phone top bar (TopBarDock): it never outgrows its slot, so its summary
+     shrinks and the temperature truncates. The banner clips, not the pill, so the border paint stays. */
+  .mari-window-bubble--docked {
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .mari-window-bubble--docked .mari-window-bubble__banner {
+    flex-shrink: 1;
+    min-width: 0;
+    overflow: hidden;
+  }
+
   /* Touch gets a 44px tap area around every bubble, centred on it, without changing its look. */
   @media (pointer: coarse) {
     .mari-window-bubble::before {
@@ -7972,6 +7985,70 @@ strong {
 
   .mari-topbar-left-controls .mari-topbar-action {
     order: 1;
+  }
+
+  /* Docked chat buttons (TopBarDock). World State's pill: on the smallest phones it takes the room between
+     Home and Chat Settings, so a long temperature keeps a few words. */
+  [data-component="TopBar.Dock.center"] {
+    order: 1;
+    flex: 1 1 0;
+    min-width: 0;
+    padding-inline: 0.25rem;
+  }
+
+  /* From 360px it sits in the bar's true middle instead. The slot spans the bar minus the widest side's
+     buttons on both sides (the compact header's 44px logo and Professor, or Chat Settings and the menu),
+     so the pill centres on the screen and never runs under them. Below 360px that would leave the
+     temperature no room at all. From 640px the panel buttons show again (they hide only below 640px
+     without the compact header), so the pill goes back into the bar's flow beside them. */
+  @media (min-width: 360px) and (max-width: 639px) {
+    [data-component="TopBar.Dock.center"] {
+      position: absolute;
+      inset-block: 0;
+      inset-inline: max(6rem, 100px);
+      justify-content: center;
+      padding-inline: 0;
+      pointer-events: none;
+    }
+
+    [data-component="TopBar.Dock.center"] > * {
+      pointer-events: auto;
+    }
+  }
+
+  [data-component="TopBar.Dock.actions"] {
+    order: 10;
+    min-width: 0;
+    margin-inline-start: auto;
+  }
+
+  /* A mirrored bar (sidebar on the left) has the menu on the left, so Chat Settings hugs it from there. */
+  .mari-topbar[data-sidebar-side="left"] [data-component="TopBar.Dock.actions"] {
+    margin-inline-start: 0;
+    margin-inline-end: auto;
+  }
+
+  /* The menu button keeps itself at the bar's end with an auto margin; next to docked Chat Settings that
+     margin moves to the slot, or the two would split the free space and Chat Settings would float mid-bar. */
+  [data-component="TopBar.Dock.actions"]:not(:empty) + [data-topbar-more] {
+    margin-inline: 0 !important;
+  }
+
+  /* The compact header makes the panel group a real flex box that the mirrored bar does not reverse, so
+     Chat Settings moves after the menu there to stay on its inner side. */
+  .mari-topbar[data-compact-app-header][data-sidebar-side="left"] [data-component="TopBar.Dock.actions"] {
+    order: 11;
+  }
+
+  /* With a docked button, the bar's buttons drop from 3.5rem to the 44 px touch minimum (UX-16) and the
+     gap narrows, so Chat Settings sits close to the menu and World State gets the room in between. */
+  .mari-topbar:has([data-component^="TopBar.Dock."]:not(:empty)) {
+    column-gap: 0.125rem;
+  }
+
+  .mari-topbar:has([data-component^="TopBar.Dock."]:not(:empty)) .mari-topbar-action {
+    flex: 0 0 auto;
+    width: 2.6rem !important;
   }
 
   .mari-topbar-action[data-topbar-hover-key="chats"] {

@@ -17,7 +17,7 @@ If it did not work: with no tracker agents on, the HUD shows no widgets. Check t
 
 ## Where the HUD appears
 
-On a phone, the trackers are the movable **World State** and **Player & Tracker** buttons. Tap one to open its panel, and **X** to close it. Once World State has details, its button shows a small banner with the location, day, time, weather and temperature. Drag the buttons anywhere. Your chat remembers where you put them. They follow your **Chat widget style** in **Settings → Appearance → App**.
+On a phone, the trackers are the movable **World State** and **Player & Tracker** buttons. Tap one to open its panel, and **X** to close it. Once World State has details, its button shows a small banner with the location, day, time, weather and temperature. Drag a floating button anywhere, and your chat remembers where you put it. They follow your **Chat widget style** in **Settings → Appearance → App**. To keep World State off the chat, turn on **World State in the top bar** in the **Tracker Panel** card under **Settings → Appearance → Roleplay**: its button then sits in the top bar and can't be dragged.
 
 On a computer, the same trackers appear in one of two places:
 
