@@ -71,8 +71,14 @@ try {
     )?.description,
     manifest.description,
   );
-  const searched = await mari.executeAction({ action: "agent.search", query: "persona" });
-  assert.equal((searched.output as Array<{ description: string }>)[0]?.description, manifest.description);
+  const searched = await mari.executeAction({ action: "agent.search", query: "outfit" });
+  assert.equal(
+    (searched.output as Array<{ description: string }>)[0]?.description,
+    manifest.description,
+    "search matches the manifest description, not the stale stored one",
+  );
+  const staleSearch = await mari.executeAction({ action: "agent.search", query: "stale" });
+  assert.equal((staleSearch.output as unknown[]).length, 0, "the stale stored text no longer matches");
   const descriptionOnly = await mari.executeAction({
     action: "agent.update",
     agentId: created.id,
@@ -91,6 +97,18 @@ try {
   assert.equal(afterMari.description, "stale", "Mari's patch carried no description");
   assert.equal(parseAgentSettingsRecord(afterMari.settings).author, manifest.author);
   assert.equal(parseAgentSettingsRecord(afterMari.settings).contextSize, 4);
+
+  // A built-in that Mari turns into a custom type keeps the description she wrote.
+  const retyped = await mari.executeAction({
+    action: "agent.update",
+    agentId: created.id,
+    data: { type: "my-persona-copy", description: "My own words" },
+    apply: true,
+  });
+  assert.equal(retyped.ok, true);
+  const retypedRow = (await db.select().from(agentConfigs)).find((row) => row.id === created.id)!;
+  assert.equal(retypedRow.type, "my-persona-copy");
+  assert.equal(retypedRow.description, "My own words");
 
   // Custom Agents keep both fields editable.
   const custom = await storage.create({

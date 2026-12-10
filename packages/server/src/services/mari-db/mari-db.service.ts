@@ -6540,13 +6540,15 @@ export class MariDbService {
       case "search": {
         const query = requiredString(args, ["query", "search"], "agent search query").toLowerCase();
         const limit = normalizeLimit(firstNumber(args, ["limit"]), 50, 1000);
+        // Overlay a built-in's manifest description first, so the search matches what it shows.
         const rows = (await this.rawRows("agent_configs"))
-          .filter((row) => matchesSearchQuery(row, query))
-          .slice(0, limit)
           .map((row) => {
             const manifest = BUILT_IN_AGENT_MANIFESTS.find((agent) => agent.id === row.type);
-            return summarizeAgentConfigRow(manifest ? { ...row, description: manifest.description } : row);
-          });
+            return manifest ? { ...row, description: manifest.description } : row;
+          })
+          .filter((row) => matchesSearchQuery(row, query))
+          .slice(0, limit)
+          .map(summarizeAgentConfigRow);
         return { ok: true, mode: "read", command: context.command, output: rows };
       }
       case "catalog.get": {
@@ -6646,7 +6648,8 @@ export class MariDbService {
         const data = normalizeAgentActionData(requested, parseRow("agent_configs", existing));
         delete data.id;
         // A built-in's description and author come from its package (#10500): propose neither.
-        const builtInManifest = BUILT_IN_AGENT_MANIFESTS.find((agent) => agent.id === existing.type);
+        // The type the row ends up with decides: a built-in turned into a custom type keeps what Mari wrote.
+        const builtInManifest = BUILT_IN_AGENT_MANIFESTS.find((agent) => agent.id === data.type);
         if (builtInManifest) {
           const requestedKeys = Object.keys(requested);
           const onlyDescription = requestedKeys.length > 0 && requestedKeys.every((key) => key === "description");

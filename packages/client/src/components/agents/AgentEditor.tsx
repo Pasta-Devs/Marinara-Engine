@@ -677,6 +677,9 @@ function createBlankPromptOption(existingOptions: AgentPromptTemplateOption[]): 
   };
 }
 
+/** A built-in's description comes from its package: a held Mari edit to it waits for her chat's Accept, not here. */
+const BUILT_IN_READ_ONLY_MARI_FIELDS: ReadonlySet<string> = new Set(["description"]);
+
 function normalizeAuthor(value: unknown, fallback: string): string {
   const author = typeof value === "string" ? value.trim() : "";
   return author || fallback;
@@ -804,14 +807,19 @@ export function AgentEditor() {
   }, [agentDetailId, agentConfigs]);
 
   const { data: capabilityAgents } = useCapabilityAgentRegistry();
-  // Find built-in meta (null for custom agents). Mari opens a saved config by its id, so match its type too, and
-  // follow the registry so a package update shows its new description while the editor stays open (#10500).
+  const capabilityAgentsLoaded = capabilityAgents !== undefined;
+  // Find built-in meta (null for custom agents). Mari opens a saved config by its id, so match its type too.
+  // It changes only when the registry first loads: a later refresh must not rerun the populate effect and
+  // drop unsaved edits (#10500).
   const dbConfigType = dbConfig?.type;
   const builtIn = useMemo(
     () => BUILT_IN_AGENTS.find((a) => a.id === (dbConfigType ?? agentDetailId)) ?? null,
-    // capabilityAgents changes whenever the registry is replaced.
-    [agentDetailId, dbConfigType, capabilityAgents],
+    // capabilityAgentsLoaded: the registry is mutable module state, filled by that query.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [agentDetailId, dbConfigType, capabilityAgentsLoaded],
   );
+  // The read-only description and author follow the live registry, so a package update shows at once.
+  const liveBuiltIn = builtIn ? (BUILT_IN_AGENTS.find((a) => a.id === builtIn.id) ?? builtIn) : null;
 
   // Custom agent = DB entry with no matching built-in
   const isCustomAgent = !builtIn && !!dbConfig;
@@ -1422,12 +1430,14 @@ export function AgentEditor() {
 
   // Default prompt for this agent type. Music DJ has a separate built-in prompt per
   // provider, so show the service-specific prompt when that provider is selected.
+  // Mari opens a saved config by its id: look the prompt up by the built-in's type, not that id.
+  const defaultPromptType = builtIn?.id ?? agentDetailId;
   const defaultPrompt = useMemo(
     () =>
-      agentDetailId
-        ? getDefaultAgentPrompt(musicDjCustomMode ? "local-music" : musicDjYoutubeMode ? "youtube" : agentDetailId)
+      defaultPromptType
+        ? getDefaultAgentPrompt(musicDjCustomMode ? "local-music" : musicDjYoutubeMode ? "youtube" : defaultPromptType)
         : "",
-    [agentDetailId, musicDjCustomMode, musicDjYoutubeMode],
+    [defaultPromptType, musicDjCustomMode, musicDjYoutubeMode],
   );
 
   // Lorebook Keeper agent — run interval setting
@@ -2331,6 +2341,7 @@ export function AgentEditor() {
   }, [agentRecordId]);
   const mariReview = useMariFieldReview({
     entityId: agentRecordId,
+    readOnlyFields: builtIn ? BUILT_IN_READ_ONLY_MARI_FIELDS : undefined,
     current: mariFieldText,
     touched: (fieldId) => {
       if (!dirty || !dbConfig) return false;
@@ -2814,7 +2825,7 @@ export function AgentEditor() {
                       {localizeUi("chat.settings.inlineEditor.fields.description")}
                     </span>
                     <p className="rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm text-[var(--muted-foreground)] ring-1 ring-[var(--border)] leading-relaxed">
-                      {builtIn.description}
+                      {liveBuiltIn?.description}
                     </p>
                   </div>
                   <div className="flex min-w-0 flex-col gap-1.5">
@@ -2822,7 +2833,7 @@ export function AgentEditor() {
                       {localizeUi("ui.agents.agenteditor.author")}
                     </span>
                     <p className="rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm text-[var(--muted-foreground)] ring-1 ring-[var(--border)]">
-                      {builtIn.author ?? DEFAULT_AGENT_AUTHOR}
+                      {liveBuiltIn?.author ?? DEFAULT_AGENT_AUTHOR}
                     </p>
                   </div>
                 </>
