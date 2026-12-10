@@ -4,6 +4,8 @@ Marinara answers to keys on a computer and to swipes and pulls on a phone or tab
 
 On a Mac, <kbd>Ctrl</kbd> in this guide means <kbd>⌘</kbd> and <kbd>Alt</kbd> means <kbd>⌥</kbd> (Option), unless a line says otherwise. Search (<kbd>⌘</kbd>+<kbd>K</kbd>) and the Professor Mari chat (<kbd>⌘</kbd>+<kbd>J</kbd>) also open with <kbd>Ctrl</kbd> on a Mac or an iPad while you are not typing in a box.
 
+Buttons that have a key name it in their tooltip: Search (<kbd>Ctrl</kbd>+<kbd>K</kbd>), **Ask Professor Mari** on Home (<kbd>Ctrl</kbd>+<kbd>J</kbd>), the open tab's **✕** (<kbd>Alt</kbd>+<kbd>W</kbd>) and **Regenerate** on the newest reply (<kbd>Alt</kbd>+<kbd>R</kbd>).
+
 ## Going back and forward
 
 Marinara remembers the pages you visit, like a web browser does: chats, characters, lorebooks, presets, Library sections, Docs, Professor Mari and Home. You can step back through them and forward again.
