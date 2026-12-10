@@ -41,11 +41,11 @@ export function useTopBarDockHost(slot: TopBarDockSlot, enabled: boolean) {
   return host;
 }
 
-/** A chat button as it looks in the top bar. `wide` lets a banner (World State) set its width. */
+/** A chat button as it looks in the top bar, like the menu button beside it. */
 export const TopBarDockButton = forwardRef<
   HTMLButtonElement,
-  ButtonHTMLAttributes<HTMLButtonElement> & { dock: string; open?: boolean; wide?: boolean; children: ReactNode }
->(function TopBarDockButton({ dock, open = false, wide = false, className, children, ...props }, ref) {
+  ButtonHTMLAttributes<HTMLButtonElement> & { dock: string; open?: boolean; children: ReactNode }
+>(function TopBarDockButton({ dock, open = false, className, children, ...props }, ref) {
   return (
     <button
       ref={ref}
@@ -60,7 +60,6 @@ export const TopBarDockButton = forwardRef<
         open
           ? TOPBAR_ACTIVE_BUTTON_CLASS
           : "text-[var(--muted-foreground)] hover:text-[var(--marinara-chat-chrome-button-text-hover)]",
-        wide && "w-auto min-w-8 max-w-full gap-1 overflow-hidden px-2 [@media(pointer:coarse)]:w-auto",
         className,
       )}
       {...props}

@@ -799,7 +799,10 @@ function CombinedWorldWidget({
       stateEditorSection="world-state"
       title={localizeUi("ui.panels.appearancesettings.worldState")}
       icon={<MapPin size="0.875rem" />}
-      banner={display.hasWorldState && <WorldStateBanner world={world} display={display} />}
+      // In the top bar it is always the full row, so the bar never shows a lone grey pin.
+      banner={
+        (display.hasWorldState || dockHost) && <WorldStateBanner world={world} display={display} full={!!dockHost} />
+      }
       width={288}
       height={400}
       dock={dockHost ? { host: dockHost, name: "world-state" } : undefined}
@@ -836,19 +839,28 @@ function CombinedWorldWidget({
 }
 
 /** World State's banner on its minimized window's button: the miniature, with its values for screen readers. */
-export function WorldStateBanner({ world, display }: { world: WorldTrackerValues; display: WorldTrackerDisplay }) {
+export function WorldStateBanner({
+  world,
+  display,
+  full = false,
+}: {
+  world: WorldTrackerValues;
+  display: WorldTrackerDisplay;
+  /** The top bar's row: every icon even before World State has values, and a temperature that shrinks to fit. */
+  full?: boolean;
+}) {
   const values = [world.location, world.date, world.time, world.weather, world.temperature];
   return (
     <>
       <span aria-hidden="true" className="inline-flex items-center gap-1">
-        <WorldStateMiniature display={display} />
+        <WorldStateMiniature display={display} full={full} />
       </span>
       <span className="sr-only">{values.filter((value) => value.trim()).join(", ")}</span>
     </>
   );
 }
 
-export function WorldStateMiniature({ display }: { display: WorldTrackerDisplay }) {
+export function WorldStateMiniature({ display, full = false }: { display: WorldTrackerDisplay; full?: boolean }) {
   const { t } = useUiTranslation();
   const { world, hasWorldState, dateDisplay, timeDisplay, timeColor, weatherColor, weatherEmoji, temperatureDisplay } =
     display;
@@ -858,7 +870,7 @@ export function WorldStateMiniature({ display }: { display: WorldTrackerDisplay 
   const weather = world.weather.trim();
   const temperature = temperatureDisplay.compactLabel;
   // Each icon's hover text is its value; an empty field keeps the button's own hint.
-  return !hasWorldState ? (
+  return !hasWorldState && !full ? (
     <MapPin size="0.875rem" className="shrink-0 max-md:h-3.5 max-md:w-3.5" />
   ) : (
     <>
@@ -901,14 +913,18 @@ export function WorldStateMiniature({ display }: { display: WorldTrackerDisplay 
       </span>
 
       <span
-        className="inline-flex shrink-0 items-center gap-1"
+        className={cn("inline-flex items-center gap-1", full ? "min-w-0 shrink" : "shrink-0")}
         title={temperature ? t("ui.chat.worldstateminiature.temperature", { value: temperature }) : undefined}
       >
         <WorldThermometerIcon display={temperatureDisplay} variant="solid-bulb" className="h-4 w-[0.625rem] shrink-0" />
         {/* A number shows in the chosen unit; words are cut short so the bar fits a phone. */}
         {temperature && (
           <span
-            className="max-w-16 shrink-0 truncate text-[0.5rem] font-bold leading-normal md:max-w-20 md:text-[0.5625rem]"
+            className={cn(
+              "truncate text-[0.5rem] font-bold leading-normal md:text-[0.5625rem]",
+              "max-w-16 md:max-w-20",
+              full ? "min-w-0 shrink" : "shrink-0",
+            )}
             style={{ color: display.tempColor }}
           >
             {temperature}

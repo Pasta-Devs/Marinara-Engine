@@ -66,7 +66,6 @@ import {
   takeFloatingWindowOpener,
   useFloatingWindowStore,
 } from "../../stores/floating-window.store";
-import { TopBarDockButton } from "../layout/TopBarDock";
 
 export type FloatingWindowCloseReason = "close-button" | "escape" | "outside-pointer";
 
@@ -132,7 +131,7 @@ export interface FloatingWindowProps {
     phoneMenu?: boolean;
     /**
      * Phones: show the launcher in this top bar slot (TopBarDock) instead of as a floating bubble. It stays
-     * there while the sheet is open, pressed, and a tap closes it.
+     * there while the sheet is open, and a tap closes it. It is the same pill as the floating one, without dragging.
      */
     dock?: { host: HTMLElement | null; name: string };
   };
@@ -492,6 +491,7 @@ export function FloatingWindow({
 }: FloatingWindowProps) {
   const { t } = useEngineTranslation();
   const titleId = `mari-window-title-${useId().replace(/:/gu, "")}`;
+  const dockBannerId = `mari-window-dock-banner-${useId().replace(/:/gu, "")}`;
   const rootRef = useRef<HTMLDivElement | null>(null);
   const [poppedOut, setPoppedOut] = useState<{ target: DetachedWindowTarget; host: HTMLElement } | null>(null);
   const poppedOutRef = useRef(poppedOut);
@@ -945,24 +945,38 @@ export function FloatingWindow({
   const dockedLauncher =
     dockHost && minimizable?.dock
       ? createPortal(
-          <TopBarDockButton
+          // WindowBubble's markup and classes, so the bar shows the exact floating pill (theme and all).
+          <button
             ref={bubbleRef}
-            dock={minimizable.dock.name}
-            open={!minimized}
-            wide={!!minimizable.banner}
-            aria-label={minimizable.label}
-            title={minimizable.label}
+            type="button"
+            data-topbar-dock={minimizable.dock.name}
+            // Its press is a tap; a drag that starts here is still the top bar's pull.
+            data-topbar-pull-control=""
             // The outside-press check skips a window's own opener, so a tap here closes it once.
             data-window-opener={id}
+            data-presentation="sheet"
+            data-banner={minimizable.banner ? "true" : undefined}
+            className="mari-window-bubble mari-window-bubble--docked relative isolate"
+            aria-label={minimizable.label}
+            aria-expanded={!minimized}
+            aria-describedby={minimizable.banner ? dockBannerId : undefined}
+            title={minimizable.label}
             onClick={(event) =>
               minimized
                 ? useFloatingWindowStore.getState().openWindow(id, event.currentTarget)
                 : requestClose("close-button")
             }
           >
-            {minimizable.banner || minimizable.icon}
+            <span className="mari-window-bubble__paint pointer-events-none" aria-hidden="true" />
+            {minimizable.banner ? (
+              <span id={dockBannerId} className="mari-window-bubble__banner">
+                {minimizable.banner}
+              </span>
+            ) : (
+              <span className="mari-window-bubble__icon">{minimizable.icon}</span>
+            )}
             {minimizable.bubbleBadge}
-          </TopBarDockButton>,
+          </button>,
           dockHost,
         )
       : null;

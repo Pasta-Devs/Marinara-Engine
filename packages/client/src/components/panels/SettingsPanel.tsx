@@ -1212,6 +1212,8 @@ function TrackerPanelAppearanceDrawer() {
   const trackerPanelHideHudWidgets = useUIStore((state) => state.trackerPanelHideHudWidgets);
   const setTrackerPanelHideHudWidgets = useUIStore((state) => state.setTrackerPanelHideHudWidgets);
   const trackerPanelUseExpressionSprites = useUIStore((state) => state.trackerPanelUseExpressionSprites);
+  const worldStateInTopBar = useUIStore((state) => state.worldStateInTopBar);
+  const setWorldStateInTopBar = useUIStore((state) => state.setWorldStateInTopBar);
   const setTrackerPanelUseExpressionSprites = useUIStore((state) => state.setTrackerPanelUseExpressionSprites);
   const trackerPanelThoughtBubbleDisplay = useUIStore((state) => state.trackerPanelThoughtBubbleDisplay);
   const setTrackerPanelThoughtBubbleDisplay = useUIStore((state) => state.setTrackerPanelThoughtBubbleDisplay);
@@ -1256,6 +1258,17 @@ function TrackerPanelAppearanceDrawer() {
           onChange={setTrackerPanelEnabled}
           ariaLabel={trackerPanelEnabled ? "Disable Tracker Panel" : "Enable Tracker Panel"}
           className="p-0 hover:bg-transparent"
+        />
+      </div>
+
+      {/* Phones only, where the Tracker Panel never shows, so it stays outside the fieldset the switch disables. */}
+      <div className="border-t border-[var(--border)] px-3 py-1">
+        <ToggleSetting
+          anchorId={getSettingsControlAnchorId("world-state-in-top-bar")}
+          label={localizeUi("settings.appearance.worldStateInTopBar")}
+          help={localizeUi("settings.appearance.worldStateInTopBarHelp")}
+          checked={worldStateInTopBar}
+          onChange={setWorldStateInTopBar}
         />
       </div>
 
@@ -3424,8 +3437,6 @@ function AppearanceSettings({ group = "app" }: { group?: AppearanceGroup }) {
   const setFullWidthTopBar = useUIStore((s) => s.setFullWidthTopBar);
   const chatSettingsInTopBar = useUIStore((s) => s.chatSettingsInTopBar);
   const setChatSettingsInTopBar = useUIStore((s) => s.setChatSettingsInTopBar);
-  const worldStateInTopBar = useUIStore((s) => s.worldStateInTopBar);
-  const setWorldStateInTopBar = useUIStore((s) => s.setWorldStateInTopBar);
   const theme = useUIStore((s) => s.theme);
   const setTheme = useUIStore((s) => s.setTheme);
   const sharedSidebarWidth = useUIStore(selectSharedSidebarWidth);
@@ -4821,13 +4832,6 @@ function AppearanceSettings({ group = "app" }: { group?: AppearanceGroup }) {
             {localizeUi("settings.appearance.groups.roleplay")}
           </h2>
           <div id={getSettingsSectionAnchorId("roleplay-tracker")} className="flex scroll-mt-3 flex-col gap-3">
-            <ToggleSetting
-              anchorId={getSettingsControlAnchorId("world-state-in-top-bar")}
-              label={localizeUi("settings.appearance.worldStateInTopBar")}
-              help={localizeUi("settings.appearance.worldStateInTopBarHelp")}
-              checked={worldStateInTopBar}
-              onChange={setWorldStateInTopBar}
-            />
             <TrackerPanelAppearanceDrawer />
           </div>
 

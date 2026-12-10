@@ -98,6 +98,33 @@ test("phones dock Chat Settings and World State in the top bar; desktop keeps th
       })
       .toBe(true);
     await page.screenshot({ path: testInfo.outputPath("docked.png") });
+    // With the compact header (Professor Mari in the bar) the pill still fits between the buttons.
+    await page.evaluate(async () => {
+      const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+      useUIStore.getState().setCompactAppHeader(true);
+    });
+    await expect(page.locator('[data-component="TopBar.Professor"]')).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath("docked-compact.png") });
+    await page.evaluate(async () => {
+      const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+      useUIStore.getState().setSidebarSide("left");
+    });
+    await expect(topBar).toHaveAttribute("data-sidebar-side", "left");
+    await page.screenshot({ path: testInfo.outputPath("docked-mirrored-compact.png") });
+    await page.evaluate(async () => {
+      const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+      useUIStore.getState().setCompactAppHeader(false);
+    });
+    await expect(page.locator('[data-component="TopBar.Professor"]')).toHaveCount(0);
+    await page.screenshot({ path: testInfo.outputPath("docked-mirrored.png") });
+    await page.evaluate(async () => {
+      const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+      useUIStore.getState().setSidebarSide("right");
+    });
+    await page.evaluate(async () => {
+      const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+      useUIStore.getState().setCompactAppHeader(false);
+    });
 
     // Tapping Chat Settings opens and closes its window.
     const dockedSettings = topBar.locator('[data-topbar-dock="chat-settings"]');
@@ -131,15 +158,40 @@ test("phones dock Chat Settings and World State in the top bar; desktop keeps th
       await expect(dockedSettings).toBeVisible();
     }
 
+    // The docked pill is the floating pill: same classes, so the same height and corners.
+    const pillShape = (pill: Locator) =>
+      pill.evaluate((element) => {
+        const style = getComputedStyle(element);
+        return { height: element.getBoundingClientRect().height, radius: style.borderTopLeftRadius };
+      });
+    const dockedShape = await pillShape(dockedWorld);
+
+    // With only Chat Settings docked, it still sits against the menu button instead of drifting left.
+    await page.evaluate(async () => {
+      const module = (await import("/src/stores/ui.store.ts" as string)) as PageUiStoreModule;
+      module.useUIStore.getState().setWorldStateInTopBar(false);
+    });
+    await expect(dockedWorld).toHaveCount(0);
+    await expect
+      .poll(async () => {
+        const settings = (await dockedSettings.boundingBox())!;
+        const more = (await topBar.locator("[data-topbar-more]").boundingBox())!;
+        return Math.round(more.x - (settings.x + settings.width));
+      })
+      .toBeLessThanOrEqual(4);
+    await page.screenshot({ path: testInfo.outputPath("settings-only.png") });
+
     // Turning the settings off puts both back over the chat.
     await page.evaluate(async () => {
       const module = (await import("/src/stores/ui.store.ts" as string)) as PageUiStoreModule;
       module.useUIStore.getState().setChatSettingsInTopBar(false);
-      module.useUIStore.getState().setWorldStateInTopBar(false);
     });
     await expect(topBar.locator("[data-topbar-dock]")).toHaveCount(0);
     await expect(settingsButton).toHaveCount(1);
     await expect(topBar.locator("[data-chat-settings-button]")).toHaveCount(0);
+    const floatingWorld = page.locator('.mari-window-bubble[data-mobile-tracker-window="control:tracker-world"]');
+    await expect(floatingWorld).toBeVisible();
+    expect(await pillShape(floatingWorld)).toEqual(dockedShape);
   } finally {
     await chat.remove();
   }

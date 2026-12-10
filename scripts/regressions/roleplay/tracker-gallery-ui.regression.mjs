@@ -129,7 +129,7 @@ assert.match(
 );
 assert.match(
   roleplayHud,
-  /const hasWorldState =[\s\S]*?getChatToolbarButtonClass\([\s\S]*?hasWorldState \? "w-auto min-w-8 gap-1 px-2" : "group flex-col gap-0 overflow-hidden"[\s\S]*?!hasWorldState \? \([\s\S]*?<MapPin/u,
+  /const hasWorldState =[\s\S]*?getChatToolbarButtonClass\([\s\S]*?hasWorldState \? "w-auto min-w-8 gap-1 px-2" : "group flex-col gap-0 overflow-hidden"[\s\S]*?!hasWorldState && !full \? \([\s\S]*?<MapPin/u,
   "World State must use the shared toolbar treatment and stay compact until it has generated content",
 );
 assert.match(
