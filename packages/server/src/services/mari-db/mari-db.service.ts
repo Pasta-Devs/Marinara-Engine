@@ -615,6 +615,7 @@ const JSON_COLUMNS: Record<string, readonly string[]> = {
     "recentEvents",
     "playerStats",
     "personaStats",
+    "personaPools",
     "manualOverrides",
     "fieldLocks",
   ],

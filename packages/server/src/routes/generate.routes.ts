@@ -27,6 +27,7 @@ import {
   backgroundTimeOfDay,
   AUDIO_MIME_MAP,
   getRoleplaySoundSource,
+  resolvePersonaStatsFieldSettings,
 } from "@marinara-engine/shared";
 import {
   GAME_STARTING_GEAR_TAKEN_KEY,
@@ -605,6 +606,7 @@ import {
   resolveAgentResultType,
   type AgentExecConfig,
 } from "../services/agents/agent-executor.js";
+import { configuredPersonaPools } from "../services/agents/persona-stat-bars.js";
 import { matchCustomAgentActivation } from "./generate/agent-activation.js";
 import { listCharacterSprites } from "../services/game/sprite.service.js";
 import {
@@ -6704,6 +6706,14 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             projectGameSnapshotLocation(start, ownerSpatialProjection),
             projectGameSnapshotLocation(replacedWithEdits, ownerSpatialProjection),
             agentContext.persona?.personaStats?.enabled ? agentContext.persona.personaStats.bars : null,
+            // Pools seed only while a Persona Stats agent tracks them, or an untracked chat would own stale card values.
+            resolvedAgents.some(
+              (agent) =>
+                resolveAgentResultType(agent) === "persona_stats_update" &&
+                resolvePersonaStatsFieldSettings(agent.settings).fieldsOn.includes("pools"),
+            )
+              ? configuredPersonaPools(agentContext.persona?.rpgStats)
+              : null,
           ) as typeof baseGameStateSnapshot;
         };
 
@@ -15016,6 +15026,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             return {
               db: app.db,
               personaStats: agentContext.persona?.personaStats,
+              personaPools: configuredPersonaPools(agentContext.persona?.rpgStats),
               personaWardrobe: personaWardrobeOwner(agentContext.persona),
               canEditTrackers: (trackerResult) =>
                 customAgentCanApplyResult(trackerResult, resolvedAgents, builtInAgentTypes, "edit_trackers"),
@@ -15133,6 +15144,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                       recentEvents: (recentEvents as string[] | undefined) ?? [],
                       playerStats: parseJsonField<PlayerStats | null>(previous?.playerStats, null),
                       personaStats,
+                      personaPools: parseJsonField<any[] | null>(previous?.personaPools, null),
                       fieldLocks: normalizeTrackerFieldLocksForState(lockState?.fieldLocks, lockState),
                       hiddenTrackerFields: lockState?.hiddenTrackerFields,
                     },

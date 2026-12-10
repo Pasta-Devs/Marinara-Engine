@@ -1,5 +1,6 @@
 import { allowsDefaultChatModel } from "../../services/llm/local-context-limit.js";
 import { applyChatModelOverride, readChatModelOverride } from "../../services/generation/connection-resolution.js";
+import { configuredPersonaPools } from "../../services/agents/persona-stat-bars.js";
 import type { FastifyInstance } from "fastify";
 import type { ConversationPresenceSkips } from "./conversation-presence-runtime.js";
 import { randomUUID } from "crypto";
@@ -3607,6 +3608,7 @@ async function applyRetryResultEffects(args: {
   const retryTrackerEffects: TrackerEffectTarget = {
     db: app.db,
     personaStats: agentContext.persona?.personaStats,
+    personaPools: configuredPersonaPools(agentContext.persona?.rpgStats),
     personaWardrobe: personaWardrobeOwner(agentContext.persona),
     canEditTrackers: (trackerResult) => customAgentCanApplyRetryResult(trackerResult, resolvedAgents, "edit_trackers"),
     loadSnapshot: loadRetryTargetGameStateSnapshot,

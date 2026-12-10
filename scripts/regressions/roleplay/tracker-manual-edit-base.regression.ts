@@ -32,6 +32,7 @@ const {
   characterCustomFieldTrackerLockKey,
   characterTrackerLockKey,
   personaStatTrackerLockKey,
+  personaPoolTrackerLockKey,
   questTrackerLockKey,
   worldTrackerLockKey,
 } = await import("../../../packages/shared/dist/index.js");
@@ -627,6 +628,54 @@ try {
       ["Alice", "Corvin"],
       "a ruleset swipe drops the first swipe's NPC",
     );
+  }
+
+  // #10479: pools share the bars' first-reply regeneration and lock remapping.
+  {
+    const mp = { name: "MP", value: 300, max: 350, color: "#3b82f6" };
+    const hp = { name: "HP", value: 80, max: 100, color: "#ef4444" };
+    const spent = { ...mp, value: 125 };
+    for (const locked of [false, true]) {
+      const baseline = regeneratedSwipeTrackerBase(
+        null,
+        { personaPools: [spent, hp], fieldLocks: locked ? { [personaPoolTrackerLockKey(mp, "value", 0)]: true } : {} },
+        null,
+        [mp, hp],
+      )!;
+      assert.deepEqual(baseline.personaPools, [locked ? spent : mp, hp]);
+      const patch = buildLockedPersonaTrackerPatch({
+        stats: undefined,
+        configuredBars: [],
+        pools: { updates: [{ name: "mp", value: 500 }] },
+        configuredPools: [mp, hp],
+        hasPools: true,
+        status: "",
+        snapshot: baseline,
+        lockState: parseGameStateRow(baseline),
+      });
+      assert.deepEqual(JSON.parse(patch.updates.personaPools ?? JSON.stringify(baseline.personaPools)), [
+        locked ? spent : { ...mp, value: 350 },
+        hp,
+      ]);
+    }
+    assert.deepEqual(
+      regeneratedSwipeTrackerBase({ personaPools: "[]" }, { personaPools: "[]" }, null, [mp, hp])!.personaPools,
+      [],
+    );
+    assert.equal(regeneratedSwipeTrackerBase(null, { personaPools: [mp] })!.personaPools, null);
+    const prior = { ...mp, value: 400, max: 500 };
+    const renamed = { ...mp, name: "mp", max: 200 };
+    const originalLocks = { [personaPoolTrackerLockKey(prior, "value", 0)]: true };
+    const hidden = { [personaPoolTrackerLockKey(prior, "max", 0)]: true };
+    const seeded = regeneratedSwipeTrackerBase(
+      null,
+      { personaPools: [prior], fieldLocks: originalLocks, hiddenTrackerFields: hidden },
+      null,
+      [renamed],
+    )!;
+    assert.deepEqual(seeded.personaPools, [{ ...renamed, value: 400, max: 500 }]);
+    assert.deepEqual(seeded.fieldLocks, { [personaPoolTrackerLockKey(renamed, "value", 0)]: true });
+    assert.deepEqual(seeded.hiddenTrackerFields, { [personaPoolTrackerLockKey(renamed, "max", 0)]: true });
   }
 
   // ── #10445: first-reply regeneration initializes bars without resurrecting HUD deletions.

@@ -34,6 +34,8 @@ export interface GameState {
   // ── Persona ──
   /** Persona status bars (Satiety, Energy, etc.) — tracked by persona-stats agent */
   personaStats: CharacterStat[] | null;
+  /** Live RPG pool totals, initialized from the enabled persona card. */
+  personaPools?: CharacterStat[] | null;
 
   /** Whether this snapshot has been committed (user sent a follow-up message). */
   committed?: boolean;

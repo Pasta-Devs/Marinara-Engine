@@ -312,6 +312,21 @@ export function personaStatTrackerLockPrefix(
   return `persona.stats.${namedRowLockRef(statOrIndex, index)}`;
 }
 
+export function personaPoolTrackerLockKey(
+  statOrIndex: Pick<CharacterStat, "name"> | number | null | undefined,
+  field: StatField,
+  index?: number,
+) {
+  return `${personaPoolTrackerLockPrefix(statOrIndex, index)}.${field}`;
+}
+
+export function personaPoolTrackerLockPrefix(
+  statOrIndex: Pick<CharacterStat, "name"> | number | null | undefined,
+  index?: number,
+) {
+  return `persona.pools.${namedRowLockRef(statOrIndex, index)}`;
+}
+
 export function personaStatsTrackerLockPrefix() {
   return "persona.stats";
 }
@@ -1123,13 +1138,14 @@ export interface TrackerFieldLockMergeOptions {
   wholeState?: boolean;
   /** Source row actually consumed for each resulting Persona bar, including appended locked bars. */
   onPersonaStatSource?: (sourceIndex: number, resultIndex: number) => void;
+  onPersonaPoolSource?: (sourceIndex: number, resultIndex: number) => void;
 }
 
 export function applyTrackerFieldLocksToGameStatePatch<T extends Record<string, unknown>>(
   patch: T,
   currentState: GameState | null | undefined,
   fieldLocks: TrackerFieldLocks | null | undefined = currentState?.fieldLocks,
-  { wholeState = false, onPersonaStatSource }: TrackerFieldLockMergeOptions = {},
+  { wholeState = false, onPersonaStatSource, onPersonaPoolSource }: TrackerFieldLockMergeOptions = {},
 ): T {
   const locks = normalizeEffectiveTrackerFieldLocks(fieldLocks, currentState);
   const byPosition = !wholeState;
@@ -1165,16 +1181,21 @@ export function applyTrackerFieldLocksToGameStatePatch<T extends Record<string, 
     );
   }
 
-  if (Array.isArray(next.personaStats)) {
-    next.personaStats = mergeStatsWithLocks(
-      next.personaStats as CharacterStat[],
-      currentState.personaStats,
-      locks,
-      (stat, index, field) => personaStatTrackerLockKey(stat, field, index),
-      byPosition,
-      personaStatComparableName,
-      onPersonaStatSource,
-    );
+  for (const [key, lockKey, onSource] of [
+    ["personaStats", personaStatTrackerLockKey, onPersonaStatSource],
+    ["personaPools", personaPoolTrackerLockKey, onPersonaPoolSource],
+  ] as const) {
+    if (Array.isArray(next[key])) {
+      next[key] = mergeStatsWithLocks(
+        next[key] as CharacterStat[],
+        currentState[key],
+        locks,
+        (stat, index, field) => lockKey(stat, field, index),
+        byPosition,
+        personaStatComparableName,
+        onSource,
+      );
+    }
   }
 
   if (isRecord(next.playerStats)) {

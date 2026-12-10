@@ -1009,6 +1009,7 @@ async function seedNewRoleplayChatTrackerDefaults(
     recentEvents: [],
     playerStats: null,
     personaStats: null,
+    personaPools: null,
     fieldLocks: null,
     hiddenTrackerFields: null,
     committed: false,
@@ -3596,6 +3597,7 @@ export async function chatsRoutes(app: FastifyInstance) {
       recentEvents: parseSnapshotJson(row.recentEvents, []),
       playerStats: parseSnapshotJson(row.playerStats, null),
       personaStats: parseSnapshotJson(row.personaStats, null),
+      personaPools: parseSnapshotJson(row.personaPools, null),
       manualOverrides,
       fieldLocks: parseTrackerFieldLocks(row.fieldLocks),
       hiddenTrackerFields: parseTrackerHiddenFields(row.hiddenTrackerFields),
@@ -3628,6 +3630,7 @@ export async function chatsRoutes(app: FastifyInstance) {
     const presentCharacters = JSON.parse((row.presentCharacters as string) ?? "[]") as Array<Record<string, unknown>>;
     const playerStats = row.playerStats ? JSON.parse(row.playerStats as string) : null;
     const personaStats = row.personaStats ? JSON.parse(row.personaStats as string) : null;
+    const personaPools = row.personaPools ? JSON.parse(row.personaPools as string) : null;
     const storedManualOverrides = row.manualOverrides
       ? (JSON.parse(row.manualOverrides as string) as Record<string, string>)
       : null;
@@ -3703,6 +3706,7 @@ export async function chatsRoutes(app: FastifyInstance) {
       recentEvents: JSON.parse((row.recentEvents as string) ?? "[]"),
       playerStats,
       personaStats,
+      personaPools,
       manualOverrides: storedManualOverrides,
       fieldLocks,
       hiddenTrackerFields,
@@ -3751,6 +3755,7 @@ export async function chatsRoutes(app: FastifyInstance) {
       presentCharacters: any[];
       playerStats: any;
       personaStats: any[];
+      personaPools: any[];
       fieldLocks: Record<string, boolean> | null;
       hiddenTrackerFields: Record<string, boolean> | null;
       rulesetLive: RulesetLiveStates | null;
@@ -3784,6 +3789,7 @@ export async function chatsRoutes(app: FastifyInstance) {
       fields.playerStats = normalizeInventoryTrackerPlayerStats(body.playerStats);
     }
     if (body.personaStats !== undefined) fields.personaStats = body.personaStats as any[];
+    if (body.personaPools !== undefined) fields.personaPools = body.personaPools as any[];
     if (body.fieldLocks !== undefined) fields.fieldLocks = normalizeTrackerFieldLocks(body.fieldLocks);
     if (body.hiddenTrackerFields !== undefined)
       fields.hiddenTrackerFields = normalizeTrackerHiddenFields(body.hiddenTrackerFields);
@@ -3888,6 +3894,7 @@ export async function chatsRoutes(app: FastifyInstance) {
           recentEvents: [],
           playerStats: (fields.playerStats as any) ?? null,
           personaStats: (fields.personaStats as any) ?? null,
+          personaPools: (fields.personaPools as any) ?? null,
           fieldLocks: normalizeTrackerFieldLocks(fields.fieldLocks),
           hiddenTrackerFields: normalizeTrackerHiddenFields(fields.hiddenTrackerFields),
           ...(fields.rulesetLive !== undefined ? { rulesetLive: fields.rulesetLive } : {}),
@@ -6291,6 +6298,7 @@ export async function chatsRoutes(app: FastifyInstance) {
               recentEvents: parseSnapshotJson(snapshot.recentEvents, []),
               playerStats: parseSnapshotJson(snapshot.playerStats, null),
               personaStats: parseSnapshotJson(snapshot.personaStats, null),
+              personaPools: parseSnapshotJson(snapshot.personaPools, null),
               fieldLocks: parseTrackerFieldLocks(snapshot.fieldLocks),
               hiddenTrackerFields: parseTrackerHiddenFields(snapshot.hiddenTrackerFields),
               // A branch is a new chat, so there is no row to inherit from: without this a branched
