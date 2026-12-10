@@ -113,7 +113,11 @@ assert.match(
   /let nextRects = \[\s*\.\.\.new Set\(\[\s*currentStep\.target,/u,
   "each lit target once: the Chats step names sidebar-toggle twice on a phone, and two rings with one key outlived the step",
 );
-assert.match(tour, /root\.inert = true;/u, "the tour is modal");
+// The tour is modal: everything outside its layer goes inert, including a sheet it opens later, and the layer is a
+// top layer that such a sheet leaves live (QC panel 7, p6-01 / p10-01; inertOutside's behaviour is pinned in
+// ui/inert-outside-keep).
+assert.match(tour, /return inertOutsideLive\(layer\);/u, "the tour is modal");
+assert.match(tour, /data-top-layer=\{blocking \? "" : undefined\}/u, "and stays live above the sheets it opens");
 assert.match(tour, /const paused = omnibarOpen \|\|/u, "a chat or Search opened pauses it");
 const en = JSON.parse(client("localization/locales/en.json")) as Record<string, string>;
 assert.doesNotMatch(en["onboarding.overhaul.search.phoneBody"]!, /\{\{mod\}\}/u, "no ⌘+K on a phone");
