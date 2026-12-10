@@ -1489,12 +1489,14 @@ export function SettingsPanel() {
   const [settingsSearch, setSettingsSearch] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   const [focusedSectionId, setFocusedSectionId] = useState<SettingsSectionId | null>(null);
-  const [showAll, setShowAll] = useState(false);
+  const settingsShowAll = useUIStore((s) => s.settingsShowAll);
+  const setShowAll = useUIStore((s) => s.setSettingsShowAll);
   const activePanelRef = useRef<HTMLDivElement | null>(null);
   const searchResultsRef = useRef<HTMLDivElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const activeSection = focusedSectionId ? SETTINGS_SECTION_BY_ID.get(focusedSectionId) : undefined;
   const focusedSection = activeSection?.tab === settingsTab ? activeSection : undefined;
+  const showAll = settingsShowAll && !focusedSection;
   const activeTab = TABS.find((tab) => tab.id === settingsTab)!;
   const activeSections = SETTINGS_SECTIONS.filter((section) => section.tab === settingsTab);
   const searchResults = searchSettings(settingsSearch, localize, t);
@@ -1510,7 +1512,6 @@ export function SettingsPanel() {
   const browseCategory = (tab: SettingsTabId) => {
     setSettingsTab(tab);
     setFocusedSectionId(null);
-    setShowAll(false);
     setSearchOpen(false);
   };
 
@@ -1533,7 +1534,6 @@ export function SettingsPanel() {
       }
       setSettingsTab(section.tab);
       setFocusedSectionId(section.id);
-      setShowAll(false);
       mountedSettingsTabs.add(section.tab);
       window.requestAnimationFrame(() =>
         window.requestAnimationFrame(() => {
@@ -1725,7 +1725,7 @@ export function SettingsPanel() {
       ) : (
         <>
           <div className="mari-settings-view-bar flex shrink-0 items-center gap-2 border-b border-[var(--border)]/60 px-3 py-2">
-            {!showAll && (!browsing || settingsSearch.trim()) && (
+            {!showAll && (settingsSearch.trim() || (focusedSection && !settingsShowAll)) && (
               <button
                 type="button"
                 aria-label={t(
@@ -1733,10 +1733,7 @@ export function SettingsPanel() {
                 )}
                 onClick={() => {
                   if (settingsSearch.trim()) setSearchOpen(true);
-                  else {
-                    setFocusedSectionId(null);
-                    setShowAll(false);
-                  }
+                  else setFocusedSectionId(null);
                   window.requestAnimationFrame(() => {
                     const target = settingsSearch.trim()
                       ? searchInputRef.current
@@ -1819,7 +1816,7 @@ export function SettingsPanel() {
                 ref={active ? activePanelRef : undefined}
                 className="mari-settings-content absolute inset-0 overflow-y-auto p-3"
               >
-                <SettingsFocusContext value={showAll ? null : (focusedSection?.id ?? null)}>
+                <SettingsFocusContext value={focusedSection?.id ?? null}>
                   <Comp />
                 </SettingsFocusContext>
               </div>

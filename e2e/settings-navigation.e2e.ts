@@ -1,19 +1,24 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { SETTINGS_SECTIONS, SETTINGS_TABS } from "../packages/shared/src/constants/settings-registry.js";
+import { clickTopbarPanel } from "./topbar-navigation.js";
 import { mockLoopbackAccess, seedUIState } from "./ui-state-fixture.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 
 test.beforeEach(async ({ page }) => {
   await mockLoopbackAccess(page);
-  await seedUIState(page, {
-    hasCompletedOnboarding: true,
-    sidebarOpen: false,
-    rightPanelOpen: true,
-    rightPanel: "settings",
-    settingsTab: "general",
-  });
+  await seedUIState(
+    page,
+    {
+      hasCompletedOnboarding: true,
+      sidebarOpen: false,
+      rightPanelOpen: true,
+      rightPanel: "settings",
+      settingsTab: "general",
+    },
+    "if-missing",
+  );
   await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
   await page.addInitScript((value) => localStorage.setItem("marinara:whats-new:seen-version", value), version);
   await page.goto("/");
@@ -87,6 +92,44 @@ test("Show all uses Topics as its only return-to-topics action", async ({ page }
     await page.getByRole("button", { name: "Topics", exact: true }).click();
     await expect(page.getByRole("navigation", { name: "Settings topics", exact: true })).toBeVisible();
   }
+});
+
+test("Settings remembers the view across categories, other panels, and reloads", async ({ page }) => {
+  const pane = page.locator(".mari-settings-panel-chrome");
+  const topics = pane.getByRole("navigation", { name: "Settings topics", exact: true });
+  const addons = pane.getByRole("tab", { name: "Addons", exact: true });
+
+  await expect(topics).toBeVisible();
+  await pane.getByRole("button", { name: "All settings", exact: true }).click();
+  await addons.click();
+  await expect(pane).toHaveAttribute("data-settings-view", "all");
+
+  const search = pane.getByRole("searchbox", { name: "Search all settings", exact: true });
+  await search.fill("Show message timestamps");
+  await search.press("Enter");
+  await expect(pane.getByRole("tab", { name: "Advanced", exact: true })).toHaveAttribute("aria-selected", "true");
+  await expect(pane.getByRole("switch", { name: "Show message timestamps", exact: true })).toBeFocused();
+  await expect(pane.getByRole("button", { name: "Back to search results", exact: true })).toBeVisible();
+  await expect(pane.locator("#settings-section-updates")).toBeHidden();
+  await addons.click();
+  await expect(pane).toHaveAttribute("data-settings-view", "all");
+
+  await clickTopbarPanel(page, "connections");
+  await expect(pane).toBeHidden();
+  await clickTopbarPanel(page, "settings");
+  await expect(pane).toHaveAttribute("data-settings-view", "all");
+  await page.reload();
+  await expect(pane).toHaveAttribute("data-settings-view", "all");
+
+  await pane.getByRole("button", { name: "Topics", exact: true }).click();
+  await pane.getByRole("tab", { name: "Advanced", exact: true }).click();
+  await expect(topics).toBeVisible();
+  await clickTopbarPanel(page, "connections");
+  await expect(pane).toBeHidden();
+  await clickTopbarPanel(page, "settings");
+  await expect(topics).toBeVisible();
+  await page.reload();
+  await expect(topics).toBeVisible();
 });
 
 test("Show all keeps retained search reachable through Topics", async ({ page }) => {
