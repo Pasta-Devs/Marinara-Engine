@@ -49,6 +49,7 @@ import {
   publicAgentOutput,
   getDefaultAgentPrompt,
   removeCharacterTrackerFieldsFromPrompt,
+  resolvePersonaStatsFieldSettings,
   resolveCharacterTrackerFieldSettings,
   flattenAgentConditionalMacros,
   normalizeRpgStatPools,
@@ -253,12 +254,21 @@ function getDefaultPromptForAgent(config: Pick<AgentExecConfig, "type" | "settin
 /**
  * The template an agent is actually run with: its own, or its default when empty. A Character Tracker leaves out the
  * schema lines of the fields switched off in its settings, and asks for its default custom fields after it (#10266).
+ * Persona Stats leaves out its switched-off fields the same way (#10479).
  */
 export function effectiveAgentPromptTemplate(
   config: Pick<AgentExecConfig, "type" | "settings"> & { promptTemplate?: string | null },
 ): string {
   const template = config.promptTemplate || getDefaultPromptForAgent(config);
-  if (resolveAgentResultType(config) !== "character_tracker_update") return template;
+  const resultType = resolveAgentResultType(config);
+  if (resultType === "persona_stats_update") {
+    // The cut is generic over schema keys despite its name: it takes Persona Stats' keys as they are.
+    return removeCharacterTrackerFieldsFromPrompt(
+      template,
+      resolvePersonaStatsFieldSettings(config.settings).fieldsOff,
+    );
+  }
+  if (resultType !== "character_tracker_update") return template;
   const { fieldsOff, defaultCustomFields } = resolveCharacterTrackerFieldSettings(config.settings);
   const prompt = removeCharacterTrackerFieldsFromPrompt(template, fieldsOff);
   if (defaultCustomFields.length === 0) return prompt;

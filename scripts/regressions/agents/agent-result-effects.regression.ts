@@ -669,6 +669,36 @@ try {
       },
     },
     {
+      name: "a Persona Stats field switched off is not saved from the reply; the other field still is (#10479)",
+      run: async () => {
+        const tracker = await trackerChat();
+        const bars = { enabled: true, bars: [{ name: "Energy", value: 100, max: 100, color: "#22c55e" }] };
+        const reply = () =>
+          result({
+            type: "persona_stats_update",
+            data: { stats: { updates: [{ name: "Energy", value: 40 }] }, status: "Resting" },
+          });
+
+        const noStatus = fakeDeps({}, { chatId: tracker.chatId, agentSettings: { personaFieldsOn: ["stats"] } });
+        noStatus.deps.trackers.personaStats = bars;
+        await applyAgentResultEffect(reply(), noStatus.deps);
+        assert.equal(JSON.parse((await tracker.snapshot()).personaStats as string)[0].value, 40);
+        assert.notEqual(playerStatsOf(await tracker.snapshot())?.status, "Resting", "status is switched off");
+
+        const noBars = fakeDeps({}, { chatId: tracker.chatId, agentSettings: { personaFieldsOn: ["status"] } });
+        noBars.deps.trackers.personaStats = bars;
+        await applyAgentResultEffect(
+          result({
+            type: "persona_stats_update",
+            data: { stats: { updates: [{ name: "Energy", value: 10 }] }, status: "Resting" },
+          }),
+          noBars.deps,
+        );
+        assert.equal(JSON.parse((await tracker.snapshot()).personaStats as string)[0].value, 40, "bars are off");
+        assert.equal(playerStatsOf(await tracker.snapshot()).status, "Resting");
+      },
+    },
+    {
       name: "persona saved lists preserve deletions, duplicate definitions and exact whitespace identities",
       run: async () => {
         const energy = { name: "Energy", value: 40, max: 100, color: "#22c55e" };

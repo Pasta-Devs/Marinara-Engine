@@ -161,6 +161,11 @@ import {
   resolveCharacterTrackerFieldSettings,
   serializeCharacterTrackerFieldSettings,
   type CharacterTrackerField,
+  DEFAULT_PERSONA_STATS_FIELDS_ON,
+  PERSONA_STATS_FIELDS,
+  resolvePersonaStatsFieldSettings,
+  serializePersonaStatsFieldSettings,
+  type PersonaStatsField,
   isCustomTrackerPortraitRewritePrompt,
   serializeTrackerPortraitRewriteSettings,
   shouldClearTrackerPortraitRewriteDraftAfterSave,
@@ -918,6 +923,10 @@ export function AgentEditor() {
   const [localWardrobeInstruction, setLocalWardrobeInstruction] = useState("");
   const [localCharacterFieldsOff, setLocalCharacterFieldsOff] = useState<CharacterTrackerField[]>([]);
   const [localDefaultCustomFields, setLocalDefaultCustomFields] = useState("");
+  const [localPersonaFieldsOn, setLocalPersonaFieldsOn] = useState<PersonaStatsField[]>([
+    ...DEFAULT_PERSONA_STATS_FIELDS_ON,
+  ]);
+  const [localPersonaCustomFields, setLocalPersonaCustomFields] = useState("");
   const activeAgentDetailIdRef = useRef(agentDetailId);
   activeAgentDetailIdRef.current = agentDetailId;
   const portraitRewritePromptRevRef = useRef(0);
@@ -1154,6 +1163,9 @@ export function AgentEditor() {
       const trackerFields = resolveCharacterTrackerFieldSettings(settings);
       setLocalCharacterFieldsOff(trackerFields.fieldsOff);
       setLocalDefaultCustomFields(trackerFields.defaultCustomFields.join("\n"));
+      const personaFields = resolvePersonaStatsFieldSettings(settings);
+      setLocalPersonaFieldsOn(personaFields.fieldsOn);
+      setLocalPersonaCustomFields(personaFields.customFields.join("\n"));
       const savedPortraitRewritePrompt =
         typeof settings.portraitRewritePrompt === "string" ? settings.portraitRewritePrompt : "";
       setPortraitRewritePromptDraft(savedPortraitRewritePrompt);
@@ -1251,6 +1263,8 @@ export function AgentEditor() {
       setLocalWardrobeInstruction("");
       setLocalCharacterFieldsOff([]);
       setLocalDefaultCustomFields("");
+      setLocalPersonaFieldsOn([...DEFAULT_PERSONA_STATS_FIELDS_ON]);
+      setLocalPersonaCustomFields("");
       setPortraitRewritePromptDraft("");
       setEditingPortraitRewritePrompt(false);
       setLocalUseAvatarReferences(defaultSettings.useAvatarReferences === true);
@@ -1336,6 +1350,8 @@ export function AgentEditor() {
       setLocalWardrobeInstruction("");
       setLocalCharacterFieldsOff([]);
       setLocalDefaultCustomFields("");
+      setLocalPersonaFieldsOn([...DEFAULT_PERSONA_STATS_FIELDS_ON]);
+      setLocalPersonaCustomFields("");
       setPortraitRewritePromptDraft("");
       setEditingPortraitRewritePrompt(false);
       setLocalUseAvatarReferences(false);
@@ -1803,6 +1819,10 @@ export function AgentEditor() {
           fieldsOff: localCharacterFieldsOff,
           defaultCustomFields: localDefaultCustomFields,
         }),
+        ...serializePersonaStatsFieldSettings({
+          fieldsOn: localPersonaFieldsOn,
+          customFields: localPersonaCustomFields,
+        }),
         ...(supportsImagePromptSettings
           ? {
               useAvatarReferences: localUseAvatarReferences,
@@ -1901,6 +1921,8 @@ export function AgentEditor() {
     defaultWardrobeInstruction,
     localCharacterFieldsOff,
     localDefaultCustomFields,
+    localPersonaFieldsOn,
+    localPersonaCustomFields,
     localUseAvatarReferences,
     localIncludeCharacterAppearance,
     localReferencePictureTarget,
@@ -2192,6 +2214,10 @@ export function AgentEditor() {
       ...serializeCharacterTrackerFieldSettings({
         fieldsOff: localCharacterFieldsOff,
         defaultCustomFields: localDefaultCustomFields,
+      }),
+      ...serializePersonaStatsFieldSettings({
+        fieldsOn: localPersonaFieldsOn,
+        customFields: localPersonaCustomFields,
       }),
       ...(supportsImagePromptSettings
         ? {
@@ -3640,6 +3666,52 @@ export function AgentEditor() {
                     markDirty();
                   }}
                   placeholder={localizeUi("ui.agents.agenteditor.defaultCustomFieldsPlaceholder")}
+                  rows={3}
+                  className="min-h-[4.5rem] resize-y rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-xs text-[var(--foreground)] outline-none transition-colors placeholder:text-[var(--muted-foreground)]/45 focus:border-[var(--primary)]/50"
+                />
+              </label>
+            </FieldGroup>
+          )}
+
+          {/* ── Persona fields (Persona Stats only, #10479): the Character fields group for the persona ── */}
+          {(agentDetailId === "persona-stats" || dbConfig?.type === "persona-stats") && (
+            <FieldGroup
+              label={localizeUi("ui.agents.agenteditor.personaFields")}
+              icon={<ListChecks size="0.875rem" className="text-[var(--primary)]" />}
+              help={localizeUi("ui.agents.agenteditor.personaFieldsHelp")}
+            >
+              <div className="grid gap-2 @min-[40rem]:grid-cols-2">
+                {PERSONA_STATS_FIELDS.map((field) => (
+                  <EditorSwitchRow
+                    key={field}
+                    label={localizeUi(`ui.agents.agenteditor.personaField.${field}`)}
+                    description={
+                      field === "pools" ? localizeUi("ui.agents.agenteditor.personaField.poolsDescription") : undefined
+                    }
+                    checked={localPersonaFieldsOn.includes(field)}
+                    onChange={(checked) => {
+                      setLocalPersonaFieldsOn((fieldsOn) =>
+                        checked ? [...fieldsOn, field] : fieldsOn.filter((entry) => entry !== field),
+                      );
+                      markDirty();
+                    }}
+                  />
+                ))}
+              </div>
+              <label className="grid gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--secondary)] px-3 py-2.5">
+                <span className="text-xs font-medium text-[var(--foreground)]">
+                  {localizeUi("ui.agents.agenteditor.personaCustomFields")}
+                </span>
+                <span className="text-[0.6875rem] leading-relaxed text-[var(--muted-foreground)]">
+                  {localizeUi("ui.agents.agenteditor.personaCustomFieldsDescription")}
+                </span>
+                <textarea
+                  value={localPersonaCustomFields}
+                  onChange={(event) => {
+                    setLocalPersonaCustomFields(event.target.value);
+                    markDirty();
+                  }}
+                  placeholder={localizeUi("ui.agents.agenteditor.personaCustomFieldsPlaceholder")}
                   rows={3}
                   className="min-h-[4.5rem] resize-y rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-xs text-[var(--foreground)] outline-none transition-colors placeholder:text-[var(--muted-foreground)]/45 focus:border-[var(--primary)]/50"
                 />

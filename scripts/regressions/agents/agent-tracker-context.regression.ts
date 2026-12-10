@@ -8,6 +8,8 @@ import {
   removeCharacterTrackerFieldsFromPrompt,
   resolveCharacterTrackerFieldSettings,
   serializeCharacterTrackerFieldSettings,
+  resolvePersonaStatsFieldSettings,
+  serializePersonaStatsFieldSettings,
   type AgentContext,
 } from "../../../packages/shared/src/index.js";
 import {
@@ -790,6 +792,85 @@ const cases: RegressionCase[] = [
         { characterFieldsOff: ["thoughts", "stats"], defaultCustomFields: ["Goal", "Relationship"] },
       );
       assert.deepEqual(resolveCharacterTrackerFieldSettings(undefined), { fieldsOff: [], defaultCustomFields: [] });
+    },
+  },
+  {
+    name: "Persona Stats fields: status and bars by default, opt-ins saved as the fields on, custom names normalized (#10479)",
+    run() {
+      assert.deepEqual(resolvePersonaStatsFieldSettings(undefined), {
+        fieldsOn: ["status", "stats"],
+        fieldsOff: ["pools", "outfit", "customFields"],
+        customFields: [],
+      });
+      assert.deepEqual(serializePersonaStatsFieldSettings({ fieldsOn: ["stats", "status"], customFields: "" }), {});
+      const saved = serializePersonaStatsFieldSettings({
+        fieldsOn: ["pools", "status", "mood"],
+        customFields: " Reputation \nGoal\ngoal\nOutfit\n CustomFields \nName\n",
+      });
+      assert.deepEqual(saved, { personaFieldsOn: ["status", "pools"], personaCustomFields: ["Reputation", "Goal"] });
+      assert.deepEqual(resolvePersonaStatsFieldSettings(saved), {
+        fieldsOn: ["status", "pools"],
+        fieldsOff: ["stats", "outfit", "customFields"],
+        customFields: ["Reputation", "Goal"],
+      });
+      assert.deepEqual(
+        resolvePersonaStatsFieldSettings({ personaFieldsOn: [] }).fieldsOn,
+        [],
+        "every field off is a saved choice, not the default",
+      );
+    },
+  },
+  {
+    name: "Persona Stats leaves its switched-off fields' schema entries out of the prompt; today's prompt is unchanged by default (#10479)",
+    run() {
+      const schema = [
+        "Schema:",
+        "{",
+        '  "stats": { "updates": [{ "name": "exact existing bar name", "value": 43 }] },',
+        '  "pools": { "updates": [{ "name": "exact existing pool name", "value": 120 }] },',
+        '  "outfit": "string — what the persona wears now",',
+        '  "customFields": { "exact existing field name": "string value" },',
+        '  "status": "Short current activity or condition",',
+        '  "reasoning": "One sentence explaining the changes"',
+        "}",
+      ].join("\n");
+      const promptWith = (settings: Record<string, unknown>) =>
+        effectiveAgentPromptTemplate({
+          type: "persona-stats",
+          promptTemplate: schema,
+          settings: { resultType: "persona_stats_update", ...settings },
+        });
+
+      const byDefault = promptWith({});
+      assert.match(byDefault, /"stats": \{ "updates"/u);
+      assert.match(byDefault, /"status": "Short current activity or condition",/u);
+      assert.doesNotMatch(byDefault, /"pools"|"outfit"|"customFields"/u, "opt-in fields are off by default");
+
+      const allOn = promptWith({ personaFieldsOn: ["status", "stats", "pools", "outfit", "customFields"] });
+      assert.equal(allOn, schema, "with every field on the template is sent as written");
+
+      const noStatus = promptWith({ personaFieldsOn: ["stats", "pools"] });
+      assert.doesNotMatch(noStatus, /"status"|"outfit"|"customFields"/u);
+      assert.match(noStatus, /"pools": \{ "updates"/u);
+      assert.match(noStatus, /"reasoning": "One sentence explaining the changes"\n\}$/u, "the reasoning line stays");
+
+      const todaysPackage = [
+        "Schema:",
+        "{",
+        '  "stats": { "updates": [{ "name": "exact existing bar name", "value": 43 }] },',
+        '  "status": "Short current activity or condition",',
+        '  "reasoning": "One sentence explaining the changes"',
+        "}",
+      ].join("\n");
+      assert.equal(
+        effectiveAgentPromptTemplate({
+          type: "persona-stats",
+          promptTemplate: todaysPackage,
+          settings: { resultType: "persona_stats_update" },
+        }),
+        todaysPackage,
+        "an installed Persona Stats 1.1.0 prompt is unchanged with the default fields",
+      );
     },
   },
 ];
