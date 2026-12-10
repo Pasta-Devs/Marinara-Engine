@@ -527,6 +527,10 @@ function homeActivityMs(chat: { lastMessageAt?: string | null; createdAt: string
   return 0;
 }
 
+/** Peek's note when its preview shows every active character's Public Face (#9425). */
+const OTHERS_PUBLIC_FACES_PEEK_NOTE =
+  "Others' Public Faces shows every active character's Public Face here; each character's own turn leaves out its own.";
+
 function isUsableTimestamp(value: unknown): value is string {
   return typeof value === "string" && value.trim().length > 0 && !Number.isNaN(new Date(value).getTime());
 }
@@ -4513,7 +4517,11 @@ export async function chatsRoutes(app: FastifyInstance) {
           // the chat's own sampler values over the preset's. A preset's chat is no exception, or "Show current
           // context" leaves out the Author's Note and shows the preset's temperature (QC7 p4-01). Not wrapped as
           // <chat_history>/<last_message>, which a send never does.
-          const preview = await forwardPromptPreview(app, req, { chatId: chat.id, wrapLastMessage: false });
+          const preview = await forwardPromptPreview(app, req, {
+            chatId: chat.id,
+            wrapLastMessage: false,
+            previewAllPublicFaces: true,
+          });
           if (preview.statusCode < 400 && Array.isArray(preview.body.prompt?.messages)) {
             return {
               messages: preview.body.prompt.messages,
@@ -4523,7 +4531,9 @@ export async function chatsRoutes(app: FastifyInstance) {
               exact: false,
               generationInfo: null,
               ...(preview.body.prompt.decisions ? { decisions: preview.body.prompt.decisions } : {}),
-              agentNote: livePreviewNote,
+              agentNote: preview.body.prompt.allPublicFacesShown
+                ? [livePreviewNote, OTHERS_PUBLIC_FACES_PEEK_NOTE].filter(Boolean).join(" ")
+                : livePreviewNote,
             };
           }
           // No usable assembly (no connection, say): fall back to the best-effort preview below.
@@ -5375,8 +5385,7 @@ export async function chatsRoutes(app: FastifyInstance) {
             });
             placeOtherPublicFacesBlock(assembled.messages, block);
             if (block) {
-              othersPublicFacesNote =
-                "Others' Public Faces shows every active character's Public Face here; each character's own turn leaves out its own.";
+              othersPublicFacesNote = OTHERS_PUBLIC_FACES_PEEK_NOTE;
             }
           }
 
