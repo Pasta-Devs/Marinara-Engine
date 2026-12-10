@@ -5,6 +5,12 @@ import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { generateClientId } from "../lib/utils";
 import {
+  DEFAULT_MESSAGE_ACTION_PINS,
+  normalizeMessageActionPins,
+  type MessageActionMode,
+  type MessageActionPins,
+} from "../lib/message-action-pins";
+import {
   activeSeasonalMariPack,
   getMariAppearancePack,
   mariSeasonKey,
@@ -1429,6 +1435,8 @@ export interface UIState {
   recentModelPicks: RecentModelPick[];
   /** The Quick Switcher's Starred order across accounts (`starOrderKey`s, #10468); synced, so every device agrees. */
   starredModelOrder: string[];
+  /** Message actions shown on the bar per chat mode, in order; the rest sit under More. Synced. */
+  messageActionPins: MessageActionPins;
   /** The pane each model picker last showed on this device, by place (#10468): Starred, an account or a folder. */
   switcherPanes: Record<string, SwitcherPaneMemory>;
   /** Model rows show what a model costs ("Included", "2x", "Free"). */
@@ -1911,6 +1919,7 @@ export interface UIState {
   toggleConnectionCollapsed: (id: string) => void;
   rememberModelPick: (pick: RecentModelPick) => void;
   setStarredModelOrder: (keys: string[]) => void;
+  setMessageActionPins: (mode: MessageActionMode, ids: string[]) => void;
   rememberSwitcherPane: (place: string, memory: SwitcherPaneMemory) => void;
   setShowCostBadges: (v: boolean) => void;
   setConnectionsGroupBy: (v: "connection" | "folder") => void;
@@ -2332,6 +2341,7 @@ export function pickSyncedSettings(state: UIState) {
     connectionsUpgradeNoteDismissed: state.connectionsUpgradeNoteDismissed,
     connectionsCollapsed: state.connectionsCollapsed,
     starredModelOrder: state.starredModelOrder,
+    messageActionPins: state.messageActionPins,
     showCostBadges: state.showCostBadges,
     connectionsGroupBy: state.connectionsGroupBy,
     connectionsPanelTab: state.connectionsPanelTab,
@@ -2980,6 +2990,7 @@ export function pickPersistedUIState(current: UIState) {
     connectionsUpgradeNoteDismissed: state.connectionsUpgradeNoteDismissed,
     connectionsCollapsed: state.connectionsCollapsed,
     starredModelOrder: state.starredModelOrder,
+    messageActionPins: state.messageActionPins,
     // This device only: pickSyncedSettings leaves them out.
     recentModelPicks: state.recentModelPicks,
     switcherPanes: state.switcherPanes,
@@ -3391,6 +3402,7 @@ export const useUIStore = create<UIState>()(
         connectionsCollapsed: [],
         recentModelPicks: [],
         starredModelOrder: [],
+        messageActionPins: normalizeMessageActionPins(DEFAULT_MESSAGE_ACTION_PINS),
         switcherPanes: {},
         showCostBadges: true,
         connectionsGroupBy: "connection",
@@ -4589,6 +4601,10 @@ export const useUIStore = create<UIState>()(
         rememberModelPick: (pick) =>
           set((state) => ({ recentModelPicks: addRecentModelPick(state.recentModelPicks, pick) })),
         setStarredModelOrder: (keys) => set({ starredModelOrder: normalizeStarredModelOrder(keys) }),
+        setMessageActionPins: (mode, ids) =>
+          set((state) => ({
+            messageActionPins: normalizeMessageActionPins({ ...state.messageActionPins, [mode]: ids }),
+          })),
         rememberSwitcherPane: (place, memory) =>
           set((state) => ({ switcherPanes: { ...state.switcherPanes, [place]: memory } })),
         setShowCostBadges: (v) => set({ showCostBadges: v }),
@@ -5380,6 +5396,7 @@ export const useUIStore = create<UIState>()(
             ? addRecentModelPick(persisted.recentModelPicks)
             : [],
           starredModelOrder: normalizeStarredModelOrder(persisted.starredModelOrder),
+          messageActionPins: normalizeMessageActionPins(persisted.messageActionPins),
           switcherPanes: normalizeSwitcherPanes(persisted.switcherPanes),
           connectionTestFailures:
             persisted.connectionTestFailures && typeof persisted.connectionTestFailures === "object"

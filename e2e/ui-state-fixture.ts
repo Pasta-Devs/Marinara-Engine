@@ -1,6 +1,10 @@
 import type { BrowserContext, Page } from "@playwright/test";
 import type { pickPersistedUIState } from "../packages/client/src/stores/ui.store.js";
 import { UI_PERSISTENCE } from "../packages/client/src/lib/ui-persistence.js";
+import {
+  CONVERSATION_MESSAGE_ACTION_IDS,
+  ROLEPLAY_MESSAGE_ACTION_IDS,
+} from "../packages/client/src/lib/message-action-pins.js";
 
 type PersistedUIState = ReturnType<typeof pickPersistedUIState>;
 
@@ -87,7 +91,8 @@ export async function seedUIState(
       localStorage.setItem(name, JSON.stringify({ state: { ...previous, ...state }, version }));
     },
     // Keep unrelated proofs clear of surprise visits, the one-time chat introduction, on its holiday the seasonal
-    // theme greeting, and the reply pings. A spec about one of these turns it back on.
+    // theme greeting, and the reply pings. Every message action sits on the bar, as it did before More (#10502), so a
+    // spec clicks an action directly. A spec about one of these turns it back on.
     {
       ...UI_PERSISTENCE,
       state: {
@@ -97,6 +102,10 @@ export async function seedUIState(
         convoNotificationSound: false,
         rpNotificationSound: false,
         gameNotificationSound: false,
+        messageActionPins: {
+          roleplay: [...ROLEPLAY_MESSAGE_ACTION_IDS],
+          conversation: [...CONVERSATION_MESSAGE_ACTION_IDS],
+        },
         ...state,
       },
       mode,

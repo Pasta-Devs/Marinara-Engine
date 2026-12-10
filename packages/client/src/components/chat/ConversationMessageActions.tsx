@@ -26,6 +26,7 @@ import { MESSAGE_ACTION_ICON_SIZE } from "./MessageActionButton";
 import { ReactionAddButton } from "./ReactionAddButton";
 import { MessageMarksAction } from "./MessageMarks";
 import { Spinner } from "../ui/Spinner";
+import { MessageActionBar, type MessageActionItem } from "./MessageActionBar";
 
 export interface ConversationMessageActionsProps {
   message: Pick<Message, "id" | "chatId" | "content"> & { extra?: unknown };
@@ -130,41 +131,56 @@ export function ConversationMessageActions({
     if (messageFocused && !barRef.current?.closest(".group")?.matches(":focus-within")) setMessageFocused(false);
   });
   const visible = showActions || forceShowActions || messageFocused;
-  return (
-    <div
-      ref={barRef}
-      className={cn(
-        "mari-message-actions flex w-full min-w-0 flex-wrap items-center justify-between gap-1 px-1 transition-all md:justify-start md:gap-x-2",
-        visible
-          ? "visible pointer-events-auto opacity-100"
-          : "invisible pointer-events-none opacity-0 max-md:hidden max-md:group-hover:flex max-md:group-focus-within:flex group-hover:visible group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:visible group-focus-within:pointer-events-auto group-focus-within:opacity-100",
-        thinkingOnly && "max-sm:[&>*:not(.mari-message-thinking-action)]:hidden",
-      )}
-      data-component="ConversationMessage.Actions"
-    >
-      <MsgAction
-        icon={copied ? "✓" : <Copy size={MESSAGE_ACTION_ICON_SIZE} />}
-        onClick={onCopy}
-        title={localizeUi("lorebook.editor.batch.copy")}
-      />
-      {!thinkingOnly && <ReplyToMessageButton message={message} name={name} />}
-      {onPickReaction && <ReactionAddButton onPick={onPickReaction} />}
-      {!thinkingOnly && <MessageMarksAction message={message} align={isUser ? "right" : "left"} stopPropagation />}
-      <MsgAction
-        icon={<Languages size={MESSAGE_ACTION_ICON_SIZE} />}
-        onClick={onTranslate}
-        title={
-          translatedText
-            ? localizeUi("ui.chat.chatmessage.hideTranslation")
-            : localizeUi("ui.chat.chatmessage.translate")
-        }
-      />
-      <MsgAction
-        icon={<Pencil size={MESSAGE_ACTION_ICON_SIZE} />}
-        onClick={onEdit}
-        title={localizeUi("ui.noodle.noodlepostcard.edit")}
-      />
-      {speech && (
+  // Every action that applies to this message, under its id (lib/message-action-pins.ts); the bar shows the pinned
+  // ones and lists the rest under More.
+  const items: MessageActionItem[] = [
+    {
+      id: "copy",
+      node: (
+        <MsgAction
+          icon={copied ? "✓" : <Copy size={MESSAGE_ACTION_ICON_SIZE} />}
+          onClick={onCopy}
+          title={localizeUi("lorebook.editor.batch.copy")}
+        />
+      ),
+    },
+    {
+      id: "translate",
+      node: (
+        <MsgAction
+          icon={<Languages size={MESSAGE_ACTION_ICON_SIZE} />}
+          onClick={onTranslate}
+          title={
+            translatedText
+              ? localizeUi("ui.chat.chatmessage.hideTranslation")
+              : localizeUi("ui.chat.chatmessage.translate")
+          }
+        />
+      ),
+    },
+    {
+      id: "edit",
+      node: (
+        <MsgAction
+          icon={<Pencil size={MESSAGE_ACTION_ICON_SIZE} />}
+          onClick={onEdit}
+          title={localizeUi("ui.noodle.noodlepostcard.edit")}
+        />
+      ),
+    },
+  ];
+  if (!thinkingOnly) {
+    items.push({ id: "reply", node: <ReplyToMessageButton message={message} name={name} /> });
+    items.push({
+      id: "marks",
+      node: <MessageMarksAction message={message} align={isUser ? "right" : "left"} stopPropagation />,
+    });
+  }
+  if (onPickReaction) items.push({ id: "react", node: <ReactionAddButton onPick={onPickReaction} /> });
+  if (speech) {
+    items.push({
+      id: "speak",
+      node: (
         <MsgAction
           icon={
             speech.loading ? (
@@ -187,16 +203,26 @@ export function ConversationMessageActions({
                   : localizeUi("ui.chat.chatmessage.speak")
           }
         />
-      )}
-      {canRegenerate && onRegenerate && (
+      ),
+    });
+  }
+  if (canRegenerate && onRegenerate) {
+    items.push({
+      id: "regenerate",
+      node: (
         <MsgAction
           icon={<RefreshCw size={MESSAGE_ACTION_ICON_SIZE} />}
           onClick={onRegenerate}
           title={regenerateButtonTitle}
           className={regenerateGuidedClass}
         />
-      )}
-      {onToggleHiddenFromAI && (
+      ),
+    });
+  }
+  if (onToggleHiddenFromAI) {
+    items.push({
+      id: "hideFromAi",
+      node: (
         <MsgAction
           icon={isHiddenFromAI ? <Eye size={MESSAGE_ACTION_ICON_SIZE} /> : <EyeOff size={MESSAGE_ACTION_ICON_SIZE} />}
           onClick={onToggleHiddenFromAI}
@@ -211,29 +237,49 @@ export function ConversationMessageActions({
               : undefined
           }
         />
-      )}
-      {isLastAssistantMessage && !isUser && onPeekPrompt && (
+      ),
+    });
+  }
+  if (isLastAssistantMessage && !isUser && onPeekPrompt) {
+    items.push({
+      id: "peekPrompt",
+      node: (
         <MsgAction
           icon={<Search size={MESSAGE_ACTION_ICON_SIZE} />}
           onClick={onPeekPrompt}
           title={localizeUi("ui.chat.chatmessage.peekPrompt")}
         />
-      )}
-      {onBranch && (
+      ),
+    });
+  }
+  if (onBranch) {
+    items.push({
+      id: "branch",
+      node: (
         <MsgAction
           icon={<GitBranch size={MESSAGE_ACTION_ICON_SIZE} />}
           onClick={onBranch}
           title={localizeUi("ui.chat.chatmessage.branchFromHere")}
         />
-      )}
-      {generationReplay && (
+      ),
+    });
+  }
+  if (generationReplay) {
+    items.push({
+      id: "storedGuidance",
+      node: (
         <MsgAction
           icon={<ScrollText size={MESSAGE_ACTION_ICON_SIZE} />}
           onClick={onShowGenerationReplay}
           title={localizeUi("ui.chat.chatmessage.storedGuidance")}
         />
-      )}
-      {hasReasoning && !isUser && (
+      ),
+    });
+  }
+  if (hasReasoning && !isUser) {
+    items.push({
+      id: "reasoning",
+      node: (
         <MsgAction
           icon={<Brain size={MESSAGE_ACTION_ICON_SIZE} />}
           onClick={onShowThinking}
@@ -243,14 +289,40 @@ export function ConversationMessageActions({
           className="mari-message-thinking-action"
           buttonRef={thinkingButtonRef}
         />
-      )}
-      {onDelete && (
+      ),
+    });
+  }
+  if (onDelete) {
+    items.push({
+      id: "delete",
+      node: (
         <MsgAction
           icon={<Trash2 size={MESSAGE_ACTION_ICON_SIZE} />}
           onClick={onDelete}
           title={localizeUi("lorebook.editor.batch.delete")}
         />
+      ),
+    });
+  }
+  return (
+    <div
+      ref={barRef}
+      className={cn(
+        "mari-message-actions flex w-full min-w-0 flex-wrap items-center justify-between gap-1 px-1 transition-all md:justify-start md:gap-x-2",
+        visible
+          ? "visible pointer-events-auto opacity-100"
+          : "invisible pointer-events-none opacity-0 max-md:hidden max-md:group-hover:flex max-md:group-focus-within:flex group-hover:visible group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:visible group-focus-within:pointer-events-auto group-focus-within:opacity-100",
+        thinkingOnly && "max-sm:[&>*:not(.mari-message-thinking-action)]:hidden",
       )}
+      data-component="ConversationMessage.Actions"
+    >
+      <MessageActionBar
+        mode="conversation"
+        items={items}
+        align={isUser ? "right" : "left"}
+        alwaysOnBar={thinkingOnly ? "reasoning" : null}
+        stopPropagation
+      />
     </div>
   );
 }
