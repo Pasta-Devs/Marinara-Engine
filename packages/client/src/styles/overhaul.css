@@ -16125,13 +16125,25 @@ input.ov-edhead__title:not(#ov-x) {
    at a smaller type). Touch screens keep their 44 px. */
 :root[data-overhaul="on"]:not([data-marinara-touch-device="true"])
   :is([data-component="OverhaulSettingsPage"], .ov-cs .mari-window__body)
-  :is(select:not([multiple], [size]), [role="combobox"], button.mari-chrome-field[aria-haspopup]):not(#ov-x) {
+  :is(
+    select:not([multiple], [size]),
+    [role="combobox"],
+    [data-picker-field],
+    button.mari-chrome-field[aria-haspopup]
+  ):not(#ov-x) {
   min-height: 2.25rem;
   font-size: 0.8125rem;
 }
 /* New chat setup: every dropdown in the form has one look, the outlined field of Characters, Your persona and Model
    (QC panel 7, p5-21: Preset, AI plays and the rest were filled boxes without a border in the same column). */
-:root[data-overhaul] [data-setup-page] :is([role="combobox"], button.mari-chrome-field[aria-haspopup]):not(#ov-x) {
+:root[data-overhaul]
+  [data-setup-page]
+  :is(
+    [role="combobox"],
+    [data-picker-field],
+    button.mari-chrome-field[aria-haspopup],
+    select.mari-preset-native-select
+  ):not(#ov-x):not(#ov-y) {
   min-height: 2.25rem;
   border: 1px solid var(--marinara-chat-chrome-input-border);
   border-radius: 0.75rem;
