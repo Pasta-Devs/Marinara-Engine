@@ -81,6 +81,11 @@
 .ovm-icon-btn:disabled {
   opacity: 0.45;
 }
+/* The logo on Home: a ring, not a fill, so the picture stays crisp (QC panel 7, p9-22; see .ov-mark-btn.is-on). */
+.ovm-logo-btn.is-on:not(:active) {
+  background: none;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ov-accent) 55%, transparent);
+}
 .ovm-topbar__side {
   display: flex;
   min-width: 0;

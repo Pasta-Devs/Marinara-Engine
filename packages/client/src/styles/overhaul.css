@@ -133,9 +133,10 @@
 .ov-mark-btn:active > .ov-mark {
   transform: scale(1.02);
 }
-/* On Home, like the Home tab it replaced. */
+/* On Home, like the Home tab it replaced: a thin accent ring. A fill behind the picture made the logo look faded and
+   disabled on light looks (QC panel 7, p9-22). */
 .ov-mark-btn.is-on {
-  background: var(--ov-hover);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ov-accent) 55%, transparent);
 }
 .ov-mark-btn:focus-visible {
   outline: 2px solid var(--ov-accent);
@@ -4139,6 +4140,21 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
+}
+/* The three new-chat buttons (coloured by mode) end in a thin divider before the tools (Find characters, Professor,
+   Widgets), so the row reads as two groups on purpose (QC panel 7, p9-13). */
+:root:not([data-overhaul="mobile"]) .ov-home-hero-buttons > .ov-home-modes:has(+ .ov-home-hero-actions) {
+  margin-right: 0.25rem;
+  padding-right: 0.75rem;
+  border-right: 1px solid var(--ov-line);
+}
+:root[dir="rtl"]:not([data-overhaul="mobile"]) .ov-home-hero-buttons > .ov-home-modes:has(+ .ov-home-hero-actions) {
+  margin-right: 0;
+  margin-left: 0.25rem;
+  padding-right: 0;
+  padding-left: 0.75rem;
+  border-right: 0;
+  border-left: 1px solid var(--ov-line);
 }
 /* Keyboard focus on Home's mode buttons (Conversation, Roleplay, Game): the same solid accent ring as the buttons
    beside them, not the chrome control's faint glow (QC panel 5, p7-16). */
