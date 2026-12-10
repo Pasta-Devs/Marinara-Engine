@@ -3638,9 +3638,14 @@ export function AgentEditor() {
                     key={field}
                     label={localizeUi(`ui.agents.agenteditor.characterField.${field}`)}
                     description={
-                      field === "appearance"
-                        ? localizeUi("ui.agents.agenteditor.characterField.appearanceDescription")
-                        : undefined
+                      {
+                        emoji: localizeUi("ui.agents.agenteditor.characterField.emojiDescription"),
+                        mood: localizeUi("ui.agents.agenteditor.characterField.moodDescription"),
+                        appearance: localizeUi("ui.agents.agenteditor.characterField.appearanceDescription"),
+                        outfit: localizeUi("ui.agents.agenteditor.characterField.outfitDescription"),
+                        thoughts: localizeUi("ui.agents.agenteditor.characterField.thoughtsDescription"),
+                        stats: localizeUi("ui.agents.agenteditor.characterField.statsDescription"),
+                      }[field]
                     }
                     checked={!localCharacterFieldsOff.includes(field)}
                     onChange={(checked) => {
