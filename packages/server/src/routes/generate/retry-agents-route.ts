@@ -155,7 +155,10 @@ import { injectMemoryRecallContext } from "../../services/generation/memory-reca
 import { buildCommittedTrackerSections } from "../../services/generation/committed-tracker-context.js";
 import {
   loadCharacterTrackerFieldsOff,
+  loadPersonaStatsFieldSettings,
+  omitPersonaStatsFieldsFromAgentContext,
   omitCharacterTrackerFieldsFromAgentContext,
+  snapshotHasPersonaPools,
 } from "../../services/agents/agent-tracker-context.js";
 import { buildDirectorSecretPlotAgent } from "../../services/generation/director-secret-plot-runtime.js";
 import {
@@ -1730,6 +1733,13 @@ async function buildRetryAgentContext(args: {
   // Fields switched off in the Character Tracker's settings stay out of every prompt (#10266).
   const characterFieldsOff = await loadCharacterTrackerFieldsOff(agentsStore);
   omitCharacterTrackerFieldsFromAgentContext(agentContext, characterFieldsOff);
+  const personaFieldSettings = await loadPersonaStatsFieldSettings(agentsStore);
+  agentContext.personaPoolsLive =
+    isChatAgentsEnabled(chatMeta) &&
+    activeTrackerTypes.has("persona-stats") &&
+    personaFieldSettings.fieldsOn.includes("pools") &&
+    snapshotHasPersonaPools(agentContext.gameState);
+  omitPersonaStatsFieldsFromAgentContext(agentContext, personaFieldSettings);
   const beholderConfig =
     readsTrackerState && chatMode === "roleplay" && activeTrackerTypes.has("beholder")
       ? await agentsStore.getByType("beholder")
@@ -1743,6 +1753,7 @@ async function buildRetryAgentContext(args: {
       : null,
     wrapFormat,
     characterFieldsOff,
+    personaFieldSettings,
   });
 
   // CYOA re-rolls: inject the previous choices so the agent generates a fresh,

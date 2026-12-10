@@ -18,9 +18,11 @@ import {
   normalizeTrackerHiddenFields,
   omitCharacterTrackerFields,
   resolveCharacterTrackerFieldSettings,
+  resolvePersonaStatsFieldSettings,
   type AgentContext,
   type AgentTrackerDataSection,
   type CharacterTrackerField,
+  type PersonaStatsFieldSettings,
   type PresentCharacter,
   type TrackerHiddenFields,
 } from "@marinara-engine/shared";
@@ -40,10 +42,13 @@ const GAME_STATE_TOP_LEVEL_SECTIONS: Record<string, GameStateContextSection> = {
   recentEvents: "world",
   presentCharacters: "characters",
   personaStats: "persona",
+  personaPools: "persona",
 };
 
 const PLAYER_STATS_SECTIONS: Record<string, GameStateContextSection> = {
   status: "persona",
+  personaOutfit: "persona",
+  personaCustomFields: "persona",
   activeQuests: "quests",
   customTrackerFields: "customFields",
   inventoryTrackerCurrencies: "inventory",
@@ -313,7 +318,13 @@ const SECTION_KEY_PATHS: Record<GameStateContextSection, readonly string[]> = {
   scene: ["date", "time", "location", "weather", "temperature"],
   world: ["worldCustomFields", "recentEvents"],
   characters: ["presentCharacters"],
-  persona: ["personaStats", "playerStats.status"],
+  persona: [
+    "personaStats",
+    "personaPools",
+    "playerStats.status",
+    "playerStats.personaOutfit",
+    "playerStats.personaCustomFields",
+  ],
   quests: ["playerStats.activeQuests"],
   customFields: ["playerStats.customTrackerFields"],
   inventory: [
@@ -342,6 +353,81 @@ export async function loadCharacterTrackerFieldsOff(agentsStore: {
   getByType(type: string): Promise<{ settings?: unknown } | null>;
 }): Promise<CharacterTrackerField[]> {
   return resolveCharacterTrackerFieldSettings((await agentsStore.getByType("character-tracker"))?.settings).fieldsOff;
+}
+
+export async function loadPersonaStatsFieldSettings(agentsStore: {
+  getByType(type: string): Promise<{ settings?: unknown } | null>;
+}): Promise<PersonaStatsFieldSettings> {
+  return resolvePersonaStatsFieldSettings((await agentsStore.getByType("persona-stats"))?.settings);
+}
+
+/**
+ * Live persona pools replace the card's pool values only once the chat snapshot holds its own pool list (#10479).
+ * Before the first Persona Stats write the narrator keeps the card values, so it never loses HP/MP for a turn.
+ */
+export function snapshotHasPersonaPools(snapshot: unknown): boolean {
+  if (!isRecord(snapshot)) return false;
+  let pools = snapshot.personaPools;
+  if (typeof pools === "string") {
+    try {
+      pools = JSON.parse(pools);
+    } catch {
+      return false;
+    }
+  }
+  return Array.isArray(pools);
+}
+
+/** Copy only the state being sent, keeping switched-off values in storage. */
+export function omitPersonaStatsFields(
+  state: unknown,
+  settings: PersonaStatsFieldSettings,
+  seedCustomFields = false,
+): unknown {
+  if (!isRecord(state)) {
+    if (!seedCustomFields || !settings.fieldsOn.includes("customFields") || !settings.customFields.length) return state;
+    state = {};
+  }
+  const next = { ...(state as Record<string, unknown>) };
+  const playerStats = isRecord(next.playerStats) ? { ...next.playerStats } : {};
+  for (const [field, key] of [
+    ["stats", "personaStats"],
+    ["pools", "personaPools"],
+  ] as const) {
+    if (settings.fieldsOff.includes(field)) delete next[key];
+  }
+  for (const [field, key] of [
+    ["status", "status"],
+    ["outfit", "personaOutfit"],
+    ["customFields", "personaCustomFields"],
+  ] as const) {
+    if (settings.fieldsOff.includes(field)) delete playerStats[key];
+  }
+  if (settings.fieldsOff.includes("stats")) delete playerStats.stats;
+  if (
+    seedCustomFields &&
+    settings.fieldsOn.includes("customFields") &&
+    playerStats.personaCustomFields == null &&
+    settings.customFields.length
+  ) {
+    playerStats.personaCustomFields = settings.customFields.map((name) => ({ name, value: "" }));
+  }
+  if (Object.keys(playerStats).length) next.playerStats = playerStats;
+  else delete next.playerStats;
+  return next;
+}
+
+export function omitPersonaStatsFieldsFromAgentContext(
+  context: AgentContext,
+  settings: PersonaStatsFieldSettings,
+): void {
+  context.personaStatsFieldSettings = settings;
+  context.gameState = omitPersonaStatsFields(context.gameState, settings, true) as AgentContext["gameState"];
+  context.recentMessages = context.recentMessages.map((message) =>
+    message.gameState
+      ? { ...message, gameState: omitPersonaStatsFields(message.gameState, settings) as typeof message.gameState }
+      : message,
+  );
 }
 
 /**

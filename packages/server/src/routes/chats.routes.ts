@@ -256,7 +256,11 @@ import {
   claimedLorebookFallback,
   injectCapabilityContexts,
 } from "../services/generation/capability-prompt-runtime.js";
-import { loadCharacterTrackerFieldsOff } from "../services/agents/agent-tracker-context.js";
+import {
+  loadCharacterTrackerFieldsOff,
+  loadPersonaStatsFieldSettings,
+  snapshotHasPersonaPools,
+} from "../services/agents/agent-tracker-context.js";
 import {
   buildOtherPublicFacesBlock,
   contentIncludesWholeText,
@@ -615,6 +619,7 @@ function formatPeekTrackerContextBlock(args: {
   chatEnableAgents: boolean;
   activeAgentIds: string[];
   characterFieldsOff: readonly CharacterTrackerField[];
+  personaFieldSettings: Awaited<ReturnType<typeof loadPersonaStatsFieldSettings>>;
 }): string | null {
   return buildCommittedTrackerContextBlock({
     chatEnableAgents: args.chatEnableAgents,
@@ -624,6 +629,7 @@ function formatPeekTrackerContextBlock(args: {
     chatMetadata: args.chatMeta,
     wrapFormat: args.wrapFormat,
     characterFieldsOff: args.characterFieldsOff,
+    personaFieldSettings: args.personaFieldSettings,
   });
 }
 
@@ -4597,6 +4603,12 @@ export async function chatsRoutes(app: FastifyInstance) {
             ? (chatMeta.activeAgentIds as string[])
             : [];
           const activePromptAgentIds = filterGameInternalAgentIds(chatMode, promptActiveAgentIds);
+          const personaFieldSettings = await loadPersonaStatsFieldSettings(createAgentsStorage(app.db));
+          const personaPoolsLive =
+            chatMeta.enableAgents === true &&
+            activePromptAgentIds.includes("persona-stats") &&
+            personaFieldSettings.fieldsOn.includes("pools") &&
+            snapshotHasPersonaPools(await readGameSnapshot());
           const activeChatSummary = resolveRoleplayChatSummary(chatMode, chatMeta);
           // #9425: an Individual Roleplay group chat sends each responder the others' Public Faces. This preview
           // holds every card, so it shows every active character's face where the next reply would get them. It
@@ -4632,6 +4644,7 @@ export async function chatsRoutes(app: FastifyInstance) {
             sendOtherPublicFaces,
             otherPublicFacesDefaultSlot: true,
             personaStats,
+            personaPoolsLive,
             chatMessages: mappedMessages,
             chatSummary: activeChatSummary,
             // Read the summary as the next merged reply will, so the preview matches it (#7252).
@@ -4896,7 +4909,7 @@ export async function chatsRoutes(app: FastifyInstance) {
               if (personaStats?.rpgStats?.enabled) {
                 fieldParts.push(
                   wrapContent(
-                    formatRpgStatsForPrompt(personaStats.rpgStats as RPGStatsConfig),
+                    formatRpgStatsForPrompt(personaStats.rpgStats as RPGStatsConfig, { pools: !personaPoolsLive }),
                     "rpg_attributes",
                     wrapFormat,
                     2,
@@ -4961,6 +4974,7 @@ export async function chatsRoutes(app: FastifyInstance) {
               chatEnableAgents,
               activeAgentIds,
               characterFieldsOff,
+              personaFieldSettings,
             });
 
             if (contextBlock) {

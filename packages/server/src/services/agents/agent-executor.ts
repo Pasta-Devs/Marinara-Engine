@@ -102,6 +102,7 @@ import {
   buildCurrentGameStateJson,
   compactCharacterTrackerHistoryForContext,
   omitCharacterTrackerFieldsFromPreviousOutput,
+  omitPersonaStatsFields,
   resolveAgentTrackerSections,
   trackerSectionsForAgents,
   trackerSectionsForAgentTypes,
@@ -3214,7 +3215,7 @@ export function buildLoreBlock(
     if (context.persona.backstory) parts.push(`Backstory: ${context.persona.backstory}`);
     if (context.persona.appearance) parts.push(`Appearance: ${context.persona.appearance}`);
     if (context.persona.scenario) parts.push(`Scenario: ${context.persona.scenario}`);
-    if (context.persona.personaStats?.enabled) {
+    if (context.persona.personaStats?.enabled && !context.personaStatsFieldSettings?.fieldsOff.includes("stats")) {
       parts.push(`Configured persona stat bars:`);
       for (const definition of resolvePersonaStatBars(
         context.gameState?.personaStats,
@@ -3230,7 +3231,11 @@ export function buildLoreBlock(
       if (pools.length > 0) {
         parts.push(`Pools:`);
         for (const pool of pools) {
-          parts.push(`- ${pool.name}: ${pool.value}/${pool.max}`);
+          parts.push(
+            context.personaPoolsLive && sources.trackerData
+              ? `- ${pool.name} (max ${pool.max})`
+              : `- ${pool.name}: ${pool.value}/${pool.max}`,
+          );
         }
       } else {
         parts.push(`- Max HP: ${rpg.hp.max}`);
@@ -3617,9 +3622,12 @@ function buildAgentExtras(
   }
 
   const personaBars = context.persona?.personaStats;
-  const trackerState = personaBars?.enabled
+  const trackerStateWithBars = personaBars?.enabled
     ? { ...context.gameState, personaStats: resolvePersonaStatBars(context.gameState?.personaStats, personaBars.bars) }
     : context.gameState;
+  const trackerState = context.personaStatsFieldSettings
+    ? omitPersonaStatsFields(trackerStateWithBars, context.personaStatsFieldSettings, true)
+    : trackerStateWithBars;
   const currentGameState = sources.trackerData
     ? buildCurrentGameStateJson(trackerState, options.trackerSections ?? trackerSectionsForAgentTypes(agentTypes))
     : null;

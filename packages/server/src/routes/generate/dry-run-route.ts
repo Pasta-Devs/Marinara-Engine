@@ -98,7 +98,11 @@ import {
 import { createPromptsStorage } from "../../services/storage/prompts.storage.js";
 import { createCharactersStorage } from "../../services/storage/characters.storage.js";
 import { createAgentsStorage } from "../../services/storage/agents.storage.js";
-import { loadCharacterTrackerFieldsOff } from "../../services/agents/agent-tracker-context.js";
+import {
+  loadCharacterTrackerFieldsOff,
+  loadPersonaStatsFieldSettings,
+  snapshotHasPersonaPools,
+} from "../../services/agents/agent-tracker-context.js";
 import { createRegexScriptsStorage } from "../../services/storage/regex-scripts.storage.js";
 import {
   injectOwnerSpatialPrompt,
@@ -303,6 +307,7 @@ function formatTrackersContextBlock(args: {
   chatEnableAgents: boolean;
   activeAgentIds: string[];
   characterFieldsOff: readonly CharacterTrackerField[];
+  personaFieldSettings: Awaited<ReturnType<typeof loadPersonaStatsFieldSettings>>;
 }): string | null {
   return buildCommittedTrackerContextBlock({
     chatEnableAgents: args.chatEnableAgents,
@@ -312,6 +317,7 @@ function formatTrackersContextBlock(args: {
     chatMetadata: args.chatMeta,
     wrapFormat: args.wrapFormat,
     characterFieldsOff: args.characterFieldsOff,
+    personaFieldSettings: args.personaFieldSettings,
   });
 }
 
@@ -757,6 +763,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
       impersonate,
       impersonateBlockAgents: false,
     });
+    const personaFieldSettings = await loadPersonaStatsFieldSettings(createAgentsStorage(app.db));
     const supportsHiddenFromAI = chatMode === "conversation" || chatMode === "roleplay";
     let startIdx = 0;
     for (let i = allChatMessages.length - 1; i >= 0; i--) {
@@ -819,6 +826,12 @@ export async function registerDryRunRoute(app: FastifyInstance) {
     const visibleGameStateAnchor = regenerateMessageId
       ? resolveRegenerationGameStateAnchor(scopedMessages, regenerateMessageId)
       : resolveVisibleGameStateAnchor(allChatMessages);
+    const personaPoolsLive =
+      dryRunChatEnableAgents &&
+      dryRunActiveAgentIds.includes("persona-stats") &&
+      personaFieldSettings.fieldsOn.includes("pools") &&
+      resolvedInjectTrackers &&
+      snapshotHasPersonaPools(await loadLatestGameSnapshot(app, chatId, visibleGameStateAnchor, regenerateMessageId));
     const contextMessageLimit = chatMeta.contextMessageLimit as number | null;
     if (
       !advancedMemoryEnabled &&
@@ -1802,6 +1815,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
               chatEnableAgents: dryRunChatEnableAgents,
               activeAgentIds: dryRunActiveAgentIds,
               characterFieldsOff: await loadCharacterTrackerFieldsOff(createAgentsStorage(app.db)),
+              personaFieldSettings,
             });
           })()
         : null;
@@ -1979,6 +1993,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
         personaDescription,
         personaFields,
         sendPersonaPublicFace,
+        personaPoolsLive,
         personaStats: (() => {
           if (!persona?.personaStats) return undefined;
           if (typeof persona.personaStats !== "string") return persona.personaStats;
@@ -2295,6 +2310,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
         chatEnableAgents: dryRunChatEnableAgents,
         activeAgentIds: dryRunActiveAgentIds,
         characterFieldsOff: await loadCharacterTrackerFieldsOff(createAgentsStorage(app.db)),
+        personaFieldSettings,
         placeSection: (agentType, content) => {
           const tokens = trackerSectionTokens.get(agentType);
           return !!tokens && replaceRuntimeAgentSection(finalMessages, tokens, content);

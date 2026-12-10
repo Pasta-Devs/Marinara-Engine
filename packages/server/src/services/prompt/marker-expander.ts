@@ -68,6 +68,7 @@ export interface MarkerContext {
   sendPersonaPublicFace?: boolean;
   /** Raw personaStats JSON (for rpgStats injection) */
   personaStats?: any;
+  personaPoolsLive?: boolean;
   chatMessages: ChatMLMessage[];
   /** Optional scan-only messages for lorebook matching. */
   lorebookScanMessages?: ChatMLMessage[];
@@ -433,7 +434,7 @@ async function expandPersona(
   // Include RPG attributes if enabled
   if (ctx.personaStats?.rpgStats?.enabled) {
     const rpg = ctx.personaStats.rpgStats as RPGStatsConfig;
-    const statsText = formatRpgStatsForPrompt(rpg);
+    const statsText = formatRpgStatsForPrompt(rpg, { pools: !ctx.personaPoolsLive });
     if (statsText) {
       parts.push(wrapContent(resolveSanitizedPromptLeaf(statsText, ctx), "rpg_attributes", ctx.wrapFormat, 2));
     }

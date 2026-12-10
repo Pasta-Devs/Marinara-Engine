@@ -56,14 +56,19 @@ export function syncRpgHpFromPools(
   };
 }
 
-export function formatRpgStatsForPrompt(rpgStats: RPGStatsConfig | undefined): string {
+export function formatRpgStatsForPrompt(
+  rpgStats: RPGStatsConfig | undefined,
+  options: { pools?: boolean } = {},
+): string {
   if (!rpgStats?.enabled) return "";
   const lines: string[] = [];
-  const pools = normalizeRpgStatPools(rpgStats);
-  if (pools.length > 0) {
-    lines.push(...pools.map((pool) => `${pool.name}: ${pool.value}/${pool.max}`));
-  } else {
-    lines.push(`Max HP: ${rpgStats.hp.max}`);
+  if (options.pools !== false) {
+    const pools = normalizeRpgStatPools(rpgStats);
+    if (pools.length > 0) {
+      lines.push(...pools.map((pool) => `${pool.name}: ${pool.value}/${pool.max}`));
+    } else {
+      lines.push(`Max HP: ${rpgStats.hp.max}`);
+    }
   }
   const attributes = Array.isArray(rpgStats.attributes) ? rpgStats.attributes : [];
   if (attributes.length > 0) {

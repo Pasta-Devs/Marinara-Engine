@@ -28,6 +28,63 @@ import "../fixtures/regression-agent-definitions.js";
 
 const cases: RegressionCase[] = [
   {
+    name: "persona marker and identity fallback suppress frozen pools only when live pools are sent",
+    async run() {
+      const rpgStats = {
+        enabled: true,
+        hp: { value: 300, max: 350 },
+        pools: [{ name: "MP", value: 300, max: 350, color: "#123456" }],
+        attributes: [{ name: "INT", value: 12 }],
+      };
+      const base = {
+        db: undefined as unknown as DB,
+        chatId: "persona-pools",
+        characterIds: [],
+        personaName: "Mari",
+        personaDescription: "Mage",
+        personaStats: { rpgStats },
+        chatMessages: [],
+        chatSummary: null,
+        wrapFormat: "xml" as const,
+        enableAgents: true,
+        activeAgentIds: ["persona-stats"],
+        activeLorebookIds: [],
+        macroCtx: { user: "Mari", char: "", characters: [], variables: {} },
+      };
+      const legacy = await expandMarker({ type: "persona" }, base);
+      assert.equal(
+        legacy.content,
+        "<mari>\n    <description>\n        Mage\n    </description>\n    <rpg_attributes>\n        MP: 300/350\n        INT: 12\n    </rpg_attributes>\n</mari>",
+      );
+      for (const personaPoolsLive of [false, true]) {
+        const marker = await expandMarker({ type: "persona" }, { ...base, personaPoolsLive });
+        assert.match(marker.content, /INT: 12/u);
+        assert.equal(marker.content.includes("MP: 300/350"), !personaPoolsLive);
+        const messages: Array<{ role: "system" | "user" | "assistant"; content: string }> = [];
+        injectIdentityFallbackMessages({
+          messages,
+          charInfo: [],
+          promptTargetCharacterId: null,
+          promptMacroContext: base.macroCtx,
+          wrapFormat: "xml",
+          personaName: "Mari",
+          personaDescription: "Mage",
+          personaFields: {},
+          persona: { personaStats: { rpgStats } },
+          personaPoolsLive,
+          resolvePromptMacros: (value) => value,
+        });
+        const fallback = messages.map((message) => message.content).join("\n");
+        assert.match(fallback, /INT: 12/u);
+        assert.equal(fallback.includes("MP: 300/350"), !personaPoolsLive);
+      }
+      assert.equal(
+        (await expandMarker({ type: "persona" }, { ...base, enableAgents: false, activeAgentIds: [] })).content,
+        legacy.content,
+      );
+    },
+  },
+  {
     name: "name-prefixed history preserves each user turn's Persona snapshot",
     run() {
       const historicalPersonaName = readPersonaSnapshotName({

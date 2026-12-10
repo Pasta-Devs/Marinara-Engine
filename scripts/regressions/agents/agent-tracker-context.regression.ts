@@ -13,13 +13,17 @@ import {
   type AgentContext,
 } from "../../../packages/shared/src/index.js";
 import {
+  buildLoreBlock,
   effectiveAgentPromptTemplate,
   executeAgent,
   executeAgentBatch,
 } from "../../../packages/server/src/services/agents/agent-executor.js";
 import {
+  loadPersonaStatsFieldSettings,
+  omitPersonaStatsFieldsFromAgentContext,
   omitCharacterTrackerFieldsFromAgentContext,
   omitCharacterTrackerFieldsFromPreviousOutput,
+  snapshotHasPersonaPools,
 } from "../../../packages/server/src/services/agents/agent-tracker-context.js";
 import { resolveAgentGenerationTools } from "../../../packages/server/src/services/generation/tool-resolution-runtime.js";
 import { trackerRankingHint } from "../../../packages/server/src/services/advanced-memory.js";
@@ -169,6 +173,69 @@ const BUILT_IN_TRACKERS: Array<[string, string, string]> = [
 ];
 
 const cases: RegressionCase[] = [
+  {
+    name: "persona fields filter current and historical state and seed custom names before first write",
+    async run() {
+      const pool = { name: "MP", value: 120, max: 350, color: "#123456" };
+      const settings = await loadPersonaStatsFieldSettings({
+        async getByType(type) {
+          assert.equal(type, "persona-stats");
+          return { settings: { personaFieldsOn: ["pools", "outfit", "customFields"], personaCustomFields: ["Title"] } };
+        },
+      });
+      const original = {
+        personaStats: [pool],
+        personaPools: [pool],
+        playerStats: { status: "SECRET_STATUS", personaOutfit: "Cloak" },
+      };
+      const context = makeRegressionAgentContext({
+        persona: {
+          name: "Player",
+          description: "",
+          personaStats: { enabled: true, bars: [pool] },
+          rpgStats: {
+            enabled: true,
+            hp: { value: 300, max: 350 },
+            pools: [{ ...pool, value: 300 }],
+            attributes: [{ name: "INT", value: 12 }],
+          },
+        },
+        gameState: original as any,
+        recentMessages: [{ role: "assistant", content: "Earlier", gameState: original as any }],
+        personaPoolsLive: true,
+      });
+      omitPersonaStatsFieldsFromAgentContext(context, settings);
+      assert.equal(original.playerStats.status, "SECRET_STATUS");
+      assert.equal(context.gameState?.personaStats, undefined);
+      assert.equal(context.gameState?.playerStats?.status, undefined);
+      assert.deepEqual(context.gameState?.playerStats?.personaCustomFields, [{ name: "Title", value: "" }]);
+      assert.equal(context.recentMessages[0]?.gameState?.playerStats?.status, undefined);
+      const capture = makeCapturingProvider("{}");
+      await executeAgent(tracker("persona-stats", "persona_stats_update") as any, context, capture.provider);
+      const state = blockJson(requestText(capture.calls), "current_game_state");
+      assert.equal(state.personaStats, undefined, "configured bars must not be reintroduced");
+      assert.equal(state.playerStats.status, undefined);
+      assert.equal(state.playerStats.personaOutfit, "Cloak");
+      assert.deepEqual(state.personaPools, [pool]);
+      assert.deepEqual(state.playerStats.personaCustomFields, [{ name: "Title", value: "" }]);
+      assert.match(buildLoreBlock(context), /MP \(max 350\)/u);
+      assert.doesNotMatch(buildLoreBlock(context), /MP: 300\/350/u);
+      assert.match(buildLoreBlock(context), /INT: 12/u);
+      assert.match(buildLoreBlock(context, { trackerData: false, persona: true } as any), /MP: 300\/350/u);
+      context.personaPoolsLive = false;
+      assert.match(buildLoreBlock(context), /MP: 300\/350/u);
+      const defaults = makeRegressionAgentContext({
+        gameState: { ...original, playerStats: { ...original.playerStats, personaCustomFields: [] } } as any,
+      });
+      omitPersonaStatsFieldsFromAgentContext(defaults, resolvePersonaStatsFieldSettings(undefined));
+      assert.equal(defaults.gameState?.personaPools, undefined);
+      assert.equal(defaults.gameState?.playerStats?.personaOutfit, undefined);
+      assert.equal(defaults.gameState?.playerStats?.personaCustomFields, undefined);
+      const deleted = makeRegressionAgentContext({ gameState: { playerStats: { personaCustomFields: [] } } as any });
+      omitPersonaStatsFieldsFromAgentContext(deleted, settings);
+      assert.deepEqual(deleted.gameState?.playerStats?.personaCustomFields, []);
+    },
+  },
   {
     name: "persona context preserves chat deletions and recovers malformed old rows",
     async run() {
@@ -871,6 +938,21 @@ const cases: RegressionCase[] = [
         todaysPackage,
         "an installed Persona Stats 1.1.0 prompt is unchanged with the default fields",
       );
+    },
+  },
+  {
+    name: "Persona pools count as live only once the chat snapshot holds its own pool list (#10479)",
+    run: () => {
+      // No snapshot or no saved list yet: the narrator keeps the card's pool values.
+      assert.equal(snapshotHasPersonaPools(null), false);
+      assert.equal(snapshotHasPersonaPools({}), false);
+      assert.equal(snapshotHasPersonaPools({ personaPools: null }), false);
+      assert.equal(snapshotHasPersonaPools({ personaPools: "null" }), false);
+      assert.equal(snapshotHasPersonaPools({ personaPools: "{not json" }), false);
+      // A saved list, even an empty one the user cleared, belongs to the chat (stored as JSON text or parsed).
+      assert.equal(snapshotHasPersonaPools({ personaPools: "[]" }), true);
+      assert.equal(snapshotHasPersonaPools({ personaPools: '[{"name":"MP","value":120,"max":350}]' }), true);
+      assert.equal(snapshotHasPersonaPools({ personaPools: [{ name: "MP", value: 120, max: 350 }] }), true);
     },
   },
 ];
