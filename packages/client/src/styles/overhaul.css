@@ -14181,11 +14181,14 @@ input.ov-edhead__title:not(#ov-x) {
   color: var(--muted-foreground);
 }
 
-/* One-line system notices ("You are now playing as Rook.") read as a slim centred divider, not a tall card. */
-:root[data-overhaul="on"] .mari-system-message[data-notice="line"] {
-  padding-block: 0.25rem;
+/* One-line system notices ("You are now playing as Rook.") read as a slim centred divider, not a tall card, on every
+   device: phones and upright tablets showed a purple "System" card for the same event (QC panel 7, p1-14, p5-24). The
+   room above keeps it clear of the reply bar (Regenerate, swipes) of the message before it. */
+:root[data-overhaul] .mari-system-message[data-notice="line"] {
+  padding-top: 0.875rem;
+  padding-bottom: 0.375rem;
 }
-:root[data-overhaul="on"] .mari-system-message[data-notice="line"] .mari-system-message-content {
+:root[data-overhaul] .mari-system-message[data-notice="line"] .mari-system-message-content {
   position: relative;
   display: flex;
   align-items: center;
@@ -14198,26 +14201,26 @@ input.ov-edhead__title:not(#ov-x) {
   line-height: 1.4;
   text-align: center;
 }
-:root[data-overhaul="on"] .mari-system-message[data-notice="line"] .mari-system-message-content::before,
-:root[data-overhaul="on"] .mari-system-message[data-notice="line"] .mari-system-message-content::after {
+:root[data-overhaul] .mari-system-message[data-notice="line"] .mari-system-message-content::before,
+:root[data-overhaul] .mari-system-message[data-notice="line"] .mari-system-message-content::after {
   content: "";
   flex: 1 1 1.5rem;
   height: 1px;
   background: var(--border);
 }
-:root[data-overhaul="on"] .mari-system-message[data-notice="line"] .mari-system-message-content > :first-child {
+:root[data-overhaul] .mari-system-message[data-notice="line"] .mari-system-message-content > :first-child {
   display: none; /* the "System" label */
 }
-:root[data-overhaul="on"] .mari-system-message[data-notice="line"] .mari-system-message-content > :nth-child(2) {
+:root[data-overhaul] .mari-system-message[data-notice="line"] .mari-system-message-content > :nth-child(2) {
   flex: 0 1 auto;
   max-width: 75%;
 }
-:root[data-overhaul="on"] .mari-system-message[data-notice="line"] .mari-system-message-content > :nth-child(2) * {
+:root[data-overhaul] .mari-system-message[data-notice="line"] .mari-system-message-content > :nth-child(2) * {
   margin: 0;
   font-size: inherit;
 }
 /* Its actions float at the right end of the line instead of adding a row. */
-:root[data-overhaul="on"]
+:root[data-overhaul]
   .mari-system-message[data-notice="line"]
   .mari-system-message-content
   > :last-child:not(:nth-child(2)) {
