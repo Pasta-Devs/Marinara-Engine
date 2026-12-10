@@ -50,7 +50,9 @@ export function MessageActionButton({
   if (row) {
     return (
       <button
-        ref={buttonRef}
+        // Only a popup anchors to the row. Another action's ref stays on its bar button (a pinned action shows in
+        // both places), so focus can still return there when a window it opened closes.
+        ref={hasPopup ? buttonRef : undefined}
         type="button"
         onClick={(event) => {
           if (stopPropagation) event.stopPropagation();

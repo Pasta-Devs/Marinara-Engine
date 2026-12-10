@@ -93,6 +93,8 @@ async function settled(more: Locator) {
       element
         .closest("body")!
         .getAnimations({ subtree: true })
+        // An endless animation (a spinner, the accent pulse) never finishes.
+        .filter((animation) => animation.effect?.getComputedTiming().endTime !== Infinity)
         .map((animation) => animation.finished.catch(() => undefined)),
     ),
   );
@@ -136,6 +138,23 @@ test("Roleplay: the default bar, pin and reorder from More, and a reload keeps t
     expect(await barLabels(bar)).toEqual(["Copy", "Edit", "Regenerate", "Translate", "More actions"]);
     await settled(more);
     await page.screenshot({ path: test.info().outputPath("more-arranged.png") });
+
+    // A row that opens a popup keeps More open, and working in that popup doesn't close More.
+    await more.getByRole("button", { name: "Bookmark, pin or note", exact: true }).click();
+    const marks = page.getByRole("dialog", { name: "Bookmark, pin or note", exact: true });
+    await marks.getByRole("textbox", { name: "Private note", exact: true }).click();
+    await expect(more).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(marks).toBeHidden();
+    await expect(more).toBeVisible();
+
+    // Alt+Down keeps focus on the grip it moved.
+    await grip.focus();
+    await grip.press("Alt+ArrowUp");
+    expect(await barLabels(bar)).toEqual(["Copy", "Edit", "Translate", "Regenerate", "More actions"]);
+    await grip.press("Alt+ArrowDown");
+    await expect(grip).toBeFocused();
+    expect(await barLabels(bar)).toEqual(["Copy", "Edit", "Regenerate", "Translate", "More actions"]);
 
     // A row acts like the icon: Model thoughts opens its window and More closes.
     await more.getByRole("button", { name: "View model thoughts" }).click();

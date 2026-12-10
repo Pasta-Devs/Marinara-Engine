@@ -100,6 +100,7 @@ function MessageMoreActions({
   const [open, setOpen] = useState(false);
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
   const row = useMemo(() => ({ onActivate: () => setOpen(false) }), []);
   const label = t("chat.message.actions.more");
   const shown = pinned.map((item) => item.id);
@@ -147,6 +148,7 @@ function MessageMoreActions({
             type="button"
             aria-label={t("chat.message.actions.reorder", { name })}
             title={t("chat.message.actions.reorderHint")}
+            data-message-action-grip
             // Its touch is the drag, not the phone sheet's pull-to-close.
             data-sheet-gesture
             className={cn(ROW_TOOL_CLASS, "touch-none cursor-grab active:cursor-grabbing")}
@@ -158,6 +160,12 @@ function MessageMoreActions({
               event.preventDefault();
               event.stopPropagation();
               move(item.id, event.key === "ArrowUp" ? at - 1 : at + 2);
+              // React moves the keyed row, which can drop focus; put it back on this grip.
+              requestAnimationFrame(() =>
+                listRef.current
+                  ?.querySelector<HTMLElement>(`[data-message-action-id="${item.id}"] [data-message-action-grip]`)
+                  ?.focus({ preventScroll: true }),
+              );
             }}
           >
             <GripVertical size="0.875rem" aria-hidden="true" />
@@ -201,11 +209,13 @@ function MessageMoreActions({
         side="top"
         align={align === "right" ? "end" : "start"}
         gap={7}
+        // Under the popups its rows open (marks, emoji picker: 9999; Popover: 10001), so they cover it.
+        zIndex={9998}
         role="dialog"
         aria-label={label}
         className="marinara-chat-popover mari-chat-style-surface mari-chat-action-panel max-h-[min(26rem,70dvh)] w-[min(19rem,calc(100vw-1rem))] overflow-y-auto overscroll-contain rounded-xl border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--marinara-chat-chrome-panel-bg)] p-1.5 text-[var(--foreground)]"
       >
-        <div data-component="MessageActionBar.More" onClick={(event) => event.stopPropagation()}>
+        <div ref={listRef} data-component="MessageActionBar.More" onClick={(event) => event.stopPropagation()}>
           <MessageActionRowContext.Provider value={row}>
             {pinned.length > 0 && (
               <section data-message-action-pinned>
