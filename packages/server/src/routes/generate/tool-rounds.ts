@@ -89,7 +89,7 @@ export function errorMessageWithCause(err: unknown, timeoutMs?: number): string 
     (error) => (error as { code?: unknown } | null | undefined)?.code === "UND_ERR_HEADERS_TIMEOUT",
   );
   if (timeoutMs && headersTimedOut) {
-    return `The provider didn't start replying within ${Math.round(timeoutMs / 1000)} seconds. If your model needs longer, raise the Text generation timeout in Settings > Advanced > Request timeouts.`;
+    return `The provider didn't start replying within ${timeoutMs / 1000} seconds. If your model needs longer, raise the Text generation timeout in Settings > Advanced > Request timeouts.`;
   }
   return err.cause instanceof Error ? `${err.message}: ${err.cause.message}` : err.message;
 }
