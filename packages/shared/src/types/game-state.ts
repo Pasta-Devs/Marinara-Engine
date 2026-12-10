@@ -145,6 +145,10 @@ export interface PlayerStats {
   activeQuests: QuestProgress[];
   /** Status text */
   status: string;
+  /** Outfit text maintained by Persona Stats. */
+  personaOutfit?: string;
+  /** This chat's named Persona Stats fields. */
+  personaCustomFields?: Array<{ name: string; value: string }>;
   /** User-defined custom tracker fields */
   customTrackerFields?: CustomTrackerField[];
   /** Money and other currencies maintained by the Inventory Tracker agent. */

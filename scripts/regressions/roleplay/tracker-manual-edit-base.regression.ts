@@ -33,6 +33,8 @@ const {
   characterTrackerLockKey,
   personaStatTrackerLockKey,
   personaPoolTrackerLockKey,
+  personaOutfitTrackerLockKey,
+  personaCustomFieldTrackerLockKey,
   questTrackerLockKey,
   worldTrackerLockKey,
 } = await import("../../../packages/shared/dist/index.js");
@@ -874,6 +876,56 @@ try {
       "a locked quest comes over to a row without quests",
     );
     assert.deepEqual(names(firstReply.presentCharacters), ["Brakka"]);
+  }
+
+  // Persona outfit and custom fields borrow only the replaced swipe's locked values (#10479).
+  {
+    const reputation = { name: "Reputation", value: "trusted" };
+    const goal = { name: "Goal", value: "discarded" };
+    for (const start of [
+      null,
+      {},
+      {
+        playerStats: {
+          status: "Ready",
+          personaOutfit: "Armor",
+          personaCustomFields: [{ ...reputation, value: "unknown" }],
+        },
+      },
+    ]) {
+      const locks = {
+        [personaOutfitTrackerLockKey()]: true,
+        [personaCustomFieldTrackerLockKey(reputation, "value", 0)]: true,
+      };
+      const base = regeneratedSwipeTrackerBase(start, {
+        playerStats: {
+          status: "discarded",
+          personaOutfit: "Ballgown",
+          personaCustomFields: [reputation, goal],
+        },
+        fieldLocks: locks,
+      })!;
+      const state = parseGameStateRow(base);
+      assert.equal(state.playerStats?.personaOutfit, "Ballgown");
+      assert.deepEqual(state.playerStats?.personaCustomFields, [reputation]);
+      assert.deepEqual(state.fieldLocks, locks);
+      const patch = buildLockedPersonaTrackerPatch({
+        stats: undefined,
+        configuredBars: [],
+        status: "",
+        hasStatus: false,
+        outfit: "Armor",
+        hasOutfit: true,
+        customFields: { updates: [{ name: "reputation", value: "hated" }] },
+        hasCustomFields: true,
+        configuredCustomFields: ["Reputation", "Goal"],
+        snapshot: base,
+        lockState: state,
+      });
+      assert.equal(patch.changed, false, "regenerated values stay locked on the next write");
+      assert.deepEqual(patch.patch, {});
+      assert.deepEqual(patch.updates, {});
+    }
   }
 
   console.log("tracker manual edit base regression passed");

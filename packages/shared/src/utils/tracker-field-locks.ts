@@ -297,6 +297,25 @@ export function personaStatusTrackerLockKey() {
   return "persona.status";
 }
 
+export function personaOutfitTrackerLockKey() {
+  return "persona.outfit";
+}
+
+export function personaCustomFieldTrackerLockPrefix(
+  fieldOrIndex: NamedLockRow | number | null | undefined,
+  index?: number,
+) {
+  return `persona.custom.${namedRowLockRef(fieldOrIndex, index)}`;
+}
+
+export function personaCustomFieldTrackerLockKey(
+  fieldOrIndex: NamedLockRow | number | null | undefined,
+  field: "value",
+  index?: number,
+) {
+  return `${personaCustomFieldTrackerLockPrefix(fieldOrIndex, index)}.${field}`;
+}
+
 export function personaStatTrackerLockKey(
   statOrIndex: Pick<CharacterStat, "name"> | number | null | undefined,
   field: StatField,
@@ -867,20 +886,21 @@ function mergeCustomTrackerFieldsWithGenericLocks(
   nextFields: CustomTrackerField[],
   currentFields: CustomTrackerField[] | null | undefined,
   locks: TrackerFieldLocks,
+  prefixFor: typeof customTrackerFieldLockPrefix,
   byPosition = true,
 ) {
   return mergeNamedRowsWithLocks(nextFields, currentFields, locks, {
     byPosition,
     mergeRow: (field, currentField, currentIndex) => {
       const next = { ...field };
-      if (isTrackerFieldLocked(locks, customTrackerLockKey(currentField, "name", currentIndex)))
-        next.name = currentField.name;
-      if (isTrackerFieldLocked(locks, customTrackerLockKey(currentField, "value", currentIndex))) {
+      const prefix = prefixFor(currentField, currentIndex);
+      if (isTrackerFieldLocked(locks, `${prefix}.name`)) next.name = currentField.name;
+      if (isTrackerFieldLocked(locks, `${prefix}.value`)) {
         next.value = currentField.value;
       }
       return next;
     },
-    prefixFor: (field, index) => `${customTrackerFieldLockPrefix(field, index)}.`,
+    prefixFor: (field, index) => `${prefixFor(field, index)}.`,
   });
 }
 
@@ -1204,6 +1224,9 @@ export function applyTrackerFieldLocksToGameStatePatch<T extends Record<string, 
     if ("status" in playerStatsPatch && isTrackerFieldLocked(locks, personaStatusTrackerLockKey())) {
       playerStatsPatch.status = currentPlayerStats.status;
     }
+    if ("personaOutfit" in playerStatsPatch && isTrackerFieldLocked(locks, personaOutfitTrackerLockKey())) {
+      playerStatsPatch.personaOutfit = currentPlayerStats.personaOutfit;
+    }
     if (Array.isArray(playerStatsPatch.inventory)) {
       playerStatsPatch.inventory = mergeInventoryWithLocks(
         playerStatsPatch.inventory,
@@ -1225,6 +1248,16 @@ export function applyTrackerFieldLocksToGameStatePatch<T extends Record<string, 
         playerStatsPatch.customTrackerFields,
         currentPlayerStats.customTrackerFields,
         locks,
+        customTrackerFieldLockPrefix,
+        byPosition,
+      );
+    }
+    if (Array.isArray(playerStatsPatch.personaCustomFields)) {
+      playerStatsPatch.personaCustomFields = mergeCustomTrackerFieldsWithGenericLocks(
+        playerStatsPatch.personaCustomFields,
+        currentPlayerStats.personaCustomFields,
+        locks,
+        personaCustomFieldTrackerLockPrefix,
         byPosition,
       );
     }

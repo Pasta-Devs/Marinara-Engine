@@ -86,7 +86,9 @@ export async function applyPersonaStatsResult(result: AgentResult, deps: AgentRe
   try {
     const data = result.data as Record<string, unknown>;
     // A field switched off in the agent's settings is not saved from its reply (#10479).
-    const { fieldsOn, fieldsOff } = resolvePersonaStatsFieldSettings(deps.trackers.characters.agentSettings(result));
+    const { fieldsOn, fieldsOff, customFields } = resolvePersonaStatsFieldSettings(
+      deps.trackers.characters.agentSettings(result),
+    );
     const hasStats =
       !fieldsOff.includes("stats") &&
       deps.trackers.personaStats?.enabled === true &&
@@ -107,6 +109,11 @@ export async function applyPersonaStatsResult(result: AgentResult, deps: AgentRe
       status: hasStatus ? (data.status as string) : "",
       hasStats,
       hasStatus,
+      outfit: data.outfit,
+      hasOutfit: fieldsOn.includes("outfit"),
+      customFields: data.customFields,
+      hasCustomFields: fieldsOn.includes("customFields"),
+      configuredCustomFields: customFields,
       snapshot,
       lockState,
     });

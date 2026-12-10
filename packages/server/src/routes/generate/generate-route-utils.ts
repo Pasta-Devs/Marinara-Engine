@@ -462,6 +462,39 @@ function buildPersonaTotalsUpdate(
   return resolveTrackerGroupUpdate({ updates: changes }, baseline, lockState, key);
 }
 
+/** Persona custom rows belong to the chat; replies can only change existing values. */
+function buildPersonaCustomFieldsUpdate(
+  input: unknown,
+  saved: PlayerStats["personaCustomFields"],
+  configuredNames: readonly string[],
+) {
+  const rows = saved ?? (configuredNames.length > 0 ? configuredNames.map((name) => ({ name, value: "" })) : undefined);
+  if (!Array.isArray(rows)) return undefined;
+  const updates = new Map<string, string>();
+  const seen = new Set<string>();
+  const entries = !isPlainRecord(input)
+    ? []
+    : "updates" in input || "removed" in input
+      ? Array.isArray(input.updates)
+        ? input.updates
+        : []
+      : Object.entries(input).map(([name, value]) => ({ name, value }));
+  const names = new Set(rows.map((row) => normalizeTextForMatch(row.name)));
+  for (const entry of entries) {
+    if (!isNamedTrackerRow(entry)) continue;
+    const name = normalizeTextForMatch(entry.name);
+    if (!names.has(name) || seen.has(name)) continue;
+    seen.add(name);
+    if (typeof entry.value !== "string" && typeof entry.value !== "number" && typeof entry.value !== "boolean")
+      continue;
+    updates.set(name, String(entry.value));
+  }
+  return rows.map((row) => {
+    const value = updates.get(normalizeTextForMatch(row.name));
+    return value === undefined ? row : { ...row, value };
+  });
+}
+
 export function buildLockedPersonaTrackerPatch({
   stats,
   configuredBars,
@@ -471,6 +504,11 @@ export function buildLockedPersonaTrackerPatch({
   status,
   hasStats,
   hasStatus,
+  outfit,
+  hasOutfit = false,
+  customFields,
+  hasCustomFields = false,
+  configuredCustomFields = [],
   snapshot,
   lockState,
 }: {
@@ -482,6 +520,11 @@ export function buildLockedPersonaTrackerPatch({
   status: string;
   hasStats?: boolean;
   hasStatus?: boolean;
+  outfit?: unknown;
+  hasOutfit?: boolean;
+  customFields?: unknown;
+  hasCustomFields?: boolean;
+  configuredCustomFields?: readonly string[];
   snapshot: { personaStats?: unknown; personaPools?: unknown; playerStats?: unknown } | null | undefined;
   lockState: GameState | null | undefined;
 }) {
@@ -495,12 +538,21 @@ export function buildLockedPersonaTrackerPatch({
   }
 
   const rawPlayerStatsPatch: Record<string, unknown> = {};
+  const existingPlayerStats = parseSnapshotPlayerStats(snapshot);
   if (hasStatus ?? !!status) rawPlayerStatsPatch.status = status;
+  if (hasOutfit && typeof outfit === "string") rawPlayerStatsPatch.personaOutfit = outfit.trim();
+  if (hasCustomFields) {
+    const rows = buildPersonaCustomFieldsUpdate(
+      customFields,
+      existingPlayerStats.personaCustomFields,
+      configuredCustomFields,
+    );
+    if (rows) rawPlayerStatsPatch.personaCustomFields = rows;
+  }
   if (Object.keys(rawPlayerStatsPatch).length > 0) rawPatch.playerStats = rawPlayerStatsPatch;
 
   const patch = applyTrackerFieldLocksToGameStatePatch(rawPatch, lockState);
   const updates: Record<string, string> = {};
-  const existingPlayerStats = parseSnapshotPlayerStats(snapshot);
 
   let totalsChanged = false;
   for (const key of ["personaStats", "personaPools"] as const) {
@@ -514,14 +566,14 @@ export function buildLockedPersonaTrackerPatch({
   }
 
   const lockedPlayerStatsPatch = extractPlayerStatsPatch(patch);
-  const playerStats = { ...existingPlayerStats };
-  let hasPlayerStatsPatch = false;
-  if (Object.prototype.hasOwnProperty.call(lockedPlayerStatsPatch, "status")) {
-    playerStats.status = typeof lockedPlayerStatsPatch.status === "string" ? lockedPlayerStatsPatch.status : "";
-    hasPlayerStatsPatch = true;
+  for (const key of Object.keys(lockedPlayerStatsPatch)) {
+    if (isDeepStrictEqual(lockedPlayerStatsPatch[key], existingPlayerStats[key as keyof PlayerStats])) {
+      delete lockedPlayerStatsPatch[key];
+    }
   }
-  const playerStatsChanged = hasPlayerStatsPatch && !isDeepStrictEqual(playerStats, existingPlayerStats);
-  if (playerStatsChanged) updates.playerStats = JSON.stringify(playerStats);
+  const playerStatsChanged = Object.keys(lockedPlayerStatsPatch).length > 0;
+  if (playerStatsChanged) updates.playerStats = JSON.stringify({ ...existingPlayerStats, ...lockedPlayerStatsPatch });
+  else delete patch.playerStats;
 
   return {
     changed: totalsChanged || playerStatsChanged,
@@ -2861,7 +2913,9 @@ export function regeneratedSwipeTrackerBase(
       presentCharacters: start.presentCharacters,
       personaStats: personaStats ?? (replacedState.personaStats ? [] : null),
       personaPools: personaPools ?? (replacedState.personaPools ? [] : null),
-      playerStats: replacedState.playerStats ? { status: "", ...emptyLists, ...start.playerStats } : start.playerStats,
+      playerStats: replacedState.playerStats
+        ? { status: "", personaOutfit: "", ...emptyLists, ...start.playerStats }
+        : start.playerStats,
     },
     replacedState,
     locks,

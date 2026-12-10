@@ -9,6 +9,8 @@ import {
   characterTrackerLockKey,
   personaStatTrackerLockKey,
   personaPoolTrackerLockKey,
+  personaOutfitTrackerLockKey,
+  personaCustomFieldTrackerLockKey,
   readChatWardrobePick,
   setChatWardrobePick,
   wardrobePickKey,
@@ -586,6 +588,200 @@ try {
         );
         assert.deepEqual(playerStats.customTrackerFields, [{ name: "Clue", value: "north gate" }]);
         assert.equal(patches.length, 3);
+      },
+    },
+    {
+      name: "persona outfit is opt-in, trimmed, clearable, locked and silent on repeated values",
+      run: async () => {
+        for (const origin of ["generate", "retry"] as const) {
+          const tracker = await trackerChat();
+          const settings: Record<string, unknown> = {};
+          const { deps, patches } = fakeDeps({ origin }, { chatId: tracker.chatId, agentSettings: settings });
+          const writes = countSnapshotWrites(deps);
+          const reply = (data: Record<string, unknown>) =>
+            applyAgentResultEffect(result({ type: "persona_stats_update", data }), deps);
+          await reply({ outfit: "Ballgown" });
+          assert.equal(writes(), 0);
+          assert.deepEqual(patches, []);
+          settings.personaFieldsOn = ["status", "outfit"];
+          await reply({ outfit: "  Ballgown  " });
+          assert.equal(playerStatsOf(await tracker.snapshot()).personaOutfit, "Ballgown");
+          assert.equal(playerStatsOf(await tracker.snapshot()).status, "");
+          assert.deepEqual(patches, [{ playerStats: { personaOutfit: "Ballgown" } }]);
+          assert.equal(writes(), 1);
+          await reply({ outfit: "Ballgown" });
+          for (const outfit of [null, 5, {}, []]) await reply({ outfit });
+          assert.equal(writes(), 1);
+          assert.equal(patches.length, 1);
+          await reply({ outfit: "Ballgown", status: "Resting" });
+          assert.deepEqual(patches.at(-1), { playerStats: { status: "Resting" } });
+          await gameStates.updateByMessage("msg-1", 0, tracker.chatId, {
+            fieldLocks: { [personaOutfitTrackerLockKey()]: true },
+          });
+          const beforeLock = writes();
+          await reply({ outfit: "Armor" });
+          assert.equal(writes(), beforeLock);
+          assert.equal(playerStatsOf(await tracker.snapshot()).personaOutfit, "Ballgown");
+          await gameStates.updateByMessage("msg-1", 0, tracker.chatId, { fieldLocks: {} });
+          await reply({ outfit: "  " });
+          assert.equal(playerStatsOf(await tracker.snapshot()).personaOutfit, "");
+          assert.equal(playerStatsOf(await tracker.snapshot()).status, "Resting");
+        }
+      },
+    },
+    {
+      name: "persona custom fields seed missing lists, accept value updates and stay separate from Custom Tracker",
+      run: async () => {
+        for (const origin of ["generate", "retry"] as const) {
+          for (const saved of [undefined, null]) {
+            const tracker = await trackerChat();
+            if (saved === null)
+              await gameStates.updateByMessage("msg-1", 0, tracker.chatId, {
+                playerStats: { status: "Resting", personaCustomFields: null } as never,
+              });
+            const { deps, patches } = fakeDeps(
+              { origin },
+              {
+                chatId: tracker.chatId,
+                agentSettings: { personaFieldsOn: ["customFields"], personaCustomFields: ["Reputation", "Goal"] },
+              },
+            );
+            const writes = countSnapshotWrites(deps);
+            const reply = (customFields: unknown) =>
+              applyAgentResultEffect(result({ type: "persona_stats_update", data: { customFields } }), deps);
+            await reply({ updates: [{ name: "reputation", value: 5 }] });
+            const seeded = [
+              { name: "Reputation", value: "5" },
+              { name: "Goal", value: "" },
+            ];
+            assert.deepEqual(playerStatsOf(await tracker.snapshot()).personaCustomFields, seeded);
+            assert.equal(playerStatsOf(await tracker.snapshot()).customTrackerFields, undefined);
+            assert.deepEqual(patches, [{ playerStats: { personaCustomFields: seeded } }]);
+            assert.equal(writes(), 1);
+            await reply({ updates: [{ name: " REPUTATION ", value: 5 }], removed: ["Goal"] });
+            assert.equal(writes(), 1);
+            assert.equal(patches.length, 1);
+            await reply({ " goal ": "Find the gate", Unknown: "ignored" });
+            const updated = [seeded[0], { name: "Goal", value: "Find the gate" }];
+            assert.deepEqual(playerStatsOf(await tracker.snapshot()).personaCustomFields, updated);
+            await applyAgentResultEffect(
+              result({
+                type: "custom_tracker_update",
+                data: {
+                  fields: { updates: [{ name: "Reputation", value: "Custom Tracker only" }] },
+                },
+              }),
+              deps,
+            );
+            assert.deepEqual(playerStatsOf(await tracker.snapshot()).personaCustomFields, updated);
+            const customTrackerFields = [{ name: "Reputation", value: "Custom Tracker only" }];
+            assert.deepEqual(playerStatsOf(await tracker.snapshot()).customTrackerFields, customTrackerFields);
+            await reply({
+              updates: [
+                { name: " Reputation ", value: 8 },
+                { name: "REPUTATION", value: 999 },
+                { name: "Unknown", value: "ignored" },
+              ],
+              removed: ["Goal", "Reputation"],
+            });
+            assert.deepEqual(playerStatsOf(await tracker.snapshot()).personaCustomFields, [
+              { name: "Reputation", value: "8" },
+              updated[1],
+            ]);
+            assert.deepEqual(playerStatsOf(await tracker.snapshot()).customTrackerFields, customTrackerFields);
+          }
+        }
+      },
+    },
+    {
+      name: "persona custom fields respect chat-owned lists, locks and rejected values",
+      run: async () => {
+        for (const saved of [[], [{ name: "Reputation", value: "kept" }], [{ name: "Life  Goal", value: "kept" }]]) {
+          for (const locked of [false, true]) {
+            const tracker = await trackerChat();
+            const row = saved[0];
+            await gameStates.updateByMessage("msg-1", 0, tracker.chatId, {
+              playerStats: { status: "Resting", personaCustomFields: saved } as never,
+              fieldLocks: locked && row ? { [personaCustomFieldTrackerLockKey(row, "value", 0)]: true } : {},
+            });
+            const { deps, patches } = fakeDeps(
+              {},
+              {
+                chatId: tracker.chatId,
+                agentSettings: {
+                  personaFieldsOn: ["customFields"],
+                  personaCustomFields: ["Reputation", "Goal"],
+                },
+              },
+            );
+            const writes = countSnapshotWrites(deps);
+            const reply = (customFields: unknown) =>
+              applyAgentResultEffect(result({ type: "persona_stats_update", data: { customFields } }), deps);
+            for (const value of [null, {}, []]) {
+              await reply({
+                updates: [
+                  { name: row?.name ?? "Reputation", value },
+                  { name: row?.name ?? "Reputation", value: "second" },
+                ],
+              });
+            }
+            assert.deepEqual(playerStatsOf(await tracker.snapshot()).personaCustomFields, saved);
+            assert.equal(writes(), 0);
+            assert.deepEqual(patches, []);
+            await reply({
+              updates: [
+                { name: row?.name.toLowerCase().replace(/\s+/gu, " ") ?? "Reputation", value: 10 },
+                { name: "Goal", value: "must not add" },
+              ],
+              removed: saved.map((field) => field.name),
+            });
+            const expected = row && !locked ? [{ ...row, value: "10" }] : saved;
+            assert.deepEqual(playerStatsOf(await tracker.snapshot()).personaCustomFields, expected);
+            assert.equal(writes(), row && !locked ? 1 : 0);
+            assert.equal(playerStatsOf(await tracker.snapshot()).status, "Resting");
+          }
+        }
+      },
+    },
+    {
+      name: "persona custom fields seed only when switched on, including replies with no custom updates",
+      run: async () => {
+        for (const enabled of [false, true]) {
+          const tracker = await trackerChat();
+          const { deps, patches } = fakeDeps(
+            {},
+            {
+              chatId: tracker.chatId,
+              agentSettings: {
+                ...(enabled ? { personaFieldsOn: ["customFields"] } : {}),
+                personaCustomFields: ["Reputation", "Goal"],
+              },
+            },
+          );
+          const writes = countSnapshotWrites(deps);
+          await applyAgentResultEffect(
+            result({
+              type: "persona_stats_update",
+              data: enabled
+                ? {}
+                : {
+                    customFields: { Reputation: "ignored" },
+                  },
+            }),
+            deps,
+          );
+          assert.equal(writes(), enabled ? 1 : 0);
+          assert.equal(patches.length, enabled ? 1 : 0);
+          assert.deepEqual(
+            playerStatsOf(await tracker.snapshot())?.personaCustomFields,
+            enabled
+              ? [
+                  { name: "Reputation", value: "" },
+                  { name: "Goal", value: "" },
+                ]
+              : undefined,
+          );
+        }
       },
     },
     {
