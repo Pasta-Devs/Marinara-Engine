@@ -1661,6 +1661,7 @@
 }
 
 .mari-chrome-control:hover,
+.mari-settings-view-toggle,
 :where(.mari-recent-status-row):hover > .mari-chrome-control {
   border-color: var(--marinara-chat-chrome-button-border-hover);
   background: var(--marinara-chat-chrome-button-bg-hover);
@@ -3008,7 +3009,7 @@
 [data-marinara-chat-chrome-accent-mode="gradient"]
   .mari-chrome-control:not(.mari-chrome-control--danger):not(.mari-chat-mode-action):not(
     .mari-panel-gradient-button
-  ):is(:hover, :where(.mari-recent-status-row):hover > *) {
+  ):is(:hover, .mari-settings-view-toggle, :where(.mari-recent-status-row):hover > *) {
   border-color: var(--marinara-chat-chrome-button-border-hover);
   background: var(--marinara-chat-chrome-surface-bg-hover);
 }
