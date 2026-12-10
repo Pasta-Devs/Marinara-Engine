@@ -1,6 +1,6 @@
 {
   "language": "ko",
-  "sourceCommit": "89aa65e8585090f751b32c2be6872b25caa9fdad",
+  "sourceCommit": "f4d2ef65cbff3c74de956d3d13e0c9c975cbf102",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -124,8 +124,8 @@
     },
     {
       "path": "characters/creating-and-editing-characters.md",
-      "sha256": "3dadfc93226b2dda8c3a08ce6b27d2e5e125bc97f17dd773d785423dc70ee8ec",
-      "bytes": 46904
+      "sha256": "1ea1b71b1e10f2bfef383ca9fcf281c6ed40a7d5909fc27c4a7e0d9bc5e6fea0",
+      "bytes": 49340
     },
     {
       "path": "characters/galleries.md",
@@ -224,8 +224,8 @@
     },
     {
       "path": "connections/connecting-to-a-provider.md",
-      "sha256": "9c6d034572602b15672f4909ab95694e6e036522731ffbdc0e27c15b503caf9c",
-      "bytes": 19073
+      "sha256": "d565a0e4c648860d92488a1a0fc96dec430c516b8251f0fe3249dee7f328ff53",
+      "bytes": 20558
     },
     {
       "path": "connections/decision-models.md",
@@ -244,8 +244,8 @@
     },
     {
       "path": "connections/organizing-connections.md",
-      "sha256": "a97840fdfda1c69b273d2a72e9458a2954ad8a4927afda425bb786cfaf8ee5de",
-      "bytes": 15070
+      "sha256": "ce00a05756df168791523de1b39e479d7d1a7324ccf84e57b01014c5dc59eb94",
+      "bytes": 15803
     },
     {
       "path": "connections/providers-reference.md",
