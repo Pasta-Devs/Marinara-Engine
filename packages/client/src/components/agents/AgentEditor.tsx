@@ -1699,7 +1699,7 @@ export function AgentEditor() {
           : localEnabledTools.filter((tool) => tool !== LOREBOOK_WRITE_TOOL_NAME),
       ),
     ).filter((tool) => customCapabilities.edit_messages === true || tool !== MESSAGE_EDIT_TOOL_NAME);
-    const savedAuthor = localAuthor.trim() || (builtIn ? DEFAULT_AGENT_AUTHOR : "Unknown");
+    const savedAuthor = liveBuiltIn ? (liveBuiltIn.author ?? DEFAULT_AGENT_AUTHOR) : localAuthor.trim() || "Unknown";
     const savedPromptTemplates = normalizeAgentPromptTemplateOptions(localPromptTemplates);
 
     // Preserve OAuth fields the form doesn't expose. The server replaces
@@ -1730,7 +1730,7 @@ export function AgentEditor() {
     // A built-in's description and author come from its package manifest (#10500); the server enforces both.
     const payload = {
       name: localName,
-      description: builtIn ? builtIn.description : localDescription,
+      description: liveBuiltIn ? liveBuiltIn.description : localDescription,
       phase: savedPhase,
       enabled: true,
       connectionId: savedConnectionId || null,
@@ -2133,7 +2133,7 @@ export function AgentEditor() {
           : localEnabledTools.filter((tool) => tool !== LOREBOOK_WRITE_TOOL_NAME),
       ),
     ).filter((tool) => customCapabilities.edit_messages === true || tool !== MESSAGE_EDIT_TOOL_NAME);
-    const savedAuthor = localAuthor.trim() || (builtIn ? DEFAULT_AGENT_AUTHOR : "Unknown");
+    const savedAuthor = liveBuiltIn ? (liveBuiltIn.author ?? DEFAULT_AGENT_AUTHOR) : localAuthor.trim() || "Unknown";
     const savedPromptTemplates = normalizeAgentPromptTemplateOptions(localPromptTemplates);
     const exportingMusicAgent = agentType === "spotify";
     if (
@@ -2277,7 +2277,7 @@ export function AgentEditor() {
         {
           type: agentType,
           name: localName,
-          description: localDescription,
+          description: liveBuiltIn ? liveBuiltIn.description : localDescription,
           phase: savedPhase,
           enabled: true,
           connectionId: null,
