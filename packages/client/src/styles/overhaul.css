@@ -6193,7 +6193,8 @@ input.ov-edhead__title:focus {
 .ov-rpf.ov-rpf--below {
   position: absolute;
   z-index: 3;
-  top: 100%;
+  /* Right under the text when pictures follow it (RpMessageFooter places it; QC panel 7, p11-08). */
+  top: var(--ov-follow-top, 100%);
   /* Follows the bubble's edges (lib/follow-bubble.ts), so a narrow bubble keeps its bar under it. */
   right: var(--ov-follow-right, 0);
   left: var(--ov-follow-left, 0);
@@ -6218,6 +6219,10 @@ input.ov-edhead__title:focus {
   .ov-rpf.ov-rpf--below {
     pointer-events: auto;
   }
+}
+/* The room the bar takes between a reply's text and the pictures after it. */
+.ov-rpmsg__media-after-bar {
+  margin-top: 2rem;
 }
 /* The newest reply keeps Regenerate and its swipes in view; older replies show them on hover (new-user panel
    CA-17: a first-time player didn't find reroll). Its header tools stay on hover. */

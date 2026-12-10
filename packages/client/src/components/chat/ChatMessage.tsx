@@ -5094,6 +5094,29 @@ export const ChatMessage = memo(function ChatMessage({
         />
       ) : null;
     const rpGenerateActions = rpActions("generate");
+    const roleplayStoryboardMedia =
+      !editing && !isUser && (storyboard || storyboardGenerating) ? (
+        <RoleplayStoryboardMessageMedia
+          storyboard={storyboard ?? null}
+          generating={storyboardGenerating}
+          onOpenImage={openStoryboardImageLightbox}
+        />
+      ) : null;
+    const rpMediaAfterText = (overhaulActive || overhaulMobile) && Boolean(roleplayAttachments || roleplayStoryboardMedia);
+    const touchReplyBar =
+      overhaulMobile && isLastAssistantMessage && !isUser && !editing ? (
+        <TouchReplyBar
+          index={message.activeSwipeIndex ?? 0}
+          count={swipeCount}
+          showSwipes={swipeCount > 1 || alwaysDisplaySwipeMenu}
+          busy={isStreaming}
+          onSetSwipe={handleSetActiveSwipe}
+          onCreateSwipe={canCreateNextSwipe ? () => onRegenerate?.(message.id) : undefined}
+          onRegenerate={onRegenerate ? () => onRegenerate(message.id) : undefined}
+          onMore={openMobileSheet}
+          who={`${shownSpeakerName}, ${formatMessageTime(message.createdAt, { withDate: showTimestampDates })}`}
+        />
+      ) : null;
     // QC Nov 22 AX4: the header tools sit beside the name on screen, but a screen reader reads them after the
     // text (name, time, text, then Edit/Copy/…), through aria-owns on a marker after the content. Tab order and
     // the look are unchanged.
@@ -5528,15 +5551,25 @@ export const ChatMessage = memo(function ChatMessage({
                 bottom-right without taking space, so hovering moves nothing. After the bubble in the DOM, so
                 Tab reaches the header tools first (audit H11). */}
             {rpGenerateActions}
-            {roleplayAttachments}
-
-            {!editing && !isUser && (storyboard || storyboardGenerating) ? (
-              <RoleplayStoryboardMessageMedia
-                storyboard={storyboard ?? null}
-                generating={storyboardGenerating}
-                onOpenImage={openStoryboardImageLightbox}
-              />
-            ) : null}
+            {/* Pictures after the text come after the reply's bar: Regenerate and the swipes stay with the text
+                instead of hanging under the picture like its controls (QC panel 7, p11-08). */}
+            {rpMediaAfterText && !hasVnMediaTarget ? (
+              <>
+                {touchReplyBar}
+                <div
+                  data-mari-part="media-after-text"
+                  className={cn("flex min-w-0 flex-col", rpGenerateActions && "ov-rpmsg__media-after-bar")}
+                >
+                  {roleplayAttachments}
+                  {roleplayStoryboardMedia}
+                </div>
+              </>
+            ) : (
+              <>
+                {roleplayAttachments}
+                {roleplayStoryboardMedia}
+              </>
+            )}
 
             {/* Swipes (the overhaul shows them in the footer line instead) */}
             {/* Reserve the pager row while streaming so the saved reply does not push the view. */}
@@ -5563,19 +5596,7 @@ export const ChatMessage = memo(function ChatMessage({
               />
             )}
 
-            {overhaulMobile && isLastAssistantMessage && !isUser && !editing ? (
-              <TouchReplyBar
-                index={message.activeSwipeIndex ?? 0}
-                count={swipeCount}
-                showSwipes={swipeCount > 1 || alwaysDisplaySwipeMenu}
-                busy={isStreaming}
-                onSetSwipe={handleSetActiveSwipe}
-                onCreateSwipe={canCreateNextSwipe ? () => onRegenerate?.(message.id) : undefined}
-                onRegenerate={onRegenerate ? () => onRegenerate(message.id) : undefined}
-                onMore={openMobileSheet}
-                who={`${shownSpeakerName}, ${formatMessageTime(message.createdAt, { withDate: showTimestampDates })}`}
-              />
-            ) : null}
+            {rpMediaAfterText && !hasVnMediaTarget ? null : touchReplyBar}
 
             <MessageMarkIndicators message={message} className="px-1" />
             <MessageTemplateSlot hook={messageHookProps.input} createdAt={message.createdAt} />

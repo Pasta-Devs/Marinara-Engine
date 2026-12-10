@@ -323,6 +323,12 @@ export function OvRpMessageFooter({
     // ...and its last button (›) sits right under the top bar's ⋯, wherever the theme puts that bar.
     (bar) =>
       bar.closest("[data-message-id]")?.querySelector<HTMLElement>(".ov-rpf--tools > button:last-of-type") ?? null,
+    // Pictures under the text (an illustration, a storyboard): the bar stays right under the text, above them, so
+    // Regenerate and the swipes do not read as the picture's controls (QC panel 7, p11-08).
+    (bar, bubble) =>
+      bar.parentElement?.querySelector(':scope > [data-mari-part="media-after-text"]')
+        ? bubble.getBoundingClientRect().bottom
+        : null,
   );
   const count = Math.max(1, swipeCount);
   const hasSwipes = swipeCount > 1;
