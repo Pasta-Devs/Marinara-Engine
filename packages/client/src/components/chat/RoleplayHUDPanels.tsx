@@ -23,6 +23,7 @@ import {
   Pencil,
   Plus,
   Scroll,
+  Shirt,
   Sparkles,
   SlidersHorizontal,
   Swords,
@@ -43,6 +44,7 @@ import type {
   CharacterStat,
   CustomTrackerField,
   InventoryTrackerRow,
+  PlayerStats,
   PresentCharacter,
   QuestProgress,
   WorldCustomField,
@@ -58,6 +60,10 @@ import {
   isTrackerFieldLocked,
   personaStatTrackerLockPrefix,
   personaStatTrackerLockKey,
+  personaPoolTrackerLockKey,
+  personaPoolTrackerLockPrefix,
+  personaOutfitTrackerLockKey,
+  personaCustomFieldTrackerLockKey,
   personaStatusTrackerLockKey,
   questObjectiveTrackerLockKey,
   questObjectiveTrackerLockPrefix,
@@ -78,6 +84,16 @@ import { trackerEditableText } from "../../features/tracker-panel/lib/tracker-di
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { InventoryTrackerPanel as InventoryTrackerGridPanel } from "../../features/tracker-panel/components/sections/InventoryTrackerPanel";
 import { CapabilityElement } from "../capabilities/CapabilityElement";
+import { usePersonaStatsFieldSettings } from "../../features/tracker-panel/hooks/use-persona-stats-field-settings";
+
+interface PersonaOptionalFieldsProps {
+  personaPools: CharacterStat[];
+  onUpdatePersonaPools: (pools: CharacterStat[]) => void;
+  personaOutfit: string;
+  onUpdatePersonaOutfit: (outfit: string) => void;
+  personaCustomFields: NonNullable<PlayerStats["personaCustomFields"]>;
+  onUpdatePersonaCustomFields: (fields: NonNullable<PlayerStats["personaCustomFields"]>) => void;
+}
 
 export function RoleplayInventoryTrackerPanel({
   currencies,
@@ -136,7 +152,7 @@ export function RoleplayInventoryTrackerPanel({
   );
 }
 
-interface CombinedPlayerPanelProps {
+interface CombinedPlayerPanelProps extends PersonaOptionalFieldsProps {
   showPersona: boolean;
   showCharacters: boolean;
   showQuests: boolean;
@@ -309,6 +325,12 @@ export function CombinedPlayerPanel({
   onUpdatePersonaStats,
   personaStatus = "",
   onUpdatePersonaStatus,
+  personaPools,
+  onUpdatePersonaPools,
+  personaOutfit,
+  onUpdatePersonaOutfit,
+  personaCustomFields,
+  onUpdatePersonaCustomFields,
   characters,
   onUpdateCharacters,
   quests,
@@ -441,6 +463,7 @@ export function CombinedPlayerPanel({
   const hiddenFor = useHudFieldHiddenResolver();
   const fieldOn = useCharacterTrackerFieldOn();
   const personaStatusLock = lockFor(personaStatusTrackerLockKey());
+  const { fieldsOn } = usePersonaStatsFieldSettings();
 
   return (
     <>
@@ -474,37 +497,54 @@ export function CombinedPlayerPanel({
                 title={localizeUi("ui.chat.combinedplayerpanel.reRunPersonaTrackerStatsInventory")}
               />
             </div>
-            <PersonaStatusField
-              value={personaStatus}
-              onSave={onUpdatePersonaStatus}
-              locked={personaStatusLock.locked}
-              onToggleLock={personaStatusLock.onToggle}
+            {fieldsOn.includes("status") && (
+              <PersonaStatusField
+                value={personaStatus}
+                onSave={onUpdatePersonaStatus}
+                locked={personaStatusLock.locked}
+                onToggleLock={personaStatusLock.onToggle}
+              />
+            )}
+            <PersonaOptionalTextFields
+              personaOutfit={personaOutfit}
+              onUpdatePersonaOutfit={onUpdatePersonaOutfit}
+              personaCustomFields={personaCustomFields}
+              onUpdatePersonaCustomFields={onUpdatePersonaCustomFields}
             />
-            <div className="space-y-2">
-              {personaStats.length === 0 && (
-                <div className={EMPTY_STATE}>{localizeUi("ui.chat.combinedplayerpanel.noStatsTracked")}</div>
-              )}
-              {personaStats.map((bar, idx) => {
-                const nameLock = lockFor(personaStatTrackerLockKey(bar, "name", idx));
-                const valueLock = lockFor(personaStatTrackerLockKey(bar, "value", idx));
-                const maxLock = lockFor(personaStatTrackerLockKey(bar, "max", idx));
-                return (
-                  <StatBarEditable
-                    key={bar.name}
-                    stat={bar}
-                    onUpdateName={(name) => updateBar(idx, "name", name)}
-                    onUpdateValue={(value) => updateBar(idx, "value", value)}
-                    onUpdateMax={(value) => updateBar(idx, "max", value)}
-                    nameLocked={nameLock.locked}
-                    valueLocked={valueLock.locked}
-                    maxLocked={maxLock.locked}
-                    onToggleNameLock={nameLock.onToggle}
-                    onToggleValueLock={valueLock.onToggle}
-                    onToggleMaxLock={maxLock.onToggle}
-                  />
-                );
-              })}
-            </div>
+            {fieldsOn.includes("stats") && (
+              <div className="space-y-2">
+                {personaStats.length === 0 && (
+                  <div className={EMPTY_STATE}>{localizeUi("ui.chat.combinedplayerpanel.noStatsTracked")}</div>
+                )}
+                {personaStats.map((bar, idx) => {
+                  const nameLock = lockFor(personaStatTrackerLockKey(bar, "name", idx));
+                  const valueLock = lockFor(personaStatTrackerLockKey(bar, "value", idx));
+                  const maxLock = lockFor(personaStatTrackerLockKey(bar, "max", idx));
+                  return (
+                    <StatBarEditable
+                      key={bar.name}
+                      stat={bar}
+                      onUpdateName={(name) => updateBar(idx, "name", name)}
+                      onUpdateValue={(value) => updateBar(idx, "value", value)}
+                      onUpdateMax={(value) => updateBar(idx, "max", value)}
+                      nameLocked={nameLock.locked}
+                      valueLocked={valueLock.locked}
+                      maxLocked={maxLock.locked}
+                      onToggleNameLock={nameLock.onToggle}
+                      onToggleValueLock={valueLock.onToggle}
+                      onToggleMaxLock={maxLock.onToggle}
+                    />
+                  );
+                })}
+              </div>
+            )}
+            {fieldsOn.includes("pools") && personaPools.length > 0 && (
+              <div
+                className={fieldsOn.includes("stats") ? "space-y-1 pt-1 border-t border-[var(--border)]" : "space-y-2"}
+              >
+                <PersonaPoolRows pools={personaPools} onUpdate={onUpdatePersonaPools} />
+              </div>
+            )}
           </div>
         )}
 
@@ -829,7 +869,7 @@ export function CombinedPlayerPanel({
   );
 }
 
-interface PersonaStatsPanelProps {
+interface PersonaStatsPanelProps extends PersonaOptionalFieldsProps {
   bars: CharacterStat[];
   onUpdate: (bars: CharacterStat[]) => void;
   status?: string;
@@ -843,6 +883,12 @@ export function PersonaStatsPanel({
   onUpdate,
   status = "",
   onUpdateStatus,
+  personaPools,
+  onUpdatePersonaPools,
+  personaOutfit,
+  onUpdatePersonaOutfit,
+  personaCustomFields,
+  onUpdatePersonaCustomFields,
   onRerunSingleTracker,
   isTrackerRetryBusy,
 }: PersonaStatsPanelProps) {
@@ -869,6 +915,7 @@ export function PersonaStatsPanel({
   };
   const lockFor = useHudFieldLockResolver();
   const statusLock = lockFor(personaStatusTrackerLockKey());
+  const { fieldsOn } = usePersonaStatsFieldSettings();
 
   return (
     <>
@@ -887,37 +934,62 @@ export function PersonaStatsPanel({
           <HudLockModeToggle />
         </span>
       </div>
-      <div className="border-b border-[var(--border)] p-2">
-        <PersonaStatusField
-          value={status}
-          onSave={onUpdateStatus}
-          locked={statusLock.locked}
-          onToggleLock={statusLock.onToggle}
-        />
-      </div>
-      <div className="p-2 space-y-2">
-        {bars.map((bar, idx) => {
-          const nameLock = lockFor(personaStatTrackerLockKey(bar, "name", idx));
-          const valueLock = lockFor(personaStatTrackerLockKey(bar, "value", idx));
-          const maxLock = lockFor(personaStatTrackerLockKey(bar, "max", idx));
-          return (
-            <StatBarEditable
-              key={bar.name}
-              stat={bar}
-              onUpdateName={(name) => updateBar(idx, "name", name)}
-              onUpdateValue={(value) => updateBar(idx, "value", value)}
-              onUpdateMax={(value) => updateBar(idx, "max", value)}
-              onRemove={() => removeBar(idx)}
-              nameLocked={nameLock.locked}
-              valueLocked={valueLock.locked}
-              maxLocked={maxLock.locked}
-              onToggleNameLock={nameLock.onToggle}
-              onToggleValueLock={valueLock.onToggle}
-              onToggleMaxLock={maxLock.onToggle}
+      {(fieldsOn.includes("status") || fieldsOn.includes("outfit") || fieldsOn.includes("customFields")) && (
+        <div className="border-b border-[var(--border)] p-2">
+          {fieldsOn.includes("status") && (
+            <PersonaStatusField
+              value={status}
+              onSave={onUpdateStatus}
+              locked={statusLock.locked}
+              onToggleLock={statusLock.onToggle}
             />
-          );
-        })}
-      </div>
+          )}
+          <PersonaOptionalTextFields
+            personaOutfit={personaOutfit}
+            onUpdatePersonaOutfit={onUpdatePersonaOutfit}
+            personaCustomFields={personaCustomFields}
+            onUpdatePersonaCustomFields={onUpdatePersonaCustomFields}
+          />
+        </div>
+      )}
+      {fieldsOn.includes("stats") && bars.length > 0 && (
+        <div className="p-2 space-y-2">
+          {bars.map((bar, idx) => {
+            const nameLock = lockFor(personaStatTrackerLockKey(bar, "name", idx));
+            const valueLock = lockFor(personaStatTrackerLockKey(bar, "value", idx));
+            const maxLock = lockFor(personaStatTrackerLockKey(bar, "max", idx));
+            return (
+              <StatBarEditable
+                key={bar.name}
+                stat={bar}
+                onUpdateName={(name) => updateBar(idx, "name", name)}
+                onUpdateValue={(value) => updateBar(idx, "value", value)}
+                onUpdateMax={(value) => updateBar(idx, "max", value)}
+                onRemove={() => removeBar(idx)}
+                nameLocked={nameLock.locked}
+                valueLocked={valueLock.locked}
+                maxLocked={maxLock.locked}
+                onToggleNameLock={nameLock.onToggle}
+                onToggleValueLock={valueLock.onToggle}
+                onToggleMaxLock={maxLock.onToggle}
+              />
+            );
+          })}
+        </div>
+      )}
+      {fieldsOn.includes("pools") && personaPools.length > 0 && (
+        <div className="p-2 space-y-2">
+          <div
+            className={
+              fieldsOn.includes("stats") && bars.length > 0
+                ? "space-y-1 pt-1 border-t border-[var(--border)]"
+                : "space-y-2"
+            }
+          >
+            <PersonaPoolRows pools={personaPools} onUpdate={onUpdatePersonaPools} />
+          </div>
+        </div>
+      )}
     </>
   );
 }
@@ -1911,36 +1983,136 @@ function InlineEdit({
   );
 }
 
+function PersonaPoolRows({ pools, onUpdate }: { pools: CharacterStat[]; onUpdate: (pools: CharacterStat[]) => void }) {
+  const lockFor = useHudFieldLockResolver();
+  const { onUpdateFieldLocks } = useTrackerLockContext();
+  const updatePool = (index: number, field: "name" | "value" | "max", value: string | number) => {
+    const previous = pools[index]!;
+    const next = [...pools];
+    next[index] = { ...previous, [field]: value };
+    if (field === "name" && previous.name !== next[index]!.name) {
+      onUpdateFieldLocks?.((locks) =>
+        renameTrackerFieldLockPrefix(
+          locks,
+          personaPoolTrackerLockPrefix(previous, index),
+          personaPoolTrackerLockPrefix(next[index]!, index),
+        ),
+      );
+    }
+    onUpdate(next);
+  };
+  return pools.map((pool, index) => {
+    const nameLock = lockFor(personaPoolTrackerLockKey(pool, "name", index));
+    const valueLock = lockFor(personaPoolTrackerLockKey(pool, "value", index));
+    const maxLock = lockFor(personaPoolTrackerLockKey(pool, "max", index));
+    return (
+      <StatBarEditable
+        key={`${pool.name}-${index}`}
+        stat={pool}
+        onUpdateName={(name) => updatePool(index, "name", name)}
+        onUpdateValue={(value) => updatePool(index, "value", value)}
+        onUpdateMax={(max) => updatePool(index, "max", max)}
+        nameLocked={nameLock.locked}
+        valueLocked={valueLock.locked}
+        maxLocked={maxLock.locked}
+        onToggleNameLock={nameLock.onToggle}
+        onToggleValueLock={valueLock.onToggle}
+        onToggleMaxLock={maxLock.onToggle}
+      />
+    );
+  });
+}
+
+function PersonaOptionalTextFields({
+  personaOutfit,
+  onUpdatePersonaOutfit,
+  personaCustomFields,
+  onUpdatePersonaCustomFields,
+}: Pick<
+  PersonaOptionalFieldsProps,
+  "personaOutfit" | "onUpdatePersonaOutfit" | "personaCustomFields" | "onUpdatePersonaCustomFields"
+>) {
+  const { t: localizeUi } = useUiTranslation();
+  const { fieldsOn } = usePersonaStatsFieldSettings();
+  const lockFor = useHudFieldLockResolver();
+  const outfitLock = lockFor(personaOutfitTrackerLockKey());
+  return (
+    <>
+      {fieldsOn.includes("outfit") && (
+        <PersonaStatusField
+          value={personaOutfit}
+          onSave={onUpdatePersonaOutfit}
+          locked={outfitLock.locked}
+          onToggleLock={outfitLock.onToggle}
+          label={localizeUi("ui.chat.personastatswidget.outfit")}
+          lockLabel={localizeUi("ui.chat.personastatswidget.personaOutfit")}
+          placeholder={localizeUi("ui.chat.personastatswidget.outfitNotTracked")}
+          icon={Shirt}
+        />
+      )}
+      {fieldsOn.includes("customFields") && personaCustomFields.length > 0 && (
+        <div className="grid grid-cols-2 gap-x-2 gap-y-0.5 pl-1">
+          {personaCustomFields.map((field, index) => {
+            const valueLock = lockFor(personaCustomFieldTrackerLockKey(field, "value", index));
+            return (
+              <LabeledEdit
+                key={`${field.name}-${index}`}
+                label={field.name}
+                value={field.value}
+                onSave={(value) =>
+                  onUpdatePersonaCustomFields(
+                    personaCustomFields.map((row, rowIndex) => (rowIndex === index ? { ...row, value } : row)),
+                  )
+                }
+                locked={valueLock.locked}
+                onToggleLock={valueLock.onToggle}
+              />
+            );
+          })}
+        </div>
+      )}
+    </>
+  );
+}
+
 function PersonaStatusField({
   value,
   onSave,
   locked,
   onToggleLock,
+  label,
+  lockLabel,
+  placeholder,
+  icon: Icon = Sparkles,
 }: {
   value: string;
   onSave?: (v: string) => void;
   locked?: boolean;
   onToggleLock?: () => void;
+  label?: string;
+  lockLabel?: string;
+  placeholder?: string;
+  icon?: typeof Sparkles;
 }) {
   const { t: localizeUi } = useUiTranslation();
   return (
     <div className="mb-2 rounded-lg border border-[var(--border)]/60 bg-[var(--muted)]/10 px-2 py-1.5">
       <div className="group/field mb-0.5 flex items-center gap-1.5">
-        <Sparkles size="0.5625rem" className="text-[var(--muted-foreground)]/60" />
+        <Icon size="0.5625rem" className="text-[var(--muted-foreground)]/60" />
         <span className="text-[0.5625rem] font-semibold uppercase tracking-wide text-[var(--muted-foreground)]/70">
-          {localizeUi("ui.chat.personastatusfield.currentStatus")}
+          {label ?? localizeUi("ui.chat.personastatusfield.currentStatus")}
         </span>
         <HudFieldLockButton
           locked={locked}
           onToggle={onToggleLock}
-          label={localizeUi("ui.chat.personastatusfield.personaStatus")}
+          label={lockLabel ?? localizeUi("ui.chat.personastatusfield.personaStatus")}
         />
       </div>
       <InlineEdit
         value={value}
         onSave={onSave ?? (() => {})}
         className="w-full !text-[0.6875rem] !text-[var(--foreground)]/85"
-        placeholder={localizeUi("ui.chat.personastatusfield.statusNotTracked")}
+        placeholder={placeholder ?? localizeUi("ui.chat.personastatusfield.statusNotTracked")}
         scrollOnHover
         locked={locked}
       />

@@ -13,6 +13,7 @@ export type GameStatePatchField =
   | "presentCharacters"
   | "playerStats"
   | "personaStats"
+  | "personaPools"
   | "fieldLocks"
   | "hiddenTrackerFields"
   /** Whole live ruleset sheet state for the game, keyed by normalized card name. */

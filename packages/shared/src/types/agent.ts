@@ -464,6 +464,10 @@ export interface AgentContext {
   characterTrackerHistory?: import("./game-state.js").PresentCharacter[];
   /** Character Tracker fields switched off when this run started, for filtering tracker previous output (#10266). */
   characterTrackerFieldsOff?: readonly import("../features/agents/tracker-character-fields.js").CharacterTrackerField[];
+  personaStatsFieldSettings?: import("../features/agents/tracker-persona-fields.js").PersonaStatsFieldSettings;
+  /** Persona Stats is active and supplies live pools for this chat. */
+  personaPoolsLive?: boolean;
+  liveCharacterPoolKeys?: ReadonlySet<string>;
   /** User persona info */
   persona: {
     name: string;

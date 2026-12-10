@@ -130,6 +130,7 @@ export function TrackerSectionList({
       ? currentGameState.playerStats
       : null;
   const personaStats = Array.isArray(currentGameState.personaStats) ? currentGameState.personaStats : [];
+  const personaPools = Array.isArray(currentGameState.personaPools) ? currentGameState.personaPools : [];
   const presentCharacters = Array.isArray(currentGameState.presentCharacters) ? currentGameState.presentCharacters : [];
   const quests = Array.isArray(playerStats?.activeQuests) ? playerStats.activeQuests : [];
   const customFields = Array.isArray(playerStats?.customTrackerFields) ? playerStats.customTrackerFields : [];
@@ -160,11 +161,13 @@ export function TrackerSectionList({
     updateCharacter,
     updateCustomFields,
     updatePersonaStats,
+    updatePersonaPools,
     updateQuest,
   } = useTrackerMutations({
     activeChatId,
     customFields,
     personaStats,
+    personaPools,
     presentCharacters,
     quests,
     patchField,
@@ -249,6 +252,12 @@ export function TrackerSectionList({
                 : undefined
             }
             personaStats={personaStats}
+            personaPools={personaPools}
+            outfit={playerStats?.personaOutfit ?? ""}
+            customFields={playerStats?.personaCustomFields ?? []}
+            onSaveOutfit={(outfit) => patchPlayerStats("personaOutfit", outfit)}
+            onUpdateCustomFields={(fields) => patchPlayerStats("personaCustomFields", fields)}
+            onUpdatePersonaPools={updatePersonaPools}
             action={renderRerunAction("persona")}
             onSaveStatus={savePersonaStatus}
             onUpdatePersonaStats={updatePersonaStats}

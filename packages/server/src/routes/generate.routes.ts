@@ -27,6 +27,7 @@ import {
   backgroundTimeOfDay,
   AUDIO_MIME_MAP,
   getRoleplaySoundSource,
+  resolvePersonaStatsFieldSettings,
 } from "@marinara-engine/shared";
 import {
   GAME_STARTING_GEAR_TAKEN_KEY,
@@ -605,6 +606,7 @@ import {
   resolveAgentResultType,
   type AgentExecConfig,
 } from "../services/agents/agent-executor.js";
+import { configuredPersonaPools } from "../services/agents/persona-stat-bars.js";
 import { matchCustomAgentActivation } from "./generate/agent-activation.js";
 import { listCharacterSprites } from "../services/game/sprite.service.js";
 import {
@@ -1146,7 +1148,10 @@ import {
 } from "../services/generation/committed-tracker-context.js";
 import {
   loadCharacterTrackerFieldsOff,
+  loadPersonaStatsFieldSettings,
+  omitPersonaStatsFieldsFromAgentContext,
   omitCharacterTrackerFieldsFromAgentContext,
+  resolveLivePromptPools,
 } from "../services/agents/agent-tracker-context.js";
 import { loadPriorBeholderState } from "../services/agents/beholder-state.js";
 import { gameGmPromptDecisionTexts, injectGameGmPromptRuntime } from "../services/generation/game-gm-prompt-runtime.js";
@@ -2687,6 +2692,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
         impersonate: input.impersonate,
         impersonateBlockAgents: input.impersonateBlockAgents,
       });
+      const personaFieldSettings = await loadPersonaStatsFieldSettings(agentsStore);
       const roleplayCommandAgentIds = new Set<string>();
       if (chatMode === "roleplay" && !input.impersonate) {
         if (isRoleplayCommandAllowed(chatMeta, "illustrate", null)) roleplayCommandAgentIds.add("illustrator");
@@ -2746,6 +2752,13 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           .map((agent) => agent.type as string),
       );
       const chatActiveAgentIds = rawChatActiveAgentIds.filter((agentId) => !deletedBuiltInAgentTypes.has(agentId));
+      const { personaPoolsLive, liveCharacterPoolKeys } = await resolveLivePromptPools({
+        agentsEnabled: chatEnableAgents,
+        activeAgentIds: chatActiveAgentIds,
+        personaFieldSettings,
+        characterFieldsOff: await loadCharacterTrackerFieldsOff(agentsStore),
+        readSnapshot: () => rawSelectedGameStateSnapshotPromise,
+      });
       const agentPromptTemplateSelections = normalizeAgentPromptTemplateSelectionMap(chatMeta.agentPromptTemplateIds);
       const hasPerChatAgentList = chatActiveAgentIds.length > 0;
       const perChatAgentSet = new Set(chatActiveAgentIds);
@@ -4386,6 +4399,8 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             personaDescription,
             personaFields,
             sendPersonaPublicFace,
+            personaPoolsLive,
+            liveCharacterPoolKeys,
             personaStats: (() => {
               if (!persona?.personaStats) return undefined;
               if (typeof persona.personaStats !== "string") return persona.personaStats;
@@ -5526,6 +5541,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             personaFields,
             sendPersonaPublicFace,
             persona,
+            personaPoolsLive,
             promptTemplateSources: identityFallbackPromptTemplateSources,
             resolvePromptMacros,
             isConversation: chatMode === "conversation",
@@ -6689,6 +6705,9 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
         // user's Tracker Panel edits, also those made while the reply was written. The swipe before lends only
         // its locks and hidden fields, with the values they hold; the rest belongs to the telling it replaces,
         // such as the NPCs that telling brought in (#9697).
+        const personaFieldAgents = resolvedAgents
+          .filter((agent) => resolveAgentResultType(agent) === "persona_stats_update")
+          .map((agent) => resolvePersonaStatsFieldSettings(agent.settings));
         const regeneratedSwipeBase = async (messageId: string, swipeIndex: number) => {
           const replaced =
             input.regenerateMessageId && messageId && swipeIndex > 0
@@ -6704,6 +6723,11 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             projectGameSnapshotLocation(start, ownerSpatialProjection),
             projectGameSnapshotLocation(replacedWithEdits, ownerSpatialProjection),
             agentContext.persona?.personaStats?.enabled ? agentContext.persona.personaStats.bars : null,
+            // Pools seed only while a Persona Stats agent tracks them, or an untracked chat would own stale card values.
+            personaFieldAgents.some((settings) => settings.fieldsOn.includes("pools"))
+              ? configuredPersonaPools(agentContext.persona?.rpgStats)
+              : null,
+            personaFieldAgents.find((settings) => settings.fieldsOn.includes("customFields"))?.customFields ?? null,
           ) as typeof baseGameStateSnapshot;
         };
 
@@ -6980,6 +7004,9 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           signal: agentSignal,
         };
         omitCharacterTrackerFieldsFromAgentContext(agentContext, characterFieldsOff);
+        agentContext.personaPoolsLive = personaPoolsLive;
+        agentContext.liveCharacterPoolKeys = liveCharacterPoolKeys;
+        omitPersonaStatsFieldsFromAgentContext(agentContext, personaFieldSettings);
 
         const latestBeholderState = await loadPriorBeholderState({
           agentsStore,
@@ -6999,6 +7026,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           beholderState: latestBeholderState,
           wrapFormat,
           characterFieldsOff,
+          personaFieldSettings,
         });
 
         // Free keyword and cadence checks have already removed ineligible agents.
@@ -7734,6 +7762,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           chatMetadata: chatMeta,
           wrapFormat,
           characterFieldsOff,
+          personaFieldSettings,
           placeSection: (agentType, content) => {
             const tokens = runtimeAgentSectionTokens.get(agentType);
             return !!tokens && replaceRuntimeAgentSection(finalMessages, tokens, content);
@@ -15016,6 +15045,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             return {
               db: app.db,
               personaStats: agentContext.persona?.personaStats,
+              personaPools: configuredPersonaPools(agentContext.persona?.rpgStats),
               personaWardrobe: personaWardrobeOwner(agentContext.persona),
               canEditTrackers: (trackerResult) =>
                 customAgentCanApplyResult(trackerResult, resolvedAgents, builtInAgentTypes, "edit_trackers"),
@@ -15133,6 +15163,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                       recentEvents: (recentEvents as string[] | undefined) ?? [],
                       playerStats: parseJsonField<PlayerStats | null>(previous?.playerStats, null),
                       personaStats,
+                      personaPools: parseJsonField<any[] | null>(previous?.personaPools, null),
                       fieldLocks: normalizeTrackerFieldLocksForState(lockState?.fieldLocks, lockState),
                       hiddenTrackerFields: lockState?.hiddenTrackerFields,
                     },

@@ -8,16 +8,25 @@ import {
   removeCharacterTrackerFieldsFromPrompt,
   resolveCharacterTrackerFieldSettings,
   serializeCharacterTrackerFieldSettings,
+  resolvePersonaStatsFieldSettings,
+  serializePersonaStatsFieldSettings,
   type AgentContext,
 } from "../../../packages/shared/src/index.js";
 import {
+  buildLoreBlock,
   effectiveAgentPromptTemplate,
   executeAgent,
   executeAgentBatch,
 } from "../../../packages/server/src/services/agents/agent-executor.js";
 import {
+  loadPersonaStatsFieldSettings,
+  omitPersonaStatsFieldsFromAgentContext,
   omitCharacterTrackerFieldsFromAgentContext,
   omitCharacterTrackerFieldsFromPreviousOutput,
+  omitPersonaStatsFieldsFromPreviousOutput,
+  snapshotHasPersonaPools,
+  liveTrackedCharacterPoolKeys,
+  characterHasLivePools,
 } from "../../../packages/server/src/services/agents/agent-tracker-context.js";
 import { resolveAgentGenerationTools } from "../../../packages/server/src/services/generation/tool-resolution-runtime.js";
 import { trackerRankingHint } from "../../../packages/server/src/services/advanced-memory.js";
@@ -167,6 +176,154 @@ const BUILT_IN_TRACKERS: Array<[string, string, string]> = [
 ];
 
 const cases: RegressionCase[] = [
+  {
+    name: "live character pool keys parse snapshots and reuse ID-first unique-name matching",
+    run() {
+      const rows = [
+        { characterId: "mira", name: "Mira Vale", stats: [{ name: "HP", value: 35, max: 100 }] },
+        { characterId: "other", name: "Lin" },
+        { characterId: "guard-a", name: "Guard", stats: [{ name: "HP", value: 35, max: 100 }] },
+        { characterId: "guard-b", name: "Guard" },
+        { name: "No ID", stats: [{ name: "HP", value: 35, max: 100 }] },
+        { name: "Twin", stats: [{ name: "HP", value: 10, max: 20 }] },
+        { name: "Twin", stats: [{ name: "HP", value: 12, max: 20 }] },
+        null,
+      ];
+      for (const presentCharacters of [rows, JSON.stringify(rows)]) {
+        const keys = liveTrackedCharacterPoolKeys({ presentCharacters });
+        assert.equal(characterHasLivePools(keys, " MIRA ", "Changed"), true);
+        assert.equal(characterHasLivePools(keys, "old-id", "  MIRA   VALE "), true);
+        assert.equal(characterHasLivePools(keys, "other", "Mira Vale"), false, "exact ID without stats wins");
+        assert.equal(characterHasLivePools(keys, "guard-a", "Guard"), true);
+        assert.equal(characterHasLivePools(keys, "guard-b", "Guard"), false);
+        assert.equal(characterHasLivePools(keys, "new-guard", "Guard"), false, "ambiguous names cannot match");
+        assert.equal(characterHasLivePools(keys, "missing", "no id"), true);
+        assert.equal(characterHasLivePools(keys, "missing", "Absent"), false);
+        assert.equal(characterHasLivePools(keys, "unknown", "twin"), false, "two ID-less rows share the name");
+      }
+      for (const snapshot of [
+        null,
+        {},
+        { presentCharacters: null },
+        { presentCharacters: "bad JSON" },
+        { presentCharacters: "{}" },
+        { presentCharacters: [{ name: "Mira", stats: null }] },
+        // An empty or nameless list sends the narrator nothing, so the card keeps its values.
+        { presentCharacters: [{ name: "Mira", stats: [] }] },
+        { presentCharacters: [{ name: "Mira", stats: [{ value: 3 }] }] },
+      ]) {
+        assert.equal(liveTrackedCharacterPoolKeys(snapshot).size, 0);
+      }
+      assert.equal(characterHasLivePools(undefined, "mira", "Mira"), false);
+    },
+  },
+  {
+    name: "character lore keeps pool definitions only for live characters when tracker data is sent",
+    run() {
+      const rpgStats = {
+        enabled: true,
+        hp: { value: 100, max: 100 },
+        pools: [{ name: "HP", value: 100, max: 100, color: "#123456" }],
+        attributes: [{ name: "INT", value: 12 }],
+      };
+      const context = makeRegressionAgentContext({
+        characters: [
+          { id: "mira", name: "Mira", description: "", rpgStats },
+          { id: "lin", name: "Lin", description: "", rpgStats },
+        ],
+        liveCharacterPoolKeys: liveTrackedCharacterPoolKeys({
+          presentCharacters: [{ characterId: "mira", name: "Mira", stats: [{ name: "HP", value: 35, max: 100 }] }],
+        }),
+      });
+      const characterSections = new Set(["characters"] as const);
+      const lore = buildLoreBlock(context, undefined, characterSections);
+      // An agent whose own game state leaves out the characters (World State) keeps the card values.
+      assert.equal(
+        (buildLoreBlock(context, undefined, new Set(["scene"] as const)).match(/HP: 100\/100/gu) ?? []).length,
+        2,
+      );
+      assert.match(lore, /name="Mira">[\s\S]*?Configured RPG pools: HP \(max 100\)/u);
+      assert.match(lore, /name="Lin">[\s\S]*?Configured RPG pools: HP: 100\/100/u);
+      assert.equal((lore.match(/HP: 100\/100/gu) ?? []).length, 1);
+      assert.match(lore, /INT: 12/u);
+      assert.equal(
+        (buildLoreBlock(context, { characters: true, trackerData: false } as any).match(/HP: 100\/100/gu) ?? []).length,
+        2,
+      );
+      context.liveCharacterPoolKeys = new Set();
+      assert.equal((buildLoreBlock(context).match(/HP: 100\/100/gu) ?? []).length, 2);
+    },
+  },
+  {
+    name: "persona fields filter current and historical state and seed custom names before first write",
+    async run() {
+      const pool = { name: "MP", value: 120, max: 350, color: "#123456" };
+      const settings = await loadPersonaStatsFieldSettings({
+        async getByType(type) {
+          assert.equal(type, "persona-stats");
+          return { settings: { personaFieldsOn: ["pools", "outfit", "customFields"], personaCustomFields: ["Title"] } };
+        },
+      });
+      const original = {
+        personaStats: [pool],
+        personaPools: [pool],
+        // Game Mode's legacy sheet is not a Persona Stats field: switching the bars off must not hide it.
+        playerStats: { status: "SECRET_STATUS", personaOutfit: "Cloak", stats: [{ name: "Grit", value: 3, max: 5 }] },
+      };
+      const context = makeRegressionAgentContext({
+        persona: {
+          name: "Player",
+          description: "",
+          personaStats: { enabled: true, bars: [pool] },
+          rpgStats: {
+            enabled: true,
+            hp: { value: 300, max: 350 },
+            pools: [{ ...pool, value: 300 }],
+            attributes: [{ name: "INT", value: 12 }],
+          },
+        },
+        gameState: original as any,
+        recentMessages: [{ role: "assistant", content: "Earlier", gameState: original as any }],
+        personaPoolsLive: true,
+      });
+      omitPersonaStatsFieldsFromAgentContext(context, settings);
+      assert.equal(original.playerStats.status, "SECRET_STATUS");
+      assert.deepEqual(context.gameState?.playerStats?.stats, [{ name: "Grit", value: 3, max: 5 }]);
+      assert.equal(context.gameState?.personaStats, undefined);
+      assert.equal(context.gameState?.playerStats?.status, undefined);
+      assert.deepEqual(context.gameState?.playerStats?.personaCustomFields, [{ name: "Title", value: "" }]);
+      assert.equal(context.recentMessages[0]?.gameState?.playerStats?.status, undefined);
+      const capture = makeCapturingProvider("{}");
+      await executeAgent(tracker("persona-stats", "persona_stats_update") as any, context, capture.provider);
+      const state = blockJson(requestText(capture.calls), "current_game_state");
+      assert.equal(state.personaStats, undefined, "configured bars must not be reintroduced");
+      assert.equal(state.playerStats.status, undefined);
+      assert.equal(state.playerStats.personaOutfit, "Cloak");
+      assert.deepEqual(state.personaPools, [pool]);
+      assert.deepEqual(state.playerStats.personaCustomFields, [{ name: "Title", value: "" }]);
+      // Persona Stats reads the persona section, so its own lore lists the pool without the card value.
+      assert.match(requestText(capture.calls), /MP \(max 350\)/u);
+      assert.doesNotMatch(requestText(capture.calls), /MP: 300\/350/u);
+      const personaSections = new Set(["persona"] as const);
+      assert.match(buildLoreBlock(context, undefined, personaSections), /MP \(max 350\)/u);
+      assert.doesNotMatch(buildLoreBlock(context, undefined, personaSections), /MP: 300\/350/u);
+      assert.match(buildLoreBlock(context, undefined, personaSections), /INT: 12/u);
+      assert.match(buildLoreBlock(context, undefined, new Set(["scene"] as const)), /MP: 300\/350/u);
+      assert.match(buildLoreBlock(context, { trackerData: false, persona: true } as any), /MP: 300\/350/u);
+      context.personaPoolsLive = false;
+      assert.match(buildLoreBlock(context), /MP: 300\/350/u);
+      const defaults = makeRegressionAgentContext({
+        gameState: { ...original, playerStats: { ...original.playerStats, personaCustomFields: [] } } as any,
+      });
+      omitPersonaStatsFieldsFromAgentContext(defaults, resolvePersonaStatsFieldSettings(undefined));
+      assert.equal(defaults.gameState?.personaPools, undefined);
+      assert.equal(defaults.gameState?.playerStats?.personaOutfit, undefined);
+      assert.equal(defaults.gameState?.playerStats?.personaCustomFields, undefined);
+      const deleted = makeRegressionAgentContext({ gameState: { playerStats: { personaCustomFields: [] } } as any });
+      omitPersonaStatsFieldsFromAgentContext(deleted, settings);
+      assert.deepEqual(deleted.gameState?.playerStats?.personaCustomFields, []);
+    },
+  },
   {
     name: "persona context preserves chat deletions and recovers malformed old rows",
     async run() {
@@ -590,6 +747,56 @@ const cases: RegressionCase[] = [
     },
   },
   {
+    name: "a switched-off Persona Stats field leaves its previous output (#10479)",
+    async run() {
+      const previous = {
+        status: "OLD_STATUS",
+        stats: { updates: [{ name: "Energy", value: 40 }] },
+        pools: { updates: [{ name: "HP", value: 70 }] },
+        "agent-context": { status: "NESTED_OLD_STATUS", outfit: "Cloak" },
+      };
+      const filtered = omitPersonaStatsFieldsFromPreviousOutput(previous, ["status", "pools"]);
+      assert.deepEqual(filtered, {
+        stats: previous.stats,
+        "agent-context": { outfit: "Cloak" },
+      });
+      assert.equal(previous.status, "OLD_STATUS", "the stored original keeps its fields");
+      assert.equal(omitPersonaStatsFieldsFromPreviousOutput(previous, []), previous);
+      // The root envelope is the bars' shorthand, so it goes with `stats` and stays while bars are on.
+      const rootBars = {
+        updates: [{ name: "Energy", value: 40 }],
+        removed: ["Mana"],
+        stats: { updates: [{ name: "Energy", value: 40 }], removed: ["Mana"] },
+        outfit: "Cloak",
+      };
+      assert.deepEqual(omitPersonaStatsFieldsFromPreviousOutput(rootBars, ["stats"]), { outfit: "Cloak" });
+      assert.equal(omitPersonaStatsFieldsFromPreviousOutput(rootBars, ["outfit"]).updates, rootBars.updates);
+      assert.equal(rootBars.updates.length, 1, "the stored original keeps its envelope");
+
+      const context = canaryContext();
+      context.loadPreviousOutput = async () => ({ status: "PREV_STATUS", outfit: "PREV_OUTFIT" });
+      const capture = makeCapturingProvider(`{}`);
+      await executeAgent(
+        makeRegressionAgentConfig({
+          type: "persona-stats",
+          name: "Persona Stats",
+          promptTemplate: "Track the persona.",
+          settings: {
+            resultType: "persona_stats_update",
+            personaFieldsOn: ["stats", "outfit"],
+            contextSources: { previousOutput: true },
+          },
+        }) as any,
+        context,
+        capture.provider as any,
+        "m",
+      );
+      const text = requestText(capture.calls);
+      assert.match(text, /Previous Agent Output[\s\S]*PREV_OUTFIT/u);
+      assert.doesNotMatch(text, /PREV_STATUS/u, "switched-off Status left previous output");
+    },
+  },
+  {
     name: "a Character Tracker field switched off leaves every agent-facing copy of the tracker state (#10266)",
     async run() {
       const context = canaryContext();
@@ -790,6 +997,100 @@ const cases: RegressionCase[] = [
         { characterFieldsOff: ["thoughts", "stats"], defaultCustomFields: ["Goal", "Relationship"] },
       );
       assert.deepEqual(resolveCharacterTrackerFieldSettings(undefined), { fieldsOff: [], defaultCustomFields: [] });
+    },
+  },
+  {
+    name: "Persona Stats fields: status and bars by default, opt-ins saved as the fields on, custom names normalized (#10479)",
+    run() {
+      assert.deepEqual(resolvePersonaStatsFieldSettings(undefined), {
+        fieldsOn: ["status", "stats"],
+        fieldsOff: ["pools", "outfit", "customFields"],
+        customFields: [],
+      });
+      assert.deepEqual(serializePersonaStatsFieldSettings({ fieldsOn: ["stats", "status"], customFields: "" }), {});
+      const saved = serializePersonaStatsFieldSettings({
+        fieldsOn: ["pools", "status", "mood"],
+        customFields: " Reputation \nGoal\ngoal\nOutfit\n CustomFields \nName\n",
+      });
+      assert.deepEqual(saved, { personaFieldsOn: ["status", "pools"], personaCustomFields: ["Reputation", "Goal"] });
+      assert.deepEqual(resolvePersonaStatsFieldSettings(saved), {
+        fieldsOn: ["status", "pools"],
+        fieldsOff: ["stats", "outfit", "customFields"],
+        customFields: ["Reputation", "Goal"],
+      });
+      assert.deepEqual(
+        resolvePersonaStatsFieldSettings({ personaFieldsOn: [] }).fieldsOn,
+        [],
+        "every field off is a saved choice, not the default",
+      );
+    },
+  },
+  {
+    name: "Persona Stats leaves its switched-off fields' schema entries out of the prompt; today's prompt is unchanged by default (#10479)",
+    run() {
+      const schema = [
+        "Schema:",
+        "{",
+        '  "stats": { "updates": [{ "name": "exact existing bar name", "value": 43 }] },',
+        '  "pools": { "updates": [{ "name": "exact existing pool name", "value": 120 }] },',
+        '  "outfit": "string — what the persona wears now",',
+        '  "customFields": { "exact existing field name": "string value" },',
+        '  "status": "Short current activity or condition",',
+        '  "reasoning": "One sentence explaining the changes"',
+        "}",
+      ].join("\n");
+      const promptWith = (settings: Record<string, unknown>) =>
+        effectiveAgentPromptTemplate({
+          type: "persona-stats",
+          promptTemplate: schema,
+          settings: { resultType: "persona_stats_update", ...settings },
+        });
+
+      const byDefault = promptWith({});
+      assert.match(byDefault, /"stats": \{ "updates"/u);
+      assert.match(byDefault, /"status": "Short current activity or condition",/u);
+      assert.doesNotMatch(byDefault, /"pools"|"outfit"|"customFields"/u, "opt-in fields are off by default");
+
+      const allOn = promptWith({ personaFieldsOn: ["status", "stats", "pools", "outfit", "customFields"] });
+      assert.equal(allOn, schema, "with every field on the template is sent as written");
+
+      const noStatus = promptWith({ personaFieldsOn: ["stats", "pools"] });
+      assert.doesNotMatch(noStatus, /"status"|"outfit"|"customFields"/u);
+      assert.match(noStatus, /"pools": \{ "updates"/u);
+      assert.match(noStatus, /"reasoning": "One sentence explaining the changes"\n\}$/u, "the reasoning line stays");
+
+      const todaysPackage = [
+        "Schema:",
+        "{",
+        '  "stats": { "updates": [{ "name": "exact existing bar name", "value": 43 }] },',
+        '  "status": "Short current activity or condition",',
+        '  "reasoning": "One sentence explaining the changes"',
+        "}",
+      ].join("\n");
+      assert.equal(
+        effectiveAgentPromptTemplate({
+          type: "persona-stats",
+          promptTemplate: todaysPackage,
+          settings: { resultType: "persona_stats_update" },
+        }),
+        todaysPackage,
+        "an installed Persona Stats 1.1.0 prompt is unchanged with the default fields",
+      );
+    },
+  },
+  {
+    name: "Persona pools count as live only once the chat snapshot holds its own pool list (#10479)",
+    run: () => {
+      // No snapshot or no saved list yet: the narrator keeps the card's pool values.
+      assert.equal(snapshotHasPersonaPools(null), false);
+      assert.equal(snapshotHasPersonaPools({}), false);
+      assert.equal(snapshotHasPersonaPools({ personaPools: null }), false);
+      assert.equal(snapshotHasPersonaPools({ personaPools: "null" }), false);
+      assert.equal(snapshotHasPersonaPools({ personaPools: "{not json" }), false);
+      // A saved list, even an empty one the user cleared, belongs to the chat (stored as JSON text or parsed).
+      assert.equal(snapshotHasPersonaPools({ personaPools: "[]" }), true);
+      assert.equal(snapshotHasPersonaPools({ personaPools: '[{"name":"MP","value":120,"max":350}]' }), true);
+      assert.equal(snapshotHasPersonaPools({ personaPools: [{ name: "MP", value: 120, max: 350 }] }), true);
     },
   },
 ];

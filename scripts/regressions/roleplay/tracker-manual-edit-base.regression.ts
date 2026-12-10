@@ -32,6 +32,9 @@ const {
   characterCustomFieldTrackerLockKey,
   characterTrackerLockKey,
   personaStatTrackerLockKey,
+  personaPoolTrackerLockKey,
+  personaOutfitTrackerLockKey,
+  personaCustomFieldTrackerLockKey,
   questTrackerLockKey,
   worldTrackerLockKey,
 } = await import("../../../packages/shared/dist/index.js");
@@ -390,6 +393,24 @@ try {
       ["temp-hot", ...EDITED],
       "a regeneration after Clear Trackers",
     );
+
+    // #10479: manual bar and pool edits store only rows the tracker can read back, or null.
+    const patchRows = (payload: Record<string, unknown>) =>
+      app.inject({
+        method: "PATCH",
+        url: `/api/chats/${chat.id}/game-state`,
+        payload: { ...target, ...payload, manual: true },
+      });
+    const hp = { name: "HP", value: 3, max: 10, color: "#ef4444" };
+    for (const key of ["personaStats", "personaPools"]) {
+      for (const bad of [[{ name: "HP", value: 3, max: 10 }], [{ ...hp, value: "3" }], [{ ...hp, max: null }], "HP"]) {
+        assert.equal((await patchRows({ [key]: bad })).statusCode, 400, `${key} rejects ${JSON.stringify(bad)}`);
+      }
+      const saved = await patchRows({ [key]: [hp] });
+      assert.equal(saved.statusCode, 200, saved.body);
+      assert.deepEqual(parseGameStateRow(saved.json())[key], [hp], `${key} keeps the saved maximum`);
+      assert.equal((await patchRows({ [key]: null })).statusCode, 200);
+    }
   }
 
   // ── A new message from the edited swipe starts from the edit ──
@@ -629,6 +650,80 @@ try {
     );
   }
 
+  // #10479: pools share the bars' first-reply regeneration and lock remapping.
+  {
+    const mp = { name: "MP", value: 300, max: 350, color: "#3b82f6" };
+    const hp = { name: "HP", value: 80, max: 100, color: "#ef4444" };
+    const spent = { ...mp, value: 125 };
+    for (const locked of [false, true]) {
+      const baseline = regeneratedSwipeTrackerBase(
+        null,
+        { personaPools: [spent, hp], fieldLocks: locked ? { [personaPoolTrackerLockKey(mp, "value", 0)]: true } : {} },
+        null,
+        [mp, hp],
+      )!;
+      assert.deepEqual(baseline.personaPools, [locked ? spent : mp, hp]);
+      const patch = buildLockedPersonaTrackerPatch({
+        stats: undefined,
+        configuredBars: [],
+        pools: { updates: [{ name: "mp", value: 500 }] },
+        configuredPools: [mp, hp],
+        hasPools: true,
+        status: "",
+        snapshot: baseline,
+        lockState: parseGameStateRow(baseline),
+      });
+      assert.deepEqual(JSON.parse(patch.updates.personaPools ?? JSON.stringify(baseline.personaPools)), [
+        locked ? spent : { ...mp, value: 350 },
+        hp,
+      ]);
+    }
+    assert.deepEqual(
+      regeneratedSwipeTrackerBase({ personaPools: "[]" }, { personaPools: "[]" }, null, [mp, hp])!.personaPools,
+      [],
+    );
+    assert.equal(regeneratedSwipeTrackerBase(null, { personaPools: [mp] })!.personaPools, null);
+    const prior = { ...mp, value: 400, max: 500 };
+    const renamed = { ...mp, name: "mp", max: 200 };
+    const originalLocks = { [personaPoolTrackerLockKey(prior, "value", 0)]: true };
+    const hidden = { [personaPoolTrackerLockKey(prior, "max", 0)]: true };
+    const seeded = regeneratedSwipeTrackerBase(
+      null,
+      { personaPools: [prior], fieldLocks: originalLocks, hiddenTrackerFields: hidden },
+      null,
+      [renamed],
+    )!;
+    assert.deepEqual(seeded.personaPools, [{ ...renamed, value: 400, max: 500 }]);
+    assert.deepEqual(seeded.fieldLocks, { [personaPoolTrackerLockKey(renamed, "value", 0)]: true });
+    assert.deepEqual(seeded.hiddenTrackerFields, { [personaPoolTrackerLockKey(renamed, "max", 0)]: true });
+  }
+
+  // ── #10479: first-reply regeneration starts persona custom fields from the configured names, never [].
+  {
+    const feared = { name: "Reputation", value: "Feared" };
+    const replaced = { playerStats: { personaCustomFields: [feared] } };
+    const customFieldsOf = (row: Record<string, unknown> | null) =>
+      parseGameStateRow(row ?? {}).playerStats?.personaCustomFields;
+    assert.deepEqual(customFieldsOf(regeneratedSwipeTrackerBase(null, replaced, null, null, ["Reputation"])), [
+      { name: "Reputation", value: "" },
+    ]);
+    const lockedRow = regeneratedSwipeTrackerBase(
+      null,
+      { ...replaced, fieldLocks: { [personaCustomFieldTrackerLockKey(feared, "value", 0)]: true } },
+      null,
+      null,
+      ["Reputation"],
+    );
+    assert.deepEqual(customFieldsOf(lockedRow), [feared], "a locked value still comes over");
+    assert.deepEqual(
+      customFieldsOf(
+        regeneratedSwipeTrackerBase({ playerStats: { personaCustomFields: [] } }, replaced, null, null, ["Reputation"]),
+      ),
+      [],
+      "a chat that removed every field keeps that",
+    );
+  }
+
   // ── #10445: first-reply regeneration initializes bars without resurrecting HUD deletions.
   {
     const energy = { name: "Energy", value: 100, max: 100, color: "#22c55e" };
@@ -825,6 +920,56 @@ try {
       "a locked quest comes over to a row without quests",
     );
     assert.deepEqual(names(firstReply.presentCharacters), ["Brakka"]);
+  }
+
+  // Persona outfit and custom fields borrow only the replaced swipe's locked values (#10479).
+  {
+    const reputation = { name: "Reputation", value: "trusted" };
+    const goal = { name: "Goal", value: "discarded" };
+    for (const start of [
+      null,
+      {},
+      {
+        playerStats: {
+          status: "Ready",
+          personaOutfit: "Armor",
+          personaCustomFields: [{ ...reputation, value: "unknown" }],
+        },
+      },
+    ]) {
+      const locks = {
+        [personaOutfitTrackerLockKey()]: true,
+        [personaCustomFieldTrackerLockKey(reputation, "value", 0)]: true,
+      };
+      const base = regeneratedSwipeTrackerBase(start, {
+        playerStats: {
+          status: "discarded",
+          personaOutfit: "Ballgown",
+          personaCustomFields: [reputation, goal],
+        },
+        fieldLocks: locks,
+      })!;
+      const state = parseGameStateRow(base);
+      assert.equal(state.playerStats?.personaOutfit, "Ballgown");
+      assert.deepEqual(state.playerStats?.personaCustomFields, [reputation]);
+      assert.deepEqual(state.fieldLocks, locks);
+      const patch = buildLockedPersonaTrackerPatch({
+        stats: undefined,
+        configuredBars: [],
+        status: "",
+        hasStatus: false,
+        outfit: "Armor",
+        hasOutfit: true,
+        customFields: { updates: [{ name: "reputation", value: "hated" }] },
+        hasCustomFields: true,
+        configuredCustomFields: ["Reputation", "Goal"],
+        snapshot: base,
+        lockState: state,
+      });
+      assert.equal(patch.changed, false, "regenerated values stay locked on the next write");
+      assert.deepEqual(patch.patch, {});
+      assert.deepEqual(patch.updates, {});
+    }
   }
 
   console.log("tracker manual edit base regression passed");

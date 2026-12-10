@@ -4,7 +4,12 @@
 import { readPeekPromptParts, type PeekPromptPart } from "../services/prompt/peek-injected-parts.js";
 import type { FastifyInstance, FastifyReply } from "fastify";
 import { z } from "zod";
-import { activeWardrobeOutfitText, parseLorebookWriterOrder, partialInput } from "@marinara-engine/shared";
+import {
+  activeWardrobeOutfitText,
+  parseLorebookWriterOrder,
+  partialInput,
+  personaStatBarSchema,
+} from "@marinara-engine/shared";
 import { chatResourceRequestOptions } from "./chat-request-validation.js";
 import { logger } from "../lib/logger.js";
 import { sleep } from "../utils/sleep.js";
@@ -256,7 +261,11 @@ import {
   claimedLorebookFallback,
   injectCapabilityContexts,
 } from "../services/generation/capability-prompt-runtime.js";
-import { loadCharacterTrackerFieldsOff } from "../services/agents/agent-tracker-context.js";
+import {
+  loadCharacterTrackerFieldsOff,
+  loadPersonaStatsFieldSettings,
+  resolveLivePromptPools,
+} from "../services/agents/agent-tracker-context.js";
 import {
   buildOtherPublicFacesBlock,
   contentIncludesWholeText,
@@ -287,6 +296,10 @@ import {
 } from "../services/conversation/autonomous-candidates.js";
 import { notFound } from "../utils/not-found.js";
 import { isRecord } from "../utils/large-json.js";
+
+/** Bar and pool rows a manual tracker edit may store (#10479). Color is required: the HUD always sends one, and
+ *  `resolvePersonaStatBars` reads a colorless row as malformed and would fall back to the card. */
+const manualPersonaStatRowsSchema = z.array(personaStatBarSchema).nullable();
 
 type TrackerWrapFormat = "xml" | "markdown" | "none";
 type EntryStateOverrides = Record<string, { ephemeral?: number | null; enabled?: boolean }>;
@@ -615,6 +628,7 @@ function formatPeekTrackerContextBlock(args: {
   chatEnableAgents: boolean;
   activeAgentIds: string[];
   characterFieldsOff: readonly CharacterTrackerField[];
+  personaFieldSettings: Awaited<ReturnType<typeof loadPersonaStatsFieldSettings>>;
 }): string | null {
   return buildCommittedTrackerContextBlock({
     chatEnableAgents: args.chatEnableAgents,
@@ -624,6 +638,7 @@ function formatPeekTrackerContextBlock(args: {
     chatMetadata: args.chatMeta,
     wrapFormat: args.wrapFormat,
     characterFieldsOff: args.characterFieldsOff,
+    personaFieldSettings: args.personaFieldSettings,
   });
 }
 
@@ -1009,6 +1024,7 @@ async function seedNewRoleplayChatTrackerDefaults(
     recentEvents: [],
     playerStats: null,
     personaStats: null,
+    personaPools: null,
     fieldLocks: null,
     hiddenTrackerFields: null,
     committed: false,
@@ -3596,6 +3612,7 @@ export async function chatsRoutes(app: FastifyInstance) {
       recentEvents: parseSnapshotJson(row.recentEvents, []),
       playerStats: parseSnapshotJson(row.playerStats, null),
       personaStats: parseSnapshotJson(row.personaStats, null),
+      personaPools: parseSnapshotJson(row.personaPools, null),
       manualOverrides,
       fieldLocks: parseTrackerFieldLocks(row.fieldLocks),
       hiddenTrackerFields: parseTrackerHiddenFields(row.hiddenTrackerFields),
@@ -3628,6 +3645,7 @@ export async function chatsRoutes(app: FastifyInstance) {
     const presentCharacters = JSON.parse((row.presentCharacters as string) ?? "[]") as Array<Record<string, unknown>>;
     const playerStats = row.playerStats ? JSON.parse(row.playerStats as string) : null;
     const personaStats = row.personaStats ? JSON.parse(row.personaStats as string) : null;
+    const personaPools = row.personaPools ? JSON.parse(row.personaPools as string) : null;
     const storedManualOverrides = row.manualOverrides
       ? (JSON.parse(row.manualOverrides as string) as Record<string, string>)
       : null;
@@ -3703,6 +3721,7 @@ export async function chatsRoutes(app: FastifyInstance) {
       recentEvents: JSON.parse((row.recentEvents as string) ?? "[]"),
       playerStats,
       personaStats,
+      personaPools,
       manualOverrides: storedManualOverrides,
       fieldLocks,
       hiddenTrackerFields,
@@ -3751,6 +3770,7 @@ export async function chatsRoutes(app: FastifyInstance) {
       presentCharacters: any[];
       playerStats: any;
       personaStats: any[];
+      personaPools: any[];
       fieldLocks: Record<string, boolean> | null;
       hiddenTrackerFields: Record<string, boolean> | null;
       rulesetLive: RulesetLiveStates | null;
@@ -3783,7 +3803,13 @@ export async function chatsRoutes(app: FastifyInstance) {
       }
       fields.playerStats = normalizeInventoryTrackerPlayerStats(body.playerStats);
     }
-    if (body.personaStats !== undefined) fields.personaStats = body.personaStats as any[];
+    // The HUD reads every bar and pool row's name and numbers, so a malformed row would break it on each load.
+    for (const key of ["personaStats", "personaPools"] as const) {
+      if (body[key] === undefined) continue;
+      const rows = manualPersonaStatRowsSchema.safeParse(body[key]);
+      if (!rows.success) return reply.status(400).send({ error: `${key} must be a list of stat rows or null` });
+      fields[key] = rows.data as any[];
+    }
     if (body.fieldLocks !== undefined) fields.fieldLocks = normalizeTrackerFieldLocks(body.fieldLocks);
     if (body.hiddenTrackerFields !== undefined)
       fields.hiddenTrackerFields = normalizeTrackerHiddenFields(body.hiddenTrackerFields);
@@ -3888,6 +3914,7 @@ export async function chatsRoutes(app: FastifyInstance) {
           recentEvents: [],
           playerStats: (fields.playerStats as any) ?? null,
           personaStats: (fields.personaStats as any) ?? null,
+          personaPools: (fields.personaPools as any) ?? null,
           fieldLocks: normalizeTrackerFieldLocks(fields.fieldLocks),
           hiddenTrackerFields: normalizeTrackerHiddenFields(fields.hiddenTrackerFields),
           ...(fields.rulesetLive !== undefined ? { rulesetLive: fields.rulesetLive } : {}),
@@ -4590,6 +4617,14 @@ export async function chatsRoutes(app: FastifyInstance) {
             ? (chatMeta.activeAgentIds as string[])
             : [];
           const activePromptAgentIds = filterGameInternalAgentIds(chatMode, promptActiveAgentIds);
+          const personaFieldSettings = await loadPersonaStatsFieldSettings(createAgentsStorage(app.db));
+          const { personaPoolsLive, liveCharacterPoolKeys } = await resolveLivePromptPools({
+            agentsEnabled: chatMeta.enableAgents === true,
+            activeAgentIds: activePromptAgentIds,
+            personaFieldSettings,
+            characterFieldsOff: await loadCharacterTrackerFieldsOff(createAgentsStorage(app.db)),
+            readSnapshot: readGameSnapshot,
+          });
           const activeChatSummary = resolveRoleplayChatSummary(chatMode, chatMeta);
           // #9425: an Individual Roleplay group chat sends each responder the others' Public Faces. This preview
           // holds every card, so it shows every active character's face where the next reply would get them. It
@@ -4625,6 +4660,8 @@ export async function chatsRoutes(app: FastifyInstance) {
             sendOtherPublicFaces,
             otherPublicFacesDefaultSlot: true,
             personaStats,
+            personaPoolsLive,
+            liveCharacterPoolKeys,
             chatMessages: mappedMessages,
             chatSummary: activeChatSummary,
             // Read the summary as the next merged reply will, so the preview matches it (#7252).
@@ -4889,7 +4926,7 @@ export async function chatsRoutes(app: FastifyInstance) {
               if (personaStats?.rpgStats?.enabled) {
                 fieldParts.push(
                   wrapContent(
-                    formatRpgStatsForPrompt(personaStats.rpgStats as RPGStatsConfig),
+                    formatRpgStatsForPrompt(personaStats.rpgStats as RPGStatsConfig, { pools: !personaPoolsLive }),
                     "rpg_attributes",
                     wrapFormat,
                     2,
@@ -4954,6 +4991,7 @@ export async function chatsRoutes(app: FastifyInstance) {
               chatEnableAgents,
               activeAgentIds,
               characterFieldsOff,
+              personaFieldSettings,
             });
 
             if (contextBlock) {
@@ -6291,6 +6329,7 @@ export async function chatsRoutes(app: FastifyInstance) {
               recentEvents: parseSnapshotJson(snapshot.recentEvents, []),
               playerStats: parseSnapshotJson(snapshot.playerStats, null),
               personaStats: parseSnapshotJson(snapshot.personaStats, null),
+              personaPools: parseSnapshotJson(snapshot.personaPools, null),
               fieldLocks: parseTrackerFieldLocks(snapshot.fieldLocks),
               hiddenTrackerFields: parseTrackerHiddenFields(snapshot.hiddenTrackerFields),
               // A branch is a new chat, so there is no row to inherit from: without this a branched

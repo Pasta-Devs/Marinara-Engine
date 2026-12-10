@@ -49,6 +49,7 @@ import {
   publicAgentOutput,
   getDefaultAgentPrompt,
   removeCharacterTrackerFieldsFromPrompt,
+  resolvePersonaStatsFieldSettings,
   resolveCharacterTrackerFieldSettings,
   flattenAgentConditionalMacros,
   normalizeRpgStatPools,
@@ -97,10 +98,13 @@ import { formatImagePromptInstructions, formatOptionalVideoOffer } from "../gene
 import { isRecord } from "../../utils/large-json.js";
 import {
   buildAgentTrackerKeysLine,
+  characterHasLivePools,
   buildCommittedTrackerSummary,
   buildCurrentGameStateJson,
   compactCharacterTrackerHistoryForContext,
   omitCharacterTrackerFieldsFromPreviousOutput,
+  omitPersonaStatsFieldsFromPreviousOutput,
+  omitPersonaStatsFields,
   resolveAgentTrackerSections,
   trackerSectionsForAgents,
   trackerSectionsForAgentTypes,
@@ -253,12 +257,21 @@ function getDefaultPromptForAgent(config: Pick<AgentExecConfig, "type" | "settin
 /**
  * The template an agent is actually run with: its own, or its default when empty. A Character Tracker leaves out the
  * schema lines of the fields switched off in its settings, and asks for its default custom fields after it (#10266).
+ * Persona Stats leaves out its switched-off fields the same way (#10479).
  */
 export function effectiveAgentPromptTemplate(
   config: Pick<AgentExecConfig, "type" | "settings"> & { promptTemplate?: string | null },
 ): string {
   const template = config.promptTemplate || getDefaultPromptForAgent(config);
-  if (resolveAgentResultType(config) !== "character_tracker_update") return template;
+  const resultType = resolveAgentResultType(config);
+  if (resultType === "persona_stats_update") {
+    // The cut is generic over schema keys despite its name: it takes Persona Stats' keys as they are.
+    return removeCharacterTrackerFieldsFromPrompt(
+      template,
+      resolvePersonaStatsFieldSettings(config.settings).fieldsOff,
+    );
+  }
+  if (resultType !== "character_tracker_update") return template;
   const { fieldsOff, defaultCustomFields } = resolveCharacterTrackerFieldSettings(config.settings);
   const prompt = removeCharacterTrackerFieldsFromPrompt(template, fieldsOff);
   if (defaultCustomFields.length === 0) return prompt;
@@ -930,13 +943,20 @@ async function runAgent(
   try {
     if (getAgentContextSources(config).previousOutput) {
       const raw = await context.loadPreviousOutput?.(config.id);
+      const resultType = resolveAgentResultType(config);
       const data =
-        resolveAgentResultType(config) === "character_tracker_update"
+        resultType === "character_tracker_update"
           ? omitCharacterTrackerFieldsFromPreviousOutput(
               raw,
               context.characterTrackerFieldsOff ?? resolveCharacterTrackerFieldSettings(config.settings).fieldsOff,
             )
-          : raw;
+          : resultType === "persona_stats_update"
+            ? omitPersonaStatsFieldsFromPreviousOutput(
+                raw,
+                context.personaStatsFieldSettings?.fieldsOff ??
+                  resolvePersonaStatsFieldSettings(config.settings).fieldsOff,
+              )
+            : raw;
       context = { ...context, previousOutput: { agentType: config.type, text: previousAgentOutputText(data) } };
     }
     const template = renderAgentPromptTemplate(effectiveAgentPromptTemplate(config), config.settings, context, {
@@ -1826,7 +1846,7 @@ function buildBatchSystemPrompt(
       role,
       parts.join("\n"),
       extras.rules,
-      buildLoreBlock(context, contextSources),
+      buildLoreBlock(context, contextSources, trackerSectionsForAgents(configs)),
       extras.data,
       extras.summary,
       extras.lorebook,
@@ -2380,7 +2400,7 @@ function buildStandardAgentMessages(config: AgentExecConfig, template: string, c
     ].join("\n"),
     extras.rules,
     buildCustomAgentCapabilityBlock(config, context),
-    buildLoreBlock(context, contextSources),
+    buildLoreBlock(context, contextSources, resolveAgentTrackerSections(config)),
     extras.data,
     extras.summary,
     extras.lorebook,
@@ -3150,8 +3170,12 @@ export function formatAgentMainResponseForPrompt(context: AgentContext, preserve
 export function buildLoreBlock(
   context: AgentContext,
   sources: CustomAgentContextSources = ALL_AGENT_CONTEXT_SOURCES,
+  trackerSections: TrackerContextSections = new Set(),
 ): string {
   const parts: string[] = [];
+  // Card pool values leave the lore only when this agent's own game state carries them live.
+  const characterPoolsLive = sources.trackerData && trackerSections.has("characters");
+  const personaPoolsLive = !!context.personaPoolsLive && sources.trackerData && trackerSections.has("persona");
   parts.push(`<lore>`);
 
   // Public Face sends the name and that field only. An empty one sends the name alone, never the card.
@@ -3174,7 +3198,7 @@ export function buildLoreBlock(
         const pools = normalizeRpgStatPools(char.rpgStats);
         if (pools.length > 0) {
           parts.push(
-            `Configured RPG pools: ${pools.map((pool) => `${pool.name}: ${pool.value}/${pool.max}`).join(", ")}`,
+            `Configured RPG pools: ${pools.map((pool) => (characterPoolsLive && characterHasLivePools(context.liveCharacterPoolKeys, char.id, char.name) ? `${pool.name} (max ${pool.max})` : `${pool.name}: ${pool.value}/${pool.max}`)).join(", ")}`,
           );
         }
         if (Array.isArray(char.rpgStats.attributes) && char.rpgStats.attributes.length > 0) {
@@ -3204,7 +3228,7 @@ export function buildLoreBlock(
     if (context.persona.backstory) parts.push(`Backstory: ${context.persona.backstory}`);
     if (context.persona.appearance) parts.push(`Appearance: ${context.persona.appearance}`);
     if (context.persona.scenario) parts.push(`Scenario: ${context.persona.scenario}`);
-    if (context.persona.personaStats?.enabled) {
+    if (context.persona.personaStats?.enabled && !context.personaStatsFieldSettings?.fieldsOff.includes("stats")) {
       parts.push(`Configured persona stat bars:`);
       for (const definition of resolvePersonaStatBars(
         context.gameState?.personaStats,
@@ -3220,7 +3244,9 @@ export function buildLoreBlock(
       if (pools.length > 0) {
         parts.push(`Pools:`);
         for (const pool of pools) {
-          parts.push(`- ${pool.name}: ${pool.value}/${pool.max}`);
+          parts.push(
+            personaPoolsLive ? `- ${pool.name} (max ${pool.max})` : `- ${pool.name}: ${pool.value}/${pool.max}`,
+          );
         }
       } else {
         parts.push(`- Max HP: ${rpg.hp.max}`);
@@ -3607,9 +3633,12 @@ function buildAgentExtras(
   }
 
   const personaBars = context.persona?.personaStats;
-  const trackerState = personaBars?.enabled
+  const trackerStateWithBars = personaBars?.enabled
     ? { ...context.gameState, personaStats: resolvePersonaStatBars(context.gameState?.personaStats, personaBars.bars) }
     : context.gameState;
+  const trackerState = context.personaStatsFieldSettings
+    ? omitPersonaStatsFields(trackerStateWithBars, context.personaStatsFieldSettings, true)
+    : trackerStateWithBars;
   const currentGameState = sources.trackerData
     ? buildCurrentGameStateJson(trackerState, options.trackerSections ?? trackerSectionsForAgentTypes(agentTypes))
     : null;

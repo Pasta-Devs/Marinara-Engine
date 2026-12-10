@@ -32,11 +32,15 @@ function comparableFieldName(name: string): string {
 
 /**
  * Trimmed, unique names in their order, from a list or from text with one name per line. A built-in field's name
- * (and `name`) is skipped: the tracker state other prompts read leaves such a custom field out.
+ * (and `name`) is skipped: the tracker state other prompts read leaves such a custom field out. Persona Stats passes
+ * its own field names (#10479).
  */
-export function normalizeDefaultCustomFieldNames(value: unknown): string[] {
+export function normalizeDefaultCustomFieldNames(
+  value: unknown,
+  builtInFields: readonly string[] = CHARACTER_TRACKER_FIELDS,
+): string[] {
   const entries = typeof value === "string" ? value.split("\n") : Array.isArray(value) ? value : [];
-  const seen = new Set<string>(["name", ...CHARACTER_TRACKER_FIELDS]);
+  const seen = new Set<string>(["name", ...builtInFields].map(comparableFieldName));
   const names: string[] = [];
   for (const entry of entries) {
     if (typeof entry !== "string") continue;
