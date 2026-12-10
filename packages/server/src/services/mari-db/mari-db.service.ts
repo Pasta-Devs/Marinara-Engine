@@ -531,7 +531,13 @@ function runProcess(
  */
 function runGit(args: string[], cwd: string): Promise<ProcessRunResult> {
   for (let dir = resolve(cwd); ; dir = dirname(dir)) {
-    if (existsSync(join(dir, ".git"))) return runProcess("git", args, { cwd: dir, timeoutMs: CODE_READ_TIMEOUT_MS });
+    if (existsSync(join(dir, ".git"))) {
+      // A stray or broken .git (say one in /tmp) makes git itself say "not a git repository", worded differently by
+      // git version and file system; say it the same way as when there is no .git at all.
+      return runProcess("git", args, { cwd: dir, timeoutMs: CODE_READ_TIMEOUT_MS }).then((result) =>
+        !result.ok && /not a git repository/iu.test(result.stderr) ? { ...result, stderr: noGitRepository(cwd) } : result,
+      );
+    }
     if (dir === dirname(dir)) break;
   }
   return Promise.resolve({
@@ -541,11 +547,15 @@ function runGit(args: string[], cwd: string): Promise<ProcessRunResult> {
     exitCode: null,
     signal: null,
     stdout: "",
-    stderr: `No Git repository (.git) at or above ${cwd}.`,
+    stderr: noGitRepository(cwd),
     durationMs: 0,
     timedOut: false,
     truncated: false,
   });
+}
+
+function noGitRepository(cwd: string): string {
+  return `No Git repository (.git) at or above ${cwd}.`;
 }
 
 function parseGitStatusFiles(status: string): string[] {
