@@ -789,7 +789,11 @@ export function OmnibarSettingsControls({
               {/* A disabled control says why (QC panel 7, p3-22). */}
               {asideEnabled
                 ? null
-                : ` ${t("omnibar.settings.aside.connection.offReason", "Turn on Quick answers in Search to choose.")}`}
+                : (
+                  <span className="ml-1">
+                    {t("omnibar.settings.aside.connection.offReason", "Turn on Quick answers in Search to choose.")}
+                  </span>
+                )}
             </span>
           </label>
           <ConnectionSelect
