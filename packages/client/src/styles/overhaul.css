@@ -17768,11 +17768,19 @@ input.ov-edhead__title:not(#ov-x) {
 .ov-setup .ov-setup__choices .ov-setup__field select:not([multiple]) {
   background-color: var(--secondary);
 }
+/* The story choices are the app's dropdown now; their arrow matches the Model and Preset pickers above them. */
+:root[data-overhaul] .ov-setup .ov-setup__choices .ov-setup__field button[role="combobox"] > svg:last-child {
+  width: 0.8125rem;
+  height: 0.8125rem;
+  stroke-width: 2px;
+  color: inherit;
+  opacity: 0.6;
+}
 :root[data-overhaul="mobile"]
   .ov-setup
   :is(
     .ov-setup__field > :is(select, button[aria-haspopup]:not(.ov-ideas)),
-    .ov-setup__choices .ov-setup__field select:not([multiple])
+    .ov-setup__choices .ov-setup__field :is(select:not([multiple]), button[role="combobox"])
   ) {
   min-height: 2.75rem;
 }

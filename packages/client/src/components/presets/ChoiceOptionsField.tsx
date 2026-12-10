@@ -1,12 +1,13 @@
 // ──────────────────────────────────────────────
 // Choice Options Field
 // The options of one preset-style variable as the player sees them: radio
-// rows, checkbox rows, a dropdown/listbox, or a one-option on/off switch.
+// rows, checkbox rows, the app's dropdown, a list box, or a one-option on/off switch.
 // Shared by the preset choice modal and character onboarding.
 // ──────────────────────────────────────────────
 import { CheckCircle2, Circle, CheckSquare2, Square } from "lucide-react";
 import { cn } from "../../lib/utils";
 import { SettingsSwitch } from "../panels/settings/SettingControls";
+import { Select } from "../ui/Select";
 
 export interface ChoiceFieldOption {
   id: string;
@@ -123,25 +124,16 @@ export function ChoiceOptionsField({
           ))}
         </select>
       ) : listboxMode ? (
-        <select
-          aria-label={ariaLabel}
-          value={typeof selection === "string" ? selection : ""}
-          onChange={(e) => onChange(e.target.value)}
-          className="mari-preset-native-select w-full rounded-lg bg-[var(--background)] px-3 py-2 text-xs text-[var(--foreground)] ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
-        >
-          {/* With nothing picked (e.g. "Write your own"), show a blank row instead of
-              letting the browser display the first option as the answer. */}
-          {!presentedOptions.some((opt) => optionKey(opt) === selection) && (
-            <option value="" disabled>
-              {placeholder ?? ""}
-            </option>
-          )}
-          {presentedOptions.map((opt) => (
-            <option key={opt.id} value={optionKey(opt)}>
-              {show(opt.label)}
-            </option>
-          ))}
-        </select>
+        // The app's dropdown, like the other fields of the new-chat form and Chat settings (QC panel 7, p9-06). With
+        // nothing picked (e.g. "Write your own") it shows the placeholder instead of the first option as the answer.
+        <Select
+          label={ariaLabel ?? placeholder ?? ""}
+          value={typeof selection === "string" ? selection : null}
+          placeholder={placeholder}
+          onChange={(next) => onChange(next)}
+          options={presentedOptions.map((opt) => ({ value: optionKey(opt), label: show(opt.label) }))}
+          className="mari-preset-native-select w-full rounded-lg bg-[var(--background)] px-3 py-2 text-xs text-[var(--foreground)] ring-1 ring-[var(--border)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+        />
       ) : variable.multiSelect ? (
         // ── Multi-select: checkboxes ──
         presentedOptions.map((opt) => {
