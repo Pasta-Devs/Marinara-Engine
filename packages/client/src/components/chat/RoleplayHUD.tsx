@@ -63,6 +63,7 @@ import {
 } from "@marinara-engine/shared";
 import type { TrackerTemperatureUnit } from "../../stores/ui.store";
 import { useTranslation as useUiTranslation } from "react-i18next";
+import { usePersonaStatsFieldSettings } from "../../features/tracker-panel/hooks/use-persona-stats-field-settings";
 
 const EMPTY_AGENT_TYPE_SET = new Set<string>();
 const MOBILE_WORLD_WINDOW_ID = "control:tracker-world";
@@ -153,6 +154,15 @@ export function useRoleplayTrackerState(chatId: string, enabledAgentTypes: Set<s
     presentCharacters: gameState?.presentCharacters ?? [],
     personaStatBars: gameState?.personaStats ?? [],
     personaStatus: playerStats?.status ?? "",
+    personaFields: {
+      personaPools: Array.isArray(gameState?.personaPools) ? gameState.personaPools : [],
+      onUpdatePersonaPools: (pools: CharacterStat[]) => patchField("personaPools", pools),
+      personaOutfit: playerStats?.personaOutfit ?? "",
+      onUpdatePersonaOutfit: (outfit: string) => patchPlayerStats("personaOutfit", outfit),
+      personaCustomFields: Array.isArray(playerStats?.personaCustomFields) ? playerStats.personaCustomFields : [],
+      onUpdatePersonaCustomFields: (fields: Array<{ name: string; value: string }>) =>
+        patchPlayerStats("personaCustomFields", fields),
+    },
     activeQuests: playerStats?.activeQuests ?? [],
     customTrackerFields: Array.isArray(playerStats?.customTrackerFields)
       ? playerStats.customTrackerFields.filter(isNamedTrackerRow)
@@ -204,6 +214,7 @@ export function RoleplayHUD({
     presentCharacters,
     personaStatBars,
     personaStatus,
+    personaFields,
     activeQuests,
     customTrackerFields,
     inventoryTrackerCurrencies,
@@ -293,6 +304,7 @@ export function RoleplayHUD({
                 personaStats={personaStatBars}
                 onUpdatePersonaStats={(bars) => patchField("personaStats", bars)}
                 personaStatus={personaStatus}
+                personaFields={personaFields}
                 onUpdatePersonaStatus={(status) => patchPlayerStats("status", status)}
                 characters={presentCharacters}
                 onUpdateCharacters={(chars) => patchField("presentCharacters", chars)}
@@ -429,6 +441,7 @@ function CombinedPlayerWidget({
   personaStats,
   onUpdatePersonaStats,
   personaStatus,
+  personaFields,
   onUpdatePersonaStatus,
   characters,
   onUpdateCharacters,
@@ -455,6 +468,7 @@ function CombinedPlayerWidget({
   personaStats: CharacterStat[];
   onUpdatePersonaStats: (bars: CharacterStat[]) => void;
   personaStatus: string;
+  personaFields: ReturnType<typeof useRoleplayTrackerState>["personaFields"];
   onUpdatePersonaStatus: (status: string) => void;
   characters: PresentCharacter[];
   onUpdateCharacters: (chars: PresentCharacter[]) => void;
@@ -487,6 +501,7 @@ function CombinedPlayerWidget({
         fallback={<DeferredHUDPanelFallback label={localizeUi("ui.chat.combinedplayerwidget.loadingTrackers")} />}
       >
         <CombinedPlayerPanel
+          {...personaFields}
           showPersona={showPersona}
           showCharacters={showCharacters}
           showQuests={showQuests}
@@ -583,7 +598,9 @@ export const TRACKER_MINIATURE_TILE = cn(
 );
 
 export function PersonaStatsMiniature({ bars }: { bars: CharacterStat[] }) {
-  if (bars.length === 0) return <BarChart3 size="0.875rem" className="max-md:h-3.5 max-md:w-3.5" />;
+  const { fieldsOn } = usePersonaStatsFieldSettings();
+  if (!fieldsOn.includes("stats") || bars.length === 0)
+    return <BarChart3 size="0.875rem" className="max-md:h-3.5 max-md:w-3.5" />;
   return (
     <div className="flex w-6 max-md:w-8 flex-col justify-center gap-0.5 max-md:gap-px shrink-0">
       {bars.map((bar) => {
