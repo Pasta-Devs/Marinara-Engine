@@ -952,7 +952,7 @@ export function PersonaStatsPanel({
           />
         </div>
       )}
-      {fieldsOn.includes("stats") && (
+      {fieldsOn.includes("stats") && bars.length > 0 && (
         <div className="p-2 space-y-2">
           {bars.map((bar, idx) => {
             const nameLock = lockFor(personaStatTrackerLockKey(bar, "name", idx));
@@ -979,7 +979,13 @@ export function PersonaStatsPanel({
       )}
       {fieldsOn.includes("pools") && personaPools.length > 0 && (
         <div className="p-2 space-y-2">
-          <div className={fieldsOn.includes("stats") ? "space-y-1 pt-1 border-t border-[var(--border)]" : "space-y-2"}>
+          <div
+            className={
+              fieldsOn.includes("stats") && bars.length > 0
+                ? "space-y-1 pt-1 border-t border-[var(--border)]"
+                : "space-y-2"
+            }
+          >
             <PersonaPoolRows pools={personaPools} onUpdate={onUpdatePersonaPools} />
           </div>
         </div>

@@ -3687,7 +3687,13 @@ export function AgentEditor() {
                     key={field}
                     label={localizeUi(`ui.agents.agenteditor.personaField.${field}`)}
                     description={
-                      field === "pools" ? localizeUi("ui.agents.agenteditor.personaField.poolsDescription") : undefined
+                      {
+                        status: localizeUi("ui.agents.agenteditor.personaField.statusDescription"),
+                        stats: localizeUi("ui.agents.agenteditor.personaField.statsDescription"),
+                        pools: localizeUi("ui.agents.agenteditor.personaField.poolsDescription"),
+                        outfit: localizeUi("ui.agents.agenteditor.personaField.outfitDescription"),
+                        customFields: localizeUi("ui.agents.agenteditor.personaField.customFieldsDescription"),
+                      }[field]
                     }
                     checked={localPersonaFieldsOn.includes(field)}
                     onChange={(checked) => {
