@@ -82,18 +82,21 @@ test("phones dock Chat Settings and World State in the top bar; desktop keeps th
     await expect(topBar.locator('[data-topbar-dock="chat-settings"]')).toBeVisible();
     // Chat tools (when the chat has any) keep floating; they never move into the bar.
     await expect(topBar.locator('[data-window="chat-tools-menu"]')).toHaveCount(0);
-    // Phone order: Home, World State, Chat Settings, menu.
-    const lefts = await Promise.all(
-      [
-        topBar.getByRole("button", { name: "Home" }),
-        topBar.locator('[data-topbar-dock="world-state"]'),
-        topBar.locator('[data-topbar-dock="chat-settings"]'),
-        topBar.locator("[data-topbar-more]"),
-      ].map(async (button) => (await button.boundingBox())!.x),
-    );
-    expect(lefts).toEqual([...lefts].sort((a, b) => a - b));
     await expect(worldState).toHaveCount(1);
     await expect(topBar.locator('[data-topbar-dock="world-state"]')).toBeVisible();
+    // Phone order: Home, World State, Chat Settings, menu. Polled: World State's launcher mounts a moment later.
+    const order = [
+      topBar.getByRole("button", { name: "Home" }),
+      topBar.locator('[data-topbar-dock="world-state"]'),
+      topBar.locator('[data-topbar-dock="chat-settings"]'),
+      topBar.locator("[data-topbar-more]"),
+    ];
+    await expect
+      .poll(async () => {
+        const lefts = await Promise.all(order.map(async (button) => (await button.boundingBox())?.x ?? -1));
+        return lefts.every((left, index) => left >= 0 && (index === 0 || left > lefts[index - 1]));
+      })
+      .toBe(true);
     await page.screenshot({ path: testInfo.outputPath("docked.png") });
 
     // Tapping Chat Settings opens and closes its window.
