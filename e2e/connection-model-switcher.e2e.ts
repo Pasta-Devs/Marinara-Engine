@@ -11,7 +11,7 @@ import { readFileSync } from "node:fs";
 import { seedUIState } from "./ui-state-fixture.js";
 import { closeChatSettings, openChatSettings } from "./chat-settings-tools.js";
 import { acquireMariThreadLock, releaseMariThreadLock } from "./mari-thread-lock.js";
-import { hideExistingItems } from "./connections-panel.js";
+import { hideExistingItems, openJobSettings } from "./connections-panel.js";
 
 const APP_VERSION = (
   JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }
@@ -332,6 +332,45 @@ test("provider model rows retain upstream routing details", async ({ page, reque
     await routed.scrollIntoViewIfNeeded();
     await expectNoHorizontalScroll(page);
     await capture(page, testInfo, "provider-upstream-details");
+  } finally {
+    await cleanup();
+  }
+});
+
+test("Main's settings turn off the message after a chat's model pick (#10474)", async ({ page, request }, testInfo) => {
+  // "if-missing": the reload below keeps the switch as the page saved it instead of seeding it again.
+  const { main, chat, cleanup } = await setup(page, request, testInfo, "dark", {}, "if-missing");
+  const notice = page.locator("[data-sonner-toast]").filter({ hasText: "This chat now uses" });
+  try {
+    const account = (await connectionRow(request, main.id))!.accountId as string;
+    await page.goto("/");
+    await expect(page.locator("[data-chat-composer]").first()).toBeVisible();
+    const settings = await openJobSettings(page, "main");
+    const toggle = settings.getByRole("switch", { name: /^Show model switch notice/ });
+    await expect(toggle).toBeChecked();
+    await toggle.click();
+    await expect(toggle).not.toBeChecked();
+    await capture(page, testInfo, "main-settings-pick-message-off");
+
+    // The page comes back with the panel closed; the switch stays off.
+    await page.addInitScript(() => {
+      const key = Object.keys(localStorage).find((name) => localStorage.getItem(name)?.includes('"rightPanelOpen"'));
+      if (!key) return;
+      const saved = JSON.parse(localStorage.getItem(key)!);
+      if (saved?.state) saved.state.rightPanelOpen = false;
+      localStorage.setItem(key, JSON.stringify(saved));
+    });
+    await page.goto("/");
+    await expect(page.locator("[data-chat-composer]").first()).toBeVisible();
+    const picker = await openModels(page, testInfo, account);
+    await modelRow(picker, "all", "vendor/gamma").click();
+    await expect(page.locator("[data-quick-connection-menu], [data-quick-switcher-mobile-menu]")).toHaveCount(0);
+    await expect.poll(async () => (await chatState(request, chat.id)).model).toBe("vendor/gamma");
+    // The pick is done and shows as current, with no message about it.
+    const menu = await openMenu(page, testInfo);
+    await expect(menu.locator('[data-switcher-section="now"]')).toContainText("Gamma");
+    // Counted once: an absence check that retries would only wait for an 8-second toast to expire.
+    expect(await notice.count()).toBe(0);
   } finally {
     await cleanup();
   }

@@ -292,6 +292,8 @@ export function useChatModelPick(chatId: string | null) {
       const row = rows.find((candidate) => candidate.id === applied.connectionId);
       // Starring the chat's pick saves it and keeps the same model: no toast.
       if (!row || (previous && runsKey(previous, rows) === runsKey(applied, rows))) return;
+      // Main's settings can turn the notice off (#10474); the pick itself is done.
+      if (!useUIStore.getState().showChatModelPickNotice) return;
       const model = applied.model ? (applied.name ?? applied.model) : rowLabel(row);
       const makeMain = async () => {
         let id = row.id;
@@ -348,6 +350,8 @@ export function useChatModelPick(chatId: string | null) {
     const previous = current;
     // A failure throws to the caller, which reports it and keeps its menu open.
     await setChatModel.mutateAsync({ chatId, connectionId: null });
+    // Following Main again changes the chat's model too, so Main's setting covers this message (#10474).
+    if (!useUIStore.getState().showChatModelPickNotice) return;
     toast.success(t("connections.switcher.followingDefault"), {
       ...(previous
         ? {

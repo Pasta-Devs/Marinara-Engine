@@ -119,7 +119,7 @@ A new chat uses your **Main** model. To give one chat a different model, click t
 - In a long list, buttons such as **Claude**, **GPT** and **DeepSeek** show one model family at a time. **All** shows every model again. The search box ignores these buttons.
 - **Follow Main** clears the chat's own pick. **Shuffle** picks a different model each time.
 
-A pick changes only that chat. The message after a pick offers **Make it my Main model** and **Undo**. In Game Mode the field is labeled **Game Master model**.
+A pick changes only that chat. The message after a pick offers **Make it my Main model** and **Undo**. To stop it, open **Connections → Jobs**, click the settings button on **Main** and turn off **Show model switch notice**. In Game Mode the field is labeled **Game Master model**.
 
 ## Common errors
 

@@ -525,38 +525,55 @@ export function useJobModels(connectionsList: ConnectionRowData[]) {
   const setFeatureModels = useSetFeatureModels();
   const lite = import.meta.env.VITE_MARINARA_LITE === "true";
 
+  // Resolves true once saved; a failed save says so and resolves false, so the picker doesn't say "now uses" (#10474).
   const setRole = (field: RoleField, current: { id: string } | null, nextId: string | null) => {
     if (nextId === (current?.id ?? null)) return;
-    if (!nextId) {
-      if (current) updateConnection.mutate({ id: current.id, [field]: false });
-      return;
-    }
-    updateConnection.mutate({ id: nextId, [field]: true });
+    if (!nextId && !current) return;
+    const save = nextId
+      ? updateConnection.mutateAsync({ id: nextId, [field]: true })
+      : updateConnection.mutateAsync({ id: current!.id, [field]: false });
+    return save.then(
+      () => true,
+      () => {
+        toast.error(t("connections.defaults.saveFailed"));
+        return false;
+      },
+    );
   };
+  // The sidecar store reverts a failed save quietly; say so here, so no "now uses" follows (#10474).
+  const saveSidecar = (partial: Parameters<typeof updateSidecarConfig>[0]) =>
+    updateSidecarConfig(partial).then((saved) => {
+      if (!saved) toast.error(t("connections.defaults.saveFailed"));
+      return saved;
+    });
+  // A job change that takes two saves makes the second only once the first worked, so a failure leaves the old
+  // model in place instead of none.
+  const thenSave = (first: Promise<boolean> | undefined, next: () => Promise<boolean> | undefined) =>
+    Promise.resolve(first).then((ok) => (ok === false ? false : (next() ?? true)));
   // Read the sidecar flags fresh: an Undo can run after the window that set the job closed.
   const setMainDefault = (current: { id: string } | null, nextId: string | null) => {
     const mainIsBuiltIn = useSidecarStore.getState().config.useAsMainDefault;
     if (nextId === LOCAL_SIDECAR_CONNECTION_ID) {
       if (mainIsBuiltIn) return;
-      void updateSidecarConfig({ useAsMainDefault: true });
       // The built-in model replaces any row-level Main; keep one source.
-      if (current) updateConnection.mutate({ id: current.id, isDefault: false });
-      return;
+      return thenSave(saveSidecar({ useAsMainDefault: true }), () =>
+        current ? setRole("isDefault", current, null) : undefined,
+      );
     }
-    if (mainIsBuiltIn) void updateSidecarConfig({ useAsMainDefault: false });
-    setRole("isDefault", current, nextId);
+    const row = setRole("isDefault", current, nextId);
+    return mainIsBuiltIn ? thenSave(row, () => saveSidecar({ useAsMainDefault: false })) : row;
   };
   const setAgentsDefault = (current: { id: string } | null, nextId: string | null) => {
     const sidecarAsAgentsDefault = useSidecarStore.getState().config.useAsAgentsDefault;
     if (nextId === LOCAL_SIDECAR_CONNECTION_ID) {
       if (sidecarAsAgentsDefault) return;
-      void updateSidecarConfig({ useAsAgentsDefault: true });
       // The sidecar default replaces any row-flag default; keep one source.
-      if (current) updateConnection.mutate({ id: current.id, defaultForAgents: false });
-      return;
+      return thenSave(saveSidecar({ useAsAgentsDefault: true }), () =>
+        current ? setRole("defaultForAgents", current, null) : undefined,
+      );
     }
-    if (sidecarAsAgentsDefault) void updateSidecarConfig({ useAsAgentsDefault: false });
-    setRole("defaultForAgents", current, nextId);
+    const row = setRole("defaultForAgents", current, nextId);
+    return sidecarAsAgentsDefault ? thenSave(row, () => saveSidecar({ useAsAgentsDefault: false })) : row;
   };
 
   /** What a job's picker needs: its two slots' values and setters. */
@@ -567,11 +584,19 @@ export function useJobModels(connectionsList: ConnectionRowData[]) {
       return {
         kind: job.kind ?? "chat",
         value: featureModels.data?.[feature] ?? null,
-        onChange: (id: string | null) => setFeatureModels.mutate({ [feature]: id }),
+        onChange: (id: string | null) =>
+          setFeatureModels.mutateAsync({ [feature]: id }).then(
+            () => true,
+            () => false,
+          ),
         fallback: fallbackKey
           ? {
               value: featureModels.data?.[fallbackKey] ?? null,
-              onChange: (id: string | null) => setFeatureModels.mutate({ [fallbackKey]: id }),
+              onChange: (id: string | null) =>
+                setFeatureModels.mutateAsync({ [fallbackKey]: id }).then(
+                  () => true,
+                  () => false,
+                ),
             }
           : undefined,
         defaultLabel: t(`connections.defaults.featureDefault.${feature}`),
@@ -653,6 +678,23 @@ export function useJobModels(connectionsList: ConnectionRowData[]) {
     };
   };
   return modelFor;
+}
+
+/** The rest of the Main job: whether a chat's own model pick says so (#10474). */
+function MainSettings() {
+  const { t } = useTranslation();
+  const show = useUIStore((s) => s.showChatModelPickNotice);
+  const setShow = useUIStore((s) => s.setShowChatModelPickNotice);
+  return (
+    <div className="flex flex-col gap-3 p-4">
+      <ToggleSetting
+        label={t("connections.defaults.pickNotice")}
+        help={t("connections.defaults.pickNoticeHelp")}
+        checked={show}
+        onChange={setShow}
+      />
+    </div>
+  );
 }
 
 /** The rest of the Agents job: the paid-model warning and a reset of every agent's own Model. */
@@ -737,7 +779,7 @@ function overridesOf(key: JobKey, rows: readonly ConnectionRowData[]) {
 }
 
 /** Jobs with behaviour of their own: a gear opens the job's settings window. */
-const JOB_SETTINGS = new Set<JobKey>(["voice", "stt", "decision", "agents", "vision"]);
+const JOB_SETTINGS = new Set<JobKey>(["main", "voice", "stt", "decision", "agents", "vision"]);
 
 /** A titled box in the job settings window. */
 function JobSettingsSection({ title, children }: { title: string; children: ReactNode }) {
@@ -960,6 +1002,7 @@ function DefaultsJobRow({
                 ))}
               </JobSettingsSection>
             )}
+            {job.key === "main" && <MainSettings />}
             {job.key === "agents" && <AgentsSettings />}
           </div>
         </Modal>
