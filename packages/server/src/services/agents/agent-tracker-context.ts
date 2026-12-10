@@ -551,10 +551,12 @@ export function omitPersonaStatsFieldsFromPreviousOutput(
   if (!isRecord(data) || fieldsOff.length === 0) return data;
   const record: Record<string, unknown> = data;
   let next: Record<string, unknown> | null = null;
-  for (const field of fieldsOff) {
-    if (!Object.hasOwn(record, field)) continue;
+  // A root `{ updates, removed }` envelope is the bars' shorthand: the parser copies it into `stats` and keeps it.
+  const keysOff = fieldsOff.flatMap((field) => (field === "stats" ? ["stats", "updates", "removed"] : [field]));
+  for (const key of keysOff) {
+    if (!Object.hasOwn(record, key)) continue;
     next ??= { ...record };
-    delete next[field];
+    delete next[key];
   }
   for (const key of ["agent-context", "agentContext"] as const) {
     if (!Object.hasOwn(record, key)) continue;

@@ -762,6 +762,16 @@ const cases: RegressionCase[] = [
       });
       assert.equal(previous.status, "OLD_STATUS", "the stored original keeps its fields");
       assert.equal(omitPersonaStatsFieldsFromPreviousOutput(previous, []), previous);
+      // The root envelope is the bars' shorthand, so it goes with `stats` and stays while bars are on.
+      const rootBars = {
+        updates: [{ name: "Energy", value: 40 }],
+        removed: ["Mana"],
+        stats: { updates: [{ name: "Energy", value: 40 }], removed: ["Mana"] },
+        outfit: "Cloak",
+      };
+      assert.deepEqual(omitPersonaStatsFieldsFromPreviousOutput(rootBars, ["stats"]), { outfit: "Cloak" });
+      assert.equal(omitPersonaStatsFieldsFromPreviousOutput(rootBars, ["outfit"]).updates, rootBars.updates);
+      assert.equal(rootBars.updates.length, 1, "the stored original keeps its envelope");
 
       const context = canaryContext();
       context.loadPreviousOutput = async () => ({ status: "PREV_STATUS", outfit: "PREV_OUTFIT" });
