@@ -6725,7 +6725,10 @@
   /* Save keeps its word, "Saved" or "Save", so you can see at a glance whether your edits are kept (QC panel 7,
      p3-19, p7-08); Chat and Professor Mari stay icons. The tokens pill sits at the line's start, and when larger text
      leaves no room for it the buttons wrap under it instead of covering it. */
-  :root[data-overhaul="mobile"] .ov-edhead--one .ov-savesplit > .ov-savebtn:first-child:not(#ovm-x):not(#ovm-y):not(#ovm-z),
+  :root[data-overhaul="mobile"]
+    .ov-edhead--one
+    .ov-savesplit
+    > .ov-savebtn:first-child:not(#ovm-x):not(#ovm-y):not(#ovm-z),
   :root[data-overhaul="mobile"] .ov-edhead--one .ov-edhead__bar > .ov-savebtn:not(#ovm-x):not(#ovm-y):not(#ovm-z) {
     width: auto;
     gap: 0.3125rem;
