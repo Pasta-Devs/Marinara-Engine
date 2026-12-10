@@ -10,6 +10,7 @@ process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
 const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
 const { agentConfigs } = await import("../../../packages/server/src/db/schema/index.js");
 const { createAgentsStorage } = await import("../../../packages/server/src/services/storage/agents.storage.js");
+const { MariDbService } = await import("../../../packages/server/src/services/mari-db/mari-db.service.js");
 const { replaceBuiltInAgentDefinitions, parseAgentSettingsRecord } =
   await import("../../../packages/shared/dist/index.js");
 
@@ -60,6 +61,36 @@ try {
   assert.equal(parseAgentSettingsRecord(healed?.settings).contextSize, 9, "reads keep the other settings");
   assert.equal((await storage.getByType("persona-stats"))?.description, manifest.description);
   assert.equal((await storage.list()).find((row) => row.id === created.id)?.description, manifest.description);
+
+  // Mari lists and searches the manifest description, and never proposes a built-in's description or author.
+  const mari = new MariDbService(db);
+  const listed = await mari.executeAction({ action: "agent.list" });
+  assert.equal(
+    (listed.output as { items: Array<{ type: string; description: string }> }).items.find(
+      (row) => row.type === "persona-stats",
+    )?.description,
+    manifest.description,
+  );
+  const searched = await mari.executeAction({ action: "agent.search", query: "persona" });
+  assert.equal((searched.output as Array<{ description: string }>)[0]?.description, manifest.description);
+  const descriptionOnly = await mari.executeAction({
+    action: "agent.update",
+    agentId: created.id,
+    data: { description: "Mari's idea" },
+    apply: true,
+  });
+  assert.equal(descriptionOnly.ok, false, "Mari cannot change a built-in's description");
+  const mixed = await mari.executeAction({
+    action: "agent.update",
+    agentId: created.id,
+    data: { description: "Mari's idea", settings: { author: "Mari", contextSize: 4 } },
+    apply: true,
+  });
+  assert.equal(mixed.ok, true, "the rest of Mari's change still applies");
+  const afterMari = (await db.select().from(agentConfigs)).find((row) => row.id === created.id)!;
+  assert.equal(afterMari.description, "stale", "Mari's patch carried no description");
+  assert.equal(parseAgentSettingsRecord(afterMari.settings).author, manifest.author);
+  assert.equal(parseAgentSettingsRecord(afterMari.settings).contextSize, 4);
 
   // Custom Agents keep both fields editable.
   const custom = await storage.create({

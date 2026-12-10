@@ -797,14 +797,21 @@ export function AgentEditor() {
     return index.imageIds.has(connectionId) ? connectionId : "";
   }, []);
 
-  // Find built-in meta (null for custom agents)
-  const builtIn = useMemo(() => BUILT_IN_AGENTS.find((a) => a.id === agentDetailId) ?? null, [agentDetailId]);
-
   // Find DB config — for built-ins, match by type; for custom agents, match by id
   const dbConfig = useMemo(() => {
     if (!agentDetailId || !agentConfigs) return null;
     return (agentConfigs as AgentConfigRow[]).find((c) => c.type === agentDetailId || c.id === agentDetailId) ?? null;
   }, [agentDetailId, agentConfigs]);
+
+  const { data: capabilityAgents } = useCapabilityAgentRegistry();
+  // Find built-in meta (null for custom agents). Mari opens a saved config by its id, so match its type too, and
+  // follow the registry so a package update shows its new description while the editor stays open (#10500).
+  const dbConfigType = dbConfig?.type;
+  const builtIn = useMemo(
+    () => BUILT_IN_AGENTS.find((a) => a.id === (dbConfigType ?? agentDetailId)) ?? null,
+    // capabilityAgents changes whenever the registry is replaced.
+    [agentDetailId, dbConfigType, capabilityAgents],
+  );
 
   // Custom agent = DB entry with no matching built-in
   const isCustomAgent = !builtIn && !!dbConfig;
@@ -813,7 +820,6 @@ export function AgentEditor() {
   const activationGateAvailable =
     isCustomAgent || isNewCustomAgent || (!!builtIn && agentSupportsActivationGate(builtIn.id));
   // Downloaded agents show their store logo and banner, like their Organizer page.
-  const { data: capabilityAgents } = useCapabilityAgentRegistry();
   const capabilityCatalog = useCapabilityCatalog();
   const packageId = useMemo(() => {
     if (isCustomAgent || isNewCustomAgent) return undefined;
@@ -2808,7 +2814,7 @@ export function AgentEditor() {
                       {localizeUi("chat.settings.inlineEditor.fields.description")}
                     </span>
                     <p className="rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm text-[var(--muted-foreground)] ring-1 ring-[var(--border)] leading-relaxed">
-                      {localDescription}
+                      {builtIn.description}
                     </p>
                   </div>
                   <div className="flex min-w-0 flex-col gap-1.5">
@@ -2816,7 +2822,7 @@ export function AgentEditor() {
                       {localizeUi("ui.agents.agenteditor.author")}
                     </span>
                     <p className="rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm text-[var(--muted-foreground)] ring-1 ring-[var(--border)]">
-                      {localAuthor}
+                      {builtIn.author ?? DEFAULT_AGENT_AUTHOR}
                     </p>
                   </div>
                 </>
