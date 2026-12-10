@@ -899,6 +899,17 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     kind: "Toggle",
   },
   {
+    id: "chat-settings-in-top-bar",
+    sectionId: "app-style",
+    labelKey: "settings.appearance.chatSettingsInTopBar",
+    label: "Chat Settings in the top bar",
+    description:
+      "On phones, the Chat Settings button sits in the top bar next to the menu button instead of floating over the chat.",
+    descriptionKey: "settings.appearance.chatSettingsInTopBarHelp",
+    aliases: ["header", "top bar", "chat settings", "dock", "phone", "mobile", "button"],
+    kind: "Toggle",
+  },
+  {
     id: "full-width-top-bar",
     sectionId: "app-style",
     labelKey: "settings.appearance.fullWidthTopBar",
@@ -1252,6 +1263,17 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     description: "Allow character cards to appear as user identities in chat.",
     descriptionKey: "settings.controls.showCharactersInPersonaPickers.description",
     aliases: ["persona", "character", "play as", "identity"],
+    kind: "Toggle",
+  },
+  {
+    id: "world-state-in-top-bar",
+    sectionId: "roleplay-tracker",
+    labelKey: "settings.appearance.worldStateInTopBar",
+    label: "World State in the top bar",
+    description:
+      "On phones, the World State icons sit in the middle of the top bar instead of over the chat. Tap them to open World State.",
+    descriptionKey: "settings.appearance.worldStateInTopBarHelp",
+    aliases: ["header", "top bar", "world state", "weather", "time", "location", "hud", "phone", "mobile"],
     kind: "Toggle",
   },
   {

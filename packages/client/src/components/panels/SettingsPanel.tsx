@@ -3422,6 +3422,10 @@ function AppearanceSettings({ group = "app" }: { group?: AppearanceGroup }) {
   const setCompactAppHeader = useUIStore((s) => s.setCompactAppHeader);
   const fullWidthTopBar = useUIStore((s) => s.fullWidthTopBar);
   const setFullWidthTopBar = useUIStore((s) => s.setFullWidthTopBar);
+  const chatSettingsInTopBar = useUIStore((s) => s.chatSettingsInTopBar);
+  const setChatSettingsInTopBar = useUIStore((s) => s.setChatSettingsInTopBar);
+  const worldStateInTopBar = useUIStore((s) => s.worldStateInTopBar);
+  const setWorldStateInTopBar = useUIStore((s) => s.setWorldStateInTopBar);
   const theme = useUIStore((s) => s.theme);
   const setTheme = useUIStore((s) => s.setTheme);
   const sharedSidebarWidth = useUIStore(selectSharedSidebarWidth);
@@ -3884,6 +3888,13 @@ function AppearanceSettings({ group = "app" }: { group?: AppearanceGroup }) {
                 help={localizeUi("settings.appearance.fullWidthTopBarHelp")}
                 checked={fullWidthTopBar}
                 onChange={setFullWidthTopBar}
+              />
+              <ToggleSetting
+                anchorId={getSettingsControlAnchorId("chat-settings-in-top-bar")}
+                label={localizeUi("settings.appearance.chatSettingsInTopBar")}
+                help={localizeUi("settings.appearance.chatSettingsInTopBarHelp")}
+                checked={chatSettingsInTopBar}
+                onChange={setChatSettingsInTopBar}
               />
               <div id={getSettingsControlAnchorId("visual-theme")} className="flex scroll-mt-3 flex-col gap-2">
                 <div className="flex items-center gap-1.5">
@@ -4810,6 +4821,13 @@ function AppearanceSettings({ group = "app" }: { group?: AppearanceGroup }) {
             {localizeUi("settings.appearance.groups.roleplay")}
           </h2>
           <div id={getSettingsSectionAnchorId("roleplay-tracker")} className="flex scroll-mt-3 flex-col gap-3">
+            <ToggleSetting
+              anchorId={getSettingsControlAnchorId("world-state-in-top-bar")}
+              label={localizeUi("settings.appearance.worldStateInTopBar")}
+              help={localizeUi("settings.appearance.worldStateInTopBarHelp")}
+              checked={worldStateInTopBar}
+              onChange={setWorldStateInTopBar}
+            />
             <TrackerPanelAppearanceDrawer />
           </div>
 

@@ -33,6 +33,16 @@ assert.equal(
 );
 useUIStore.getState().resetAppearanceSettings();
 assert.equal(useUIStore.getState().compactAppHeader, false, "Reset appearance restores the two-row header");
+// The phone top-bar docks sync and survive a reload; Reset appearance puts both buttons back over the chat.
+useUIStore.getState().setChatSettingsInTopBar(true);
+useUIStore.getState().setWorldStateInTopBar(true);
+assert.equal(pickSyncedSettings(useUIStore.getState()).chatSettingsInTopBar, true);
+assert.equal(pickSyncedSettings(useUIStore.getState()).worldStateInTopBar, true);
+assert.equal(useUIStore.persist.getOptions().partialize(useUIStore.getState()).chatSettingsInTopBar, true);
+assert.equal(useUIStore.persist.getOptions().partialize(useUIStore.getState()).worldStateInTopBar, true);
+useUIStore.getState().resetAppearanceSettings();
+assert.equal(useUIStore.getState().chatSettingsInTopBar, false, "Reset appearance floats Chat Settings again");
+assert.equal(useUIStore.getState().worldStateInTopBar, false, "Reset appearance puts World State back over the chat");
 useUIStore.getState().toggleHomeTabPin("story-writer");
 assert.deepEqual(pickSyncedSettings(useUIStore.getState()).hiddenHomeTabIds, ["story-writer"]);
 assert.deepEqual(useUIStore.persist.getOptions().partialize(useUIStore.getState()).hiddenHomeTabIds, ["story-writer"]);
