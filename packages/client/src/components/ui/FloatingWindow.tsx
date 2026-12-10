@@ -66,6 +66,7 @@ import {
   takeFloatingWindowOpener,
   useFloatingWindowStore,
 } from "../../stores/floating-window.store";
+import { TopBarDockButton } from "../layout/TopBarDock";
 
 export type FloatingWindowCloseReason = "close-button" | "escape" | "outside-pointer";
 
@@ -129,6 +130,11 @@ export interface FloatingWindowProps {
     bubbleBadge?: ReactNode;
     /** Collect this phone launcher in Chat tools; the window and its contents stay here. */
     phoneMenu?: boolean;
+    /**
+     * Phones: show the launcher in this top bar slot (TopBarDock) instead of as a floating bubble. It stays
+     * there while the sheet is open, pressed, and a tap closes it.
+     */
+    dock?: { host: HTMLElement | null; name: string };
   };
   className?: string;
   sheetClassName?: string;
@@ -935,7 +941,32 @@ export function FloatingWindow({
         </WindowBubble>
       )
     ) : null;
-  if (minimized && minimizable && !hidden && !drawerHost) return minimizedBubble;
+  const dockHost = phoneBubble && !phoneMenu && !hidden ? minimizable?.dock?.host : null;
+  const dockedLauncher =
+    dockHost && minimizable?.dock
+      ? createPortal(
+          <TopBarDockButton
+            ref={bubbleRef}
+            dock={minimizable.dock.name}
+            open={!minimized}
+            wide={!!minimizable.banner}
+            aria-label={minimizable.label}
+            title={minimizable.label}
+            // The outside-press check skips a window's own opener, so a tap here closes it once.
+            data-window-opener={id}
+            onClick={(event) =>
+              minimized
+                ? useFloatingWindowStore.getState().openWindow(id, event.currentTarget)
+                : requestClose("close-button")
+            }
+          >
+            {minimizable.banner || minimizable.icon}
+            {minimizable.bubbleBadge}
+          </TopBarDockButton>,
+          dockHost,
+        )
+      : null;
+  if (minimized && minimizable && !hidden && !drawerHost) return dockedLauncher ?? minimizedBubble;
 
   const rootStyle: CSSProperties | undefined = poppedOut
     ? undefined
@@ -1106,7 +1137,7 @@ export function FloatingWindow({
 
   return (
     <>
-      {minimizedBubble}
+      {dockedLauncher ?? minimizedBubble}
       {windowElement}
     </>
   );

@@ -64,6 +64,7 @@ import {
 import type { TrackerTemperatureUnit } from "../../stores/ui.store";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { usePersonaStatsFieldSettings } from "../../features/tracker-panel/hooks/use-persona-stats-field-settings";
+import { useTopBarDockHost } from "../layout/TopBarDock";
 
 const EMPTY_AGENT_TYPE_SET = new Set<string>();
 const MOBILE_WORLD_WINDOW_ID = "control:tracker-world";
@@ -544,6 +545,7 @@ function MobileTrackerWindow({
   banner,
   width,
   height,
+  dock,
   children,
 }: {
   id: string;
@@ -557,6 +559,8 @@ function MobileTrackerWindow({
   banner?: ReactNode;
   width: number;
   height: number;
+  /** Phones: the launcher sits in this top bar slot instead of floating (World State in the top bar). */
+  dock?: { host: HTMLElement | null; name: string };
   children: ReactNode;
 }) {
   const { t } = useUiTranslation();
@@ -570,7 +574,7 @@ function MobileTrackerWindow({
       headerControls={<TrackerStateEditorButton chatId={chatId} sectionId={stateEditorSection} />}
       presentation="sheet"
       sheetClassName={PHONE_SHEET_CLASS}
-      minimizable={{ icon, banner, label: title }}
+      minimizable={{ icon, banner, label: title, dock }}
       getDefaultLayout={(bounds, bubbleSize) =>
         getChatControlDefaultLayout(bounds, 0, { width, height }, 0, bubbleSize)
       }
@@ -784,6 +788,9 @@ function CombinedWorldWidget({
   const close = () => useFloatingWindowStore.getState().closeWindow(MOBILE_WORLD_WINDOW_ID);
   const world = { location, date, time, weather, temperature, worldCustomFields };
   const display = getWorldTrackerDisplay(world, trackerTemperatureUnit);
+  // Only rendered for the phone HUD, so the setting alone decides; TopBarDock hides the slot from 768px up.
+  const worldStateInTopBar = useUIStore((state) => state.worldStateInTopBar);
+  const dockHost = useTopBarDockHost("center", worldStateInTopBar);
 
   return (
     <MobileTrackerWindow
@@ -795,6 +802,7 @@ function CombinedWorldWidget({
       banner={display.hasWorldState && <WorldStateBanner world={world} display={display} />}
       width={288}
       height={400}
+      dock={dockHost ? { host: dockHost, name: "world-state" } : undefined}
     >
       <Suspense
         fallback={<DeferredHUDPanelFallback label={localizeUi("ui.chat.combinedworldwidget.loadingWorldState")} />}

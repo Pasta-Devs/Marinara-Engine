@@ -1,0 +1,143 @@
+// #10505: on phones, Appearance can dock Chat Settings and World State in the top bar instead of floating
+// them over the chat. Desktop keeps the floating buttons whatever the settings say.
+import { expect, test, type APIRequestContext, type Locator, type Page } from "@playwright/test";
+import { readFileSync } from "node:fs";
+import { seedUIState } from "./ui-state-fixture.js";
+import { chatSettingsWindow } from "./chat-settings-tools.js";
+
+const APP_VERSION = (
+  JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }
+).version;
+
+async function createRoleplayChat(request: APIRequestContext) {
+  const response = await request.post("/api/chats", {
+    data: { name: "Top bar dock", mode: "roleplay", characterIds: [] },
+  });
+  expect(response.ok()).toBeTruthy();
+  const chat = (await response.json()) as { id: string };
+  const metadata = { enableAgents: true, activeAgentIds: ["world-state"] };
+  expect((await request.patch(`/api/chats/${chat.id}/metadata`, { data: metadata })).ok()).toBeTruthy();
+  return { id: chat.id, remove: () => request.delete(`/api/chats/${chat.id}?force=true`) };
+}
+
+async function openChat(page: Page, chatId: string, docked: boolean) {
+  await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
+  await seedUIState(page, {
+    hasCompletedOnboarding: true,
+    sidebarOpen: false,
+    rightPanelOpen: false,
+    chatHelpSeenModes: ["conversation", "roleplay", "game"],
+    chatSettingsMoveTipDismissed: true,
+    trackerPanelEnabled: false,
+    chatSettingsInTopBar: docked,
+    worldStateInTopBar: docked,
+  });
+  await page.addInitScript(
+    ({ chatId, version }) => {
+      localStorage.setItem("marinara:whats-new:seen-version", version);
+      localStorage.setItem("marinara-active-chat-id", chatId);
+    },
+    { chatId, version: APP_VERSION },
+  );
+  await page.goto("/");
+  await expect(page.locator('[data-chat-mode="roleplay"]')).toBeVisible();
+}
+
+/** A touch pull down from a docked button, steered left toward search, as the Home tab spec does. */
+async function pullFrom(button: Locator, pointerId: number) {
+  const box = (await button.boundingBox())!;
+  const x = box.x + Math.min(box.width / 2, 16);
+  const y = box.y + box.height / 2;
+  const pointer = { pointerId, pointerType: "touch", isPrimary: true, button: 0 };
+  await button.dispatchEvent("pointerdown", { ...pointer, clientX: x, clientY: y });
+  for (let step = 1; step <= 20; step++) {
+    await button.dispatchEvent("pointermove", { ...pointer, clientX: step > 1 ? 40 : x, clientY: y + step * 15 });
+  }
+  await button.dispatchEvent("pointerup", { ...pointer, clientX: 40, clientY: y + 300 });
+  await button.dispatchEvent("click");
+}
+
+test("phones dock Chat Settings and World State in the top bar; desktop keeps them floating", async ({
+  page,
+  request,
+}, testInfo) => {
+  test.setTimeout(120_000);
+  const mobile = testInfo.project.name.includes("mobile");
+  const chat = await createRoleplayChat(request);
+  try {
+    await openChat(page, chat.id, true);
+    const topBar = page.locator('header[data-component="TopBar"]');
+    const settingsButton = page.locator("[data-chat-settings-button]").filter({ visible: true });
+    const worldState = page.locator('[data-topbar-dock="world-state"]').filter({ visible: true });
+
+    if (!mobile) {
+      // The settings act only at phone width.
+      await expect(settingsButton).toHaveCount(1);
+      await expect(topBar.locator("[data-topbar-dock]").filter({ visible: true })).toHaveCount(0);
+      return;
+    }
+
+    // Chat Settings sits in the top bar, the floating button is gone, and Chat tools still float.
+    await expect(settingsButton).toHaveCount(1);
+    await expect(topBar.locator('[data-topbar-dock="chat-settings"]')).toBeVisible();
+    // Chat tools (when the chat has any) keep floating; they never move into the bar.
+    await expect(topBar.locator('[data-window="chat-tools-menu"]')).toHaveCount(0);
+    // Phone order: Home, World State, Chat Settings, menu.
+    const lefts = await Promise.all(
+      [
+        topBar.getByRole("button", { name: "Home" }),
+        topBar.locator('[data-topbar-dock="world-state"]'),
+        topBar.locator('[data-topbar-dock="chat-settings"]'),
+        topBar.locator("[data-topbar-more]"),
+      ].map(async (button) => (await button.boundingBox())!.x),
+    );
+    expect(lefts).toEqual([...lefts].sort((a, b) => a - b));
+    await expect(worldState).toHaveCount(1);
+    await expect(topBar.locator('[data-topbar-dock="world-state"]')).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath("docked.png") });
+
+    // Tapping Chat Settings opens and closes its window.
+    const dockedSettings = topBar.locator('[data-topbar-dock="chat-settings"]');
+    await dockedSettings.click();
+    await expect(chatSettingsWindow(page)).toBeVisible();
+    await expect(dockedSettings).toHaveAttribute("data-open", "true");
+    await dockedSettings.click();
+    await expect(chatSettingsWindow(page)).toBeHidden();
+
+    // Tapping World State opens its sheet; the launcher stays in the bar, pressed, and a second tap closes it.
+    const dockedWorld = topBar.locator('[data-topbar-dock="world-state"]');
+    await dockedWorld.click();
+    const worldSheet = page.locator('[data-mobile-tracker-window="control:tracker-world"]').filter({ visible: true });
+    await expect(worldSheet).toHaveCount(1);
+    await expect(dockedWorld).toHaveAttribute("aria-expanded", "true");
+    await page.screenshot({ path: testInfo.outputPath("world-state-open.png") });
+    await dockedWorld.click();
+    await expect(worldSheet).toHaveCount(0);
+    await expect(dockedWorld).toHaveAttribute("aria-expanded", "false");
+
+    // A drag that starts on a docked button is still the top bar's pull: it opens search, not the button's window.
+    for (const [index, button] of [dockedWorld, dockedSettings].entries()) {
+      await pullFrom(button, 20 + index);
+      await expect(page.locator('[data-component="GlobalOmnibar.Results"]')).toBeVisible();
+      await expect(worldSheet).toHaveCount(0);
+      await expect(chatSettingsWindow(page)).toBeHidden();
+      await page.keyboard.press("Escape");
+      await expect(page.locator('[data-component="GlobalOmnibar.Results"]')).toBeHidden();
+      // A pull ignores presses while the last one is still landing; a fresh page starts the next one clean.
+      await page.reload();
+      await expect(dockedSettings).toBeVisible();
+    }
+
+    // Turning the settings off puts both back over the chat.
+    await page.evaluate(async () => {
+      const module = (await import("/src/stores/ui.store.ts" as string)) as PageUiStoreModule;
+      module.useUIStore.getState().setChatSettingsInTopBar(false);
+      module.useUIStore.getState().setWorldStateInTopBar(false);
+    });
+    await expect(topBar.locator("[data-topbar-dock]")).toHaveCount(0);
+    await expect(settingsButton).toHaveCount(1);
+    await expect(topBar.locator("[data-chat-settings-button]")).toHaveCount(0);
+  } finally {
+    await chat.remove();
+  }
+});

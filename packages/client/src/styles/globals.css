@@ -7974,6 +7974,24 @@ strong {
     order: 1;
   }
 
+  /* Docked chat buttons (TopBarDock): World State right after Home, taking the spare room and keeping its
+     own width; Chat Settings one slot, just before the menu button. */
+  [data-component="TopBar.Dock.center"] {
+    order: 1;
+    flex: 3 1 0;
+    min-width: 0;
+  }
+
+  [data-component="TopBar.Dock.center"] .mari-topbar-action {
+    flex: 0 1 auto;
+  }
+
+  [data-component="TopBar.Dock.actions"] {
+    order: 10;
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
   .mari-topbar-action[data-topbar-hover-key="chats"] {
     order: 2;
   }
