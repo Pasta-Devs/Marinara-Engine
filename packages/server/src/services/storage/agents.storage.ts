@@ -48,21 +48,26 @@ function keepLatestConfigPerType<T extends { type: string }>(rows: T[]): T[] {
 
 /**
  * A built-in Agent's description and author belong to its package manifest, not to the saved row (#10500).
- * Reads show the manifest's description, so a package update reaches installs that already saved the Agent.
+ * Reads show the manifest's values, so a package update reaches installs that already saved the Agent.
  */
 function normalizeAgentConfigRow<T extends AgentConfigRow | null>(row: T): T {
   if (!row) return row;
   const phase = normalizeAgentPhaseForType(row.type, row.phase);
-  const description = BUILT_IN_AGENTS.find((agent) => agent.id === row.type)?.description ?? row.description;
-  if (phase === row.phase && description === row.description) return row;
-  return { ...row, phase, description } as T;
+  const builtIn = BUILT_IN_AGENTS.find((agent) => agent.id === row.type);
+  const description = builtIn?.description ?? row.description;
+  let settings = row.settings;
+  if (builtIn) {
+    const parsed = parseAgentSettingsRecord(row.settings);
+    if (parsed.author !== builtIn.author) settings = JSON.stringify({ ...parsed, author: builtIn.author });
+  }
+  if (phase === row.phase && description === row.description && settings === row.settings) return row;
+  return { ...row, phase, description, settings } as T;
 }
 
-/** Built-ins keep no author of their own; the manifest supplies it. */
-function withoutBuiltInAuthor(type: string, settings: Record<string, unknown>): Record<string, unknown> {
-  if (!isBuiltInAgentType(type) || !("author" in settings)) return settings;
-  const { author: _author, ...rest } = settings;
-  return rest;
+/** A built-in's saved author is always its manifest's. */
+function withManifestAuthor(type: string, settings: Record<string, unknown>): Record<string, unknown> {
+  const builtIn = BUILT_IN_AGENTS.find((agent) => agent.id === type);
+  return builtIn ? { ...settings, author: builtIn.author } : settings;
 }
 
 function isRemovedBuiltInAgentType(type: string): boolean {
@@ -269,7 +274,7 @@ export function createAgentsStorage(db: DB) {
       const timestamp = now();
       const requestedCustomType = isRemovedBuiltInAgentType(input.type) ? `${input.type}-custom` : input.type;
       const type = builtInType ? input.type : await getUniqueCustomType(requestedCustomType, id);
-      const settings = withoutBuiltInAuthor(type, { ...(input.settings ?? {}) });
+      const settings = withManifestAuthor(type, { ...(input.settings ?? {}) });
       if (input.resultType) settings.resultType = input.resultType;
       await db.insert(agentConfigs).values({
         id,
@@ -303,7 +308,7 @@ export function createAgentsStorage(db: DB) {
       if (data.promptTemplate !== undefined) updateFields.promptTemplate = data.promptTemplate;
       if (data.settings !== undefined || data.resultType !== undefined) {
         if (data.settings !== undefined) {
-          const settings = withoutBuiltInAuthor(current?.type ?? "", { ...data.settings });
+          const settings = withManifestAuthor(current?.type ?? "", { ...data.settings });
           if (data.resultType !== undefined) settings.resultType = data.resultType;
           updateFields.settings = JSON.stringify(settings);
         } else {

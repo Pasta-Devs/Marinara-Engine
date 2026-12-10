@@ -1054,7 +1054,7 @@ export function AgentEditor() {
       ? {
           id: dbConfig.id,
           name: builtIn ? builtIn.name : dbConfig.name,
-          description: dbConfig.description,
+          description: builtIn ? builtIn.description : dbConfig.description,
           promptTemplate: dbConfig.promptTemplate || "",
         }
       : null;
@@ -1711,7 +1711,7 @@ export function AgentEditor() {
     const savedImageConnectionId =
       agentType === "background" ? "" : normalizeImageConnectionOverride(localImageConnectionId);
 
-    // A built-in's description and author come from its package manifest (#10500); the server ignores both.
+    // A built-in's description and author come from its package manifest (#10500); the server enforces both.
     const payload = {
       name: localName,
       description: builtIn ? builtIn.description : localDescription,
@@ -1721,7 +1721,7 @@ export function AgentEditor() {
       promptTemplate: localPrompt,
       settings: {
         ...preservedSpotifyFields,
-        ...(builtIn ? {} : { author: savedAuthor }),
+        author: savedAuthor,
         promptTemplates: savedPromptTemplates,
         ...(isEditingCustomAgent ? { customCapabilities } : {}),
         ...(isEditingCustomAgent ? { homeWidgets: localHomeWidgets } : {}),
@@ -2330,7 +2330,7 @@ export function AgentEditor() {
       if (!dirty || !dbConfig) return false;
       const saved: Record<string, unknown> = {
         name: dbConfig.name,
-        description: dbConfig.description,
+        description: builtIn ? builtIn.description : dbConfig.description,
         promptTemplate: dbConfig.promptTemplate || "",
       };
       return mariFieldText(fieldId) !== saved[fieldId];

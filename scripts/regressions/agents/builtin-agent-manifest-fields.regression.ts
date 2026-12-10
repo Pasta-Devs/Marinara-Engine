@@ -41,18 +41,23 @@ try {
   });
   assert.ok(created);
   assert.equal(created.description, manifest.description, "create keeps the manifest description");
-  assert.equal(parseAgentSettingsRecord(created.settings).author, undefined, "create drops a built-in's author");
+  assert.equal(parseAgentSettingsRecord(created.settings).author, manifest.author, "create stores the manifest author");
 
   await storage.update(created.id, { description: "", settings: { author: "Me", contextSize: 9 } });
   const raw = (await db.select().from(agentConfigs))[0]!;
   assert.equal(raw.description, manifest.description, "update ignores a built-in's description");
   const rawSettings = parseAgentSettingsRecord(raw.settings);
-  assert.equal(rawSettings.author, undefined, "update drops a built-in's author");
+  assert.equal(rawSettings.author, manifest.author, "update stores the manifest author");
   assert.equal(rawSettings.contextSize, 9, "other settings still save");
 
   // A stale stored description is overlaid on every read, so a package update reaches existing installs.
-  await db.update(agentConfigs).set({ description: "stale" });
-  assert.equal((await storage.getById(created.id))?.description, manifest.description);
+  await db
+    .update(agentConfigs)
+    .set({ description: "stale", settings: JSON.stringify({ author: "Typed by hand", contextSize: 9 }) });
+  const healed = await storage.getById(created.id);
+  assert.equal(healed?.description, manifest.description);
+  assert.equal(parseAgentSettingsRecord(healed?.settings).author, manifest.author, "reads heal a stored author");
+  assert.equal(parseAgentSettingsRecord(healed?.settings).contextSize, 9, "reads keep the other settings");
   assert.equal((await storage.getByType("persona-stats"))?.description, manifest.description);
   assert.equal((await storage.list()).find((row) => row.id === created.id)?.description, manifest.description);
 
