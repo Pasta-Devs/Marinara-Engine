@@ -305,6 +305,8 @@ export function useChatModelPick(chatId: string | null) {
         await updateConnection.mutateAsync({ id, isDefault: true });
         toast.success(t("connections.switcher.madeDefault", { model }));
       };
+      // Settings can turn the notice off (#10474); the pick itself is done.
+      if (!useUIStore.getState().showChatModelPickNotice) return;
       const canMakeMain = applied.model ? !!row.accountId : !isConnectionFlagTrue(row.isDefault);
       toast.success(t("connections.switcher.picked", { model }), {
         ...(previous
@@ -342,6 +344,8 @@ export function useChatModelPick(chatId: string | null) {
     const previous = current;
     // A failure throws to the caller, which reports it and keeps its menu open.
     await setChatModel.mutateAsync({ chatId, connectionId: null });
+    // Following Main again changes the chat's model too, so the same setting covers this message (#10474).
+    if (!useUIStore.getState().showChatModelPickNotice) return;
     toast.success(t("connections.switcher.followingDefault"), {
       ...(previous
         ? {

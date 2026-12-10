@@ -5866,7 +5866,6 @@ export function ChatSettingsDrawer({
                       <input
                         type="number"
                         min={1}
-                        max={200}
                         value={agentAddPreview.contextSize}
                         onChange={(e) => {
                           const value = parseInt(e.target.value, 10);
@@ -5874,9 +5873,7 @@ export function ChatSettingsDrawer({
                             current
                               ? {
                                   ...current,
-                                  contextSize: Number.isFinite(value)
-                                    ? Math.max(1, Math.min(200, value))
-                                    : DEFAULT_AGENT_CONTEXT_SIZE,
+                                  contextSize: Number.isFinite(value) ? Math.max(1, value) : DEFAULT_AGENT_CONTEXT_SIZE,
                                 }
                               : current,
                           );

@@ -33,6 +33,36 @@ type LeaveHandler = {
 /** The state a change leaves behind: the UI store's or the layout store's (the other one is read as it is). */
 export type PageLeaveStates = { ui?: Record<string, unknown>; overhaul?: Record<string, unknown> };
 let handler: LeaveHandler | null = null;
+/** How many moves the gate has held, and what runs once the last one goes ahead (afterHeldEditorLeave). */
+let heldCount = 0;
+let lastHeld: { after: (() => void) | null } | null = null;
+
+/** Asks the handler about a move, counting it when held so the caller can wait for it to go ahead. */
+function holdLeave(request: LeaveHandler["request"], proceed: () => void): boolean {
+  const slot: { after: (() => void) | null } = { after: null };
+  const held = request(() => {
+    proceed();
+    slot.after?.();
+  });
+  if (held) {
+    heldCount += 1;
+    lastHeld = slot;
+  }
+  return held;
+}
+
+/** How many moves the gate has held so far: compared around a call, it tells whether that call's move was held. */
+export function heldEditorLeaves(): number {
+  return heldCount;
+}
+
+/**
+ * Runs `next` right after the move the gate held last goes ahead (Discard, Save & close), never if it is dropped
+ * (Keep editing) or replaced by another held move.
+ */
+export function afterHeldEditorLeave(next: () => void) {
+  if (lastHeld) lastHeld.after = next;
+}
 
 export function editorLeaveKey(state: EditorIds): string | null {
   const field = EDITOR_IDS.find((id) => state[id]);
@@ -85,11 +115,12 @@ export function leaveWithoutSaving(proceed: () => void) {
 
 /** Synchronous routing gate; the mounted editor owns the asynchronous save. */
 export function deferEditorLeave(state: EditorIds, patch: EditorIds, proceed: () => void): boolean {
-  if (handler?.hiddenBy) return handler.hiddenBy({ ui: { ...state, ...patch } }) ? handler.request(proceed) : false;
+  if (handler?.hiddenBy)
+    return handler.hiddenBy({ ui: { ...state, ...patch } }) ? holdLeave(handler.request, proceed) : false;
   if (!handler || editorLeaveKey(state) !== handler.key) return false;
   if (editorLeaveKey({ ...state, ...patch }) === handler.key) return false;
   if (handler.park?.()) return false;
-  return handler.request(proceed);
+  return holdLeave(handler.request, proceed);
 }
 
 /**

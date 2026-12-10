@@ -588,3 +588,44 @@ test("Defaults: a catalog model picked for Main is saved and becomes Main, and U
     await provider.close();
   }
 });
+
+test("Defaults: a Main pick whose save fails says so, not that Main now uses it (#10474)", async ({
+  page,
+  request,
+}) => {
+  const provider = await startProvider();
+  const dropMain = await ensureMain(request);
+  const before = await getRows(request);
+  const previousMain = before.find((row) => isTrue(row.isDefault))!;
+  try {
+    await request.post("/api/connection-accounts", {
+      data: { provider: "custom", name: "E2E catalog", baseUrl: provider.baseUrl, model: "local/seed" },
+    });
+    // The page's job saves fail; saving the picked model itself, and the test's own requests, still reach the server.
+    await page.route("**/api/connections/*", (route) =>
+      route.request().method() === "PATCH" ? route.fulfill({ status: 500, json: { error: "boom" } }) : route.continue(),
+    );
+    await openApp(page);
+    await openJobsPage(page);
+    await page.locator('[data-defaults-tile="main"]').filter({ visible: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Model for Main" });
+    await expect(dialog.locator("[data-switcher-search]")).toBeVisible();
+    if (await dialog.locator("[data-switcher-back]").isVisible()) await dialog.locator("[data-switcher-back]").click();
+    await dialog.locator("[data-switcher-pane]").filter({ hasText: "E2E catalog" }).click();
+    await dialog.locator('[data-switcher-entry="local/alpha"]').click();
+
+    await expect(page.locator("[data-sonner-toast]").filter({ hasText: "Could not save." })).toBeVisible();
+    // Counted once: an absence check that retries would only wait for an 8-second toast to expire.
+    expect(
+      await page
+        .locator("[data-sonner-toast]")
+        .filter({ hasText: /Main now uses/ })
+        .count(),
+    ).toBe(0);
+    expect((await getRows(request)).find((row) => isTrue(row.isDefault))?.id).toBe(previousMain.id);
+  } finally {
+    await removeAdded(request, before);
+    await dropMain();
+    await provider.close();
+  }
+});

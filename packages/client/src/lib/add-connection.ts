@@ -25,7 +25,8 @@ export type AddKind = "chat" | "image" | "video" | "voice" | "decision" | "music
 export type AddFor = {
   job?: AddJob;
   kind?: AddKind;
-  assign?: (connectionId: string | null) => void;
+  /** Voice saves asynchronously and resolves false when that failed (it reports the error itself). */
+  assign?: (connectionId: string | null) => void | Promise<boolean | void>;
   previous?: string | null;
 };
 

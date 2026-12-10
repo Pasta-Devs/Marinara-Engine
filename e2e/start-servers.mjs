@@ -4,23 +4,19 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { resolvePlaywrightProjectStdio, resolvePnpmRunner } from "../scripts/pnpm-runner.mjs";
 import { resetPlaywrightData } from "./global-setup.mjs";
+import { resolvePlaywrightPorts } from "./playwright-ports.mjs";
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const dataRoot = resolve(repoRoot, ".tmp/playwright-data");
 const children = new Set();
 let shuttingDown = false;
 
-function parsePort(name, fallback) {
-  const raw = process.env[name]?.trim();
-  if (!raw || !/^\d+$/.test(raw)) return fallback;
-  const parsed = Number(raw);
-  return Number.isInteger(parsed) && parsed >= 1 && parsed <= 65535 ? parsed : fallback;
-}
-
-const desktopClientPort = parsePort("PLAYWRIGHT_CLIENT_PORT", 5178);
-const desktopServerPort = parsePort("PLAYWRIGHT_SERVER_PORT", 7971);
-const mobileClientPort = parsePort("PLAYWRIGHT_MOBILE_CLIENT_PORT", 5179);
-const mobileServerPort = parsePort("PLAYWRIGHT_MOBILE_SERVER_PORT", 7972);
+const {
+  clientPort: desktopClientPort,
+  serverPort: desktopServerPort,
+  mobileClientPort,
+  mobileServerPort,
+} = resolvePlaywrightPorts();
 
 const pnpmRunner = resolvePnpmRunner();
 const playwrightProjectStdio = resolvePlaywrightProjectStdio();

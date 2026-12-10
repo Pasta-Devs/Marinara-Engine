@@ -160,7 +160,7 @@ import {
   isChatProvider,
   NARRATIVE_DIRECTOR_SECRET_PLOT_PROMPT,
   DEFAULT_TRACKER_PORTRAIT_REWRITE_PROMPT,
-  DEFAULT_TRACKER_WARDROBE_INSTRUCTION,
+  defaultWardrobeInstructionFor,
   isCustomTrackerWardrobeInstruction,
   serializeTrackerWardrobeSettings,
   CHARACTER_TRACKER_FIELDS,
@@ -1429,6 +1429,23 @@ export function AgentEditor() {
   const isIllustratorAgent = agentDetailId === "illustrator" || dbConfig?.type === "illustrator";
   const isCustomImagePromptAgent = (isCustomAgent || isNewCustomAgent) && localResultType === "image_prompt";
   const supportsImagePromptSettings = isIllustratorAgent || isCustomImagePromptAgent;
+  // Persona Stats changes the persona's outfit (#10465), the Character Tracker the chat characters' (#10134).
+  const isWardrobePersonaAgent =
+    agentDetailId === "persona-stats" ||
+    dbConfig?.type === "persona-stats" ||
+    ((isCustomAgent || isNewCustomAgent) &&
+      localResultType === "persona_stats_update" &&
+      localCustomCapabilities.edit_trackers === true);
+  const isWardrobeAgent =
+    isWardrobePersonaAgent ||
+    agentDetailId === "character-tracker" ||
+    dbConfig?.type === "character-tracker" ||
+    ((isCustomAgent || isNewCustomAgent) &&
+      localResultType === "character_tracker_update" &&
+      localCustomCapabilities.edit_trackers === true);
+  const defaultWardrobeInstruction = defaultWardrobeInstructionFor(
+    isWardrobePersonaAgent ? "persona_stats_update" : "character_tracker_update",
+  );
   const isStoryboardAgent = agentDetailId === "storyboard" || dbConfig?.type === "storyboard";
 
   // Knowledge Retrieval agent — lorebook source selector
@@ -1789,6 +1806,7 @@ export function AgentEditor() {
         ...serializeTrackerWardrobeSettings({
           enabled: localChangeOutfitsFromStory,
           instruction: localWardrobeInstruction,
+          defaultInstruction: defaultWardrobeInstruction,
         }),
         ...serializeCharacterTrackerFieldSettings({
           fieldsOff: localCharacterFieldsOff,
@@ -1889,6 +1907,7 @@ export function AgentEditor() {
     localPortraitRewritePrompt,
     localChangeOutfitsFromStory,
     localWardrobeInstruction,
+    defaultWardrobeInstruction,
     localCharacterFieldsOff,
     localDefaultCustomFields,
     localUseAvatarReferences,
@@ -2367,6 +2386,7 @@ export function AgentEditor() {
       ...serializeTrackerWardrobeSettings({
         enabled: localChangeOutfitsFromStory,
         instruction: localWardrobeInstruction,
+        defaultInstruction: defaultWardrobeInstruction,
       }),
       ...serializeCharacterTrackerFieldSettings({
         fieldsOff: localCharacterFieldsOff,
@@ -3007,7 +3027,7 @@ export function AgentEditor() {
             icon={<Info size="0.875rem" className="text-[var(--primary)]" />}
             help={localizeUi("ui.agents.agenteditor.aShortSummaryOfWhatThisAgentDoesPlus")}
           >
-            <div className="grid gap-3 sm:grid-cols-[1fr_14rem]">
+            <div className="grid gap-3 @min-[40rem]:grid-cols-[1fr_14rem]">
               <div className="flex min-w-0 flex-col gap-1.5" data-mari-field="description">
                 <span id={descriptionLabelId} className="text-[0.6875rem] font-medium text-[var(--muted-foreground)]">
                   {localizeUi("chat.settings.inlineEditor.fields.description")}
@@ -3217,7 +3237,7 @@ export function AgentEditor() {
               icon={<Sparkles size="0.875rem" className="text-[var(--primary)]" />}
               help={localizeUi("ui.agents.agenteditor.optInPowersForCustomAgentsResultFormatsAnd")}
             >
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-2 @min-[40rem]:grid-cols-2">
                 {CUSTOM_AGENT_CAPABILITY_META.map((capability) => {
                   const enabled = localCustomCapabilities[capability.id] === true;
                   return (
@@ -3254,7 +3274,7 @@ export function AgentEditor() {
               icon={<Layers size="0.875rem" className="text-[var(--primary)]" />}
               help={localizeUi("ui.agents.agenteditor.contextSourcesHelp")}
             >
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-2 @min-[40rem]:grid-cols-2">
                 {CUSTOM_AGENT_CONTEXT_SOURCE_META.map((source) => {
                   const allowed =
                     !source.requiredCapability || localCustomCapabilities[source.requiredCapability] === true;
@@ -3348,7 +3368,7 @@ export function AgentEditor() {
               icon={<FileText size="0.875rem" className="text-[var(--primary)]" />}
               help={localizeUi("ui.agents.agenteditor.controlsHowMarinaraInterpretsThisCustomAgentSOutput")}
             >
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="grid grid-cols-1 gap-2 @min-[40rem]:grid-cols-2 @5xl:grid-cols-3">
                 {CUSTOM_AGENT_RESULT_TYPE_OPTIONS.map((option) => {
                   const isActive = localResultType === option.id;
                   const isAllowed = resultTypeAllowedByCapabilities(option.id, localCustomCapabilities);
@@ -3428,7 +3448,7 @@ export function AgentEditor() {
               icon={<Layers size="0.875rem" className="text-[var(--primary)]" />}
               help={localizeUi("ui.agents.agenteditor.optionalCurrentTurnDataForCustomPostProcessingAgents")}
             >
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-2 @min-[40rem]:grid-cols-2">
                 <EditorSwitchRow
                   label={localizeUi("ui.agents.agenteditor.preGenerationInjections")}
                   checked={localIncludePreGenInjections}
@@ -3721,7 +3741,7 @@ export function AgentEditor() {
                     : "ui.agents.agenteditor.customImageAgentsUseTheLlmConnectionAboveToWrite",
                 )}
               </p>
-              <div className="mt-3 grid gap-3 md:grid-cols-2">
+              <div className="mt-3 grid gap-3 @3xl:grid-cols-2">
                 <div className="flex flex-col gap-1.5">
                   <span className="text-[0.6875rem] font-medium text-[var(--muted-foreground)]">
                     {localizeUi("ui.agents.agenteditor.positivePromptTags")}
@@ -3859,7 +3879,7 @@ export function AgentEditor() {
               icon={<ListChecks size="0.875rem" className="text-[var(--primary)]" />}
               help={localizeUi("ui.agents.agenteditor.characterFieldsHelp")}
             >
-              <div className="grid gap-2 sm:grid-cols-2">
+              <div className="grid gap-2 @min-[40rem]:grid-cols-2">
                 {CHARACTER_TRACKER_FIELDS.map((field) => (
                   <EditorSwitchRow
                     key={field}
@@ -3900,20 +3920,24 @@ export function AgentEditor() {
             </FieldGroup>
           )}
 
-          {/* ── Wardrobe: trackers that change the chat's outfits (#10134) ── */}
-          {(agentDetailId === "character-tracker" ||
-            dbConfig?.type === "character-tracker" ||
-            ((isCustomAgent || isNewCustomAgent) &&
-              localResultType === "character_tracker_update" &&
-              localCustomCapabilities.edit_trackers === true)) && (
+          {/* ── Wardrobe: trackers that change the chat's outfits (#10134), Persona Stats the persona's (#10465) ── */}
+          {isWardrobeAgent && (
             <FieldGroup
               label={localizeUi("ui.agents.agenteditor.wardrobe")}
               icon={<Shirt size="0.875rem" className="text-[var(--primary)]" />}
-              help={localizeUi("ui.agents.agenteditor.wardrobeHelp")}
+              help={localizeUi(
+                isWardrobePersonaAgent
+                  ? "ui.agents.agenteditor.wardrobeHelpPersona"
+                  : "ui.agents.agenteditor.wardrobeHelp",
+              )}
             >
               <EditorSwitchRow
                 label={localizeUi("ui.agents.agenteditor.changeOutfitsFromStory")}
-                description={localizeUi("ui.agents.agenteditor.changeOutfitsFromStoryDescription")}
+                description={localizeUi(
+                  isWardrobePersonaAgent
+                    ? "ui.agents.agenteditor.changeOutfitsFromStoryPersonaDescription"
+                    : "ui.agents.agenteditor.changeOutfitsFromStoryDescription",
+                )}
                 checked={localChangeOutfitsFromStory}
                 onChange={(checked) => {
                   setLocalChangeOutfitsFromStory(checked);
@@ -3926,7 +3950,7 @@ export function AgentEditor() {
                     <span className="text-xs font-medium text-[var(--foreground)]">
                       {localizeUi("ui.agents.agenteditor.wardrobeInstruction")}
                     </span>
-                    {isCustomTrackerWardrobeInstruction(localWardrobeInstruction) ? (
+                    {isCustomTrackerWardrobeInstruction(localWardrobeInstruction, defaultWardrobeInstruction) ? (
                       <span className="flex items-center gap-1 rounded-lg bg-[var(--primary)]/10 px-2 py-0.5 text-[0.625rem] font-medium text-[var(--primary)]">
                         <FileText size="0.625rem" /> {localizeUi("ui.agents.agenteditor.customOverride")}
                       </span>
@@ -3939,9 +3963,7 @@ export function AgentEditor() {
                     <button
                       type="button"
                       onClick={() => {
-                        setLocalWardrobeInstruction(
-                          localWardrobeInstruction.trim() ? "" : DEFAULT_TRACKER_WARDROBE_INSTRUCTION,
-                        );
+                        setLocalWardrobeInstruction(localWardrobeInstruction.trim() ? "" : defaultWardrobeInstruction);
                         markDirty();
                       }}
                       className="flex items-center gap-1 rounded-lg px-2.5 py-1 text-[0.625rem] font-medium text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)]"
@@ -3964,7 +3986,7 @@ export function AgentEditor() {
                       setLocalWardrobeInstruction(event.target.value);
                       markDirty();
                     }}
-                    placeholder={DEFAULT_TRACKER_WARDROBE_INSTRUCTION}
+                    placeholder={defaultWardrobeInstruction}
                     rows={5}
                     className="min-h-[6rem] resize-y rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 font-mono text-xs text-[var(--foreground)] outline-none transition-colors placeholder:text-[var(--muted-foreground)]/45 focus:border-[var(--primary)]/50"
                   />
@@ -4109,7 +4131,7 @@ export function AgentEditor() {
               icon={<Clock size="0.875rem" className="text-[var(--primary)]" />}
               help={localizeUi("ui.agents.agenteditor.controlsHowMuchRecentChatContextTheAgentReads")}
             >
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid gap-3 @min-[40rem]:grid-cols-2">
                 <div>
                   <label className="mb-1 block text-[0.6875rem] font-medium text-[var(--muted-foreground)]">
                     {localizeUi("ui.agents.agenteditor.contextSize")}
@@ -4118,11 +4140,12 @@ export function AgentEditor() {
                     <input
                       type="number"
                       min={1}
-                      max={200}
                       value={localContextSize}
                       onChange={(e) => {
                         const v = e.target.value;
-                        setLocalContextSize(v === "" ? "" : Math.max(1, Math.min(200, parseInt(v) || 1)));
+                        setLocalContextSize(
+                          v === "" ? "" : Math.min(Number.MAX_SAFE_INTEGER, Math.max(1, parseInt(v) || 1)),
+                        );
                         markDirty();
                       }}
                       placeholder={String(DEFAULT_AGENT_CONTEXT_SIZE)}
@@ -4176,7 +4199,7 @@ export function AgentEditor() {
               icon={<Shield size="0.875rem" className="text-[var(--primary)]" />}
               help={localizeUi("ui.agents.agenteditor.theseValuesFillTheProseGuardianPromptMacrosChat")}
             >
-              <div className="grid gap-3 md:grid-cols-2">
+              <div className="grid gap-3 @3xl:grid-cols-2">
                 <label className="flex flex-col gap-1.5">
                   <span className="text-[0.6875rem] font-medium text-[var(--muted-foreground)]">
                     {localizeUi("ui.agents.agenteditor.bannedWords")} {localizeUi("ui.agents.agenteditor.banned")}
@@ -4365,7 +4388,7 @@ export function AgentEditor() {
               icon={<Activity size="0.875rem" className="text-[var(--primary)]" />}
               help={localizeUi("ui.agents.agenteditor.whenKeywordsAreSetThisCustomAgentIsSkipped")}
             >
-              <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
+              <div className="grid gap-3 @min-[40rem]:grid-cols-[1fr_auto]">
                 <div>
                   <label className="mb-1 block text-[0.6875rem] font-medium text-[var(--muted-foreground)]">
                     {localizeUi("ui.agents.agenteditor.keywords")}
@@ -5246,7 +5269,7 @@ export function AgentEditor() {
                     <label className="mb-1 block text-[0.6875rem] font-medium text-white/60">
                       {localizeUi("ui.agents.agenteditor.gameAssetsMusicFolder")}
                     </label>
-                    <div className="flex flex-col gap-2 sm:flex-row">
+                    <div className="flex flex-col gap-2 @min-[40rem]:flex-row">
                       <input
                         type="text"
                         value={localCustomMusicFolder}
@@ -5282,7 +5305,7 @@ export function AgentEditor() {
                     <label className="mb-1 block text-[0.6875rem] font-medium text-white/60">
                       {localizeUi("ui.agents.agenteditor.defaultMusicFolderOnThisDevice")}
                     </label>
-                    <div className="flex flex-col gap-2 sm:flex-row">
+                    <div className="flex flex-col gap-2 @min-[40rem]:flex-row">
                       <input
                         type="text"
                         value={localCustomMusicExternalFolder}

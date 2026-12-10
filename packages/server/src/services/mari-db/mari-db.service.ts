@@ -4395,7 +4395,11 @@ export class MariDbService {
         // #10212: item-by-item edits, so one outfit's fix doesn't resend (and risk) every other item.
         const id = requiredString(args, ["id", "characterId", "personaId"], "character id");
         const card = await this.cardForExtensionOps(id);
-        const { wardrobe, counts, notices } = buildWardrobeUpdate(card.data, args.itemOps);
+        // The persona alias lands here too; the refusal names the action she actually called.
+        const called = /^s*persona./i.test(firstString(args, ["action", "type"]) ?? "")
+          ? "persona.wardrobe.update"
+          : "character.wardrobe.update";
+        const { wardrobe, counts, notices } = buildWardrobeUpdate(card.data, args.itemOps, called);
         const result = await this.replaceCardExtension(id, card, { wardrobe }, args, context);
         return {
           ...withNotices(result, "characters", id, notices),

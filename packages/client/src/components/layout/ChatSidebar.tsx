@@ -101,6 +101,7 @@ import {
   showPromptDialog,
 } from "../../lib/app-dialogs";
 import { folderTree, MAX_FOLDER_DEPTH, nestFolders, withFolderDescendants } from "../../lib/folder-tree";
+import { requestCloseAllSurfaces } from "../../lib/back-layers";
 import {
   isMobileShellViewport,
   selectSidebarShown,
@@ -487,7 +488,6 @@ export const ChatSidebar = memo(function ChatSidebar() {
   const canHover = useMatchMedia("(hover: hover)");
   const hasAnyDetailOpen = useUIStore((s) => s.hasAnyDetailOpen);
   const editorDirty = useUIStore((s) => s.editorDirty);
-  const closeAllDetails = useUIStore((s) => s.closeAllDetails);
   const setSidebarOpen = useUIStore((s) => s.setSidebarOpen);
   const sidebarIsOpen = useUIStore(selectSidebarShown);
   const sidebarNavRef = useRef<HTMLElement>(null);
@@ -1065,7 +1065,7 @@ export const ChatSidebar = memo(function ChatSidebar() {
 
       // Close any open detail editors so the chat area is visible
       if (hasAnyDetailOpen()) {
-        closeAllDetails();
+        useUIStore.getState().revealChat();
       }
       // Resolve the user's starred default settings profile for this mode.
       const presets = chatPresetsData ?? [];
@@ -1083,7 +1083,16 @@ export const ChatSidebar = memo(function ChatSidebar() {
           setupPending: true,
         },
         {
-          onSuccess: (chat) => {
+          onSuccess: async (chat) => {
+            const ui = useUIStore.getState();
+            const chatBefore = useChatStore.getState().activeChatId;
+            if (ui.hasAnyDetailOpen()) {
+              // An editor opened while the chat was being created closes behind the unsaved-changes guard; kept
+              // editing, the new chat stays in the list, unopened.
+              if (!(await requestCloseAllSurfaces())) return;
+              // Another chat picked while the editor saved is the newer choice: the new one stays in the list.
+              if (useChatStore.getState().activeChatId !== chatBefore) return;
+            }
             setActiveChatId(chat.id);
             if (isMobileShellViewport()) setSidebarOpen(false);
             useChatStore.getState().setShouldOpenSettings(true);
@@ -1106,7 +1115,6 @@ export const ChatSidebar = memo(function ChatSidebar() {
       setPendingNewChatMode,
       setSidebarOpen,
       hasAnyDetailOpen,
-      closeAllDetails,
       chatPresetsData,
       applyChatPreset,
     ],
@@ -1452,7 +1460,8 @@ export const ChatSidebar = memo(function ChatSidebar() {
   const openChat = useCallback(
     async (chatId: string) => {
       if (hasAnyDetailOpen()) {
-        if (editorDirty && !hasEditorLeaveHandler(useUIStore.getState())) {
+        const ui = useUIStore.getState();
+        if (editorDirty && !hasEditorLeaveHandler(ui)) {
           if (
             !(await showConfirmDialog({
               title: localizeUi("ui.layout.chatsidebar.unsavedChanges"),
@@ -1464,7 +1473,7 @@ export const ChatSidebar = memo(function ChatSidebar() {
             return;
           }
         }
-        closeAllDetails();
+        ui.revealChat();
       }
       // New layout: picking a chat (even the open one) leaves any Library, Docs or app page for it.
       if (isOverhaulLook()) {
@@ -1476,7 +1485,7 @@ export const ChatSidebar = memo(function ChatSidebar() {
       setActiveChatId(chatId);
       if (isMobileShellViewport()) setSidebarOpen(false);
     },
-    [hasAnyDetailOpen, editorDirty, closeAllDetails, setActiveChatId, setSidebarOpen, localizeUi],
+    [hasAnyDetailOpen, editorDirty, setActiveChatId, setSidebarOpen, localizeUi],
   );
 
   // ── Chat row renderer (shared between unfiled + folder sections) ──

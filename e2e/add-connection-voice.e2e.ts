@@ -4,7 +4,10 @@ import { seedUIState } from "./ui-state-fixture.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version as string;
 
-test("Add models for an old ElevenLabs row opens the Voice job picker instead of a blank modal", async ({ page, request }, info) => {
+test("Add models for an old ElevenLabs row opens the Voice job picker instead of a blank modal", async ({
+  page,
+  request,
+}, info) => {
   const response = await request.post("/api/connections", {
     data: {
       name: "ElevenLabs voice regression",
@@ -109,6 +112,69 @@ test("The Voice job turns Text to Speech on with a built-in source", async ({ pa
         return [config.enabled, config.source, config.connectionId];
       })
       .toEqual([true, "pockettts", ""]);
+    // The toast names the choice as the picker does, not its internal id (#10474).
+    await expect(page.locator("[data-sonner-toast]").filter({ hasText: /Voice now uses/ })).toContainText(
+      "This device",
+    );
+  } finally {
+    await request.put("/api/tts/config", { data: original });
+    await request.delete(`/api/connections/${row.id}`);
+    await request.delete(`/api/connection-accounts/${row.accountId}`);
+  }
+});
+
+test("a Voice pick whose save fails says so, not that Voice now uses it (#10474)", async ({
+  page,
+  request,
+}, testInfo) => {
+  // A Voice account makes the Voice tile open its picker; without one it opens Add account.
+  const response = await request.post("/api/connections", {
+    data: {
+      name: "ElevenLabs save-fail regression",
+      provider: "audio",
+      audioSource: "elevenlabs",
+      baseUrl: "https://api.elevenlabs.io",
+      apiKey: "",
+      model: "eleven_multilingual_v2",
+    },
+  });
+  expect(response.ok(), await response.text()).toBeTruthy();
+  const row = (await response.json()) as { id: string; accountId: string };
+  const original = await (await request.get("/api/tts/config")).json();
+  try {
+    const off = await request.put("/api/tts/config", { data: { ...original, enabled: false, connectionId: row.id } });
+    expect(off.ok(), await off.text()).toBeTruthy();
+    await seedUIState(page, {
+      hasCompletedOnboarding: true,
+      sidebarOpen: false,
+      rightPanelOpen: true,
+      rightPanel: "connections",
+      connectionsCollapsed: [],
+    });
+    await page.addInitScript((value) => localStorage.setItem("marinara:whats-new:seen-version", value), version);
+    // The page's saves of the Text to Speech settings fail; the test's own requests still reach the server.
+    await page.route("**/api/tts/config", (route) =>
+      route.request().method() === "GET" ? route.continue() : route.fulfill({ status: 500, json: { error: "boom" } }),
+    );
+    await page.goto("/");
+    const jobs = await openJobsPage(page);
+    await jobs.locator('[data-defaults-role="voice"] [data-defaults-tile]').click();
+    const picker = page.getByRole("dialog", { name: "Model for Voice", exact: true });
+    if (testInfo.project.name.includes("mobile"))
+      await picker.getByRole("button", { name: "All connections", exact: true }).click();
+    await picker
+      .getByRole("button", { name: /This device/ })
+      .first()
+      .click();
+    await expect(page.locator("[data-sonner-toast]").filter({ hasText: "Could not save." })).toBeVisible();
+    // Counted once: an absence check that retries would only wait for an 8-second toast to expire.
+    expect(
+      await page
+        .locator("[data-sonner-toast]")
+        .filter({ hasText: /Voice now uses/ })
+        .count(),
+    ).toBe(0);
+    expect((await (await request.get("/api/tts/config")).json()).enabled).toBe(false);
   } finally {
     await request.put("/api/tts/config", { data: original });
     await request.delete(`/api/connections/${row.id}`);

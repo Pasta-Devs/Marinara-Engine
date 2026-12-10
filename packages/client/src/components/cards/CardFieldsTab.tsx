@@ -95,6 +95,8 @@ export type CardFieldsTabProps = {
   showWardrobe?: boolean;
   /** Persona derives jump labels from the generation labels; character's are static. */
   renderJumps: (labels: CardFieldsTabLabels) => ReactNode;
+  /** The card's avatar: the likeness reference when a wardrobe item's picture is generated (#10462). */
+  avatarUrl?: string | null;
   /** Content shown above the alternatives selector, e.g. variable chips. */
   renderFooter?: (key: CardFieldKey) => ReactNode;
   onTextareaRef?: (key: CardFieldKey, element: HTMLTextAreaElement | null) => void;
@@ -119,6 +121,7 @@ export function CardFieldsTab({
   wardrobeJumps,
   showWardrobe = true,
   renderJumps,
+  avatarUrl,
   renderFooter,
   onTextareaRef,
   onFieldFocus,
@@ -289,6 +292,15 @@ export function CardFieldsTab({
                   entityName={name}
                   items={wardrobe}
                   onChange={onWardrobeChange}
+                  card={{
+                    name,
+                    description: values.description ?? "",
+                    appearance: values.appearance ?? "",
+                    imageAppearance: imageAppearance.value,
+                    imageAppearanceEnabled: imageAppearance.enabled,
+                    imageNegativeTags: imageAppearance.negative,
+                    avatarUrl: avatarUrl ?? null,
+                  }}
                   {...wardrobeJumps}
                 />
               </EditorSectionAnchor>

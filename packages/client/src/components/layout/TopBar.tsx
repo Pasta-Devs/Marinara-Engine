@@ -35,6 +35,7 @@ import { useTranslation } from "react-i18next";
 import { selectSidebarShown, useUIStore } from "../../stores/ui.store";
 import { useChatStore } from "../../stores/chat.store";
 import { cn } from "../../lib/utils";
+import { requestCloseAllSurfaces } from "../../lib/back-layers";
 import { YouTubePlayer } from "../chat/YouTubePlayer";
 import { LocalMusicPlayer } from "../chat/LocalMusicPlayer";
 import { useInstalledCapabilityPackages } from "../../hooks/use-capability-packages";
@@ -263,12 +264,17 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
     [prepareMobileTopbarNavigation, toggleRightPanel],
   );
 
-  const handleHomeClick = useCallback(() => {
+  const handleHomeClick = useCallback(async () => {
     if (suppressHomeClickRef.current) {
       suppressHomeClickRef.current = false;
       return;
     }
 
+    // An editor's unsaved changes are asked about first, so Home never drops them; kept editing, Home stops.
+    const chatBefore = useChatStore.getState().activeChatId;
+    if (!(await requestCloseAllSurfaces())) return;
+    // A chat opened while an editor saved its way out is the newer choice: Home doesn't undo it.
+    if (useChatStore.getState().activeChatId !== chatBefore) return;
     window.dispatchEvent(new Event("marinara:home-professor-mari-close"));
     setActiveChatId(null);
     closeAllDetails();

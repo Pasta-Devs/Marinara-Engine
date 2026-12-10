@@ -4,7 +4,12 @@ import { getDefaultAgentPrompt, replaceBuiltInAgentDefinitions } from "../../../
 import type { AgentContext, AgentResult } from "../../../packages/shared/src/types/agent.js";
 import type { BuiltInAgentManifest } from "../../../packages/shared/src/features/agents/agent-manifest.types.js";
 import type { ResolvedAgent } from "../../../packages/server/src/services/agents/agent-pipeline.js";
-import { normalizeAgentContextSize } from "../../../packages/server/src/services/agents/agent-executor.js";
+import {
+  appendAgentHistoryMessages,
+  normalizeAgentContextSize,
+} from "../../../packages/server/src/services/agents/agent-executor.js";
+import { trackerSectionsForAgentTypes } from "../../../packages/server/src/services/agents/agent-tracker-context.js";
+import { fitMessagesToContext, type ChatMessage } from "../../../packages/server/src/services/llm/base-provider.js";
 import {
   getAgentFallbackPrompt,
   resolveEffectiveAgentSettings,
@@ -329,6 +334,17 @@ assert.equal(
   normalizeAgentContextSize(undefined),
   "an empty retry Agent set must use the canonical context-size default",
 );
+// #10452: an agent's context size has no upper limit, so an agent can read a whole long chat.
+assert.equal(normalizeAgentContextSize(5000), 5000, "a context size above the old 200 cap is kept");
+assert.equal(normalizeAgentContextSize("1200"), 1200, "a stored string size above the old cap is kept");
+assert.equal(normalizeAgentContextSize(1e21), Number.MAX_SAFE_INTEGER, "an absurd size stays an exact integer");
+assert.equal(normalizeAgentContextSize(0), normalizeAgentContextSize(undefined), "a size below 1 falls back");
+const hungryAgent = makeAgent("hungry", "custom", { contextSize: 5000 });
+assert.equal(
+  resolveRetryAgentContextPolicy([resolvedMalformedBuiltIn, hungryAgent]).contextSize,
+  5000,
+  "the shared retry history is sized for the hungriest agent, past the old cap",
+);
 
 const historicalContext: AgentContext = {
   chatId: "retry-chat",
@@ -349,6 +365,38 @@ const historicalContext: AgentContext = {
   chatSummary: "Prior summary",
   streaming: false,
 };
+
+// #10452: an agent asked to read more history than the model's window holds keeps its reply budget and loses its
+// oldest turns. Its history used to be unmarked, so the fit cut the reply to the 128-token floor first.
+const wholeChatPrompt: ChatMessage[] = [{ role: "system", content: "Agent instructions." }];
+appendAgentHistoryMessages(
+  wholeChatPrompt,
+  {
+    ...historicalContext,
+    recentMessages: Array.from({ length: 60 }, (_, index) => ({
+      id: `turn-${index}`,
+      role: index % 2 === 0 ? "user" : "assistant",
+      content: `turn ${index} ${"word ".repeat(300)}`,
+    })),
+  },
+  {
+    contextSize: normalizeAgentContextSize(5000),
+    includeTrackerData: false,
+    trackerSections: trackerSectionsForAgentTypes(["custom"]),
+  },
+);
+wholeChatPrompt.push({ role: "user", content: "Now return the requested format(s)." });
+assert.equal(wholeChatPrompt.length, 62, "the agent's history holds every turn it asked for");
+const fittedWholeChat = fitMessagesToContext(wholeChatPrompt, { maxTokens: 2000, maxContext: 8000 });
+assert.equal(fittedWholeChat.maxTokens, 2000, "an agent prompt over the window keeps its reply budget");
+assert.equal(fittedWholeChat.trimmed, true);
+assert.equal(fittedWholeChat.messages[0]?.content, "Agent instructions.", "the instructions stay");
+assert.equal(fittedWholeChat.messages.at(-1)?.content, "Now return the requested format(s).");
+assert.ok(fittedWholeChat.messages.at(-2)?.content.startsWith("turn 59 "), "the newest turn stays");
+assert.ok(
+  !fittedWholeChat.messages.some((message) => message.content.startsWith("turn 0 ")),
+  "the oldest turns are the ones dropped",
+);
 
 const composedAgent = makeAgent("composed", "custom-composed", {
   enabledTools: [

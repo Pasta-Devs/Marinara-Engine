@@ -99,7 +99,8 @@ const GALLERY_KIND_LABEL_KEY: Record<GalleryCreateKind, string> = {
 type AvatarGenerationModalProps = {
   open: boolean;
   title: string;
-  mode?: "avatar" | "character-sheet" | "cover";
+  /** "outfit": a wardrobe item's picture (#10462), framed head to feet and added to the item's pictures. */
+  mode?: "avatar" | "outfit" | "character-sheet" | "cover";
   /** Offer the gallery's types (character sheet, background, stickers, emoji); `mode` is then ignored. */
   galleryCreate?: GalleryCreateOptions;
   entityName: string;
@@ -253,6 +254,7 @@ export function AvatarGenerationModal({
     connectionId ?? rememberedConnectionId ?? defaultImageConnectionId ?? imageConnections[0]?.id ?? null;
   const isCharacterSheet = mode === "character-sheet";
   const isCover = mode === "cover";
+  const isOutfit = mode === "outfit";
   const isBackground = mode === "background";
   const isStickerSheet = mode === "sticker-sheet" || mode === "emoji-sheet";
   const isWide = isCharacterSheet || isBackground;
@@ -525,6 +527,8 @@ export function AvatarGenerationModal({
     referenceImages,
     // What each sent picture is for; sent with the preview too, so a full prompt opened for editing names them.
     referenceRoles: sentImageReferences(references, referenceLimit).map((reference) => reference.role),
+    // An item's picture takes only the likeness from the avatar, not its clothes (NovelAI V5 reference outfit).
+    ...(isOutfit ? { preferReferenceOutfit: false } : {}),
     stickers: isStickerSheet ? sheetNames : undefined,
     width: canvasWidth,
     height: canvasHeight,
@@ -707,7 +711,9 @@ export function AvatarGenerationModal({
             ? "ui.ui.avatargenerationmodal.generatedBackground"
             : isStickerSheet
               ? "ui.ui.avatargenerationmodal.generatedStickerSheet"
-              : "ui.ui.avatargenerationmodal.generatedAvatar"
+              : isOutfit
+                ? "ui.ui.avatargenerationmodal.generatedOutfit"
+                : "ui.ui.avatargenerationmodal.generatedAvatar"
       : isCover
         ? "ui.ui.avatargenerationmodal.currentCover"
         : "ui.ui.avatargenerationmodal.currentAvatar",
@@ -725,7 +731,9 @@ export function AvatarGenerationModal({
           ? localizeUi("ui.ui.avatargenerationmodal.saveStickers", { count: selectedSheetCount })
           : mode === "emoji-sheet"
             ? localizeUi("ui.ui.avatargenerationmodal.saveEmoji", { count: selectedSheetCount })
-            : localizeUi("ui.ui.avatargenerationmodal.useAvatar");
+            : isOutfit
+              ? localizeUi("ui.ui.avatargenerationmodal.addToPictures")
+              : localizeUi("ui.ui.avatargenerationmodal.useAvatar");
 
   const referenceChooser = (
     <ImageReferenceChooser
@@ -981,7 +989,9 @@ export function AvatarGenerationModal({
                               ? "ui.ui.avatargenerationmodal.stickerSheetPrompt"
                               : mode === "emoji-sheet"
                                 ? "ui.ui.avatargenerationmodal.emojiSheetPrompt"
-                                : "ui.ui.avatargenerationmodal.avatarPrompt",
+                                : isOutfit
+                                  ? "ui.ui.avatargenerationmodal.outfitPrompt"
+                                  : "ui.ui.avatargenerationmodal.avatarPrompt",
                     )}
                   </span>
                   <textarea
@@ -1122,7 +1132,8 @@ export function AvatarGenerationModal({
                     ref={resultPreviewRef}
                     className={cn(
                       "relative overflow-hidden rounded-xl bg-[var(--secondary)] ring-1 ring-[var(--border)]",
-                      isWide ? "aspect-video" : "aspect-square",
+                      // A full-body picture is tall: a square crop would cut off the outfit it is for.
+                      isWide ? "aspect-video" : isOutfit ? "aspect-[2/3]" : "aspect-square",
                     )}
                   >
                     {generating && (
@@ -1162,7 +1173,9 @@ export function AvatarGenerationModal({
                           alt={previewAlt}
                           className={cn(
                             "h-full w-full",
-                            generatedAvatar && (isCharacterSheet || isStickerSheet) ? "object-contain" : "object-cover",
+                            generatedAvatar && (isCharacterSheet || isStickerSheet || isOutfit)
+                              ? "object-contain"
+                              : "object-cover",
                             !generatedAvatar && "opacity-80",
                           )}
                         />

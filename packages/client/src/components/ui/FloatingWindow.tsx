@@ -50,7 +50,7 @@ import {
   type WindowGeometry,
   type WindowLayout,
 } from "../../lib/floating-window-layout";
-import { isModalOverlayOpen } from "../../lib/layer-stack";
+import { isInsideOpenLayer, isModalOverlayOpen } from "../../lib/layer-stack";
 import { isBrowserExtensionUi } from "../../lib/chat-floating-ui-events";
 import { CHAT_VISUAL_VIEWPORT_CHANGE_EVENT } from "../../hooks/use-visual-viewport-chat-bottom";
 import { BUBBLE_SNAP_GAP_PX } from "../../lib/window-bubble-snap";
@@ -932,6 +932,8 @@ export function FloatingWindow({
       // A menu opened from a window (its dock menu, say) is part of using it, not a press elsewhere.
       if (target.closest(".mari-window, [data-chat-help-overlay], [role='dialog'][aria-modal='true'], [role='menu']"))
         return;
+      // A menu or popover it opened renders in a portal; a press there (or on its backdrop) is not elsewhere.
+      if (isInsideOpenLayer(target)) return;
       if (ignoreOutsidePointerRef.current?.(target)) return;
       requestClose("outside-pointer");
     };

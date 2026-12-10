@@ -11,7 +11,7 @@ import { readFileSync } from "node:fs";
 import { seedUIState } from "./ui-state-fixture.js";
 import { closeChatSettings, openChatSettings } from "./chat-settings-tools.js";
 import { acquireMariThreadLock, releaseMariThreadLock } from "./mari-thread-lock.js";
-import { hideExistingItems } from "./connections-panel.js";
+import { hideExistingItems, openJobSettings } from "./connections-panel.js";
 
 const APP_VERSION = (
   JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }
@@ -61,9 +61,18 @@ async function setup(
   seedMode: "replace" | "if-missing" = "replace",
 ) {
   // The page sees only this test's Models and accounts: the shared server keeps other specs' ones, and a run that
-  // timed out before its cleanup keeps its starred models, which would open the menu on Starred.
-  await hideExistingItems(page, request, "/api/connections");
-  await hideExistingItems(page, request, "/api/connection-accounts");
+  // timed out before its cleanup keeps its starred models, which would open the menu on Starred. A test running at
+  // the same time (another worker, --repeat-each) adds its own while this one runs, so the lists keep only this
+  // test's accounts and the Models under them; picks add Models there too.
+  const ownRows = new Set<string>();
+  const ownAccounts = new Set<string>();
+  await hideExistingItems(
+    page,
+    request,
+    "/api/connections",
+    (row) => ownRows.has(row.id) || (typeof row.accountId === "string" && ownAccounts.has(row.accountId)),
+  );
+  await hideExistingItems(page, request, "/api/connection-accounts", (account) => ownAccounts.has(account.id));
   const provider = await startProvider();
   const suffix = `${testInfo.project.name} ${theme} ${Date.now()}`;
   const createConnection = async (name: string, model: string, baseUrl = provider.baseUrl, apiKey = "") => {
@@ -87,6 +96,11 @@ async function setup(
   const other = await createConnection(`Backup ${suffix}`, "vendor/kappa", provider.baseUrl, "fixture-other-key");
   // A custom endpoint whose model list cannot be read (its /models answers 404).
   const broken = await createConnection(`Offline ${suffix}`, "offline/unlisted", `${provider.baseUrl}/offline`);
+  for (const row of await connectionRows(request)) {
+    if (![main.id, other.id, broken.id].includes(row.id as string)) continue;
+    ownRows.add(row.id as string);
+    if (typeof row.accountId === "string") ownAccounts.add(row.accountId);
+  }
   const chatResponse = await request.post("/api/chats", {
     data: { name: `Model switcher ${suffix}`, mode: "roleplay", characterIds: [] },
   });
@@ -324,6 +338,45 @@ test("provider model rows retain upstream routing details", async ({ page, reque
   }
 });
 
+test("Main's settings turn off the message after a chat's model pick (#10474)", async ({ page, request }, testInfo) => {
+  // "if-missing": the reload below keeps the switch as the page saved it instead of seeding it again.
+  const { main, chat, cleanup } = await setup(page, request, testInfo, "dark", {}, "if-missing");
+  const notice = page.locator("[data-sonner-toast]").filter({ hasText: "This chat now uses" });
+  try {
+    const account = (await connectionRow(request, main.id))!.accountId as string;
+    await page.goto("/");
+    await expect(page.locator("[data-chat-composer]").first()).toBeVisible();
+    const settings = await openJobSettings(page, "main");
+    const toggle = settings.getByRole("switch", { name: /^Show model switch notice/ });
+    await expect(toggle).toBeChecked();
+    await toggle.click();
+    await expect(toggle).not.toBeChecked();
+    await capture(page, testInfo, "main-settings-pick-message-off");
+
+    // The page comes back with the panel closed; the switch stays off.
+    await page.addInitScript(() => {
+      const key = Object.keys(localStorage).find((name) => localStorage.getItem(name)?.includes('"rightPanelOpen"'));
+      if (!key) return;
+      const saved = JSON.parse(localStorage.getItem(key)!);
+      if (saved?.state) saved.state.rightPanelOpen = false;
+      localStorage.setItem(key, JSON.stringify(saved));
+    });
+    await page.goto("/");
+    await expect(page.locator("[data-chat-composer]").first()).toBeVisible();
+    const picker = await openModels(page, testInfo, account);
+    await modelRow(picker, "all", "vendor/gamma").click();
+    await expect(page.locator("[data-quick-connection-menu], [data-quick-switcher-mobile-menu]")).toHaveCount(0);
+    await expect.poll(async () => (await chatState(request, chat.id)).model).toBe("vendor/gamma");
+    // The pick is done and shows as current, with no message about it.
+    const menu = await openMenu(page, testInfo);
+    await expect(menu.locator('[data-switcher-section="now"]')).toContainText("Gamma");
+    // Counted once: an absence check that retries would only wait for an 8-second toast to expire.
+    expect(await notice.count()).toBe(0);
+  } finally {
+    await cleanup();
+  }
+});
+
 test("the Connections menu lists, stars, picks, refreshes and types models without refetching (#7098)", async ({
   page,
   request,
@@ -348,20 +401,21 @@ test("the Connections menu lists, stars, picks, refreshes and types models witho
     await expect(menu.locator(`[data-switcher-pane="${otherAccount}"]`)).toHaveCount(1);
     let picker = await showModels(menu, testInfo, mainAccount);
     await expect(picker).toContainText("All models");
-    // The current model's check follows the app accent like the sibling panels' marks (#9053), not connection blue.
-    // Read in one frame next to the check, because the accent may pulse.
-    const [checkColor, accentColor] = await modelRow(picker, "all", "vendor/alpha")
-      .locator("svg.lucide-check")
-      .evaluate((check) => {
-        const probe = document.createElement("span");
-        probe.style.color = "var(--marinara-chat-chrome-accent)";
-        check.parentElement!.append(probe);
-        const colors = [getComputedStyle(check).color, getComputedStyle(probe).color];
-        probe.remove();
-        return colors;
-      });
-    expect(checkColor).toBe(accentColor);
-    expect(checkColor).not.toBe("rgb(56, 189, 248)");
+    // The current model's mark follows the app accent like the sibling panels' marks (#9053), not connection blue.
+    // Since #10473 the mark is the row's accent bar, not a check. Read in one frame, because the accent may pulse.
+    const currentRow = modelRow(picker, "all", "vendor/alpha");
+    await expect(currentRow.locator("svg.lucide-check")).toHaveCount(0);
+    const [barColor, accentColor] = await currentRow.evaluate((row) => {
+      const box = row.closest(".mari-connection-model")!;
+      const probe = document.createElement("span");
+      probe.style.backgroundColor = "var(--marinara-chat-chrome-accent)";
+      box.append(probe);
+      const colors = [getComputedStyle(box, "::before").backgroundColor, getComputedStyle(probe).backgroundColor];
+      probe.remove();
+      return colors;
+    });
+    expect(barColor).toBe(accentColor);
+    expect(barColor).not.toBe("rgb(56, 189, 248)");
     await expect(modelRow(picker, "all", "vendor/gamma")).toBeVisible();
     await expect(modelRow(picker, "all", "vendor/alpha")).toHaveAttribute("aria-current", "true");
     await expect(picker).not.toContainText("Applies to this chat");
@@ -487,7 +541,13 @@ test("the Connections menu lists, stars, picks, refreshes and types models witho
     }
 
     // A search with one match picks that model, and focus goes back to the menu button.
+    // Enter acts on the highlighted row, and a row under the resting pointer takes the highlight when the list
+    // renders under it; move the pointer off the list, then wait for the new results.
+    await page.mouse.move(1, 1);
     await search.fill("kapp");
+    await expect(
+      modelScreen(page).locator("[data-switcher-results]").getByRole("button", { name: "Kappa", exact: true }),
+    ).toBeVisible();
     await search.press("Enter");
     await menuGone();
     await expect.poll(chatModel).toBe("vendor/kappa");
@@ -550,7 +610,10 @@ test("the Connections menu lists, stars, picks, refreshes and types models witho
     expect(provider.state.calls).toBeLessThanOrEqual(3);
 
     // Any model in two moves: the search finds catalog models of every Connection, and Enter picks it for this chat.
+    // The menu reopens on the account it was left in (#10468), which scopes the search, so start from Starred.
     menu = await openMenu(page, testInfo);
+    await showNow(menu);
+    await menu.locator('[data-switcher-pane="starred"]').click();
     const switcherSearch = menu.locator("[data-switcher-search]");
     await switcherSearch.fill("Delta");
     // Wait for the catalog hit (not just the typed custom-model fallback) before pressing Enter.

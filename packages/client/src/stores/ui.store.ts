@@ -1275,6 +1275,8 @@ export interface UIState {
   debugMode: boolean;
   /** When true, warn when an agent uses the configured default connection. */
   showPaidAgentConnectionWarning: boolean;
+  /** When true, a chat's own model pick says so in a toast with Undo and Make it my Main model (#10474). */
+  showChatModelPickNotice: boolean;
   /** Typewriter speed: 1 (very slow) to 100 (instant). Controls how fast streaming tokens appear. */
   streamingSpeed: number;
   /** When true, Game mode narration segments are revealed in full as soon as they become active. */
@@ -1849,6 +1851,10 @@ export interface UIState {
   hasAnyDetailOpen: () => boolean;
   /** Close all detail editors at once */
   closeAllDetails: () => void;
+  /**
+   * Shows the chat on opening one: closes the main surface as closeAllDetails does.
+   */
+  revealChat: () => void;
   /** Close the surface in front, returning to the one opened before it (what Back does) */
   closeTopMainSurface: () => void;
   /** Update the editor dirty flag (called by detail editors when their dirty state changes) */
@@ -1873,6 +1879,7 @@ export interface UIState {
   setEnableStreaming: (v: boolean) => void;
   setDebugMode: (v: boolean) => void;
   setShowPaidAgentConnectionWarning: (v: boolean) => void;
+  setShowChatModelPickNotice: (v: boolean) => void;
   setStreamingSpeed: (v: number) => void;
   setGameInstantTextReveal: (v: boolean) => void;
   setGameMiddleMouseNav: (v: boolean) => void;
@@ -2352,6 +2359,7 @@ export function pickSyncedSettings(state: UIState) {
     enableStreaming: state.enableStreaming,
     streamingSpeed: state.streamingSpeed,
     showPaidAgentConnectionWarning: state.showPaidAgentConnectionWarning,
+    showChatModelPickNotice: state.showChatModelPickNotice,
     gameInstantTextReveal: state.gameInstantTextReveal,
     gameMiddleMouseNav: state.gameMiddleMouseNav,
     gameDialogueDisplayMode: state.gameDialogueDisplayMode,
@@ -2680,6 +2688,7 @@ export function pickPersistedUIState(state: UIState) {
     enableStreaming: state.enableStreaming,
     debugMode: state.debugMode,
     showPaidAgentConnectionWarning: state.showPaidAgentConnectionWarning,
+    showChatModelPickNotice: state.showChatModelPickNotice,
     streamingSpeed: state.streamingSpeed,
     gameInstantTextReveal: state.gameInstantTextReveal,
     gameMiddleMouseNav: state.gameMiddleMouseNav,
@@ -3074,6 +3083,7 @@ export const useUIStore = create<UIState>()(
         enableStreaming: true,
         debugMode: false,
         showPaidAgentConnectionWarning: true,
+        showChatModelPickNotice: true,
         streamingSpeed: 50,
         gameInstantTextReveal: false,
         gameMiddleMouseNav: false,
@@ -3832,6 +3842,7 @@ export const useUIStore = create<UIState>()(
             detailReturnRightPanel: null,
             chatSettingsReturn: null,
           }),
+        revealChat: () => get().closeAllDetails(),
         closeTopMainSurface: () => {
           const actions = get();
           const closeTop: Record<MainSurfaceKey, () => void> = {
@@ -3927,6 +3938,7 @@ export const useUIStore = create<UIState>()(
         setEnableStreaming: (v) => set({ enableStreaming: v }),
         setDebugMode: (v) => set({ debugMode: v }),
         setShowPaidAgentConnectionWarning: (v) => set({ showPaidAgentConnectionWarning: v }),
+        setShowChatModelPickNotice: (v) => set({ showChatModelPickNotice: v }),
         setStreamingSpeed: (v) => set({ streamingSpeed: Math.max(1, Math.min(100, v)) }),
         setGameInstantTextReveal: (v) => set({ gameInstantTextReveal: v }),
         setGameMiddleMouseNav: (v) => set({ gameMiddleMouseNav: v }),

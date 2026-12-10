@@ -2180,6 +2180,7 @@ export function CharacterEditor() {
           <section data-editor-section="card">
             <CharacterCardTab
               formData={formData}
+              avatarPreview={avatarPreview}
               updateField={updateField}
               updateExtension={updateExtension}
               updateExtensionVerbatim={updateExtensionVerbatim}
@@ -2408,6 +2409,7 @@ function CharacterCardTab({
   updateFormData,
   overhaul,
   wardrobeJumps,
+  avatarPreview,
 }: {
   formData: CharacterData;
   updateField: <K extends keyof CharacterData>(key: K, value: CharacterData[K]) => void;
@@ -2418,6 +2420,8 @@ function CharacterCardTab({
   /** UI overhaul: optional fields show only when used or added. */
   overhaul?: { visible: ReadonlySet<string>; onAdd: (id: string) => void };
   wardrobeJumps: CardWardrobeJumps;
+  /** The card's picture, the wardrobe wand's reference for an outfit's picture. */
+  avatarPreview: string | null;
 }) {
   const { t: localizeUi } = useUiTranslation();
   const characterId = useUIStore((state) => state.characterDetailId);
@@ -2624,6 +2628,7 @@ function CharacterCardTab({
         wardrobe={wardrobe}
         onWardrobeChange={(items) => updateExtension("wardrobe", { items })}
         wardrobeJumps={wardrobeJumps}
+        avatarUrl={avatarPreview}
         showWardrobe={overhaul ? overhaul.visible.has("wardrobe") : true}
         renderJumps={() =>
           overhaul ? null : (

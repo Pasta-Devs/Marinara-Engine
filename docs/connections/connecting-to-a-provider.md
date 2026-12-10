@@ -148,7 +148,7 @@ A new chat uses your **Main** model. To give one chat a different model, click t
 - **Search models or paste an ID…** searches every account. **Browse** opens one account's full list.
 - **Same as Main** clears the chat's own pick. **Shuffle** picks a different model each time.
 
-A pick changes only that chat. The message after a pick offers **Make it my Main model** and **Undo**. In Game Mode the field is labeled **Game Master model**.
+A pick changes only that chat. The message after a pick offers **Make it my Main model** and **Undo**. To stop it, turn off **Settings → Chatting → Message info → Show model switch notice**. In Game Mode the field is labeled **Game Master model**.
 
 ## Common errors
 

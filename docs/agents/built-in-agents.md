@@ -214,7 +214,7 @@ Tracks status bars for your own character, such as Satiety, Energy, and Hygiene,
 
 - **Phase**: Post-Processing.
 - **Where it works**: Roleplay.
-- **Key settings**: **Add as Prompt Section** (on by default). See [Character colors and stats](../characters/colors-and-stats.md).
+- **Key settings**: **Add as Prompt Section** (on by default). **Change outfits and forms from the story** (off by default, under **Wardrobe**) lets it switch your persona to the matching outfit or form from the persona's wardrobe when the story changes their clothes or transforms them, the way the Character Tracker does for characters (see [Dress a character with the wardrobe](../characters/creating-and-editing-characters.md)). See [Character colors and stats](../characters/colors-and-stats.md).
 
 ### Custom Tracker
 

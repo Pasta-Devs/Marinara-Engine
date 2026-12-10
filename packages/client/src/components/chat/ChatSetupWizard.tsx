@@ -2940,7 +2940,11 @@ function RoleplaySetupWizard({
       setAgentAddPreview({
         agent,
         config,
-        contextSize: normalizePositiveInteger(mergedSettings.contextSize, DEFAULT_AGENT_CONTEXT_SIZE, 200),
+        contextSize: normalizePositiveInteger(
+          mergedSettings.contextSize,
+          DEFAULT_AGENT_CONTEXT_SIZE,
+          Number.MAX_SAFE_INTEGER,
+        ),
         maxTokens: normalizeAgentMaxTokens(mergedSettings.maxTokens),
         runInterval: !intervalMeta
           ? null
@@ -3406,14 +3410,13 @@ function RoleplaySetupWizard({
                   </span>
                   <DraftNumberInput
                     min={1}
-                    max={200}
                     value={agentAddPreview.contextSize}
                     onCommit={(value) => {
                       setAgentAddPreview((current) =>
                         current
                           ? {
                               ...current,
-                              contextSize: Math.max(1, Math.min(200, value)),
+                              contextSize: Math.max(1, value),
                             }
                           : current,
                       );

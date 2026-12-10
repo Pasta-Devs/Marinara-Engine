@@ -2016,6 +2016,25 @@ for (const book of books) {
 }
 ```
 
+### Capability API 1.853: add and change wardrobe items
+
+Packages can add an outfit or Form to a character or persona card, and change one item. Both need `character-write`,
+take their turn with the editor's saves of that card, and take no card version. Older Engines leave the methods out,
+so check for them. There is no delete: chats store item ids.
+
+- `wardrobe.addItem(ownerId, { name, kind, summary?, description?, tags?, triggerTags?, default? })` adds the item at
+  the end and resolves it as `list` shows it, with its new id. `kind` is `"outfit"` or `"form"`.
+- `wardrobe.updateItem(ownerId, itemId, changes)` changes the fields given and resolves the item. `null` clears
+  `summary`, `description`, `tags` or `triggerTags`. The id never changes, and `itemId` must be an id, not a name.
+- `summary` is new on `list` too: the one-line description the Character Tracker and Persona Stats see when they pick
+  outfits, empty when none (they then read the start of `description`). It is cut to 120 characters.
+- `default: true` (outfits only) makes the item the default outfit in place of any other; `false` stops it being the
+  default. `triggerTags` entries that aren't among `tags` are dropped, as with `setTags`.
+- Pictures and sprite folders can't be written. Fields an item has that packages can't see stay as stored, and so do
+  the items a call doesn't touch.
+- Both throw for an unknown owner or item, an unknown or malformed field, a missing name or kind (`addItem`), a Form
+  marked default, or a full wardrobe. Nothing is saved then.
+
 ### Capability API 1.846: open package guides from an agent page
 
 Every installed package detail view (`view="detail"`) receives `onOpenDocs?: (guideId?: string) => void`

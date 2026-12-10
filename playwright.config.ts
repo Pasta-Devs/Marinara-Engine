@@ -1,6 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 import { fileURLToPath } from "node:url";
 import { forceColorValueEnablesColor } from "./e2e/playwright-color-environment.js";
+import { resolvePlaywrightPorts } from "./e2e/playwright-ports.mjs";
 
 const callerDisabledColors = process.env.NO_COLOR !== undefined && process.env.NO_COLOR !== "";
 const shouldPreventPlaywrightColorOverride =
@@ -13,17 +14,8 @@ if (shouldPreventPlaywrightColorOverride) {
   }
 }
 
-function parsePort(name: string, fallback: number) {
-  const raw = process.env[name]?.trim();
-  if (!raw || !/^\d+$/.test(raw)) return fallback;
-  const parsed = Number(raw);
-  return Number.isInteger(parsed) && parsed >= 1 && parsed <= 65535 ? parsed : fallback;
-}
-
-const clientPort = parsePort("PLAYWRIGHT_CLIENT_PORT", 5178);
-const serverPort = parsePort("PLAYWRIGHT_SERVER_PORT", 7971);
-const mobileClientPort = parsePort("PLAYWRIGHT_MOBILE_CLIENT_PORT", 5179);
-const mobileServerPort = parsePort("PLAYWRIGHT_MOBILE_SERVER_PORT", 7972);
+// Exported, else the root .env, else 5178/7971/5179/7972: a checkout keeps its own in .env (#10477).
+const { clientPort, serverPort, mobileClientPort, mobileServerPort } = resolvePlaywrightPorts();
 const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? `http://127.0.0.1:${clientPort}`;
 // Chromium with its audio output off (a Chromium-only switch, so never on WebKit). Opening an audio
 // device for the first AudioContext, such as the generation-complete sound, can block a headless

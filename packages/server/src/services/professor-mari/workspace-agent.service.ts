@@ -933,7 +933,7 @@ export const WORKSPACE_TOOL_DEFINITIONS: WorkspaceToolDefinition[] = [
         itemOps: {
           type: "object",
           description:
-            "For character.wardrobe.update: change single Wardrobe items without resending the rest. add (whole items; id is made from the name when left out), update (partial items matched by id, else by name; omitted fields stay, null clears one, a sent tags/triggerTags/images list replaces that list), remove (ids or names), after (id or name to insert the add batch after; add appends by default). default: true on one outfit takes it off the others. Items you don't name stay exactly as stored. Read builtin-characters.",
+            "For character.wardrobe.update and persona.wardrobe.update (required there, an object): change single Wardrobe items without resending the rest. add (whole items; id is made from the name when left out), update (partial items matched by id, else by name; omitted fields stay, null clears one, a sent tags/triggerTags/images list replaces that list), remove (ids or names), after (id or name to insert the add batch after; add appends by default). default: true on one outfit takes it off the others. Items you don't name stay exactly as stored. Read builtin-characters.",
         },
         alternativeOps: {
           type: "object",

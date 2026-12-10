@@ -35,7 +35,7 @@ const {
   questTrackerLockKey,
   worldTrackerLockKey,
 } = await import("../../../packages/shared/dist/index.js");
-const { parseGameStateRow, regeneratedSwipeTrackerBase } =
+const { parseGameStateRow, regeneratedSwipeTrackerBase, buildLockedPersonaTrackerPatch } =
   await import("../../../packages/server/src/routes/generate/generate-route-utils.js");
 
 const trackerTypes = ["world-state", "character-tracker", "custom-tracker"];
@@ -627,6 +627,132 @@ try {
       ["Alice", "Corvin"],
       "a ruleset swipe drops the first swipe's NPC",
     );
+  }
+
+  // ── #10445: first-reply regeneration initializes bars without resurrecting HUD deletions.
+  {
+    const energy = { name: "Energy", value: 100, max: 100, color: "#22c55e" };
+    const mana = { name: "Mana", value: 50, max: 200, color: "#123456" };
+    const discardedEnergy = { ...energy, value: 30 };
+    for (const locked of [false, true]) {
+      const replaced = {
+        personaStats: JSON.stringify([discardedEnergy, mana]),
+        fieldLocks: locked ? { [personaStatTrackerLockKey(energy, "value", 0)]: true } : {},
+      };
+      const baseline = regeneratedSwipeTrackerBase(null, replaced, [energy, mana])!;
+      const patch = buildLockedPersonaTrackerPatch({
+        stats: { updates: [{ name: "Energy", value: 80 }] },
+        configuredBars: [energy, mana],
+        status: "",
+        snapshot: baseline,
+        lockState: parseGameStateRow(baseline),
+      });
+      assert.deepEqual(JSON.parse(patch.updates.personaStats ?? JSON.stringify(baseline.personaStats)), [
+        { ...energy, value: locked ? 30 : 80 },
+        mana,
+      ]);
+      const deleted = regeneratedSwipeTrackerBase({ personaStats: "[]" }, { personaStats: "[]" }, [energy, mana])!;
+      const deletedPatch = buildLockedPersonaTrackerPatch({
+        stats: [{ name: "Energy", value: 80 }],
+        configuredBars: [energy, mana],
+        status: "",
+        snapshot: deleted,
+        lockState: parseGameStateRow(deleted),
+      });
+      assert.equal(deletedPatch.changed, false);
+      assert.deepEqual(deleted.personaStats, []);
+    }
+    assert.equal(regeneratedSwipeTrackerBase(null, { personaStats: JSON.stringify([energy]) })!.personaStats, null);
+    const prior = { ...energy, value: 150, max: 200 };
+    const valueLocked = regeneratedSwipeTrackerBase(
+      null,
+      {
+        personaStats: [prior],
+        fieldLocks: { [personaStatTrackerLockKey(prior, "value", 0)]: true },
+      },
+      [energy],
+    )!;
+    assert.deepEqual(valueLocked.personaStats, [prior], "a smaller card max does not invalidate a locked total");
+    const maxLocked = regeneratedSwipeTrackerBase(
+      null,
+      {
+        personaStats: [prior],
+        fieldLocks: { [personaStatTrackerLockKey(prior, "max", 0)]: true },
+      },
+      [{ ...energy, value: 250, max: 300 }],
+    )!;
+    assert.deepEqual(maxLocked.personaStats, [{ ...prior, value: 200 }], "an unlocked total respects the locked max");
+    const renamed = { ...energy, name: "energy" };
+    const renamedLocked = regeneratedSwipeTrackerBase(
+      null,
+      { personaStats: [prior], fieldLocks: { [personaStatTrackerLockKey(prior, "value", 0)]: true } },
+      [renamed],
+    )!;
+    assert.deepEqual(renamedLocked.personaStats, [{ ...renamed, value: 150, max: 200 }]);
+    assert.equal(
+      (renamedLocked.fieldLocks as Record<string, boolean>)[personaStatTrackerLockKey(renamed, "value", 0)],
+      true,
+    );
+    assert.equal(
+      buildLockedPersonaTrackerPatch({
+        stats: { updates: [{ name: "energy", value: 10 }] },
+        configuredBars: [renamed],
+        status: "",
+        snapshot: renamedLocked,
+        lockState: parseGameStateRow(renamedLocked),
+      }).changed,
+      false,
+      "the renamed lock also protects the next tracker write",
+    );
+    const spaced = { ...prior, name: "A  B" };
+    const compact = { ...energy, name: "A B", value: 60 };
+    const reordered = regeneratedSwipeTrackerBase(
+      null,
+      { personaStats: [spaced, compact], fieldLocks: { [personaStatTrackerLockKey(spaced, "value", 0)]: true } },
+      [compact, { ...spaced, value: 100, max: 100 }],
+    )!;
+    assert.deepEqual(
+      reordered.personaStats,
+      [compact, spaced],
+      "internal whitespace does not transfer a lock to another bar",
+    );
+    const second = { ...prior, value: 250, max: 300 };
+    const duplicates = regeneratedSwipeTrackerBase(
+      null,
+      { personaStats: [prior, second], fieldLocks: { [personaStatTrackerLockKey(prior, "value", 0)]: true } },
+      [energy, energy],
+    )!;
+    assert.deepEqual(duplicates.personaStats, [prior, second], "duplicate rows retain their own source maxima");
+    const lowerCase = { ...energy, name: "energy" };
+    const originalLocks = { [personaStatTrackerLockKey(energy, "value", 0)]: true };
+    const originalHidden = { [personaStatTrackerLockKey(energy, "max", 0)]: true };
+    const caseDistinct = regeneratedSwipeTrackerBase(
+      null,
+      { personaStats: [energy, lowerCase], fieldLocks: originalLocks, hiddenTrackerFields: originalHidden },
+      [energy, lowerCase],
+    )!;
+    assert.deepEqual(caseDistinct.personaStats, [energy, lowerCase]);
+    assert.deepEqual(caseDistinct.fieldLocks, originalLocks, "a second case-distinct bar cannot steal the first lock");
+    assert.deepEqual(caseDistinct.hiddenTrackerFields, originalHidden, "hidden fields stay on their source bar");
+    const swappedCase = regeneratedSwipeTrackerBase(
+      null,
+      { personaStats: [energy, lowerCase], fieldLocks: originalLocks, hiddenTrackerFields: originalHidden },
+      [lowerCase, energy],
+    )!;
+    assert.deepEqual(swappedCase.fieldLocks, { [personaStatTrackerLockKey(lowerCase, "value", 0)]: true });
+    assert.deepEqual(swappedCase.hiddenTrackerFields, { [personaStatTrackerLockKey(lowerCase, "max", 0)]: true });
+    const upper = { ...energy, value: 20 };
+    const lowerOverMax = { ...lowerCase, value: 150 };
+    const appendedLocks = { [personaStatTrackerLockKey(lowerOverMax, "value", 1)]: true };
+    const appendedHidden = { [personaStatTrackerLockKey(upper, "max", 0)]: true };
+    const appended = regeneratedSwipeTrackerBase(
+      null,
+      { personaStats: [upper, lowerOverMax], fieldLocks: appendedLocks, hiddenTrackerFields: appendedHidden },
+      [mana],
+    )!;
+    assert.deepEqual(appended.personaStats, [mana, { ...lowerOverMax, max: 150 }]);
+    assert.deepEqual(appended.fieldLocks, appendedLocks, "an appended locked row keeps its actual source key");
+    assert.deepEqual(appended.hiddenTrackerFields, appendedHidden, "a discarded bar's hidden field is not transferred");
   }
 
   // ── #9697: the replaced swipe lends locked rows by id or name only, also to a list the start row lacks ──

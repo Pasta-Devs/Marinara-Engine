@@ -190,7 +190,7 @@ This switch is in **Settings → Advanced → Security**. Off by default. With i
 
 ### Message info
 
-These switches are in **Settings → Chatting → Message info**. All are off by default, except **Show context usage** and **Show "older messages not sent" note**.
+These switches are in **Settings → Chatting → Message info**. All are off by default, except **Show context usage**, **Show "older messages not sent" note** and **Show model switch notice**.
 
 | Switch | What it does |
 | --- | --- |
@@ -200,6 +200,7 @@ These switches are in **Settings → Chatting → Message info**. All are off by
 | **Show context usage** | Shows how full the context window was on the last measured request, in the connection switchers and Game chat settings. |
 | **Show message numbers** | Shows a number on each message. |
 | **Show "older messages not sent" note** | Shows a note under the newest reply when older messages did not fit the prompt. A cut-off or empty reply still shows its own note. |
+| **Show model switch notice** | After a chat's model changes, a message names the new one, with **Undo** and **Make it my Main model**. |
 
 **Include reasoning in exports** and **Include private notes in exports** are in **Settings → Data → Chat exports**. See [Exporting and Importing Chats](../chats/export-import.md).
 

@@ -195,7 +195,7 @@ export function FeatureAgentDetailHost({
     >
       {header(false)}
 
-      <div className="mari-editor-content max-md:p-4">
+      <div className="mari-editor-content @max-3xl:p-4">
         <div className="mari-editor-content-inner mari-editor-content-inner--wide flex flex-col gap-4">
           <div>
             <p className="text-sm leading-relaxed text-[var(--marinara-editor-muted)]">{agent.description}</p>
@@ -213,7 +213,7 @@ export function FeatureAgentDetailHost({
             ) : null}
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-3 @min-[40rem]:grid-cols-2">
             <article className="mari-editor-panel p-4">
               <div className="flex items-start gap-3">
                 <Box size="1rem" className="mt-0.5 shrink-0 text-[var(--marinara-editor-accent)]" />

@@ -116,6 +116,19 @@ export function isAnyLayerOpen(): boolean {
   return openLayers.some((entry) => sameDoc(entry.doc, null) && isLive(entry));
 }
 
+/**
+ * True when `target` is inside an open layer of its window, or on a layer's backdrop (`data-layer-backdrop`). A
+ * window that closes on a press elsewhere (`FloatingWindow`) counts a press in a menu it opened as its own: the menu
+ * renders in a portal outside the window, and closing the window there would take the menu down before its click.
+ */
+export function isInsideOpenLayer(target: Element): boolean {
+  if (target.closest("[data-layer-backdrop]")) return true;
+  return openLayers.some(
+    (entry) =>
+      sameDoc(entry.doc, target.ownerDocument) && isLive(entry) && (entry.getElement()?.contains(target) ?? false),
+  );
+}
+
 /** Test seam: drop all state so a regression can drive the module repeatedly. */
 export function __resetModalOverlayRegistryForTests() {
   openLayers = [];

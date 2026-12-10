@@ -42,6 +42,7 @@ import {
   wardrobeOutfitChoices,
   TRACKER_WARDROBE_DESCRIPTION_MAX,
   type WardrobeSpriteLink,
+  type PersonaWardrobeChoices,
   activeWardrobeOutfitText,
   buildChatImageGenerationRecord,
   parseManagedGenerationParameterDefinitions,
@@ -392,6 +393,7 @@ import {
 import type { GameNpc } from "@marinara-engine/shared";
 import {
   applyAgentResultEffect,
+  personaWardrobeOwner,
   type BackgroundEffectTarget,
   type LorebookEffectTarget,
   type SpriteEffectTarget,
@@ -445,6 +447,8 @@ type PersonaContext = {
   wardrobeSpriteLink?: WardrobeSpriteLink | null;
   /** Every sprite folder the wardrobe links, worn or not (#10095): unworn ones stay out of a plain roll. */
   wardrobeSpriteFolderIds?: string[];
+  /** The outfits and Forms Persona Stats may change (#10465). */
+  wardrobeChoices?: PersonaWardrobeChoices | null;
   /** Other names (`nameAliases`) of the user identity. */
   nameAliases?: string[];
   personaAvatarPath?: string | null;
@@ -1033,6 +1037,7 @@ async function resolvePersonaContext(
     wardrobeOutfitTags: persona.wardrobeOutfitTags,
     wardrobeSpriteLink: persona.wardrobeSpriteLink,
     wardrobeSpriteFolderIds: persona.wardrobeSpriteFolderIds,
+    wardrobeChoices: persona.wardrobeChoices,
     nameAliases: persona.nameAliases ?? [],
   };
 }
@@ -1557,6 +1562,11 @@ async function buildRetryAgentContext(args: {
         personaStats: personaContext.personaStats,
         rpgStats: personaContext.rpgStats,
         wardrobeOutfitTags: personaContext.wardrobeOutfitTags ?? null,
+        // A persona that is one of the chat's characters, active or not, is the Character Tracker's (#10465).
+        wardrobeChoices:
+          personaContext.wardrobeChoices && !allCharacterIds.includes(personaContext.wardrobeChoices.id)
+            ? personaContext.wardrobeChoices
+            : null,
         nameAliases: personaContext.nameAliases ?? [],
       },
       resolvePersonaPromptText,
@@ -3599,6 +3609,8 @@ async function applyRetryResultEffects(args: {
     resolvedAgents.find((entry) => entry.resolved.type === "character-tracker")?.resolved.settings ?? null;
   const retryTrackerEffects: TrackerEffectTarget = {
     db: app.db,
+    personaStats: agentContext.persona?.personaStats,
+    personaWardrobe: personaWardrobeOwner(agentContext.persona),
     canEditTrackers: (trackerResult) => customAgentCanApplyRetryResult(trackerResult, resolvedAgents, "edit_trackers"),
     loadSnapshot: loadRetryTargetGameStateSnapshot,
     emitGameStatePatch: (patch) => sendSseEvent(reply, { type: "game_state_patch", data: patch }),

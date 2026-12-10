@@ -250,6 +250,10 @@ export const OMNIBAR_SETTINGS_TOGGLE_BINDINGS: Readonly<Record<string, OmnibarSe
     get: (state) => state.showHistoryTrimNotice,
     set: (value) => useUIStore.getState().setShowHistoryTrimNotice(value),
   },
+  "show-model-switch-notice": {
+    get: (state) => state.showChatModelPickNotice,
+    set: (value) => useUIStore.getState().setShowChatModelPickNotice(value),
+  },
   "guide-generations": {
     get: (state) => state.guideGenerations,
     set: (value) => useUIStore.getState().setGuideGenerations(value),

@@ -11,6 +11,7 @@ import {
   wardrobeTriggerSubset,
   type CapabilityWardrobeHost,
   type CapabilityWardrobeItem,
+  type CapabilityWardrobeItemChanges,
   type WardrobeItem,
 } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
@@ -18,10 +19,68 @@ import { createCharactersStorage, withCardUpdateQueue } from "../storage/charact
 import { listSpriteCatalog } from "../sprites/sprite-catalog.js";
 import { readLorebookImageDataUrl } from "../lorebook/lorebook-images.js";
 import { createCapabilityPersistenceHost } from "./capability-persistence.service.js";
+import { buildWardrobeUpdate } from "../mari-db/character-wardrobe-ops.js";
+
+/** The package fields `addItem` and `updateItem` take (1.853), and the stored item key each one writes. */
+const ITEM_INPUT_KEYS = {
+  name: "name",
+  kind: "mode",
+  summary: "description",
+  description: "prose",
+  tags: "tags",
+  triggerTags: "triggerTags",
+  default: "default",
+} as const;
+/** The fields `null` clears. */
+const CLEARABLE = new Set(["summary", "description", "tags", "triggerTags"]);
+
+/** A package's item fields as stored item keys, checked; Mari's item ops validate the rest. */
+function itemFields(input: unknown, method: string): Record<string, unknown> {
+  if (!input || typeof input !== "object" || Array.isArray(input)) {
+    throw new Error(`[capability] wardrobe.${method} takes an object of item fields`);
+  }
+  const unknown = Object.keys(input).filter((key) => !(key in ITEM_INPUT_KEYS));
+  if (unknown.length > 0) {
+    throw new Error(
+      `[capability] wardrobe.${method}: unknown field(s) ${unknown.join(", ")}; fields: ${Object.keys(ITEM_INPUT_KEYS).join(", ")}`,
+    );
+  }
+  const fields: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(input)) {
+    if (value === undefined) continue;
+    const bad = (expected: string) => new Error(`[capability] wardrobe.${method}: ${key} must be ${expected}`);
+    if (value === null) {
+      if (!CLEARABLE.has(key)) throw bad("given, not null");
+    } else if (key === "kind") {
+      if (value !== "outfit" && value !== "form") throw bad('"outfit" or "form"');
+    } else if (key === "default") {
+      if (typeof value !== "boolean") throw bad("a boolean");
+    } else if (key === "tags" || key === "triggerTags") {
+      if (!Array.isArray(value) || !value.every((tag) => typeof tag === "string")) throw bad("an array of strings");
+    } else if (typeof value !== "string") throw bad("a string");
+    const stored = ITEM_INPUT_KEYS[key as keyof typeof ITEM_INPUT_KEYS];
+    fields[stored] = key === "kind" ? (value === "form" ? "transformation" : "outfit") : value;
+  }
+  return fields;
+}
+
+/** The stored wardrobe object; a package may have stored it as JSON text (read the way list does). */
+function storedWardrobeObject(stored: unknown): Record<string, unknown> {
+  let value = stored;
+  if (typeof value === "string") {
+    try {
+      value = JSON.parse(value);
+    } catch {
+      value = undefined;
+    }
+  }
+  return (value && typeof value === "object" && !Array.isArray(value) ? value : {}) as Record<string, unknown>;
+}
 
 /**
  * Capability API 1.839. Card reads need no permission; chat reads and writes use the persistence host. 1.841 adds
- * item tags and `setTags`, the one card write, with `character-write`. 1.842 adds the default outfit (#10170), 1.843 keyword tags (#10176).
+ * item tags and `setTags`, the one card write, with `character-write`. 1.842 adds the default outfit (#10170), 1.843 keyword tags (#10176),
+ * 1.853 `addItem`, `updateItem` and item summaries (#10466).
  */
 export function createCapabilityWardrobeHost(db: DB, permissions: readonly string[]): CapabilityWardrobeHost {
   const characters = createCharactersStorage(db);
@@ -46,6 +105,7 @@ export function createCapabilityWardrobeHost(db: DB, permissions: readonly strin
     name: item.name,
     kind: item.mode === "transformation" ? "form" : "outfit",
     description: item.prose,
+    summary: item.description ?? "",
     spriteFolder: folders.find((folder) => folder.id === item.spriteFolderId)?.name ?? null,
     pictures: (item.images ?? []).map((image, index) => ({
       index,
@@ -55,6 +115,46 @@ export function createCapabilityWardrobeHost(db: DB, permissions: readonly strin
     triggerTags: item.triggerTags ?? [],
     ...(item.default === true ? { default: true as const } : {}),
   });
+  /**
+   * addItem and updateItem (1.853): Mari's item ops on the stored wardrobe, in the card's update queue, written the
+   * way setTags writes. `plan` sees the items before the write and returns the ops and which item to answer with.
+   */
+  const writeItems = async (
+    ownerId: string,
+    method: string,
+    plan: (before: WardrobeItem[]) => {
+      ops: Record<string, unknown>;
+      pick: (after: WardrobeItem[]) => WardrobeItem | undefined;
+    },
+  ): Promise<CapabilityWardrobeItem> => {
+    if (!canWriteCards) throw new Error('Writing a wardrobe requires the "character-write" permission.');
+    if (!(await characters.getById(ownerId))) {
+      throw new Error(`[capability] wardrobe.${method}: owner ${ownerId} was not found`);
+    }
+    return withCardUpdateQueue(ownerId, async () => {
+      const row = await characters.getById(ownerId);
+      if (!row) throw new Error(`[capability] wardrobe.${method}: owner ${ownerId} was not found`);
+      const extensions = { ...(parseCardData(row.data).extensions ?? {}) } as Record<string, unknown>;
+      const wardrobe = storedWardrobeObject(extensions.wardrobe);
+      const { ops, pick } = plan(normalizeWardrobeItems(wardrobe));
+      let next: Record<string, unknown>;
+      try {
+        next = buildWardrobeUpdate({ extensions: { wardrobe } }, ops).wardrobe;
+      } catch (err) {
+        throw new Error(`[capability] wardrobe.${method}: ${err instanceof Error ? err.message : String(err)}`);
+      }
+      const item = pick(normalizeWardrobeItems(next));
+      if (!item) throw new Error(`[capability] wardrobe.${method}: the item could not be read back`);
+      // The same raw extensions write as setTags: untouched items stay exactly as stored.
+      await characters.update(
+        ownerId,
+        { extensions: { ...extensions, wardrobe: next } } as Parameters<typeof characters.update>[1],
+        undefined,
+        { skipVersionSnapshot: true, versionSource: "capability-package", mergeExtensions: false },
+      );
+      return describe(item, listSpriteCatalog(ownerId).folders);
+    });
+  };
   return Object.freeze({
     async list(ownerId: string) {
       const card = await owner(ownerId);
@@ -137,18 +237,7 @@ export function createCapabilityWardrobeHost(db: DB, permissions: readonly strin
         // normalising it, so the other items and fields stay exactly as stored.
         // A package may have stored it as JSON text; read it the way list (normalizeWardrobeItems) does and write
         // it back as the object every other writer stores.
-        let stored = extensions.wardrobe;
-        if (typeof stored === "string") {
-          try {
-            stored = JSON.parse(stored);
-          } catch {
-            stored = undefined;
-          }
-        }
-        const wardrobe = (stored && typeof stored === "object" && !Array.isArray(stored) ? stored : {}) as Record<
-          string,
-          unknown
-        >;
+        const wardrobe = storedWardrobeObject(extensions.wardrobe);
         const items: unknown[] = Array.isArray(wardrobe.items) ? [...wardrobe.items] : [];
         // The first readable item with that id, the one normalizeWardrobeItems (and so list) shows.
         const index = items.findIndex((raw) => wardrobeItemSchema.safeParse(raw).data?.id === itemId);
@@ -175,6 +264,32 @@ export function createCapabilityWardrobeHost(db: DB, permissions: readonly strin
           { skipVersionSnapshot: true, versionSource: "capability-package", mergeExtensions: false },
         );
         return next;
+      });
+    },
+    async addItem(ownerId: string, item: Parameters<NonNullable<CapabilityWardrobeHost["addItem"]>>[1]) {
+      const fields = itemFields(item, "addItem");
+      if (typeof fields.name !== "string" || !fields.name.trim()) {
+        throw new Error("[capability] wardrobe.addItem: an item needs a name");
+      }
+      if (fields.mode === undefined) throw new Error('[capability] wardrobe.addItem: kind must be "outfit" or "form"');
+      return writeItems(ownerId, "addItem", (before) => ({
+        ops: { add: [fields] },
+        // The one id the card didn't have before.
+        pick: (after) => after.find((entry) => !before.some((old) => old.id === entry.id)),
+      }));
+    },
+    async updateItem(ownerId: string, itemId: string, changes: CapabilityWardrobeItemChanges) {
+      if (typeof itemId !== "string" || !itemId.trim()) {
+        throw new Error("[capability] wardrobe.updateItem: itemId must be a nonempty string");
+      }
+      const fields = itemFields(changes, "updateItem");
+      if (Object.keys(fields).length === 0) throw new Error("[capability] wardrobe.updateItem: nothing to change");
+      return writeItems(ownerId, "updateItem", (before) => {
+        // By id only: Mari's ops also match a name, which an id must never fall back to.
+        if (!before.some((entry) => entry.id === itemId)) {
+          throw new Error(`[capability] wardrobe.updateItem: item ${itemId} was not found`);
+        }
+        return { ops: { update: [{ ...fields, id: itemId }] }, pick: (after) => after.find((e) => e.id === itemId) };
       });
     },
   });

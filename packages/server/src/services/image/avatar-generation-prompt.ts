@@ -1,6 +1,7 @@
 import type { ImagePromptMode } from "@marinara-engine/shared";
 
 const AVATAR_LEAD_TAG_FALLBACK = "solo, portrait, upper body, looking at viewer, centered composition";
+const OUTFIT_LEAD_TAGS = "solo, full body, standing, looking at viewer, simple background";
 
 /**
  * Lead prompt for the avatar "Generate with AI" path, which has no prompt-writing
@@ -80,4 +81,14 @@ export function buildTaggedGalleryPicturePrompt(
   ]
     .filter(Boolean)
     .join(", ");
+}
+
+/**
+ * Lead prompt for a wardrobe item's picture (#10462): the whole outfit or Form in view, head to feet. The profile's
+ * avatar subject tags ("upper body") are left out for this purpose, so the framing here is the only one.
+ */
+export function buildOutfitFullBodyLeadPrompt(args: { name: string; promptMode: ImagePromptMode }): string {
+  const name = args.name.trim() || "Character";
+  if (args.promptMode === "danbooru" || args.promptMode === "tagged") return OUTFIT_LEAD_TAGS;
+  return `Create a polished full-body character illustration of ${name}. Composition: the whole figure in view from head to feet, standing, clear silhouette, plain background, so the outfit reads completely.`;
 }

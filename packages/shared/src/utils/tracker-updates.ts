@@ -97,12 +97,18 @@ export function isTrackerRowsUpdate(value: unknown): value is { updates?: unknow
   );
 }
 
+/** Persona bar names preserve internal whitespace; matching ignores only outer whitespace and case. */
+export function personaStatComparableName(value: unknown): string {
+  return typeof value === "string" ? value.trim().toLowerCase() : "";
+}
+
 /** Arrays retain their legacy meaning; explicit updates preserve every omitted row/property. */
 export function resolveTrackerRowsUpdate(
   value: unknown,
   previous: readonly unknown[],
   identity: "name" | "characterId" = "name",
   canRemove: (row: Record<string, unknown>, index: number) => boolean = () => true,
+  comparableName: (value: unknown) => string = inventoryTrackerComparableName,
 ): Record<string, unknown>[] | undefined {
   if (Array.isArray(value)) return value as Record<string, unknown>[];
   if (!isTrackerRowsUpdate(value)) return undefined;
@@ -110,11 +116,9 @@ export function resolveTrackerRowsUpdate(
   // Replacements keep these original identities stable for the entire batch.
   const identityRows = [...rows];
   const findNamed = (name: unknown) => {
-    const key = inventoryTrackerComparableName(name);
+    const key = comparableName(name);
     if (!key) return -1;
-    const matches = identityRows.flatMap((row, index) =>
-      inventoryTrackerComparableName(row.name) === key ? [index] : [],
-    );
+    const matches = identityRows.flatMap((row, index) => (comparableName(row.name) === key ? [index] : []));
     return matches.length > 1 ? -2 : (matches[0] ?? -1);
   };
   const findId = (id: string, name: unknown = "") => {

@@ -1946,6 +1946,16 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     kind: "Toggle",
   },
   {
+    id: "show-model-switch-notice",
+    sectionId: "message-tools",
+    labelKey: "connections.defaults.pickNotice",
+    label: "Show model switch notice",
+    description: "After a chat's model changes, a message names the new one, with Undo and Make it my Main model.",
+    descriptionKey: "connections.defaults.pickNoticeHelp",
+    aliases: ["model", "switch", "toast", "undo", "make main", "picked"],
+    kind: "Toggle",
+  },
+  {
     id: "guide-generations",
     sectionId: "editing-swipes",
     labelKey: "settings.controls.guideGenerations.label",
