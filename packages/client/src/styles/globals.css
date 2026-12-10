@@ -7987,13 +7987,32 @@ strong {
     order: 1;
   }
 
-  /* Docked chat buttons (TopBarDock): World State's pill centred in the room after Home, Chat Settings
-     against the menu button. */
+  /* Docked chat buttons (TopBarDock). World State's pill: on the smallest phones it takes the room between
+     Home and Chat Settings, so a long temperature keeps a few words. */
   [data-component="TopBar.Dock.center"] {
     order: 1;
     flex: 1 1 0;
     min-width: 0;
     padding-inline: 0.25rem;
+  }
+
+  /* From 360px it sits in the bar's true middle instead. The slot spans the bar minus the widest side's
+     buttons on both sides (the compact header's 44px logo and Professor, or Chat Settings and the menu),
+     so the pill centres on the screen and never runs under them. Below 360px that would leave the
+     temperature no room at all. */
+  @media (min-width: 360px) {
+    [data-component="TopBar.Dock.center"] {
+      position: absolute;
+      inset-block: 0;
+      inset-inline: max(6rem, 100px);
+      justify-content: center;
+      padding-inline: 0;
+      pointer-events: none;
+    }
+
+    [data-component="TopBar.Dock.center"] > * {
+      pointer-events: auto;
+    }
   }
 
   [data-component="TopBar.Dock.actions"] {

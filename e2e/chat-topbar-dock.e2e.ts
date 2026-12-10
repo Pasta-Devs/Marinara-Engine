@@ -196,3 +196,82 @@ test("phones dock Chat Settings and World State in the top bar; desktop keeps th
     await chat.remove();
   }
 });
+
+test("the docked World State pill fits a phone bar with every field filled", async ({ page, request }, testInfo) => {
+  test.skip(!testInfo.project.name.includes("mobile"), "the top bar dock is phone-only");
+  test.setTimeout(150_000);
+  const chat = await createRoleplayChat(request);
+  try {
+    // The longest values a tracker realistically writes, so the temperature has to truncate.
+    const state = await request.patch(`/api/chats/${chat.id}/game-state`, {
+      data: {
+        manual: true,
+        location: "The abandoned lighthouse at the far end of the northern cliffs",
+        date: "15th of Frostmoon, Year 1247",
+        time: "23:47",
+        weather: "Thunderstorm with heavy rain",
+        temperature: "Bitterly cold, frost forming on every surface",
+      },
+    });
+    expect(state.ok()).toBeTruthy();
+    await openChat(page, chat.id, true);
+    const topBar = page.locator('header[data-component="TopBar"]');
+    const pill = topBar.locator('[data-topbar-dock="world-state"]');
+    const settings = topBar.locator('[data-topbar-dock="chat-settings"]');
+    await expect(pill).toBeVisible();
+    await expect(pill).toHaveAttribute("data-banner", "true");
+
+    const setLayout = (compact: boolean, mirrored: boolean) =>
+      page.evaluate(
+        async ({ compact, mirrored }) => {
+          const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+          useUIStore.getState().setCompactAppHeader(compact);
+          useUIStore.getState().setSidebarSide(mirrored ? "left" : "right");
+        },
+        { compact, mirrored },
+      );
+    for (const width of [390, 320]) {
+      await page.setViewportSize({ width, height: 844 });
+      for (const [name, compact, mirrored] of [
+        ["plain", false, false],
+        ["compact", true, false],
+        ["mirrored", false, true],
+        ["mirrored-compact", true, true],
+      ] as const) {
+        await setLayout(compact, mirrored);
+        if (mirrored) await expect(topBar).toHaveAttribute("data-sidebar-side", "left");
+        else await expect(topBar).not.toHaveAttribute("data-sidebar-side", "left");
+        // The pill stays inside the bar and clear of every other bar button.
+        await expect
+          .poll(async () => {
+            const bar = (await topBar.boundingBox())!;
+            const box = (await pill.boundingBox())!;
+            const others = await topBar
+              .locator(".mari-topbar-action, [data-topbar-dock='chat-settings']")
+              .filter({ visible: true })
+              .evaluateAll((elements) => elements.map((element) => element.getBoundingClientRect().toJSON()));
+            const inside = box.x >= bar.x && box.x + box.width <= bar.x + bar.width;
+            const clear = others.every(
+              (other: DOMRect) => box.x + box.width <= other.x + 1 || box.x >= other.x + other.width - 1,
+            );
+            return inside && clear;
+          })
+          .toBe(true);
+        await expect(settings).toBeVisible();
+        const bar = (await topBar.boundingBox())!;
+        // From 360px the pill sits in the bar's middle; narrower phones give it the room beside Home instead.
+        if (width >= 360) {
+          const box = (await pill.boundingBox())!;
+          expect(Math.abs(box.x + box.width / 2 - (bar.x + bar.width / 2))).toBeLessThanOrEqual(2);
+        }
+        await page.screenshot({
+          path: testInfo.outputPath(`worst-${width}-${name}.png`),
+          clip: { x: bar.x, y: bar.y, width: bar.width, height: bar.height },
+        });
+      }
+    }
+    await setLayout(false, false);
+  } finally {
+    await chat.remove();
+  }
+});
