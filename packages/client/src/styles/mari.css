@@ -2691,9 +2691,10 @@ html[data-marinara-effects-paused="true"] .mari-pull-overlay[data-mari-edge] .ma
       border-radius: 0.625rem;
     }
 
+    /* 11-12 px, not 9.5: a label under an icon still has to be read at arm's length (QC panel 7, p9-17). */
     .mari-window-header__label {
       display: block;
-      font-size: 0.5625rem;
+      font-size: 0.6875rem;
       font-weight: 600;
       line-height: 1;
       white-space: nowrap;

@@ -303,8 +303,9 @@ export function ProfessorMariContextControl({
         className={cn(
           // Same pill as the Chats / Skills / Memories buttons beside it.
           "mari-workspace-destination mari-chrome-control mari-chrome-control--compact",
-          "mari-chrome-accent-text-muted mari-accent-animated hover:text-[var(--marinara-chat-chrome-button-text-hover)]",
-          context && "text-[var(--primary)]",
+          // The same accent text as Chats, Skills and Memories beside it, with or without context: grey read as off
+          // (QC panel 7, p9-17).
+          "mari-accent-animated hover:text-[var(--marinara-chat-chrome-button-text-hover)]",
           triggerClassName,
         )}
         title={
@@ -315,7 +316,16 @@ export function ProfessorMariContextControl({
               })
             : t("ui.chat.homeprofessormarichat.awareOfOpen")
         }
-        aria-label={t("ui.chat.homeprofessormarichat.awareOfOpen")}
+        // The name starts with the word on the button ("Context"), so voice control finds it by what it shows
+        // (QC panel 7, p9-17).
+        aria-label={
+          iconOnly && iconLabel
+            ? t("ui.chat.quickreplymenu.value1Value2", {
+                value1: iconLabel,
+                value2: t("ui.chat.homeprofessormarichat.awareOfOpen"),
+              })
+            : t("ui.chat.homeprofessormarichat.awareOfOpen")
+        }
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
