@@ -3673,8 +3673,9 @@ export function AgentEditor() {
             </FieldGroup>
           )}
 
-          {/* ── Persona fields (Persona Stats only, #10479): the Character fields group for the persona ── */}
-          {(agentDetailId === "persona-stats" || dbConfig?.type === "persona-stats") && (
+          {/* ── Persona fields (#10479): the Character fields group for the persona. Every agent whose prompt the
+              field cut applies to gets the switches, custom agents with the Persona Stats result included. ── */}
+          {isWardrobePersonaAgent && (
             <FieldGroup
               label={localizeUi("ui.agents.agenteditor.personaFields")}
               icon={<ListChecks size="0.875rem" className="text-[var(--primary)]" />}
