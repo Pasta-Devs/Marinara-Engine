@@ -98,6 +98,31 @@ export function getAvatarCropStyle(crop?: AvatarCrop | null): CSSProperties {
   };
 }
 
+/** Fits a current-format crop to a frame that isn't square. The crop is a square of the source in
+ *  pixels, so getAvatarCropStyle stretches it in any other frame. This grows it to the frame's
+ *  `aspect` (width / height): a tall frame keeps the crop's width and top and shows more below it, so
+ *  a frame cut off at the bottom still starts with the crop; a wide one keeps its height and shows more
+ *  on both sides. The result stays inside the source; when the source is too small for that, it is
+ *  the largest region of that shape centered on the crop. Legacy crops and no crop are returned as
+ *  they are. */
+export function fitAvatarCropToAspect(crop: AvatarCrop | null | undefined, aspect: number): AvatarCrop | null {
+  if (!crop || isLegacyAvatarCrop(crop) || !(aspect > 0)) return crop ?? null;
+  const { srcX, srcY, srcWidth, srcHeight } = crop;
+  if (srcWidth <= 0 || srcHeight <= 0) return crop;
+  let width = srcWidth * Math.max(aspect, 1);
+  let height = srcHeight / Math.min(aspect, 1);
+  const shrink = Math.max(width, height, 1);
+  width /= shrink;
+  height /= shrink;
+  const clamp = (start: number, size: number) => Math.min(Math.max(start, 0), 1 - size);
+  return {
+    srcX: clamp(srcX + (srcWidth - width) / 2, width),
+    srcY: clamp(srcY + Math.max(0, (srcHeight - height) / 2), height),
+    srcWidth: width,
+    srcHeight: height,
+  };
+}
+
 /** Inline style for the name-color border over one merged Narrator avatar. The border is its own
  *  overlay because a crop may transform or pan the `<img>`, and it outlines whatever box it is
  *  given, following that box's corner radius. With a `share`, the box is the whole frame and only
