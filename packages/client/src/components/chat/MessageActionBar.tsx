@@ -108,13 +108,15 @@ function MessageMoreActions({
   const nameOf = (id: string) => t(`chat.message.actions.names.${id}`);
   const move = (id: string, to: number) => setPins(mode, reorderMessageActionPins(pins, shown, id, to));
   // A pin or a keyboard move re-renders the row (between sections, or to a new place), which can drop focus; put it
-  // back on the same control of that action.
+  // back on the same control of that action, scrolled into view inside the panel (an unpin can land below its fold).
   const refocus = (id: string, control: "grip" | "pin") =>
-    requestAnimationFrame(() =>
-      listRef.current
-        ?.querySelector<HTMLElement>(`[data-message-action-id="${id}"] [data-message-action-${control}]`)
-        ?.focus({ preventScroll: true }),
-    );
+    requestAnimationFrame(() => {
+      const target = listRef.current?.querySelector<HTMLElement>(
+        `[data-message-action-id="${id}"] [data-message-action-${control}]`,
+      );
+      target?.scrollIntoView({ block: "nearest" });
+      target?.focus({ preventScroll: true });
+    });
   // Opening More moves focus to its first action, as the other message popups do (useMessageActionMenu), so the
   // keyboard reaches the portaled panel next.
   useEffect(() => {
