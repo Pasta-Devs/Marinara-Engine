@@ -25,6 +25,7 @@ import { api } from "../lib/api-client";
 import { translate } from "../localization/i18n";
 import { normalizeConversationTimeZone } from "../lib/conversation-time-zone";
 import { normalizeApprovedRemoteImageUrls } from "../lib/remote-images";
+import { normalizeMessageActionPins } from "../lib/message-action-pins";
 import { foldAppBackgroundColor, normalizeUiStyleOverrides, normalizeUiStylePresets } from "../lib/ui-style-overrides";
 import { normalizeChatWidgetFont } from "../lib/font-family";
 import {
@@ -114,6 +115,9 @@ export function omitLocalOnlySettings(settings: ParsedSettings): ParsedSettings 
   }
   if ("uiStylePresets" in sanitized) {
     sanitized.uiStylePresets = normalizeUiStylePresets(sanitized.uiStylePresets);
+  }
+  if ("messageActionPins" in sanitized) {
+    sanitized.messageActionPins = normalizeMessageActionPins(sanitized.messageActionPins);
   }
   if ("chatSettingsQuickAccess" in sanitized) {
     const pinned = sanitized.chatSettingsQuickAccess;
