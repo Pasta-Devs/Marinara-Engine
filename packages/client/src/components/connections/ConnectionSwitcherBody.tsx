@@ -29,6 +29,7 @@ import {
   Dices,
   GripVertical,
   House,
+  MoreHorizontal,
   Plus,
   RefreshCw,
   Search,
@@ -98,7 +99,10 @@ import { PanelVirtualList } from "../panels/PanelVirtualList";
 import { sortPanelFolders } from "../../lib/panel-sort";
 import { folderIndentStyle, folderPathLabel, folderTree, folderTreeRows } from "../../lib/folder-tree";
 import type { ConnectionModelRow } from "../../lib/connection-groups";
-import { modelRoleLabels } from "./ModelRow";
+import { menuAt, modelRoleLabels, type MenuAt } from "./ModelRow";
+import { useConnectionViewItems } from "../../hooks/use-connection-view-items";
+import { ContextMenu } from "../ui/ContextMenu";
+import type { MenuItem } from "../ui/Popover";
 import { ListFrame, ListHeading, ListStatus } from "./ListFrame";
 import { SearchInput } from "../ui/SearchInput";
 import { DraftNumberInput } from "../ui/DraftNumberInput";
@@ -258,6 +262,17 @@ const SHUFFLE_WEIGHT_BOX_CLASS =
 
 export const ROW_CLASS =
   "relative flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs outline-none transition-colors hover:bg-foreground/10 focus-visible:bg-foreground/10 focus-visible:ring-1 focus-visible:ring-foreground/25 disabled:cursor-wait max-md:min-h-11 [@media(pointer:coarse)]:min-h-11";
+
+/** The current model's row: the connection screens' selection tint and a semibold name, beside the accent bar. */
+// The hover background is repeated so a pointer over the row does not swap the tint for the grey hover.
+const CURRENT_ROW =
+  "bg-[var(--mari-connection-tint)] hover:bg-[var(--mari-connection-tint)] [&_[data-model-title]]:font-semibold";
+
+/** The footer's buttons: an icon and a short label each, sharing the row; a pressed one wears the selection tint. */
+const FOOTER_BUTTON =
+  "flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg px-2 text-xs max-sm:text-[13px] text-foreground/60 outline-none transition-colors hover:bg-foreground/10 hover:text-foreground focus-visible:ring-1 focus-visible:ring-foreground/25 disabled:cursor-wait";
+const FOOTER_BUTTON_ON =
+  "bg-[var(--mari-connection-tint)] text-[var(--mari-connection-ink)] hover:text-[var(--mari-connection-ink)]";
 
 /** The accent bar at the left edge of the selected pane and the current model. */
 const ACCENT_BAR =
@@ -1398,7 +1413,7 @@ export function ConnectionSwitcherBody({
           }),
           className: cn(
             "rounded-lg",
-            now ? "bg-transparent pe-0" : isCurrent && ACCENT_BAR,
+            now ? "bg-transparent pe-0" : isCurrent && cn(ACCENT_BAR, CURRENT_ROW),
             draggingKey === entry.key && "opacity-40",
           ),
         }}
@@ -1450,9 +1465,12 @@ export function ConnectionSwitcherBody({
           </span>
         }
         title={entry.title}
+        // The Now row's name may take two lines: many names differ only at their end ("… thinking low / max").
+        wrapTitle={now}
         routeId={routeId}
-        // The Now strip folds its heading into line 2 to stay one compact row.
-        subtitle={now ? [nowLabel, entry.subtitle].filter(Boolean).join(" · ") : entry.subtitle}
+        // The Now row keeps its job pills (Main, Agents) like the list rows; the name wraps beside them. Whether the
+        // host follows its default shows on the footer's pressed button.
+        subtitle={entry.subtitle}
         roles={roleLabels}
         status={
           rowStateOf
@@ -1464,14 +1482,13 @@ export function ConnectionSwitcherBody({
                 : null
         }
         customized={custom}
-        facts={facts}
+        // The Now row leaves the cost badge to the lists, where the model was picked.
+        facts={now && facts ? { ...facts, cost: undefined, pricing: undefined } : facts}
         showPaid={catalog?.showPaid}
         current={isCurrent}
         dim={!!unavailable}
         trailing={
-          isCurrent && !now ? (
-            <Check size="0.875rem" className="shrink-0 text-[var(--marinara-chat-chrome-accent)]" />
-          ) : isKnown ? (
+          isKnown ? (
             <Check size="0.75rem" aria-label={knownGood!.label} className="shrink-0 text-foreground/35" />
           ) : null
         }
@@ -1563,6 +1580,7 @@ export function ConnectionSwitcherBody({
       {extra.active && <Check size="0.75rem" className="shrink-0 text-[var(--marinara-chat-chrome-accent)]" />}
     </button>
   ));
+  // With no models there are no panes: Add account stays in sight under the empty message.
   const addRow = onAdd && (
     <div className="shrink-0 border-t border-foreground/10 px-1 py-1">
       <button type="button" data-switcher-add onClick={onAdd} className={ROW_CLASS}>
@@ -1571,6 +1589,33 @@ export function ConnectionSwitcherBody({
       </button>
     </div>
   );
+
+  // The footer, near the thumb: the way back to the default and Shuffle (each pressed while on), and ⋯ with Add
+  // account and the Connections panel's view settings (the same settings, so both menus agree). Unlike the Now strip
+  // it stays while a pane is open on a narrow host.
+  const viewItems = useConnectionViewItems();
+  const [moreAt, setMoreAt] = useState<(MenuAt & { list: boolean }) | null>(null);
+  const accountsRef = useRef<HTMLDivElement | null>(null);
+  // Group by only changes the list of accounts, so it is offered while that list is on screen (a narrow host hides
+  // it behind an open pane, where Group by would change nothing you can see).
+  const moreItems: MenuItem[] = [
+    ...(onAdd
+      ? [{ label: t("connections.switcher.addProvider"), icon: <Plus size="0.75rem" />, onSelect: onAdd }]
+      : []),
+    ...(moreAt?.list ? viewItems.groupBy : []),
+    ...viewItems.badges,
+  ];
+  const pickDefault = () => {
+    if (!followDefault) return;
+    // Already following it: the pressed button closes, like a tap on the Now row.
+    if (followDefault.active && !confirmCurrent) return onDone();
+    setBusy(true);
+    void followDefault
+      .onSelect()
+      .then(onDone)
+      .catch((error) => toast.error(t("connections.switcher.pickFailed", { error: errorMessage(error) })))
+      .finally(() => setBusy(false));
+  };
 
   // Shuffle on: the list becomes the pool, as before. With Weighted Shuffle on, each model in the pool also gets
   // a weight box between its name and its checkbox, and its share of the pool. The server skips a pool model that
@@ -1888,6 +1933,7 @@ export function ConnectionSwitcherBody({
 
   const leftPane = (
     <div
+      ref={accountsRef}
       data-switcher-accounts
       className={cn(
         "flex min-h-0 w-full flex-col @xl:w-[15.5rem] @xl:shrink-0 @xl:border-r @xl:border-foreground/10",
@@ -1975,7 +2021,6 @@ export function ConnectionSwitcherBody({
         )}
         {showLocalModel && renderEntry(localEntry, { pane: true })}
       </ListFrame>
-      {addRow}
     </div>
   );
 
@@ -2338,11 +2383,12 @@ export function ConnectionSwitcherBody({
     <section
       data-switcher-section="now"
       aria-label={nowLabel}
+      // It stays while a pane is open on a narrow host too: a model picked outside Starred is still named here. Edit
+      // order is the exception: a narrow host gives the list the room (a drag near its edges scrolls it), and a tap
+      // picks nothing while ordering.
       className={cn(
         "mx-2 mt-1.5 shrink-0 rounded-[0.625rem] bg-foreground/[0.06] px-1 py-0.5",
-        // In Shuffle the pool list has no Back, so the strip with the dice stays the way out; with no models there
-        // are no panes and no Back either, so it keeps the way to the default.
-        drilled && !searching && !shuffle?.active && !nothing && "@max-xl:hidden",
+        editOrder && "@max-xl:hidden",
       )}
     >
       <div className="flex items-center gap-1">
@@ -2363,49 +2409,85 @@ export function ConnectionSwitcherBody({
             </>
           )}
         </div>
-        {followDefault && (!followDefault.active || confirmCurrent) && (
-          <button
-            type="button"
-            data-switcher-default
-            disabled={busy}
-            title={mainLine || followDefault.label || t("connections.switcher.useDefaultNone")}
-            onClick={() => {
-              setBusy(true);
-              void followDefault
-                .onSelect()
-                .then(onDone)
-                .catch((error) => toast.error(t("connections.switcher.pickFailed", { error: errorMessage(error) })))
-                .finally(() => setBusy(false));
-            }}
-            className="flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-lg px-2.5 text-[0.6875rem] max-sm:text-[13px] text-foreground/55 outline-none transition-colors hover:bg-foreground/10 hover:text-foreground focus-visible:ring-1 focus-visible:ring-foreground/25 disabled:cursor-wait @max-xl:w-11 @max-xl:px-0"
-          >
-            <House size="0.8125rem" className="shrink-0" aria-hidden />
-            <span className="@max-xl:sr-only">{followDefault.label ?? t("connections.switcher.useDefaultNone")}</span>
-          </button>
-        )}
-        {shuffle?.onToggle && (
-          <button
-            type="button"
-            data-switcher-shuffle
-            aria-pressed={shuffle.active}
-            aria-label={t("connections.switcher.shuffle")}
-            title={t(
-              shuffle.active
-                ? "ui.chat.quickconnectionswitcher.randomPoolActiveClickToDisable"
-                : "ui.chat.quickconnectionswitcher.useRandomConnectionFromPool",
-            )}
-            onClick={shuffle.onToggle}
-            className={cn(
-              "flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-foreground/55 outline-none transition-colors hover:bg-foreground/10 hover:text-foreground focus-visible:ring-1 focus-visible:ring-foreground/25",
-              shuffle.active && "text-[var(--marinara-chat-chrome-accent)]",
-            )}
-          >
-            <Dices size="1rem" aria-hidden />
-          </button>
-        )}
       </div>
       {listHeader}
     </section>
+  );
+
+  const actionRow = (
+    <div
+      data-switcher-actions
+      // Like the Now row, it makes room for the list while Edit order is on in a narrow host.
+      className={cn("flex shrink-0 gap-1 border-t border-foreground/10 p-1.5", editOrder && "@max-xl:hidden")}
+    >
+      {followDefault && (
+        <button
+          type="button"
+          data-switcher-default
+          aria-pressed={followDefault.active}
+          disabled={busy}
+          title={mainLine || followDefault.label || t("connections.switcher.useDefaultNone")}
+          onClick={pickDefault}
+          className={cn(FOOTER_BUTTON, followDefault.active && FOOTER_BUTTON_ON)}
+        >
+          <House size="0.875rem" className="shrink-0" aria-hidden />
+          <span className="truncate">{followDefault.label ?? t("connections.switcher.followMain")}</span>
+        </button>
+      )}
+      {shuffle?.onToggle && (
+        <button
+          type="button"
+          data-switcher-shuffle
+          aria-pressed={shuffle.active}
+          title={t(
+            shuffle.active
+              ? "ui.chat.quickconnectionswitcher.randomPoolActiveClickToDisable"
+              : "ui.chat.quickconnectionswitcher.useRandomConnectionFromPool",
+          )}
+          onClick={shuffle.onToggle}
+          className={cn(FOOTER_BUTTON, shuffle.active && FOOTER_BUTTON_ON)}
+        >
+          <Dices size="0.875rem" className="shrink-0" aria-hidden />
+          <span className="truncate">{t("connections.switcher.shuffle")}</span>
+        </button>
+      )}
+      <button
+        type="button"
+        data-switcher-more
+        aria-haspopup="menu"
+        aria-expanded={!!moreAt}
+        // Opens above the button: the footer sits at the bottom of its host.
+        onClick={(event) =>
+          setMoreAt({
+            ...menuAt(event),
+            y: event.currentTarget.getBoundingClientRect().top,
+            list: (accountsRef.current?.getClientRects().length ?? 0) > 0,
+          })
+        }
+        className={FOOTER_BUTTON}
+      >
+        <MoreHorizontal size="0.875rem" className="shrink-0" aria-hidden />
+        <span className="truncate">{t("connections.accounts.header.more")}</span>
+      </button>
+      {moreAt && (
+        // Escape closes the menu only; the switcher's own Escape would step back a pane or close the host.
+        <span onKeyDown={(event) => event.stopPropagation()}>
+          <ContextMenu
+            x={moreAt.x}
+            y={moreAt.y}
+            align="end"
+            side="above"
+            // The switcher can sit inside Prof. Mari's omnibar, which is above the popover layer; one above hers
+            // works on every host, and the menu closes before anything it opens shows.
+            zIndex="calc(var(--mari-layer-omnibar) + 1)"
+            catchOutside
+            items={moreItems}
+            autoFocus={moreAt.keyboard}
+            onClose={() => setMoreAt(null)}
+          />
+        </span>
+      )}
+    </div>
   );
 
   return (
@@ -2468,6 +2550,7 @@ export function ConnectionSwitcherBody({
         </div>
       )}
       {listFooter}
+      {actionRow}
     </div>
   );
 }

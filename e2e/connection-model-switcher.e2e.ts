@@ -414,20 +414,21 @@ test("the Connections menu lists, stars, picks, refreshes and types models witho
     await expect(menu.locator(`[data-switcher-pane="${otherAccount}"]`)).toHaveCount(1);
     let picker = await showModels(menu, testInfo, mainAccount);
     await expect(picker).toContainText("All models");
-    // The current model's check follows the app accent like the sibling panels' marks (#9053), not connection blue.
-    // Read in one frame next to the check, because the accent may pulse.
-    const [checkColor, accentColor] = await modelRow(picker, "all", "vendor/alpha")
-      .locator("svg.lucide-check")
-      .evaluate((check) => {
-        const probe = document.createElement("span");
-        probe.style.color = "var(--marinara-chat-chrome-accent)";
-        check.parentElement!.append(probe);
-        const colors = [getComputedStyle(check).color, getComputedStyle(probe).color];
-        probe.remove();
-        return colors;
-      });
-    expect(checkColor).toBe(accentColor);
-    expect(checkColor).not.toBe("rgb(56, 189, 248)");
+    // The current model's mark follows the app accent like the sibling panels' marks (#9053), not connection blue.
+    // Since #10473 the mark is the row's accent bar, not a check. Read in one frame, because the accent may pulse.
+    const currentRow = modelRow(picker, "all", "vendor/alpha");
+    await expect(currentRow.locator("svg.lucide-check")).toHaveCount(0);
+    const [barColor, accentColor] = await currentRow.evaluate((row) => {
+      const box = row.closest(".mari-connection-model")!;
+      const probe = document.createElement("span");
+      probe.style.backgroundColor = "var(--marinara-chat-chrome-accent)";
+      box.append(probe);
+      const colors = [getComputedStyle(box, "::before").backgroundColor, getComputedStyle(probe).backgroundColor];
+      probe.remove();
+      return colors;
+    });
+    expect(barColor).toBe(accentColor);
+    expect(barColor).not.toBe("rgb(56, 189, 248)");
     await expect(modelRow(picker, "all", "vendor/gamma")).toBeVisible();
     await expect(modelRow(picker, "all", "vendor/alpha")).toHaveAttribute("aria-current", "true");
     await expect(picker).not.toContainText("Applies to this chat");
@@ -553,7 +554,13 @@ test("the Connections menu lists, stars, picks, refreshes and types models witho
     }
 
     // A search with one match picks that model, and focus goes back to the menu button.
+    // Enter acts on the highlighted row, and a row under the resting pointer takes the highlight when the list
+    // renders under it; move the pointer off the list, then wait for the new results.
+    await page.mouse.move(1, 1);
     await search.fill("kapp");
+    await expect(
+      modelScreen(page).locator("[data-switcher-results]").getByRole("button", { name: "Kappa", exact: true }),
+    ).toBeVisible();
     await search.press("Enter");
     await menuGone();
     await expect.poll(chatModel).toBe("vendor/kappa");
@@ -652,8 +659,8 @@ test("the Connections menu lists, stars, picks, refreshes and types models witho
     await expect.poll(async () => (await chatState(request, chat.id)).connectionId).toBeNull();
     expect((await chatState(request, chat.id)).override).toBeNull();
     menu = await openMenu(page, testInfo);
-    await expect(menu.locator('[data-switcher-section="now"]')).toContainText("follows Main");
-    await expect(menu.locator("[data-switcher-default]")).toHaveCount(0);
+    // Following Main shows on the footer's pressed button, and the Now row names the model's job.
+    await expect(menu.locator("[data-switcher-default]")).toHaveAttribute("aria-pressed", "true");
     await closeMenu(page);
 
     // Back to the other Connection's own Model for the settings check below (this drops the catalog pick).
@@ -805,7 +812,7 @@ test("reselecting Main keeps the chat following it, and unavailable search picks
     ).toBeTruthy();
     await page.goto("/");
     let menu = await openMenu(page, testInfo);
-    await expect(menu.locator('[data-switcher-section="now"]')).toContainText("follows Main");
+    await expect(menu.locator("[data-switcher-default]")).toHaveAttribute("aria-pressed", "true");
     await menu.locator("[data-switcher-search]").fill("vendor/alpha");
     const current = menu.locator("[data-switcher-results] [data-switcher-entry]").first();
     await expect(current).toHaveAttribute("data-switcher-entry", main.id);
