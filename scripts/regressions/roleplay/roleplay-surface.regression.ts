@@ -138,8 +138,18 @@ assert.match(
 );
 assert.match(
   chatMessageSource,
-  /useCompactRectangleAvatar \|\| !cycleMergedNarratorAvatars[\s\S]{0,180}rectangleSafeCropStyle/u,
-  "Static compact Narrator avatars must not receive positioned crop dimensions that break their flex layout",
+  /const sideBySideAvatarCropStyle = [\s\S]{0,120}crop && !isLegacyAvatarCrop\(crop\) \? \{\} : getAvatarCropStyle\(crop\)/u,
+  "Static Narrator avatars must not receive positioned crop dimensions that break their flex layout",
+);
+assert.match(
+  chatMessageSource,
+  /!cycleMergedNarratorAvatars\s*\?\s*sideBySideAvatarCropStyle\(avatar\.crop\)/u,
+  "Static compact Narrator avatars must use the side-by-side crop style",
+);
+assert.match(
+  chatMessageSource,
+  /cycleMergedNarratorAvatars\s*\?\s*fittedAvatarCropStyle\(avatar\.crop, panelAvatarAspect\)\s*:\s*sideBySideAvatarCropStyle\(avatar\.crop\)/u,
+  "Static Glued Side Panel Narrator avatars must use the side-by-side crop style",
 );
 assert.match(
   chatMessageSource,
