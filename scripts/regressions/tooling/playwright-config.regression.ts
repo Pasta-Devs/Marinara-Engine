@@ -2,9 +2,11 @@
 // projects get their own servers, ports and data folders, and Chromium and WebKit get only their own audio and
 // launch settings.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { resolvePlaywrightPorts } from "../../../e2e/playwright-ports.mjs";
 import playwrightConfig from "../../../playwright.config.js";
 
 const REPOSITORY_ROOT = fileURLToPath(new URL("../../..", import.meta.url));
@@ -41,3 +43,36 @@ assert.match(playwrightServerSource, /startProject\("mobile", mobileClientPort, 
 assert.match(playwrightServerSource, /startProject\("desktop", desktopClientPort, desktopServerPort\)/u);
 assert.match(playwrightServerSource, /resolve\(dataRoot, name\)/u);
 assert.match(playwrightServerSource, /DATA_DIR:\s*dataDir/u);
+
+// The e2e ports: exported wins, then the checkout's .env, then the defaults, so two checkouts side by side can each
+// keep their own in .env and run specs at the same time (#10477).
+const portsDir = mkdtempSync(join(tmpdir(), "playwright-ports-"));
+try {
+  const envFile = join(portsDir, ".env");
+  const defaults = { clientPort: 5178, serverPort: 7971, mobileClientPort: 5179, mobileServerPort: 7972 };
+  assert.deepEqual(resolvePlaywrightPorts({}, join(portsDir, "missing.env")), defaults, "no .env keeps the defaults");
+  writeFileSync(
+    envFile,
+    [
+      "PORT=6975",
+      "PLAYWRIGHT_SERVER_PORT=16975",
+      "PLAYWRIGHT_MOBILE_SERVER_PORT=17975",
+      "PLAYWRIGHT_CLIENT_PORT = 18975",
+      "PLAYWRIGHT_MOBILE_CLIENT_PORT=not-a-port",
+    ].join("\n"),
+  );
+  assert.deepEqual(
+    resolvePlaywrightPorts({}, envFile),
+    { clientPort: 18975, serverPort: 16975, mobileClientPort: 5179, mobileServerPort: 17975 },
+    ".env decides when nothing is exported; an invalid value falls back to its default",
+  );
+  assert.deepEqual(
+    resolvePlaywrightPorts({ PLAYWRIGHT_SERVER_PORT: "26000", PLAYWRIGHT_CLIENT_PORT: "70000" }, envFile),
+    { clientPort: 5178, serverPort: 26000, mobileClientPort: 5179, mobileServerPort: 17975 },
+    "an exported value wins over .env, and an exported out-of-range one falls back to the default",
+  );
+  // MARINARA_ENV_FILE names the .env relative to the repo root, as for `pnpm dev`.
+  assert.equal(resolvePlaywrightPorts({ MARINARA_ENV_FILE: envFile }).serverPort, 16975);
+} finally {
+  rmSync(portsDir, { recursive: true, force: true });
+}
