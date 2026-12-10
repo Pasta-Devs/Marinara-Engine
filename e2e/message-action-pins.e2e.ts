@@ -132,8 +132,12 @@ test("Roleplay: the default bar, pin and reorder from More, and a reload keeps t
     await page.screenshot({ path: test.info().outputPath("more-default.png") });
 
     // Pin Translate: it joins the bar at the end, then Alt+Up moves it before Delete.
+    // More takes focus when it opens, and a pin keeps it once its row moves to the other section.
+    await expect(more.locator("button").first()).toBeFocused();
     await more.getByRole("button", { name: "Keep Translate on the bar" }).click();
-    await expect(more.getByRole("button", { name: "Move Translate to More" })).toHaveAttribute("aria-pressed", "true");
+    const translatePin = more.getByRole("button", { name: "Move Translate to More" });
+    await expect(translatePin).toHaveAttribute("aria-pressed", "true");
+    await expect(translatePin).toBeFocused();
     const grip = more.getByRole("button", { name: "Reorder Translate" });
     await grip.focus();
     await grip.press("Alt+ArrowUp");

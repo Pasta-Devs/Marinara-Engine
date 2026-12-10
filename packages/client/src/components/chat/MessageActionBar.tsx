@@ -9,6 +9,7 @@
 // ──────────────────────────────────────────────
 import {
   Fragment,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -106,6 +107,23 @@ function MessageMoreActions({
   const shown = pinned.map((item) => item.id);
   const nameOf = (id: string) => t(`chat.message.actions.names.${id}`);
   const move = (id: string, to: number) => setPins(mode, reorderMessageActionPins(pins, shown, id, to));
+  // A pin or a keyboard move re-renders the row (between sections, or to a new place), which can drop focus; put it
+  // back on the same control of that action.
+  const refocus = (id: string, control: "grip" | "pin") =>
+    requestAnimationFrame(() =>
+      listRef.current
+        ?.querySelector<HTMLElement>(`[data-message-action-id="${id}"] [data-message-action-${control}]`)
+        ?.focus({ preventScroll: true }),
+    );
+  // Opening More moves focus to its first action, as the other message popups do (useMessageActionMenu), so the
+  // keyboard reaches the portaled panel next.
+  useEffect(() => {
+    if (!open) return;
+    const frame = requestAnimationFrame(() =>
+      listRef.current?.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus({ preventScroll: true }),
+    );
+    return () => cancelAnimationFrame(frame);
+  }, [open]);
 
   const { startTouchDrag, startMouseDrag } = useTouchFolderDrag({
     onActivate: setDraggingId,
@@ -160,12 +178,7 @@ function MessageMoreActions({
               event.preventDefault();
               event.stopPropagation();
               move(item.id, event.key === "ArrowUp" ? at - 1 : at + 2);
-              // React moves the keyed row, which can drop focus; put it back on this grip.
-              requestAnimationFrame(() =>
-                listRef.current
-                  ?.querySelector<HTMLElement>(`[data-message-action-id="${item.id}"] [data-message-action-grip]`)
-                  ?.focus({ preventScroll: true }),
-              );
+              refocus(item.id, "grip");
             }}
           >
             <GripVertical size="0.875rem" aria-hidden="true" />
@@ -176,7 +189,11 @@ function MessageMoreActions({
           aria-pressed={isPinned}
           aria-label={t(isPinned ? "chat.message.actions.unpin" : "chat.message.actions.pin", { name })}
           title={t(isPinned ? "chat.message.actions.unpin" : "chat.message.actions.pin", { name })}
-          onClick={() => setPins(mode, toggleMessageActionPin(pins, item.id))}
+          data-message-action-pin
+          onClick={() => {
+            setPins(mode, toggleMessageActionPin(pins, item.id));
+            refocus(item.id, "pin");
+          }}
           className={cn(ROW_TOOL_CLASS, isPinned && "text-[var(--marinara-chat-chrome-button-text-active)]")}
         >
           <Pin size="0.875rem" aria-hidden="true" className={isPinned ? "fill-current" : undefined} />
