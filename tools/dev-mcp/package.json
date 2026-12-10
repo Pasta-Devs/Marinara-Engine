@@ -23,6 +23,7 @@
   },
   "overrides": {
     "body-parser": "2.4.0",
+    "cross-spawn": "7.1.2",
     "hono": "4.13.16"
   }
 }
