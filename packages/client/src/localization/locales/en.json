@@ -18671,7 +18671,7 @@
   "ui.personas.personastatstab.add": "Add",
   "ui.personas.personastatstab.attributes": "Attributes",
   "ui.personas.personastatstab.attributesAreInjectedIntoThePromptAndTrackedVia": "The AI sees these attributes, and Persona Stats keeps them up to date.",
-  "ui.personas.personastatstab.defineYourPersonaSRpgStatsStrDexEtc": "Define your persona's Roleplay Stats (STR, DEX, etc.) and HP — just like character cards. Tracked via Persona Stats in the game state.",
+  "ui.personas.personastatstab.defineYourPersonaSRpgStatsStrDexEtc": "Define your persona's Roleplay Stats (STR, DEX, etc.) and HP — just like character cards. With RPG pools switched on in Persona Stats, each chat tracks HP and the other pools from these starting values; attributes stay as set here.",
   "ui.personas.personastatstab.enablePersonaStats": "Enable Persona Stats",
   "ui.personas.personastatstab.enableRpgAttributes": "Enable Roleplay Stats",
   "ui.personas.personastatstab.max": "max:",
