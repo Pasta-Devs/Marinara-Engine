@@ -181,9 +181,9 @@ const cases: RegressionCase[] = [
       const rows = [
         { characterId: "mira", name: "Mira Vale", stats: [{ name: "HP", value: 35, max: 100 }] },
         { characterId: "other", name: "Lin" },
-        { characterId: "guard-a", name: "Guard", stats: [] },
+        { characterId: "guard-a", name: "Guard", stats: [{ name: "HP", value: 35, max: 100 }] },
         { characterId: "guard-b", name: "Guard" },
-        { name: "No ID", stats: [] },
+        { name: "No ID", stats: [{ name: "HP", value: 35, max: 100 }] },
         null,
       ];
       for (const presentCharacters of [rows, JSON.stringify(rows)]) {
@@ -204,6 +204,9 @@ const cases: RegressionCase[] = [
         { presentCharacters: "bad JSON" },
         { presentCharacters: "{}" },
         { presentCharacters: [{ name: "Mira", stats: null }] },
+        // An empty or nameless list sends the narrator nothing, so the card keeps its values.
+        { presentCharacters: [{ name: "Mira", stats: [] }] },
+        { presentCharacters: [{ name: "Mira", stats: [{ value: 3 }] }] },
       ]) {
         assert.equal(liveTrackedCharacterPoolKeys(snapshot).size, 0);
       }
@@ -225,7 +228,7 @@ const cases: RegressionCase[] = [
           { id: "lin", name: "Lin", description: "", rpgStats },
         ],
         liveCharacterPoolKeys: liveTrackedCharacterPoolKeys({
-          presentCharacters: [{ characterId: "mira", name: "Mira", stats: [] }],
+          presentCharacters: [{ characterId: "mira", name: "Mira", stats: [{ name: "HP", value: 35, max: 100 }] }],
         }),
       });
       const characterSections = new Set(["characters"] as const);

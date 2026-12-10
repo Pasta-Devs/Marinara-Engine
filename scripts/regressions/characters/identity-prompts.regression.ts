@@ -103,6 +103,8 @@ const cases: RegressionCase[] = [
           {},
           { presentCharacters: [] },
           { presentCharacters: [{ characterId: "mira", name: "Mira" }] },
+          { presentCharacters: [{ characterId: "mira", name: "Mira", stats: [] }] },
+          { presentCharacters: [{ characterId: "mira", name: "Mira", stats: [{ value: 3 }] }] },
         ]) {
           assert.equal(await render(liveTrackedCharacterPoolKeys(control)), legacy);
         }

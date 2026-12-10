@@ -4,7 +4,12 @@
 import { readPeekPromptParts, type PeekPromptPart } from "../services/prompt/peek-injected-parts.js";
 import type { FastifyInstance, FastifyReply } from "fastify";
 import { z } from "zod";
-import { activeWardrobeOutfitText, parseLorebookWriterOrder, partialInput } from "@marinara-engine/shared";
+import {
+  activeWardrobeOutfitText,
+  parseLorebookWriterOrder,
+  partialInput,
+  personaStatBarSchema,
+} from "@marinara-engine/shared";
 import { chatResourceRequestOptions } from "./chat-request-validation.js";
 import { logger } from "../lib/logger.js";
 import { sleep } from "../utils/sleep.js";
@@ -291,6 +296,9 @@ import {
 } from "../services/conversation/autonomous-candidates.js";
 import { notFound } from "../utils/not-found.js";
 import { isRecord } from "../utils/large-json.js";
+
+/** Bar and pool rows a manual tracker edit may store (#10479); a row the HUD just added may lack its color. */
+const manualPersonaStatRowsSchema = z.array(personaStatBarSchema.partial({ color: true })).nullable();
 
 type TrackerWrapFormat = "xml" | "markdown" | "none";
 type EntryStateOverrides = Record<string, { ephemeral?: number | null; enabled?: boolean }>;
@@ -3794,8 +3802,13 @@ export async function chatsRoutes(app: FastifyInstance) {
       }
       fields.playerStats = normalizeInventoryTrackerPlayerStats(body.playerStats);
     }
-    if (body.personaStats !== undefined) fields.personaStats = body.personaStats as any[];
-    if (body.personaPools !== undefined) fields.personaPools = body.personaPools as any[];
+    // The HUD reads every bar and pool row's name and numbers, so a malformed row would break it on each load.
+    for (const key of ["personaStats", "personaPools"] as const) {
+      if (body[key] === undefined) continue;
+      const rows = manualPersonaStatRowsSchema.safeParse(body[key]);
+      if (!rows.success) return reply.status(400).send({ error: `${key} must be a list of stat rows or null` });
+      fields[key] = rows.data as any[];
+    }
     if (body.fieldLocks !== undefined) fields.fieldLocks = normalizeTrackerFieldLocks(body.fieldLocks);
     if (body.hiddenTrackerFields !== undefined)
       fields.hiddenTrackerFields = normalizeTrackerHiddenFields(body.hiddenTrackerFields);

@@ -680,6 +680,32 @@ try {
     assert.deepEqual(seeded.hiddenTrackerFields, { [personaPoolTrackerLockKey(renamed, "max", 0)]: true });
   }
 
+  // ── #10479: first-reply regeneration starts persona custom fields from the configured names, never [].
+  {
+    const feared = { name: "Reputation", value: "Feared" };
+    const replaced = { playerStats: { personaCustomFields: [feared] } };
+    const customFieldsOf = (row: Record<string, unknown> | null) =>
+      parseGameStateRow(row ?? {}).playerStats?.personaCustomFields;
+    assert.deepEqual(customFieldsOf(regeneratedSwipeTrackerBase(null, replaced, null, null, ["Reputation"])), [
+      { name: "Reputation", value: "" },
+    ]);
+    const lockedRow = regeneratedSwipeTrackerBase(
+      null,
+      { ...replaced, fieldLocks: { [personaCustomFieldTrackerLockKey(feared, "value", 0)]: true } },
+      null,
+      null,
+      ["Reputation"],
+    );
+    assert.deepEqual(customFieldsOf(lockedRow), [feared], "a locked value still comes over");
+    assert.deepEqual(
+      customFieldsOf(
+        regeneratedSwipeTrackerBase({ playerStats: { personaCustomFields: [] } }, replaced, null, null, ["Reputation"]),
+      ),
+      [],
+      "a chat that removed every field keeps that",
+    );
+  }
+
   // ── #10445: first-reply regeneration initializes bars without resurrecting HUD deletions.
   {
     const energy = { name: "Energy", value: 100, max: 100, color: "#22c55e" };

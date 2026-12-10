@@ -472,9 +472,10 @@ function buildPersonaCustomFieldsUpdate(
   if (!Array.isArray(rows)) return undefined;
   const updates = new Map<string, string>();
   const seen = new Set<string>();
+  // An envelope is told apart by its array members, so a field named "updates" or "removed" still updates.
   const entries = !isPlainRecord(input)
     ? []
-    : "updates" in input || "removed" in input
+    : Array.isArray(input.updates) || Array.isArray(input.removed)
       ? Array.isArray(input.updates)
         ? input.updates
         : []
@@ -2885,6 +2886,7 @@ export function regeneratedSwipeTrackerBase(
   replaced: Record<string, unknown> | null,
   configuredPersonaBars: readonly CharacterStat[] | null = null,
   configuredPersonaPools: readonly CharacterStat[] | null = null,
+  configuredPersonaCustomFields: readonly string[] | null = null,
 ): Record<string, unknown> | null {
   if (!replaced) return base;
   const start = parseGameStateRow(base ?? {});
@@ -2895,11 +2897,16 @@ export function regeneratedSwipeTrackerBase(
     start.personaPools ?? (configuredPersonaPools ? resolvePersonaStatBars(null, configuredPersonaPools) : null);
   const locks = normalizeTrackerFieldLocksForState(replacedState.fieldLocks, replacedState);
   // A list or status the start row lacks starts empty, so the replaced swipe's locked rows still come over.
-  const emptyLists = Object.fromEntries(
+  const emptyLists: Record<string, unknown[]> = Object.fromEntries(
     Object.entries(replacedState.playerStats ?? {}).flatMap(([key, value]) =>
       Array.isArray(value) ? [[key, []]] : [],
     ),
   );
+  // Persona custom fields the start row lacks begin from the configured names, as a chat does on its first reply,
+  // so the regenerated swipe never stores [] (a chat that removed every field) for a list it never had.
+  if (start.playerStats?.personaCustomFields == null && configuredPersonaCustomFields?.length) {
+    emptyLists.personaCustomFields = configuredPersonaCustomFields.map((name) => ({ name, value: "" }));
+  }
   const personaStatSources: Array<number | undefined> = [];
   const personaPoolSources: Array<number | undefined> = [];
   const values = applyTrackerFieldLocksToGameStatePatch(

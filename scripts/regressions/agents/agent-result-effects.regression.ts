@@ -694,6 +694,34 @@ try {
       },
     },
     {
+      name: "persona custom fields named updates or removed still update from a plain map",
+      run: async () => {
+        const tracker = await trackerChat();
+        const { deps } = fakeDeps(
+          {},
+          {
+            chatId: tracker.chatId,
+            agentSettings: {
+              personaFieldsOn: ["customFields"],
+              personaCustomFields: ["updates", "removed", "Reputation"],
+            },
+          },
+        );
+        await applyAgentResultEffect(
+          result({
+            type: "persona_stats_update",
+            data: { customFields: { updates: "No news", removed: "Nothing", Reputation: "Trusted" } },
+          }),
+          deps,
+        );
+        assert.deepEqual(playerStatsOf(await tracker.snapshot()).personaCustomFields, [
+          { name: "updates", value: "No news" },
+          { name: "removed", value: "Nothing" },
+          { name: "Reputation", value: "Trusted" },
+        ]);
+      },
+    },
+    {
       name: "persona custom fields respect chat-owned lists, locks and rejected values",
       run: async () => {
         for (const saved of [[], [{ name: "Reputation", value: "kept" }], [{ name: "Life  Goal", value: "kept" }]]) {

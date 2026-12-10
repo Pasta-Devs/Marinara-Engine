@@ -22,6 +22,7 @@ import {
   type AgentContext,
   type AgentTrackerDataSection,
   type CharacterTrackerField,
+  isNamedTrackerRow,
   type PersonaStatsFieldSettings,
   type PresentCharacter,
   type TrackerHiddenFields,
@@ -398,15 +399,18 @@ export function liveTrackedCharacterPoolKeys(snapshot: unknown): Set<string> {
   if (!Array.isArray(characters)) return keys;
   const rows = characters.filter(isRecord);
   const findCharacter = buildTrackerCharacterLookup(rows);
+  // An empty or nameless stats list sends the narrator nothing, so the card keeps its values.
+  const hasLiveStats = (row: Record<string, unknown> | null | undefined) =>
+    Array.isArray(row?.stats) && row.stats.some(isNamedTrackerRow);
   for (const row of rows) {
     const id = trackerCharacterIdKey(row);
     // Remember exact IDs even without stats: a name fallback must not override an exact match.
     if (id) {
       keys.add(`known-id:${id}`);
-      if (Array.isArray(findCharacter({ characterId: id })?.stats)) keys.add(`id:${id}`);
+      if (hasLiveStats(findCharacter({ characterId: id }))) keys.add(`id:${id}`);
     }
     const name = trackerCharacterNameKey(row);
-    if (name && Array.isArray(findCharacter({ name })?.stats)) keys.add(`name:${name}`);
+    if (name && hasLiveStats(findCharacter({ name }))) keys.add(`name:${name}`);
   }
   return keys;
 }

@@ -6705,6 +6705,9 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
         // user's Tracker Panel edits, also those made while the reply was written. The swipe before lends only
         // its locks and hidden fields, with the values they hold; the rest belongs to the telling it replaces,
         // such as the NPCs that telling brought in (#9697).
+        const personaFieldAgents = resolvedAgents
+          .filter((agent) => resolveAgentResultType(agent) === "persona_stats_update")
+          .map((agent) => resolvePersonaStatsFieldSettings(agent.settings));
         const regeneratedSwipeBase = async (messageId: string, swipeIndex: number) => {
           const replaced =
             input.regenerateMessageId && messageId && swipeIndex > 0
@@ -6721,13 +6724,10 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             projectGameSnapshotLocation(replacedWithEdits, ownerSpatialProjection),
             agentContext.persona?.personaStats?.enabled ? agentContext.persona.personaStats.bars : null,
             // Pools seed only while a Persona Stats agent tracks them, or an untracked chat would own stale card values.
-            resolvedAgents.some(
-              (agent) =>
-                resolveAgentResultType(agent) === "persona_stats_update" &&
-                resolvePersonaStatsFieldSettings(agent.settings).fieldsOn.includes("pools"),
-            )
+            personaFieldAgents.some((settings) => settings.fieldsOn.includes("pools"))
               ? configuredPersonaPools(agentContext.persona?.rpgStats)
               : null,
+            personaFieldAgents.find((settings) => settings.fieldsOn.includes("customFields"))?.customFields ?? null,
           ) as typeof baseGameStateSnapshot;
         };
 
