@@ -138,7 +138,11 @@ import { createMessageTrashStorage, MessageTrashPinnedLimitError } from "../serv
 import { createAppSettingsStorage } from "../services/storage/app-settings.storage.js";
 import { createChatPresetsStorage } from "../services/storage/chat-presets.storage.js";
 import { createCharactersStorage } from "../services/storage/characters.storage.js";
-import { type ChatUserIdentity, personaPromptFields, resolveChatUserIdentity } from "../services/chat-user-identity.js";
+import {
+  personaPromptFields,
+  personaSnapshotFromIdentity,
+  resolveChatUserIdentity,
+} from "../services/chat-user-identity.js";
 import { withAvatarFileLifecycleLock } from "../services/image/avatar-file-lifecycle.js";
 import { isFeatureEnabled } from "../services/features/feature-settings.js";
 import { createConnectionsStorage } from "../services/storage/connections.storage.js";
@@ -676,24 +680,6 @@ async function buildPersonaSnapshotForChat(
   if (!chat) return null;
   const identity = await resolveChatUserIdentity(charactersStore, chat);
   return identity ? personaSnapshotFromIdentity(identity) : null;
-}
-
-function personaSnapshotFromIdentity(identity: ChatUserIdentity) {
-  return {
-    personaId: identity.id,
-    source: identity.source,
-    name: identity.name,
-    description: identity.description,
-    personality: identity.personality,
-    scenario: identity.scenario,
-    backstory: identity.backstory,
-    appearance: identity.appearance,
-    avatarUrl: identity.avatarPath,
-    avatarCrop: identity.avatarCrop ? JSON.stringify(identity.avatarCrop) : null,
-    nameColor: identity.nameColor,
-    dialogueColor: identity.dialogueColor,
-    boxColor: identity.boxColor,
-  };
 }
 
 type ChatIdentityFields = { personaId?: string | null; personaCharacterId?: string | null; mode?: string | null };

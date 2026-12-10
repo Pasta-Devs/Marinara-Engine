@@ -8,6 +8,9 @@
 // - the Gallery's selfie (and /selfie) posts the picture as a message from the character, and its prompt writer reads
 //   the recent conversation with the request last; words in the conversation never make it a group shot, and a
 //   selfie that fails or is only previewed posts nothing;
+// - the persona's selfie (#10507) is drawn from the persona's look, posted as the user's message with who sent it,
+//   saved to the persona's gallery and read back in Peek Prompt as "[Fel sent a selfie: …]"; the persona's own group
+//   selfie has the whole cast in it;
 // - an activated lorebook entry's picture goes only to an image connection that takes references, and never to one
 //   that would start the picture from it.
 import assert from "node:assert/strict";
@@ -29,6 +32,7 @@ const requireServer = createRequire(new URL("../../../packages/server/package.js
 const Fastify = requireServer("fastify") as typeof import("fastify").default;
 const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
 const { galleryRoutes } = await import("../../../packages/server/src/routes/gallery.routes.js");
+const { generateRoutes } = await import("../../../packages/server/src/routes/generate.routes.js");
 const { handleConversationSelfieCommand } =
   await import("../../../packages/server/src/services/generation/conversation-selfie-command-runtime.js");
 const { logger } = await import("../../../packages/server/src/lib/logger.js");
@@ -38,6 +42,8 @@ const { createConnectionsStorage } =
 const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
 const { createCharacterGalleryStorage } =
   await import("../../../packages/server/src/services/storage/character-gallery.storage.js");
+const { createPersonaGalleryStorage } =
+  await import("../../../packages/server/src/services/storage/persona-gallery.storage.js");
 const { characterDataSchema } = await import("../../../packages/shared/dist/index.js");
 const { saveLorebookImage } = await import("../../../packages/server/src/services/lorebook/lorebook-images.js");
 
@@ -96,6 +102,7 @@ const db = await getDB();
 const app = Fastify();
 app.decorate("db", db);
 await app.register(galleryRoutes, { prefix: "/api/gallery" });
+await app.register(generateRoutes, { prefix: "/api/generate" });
 const chats = createChatsStorage(db);
 const characters = createCharactersStorage(db);
 const characterGallery = createCharacterGalleryStorage(db);
@@ -374,6 +381,78 @@ try {
   assert.equal(failed.statusCode, 502, failed.body);
   assert.equal(await messageCount(), countBefore, "a failed selfie posts no message");
   await chats.patchMetadata(conversation.id, { imageGenConnectionId: image.id });
+
+  // The persona's selfie: the persona's look only, the persona's negative tags when alone, posted as the user's
+  // message (which asks for no reply) and saved to the persona's gallery.
+  const noPersona = await app.inject({
+    method: "POST",
+    url: `/api/gallery/${conversation.id}/selfie`,
+    payload: { persona: true },
+  });
+  assert.equal(noPersona.statusCode, 400, "a chat without a persona has nobody to take it of");
+  const fel = await characters.createPersona({
+    persona: {
+      name: "Fel",
+      description: "",
+      appearance: "FEL_LOOK",
+      imageAppearanceEnabled: true,
+      imageNegativeTags: "NEG_FEL",
+    },
+  });
+  assert.ok(fel);
+  const personaChat = await chats.create({
+    name: "Persona selfies",
+    mode: "conversation",
+    characterIds: [aster.id, brin.id],
+    personaId: fel.id,
+    connectionId: text.id,
+  });
+  assert.ok(personaChat);
+  await chats.patchMetadata(personaChat.id, a1111Meta);
+  const personaSelfie = async (context: string) => {
+    writerRequests.length = 0;
+    imagePrompts.length = 0;
+    negativePrompts.length = 0;
+    const response = await app.inject({
+      method: "POST",
+      url: `/api/gallery/${personaChat.id}/selfie`,
+      payload: { persona: true, context },
+    });
+    assert.equal(response.statusCode, 200, response.body);
+    return response.json() as { id: string; messageId: string | null };
+  };
+  const asterSelfies = await galleryCount(aster.id);
+  const own = await personaSelfie("in the rain");
+  assert.match(writerRequests.at(-1) ?? "", /Fel/u, "the writer is told whose selfie it is");
+  assert.match(imagePrompts[0]!, /FEL_LOOK/u);
+  assert.doesNotMatch(imagePrompts[0]!, /ASTER_LOOK|BRIN_LOOK/u, "the persona's selfie shows only the persona");
+  assert.match(negativePrompts[0]!, /NEG_FEL/u, "alone, the persona's negative tags join the negative");
+  assert.ok(own.messageId, "the persona's selfie is posted in the chat");
+  const ownMessage = await chats.getMessage(own.messageId);
+  assert.equal(ownMessage?.role, "user", "as the user's own message");
+  assert.equal(ownMessage?.characterId ?? null, null);
+  const ownExtra = JSON.parse(String(ownMessage?.extra ?? "{}")) as {
+    attachments?: Array<Record<string, unknown>>;
+    personaSnapshot?: Record<string, unknown>;
+  };
+  assert.match(String(ownExtra.attachments?.[0]?.filename), /^selfie_fel_1\./u);
+  assert.equal(ownExtra.attachments?.[0]?.characterName, "Fel");
+  assert.equal(ownExtra.personaSnapshot?.personaId, fel.id, "the message keeps who sent it");
+  assert.equal(ownExtra.personaSnapshot?.name, "Fel");
+  assert.equal((await createPersonaGalleryStorage(db).listByPersonaId(fel.id)).length, 1, "the persona's gallery");
+  assert.equal(await galleryCount(aster.id), asterSelfies, "no character's gallery");
+  await personaSelfie("a group selfie with everyone");
+  assert.match(imagePrompts[0]!, /FEL_LOOK/u);
+  assert.match(imagePrompts[0]!, /ASTER_LOOK[\s\S]*BRIN_LOOK|BRIN_LOOK[\s\S]*ASTER_LOOK/u, "with the whole cast");
+  assert.doesNotMatch(negativePrompts[0]!, /NEG_FEL|NEG_ASTER|NEG_BRIN/u, "a group selfie adds no one's tags");
+  // Peek Prompt shows the next reply reading the selfie in the user's message.
+  const peek = await app.inject({
+    method: "POST",
+    url: "/api/generate/dryRun",
+    payload: { chatId: personaChat.id, returnPrompt: true },
+  });
+  assert.equal(peek.statusCode, 200, peek.body);
+  assert.match(JSON.stringify(peek.json().prompt), /\[Fel sent a selfie: selfie taken by Pat/u);
 
   const model = "gemini-3.1-flash-image";
   const nativeConnection = await connections.create({

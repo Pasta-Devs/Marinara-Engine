@@ -814,6 +814,7 @@ import {
   conversationPromptHistoryContent,
   formatConversationGroupOutputFormat,
   appendSentMediaNotes,
+  appendSentSelfieNotes,
   isSentVideoAttachment,
   resolvePresetModePrompt,
 } from "./generate/conversation-prompt-formatting.js";
@@ -2818,7 +2819,9 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
         chatMessages
           .filter(
             (message: any) =>
-              message.role === "assistant" && normalizePromptAttachments(message.extra)?.some(isSentSelfieAttachment),
+              // A selfie of the user's persona is the user's message (#10507).
+              (message.role === "assistant" || message.role === "user") &&
+              normalizePromptAttachments(message.extra)?.some(isSentSelfieAttachment),
           )
           .slice(-2)
           .map((message: any) => message.id),
@@ -2846,16 +2849,15 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           signal: generationSignal,
           debugMode: requestDebug,
         });
-        const selfieCaptionedAttachments =
-          m.role === "assistant" && selfieCaptionMessageIds.has(m.id)
-            ? await captionSentSelfies({
-                attachments: attachmentInputs.updatedAttachments ?? attachments,
-                imageCaptioning: imageCaptioningRuntime,
-                readImageDataUrl: readSentSelfieDataUrl,
-                signal: generationSignal,
-                debugMode: requestDebug,
-              })
-            : null;
+        const selfieCaptionedAttachments = selfieCaptionMessageIds.has(m.id)
+          ? await captionSentSelfies({
+              attachments: attachmentInputs.updatedAttachments ?? attachments,
+              imageCaptioning: imageCaptioningRuntime,
+              readImageDataUrl: readSentSelfieDataUrl,
+              signal: generationSignal,
+              debugMode: requestDebug,
+            })
+          : null;
         const updatedAttachments = selfieCaptionedAttachments ?? attachmentInputs.updatedAttachments;
         const captionsPersisted = await persistPromptAttachmentCaptions(
           typeof m.id === "string" ? m.id : null,
@@ -2877,6 +2879,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             updatedAttachments ?? attachments,
             chatMode === "conversation" && attachments?.some(isSentVideoAttachment) ? await getChatSpeakerNames() : [],
           );
+        else if (m.role === "user") content = appendSentSelfieNotes(content, updatedAttachments ?? attachments);
         const hiddenFromAICharacterIds = getMessageHiddenFromAICharacterIds(m);
         const conversationStartForCharacterIds = getMessageConversationStartCharacterIds(m);
 

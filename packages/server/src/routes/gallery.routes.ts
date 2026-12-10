@@ -20,7 +20,8 @@ import {
 } from "@marinara-engine/shared";
 import { createGalleryStorage } from "../services/storage/gallery.storage.js";
 import { listSpriteCatalog } from "../services/sprites/sprite-catalog.js";
-import { resolveChatUserIdentity } from "../services/chat-user-identity.js";
+import { personaSnapshotFromIdentity, resolveChatUserIdentity } from "../services/chat-user-identity.js";
+import { withAvatarFileLifecycleLock } from "../services/image/avatar-file-lifecycle.js";
 import { createChatsStorage } from "../services/storage/chats.storage.js";
 import { createCharactersStorage } from "../services/storage/characters.storage.js";
 import { createCharacterGalleryStorage } from "../services/storage/character-gallery.storage.js";
@@ -77,7 +78,10 @@ import { resolveAgentsDefaultConnectionId } from "../services/generation/agent-r
 import { sidecarModelService } from "../services/sidecar/sidecar-model.service.js";
 import type { ChatMessage } from "../services/llm/base-provider.js";
 import { resolveIllustratorImageConnectionId } from "../services/generation/illustrator-background-generation.js";
-import { handleConversationSelfieCommand } from "../services/generation/conversation-selfie-command-runtime.js";
+import {
+  handleConversationSelfieCommand,
+  type SelfiePersonaSubject,
+} from "../services/generation/conversation-selfie-command-runtime.js";
 import { loadCharacterPromptInfo } from "../services/generation/character-prompt-context.js";
 import { appendImagePromptInstructions } from "../services/generation/image-prompt-instructions.js";
 import { imageConnectionTakesEntryPictures } from "../services/image/writer-reference-pictures.js";
@@ -212,15 +216,21 @@ class GallerySceneVideoRequestError extends Error {
   }
 }
 
-const generateConversationSelfieSchema = z.object({
-  characterId: z.string().min(1),
-  context: z.string().max(2000).optional(),
-  promptOverride: z.string().trim().min(1).max(200_000).optional(),
-  negativePromptOverride: z.string().max(200_000).optional(),
-  previewOnly: z.boolean().optional().default(false),
-  queueImageGenerationRequests: z.boolean().optional().default(true),
-  debugMode: z.boolean().optional().default(false),
-});
+const generateConversationSelfieSchema = z
+  .object({
+    characterId: z.string().min(1).optional(),
+    /** A selfie of the chat's user (its persona, or the character played as the user), posted as their message. */
+    persona: z.boolean().optional().default(false),
+    context: z.string().max(2000).optional(),
+    promptOverride: z.string().trim().min(1).max(200_000).optional(),
+    negativePromptOverride: z.string().max(200_000).optional(),
+    previewOnly: z.boolean().optional().default(false),
+    queueImageGenerationRequests: z.boolean().optional().default(true),
+    debugMode: z.boolean().optional().default(false),
+  })
+  .refine((input) => input.persona !== Boolean(input.characterId), {
+    message: "Choose a character or the persona for the selfie.",
+  });
 
 const generateConversationVideoSchema = z.object({
   characterId: z.string().min(1),
@@ -1928,7 +1938,11 @@ export async function galleryRoutes(app: FastifyInstance) {
     }
 
     const chatCharacterIds = parseStringArray(chat.characterIds);
-    if (!chatCharacterIds.includes(input.characterId)) {
+    const identity = await resolveChatUserIdentity(characters, chat);
+    if (input.persona && !identity) {
+      return reply.status(400).send({ error: "This conversation has no persona to take a selfie of." });
+    }
+    if (!input.persona && !chatCharacterIds.includes(input.characterId ?? "")) {
       return reply.status(400).send({ error: "Selected character is not in this conversation." });
     }
 
@@ -1946,26 +1960,58 @@ export async function galleryRoutes(app: FastifyInstance) {
       return reply.status(400).send({ error: "Selected selfie connection is not an image generation connection." });
     }
 
+    // A character played as the user is drawn as the character it is; only a persona takes the persona's path.
+    const userSubject = input.persona ? identity : null;
+    const subjectCharacterId = userSubject
+      ? userSubject.source === "character"
+        ? userSubject.id
+        : null
+      : input.characterId!;
     // The same engine as a selfie a character sends in a reply, so both draw alike (picture check, group shots).
     const charInfo = await loadCharacterPromptInfo({
       chars: characters,
-      characterIds: chatCharacterIds,
+      // The user's own group selfie has the user in it too.
+      characterIds:
+        subjectCharacterId && !chatCharacterIds.includes(subjectCharacterId)
+          ? [...chatCharacterIds, subjectCharacterId]
+          : chatCharacterIds,
       chatMode: "conversation",
       chatId,
     });
-    const subject = charInfo.find((character) => character.id === input.characterId);
-    if (!subject) return notFound(reply, "Character not found");
+    const subjectCharacter = subjectCharacterId
+      ? charInfo.find((character) => character.id === subjectCharacterId)
+      : null;
+    if (subjectCharacterId && !subjectCharacter) return notFound(reply, "Character not found");
+    const personaSubject: SelfiePersonaSubject | null =
+      userSubject?.source === "persona"
+        ? {
+            reference: {
+              id: userSubject.id,
+              name: userSubject.name,
+              avatarPath: userSubject.avatarPath,
+              appearance: userSubject.appearance,
+              appearanceOverride: userSubject.imageAppearanceOverride || null,
+              characterSheetImageId: userSubject.characterSheetImageId,
+              useCharacterSheetAsReference: userSubject.useCharacterSheetAsReference,
+              nameAliases: userSubject.nameAliases ?? [],
+              wardrobeImages: userSubject.wardrobeReferenceImages,
+            },
+            personality: userSubject.personality,
+            imageNegativeTags: userSubject.imageNegativeTags,
+          }
+        : null;
+    const subjectName = subjectCharacter?.name ?? userSubject?.name ?? "";
 
     // A selfie asked for by hand shows the latest moment of the conversation, as much of it as Illustrator reads.
-    const identity = await resolveChatUserIdentity(characters, chat);
     const names = new Map(charInfo.map((character) => [character.id, character.name]));
     const recentConversation = formatRecentVideoContext(await chats.listMessages(chatId), {
       count: await loadIllustratorContextSize(app.db),
-      characterId: subject.id,
+      // A message hidden from a character stays out of that character's selfie; the user's own sees what they saw.
+      characterId: userSubject ? null : subjectCharacterId,
       speaker: (message) =>
         message.role === "user"
           ? (identity?.name ?? "User")
-          : (names.get(typeof message.characterId === "string" ? message.characterId : "") ?? subject.name),
+          : (names.get(typeof message.characterId === "string" ? message.characterId : "") ?? "Assistant"),
     });
 
     // The built-in local model has no stored connection; its id still reaches the Prompt Model.
@@ -1981,12 +2027,13 @@ export async function galleryRoutes(app: FastifyInstance) {
     const attachments: Record<string, unknown>[] = [];
     await handleConversationSelfieCommand({
       command: { type: "selfie", context: input.context?.trim() || undefined },
-      characterId: subject.id,
+      characterId: subjectCharacterId,
       chatId,
       messageId: null,
       chatMeta: meta,
       charInfo,
       persona: null,
+      personaSubject,
       promptConnection: storedPromptConnectionId ? await connections.getWithKey(storedPromptConnectionId) : null,
       promptConnectionId,
       recentConversation,
@@ -2023,7 +2070,7 @@ export async function galleryRoutes(app: FastifyInstance) {
           {
             id: "conversation-selfie",
             kind: "selfie",
-            title: `${subject.name} selfie`,
+            title: `${subjectName} selfie`,
             prompt: reviewed.prompt,
             ...(reviewed.negativePrompt ? { negativePrompt: reviewed.negativePrompt } : {}),
             width: reviewed.width,
@@ -2039,17 +2086,31 @@ export async function galleryRoutes(app: FastifyInstance) {
     const image = firstGalleryId ? await storage.getById(firstGalleryId, chatId) : null;
     if (!image) return reply.status(502).send({ error: outcome.error ?? "Image provider did not return a selfie" });
 
-    // The selfie arrives as a message from the character, as a video message does. If it can't be posted, the
-    // picture stays in the Gallery and the reply says so with a null messageId.
+    // The selfie arrives as a message from whoever is in it, as a video message does: the user's own as their
+    // message, which asks for no reply. If it can't be posted, the picture stays in the Gallery and the reply says so
+    // with a null messageId.
     let messageId: string | null = null;
     try {
-      const message = await chats.createMessage({
-        chatId,
-        role: "assistant",
-        characterId: subject.id,
-        content: "",
-        extra: { attachments },
-      });
+      const message = userSubject
+        ? await withAvatarFileLifecycleLock(async () => {
+            // Read the user's card again: its avatar may have changed while the picture was drawn, and the snapshot
+            // must point at a file that is kept.
+            const sender = await resolveChatUserIdentity(characters, chat);
+            return chats.createMessage({
+              chatId,
+              role: "user",
+              characterId: null,
+              content: "",
+              extra: { attachments, ...(sender ? { personaSnapshot: personaSnapshotFromIdentity(sender) } : {}) },
+            });
+          })
+        : await chats.createMessage({
+            chatId,
+            role: "assistant",
+            characterId: subjectCharacterId,
+            content: "",
+            extra: { attachments },
+          });
       messageId = message?.id ?? null;
     } catch (postErr) {
       logger.warn(postErr, "[gallery/selfie] Saved a selfie but could not post it in chat %s", chatId);

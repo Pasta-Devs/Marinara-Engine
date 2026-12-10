@@ -29,7 +29,7 @@ const { createConnectionsStorage } = await import("../../packages/server/src/ser
 const { createCharactersStorage } = await import("../../packages/server/src/services/storage/characters.storage.js");
 const { createGalleryStorage } = await import("../../packages/server/src/services/storage/gallery.storage.js");
 const { formatRecentVideoContext } = await import("../../packages/server/src/services/video/prompt-context.js");
-const { appendSentMediaNotes, formatSentVideoNotes } =
+const { appendSentMediaNotes, appendSentSelfieNotes, formatSentVideoNotes } =
   await import("../../packages/server/src/routes/generate/conversation-prompt-formatting.js");
 const { characterDataSchema, LOCAL_SIDECAR_CONNECTION_ID } = await import("../../packages/shared/dist/index.js");
 const sharp = requireServer("sharp") as typeof import("sharp").default;
@@ -668,6 +668,21 @@ try {
   assert.equal(
     appendSentMediaNotes("Look!", [{ type: "image", filename: "selfie_aster_1.png", prompt: "Aster grins" }]),
     "Look!\n[Sent a selfie: Aster grins]",
+  );
+  // A selfie posted as a message of its own (#10507) starts the turn with its note. In the user's message, only a
+  // selfie gets one: an uploaded photo is read by vision or captions instead.
+  assert.equal(
+    appendSentMediaNotes("", [
+      { type: "image", filename: "selfie_aster_1.png", prompt: "Aster grins", characterName: "Aster" },
+    ]),
+    "[Aster sent a selfie: Aster grins]",
+  );
+  assert.equal(
+    appendSentSelfieNotes("", [
+      { type: "image/png", filename: "beach.png", data: "data:image/png;base64,AAAA" },
+      { type: "image", filename: "selfie_fel_1.png", prompt: "Fel in the rain", characterName: "Fel" },
+    ]),
+    "[Fel sent a selfie: Fel in the rain]",
   );
 
   // Attaching reports whether the clip landed: a message deleted meanwhile gets nothing and reports false.

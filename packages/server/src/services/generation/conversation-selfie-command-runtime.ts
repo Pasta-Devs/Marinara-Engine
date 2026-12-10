@@ -19,6 +19,7 @@ import { logger, logDebugOverride } from "../../lib/logger.js";
 import {
   suppressesReferencePromptLine,
   resolveIllustratorCharacterReferences,
+  type IllustratorPersonaReference,
 } from "../image/illustrator-references.js";
 import {
   compileImagePrompt,
@@ -92,6 +93,17 @@ type PersonaReference = {
   appearanceOverride?: string | null;
 } | null;
 
+/**
+ * The chat's persona as a selfie's subject, for a selfie of the user asked for by hand. A character played as the
+ * user is a character subject instead (`characterId`): its pictures and gallery are a character's.
+ */
+export type SelfiePersonaSubject = {
+  reference: IllustratorPersonaReference & { id: string };
+  personality: string;
+  /** Joins the negative when the persona is the only one in the picture, as a character's tags do. */
+  imageNegativeTags: string;
+};
+
 /** How much of the recent conversation the prompt writer gets, as for a video message's selfie. */
 const SELFIE_CONVERSATION_MAX_CHARS = 2_000;
 
@@ -133,6 +145,8 @@ export async function handleConversationSelfieCommand(args: {
   chatMeta: Record<string, unknown>;
   charInfo: PromptCharacter[];
   persona: PersonaReference;
+  /** The persona takes the selfie instead of a character; `characterId` is then null. */
+  personaSubject?: SelfiePersonaSubject | null;
   /** The chat's own connection; null when it has none stored, and the Prompt Model setting or Main writes instead. */
   promptConnection: IllustratorPromptConnection | null;
   promptConnectionId: string;
@@ -181,9 +195,12 @@ export async function handleConversationSelfieCommand(args: {
     return true;
   }
 
-  const charRow = args.characterId ? await args.chars.getById(args.characterId, args.chatId) : null;
+  const personaSubject = args.personaSubject ?? null;
+  const charRow = !personaSubject && args.characterId ? await args.chars.getById(args.characterId, args.chatId) : null;
   const charData = parseRecord(charRow?.data);
-  const charName = typeof charData?.name === "string" && charData.name.trim() ? charData.name : "character";
+  const charName =
+    personaSubject?.reference.name.trim() ||
+    (typeof charData?.name === "string" && charData.name.trim() ? charData.name : "character");
   args.sendEvent({ type: "typing", characters: [charName] });
 
   try {
@@ -213,16 +230,24 @@ async function generateSelfie(
   const imgConnFull = await args.connections.getWithKey(args.imgConnId);
   if (!imgConnFull) throw new Error("Cannot decrypt image generation connection");
 
+  const personaSubject = args.personaSubject ?? null;
   const extensions = parseRecord(args.charData?.extensions);
-  const cardAppearance =
-    (typeof extensions?.appearance === "string" && extensions.appearance) ||
-    (typeof args.charData?.description === "string" ? args.charData.description : "");
+  const cardAppearance = personaSubject
+    ? (personaSubject.reference.appearance ?? "")
+    : (typeof extensions?.appearance === "string" && extensions.appearance) ||
+      (typeof args.charData?.description === "string" ? args.charData.description : "");
   // #7243: resolve the override separately instead of folding it into `appearance`.
   // Letting it replace the card text left the prompt-builder with a bare override
   // — for a LoRA user, one unexplained token — and no visual context, so it
   // discarded the token and invented a look.
-  const imageAppearance = readImageAppearanceOverride(extensions, null);
-  const personality = typeof args.charData?.personality === "string" ? args.charData.personality : "";
+  const imageAppearance = personaSubject
+    ? personaSubject.reference.appearanceOverride?.trim() || null
+    : readImageAppearanceOverride(extensions, null);
+  const personality = personaSubject
+    ? personaSubject.personality
+    : typeof args.charData?.personality === "string"
+      ? args.charData.personality
+      : "";
   const characterImageInstructions =
     typeof extensions?.conversationImageInstructions === "string" ? extensions.conversationImageInstructions : "";
 
@@ -360,19 +385,24 @@ async function generateSelfie(
   let finalSelfiePrompt = selfiePositivePrompt ? `${imagePrompt}, ${selfiePositivePrompt}` : imagePrompt;
   let selfieReferenceImages: string[] | undefined;
   let selfieReferenceCharacterIds: string[] = [];
+  let selfieReferencePersonaId: string | null = null;
   let selfieCastPictures: ReferencePicture[] = [];
   let selfieResolvedCharacterIds = args.characterId ? [args.characterId] : [];
+  // A persona's selfie goes to the persona's gallery, as a character's goes to theirs.
+  const selfieResolvedPersonaIds = personaSubject ? [personaSubject.reference.id] : [];
   let selfieNegativeWithTags = selfieNegativePrompt;
   const selfieUseAvatarReferences = args.chatMeta.selfieUseAvatarReferences === true;
   const selfieIncludeCharacterAppearance = args.chatMeta.selfieIncludeCharacterAppearance === true;
   if (selfieUseAvatarReferences || selfieIncludeCharacterAppearance) {
-    const requestedNames = resolveConversationSelfieRequestedNames({
+    const castNames = resolveConversationSelfieRequestedNames({
       speakerName: args.charName,
       chatCharacters: args.charInfo,
       generationGuide: args.generationGuide,
       commandContext: args.command.context,
       imagePrompt,
     });
+    // The persona isn't one of the chat's characters, so the persona's own group selfie adds them to the cast.
+    const requestedNames = personaSubject ? Array.from(new Set([...castNames, args.charName])) : castNames;
     const referenceResolution = await resolveIllustratorCharacterReferences({
       charactersStore: args.chars,
       chatProjection: { chatId: args.chatId, getById: args.chars.getById },
@@ -388,19 +418,30 @@ async function generateSelfie(
         // would reach the image model on the same request.
         appearanceOverride: character.imageAppearanceOverride ?? null,
       })),
-      persona: null,
+      // A character's selfie leaves the user out, a group shot of everyone too.
+      persona: personaSubject?.reference ?? null,
       requestedNames,
       promptText: [args.charName, args.command.context ?? "", imagePrompt].join("\n"),
       fallbackToChatCharacters: false,
       maxReferences: 6,
       includeWardrobeExtras: imageConnectionTakesEntryPictures(imgConnFull),
+      personaGallery: createPersonaGalleryStorage(args.db),
     });
     selfieResolvedCharacterIds = Array.from(
       new Set([...selfieResolvedCharacterIds, ...referenceResolution.characterIds]),
     );
-    // One subject: that card's negative tags join the negative. Several: a shared negative would hit everyone.
+    // One subject: that card's negative tags join the negative. Several: a shared negative would hit everyone. The
+    // persona counts as a subject too.
     if (selfieIncludeCharacterAppearance) {
-      const loneTags = loneSubjectNegativeTags(referenceResolution.characterIds, args.charInfo);
+      const loneTags = loneSubjectNegativeTags(
+        [
+          ...referenceResolution.characterIds,
+          ...(referenceResolution.personaId ? [referenceResolution.personaId] : []),
+        ],
+        personaSubject
+          ? [...args.charInfo, { id: personaSubject.reference.id, imageNegativeTags: personaSubject.imageNegativeTags }]
+          : args.charInfo,
+      );
       if (loneTags) selfieNegativeWithTags = mergeNegativePrompt(selfieNegativePrompt, loneTags);
     }
     if (selfieIncludeCharacterAppearance && referenceResolution.appearanceBlock) {
@@ -410,6 +451,7 @@ async function generateSelfie(
     if (selfieUseAvatarReferences && referenceResolution.referenceImages.length > 0) {
       selfieCastPictures = referenceResolution.referencePictures;
       selfieReferenceCharacterIds = referenceResolution.characterIds;
+      selfieReferencePersonaId = referenceResolution.personaId;
     }
   }
   // Activated entries' pictures fill what the cap leaves, when the connection takes them (#9698); a NovelAI
@@ -499,7 +541,12 @@ async function generateSelfie(
     const pictureCheckMode = normalizePictureCheckMode(args.chatMeta.pictureCheck);
     const pictureCheckBackend =
       pictureCheckMode === "off" ? null : await resolvePictureDecisionBackend(args.db, args.signal);
-    const selfieReference = sniffedPictureDataUrl(selfieReferenceImages?.[0]);
+    // The subject's own picture: a persona's comes after the cast's, and without one there is nothing to compare.
+    const selfieReference = sniffedPictureDataUrl(
+      personaSubject
+        ? references.cast.find((picture) => picture.kind === "persona")?.image
+        : selfieReferenceImages?.[0],
+    );
     const selfieCheckLines: PictureCheckLine[] = [
       ...(selfieReference ? [{ statement: `The second picture shows the same character as the first picture.` }] : []),
       {
@@ -541,6 +588,11 @@ async function generateSelfie(
         logger.warn(error, "[commands] Selfie variant %d failed for %s", index + 1, args.charName),
     });
 
+    const recordedReferences = recordedReferenceIds(
+      references,
+      { characterIds: selfieReferenceCharacterIds, personaId: selfieReferencePersonaId },
+      selfieReferenceRoom,
+    );
     for (const [variantIndex, imageResult] of imageResults.entries()) {
       const { filePath } = imageResult;
       const effectiveImageProvider =
@@ -558,11 +610,8 @@ async function generateSelfie(
           prompt: selfieSubmission.prompt,
           connectionId: imageResult.effectiveConnection?.connectionId ?? imgConnFull.id,
           negativePrompt: selfieSubmission.negativePrompt,
-          referenceCharacterIds: recordedReferenceIds(
-            references,
-            { characterIds: selfieReferenceCharacterIds, personaId: null },
-            selfieReferenceRoom,
-          ).referenceCharacterIds,
+          referenceCharacterIds: recordedReferences.referenceCharacterIds,
+          referencePersonaId: recordedReferences.referencePersonaId,
           lorebookImagePaths: references.lorebookLine
             ? references.lorebook.map((picture) => picture.lorebookPath!)
             : undefined,
@@ -580,6 +629,7 @@ async function generateSelfie(
         sourceChatImageId: galleryEntry?.id,
         generation: galleryEntry?.generation,
         characterIds: selfieResolvedCharacterIds,
+        personaIds: selfieResolvedPersonaIds,
         characterGallery: createCharacterGalleryStorage(args.db),
         personaGallery: createPersonaGalleryStorage(args.db),
         prompt: selfieSubmission.prompt,
