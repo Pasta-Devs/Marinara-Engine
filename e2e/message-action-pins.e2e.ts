@@ -9,7 +9,7 @@ const APP_VERSION = (
 ).version;
 const MESSAGE = "The lantern lights a quiet path.";
 
-async function createChat(request: APIRequestContext, mode: "roleplay" | "conversation") {
+async function createChat(request: APIRequestContext, mode: "roleplay" | "conversation", content = MESSAGE) {
   const character = await request.post("/api/characters", { data: { data: { name: `Pins ${mode}` } } });
   expect(character.ok()).toBeTruthy();
   const characterId = ((await character.json()) as { id: string }).id;
@@ -34,7 +34,7 @@ async function createChat(request: APIRequestContext, mode: "roleplay" | "conver
       data: {
         role: "assistant",
         characterId,
-        content: MESSAGE,
+        content,
         extra: { thinking: "Saved reasoning for this response." },
       },
     });
@@ -197,6 +197,22 @@ test("Conversation keeps its own pins", async ({ page, request }) => {
     await expect(more.getByRole("button", { name: "Delete", exact: true })).toBeVisible();
     await settled(more);
     await page.screenshot({ path: test.info().outputPath("conversation-more.png") });
+  } finally {
+    await fixture.remove();
+  }
+});
+
+test("A Conversation reply that starts with its speaker's name keeps React on the bar", async ({ page, request }) => {
+  test.setTimeout(120_000);
+  // The name prefix makes this a grouped reply with one speaker, which used to move React into the name row.
+  const fixture = await createChat(request, "conversation", `Pins conversation: ${MESSAGE}`);
+  try {
+    await openChat(page, fixture.chatId);
+    const bar = await revealBar(page, fixture.messageId);
+    expect(await barLabels(bar)).toContain("Add reaction");
+    await expect(
+      page.locator(`[data-message-id="${fixture.messageId}"]`).getByRole("button", { name: "Add reaction" }),
+    ).toHaveCount(1);
   } finally {
     await fixture.remove();
   }
