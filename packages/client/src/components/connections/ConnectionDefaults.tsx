@@ -546,39 +546,34 @@ export function useJobModels(connectionsList: ConnectionRowData[]) {
       if (!saved) toast.error(t("connections.defaults.saveFailed"));
       return saved;
     });
-  // A job change that takes two saves is saved once both are; nothing to save stays undefined.
-  const bothSaved = (...saves: Array<Promise<boolean> | undefined>) =>
-    saves.some(Boolean) ? Promise.all(saves).then((done) => done.every((ok) => ok !== false)) : undefined;
+  // A job change that takes two saves makes the second only once the first worked, so a failure leaves the old
+  // model in place instead of none.
+  const thenSave = (first: Promise<boolean> | undefined, next: () => Promise<boolean> | undefined) =>
+    Promise.resolve(first).then((ok) => (ok === false ? false : (next() ?? true)));
   // Read the sidecar flags fresh: an Undo can run after the window that set the job closed.
   const setMainDefault = (current: { id: string } | null, nextId: string | null) => {
     const mainIsBuiltIn = useSidecarStore.getState().config.useAsMainDefault;
     if (nextId === LOCAL_SIDECAR_CONNECTION_ID) {
       if (mainIsBuiltIn) return;
       // The built-in model replaces any row-level Main; keep one source.
-      return bothSaved(
-        saveSidecar({ useAsMainDefault: true }),
+      return thenSave(saveSidecar({ useAsMainDefault: true }), () =>
         current ? setRole("isDefault", current, null) : undefined,
       );
     }
-    return bothSaved(
-      mainIsBuiltIn ? saveSidecar({ useAsMainDefault: false }) : undefined,
-      setRole("isDefault", current, nextId),
-    );
+    const row = setRole("isDefault", current, nextId);
+    return mainIsBuiltIn ? thenSave(row, () => saveSidecar({ useAsMainDefault: false })) : row;
   };
   const setAgentsDefault = (current: { id: string } | null, nextId: string | null) => {
     const sidecarAsAgentsDefault = useSidecarStore.getState().config.useAsAgentsDefault;
     if (nextId === LOCAL_SIDECAR_CONNECTION_ID) {
       if (sidecarAsAgentsDefault) return;
       // The sidecar default replaces any row-flag default; keep one source.
-      return bothSaved(
-        saveSidecar({ useAsAgentsDefault: true }),
+      return thenSave(saveSidecar({ useAsAgentsDefault: true }), () =>
         current ? setRole("defaultForAgents", current, null) : undefined,
       );
     }
-    return bothSaved(
-      sidecarAsAgentsDefault ? saveSidecar({ useAsAgentsDefault: false }) : undefined,
-      setRole("defaultForAgents", current, nextId),
-    );
+    const row = setRole("defaultForAgents", current, nextId);
+    return sidecarAsAgentsDefault ? thenSave(row, () => saveSidecar({ useAsAgentsDefault: false })) : row;
   };
 
   /** What a job's picker needs: its two slots' values and setters. */
