@@ -50,6 +50,7 @@ import { ImageUploadDropzone } from "../ui/ImageUploadDropzone";
 import { buildCardAssetMarkdown, dispatchCardAssetInsert } from "../../lib/card-asset-links";
 import { showConfirmDialog } from "../../lib/app-dialogs";
 import { cn, copyToClipboard } from "../../lib/utils";
+import type { ConversationSelfieRequest } from "../../lib/selfie-command-args";
 import { downloadUrlToDevice, shouldUseIosImageShare } from "../../lib/file-download";
 import {
   ChatImageLightbox,
@@ -71,7 +72,7 @@ interface ChatGalleryProps {
   illustrateAgents?: Array<{ id: string; name: string }>;
   onIllustrateWithAgent?: (agentType: string) => void | Promise<void>;
   /** Generate an on-demand Conversation selfie. */
-  onGenerateSelfie?: (characterId?: string) => void | Promise<void>;
+  onGenerateSelfie?: (request?: ConversationSelfieRequest) => void | Promise<void>;
   selfieCharacters?: Array<{ id: string; name: string }>;
   /** Run Illustrator in its background prompt mode. */
   onGenerateBackground?: () => void | Promise<void>;
@@ -404,7 +405,7 @@ export function ChatGallery({
     const characterId = selfieCharacters.length > 1 ? selectedSelfieCharacterId : selfieCharacters[0]?.id;
     setChatGeneratingSelfie(chatId, true);
     try {
-      await onGenerateSelfie(characterId);
+      await onGenerateSelfie({ characterId });
       toast.success(localizeUi("ui.chat.chatgallery.selfieGenerated"));
     } catch (error) {
       toast.error(error instanceof Error ? error.message : localizeUi("ui.chat.chatgallery.selfieGenerationFailed"));

@@ -85,6 +85,7 @@ import {
 } from "@marinara-engine/shared";
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
 import { Spinner } from "../ui/Spinner";
+import type { ConversationSelfieRequest } from "../../lib/selfie-command-args";
 
 interface Attachment {
   type: string;
@@ -327,8 +328,11 @@ interface ConversationInputProps {
   }>;
   onPeekPrompt?: () => void;
   onIllustrate?: (prompt?: string, messageRange?: [string, string]) => void | Promise<void>;
-  onGenerateSelfie?: (characterId?: string) => void | Promise<void>;
+  /** A selfie of a character or of the user, with what it should show. */
+  onGenerateSelfie?: (request?: ConversationSelfieRequest) => void | Promise<void>;
   onGenerateVideo?: (characterId?: string) => void | Promise<void>;
+  /** The user's name in this chat (the persona, or the character played as the user), for `/selfie Fel …`. */
+  personaName?: string | null;
 }
 
 export function ConversationInput({
@@ -340,6 +344,7 @@ export function ConversationInput({
   onIllustrate,
   onGenerateSelfie,
   onGenerateVideo,
+  personaName = null,
 }: ConversationInputProps) {
   const { t: localizeUi } = useUiTranslation();
   const { t } = useTranslation();
@@ -1092,6 +1097,7 @@ export function ConversationInput({
         lastMessageRole,
         illustrate: onIllustrate,
         selfie: onGenerateSelfie,
+        persona: personaName ? { name: personaName } : null,
         video: onGenerateVideo,
         availableCapabilityIds,
         conversationGames: conversationGameSlashContributions,
@@ -1248,6 +1254,7 @@ export function ConversationInput({
     onIllustrate,
     onGenerateSelfie,
     onGenerateVideo,
+    personaName,
     availableCapabilityIds,
     conversationGameSlashContributions,
     localizeUi,
@@ -1292,6 +1299,7 @@ export function ConversationInput({
         lastMessageRole,
         illustrate: onIllustrate,
         selfie: onGenerateSelfie,
+        persona: personaName ? { name: personaName } : null,
         video: onGenerateVideo,
         availableCapabilityIds,
         conversationGames: conversationGameSlashContributions,
@@ -1350,6 +1358,7 @@ export function ConversationInput({
       onIllustrate,
       onGenerateSelfie,
       onGenerateVideo,
+      personaName,
       availableCapabilityIds,
       conversationGameSlashContributions,
       qc,

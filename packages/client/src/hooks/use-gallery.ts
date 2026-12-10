@@ -157,7 +157,9 @@ export function useGenerateGallerySelfie(chatId: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (input: {
-      characterId: string;
+      characterId?: string;
+      /** The user's own selfie (the persona, or the character played as the user), posted as their message. */
+      persona?: boolean;
       context?: string;
       promptOverride?: string;
       negativePromptOverride?: string;
