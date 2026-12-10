@@ -402,6 +402,13 @@ export function liveTrackedCharacterPoolKeys(snapshot: unknown): Set<string> {
   // An empty or nameless stats list sends the narrator nothing, so the card keeps its values.
   const hasLiveStats = (row: Record<string, unknown> | null | undefined) =>
     Array.isArray(row?.stats) && row.stats.some(isNamedTrackerRow);
+  // The lookup finds ID-less rows by a name-derived key before it checks that the name is unique, so count names here:
+  // the tracker matches a card by name only when one row carries it.
+  const nameCounts = new Map<string, number>();
+  for (const row of rows) {
+    const name = trackerCharacterNameKey(row);
+    if (name) nameCounts.set(name, (nameCounts.get(name) ?? 0) + 1);
+  }
   for (const row of rows) {
     const id = trackerCharacterIdKey(row);
     // Remember exact IDs even without stats: a name fallback must not override an exact match.
@@ -410,7 +417,7 @@ export function liveTrackedCharacterPoolKeys(snapshot: unknown): Set<string> {
       if (hasLiveStats(findCharacter({ characterId: id }))) keys.add(`id:${id}`);
     }
     const name = trackerCharacterNameKey(row);
-    if (name && hasLiveStats(findCharacter({ name }))) keys.add(`name:${name}`);
+    if (name && nameCounts.get(name) === 1 && hasLiveStats(findCharacter({ name }))) keys.add(`name:${name}`);
   }
   return keys;
 }
@@ -528,6 +535,33 @@ export function omitCharacterTrackerFieldsFromPreviousOutput(
       next ??= { ...record };
       next[key] = filtered;
     }
+  }
+  return next ?? record;
+}
+
+/**
+ * Leaves switched-off Persona Stats fields (#10479) out of a previous Persona Stats output before it reaches a prompt.
+ * The fields are named by their reply keys; structured `agent-context`/`agentContext` continuations are filtered too,
+ * without mutating the stored original.
+ */
+export function omitPersonaStatsFieldsFromPreviousOutput(
+  data: unknown,
+  fieldsOff: readonly PersonaStatsFieldSettings["fieldsOff"][number][],
+): unknown {
+  if (!isRecord(data) || fieldsOff.length === 0) return data;
+  const record: Record<string, unknown> = data;
+  let next: Record<string, unknown> | null = null;
+  for (const field of fieldsOff) {
+    if (!Object.hasOwn(record, field)) continue;
+    next ??= { ...record };
+    delete next[field];
+  }
+  for (const key of ["agent-context", "agentContext"] as const) {
+    if (!Object.hasOwn(record, key)) continue;
+    const filtered = omitPersonaStatsFieldsFromPreviousOutput(record[key], fieldsOff);
+    if (filtered === record[key]) continue;
+    next ??= { ...record };
+    next[key] = filtered;
   }
   return next ?? record;
 }

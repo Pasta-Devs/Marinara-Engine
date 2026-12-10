@@ -393,6 +393,24 @@ try {
       ["temp-hot", ...EDITED],
       "a regeneration after Clear Trackers",
     );
+
+    // #10479: manual bar and pool edits store only rows the tracker can read back, or null.
+    const patchRows = (payload: Record<string, unknown>) =>
+      app.inject({
+        method: "PATCH",
+        url: `/api/chats/${chat.id}/game-state`,
+        payload: { ...target, ...payload, manual: true },
+      });
+    const hp = { name: "HP", value: 3, max: 10, color: "#ef4444" };
+    for (const key of ["personaStats", "personaPools"]) {
+      for (const bad of [[{ name: "HP", value: 3, max: 10 }], [{ ...hp, value: "3" }], [{ ...hp, max: null }], "HP"]) {
+        assert.equal((await patchRows({ [key]: bad })).statusCode, 400, `${key} rejects ${JSON.stringify(bad)}`);
+      }
+      const saved = await patchRows({ [key]: [hp] });
+      assert.equal(saved.statusCode, 200, saved.body);
+      assert.deepEqual(parseGameStateRow(saved.json())[key], [hp], `${key} keeps the saved maximum`);
+      assert.equal((await patchRows({ [key]: null })).statusCode, 200);
+    }
   }
 
   // ── A new message from the edited swipe starts from the edit ──

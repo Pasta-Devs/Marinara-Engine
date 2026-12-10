@@ -23,6 +23,7 @@ import {
   omitPersonaStatsFieldsFromAgentContext,
   omitCharacterTrackerFieldsFromAgentContext,
   omitCharacterTrackerFieldsFromPreviousOutput,
+  omitPersonaStatsFieldsFromPreviousOutput,
   snapshotHasPersonaPools,
   liveTrackedCharacterPoolKeys,
   characterHasLivePools,
@@ -184,6 +185,8 @@ const cases: RegressionCase[] = [
         { characterId: "guard-a", name: "Guard", stats: [{ name: "HP", value: 35, max: 100 }] },
         { characterId: "guard-b", name: "Guard" },
         { name: "No ID", stats: [{ name: "HP", value: 35, max: 100 }] },
+        { name: "Twin", stats: [{ name: "HP", value: 10, max: 20 }] },
+        { name: "Twin", stats: [{ name: "HP", value: 12, max: 20 }] },
         null,
       ];
       for (const presentCharacters of [rows, JSON.stringify(rows)]) {
@@ -196,6 +199,7 @@ const cases: RegressionCase[] = [
         assert.equal(characterHasLivePools(keys, "new-guard", "Guard"), false, "ambiguous names cannot match");
         assert.equal(characterHasLivePools(keys, "missing", "no id"), true);
         assert.equal(characterHasLivePools(keys, "missing", "Absent"), false);
+        assert.equal(characterHasLivePools(keys, "unknown", "twin"), false, "two ID-less rows share the name");
       }
       for (const snapshot of [
         null,
@@ -740,6 +744,46 @@ const cases: RegressionCase[] = [
       assert.equal(Object.hasOwn(preserved, "__proto__"), true);
       assert.equal(preserved["__proto__"], "kept");
       assert.equal(preserved.Goal, "");
+    },
+  },
+  {
+    name: "a switched-off Persona Stats field leaves its previous output (#10479)",
+    async run() {
+      const previous = {
+        status: "OLD_STATUS",
+        stats: { updates: [{ name: "Energy", value: 40 }] },
+        pools: { updates: [{ name: "HP", value: 70 }] },
+        "agent-context": { status: "NESTED_OLD_STATUS", outfit: "Cloak" },
+      };
+      const filtered = omitPersonaStatsFieldsFromPreviousOutput(previous, ["status", "pools"]);
+      assert.deepEqual(filtered, {
+        stats: previous.stats,
+        "agent-context": { outfit: "Cloak" },
+      });
+      assert.equal(previous.status, "OLD_STATUS", "the stored original keeps its fields");
+      assert.equal(omitPersonaStatsFieldsFromPreviousOutput(previous, []), previous);
+
+      const context = canaryContext();
+      context.loadPreviousOutput = async () => ({ status: "PREV_STATUS", outfit: "PREV_OUTFIT" });
+      const capture = makeCapturingProvider(`{}`);
+      await executeAgent(
+        makeRegressionAgentConfig({
+          type: "persona-stats",
+          name: "Persona Stats",
+          promptTemplate: "Track the persona.",
+          settings: {
+            resultType: "persona_stats_update",
+            personaFieldsOn: ["stats", "outfit"],
+            contextSources: { previousOutput: true },
+          },
+        }) as any,
+        context,
+        capture.provider as any,
+        "m",
+      );
+      const text = requestText(capture.calls);
+      assert.match(text, /Previous Agent Output[\s\S]*PREV_OUTFIT/u);
+      assert.doesNotMatch(text, /PREV_STATUS/u, "switched-off Status left previous output");
     },
   },
   {

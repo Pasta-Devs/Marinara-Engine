@@ -297,8 +297,9 @@ import {
 import { notFound } from "../utils/not-found.js";
 import { isRecord } from "../utils/large-json.js";
 
-/** Bar and pool rows a manual tracker edit may store (#10479); a row the HUD just added may lack its color. */
-const manualPersonaStatRowsSchema = z.array(personaStatBarSchema.partial({ color: true })).nullable();
+/** Bar and pool rows a manual tracker edit may store (#10479). Color is required: the HUD always sends one, and
+ *  `resolvePersonaStatBars` reads a colorless row as malformed and would fall back to the card. */
+const manualPersonaStatRowsSchema = z.array(personaStatBarSchema).nullable();
 
 type TrackerWrapFormat = "xml" | "markdown" | "none";
 type EntryStateOverrides = Record<string, { ephemeral?: number | null; enabled?: boolean }>;
