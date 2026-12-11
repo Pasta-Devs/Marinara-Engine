@@ -108,13 +108,58 @@ async function openChat(page: Page, chatId: string) {
   await expect(page.locator("textarea[data-chat-composer]")).toBeVisible({ timeout: 30_000 });
 }
 
-async function attachAndType(page: Page, name: string, text: string) {
+async function attach(page: Page, name: string) {
   await page
     .locator('input[type="file"]')
     .first()
     .setInputFiles({ name, mimeType: "text/plain", buffer: Buffer.from(`${name} body`) });
   await expect(page.locator(`[data-composer-attachment="${name}"]`)).toHaveCount(1);
+}
+
+async function attachAndType(page: Page, name: string, text: string) {
+  await attach(page, name);
   await page.locator("textarea[data-chat-composer]").fill(text);
+}
+
+/** Holds every reply until `release()`, then fails it. */
+async function holdRepliesThenFail(page: Page) {
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => (release = resolve));
+  let calls = 0;
+  await page.route("**/api/generate", async (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    calls += 1;
+    await held;
+    await route.fulfill({ status: 500, json: { error: "Generation failed" } });
+  });
+  return { release, calls: () => calls };
+}
+
+/** A failed send keeps its text as the chat's draft, in the same step that gives its files back. */
+async function expectDraft(page: Page, chatId: string, text: string) {
+  await expect
+    .poll(() =>
+      page.evaluate(async (id) => {
+        const { useChatStore } = await import("/src/stores/chat.store.ts" as string);
+        return useChatStore.getState().inputDrafts.get(id) ?? null;
+      }, chatId),
+    )
+    .toBe(text);
+}
+
+/** The names on the composer's file chips, in order. */
+async function chipNames(page: Page) {
+  return page
+    .locator("[data-composer-attachment]")
+    .evaluateAll((chips) => chips.map((chip) => chip.getAttribute("data-composer-attachment")));
+}
+
+async function createOtherChat(request: APIRequestContext, characterIds: string[], connectionId: string) {
+  const other = await request.post("/api/chats", {
+    data: { name: "Failed send other", mode: "roleplay", characterIds, connectionId },
+  });
+  expect(other.ok()).toBeTruthy();
+  return (await other.json()).id as string;
 }
 
 async function postOnly(page: Page, mode: "roleplay" | "conversation", isMobile: boolean) {
@@ -209,68 +254,108 @@ test("roleplay, manual reply order: a file that fails to save leaves no message 
 test("roleplay: a failed reply gives the file back even after typing something new", async ({ page, request }) => {
   const { chatId } = await createChat(request, "roleplay");
   await openChat(page, chatId);
-  let release!: () => void;
-  const held = new Promise<void>((resolve) => (release = resolve));
-  let generateCalls = 0;
-  await page.route("**/api/generate", async (route) => {
-    if (route.request().method() !== "POST") return route.fallback();
-    generateCalls += 1;
-    await held;
-    await route.fulfill({ status: 500, json: { error: "Generation failed" } });
-  });
+  const replies = await holdRepliesThenFail(page);
 
   await attachAndType(page, "kept.txt", "First message.");
   await page.locator("button.mari-chat-send-btn").click();
-  await expect.poll(() => generateCalls).toBe(1);
+  await expect.poll(replies.calls).toBe(1);
   await expect(page.locator('[data-composer-attachment="kept.txt"]')).toHaveCount(0);
 
   // The user starts a new message while the reply is still pending; then the reply fails.
   const input = page.locator("textarea[data-chat-composer]");
   await input.fill("Second thought.");
-  release();
+  replies.release();
 
   await expect(page.locator('[data-composer-attachment="kept.txt"]')).toHaveCount(1);
   await expect(input).toHaveValue("Second thought.");
 });
 
+test("roleplay: a failed reply gives its file back next to one attached meanwhile", async ({ page, request }) => {
+  const { chatId } = await createChat(request, "roleplay");
+  await openChat(page, chatId);
+  const replies = await holdRepliesThenFail(page);
+
+  await attachAndType(page, "kept.txt", "First message.");
+  await page.locator("button.mari-chat-send-btn").click();
+  await expect.poll(replies.calls).toBe(1);
+  await attach(page, "new.txt");
+  replies.release();
+
+  await expect.poll(() => chipNames(page)).toEqual(["new.txt", "kept.txt"]);
+});
+
 test("roleplay: a reply that fails after switching chats gives the file back on return", async ({ page, request }) => {
   const { chatId, characterIds, connectionId } = await createChat(request, "roleplay");
-  const other = await request.post("/api/chats", {
-    data: { name: "Failed send other", mode: "roleplay", characterIds, connectionId },
-  });
-  expect(other.ok()).toBeTruthy();
-  const otherChatId = (await other.json()).id as string;
+  const otherChatId = await createOtherChat(request, characterIds, connectionId);
   try {
     await openChat(page, chatId);
-    let release!: () => void;
-    const held = new Promise<void>((resolve) => (release = resolve));
-    let generateCalls = 0;
-    await page.route("**/api/generate", async (route) => {
-      if (route.request().method() !== "POST") return route.fallback();
-      generateCalls += 1;
-      await held;
-      await route.fulfill({ status: 500, json: { error: "Generation failed" } });
-    });
+    const replies = await holdRepliesThenFail(page);
 
     await attachAndType(page, "kept.txt", "Sent before leaving.");
     await page.locator("button.mari-chat-send-btn").click();
-    await expect.poll(() => generateCalls).toBe(1);
+    await expect.poll(replies.calls).toBe(1);
     await switchChat(page, otherChatId);
     await expect(page.locator('[data-composer-attachment="kept.txt"]')).toHaveCount(0);
-    release();
-    // The failed send keeps its text as this chat's draft; its files are stashed in the same step.
-    await expect
-      .poll(() =>
-        page.evaluate(async (id) => {
-          const { useChatStore } = await import("/src/stores/chat.store.ts" as string);
-          return useChatStore.getState().inputDrafts.get(id) ?? null;
-        }, chatId),
-      )
-      .toBe("Sent before leaving.");
+    replies.release();
+    await expectDraft(page, chatId, "Sent before leaving.");
 
     await switchChat(page, chatId);
     await expect(page.locator('[data-composer-attachment="kept.txt"]')).toHaveCount(1);
     await expect(page.locator("textarea[data-chat-composer]")).toHaveValue("Sent before leaving.");
+  } finally {
+    await request.delete(`/api/chats/${otherChatId}?force=true`);
+  }
+});
+
+test("roleplay: a reply that fails while away keeps the file left in the chat too", async ({ page, request }) => {
+  const { chatId, characterIds, connectionId } = await createChat(request, "roleplay");
+  const otherChatId = await createOtherChat(request, characterIds, connectionId);
+  try {
+    await openChat(page, chatId);
+    const replies = await holdRepliesThenFail(page);
+
+    await attachAndType(page, "kept.txt", "Sent before leaving.");
+    await page.locator("button.mari-chat-send-btn").click();
+    await expect.poll(replies.calls).toBe(1);
+    await attach(page, "new.txt");
+    await switchChat(page, otherChatId);
+    await expect(page.locator("[data-composer-attachment]")).toHaveCount(0);
+    replies.release();
+    await expectDraft(page, chatId, "Sent before leaving.");
+
+    await switchChat(page, chatId);
+    await expect.poll(() => chipNames(page)).toEqual(["new.txt", "kept.txt"]);
+  } finally {
+    await request.delete(`/api/chats/${otherChatId}?force=true`);
+  }
+});
+
+test("roleplay: a reply that fails after coming back keeps both files for the next visit", async ({
+  page,
+  request,
+}) => {
+  const { chatId, characterIds, connectionId } = await createChat(request, "roleplay");
+  const otherChatId = await createOtherChat(request, characterIds, connectionId);
+  try {
+    await openChat(page, chatId);
+    const replies = await holdRepliesThenFail(page);
+
+    await attachAndType(page, "kept.txt", "Sent before leaving.");
+    await page.locator("button.mari-chat-send-btn").click();
+    await expect.poll(replies.calls).toBe(1);
+    await switchChat(page, otherChatId);
+    await switchChat(page, chatId);
+    await attach(page, "new.txt");
+    // The send fails while the chat is open again, in the composer that was replaced: its file waits for the next
+    // visit (a known limit), and leaving again must not drop it.
+    replies.release();
+    await expectDraft(page, chatId, "Sent before leaving.");
+    await switchChat(page, otherChatId);
+    await expect(page.locator("[data-composer-attachment]")).toHaveCount(0);
+
+    await switchChat(page, chatId);
+    await expect.poll(() => chipNames(page)).toEqual(expect.arrayContaining(["new.txt", "kept.txt"]));
+    await expect(page.locator("[data-composer-attachment]")).toHaveCount(2);
   } finally {
     await request.delete(`/api/chats/${otherChatId}?force=true`);
   }

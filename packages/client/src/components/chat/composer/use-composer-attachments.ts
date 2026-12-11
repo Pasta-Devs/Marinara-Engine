@@ -18,6 +18,21 @@ const MAX_ATTACHMENT_BYTES = 20 * 1024 * 1024;
  */
 const attachmentDraftsByChat = new Map<string, Attachment[]>();
 
+/** `current` plus the files of `added` it does not hold yet, so a file given back twice still shows once. */
+function withFiles(current: Attachment[], added: readonly Attachment[]): Attachment[] {
+  const missing = added.filter((file) => !current.includes(file));
+  return missing.length > 0 ? [...current, ...missing] : current;
+}
+
+/**
+ * Adds files to a chat's stash. Every writer merges: a send that fails late, a slow read and a composer leaving the
+ * chat can each stash files for the same chat, and none of them may drop what another put there.
+ */
+function stashFilesForChat(chatId: string, files: readonly Attachment[]) {
+  if (files.length === 0) return;
+  attachmentDraftsByChat.set(chatId, withFiles(attachmentDraftsByChat.get(chatId) ?? [], files));
+}
+
 interface UseComposerAttachmentsOptions {
   activeChatId: string | null;
   localizeUi: TFunction;
@@ -82,7 +97,7 @@ export function useComposerAttachments({ activeChatId, localizeUi, notifyTooLarg
         updateAttachments((prev) => [...prev, attachment]);
         return;
       }
-      attachmentDraftsByChat.set(chatId, [...(attachmentDraftsByChat.get(chatId) ?? []), attachment]);
+      stashFilesForChat(chatId, [attachment]);
     },
     [isShowingChat, updateAttachments],
   );
@@ -96,7 +111,7 @@ export function useComposerAttachments({ activeChatId, localizeUi, notifyTooLarg
     return () => {
       showingChatIdRef.current = null;
       const row = attachmentsRef.current;
-      if (activeChatId && row.length > 0) attachmentDraftsByChat.set(activeChatId, row);
+      if (activeChatId) stashFilesForChat(activeChatId, row);
     };
   }, [activeChatId, replaceAttachments]);
 
@@ -201,16 +216,17 @@ export function useComposerAttachments({ activeChatId, localizeUi, notifyTooLarg
   }, []);
 
   /**
-   * A failed send gives its files back: into the row when that chat is still open (unless new files took the row),
-   * else into the chat's stash for when it opens again.
+   * A failed send gives its files back, next to any the user attached since: into the row when that chat is still
+   * open, else into the chat's stash for when it opens again. Text works differently (newer text keeps the box)
+   * because two texts cannot share it; two sets of files can.
    */
   const restoreAttachmentsAfterFailedSend = useCallback(
     (chatId: string, submitted: Attachment[]) => {
       if (submitted.length === 0) return;
       if (isShowingChat(chatId)) {
-        updateAttachments((current) => (current.length === 0 ? submitted : current));
+        updateAttachments((current) => withFiles(current, submitted));
       } else {
-        attachmentDraftsByChat.set(chatId, submitted);
+        stashFilesForChat(chatId, submitted);
       }
     },
     [isShowingChat, updateAttachments],
