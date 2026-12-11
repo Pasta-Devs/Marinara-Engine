@@ -140,6 +140,19 @@ try {
     }),
     /combat\.attackRoll\.outcomes: .*read by "margin"/,
   );
+  // A pool has no margin over a d20: the same bands on another kind of resolution are refused.
+  refused(
+    banded((document) => {
+      const { kind: _kind, dice: _dice, advantage: _advantage, naturals: _naturals, ...math } = document.resolution;
+      document.resolution = {
+        ...math,
+        kind: "dice-pool",
+        target: { default: 6, min: 2, max: 10 },
+        difficultyLadder: math.difficultyLadder.map(({ dc, ...rung }: { dc: number }) => ({ ...rung, successes: 1 })),
+      };
+    }),
+    /combat\.attackRoll\.outcomes: .*"dice-sum" resolution/,
+  );
   refused(
     banded((document) => {
       document.combat.attackRoll.dice = { count: 2, sides: 10 };
@@ -469,10 +482,21 @@ try {
         actions: [{ id: "cut", name: "Cut", budget: "action", toHit: 5, reach: 5, damage }],
       }) as unknown as RulesetStatBlock;
     /** What each damage event dealt, in order, for one cut with a d20 of `d20`; d8 shows 6, d6 shows 4. */
-    const cut = (rule: string, d20: number, damage: unknown = sword, rider = false) => {
+    const cut = (
+      rule: string,
+      d20: number,
+      damage: unknown = sword,
+      rider = false,
+      /** A condition modifier held by the attacker (`actor`) or by the one struck (`target`). */
+      held: { actor?: Record<string, unknown>; target?: Record<string, unknown> } = {},
+    ) => {
       const doubled = parseRulesetDefinition(
         doc((document) => {
           document.combat.attackRoll.critical = rule;
+          for (const [who, modifier] of Object.entries(held)) {
+            document.sheet.live.conditions.push({ id: `held_${who}`, label: `Held ${who}` });
+            document.combat.conditions.push({ condition: `held_${who}`, effects: [], modifiers: [modifier] });
+          }
         }),
       );
       assert.ok(doubled.ok, doubled.ok ? "" : doubled.issues.join("; "));
@@ -491,6 +515,9 @@ try {
       });
       state.order = ["ogre", "knight"];
       state.turn = 0;
+      if (held.actor) rulesetCombatant(state, "ogre")!.tracked.push({ condition: "held_actor", rounds: null } as never);
+      if (held.target)
+        rulesetCombatant(state, "knight")!.tracked.push({ condition: "held_target", rounds: null } as never);
       if (rider)
         rulesetCombatant(state, "ogre")!.riders = [
           { id: "edge", label: "Sneak", on: "hit", amount: { count: 1, sides: 6, flat: 2 } },
@@ -516,6 +543,19 @@ try {
     // A clause that exists only on a critical is not doubled: it is the critical's own extra.
     const brutal = { ...sword, plus: [{ count: 1, sides: 6, flat: 0, type: "fire", onCritical: true }] };
     assert.deepEqual(cut("double-total", 20, brutal), [20, 4], "an onCritical clause is added as it rolled");
+    // The attacker's own modifiers double with the blow, plus and minus alike; the target's reduction does not.
+    const plain = { ...sword, plus: [] };
+    const plus3 = { actor: { to: "damage", flat: 3 } };
+    assert.deepEqual(cut("double-total", 15, plain, false, plus3), [13], "a hit: 10 + 3");
+    assert.deepEqual(cut("double-total", 20, plain, false, plus3), [26], "a critical: (10 + 3) doubled");
+    const minus4 = { actor: { to: "damage", dice: "1d4", minus: true } };
+    assert.deepEqual(cut("double-total", 15, plain, false, minus4), [6], "a hit: 10 - 4");
+    assert.deepEqual(cut("double-total", 20, plain, false, minus4), [12], "a critical: (10 - 4) doubled");
+    const guard = { target: { to: "damage-taken", dice: "1d10", minus: true } };
+    assert.deepEqual(cut("double-total", 15, plain, false, guard), [6], "a hit: 10 - 4 off the target");
+    assert.deepEqual(cut("double-total", 20, plain, false, guard), [16], "a critical: 20 doubled, the guard's 4 not");
+    // double-dice is as it was: the guard's die is thrown again too (6 + 6 + 4, less 4 + 4).
+    assert.deepEqual(cut("double-dice", 20, plain, false, guard), [8], "double-dice: the reduction's die doubles");
     // The other rules are as they were: dice again, or the dice at their top, the flat part never doubled.
     assert.deepEqual(cut("double-dice", 20, { ...sword, plus: [] }), [16], "double-dice: 6 + 6 + 4");
     assert.deepEqual(cut("max-dice", 20, { ...sword, plus: [] }), [18], "max-dice: 6 + 8 + 4");
@@ -802,6 +842,25 @@ try {
       const { band: _band, ...plain } = attack;
       assert.match(rulesetCombatEventLine(plain, names, t), /, a critical hit\.$/);
       assert.match(rulesetCombatEventLine({ ...attack, outcome: "miss", band: "Failure" }, names, t), /: Failure\.$/);
+      // A recheck names its band too: a critical a Parry took away is a Success, not one that "still hits".
+      const recheck = {
+        type: "recheck",
+        actorId: "ogre",
+        targetId: "knight",
+        optionId: "stab",
+        label: "Stab",
+        total: 28,
+        defense: 20,
+        outcome: "hit",
+        band: "Success",
+      } as unknown as Extract<RulesetCombatEvent, { type: "recheck" }>;
+      assert.match(rulesetCombatEventLine(recheck, names, t), /now reads Success\.$/);
+      assert.match(
+        rulesetCombatEventLine({ ...recheck, outcome: "miss", band: "Failure" }, names, t),
+        /now reads Failure: a miss\.$/,
+      );
+      const { band: _recheckBand, ...unbanded } = recheck;
+      assert.match(rulesetCombatEventLine(unbanded, names, t), /still hits/);
     }
     assert.deepEqual(swing(20, 10, 20), ["critical", "Critical success"], "a natural 20 in the best band");
     assert.deepEqual(swing(0, 30, 1), ["miss", "Critical failure"], "a natural 1 in the worst band");

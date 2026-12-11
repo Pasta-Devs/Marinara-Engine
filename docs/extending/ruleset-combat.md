@@ -656,8 +656,9 @@ capabilityApi 1.134 or newer.
 
 Some systems read an attack or a save as one of four results: a critical success, a success, a failure or a critical failure. Set `attackRoll.outcomes` to `"resolution"` and the fight reads the bands you declared in `resolution.outcomes` instead of a plain hit or miss. Declaring the bands is not enough on its own: without the switch, a fight rolls and compares as it always did. It needs Capability API 1.855.
 
-The switch has four requirements, and the ruleset is refused without them:
+The switch has five requirements, and the ruleset is refused without them:
 
+- `resolution.kind` is `"dice-sum"`, because only a summed roll has a margin over a defense or a difficulty.
 - `resolution.outcomes` is declared and read `by: "margin"`, which is how far the roll is past the defense or the difficulty.
 - `attackRoll.dice` is a single die.
 - `attackRoll.naturals` is `none` for both `max` and `min`. Let the bands move on a natural instead, with `resolution.outcomes.naturals: "shift"`.
@@ -672,11 +673,11 @@ Each band is read by its flags, not its name:
 | Failure              | a miss         | all of it          |
 | Critical and failure | a miss         | double             |
 
-A fight with a saving throw uses the same die as the attack (`attackRoll.dice`), so the same bands read the saves too. A save's result follows its band, so every rule that asks whether a save succeeded sees the band's answer. A Legendary Resistance turns a failure into a plain success, so a basic save takes half. Evasion takes nothing on any success and half on any failure.
+A fight with a saving throw uses the same die as the attack (`attackRoll.dice`), so the same bands read the saves too. A save's result follows its band, so every rule that asks whether a save succeeded sees the band's answer. A Legendary Resistance turns a failure into a plain success, so a basic save takes half. Evasion takes nothing on any success and half on any failure. A save's `failedBy` still reads the numeric margin, not the band, so a natural 20 that lifts a failure into a success band does not change how far the roll fell short. Damage modifiers from conditions land after the basic share, as they do after `half`.
 
 `onSuccess: "basic"` is the new value for a save. It goes beside `none`, `half` and `negates` on an action's or an entry's `save`, and beside `none` and `half` on a `plus` clause's own save. It is refused unless `attackRoll.outcomes` is `"resolution"`.
 
-`critical: "double-total"` deals twice what the blow rolled, dice and flat together, for the first amount and every `plus` clause. It doubles the scaled total, where `double-dice` rolls only the dice again and leaves the flat part alone. A clause that exists only on a critical is not doubled again. It works with or without the switch.
+`critical: "double-total"` deals twice what the blow rolled, dice and flat together, for the first amount and every `plus` clause. It doubles the scaled total, where `double-dice` rolls only the dice again and leaves the flat part alone. The attacker's own damage modifiers double with it, plus and minus alike, but the target's damage reductions do not. A clause that exists only on a critical is not doubled again. It works with or without the switch.
 
 An attack event and a save event name the band they landed in, and the combat log prints that band instead of "hit", "miss" or "critical". The event's `outcome` is still `hit`, `miss` or `critical`.
 

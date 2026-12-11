@@ -4392,6 +4392,8 @@
   "game.combat.ruleset.event.rechargeBack": "{{label}} is ready again: {{roll}}, needing {{from}}.",
   "game.combat.ruleset.event.recharged": "{{label}} gets {{amount}} charges back (a {{roll}} on its die).",
   "game.combat.ruleset.event.rechargeNot": "{{label}} is not ready yet: {{roll}}, needing {{from}}.",
+  "game.combat.ruleset.event.recheckBandHit": "Against {{defense}}, {{actor}}'s {{label}} on {{target}} now reads {{band}}.",
+  "game.combat.ruleset.event.recheckBandMiss": "Against {{defense}}, {{actor}}'s {{label}} on {{target}} now reads {{band}}: a miss.",
   "game.combat.ruleset.event.recheckHit": "Against {{defense}}, {{actor}}'s {{label}} still hits {{target}}.",
   "game.combat.ruleset.event.recheckMiss": "Against {{defense}}, {{actor}}'s {{label}} now misses {{target}}.",
   "game.combat.ruleset.event.recovered": "{{actor}} picks up {{count}} of their {{label}} after the fight.",

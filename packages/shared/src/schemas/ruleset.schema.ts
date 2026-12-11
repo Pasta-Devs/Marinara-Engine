@@ -20205,6 +20205,12 @@ function refineRulesetDefinition(def: RulesetDefinitionBase, ctx: z.RefinementCt
       if (!resolution.outcomes || resolution.outcomes.by !== "margin") {
         issue(outcomesAt, 'Reading the outcome bands needs resolution.outcomes read by "margin"');
       }
+      if (resolution.kind !== "dice-sum") {
+        issue(
+          outcomesAt,
+          'Reading the outcome bands needs a "dice-sum" resolution: only a summed roll has a margin over a defense',
+        );
+      }
       if (combat.attackRoll.dice.count !== 1) issue(outcomesAt, "Reading the outcome bands needs a single attack die");
       if (naturals?.max !== "none" || naturals.min !== "none") {
         issue(

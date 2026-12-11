@@ -17263,6 +17263,10 @@ function resolveActionBodyIn(
               against: needed,
             })
           : undefined;
+      // ponytail: a recheck down to a plain success drops a critical that an adjacent-critical or "always a
+      // critical" condition (Assassinate) would have kept anyway. The ceiling: it needs a held hit, a raised
+      // defense and such a condition in a banded ruleset together. Upgrade: record `band.critical` only when no
+      // condition would have made the blow a critical on its own.
       const outcome = reread
         ? !reread.success
           ? "miss"
@@ -18328,10 +18332,17 @@ function resolveActionBodyIn(
         const added = modifier.add
           ? (rulesetHolderValue(ctx.definition, takenModifiers.includes(one) ? target : actor, modifier.add) ?? 0)
           : 0;
-        // Under `double-total` the whole addition doubles (the sign is applied below, so it is undone here).
+        // Under `double-total` the attacker's whole addition doubles (the sign is applied below, so it is undone
+        // here); the target's own reduction does not, a critical doubling the blow and not the guard against it.
         const bonus =
           critical && !onCritical
-            ? criticalExtra(ctx, amount, undefined, undefined, sign * (modifier.flat ?? 0) + rolled.total + added)
+            ? criticalExtra(
+                ctx,
+                amount,
+                undefined,
+                undefined,
+                takenModifiers.includes(one) ? 0 : sign * (modifier.flat ?? 0) + rolled.total + added,
+              )
             : { rolls: [], flat: 0 };
         const flat = (modifier.flat ?? 0) + sign * (rolled.flat + bonus.flat + added);
         const addition = (modifier.flat ?? 0) + sign * (rolled.total + sumOf(bonus.rolls) + bonus.flat + added);

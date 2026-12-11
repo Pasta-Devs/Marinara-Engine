@@ -1709,13 +1709,26 @@ export function rulesetCombatEventLine(
       // reader saw it called a hit a moment ago.
       const named = bonusNamer(names, t);
       const defense = defenseText(names, event.defense);
-      return key(event.outcome === "miss" ? "recheckMiss" : "recheckHit", {
-        actor: names.combatant(event.actorId),
-        target: names.combatant(event.targetId),
-        label: event.label,
-        total: event.total,
-        defense: event.guards?.length ? guardedText(t, named, defense, event.guards, event.unguarded) : defense,
-      });
+      // Where the ruleset reads outcome bands (1.855), the band it landed in is said: a critical a Parry
+      // took away is a plain hit, not one that "still hits".
+      const banded = event.band !== undefined;
+      return key(
+        event.outcome === "miss"
+          ? banded
+            ? "recheckBandMiss"
+            : "recheckMiss"
+          : banded
+            ? "recheckBandHit"
+            : "recheckHit",
+        {
+          ...(banded ? { band: event.band } : {}),
+          actor: names.combatant(event.actorId),
+          target: names.combatant(event.targetId),
+          label: event.label,
+          total: event.total,
+          defense: event.guards?.length ? guardedText(t, named, defense, event.guards, event.unguarded) : defense,
+        },
+      );
     }
     case "pass":
       return key("pass", { actor: names.combatant(event.actorId) });
