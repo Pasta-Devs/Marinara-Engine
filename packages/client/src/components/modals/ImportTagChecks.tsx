@@ -149,7 +149,7 @@ export function OvImportDrop({
         {localizeUi(single ? "ui.modals.importtags.dropFile" : "ui.modals.importcharactermodal.ovDropFiles")}
         <span className="ov-imp__types"> {types}</span>
       </span>
-      <button type="button" className="ov-btn" onClick={onBrowse}>
+      <button type="button" className="ov-btn" data-import-browse="" onClick={onBrowse}>
         {localizeUi("ui.modals.importcharactermodal.ovBrowse")}
       </button>
     </div>

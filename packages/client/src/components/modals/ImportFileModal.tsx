@@ -128,6 +128,7 @@ export function ImportFileModal({
           type="button"
           disabled={isLoading}
           aria-label={prompt}
+          data-import-browse=""
           onDrop={handleDrop}
           onDragOver={(event) => {
             event.preventDefault();

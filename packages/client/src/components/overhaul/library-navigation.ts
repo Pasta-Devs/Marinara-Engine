@@ -166,22 +166,22 @@ export function openLibraryPane() {
 }
 
 /**
- * The top bar's Library button on a computer or a tablet held sideways: it opens the sidebar on its Library, also
- * when the sidebar is open on Chats; pressed while the Library shows, it hides the sidebar. It used to toggle the
- * whole sidebar, which opened on Chats as often as not (QC panel Dec 1, p1-06, p9-21).
+ * The top bar's Library button on a computer or a tablet held sideways. From hidden it opens the sidebar on its
+ * Library, not on whichever view was left (QC panel Dec 1, p1-06, p9-21). While the sidebar shows, on Chats or on
+ * the Library, the button is on, names that view, and hides the sidebar (tester, Dec 11).
  */
 export function pressLibraryButton() {
   const ui = useUIStore.getState();
-  const overhaul = useOverhaulStore.getState();
-  if (ui.rightPanelOpen && overhaul.sidePane === "library") {
+  if (ui.rightPanelOpen) {
     ui.closeRightPanel();
     return;
   }
-  overhaul.setSidePane("library");
-  if (!ui.rightPanelOpen) openLibraryPane();
+  useOverhaulStore.getState().setSidePane("library");
+  openLibraryPane();
 }
 
-/** The same button on phones and upright tablets, where the sidebar is a page over the screen. */
+/** The same button on phones and upright tablets, where the sidebar is a page over the screen: it closes the page
+ *  on Chats too. */
 export function pressMobileLibraryButton() {
   const ui = useUIStore.getState();
   if (ui.sidebarOpen) ui.setSidebarOpen(false);
@@ -190,7 +190,7 @@ export function pressMobileLibraryButton() {
   const omnibarWasOpen = ui.omnibarOpen;
   ui.closeOmnibarKeepingDraft();
   const overhaul = useOverhaulStore.getState();
-  if (!omnibarWasOpen && overhaul.mobileSidePageOpen && overhaul.sidePane === "library") {
+  if (!omnibarWasOpen && overhaul.mobileSidePageOpen) {
     overhaul.setMobileSidePageOpen(false);
     return;
   }

@@ -335,14 +335,14 @@ export function Modal({
     };
   }, [floating, mounted, pullToClose, closeDisabled, mobileFullscreen, modeless, dragThrough]);
 
-  // An inline import strip opens its file picker at once: the Import press that opened it is the choice.
-  // Browsers still honour the press's activation here; where they don't, the strip's own Browse button stays.
+  // An inline import strip shows its options first; the file picker opens only from its Browse button,
+  // so tags and other choices can be set before any file is picked. Focus lands on Browse.
   const inlinePanelRef = useRef<HTMLElement>(null);
   useEffect(() => {
     if (!open || !inline) return;
     const strip = inlinePanelRef.current;
     strip?.scrollIntoView({ block: "nearest" });
-    strip?.querySelector<HTMLInputElement>('input[type="file"]')?.click();
+    strip?.querySelector<HTMLElement>("[data-import-browse]")?.focus({ preventScroll: true });
   }, [open, inline]);
 
   if (inline) {

@@ -996,7 +996,7 @@ export function ImportCharacterModal({ open, onClose, library = "character", imp
                   {localizeUi("ui.modals.importcharactermodal.jsonPngCharxMarinaraZip")}
                 </span>
               </span>
-              <button type="button" className="ov-btn" onClick={() => fileRef.current?.click()}>
+              <button type="button" className="ov-btn" data-import-browse="" onClick={() => fileRef.current?.click()}>
                 {localizeUi("ui.modals.importcharactermodal.ovBrowse")}
               </button>
             </div>

@@ -7,8 +7,8 @@ A character card is one file that holds one character: name, description, person
 Before you start: have a character card file on your device. To find cards online instead, see [Card Browser](bot-browser.md).
 
 1. Open **Library**, then **Characters**.
-2. Click **Import** at the top. Your device's file picker opens, and the **Import character** strip opens at the top of the page, above your cards.
-3. Pick your files. You can pick several, and the types can be mixed. To change the import options below first, cancel the picker, set them in the strip, then click **Browse…**. They apply to every file in this batch. You can also drop files on the strip. To import from a Chub or JannyAI page instead, paste its link in **Link** and click **Open**: the card opens in [Browse online](bot-browser.md#open-a-card-from-a-link), where **Import** downloads it.
+2. Click **Import** at the top. The **Import character** strip opens at the top of the page, above your cards, with the import options.
+3. Set the import options in the strip if you want, then click **Browse…** and pick your files. You can pick several, and the types can be mixed. The options apply to every file in this batch. You can also drop files on the strip. To import from a Chub or JannyAI page instead, paste its link in **Link** and click **Open**: the card opens in [Browse online](bot-browser.md#open-a-card-from-a-link), where **Import** downloads it.
 4. Wait for the result list in the strip. Each file shows a green check, or a red mark with an error. The text is `Imported "Name"`, `Imported "Name" with its embedded lorebook`, or `Imported "Name" without creating the embedded lorebook`.
 5. Find the new character in **Characters**. Click **Close** or **×** to put the strip away.
 

@@ -13,7 +13,7 @@ Marinara detects the file type for you. Both kinds are `.json` files, and you ne
 
 1. Open **Library → Lorebooks**.
 2. Click **Import** at the top, between **Browse online** and **New lorebook**.
-3. Your file picker opens; pick your `.json` files. The **Import lorebook** strip at the top of the page shows the import options and results; to change the options first, cancel the picker, set them, then click **Browse…**. On a computer you can also drop files on the box that says **Drop files here**. (In the classic layout the box says **Drop one or more lorebook files here or click to browse**.) You can pick several at once, and mix Marinara and World Info files.
+3. The **Import lorebook** strip at the top of the page shows the import options and results. Set the options if you want, then click **Browse…** and pick your `.json` files. On a computer you can also drop files on the box that says **Drop files here**. (In the classic layout the box says **Drop one or more lorebook files here or click to browse**.) You can pick several at once, and mix Marinara and World Info files.
 4. Wait for the results. Each file shows a green check with **Imported lorebook**, or a red mark with an error. With several files, a summary line shows how many succeeded and failed.
 5. Click **Close**. The new lorebooks are on the **Lorebooks** page.
 

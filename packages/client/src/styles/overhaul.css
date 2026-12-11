@@ -197,6 +197,21 @@
 .ov-tabs::-webkit-scrollbar {
   display: none;
 }
+/* With no tabs open the strip keeps a tab's height, so a Library section can still be dropped on it to pin it. */
+.ov-tabs {
+  min-height: 1.875rem;
+}
+.ov-tabs[data-pin-target]:not(:has(> .ov-tab))::before {
+  content: "";
+  position: absolute;
+  top: 0.125rem;
+  bottom: 0.125rem;
+  left: 0.125rem;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--ov-accent);
+  pointer-events: none;
+}
 .ov-tab {
   display: flex;
   flex: 0 1 auto;
@@ -411,6 +426,17 @@
 .ov-text-btn--library.is-on {
   color: var(--ov-accent-text);
   border-color: color-mix(in srgb, var(--ov-accent) 35%, var(--ov-line));
+}
+/* It reads Chats while the sidebar shows Chats; both names keep their room, so the width never changes. */
+.ov-text-btn__names {
+  display: inline-grid;
+  justify-items: start;
+}
+.ov-text-btn__names > span {
+  grid-area: 1 / 1;
+}
+.ov-text-btn__names > [aria-hidden="true"] {
+  visibility: hidden;
 }
 .ov-topbar button:focus-visible {
   outline: 2px solid var(--ov-accent);

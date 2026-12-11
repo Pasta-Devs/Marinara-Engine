@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 
 // QC panel Dec 1, driven through the real stores:
-// - #26: the top bar's Library button opens the sidebar on its Library (also when it was left on Chats) and hides it
-//   when pressed while the Library shows; the phone's Library button does the same with its page;
+// - #26: the top bar's Library button opens the sidebar on its Library (also when it was left on Chats); pressed while
+//   the sidebar shows, on Chats too (tester, Dec 11), it hides it; the phone's Library button does the same with its page;
 // - #25 / p1-13: an achievement unlocked while a first-run tour or a guided tour (AI basics) shows waits until it ends.
 
 const realWarn = console.warn;
@@ -30,18 +30,20 @@ const { toast } = await import("../../../packages/client/node_modules/sonner/dis
 const ui = () => useUIStore.getState();
 const overhaul = () => useOverhaulStore.getState();
 
-// Computer: closed → open on Library; open on Chats → switches to Library and stays open; on Library → hides.
+// Computer: closed → open on Library; open (Library or Chats) → hides; reopened → on the Library.
 ui().closeRightPanel();
 overhaul().setSidePane("chats");
 pressLibraryButton();
 assert.equal(ui().rightPanelOpen, true, "Library opens the sidebar");
 assert.equal(overhaul().sidePane, "library", "...on its Library, not on Chats");
-overhaul().setSidePane("chats");
-pressLibraryButton();
-assert.equal(ui().rightPanelOpen, true, "on Chats, Library keeps the sidebar open");
-assert.equal(overhaul().sidePane, "library", "...and switches it to the Library");
 pressLibraryButton();
 assert.equal(ui().rightPanelOpen, false, "pressed while the Library shows, it hides the sidebar");
+pressLibraryButton();
+overhaul().setSidePane("chats");
+pressLibraryButton();
+assert.equal(ui().rightPanelOpen, false, "pressed while Chats shows, it hides the sidebar too (tester, Dec 11)");
+pressLibraryButton();
+assert.equal(overhaul().sidePane, "library", "from hidden it opens on the Library again");
 
 // Phone: the same with the sidebar page.
 overhaul().setMobileSidePageOpen(false);
@@ -49,12 +51,14 @@ overhaul().setSidePane("chats");
 pressMobileLibraryButton();
 assert.equal(overhaul().mobileSidePageOpen, true, "the phone's Library opens the page");
 assert.equal(overhaul().sidePane, "library", "...on its Library");
-overhaul().setSidePane("chats");
-pressMobileLibraryButton();
-assert.equal(overhaul().mobileSidePageOpen, true, "on Chats it keeps the page open");
-assert.equal(overhaul().sidePane, "library", "...and shows the Library");
 pressMobileLibraryButton();
 assert.equal(overhaul().mobileSidePageOpen, false, "pressed while the Library shows, it closes the page");
+pressMobileLibraryButton();
+overhaul().setSidePane("chats");
+pressMobileLibraryButton();
+assert.equal(overhaul().mobileSidePageOpen, false, "pressed while Chats shows, it closes the page too");
+pressMobileLibraryButton();
+assert.equal(overhaul().sidePane, "library", "...and reopens on the Library");
 
 // Achievements wait for a tour.
 const shown = () => toast.getHistory().length;

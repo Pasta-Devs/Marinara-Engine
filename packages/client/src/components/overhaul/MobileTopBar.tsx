@@ -11,7 +11,7 @@ import { toggleChatSettings as toggleChatSettingsWindow } from "../../lib/chat-s
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { ArrowUp, Check, Home, Layers, Plus, Search, Settings2, X } from "lucide-react";
+import { ArrowUp, Check, Home, Layers, MessageCircle, Plus, Search, Settings2, X } from "lucide-react";
 import { PancakeIcon } from "../../lib/pancake-icon";
 import type { Chat } from "@marinara-engine/shared";
 import { useUIStore } from "../../stores/ui.store";
@@ -498,23 +498,23 @@ export function OverhaulMobileTopBar() {
  */
 export function MobileLibraryButton({ tour = true }: { tour?: boolean }) {
   const localize = useLocalizedUiText();
-  const pageOpen = useOverhaulStore((s) => s.mobileSidePageOpen);
-  const onLibrary = useOverhaulStore((s) => s.sidePane === "library");
-  // On while the page shows the Library; open on Chats it isn't.
-  const open = pageOpen && onLibrary;
+  const open = useOverhaulStore((s) => s.mobileSidePageOpen);
+  // On while the page shows, on Chats too, and named for the view it shows; pressed, it closes the page (Dec 11).
+  const chatsShown = useOverhaulStore((s) => s.mobileSidePageOpen && s.sidePane === "chats");
+  const name = localize(chatsShown ? "Chats" : "Library");
   const wide = useWideEnoughForLabel();
   return (
     <button
       type="button"
       className={cn("ovm-stack-btn", open && "is-on", wide && "has-label")}
       aria-expanded={open}
-      aria-label={localize("Library")}
-      title={localize("Library")}
+      aria-label={name}
+      title={name}
       onClick={pressMobileLibraryButton}
       data-tour={tour ? "panel-buttons" : undefined}
     >
-      <Layers size={22} aria-hidden="true" />
-      {wide ? <span>{localize("Library")}</span> : null}
+      {chatsShown ? <MessageCircle size={22} aria-hidden="true" /> : <Layers size={22} aria-hidden="true" />}
+      {wide ? <span>{name}</span> : null}
     </button>
   );
 }

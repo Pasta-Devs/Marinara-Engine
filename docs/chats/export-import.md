@@ -52,7 +52,7 @@ Your browser downloads a `.zip` file with one JSONL transcript per chat. Bulk ex
 This makes a new chat from a `.jsonl` file saved by Marinara or exported from SillyTavern.
 
 1. In the **Chats** sidebar, click the tab for the mode you want. The imported chat uses the mode of the tab you have open, not the mode in the file.
-2. Click the **Import** button (the download arrow) next to **New**. Its label is **Import SillyTavern or Marinara chat JSONL**. Your file picker opens, and the **Import chat** strip opens at the top of the chat list with the import options. It scrolls with your chats, so search, tags and sort stay at the top. Click its **X** to close it.
+2. Click the **Import** button (the download arrow) next to **New**. Its label is **Import SillyTavern or Marinara chat JSONL**. The **Import chat** strip opens at the top of the chat list with the import options. It scrolls with your chats, so search, tags and sort stay at the top. Click its **X** to close it.
 3. Leave **Tag imported** and **Tag source** ticked to tag the chat **Imported** and **ST** (or **Marinara** for a chat Marinara exported), or untick them.
 4. Drop your `.jsonl` file on the strip, or click **Browse…** and choose it.
 
