@@ -149,6 +149,13 @@ try {
   const turned = await generate(conversation.id, { kind: "picture", shape: "wide", prompt: "A long road" });
   assert.equal(turned.statusCode, 200, turned.body);
   assert.equal(requests.at(-1)!.size, "1280x720", "wide turns a tall background size round");
+  await createAppSettingsStorage(db).set(
+    "ui",
+    JSON.stringify({ imageIllustrationWidth: 1024, imageIllustrationHeight: 1024 }),
+  );
+  const fromSquare = await generate(conversation.id, { kind: "picture", shape: "tall", prompt: "A tall tree" });
+  assert.equal(fromSquare.statusCode, 200, fromSquare.body);
+  assert.equal(requests.at(-1)!.size, "832x1216", "tall makes 2:3 from a square Illustrations size");
 
   // NovelAI's size-by-subject-count setting would turn one person into 832×1216; a picked shape keeps its size.
   const novelAi = { baseUrl: "https://image.novelai.net", model: "nai-diffusion-4-5-full", imageService: "novelai" };

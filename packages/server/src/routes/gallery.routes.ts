@@ -269,15 +269,21 @@ type GalleryPictureShape = keyof typeof GALLERY_PICTURE_SHAPE_SIZE_KEY;
 
 /**
  * The size for a shape, from its Image settings size but always that shape: those sizes can be set to anything (a
- * NovelAI user's portrait is often 832×1216). Wide and tall turn the size round when it points the other way; square
- * is the largest square, in steps of 64, within the size's pixel count, so it never costs more than the setting.
+ * NovelAI user's portrait is often 832×1216). Wide and tall turn the size round when it points the other way, and make
+ * a 3:2 size from a square one; square is the largest square. Both stay in steps of 64 within the setting's pixel
+ * count, so they never cost more than the setting.
  */
 function galleryPictureShapeSize(shape: GalleryPictureShape, size: { width: number; height: number }) {
   const { width, height } = size;
-  if (shape === "wide") return width >= height ? size : { width: height, height: width };
-  if (shape === "tall") return height >= width ? size : { width: height, height: width };
-  const side = Math.max(64, Math.floor(Math.sqrt(width * height) / 64) * 64);
-  return { width: side, height: side };
+  const step = (value: number) => Math.max(64, Math.floor(value / 64) * 64);
+  const area = width * height;
+  if (shape === "square") {
+    const side = step(Math.sqrt(area));
+    return { width: side, height: side };
+  }
+  const long = width === height ? step(Math.sqrt(area * 1.5)) : Math.max(width, height);
+  const short = width === height ? step(Math.sqrt(area / 1.5)) : Math.min(width, height);
+  return shape === "wide" ? { width: long, height: short } : { width: short, height: long };
 }
 
 const generateGalleryImageSchema = z.object({
