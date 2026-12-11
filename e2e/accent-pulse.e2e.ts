@@ -1,3 +1,4 @@
+import { chooseOption } from "./select-field.js";
 import { clickTopbarPanel } from "./topbar-navigation.js";
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
@@ -10,7 +11,7 @@ const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.u
 async function openAppearance(page: Page) {
   await clickTopbarPanel(page, "settings");
   await page.getByRole("tab", { name: "Appearance", exact: true }).click();
-  await page.getByRole("button", { name: "All settings", exact: true }).click();
+  await chooseOption(page, page.getByRole("combobox", { name: "View", exact: true }), "All settings");
 }
 
 async function readAccentPreferences(page: Page) {
@@ -306,7 +307,7 @@ for (const color of ["#a78bfa", "linear-gradient(90deg, #a78bfa, #ec4899, #22d3e
       await page.goto("/");
       await clickTopbarPanel(page, "settings", "tap");
       await page.getByRole("tab", { name: "Appearance", exact: true }).tap();
-      await page.getByRole("button", { name: "All settings", exact: true }).click();
+      await chooseOption(page, page.getByRole("combobox", { name: "View", exact: true }), "All settings");
       await expect(page.getByLabel("Accent Pulse", { exact: true })).toBeChecked();
       const root = page.locator("html");
       await expect(root).toHaveAttribute("data-marinara-accent-animation");
@@ -403,7 +404,7 @@ for (const theme of ["dark", "light"] as const) {
       }
       await clickTopbarPanel(page, "settings");
       await page.getByRole("tab", { name: "Appearance", exact: true }).click();
-      await page.getByRole("button", { name: "All settings", exact: true }).click();
+      await chooseOption(page, page.getByRole("combobox", { name: "View", exact: true }), "All settings");
       await expect(page.locator(".mari-right-panel:visible")).toHaveCSS(
         "background-color",
         await renderedColor("var(--sidebar)"),

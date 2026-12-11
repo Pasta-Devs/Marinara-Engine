@@ -1,3 +1,4 @@
+import { chooseOption } from "./select-field.js";
 import { clickTopbarPanel } from "./topbar-navigation.js";
 import { expect, test, type Page, type Locator } from "@playwright/test";
 import { chooseBackgroundCardAction, openBackgroundCardMenu } from "./background-card-actions.js";
@@ -348,7 +349,7 @@ test("UX sweep: Appearance topics, groups, width and hidden-panel state", async 
   await page.getByRole("searchbox", { name: "Search all settings", exact: true }).fill("Backgrounds");
   await page.getByRole("button", { name: /Appearance \/ Backgrounds Backgrounds/ }).click();
   await expect(panel.locator("#settings-section-chat-backgrounds")).toBeInViewport();
-  await page.getByRole("button", { name: "All settings", exact: true }).click();
+  await chooseOption(page, page.getByRole("combobox", { name: "View", exact: true }), "All settings");
   for (const mode of ["Conversation", "Game"]) {
     await expect(panel.locator("#settings-section-roleplay-tracker")).toBeVisible();
     await expect(panel.getByRole("heading", { name: mode, exact: true })).toBeVisible();

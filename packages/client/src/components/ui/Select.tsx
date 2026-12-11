@@ -35,6 +35,8 @@ export type SelectProps<T extends string> = {
   label: string;
   /** Field text when nothing is picked ("Choose what to change…"). */
   placeholder?: string;
+  /** Shows a fixed action label without the field’s value or chevron. */
+  triggerLabel?: string;
   /** The field look of the surface it sits in. */
   className?: string;
   disabled?: boolean;
@@ -55,6 +57,7 @@ export function Select<T extends string>({
   onChange,
   label,
   placeholder,
+  triggerLabel,
   className,
   disabled,
   id,
@@ -103,12 +106,16 @@ export function Select<T extends string>({
         disabled={disabled}
         onClick={toggle}
         onKeyDown={onKeyDown}
-        className={cn(className, "flex items-center justify-between gap-2 text-left")}
+        className={cn(className, triggerLabel === undefined && "flex items-center justify-between gap-2 text-left")}
       >
-        <span className={cn("min-w-0 flex-1 truncate", !selected && "text-[var(--muted-foreground)]")}>
-          {selected?.label ?? placeholder ?? ""}
-        </span>
-        <PickerChevron open={open} />
+        {triggerLabel ?? (
+          <>
+            <span className={cn("min-w-0 flex-1 truncate", !selected && "text-[var(--muted-foreground)]")}>
+              {selected?.label ?? placeholder ?? ""}
+            </span>
+            <PickerChevron open={open} />
+          </>
+        )}
       </button>
       {open && (
         <PickerWindow title={label} anchorRef={triggerRef} onClose={close} hug={!withSearch}>

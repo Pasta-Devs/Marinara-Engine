@@ -567,7 +567,7 @@ test(
     await page.goto("/");
     await clickTopbarPanel(page, "settings");
     await page.getByRole("tab", { name: "Appearance" }).click();
-    await page.getByRole("button", { name: "All settings", exact: true }).click();
+    await chooseOption(page, page.getByRole("combobox", { name: "View", exact: true }), "All settings");
 
     const cursorToggle = page.getByLabel("Marinara mouse pointer");
     await expect(cursorToggle).toBeChecked();
@@ -658,7 +658,7 @@ test("Appearance distinguishes the square avatar-shape preview from the circular
   await page.goto("/");
   await clickTopbarPanel(page, "settings");
   await page.getByRole("tab", { name: "Appearance" }).click();
-  await page.getByRole("button", { name: "All settings", exact: true }).click();
+  await chooseOption(page, page.getByRole("combobox", { name: "View", exact: true }), "All settings");
 
   const circle = page.locator('[data-avatar-shape-preview="circle"]');
 
@@ -678,7 +678,7 @@ test("Art scale sliders stay interactive at the largest display size", async ({ 
   await page.goto("/");
   await clickTopbarPanel(page, "settings");
   await page.getByRole("tab", { name: "Appearance" }).click();
-  await page.getByRole("button", { name: "All settings", exact: true }).click();
+  await chooseOption(page, page.getByRole("combobox", { name: "View", exact: true }), "All settings");
 
   const exerciseSlider = async (controlId: string) => {
     const control = page.locator(`#${controlId}`);
@@ -729,7 +729,7 @@ test("custom theme live preview batches stylesheet updates while typing", async 
   await page.goto("/");
   await clickTopbarPanel(page, "settings");
   await page.getByRole("tab", { name: "Appearance" }).click();
-  await page.getByRole("button", { name: "All settings", exact: true }).click();
+  await chooseOption(page, page.getByRole("combobox", { name: "View", exact: true }), "All settings");
   await page.getByRole("button", { name: "Create Theme" }).click();
 
   const themeCssEditor = page.getByPlaceholder("/* Enter your CSS here... */");
@@ -784,7 +784,7 @@ test("gradient Accent Pulse keeps animating while Appearance settings are open",
   await page.goto("/");
   await clickTopbarPanel(page, "settings");
   await page.getByRole("tab", { name: "Appearance" }).click();
-  await page.getByRole("button", { name: "All settings", exact: true }).click();
+  await chooseOption(page, page.getByRole("combobox", { name: "View", exact: true }), "All settings");
   const accentColorControl = page.locator("#settings-control-app-accent-color");
   await accentColorControl.getByRole("button", { name: /Default/ }).click();
   await accentColorControl.getByRole("button", { name: "Gradient", exact: true }).click();
@@ -917,7 +917,7 @@ test("default dialogue color fills only cards without their own dialogue color",
 
     await clickTopbarPanel(page, "settings");
     await page.getByRole("tab", { name: "Appearance" }).click();
-    await page.getByRole("button", { name: "All settings", exact: true }).click();
+    await chooseOption(page, page.getByRole("combobox", { name: "View", exact: true }), "All settings");
     const dialogueColorControl = page.locator("#settings-control-default-dialogue-color");
     await dialogueColorControl.scrollIntoViewIfNeeded();
     await expect(dialogueColorControl.locator('input[type="checkbox"]')).toHaveCount(0);
@@ -6868,7 +6868,7 @@ for (const mode of ["conversation", "roleplay"] as const) {
       const openAppearance = async () => {
         await clickTopbarPanel(page, "settings");
         await page.getByRole("tab", { name: "Appearance", exact: true }).click();
-        await page.getByRole("button", { name: "All settings", exact: true }).click();
+        await chooseOption(page, page.getByRole("combobox", { name: "View", exact: true }), "All settings");
       };
       const closeSettings = async () => {
         await page.evaluate(async () => {
@@ -7919,7 +7919,7 @@ test("Roleplay can show streaming reasoning inline and control automatic collaps
     });
     await clickTopbarPanel(page, "settings");
     await page.getByRole("tab", { name: "Appearance" }).click();
-    await page.getByRole("button", { name: "All settings", exact: true }).click();
+    await chooseOption(page, page.getByRole("combobox", { name: "View", exact: true }), "All settings");
 
     const showControl = page.locator("#settings-control-show-roleplay-thinking-in-messages");
 
@@ -8830,7 +8830,7 @@ test("legacy browser records are cleaned while extension imports stay locked", a
 
   await clickTopbarPanel(page, "settings");
   await page.getByRole("tab", { name: "Addons" }).click();
-  await page.getByRole("button", { name: "All settings", exact: true }).click();
+  await chooseOption(page, page.getByRole("combobox", { name: "View", exact: true }), "All settings");
   await expect(page.getByText("Personal Extensions", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("Ask Professor Mari to create an extension.", { exact: true }).first()).toBeVisible();
   await expect(page.getByRole("button", { name: "New Draft" })).toHaveCount(0);
@@ -8852,7 +8852,7 @@ test("Personal Extensions default to the Professor Mari-only locked workflow", a
   await page.goto("/");
   await clickTopbarPanel(page, "settings");
   await page.getByRole("tab", { name: "Addons" }).click();
-  await page.getByRole("button", { name: "All settings", exact: true }).click();
+  await chooseOption(page, page.getByRole("combobox", { name: "View", exact: true }), "All settings");
 
   await expect(page.getByText("Personal Extensions", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("Ask Professor Mari to create an extension.", { exact: true }).first()).toBeVisible();
@@ -8862,7 +8862,7 @@ test("Personal Extensions default to the Professor Mari-only locked workflow", a
   await expect(page.getByText("External Extensions", { exact: true })).toHaveCount(0);
 
   await page.getByRole("tab", { name: "Advanced" }).click();
-  await page.getByRole("button", { name: "All settings", exact: true }).click();
+  await chooseOption(page, page.getByRole("combobox", { name: "View", exact: true }), "All settings");
   const importToggle = page.getByLabel("Allow third-party extension imports");
   const clearAllButton = page.getByRole("button", { name: "Clear All Data" });
   await expect(clearAllButton).toBeVisible();
@@ -8961,7 +8961,7 @@ test("external Agent imports require the Danger Zone gate and explicit capabilit
 
     await clickTopbarPanel(page, "settings");
     await page.getByRole("tab", { name: "Advanced" }).click();
-    await page.getByRole("button", { name: "All settings", exact: true }).click();
+    await chooseOption(page, page.getByRole("combobox", { name: "View", exact: true }), "All settings");
     const agentImportToggle = page.getByLabel("Allow custom Agent imports");
     await expect(agentImportToggle).toBeEnabled();
     await expect(agentImportToggle).not.toBeChecked();
@@ -20021,7 +20021,7 @@ test("Settings profile import reuses its preview upload and skips one invalid as
     await page.goto("/");
     await clickTopbarPanel(page, "settings");
     await page.getByRole("tab", { name: "Data", exact: true }).click();
-    await page.getByRole("button", { name: "All settings", exact: true }).click();
+    await chooseOption(page, page.getByRole("combobox", { name: "View", exact: true }), "All settings");
     await page.locator('input[type="file"][accept*="application/zip"]').setInputFiles({
       name: `profile-import-${suffix}.json`,
       mimeType: "application/json",
@@ -22056,7 +22056,7 @@ test("Roleplay reduced paint effects preserve semantic and custom styling", asyn
 
     await clickTopbarPanel(page, "settings");
     await page.getByRole("tab", { name: "Appearance" }).click();
-    await page.getByRole("button", { name: "All settings", exact: true }).click();
+    await chooseOption(page, page.getByRole("combobox", { name: "View", exact: true }), "All settings");
     const reducedPaintToggle = page.getByLabel("Simplify Roleplay effects");
 
     await reducedPaintToggle.scrollIntoViewIfNeeded();
@@ -24509,7 +24509,7 @@ test("Updates shows the installed channel before checks and after a failed check
   await page.goto("/");
   await clickTopbarPanel(page, "settings");
   await page.getByRole("tab", { name: "Advanced" }).click();
-  await page.getByRole("button", { name: "All settings", exact: true }).click();
+  await chooseOption(page, page.getByRole("combobox", { name: "View", exact: true }), "All settings");
   const channel = page.getByLabel("Release Channel");
   await expect(channel).toHaveAttribute("data-value", "staging");
   await page.getByRole("button", { name: "Check for Updates" }).click();
@@ -24603,7 +24603,7 @@ test("mobile Docker update checks offer the selected staging image", async ({ pa
   await page.goto("/");
   await clickTopbarPanel(page, "settings");
   await page.getByRole("tab", { name: "Advanced" }).click();
-  await page.getByRole("button", { name: "All settings", exact: true }).click();
+  await chooseOption(page, page.getByRole("combobox", { name: "View", exact: true }), "All settings");
   await chooseOption(page, page.getByLabel("Release Channel"), "Staging/UAT");
   await page.getByRole("button", { name: "Check for Updates" }).click();
 

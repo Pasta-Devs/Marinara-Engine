@@ -1,3 +1,4 @@
+import { chooseOption } from "./select-field.js";
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { SETTINGS_SECTIONS, SETTINGS_TABS } from "../packages/shared/src/constants/settings-registry.js";
@@ -83,13 +84,30 @@ test("App Behavior has no duplicate Search and Professor Mari launcher", async (
   await expect(page.locator("#settings-topic-omnibar")).toBeVisible();
 });
 
-test("Show all uses Topics as its only return-to-topics action", async ({ page }) => {
+test("The View picker is the only return to Topics from All settings", async ({ page }) => {
+  const view = page.getByRole("combobox", { name: "View", exact: true });
+  const picker = page.getByRole("dialog", { name: "View", exact: true });
+  await expect(view).toHaveText("View");
+  await expect(view.locator("svg")).toHaveCount(0);
+  await view.press("Enter");
+  await expect(picker.getByRole("option", { name: "Topics", exact: true })).toHaveAttribute("aria-selected", "true");
+  await page.keyboard.press("Escape");
+  await expect(picker).toHaveCount(0);
+  await expect(view).toBeFocused();
   for (const tab of SETTINGS_TABS) {
     await page.getByRole("tab", { name: tab.label, exact: true }).click();
-    await page.getByRole("button", { name: "All settings", exact: true }).click();
+    await chooseOption(page, page.getByRole("combobox", { name: "View", exact: true }), "All settings");
     await expect(page.getByRole("button", { name: "Back to topics", exact: true })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Back to search results", exact: true })).toHaveCount(0);
-    await page.getByRole("button", { name: "Topics", exact: true }).click();
+    await expect(view).toHaveText("View");
+    await view.click();
+    await expect(picker.getByRole("option", { name: "All settings", exact: true })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    await page.keyboard.press("Escape");
+    await expect(picker).toHaveCount(0);
+    await chooseOption(page, view, "Topics");
     await expect(page.getByRole("navigation", { name: "Settings topics", exact: true })).toBeVisible();
   }
 });
@@ -100,7 +118,7 @@ test("Settings remembers the view across categories, other panels, and reloads",
   const addons = pane.getByRole("tab", { name: "Addons", exact: true });
 
   await expect(topics).toBeVisible();
-  await pane.getByRole("button", { name: "All settings", exact: true }).click();
+  await chooseOption(page, pane.getByRole("combobox", { name: "View", exact: true }), "All settings");
   await addons.click();
   await expect(pane).toHaveAttribute("data-settings-view", "all");
 
@@ -121,7 +139,7 @@ test("Settings remembers the view across categories, other panels, and reloads",
   await page.reload();
   await expect(pane).toHaveAttribute("data-settings-view", "all");
 
-  await pane.getByRole("button", { name: "Topics", exact: true }).click();
+  await chooseOption(page, pane.getByRole("combobox", { name: "View", exact: true }), "Topics");
   await pane.getByRole("tab", { name: "Advanced", exact: true }).click();
   await expect(topics).toBeVisible();
   await clickTopbarPanel(page, "connections");
@@ -137,9 +155,9 @@ test("Show all keeps retained search reachable through Topics", async ({ page })
   await search.fill("Chat Font Size");
   await search.press("Enter");
   await expect(page.getByRole("button", { name: "Back to search results", exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "All settings", exact: true }).click();
+  await chooseOption(page, page.getByRole("combobox", { name: "View", exact: true }), "All settings");
   await expect(page.getByRole("button", { name: "Back to search results", exact: true })).toHaveCount(0);
-  await page.getByRole("button", { name: "Topics", exact: true }).click();
+  await chooseOption(page, page.getByRole("combobox", { name: "View", exact: true }), "Topics");
   await expect(search).toHaveValue("Chat Font Size");
   await page.getByRole("button", { name: "Back to search results", exact: true }).click();
   await expect(page.locator("#settings-search-results")).toBeVisible();
@@ -166,7 +184,7 @@ for (const entry of ["topic", "search", "all-settings"] as const) {
       await page.getByRole("searchbox", { name: "Search all settings", exact: true }).fill("Search and Professor Mari");
       opener = page.locator("#settings-search-results button").first();
     } else if (entry === "all-settings") {
-      await page.getByRole("button", { name: "All settings", exact: true }).click();
+      await chooseOption(page, page.getByRole("combobox", { name: "View", exact: true }), "All settings");
       opener = page.getByRole("button", { name: "Open Search and Professor Mari settings", exact: true });
     } else opener = page.locator("#settings-topic-omnibar");
     await opener.focus();
@@ -183,7 +201,7 @@ for (const entry of ["topic", "search", "all-settings"] as const) {
         "Search and Professor Mari",
       );
     } else if (entry === "all-settings")
-      await expect(page.getByRole("button", { name: "Topics", exact: true })).toBeVisible();
+      await expect(page.getByRole("combobox", { name: "View", exact: true })).toHaveAttribute("data-value", "all");
   });
 }
 
@@ -225,7 +243,7 @@ test("Appearance lists its topics and retains every control in focused and Show 
   );
   await expect(modes).toHaveCount(0);
   await page.screenshot({ path: testInfo.outputPath("appearance-topics.png") });
-  await pane.getByRole("button", { name: "All settings", exact: true }).click();
+  await chooseOption(page, pane.getByRole("combobox", { name: "View", exact: true }), "All settings");
   await page.waitForLoadState("networkidle");
   const inventory = async (id: string) =>
     pane.locator(`#settings-section-${id}`).evaluate((section) =>
@@ -249,7 +267,7 @@ test("Appearance lists its topics and retains every control in focused and Show 
     baseline.set(section.id, await inventory(section.id));
   }
   await expect(modes).toHaveCount(0);
-  await pane.getByRole("button", { name: "Topics", exact: true }).click();
+  await chooseOption(page, pane.getByRole("combobox", { name: "View", exact: true }), "Topics");
   for (const section of sections) {
     await pane.locator(`#settings-topic-${section.id}`).focus();
     await page.keyboard.press("Enter");
@@ -317,7 +335,7 @@ test("Floating Settings adapts to its width and keeps the current draft when doc
 
   await resizeTo(1038);
   await expect(panel).toHaveAttribute("data-settings-layout", "medium");
-  await panel.getByRole("button", { name: "All settings", exact: true }).click();
+  await chooseOption(page, panel.getByRole("combobox", { name: "View", exact: true }), "All settings");
   await expect
     .poll(async () => {
       const appStyle = await panel.locator("#settings-section-app-style").boundingBox();

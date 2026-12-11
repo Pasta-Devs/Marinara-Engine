@@ -1734,16 +1734,20 @@ export function SettingsPanel() {
                   : t(showAll ? "settings.navigation.allInView" : "settings.navigation.topics")}
               </h2>
             </div>
-            <button
-              type="button"
-              onClick={() => {
+            <Select
+              value={focusedSection ? null : showAll ? "all" : "topics"}
+              options={[
+                { value: "topics", label: t("settings.navigation.topics") },
+                { value: "all", label: t("settings.navigation.allInView") },
+              ]}
+              onChange={(view) => {
                 setFocusedSectionId(null);
-                setShowAll(!showAll);
+                setShowAll(view === "all");
               }}
+              label={t("settings.navigation.view")}
+              triggerLabel={t("settings.navigation.view")}
               className={cn(SETTINGS_BUTTON_CLASS, "mari-settings-view-toggle")}
-            >
-              {t(showAll ? "settings.navigation.topics" : "settings.navigation.showAll")}
-            </button>
+            />
           </div>
 
           {browsing && (

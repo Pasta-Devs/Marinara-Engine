@@ -49,7 +49,7 @@ test("New staging settings remain reachable through topic navigation and search"
   await pane.getByRole("tab", { name: "Addons", exact: true }).click();
   await pane.locator("#settings-topic-personal-extensions").click();
   await expect(pane.locator("#settings-section-extension-history")).toBeHidden();
-  await pane.getByRole("button", { name: "All settings", exact: true }).click();
+  await chooseOption(page, pane.getByRole("combobox", { name: "View", exact: true }), "All settings");
   await expect(pane.locator("#settings-section-extension-history")).toBeVisible();
 });
 
