@@ -204,8 +204,10 @@ async function runForm(
 {
   const realSetTimeout = globalThis.setTimeout;
   const timers: number[] = [];
-  globalThis.setTimeout = ((_handler: () => void, ms?: number) => {
+  const handlers: Array<() => unknown> = [];
+  globalThis.setTimeout = ((handler: () => unknown, ms?: number) => {
     timers.push(ms ?? 0);
+    handlers.push(handler);
     return 0;
   }) as unknown as typeof setTimeout;
   try {
@@ -217,6 +219,22 @@ async function runForm(
     assert.equal(hours.line, "/remind 2h call back");
     assert.deepEqual(timers, [90 * 60_000, 5 * 60_000, 2 * 3_600_000]);
     assert.match(hours.feedback ?? "", /Reminder set for/u);
+
+    // Once it fires, the reminder clears its own "set" note: the composer drops it only while it still shows.
+    const dismissed: string[] = [];
+    const fired = await runForm(
+      "conversation",
+      "remind",
+      { hours: 0, minutes: 1, text: "text Raven" },
+      { ctx: { dismissFeedback: (text) => void dismissed.push(text) } },
+    );
+    assert.deepEqual(dismissed, [], "the note stays until the reminder fires");
+    await handlers.at(-1)!();
+    assert.deepEqual(dismissed, [fired.feedback], "the fired reminder clears the note it set");
+    assert.ok(
+      requests.some((request) => request.url.endsWith("/chats/form-chat/messages")),
+      "it still posts the reminder",
+    );
   } finally {
     globalThis.setTimeout = realSetTimeout;
   }

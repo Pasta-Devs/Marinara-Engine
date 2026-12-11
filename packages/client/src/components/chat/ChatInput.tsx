@@ -689,6 +689,7 @@ export const ChatInput = memo(function ChatInput({
         ),
       invalidate: () => qc.invalidateQueries({ queryKey: chatKeys.all }),
       invalidateCharacter: (characterId) => qc.invalidateQueries({ queryKey: characterKeys.detail(characterId) }),
+      dismissFeedback: (text) => setFeedback((current) => (current === text ? null : current)),
       characterNames: activeCharacterNames,
       characters: activeChatCharacters,
       requiresManualGuideTarget,

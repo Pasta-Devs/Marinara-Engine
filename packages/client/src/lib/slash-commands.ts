@@ -84,6 +84,8 @@ export interface SlashCommandContext {
   invalidate: () => void;
   /** Invalidate the character detail cache after character-owned changes. */
   invalidateCharacter?: (characterId: string) => void;
+  /** Clears a command's feedback note if it still shows this text, such as a reminder's once it fires. */
+  dismissFeedback?: (feedback: string) => void;
   /** Character names in the current chat */
   characterNames: string[];
   /** Characters available in the current roleplay scene */
@@ -1309,8 +1311,12 @@ const COMMANDS: SlashCommand[] = [
       const message = await ctx.prepareUserMessage(parsed.message);
       const chatId = ctx.chatId;
       const invalidate = ctx.invalidate;
+      const dismissFeedback = ctx.dismissFeedback;
+      const feedback = `⏰ Reminder set for ${timeStr} from now: "${message}"\n(Keep this tab open — the reminder lives in your browser session.)`;
 
       setTimeout(async () => {
+        // The note that it is set is out of date once it fires.
+        dismissFeedback?.(feedback);
         try {
           await api.post(`/chats/${chatId}/messages`, {
             role: "narrator",
@@ -1327,10 +1333,7 @@ const COMMANDS: SlashCommand[] = [
         toast("⏰ Reminder!", { description: message, duration: 30_000 });
       }, ms);
 
-      return {
-        handled: true,
-        feedback: `⏰ Reminder set for ${timeStr} from now: "${message}"\n(Keep this tab open — the reminder lives in your browser session.)`,
-      };
+      return { handled: true, feedback };
     },
   },
   {
