@@ -1184,6 +1184,29 @@ function looksNulFilled(path: string): boolean {
   }
 }
 
+/**
+ * UTF-16 code units per write when sliced saves are on. Encoding a whole large shard in one writeFile call blocked
+ * the event loop for about 240 ms on a 100 MB chat (#10574); a slice this size encodes in a few milliseconds.
+ */
+const WRITE_SLICE_CHARS = 2 * 1024 * 1024;
+
+/**
+ * Cuts text into slices of at most `sliceChars` code units (one more when a cut would split a surrogate pair, so
+ * an emoji never turns into two replacement characters). Joined, the slices are exactly `content`.
+ * ponytail: the first cut still flattens the serializer's concatenated string in one step (about 100 ms for a
+ * 100 MB shard). Serializing straight into slice-sized chunks would remove that; worth it only for bigger chats.
+ */
+function* textWriteSlices(content: string, sliceChars = WRITE_SLICE_CHARS): Generator<string> {
+  let start = 0;
+  while (start < content.length) {
+    let end = Math.min(content.length, start + sliceChars);
+    const last = content.charCodeAt(end - 1);
+    if (end < content.length && last >= 0xd800 && last <= 0xdbff) end += 1;
+    yield content.slice(start, end);
+    start = end;
+  }
+}
+
 async function atomicWriteFile(path: string, content: string, options: { refreshBackup?: boolean } = {}) {
   mkdirSync(dirname(path), { recursive: true, mode: PRIVATE_DIRECTORY_MODE });
   const tmpPath = `${path}.tmp-${process.pid}-${Date.now()}`;
@@ -1221,7 +1244,10 @@ async function atomicWriteFile(path: string, content: string, options: { refresh
         );
       }
     }
-    await writeFile(tmpPath, content, { mode: PRIVATE_FILE_MODE });
+    // Sliced: writeFile encodes and writes one slice at a time and awaits each write, so other requests run between.
+    const data =
+      isStorageYieldingSerializeEnabled() && content.length > WRITE_SLICE_CHARS ? textWriteSlices(content) : content;
+    await writeFile(tmpPath, data, { mode: PRIVATE_FILE_MODE });
     await flushFile(tmpPath);
     await rename(tmpPath, path);
     await flushDirectory(dirname(path));
@@ -2285,7 +2311,7 @@ async function serializeTableRowsYielding(
 }
 
 /** Serializer internals, exported only so regressions can compare them byte for byte. */
-export const storageSerializationForTests = { serializeTableRows, serializeTableRowsYielding };
+export const storageSerializationForTests = { serializeTableRows, serializeTableRowsYielding, textWriteSlices };
 
 /** Same fingerprint format as serializeTableRowsYielding, for small payloads. */
 function contentFingerprint(content: string): string {
