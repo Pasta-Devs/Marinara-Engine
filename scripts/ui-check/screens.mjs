@@ -231,6 +231,8 @@ const open = {
       const h = window.__marinaraUiCheck;
       h.overhaul.getState().setSidePane(pane);
       if (!h.overhaul.getState().desktop) h.overhaul.getState().setMobileSidePageOpen(true);
+      // A tablet held sideways starts with the sidebar hidden: show it, as its Library button does.
+      else h.ui.setState({ rightPanelOpen: true });
     }, pane),
 };
 
@@ -366,9 +368,11 @@ export function screenList(ids) {
       then: async (page) => {
         const name = "Import SillyTavern or Marinara chat JSONL";
         const direct = page.getByRole("button", { name, exact: true }).filter({ visible: true });
-        // Phones and portrait tablets: it sits in the Chats list's menu.
+        // Phones and portrait tablets: it sits in the Chats list's menu. A touch tablet's narrow sidebar folds it
+        // into the header's ⋯ (.ov-chats-fold-more).
         const menu = page
           .getByRole("button", { name: "More chat list options", exact: true })
+          .or(page.locator(".ov-chats-fold-more"))
           .filter({ visible: true });
         // The tablet shell can settle a moment after the list opens.
         await direct
@@ -381,7 +385,12 @@ export function screenList(ids) {
         } else {
           if (!(await menu.count())) return "not on this layout";
           await menu.first().click();
-          const item = page.getByRole("menuitem").filter({ hasText: "Import" }).filter({ visible: true });
+          // A menu, or on a touch tablet an action sheet of buttons.
+          const item = page
+            .getByRole("menuitem")
+            .or(page.getByRole("button", { name: name, exact: true }))
+            .filter({ hasText: "Import" })
+            .filter({ visible: true });
           await item
             .first()
             .waitFor({ state: "visible", timeout: 5000 })
@@ -797,7 +806,8 @@ export function screenList(ids) {
         await wizard.getByRole("button", { name: "Select individual entries", exact: true }).click();
         const books = wizard.locator('[data-component="GameSetupLoreEntryPicker.Books"]');
         // The long-named book with 24 entries; the shelves fill the first page, so it is found by search.
-        await wizard.getByPlaceholder("Search lorebooks…").last().fill("Ridiculously");
+        // The picker's own search ("Search entries…", Dec 7): the Lorebooks block above has a "Search lorebooks…".
+        await wizard.getByPlaceholder("Search entries…").fill("Ridiculously");
         await books.getByRole("button").filter({ hasText: "Ridiculously" }).first().click();
         await wizard.getByRole("checkbox").first().waitFor({ state: "visible", timeout: 8000 });
         await wizard.getByRole("checkbox").first().check();
