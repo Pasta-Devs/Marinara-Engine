@@ -650,8 +650,14 @@ Please restart your computer and run this installer again."
       Abort
     ${EndIf}
     StrCpy $STAGE_DIR_CREATED "1"
-    ; Clone the pinned release tag instead of mutable origin/main.
-    nsExec::ExecToLog 'git clone --branch ${RELEASE_TAG} --depth 1 "${REPO_URL}" "$CLONE_DIR"'
+    ; Clone the pinned release tag instead of mutable origin/main. --quiet keeps git's
+    ; checkout progress out of the log: those updates are separated by \r, not \n, so they
+    ; arrive as one line of several thousand characters. nsExec::ExecToLog in Unicode
+    ; builds of NSIS 3.05-3.12 overruns its buffer once a line passes 2048 characters and
+    ; crashes the installer (NSIS bug #1323, #10516). Git errors still reach the log.
+    ; ponytail: any other ExecToLog command with a line that long still crashes; building
+    ; with NSIS 3.13 or later removes the limit.
+    nsExec::ExecToLog 'git clone --quiet --branch ${RELEASE_TAG} --depth 1 "${REPO_URL}" "$CLONE_DIR"'
     Pop $0
     ${If} $0 != 0
       ; Retry without depth limit in case shallow clone failed
@@ -659,7 +665,7 @@ Please restart your computer and run this installer again."
       ${If} $CLONE_DIR_CREATED == "1"
         RMDir /r "$CLONE_DIR"
       ${EndIf}
-      nsExec::ExecToLog 'git clone --branch ${RELEASE_TAG} "${REPO_URL}" "$CLONE_DIR"'
+      nsExec::ExecToLog 'git clone --quiet --branch ${RELEASE_TAG} "${REPO_URL}" "$CLONE_DIR"'
       Pop $0
       ${If} $0 != 0
         ${If} $CLONE_DIR_CREATED == "1"
