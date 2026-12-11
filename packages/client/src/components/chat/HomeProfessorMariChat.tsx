@@ -2972,14 +2972,15 @@ export function HomeProfessorMariChat({
     // moment must retry, not drop it — connections load asynchronously, so
     // `effectiveConnectionId` can still be null here even once `draft` is set.
     // #10545: so must a file still reading in her composer (also one from before she closed), which holds every send.
-    if (!draft.trim()) return;
-    if (pendingSubmitRef.current?.request !== submitDraftRequest)
-      pendingSubmitRef.current = { request: submitDraftRequest, text: draft.trim() };
-    // Trimmed: the omnibar writes the handoff text trimmed a render later, which is the same text.
-    if (draft.trim() !== pendingSubmitRef.current.text) {
+    // Trimmed: the omnibar writes the handoff text trimmed a render later, which is the same text. Checked before the
+    // empty wait below, so clearing her box ends the wait too.
+    if (pendingSubmitRef.current?.request === submitDraftRequest && draft.trim() !== pendingSubmitRef.current.text) {
       handledSubmitRequestRef.current = submitDraftRequest;
       return;
     }
+    if (!draft.trim()) return;
+    if (pendingSubmitRef.current?.request !== submitDraftRequest)
+      pendingSubmitRef.current = { request: submitDraftRequest, text: draft.trim() };
     if (isBusy || workspaceTimelineActive || connectionsLoading || isReadingAttachments) return;
     handledSubmitRequestRef.current = submitDraftRequest;
     submitHandoffDraft(initialAskContext);

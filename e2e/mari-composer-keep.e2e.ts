@@ -135,9 +135,11 @@ async function withFixtureProvider(request: APIRequestContext, run: (bodies: str
 
     await run(bodies);
   } finally {
-    const threads = (await (await request.get("/api/chats/internal/professor-mari/chats")).json()) as Array<{
-      id: string;
-    }>;
+    // Each step on its own, so a failed fetch still removes the connection and stops the fixture model.
+    const threads = await request
+      .get("/api/chats/internal/professor-mari/chats")
+      .then((response) => response.json() as Promise<Array<{ id: string }>>)
+      .catch(() => [] as Array<{ id: string }>);
     for (const thread of threads)
       await request.delete(`/api/chats/internal/professor-mari/chats/${thread.id}`).catch(() => undefined);
     if (connectionId) await request.delete(`/api/connections/${connectionId}`).catch(() => undefined);
