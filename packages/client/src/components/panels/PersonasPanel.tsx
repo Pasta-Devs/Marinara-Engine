@@ -1424,8 +1424,8 @@ export function PersonasPanel() {
                       if (
                         !(await showConfirmDialog({
                           title: localizeUi("ui.panels.personaspanel.deletePersona"),
-                          message: localizeUi("ui.panels.characterspanel.deleteValue1ThisCannotBeUndone", {
-                            value1: persona.name,
+                          message: localizeUi("dialog.delete.namedToTrash", {
+                            name: persona.name,
                           }),
                           confirmLabel: localizeUi("lorebook.editor.batch.delete"),
                           tone: "destructive",

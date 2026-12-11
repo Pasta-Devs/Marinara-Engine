@@ -21399,7 +21399,7 @@
   "ui.panels.personaspanel.deletedValue1PersonaValue2": "Deleted {{value1}} persona{{value2}}",
   "ui.panels.personaspanel.deletePersona": "Delete persona",
   "ui.panels.personaspanel.deletePersonas": "Delete Personas",
-  "ui.panels.personaspanel.deleteValue1PersonaValue2ThisCannotBeUndone": "Delete {{value1}} persona{{value2}}? This can't be undone.",
+  "ui.panels.personaspanel.deleteValue1PersonaValue2ThisCannotBeUndone": "Delete {{value1}} persona{{value2}}? They go to Recently deleted, where you can restore them for 30 days.",
   "ui.panels.personaspanel.deselectPersona": "Deselect persona",
   "ui.panels.personaspanel.dragAndDropPersonasToFoldersDoubleClickOr": "Drag and drop personas to folders, double-click or double-tap to rename",
   "ui.panels.personaspanel.dragPersona": "Drag persona",

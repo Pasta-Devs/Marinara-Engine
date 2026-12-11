@@ -67,10 +67,13 @@ The app-wide setting **Confirm before deleting** controls these dialogs. It is o
 
 ### Recently deleted
 
-Deleted chats wait in **Recently deleted** for 30 days, then they are removed for good. To open it, click **Recently deleted** (the box with an arrow) at the top of the Chats list. On a phone it is in the **⋯** menu beside **New**. You can also open it from **Settings → Data → Backup & restore → Deleted chats → Open Recently deleted**.
+Deleted chats, characters, personas, lorebooks and presets wait in **Recently deleted** for 30 days, then they are removed for good. To open it, click **Recently deleted** (the box with an arrow) at the top of the Chats list. On a phone it is in the **⋯** menu beside **New**. The **Characters**, **Personas**, **Lorebooks** and **Presets** pages in the Library have the same button next to their title. You can also open it from **Settings → Data → Backup & restore → Recently deleted → Open Recently deleted**.
 
-- **Restore** on a row puts that chat back in the list. **Delete now** removes that one chat for good.
-- **Empty trash** removes every chat in it for good. This can't be undone.
+The **Show** menu picks what the list holds: **Everything**, **Chats**, **Characters**, **Personas**, **Lorebooks** or **Presets**. Opened from a Library page, it starts on that page's kind. The **Type** column says what each row is.
+
+- **Restore** on a row puts that item back where it was. A restored character, persona, lorebook or preset keeps everything it was linked to: the chats that used it, lorebook links, avatar, sprites and gallery.
+- **Delete now** removes that one item for good, with its pictures.
+- **Empty trash** removes everything the list shows for good. This can't be undone.
 
 ## Chat folders
 

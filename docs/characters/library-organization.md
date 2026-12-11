@@ -14,7 +14,7 @@ Open **Library → Characters**. The page shows your characters as portrait card
 - **Favourites** and **Recently edited** narrow the cards. On a phone these are one **Filter** list.
 - The sort menu offers **A to Z**, **Z to A**, **Newest**, **Oldest** and **My order**.
 - The three size buttons make the cards small, medium or large.
-- **New folder** (the folder icon) and **Select** (the check icon) sit next to the page title.
+- **New folder** (the folder icon), **Select** (the check icon) and **Recently deleted** (the box with an arrow) sit next to the page title. On a narrow screen **Recently deleted** is in the **⋯** menu. It opens [Recently deleted](../chats/managing-chats.md#recently-deleted) showing characters.
 
 On a wide window the Characters page, like Home and the other Library lists (Personas, Lorebooks, Presets, Connections, Agents, Assets and the rest), sits in a centred column about as wide as Home's. A character, lorebook or preset you open for editing still uses the full width.
 
@@ -40,7 +40,7 @@ Hover a card and click **⋯** in its top-left corner, or right-click the card. 
 - **Add to favorites** (or **Remove from favorites**) marks the character without opening it.
 - **Export** downloads the character in Marinara's native format.
 - **Select** starts selecting, with this card already picked.
-- **Delete** removes the character after you confirm.
+- **Delete** moves the character to **Recently deleted** after you confirm. A **Moved … to Recently deleted** message with **Undo** shows for a few seconds. After that, you can restore it from [Recently deleted](../chats/managing-chats.md#recently-deleted) for 30 days, with its chats, lorebook links, sprites and gallery.
 
 ### Your own order
 
@@ -62,7 +62,7 @@ An open folder with nothing in it says it is empty and how to fill it. Click a f
 
 **Tags** in the bar lists every tag in your library: picking one puts it on every selected character, or takes it off when they all have it already. **New tag…** at the top adds a tag you type to all of them. A name that matches an existing tag in other letter case uses the existing tag.
 
-**Export** downloads one zip named `marinara-characters.zip`. **Delete** asks you to confirm first. Click **X** in the bar or press <kbd>Esc</kbd> to stop selecting.
+**Export** downloads one zip named `marinara-characters.zip`. **Delete** asks you to confirm first, then moves the characters to **Recently deleted**; one **Undo** puts them all back. Click **X** in the bar or press <kbd>Esc</kbd> to stop selecting.
 
 The **Favorites first** sort and deleting a tag from every character are in the classic layout's Characters panel, described below. Switch to it with **New layout** in **Settings → Appearance → Theme**, and back the same way.
 

@@ -1396,8 +1396,8 @@ export function CharactersPanel() {
                           if (
                             !(await showConfirmDialog({
                               title: localizeUi("ui.panels.characterspanel.deleteCharacter"),
-                              message: localizeUi("ui.panels.characterspanel.deleteValue1ThisCannotBeUndone", {
-                                value1: memberName,
+                              message: localizeUi("dialog.delete.namedToTrash", {
+                                name: memberName,
                               }),
                               confirmLabel: localizeUi("lorebook.editor.batch.delete"),
                               tone: "destructive",
@@ -1879,8 +1879,8 @@ export function CharactersPanel() {
                       if (
                         !(await showConfirmDialog({
                           title: localizeUi("ui.panels.characterspanel.deleteCharacter"),
-                          message: localizeUi("ui.panels.characterspanel.deleteValue1ThisCannotBeUndone", {
-                            value1: char.parsed?.name ?? localizeUi("ui.panels.characterspanel.thisCharacter"),
+                          message: localizeUi("dialog.delete.namedToTrash", {
+                            name: char.parsed?.name ?? localizeUi("ui.panels.characterspanel.thisCharacter"),
                           }),
                           confirmLabel: localizeUi("lorebook.editor.batch.delete"),
                           tone: "destructive",
