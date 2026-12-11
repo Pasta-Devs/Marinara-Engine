@@ -151,6 +151,8 @@ test("phones dock Chat Settings and World State in the top bar; desktop keeps th
       await expect(page.locator('[data-component="GlobalOmnibar.Results"]')).toBeVisible();
       await expect(worldSheet).toHaveCount(0);
       await expect(chatSettingsWindow(page)).toBeHidden();
+      // Escape belongs to the search field, which takes focus a frame after the results show.
+      await expect(page.getByRole("searchbox", { name: "Search Marinara" })).toBeFocused();
       await page.keyboard.press("Escape");
       await expect(page.locator('[data-component="GlobalOmnibar.Results"]')).toBeHidden();
       // A pull ignores presses while the last one is still landing; a fresh page starts the next one clean.

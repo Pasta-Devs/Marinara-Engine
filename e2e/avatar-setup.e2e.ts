@@ -752,6 +752,9 @@ test("2D Avatars makes faces from the avatar with sprite generation, also for an
     await expect(dialog).toBeHidden();
 
     // ── A persona with sprites ──
+    // A phone shows the model picks' "now uses" toasts (8 s) over the picker sheet's first row, and the click's
+    // pointer on a toast holds it there; let them go first.
+    await expect(page.locator("[data-sonner-toast]").filter({ hasText: "now uses" })).toHaveCount(0);
     await pickOwner(page, setup, personaName);
     await expect(setup.getByRole("group", { name: "neutral: Face", exact: true })).toBeVisible({
       timeout: FIRST_LOAD_TIMEOUT_MS,

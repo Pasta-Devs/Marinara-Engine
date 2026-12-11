@@ -571,7 +571,12 @@ test("the Connections menu lists, stars, picks, refreshes and types models witho
     // A model's name, typed in any case, picks that model rather than saving the name as an ID.
     picker = await openModels(page, testInfo, mainAccount);
     search = modelScreen(page).locator("[data-switcher-search]");
+    // As above: the account pane's press left the pointer where a phone draws the "Use “gamma”" row.
+    await page.mouse.move(1, 1);
     await search.fill("gamma");
+    await expect(
+      modelScreen(page).locator("[data-switcher-results]").getByRole("button", { name: "Gamma", exact: true }),
+    ).toBeVisible();
     await search.press("Enter");
     await menuGone();
     await expect.poll(chatModel).toBe("vendor/gamma");
