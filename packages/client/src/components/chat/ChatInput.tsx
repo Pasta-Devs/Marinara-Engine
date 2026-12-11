@@ -90,6 +90,7 @@ import { useTranslation, useTranslation as useUiTranslation } from "react-i18nex
 import { Spinner } from "../ui/Spinner";
 import { PDF_ATTACHMENT_MIME_TYPE } from "./composer/composer-attachments";
 import { useComposerAttachments } from "./composer/use-composer-attachments";
+import { useIsMobileComposerViewport } from "./composer/use-mobile-composer-viewport";
 
 const EMPTY_RESPONSE_QUEUE: string[] = [];
 
@@ -132,23 +133,6 @@ function resizeChatInputTextarea(el: HTMLTextAreaElement) {
   const contentHeight = el.scrollHeight;
   el.style.height = `${Math.min(contentHeight, maxHeight)}px`;
   el.style.overflowY = contentHeight > maxHeight ? "auto" : "hidden";
-}
-
-function useIsMobileComposerViewport() {
-  const [isMobileViewport, setIsMobileViewport] = useState(() =>
-    typeof window === "undefined" ? false : window.matchMedia("(max-width: 767px)").matches,
-  );
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const media = window.matchMedia("(max-width: 767px)");
-    const update = () => setIsMobileViewport(media.matches);
-    update();
-    media.addEventListener("change", update);
-    return () => media.removeEventListener("change", update);
-  }, []);
-
-  return isMobileViewport;
 }
 
 interface ChatInputProps {
