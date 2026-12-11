@@ -16215,6 +16215,26 @@ input.ov-edhead__title:not(#ov-x) {
   color: var(--marinara-chat-chrome-panel-title);
   font-size: 0.8125rem;
 }
+/* On a phone or a touch screen the same dropdowns (Model and Preset too) are as tall as the other touch targets
+   (owner's call, QC panel 7 small g): the rule above beat the 2.75rem phone rule on specificity. */
+:root[data-overhaul="mobile"]
+  [data-setup-page]
+  :is(
+    [role="combobox"],
+    [data-picker-field],
+    button.mari-chrome-field[aria-haspopup],
+    select.mari-preset-native-select
+  ):not(#ov-x):not(#ov-y),
+:root[data-overhaul][data-marinara-touch-device="true"]
+  [data-setup-page]
+  :is(
+    [role="combobox"],
+    [data-picker-field],
+    button.mari-chrome-field[aria-haspopup],
+    select.mari-preset-native-select
+  ):not(#ov-x):not(#ov-y) {
+  min-height: 2.75rem;
+}
 /* The Chats sidebar's sort: the toolbar's dropdown, as tall as the Tags button beside it. */
 .ov-chats-sort {
   height: 2.25rem;
