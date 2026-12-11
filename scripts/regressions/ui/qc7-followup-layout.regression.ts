@@ -38,10 +38,11 @@ assert.match(read("components/overhaul/RpMessageFooter.tsx"), /':scope > \[data-
 // p6-07: a picked character's remove button is 20px but takes taps over 44px (an ::after 12px past each side).
 assert.match(read("components/ui/PickerParts.tsx"), /after:absolute after:-inset-3 after:content-\[''\] flex h-5 w-5/u);
 
-// p9-06: a preset story choice is the app's dropdown, never a native single <select>.
+// p9-06: a preset story choice is the app's dropdown, never a native <select>; a long multi-pick list is the
+// checkbox rows in a scrolling box (owner's call, small i).
 const choiceField = read("components/presets/ChoiceOptionsField.tsx");
 assert.match(choiceField, /<Select\b/u);
-assert.equal((choiceField.match(/<select\b/gu) ?? []).length, 1, "only the multi-pick list box stays native");
-assert.match(choiceField, /<select\s+multiple/u);
+assert.equal((choiceField.match(/<select\b/gu) ?? []).length, 0, "no native select is left in the story choices");
+assert.match(choiceField, /listboxMode && "max-h-64 overflow-y-auto/u);
 
 console.log("qc7 follow-up layout: ok");

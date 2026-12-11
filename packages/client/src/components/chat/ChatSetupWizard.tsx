@@ -28,6 +28,7 @@ import {
 import { cn, getAvatarCropStyle } from "../../lib/utils";
 import { LorebookListField, PresetPickerField, type LibraryLorebook, type LibraryPreset } from "../ui/LibraryPickers";
 import { ProfilePickerField } from "./ProfilePickerField";
+import { Select } from "../ui/Select";
 import { advanceChatSetupDraft } from "../../lib/chat-setup-draft";
 import { newChatName } from "../../lib/chat-naming";
 import { useDiscardNewChatSetup } from "../../hooks/use-discard-new-chat-setup";
@@ -4002,20 +4003,18 @@ function RoleplaySetupWizard({
               // Groups: one narrator voice (fewer tokens, the default) or each character on its own (QC panel 2, D4).
               <OvRow label={<label htmlFor={`setup-replies-${chat.id}`}>{localizeUi("chat.setupPage.replies")}</label>}>
                 <div className="ov-grow ov-setup__field">
-                  <select
+                  {/* The app's dropdown, like every other field of this form (QC panel 7, p9-06). */}
+                  <Select
                     id={`setup-replies-${chat.id}`}
+                    label={localizeUi("chat.setupPage.replies")}
                     value={metadata.groupChatMode === "individual" ? "individual" : "merged"}
-                    onChange={(event) =>
-                      updateMeta.mutate({
-                        id: chat.id,
-                        groupChatMode: event.target.value === "individual" ? "individual" : "merged",
-                      })
-                    }
+                    onChange={(next) => updateMeta.mutate({ id: chat.id, groupChatMode: next })}
+                    options={[
+                      { value: "merged", label: localizeUi("chat.setupPage.replies.merged") },
+                      { value: "individual", label: localizeUi("chat.setupPage.replies.individual") },
+                    ]}
                     className={WIZARD_INPUT_CLASS}
-                  >
-                    <option value="merged">{localizeUi("chat.setupPage.replies.merged")}</option>
-                    <option value="individual">{localizeUi("chat.setupPage.replies.individual")}</option>
-                  </select>
+                  />
                 </div>
               </OvRow>
             ) : null}
@@ -4081,20 +4080,21 @@ function RoleplaySetupWizard({
               hint={localizeUi("chat.roleplayVn.changeAnytime")}
             >
               <div className="ov-grow ov-setup__field">
-                <select
+                <Select
                   id={`setup-display-${chat.id}`}
-                  value={String(metadata.roleplayDisplayStyle ?? defaultDisplayStyle)}
-                  onChange={(event) =>
-                    updateMeta.mutate({
-                      id: chat.id,
-                      roleplayDisplayStyle: event.target.value === "visual-novel" ? "visual-novel" : "classic",
-                    })
+                  label={localizeUi("chat.roleplayVn.displayStyle")}
+                  value={
+                    (metadata.roleplayDisplayStyle ?? defaultDisplayStyle) === "visual-novel"
+                      ? "visual-novel"
+                      : "classic"
                   }
+                  onChange={(next) => updateMeta.mutate({ id: chat.id, roleplayDisplayStyle: next })}
+                  options={[
+                    { value: "classic", label: localizeUi("chat.roleplayVn.classic") },
+                    { value: "visual-novel", label: localizeUi("chat.roleplayVn.visualNovel") },
+                  ]}
                   className={WIZARD_INPUT_CLASS}
-                >
-                  <option value="classic">{localizeUi("chat.roleplayVn.classic")}</option>
-                  <option value="visual-novel">{localizeUi("chat.roleplayVn.visualNovel")}</option>
-                </select>
+                />
               </div>
             </OvRow>
           </SetupMoreOptions>

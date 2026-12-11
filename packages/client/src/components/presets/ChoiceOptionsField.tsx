@@ -1,7 +1,7 @@
 // ──────────────────────────────────────────────
 // Choice Options Field
 // The options of one preset-style variable as the player sees them: radio
-// rows, checkbox rows, the app's dropdown, a list box, or a one-option on/off switch.
+// rows, checkbox rows (scrolling in a box when long), the app's dropdown, or a one-option on/off switch.
 // Shared by the preset choice modal and character onboarding.
 // ──────────────────────────────────────────────
 import { CheckCircle2, Circle, CheckSquare2, Square } from "lucide-react";
@@ -108,22 +108,7 @@ export function ChoiceOptionsField({
 
   return (
     <div className="space-y-1.5">
-      {listboxMode && variable.multiSelect ? (
-        <select
-          multiple
-          aria-label={ariaLabel}
-          value={selectedKeys}
-          onChange={(e) => onChange(Array.from(e.currentTarget.selectedOptions, (option) => option.value))}
-          size={Math.min(8, Math.max(4, presentedOptions.length))}
-          className="mari-preset-native-select min-h-28 w-full rounded-lg bg-[var(--background)] px-2 py-2 text-xs text-[var(--foreground)] ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
-        >
-          {presentedOptions.map((opt) => (
-            <option key={opt.id} value={optionKey(opt)}>
-              {show(opt.label)}
-            </option>
-          ))}
-        </select>
-      ) : listboxMode ? (
+      {listboxMode && !variable.multiSelect ? (
         // The app's dropdown, like the other fields of the new-chat form and Chat settings (QC panel 7, p9-06). With
         // nothing picked (e.g. "Write your own") it shows the placeholder instead of the first option as the answer.
         <Select
@@ -135,34 +120,44 @@ export function ChoiceOptionsField({
           className="mari-preset-native-select w-full rounded-lg bg-[var(--background)] px-3 py-2 text-xs text-[var(--foreground)] ring-1 ring-[var(--border)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
         />
       ) : variable.multiSelect ? (
-        // ── Multi-select: checkboxes ──
-        presentedOptions.map((opt) => {
-          const isSelected = selectedKeys.includes(optionKey(opt));
-          return (
-            <button
-              type="button"
-              key={opt.id}
-              aria-pressed={isSelected}
-              onClick={() => toggle(optionKey(opt))}
-              className={cn(
-                "flex w-full items-start gap-2.5 rounded-lg p-2.5 text-left transition-all",
-                isSelected ? "bg-[var(--primary)]/10 ring-1 ring-[var(--primary)]/30" : "hover:bg-[var(--accent)]",
-              )}
-            >
-              {isSelected ? (
-                <CheckSquare2 size="0.875rem" className="mt-0.5 shrink-0 text-[var(--primary)]" />
-              ) : (
-                <Square size="0.875rem" className="mt-0.5 shrink-0 text-[var(--muted-foreground)]" />
-              )}
-              <div className="min-w-0 flex-1">
-                <span className={cn("text-xs font-medium", isSelected && "text-[var(--primary)]")}>
-                  {show(opt.label)}
-                </span>
-                <OptionDetails option={opt} show={show} />
-              </div>
-            </button>
-          );
-        })
+        // ── Multi-select: checkboxes ── A long list (list box mode) scrolls in its own box; it was a native multiple
+        // select, the one native control left in the story choices (QC panel 7, p9-06).
+        <div
+          role="group"
+          aria-label={ariaLabel}
+          className={cn(
+            "space-y-1.5",
+            listboxMode && "max-h-64 overflow-y-auto rounded-lg p-1 ring-1 ring-[var(--border)]",
+          )}
+        >
+          {presentedOptions.map((opt) => {
+            const isSelected = selectedKeys.includes(optionKey(opt));
+            return (
+              <button
+                type="button"
+                key={opt.id}
+                aria-pressed={isSelected}
+                onClick={() => toggle(optionKey(opt))}
+                className={cn(
+                  "flex w-full items-start gap-2.5 rounded-lg p-2.5 text-left transition-all",
+                  isSelected ? "bg-[var(--primary)]/10 ring-1 ring-[var(--primary)]/30" : "hover:bg-[var(--accent)]",
+                )}
+              >
+                {isSelected ? (
+                  <CheckSquare2 size="0.875rem" className="mt-0.5 shrink-0 text-[var(--primary)]" />
+                ) : (
+                  <Square size="0.875rem" className="mt-0.5 shrink-0 text-[var(--muted-foreground)]" />
+                )}
+                <div className="min-w-0 flex-1">
+                  <span className={cn("text-xs font-medium", isSelected && "text-[var(--primary)]")}>
+                    {show(opt.label)}
+                  </span>
+                  <OptionDetails option={opt} show={show} />
+                </div>
+              </button>
+            );
+          })}
+        </div>
       ) : allowBooleanToggle && presentedOptions.length === 1 ? (
         // ── Boolean toggle: single option ──
         (() => {
