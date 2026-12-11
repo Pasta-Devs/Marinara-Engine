@@ -309,6 +309,73 @@ try {
     JSON.parse((await chars.getById(alternativeOwner.id, otherChat.id))!.data).extensions.appearance,
     "BASE ROUTINE APPEARANCE",
   );
+  // Linked schedules (#10508): a bulk run drafts the leader first, and the follower plans around the leader's new
+  // week from this run, not the old one on its card. The order the ids arrive in does not matter.
+  const weekOf = (activity: string): WeekSchedule["days"] =>
+    Object.fromEntries(
+      CONVERSATION_SCHEDULE_DAYS.map((day) => [day, [{ time: "00:00-00:00", activity, status: "dnd" as const }]]),
+    );
+  const leader = await chars.create({
+    name: "Link leader",
+    extensions: { conversationSchedule: { ...schedule, days: weekOf("Old leader shift") } },
+  } as never);
+  const follower = await chars.create({
+    name: "Link follower",
+    extensions: { conversationScheduleLinks: [{ characterId: leader.id, kind: "follows", note: "Same squad" }] },
+  } as never);
+  content = JSON.stringify({ ...schedule, days: weekOf("New leader patrol") });
+  const linkedStart = requests.length;
+  response = await app.inject({
+    method: "POST",
+    url: "/api/conversation/schedule/generate",
+    payload: { characterIds: [follower.id, leader.id], forceRefresh: true },
+  });
+  assert.equal(response.statusCode, 200, response.body);
+  assert.equal(response.json().results[leader.id].status, "generated");
+  assert.equal(response.json().results[follower.id].status, "generated");
+  const linkedPrompts = requests
+    .slice(linkedStart)
+    .map((request) => request.messages.map((message) => message.content).join("\n"));
+  const followerAt = linkedPrompts.findIndex((prompt) => prompt.includes("Shared time with linked characters"));
+  const leaderAt = linkedPrompts.findIndex(
+    (prompt) => prompt.includes("Link leader") && !prompt.includes("Shared time with linked characters"),
+  );
+  assert.ok(leaderAt >= 0 && followerAt >= 0, "Both linked characters are drafted");
+  assert.ok(leaderAt < followerAt, "The leader is drafted before the follower that plans around it");
+  assert.match(linkedPrompts[followerAt]!, /Same squad/);
+  assert.match(
+    linkedPrompts[followerAt]!,
+    /New leader patrol/,
+    "The follower sees the leader's schedule from this run",
+  );
+  assert.doesNotMatch(linkedPrompts[followerAt]!, /Old leader shift/);
+
+  // The editor's draft links replace the saved ones for its request: none sent, none used; a new one, used.
+  const draftFor = (links: unknown) =>
+    app.inject({
+      method: "POST",
+      url: "/api/conversation/schedule/draft",
+      payload: { characterId: follower.id, mode: "week", schedule, links },
+    });
+  response = await draftFor([]);
+  assert.equal(response.statusCode, 200, response.body);
+  assert.doesNotMatch(
+    requests
+      .at(-1)!
+      .messages.map((message) => message.content)
+      .join("\n"),
+    /Shared time with/,
+  );
+  response = await draftFor([{ characterId: character.id, kind: "together", note: "Library partners" }]);
+  assert.equal(response.statusCode, 200, response.body);
+  const draftPrompt = requests
+    .at(-1)!
+    .messages.map((message) => message.content)
+    .join("\n");
+  assert.match(draftPrompt, /Shared time with linked characters/);
+  assert.match(draftPrompt, /Schedule fixture: they plan their days together/);
+  assert.match(draftPrompt, /Library partners/);
+  assert.doesNotMatch(draftPrompt, /Link leader/, "An unsaved removal already leaves the draft");
 } finally {
   provider.closeAllConnections();
   await new Promise<void>((done) => provider.close(() => done()));
