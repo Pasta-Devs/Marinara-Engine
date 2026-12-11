@@ -89,6 +89,7 @@ import type { PendingSpatialTransitionDraft } from "../../stores/chat.store";
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
 import { Spinner } from "../ui/Spinner";
 import { PDF_ATTACHMENT_MIME_TYPE } from "./composer/composer-attachments";
+import { SlashCommandPopover } from "./composer/SlashCommandPopover";
 import { useComposerAttachments } from "./composer/use-composer-attachments";
 import { useIsMobileComposerViewport } from "./composer/use-mobile-composer-viewport";
 
@@ -1755,38 +1756,24 @@ export const ChatInput = memo(function ChatInput({
     <div className="mari-chat-input chat-input-container px-3 pb-3">
       {/* Slash command autocomplete popup */}
       {completions.length > 0 && (
-        <div
-          data-chat-input-popup="commands"
-          className="mari-chat-style-surface mari-chat-input-popup mb-2 max-h-[min(18rem,45dvh)] overflow-y-auto rounded-xl border border-foreground/10 bg-[var(--card)] shadow-xl backdrop-blur-xl [-webkit-overflow-scrolling:touch]"
-        >
-          {completions.map((cmd, i) => (
-            <button
-              key={cmd.name}
-              onMouseDown={(e) => {
-                e.preventDefault();
-                if (textareaRef.current) {
-                  textareaRef.current.value = `/${cmd.name} `;
-                  handleInput();
-                  textareaRef.current.focus();
-                }
-                setCompletions([]);
-              }}
-              className={cn(
-                "flex w-full min-w-0 flex-col items-start gap-1 px-3 py-2.5 text-left text-sm transition-colors",
-                i === selectedCompletion
-                  ? "bg-foreground/10 text-foreground"
-                  : "text-foreground/70 hover:bg-foreground/5",
-              )}
-            >
-              <span className="min-w-0 whitespace-normal font-mono font-semibold text-foreground/80 [overflow-wrap:anywhere]">
-                {getSlashCommandUsage(cmd, localizeUi)}
-              </span>
-              <span className="min-w-0 text-xs leading-snug opacity-60 [overflow-wrap:anywhere]">
-                {getSlashCommandDescription(cmd, localizeUi)}
-              </span>
-            </button>
-          ))}
-        </div>
+        <SlashCommandPopover
+          items={completions.map((cmd) => ({
+            key: cmd.name,
+            usage: getSlashCommandUsage(cmd, localizeUi),
+            description: getSlashCommandDescription(cmd, localizeUi),
+          }))}
+          selectedIndex={selectedCompletion}
+          onPick={(i) => {
+            const cmd = completions[i];
+            if (!cmd) return;
+            if (textareaRef.current) {
+              textareaRef.current.value = `/${cmd.name} `;
+              handleInput();
+              textareaRef.current.focus();
+            }
+            setCompletions([]);
+          }}
+        />
       )}
 
       {/* Feedback toast */}

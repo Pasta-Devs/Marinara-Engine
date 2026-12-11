@@ -85,6 +85,7 @@ import {
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
 import { Spinner } from "../ui/Spinner";
 import { PDF_ATTACHMENT_MIME_TYPE, type Attachment } from "./composer/composer-attachments";
+import { SlashCommandPopover } from "./composer/SlashCommandPopover";
 import { useComposerAttachments } from "./composer/use-composer-attachments";
 import { useIsMobileComposerViewport } from "./composer/use-mobile-composer-viewport";
 
@@ -1880,56 +1881,36 @@ export function ConversationInput({
     <div className="mari-chat-input chat-input-container relative px-2 sm:px-3 pb-3">
       {/* Slash command autocomplete */}
       {completions.length > 0 && (
-        <div
-          data-chat-input-popup="commands"
-          className="mari-chat-style-surface mari-chat-input-popup absolute bottom-full left-3 right-3 z-40 mb-1 max-h-[min(18rem,45dvh)] overflow-y-auto rounded-lg border border-foreground/10 bg-[var(--card)] shadow-lg [-webkit-overflow-scrolling:touch]"
-        >
-          {completions.map((cmd, i) => (
-            <button
-              key={cmd.key}
-              onMouseDown={(e) => {
-                e.preventDefault();
-                if (textareaRef.current) {
-                  textareaRef.current.value = cmd.insertValue;
-                  textareaRef.current.setSelectionRange(cmd.cursor, cmd.cursor);
-                  syncInputState(cmd.insertValue);
-                  if (activeChatId) setInputDraft(activeChatId, cmd.insertValue);
-                  setCompletions([]);
-                  textareaRef.current.focus();
-                }
-              }}
-              className={cn(
-                "flex w-full min-w-0 flex-col items-start gap-1 px-3 py-2.5 text-left text-sm transition-colors",
-                i === selectedCompletion ? "bg-foreground/10 text-foreground" : "hover:bg-foreground/10",
-              )}
-            >
-              <span
-                className={cn(
-                  "min-w-0 whitespace-normal text-xs [overflow-wrap:anywhere]",
-                  cmd.kind === "character" ? "font-medium" : "font-mono",
-                )}
-              >
-                {cmd.command
-                  ? getSlashCommandUsage(cmd.command, t)
-                  : cmd.kind === "status"
-                    ? t("ui.chat.slash.statusCompletionUsage", { status: cmd.label })
-                    : cmd.label}
-              </span>
-              {cmd.description && (
-                <span className="min-w-0 text-[0.6875rem] leading-snug text-foreground/45 [overflow-wrap:anywhere]">
-                  {cmd.description}
-                </span>
-              )}
-            </button>
-          ))}
-        </div>
+        <SlashCommandPopover
+          items={completions.map((cmd) => ({
+            key: cmd.key,
+            usage: cmd.command
+              ? getSlashCommandUsage(cmd.command, t)
+              : cmd.kind === "status"
+                ? t("ui.chat.slash.statusCompletionUsage", { status: cmd.label })
+                : cmd.label,
+            description: cmd.description,
+            plainUsage: cmd.kind === "character",
+          }))}
+          selectedIndex={selectedCompletion}
+          onPick={(i) => {
+            const cmd = completions[i];
+            if (!cmd || !textareaRef.current) return;
+            textareaRef.current.value = cmd.insertValue;
+            textareaRef.current.setSelectionRange(cmd.cursor, cmd.cursor);
+            syncInputState(cmd.insertValue);
+            if (activeChatId) setInputDraft(activeChatId, cmd.insertValue);
+            setCompletions([]);
+            textareaRef.current.focus();
+          }}
+        />
       )}
 
       {/* @mention autocomplete */}
       {mentionCompletions.length > 0 && (
         <div
           data-chat-input-popup="mentions"
-          className="mari-chat-style-surface mari-chat-input-popup absolute bottom-full left-0 right-0 mb-1 overflow-hidden rounded-lg border border-foreground/10 bg-[var(--card)] shadow-lg"
+          className="mari-chat-style-surface mari-chat-input-popup absolute bottom-full left-0 right-0 mb-1 overflow-hidden rounded-xl border border-foreground/10 bg-[var(--card)] shadow-xl backdrop-blur-xl"
         >
           {mentionCompletions.map((name, i) => (
             <button
@@ -1954,7 +1935,7 @@ export function ConversationInput({
       {emojiCompletions.length > 0 && (
         <div
           data-chat-input-popup="emoji-completions"
-          className="mari-chat-style-surface mari-chat-input-popup absolute bottom-full left-0 right-0 mb-1 max-h-56 overflow-y-auto rounded-lg border border-foreground/10 bg-[var(--card)] shadow-lg sm:left-[2%] sm:right-[2%]"
+          className="mari-chat-style-surface mari-chat-input-popup absolute bottom-full left-0 right-0 mb-1 max-h-56 overflow-y-auto rounded-xl border border-foreground/10 bg-[var(--card)] shadow-xl backdrop-blur-xl sm:left-[2%] sm:right-[2%]"
         >
           {emojiCompletions.map((em, i) => (
             <button
