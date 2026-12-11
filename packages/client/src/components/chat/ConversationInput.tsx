@@ -1185,6 +1185,9 @@ export function ConversationInput({
     if (!el) return;
     const start = el.selectionStart ?? el.value.length;
     insertTextAtCursor(/[\p{L}\p{N}_]/u.test(el.value[start - 1] ?? "") ? " @" : "@");
+    // A `/` or emoji list opened for the earlier text would otherwise take the Enter after you pick a name.
+    setCompletions([]);
+    setEmojiCompletions([]);
     setMentionQuery("");
     setMentionCompletions(activeCharacterNames);
     setSelectedMention(0);

@@ -51,6 +51,11 @@ export function ComposerMenu({
   // Where the phone sheet hands focus back on closing: the paperclip, or wherever a row put it.
   const restoreFocusRef = useRef<HTMLElement | null>(null);
   const close = useCallback(() => setOpen(null), []);
+  // A menu left open when the composer turns busy (roleplay disables the paperclip while a reply streams) closes,
+  // so its rows can't run a command a typed one would wait for.
+  useEffect(() => {
+    if (disabled) setOpen(null);
+  }, [disabled]);
 
   // Opening moves focus to the first row, as the message More menu does, so the arrow keys work at once. A frame
   // later: the Popover stays hidden until it is placed, and a hidden button takes no focus.

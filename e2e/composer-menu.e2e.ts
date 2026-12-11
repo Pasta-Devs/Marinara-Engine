@@ -235,6 +235,17 @@ for (const mode of MODES) {
         await page.keyboard.press("Enter");
         await expect(composer(page)).toHaveValue("hi @Menu fixture ");
 
+        // Starting a mention closes a `/` list left from earlier text, so the Enter after the name sends instead.
+        await composer(page).fill("/he");
+        const commands = page.locator('[data-chat-input-popup="commands"]');
+        await expect(commands).toBeVisible();
+        await paperclip(page).click();
+        await row(page, "Link with @").click();
+        await expect(composer(page)).toHaveValue("/he @");
+        await expect(commands).toHaveCount(0);
+        await expect(mentions).toBeVisible();
+        await composer(page).fill("hi @Menu fixture ");
+
         // A row that types a command closes an open character list, so Enter can't drop a name into it.
         await paperclip(page).click();
         await row(page, "Link with @").click();
