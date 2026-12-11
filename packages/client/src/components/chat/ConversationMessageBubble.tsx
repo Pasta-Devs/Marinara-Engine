@@ -173,10 +173,12 @@ export function ConversationMessageBubble({ ctx }: { ctx: MessageRenderContext }
           )}
         </div>
 
-        {/* Body column — header + bubble + attachments (no swipes) */}
+        {/* Body column — header + bubble + attachments (no swipes). Both sides share the grouped reply's cap
+            (ConversationMessageGrouped); the `!` beats globals.css's unlayered `.mari-message-body { max-width: 100% }`,
+            which wins over any plain Tailwind utility. */}
         <div
           className={cn(
-            "mari-message-body min-w-0 flex max-w-[72%] flex-initial flex-col",
+            "mari-message-body min-w-0 flex max-w-[min(32rem,calc(100%-2.5rem))]! flex-initial flex-col",
             isUser ? "items-end" : "items-start",
           )}
         >
