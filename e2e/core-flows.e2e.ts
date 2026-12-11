@@ -16,6 +16,7 @@ import type { HomeCustomWidgetCatalog } from "@marinara-engine/shared";
 import { downloadExport } from "./export-save.js";
 import { openEditorSection } from "./editor-sections.js";
 import { chooseBackgroundCardAction } from "./background-card-actions.js";
+import { chooseMoreAction, openLibraryImport } from "./library-toolbar.js";
 import { forceColorValueEnablesColor } from "./playwright-color-environment.js";
 import { mockUILanguagePacks, selectUILanguage, uiLanguageRow } from "./ui-language-fixtures.js";
 import { chooseConnection } from "./connection-picker.js";
@@ -2906,7 +2907,7 @@ test("bulk chat deletion uses the shared primary accent control", async ({ page 
     );
     await namedDeleteDialog.getByRole("button", { name: "Cancel", exact: true }).click();
 
-    await sidebar.getByRole("button", { name: "Select chats" }).click();
+    await chooseMoreAction(sidebar, "Select chats");
     for (const chat of chats) {
       await sidebar.locator(`[data-chat-id="${chat.id}"]`).click();
     }
@@ -2921,17 +2922,21 @@ test("bulk chat deletion uses the shared primary accent control", async ({ page 
     await expect(exportAction).toBeEnabled();
     await expect(deleteAction).toBeEnabled();
 
-    const styles = await actionBar.locator("button").evaluateAll((buttons) =>
-      buttons.map((button) => {
-        const style = getComputedStyle(button);
-        return {
-          backgroundColor: style.backgroundColor,
-          borderColor: style.borderColor,
-          color: style.color,
-          className: button.className,
-        };
-      }),
-    );
+    // Select all and Done (#10442) sit in the bar's header; the row under them holds Move | Export | Delete.
+    const styles = await deleteAction
+      .locator("xpath=..")
+      .locator("button")
+      .evaluateAll((buttons) =>
+        buttons.map((button) => {
+          const style = getComputedStyle(button);
+          return {
+            backgroundColor: style.backgroundColor,
+            borderColor: style.borderColor,
+            color: style.color,
+            className: button.className,
+          };
+        }),
+      );
     expect(styles).toHaveLength(3);
     await expect(deleteAction).toHaveClass(/mari-chrome-control--primary/u);
     await expect(deleteAction).toHaveCSS("color", activeAccentColor);
@@ -3449,9 +3454,8 @@ test("NovelAI generation defaults survive connection import", async ({ page, req
     await page.goto("/");
     await clickTopbarPanel(page, "connections");
     const rightPanel = page.locator('[data-component="RightPanelDesktop"]');
-    // Import is a button in the panel's toolbar (#10353).
-    await rightPanel.getByRole("button", { name: "Import account", exact: true }).click();
-    const importDialog = page.getByRole("dialog", { name: "Import accounts" });
+    // Import is behind the toolbar's Import / Export button (#10442).
+    const importDialog = await openLibraryImport(rightPanel, "Import / Export Connections", "Import accounts");
     await importDialog.locator('input[type="file"]').setInputFiles({
       name: "novelai-defaults.connection.json",
       mimeType: "application/json",
@@ -8967,6 +8971,8 @@ test("external Agent imports require the Danger Zone gate and explicit capabilit
 
     await page.goto("/");
     await clickTopbarPanel(page, "agents");
+    // Import is a card in the Import / Export choice since #10442; the locked card says why.
+    await page.getByRole("button", { name: "Import / Export Agents", exact: true }).click();
     const disabledHelp = 'Enable "Allow custom Agent imports" in Advanced Settings → Danger Zone first.';
     const lockedImportButton = page.getByTitle(disabledHelp).first();
     await expect(lockedImportButton).toHaveAttribute("aria-disabled", "true");
@@ -8998,20 +9004,15 @@ test("external Agent imports require the Danger Zone gate and explicit capabilit
     expect(enabledPolicy.ok()).toBeTruthy();
     await page.reload();
     await clickTopbarPanel(page, "agents");
-    const importAgents = page.getByTitle("Import agents");
-    await expect(importAgents).toHaveCount(1);
-    // The phone toolbar leaves aria-disabled out once the button works, the desktop one says "false".
-    await expect(importAgents).not.toHaveAttribute("aria-disabled", "true");
     await expect(page.getByTitle("Import agent folder")).toHaveCount(0);
-    await importAgents.click();
-    const importSourceDialog = page.getByRole("dialog", { name: "Import agents" });
-    await expect(importSourceDialog.getByRole("button", { name: "Choose Files" })).toBeVisible();
-    await expect(importSourceDialog.getByRole("button", { name: "Choose Folder" })).toBeVisible();
-    await importSourceDialog.getByRole("button", { name: "Cancel" }).click();
+    // The Import card works once the policy allows it, and its dialog takes files, a folder or a ruleset (#10442).
+    const importDialog = await openLibraryImport(page, "Import / Export Agents", "Import agents");
+    await expect(importDialog.getByRole("button", { name: /^Drop an agent package/u })).toBeVisible();
+    await expect(importDialog.getByRole("button", { name: "Choose Folder" })).toBeVisible();
 
-    const packageInput = page
-      .getByRole("region", { name: "Agents" })
-      .locator('input[type="file"][accept*="application/json"][accept*="application/zip"]');
+    const packageInput = importDialog.locator(
+      'input[type="file"][accept*="application/json"][accept*="application/zip"]',
+    );
     await packageInput.setInputFiles({
       name: "permission-review-agent.json",
       mimeType: "application/json",

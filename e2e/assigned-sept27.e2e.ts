@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { seedUIState } from "./ui-state-fixture.js";
+import { chooseMoreAction, openMoreActions } from "./library-toolbar.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 test.use({ actionTimeout: 10_000 });
@@ -95,24 +96,32 @@ test("regex bulk deletion confirms once and keeps failed and unselected scripts"
     const tabs = page.getByRole("group", { name: "Presets", exact: true });
     const presetsTab = tabs.getByRole("button", { name: "Prompts", exact: true });
     const regexTab = tabs.getByRole("button", { name: "Regexes", exact: true });
-    const selectPresets = page.getByRole("button", { name: "Select presets", exact: true });
-    const selectRegex = page.getByRole("button", { name: "Select regex scripts", exact: true });
-    await selectPresets.click();
-    await expect(page.getByRole("button", { name: "Exit preset selection mode", exact: true })).toBeVisible();
+    // Each tab's Select is in its toolbar's More actions menu (#10442), and the menu offers only the shown tab's.
+    const selectOnly = async (item: string, other: string) => {
+      const menu = await openMoreActions(page);
+      await expect(menu.getByRole("menuitem", { name: other, exact: true })).toHaveCount(0);
+      await menu.getByRole("menuitem", { name: item, exact: true }).click();
+    };
+    const selectPresets = () => chooseMoreAction(page, "Select presets");
+    const selectRegex = () => chooseMoreAction(page, "Select regex scripts");
+    await selectPresets();
+    const exitPresets = (await openMoreActions(page)).getByRole("menuitem", { name: "Exit preset selection mode" });
+    await expect(exitPresets).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(exitPresets).toHaveCount(0);
     await regexTab.click();
-    await selectRegex.click();
-    await expect(selectPresets).toBeHidden();
+    await selectOnly("Select regex scripts", "Select presets");
     await page.getByRole("checkbox", { name: "Select Old pack first", exact: true }).check();
     await expect(page.locator(".mari-selection-action-bar")).toHaveCount(1);
     await presetsTab.click();
-    await selectPresets.click();
-    await expect(selectRegex).toBeHidden();
+    await selectOnly("Select presets", "Select regex scripts");
     await expect(page.locator(".mari-selection-action-bar")).toHaveCount(1);
     await regexTab.click();
-    await selectRegex.click();
+    await selectRegex();
     // Preset selection took selection mode over, so the regex checks were dropped (#9194).
     await expect(page.getByRole("checkbox", { name: "Select Old pack first", exact: true })).not.toBeChecked();
-    const all = page.getByRole("checkbox", { name: "Select all regex scripts", exact: true });
+    // Select all sits in the selection bar's header since #10442.
+    const all = page.locator(".mari-selection-action-bar").getByRole("checkbox", { name: "Select all", exact: true });
     await all.check();
     await expect(page.getByRole("checkbox", { name: "Select Keep this regex", exact: true })).toBeChecked();
     await all.uncheck();
@@ -139,7 +148,7 @@ test("regex bulk deletion confirms once and keeps failed and unselected scripts"
     await dialog.getByRole("button", { name: "Delete", exact: true }).click();
     await expect.poll(() => deletionRequested).toBe(true);
     await presetsTab.click();
-    await selectPresets.click();
+    await selectPresets();
     releaseDeletion();
     await page
       .getByRole("listitem")
@@ -147,8 +156,8 @@ test("regex bulk deletion confirms once and keeps failed and unselected scripts"
       .getByRole("button", { name: "Close toast", exact: true })
       .click();
     await regexTab.click();
-    await expect(selectRegex).toBeEnabled();
-    await selectRegex.click();
+    // Select stays disabled while the failed deletion settles; the menu click waits until it is enabled.
+    await selectRegex();
     await expect(page.getByRole("checkbox", { name: "Select Old pack first", exact: true })).toHaveCount(0);
     await expect(page.getByRole("checkbox", { name: "Select Old pack second", exact: true })).toBeChecked();
     await expect(page.getByRole("checkbox", { name: "Select Keep this regex", exact: true })).not.toBeChecked();

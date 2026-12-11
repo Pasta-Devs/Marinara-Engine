@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { seedUIState } from "./ui-state-fixture.js";
+import { openLibraryImport } from "./library-toolbar.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 
@@ -34,8 +35,9 @@ for (const selected of [null, "fixture-decision", undefined]) {
       useUIStore.getState().openRightPanel("agents");
     });
     const upload = async (agents: unknown[]) => {
-      await expect(page.getByRole("button", { name: "Import agents", exact: true })).toBeEnabled();
-      await page.locator('input[type="file"][accept="application/json,application/zip,.json,.zip"]').setInputFiles({
+      // Import / Export → Import opens the Agents import dialog once the policy is read (#10442).
+      const importDialog = await openLibraryImport(page, "Import / Export Agents", "Import agents");
+      await importDialog.locator('input[type="file"]').setInputFiles({
         name: "agents.json",
         mimeType: "application/json",
         buffer: Buffer.from(JSON.stringify(agents)),
@@ -181,18 +183,21 @@ test("existing lorebook imports warn once for successfully imported decision con
     const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
     useUIStore.getState().openModal("import-lorebook");
   });
-  await page.locator('input[type="file"][accept=".json"]').setInputFiles([
-    {
-      name: "decision.json",
-      mimeType: "application/json",
-      buffer: Buffer.from(
-        JSON.stringify({
-          entries: { 0: { decisionMode: "require", decisionStatement: "It rains.", content: "Rain." } },
-        }),
-      ),
-    },
-    { name: "plain.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify({ entries: {} })) },
-  ]);
+  await page
+    .getByRole("dialog", { name: "Import lorebook", exact: true })
+    .locator('input[type="file"]')
+    .setInputFiles([
+      {
+        name: "decision.json",
+        mimeType: "application/json",
+        buffer: Buffer.from(
+          JSON.stringify({
+            entries: { 0: { decisionMode: "require", decisionStatement: "It rains.", content: "Rain." } },
+          }),
+        ),
+      },
+      { name: "plain.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify({ entries: {} })) },
+    ]);
   await expect(page.getByRole("button", { name: "Open guide", exact: true })).toHaveCount(1);
   await expect(page.locator('[data-sonner-toast][data-type="warning"]')).toContainText(
     "you haven't picked a Decision model",
