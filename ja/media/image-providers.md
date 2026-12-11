@@ -256,7 +256,7 @@ NovelAIの精密な参照画像は、`nai-diffusion-4-5-full`や`nai-diffusion-5
 
 V5では、チャットの画像(Illustrator、自撮り写真、Regenerate)で、それぞれの参照画像の用途をNovelAIに伝えます。アバター、Character Sheet、変身の画像はキャラクターが誰かを示すため、**Prefer same outfit**(同じ衣装を優先)をオフにして送り、プロンプトの服装を優先します。着用中の衣装の画像ではオンにして、衣装を保ちます。ワードローブで**Only the outfit**(衣装のみ)と指定した画像は、NovelAIのOutfit referenceとして送り、顔ではなく服を取り込みます。プロンプトに1語か2語でも服装を記すと、よりうまく働きます。プロンプトに服装がない場合でも、NovelAIは参照画像から衣装をコピーします。場所とロアブックの画像は、これまでどおり送ります。
 
-**Character references without their art style**(画風を含めずにキャラクターを参照)は、これらの画像をNovelAIのCharacter & StyleではなくCharacter referenceとして送ります。画像はキャラクターの特徴と服装を伝え、プロンプトのスタイルタグで画風を決められます。デフォルトはオフで、V5だけに適用されます。
+**Character references without their art style**(画風を含めずにキャラクターを参照)は、これらの画像をNovelAIのCharacter & StyleではなくCharacter referenceとして送ります。画像はキャラクターの特徴と服装を伝え、プロンプトのスタイルタグで画風を決められます。キャラクターのワードローブで衣装を生成するときに送るアバター画像や、Otome Hearthなどのエージェントパッケージが描くキャラクターも対象です。デフォルトはオフで、V5だけに適用されます。
 
 ## メディア生成リクエストを順番に処理
 
