@@ -77,7 +77,10 @@ export interface CharacterPickerListProps {
   autoFocusSearch?: boolean;
   /** Set false when the caller has a pick the list cannot show, so None is not marked. */
   nonePicked?: boolean;
-  /** Single pick: a row above None for a choice the caller defines, such as scene setup's "Source persona". */
+  /**
+   * A row above the list for a choice the caller defines, such as scene setup's "Source persona" (above None) or the
+   * picture form's "Me" (a multi-pick row the caller toggles).
+   */
   defaultChoice?: PickerDefaultChoice;
   /** Dynamic header rendered between the search bar and pills, receiving currently matching visible IDs. */
   renderHeader?: (visibleIds: string[]) => ReactNode;
@@ -338,11 +341,12 @@ export function CharacterPickerList({
     />
   );
 
-  const noneRow = (onPickNone || defaultChoice) && !multiple && query === "" && (
+  const noneRow = ((onPickNone && !multiple) || defaultChoice) && query === "" && (
     <>
       {defaultChoice && (
         <PickRow
           picked={defaultChoice.picked}
+          multiple={multiple}
           onClick={defaultChoice.onPick}
           art={
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-dashed border-foreground/35 text-foreground/40">
@@ -353,7 +357,7 @@ export function CharacterPickerList({
           subtitle={defaultChoice.subtitle}
         />
       )}
-      {onPickNone && (
+      {onPickNone && !multiple && (
         <PickRow
           picked={nonePicked ?? (personaIds.length === 0 && characterIds.length === 0)}
           onClick={onPickNone}
