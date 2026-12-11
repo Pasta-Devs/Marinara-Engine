@@ -45,8 +45,7 @@ import type { AvatarCrop } from "@marinara-engine/shared";
 import { cn } from "../../lib/utils";
 import { applyTextareaQuoteFormat } from "../../lib/textarea-quotes";
 import { translateDraftText } from "../../lib/draft-translation";
-import { prepareImageAttachment, readBlobAsDataUrl } from "../../lib/chat-attachment-images";
-import { isFileDrag } from "../../lib/chat-resource-drag";
+import { prepareImageAttachment } from "../../lib/chat-attachment-images";
 import { CARD_ASSET_INSERT_EVENT, type CardAssetInsertDetail } from "../../lib/card-asset-links";
 import { isGenerationSendBlocked, isIosWebKitBrowser } from "../../lib/generation-stream-policy";
 import { requestChatScrollToBottom } from "../../lib/chat-scroll-events";
@@ -85,12 +84,8 @@ import {
 } from "@marinara-engine/shared";
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
 import { Spinner } from "../ui/Spinner";
-import {
-  PDF_ATTACHMENT_MIME_TYPE,
-  inferAttachmentType,
-  isSupportedChatAttachment,
-  type Attachment,
-} from "./composer/composer-attachments";
+import { PDF_ATTACHMENT_MIME_TYPE, type Attachment } from "./composer/composer-attachments";
+import { useComposerAttachments } from "./composer/use-composer-attachments";
 
 type EmojiCompletion =
   ({ kind: "custom" } & ConversationCustomEmoji) | ({ kind: "standard"; source: "Standard" } & StandardEmojiShortcode);
@@ -299,15 +294,12 @@ export function ConversationInput({
   const [completions, setCompletions] = useState<ConversationSlashCompletion[]>([]);
   const [selectedCompletion, setSelectedCompletion] = useState(0);
   const [feedback, setFeedback] = useState<string | null>(null);
-  const [attachments, setAttachments] = useState<Attachment[]>([]);
-  const [pendingAttachmentReadsByChat, setPendingAttachmentReadsByChat] = useState<Record<string, number>>({});
   const [isTranslatingDraft, setIsTranslatingDraft] = useState(false);
   const [mobilePickerOpen, setMobilePickerOpen] = useState(false);
   const [mobilePickerTab, setMobilePickerTab] = useState<MobilePickerTab>("emoji");
   const [charPickerOpen, setCharPickerOpen] = useState(false);
   const charPickerBtnRef = useRef<HTMLButtonElement>(null);
   const isMobileComposerViewport = useIsMobileComposerViewport();
-  const [isDragging, setIsDragging] = useState(false);
   // @mention autocomplete
   const [_mentionQuery, setMentionQuery] = useState<string | null>(null);
   const [mentionCompletions, setMentionCompletions] = useState<string[]>([]);
@@ -323,11 +315,29 @@ export function ConversationInput({
   const draftTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const inputBarRef = useRef<HTMLDivElement>(null);
   const focusAfterMobileRestoreRef = useRef(false);
-  const attachmentsRef = useRef<Attachment[]>([]);
-  const pendingAttachmentDraftsRef = useRef<Map<string, Attachment[]>>(new Map());
   const currentInputFrameRef = useRef<number | null>(null);
   const pendingCurrentInputRef = useRef("");
   const activeChatId = useChatStore((s) => s.activeChatId);
+  const notifyTooLarge = useCallback(
+    (fileName: string) =>
+      toast.error(localizeUi("ui.chat.conversationinput.value1Exceeds20MbLimit", { value1: fileName })),
+    [localizeUi],
+  );
+  const {
+    attachments,
+    attachmentsRef,
+    pendingAttachmentDraftsRef,
+    isReadingAttachments,
+    replaceAttachments,
+    updateAttachments,
+    addFiles,
+    fileInputRef,
+    handlePaste,
+    isDragging,
+    handleDrop,
+    handleDragOver,
+    handleDragLeave,
+  } = useComposerAttachments({ activeChatId, localizeUi, notifyTooLarge });
   const mariChips = useAgentStore((s) => s.mariChips);
   const mariChipsChatId = useAgentStore((s) => s.mariChipsChatId);
   const professorMariSuggestionsEnabled = useUIStore((s) => s.professorMariSuggestionsEnabled);
@@ -400,9 +410,6 @@ export function ConversationInput({
   const deleteMessage = useDeleteMessage(activeChatId);
   const updateMessageExtra = useUpdateMessageExtra(activeChatId);
   const qc = useQueryClient();
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const pendingAttachmentReads = activeChatId ? (pendingAttachmentReadsByChat[activeChatId] ?? 0) : 0;
-  const isReadingAttachments = pendingAttachmentReads > 0;
   const hasPendingAttachments = isReadingAttachments || attachments.length > 0;
   const shouldShowMobileCollapsedComposer =
     isMobileComposerViewport &&
@@ -524,11 +531,6 @@ export function ConversationInput({
     [setCurrentInput],
   );
 
-  const replaceAttachments = useCallback((next: Attachment[]) => {
-    attachmentsRef.current = next;
-    setAttachments(next);
-  }, []);
-
   const insertTextAtCursor = useCallback(
     (text: string) => {
       const el = textareaRef.current;
@@ -609,14 +611,6 @@ export function ConversationInput({
     window.addEventListener(CARD_ASSET_INSERT_EVENT, handleCardAssetInsert);
     return () => window.removeEventListener(CARD_ASSET_INSERT_EVENT, handleCardAssetInsert);
   }, [activeChatId, insertTextAtCursor]);
-
-  const updateAttachments = useCallback((updater: (current: Attachment[]) => Attachment[]) => {
-    setAttachments((current) => {
-      const next = updater(current);
-      attachmentsRef.current = next;
-      return next;
-    });
-  }, []);
 
   const restoreSubmittedInput = useCallback(
     (submitted: SubmittedConversationInput) => {
@@ -700,35 +694,6 @@ export function ConversationInput({
     [createMessage, deleteMessage, localizeUi, restoreSubmittedInput, updateMessageExtra],
   );
 
-  const adjustPendingAttachmentReads = useCallback((chatId: string, delta: number) => {
-    setPendingAttachmentReadsByChat((current) => {
-      const nextCount = Math.max(0, (current[chatId] ?? 0) + delta);
-      const next = { ...current };
-      if (nextCount === 0) {
-        delete next[chatId];
-      } else {
-        next[chatId] = nextCount;
-      }
-      return next;
-    });
-  }, []);
-
-  const appendAttachmentForChat = useCallback(
-    (chatId: string, attachment: Attachment) => {
-      if (useChatStore.getState().activeChatId === chatId) {
-        updateAttachments((prev) => [...prev, attachment]);
-        return;
-      }
-      const pendingAttachments = pendingAttachmentDraftsRef.current.get(chatId) ?? [];
-      pendingAttachmentDraftsRef.current.set(chatId, [...pendingAttachments, attachment]);
-    },
-    [updateAttachments],
-  );
-
-  useEffect(() => {
-    attachmentsRef.current = attachments;
-  }, [attachments]);
-
   // Restore draft
   const prevChatIdRef = useRef<string | null>(null);
   useEffect(() => {
@@ -808,102 +773,6 @@ export function ConversationInput({
     };
     window.addEventListener("pagehide", flushDraft);
     return () => window.removeEventListener("pagehide", flushDraft);
-  }, []);
-
-  const handleFileUpload = useCallback(
-    async (files: FileList | File[] | null) => {
-      if (!files) return;
-      const originChatId = useChatStore.getState().activeChatId;
-      if (!originChatId) return;
-
-      const MAX_SIZE = 20 * 1024 * 1024;
-      const acceptedFiles = Array.from(files).filter((file) => {
-        if (file.size > MAX_SIZE) {
-          toast.error(localizeUi("ui.chat.conversationinput.value1Exceeds20MbLimit", { value1: file.name }));
-          return false;
-        }
-        if (!isSupportedChatAttachment(file)) {
-          toast.error(
-            localizeUi("ui.chat.chatinput.value1IsNotSupportedInChatAttachImagesPdfs", {
-              value1: file.name || localizeUi("ui.chat.chatinput.thatFile"),
-            }),
-          );
-          return false;
-        }
-        return true;
-      });
-
-      if (acceptedFiles.length === 0) return;
-      adjustPendingAttachmentReads(originChatId, acceptedFiles.length);
-
-      for (const file of acceptedFiles) {
-        const displayName = file.name || "pasted-file";
-        if (file.type.startsWith("image/")) {
-          try {
-            appendAttachmentForChat(originChatId, await prepareImageAttachment(file, displayName));
-          } catch {
-            toast.error(localizeUi("ui.chat.chatinput.failedToPrepareValue1", { value1: displayName }));
-          } finally {
-            adjustPendingAttachmentReads(originChatId, -1);
-          }
-          continue;
-        }
-
-        try {
-          const data = await readBlobAsDataUrl(file);
-          appendAttachmentForChat(originChatId, { type: inferAttachmentType(file), data, name: displayName });
-        } catch {
-          toast.error(localizeUi("ui.chat.chatinput.failedToReadValue1", { value1: displayName }));
-        } finally {
-          adjustPendingAttachmentReads(originChatId, -1);
-        }
-      }
-    },
-    [adjustPendingAttachmentReads, appendAttachmentForChat, localizeUi],
-  );
-
-  const handlePaste = useCallback(
-    (e: React.ClipboardEvent) => {
-      const items = e.clipboardData?.items;
-      if (!items || !activeChatId) return;
-      const files: File[] = [];
-      for (const item of Array.from(items)) {
-        if (item.kind === "file") {
-          const file = item.getAsFile();
-          if (file) files.push(file);
-        }
-      }
-      if (files.length > 0) {
-        e.preventDefault();
-        handleFileUpload(files);
-      }
-    },
-    [activeChatId, handleFileUpload],
-  );
-
-  const handleDrop = useCallback(
-    (e: React.DragEvent) => {
-      if (!isFileDrag(e.dataTransfer)) return;
-      e.preventDefault();
-      setIsDragging(false);
-      if (!activeChatId) return;
-      const files = Array.from(e.dataTransfer.files);
-      if (files.length > 0) {
-        handleFileUpload(files);
-      }
-    },
-    [activeChatId, handleFileUpload],
-  );
-
-  const handleDragOver = useCallback((e: React.DragEvent) => {
-    if (!isFileDrag(e.dataTransfer)) return;
-    e.preventDefault();
-    setIsDragging(true);
-  }, []);
-
-  const handleDragLeave = useCallback((e: React.DragEvent) => {
-    if (e.currentTarget.contains(e.relatedTarget as Node)) return;
-    setIsDragging(false);
   }, []);
 
   /** Extract @mentioned character names from a message string. */
@@ -2235,7 +2104,7 @@ export function ConversationInput({
           multiple
           className="hidden"
           onChange={(e) => {
-            void handleFileUpload(e.target.files);
+            if (e.target.files) void addFiles(e.target.files);
             e.target.value = "";
           }}
         />

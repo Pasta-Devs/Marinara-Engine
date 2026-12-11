@@ -68,9 +68,7 @@ import type { AvatarCrop } from "@marinara-engine/shared";
 import { cn } from "../../lib/utils";
 import { applyTextareaQuoteFormat } from "../../lib/textarea-quotes";
 import { translateDraftText } from "../../lib/draft-translation";
-import { prepareImageAttachment, readBlobAsDataUrl } from "../../lib/chat-attachment-images";
 import { CARD_ASSET_INSERT_EVENT, type CardAssetInsertDetail } from "../../lib/card-asset-links";
-import { isFileDrag } from "../../lib/chat-resource-drag";
 import { isGenerationSendBlocked, isIosWebKitBrowser } from "../../lib/generation-stream-policy";
 import { requestChatScrollToBottom } from "../../lib/chat-scroll-events";
 import { EmojiPicker } from "../ui/EmojiPicker";
@@ -90,12 +88,8 @@ import { CapabilityElement } from "../capabilities/CapabilityElement";
 import type { PendingSpatialTransitionDraft } from "../../stores/chat.store";
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
 import { Spinner } from "../ui/Spinner";
-import {
-  PDF_ATTACHMENT_MIME_TYPE,
-  inferAttachmentType,
-  isSupportedChatAttachment,
-  type Attachment,
-} from "./composer/composer-attachments";
+import { PDF_ATTACHMENT_MIME_TYPE } from "./composer/composer-attachments";
+import { useComposerAttachments } from "./composer/use-composer-attachments";
 
 const EMPTY_RESPONSE_QUEUE: string[] = [];
 
@@ -201,8 +195,6 @@ export const ChatInput = memo(function ChatInput({
   const [completions, setCompletions] = useState<SlashCommand[]>([]);
   const [selectedCompletion, setSelectedCompletion] = useState(0);
   const [feedback, setFeedback] = useState<string | null>(null);
-  const [attachments, setAttachments] = useState<Attachment[]>([]);
-  const [pendingAttachmentReadsByChat, setPendingAttachmentReadsByChat] = useState<Record<string, number>>({});
   const [isTranslatingDraft, setIsTranslatingDraft] = useState(false);
   const [emojiOpen, setEmojiOpen] = useState(false);
   const isMobileComposerViewport = useIsMobileComposerViewport();
@@ -211,7 +203,6 @@ export const ChatInput = memo(function ChatInput({
   const [pushStoryMode, setPushStoryMode] = useState<NarrativeDirectorMode | null>(null);
   const [pushStoryMenuOpen, setPushStoryMenuOpen] = useState(false);
   const pushStoryMenuRef = useRef<HTMLDivElement>(null);
-  const [isDragging, setIsDragging] = useState(false);
   const [charPickerOpen, setCharPickerOpen] = useState(false);
   const charPickerBtnRef = useRef<HTMLButtonElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -224,9 +215,27 @@ export const ChatInput = memo(function ChatInput({
   const heldDeleteDraftRef = useRef<{ chatId: string; text: string } | null>(null);
   const heldDeleteResizeRef = useRef<HTMLTextAreaElement | null>(null);
   const hasInputRef = useRef(false);
-  const attachmentsRef = useRef<Attachment[]>([]);
-  const pendingAttachmentDraftsRef = useRef<Map<string, Attachment[]>>(new Map());
   const activeChatId = useChatStore((s) => s.activeChatId);
+  const notifyTooLarge = useCallback(
+    (fileName: string) => toast.error(localizeUi("ui.chat.chatinput.value1IsTooLargeMax20Mb", { value1: fileName })),
+    [localizeUi],
+  );
+  const {
+    attachments,
+    attachmentsRef,
+    pendingAttachmentDraftsRef,
+    isReadingAttachments,
+    replaceAttachments,
+    updateAttachments,
+    removeAttachment,
+    addFiles,
+    fileInputRef,
+    handlePaste,
+    isDragging,
+    handleDrop,
+    handleDragOver,
+    handleDragLeave,
+  } = useComposerAttachments({ activeChatId, localizeUi, notifyTooLarge });
   const pendingSpatialTransition = useChatStore((s) =>
     activeChatId ? (s.pendingSpatialTransitions.get(activeChatId) ?? null) : null,
   );
@@ -324,7 +333,6 @@ export const ChatInput = memo(function ChatInput({
   const commitSpatialOwnerTurn = useCommitSpatialOwnerTurn();
   const deleteMessage = useDeleteMessage(activeChatId);
   const updateMessageExtra = useUpdateMessageExtra(activeChatId);
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const qc = useQueryClient();
   const activeAgentIds = useMemo(
     () =>
@@ -370,11 +378,6 @@ export const ChatInput = memo(function ChatInput({
     },
     [setCurrentInputPresence],
   );
-
-  const replaceAttachments = useCallback((next: Attachment[]) => {
-    attachmentsRef.current = next;
-    setAttachments(next);
-  }, []);
 
   useEffect(() => {
     const textarea = textareaRef.current;
@@ -433,43 +436,6 @@ export const ChatInput = memo(function ChatInput({
     window.addEventListener(CARD_ASSET_INSERT_EVENT, handleCardAssetInsert);
     return () => window.removeEventListener(CARD_ASSET_INSERT_EVENT, handleCardAssetInsert);
   }, [activeChatId, insertTextAtCursor]);
-
-  const updateAttachments = useCallback((updater: (current: Attachment[]) => Attachment[]) => {
-    setAttachments((current) => {
-      const next = updater(current);
-      attachmentsRef.current = next;
-      return next;
-    });
-  }, []);
-
-  const adjustPendingAttachmentReads = useCallback((chatId: string, delta: number) => {
-    setPendingAttachmentReadsByChat((current) => {
-      const nextCount = Math.max(0, (current[chatId] ?? 0) + delta);
-      const next = { ...current };
-      if (nextCount === 0) {
-        delete next[chatId];
-      } else {
-        next[chatId] = nextCount;
-      }
-      return next;
-    });
-  }, []);
-
-  const appendAttachmentForChat = useCallback(
-    (chatId: string, attachment: Attachment) => {
-      if (useChatStore.getState().activeChatId === chatId) {
-        updateAttachments((prev) => [...prev, attachment]);
-        return;
-      }
-      const pendingAttachments = pendingAttachmentDraftsRef.current.get(chatId) ?? [];
-      pendingAttachmentDraftsRef.current.set(chatId, [...pendingAttachments, attachment]);
-    },
-    [updateAttachments],
-  );
-
-  useEffect(() => {
-    attachmentsRef.current = attachments;
-  }, [attachments]);
 
   // Restore draft when mounting or switching chats
   const prevChatIdRef = useRef<string | null>(null);
@@ -691,8 +657,6 @@ export const ChatInput = memo(function ChatInput({
   const canRetry = !isInputBusy && lastMessageRole === "user";
   const canContinue =
     !isInputBusy && mode === "roleplay" && groupResponseOrder !== "manual" && lastMessageRole === "assistant";
-  const pendingAttachmentReads = activeChatId ? (pendingAttachmentReadsByChat[activeChatId] ?? 0) : 0;
-  const isReadingAttachments = pendingAttachmentReads > 0;
   const hasPendingAttachments = isReadingAttachments || attachments.length > 0;
   const requiresManualGuideTarget = groupResponseOrder === "manual" && activeCharacterNames.length > 1;
   const inputBusyReason = isInputBusy
@@ -701,60 +665,6 @@ export const ChatInput = memo(function ChatInput({
       : "Wait for agents to finish."
     : null;
 
-  const removeAttachment = (idx: number) => {
-    updateAttachments((prev) => prev.filter((_, i) => i !== idx));
-  };
-
-  const addFiles = useCallback(
-    async (files: FileList | File[]) => {
-      const originChatId = useChatStore.getState().activeChatId;
-      if (!originChatId) return;
-
-      const acceptedFiles = Array.from(files).filter((file) => {
-        if (file.size > 20 * 1024 * 1024) {
-          toast.error(localizeUi("ui.chat.chatinput.value1IsTooLargeMax20Mb", { value1: file.name }));
-          return false;
-        }
-        if (!isSupportedChatAttachment(file)) {
-          toast.error(
-            localizeUi("ui.chat.chatinput.value1IsNotSupportedInChatAttachImagesPdfs", {
-              value1: file.name || localizeUi("ui.chat.chatinput.thatFile"),
-            }),
-          );
-          return false;
-        }
-        return true;
-      });
-
-      if (acceptedFiles.length === 0) return;
-      adjustPendingAttachmentReads(originChatId, acceptedFiles.length);
-
-      for (const file of acceptedFiles) {
-        const displayName = file.name || "pasted-file";
-        if (file.type.startsWith("image/")) {
-          try {
-            appendAttachmentForChat(originChatId, await prepareImageAttachment(file, displayName));
-          } catch {
-            toast.error(localizeUi("ui.chat.chatinput.failedToPrepareValue1", { value1: displayName }));
-          } finally {
-            adjustPendingAttachmentReads(originChatId, -1);
-          }
-          continue;
-        }
-
-        try {
-          const data = await readBlobAsDataUrl(file);
-          appendAttachmentForChat(originChatId, { type: inferAttachmentType(file), data, name: displayName });
-        } catch {
-          toast.error(localizeUi("ui.chat.chatinput.failedToReadValue1", { value1: displayName }));
-        } finally {
-          adjustPendingAttachmentReads(originChatId, -1);
-        }
-      }
-    },
-    [adjustPendingAttachmentReads, appendAttachmentForChat, localizeUi],
-  );
-
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (!files?.length || !activeChatId) return;
@@ -762,49 +672,6 @@ export const ChatInput = memo(function ChatInput({
     void addFiles(files);
     e.target.value = "";
   };
-
-  const handlePaste = useCallback(
-    (e: React.ClipboardEvent) => {
-      const items = e.clipboardData?.items;
-      if (!items || !activeChatId) return;
-      const files: File[] = [];
-      for (const item of Array.from(items)) {
-        if (item.kind === "file") {
-          const file = item.getAsFile();
-          if (file) files.push(file);
-        }
-      }
-      if (files.length > 0) {
-        e.preventDefault();
-        void addFiles(files);
-      }
-    },
-    [activeChatId, addFiles],
-  );
-
-  const handleDrop = useCallback(
-    (e: React.DragEvent) => {
-      if (!isFileDrag(e.dataTransfer)) return;
-      e.preventDefault();
-      setIsDragging(false);
-      if (!activeChatId) return;
-      const files = Array.from(e.dataTransfer.files);
-      if (files.length > 0) void addFiles(files);
-    },
-    [activeChatId, addFiles],
-  );
-
-  const handleDragOver = useCallback((e: React.DragEvent) => {
-    if (!isFileDrag(e.dataTransfer)) return;
-    e.preventDefault();
-    setIsDragging(true);
-  }, []);
-
-  const handleDragLeave = useCallback((e: React.DragEvent) => {
-    // Only leave if we exit the container (not just enter a child)
-    if (e.currentTarget.contains(e.relatedTarget as Node)) return;
-    setIsDragging(false);
-  }, []);
 
   // Get the current textarea value (always from the DOM directly)
   const getValue = () => textareaRef.current?.value ?? "";
