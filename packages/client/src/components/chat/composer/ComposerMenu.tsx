@@ -8,7 +8,7 @@
 // pull-to-close and no title (soup's Menu sheet).
 // ──────────────────────────────────────────────
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type RefObject } from "react";
-import { Paperclip, Plus } from "lucide-react";
+import { Paperclip, Plus, WandSparkles } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { cn } from "../../../lib/utils";
 import { Modal } from "../../ui/Modal";
@@ -30,6 +30,8 @@ interface ComposerMenuProps {
   className?: string;
   /** The composer's own sections, shown after Attach. */
   sections?: ComposerMenuSection[];
+  /** Opens the Generate a picture form; the Attach section shows its row only when given. */
+  onGeneratePicture?: () => void;
 }
 
 /** A touch phone gets the bottom sheet, as ContextMenu does: rows a thumb can hit, no hunting near the finger. */
@@ -44,6 +46,7 @@ export function ComposerMenu({
   disabled,
   className,
   sections = [],
+  onGeneratePicture,
 }: ComposerMenuProps) {
   const { t } = useTranslation();
   const [open, setOpen] = useState<null | "popover" | "sheet">(null);
@@ -81,6 +84,17 @@ export function ComposerMenu({
           icon: <Paperclip size="1rem" aria-hidden="true" />,
           onSelect: () => fileInputRef.current?.click(),
         },
+        ...(onGeneratePicture
+          ? [
+              {
+                label: t("chat.input.menu.generatePicture"),
+                hint: t("chat.input.menu.generatePictureHint"),
+                icon: <WandSparkles size="1rem" aria-hidden="true" />,
+                opensDialog: true,
+                onSelect: onGeneratePicture,
+              },
+            ]
+          : []),
       ],
     },
     ...sections.filter((section) => section.items.length > 0),

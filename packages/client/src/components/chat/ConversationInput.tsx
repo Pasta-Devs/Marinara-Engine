@@ -49,6 +49,7 @@ import { searchStandardEmojiShortcodes, type StandardEmojiShortcode } from "../.
 import { QuickConnectionSwitcher } from "./QuickConnectionSwitcher";
 import { ComposerMenu } from "./composer/ComposerMenu";
 import { ComposerCommandForm } from "./composer/ComposerCommandForm";
+import { ComposerPictureForm } from "./composer/ComposerPictureForm";
 import { buildComposerMenuSections } from "./composer/composer-menu-commands";
 import { resizeChatInputTextarea } from "./composer/composer-textarea";
 import {
@@ -209,6 +210,19 @@ export function ConversationInput({
     () => new Set(installedCapabilities.filter((item) => item.status === "active").map((item) => item.id)),
     [installedCapabilities],
   );
+  // The picture form opens where `/photo` can run (the Illustrator capability installed).
+  const canGeneratePicture = matchSlashCommand("/photo", { mode: "conversation", availableCapabilityIds }) !== null;
+  // Generate a picture (the menu's Attach row and /photo): its own form, which attaches the picture it makes.
+  const [pictureForm, setPictureForm] = useState<{ chatId: string; description: string } | null>(null);
+  if (pictureForm && pictureForm.chatId !== activeChatId) setPictureForm(null);
+  const openPictureForm = useCallback(
+    (description = "") => {
+      if (activeChatId) setPictureForm({ chatId: activeChatId, description });
+    },
+    [activeChatId],
+  );
+  const closePictureForm = useCallback(() => setPictureForm(null), []);
+  const attachPicture = useCallback((file: File) => addFiles([file]), [addFiles]);
   const availableConversationGames = useMemo(
     () =>
       installedCapabilities.filter(
@@ -748,6 +762,7 @@ export function ConversationInput({
         lastMessageRole,
         illustrate: onIllustrate,
         selfie: onGenerateSelfie,
+        picture: openPictureForm,
         persona: personaName ? { name: personaName } : null,
         video: onGenerateVideo,
         availableCapabilityIds,
@@ -871,6 +886,7 @@ export function ConversationInput({
     }
   }, [
     activeChatId,
+    openPictureForm,
     replyDraft,
     setReplyDraft,
     availableConversationGames,
@@ -946,6 +962,7 @@ export function ConversationInput({
         lastMessageRole,
         illustrate: onIllustrate,
         selfie: onGenerateSelfie,
+        picture: openPictureForm,
         persona: personaName ? { name: personaName } : null,
         video: onGenerateVideo,
         availableCapabilityIds,
@@ -1001,6 +1018,7 @@ export function ConversationInput({
     },
     [
       activeChatId,
+      openPictureForm,
       activeChatCharacters,
       activeCharacterNames,
       lastMessageRole,
@@ -1964,6 +1982,7 @@ export function ConversationInput({
           }}
           className="shrink-0"
           sections={composerMenuSections}
+          onGeneratePicture={canGeneratePicture ? () => openPictureForm() : undefined}
         />
 
         {/* Quick Switchers — desktop: inline, mobile: chevron */}
@@ -2128,6 +2147,17 @@ export function ConversationInput({
         busy={isSendBlocked}
         onRun={runCommandFormLine}
         onClose={closeCommandForm}
+        restoreFocusRef={textareaRef}
+      />
+      <ComposerPictureForm
+        open={pictureForm !== null}
+        description={pictureForm?.description}
+        mode="conversation"
+        chatId={activeChatId}
+        characters={activeChatCharacters}
+        persona={personaName ? { name: personaName } : null}
+        onAttach={attachPicture}
+        onClose={closePictureForm}
         restoreFocusRef={textareaRef}
       />
 

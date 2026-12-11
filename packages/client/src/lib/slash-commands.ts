@@ -108,6 +108,8 @@ export interface SlashCommandContext {
   illustrate?: (prompt?: string, messageRange?: [string, string], promptTemplateId?: string) => void | Promise<void>;
   /** Make one in-world HTML artifact on the latest reply. */
   html?: (prompt: string) => void | Promise<void>;
+  /** Open the Generate a picture form, with what `/photo` was given as its description. */
+  picture?: (description: string) => void;
   /** Trigger the same Conversation selfie action exposed in the chat Gallery, for a character or the user. */
   selfie?: (request?: ConversationSelfieRequest) => void | Promise<void>;
   /** The user in this chat (the persona, or the character played as the user); null when the chat has none. */
@@ -1547,6 +1549,22 @@ const COMMANDS: SlashCommand[] = [
       } finally {
         useGalleryStore.getState().setChatIllustrating(ctx.chatId, false);
       }
+      return { handled: true };
+    },
+  },
+  {
+    name: "photo",
+    description: "Generate a picture to attach to your next message",
+    usage: "/photo [what it shows (optional)]",
+    requiredCapabilityId: "illustrator",
+    modes: ["conversation", "roleplay"],
+    local: true,
+    async execute(args, ctx) {
+      if (!ctx.picture) {
+        return { handled: true, feedback: await translateSlash("ui.chat.slash.photo.unavailable") };
+      }
+      // The form opens with the description; it makes the picture and attaches it, so nothing runs here.
+      ctx.picture(args.trim());
       return { handled: true };
     },
   },
