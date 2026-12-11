@@ -5,6 +5,7 @@ import {
   isMariFling,
   isMariShaken,
   mariFigureExtent,
+  mariFrameSeconds,
   mariHandVelocity,
   mariThrowPeak,
   resolveMariPress,
@@ -37,6 +38,14 @@ assert.equal(isMariFling(1_400), true);
 let spring = { x: 0, v: 0 };
 for (let frame = 0; frame < 120; frame += 1) spring = stepMariSpring(spring, 200, 520, 0.62, 1 / 60);
 assert.ok(Math.abs(spring.x - 200) < 0.5, `spring settles on the pointer, got ${spring.x}`);
+
+// WebKit's clock counts whole milliseconds, so a frame can carry the time of the one before it or of the hold's
+// start. Such a frame is no step: a zero step divided her swing by zero, the NaN angle dropped her transform for
+// good, and she stayed stuck in the corner after release (#10519).
+assert.equal(mariFrameSeconds(1_000, 1_000), null, "a frame at the same millisecond is no step");
+assert.equal(mariFrameSeconds(1_000, 999), null, "a frame from before the last one is no step");
+assert.equal(mariFrameSeconds(1_000, 1_016), 0.016);
+assert.equal(mariFrameSeconds(1_000, 3_000), 1 / 30, "a stalled tab steps at most 1/30 s");
 
 // The angle wraps into [-π, π], so a full turn never leaves the range.
 assert.ok(Math.abs(wrapMariAngle(3.5) - (3.5 - 2 * Math.PI)) < 1e-9, "angles past π wrap");
