@@ -49,7 +49,7 @@ Each file must be JPG, PNG, GIF, WebP or AVIF, up to 20 MB. Marinara checks what
 
 1. Click **Choose from library**.
 2. Click a thumbnail. A check mark appears, the image becomes this chat's background, and the window closes.
-3. To go back to the default, click the selected thumbnail again, or click the X (**Clear selection**) on the preview.
+3. To restore the default background, click **Reset to default** on the preview or click the selected thumbnail again.
 
 ### Search and filter
 

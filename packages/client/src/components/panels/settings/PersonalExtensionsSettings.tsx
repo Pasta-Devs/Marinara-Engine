@@ -74,6 +74,7 @@ import {
   SETTINGS_ICON_BUTTON_CLASS,
   SETTINGS_PRIMARY_FULL_BUTTON_CLASS,
   SettingsSection,
+  SettingsTopic,
 } from "./SettingControls";
 import { Spinner } from "../../ui/Spinner";
 import { Checkbox } from "../../ui/Checkbox";
@@ -618,7 +619,10 @@ function ExtensionSettings({ mode }: { mode: ExtensionSettingsMode }) {
     const fullPageAccess = draft.capabilities.includes(PERSONAL_EXTENSION_FULL_PAGE_CAPABILITY);
     const currentTraffic = current ? getPersonalExtensionTraffic(current.id) : null;
     return (
-      <div className="flex flex-col gap-3">
+      <SettingsTopic
+        sectionId={isExternal ? "external-extensions" : "personal-extensions"}
+        className="flex flex-col gap-3"
+      >
         {/* Pinned while the editor scrolls: -top-3 cancels the scroller's p-3 so it sits flush, and the row must stay a direct child of this root. */}
         <div className="sticky -top-3 z-10 -mb-2 -mt-1.5 bg-[var(--background)] pb-1 pt-1.5">
           <button type="button" onClick={closeEditor} className={cn(SETTINGS_BUTTON_CLASS, "self-start")}>
@@ -955,7 +959,7 @@ function ExtensionSettings({ mode }: { mode: ExtensionSettingsMode }) {
             </div>
           </details>
         )}
-      </div>
+      </SettingsTopic>
     );
   }
 

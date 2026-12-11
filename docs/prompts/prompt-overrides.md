@@ -10,16 +10,12 @@ Before you start: Prompt Overrides only matter for features that generate images
 
 ## Find the editors
 
-1. Open **Settings**.
-2. Click the **Generations** tab.
-3. Scroll to **Prompt Overrides** ("Reusable image and video prompt templates").
-
-Two editors are there. Click a title to expand it.
+Go to **Settings → Images & Video → Prompt Overrides**. Click an editor title to expand it.
 
 | Editor | Templates it covers |
 | --- | --- |
-| **Video Generation Prompt Overrides** | Game and Gallery scene videos, Conversation video messages, Conversation Call character clips, animated Expression portraits. |
-| **Image Generation Prompt Overrides** | Conversation selfies, Game NPC portraits, scene art, storyboard prompts, the **Noodle Post Image** template, and other image builders. |
+| **Video prompt templates** | Game and Gallery scene videos, Conversation video messages, Conversation Call character clips, animated Expression portraits. |
+| **Image prompt templates** | Conversation selfies, Game NPC portraits, scene art, storyboard prompts, the **Noodle Post Image** template, and other image builders. |
 
 ## Editing a template
 

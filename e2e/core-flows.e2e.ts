@@ -594,6 +594,7 @@ test(
 test("Settings switches share one centered track and thumb geometry", async ({ page }) => {
   await page.goto("/");
   await clickTopbarPanel(page, "settings");
+  await page.getByRole("button", { name: "All settings", exact: true }).click();
 
   const rootFontSize = await page.evaluate(() =>
     Number.parseFloat(getComputedStyle(document.documentElement).fontSize),
@@ -602,9 +603,9 @@ test("Settings switches share one centered track and thumb geometry", async ({ p
   for (const { id, label } of [
     { id: "general", label: "General" },
     { id: "appearance", label: "Appearance" },
-    { id: "generations", label: "Generations" },
+    { id: "generations", label: "Images & Video" },
     { id: "addons", label: "Addons" },
-    { id: "import", label: "Imports" },
+    { id: "import", label: "Data" },
     { id: "advanced", label: "Advanced" },
   ]) {
     await page.getByRole("tab", { name: label, exact: true }).click();
@@ -2566,9 +2567,16 @@ test("Conversation transcript dates and message numbers follow Chat Chrome Text 
     await page.goto("/");
     await page.evaluate(async () => {
       const { useUIStore } = (await import("/src/stores/ui.store.ts" as string)) as {
-        useUIStore: { getState: () => { setShowMessageNumbers: (value: boolean) => void } };
+        useUIStore: {
+          getState: () => {
+            setShowMessageNumbers: (value: boolean) => void;
+            setShowTimestamps: (value: boolean) => void;
+          };
+        };
       };
-      useUIStore.getState().setShowMessageNumbers(true);
+      const ui = useUIStore.getState();
+      ui.setShowMessageNumbers(true);
+      ui.setShowTimestamps(true);
     });
 
     const messageRow = page.locator(`[data-message-id="${message.id}"]`);

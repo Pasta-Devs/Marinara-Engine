@@ -4,9 +4,8 @@ Change the font Marinara uses across the app. Pick the built-in font, add your o
 
 ## Choosing an app font
 
-1. Open **Settings** and click the **Appearance** tab, then the **App** button.
-2. Find the **Text & Scale** section.
-3. Open the **Font** dropdown and pick a font.
+1. Go to **Settings → Appearance → Text & Scale**.
+2. Open the **Font** dropdown and pick a font.
 
 The easiest way to get a new font is [Google Fonts](#downloading-from-google-fonts). The default is **Default (Inter)**, a clean font chosen for on-screen reading. Fonts you add appear in the same dropdown below it.
 
