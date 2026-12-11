@@ -10,7 +10,8 @@ import { isMarinaraAndroidShell } from "../../lib/android-bridge";
 import { onRovingTabsKeyDown } from "../../hooks/roving-tabs";
 import { useBackDismiss } from "../../hooks/use-back-dismiss";
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import { ChevronLeft, ChevronRight, Search } from "lucide-react";
+import { ChevronLeft, ChevronRight, Hand, Search } from "lucide-react";
+import { useWalkthroughDevice } from "../../lib/walkthroughs";
 import { APP_VERSION, SETTINGS_SECTIONS, type SettingsSectionId } from "@marinara-engine/shared";
 import { useThemes } from "../../hooks/use-themes";
 import { useShallow } from "zustand/react/shallow";
@@ -544,13 +545,18 @@ function OverhaulSettingsPhone() {
     setLevel(next);
   };
   // Safari's back and the left-edge swipe go up one level, the same as the page's own ‹ button (QC Nov 21, MOB1).
-  useBackDismiss(level !== "root", () => go(level === "section" ? "tab" : "root", true));
+  // The Touch gestures row opens its section straight from the list: back goes back to the list.
+  const sectionFromRoot = useRef(false);
+  const backFromSection = () => go(sectionFromRoot.current ? "root" : "tab", true);
+  useBackDismiss(level !== "root", () => (level === "section" ? backFromSection() : go("root", true)));
   // Phone: a picked setting opens its section's page (a small tab is one page: open the tab there).
   useSettingsJumpTarget((target, controlId) => {
     const tabEntry = OVERHAUL_SETTINGS_TABS.find((item) => item.sections.includes(target));
     const small = tabEntry ? MOBILE_TABS[tabEntry.id]?.onePage : false;
     setQuery("");
     scrolls.current.tab = 0;
+    // Touch gestures has its own row on the list, so its Back goes to the list (the Home card's "All gestures").
+    sectionFromRoot.current = target === "touch-gestures";
     setSectionId(target);
     go(small ? "tab" : "section");
     if (small) scrollToSectionIn(target, rootRef.current);
@@ -619,6 +625,7 @@ function OverhaulSettingsPhone() {
                           scrolls.current.tab = 0;
                           setTab(result.tab.id);
                           const small = MOBILE_TABS[result.tab.id]?.onePage;
+                          sectionFromRoot.current = false;
                           setSectionId(result.id);
                           go(small ? "tab" : "section");
                           if (small) scrollToSectionIn(result.id, rootRef.current);
@@ -629,13 +636,25 @@ function OverhaulSettingsPhone() {
                     <SettingsNoMatch key="hint" query={query} className="ovm-drill-help" hasResults />,
                   ]
                 : [<SettingsNoMatch key="none" query={query} className="ovm-drill-help" />]
-              : OVERHAUL_SETTINGS_TABS.map((item) =>
+              : OVERHAUL_SETTINGS_TABS.flatMap((item) => [
+                  // Touch gestures gets its own row, one tap from the top (owner call, Dec 11: the gestures were two
+                  // levels down under Shortcuts, where nobody found them).
+                  ...(item.id === "shortcuts"
+                    ? [
+                        row("touch-gestures", localize("Touch gestures"), localize("Swipes and press and hold"), () => {
+                          sectionFromRoot.current = true;
+                          setTab("shortcuts");
+                          setSectionId("touch-gestures");
+                          go("section");
+                        }),
+                      ]
+                    : []),
                   row(item.id, localize(item.label), localize(MOBILE_TABS[item.id]?.blurb ?? item.blurb), () => {
                     scrolls.current.tab = 0;
                     setTab(item.id);
                     go("tab");
                   }),
-                )}
+                ])}
           </div>
         </>
       ) : null}
@@ -661,6 +680,7 @@ function OverhaulSettingsPhone() {
               <div className="ovm-settings__rows">
                 {rowChips.map((chip) =>
                   row(chip.id, chip.label, values[chip.id], () => {
+                    sectionFromRoot.current = false;
                     setSectionId(chip.id);
                     go("section");
                   }),
@@ -672,7 +692,7 @@ function OverhaulSettingsPhone() {
       ) : null}
       {level === "section" && sectionId ? (
         <>
-          {head(sectionTitle, () => go("tab", true), EDIT_SECTIONS.has(sectionId))}
+          {head(sectionTitle, backFromSection, EDIT_SECTIONS.has(sectionId))}
           <div className="ov-settings__scroll ovm-settings__section ovm-settings__single">
             <Suspense fallback={loading}>
               <OverhaulSettingsSections
@@ -725,6 +745,7 @@ function OverhaulSettingsDesktop({ tablet = false }: { tablet?: boolean }) {
   const [query, setQuery] = useState("");
   // A tablet (upright or sideways) without a keyboard has no Shortcuts tab; its Touch gestures are under General.
   const tabs = useHasKeyboard() ? OVERHAUL_SETTINGS_TABS : OVERHAUL_SETTINGS_TABS_NO_KEYBOARD;
+  const touchScreen = useWalkthroughDevice() !== "desktop";
   // A hidden tab asked for by name (the Shortcuts page link, "?") still opens, with no tab marked.
   const tab =
     tabs.find((item) => item.id === tabId) ??
@@ -850,6 +871,18 @@ function OverhaulSettingsDesktop({ tablet = false }: { tablet?: boolean }) {
               </div>
             ) : null}
           </div>
+          {/* Tablets, upright or sideways: Touch gestures one tap from the top, with or without the Shortcuts tab
+              (owner call, Dec 11). */}
+          {tablet || touchScreen ? (
+            <button
+              type="button"
+              className="ov-btn ov-settings__gestures"
+              onClick={() => useUIStore.getState().setSettingsTargetSectionId("touch-gestures")}
+            >
+              <Hand size={14} aria-hidden="true" />
+              {localize("Touch gestures")}
+            </button>
+          ) : null}
           {previewTab ? <UwShowPanel pageKey={SETTINGS_PREVIEW_PAGE_KEY} /> : null}
         </header>
         <div className="ov-settings__tabs">

@@ -90,6 +90,8 @@ interface TourStep {
   phoneFocusTargets?: string[];
   /** The phone body for a phone with a keyboard attached (it may mention shortcuts); wins over phoneBodyKey */
   phoneKeyboardBodyKey?: string;
+  /** Body used on a touch screen showing the computer layout (a tablet held sideways), in place of bodyKey */
+  touchWideBodyKey?: string;
 }
 
 function resolveTourStepTitle(step: TourStep, localizeUi: (key: string) => string, localize: (text: string) => string) {
@@ -328,6 +330,8 @@ const OVERHAUL_STEPS: TourStep[] = [
     bodyKey: "onboarding.overhaul.search.body",
     phoneBodyKey: "onboarding.overhaul.search.phoneBody",
     phoneKeyboardBodyKey: "onboarding.overhaul.search.phoneBodyKeyboard",
+    // A tablet held sideways: tap, not click, and the title to tap once it is upright (owner call, Dec 11).
+    touchWideBodyKey: "onboarding.overhaul.search.tabletWideBody",
     side: "bottom",
     besideTarget: true,
     openHome: true,
@@ -755,7 +759,9 @@ function TourCardContent({
           ? currentStep.phoneKeyboardBodyKey && hasKeyboard
             ? currentStep.phoneKeyboardBodyKey
             : currentStep.phoneBodyKey
-          : currentStep.bodyKey;
+          : currentStep.touchWideBodyKey && device !== "desktop"
+            ? currentStep.touchWideBodyKey
+            : currentStep.bodyKey;
   const localizedBody = bodyKey
     ? localizeUi(bodyKey, { mod: formatShortcutKey("Mod") })
     : localize(currentStep.body ?? "");

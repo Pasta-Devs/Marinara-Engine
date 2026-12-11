@@ -176,6 +176,22 @@ export function markRpEnterTipSeen(device: WalkthroughDevice = detectWalkthrough
   writeRecord({ ...record, modes: [...record.modes, key] });
 }
 
+/**
+ * The one-time Touch gestures card on Home, on phones and tablets (owner call, Dec 11: the gestures were only in
+ * Settings). Kept with the modes, so Settings > Replay brings it back too.
+ */
+const TOUCH_TIPS_KEY = "tip:touch-gestures";
+
+export function hasSeenTouchTips(device: WalkthroughDevice = detectWalkthroughDevice()) {
+  return record.modes.includes(`${device}:${TOUCH_TIPS_KEY}`);
+}
+
+export function markTouchTipsSeen(device: WalkthroughDevice = detectWalkthroughDevice()) {
+  const key = `${device}:${TOUCH_TIPS_KEY}`;
+  if (record.modes.includes(key)) return;
+  writeRecord({ ...record, modes: [...record.modes, key] });
+}
+
 const EMPTY_RECORD: WalkthroughRecord = emptyRecord();
 
 function getSnapshot() {
