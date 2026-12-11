@@ -1,0 +1,385 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+import {
+  buildComposerCommandLine,
+  composerFormErrors,
+  composerFormFields,
+  getComposerFormSpec,
+  initialComposerFormValues,
+  ME,
+  sharedNameCharacterIds,
+  type ComposerFormContext,
+  type ComposerFormValues,
+  type FormCharacter,
+} from "../../../packages/client/src/components/chat/composer/composer-command-forms.js";
+import type { ComposerMenuMode } from "../../../packages/client/src/components/chat/composer/composer-menu-commands.js";
+import { matchSlashCommand, type SlashCommandContext } from "../../../packages/client/src/lib/slash-commands.js";
+import { i18n } from "../../../packages/client/src/localization/i18n.js";
+
+// A composer menu row opens a form that builds the line you could type, and the composer runs it as typed. Each
+// command reads names its own way, so every built line goes through the real command here: the form must never build
+// a line its command reads differently from what the form showed.
+
+i18n.addResourceBundle(
+  "en",
+  "translation",
+  JSON.parse(
+    readFileSync(new URL("../../../packages/client/src/localization/locales/en.json", import.meta.url), "utf8"),
+  ),
+);
+
+const cast: FormCharacter[] = [
+  { id: "emma-frost", name: "Emma Frost" },
+  { id: "emma", name: "Emma" },
+  { id: "darcy", name: "D'Arcy" },
+  { id: "bob", name: 'Bob "Builder" Lee' },
+];
+const persona = { name: "Fel" };
+
+type Call = [string, unknown];
+let calls: Call[] = [];
+let requests: Array<{ url: string; method: string; body: unknown }> = [];
+let messageCount = 12;
+
+// The commands that read or write the chat (illustrate's range, status) go through fetch.
+globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+  const url = String(input);
+  const method = (init?.method ?? "GET").toUpperCase();
+  requests.push({ url, method, body: typeof init?.body === "string" ? JSON.parse(init.body) : undefined });
+  const data =
+    method === "GET" && /\/chats\/[^/]+\/messages$/u.test(url)
+      ? Array.from({ length: messageCount }, (_, index) => ({ id: `m${index + 1}` }))
+      : {};
+  return new Response(JSON.stringify(data), { status: 200, headers: { "Content-Type": "application/json" } });
+}) as typeof fetch;
+
+function commandContext(
+  mode: ComposerMenuMode,
+  characters: readonly FormCharacter[],
+  extra: Partial<SlashCommandContext> = {},
+) {
+  const ctx: SlashCommandContext = {
+    chatId: "form-chat",
+    mode,
+    characters: [...characters],
+    characterNames: characters.map((character) => character.name),
+    persona,
+    generate: async (params) => void calls.push(["generate", params]),
+    createMessage: async (data) => void calls.push(["createMessage", data]),
+    prepareUserMessage: async (text) => text,
+    invalidate: () => {},
+    invalidateCharacter: () => {},
+    illustrate: async (prompt, messageRange, promptTemplateId) =>
+      void calls.push(["illustrate", { prompt, messageRange, promptTemplateId }]),
+    ...(mode === "conversation"
+      ? {
+          selfie: async (request) => void calls.push(["selfie", request]),
+          video: async (characterId) => void calls.push(["video", characterId]),
+        }
+      : { roleplayVideo: async (description) => void calls.push(["roleplayVideo", description]) }),
+    ...extra,
+  };
+  return ctx;
+}
+
+interface FormRun {
+  line: string;
+  calls: Call[];
+  requests: typeof requests;
+  feedback?: string;
+}
+
+/** Fill a form, build its line and run that line through the command, as the composer does. */
+async function runForm(
+  mode: ComposerMenuMode,
+  command: string,
+  values: Partial<ComposerFormValues>,
+  options: {
+    characters?: readonly FormCharacter[];
+    requiresGuideTarget?: boolean;
+    ctx?: Partial<SlashCommandContext>;
+  } = {},
+): Promise<FormRun> {
+  const spec = getComposerFormSpec(mode, command);
+  assert.ok(spec, `${mode} has a /${command} form`);
+  const characters = options.characters ?? cast;
+  const context: ComposerFormContext = {
+    mode,
+    characters,
+    persona,
+    requiresGuideTarget: options.requiresGuideTarget,
+  };
+  const filled = { ...initialComposerFormValues(spec, context), ...values };
+  assert.deepEqual(
+    composerFormErrors(spec, filled, context),
+    [],
+    `${mode} /${command}: the form accepts ${JSON.stringify(values)}`,
+  );
+  const line = buildComposerCommandLine(spec, filled, context);
+  const match = matchSlashCommand(line, { mode, availableCapabilityIds: new Set(["illustrator"]) });
+  assert.ok(match, `${line} is a ${mode} command`);
+  calls = [];
+  requests = [];
+  const result = await match.command.execute(
+    match.args,
+    commandContext(mode, characters, { requiresManualGuideTarget: options.requiresGuideTarget, ...options.ctx }),
+  );
+  assert.equal(result.handled, true, `${line} is handled`);
+  return { line, calls, requests, feedback: result.feedback };
+}
+
+// ── Selfie: a quoted whole name, so "Emma" next to "Emma Frost" stays Emma, and "me" is your persona. ──
+{
+  const emma = await runForm("conversation", "selfie", { who: "emma", text: "at the beach" });
+  assert.equal(emma.line, '/selfie "Emma" at the beach');
+  assert.deepEqual(emma.calls, [["selfie", { characterId: "emma", context: "at the beach" }]]);
+
+  const frost = await runForm("conversation", "selfie", { who: "emma-frost" });
+  assert.equal(frost.line, '/selfie "Emma Frost"');
+  assert.deepEqual(frost.calls, [["selfie", { characterId: "emma-frost" }]]);
+
+  const darcy = await runForm("conversation", "selfie", { who: "darcy", text: "reading" });
+  assert.deepEqual(darcy.calls, [["selfie", { characterId: "darcy", context: "reading" }]]);
+
+  // A name with a straight quote in it gets the curly pair, which the command also reads.
+  const bob = await runForm("conversation", "selfie", { who: "bob", text: "on site" });
+  assert.equal(bob.line, '/selfie “Bob "Builder" Lee” on site');
+  assert.deepEqual(bob.calls, [["selfie", { characterId: "bob", context: "on site" }]]);
+
+  // "me at the beach" typed bare would make "me" the subject too; the form says so outright.
+  const me = await runForm("conversation", "selfie", { who: ME, text: "at the beach" });
+  assert.equal(me.line, "/selfie me at the beach");
+  assert.deepEqual(me.calls, [["selfie", { persona: true, context: "at the beach" }]]);
+
+  // Text that starts like a name stays what the picture shows when someone is picked.
+  const guidance = await runForm("conversation", "selfie", { who: "emma", text: "Emma Frost waving" });
+  assert.deepEqual(guidance.calls, [["selfie", { characterId: "emma", context: "Emma Frost waving" }]]);
+}
+
+// ── Video message: the bare name, matched whole first, so Emma never becomes Emma Frost. ──
+{
+  const emma = await runForm("conversation", "video", { who: "emma" });
+  assert.equal(emma.line, "/video Emma");
+  assert.deepEqual(emma.calls, [["video", "emma"]]);
+  const bob = await runForm("conversation", "video", { who: "bob" });
+  assert.deepEqual(bob.calls, [["video", "bob"]]);
+  // With one character there is no one to pick: the command takes them.
+  const solo = await runForm("conversation", "video", {}, { characters: [cast[0]!] });
+  assert.equal(solo.line, "/video");
+  assert.deepEqual(
+    composerFormFields(getComposerFormSpec("conversation", "video")!, {
+      mode: "conversation",
+      characters: [cast[0]!],
+      persona,
+    }),
+    [],
+  );
+}
+
+// ── Roleplay video: a description, or the latest reply. ──
+{
+  const clip = await runForm("roleplay", "video", { text: "  The ship slips out  " });
+  assert.equal(clip.line, "/video The ship slips out");
+  assert.deepEqual(clip.calls, [["roleplayVideo", "The ship slips out"]]);
+  const latest = await runForm("roleplay", "video", {});
+  assert.deepEqual(latest.calls, [["roleplayVideo", undefined]]);
+}
+
+// ── Roll dice: the notation as typed; an emptied field rolls a d20. ──
+{
+  const roll = await runForm("roleplay", "roll", { dice: "2d6+3" });
+  assert.equal(roll.line, "/roll 2d6+3");
+  assert.equal(
+    (roll.calls[0]![1] as { extra: { diceRollResult: { notation: string } } }).extra.diceRollResult.notation,
+    "2d6+3",
+  );
+  const empty = await runForm("conversation", "roll", { dice: " " });
+  assert.equal(empty.line, "/roll 1d20");
+}
+
+// ── Remind me: hours and minutes as the command's time, then the message. ──
+{
+  const realSetTimeout = globalThis.setTimeout;
+  const timers: number[] = [];
+  globalThis.setTimeout = ((_handler: () => void, ms?: number) => {
+    timers.push(ms ?? 0);
+    return 0;
+  }) as unknown as typeof setTimeout;
+  try {
+    const remind = await runForm("conversation", "remind", { hours: 1, minutes: 30, text: "check the oven" });
+    assert.equal(remind.line, "/remind 1h30m check the oven");
+    const minutes = await runForm("conversation", "remind", { hours: 0, minutes: 5, text: "stretch" });
+    assert.equal(minutes.line, "/remind 5m stretch");
+    const hours = await runForm("conversation", "remind", { hours: 2, minutes: 0, text: "call back" });
+    assert.equal(hours.line, "/remind 2h call back");
+    assert.deepEqual(timers, [90 * 60_000, 5 * 60_000, 2 * 3_600_000]);
+    assert.match(hours.feedback ?? "", /Reminder set for/u);
+  } finally {
+    globalThis.setTimeout = realSetTimeout;
+  }
+  const spec = getComposerFormSpec("conversation", "remind")!;
+  const context = { mode: "conversation" as const, characters: cast, persona };
+  const base = initialComposerFormValues(spec, context);
+  assert.deepEqual([base.hours, base.minutes], [0, 30], "a reminder starts at 30 minutes");
+  assert.deepEqual(
+    composerFormErrors(spec, { ...base, hours: 0, minutes: 0, text: "" }, context).map((error) => error.key),
+    ["chat.input.forms.errors.remindTime", "chat.input.forms.errors.remindText"],
+  );
+  assert.deepEqual(
+    composerFormErrors(spec, { ...base, hours: null, minutes: null, text: "x" }, context).map((error) => error.field),
+    ["time"],
+    "emptied time fields count as zero",
+  );
+}
+
+// ── Status: the status, then a quoted name the command's tokens read back (quotes inside escaped). ──
+{
+  const emma = await runForm("conversation", "status", { status: "dnd", who: "emma" });
+  assert.equal(emma.line, "/status dnd Emma");
+  assert.deepEqual(
+    emma.requests.map(({ url, method }) => `${method} ${url}`),
+    ["PATCH /api/characters/emma"],
+  );
+  assert.equal(
+    (emma.requests[0]!.body as { data: { extensions: { conversationStatusOverride: { status: string } } } }).data
+      .extensions.conversationStatusOverride.status,
+    "dnd",
+  );
+  const bob = await runForm("conversation", "status", { status: "online", who: "bob" });
+  assert.deepEqual(
+    bob.requests.map(({ url }) => url),
+    ["/api/characters/bob"],
+  );
+  const clear = await runForm("conversation", "status", { status: "clear", who: "darcy" });
+  assert.deepEqual(
+    clear.requests.map(({ url }) => url),
+    ["/api/characters/darcy"],
+  );
+  assert.equal(
+    (clear.requests[0]!.body as { data: { extensions: { conversationStatusOverride: null } } }).data.extensions
+      .conversationStatusOverride,
+    null,
+  );
+  const solo = await runForm("conversation", "status", { status: "idle" }, { characters: [cast[2]!] });
+  assert.equal(solo.line, "/status idle");
+  assert.deepEqual(
+    solo.requests.map(({ url }) => url),
+    ["/api/characters/darcy"],
+  );
+  const spec = getComposerFormSpec("conversation", "status")!;
+  const context = { mode: "conversation" as const, characters: cast, persona };
+  assert.deepEqual(
+    composerFormErrors(spec, initialComposerFormValues(spec, context), context).map((error) => error.key),
+    ["chat.input.forms.errors.status"],
+    "a status has to be picked",
+  );
+}
+
+// ── Illustrate: range=N or N-M (one number is one message), then what to show. ──
+{
+  const range = await runForm("roleplay", "illustrate", { rangeFrom: 3, rangeTo: 5, text: "the harbour at dusk" });
+  assert.equal(range.line, "/illustrate range=3-5 the harbour at dusk");
+  assert.deepEqual(range.calls, [
+    ["illustrate", { prompt: "the harbour at dusk", messageRange: ["m3", "m5"], promptTemplateId: undefined }],
+  ]);
+  const one = await runForm("roleplay", "illustrate", { rangeFrom: null, rangeTo: 4 });
+  assert.equal(one.line, "/illustrate range=4");
+  assert.deepEqual(one.calls, [
+    ["illustrate", { prompt: undefined, messageRange: ["m4", "m4"], promptTemplateId: undefined }],
+  ]);
+  const latest = await runForm("roleplay", "illustrate", { text: "range=1 is just words here" });
+  assert.equal(latest.calls.length, 1);
+  // The chat's length is the server's to know: the command answers past it, the form doesn't guess.
+  messageCount = 3;
+  const past = await runForm("roleplay", "illustrate", { rangeFrom: 2, rangeTo: 9 });
+  assert.equal(past.calls.length, 0);
+  assert.ok(past.feedback, "a range past the chat says so");
+  messageCount = 12;
+
+  const spec = getComposerFormSpec("roleplay", "illustrate")!;
+  const context = { mode: "roleplay" as const, characters: cast, persona };
+  const base = initialComposerFormValues(spec, context);
+  assert.deepEqual(
+    composerFormErrors(spec, { ...base, rangeFrom: 5, rangeTo: 3 }, context).map((error) => error.key),
+    ["chat.input.forms.errors.rangeOrder"],
+  );
+  assert.deepEqual(
+    composerFormErrors(spec, { ...base, rangeFrom: 1, rangeTo: 200 }, context).map((error) => error.key),
+    [],
+    "200 messages is the most",
+  );
+  assert.deepEqual(composerFormErrors(spec, { ...base, rangeFrom: 1, rangeTo: 201 }, context), [
+    { field: "range", key: "chat.input.forms.errors.rangeSize", params: { max: 200 } },
+  ]);
+}
+
+// ── Guide the reply: respond as a quoted whole name, or a direction for whoever replies. ──
+{
+  const emma = await runForm("roleplay", "guided", { who: "emma", text: "She finally tells the truth" });
+  assert.equal(emma.line, '/guided respond as "Emma" She finally tells the truth');
+  const emmaCall = emma.calls[0]![1] as { forCharacterId: string; generationGuideSource: string };
+  assert.equal(emmaCall.forCharacterId, "emma");
+  assert.equal(emmaCall.generationGuideSource, "guide");
+
+  const frost = await runForm("roleplay", "guided", { who: "emma-frost" });
+  assert.equal((frost.calls[0]![1] as { forCharacterId: string }).forCharacterId, "emma-frost");
+  // A name with a quote mark can't be quoted for /guided: bare, the longest name still wins.
+  const darcy = await runForm("roleplay", "guided", { who: "darcy", text: "Darcy smiles" });
+  assert.equal(darcy.line, "/guided respond as D'Arcy Darcy smiles");
+  assert.equal((darcy.calls[0]![1] as { forCharacterId: string }).forCharacterId, "darcy");
+  const bob = await runForm("roleplay", "guided", { who: "bob", text: "he hammers on" });
+  assert.equal((bob.calls[0]![1] as { forCharacterId: string }).forCharacterId, "bob");
+
+  // Anyone: a plain direction for the narrator.
+  const anyone = await runForm("roleplay", "guided", { text: "The storm breaks" });
+  assert.equal(anyone.line, "/guided The storm breaks");
+  assert.equal((anyone.calls[0]![1] as { generationGuideSource: string }).generationGuideSource, "narrator");
+  // A direction that starts like "as …" stays a direction: quoted, the command reads no one in it.
+  for (const text of ["as the storm hits, they run", "Reply for Emma, the storm hits"]) {
+    const run = await runForm("roleplay", "guided", { text });
+    assert.equal(run.line, `/guided "${text}"`);
+    assert.equal(run.feedback, undefined, `${run.line} is no target help`);
+    assert.equal((run.calls[0]![1] as { generationGuideSource: string }).generationGuideSource, "narrator");
+  }
+
+  // A group that takes turns by hand needs a name; elsewhere, a name or a direction.
+  const spec = getComposerFormSpec("roleplay", "guided")!;
+  const manual = { mode: "roleplay" as const, characters: cast, persona, requiresGuideTarget: true };
+  assert.equal(initialComposerFormValues(spec, manual).who, null, "Anyone is picked at first");
+  assert.deepEqual(
+    composerFormErrors(spec, { ...initialComposerFormValues(spec, manual), text: "x" }, manual).map(
+      (error) => error.key,
+    ),
+    ["chat.input.forms.errors.guidedWho"],
+  );
+  const open = { ...manual, requiresGuideTarget: false };
+  assert.deepEqual(
+    composerFormErrors(spec, initialComposerFormValues(spec, open), open).map((error) => error.key),
+    ["chat.input.forms.errors.guidedText"],
+  );
+  const manualRun = await runForm("roleplay", "guided", { who: "emma", text: "go" }, { requiresGuideTarget: true });
+  assert.equal((manualRun.calls[0]![1] as { forCharacterId: string }).forCharacterId, "emma");
+}
+
+// ── Shared names: a name two characters share picks no one, so the picker greys both. ──
+{
+  const twins = [...cast, { id: "emma-2", name: "emma " }];
+  assert.deepEqual([...sharedNameCharacterIds(twins)].sort(), ["emma", "emma-2"]);
+  const spec = getComposerFormSpec("conversation", "selfie")!;
+  // The first pick a form offers is the first character a name can reach.
+  const twinsFirst = [
+    { id: "a", name: "Kai" },
+    { id: "b", name: "Kai" },
+    { id: "c", name: "Rin" },
+  ];
+  assert.equal(initialComposerFormValues(spec, { mode: "conversation", characters: twinsFirst, persona }).who, "c");
+}
+
+// ── Forms exist only where their command runs. ──
+assert.equal(getComposerFormSpec("roleplay", "selfie"), null);
+assert.equal(getComposerFormSpec("conversation", "illustrate"), null);
+assert.equal(getComposerFormSpec("conversation", "guided"), null);
+assert.equal(getComposerFormSpec("conversation", "help"), null);
+
+console.info("composer-command-forms: every form builds a line its command reads as the form showed");

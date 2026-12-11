@@ -73,7 +73,8 @@ import { EmojiPicker } from "../ui/EmojiPicker";
 import { SpeechToTextButton } from "../ui/SpeechToTextButton";
 import { QuickConnectionSwitcher } from "./QuickConnectionSwitcher";
 import { ComposerMenu } from "./composer/ComposerMenu";
-import { buildComposerMenuSections, leadingSlashCommandLength } from "./composer/composer-menu-commands";
+import { ComposerCommandForm } from "./composer/ComposerCommandForm";
+import { buildComposerMenuSections } from "./composer/composer-menu-commands";
 import { resizeChatInputTextarea } from "./composer/composer-textarea";
 import { createUserMessageWithRollback, toPersistedAttachments } from "./composer/composer-send";
 import { ComposerAttachmentChips } from "./composer/ComposerAttachmentChips";
@@ -1124,27 +1125,21 @@ export const ChatInput = memo(function ChatInput({
     [activeChatId, availableCapabilityIds, buildContext, completions, mode, setInputDraft, syncInputState],
   );
 
-  // A menu row that needs details puts `/command ` in front of the draft (replacing a command already there) and
-  // leaves the caret after it, so what you typed becomes its details.
-  const prefillSlashCommand = useCallback(
+  // A menu row that needs details opens its form, which runs the line it builds as a typed command would, with what
+  // you typed left in the box. A chat switch closes it: the form belongs to the chat it was opened in.
+  const [commandForm, setCommandForm] = useState<{ chatId: string; command: string } | null>(null);
+  if (commandForm && commandForm.chatId !== activeChatId) setCommandForm(null);
+  const openCommandForm = useCallback(
     (command: string) => {
-      const el = textareaRef.current;
-      if (!el) return;
-      el.setSelectionRange(
-        0,
-        leadingSlashCommandLength(
-          el.value,
-          (token) => getSlashCompletions(token, { mode, availableCapabilityIds }).length > 0,
-        ),
-      );
-      insertTextAtCursor(`/${command} `);
-      // The `/` list now matches the new box, as typing it would: an empty draft shows the command's usage, details
-      // after it close the list. A list left from the replaced text would otherwise take the next Enter or Tab.
-      const trimmed = el.value.trim();
-      setCompletions(trimmed.includes(" ") ? [] : getSlashCompletions(trimmed, { mode, availableCapabilityIds }));
-      setSelectedCompletion(0);
+      if (activeChatId) setCommandForm({ chatId: activeChatId, command });
     },
-    [availableCapabilityIds, insertTextAtCursor, mode],
+    [activeChatId],
+  );
+  const closeCommandForm = useCallback(() => setCommandForm(null), []);
+  const runCommandFormLine = useCallback(
+    (commandLine: string) =>
+      void runQuickSlashCommand(commandLine, t("chat.input.menu.commandFailed"), { keepDraft: true }),
+    [runQuickSlashCommand, t],
   );
 
   const composerMenuSections = useMemo(
@@ -1155,9 +1150,9 @@ export const ChatInput = memo(function ChatInput({
         t,
         run: (commandLine) =>
           void runQuickSlashCommand(commandLine, t("chat.input.menu.commandFailed"), { keepDraft: true }),
-        prefill: prefillSlashCommand,
+        openForm: openCommandForm,
       }),
-    [availableCapabilityIds, mode, prefillSlashCommand, runQuickSlashCommand, t],
+    [availableCapabilityIds, mode, openCommandForm, runQuickSlashCommand, t],
   );
 
   const handleImpersonateQuickButton = useCallback(
@@ -1966,6 +1961,17 @@ export const ChatInput = memo(function ChatInput({
           disabled={!activeChatId || isInputBusy}
           className="disabled:cursor-not-allowed disabled:text-foreground/25 disabled:opacity-50"
           sections={composerMenuSections}
+        />
+        <ComposerCommandForm
+          command={commandForm?.command ?? null}
+          mode={mode}
+          chatId={activeChatId}
+          characters={activeChatCharacters}
+          requiresGuideTarget={requiresManualGuideTarget}
+          busy={isInputBusy}
+          onRun={runCommandFormLine}
+          onClose={closeCommandForm}
+          restoreFocusRef={textareaRef}
         />
 
         {/* Quick Switchers — desktop: inline, mobile: chevron */}
