@@ -225,7 +225,14 @@ function MultiplayerJoin() {
             disabled={join.isPending || !consent || !password || !displayName.trim() || !persona.name.trim()}
             onClick={() =>
               join.mutate(
-                { inviteCode, password, displayName, persona, consent },
+                {
+                  inviteCode,
+                  password,
+                  displayName,
+                  persona:
+                    preview.data.mode === "game" ? persona : { name: persona.name, description: persona.description },
+                  consent,
+                },
                 {
                   onSuccess: (session) => {
                     setPassword("");

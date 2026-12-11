@@ -158,20 +158,8 @@ export function CustomGenerationParametersSettings() {
                   <code className="text-[0.625rem] text-[var(--marinara-chat-chrome-button-text-active)]">
                     {definition.requestKey}
                   </code>
-                  {(definition.tooltip || definition.requestKey === "min_p") && (
-                    <HelpTooltip
-                      text={
-                        <>
-                          {definition.tooltip}
-                          {definition.requestKey === "min_p" && (
-                            <>
-                              {definition.tooltip && " "}
-                              {t("settings.customGenerationParameters.minPBuiltIn")}
-                            </>
-                          )}
-                        </>
-                      }
-                    />
+                  {definition.requestKey === "min_p" && (
+                    <HelpTooltip text={t("settings.customGenerationParameters.minPBuiltIn")} />
                   )}
                 </div>
                 <p className="mt-0.5 text-[0.625rem] text-[var(--muted-foreground)]">
@@ -180,6 +168,11 @@ export function CustomGenerationParametersSettings() {
                     max: definition.max,
                   })}
                 </p>
+                {definition.tooltip && (
+                  <p className="mt-1 whitespace-pre-wrap break-words text-[0.625rem] text-[var(--muted-foreground)]">
+                    {definition.tooltip}
+                  </p>
+                )}
               </div>
               {/* 16px (1rem) icons here are a maintainer choice from #4125; core-flows pins them. */}
               <div className="flex shrink-0 gap-1">

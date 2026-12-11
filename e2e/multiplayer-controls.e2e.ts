@@ -221,7 +221,7 @@ test("multiplayer requires separate consent and reviews only selected persona te
       return route.fulfill({
         json: {
           name: "Moonlit Harbor <img src=x>",
-          mode: "roleplay",
+          mode: request.postDataJSON().inviteCode === "game-fixture-code" ? "game" : "roleplay",
           fingerprint: "a".repeat(64),
           expiresAt: new Date(Date.now() + 60_000).toISOString(),
         },
@@ -279,14 +279,26 @@ test("multiplayer requires separate consent and reviews only selected persona te
   await page.getByText("The host sees your IP address and shared content", { exact: false }).scrollIntoViewIfNeeded();
   await page.screenshot({ path: info.outputPath("multiplayer-settings-warning.png") });
   await page.getByRole("button", { name: "Join session", exact: true }).click();
-  await page.getByLabel("Invite code", { exact: true }).fill("fixture-code");
-  await page.getByRole("button", { name: "Review invitation" }).click();
+  const invite = page.getByLabel("Invite code", { exact: true });
+  const reviewInvite = page.getByRole("button", { name: "Review invitation" });
+  await invite.fill("game-fixture-code");
+  await reviewInvite.click();
   await expect(page.getByText("Moonlit Harbor <img src=x>", { exact: false })).toBeVisible();
   await expect(page.locator("#fixture img")).toHaveCount(0);
   await page.getByLabel("Room password (at least 12 characters)").fill("separate-password");
   await page.getByLabel("Your display name").fill("Mari");
   await chooseCharacter(page, page.getByLabel("Choose your persona"), "Personas", "Mira");
   await expect(page.getByLabel("Description to share")).toHaveValue("An astronomer.");
+  const concept = page.getByLabel("Character concept for the Game Master");
+  await concept.fill("A private Game draft");
+  await invite.fill("fixture-code");
+  await reviewInvite.click();
+  await expect(
+    page.getByText("Shares only the name and description shown here. Review them before continuing.", {
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(concept).toHaveCount(0);
   const join = page.getByRole("button", { name: "Request to join" });
   await expect(join).toBeDisabled();
   await page

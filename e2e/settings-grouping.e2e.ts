@@ -129,7 +129,10 @@ test("TTS search opens its existing Connections control without changing configu
   const result = page.locator("#settings-search-results button").first();
   await expect(result).toContainText("Connections");
   await search.press("Enter");
-  await expect(page.getByRole("dialog", { name: "Voice settings", exact: true })).toBeVisible();
+  const voiceSettings = page.getByRole("dialog", { name: "Voice settings", exact: true });
+  await expect(voiceSettings).toBeVisible();
+  await voiceSettings.getByRole("button", { name: "Choose a model", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "Model for Voice", exact: true })).toBeVisible();
   expect(writes).toEqual([]);
 });
 

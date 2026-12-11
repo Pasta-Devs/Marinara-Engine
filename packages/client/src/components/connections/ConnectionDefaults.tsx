@@ -1028,11 +1028,23 @@ export async function closeIfClean(close: () => void) {
 
 /** Voice settings in both "Voice settings" windows: the card, then the Voice job's own row. */
 export function VoiceJobSettings() {
+  const { t } = useTranslation();
+  const connectionSaving = useUIStore((s) => s.connectionSaving);
   const connectionsList = (useConnections().data ?? []) as ConnectionRowData[];
   const { data: tts } = useTTSConfig();
   const row = voiceRowOf(connectionsList, tts?.connectionId).row;
   return (
     <>
+      {tts && !tts.enabled && (
+        <button
+          type="button"
+          className="mari-chrome-control mari-chrome-control--primary self-start !text-xs"
+          disabled={connectionSaving}
+          onClick={() => void closeIfClean(() => useUIStore.getState().openModal("job-picker", { job: "voice" }))}
+        >
+          {t("connections.defaults.chooseModel")}
+        </button>
+      )}
       <TTSConfigCard />
       {row?.provider === "audio" && (
         <Suspense fallback={<ConnectionEditorLoading />}>

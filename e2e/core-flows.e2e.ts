@@ -13997,6 +13997,7 @@ test("custom generation parameters become reusable chat controls", async ({ page
     await parameterSettings.getByRole("button", { name: "Save parameter" }).click();
 
     await expect(parameterSettings.getByText("min_p", { exact: true })).toBeVisible();
+    await expect(parameterSettings.getByText("Filters low-probability tokens.", { exact: true })).toBeVisible();
     const editParameterButton = parameterSettings.getByRole("button", { name: "Edit Min P" });
     const deleteParameterButton = parameterSettings.getByRole("button", { name: "Delete Min P" });
     const [editParameterIconBox, deleteParameterIconBox] = await Promise.all([
