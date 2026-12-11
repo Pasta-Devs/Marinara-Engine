@@ -44257,7 +44257,8 @@
                                 "type": "string",
                                 "enum": [
                                   "none",
-                                  "half"
+                                  "half",
+                                  "basic"
                                 ]
                               },
                               "$comment": {}
@@ -44597,7 +44598,8 @@
                           "enum": [
                             "none",
                             "half",
-                            "negates"
+                            "negates",
+                            "basic"
                           ]
                         },
                         "ignoresCover": {
@@ -73683,7 +73685,8 @@
                                         "type": "string",
                                         "enum": [
                                           "none",
-                                          "half"
+                                          "half",
+                                          "basic"
                                         ]
                                       },
                                       "$comment": {}
@@ -74458,7 +74461,8 @@
                               "enum": [
                                 "none",
                                 "half",
-                                "negates"
+                                "negates",
+                                "basic"
                               ]
                             },
                             "ignoresCover": {
@@ -79494,7 +79498,8 @@
                                         "type": "string",
                                         "enum": [
                                           "none",
-                                          "half"
+                                          "half",
+                                          "basic"
                                         ]
                                       },
                                       "$comment": {}
@@ -95269,7 +95274,8 @@
                                           "type": "string",
                                           "enum": [
                                             "none",
-                                            "half"
+                                            "half",
+                                            "basic"
                                           ]
                                         },
                                         "$comment": {}
@@ -96044,7 +96050,8 @@
                                 "enum": [
                                   "none",
                                   "half",
-                                  "negates"
+                                  "negates",
+                                  "basic"
                                 ]
                               },
                               "ignoresCover": {
@@ -101080,7 +101087,8 @@
                                           "type": "string",
                                           "enum": [
                                             "none",
-                                            "half"
+                                            "half",
+                                            "basic"
                                           ]
                                         },
                                         "$comment": {}
@@ -130302,7 +130310,8 @@
                                           "type": "string",
                                           "enum": [
                                             "none",
-                                            "half"
+                                            "half",
+                                            "basic"
                                           ]
                                         },
                                         "$comment": {}
@@ -134377,7 +134386,8 @@
                                     "type": "string",
                                     "enum": [
                                       "none",
-                                      "half"
+                                      "half",
+                                      "basic"
                                     ]
                                   },
                                   "$comment": {}
@@ -137873,7 +137883,8 @@
                                     "type": "string",
                                     "enum": [
                                       "none",
-                                      "half"
+                                      "half",
+                                      "basic"
                                     ]
                                   },
                                   "$comment": {}
@@ -138213,7 +138224,8 @@
                               "enum": [
                                 "none",
                                 "half",
-                                "negates"
+                                "negates",
+                                "basic"
                               ]
                             },
                             "ignoresCover": {
@@ -164786,7 +164798,8 @@
                                           "type": "string",
                                           "enum": [
                                             "none",
-                                            "half"
+                                            "half",
+                                            "basic"
                                           ]
                                         },
                                         "$comment": {}
@@ -165126,7 +165139,8 @@
                                     "enum": [
                                       "none",
                                       "half",
-                                      "negates"
+                                      "negates",
+                                      "basic"
                                     ]
                                   },
                                   "ignoresCover": {
@@ -191703,7 +191717,8 @@
                                           "type": "string",
                                           "enum": [
                                             "none",
-                                            "half"
+                                            "half",
+                                            "basic"
                                           ]
                                         },
                                         "$comment": {}
@@ -192043,7 +192058,8 @@
                                     "enum": [
                                       "none",
                                       "half",
-                                      "negates"
+                                      "negates",
+                                      "basic"
                                     ]
                                   },
                                   "ignoresCover": {
@@ -216631,7 +216647,8 @@
                                     "type": "string",
                                     "enum": [
                                       "none",
-                                      "half"
+                                      "half",
+                                      "basic"
                                     ]
                                   },
                                   "$comment": {}
@@ -223745,6 +223762,7 @@
               "enum": [
                 "double-dice",
                 "max-dice",
+                "double-total",
                 "none"
               ]
             },
@@ -223926,6 +223944,10 @@
                   "liveTrack"
                 ]
               }
+            },
+            "outcomes": {
+              "type": "string",
+              "const": "resolution"
             },
             "$comment": {}
           },

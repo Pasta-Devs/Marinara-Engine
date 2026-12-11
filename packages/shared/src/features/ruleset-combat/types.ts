@@ -59,7 +59,7 @@ export interface RulesetCombatAmount {
 export interface RulesetCombatClauseSave {
   save: string;
   difficulty: number;
-  onSuccess: "none" | "half";
+  onSuccess: "none" | "half" | "basic";
 }
 
 /** A damage pool as thrown, including its floor and target's chosen wound kind. */
@@ -355,7 +355,7 @@ export interface RulesetConditionBonus {
 export interface RulesetCombatSaveRider {
   save: string;
   difficulty: number;
-  onSuccess: "none" | "half" | "negates";
+  onSuccess: "none" | "half" | "negates" | "basic";
   /** Cover does not help the target with this save (combat C6a-2). */
   ignoresCover?: true;
   /** What else it counts as being against, for a save modifier's `against` (1.181). */
@@ -1878,7 +1878,7 @@ export interface RulesetCombatAroundHit {
 export interface RulesetCombatModeLine {
   amount: RulesetCombatAmount;
   type?: string;
-  save: { save: string; difficulty: number; onSuccess: "none" | "half" };
+  save: { save: string; difficulty: number; onSuccess: "none" | "half" | "basic" };
 }
 
 /** A contest as the fight resolves it: the check each side adds, who takes a tie, and what winning
@@ -4486,7 +4486,7 @@ export interface RulesetCombatOption {
   cancelSave?: { save: string; dc: number; label: string };
   /** The save whoever it lands on makes against it, in the sheet's own words, and what a made one
    *  leaves: the menu and the aim say it beside the damage. */
-  saveAgainst?: { label: string; dc: number; onSuccess: "none" | "half" | "negates" };
+  saveAgainst?: { label: string; dc: number; onSuccess: "none" | "half" | "negates" | "basic" };
   /** Rolling the sphere its actor is shut in (1.314): `condition` is the sphere's. */
   rollsSealed?: { condition: string; label: string };
   /** Picking up somebody shut in a sphere (1.314), or putting them down (`down`). */

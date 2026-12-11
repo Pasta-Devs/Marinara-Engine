@@ -8338,6 +8338,15 @@ function carriesSaveAgainst(value: unknown, depth = 0): boolean {
 }
 
 /** A save rolled only when its holder takes damage (1.129), wherever an `applies` is written. */
+/** A save whose success reads the outcome bands (1.855): `onSuccess: "basic"`, wherever a save is written. */
+function carriesBasicSave855(value: unknown, depth = 0): boolean {
+  if (depth > 40 || value === null || typeof value !== "object") return false;
+  if (Array.isArray(value)) return value.some((one) => carriesBasicSave855(one, depth + 1));
+  const record = value as Record<string, unknown>;
+  if (record.onSuccess === "basic") return true;
+  return Object.values(record).some((one) => carriesBasicSave855(one, depth + 1));
+}
+
 function carriesDamageOnlySaves(value: unknown, depth = 0): boolean {
   if (depth > 40 || value === null || typeof value !== "object") return false;
   if (Array.isArray(value)) return value.some((one) => carriesDamageOnlySaves(one, depth + 1));
@@ -9417,6 +9426,17 @@ function capabilityPackageInstallIssueFor(
   if (!declaresApi(837) && plainRecord(ruleset?.sheet)?.rankDisplay !== undefined) {
     return "A ruleset that chooses how its sheet shows ranks requires schemaVersion 2 and capabilityApi 1.837 or newer";
   }
+  // Outcome bands read by attacks and saves, and a critical that doubles the whole blow, 1.855: new values
+  // on the strict attack roll, and a new value on a save wherever one is written (inline or in a catalog file).
+  if (
+    !declaresApi(855) &&
+    (() => {
+      const attackRoll = plainRecord(plainRecord(ruleset?.combat)?.attackRoll);
+      return attackRoll?.outcomes !== undefined || attackRoll?.critical === "double-total";
+    })()
+  ) {
+    return "A ruleset whose fights read its outcome bands (combat.attackRoll.outcomes) or double a critical's whole blow (critical double-total) requires schemaVersion 2 and capabilityApi 1.855 or newer";
+  }
   if (
     !declaresApi(153) &&
     (ratingBuilder?.pools !== undefined ||
@@ -9434,6 +9454,9 @@ function capabilityPackageInstallIssueFor(
   // Catalog entries kept in their own files carry these keys as often as inline ones.
   const inRulesetOrCatalogs = (detect: (document: unknown) => boolean) =>
     detect(ruleset) || [...(catalogDocuments?.values() ?? [])].some((document) => detect(document));
+  if (!declaresApi(855) && inRulesetOrCatalogs(carriesBasicSave855)) {
+    return 'A ruleset with a basic save (onSuccess "basic") requires schemaVersion 2 and capabilityApi 1.855 or newer';
+  }
   if (!declaresApi(220) && carriesBorrowedCatalog215(ruleset)) {
     return "A ruleset with a catalog borrowed from another ruleset requires schemaVersion 2 and capabilityApi 1.220 or newer";
   }
