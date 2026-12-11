@@ -458,7 +458,8 @@ async function generateSelfie(
       chatCharacters: args.charInfo,
       generationGuide: args.generationGuide,
       commandContext: args.command.context,
-      imagePrompt,
+      // A writer that read the chat can echo "group selfie" from it: then only the request itself asks for a group.
+      imagePrompt: recentConversation ? null : imagePrompt,
     });
     // The persona isn't one of the chat's characters, so the persona's own group selfie adds them to the cast.
     const requestedNames = personaSubject ? Array.from(new Set([...castNames, args.charName])) : castNames;

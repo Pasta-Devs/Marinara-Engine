@@ -529,6 +529,23 @@ try {
   assert.equal((edited.json() as { image: { description?: string | null } }).image.description ?? null, null);
   assert.equal((await captionedExtra()).attachments?.[0]?.selfieCaption, undefined, "an edited redraw drops it");
   assert.ok((await createGalleryStorage(db).listByChatId(personaChat.id)).some((row) => row.description === caption));
+  // The writer reads the chat, so it can echo "group selfie with everyone" from it: only the request makes a group.
+  writerAnswer = "group selfie with everyone at the beach";
+  await chats.createMessage({
+    chatId: personaChat.id,
+    role: "user",
+    characterId: null,
+    content: "Remember our group selfie with everyone?",
+  });
+  imagePrompts.length = 0;
+  const echoed = await app.inject({
+    method: "POST",
+    url: `/api/gallery/${personaChat.id}/selfie`,
+    payload: { characterId: aster.id, context: "at the beach" },
+  });
+  assert.equal(echoed.statusCode, 200, echoed.body);
+  assert.match(imagePrompts.at(-1) ?? "", /ASTER_LOOK/u);
+  assert.doesNotMatch(imagePrompts.at(-1) ?? "", /BRIN_LOOK|FEL_LOOK/u, "the writer's echo of the chat makes no group");
   writerAnswer = "selfie taken by Pat, cafe";
 
   const model = "gemini-3.1-flash-image";
