@@ -98,7 +98,7 @@ for (const theme of ["dark", "light"] as const) {
   });
 }
 
-test("Sidebar controls keep their explanations behind help", async ({ page }) => {
+test("Sidebar controls keep their explanations behind help", async ({ page, isMobile }) => {
   const pane = page.locator(".mari-settings-panel-chrome");
   const search = pane.getByRole("searchbox");
   for (const [query, id, copy] of [
@@ -116,10 +116,12 @@ test("Sidebar controls keep their explanations behind help", async ({ page }) =>
     const tip = page.getByText(copy, { exact: true });
     await expect(tip).toBeHidden();
     const help = row.getByRole("button", { name: "Show help", exact: true });
-    await help.focus();
+    if (isMobile) await help.tap();
+    else await help.focus();
     await expect(tip).toBeVisible();
-    await help.press("Escape");
+    await page.keyboard.press("Escape");
     await expect(tip).toBeHidden();
+    await expect(row).toBeVisible();
   }
 });
 
