@@ -343,22 +343,25 @@ test("a change card ends above the composer", async ({ page, request }) => {
     {
       delayMs: 0,
       action: {
-        say: "Created it.",
+        say: "",
         // She reads the characters skill before her first character write, as the skill gate (#7949) requires.
         commands: [
           tool("skill.get", { id: "builtin-characters" }),
           tool("character.create", { apply: true, data: { name: `Stack Probe ${Date.now().toString(36)}` } }),
         ],
-        stop: true,
+        stop: false,
       },
     },
+    // #10518: the finished pane shows the saved reply, which is her last round's words.
+    { delayMs: 0, action: { say: "Created it.", commands: [], stop: true } },
   ]);
   const { connectionId, chatId } = await openMariFixture(page, request, model.baseUrl);
   void chatId;
   try {
     await seedAnswers(request, chatId, 1);
-    await openWindowAndSend(page, "Make a character");
-    await expect(page.getByText("Created it.")).toBeVisible({ timeout: 60_000 });
+    const pane = await openWindowAndSend(page, "Make a character");
+    await expect(pane.getByText("Created it.")).toBeVisible({ timeout: 60_000 });
+    await expect(pane.getByRole("region", { name: /^Changed Stack Probe / })).toBeVisible();
     await expect.poll(() => contentUnderStack(page), { message: "change card" }).toBeLessThanOrEqual(1);
   } finally {
     model.provider.close();
