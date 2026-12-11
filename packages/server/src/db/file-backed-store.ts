@@ -679,6 +679,37 @@ const TABLE_LEASE_IDLE_RELEASE_MS = 5 * 60_000;
 const LAZY_SCAN_BATCH_UNITS = 16;
 /** Delay before a read that pushed residency past the cap gets its eviction sweep. */
 const RESIDENCY_TRIM_DELAY_MS = 2_000;
+/** A chat load or shard save at least this long is logged above debug (#10574). */
+const SLOW_STORAGE_STEP_MS = 500;
+
+/**
+ * One line per chat load or shard save, so a slow one shows in the log. A load reads and parses synchronously and
+ * blocks every request while it runs, so a slow load logs at warn. A save yields while sliced saves are on, so a slow
+ * one logs at info. Under SLOW_STORAGE_STEP_MS both stay at debug; above it, one line per key per minute.
+ */
+function logStorageStep(kind: "load" | "save", key: string, ms: number, fields: () => Record<string, unknown>) {
+  const elapsedMs = Math.round(ms);
+  if (elapsedMs >= SLOW_STORAGE_STEP_MS) {
+    logRateLimited(
+      kind === "load" ? "warn" : "info",
+      `file-storage.slow-${kind}:${key}`,
+      { event: `storage.${kind}`, key, elapsedMs, ...fields() },
+      kind === "load"
+        ? "[file-storage] Loading chat %s took %d ms; other requests waited meanwhile"
+        : "[file-storage] Saving %s took %d ms",
+      key,
+      elapsedMs,
+    );
+  } else if (logger.isLevelEnabled("debug")) {
+    logger.debug(
+      { event: `storage.${kind}`, key, elapsedMs, ...fields() },
+      "[file-storage] %s %s in %d ms",
+      kind === "load" ? "Loaded chat" : "Saved",
+      key,
+      elapsedMs,
+    );
+  }
+}
 
 /**
  * Whether a table is in the lazy per-chat residency TIER in this process
@@ -4983,6 +5014,20 @@ class FileTableStore {
    * re-homes, hand edits) pull those units in transitively, so the resident
    * set never holds a partial unit.
    */
+  /** Bytes on disk of a chat unit's shard files, for the load timing line only. */
+  private unitShardBytes(encoded: string): number {
+    let bytes = 0;
+    for (const table of LAZY_UNIT_LOAD_ORDER) {
+      if (!this.lazyDiscoveredShards.get(table)?.has(encoded)) continue;
+      try {
+        bytes += statSync(shardFilePath(this.rootDir, table, encoded)).size;
+      } catch {
+        // A shard gone since discovery adds nothing.
+      }
+    }
+    return bytes;
+  }
+
   ensureUnitsLoaded(keys: Iterable<string>) {
     if (LAZY_UNIT_TABLES.size === 0) return;
     const requested = [...new Set(keys)];
@@ -4998,10 +5043,13 @@ class FileTableStore {
       // Mark first: strays pointing back at this unit must not re-enqueue it.
       this.loadedUnits.add(key);
       const encoded = encodeShardKey(key);
+      const loadStartedAt = performance.now();
+      let loadedRows = 0;
       for (const table of LAZY_UNIT_LOAD_ORDER) {
         if (this.fullyResidentTables.has(table)) continue;
         if (!this.lazyDiscoveredShards.get(table)?.has(encoded)) continue;
         const rows = this.loadShardFileSync(table, encoded);
+        loadedRows += rows.length;
         if (rows.length === 0) continue;
         for (const strayKey of this.mergeLoadedRows(table, rows, encoded)) {
           if (!this.loadedUnits.has(strayKey)) queue.push(strayKey);
@@ -5027,6 +5075,10 @@ class FileTableStore {
           }
         }
       }
+      logStorageStep("load", key, performance.now() - loadStartedAt, () => ({
+        rows: loadedRows,
+        bytes: this.unitShardBytes(encoded),
+      }));
     }
     // Eviction only runs at the tail of a flush, and a read-only sweep (row previews, a chat list
     // with message glimpses) never flushes, so it could leave every chat it touched resident.
@@ -6345,8 +6397,9 @@ class FileTableStore {
     for (const [key, shardRows] of rowsByShard) {
       const encoded = encodeShardKey(key);
       if (!effectiveDirty.has(key) && known.has(encoded)) continue;
-      // Both are opt-in; with both off this is the plain serializeTableRows +
-      // atomicWriteFile it always was.
+      // With skip-unchanged off and yielding set to false this is the plain
+      // serializeTableRows + atomicWriteFile it always was.
+      const saveStartedAt = performance.now();
       const skipUnchanged = isStorageSkipUnchangedWritesEnabled();
       let text: string;
       let fingerprint: (() => string) | null = null;
@@ -6366,6 +6419,7 @@ class FileTableStore {
         hookLabel: `${table}/${encoded}`,
         skipUnchanged,
       });
+      logStorageStep("save", `${table}/${key}`, performance.now() - saveStartedAt, () => ({ chars: text.length }));
       known.add(encoded);
       // Register the shard in the lazy discovery index too (#5592 PR-B):
       // discovery was boot-only, which was invisible while units never
