@@ -4,13 +4,14 @@ import { seedUIState } from "./ui-state-fixture.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 
-// GPT-6 Astra, 6.1 and 6.2 always reason, so their lightest level is Low and they offer no Off (#9604).
+// GPT-6 Astra, 6.1, 6.2 and 6.3 Astra always reason, so their lightest level is Low and they offer no Off (#9604).
 for (const [model, lightest] of [
   ["gpt-6-sol", "Off"],
   ["gpt-6-luna", "Off"],
   ["gpt-6.1-sol", "Low"],
   ["gpt-6.2-sol", "Low"],
   ["gpt-6.2-astra", "Low"],
+  ["gpt-6.3-astra", "Low"],
 ] as const) {
   test(`${model} selection and reasoning ${lightest}/Maximum persist`, async ({ page, request }, info) => {
     await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
