@@ -178,7 +178,9 @@ test("Data keeps backup settings and storage cleanup confirmation", async ({ pag
     .locator("#settings-control-automatic-backups-kept")
     .getByRole("button", { name: "Show help" });
   await retentionHelp.click();
-  await expect(page.getByText("Keeps 1–9999 automatic backups. Manual backups are unaffected.")).toBeVisible();
+  await expect(
+    page.getByText("Keeps the most recent 1–9999 automatic backups. Marinara keeps all manual backups."),
+  ).toBeVisible();
   await retentionHelp.press("Escape");
   await pane.getByRole("button", { name: "Weekly", exact: true }).click();
   await expect.poll(() => backup.frequency).toBe("weekly");

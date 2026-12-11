@@ -689,7 +689,7 @@ export function OmnibarSettingsSheet({
               label={t("omnibar.settings.history.clear.label", "Search history")}
               description={t(
                 "omnibar.settings.history.clear.description",
-                "Ranks frequently selected results first. Stored on this device.",
+                "This device remembers which results you choose and shows frequent picks first.",
               )}
             />
             <button
@@ -866,7 +866,7 @@ export function OmnibarSettingsSheet({
             label={t("omnibar.settings.sendOnEnter.label", "Enter sends to Professor Mari")}
             description={t(
               "omnibar.settings.sendOnEnter.description",
-              "When off, Enter adds a new line and Ctrl/Command+Enter sends. Saved on this device only.",
+              "Turn off to add a new line with Enter and send with Ctrl/Command+Enter. Each device remembers its own choice.",
             )}
             checked={enterToSendMari}
             onChange={setEnterToSendMari}

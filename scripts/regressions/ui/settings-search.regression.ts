@@ -51,6 +51,7 @@ console.info(
 
 for (const [query, id] of [
   ["Google Fonts", "google-fonts"],
+  ["Desktop sidebar side", "desktop-sidebar-side"],
   ["Background Blur", "background-blur"],
   ["Conversation background image opacity", "conversation-background-image-opacity"],
   ["Narrator's Avatar Borders", "narrator-avatar-borders"],

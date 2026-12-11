@@ -538,70 +538,59 @@ function formatStorageBytes(bytes: number): string {
 const ROLEPLAY_CHAT_POSITIONS: RoleplayChatPosition[] = ["left", "center", "right"];
 const SIDEBAR_SIDES: SidebarSide[] = ["left", "right"];
 
-const ROLEPLAY_AVATAR_STYLE_OPTIONS: Array<{ id: RoleplayAvatarStyle; label: string; desc: string }> = [
+const ROLEPLAY_AVATAR_STYLE_OPTIONS: Array<{ id: RoleplayAvatarStyle; label: string }> = [
   {
     id: "none",
     label: "None",
-    desc: "Hide message avatars and let roleplay bubbles use the full row.",
   },
   {
     id: "circles",
     label: "Small Circles",
-    desc: "Compact portrait bubbles beside each roleplay message.",
   },
   {
     id: "rectangles",
     label: "Small Rectangles",
-    desc: "Compact side portraits with a taller frame for less top-edge cutoff.",
   },
   {
     id: "panel",
     label: "Glued Side Panel",
-    desc: "A taller portrait strip fused into the message bubble.",
   },
 ];
 
-const CHAT_LIST_BACKGROUND_OPTIONS: Array<{ id: ChatListBackgroundMode; label: string; desc: string }> = [
+const CHAT_LIST_BACKGROUND_OPTIONS: Array<{ id: ChatListBackgroundMode; label: string }> = [
   {
     id: "hover",
     label: "Active & Hovered",
-    desc: "Banner on the chat you are in and the one under the pointer. On touch devices, the active chat only.",
   },
   {
     id: "always",
     label: "Every Row",
-    desc: "Banner behind every chat in the list. Loads one downscaled image per chat.",
   },
-  { id: "off", label: "Off", desc: "No banners. Chat rows keep the plain sidebar background." },
+  { id: "off", label: "Off" },
 ];
 
-const GAME_DIALOGUE_DISPLAY_OPTIONS: Array<{ id: GameDialogueDisplayMode; label: string; desc: string }> = [
+const GAME_DIALOGUE_DISPLAY_OPTIONS: Array<{ id: GameDialogueDisplayMode; label: string }> = [
   {
     id: "classic",
     label: "Classic Dialogue Box",
-    desc: "One active segment in the dialogue box, with logs available from the Logs button.",
   },
   {
     id: "stacked",
     label: "History Above Dialogue Box",
-    desc: "Shows prior segments above the dialogue box and keeps the full session scrollable there.",
   },
 ];
 
 const TRACKER_THOUGHT_BUBBLE_DISPLAY_OPTIONS: Array<{
   id: TrackerThoughtBubbleDisplay;
   label: string;
-  desc: string;
 }> = [
   {
     id: "inline",
     label: "Docked",
-    desc: "Thoughts open inside the character card for a stable panel shape.",
   },
   {
     id: "floating",
     label: "Floating",
-    desc: "Thoughts open as a bubble beside the portrait.",
   },
 ];
 
@@ -610,22 +599,18 @@ const TRACKER_STAT_DISPLAY_OPTIONS: TrackerStatDisplayMode[] = ["bars", "gauges"
 const TRACKER_PANEL_SIZE_PROFILE_OPTIONS: Array<{
   id: TrackerPanelSizeProfile;
   label: string;
-  desc: string;
 }> = [
   {
     id: "compact",
     label: "Compact",
-    desc: "A narrow reference rail for quick stats and one-column cards.",
   },
   {
     id: "standard",
     label: "Standard",
-    desc: "Balanced tracker cards with room for editing and thoughts.",
   },
   {
     id: "expanded",
     label: "Expanded",
-    desc: "A roomier board for featured cards, portraits, and full thoughts.",
   },
 ];
 
@@ -950,8 +935,9 @@ function ImageStyleProfilesEditor({
           />
         </label>
         <div className="min-w-0">
-          <span className="mb-1 block text-[0.6875rem] font-medium text-[var(--muted-foreground)]">
+          <span className="mb-1 inline-flex items-center gap-1.5 text-[0.6875rem] font-medium text-[var(--muted-foreground)]">
             {localizeUi("ui.panels.imagestyleprofileseditor.promptGrammar")}
+            <HelpTooltip text={localizeUi("ui.panels.imagestyleprofileseditor.promptGrammarOffHelp")} />
           </span>
           <Select
             value={selected.promptMode}
@@ -963,11 +949,6 @@ function ImageStyleProfilesEditor({
             label={localizeUi("ui.panels.imagestyleprofileseditor.promptGrammar")}
             className="h-9 w-full rounded-md border border-[var(--border)] bg-[var(--secondary)] px-2.5 text-xs"
           />
-          {selected.promptMode === "off" && (
-            <p className="mt-1 text-xs text-[var(--muted-foreground)]">
-              {localizeUi("ui.panels.imagestyleprofileseditor.promptGrammarOffHelp")}
-            </p>
-          )}
         </div>
       </div>
 
@@ -1329,10 +1310,8 @@ function TrackerPanelAppearanceDrawer() {
                   type="button"
                   onClick={() => setTrackerPanelSizeProfile(opt.id)}
                   aria-pressed={selected}
-                  title={localizeUi("ui.panels.trackerpanelappearancedrawer.value1Value2PxValue3", {
-                    value1: opt.label,
-                    value2: getTrackerPanelWidthForProfile(opt.id),
-                    value3: opt.desc,
+                  title={localizeUi("ui.panels.appearancesettings.value1Px", {
+                    value1: getTrackerPanelWidthForProfile(opt.id),
                   })}
                   className={cn(SETTINGS_BUTTON_CLASS, "flex-auto")}
                 >
@@ -1366,7 +1345,6 @@ function TrackerPanelAppearanceDrawer() {
                   type="button"
                   onClick={() => setTrackerPanelThoughtBubbleDisplay(opt.id)}
                   aria-pressed={selected}
-                  title={opt.desc}
                   className={SETTINGS_BUTTON_CLASS}
                 >
                   <span className="inline-flex items-center gap-1.5">
@@ -3092,7 +3070,7 @@ function GameAssetsSettings() {
         <SettingsSwitch
           anchorId={getSettingsControlAnchorId("game-assets-meaning-match")}
           label={localizeUi("settings.gameAssets.meaningMatch.label")}
-          description={localizeUi("settings.gameAssets.meaningMatch.description")}
+          help={localizeUi("settings.gameAssets.meaningMatch.description")}
           checked={meaningMatch.enabled}
           disabled={!meaningMatch.loaded || meaningMatch.save.isPending}
           onChange={(enabled) =>
@@ -3632,11 +3610,9 @@ function AppearanceSettings() {
           </div>
           {/* ── Visual Style ── */}
           <div className="flex min-w-0 flex-col gap-2" id={getSettingsControlAnchorId("desktop-sidebar-width")}>
-            <label htmlFor="desktop-sidebar-width" className="text-xs font-medium">
-              {localizeUi("settings.appearance.sidebarWidth")}
-            </label>
-            <span className="text-[0.625rem] text-[var(--muted-foreground)]">
-              {localizeUi("settings.appearance.oneSidebarWidthHelp")}
+            <span className="inline-flex items-center gap-1.5 text-xs font-medium">
+              <label htmlFor="desktop-sidebar-width">{localizeUi("settings.appearance.sidebarWidth")}</label>
+              <HelpTooltip text={localizeUi("settings.appearance.oneSidebarWidthHelp")} />
             </span>
             <span className="flex min-w-0 items-center gap-2">
               <input
@@ -3669,9 +3645,9 @@ function AppearanceSettings() {
             </span>
           </div>
           <div className="flex min-w-0 flex-col gap-2" id={getSettingsControlAnchorId("desktop-sidebar-side")}>
-            <span className="text-xs font-medium">{localizeUi("settings.appearance.sidebarSide")}</span>
-            <span className="text-[0.625rem] text-[var(--muted-foreground)]">
-              {localizeUi("settings.appearance.sidebarSideHelp")}
+            <span className="inline-flex items-center gap-1.5 text-xs font-medium">
+              {localizeUi("settings.appearance.sidebarSide")}
+              <HelpTooltip text={localizeUi("settings.appearance.sidebarSideHelp")} />
             </span>
             <div
               role="group"
@@ -3993,9 +3969,6 @@ function AppearanceSettings() {
               </div>
             </div>
             <div className="mt-4 flex flex-col gap-4">
-              <p className="text-[0.6875rem] leading-relaxed text-[var(--muted-foreground)]">
-                {localizeUi("settings.controls.chatWidgetColors.help")}
-              </p>
               <SearchableSettingTarget controlId="chat-widget-border-color">
                 <div data-chat-widget-color="border">
                   <ColorPicker
@@ -4090,13 +4063,6 @@ function AppearanceSettings() {
               label={localizeUi("ui.panels.appearancesettings.font")}
               className="rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs outline-none ring-1 ring-transparent transition-shadow focus:ring-[var(--primary)]"
             />
-            {(!customFonts || customFonts.length === 0) && (
-              <p className="text-[0.625rem] text-[var(--muted-foreground)]">
-                {localizeUi("ui.panels.appearancesettings.dropFontFilesTtfOtfWoffWoff2IntoThe")}{" "}
-                <span className="font-medium">{localizeUi("ui.panels.appearancesettings.dataFonts")}</span>{" "}
-                {localizeUi("ui.panels.appearancesettings.folderToAddCustomFonts")}
-              </p>
-            )}
             <button
               type="button"
               onClick={handleOpenFontsFolder}
@@ -4202,7 +4168,7 @@ function AppearanceSettings() {
               gradient
               compact
               label={localizeUi("settings.colors.chatText")}
-              helpText="Controls the main chat message text color. Leave it on the scheme default to keep dark and light mode readable. Gradients are accepted for layouts that support them."
+              helpText={localizeUi("settings.colors.chatTextHelp")}
               emptyText={localizeUi("ui.panels.appearancesettings.schemeDefaultValue1", {
                 value1: getDefaultChatTextColor(theme),
               })}
@@ -4217,7 +4183,7 @@ function AppearanceSettings() {
               onChange={setDefaultDialogueColor}
               compact
               label={localizeUi("settings.colors.defaultDialogue")}
-              helpText="Colors dialogue for character and persona cards that do not have their own Dialogue Highlight Color. A card's own dialogue color always overrides it."
+              helpText={localizeUi("settings.colors.defaultDialogueHelp")}
               emptyText={localizeUi("ui.panels.appearancesettings.schemeDefaultValue1", {
                 value1: getDefaultChatTextColor(theme),
               })}
@@ -4233,7 +4199,7 @@ function AppearanceSettings() {
               gradient
               compact
               label={localizeUi("settings.colors.chatChrome")}
-              helpText="Controls ordinary chrome copy in tracker widgets, folder labels, settings descriptors, and windows opened from chat buttons. Accent-colored button text and active icons follow Accent Color instead. Gradients use a compatible fallback where plain CSS color is required."
+              helpText={localizeUi("settings.colors.chatChromeHelp")}
               emptyText={localizeUi("ui.panels.appearancesettings.schemeDefaultValue1", {
                 value1: getDefaultChatChromeTextColor(theme),
               })}
@@ -4254,7 +4220,7 @@ function AppearanceSettings() {
               onChange={(value) => setTextStrokeColor(value || "#000000")}
               compact
               label={localizeUi("settings.colors.textOutline")}
-              helpText="Controls the outline color used when text stroke width is above 0."
+              helpText={localizeUi("settings.colors.textStrokeHelp")}
               clearLabel="Reset to default"
               clearValue="#000000"
             />
@@ -4504,13 +4470,8 @@ function AppearanceSettings() {
             id={getSettingsControlAnchorId("conversation-avatar-shape")}
             className="flex scroll-mt-3 flex-col gap-2 rounded-lg border border-[var(--border)]/70 bg-[var(--secondary)]/25 p-3"
           >
-            <div>
-              <div className="text-xs font-medium">
-                {localizeUi("ui.panels.appearancesettings.conversationAvatarShape")}
-              </div>
-              <p className="mt-0.5 text-[0.625rem] text-[var(--muted-foreground)]">
-                {localizeUi("ui.panels.appearancesettings.conversationAvatarShapeDescription")}
-              </p>
+            <div className="text-xs font-medium">
+              {localizeUi("ui.panels.appearancesettings.conversationAvatarShape")}
             </div>
             <div className="grid grid-cols-2 gap-2">
               {(
@@ -4716,7 +4677,6 @@ function AppearanceSettings() {
                 updateMeta.mutate({ id: appearanceChat.id, roleplayDisplayStyle: style });
             }}
           />
-          <p className="text-xs text-[var(--muted-foreground)]">{localizeUi("settings.roleplayVn.scope")}</p>
           {activeRoleplayStyle !== "visual-novel" && (
             <p className="text-[0.625rem] text-[var(--muted-foreground)]">
               {localizeUi("settings.inert.needsVisualNovel")}
@@ -4934,7 +4894,6 @@ function AppearanceSettings() {
                     )}
                   </div>
                   <span className="font-semibold">{opt.label}</span>
-                  <span className="text-[0.625rem] leading-tight text-[var(--muted-foreground)]">{opt.desc}</span>
                 </button>
               ))}
             </div>
@@ -4998,15 +4957,19 @@ function AppearanceSettings() {
                       </span>
                     </div>
                   </label>
-                  <label
+                  <div
                     id={getSettingsControlAnchorId("roleplay-sprite-scale")}
                     className="flex scroll-mt-3 min-w-0 flex-col gap-1"
                   >
-                    <span className="text-[0.6875rem] font-medium text-[var(--foreground)]">
-                      {localizeUi("ui.panels.appearancesettings.defaultSpriteScale")}
+                    <span className="inline-flex items-center gap-1.5 text-[0.6875rem] font-medium text-[var(--foreground)]">
+                      <label htmlFor="roleplay-sprite-scale">
+                        {localizeUi("ui.panels.appearancesettings.defaultSpriteScale")}
+                      </label>
+                      <HelpTooltip text={localizeUi("settings.controls.defaultSpriteScale.help")} />
                     </span>
                     <div className="flex items-center gap-2">
                       <input
+                        id="roleplay-sprite-scale"
                         type="range"
                         min={0.5}
                         max={1.75}
@@ -5019,13 +4982,10 @@ function AppearanceSettings() {
                         {Math.round(roleplaySpriteScale * 100)}%
                       </span>
                     </div>
-                  </label>
+                  </div>
                 </div>
               </div>
             </div>
-            <p className="text-[0.625rem] text-[var(--muted-foreground)]">
-              {localizeUi("ui.panels.appearancesettings.rectanglesKeepTheCompactSideSlotButGivePortraits")}
-            </p>
           </div>
         </div>
       </SettingsSection>
@@ -5134,7 +5094,6 @@ function AppearanceSettings() {
                   className={SETTINGS_CHOICE_CARD_CLASS}
                 >
                   <span className="font-semibold">{opt.label}</span>
-                  <span className="text-[0.625rem] leading-tight text-[var(--muted-foreground)]">{opt.desc}</span>
                 </button>
               ))}
             </div>
@@ -7158,20 +7117,20 @@ function StorageOptimizationSettings() {
         {...getSettingsSectionAnchorProps("storage-optimization")}
       >
         <SearchableSettingTarget controlId="avatar-storage-optimization" className="flex flex-col gap-2">
-          <p className="text-[0.6875rem] leading-relaxed text-[var(--muted-foreground)]">
-            {localizeUi("settings.storageOptimization.description")}
-          </p>
-          <button
-            type="button"
-            onClick={() => scanAvatarStorage.mutate()}
-            disabled={scanAvatarStorage.isPending || cleanAvatarStorage.isPending}
-            className={SETTINGS_PRIMARY_FULL_BUTTON_CLASS}
-          >
-            {scanAvatarStorage.isPending ? <Spinner size="sm" /> : <Search size="0.8125rem" />}
-            {scanAvatarStorage.isPending
-              ? localizeUi("settings.storageOptimization.scanning")
-              : localizeUi("settings.storageOptimization.action.check")}
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => scanAvatarStorage.mutate()}
+              disabled={scanAvatarStorage.isPending || cleanAvatarStorage.isPending}
+              className={cn(SETTINGS_PRIMARY_BUTTON_CLASS, "min-w-0 flex-1")}
+            >
+              {scanAvatarStorage.isPending ? <Spinner size="sm" /> : <Search size="0.8125rem" />}
+              {scanAvatarStorage.isPending
+                ? localizeUi("settings.storageOptimization.scanning")
+                : localizeUi("settings.storageOptimization.action.check")}
+            </button>
+            <HelpTooltip text={localizeUi("settings.storageOptimization.description")} />
+          </div>
           {avatarStorageSummary && (
             <div className="rounded-lg bg-[var(--background)]/55 p-2.5 text-[0.6875rem] leading-relaxed text-[var(--muted-foreground)] ring-1 ring-[var(--border)]">
               {avatarStorageSummary.files > 0
@@ -7557,14 +7516,14 @@ function AdvancedSettings() {
   const manualUpdateHint = updateCheck.data?.manualUpdateHint ?? null;
   const applyUnavailableCopy =
     applyUnavailableReason === "container-install"
-      ? "Container installs cannot replace themselves from inside the browser. Pull the release image tag or latest image on the host, then restart the container."
+      ? localizeUi("settings.updates.containerHelp")
       : applyUnavailableReason === "hard-disabled"
-        ? "Applying updates from the browser is blocked for this server instance (UPDATES_APPLY_DISABLED). The dev and e2e launchers set this so a browser tab cannot rewrite a development checkout."
+        ? localizeUi("settings.updates.blockedHelp")
         : applyUnavailableReason === "dev-branch"
-          ? "This checkout is on a development branch, so applying updates from the browser is blocked to protect work in progress. Update the checkout manually if you really intend to."
+          ? localizeUi("settings.updates.branchHelp")
           : applyUnavailableReason === "disabled"
-            ? "This install can check for updates, but applying them from the browser is disabled. Update manually with the command below. Advanced git installs can enable server-side apply with UPDATES_APPLY_ENABLED=true."
-            : "This install can check for updates, but it cannot apply them from the browser. Relaunch the app if you use the launcher, or update manually for your install type.";
+            ? localizeUi("settings.updates.manualGitHelp")
+            : localizeUi("settings.updates.manualHelp");
   const expungeJob = expungeStatus.job;
   const expungeRunning = expungeJob?.state === "running";
   const isClearing = clearAllData.isPending || expungeData.isPending || backingUpBeforeExpunge || expungeRunning;
@@ -7894,22 +7853,25 @@ function AdvancedSettings() {
             />
           </div>
           <SearchableSettingTarget controlId="restart-server" className="flex flex-col gap-1.5">
-            <button
-              type="button"
-              onClick={() => void handleRestartServer()}
-              disabled={restartServer.isPending || !canRestartServer}
-              className={SETTINGS_PRIMARY_FULL_BUTTON_CLASS}
-            >
-              {restartServer.isPending ? <Spinner size="sm" /> : <Power size="0.8125rem" />}
-              {restartServer.isPending
-                ? localizeUi("settings.serverRestart.restarting")
-                : localizeUi("settings.serverRestart.action")}
-            </button>
-            <p className="text-[0.625rem] leading-relaxed text-[var(--muted-foreground)]">
-              {localizeUi(
-                canRestartServer ? "settings.serverRestart.description" : "settings.serverRestart.unavailable",
-              )}
-            </p>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => void handleRestartServer()}
+                disabled={restartServer.isPending || !canRestartServer}
+                className={cn(SETTINGS_PRIMARY_BUTTON_CLASS, "min-w-0 flex-1")}
+              >
+                {restartServer.isPending ? <Spinner size="sm" /> : <Power size="0.8125rem" />}
+                {restartServer.isPending
+                  ? localizeUi("settings.serverRestart.restarting")
+                  : localizeUi("settings.serverRestart.action")}
+              </button>
+              {canRestartServer && <HelpTooltip text={localizeUi("settings.serverRestart.description")} />}
+            </div>
+            {!canRestartServer && (
+              <p className="text-[0.625rem] text-[var(--muted-foreground)]">
+                {localizeUi("settings.serverRestart.unavailable")}
+              </p>
+            )}
           </SearchableSettingTarget>
         </div>
       </SettingsSection>
@@ -7949,7 +7911,7 @@ function AdvancedSettings() {
             help={localizeUi("settings.controls.tapTimings.help")}
           />
           <div className="flex items-center gap-2">
-            <div className="min-w-0 flex-1" title={consoleHelp}>
+            <div className="min-w-0 flex-1">
               <button
                 type="button"
                 data-window-opener={SERVER_CONSOLE_WINDOW_ID}

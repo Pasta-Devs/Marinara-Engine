@@ -23,6 +23,10 @@ test("New staging settings remain reachable through topic navigation and search"
   const pane = page.locator(".mari-settings-panel-chrome");
   const search = pane.getByRole("searchbox", { name: "Search all settings", exact: true });
   for (const [query, id] of [
+    ["Compact app header", "compact-app-header"],
+    ["Full-width top bar", "full-width-top-bar"],
+    ["Chat Settings in the top bar", "chat-settings-in-top-bar"],
+    ["World State in the top bar", "world-state-in-top-bar"],
     ["Save generated images as WebP", "generated-image-webp"],
     ["Chat area width", "roleplay-chat-width"],
     ["Narrator's Avatar Borders", "narrator-avatar-borders"],
@@ -93,6 +97,31 @@ for (const theme of ["dark", "light"] as const) {
     await expect(picker).toHaveCount(0);
   });
 }
+
+test("Sidebar controls keep their explanations behind help", async ({ page }) => {
+  const pane = page.locator(".mari-settings-panel-chrome");
+  const search = pane.getByRole("searchbox");
+  for (const [query, id, copy] of [
+    ["Desktop sidebar width", "desktop-sidebar-width", "Resizes the sidebar that Chats and the panels share."],
+    [
+      "Desktop sidebar side",
+      "desktop-sidebar-side",
+      "Docks Chats and panels on the chosen side. Choosing Left also moves Home to the right and the phone menu button to the left.",
+    ],
+  ] as const) {
+    await search.fill(query);
+    await search.press("Enter");
+    const row = pane.locator("#settings-control-" + id);
+    await expect(row).toHaveAttribute("data-settings-search-target", "true");
+    const tip = page.getByText(copy, { exact: true });
+    await expect(tip).toBeHidden();
+    const help = row.getByRole("button", { name: "Show help", exact: true });
+    await help.focus();
+    await expect(tip).toBeVisible();
+    await help.press("Escape");
+    await expect(tip).toBeHidden();
+  }
+});
 
 test("Language and image settings use the requested wording and language grouping", async ({ page }, info) => {
   const writes: string[] = [];
@@ -326,7 +355,7 @@ for (const permission of ["granted", "denied"] as const) {
     const soundHeading = pane.getByText("Message Reply Sounds", { exact: true }).locator("..");
     const headingHelp = soundHeading.getByRole("button", { name: "Show help", exact: true });
     await headingHelp.click();
-    await expect(page.getByText("Play a sound when a new chat message is received.", { exact: true })).toBeVisible();
+    await expect(page.getByText("Plays a sound when you receive a new chat message.", { exact: true })).toBeVisible();
     await headingHelp.press("Escape");
     const replySound = pane.getByText("Reply sound", {
       exact: true,

@@ -121,15 +121,15 @@ Use **Backgrounds** to pick an image and set **Background Blur**. **Chat List Ba
 
 **Roleplay Presentation** styles Roleplay messages.
 
-| Setting | What it does | Default |
-| --- | --- | --- |
-| **Chat position** | Where messages and the input box sit on wide screens: **Left**, **Center** or **Right**. An open sidebar or a Tracker Panel on the same side moves them along (see **Sidebar side**). Phones keep the full width. | **Center** |
-| **Visual Novel display** | Shows one finished paragraph at a time with a dialogue portrait and your sprites. It changes the current Roleplay and the default for chats with no saved style. | Off |
-| **Roleplay Messages Background Opacity** | A 0% to 100% slider. Lower it to let the background show through message bubbles. | 90% |
-| **Roleplay Avatars** | The avatar style beside each message: **None**, **Small Circles**, **Small Rectangles** or **Glued Side Panel**. Saved on this device only. | **Small Circles** |
-| **Scrollable Avatars** | Keeps avatars visible while you scroll a long message. | Off |
-| **Message avatar scale** | A 75% to 250% slider. Saved on this device only. | 100% |
-| **Default sprite scale** | A 50% to 175% slider. A chat's own sprite size still wins. | 100% |
+| Setting                                  | What it does                                                                                                                                                                                                      | Default           |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
+| **Chat position**                        | Where messages and the input box sit on wide screens: **Left**, **Center** or **Right**. An open sidebar or a Tracker Panel on the same side moves them along (see **Sidebar side**). Phones keep the full width. | **Center**        |
+| **Visual Novel display**                 | Shows one finished paragraph at a time with a dialogue portrait and your sprites. It changes the current Roleplay and the default for chats with no saved style.                                                  | Off               |
+| **Roleplay Messages Background Opacity** | A 0% to 100% slider. Lower it to let the background show through message bubbles.                                                                                                                                 | 90%               |
+| **Roleplay Avatars**                     | The avatar style beside each message: **None**, **Small Circles**, **Small Rectangles** or **Glued Side Panel**. Saved on this device only.                                                                       | **Small Circles** |
+| **Scrollable Avatars**                   | Keeps avatars visible while you scroll a long message.                                                                                                                                                            | Off               |
+| **Message avatar scale**                 | A 75% to 250% slider. Saved on this device only.                                                                                                                                                                  | 100%              |
+| **Default sprite scale**                 | A 50% to 175% slider. A chat's own sprite size still wins.                                                                                                                                                        | 100%              |
 
 This section also has **Custom chat width**, **Always display swipe menu**, **Reduced paint effects** (flattens costly transparency and shadows to keep navigation smooth), **Show Thinking In Messages**, **Don't Collapse Thinking** and **Narrator's Cycling Avatars**. With **Visual Novel display** on, **Auto-play VN paragraphs** with a **Paragraph delay**, **Dialogue portrait scale** and **Full-body sprite scale** also appear.
 

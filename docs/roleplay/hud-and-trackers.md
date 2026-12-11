@@ -28,15 +28,15 @@ You use only one of the two at a time. See [The Tracker Panel](#the-tracker-pane
 
 ## The HUD widgets
 
-| Widget | Needs this agent | Shows |
-| --- | --- | --- |
-| **World State** | World State | Location, date, time, weather, temperature and your custom world fields |
-| **Persona Stats** | Persona Stats | Your persona's status bars and a status line, plus RPG pools, an outfit and custom fields when switched on |
-| **Present Characters** | Character Tracker | Who is in the scene, with mood, look and custom fields |
-| **Inventory** | Persona Stats | Items you carry, with quantities |
-| **Inventory Tracker** | Inventory Tracker | Separate lists for currencies, equipped gear and carried items |
-| **Active Quests** | Quest Tracker | Your current objective |
-| **Custom Tracker** | Custom Tracker | Your own named fields, such as counters or currency |
+| Widget                 | Needs this agent  | Shows                                                                                                      |
+| ---------------------- | ----------------- | ---------------------------------------------------------------------------------------------------------- |
+| **World State**        | World State       | Location, date, time, weather, temperature and your custom world fields                                    |
+| **Persona Stats**      | Persona Stats     | Your persona's status bars and a status line, plus RPG pools, an outfit and custom fields when switched on |
+| **Present Characters** | Character Tracker | Who is in the scene, with mood, look and custom fields                                                     |
+| **Inventory**          | Persona Stats     | Items you carry, with quantities                                                                           |
+| **Inventory Tracker**  | Inventory Tracker | Separate lists for currencies, equipped gear and carried items                                             |
+| **Active Quests**      | Quest Tracker     | Your current objective                                                                                     |
+| **Custom Tracker**     | Custom Tracker    | Your own named fields, such as counters or currency                                                        |
 
 The **Inventory** widget comes from the **Persona Stats** agent, so turn that on to get both. The **Inventory Tracker** is separate. It keeps entries in three groups, **Currencies**, **Equipped** and **Inventory**, and never lists equipped gear twice.
 
