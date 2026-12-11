@@ -1,7 +1,7 @@
 // ──────────────────────────────────────────────
 // Storage: Prompt Presets, Groups, Sections & Choices
 // ──────────────────────────────────────────────
-import { and, eq, desc, asc } from "../../db/file-query.js";
+import { and, eq, desc, asc, isNull, isNotNull, lt } from "../../db/file-query.js";
 import type { DB } from "../../db/connection.js";
 import { promptPresets, promptGroups, promptSections, choiceBlocks } from "../../db/schema/index.js";
 import { newId, now } from "../../utils/id-generator.js";
@@ -55,6 +55,9 @@ function parseDefaultChoices(raw: unknown): Record<string, string | string[]> {
   return normalized;
 }
 
+/** A preset that is not in Recently deleted (QC panel 7 p2-01). Every list and by-id read takes it. */
+const notTrashed = () => isNull(promptPresets.deletedAt);
+
 export function createPromptsStorage(db: DB) {
   return {
     // ═══════════════════════════════════════════
@@ -62,13 +65,13 @@ export function createPromptsStorage(db: DB) {
     // ═══════════════════════════════════════════
 
     async list() {
-      return db.select().from(promptPresets).orderBy(desc(promptPresets.updatedAt));
+      return db.select().from(promptPresets).where(notTrashed()).orderBy(desc(promptPresets.updatedAt));
     },
 
     /** The preset list with each preset's size: enabled static sections only, read in one query for all presets. */
     async listWithTokenEstimates() {
       const [presets, sections] = await Promise.all([
-        db.select().from(promptPresets).orderBy(desc(promptPresets.updatedAt)),
+        db.select().from(promptPresets).where(notTrashed()).orderBy(desc(promptPresets.updatedAt)),
         db
           .select({
             presetId: promptSections.presetId,
@@ -91,12 +94,18 @@ export function createPromptsStorage(db: DB) {
     },
 
     async getById(id: string) {
-      const rows = await db.select().from(promptPresets).where(eq(promptPresets.id, id));
+      const rows = await db
+        .select()
+        .from(promptPresets)
+        .where(and(eq(promptPresets.id, id), notTrashed()));
       return rows[0] ?? null;
     },
 
     async getDefault() {
-      const rows = await db.select().from(promptPresets).where(eq(promptPresets.isDefault, "true"));
+      const rows = await db
+        .select()
+        .from(promptPresets)
+        .where(and(eq(promptPresets.isDefault, "true"), notTrashed()));
       return rows[0] ?? null;
     },
 
@@ -167,6 +176,57 @@ export function createPromptsStorage(db: DB) {
         updateFields.defaultChoices = JSON.stringify((data as any).defaultChoices);
       await db.update(promptPresets).set(updateFields).where(eq(promptPresets.id, id));
       return this.getById(id);
+    },
+
+    // ── Recently deleted (QC panel 7 p2-01) ──
+    // A deleted preset keeps its row, sections, groups, choices and picture, and chats keep pointing at it, so
+    // Restore puts it back as it was. Lists and by-id reads skip it meanwhile; `remove` takes it away for good.
+
+    /** A preset whether or not it is in Recently deleted: for the trash's own restore and delete-for-good. */
+    async getByIdIncludingTrashed(id: string) {
+      const [row] = await db.select().from(promptPresets).where(eq(promptPresets.id, id));
+      return row ?? null;
+    },
+
+    /** Presets in Recently deleted, newest delete first. */
+    async listTrashed() {
+      return db
+        .select()
+        .from(promptPresets)
+        .where(isNotNull(promptPresets.deletedAt))
+        .orderBy(desc(promptPresets.deletedAt));
+    },
+
+    /** Move a preset to Recently deleted. False when it is unknown or already there. */
+    async trash(id: string, deletedAt = now()) {
+      const [row] = await db
+        .select({ id: promptPresets.id })
+        .from(promptPresets)
+        .where(and(eq(promptPresets.id, id), notTrashed()));
+      if (!row) return false;
+      await db.update(promptPresets).set({ deletedAt }).where(eq(promptPresets.id, id));
+      return true;
+    },
+
+    /** Bring a preset back from Recently deleted. False when it is not there. */
+    async restoreTrashed(id: string) {
+      const [row] = await db
+        .select({ id: promptPresets.id })
+        .from(promptPresets)
+        .where(and(eq(promptPresets.id, id), isNotNull(promptPresets.deletedAt)));
+      if (!row) return false;
+      await db.update(promptPresets).set({ deletedAt: null }).where(eq(promptPresets.id, id));
+      return true;
+    },
+
+    /** Ids of presets in Recently deleted longer than `retentionMs` before `nowMs`. */
+    async listExpiredTrash(nowMs: number, retentionMs: number) {
+      const cutoff = new Date(nowMs - retentionMs).toISOString();
+      const rows = await db
+        .select({ id: promptPresets.id })
+        .from(promptPresets)
+        .where(and(isNotNull(promptPresets.deletedAt), lt(promptPresets.deletedAt, cutoff)));
+      return rows.map((row) => row.id);
     },
 
     async remove(id: string) {

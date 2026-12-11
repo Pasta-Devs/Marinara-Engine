@@ -168,6 +168,15 @@ try {
   function wardrobeAsObject(row: Json): Json {
     return typeof row.wardrobe === "string" ? { ...row, wardrobe: JSON.parse(row.wardrobe) } : row;
   }
+  function withoutNullDeletedAt(answer: unknown): unknown {
+    if (Array.isArray(answer)) return answer.map(withoutNullDeletedAt);
+    if (!answer || typeof answer !== "object") return answer;
+    return Object.fromEntries(
+      Object.entries(answer as Json)
+        .filter(([key, value]) => !(key === "deletedAt" && value === null))
+        .map(([key, value]) => [key, withoutNullDeletedAt(value)]),
+    );
+  }
   function withGroupParent(answer: unknown): unknown {
     return Array.isArray(answer) ? answer.map(withGroupParent) : { ...(answer as Json), parentId: null };
   }
@@ -196,7 +205,9 @@ try {
       : path.startsWith("/persona-groups")
         ? withGroupParent(expectedHere)
         : expectedHere;
-    assert.deepEqual(path.includes("/export") ? stripExportedAt(actual) : actual, want, `${key} is unchanged`);
+    // And one since QC panel 7 p2-01: a card row carries its Recently deleted mark, null on every card a list shows.
+    const live = withoutNullDeletedAt(actual);
+    assert.deepEqual(path.includes("/export") ? stripExportedAt(live) : live, want, `${key} is unchanged`);
   }
 
   // 5. Profiles keep the format-11 persona tables, so an older install can still import them.
@@ -225,6 +236,9 @@ try {
   // 6. Importing that profile back (an older install's profile, too) files the personas in the persona library.
   const removed = await app!.inject({ method: "DELETE", url: `/api/characters/personas/${FORMAT_11_IDS.minimal}` });
   assert.equal(removed.statusCode, 204, removed.body);
+  // Delete goes to Recently deleted (QC panel 7 p2-01), where the row still holds its id: remove it for good.
+  const purged = await app!.inject({ method: "DELETE", url: `/api/library-trash/persona/${FORMAT_11_IDS.minimal}` });
+  assert.equal(purged.statusCode, 200, purged.body);
   await requestJson("GET", `/api/characters/personas/${FORMAT_11_IDS.minimal}`, undefined, 404);
   const imported = await app!.inject({
     method: "POST",

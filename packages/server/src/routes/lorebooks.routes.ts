@@ -104,6 +104,7 @@ import { createSeededRandom } from "../services/lorebook/seeded-random.js";
 import { lorebookTextRoutes } from "./lorebook-text.routes.js";
 import AdmZip from "adm-zip";
 import { notFound } from "../utils/not-found.js";
+import { registerLibraryTrashPurger } from "../services/storage/library-trash.js";
 
 const LOREBOOK_IMAGES_DIR = join(DATA_DIR, "lorebooks", "images");
 /** Pasted test text is capped; the scanner only looks at recent context anyway. */
@@ -610,21 +611,29 @@ export async function lorebooksRoutes(app: FastifyInstance) {
     return updated;
   });
 
+  // Delete: the book goes to Recently deleted with its entries and links (QC panel 7 p2-01). Removing it for good is
+  // the trash's own route, which runs purgeLorebook.
   app.delete<{ Params: { id: string } }>("/:id", async (req, reply) => {
+    await storage.trash(req.params.id);
+    return reply.status(204).send();
+  });
+
+  registerLibraryTrashPurger(app.db, "lorebook", async (id) => {
+    if (!(await storage.getByIdIncludingTrashed(id))?.deletedAt) return false;
     // Resolve the embedding character BEFORE removal — once the row is gone we
     // can no longer recover it, and the character still holds a pointer at
     // extensions.importMetadata.embeddedLorebook that needs clearing alongside
     // the V2 character_book mirror. Resolve via the authoritative forward
     // pointer (not the lorebook's alphabetically-first link) so a book embedded
     // into a non-first-linked character is cleared from the right card.
-    const linkedCharacterId = await resolveEmbeddedCharacterId(app.db, req.params.id);
+    const linkedCharacterId = await resolveEmbeddedCharacterId(app.db, id);
 
-    await storage.remove(req.params.id);
+    await storage.remove(id);
 
     if (linkedCharacterId) {
-      await clearCharacterEmbeddedLorebook(app.db, linkedCharacterId, req.params.id);
+      await clearCharacterEmbeddedLorebook(app.db, linkedCharacterId, id);
     }
-    return reply.status(204).send();
+    return true;
   });
 
   // ── Export ──

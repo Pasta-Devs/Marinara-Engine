@@ -74,6 +74,7 @@ import {
   withPersonaUpdateQueue,
 } from "../services/storage/characters.storage.js";
 import { createCharacterCatalog } from "../services/storage/character-catalog.js";
+import { registerLibraryTrashPurger } from "../services/storage/library-trash.js";
 import { encodePersonaCreate, encodePersonaUpdate, projectPersona } from "../services/personas/persona-projector.js";
 import { personaWriteFromEncoded } from "../services/personas/persona-card-storage.js";
 
@@ -1555,9 +1556,11 @@ export function buildCompatibleCharacterExport(
     }
   }
   // Sprites travel only when this export adds them: a copy left in the stored card (an older import) stays home.
-  const { sprites: _storedSprites, spriteCatalog: _storedCatalog, ...storedMarinara } = parseCharacterDataRecord(
-    extensions.marinara,
-  );
+  const {
+    sprites: _storedSprites,
+    spriteCatalog: _storedCatalog,
+    ...storedMarinara
+  } = parseCharacterDataRecord(extensions.marinara);
   extensions.marinara = {
     ...storedMarinara,
     exportedBy: MARINARA_EXPORT_MARKER,
@@ -2918,10 +2921,9 @@ export async function charactersRoutes(app: FastifyInstance) {
   });
 
   /**
-   * Delete a card from either library (#10015, one door): one storage `remove`, both avatar-model owners and both
-   * Noodle account kinds, since the card may have been moved since it was made. `library` keeps the persona route's
-   * guard: a character id there stays "not found". Queue first, then the card lock (so a Move can't rename the card's
-   * folders while the delete removes them).
+   * Delete a card from either library (#10015, one door): it moves to Recently deleted. `library` keeps the persona
+   * route's guard: a character id there stays "not found". Queue first, then the card lock (so a Move can't rename the
+   * card's folders while the delete runs).
    */
   async function deleteCard(id: string, reply: FastifyReply, library?: "persona") {
     return withCardUpdateQueue(id, () =>
@@ -2930,6 +2932,22 @@ export async function charactersRoutes(app: FastifyInstance) {
         if (!card || (library && card.library !== library)) {
           return notFound(reply, library === "persona" ? "Persona not found" : "Character not found");
         }
+        // It goes to Recently deleted with its links and files (QC panel 7 p2-01); purgeCard removes it for good.
+        await storage.trash(id);
+        return reply.status(204).send();
+      }),
+    );
+  }
+
+  /**
+   * Remove a card in Recently deleted for good: one storage `remove`, both avatar-model owners and both Noodle
+   * account kinds, since the card may have been moved since it was made, then its gallery files and folders.
+   */
+  async function purgeCard(id: string): Promise<boolean> {
+    return withCardUpdateQueue(id, () =>
+      withCardLock(id, async () => {
+        const card = await storage.getByIdIncludingTrashed(id);
+        if (!card?.deletedAt) return false;
         const galleryImages = await characterGallery.listByCharacterId(id);
         await mutateAvatarReferencesAndCleanup({
           db: app.db,
@@ -2953,10 +2971,11 @@ export async function charactersRoutes(app: FastifyInstance) {
           await unlinkGalleryFileIfUnreferenced({ db: app.db, filePath: image.filePath });
         }
         await removeCardGalleryFolders(app.db, id);
-        return reply.status(204).send();
+        return true;
       }),
     );
   }
+  registerLibraryTrashPurger(app.db, "card", purgeCard);
 
   app.delete<{ Params: { id: string } }>("/:id", async (req, reply) => {
     const { id } = req.params;

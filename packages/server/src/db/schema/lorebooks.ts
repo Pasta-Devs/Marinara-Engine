@@ -36,6 +36,11 @@ export const lorebooks = fileTable("lorebooks", {
   sourceAgentId: text("source_agent_id"),
   /** Pre-computed book-level semantic embedding of name/description/category/tags (JSON float[]), null until vectorized (#4768). Distinct from per-entry lorebook_entries.embedding. */
   embedding: text("embedding"),
+  /**
+   * Set when the item was moved to Recently deleted (ISO time; QC panel 7 p2-01). A trashed row keeps everything it
+   * links to, is left out of every list and by-id read, and is removed for good after the chat trash's retention period.
+   */
+  deletedAt: text("deleted_at"),
   createdAt: text("created_at").notNull(),
   updatedAt: text("updated_at").notNull(),
 });

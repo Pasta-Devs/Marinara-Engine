@@ -85,6 +85,7 @@ import { startup } from "./lib/startup-timeline.js";
 import { openCodeSessionHook } from "./utils/opencode-session.js";
 import { isApiRequest } from "./utils/api-request.js";
 import { startMessageTrashMaintenance, sweepExpiredMessageTrash } from "./services/storage/message-trash.storage.js";
+import { createLibraryTrash } from "./services/storage/library-trash.js";
 import { createChatsStorage } from "./services/storage/chats.storage.js";
 
 const isLite = process.env.MARINARA_LITE === "true" || process.env.MARINARA_LITE === "1";
@@ -427,7 +428,9 @@ export async function buildApp(https?: { cert: Buffer; key: Buffer }) {
     async () => {
       const messages = await sweepExpiredMessageTrash(db);
       const deletedChats = await createChatsStorage(db).purgeExpiredTrash();
-      return { purged: messages.purged + deletedChats };
+      // Library items in Recently deleted (QC panel 7 p2-01) share the chats' retention period.
+      const deletedItems = await createLibraryTrash(db).purgeExpired();
+      return { purged: messages.purged + deletedChats + deletedItems };
     },
     {
       info: (purged) => app.log.info("Purged %d expired message trash entries and deleted chats", purged),

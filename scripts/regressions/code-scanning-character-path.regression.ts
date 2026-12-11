@@ -65,6 +65,15 @@ try {
     url: `/api/characters/${encodeURIComponent(characterId as string)}`,
   });
   assert.equal(deletion.statusCode, 204, "valid character deletion must remain available");
+  // Delete moves it to Recently deleted (QC panel 7 p2-01); the files go when it is removed for good from there.
+  assert.equal(existsSync(ownedGalleryDir), true, "a character in Recently deleted keeps its gallery");
+  const trashTraversal = await app.inject({ method: "DELETE", url: "/api/library-trash/character/%2e%2e%2foutside" });
+  assert.equal(trashTraversal.statusCode, 400, "encoded traversal IDs must be rejected by Recently deleted too");
+  const purge = await app.inject({
+    method: "DELETE",
+    url: `/api/library-trash/character/${encodeURIComponent(characterId as string)}`,
+  });
+  assert.equal(purge.statusCode, 200, "removing it for good must remain available");
   assert.equal(existsSync(ownedGalleryDir), false, "valid character deletion must remove its owned gallery directory");
   assert.equal(existsSync(outsideSentinel), true, "valid deletion must not disturb sibling directories");
 } finally {

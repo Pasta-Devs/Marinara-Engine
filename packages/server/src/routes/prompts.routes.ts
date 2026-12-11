@@ -48,6 +48,7 @@ import { logger } from "../lib/logger.js";
 import { forwardPromptPreview } from "./generate/prompt-preview.js";
 import { notFound } from "../utils/not-found.js";
 import { isStockPresetCustomized, restoreStockPresetDefaults } from "../db/seed.js";
+import { registerLibraryTrashPurger } from "../services/storage/library-trash.js";
 
 const PROMPT_IMAGES_DIR = join(DATA_DIR, "prompts", "images");
 const PROMPT_IMAGE_URL_PREFIX = "/api/prompts/images/file/";
@@ -85,7 +86,8 @@ async function removePromptImageIfUnreferenced(
   const filepath = getLocalPromptImagePath(imagePath);
   if (!filepath) return;
 
-  const presets = await storage.list();
+  // A preset in Recently deleted still owns its picture: Restore brings it back with it.
+  const presets = [...(await storage.list()), ...(await storage.listTrashed())];
   if (presets.some((preset) => preset.imagePath === imagePath)) return;
 
   try {
@@ -300,9 +302,17 @@ export async function promptsRoutes(app: FastifyInstance) {
     const preset = await storage.getById(req.params.id);
     // Deleting the built-in preset restores its defaults, so the chats that use it keep it.
     if (preset && isStockMarinaraUniversalPreset(preset)) return restoreStockPreset(app.db, preset.id);
-    await storage.remove(req.params.id);
-    await removePromptImageIfUnreferenced(storage, preset?.imagePath ?? null);
+    // Others go to Recently deleted with their sections and picture (QC panel 7 p2-01); chats keep pointing at them.
+    await storage.trash(req.params.id);
     return reply.status(204).send();
+  });
+
+  registerLibraryTrashPurger(app.db, "preset", async (id) => {
+    const preset = await storage.getByIdIncludingTrashed(id);
+    if (!preset?.deletedAt) return false;
+    await storage.remove(id);
+    await removePromptImageIfUnreferenced(storage, preset.imagePath ?? null);
+    return true;
   });
 
   app.post<{ Params: { id: string } }>("/:id/duplicate", async (req, reply) => {

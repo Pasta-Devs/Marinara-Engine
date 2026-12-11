@@ -34,6 +34,7 @@ try {
     import("../../../packages/server/src/db/schema/index.js"),
     import("../../../packages/server/src/db/file-query.js"),
   ]);
+  const { createLibraryTrash } = await import("../../../packages/server/src/services/storage/library-trash.js");
   const db = await createFileNativeDB();
   closeStorage = () => db._fileStore.close();
   const Fastify = createRequire(new URL("../../../packages/server/package.json", import.meta.url))("fastify");
@@ -48,6 +49,12 @@ try {
     assert.equal(response.statusCode, status, `${method} ${url} -> ${response.statusCode} ${response.body}`);
     return response.body ? response.json() : null;
   };
+  // Delete goes to Recently deleted (QC panel 7 p2-01); folder references go when the book is removed for good.
+  const deleteForGood = async (id: string) => {
+    await request("DELETE", `/api/lorebooks/${id}`, undefined, 204);
+    assert.equal(await createLibraryTrash(db).purge("lorebook", id), true);
+  };
+
   const folderItems = async (scope: string, id: string): Promise<string[]> => {
     const folders = (await request("GET", `/api/library-folders/${scope}`)) as Array<{ id: string; itemIds: string[] }>;
     return folders.find((folder) => folder.id === id)!.itemIds;
@@ -81,7 +88,7 @@ try {
     false,
   );
 
-  await request("DELETE", `/api/lorebooks/${rootBook.id}`, undefined, 204);
+  await deleteForGood(rootBook.id);
   assert.deepEqual(await folderItems("lorebooks", firstFolder.id), [secondBook.id, firstBook.id, thirdBook.id]);
 
   // Moving a lorebook between folders leaves the sets that list it alone.
@@ -95,7 +102,7 @@ try {
     itemIds: [thirdBook.id, firstBook.id],
   });
 
-  await request("DELETE", `/api/lorebooks/${firstBook.id}`, undefined, 204);
+  await deleteForGood(firstBook.id);
   assert.deepEqual(await folderItems("lorebooks", firstFolder.id), [secondBook.id, thirdBook.id]);
   assert.deepEqual(await folderItems("lorebooks", secondFolder.id), [thirdBook.id]);
   assert.deepEqual(await folderItems("lorebook-sets", lorebookSet.id), [thirdBook.id, secondBook.id]);

@@ -39,6 +39,13 @@ try {
   await app.ready();
   const db = await getDB();
   const storage = createCharactersStorage(db);
+  // Delete goes to Recently deleted (QC panel 7 p2-01); its folders and files go when it is removed for good.
+  const purgeCard = async (id: string) => {
+    for (const kind of ["character", "persona"]) {
+      if ((await app!.inject({ method: "DELETE", url: `/api/library-trash/${kind}/${id}` })).statusCode === 200) return;
+    }
+    assert.fail(`${id} is not in Recently deleted`);
+  };
 
   const avatarDir = (library: string, id: string) => join(dataDir, "avatar-models", library, id);
   const videoDir = (library: string, id: string) => join(dataDir, "gallery", `${library}-videos`, id);
@@ -243,6 +250,7 @@ try {
     assert.ok(existsSync(join(avatarDir("persona", mover!.id), "marker.txt")), "the moved avatar is untouched");
     const removed = await app!.inject({ method: "DELETE", url: `/api/characters/${mover!.id}` });
     assert.equal(removed.statusCode, 204, removed.body);
+    await purgeCard(mover!.id);
     assert.equal(existsSync(avatarDir("persona", mover!.id)), false, "the card delete found the moved folder");
   }
 
@@ -411,6 +419,7 @@ try {
 
     const removed = await app!.inject({ method: "DELETE", url: `/api/characters/personas/${id}` });
     assert.equal(removed.statusCode, 204, removed.body);
+    await purgeCard(id);
     for (const library of ["characters", "personas"]) {
       assert.equal(existsSync(galleryDir(library)), false, `no ${library} gallery folder is left`);
     }
@@ -460,6 +469,7 @@ try {
     });
     const removed = await app!.inject({ method: "DELETE", url: `/api/characters/personas/${owner.id}` });
     assert.equal(removed.statusCode, 204, removed.body);
+    await purgeCard(owner.id);
     assert.ok(existsSync(join(ownerDir, "kept.png")), "the picture another card uses stays");
 
     // The same when the other card's row was saved with Windows separators.
@@ -473,6 +483,7 @@ try {
     });
     const removedOld = await app!.inject({ method: "DELETE", url: `/api/characters/${oldOwner.id}` });
     assert.equal(removedOld.statusCode, 204, removedOld.body);
+    await purgeCard(oldOwner.id);
     assert.ok(existsSync(join(oldOwnerDir, "old.png")), "a picture referenced by a backslash path stays");
   }
 

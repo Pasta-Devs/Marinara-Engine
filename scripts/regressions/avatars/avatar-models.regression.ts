@@ -39,6 +39,7 @@ const storage = await import("../../../packages/server/src/services/avatars/stor
 
 const db = await getDB();
 const characters = createCharactersStorage(db);
+const { createLibraryTrash } = await import("../../../packages/server/src/services/storage/library-trash.js");
 const app = Fastify();
 app.decorate("db", db);
 await app.register(multipart, { limits: { fileSize: 256 * 1024 * 1024 } });
@@ -422,8 +423,18 @@ try {
   const personaDir = join(dir, "avatar-models", "persona", persona.id);
   assert.equal(existsSync(personaDir), true);
   assert.equal((await app.inject({ method: "DELETE", url: `/api/characters/${character.id}` })).statusCode, 204);
+  assert.equal(
+    await createLibraryTrash(db).purge("character", character.id),
+    true,
+    "removed for good from Recently deleted",
+  );
   assert.equal(existsSync(ownerDir), false, "a deleted character's avatar folder is removed");
   assert.equal((await app.inject({ method: "DELETE", url: `/api/characters/personas/${persona.id}` })).statusCode, 204);
+  assert.equal(
+    await createLibraryTrash(db).purge("persona", persona.id),
+    true,
+    "removed for good from Recently deleted",
+  );
   assert.equal(existsSync(personaDir), false, "a deleted persona's avatar folder is removed");
 
   // ── Expunging every character or persona removes their avatars; Professor Mari's stays ──

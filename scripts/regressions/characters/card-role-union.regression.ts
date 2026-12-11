@@ -75,6 +75,8 @@ try {
     await noodle.upsertAccountFromProfile({ kind: "character", entityId: pia, displayName: "Pia (moved)" });
 
     await ok("DELETE", `/api/characters/personas/${pia}`);
+    // Deleted goes to Recently deleted (QC panel 7 p2-01); the traces go when it is removed for good.
+    await ok("DELETE", `/api/library-trash/persona/${pia}`);
     const links = await db
       .select()
       .from(schema.lorebookPersonaLinks)
@@ -95,6 +97,7 @@ try {
     const oldBook = await ok("POST", "/api/lorebooks", { name: "Old", personaIds: [lena], characterIds: [linked] });
     await db.update(schema.lorebooks).set({ characterId: legacy }).where(eq(schema.lorebooks.id, oldBook.id));
     await ok("DELETE", `/api/characters/personas/${lena}`);
+    await ok("DELETE", `/api/library-trash/persona/${lena}`);
     assert.equal((await lorebook(oldBook.id))?.characterId, legacy, "the legacy owner stays");
 
     // A deleted Game Master leaves no top-level GM id; the set-up's own GM is kept.
@@ -105,6 +108,7 @@ try {
       .set({ metadata: JSON.stringify({ gameGmCharacterId: gm, gameSetupConfig: { gmCharacterId: legacy } }) })
       .where(eq(schema.chats.id, gameChat));
     await ok("DELETE", `/api/characters/${gm}`);
+    await ok("DELETE", `/api/library-trash/persona/${gm}`);
     const [gameRow] = await db.select().from(schema.chats).where(eq(schema.chats.id, gameChat));
     const gameMeta = JSON.parse(gameRow!.metadata);
     assert.equal(Object.hasOwn(gameMeta, "gameGmCharacterId"), false, "the deleted GM's id is dropped");

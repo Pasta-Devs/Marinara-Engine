@@ -660,6 +660,8 @@ try {
         const videoFile = join(videoDir, basename(video.url));
         assert.deepEqual(readFileSync(videoFile), png);
         assert.equal((await request("DELETE", `${personas}/${owner.id}`, 204)).body, "");
+        // Delete goes to Recently deleted (QC panel 7 p2-01); the media goes when it is removed for good.
+        await requestJson("DELETE", `/api/library-trash/persona/${owner.id}`);
         await error("GET", `${personas}/${owner.id}`, 404, "Persona not found");
         assert.equal(
           (await requestJson("GET", `${personas}/list`)).some((row: Json) => row.id === owner.id),

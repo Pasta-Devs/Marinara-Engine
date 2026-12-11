@@ -6,7 +6,20 @@
 // methods below are the persona library's view of those tables: library-scoped, and shaped as the
 // persona API always answered (flat version snapshots, `personaIds` groups, `isActive: "false"`).
 // ──────────────────────────────────────────────
-import { and, asc, desc, eq, inArray, jsonStringArrayContainsAll, like, ne, or } from "../../db/file-query.js";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  jsonStringArrayContainsAll,
+  like,
+  lt,
+  ne,
+  or,
+} from "../../db/file-query.js";
 import {
   completePersonaRow,
   personaRowFromStored,
@@ -458,6 +471,9 @@ function personaGroupFromStored(row: typeof characterGroups.$inferSelect) {
 
 const isPersonaCard = (id: string) => and(eq(characters.id, id), eq(characters.library, PERSONA_LIBRARY));
 
+/** A card that is not in Recently deleted (QC panel 7 p2-01). Every list and by-id read takes it. */
+const notTrashed = () => isNull(characters.deletedAt);
+
 /** The library a stored group row is filed in (a missing or unknown value is "character"). */
 const libraryOf = (value: string | null | undefined): CardLibrary =>
   value === PERSONA_LIBRARY ? PERSONA_LIBRARY : DEFAULT_LIBRARY;
@@ -517,20 +533,26 @@ async function selectPersonaCardRows(database: DB) {
   const rows = await database
     .select()
     .from(characters)
-    .where(eq(characters.library, PERSONA_LIBRARY))
+    .where(and(eq(characters.library, PERSONA_LIBRARY), notTrashed()))
     .orderBy(desc(characters.updatedAt));
   return rows.map(personaCardRowFromStored);
 }
 
 /** Read one persona as its card row, with no chat alternatives applied. A character card is not a persona. */
 async function selectPersonaCardRow(database: DB, id: string) {
-  const rows = await database.select().from(characters).where(isPersonaCard(id));
+  const rows = await database
+    .select()
+    .from(characters)
+    .where(and(isPersonaCard(id), notTrashed()));
   return rows[0] ? personaCardRowFromStored(rows[0]) : null;
 }
 
 /** Read a card of either library as a persona card row (a chat's persona that moved to the character library). */
 async function selectCardAsPersonaRow(database: DB, id: string) {
-  const rows = await database.select().from(characters).where(eq(characters.id, id));
+  const rows = await database
+    .select()
+    .from(characters)
+    .where(and(eq(characters.id, id), notTrashed()));
   return rows[0] ? personaCardRowFromStored(rows[0]) : null;
 }
 
@@ -923,7 +945,7 @@ export function createCharactersStorage(db: DB) {
       return db
         .select()
         .from(characters)
-        .where(eq(characters.library, options.library ?? DEFAULT_LIBRARY))
+        .where(and(eq(characters.library, options.library ?? DEFAULT_LIBRARY), notTrashed()))
         .orderBy(desc(characters.updatedAt));
     },
 
@@ -939,7 +961,7 @@ export function createCharactersStorage(db: DB) {
     },
 
     async listPage(options: CharacterListPageOptions) {
-      const clauses = [eq(characters.library, options.library ?? DEFAULT_LIBRARY)];
+      const clauses = [eq(characters.library, options.library ?? DEFAULT_LIBRARY), notTrashed()];
       if (!options.includeBuiltIn) clauses.push(ne(characters.id, PROFESSOR_MARI_ID));
       const pattern = likePattern(options.search);
       if (pattern) {
@@ -1001,14 +1023,20 @@ export function createCharactersStorage(db: DB) {
     async listSummariesByIds(ids: string[]) {
       const uniqueIds = Array.from(new Set(ids.filter((id) => id.trim().length > 0)));
       if (uniqueIds.length === 0) return [];
-      const rows = await db.select().from(characters).where(inArray(characters.id, uniqueIds));
+      const rows = await db
+        .select()
+        .from(characters)
+        .where(and(inArray(characters.id, uniqueIds), notTrashed()));
       return rows.map(getCharacterSummaryFromRow);
     },
 
     async getByIds(ids: string[]) {
       const uniqueIds = Array.from(new Set(ids.filter((id) => id.trim().length > 0)));
       if (uniqueIds.length === 0) return [];
-      const rows = await db.select().from(characters).where(inArray(characters.id, uniqueIds));
+      const rows = await db
+        .select()
+        .from(characters)
+        .where(and(inArray(characters.id, uniqueIds), notTrashed()));
       const rowsById = new Map(rows.map((row) => [row.id, row]));
       return uniqueIds.flatMap((id) => {
         const row = rowsById.get(id);
@@ -1017,7 +1045,10 @@ export function createCharactersStorage(db: DB) {
     },
 
     async getById(id: string, chatId?: string) {
-      const rows = await db.select().from(characters).where(eq(characters.id, id));
+      const rows = await db
+        .select()
+        .from(characters)
+        .where(and(eq(characters.id, id), notTrashed()));
       const row = rows[0];
       if (!row || !chatId) return row ?? null;
       const role = await cardRoleInChat(chatId, id);
@@ -1434,6 +1465,53 @@ export function createCharactersStorage(db: DB) {
      * every group. A chat that played it keeps its player field and falls back to no persona. Returns whether a card
      * was deleted.
      */
+    // ── Recently deleted (QC panel 7 p2-01) ──
+    // A deleted card keeps its row, files and every link (chats, lorebooks, groups, regex, gallery), so Restore puts
+    // it back as it was. Lists and by-id reads skip it meanwhile; `remove` takes it away for good.
+
+    /** A card whether or not it is in Recently deleted: for the trash's own restore and delete-for-good. */
+    async getByIdIncludingTrashed(id: string) {
+      const [row] = await db.select().from(characters).where(eq(characters.id, id));
+      return row ?? null;
+    },
+
+    /** Cards in Recently deleted, newest delete first. */
+    async listTrashed() {
+      return db.select().from(characters).where(isNotNull(characters.deletedAt)).orderBy(desc(characters.deletedAt));
+    },
+
+    /** Move a card to Recently deleted. False when it is unknown or already there. */
+    async trash(id: string, deletedAt = now()) {
+      const [row] = await db
+        .select({ id: characters.id })
+        .from(characters)
+        .where(and(eq(characters.id, id), notTrashed()));
+      if (!row) return false;
+      await db.update(characters).set({ deletedAt }).where(eq(characters.id, id));
+      return true;
+    },
+
+    /** Bring a card back from Recently deleted. False when it is not there. */
+    async restoreTrashed(id: string) {
+      const [row] = await db
+        .select({ id: characters.id })
+        .from(characters)
+        .where(and(eq(characters.id, id), isNotNull(characters.deletedAt)));
+      if (!row) return false;
+      await db.update(characters).set({ deletedAt: null }).where(eq(characters.id, id));
+      return true;
+    },
+
+    /** Ids of cards in Recently deleted longer than `retentionMs` before `nowMs`. */
+    async listExpiredTrash(nowMs: number, retentionMs: number) {
+      const cutoff = new Date(nowMs - retentionMs).toISOString();
+      const rows = await db
+        .select({ id: characters.id })
+        .from(characters)
+        .where(and(isNotNull(characters.deletedAt), lt(characters.deletedAt, cutoff)));
+      return rows.map((row) => row.id);
+    },
+
     async remove(id: string) {
       return db.transaction(async (tx) => {
         const [existing] = await tx.select({ id: characters.id }).from(characters).where(eq(characters.id, id));

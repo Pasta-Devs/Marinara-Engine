@@ -45,6 +45,11 @@ export const promptPresets = fileTable("prompt_presets", {
   sillyTavernExtras: text("st_extras").notNull().default(""),
   /** Pre-computed semantic embedding of name/description/author (JSON float[]), null until vectorized (#4768) */
   embedding: text("embedding"),
+  /**
+   * Set when the item was moved to Recently deleted (ISO time; QC panel 7 p2-01). A trashed row keeps everything it
+   * links to, is left out of every list and by-id read, and is removed for good after the chat trash's retention period.
+   */
+  deletedAt: text("deleted_at"),
   createdAt: text("created_at").notNull(),
   updatedAt: text("updated_at").notNull(),
 });
