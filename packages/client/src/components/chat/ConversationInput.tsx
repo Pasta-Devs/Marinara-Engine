@@ -31,6 +31,7 @@ import {
   matchSlashCommand,
   shouldExecuteQuickPostAsCommand,
   getSlashCompletions,
+  getSlashCommandDescription,
   getSlashCommandUsage,
   withComposerReplyAndAttachments,
   type ConversationGameSlashContribution,
@@ -88,6 +89,7 @@ import {
   type Persona,
   isInstalledCapabilityReady,
 } from "@marinara-engine/shared";
+import type { TFunction } from "i18next";
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
 import { Spinner } from "../ui/Spinner";
 import type { Attachment } from "./composer/composer-attachments";
@@ -125,11 +127,11 @@ type SubmittedConversationInput = {
 };
 
 const CONVERSATION_STATUS_COMPLETIONS = [
-  { value: "online", description: "Set a character to online" },
-  { value: "idle", description: "Set a character to away" },
-  { value: "dnd", description: "Set a character to busy" },
-  { value: "offline", description: "Set a character to offline" },
-  { value: "clear", description: "Clear a manual status override" },
+  { value: "online", descriptionKey: "ui.chat.slash.statusCompletion.online" },
+  { value: "idle", descriptionKey: "ui.chat.slash.statusCompletion.idle" },
+  { value: "dnd", descriptionKey: "ui.chat.slash.statusCompletion.dnd" },
+  { value: "offline", descriptionKey: "ui.chat.slash.statusCompletion.offline" },
+  { value: "clear", descriptionKey: "ui.chat.slash.statusCompletion.clear" },
 ] as const;
 
 function isConversationHiddenSlashCommand(command: SlashCommand): boolean {
@@ -170,6 +172,7 @@ function buildConversationSlashCompletions(
   characters: Array<{ id: string; name: string }> | undefined,
   availableCapabilityIds: ReadonlySet<string>,
   conversationGames: readonly ConversationGameSlashContribution[],
+  translate: TFunction,
 ): ConversationSlashCompletion[] {
   if (!input.startsWith("/")) return [];
 
@@ -180,7 +183,7 @@ function buildConversationSlashCompletions(
       return CONVERSATION_STATUS_COMPLETIONS.map((status) => ({
         key: `status:${status.value}`,
         label: status.value,
-        description: status.description,
+        description: translate(status.descriptionKey),
         insertValue: `/status ${status.value} `,
         cursor: `/status ${status.value} `.length,
         kind: "status",
@@ -197,7 +200,7 @@ function buildConversationSlashCompletions(
       return CONVERSATION_STATUS_COMPLETIONS.filter((status) => status.value.startsWith(action)).map((status) => ({
         key: `status:${status.value}`,
         label: status.value,
-        description: status.description,
+        description: translate(status.descriptionKey),
         insertValue: `/status ${status.value} `,
         cursor: `/status ${status.value} `.length,
         kind: "status",
@@ -218,7 +221,7 @@ function buildConversationSlashCompletions(
         return {
           key: `character:${action}:${character.id}`,
           label: character.name,
-          description: `Set ${character.name} to ${action}`,
+          description: translate("ui.chat.slash.statusCompletionCharacter", { name: character.name, status: action }),
           insertValue,
           cursor: insertValue.length,
           kind: "character" as const,
@@ -236,8 +239,8 @@ function buildConversationSlashCompletions(
         command,
         description:
           command.name === "status"
-            ? `${command.description}. Use online, idle, dnd, offline, or clear, then a character name.`
-            : command.description,
+            ? [getSlashCommandDescription(command, translate), translate("ui.chat.slash.statusCommandHint")].join(". ")
+            : getSlashCommandDescription(command, translate),
         insertValue: value,
         cursor,
         kind: "command" as const,
@@ -1457,6 +1460,7 @@ export function ConversationInput({
           activeChatCharacters,
           availableCapabilityIds,
           conversationGameSlashContributions,
+          t,
         );
         setCompletions(results);
         setSelectedCompletion(0);
@@ -1523,6 +1527,7 @@ export function ConversationInput({
       syncInputState,
       availableCapabilityIds,
       conversationGameSlashContributions,
+      t,
     ],
   );
 

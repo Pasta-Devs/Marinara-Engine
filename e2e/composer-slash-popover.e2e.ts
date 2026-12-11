@@ -110,5 +110,21 @@ for (const mode of MODES) {
       await input.press("Escape");
       await expect(popover).toBeHidden();
     });
+
+    if (mode === "conversation") {
+      test("the /status rows read as text, not translation keys", async ({ page }) => {
+        await openChat(page, chatId);
+        const input = page.locator("textarea[data-chat-composer]").first();
+        const popover = page.locator('[data-chat-input-popup="commands"]');
+        await input.fill("/stat");
+        await expect(popover).toContainText("Use online, idle, dnd, offline, or clear, then a character name.");
+        await input.fill("/status ");
+        await expect(popover).toContainText("Set a character to online");
+        await expect(popover).toContainText("Clear a manual status override");
+        await input.fill("/status online ");
+        await expect(popover).toContainText("Set Popover fixture to online");
+        await expect(popover).not.toContainText("ui.chat.slash");
+      });
+    }
   });
 }
