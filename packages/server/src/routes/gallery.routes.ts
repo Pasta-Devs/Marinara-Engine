@@ -12,6 +12,7 @@ import {
   imageEditValidationError,
   parseChatImageGenerationRecord,
   LOCAL_SIDECAR_CONNECTION_ID,
+  normalizeImagePromptInstructions,
   readImageAppearanceOverride,
   resolveImageBackend,
   resolveGameSetupArtStylePrompt,
@@ -57,7 +58,10 @@ import {
   resolveImagePromptReviewSize,
   resolveReviewedImagePromptSubmission,
 } from "../services/image/image-prompt-review.js";
-import { buildBackgroundProviderPrompt } from "../services/game/game-asset-generation.js";
+import {
+  buildBackgroundProviderPrompt,
+  buildSceneIllustrationProviderPrompt,
+} from "../services/game/game-asset-generation.js";
 import { persistChatImageVersionToEntityGalleries } from "../services/image/entity-image-variants.js";
 import {
   deleteChatImageVersions,
@@ -259,7 +263,19 @@ const mapsArtworkContextSchema = z
   })
   .strict();
 
+/** Picture shapes the composer offers, each read from one of the Image settings sizes. */
+const GALLERY_PICTURE_SHAPE_SIZE_KEY = { wide: "background", square: "portrait", tall: "illustration" } as const;
+type GalleryPictureShape = keyof typeof GALLERY_PICTURE_SHAPE_SIZE_KEY;
+
 const generateGalleryImageSchema = z.object({
+  /**
+   * `background` (default) frames the prompt as a location, for Maps artwork. `picture` is the composer's
+   * Generate a picture: the description as written, at the chosen shape, with the picked characters' looks.
+   */
+  kind: z.enum(["background", "picture"]).optional().default("background"),
+  shape: z.enum(["wide", "square", "tall"]).optional().default("square"),
+  characterIds: z.array(z.string().trim().min(1).max(200)).max(12).optional().default([]),
+  includePersona: z.boolean().optional().default(false),
   prompt: z.string().trim().min(1).max(7_000),
   title: z.string().trim().min(1).max(200).optional(),
   mapsArtworkContext: mapsArtworkContextSchema.optional(),
@@ -464,11 +480,15 @@ async function resolveGalleryImageConnection(
     logger.warn(err, "[gallery/generate-image] Failed to read Illustrator settings");
     return null;
   });
-  const configuredId = resolveIllustratorImageConnectionId(
-    chatMode,
-    metadata,
-    parseJsonRecord(illustrator?.settings).imageConnectionId,
-  );
+  // Conversation has no Illustrator: its pictures use the chat's image connection, as `/selfie` does.
+  const configuredId =
+    chatMode === "conversation"
+      ? (readTrimmedString(metadata.imageGenConnectionId) ?? "")
+      : resolveIllustratorImageConnectionId(
+          chatMode,
+          metadata,
+          parseJsonRecord(illustrator?.settings).imageConnectionId,
+        );
   let connection = configuredId ? await connections.getWithKey(configuredId) : null;
   if (configuredId && connection?.provider !== "image_generation") {
     connection = null;
@@ -907,11 +927,21 @@ export async function galleryRoutes(app: FastifyInstance) {
   const characterGallery = createCharacterGalleryStorage(app.db);
   const personaGallery = createPersonaGalleryStorage(app.db);
 
-  async function resolveGalleryImageGenerationContext(chatId: string, debugMode: boolean) {
+  async function resolveGalleryImageGenerationContext(
+    chatId: string,
+    debugMode: boolean,
+    kind: "background" | "picture" = "background",
+  ) {
     const chat = await chats.getById(chatId);
     if (!chat) throw new GalleryImageRequestError(404, "Chat not found");
-    if (!new Set(["roleplay", "game"]).has(chat.mode)) {
-      throw new GalleryImageRequestError(400, "Gallery image generation is available in Roleplay and Game modes.");
+    const allowedModes = kind === "picture" ? ["roleplay", "game", "conversation"] : ["roleplay", "game"];
+    if (!allowedModes.includes(chat.mode)) {
+      throw new GalleryImageRequestError(
+        400,
+        kind === "picture"
+          ? "Pictures can be generated in Conversation, Roleplay and Game chats."
+          : "Gallery image generation is available in Roleplay and Game modes.",
+      );
     }
 
     const metadata = parseChatMetadata(chat.metadata);
@@ -1021,6 +1051,95 @@ export async function galleryRoutes(app: FastifyInstance) {
       prompt: reviewed.prompt,
       width: context.imageSettings.background.width,
       height: context.imageSettings.background.height,
+      imageDefaults: context.imageDefaults,
+    });
+    return { ...compiled, ...reviewed, ...size };
+  }
+
+  /**
+   * The composer's Generate a picture: the description as written (no location framing), the picked characters' and
+   * persona's looks as appearance notes, the chat's style profile, art style and image instructions, at the chosen shape.
+   */
+  async function compileGalleryPictureRequest(
+    context: Awaited<ReturnType<typeof resolveGalleryImageGenerationContext>>,
+    input: {
+      prompt: string;
+      shape: GalleryPictureShape;
+      characterIds: string[];
+      includePersona: boolean;
+      promptOverride?: string;
+      negativePromptOverride?: string;
+    },
+  ) {
+    const chatCharacterIds = parseStringArray(context.chat.characterIds);
+    const castIds = input.characterIds.filter((id, index, ids) => ids.indexOf(id) === index);
+    const outsider = castIds.find((id) => !chatCharacterIds.includes(id));
+    if (outsider) throw new GalleryImageRequestError(400, "A picked character is not in this chat.");
+    const cast = await loadCharacterPromptInfo({
+      chars: characters,
+      characterIds: castIds,
+      chatMode: context.chat.mode,
+      chatId: context.chat.id,
+    });
+    const people = cast.map((character) => ({
+      name: character.name,
+      appearance:
+        character.imageAppearanceOverride || [character.appearance, character.outfit].filter(Boolean).join(" "),
+    }));
+    if (input.includePersona) {
+      const identity = await resolveChatUserIdentity(characters, context.chat);
+      if (!identity) throw new GalleryImageRequestError(400, "This chat has no persona to put in the picture.");
+      people.push({
+        name: identity.name,
+        appearance:
+          identity.imageAppearanceOverride || [identity.appearance, identity.outfit].filter(Boolean).join(" "),
+      });
+    }
+    const sizeKey = GALLERY_PICTURE_SHAPE_SIZE_KEY[input.shape];
+    const shapeSize = context.imageSettings[sizeKey];
+    const compiled = await buildSceneIllustrationProviderPrompt({
+      chatId: context.chat.id,
+      prompt: input.prompt.trim(),
+      characters: people.map((person) => person.name),
+      characterDescriptions: people
+        .filter((person) => person.appearance.trim())
+        .map((person) => `${person.name}'s Appearance: ${person.appearance.trim()}`),
+      ensureCharacterAppearance: true,
+      useGamePromptTemplate: false,
+      genre: context.genre ?? undefined,
+      setting: context.setting ?? undefined,
+      artStyle: context.artStyle ?? undefined,
+      // Game keeps its image instructions on the chat; Conversation and Roleplay keep them on the image connection.
+      imagePromptInstructions:
+        (context.chat.mode === "game"
+          ? context.imagePromptInstructions
+          : normalizeImagePromptInstructions(context.imageConnection.imagePromptInstructions)) ?? undefined,
+      imgModel: context.imageModel,
+      imgBaseUrl: context.imageBaseUrl,
+      imgApiKey: context.imageConnection.apiKey || "",
+      imgSource: context.imageSource,
+      imgService: context.imageServiceHint,
+      imgEndpointId: context.imageConnection.imageEndpointId || undefined,
+      imgComfyWorkflow: context.imageConnection.comfyuiWorkflow || undefined,
+      imgDefaults: context.imageDefaults,
+      imgFallback: context.imageFallback,
+      styleProfiles: context.imageSettings.styleProfiles,
+      styleProfileId: context.styleProfileId,
+      promptOverridesStorage: context.promptOverridesStorage,
+      size: shapeSize,
+      preserveFullScenePrompt: true,
+    });
+    const reviewed = resolveReviewedImagePromptSubmission({
+      generatedPrompt: compiled.prompt,
+      generatedNegativePrompt: compiled.negativePrompt,
+      promptOverride: input.promptOverride,
+      negativePromptOverride: input.negativePromptOverride,
+    });
+    const size = resolveImagePromptReviewSize({
+      connection: context.imageConnection,
+      prompt: reviewed.prompt,
+      width: shapeSize.width,
+      height: shapeSize.height,
       imageDefaults: context.imageDefaults,
     });
     return { ...compiled, ...reviewed, ...size };
@@ -2190,8 +2309,11 @@ export async function galleryRoutes(app: FastifyInstance) {
     let context: Awaited<ReturnType<typeof resolveGalleryImageGenerationContext>>;
     let compiledPrompt: Awaited<ReturnType<typeof compileGalleryImageRequest>>;
     try {
-      context = await resolveGalleryImageGenerationContext(chatId, input.debugMode);
-      compiledPrompt = await compileGalleryImageRequest(context, input);
+      context = await resolveGalleryImageGenerationContext(chatId, input.debugMode, input.kind);
+      compiledPrompt =
+        input.kind === "picture"
+          ? await compileGalleryPictureRequest(context, input)
+          : await compileGalleryImageRequest(context, input);
     } catch (err) {
       if (err instanceof GalleryImageRequestError) {
         return reply.status(err.statusCode).send({ error: err.message });
@@ -2227,7 +2349,7 @@ export async function galleryRoutes(app: FastifyInstance) {
           imageDefaults: context.imageDefaults,
           quality: resolveConnectionImageQuality(context.imageConnection),
           signal,
-          sceneBackground: true,
+          sceneBackground: input.kind === "background",
           fallback: context.imageFallback,
         },
       );

@@ -1,0 +1,136 @@
+import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { createRequire } from "node:module";
+
+// The composer's Generate a picture (#10570): `POST /gallery/:chatId/generate-image` with `kind: "picture"` works in
+// Conversation, takes the chat's image connection there, sends the description with the picked people's looks at the
+// chosen shape, saves to the gallery without posting a message, and refuses characters from outside the chat.
+
+const directory = mkdtempSync(join(tmpdir(), "marinara-composer-picture-"));
+process.env.DATA_DIR = directory;
+process.env.FILE_STORAGE_DIR = join(directory, "storage");
+process.env.LOG_LEVEL = "silent";
+process.env.IMAGE_LOCAL_URLS_ENABLED = "true";
+
+const requireServer = createRequire(new URL("../../../packages/server/package.json", import.meta.url));
+const Fastify = requireServer("fastify") as typeof import("fastify").default;
+const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
+const { galleryRoutes } = await import("../../../packages/server/src/routes/gallery.routes.js");
+const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
+const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
+const { createConnectionsStorage } =
+  await import("../../../packages/server/src/services/storage/connections.storage.js");
+const { createGalleryStorage } = await import("../../../packages/server/src/services/storage/gallery.storage.js");
+const { getSharp } = await import("../../../packages/server/src/services/image/sharp-runtime.js");
+const { characterDataSchema } = await import("../../../packages/shared/dist/index.js");
+
+const sharp = await getSharp();
+const png = await sharp({ create: { width: 8, height: 8, channels: 3, background: { r: 200, g: 40, b: 90 } } })
+  .png()
+  .toBuffer();
+
+const requests: Array<{ prompt: string; size: unknown }> = [];
+const provider = createServer(async (request, response) => {
+  const chunks: Buffer[] = [];
+  for await (const chunk of request) chunks.push(Buffer.from(chunk));
+  const body = JSON.parse(Buffer.concat(chunks).toString());
+  requests.push({ prompt: String(body.prompt ?? ""), size: body.size });
+  response.setHeader("content-type", "application/json");
+  response.end(JSON.stringify({ data: [{ b64_json: png.toString("base64") }] }));
+});
+await new Promise<void>((resolve) => provider.listen(0, "127.0.0.1", resolve));
+const address = provider.address();
+assert.ok(address && typeof address !== "string");
+
+const app = Fastify();
+const db = await getDB();
+app.decorate("db", db);
+
+try {
+  await app.register(galleryRoutes, { prefix: "/gallery" });
+  const connections = createConnectionsStorage(db);
+  const characters = createCharactersStorage(db);
+  const chats = createChatsStorage(db);
+
+  const image = await connections.create({
+    name: "Picture fixture",
+    provider: "image_generation",
+    baseUrl: `http://127.0.0.1:${address.port}/v1`,
+    model: "image-dimensions-fixture",
+    imageService: "openai",
+    imageGenerationSource: "openai",
+    apiKey: "fixture",
+  });
+  assert.ok(image);
+  const mira = await characters.create(
+    characterDataSchema.parse({ name: "Mira", extensions: { appearance: "MIRA_LOOK" } }),
+  );
+  const stranger = await characters.create(
+    characterDataSchema.parse({ name: "Stranger", extensions: { appearance: "STRANGER" } }),
+  );
+  const pat = await characters.createPersona({ persona: { name: "Pat", description: "", appearance: "PAT_LOOK" } });
+  assert.ok(mira && stranger && pat);
+
+  const conversation = await chats.create({
+    name: "Picture conversation",
+    mode: "conversation",
+    characterIds: [mira.id],
+    personaId: pat.id,
+    connectionId: null,
+  });
+  assert.ok(conversation);
+  await chats.patchMetadata(conversation.id, { imageGenConnectionId: image.id });
+
+  const generate = (chatId: string, payload: Record<string, unknown>) =>
+    app.inject({ method: "POST", url: `/gallery/${chatId}/generate-image`, payload });
+
+  // Maps artwork keeps its Roleplay and Game gate.
+  const background = await generate(conversation.id, { prompt: "A lighthouse" });
+  assert.equal(background.statusCode, 400, "the background kind still refuses Conversation");
+  assert.equal(requests.length, 0);
+
+  // A square picture of Mira and the persona, in Conversation, with the chat's image connection.
+  const picture = await generate(conversation.id, {
+    kind: "picture",
+    shape: "square",
+    prompt: "A cat asleep on a sofa",
+    characterIds: [mira.id],
+    includePersona: true,
+  });
+  assert.equal(picture.statusCode, 200, picture.body);
+  assert.equal(requests.length, 1, "the chat's image connection made the picture");
+  assert.equal(requests[0]!.size, "1024x1024", "square uses the portrait size");
+  assert.match(requests[0]!.prompt, /A cat asleep on a sofa/u, "the description is sent as written");
+  assert.match(requests[0]!.prompt, /MIRA_LOOK/u, "a picked character's looks are added");
+  assert.match(requests[0]!.prompt, /PAT_LOOK/u, "the persona's looks are added when asked for");
+  const saved = await createGalleryStorage(db).getById(picture.json().id, conversation.id);
+  assert.ok(saved, "the picture is saved to the chat gallery");
+  assert.ok(typeof saved.generation === "string", "with a generation record, so Try again can regenerate it");
+  assert.ok(existsSync(join(directory, "gallery", picture.json().filePath)));
+  assert.equal((await chats.listMessages(conversation.id)).length, 0, "no message is posted");
+
+  // Wide and Tall read the background and illustration sizes; nobody picked adds no looks.
+  const wide = await generate(conversation.id, { kind: "picture", shape: "wide", prompt: "A harbour at dawn" });
+  assert.equal(wide.statusCode, 200, wide.body);
+  assert.equal(requests.at(-1)!.size, "1280x720");
+  assert.doesNotMatch(requests.at(-1)!.prompt, /MIRA_LOOK|PAT_LOOK/u);
+  const tall = await generate(conversation.id, { kind: "picture", shape: "tall", prompt: "A tall tower" });
+  assert.equal(tall.statusCode, 200, tall.body);
+  assert.equal(requests.at(-1)!.size, "896x1280");
+
+  // A character from outside the chat is refused before anything is generated.
+  const before = requests.length;
+  const outsider = await generate(conversation.id, { kind: "picture", prompt: "Hi", characterIds: [stranger.id] });
+  assert.equal(outsider.statusCode, 400, outsider.body);
+  assert.equal(requests.length, before);
+} finally {
+  await app.close();
+  await closeDB();
+  await new Promise<void>((resolve) => provider.close(() => resolve()));
+  rmSync(directory, { recursive: true, force: true });
+}
+
+console.info("Composer picture generation regression passed");
