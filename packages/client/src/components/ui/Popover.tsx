@@ -309,7 +309,7 @@ export function MenuItems({
           }}
           className={cn(
             "flex w-full items-center gap-2 text-left transition-colors outline-none focus-visible:bg-[var(--accent)]",
-            sheet ? "min-h-12 rounded-lg px-3 text-sm" : "px-3 py-1.5 text-xs",
+            sheet ? "min-h-13 rounded-lg px-3 text-sm" : "px-3 py-1.5 text-xs",
             item.disabled
               ? "cursor-not-allowed text-[var(--muted-foreground)] opacity-50"
               : item.destructive

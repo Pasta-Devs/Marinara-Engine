@@ -27,13 +27,34 @@ Roleplay is off by default because roleplay messages are often long and need lin
 
 ## Attach images and files
 
-1. Tap the paperclip in the input bar.
-2. Pick a file. It shows as a small chip above the input.
+1. Tap the paperclip in the input bar. Its menu opens: above the paperclip on a computer, as a sheet from the bottom of the screen on a phone.
+2. Choose **Attach files or photos** and pick a file. It shows as a small chip above the input.
 3. Send as usual.
+
+You can also paste a picture or a file into the message box, or drop one on it, without opening the menu.
 
 Marinara accepts images, PDF files, and plain text files (`.txt`, `.md`, `.markdown`, `.json`, `.jsonl`, `.csv`, `.log`, `.xml`, `.yaml`, `.yml`). Each file must be 20 MB or smaller. Marinara rejects a larger file or an unsupported type with a note.
 
 A model can see an image only if it supports vision. For a text-only model, turn on **Image captioning** in **Chat Settings → Advanced Parameters**. It is off by default. Marinara then describes each image in text, with a model you pick, and sends that description in place of the image.
+
+## The paperclip menu
+
+Besides **Attach files or photos**, the paperclip menu offers the most-used [slash commands](slash-commands.md) as rows, so you don't have to remember them.
+
+| Section | Conversation | Roleplay |
+| --- | --- | --- |
+| **Attach** | **Attach files or photos** | **Attach files or photos** |
+| **Fun** | **Selfie**, **Video message**, **Games**, **Roll dice** | **Illustrate**, **Video clip**, **Roll dice**, **Random event** |
+| **Reference** | **Link with @** | none |
+| **Chat** | **Status**, **Remind me**, **Help** | **Guide the reply**, **Help** |
+
+- **Games**, **Roll dice**, **Illustrate**, **Random event** and **Help** run at once, as if you had typed `/games`, `/roll`, `/illustrate`, `/random` or `/help`. Whatever you typed stays in the box. **Roll dice** rolls `1d20`; for other dice, type `/roll 2d6`.
+- **Selfie**, **Video message**, **Video clip**, **Status**, **Remind me** and **Guide the reply** need details, such as who is in the selfie or when to remind you. They put their command in front of what you typed, for example `/remind call mom`, and leave the cursor after it so you can add the rest.
+- **Link with @** types `@` and opens the list of characters in the chat, as typing `@` does.
+
+A row shows only when the chat can use its command: **Selfie**, **Video message**, **Illustrate** and **Video clip** need the Illustrator agent.
+
+Use the arrow keys to move through the menu and <kbd>Enter</kbd> to choose. <kbd>Escape</kbd> closes it. On a phone, pull the sheet down or tap outside it to close it.
 
 ## Show a gallery image inside a message
 

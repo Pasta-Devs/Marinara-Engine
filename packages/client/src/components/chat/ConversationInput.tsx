@@ -50,7 +50,8 @@ import { isGenerationSendBlocked, isIosWebKitBrowser } from "../../lib/generatio
 import { requestChatScrollToBottom } from "../../lib/chat-scroll-events";
 import { searchStandardEmojiShortcodes, type StandardEmojiShortcode } from "../../lib/emoji-shortcodes";
 import { QuickConnectionSwitcher } from "./QuickConnectionSwitcher";
-import { ComposerAttachButton } from "./composer/ComposerAttachButton";
+import { ComposerMenu } from "./composer/ComposerMenu";
+import { buildComposerMenuSections, leadingSlashCommandLength } from "./composer/composer-menu-commands";
 import { resizeChatInputTextarea } from "./composer/composer-textarea";
 import {
   createUserMessageWithRollback,
@@ -495,6 +496,9 @@ export function ConversationInput({
 
   const syncInputState = useCallback(
     (value: string) => {
+      // Any change to the box (typing, sending, an insert) dismisses a command's feedback. A menu row runs its command
+      // without touching the box, so its feedback shows beside your draft.
+      setFeedback((current) => (current === null ? current : null));
       const nextHasInput = value.trim().length > 0;
       setHasInput((current) => (current === nextHasInput ? current : nextHasInput));
       pendingCurrentInputRef.current = value;
@@ -534,6 +538,11 @@ export function ConversationInput({
       el.selectionStart = el.selectionEnd = cursor;
       resizeChatInputTextarea(el);
       syncInputState(nextValue);
+      // A save the last keystroke queued would land after this one and put the old text back.
+      if (draftTimerRef.current) {
+        clearTimeout(draftTimerRef.current);
+        draftTimerRef.current = null;
+      }
       setInputDraft(activeChatId, nextValue);
       el.focus();
     },
@@ -1030,7 +1039,7 @@ export function ConversationInput({
   ]);
 
   const runQuickSlashCommand = useCallback(
-    async (commandLine: string, fallbackError: string) => {
+    async (commandLine: string, fallbackError: string, options?: { keepDraft?: boolean }) => {
       if (!activeChatId) return;
       const submittingChatId = activeChatId;
       const matched = matchSlashCommand(commandLine, {
@@ -1073,6 +1082,16 @@ export function ConversationInput({
         availableCapabilityIds,
         conversationGames: conversationGameSlashContributions,
       };
+      // A menu row runs a command of its own: what you typed stays in the box.
+      if (options?.keepDraft) {
+        try {
+          const result = await matched.command.execute(matched.args, slashCtx);
+          if (result.feedback) setFeedback(result.feedback);
+        } catch (error) {
+          toast.error(error instanceof Error ? error.message : fallbackError);
+        }
+        return;
+      }
 
       const submittedInput: SubmittedConversationInput = {
         chatId: submittingChatId,
@@ -1134,6 +1153,99 @@ export function ConversationInput({
       restoreSubmittedInput,
       syncInputState,
       localizeUi,
+    ],
+  );
+
+  // A menu row that needs details puts `/command ` in front of the draft (replacing a command already there) and
+  // leaves the caret after it, so what you typed becomes its details.
+  const prefillSlashCommand = useCallback(
+    (command: string) => {
+      const el = textareaRef.current;
+      if (!el) return;
+      el.setSelectionRange(
+        0,
+        leadingSlashCommandLength(el.value, (token) =>
+          getSlashCompletions(token, {
+            mode: "conversation",
+            availableCapabilityIds,
+            conversationGames: conversationGameSlashContributions,
+          }).some((command) => !isConversationHiddenSlashCommand(command)),
+        ),
+      );
+      insertTextAtCursor(`/${command} `);
+      // A mention or emoji list opened for the text this replaced would otherwise take the next Enter or Tab.
+      setMentionQuery(null);
+      setMentionCompletions([]);
+      setEmojiCompletions([]);
+      // `/status ` lists the statuses, as it does when you type it.
+      setCompletions(
+        buildConversationSlashCompletions(
+          el.value,
+          activeChatCharacters,
+          availableCapabilityIds,
+          conversationGameSlashContributions,
+          t,
+        ),
+      );
+      setSelectedCompletion(0);
+    },
+    [insertTextAtCursor, activeChatCharacters, availableCapabilityIds, conversationGameSlashContributions, t],
+  );
+
+  // Link with @: types `@` at the caret (after a space when it follows a word) and opens the character list, as
+  // typing it does.
+  const startMention = useCallback(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    const start = el.selectionStart ?? el.value.length;
+    insertTextAtCursor(/[\p{L}\p{N}_]/u.test(el.value[start - 1] ?? "") ? " @" : "@");
+    // A `/` or emoji list opened for the earlier text would otherwise take the Enter after you pick a name.
+    setCompletions([]);
+    setEmojiCompletions([]);
+    setMentionQuery("");
+    setMentionCompletions(activeCharacterNames);
+    setSelectedMention(0);
+    setMentionStartPos(el.selectionStart - 1);
+  }, [activeCharacterNames, insertTextAtCursor]);
+
+  const composerMenuSections = useMemo(
+    () =>
+      buildComposerMenuSections({
+        mode: "conversation",
+        busy: isSendBlocked,
+        canRun: (command) => {
+          const matched = matchSlashCommand(`/${command}`, {
+            mode: "conversation",
+            availableCapabilityIds,
+            conversationGames: conversationGameSlashContributions,
+          });
+          return matched !== null && !isConversationHiddenSlashCommand(matched.command);
+        },
+        t,
+        run: (commandLine) =>
+          void runQuickSlashCommand(commandLine, t("chat.input.menu.commandFailed"), { keepDraft: true }),
+        prefill: prefillSlashCommand,
+        reference:
+          activeCharacterNames.length > 0
+            ? [
+                {
+                  label: t("chat.input.menu.commands.mention.label"),
+                  hint: t("chat.input.menu.commands.mention.hint"),
+                  icon: <AtSign size="1rem" aria-hidden="true" />,
+                  onSelect: startMention,
+                },
+              ]
+            : undefined,
+      }),
+    [
+      activeCharacterNames.length,
+      availableCapabilityIds,
+      conversationGameSlashContributions,
+      isSendBlocked,
+      prefillSlashCommand,
+      runQuickSlashCommand,
+      startMention,
+      t,
     ],
   );
 
@@ -1530,10 +1642,6 @@ export function ConversationInput({
       t,
     ],
   );
-
-  useEffect(() => {
-    if (hasInput && feedback) setFeedback(null);
-  }, [hasInput, feedback]);
 
   const handleEmojiSelect = useCallback(
     (emoji: string) => {
@@ -1997,7 +2105,7 @@ export function ConversationInput({
         })}
       >
         {/* Attach button */}
-        <ComposerAttachButton
+        <ComposerMenu
           fileInputRef={fileInputRef}
           hasAttachments={attachments.length > 0}
           onFileChange={(e) => {
@@ -2005,6 +2113,7 @@ export function ConversationInput({
             e.target.value = "";
           }}
           className="shrink-0"
+          sections={composerMenuSections}
         />
 
         {/* Quick Switchers — desktop: inline, mobile: chevron */}

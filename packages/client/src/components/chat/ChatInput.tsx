@@ -72,7 +72,8 @@ import { requestChatScrollToBottom } from "../../lib/chat-scroll-events";
 import { EmojiPicker } from "../ui/EmojiPicker";
 import { SpeechToTextButton } from "../ui/SpeechToTextButton";
 import { QuickConnectionSwitcher } from "./QuickConnectionSwitcher";
-import { ComposerAttachButton } from "./composer/ComposerAttachButton";
+import { ComposerMenu } from "./composer/ComposerMenu";
+import { buildComposerMenuSections, leadingSlashCommandLength } from "./composer/composer-menu-commands";
 import { resizeChatInputTextarea } from "./composer/composer-textarea";
 import { createUserMessageWithRollback, toPersistedAttachments } from "./composer/composer-send";
 import { ComposerAttachmentChips } from "./composer/ComposerAttachmentChips";
@@ -332,6 +333,9 @@ export const ChatInput = memo(function ChatInput({
 
   const syncInputState = useCallback(
     (value: string) => {
+      // Any change to the box (typing, sending, an insert) dismisses a command's feedback. A menu row runs its command
+      // without touching the box, so its feedback shows beside your draft.
+      setFeedback((current) => (current === null ? current : null));
       const nextHasInput = /\S/u.test(value);
       updateCurrentInputSnapshot(value);
       if (hasInputRef.current === nextHasInput) return;
@@ -382,6 +386,11 @@ export const ChatInput = memo(function ChatInput({
       el.selectionStart = el.selectionEnd = cursor;
       resizeChatInputTextarea(el);
       syncInputState(nextValue);
+      // A save the last keystroke queued would land after this one and put the old text back.
+      if (draftTimerRef.current) {
+        clearTimeout(draftTimerRef.current);
+        draftTimerRef.current = null;
+      }
       setInputDraft(activeChatId, nextValue);
       el.focus();
     },
@@ -1049,12 +1058,22 @@ export const ChatInput = memo(function ChatInput({
   ]);
 
   const runQuickSlashCommand = useCallback(
-    async (commandLine: string, fallbackError: string) => {
+    async (commandLine: string, fallbackError: string, options?: { keepDraft?: boolean }) => {
       if (!activeChatId) return;
       const submittingChatId = activeChatId;
       const match = matchSlashCommand(commandLine, { mode, availableCapabilityIds });
       const ctx = buildContext();
       if (!match || !ctx) return;
+      // A menu row runs a command of its own: what you typed stays in the box.
+      if (options?.keepDraft) {
+        try {
+          const result = await match.command.execute(match.args, ctx);
+          if (result.feedback) setFeedback(result.feedback);
+        } catch (error) {
+          toast.error(error instanceof Error ? error.message : fallbackError);
+        }
+        return;
+      }
 
       const previousDraft = textareaRef.current?.value ?? "";
       slashSubmittedTextRef.current = previousDraft;
@@ -1103,6 +1122,42 @@ export const ChatInput = memo(function ChatInput({
       }
     },
     [activeChatId, availableCapabilityIds, buildContext, completions, mode, setInputDraft, syncInputState],
+  );
+
+  // A menu row that needs details puts `/command ` in front of the draft (replacing a command already there) and
+  // leaves the caret after it, so what you typed becomes its details.
+  const prefillSlashCommand = useCallback(
+    (command: string) => {
+      const el = textareaRef.current;
+      if (!el) return;
+      el.setSelectionRange(
+        0,
+        leadingSlashCommandLength(
+          el.value,
+          (token) => getSlashCompletions(token, { mode, availableCapabilityIds }).length > 0,
+        ),
+      );
+      insertTextAtCursor(`/${command} `);
+      // The `/` list now matches the new box, as typing it would: an empty draft shows the command's usage, details
+      // after it close the list. A list left from the replaced text would otherwise take the next Enter or Tab.
+      const trimmed = el.value.trim();
+      setCompletions(trimmed.includes(" ") ? [] : getSlashCompletions(trimmed, { mode, availableCapabilityIds }));
+      setSelectedCompletion(0);
+    },
+    [availableCapabilityIds, insertTextAtCursor, mode],
+  );
+
+  const composerMenuSections = useMemo(
+    () =>
+      buildComposerMenuSections({
+        mode,
+        canRun: (command) => matchSlashCommand(`/${command}`, { mode, availableCapabilityIds }) !== null,
+        t,
+        run: (commandLine) =>
+          void runQuickSlashCommand(commandLine, t("chat.input.menu.commandFailed"), { keepDraft: true }),
+        prefill: prefillSlashCommand,
+      }),
+    [availableCapabilityIds, mode, prefillSlashCommand, runQuickSlashCommand, t],
   );
 
   const handleImpersonateQuickButton = useCallback(
@@ -1581,11 +1636,6 @@ export const ChatInput = memo(function ChatInput({
     }
   };
 
-  // Dismiss feedback on new input
-  useEffect(() => {
-    if (hasInput && feedback) setFeedback(null);
-  }, [hasInput, feedback]);
-
   const handleEmojiSelect = useCallback(
     (emoji: string) => {
       if (!textareaRef.current) return;
@@ -1909,12 +1959,13 @@ export const ChatInput = memo(function ChatInput({
         })}
       >
         {/* Attachment button */}
-        <ComposerAttachButton
+        <ComposerMenu
           fileInputRef={fileInputRef}
           hasAttachments={attachments.length > 0}
           onFileChange={handleFileUpload}
           disabled={!activeChatId || isInputBusy}
           className="disabled:cursor-not-allowed disabled:text-foreground/25 disabled:opacity-50"
+          sections={composerMenuSections}
         />
 
         {/* Quick Switchers — desktop: inline, mobile: chevron */}
