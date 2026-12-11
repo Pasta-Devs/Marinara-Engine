@@ -8,6 +8,7 @@ import { createGalleryStorage } from "../storage/gallery.storage.js";
 import { createGameStoryboardsStorage } from "../storage/game-storyboards.storage.js";
 import { prepareChatGalleryImageDeletion } from "./chat-gallery-cascade-deletion.js";
 import { newId } from "../../utils/id-generator.js";
+import { isSentSelfieAttachment } from "../generation/prompt-attachments.js";
 
 const queues = new Map<string, Promise<unknown>>();
 
@@ -31,7 +32,11 @@ export function chatImageVariantUrl(image: Pick<ImageRow, "chatId" | "filePath">
 async function replaceReferences(tx: DB, chatId: string, ids: string[], selected: ImageRow | null) {
   const oldIds = new Set(ids);
   const patch = selected
-    ? { galleryId: selected.id, url: chatImageVariantUrl(selected), prompt: selected.prompt }
+    ? {
+        galleryId: selected.id,
+        url: chatImageVariantUrl(selected),
+        prompt: selected.prompt,
+      }
     : null;
   const swap = (raw: unknown) => {
     let parsed: unknown;
@@ -52,7 +57,13 @@ async function replaceReferences(tx: DB, chatId: string, ids: string[], selected
       )
         return [attachment];
       changed = true;
-      return patch ? [{ ...attachment, ...patch }] : [];
+      if (!patch) return [];
+      const next: Record<string, unknown> = { ...attachment, ...patch };
+      // A vision caption described the picture shown before; the next reply captions the new one again.
+      for (const key of Object.keys(next)) if (key.startsWith("imageCaption")) delete next[key];
+      // A selfie's history note reads its caption from the attachment, so it follows the shown version.
+      if (isSentSelfieAttachment(next)) next.selfieCaption = selected?.description ?? undefined;
+      return [next];
     });
     return changed ? JSON.stringify({ ...extra, attachments }) : null;
   };

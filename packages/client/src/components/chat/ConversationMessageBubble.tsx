@@ -75,6 +75,9 @@ export function ConversationMessageBubble({ ctx }: { ctx: MessageRenderContext }
     bubbleCornerClass,
     shouldHideUserAvatar,
   } = ctx;
+  // A message that is only media (a selfie or video sent without text) shows the media without an empty bubble.
+  const mediaOnly =
+    !isStreaming && !renderedContent.trim() && !extra.diceRollResult && (extra.attachments?.length ?? 0) > 0;
 
   return (
     <>
@@ -193,10 +196,12 @@ export function ConversationMessageBubble({ ctx }: { ctx: MessageRenderContext }
           )}
         </div>
 
-        {/* Body column — header + bubble + attachments (no swipes) */}
+        {/* Body column — header + bubble + attachments (no swipes). Both sides share the grouped reply's cap
+            (ConversationMessageGrouped); the `!` beats globals.css's unlayered `.mari-message-body { max-width: 100% }`,
+            which wins over any plain Tailwind utility. */}
         <div
           className={cn(
-            "mari-message-body min-w-0 flex max-w-[72%] flex-initial flex-col",
+            "mari-message-body min-w-0 flex max-w-[min(32rem,calc(100%-2.5rem))]! flex-initial flex-col",
             isUser ? "items-end" : "items-start",
           )}
         >
@@ -300,7 +305,7 @@ export function ConversationMessageBubble({ ctx }: { ctx: MessageRenderContext }
                 ));
               })}
             </div>
-          ) : (
+          ) : mediaOnly ? null : (
             <div
               data-mari-part="bubble"
               className={cn(

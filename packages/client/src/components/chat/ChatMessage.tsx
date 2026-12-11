@@ -18,7 +18,8 @@ import {
   copyToClipboard,
   getAvatarCropStyle,
   getMergedAvatarBorderStyle,
-  isLegacyAvatarCrop,
+  roleplayAvatarCropStyle,
+  type RoleplayAvatarFrame,
 } from "../../lib/utils";
 import { isApplePlatform } from "../../lib/command-center";
 import { queueAnnouncement } from "../../lib/reply-announcer";
@@ -59,6 +60,7 @@ import {
 } from "../../lib/card-asset-links";
 import { useCharacterSummaries, useChatGalleryFilenameIndex } from "../../hooks/use-characters";
 import { useReducedAmbientEffects } from "../../hooks/use-reduced-ambient-effects";
+import { useMatchMedia } from "../../hooks/use-match-media";
 import { PendingTypingDots } from "./PendingTypingDots";
 import { ChatImagePreview } from "./ChatImagePreview";
 import {
@@ -2255,6 +2257,8 @@ export const ChatMessage = memo(function ChatMessage({
     () => ({ "--roleplay-avatar-scale": roleplayAvatarScale }) as React.CSSProperties,
     [roleplayAvatarScale],
   );
+  // The Glued Side Panel's rail is narrower on phones, which changes the shape a crop is fitted to.
+  const phoneAvatarPanel = useMatchMedia("(max-width: 767px)");
 
   // Keep the top of the slider near the Chat Settings popover surface:
   // solid enough to read, but still faintly translucent through the panel token.
@@ -4027,41 +4031,22 @@ export const ChatMessage = memo(function ChatMessage({
   const compactAvatarFrameClass = useCompactRectangleAvatar
     ? "h-[calc(3.5rem*var(--roleplay-avatar-scale))] w-[calc(2.75rem*var(--roleplay-avatar-scale))] rounded-xl"
     : "h-[calc(2.5rem*var(--roleplay-avatar-scale))] w-[calc(2.5rem*var(--roleplay-avatar-scale))] rounded-full";
-  // RP rectangle avatars (compact "rectangles" style and the larger glued
-  // panel) can't apply the new source-rectangle crop format directly — that
-  // format renders the <img> with position: absolute and non-aspect-preserving
-  // width/height, which stretches when forced into a rectangle whose aspect
-  // ratio differs from the (square) crop. Bypass the crop entirely for new
-  // format so the <img>'s className (object-cover [object-top]) governs.
-  // A previous attempt mapped the crop center to `object-position`, but on a
-  // short message the glued panel becomes a wide rectangle — `object-cover`
-  // against a tall source then crops the top off and 50%/50% (or any centered
-  // focal point on a top-of-source face) lands on chin/chest instead of face.
-  // Legacy {zoom, offsetX, offsetY} crops compose fine with object-cover
-  // (they're a CSS transform) so they pass through unchanged.
-  const rectangleSafeCropStyle = (
-    crop: AvatarCrop | null | undefined,
-    fallback: React.CSSProperties,
-  ): React.CSSProperties => {
-    if (!crop) return fallback;
-    if (isLegacyAvatarCrop(crop)) return fallback;
-    return {};
-  };
-  const compactAvatarCrop: AvatarCrop | null = isUser
-    ? (personaAvatarCrop ?? null)
-    : expressionAvatarUrl
-      ? null
+  // roleplayAvatarCropStyle fits a crop to the frame's shape; its frame sizes match the classes here.
+  const compactAvatarFrame: RoleplayAvatarFrame = useCompactRectangleAvatar ? "rectangle" : "circle";
+  const panelAvatarFrame: RoleplayAvatarFrame = phoneAvatarPanel ? "phonePanel" : "panel";
+  const compactAvatarCrop: AvatarCrop | null = expressionAvatarUrl
+    ? null
+    : isUser
+      ? (personaAvatarCrop ?? null)
       : (resolvedCharacterInfo?.avatarCrop ?? null);
   const compactAvatarCropStyle: React.CSSProperties = useCompactRectangleAvatar
-    ? rectangleSafeCropStyle(compactAvatarCrop, avatarCropStyle)
+    ? roleplayAvatarCropStyle(compactAvatarCrop, "rectangle")
     : avatarCropStyle;
   const compactMergedAvatarCropStyle = (avatar: { crop?: AvatarCrop | null }): React.CSSProperties =>
-    useCompactRectangleAvatar || !cycleMergedNarratorAvatars
-      ? rectangleSafeCropStyle(avatar.crop, getAvatarCropStyle(avatar.crop))
-      : getAvatarCropStyle(avatar.crop);
-  const panelAvatarCropStyle: React.CSSProperties = rectangleSafeCropStyle(compactAvatarCrop, avatarCropStyle);
+    roleplayAvatarCropStyle(avatar.crop, compactAvatarFrame, !cycleMergedNarratorAvatars);
+  const panelAvatarCropStyle: React.CSSProperties = roleplayAvatarCropStyle(compactAvatarCrop, panelAvatarFrame);
   const panelMergedAvatarCropStyle = (avatar: { crop?: AvatarCrop | null }): React.CSSProperties =>
-    rectangleSafeCropStyle(avatar.crop, getAvatarCropStyle(avatar.crop));
+    roleplayAvatarCropStyle(avatar.crop, panelAvatarFrame, !cycleMergedNarratorAvatars);
   const compactAvatarSpacerClass = useCompactRectangleAvatar
     ? "w-[calc(2.75rem*var(--roleplay-avatar-scale))]"
     : "w-[calc(2.5rem*var(--roleplay-avatar-scale))]";

@@ -5,6 +5,7 @@ import {
   buildQuestJournalData,
   isTrackerRowsUpdate,
   normalizeTrackerFieldLocksForState,
+  resolvePersonaStatsFieldSettings,
   trackerFieldLocksAreEmpty,
   type AgentResult,
 } from "@marinara-engine/shared";
@@ -84,17 +85,35 @@ export async function applyPersonaStatsResult(result: AgentResult, deps: AgentRe
   if (!deps.trackers.canEditTrackers(result)) return;
   try {
     const data = result.data as Record<string, unknown>;
+    // A field switched off in the agent's settings is not saved from its reply (#10479).
+    const { fieldsOn, fieldsOff, customFields } = resolvePersonaStatsFieldSettings(
+      deps.trackers.characters.agentSettings(result),
+    );
     const hasStats =
-      deps.trackers.personaStats?.enabled === true && (Array.isArray(data.stats) || isTrackerRowsUpdate(data.stats));
-    const hasStatus = typeof data.status === "string";
+      !fieldsOff.includes("stats") &&
+      deps.trackers.personaStats?.enabled === true &&
+      (Array.isArray(data.stats) || isTrackerRowsUpdate(data.stats));
+    const hasPools =
+      fieldsOn.includes("pools") &&
+      !!deps.trackers.personaPools?.length &&
+      (Array.isArray(data.pools) || isTrackerRowsUpdate(data.pools));
+    const hasStatus = !fieldsOff.includes("status") && typeof data.status === "string";
     const snapshot = await loadSnapshot(deps);
     const lockState = lockStateOf(snapshot);
     const personaPatch = buildLockedPersonaTrackerPatch({
       stats: data.stats,
       configuredBars: deps.trackers.personaStats?.bars ?? [],
+      pools: data.pools,
+      configuredPools: deps.trackers.personaPools ?? [],
+      hasPools,
       status: hasStatus ? (data.status as string) : "",
       hasStats,
       hasStatus,
+      outfit: data.outfit,
+      hasOutfit: fieldsOn.includes("outfit"),
+      customFields: data.customFields,
+      hasCustomFields: fieldsOn.includes("customFields"),
+      configuredCustomFields: customFields,
       snapshot,
       lockState,
     });

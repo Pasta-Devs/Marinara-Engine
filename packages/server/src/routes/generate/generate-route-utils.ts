@@ -24,6 +24,8 @@ import {
   isTrackerFieldLocked,
   personaStatComparableName,
   personaStatTrackerLockKey,
+  personaPoolTrackerLockKey,
+  personaPoolTrackerLockPrefix,
   personaStatTrackerLockPrefix,
   type TrackerFieldLocks,
   type TrackerHiddenFields,
@@ -214,7 +216,7 @@ export function resolveTrackerGroupUpdate(
   value: unknown,
   previous: readonly unknown[],
   lockState: GameState | null | undefined,
-  group: InventoryTrackerGroup | "customTrackerFields" | "presentCharacters" | "personaStats",
+  group: InventoryTrackerGroup | "customTrackerFields" | "presentCharacters" | "personaStats" | "personaPools",
 ) {
   const locks = normalizeTrackerFieldLocksForState(lockState?.fieldLocks, lockState);
   return resolveTrackerRowsUpdate(
@@ -222,7 +224,7 @@ export function resolveTrackerGroupUpdate(
     previous,
     group === "presentCharacters" ? "characterId" : "name",
     (row, index) => {
-      if (group === "personaStats") return false;
+      if (group === "personaStats" || group === "personaPools") return false;
       if (group === "customTrackerFields" && row.locked === true) return false;
       const identity = {
         name: typeof row.name === "string" ? row.name : "",
@@ -236,7 +238,7 @@ export function resolveTrackerGroupUpdate(
             : roleplayInventoryTrackerRowLockPrefix(group, identity, index);
       return !Object.entries(locks).some(([key, locked]) => locked && key.startsWith(`${prefix}.`));
     },
-    group === "personaStats" ? personaStatComparableName : undefined,
+    group === "personaStats" || group === "personaPools" ? personaStatComparableName : undefined,
   );
 }
 
@@ -416,9 +418,9 @@ export function buildLockedInventoryTrackerPatch({
   };
 }
 
-function parseSnapshotPersonaStats(snapshot: { personaStats?: unknown } | null | undefined): CharacterStat[] {
-  const raw = snapshot?.personaStats;
-  if (!raw) return [];
+type PersonaTrackerKey = "personaStats" | "personaPools";
+
+function parseSnapshotPersonaRows(raw: unknown): CharacterStat[] {
   try {
     const parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
     return Array.isArray(parsed) ? (parsed as CharacterStat[]) : [];
@@ -427,27 +429,18 @@ function parseSnapshotPersonaStats(snapshot: { personaStats?: unknown } | null |
   }
 }
 
-export function buildLockedPersonaTrackerPatch({
-  stats,
-  configuredBars,
-  status,
-  hasStats,
-  hasStatus,
-  snapshot,
-  lockState,
-}: {
-  stats: unknown;
-  configuredBars: readonly CharacterStat[];
-  status: string;
-  hasStats?: boolean;
-  hasStatus?: boolean;
-  snapshot: { personaStats?: unknown; playerStats?: unknown } | null | undefined;
-  lockState: GameState | null | undefined;
-}) {
-  const existingPersonaStats = parseSnapshotPersonaStats(snapshot);
+/** Model rows can change known totals only; bars and RPG pools keep separate definitions. */
+function buildPersonaTotalsUpdate(
+  input: unknown,
+  saved: unknown,
+  configured: readonly CharacterStat[],
+  enabled: boolean | undefined,
+  key: PersonaTrackerKey,
+  lockState: GameState | null | undefined,
+): unknown[] | undefined {
   // Definitions belong to the card/snapshot. Ignore model additions, removals and definition edits.
-  const baseline = resolvePersonaStatBars(snapshot?.personaStats, configuredBars);
-  const rows = Array.isArray(stats) ? stats : isTrackerRowsUpdate(stats) ? (stats.updates ?? []) : [];
+  const baseline = resolvePersonaStatBars(saved, configured);
+  const rows = Array.isArray(input) ? input : isTrackerRowsUpdate(input) ? (input.updates ?? []) : [];
   const seen = new Set<string>();
   const changes: Array<{ name: string; value: number }> = [];
   for (const row of rows) {
@@ -467,36 +460,126 @@ export function buildLockedPersonaTrackerPatch({
       changes.push({ name: bar.name, value: Math.max(0, Math.min(value, bar.max)) });
     }
   }
+  if (!(enabled ?? rows.length > 0) || changes.length === 0) return undefined;
+  return resolveTrackerGroupUpdate({ updates: changes }, baseline, lockState, key);
+}
+
+/** Persona custom rows belong to the chat; replies can only change existing values. */
+function buildPersonaCustomFieldsUpdate(
+  input: unknown,
+  saved: PlayerStats["personaCustomFields"],
+  configuredNames: readonly string[],
+) {
+  const rows = saved ?? (configuredNames.length > 0 ? configuredNames.map((name) => ({ name, value: "" })) : undefined);
+  if (!Array.isArray(rows)) return undefined;
+  const updates = new Map<string, string>();
+  const seen = new Set<string>();
+  // An envelope is told apart by its array members, so a field named "updates" or "removed" still updates.
+  const entries = !isPlainRecord(input)
+    ? []
+    : Array.isArray(input.updates) || Array.isArray(input.removed)
+      ? Array.isArray(input.updates)
+        ? input.updates
+        : []
+      : Object.entries(input).map(([name, value]) => ({ name, value }));
+  const names = new Set(rows.map((row) => normalizeTextForMatch(row.name)));
+  for (const entry of entries) {
+    if (!isNamedTrackerRow(entry)) continue;
+    const name = normalizeTextForMatch(entry.name);
+    if (!names.has(name) || seen.has(name)) continue;
+    seen.add(name);
+    if (typeof entry.value !== "string" && typeof entry.value !== "number" && typeof entry.value !== "boolean")
+      continue;
+    updates.set(name, String(entry.value));
+  }
+  return rows.map((row) => {
+    const value = updates.get(normalizeTextForMatch(row.name));
+    return value === undefined ? row : { ...row, value };
+  });
+}
+
+export function buildLockedPersonaTrackerPatch({
+  stats,
+  configuredBars,
+  pools,
+  configuredPools = [],
+  hasPools = false,
+  status,
+  hasStats,
+  hasStatus,
+  outfit,
+  hasOutfit = false,
+  customFields,
+  hasCustomFields = false,
+  configuredCustomFields = [],
+  snapshot,
+  lockState,
+}: {
+  stats: unknown;
+  configuredBars: readonly CharacterStat[];
+  pools?: unknown;
+  configuredPools?: readonly CharacterStat[];
+  hasPools?: boolean;
+  status: string;
+  hasStats?: boolean;
+  hasStatus?: boolean;
+  outfit?: unknown;
+  hasOutfit?: boolean;
+  customFields?: unknown;
+  hasCustomFields?: boolean;
+  configuredCustomFields?: readonly string[];
+  snapshot: { personaStats?: unknown; personaPools?: unknown; playerStats?: unknown } | null | undefined;
+  lockState: GameState | null | undefined;
+}) {
   const rawPatch: Record<string, unknown> = {};
-  if ((hasStats ?? rows.length > 0) && changes.length > 0) {
-    rawPatch.personaStats = resolveTrackerGroupUpdate({ updates: changes }, baseline, lockState, "personaStats");
+  for (const [key, input, configured, enabled] of [
+    ["personaStats", stats, configuredBars, hasStats],
+    ["personaPools", pools, configuredPools, hasPools],
+  ] as const) {
+    const value = buildPersonaTotalsUpdate(input, snapshot?.[key], configured, enabled, key, lockState);
+    if (value) rawPatch[key] = value;
   }
 
   const rawPlayerStatsPatch: Record<string, unknown> = {};
+  const existingPlayerStats = parseSnapshotPlayerStats(snapshot);
   if (hasStatus ?? !!status) rawPlayerStatsPatch.status = status;
+  if (hasOutfit && typeof outfit === "string") rawPlayerStatsPatch.personaOutfit = outfit.trim();
+  if (hasCustomFields) {
+    const rows = buildPersonaCustomFieldsUpdate(
+      customFields,
+      existingPlayerStats.personaCustomFields,
+      configuredCustomFields,
+    );
+    if (rows) rawPlayerStatsPatch.personaCustomFields = rows;
+  }
   if (Object.keys(rawPlayerStatsPatch).length > 0) rawPatch.playerStats = rawPlayerStatsPatch;
 
   const patch = applyTrackerFieldLocksToGameStatePatch(rawPatch, lockState);
   const updates: Record<string, string> = {};
-  const existingPlayerStats = parseSnapshotPlayerStats(snapshot);
 
-  const lockedPersonaStats = extractPatchArray<CharacterStat>(patch, "personaStats", []);
-  const personaStatsChanged =
-    Array.isArray(patch.personaStats) && !isDeepStrictEqual(lockedPersonaStats, existingPersonaStats);
-  if (personaStatsChanged) updates.personaStats = JSON.stringify(lockedPersonaStats);
+  let totalsChanged = false;
+  for (const key of ["personaStats", "personaPools"] as const) {
+    const rows = extractPatchArray<CharacterStat>(patch, key, []);
+    if (Array.isArray(patch[key]) && !isDeepStrictEqual(rows, parseSnapshotPersonaRows(snapshot?.[key]))) {
+      updates[key] = JSON.stringify(rows);
+      totalsChanged = true;
+    } else {
+      delete patch[key];
+    }
+  }
 
   const lockedPlayerStatsPatch = extractPlayerStatsPatch(patch);
-  const playerStats = { ...existingPlayerStats };
-  let hasPlayerStatsPatch = false;
-  if (Object.prototype.hasOwnProperty.call(lockedPlayerStatsPatch, "status")) {
-    playerStats.status = typeof lockedPlayerStatsPatch.status === "string" ? lockedPlayerStatsPatch.status : "";
-    hasPlayerStatsPatch = true;
+  for (const key of Object.keys(lockedPlayerStatsPatch)) {
+    if (isDeepStrictEqual(lockedPlayerStatsPatch[key], existingPlayerStats[key as keyof PlayerStats])) {
+      delete lockedPlayerStatsPatch[key];
+    }
   }
-  const playerStatsChanged = hasPlayerStatsPatch && !isDeepStrictEqual(playerStats, existingPlayerStats);
-  if (playerStatsChanged) updates.playerStats = JSON.stringify(playerStats);
+  const playerStatsChanged = Object.keys(lockedPlayerStatsPatch).length > 0;
+  if (playerStatsChanged) updates.playerStats = JSON.stringify({ ...existingPlayerStats, ...lockedPlayerStatsPatch });
+  else delete patch.playerStats;
 
   return {
-    changed: personaStatsChanged || playerStatsChanged,
+    changed: totalsChanged || playerStatsChanged,
     patch,
     updates,
   };
@@ -1931,11 +2014,11 @@ export function wrapFields(
   return parts;
 }
 
-function trackerCharacterIdKey(character: Record<string, unknown>) {
+export function trackerCharacterIdKey(character: Record<string, unknown>) {
   return typeof character.characterId === "string" ? character.characterId.trim().toLowerCase() : "";
 }
 
-function trackerCharacterNameKey(character: Record<string, unknown>) {
+export function trackerCharacterNameKey(character: Record<string, unknown>) {
   return normalizeTextForMatch(character.name);
 }
 
@@ -2713,7 +2796,7 @@ function findMatchedTrackerCharacter(
   return name && nameCounts.get(name) === 1 ? (byName.get(name) ?? null) : null;
 }
 
-function buildTrackerCharacterLookup(characters: Array<Record<string, unknown>>) {
+export function buildTrackerCharacterLookup(characters: Array<Record<string, unknown>>) {
   const byKey = new Map<string, Record<string, unknown>>();
   const byName = new Map<string, Record<string, unknown>>();
   const nameCounts = new Map<string, number>();
@@ -2876,6 +2959,7 @@ export function parseGameStateRow(row: Record<string, unknown>): GameState {
     recentEvents: parseJsonField<string[]>(row.recentEvents, []),
     playerStats: parseJsonField<PlayerStats | null>(row.playerStats, null),
     personaStats: parseJsonField<any[] | null>(row.personaStats, null),
+    personaPools: parseJsonField<CharacterStat[] | null>(row.personaPools, null),
     manualOverrides,
     fieldLocks,
     hiddenTrackerFields,
@@ -2895,20 +2979,30 @@ export function regeneratedSwipeTrackerBase(
   base: Record<string, unknown> | null,
   replaced: Record<string, unknown> | null,
   configuredPersonaBars: readonly CharacterStat[] | null = null,
+  configuredPersonaPools: readonly CharacterStat[] | null = null,
+  configuredPersonaCustomFields: readonly string[] | null = null,
 ): Record<string, unknown> | null {
   if (!replaced) return base;
   const start = parseGameStateRow(base ?? {});
   const replacedState = parseGameStateRow(replaced);
   const personaStats =
     start.personaStats ?? (configuredPersonaBars ? resolvePersonaStatBars(null, configuredPersonaBars) : null);
+  const personaPools =
+    start.personaPools ?? (configuredPersonaPools ? resolvePersonaStatBars(null, configuredPersonaPools) : null);
   const locks = normalizeTrackerFieldLocksForState(replacedState.fieldLocks, replacedState);
   // A list or status the start row lacks starts empty, so the replaced swipe's locked rows still come over.
-  const emptyLists = Object.fromEntries(
+  const emptyLists: Record<string, unknown[]> = Object.fromEntries(
     Object.entries(replacedState.playerStats ?? {}).flatMap(([key, value]) =>
       Array.isArray(value) ? [[key, []]] : [],
     ),
   );
+  // Persona custom fields the start row lacks begin from the configured names, as a chat does on its first reply,
+  // so the regenerated swipe never stores [] (a chat that removed every field) for a list it never had.
+  if (start.playerStats?.personaCustomFields == null && configuredPersonaCustomFields?.length) {
+    emptyLists.personaCustomFields = configuredPersonaCustomFields.map((name) => ({ name, value: "" }));
+  }
   const personaStatSources: Array<number | undefined> = [];
+  const personaPoolSources: Array<number | undefined> = [];
   const values = applyTrackerFieldLocksToGameStatePatch(
     {
       date: start.date ?? null,
@@ -2919,7 +3013,10 @@ export function regeneratedSwipeTrackerBase(
       worldCustomFields: start.worldCustomFields,
       presentCharacters: start.presentCharacters,
       personaStats: personaStats ?? (replacedState.personaStats ? [] : null),
-      playerStats: replacedState.playerStats ? { status: "", ...emptyLists, ...start.playerStats } : start.playerStats,
+      personaPools: personaPools ?? (replacedState.personaPools ? [] : null),
+      playerStats: replacedState.playerStats
+        ? { status: "", personaOutfit: "", ...emptyLists, ...start.playerStats }
+        : start.playerStats,
     },
     replacedState,
     locks,
@@ -2928,40 +3025,70 @@ export function regeneratedSwipeTrackerBase(
       onPersonaStatSource: (sourceIndex, resultIndex) => {
         personaStatSources[resultIndex] = sourceIndex;
       },
+      onPersonaPoolSource: (sourceIndex, resultIndex) => {
+        personaPoolSources[resultIndex] = sourceIndex;
+      },
     },
   );
   let fieldLocks = locks;
   let hiddenTrackerFields = replacedState.hiddenTrackerFields;
-  if (start.personaStats === null && configuredPersonaBars && Array.isArray(values.personaStats)) {
-    const previousBars = Array.isArray(replacedState.personaStats) ? replacedState.personaStats : [];
-    const keyRenames: Array<[string, string]> = [];
-    values.personaStats = values.personaStats.map((bar, index) => {
-      if (!isNamedTrackerRow(bar)) return bar;
-      const sourceIndex = personaStatSources[index] ?? -1;
-      const source = sourceIndex >= 0 ? previousBars[sourceIndex] : undefined;
-      if (source) {
-        const from = personaStatTrackerLockPrefix(source, sourceIndex);
-        const to = personaStatTrackerLockPrefix(bar, index);
-        if (from !== to) keyRenames.push([from, to]);
+  function finishPersonaTotals(
+    key: PersonaTrackerKey,
+    initial: CharacterStat[] | null,
+    configured: readonly CharacterStat[] | null,
+    sources: Array<number | undefined>,
+    lockKey: typeof personaStatTrackerLockKey,
+    lockPrefix: typeof personaStatTrackerLockPrefix,
+  ) {
+    if (start[key] == null && configured && Array.isArray(values[key])) {
+      const previous = replacedState[key];
+      const previousBars = Array.isArray(previous) ? previous : [];
+      const keyRenames: Array<[string, string]> = [];
+      values[key] = (values[key] as CharacterStat[]).map((bar, index) => {
+        if (!isNamedTrackerRow(bar)) return bar;
+        const sourceIndex = sources[index] ?? -1;
+        const source = sourceIndex >= 0 ? previousBars[sourceIndex] : undefined;
+        if (source) {
+          const from = lockPrefix(source, sourceIndex);
+          const to = lockPrefix(bar, index);
+          if (from !== to) keyRenames.push([from, to]);
+        }
+        if (!Number.isFinite(bar.value) || !Number.isFinite(bar.max) || bar.max < 0 || bar.value <= bar.max) return bar;
+        if (!source || !isTrackerFieldLocked(locks, lockKey(source, "value", sourceIndex))) {
+          return { ...bar, value: bar.max };
+        }
+        if (isTrackerFieldLocked(locks, lockKey(source, "max", sourceIndex))) return bar;
+        const previousMax = source.max;
+        // Preserve the locked total and its previous valid definition rather than importing a smaller card max.
+        return { ...bar, max: Math.max(bar.value, Number.isFinite(previousMax) ? previousMax! : bar.max) };
+      });
+      if (keyRenames.length > 0) {
+        fieldLocks = renameTrackerFieldLockPrefixes(fieldLocks, keyRenames);
+        if (hiddenTrackerFields) hiddenTrackerFields = renameTrackerFieldLockPrefixes(hiddenTrackerFields, keyRenames);
       }
-      if (!Number.isFinite(bar.value) || !Number.isFinite(bar.max) || bar.max < 0 || bar.value <= bar.max) return bar;
-      if (!source || !isTrackerFieldLocked(locks, personaStatTrackerLockKey(source, "value", sourceIndex))) {
-        return { ...bar, value: bar.max };
-      }
-      if (isTrackerFieldLocked(locks, personaStatTrackerLockKey(source, "max", sourceIndex))) return bar;
-      const previousMax = source.max;
-      // Preserve the locked total and its previous valid definition rather than importing a smaller card max.
-      return { ...bar, max: Math.max(bar.value, Number.isFinite(previousMax) ? previousMax! : bar.max) };
-    });
-    if (keyRenames.length > 0) {
-      fieldLocks = renameTrackerFieldLockPrefixes(locks, keyRenames);
-      if (hiddenTrackerFields) hiddenTrackerFields = renameTrackerFieldLockPrefixes(hiddenTrackerFields, keyRenames);
+    }
+    // The empty list used to carry locks is not a user's saved deletion.
+    if (initial === null && Array.isArray(values[key]) && (values[key] as CharacterStat[]).length === 0) {
+      values[key] = null;
     }
   }
-  // The empty list used to carry locks is not a user's saved deletion.
-  if (personaStats === null && Array.isArray(values.personaStats) && values.personaStats.length === 0) {
-    values.personaStats = null;
-  }
+  finishPersonaTotals(
+    "personaStats",
+    personaStats,
+    configuredPersonaBars,
+    personaStatSources,
+    personaStatTrackerLockKey,
+    personaStatTrackerLockPrefix,
+  );
+  finishPersonaTotals(
+    "personaPools",
+    personaPools,
+    configuredPersonaPools,
+    personaPoolSources,
+    personaPoolTrackerLockKey,
+    personaPoolTrackerLockPrefix,
+  );
+
   return {
     ...base,
     ...values,

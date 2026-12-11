@@ -18,12 +18,20 @@ import {
   normalizeTrackerHiddenFields,
   omitCharacterTrackerFields,
   resolveCharacterTrackerFieldSettings,
+  resolvePersonaStatsFieldSettings,
   type AgentContext,
   type AgentTrackerDataSection,
   type CharacterTrackerField,
+  isNamedTrackerRow,
+  type PersonaStatsFieldSettings,
   type PresentCharacter,
   type TrackerHiddenFields,
 } from "@marinara-engine/shared";
+import {
+  buildTrackerCharacterLookup,
+  trackerCharacterIdKey,
+  trackerCharacterNameKey,
+} from "../../routes/generate/generate-route-utils.js";
 import { isRecord } from "../../utils/large-json.js";
 
 /** The user-facing sections plus `legacyPlayer`, Game Mode's old player sheet, which only "All sections" sends. */
@@ -40,10 +48,13 @@ const GAME_STATE_TOP_LEVEL_SECTIONS: Record<string, GameStateContextSection> = {
   recentEvents: "world",
   presentCharacters: "characters",
   personaStats: "persona",
+  personaPools: "persona",
 };
 
 const PLAYER_STATS_SECTIONS: Record<string, GameStateContextSection> = {
   status: "persona",
+  personaOutfit: "persona",
+  personaCustomFields: "persona",
   activeQuests: "quests",
   customTrackerFields: "customFields",
   inventoryTrackerCurrencies: "inventory",
@@ -313,7 +324,13 @@ const SECTION_KEY_PATHS: Record<GameStateContextSection, readonly string[]> = {
   scene: ["date", "time", "location", "weather", "temperature"],
   world: ["worldCustomFields", "recentEvents"],
   characters: ["presentCharacters"],
-  persona: ["personaStats", "playerStats.status"],
+  persona: [
+    "personaStats",
+    "personaPools",
+    "playerStats.status",
+    "playerStats.personaOutfit",
+    "playerStats.personaCustomFields",
+  ],
   quests: ["playerStats.activeQuests"],
   customFields: ["playerStats.customTrackerFields"],
   inventory: [
@@ -344,6 +361,152 @@ export async function loadCharacterTrackerFieldsOff(agentsStore: {
   return resolveCharacterTrackerFieldSettings((await agentsStore.getByType("character-tracker"))?.settings).fieldsOff;
 }
 
+export async function loadPersonaStatsFieldSettings(agentsStore: {
+  getByType(type: string): Promise<{ settings?: unknown } | null>;
+}): Promise<PersonaStatsFieldSettings> {
+  return resolvePersonaStatsFieldSettings((await agentsStore.getByType("persona-stats"))?.settings);
+}
+
+/**
+ * Live persona pools replace the card's pool values only once the chat snapshot holds its own pool list (#10479).
+ * Before the first Persona Stats write the narrator keeps the card values, so it never loses HP/MP for a turn.
+ */
+export function snapshotHasPersonaPools(snapshot: unknown): boolean {
+  if (!isRecord(snapshot)) return false;
+  let pools = snapshot.personaPools;
+  if (typeof pools === "string") {
+    try {
+      pools = JSON.parse(pools);
+    } catch {
+      return false;
+    }
+  }
+  return Array.isArray(pools);
+}
+
+/** Live pool keys use the tracker's ID-first, unique-name fallback, including rows without stats. */
+export function liveTrackedCharacterPoolKeys(snapshot: unknown): Set<string> {
+  const keys = new Set<string>();
+  if (!isRecord(snapshot)) return keys;
+  let characters = snapshot.presentCharacters;
+  if (typeof characters === "string") {
+    try {
+      characters = JSON.parse(characters);
+    } catch {
+      return keys;
+    }
+  }
+  if (!Array.isArray(characters)) return keys;
+  const rows = characters.filter(isRecord);
+  const findCharacter = buildTrackerCharacterLookup(rows);
+  // An empty or nameless stats list sends the narrator nothing, so the card keeps its values.
+  const hasLiveStats = (row: Record<string, unknown> | null | undefined) =>
+    Array.isArray(row?.stats) && row.stats.some(isNamedTrackerRow);
+  // The lookup finds ID-less rows by a name-derived key before it checks that the name is unique, so count names here:
+  // the tracker matches a card by name only when one row carries it.
+  const nameCounts = new Map<string, number>();
+  for (const row of rows) {
+    const name = trackerCharacterNameKey(row);
+    if (name) nameCounts.set(name, (nameCounts.get(name) ?? 0) + 1);
+  }
+  for (const row of rows) {
+    const id = trackerCharacterIdKey(row);
+    // Remember exact IDs even without stats: a name fallback must not override an exact match.
+    if (id) {
+      keys.add(`known-id:${id}`);
+      if (hasLiveStats(findCharacter({ characterId: id }))) keys.add(`id:${id}`);
+    }
+    const name = trackerCharacterNameKey(row);
+    if (name && nameCounts.get(name) === 1 && hasLiveStats(findCharacter({ name }))) keys.add(`name:${name}`);
+  }
+  return keys;
+}
+
+export function characterHasLivePools(keys: ReadonlySet<string> | undefined, id: string, name: string): boolean {
+  if (!keys) return false;
+  const idKey = trackerCharacterIdKey({ characterId: id });
+  return keys.has(`known-id:${idKey}`)
+    ? keys.has(`id:${idKey}`)
+    : keys.has(`name:${trackerCharacterNameKey({ name })}`);
+}
+
+/**
+ * Which card pool values a prompt leaves out because a tracker sends them live (#10479, #10480): the persona's while
+ * Persona Stats is active with RPG pools on and the snapshot holds its own pool list, and each character's that the
+ * snapshot tracks while the Character Tracker is active with Stats on. Every prompt route asks here, so the narrator,
+ * Peek and the agents agree. The snapshot is read only when a gate passes.
+ */
+export async function resolveLivePromptPools(args: {
+  agentsEnabled: boolean;
+  activeAgentIds: Iterable<string>;
+  personaFieldSettings: PersonaStatsFieldSettings;
+  characterFieldsOff: readonly string[];
+  readSnapshot: () => Promise<unknown> | unknown;
+}): Promise<{ personaPoolsLive: boolean; liveCharacterPoolKeys: Set<string> }> {
+  const active = new Set(args.activeAgentIds);
+  const personaGate =
+    args.agentsEnabled && active.has("persona-stats") && args.personaFieldSettings.fieldsOn.includes("pools");
+  const characterGate =
+    args.agentsEnabled && active.has("character-tracker") && !args.characterFieldsOff.includes("stats");
+  if (!personaGate && !characterGate) return { personaPoolsLive: false, liveCharacterPoolKeys: new Set() };
+  const snapshot = await args.readSnapshot();
+  return {
+    personaPoolsLive: personaGate && snapshotHasPersonaPools(snapshot),
+    liveCharacterPoolKeys: characterGate ? liveTrackedCharacterPoolKeys(snapshot) : new Set(),
+  };
+}
+
+/** Copy only the state being sent, keeping switched-off values in storage. */
+export function omitPersonaStatsFields(
+  state: unknown,
+  settings: PersonaStatsFieldSettings,
+  seedCustomFields = false,
+): unknown {
+  if (!isRecord(state)) {
+    if (!seedCustomFields || !settings.fieldsOn.includes("customFields") || !settings.customFields.length) return state;
+    state = {};
+  }
+  const next = { ...(state as Record<string, unknown>) };
+  const playerStats = isRecord(next.playerStats) ? { ...next.playerStats } : {};
+  for (const [field, key] of [
+    ["stats", "personaStats"],
+    ["pools", "personaPools"],
+  ] as const) {
+    if (settings.fieldsOff.includes(field)) delete next[key];
+  }
+  for (const [field, key] of [
+    ["status", "status"],
+    ["outfit", "personaOutfit"],
+    ["customFields", "personaCustomFields"],
+  ] as const) {
+    if (settings.fieldsOff.includes(field)) delete playerStats[key];
+  }
+  if (
+    seedCustomFields &&
+    settings.fieldsOn.includes("customFields") &&
+    playerStats.personaCustomFields == null &&
+    settings.customFields.length
+  ) {
+    playerStats.personaCustomFields = settings.customFields.map((name) => ({ name, value: "" }));
+  }
+  if (Object.keys(playerStats).length) next.playerStats = playerStats;
+  else delete next.playerStats;
+  return next;
+}
+
+export function omitPersonaStatsFieldsFromAgentContext(
+  context: AgentContext,
+  settings: PersonaStatsFieldSettings,
+): void {
+  context.personaStatsFieldSettings = settings;
+  context.gameState = omitPersonaStatsFields(context.gameState, settings, true) as AgentContext["gameState"];
+  context.recentMessages = context.recentMessages.map((message) =>
+    message.gameState
+      ? { ...message, gameState: omitPersonaStatsFields(message.gameState, settings) as typeof message.gameState }
+      : message,
+  );
+}
+
 /**
  * Leaves switched-off Character Tracker fields out of a previous tracker output before it reaches a prompt (#10266).
  * Handles `presentCharacters`, root incremental `{ updates, removed }`, and structured `agent-context`/`agentContext`
@@ -372,6 +535,35 @@ export function omitCharacterTrackerFieldsFromPreviousOutput(
       next ??= { ...record };
       next[key] = filtered;
     }
+  }
+  return next ?? record;
+}
+
+/**
+ * Leaves switched-off Persona Stats fields (#10479) out of a previous Persona Stats output before it reaches a prompt.
+ * The fields are named by their reply keys; structured `agent-context`/`agentContext` continuations are filtered too,
+ * without mutating the stored original.
+ */
+export function omitPersonaStatsFieldsFromPreviousOutput(
+  data: unknown,
+  fieldsOff: readonly PersonaStatsFieldSettings["fieldsOff"][number][],
+): unknown {
+  if (!isRecord(data) || fieldsOff.length === 0) return data;
+  const record: Record<string, unknown> = data;
+  let next: Record<string, unknown> | null = null;
+  // A root `{ updates, removed }` envelope is the bars' shorthand: the parser copies it into `stats` and keeps it.
+  const keysOff = fieldsOff.flatMap((field) => (field === "stats" ? ["stats", "updates", "removed"] : [field]));
+  for (const key of keysOff) {
+    if (!Object.hasOwn(record, key)) continue;
+    next ??= { ...record };
+    delete next[key];
+  }
+  for (const key of ["agent-context", "agentContext"] as const) {
+    if (!Object.hasOwn(record, key)) continue;
+    const filtered = omitPersonaStatsFieldsFromPreviousOutput(record[key], fieldsOff);
+    if (filtered === record[key]) continue;
+    next ??= { ...record };
+    next[key] = filtered;
   }
   return next ?? record;
 }

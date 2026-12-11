@@ -49,7 +49,7 @@ A value no tracker has filled in yet reads **Not set yet**. Click it to type one
 | Widget | Needs this agent | Shows |
 | --- | --- | --- |
 | **World State** | World State | Location, date, time, weather, temperature and your custom world fields |
-| **Persona Stats** | Persona Stats | Your persona's status bars and a status line |
+| **Persona Stats** | Persona Stats | Your persona's status bars and a status line, plus RPG pools, an outfit and custom fields when switched on |
 | **Present Characters** | Character Tracker | Who is in the scene, with mood, look and custom fields |
 | **Inventory** | Persona Stats | Items you carry, with quantities |
 | **Inventory Tracker** | Inventory Tracker | Separate lists for currencies, equipped gear and carried items |
@@ -70,7 +70,7 @@ Every field is editable, so you can correct a value the AI got wrong. Your edit 
 2. Click the value and type the new one.
 
 - **World State**: **Location**, **Date**, **Time**, **Weather**, **Temperature** and custom world fields.
-- **Persona Stats**: a **Status** line, and named bars with a current and a max value. Add or remove bars.
+- **Persona Stats**: a **Status** line, and named bars with a current and a max value. Add or remove bars. With the matching **Persona fields** switched on in the agent, it also shows an **Outfit** line, your custom fields, and your RPG pools such as HP and MP under the bars. Edit and lock them like the bars; pools and custom field names come from the persona and the agent's settings.
 - **Present Characters**: add or remove characters. Edit each one's emoji, name, **Mood**, **Look**, **Outfit**, **Thinks** (private thoughts) and custom fields. You can upload an avatar for each one. The **Auto** button turns "Auto-generate avatars" on or off.
 - **Inventory**: add or remove items. Edit names and quantities.
 - **Inventory Tracker**: add or remove entries under **Currencies**, **Equipped** and **Inventory**. To move an item to another group, remove it and add it there.

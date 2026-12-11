@@ -203,6 +203,8 @@ export interface AssemblerInput {
   sendPersonaPublicFace?: boolean;
   /** Raw personaStats data (for rpgStats injection) */
   personaStats?: any;
+  personaPoolsLive?: boolean;
+  liveCharacterPoolKeys?: ReadonlySet<string>;
   /** Chat messages from the DB (user + assistant + narrator etc.) */
   chatMessages: ChatMLMessage[];
   /** Regeneration must not use the output of the message being replaced or later messages. */
@@ -572,6 +574,7 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
   const addedCharacterCardIds = new Set<string>();
   const referencedCharacterContext = await buildReferencedCharacterContext({
     db: input.db,
+    liveCharacterPoolKeys: input.liveCharacterPoolKeys,
     activeCharacterIds: chatMemberIds,
     cardHolderIds,
     cardTurns: sharedCardTurns,
@@ -663,6 +666,7 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
     const remainingReferenceSlots = Math.max(0, MAX_REFERENCED_CHARACTERS - addedCharacterCardIds.size);
     const extraContext = await buildReferencedCharacterContext({
       db: input.db,
+      liveCharacterPoolKeys: input.liveCharacterPoolKeys,
       activeCharacterIds: [...chatMemberIds, ...existingReferenceIds],
       cardHolderIds: entryCardTurns ? [] : [...cardHolderIds, ...addedCharacterCardIds],
       cardTurns: entryCardTurns,
@@ -767,6 +771,8 @@ export async function assemblePrompt(input: AssemblerInput): Promise<AssemblerOu
     personaFields: input.personaFields,
     sendPersonaPublicFace: input.sendPersonaPublicFace === true,
     personaStats: input.personaStats,
+    personaPoolsLive: input.personaPoolsLive,
+    liveCharacterPoolKeys: input.liveCharacterPoolKeys,
     chatMessages: input.chatMessages,
     historyDropStep: input.historyDropStep,
     separateSummaryForCache: input.separateSummaryForCache,

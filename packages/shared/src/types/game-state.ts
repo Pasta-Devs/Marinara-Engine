@@ -34,6 +34,8 @@ export interface GameState {
   // ── Persona ──
   /** Persona status bars (Satiety, Energy, etc.) — tracked by persona-stats agent */
   personaStats: CharacterStat[] | null;
+  /** Live RPG pool totals, initialized from the enabled persona card. */
+  personaPools?: CharacterStat[] | null;
 
   /** Whether this snapshot has been committed (user sent a follow-up message). */
   committed?: boolean;
@@ -143,6 +145,10 @@ export interface PlayerStats {
   activeQuests: QuestProgress[];
   /** Status text */
   status: string;
+  /** Outfit text maintained by Persona Stats. */
+  personaOutfit?: string;
+  /** This chat's named Persona Stats fields. */
+  personaCustomFields?: Array<{ name: string; value: string }>;
   /** User-defined custom tracker fields */
   customTrackerFields?: CustomTrackerField[];
   /** Money and other currencies maintained by the Inventory Tracker agent. */

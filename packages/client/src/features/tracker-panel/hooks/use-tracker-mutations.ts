@@ -131,6 +131,7 @@ export function useTrackerMutations({
   activeChatId,
   customFields,
   personaStats,
+  personaPools,
   presentCharacters,
   quests,
   patchField,
@@ -141,6 +142,7 @@ export function useTrackerMutations({
   activeChatId: string | null;
   customFields: CustomTrackerField[];
   personaStats: CharacterStat[];
+  personaPools: CharacterStat[];
   presentCharacters: PresentCharacter[];
   quests: QuestProgress[];
   patchField: (field: GameStatePatchField, value: unknown) => void;
@@ -179,6 +181,10 @@ export function useTrackerMutations({
     [personaStats, readCurrentGameState],
   );
   const readCustomFields = useCallback(() => readPlayerStats()?.customTrackerFields ?? [], [readPlayerStats]);
+  const readPersonaPools = useCallback(
+    () => readCurrentGameState()?.personaPools ?? personaPools,
+    [personaPools, readCurrentGameState],
+  );
 
   const captureSnapshotTarget = useCallback((): PortraitSnapshotTarget | null => {
     const current = readCurrentGameState();
@@ -537,6 +543,12 @@ export function useTrackerMutations({
     ]);
   }, [patchField, readPersonaStats]);
 
+  const updatePersonaPools = useCallback(
+    (pools: CharacterStat[]) =>
+      patchField("personaPools", reconcileListUpdate(readPersonaPools(), personaPools, pools)),
+    [patchField, personaPools, readPersonaPools],
+  );
+
   const updateCustomFields = useCallback(
     (fields: CustomTrackerField[]) =>
       patchPlayerStats("customTrackerFields", reconcileListUpdate(readCustomFields(), customFields, fields)),
@@ -558,6 +570,7 @@ export function useTrackerMutations({
     updateCharacter,
     updateCustomFields,
     updatePersonaStats,
+    updatePersonaPools,
     updateQuest,
   };
 }

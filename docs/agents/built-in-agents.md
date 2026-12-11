@@ -210,11 +210,11 @@ Tracks each character's clothing by body slot, held items, wounds, missing body 
 
 ### Persona Stats
 
-Tracks status bars for your own character, such as Satiety, Energy, and Hygiene, plus any custom bars you add. Use it for survival or life-sim style play.
+Tracks status bars for your own character, such as Satiety, Energy, and Hygiene, plus any custom bars you add, and a status line. It can also track your persona's RPG pools, an outfit and custom fields. Use it for survival or life-sim style play.
 
 - **Phase**: Post-Processing.
 - **Where it works**: Roleplay.
-- **Key settings**: **Add as Prompt Section** (on by default). **Change outfits and forms from the story** (off by default, under **Wardrobe**) lets it switch your persona to the matching outfit or form from the persona's wardrobe when the story changes their clothes or transforms them, the way the Character Tracker does for characters (see [Dress a character with the wardrobe](../characters/creating-and-editing-characters.md)). See [Character colors and stats](../characters/colors-and-stats.md).
+- **Key settings**: **Add as Prompt Section** (on by default). **Change outfits and forms from the story** (off by default, under **Wardrobe**) lets it switch your persona to the matching outfit or form from the persona's wardrobe when the story changes their clothes or transforms them, the way the Character Tracker does for characters (see [Dress a character with the wardrobe](../characters/creating-and-editing-characters.md)). **Persona fields** has a switch for **Status**, **Status bars**, **RPG pools**, **Outfit** and **Custom fields**. **Status** and **Status bars** are on by default, the others off. **RPG pools** tracks HP, MP and the other pools from your persona's Roleplay Stats in each chat, starting from the values on the persona; attributes stay as set there. **Outfit** is a short line about what your persona wears, separate from the wardrobe. **Custom fields** takes one name per line under **Custom field names**; a chat without persona fields starts with these, and the agent fills them in. A field you turn off is left out of the agent's prompt, the trackers and the tracker state sent to prompts, in every chat. Values saved before stay and come back when you turn the field on again. See [Character colors and stats](../characters/colors-and-stats.md).
 
 ### Custom Tracker
 

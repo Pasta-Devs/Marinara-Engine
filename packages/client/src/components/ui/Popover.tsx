@@ -45,6 +45,8 @@ export interface PopoverProps {
   "aria-label"?: string;
   /** Overrides for `useDismiss`, such as `{ outsideClick: false }`. */
   dismiss?: DismissOptions;
+  /** Stacking level; default `POPOVER_Z_INDEX`. Lower it for a menu whose own items open popups that must cover it. */
+  zIndex?: number;
 }
 
 interface Placement {
@@ -68,6 +70,7 @@ export function Popover({
   role,
   "aria-label": ariaLabel,
   dismiss,
+  zIndex = POPOVER_Z_INDEX,
 }: PopoverProps) {
   // The outer layer is placed and clamped to the room beside the anchor; the panel inside keeps the caller's
   // classes, so a caller's own max-h-* still applies and the panel scrolls within whichever limit is smaller.
@@ -184,7 +187,7 @@ export function Popover({
       data-component="Popover"
       className="fixed flex flex-col"
       style={{
-        zIndex: POPOVER_Z_INDEX,
+        zIndex,
         top: placement?.top ?? 0,
         left: placement?.left ?? 0,
         maxHeight: placement?.maxHeight,

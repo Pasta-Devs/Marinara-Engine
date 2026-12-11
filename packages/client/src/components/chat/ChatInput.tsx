@@ -5,9 +5,7 @@ import { WindowTitle } from "../../lib/theme-slots";
 import { useState, useRef, useCallback, useEffect, useMemo, memo, type FormEvent } from "react";
 import {
   Send,
-  Paperclip,
   StopCircle,
-  X,
   Smile,
   UserCheck,
   PencilLine,
@@ -75,15 +73,17 @@ import type { AvatarCrop } from "@marinara-engine/shared";
 import { cn } from "../../lib/utils";
 import { applyTextareaQuoteFormat } from "../../lib/textarea-quotes";
 import { translateDraftText } from "../../lib/draft-translation";
-import { prepareImageAttachment, readBlobAsDataUrl } from "../../lib/chat-attachment-images";
 import { CARD_ASSET_INSERT_EVENT, type CardAssetInsertDetail } from "../../lib/card-asset-links";
-import { isFileDrag } from "../../lib/chat-resource-drag";
 import { isGenerationSendBlocked, isIosWebKitBrowser } from "../../lib/generation-stream-policy";
 import { requestChatScrollToBottom } from "../../lib/chat-scroll-events";
 import { EmojiPicker } from "../ui/EmojiPicker";
 import { SpeechToTextButton } from "../ui/SpeechToTextButton";
 import { TryingModelNote } from "./TryingModelNote";
 import { QuickConnectionSwitcher } from "./QuickConnectionSwitcher";
+import { ComposerAttachButton } from "./composer/ComposerAttachButton";
+import { resizeChatInputTextarea } from "./composer/composer-textarea";
+import { createUserMessageWithRollback, toPersistedAttachments } from "./composer/composer-send";
+import { ComposerAttachmentChips } from "./composer/ComposerAttachmentChips";
 import { QuickPersonaSwitcher } from "./QuickPersonaSwitcher";
 import { QuickSwitcherMobile } from "./QuickSwitcherMobile";
 import { SlashCommandFeedback } from "./SlashCommandFeedback";
@@ -99,12 +99,9 @@ import type { PendingSpatialTransitionDraft } from "../../stores/chat.store";
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
 import { Spinner } from "../ui/Spinner";
 import { useComposerPlaceholderFit, useComposerStack } from "../../hooks/use-composer-stack";
-
-interface Attachment {
-  type: string; // MIME type
-  data: string; // base64 data URL
-  name: string;
-}
+import { SlashCommandPopover } from "./composer/SlashCommandPopover";
+import { useComposerAttachments } from "./composer/use-composer-attachments";
+import { useIsMobileComposerViewport } from "./composer/use-mobile-composer-viewport";
 
 const EMPTY_RESPONSE_QUEUE: string[] = [];
 
@@ -113,19 +110,6 @@ type NarrativeDirectorMode = "natural" | "random";
 const ROLEPLAY_AGENT_ACTION_BUTTON_CLASS =
   "flex items-center gap-1.5 rounded-lg px-3 py-1 text-xs transition-all disabled:cursor-not-allowed disabled:opacity-50";
 
-const TEXT_ATTACHMENT_EXTENSIONS = new Set([
-  "csv",
-  "json",
-  "jsonl",
-  "log",
-  "markdown",
-  "md",
-  "txt",
-  "xml",
-  "yaml",
-  "yml",
-]);
-const PDF_ATTACHMENT_MIME_TYPE = "application/pdf";
 const ROLEPLAY_INPUT_RESIZE_IDLE_MS = 150;
 const ROLEPLAY_INPUT_DELETE_RESIZE_IDLE_MS = 450;
 
@@ -140,78 +124,6 @@ const submittedDrafts = createSubmittedDraftHold({
   set: (chatId, text, options) => useChatStore.getState().setInputDraft(chatId, text, options),
   clear: (chatId, options) => useChatStore.getState().clearInputDraft(chatId, options),
 });
-
-function getFileExtension(fileName: string): string {
-  const match = fileName.toLowerCase().match(/\.([a-z0-9]+)$/);
-  return match?.[1] ?? "";
-}
-
-function inferAttachmentType(file: File): string {
-  const extension = getFileExtension(file.name);
-  if (extension === "pdf") return PDF_ATTACHMENT_MIME_TYPE;
-  if (file.type) return file.type;
-  if (extension === "json" || extension === "jsonl") return "application/json";
-  if (extension === "csv") return "text/csv";
-  if (extension === "md" || extension === "markdown") return "text/markdown";
-  if (extension === "xml") return "application/xml";
-  if (extension === "yaml" || extension === "yml") return "application/yaml";
-  if (extension === "txt" || extension === "log") return "text/plain";
-  return "application/octet-stream";
-}
-
-function isSupportedChatAttachment(file: File): boolean {
-  if (file.type.startsWith("image/")) return true;
-  if (file.type.startsWith("text/")) return true;
-  const type = inferAttachmentType(file);
-  if (type === PDF_ATTACHMENT_MIME_TYPE) return true;
-  if (
-    type === "application/json" ||
-    type === "application/xml" ||
-    type === "application/yaml" ||
-    type === "application/x-yaml"
-  ) {
-    return true;
-  }
-  return TEXT_ATTACHMENT_EXTENSIONS.has(getFileExtension(file.name));
-}
-
-function getChatInputTextareaMaxHeightPx() {
-  if (typeof window === "undefined") return 200;
-  const isMobile = window.matchMedia("(max-width: 767px)").matches;
-  if (!isMobile) return 200;
-  const viewportHeight = window.visualViewport?.height ?? window.innerHeight;
-  return Math.max(56, Math.min(128, Math.floor(viewportHeight * 0.24)));
-}
-
-function resizeChatInputTextarea(el: HTMLTextAreaElement) {
-  const maxHeight = getChatInputTextareaMaxHeightPx();
-
-  // Measure without a vertical scrollbar. If the scrollbar is allowed to
-  // appear during measurement it narrows the textarea, creates an extra wrap,
-  // and can make Firefox alternate between two heights on successive inputs.
-  el.style.overflowY = "hidden";
-  el.style.height = "auto";
-  const contentHeight = el.scrollHeight;
-  el.style.height = `${Math.min(contentHeight, maxHeight)}px`;
-  el.style.overflowY = contentHeight > maxHeight ? "auto" : "hidden";
-}
-
-function useIsMobileComposerViewport() {
-  const [isMobileViewport, setIsMobileViewport] = useState(() =>
-    typeof window === "undefined" ? false : window.matchMedia("(max-width: 767px)").matches,
-  );
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const media = window.matchMedia("(max-width: 767px)");
-    const update = () => setIsMobileViewport(media.matches);
-    update();
-    media.addEventListener("change", update);
-    return () => media.removeEventListener("change", update);
-  }, []);
-
-  return isMobileViewport;
-}
 
 interface ChatInputProps {
   mode?: "conversation" | "roleplay";
@@ -257,8 +169,6 @@ export const ChatInput = memo(function ChatInput({
   const [completions, setCompletions] = useState<SlashCommand[]>([]);
   const [selectedCompletion, setSelectedCompletion] = useState(0);
   const [feedback, setFeedback] = useState<string | null>(null);
-  const [attachments, setAttachments] = useState<Attachment[]>([]);
-  const [pendingAttachmentReadsByChat, setPendingAttachmentReadsByChat] = useState<Record<string, number>>({});
   const [isTranslatingDraft, setIsTranslatingDraft] = useState(false);
   const [emojiOpen, setEmojiOpen] = useState(false);
   const isMobileComposerViewport = useIsMobileComposerViewport();
@@ -267,7 +177,6 @@ export const ChatInput = memo(function ChatInput({
   const [pushStoryMode, setPushStoryMode] = useState<NarrativeDirectorMode | null>(null);
   const [pushStoryMenuOpen, setPushStoryMenuOpen] = useState(false);
   const pushStoryMenuRef = useRef<HTMLDivElement>(null);
-  const [isDragging, setIsDragging] = useState(false);
   const [charPickerOpen, setCharPickerOpen] = useState(false);
   const charPickerBtnRef = useRef<HTMLButtonElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -282,9 +191,25 @@ export const ChatInput = memo(function ChatInput({
   const heldDeleteDraftRef = useRef<{ chatId: string; text: string } | null>(null);
   const heldDeleteResizeRef = useRef<HTMLTextAreaElement | null>(null);
   const hasInputRef = useRef(false);
-  const attachmentsRef = useRef<Attachment[]>([]);
-  const pendingAttachmentDraftsRef = useRef<Map<string, Attachment[]>>(new Map());
   const activeChatId = useChatStore((s) => s.activeChatId);
+  const notifyTooLarge = useCallback(
+    (fileName: string) => toast.error(localizeUi("ui.chat.chatinput.value1IsTooLargeMax20Mb", { value1: fileName })),
+    [localizeUi],
+  );
+  const {
+    attachments,
+    isReadingAttachments,
+    replaceAttachments,
+    removeAttachment,
+    restoreAttachmentsAfterFailedSend,
+    addFiles,
+    fileInputRef,
+    handlePaste,
+    isDragging,
+    handleDrop,
+    handleDragOver,
+    handleDragLeave,
+  } = useComposerAttachments({ activeChatId, localizeUi, notifyTooLarge });
   const pendingSpatialTransition = useChatStore((s) =>
     activeChatId ? (s.pendingSpatialTransitions.get(activeChatId) ?? null) : null,
   );
@@ -395,7 +320,6 @@ export const ChatInput = memo(function ChatInput({
   const commitSpatialOwnerTurn = useCommitSpatialOwnerTurn();
   const deleteMessage = useDeleteMessage(activeChatId);
   const updateMessageExtra = useUpdateMessageExtra(activeChatId);
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const qc = useQueryClient();
   const activeAgentIds = useMemo(
     () =>
@@ -441,11 +365,6 @@ export const ChatInput = memo(function ChatInput({
     },
     [setCurrentInputPresence],
   );
-
-  const replaceAttachments = useCallback((next: Attachment[]) => {
-    attachmentsRef.current = next;
-    setAttachments(next);
-  }, []);
 
   useEffect(() => {
     const textarea = textareaRef.current;
@@ -505,43 +424,6 @@ export const ChatInput = memo(function ChatInput({
     return () => window.removeEventListener(CARD_ASSET_INSERT_EVENT, handleCardAssetInsert);
   }, [activeChatId, insertTextAtCursor]);
 
-  const updateAttachments = useCallback((updater: (current: Attachment[]) => Attachment[]) => {
-    setAttachments((current) => {
-      const next = updater(current);
-      attachmentsRef.current = next;
-      return next;
-    });
-  }, []);
-
-  const adjustPendingAttachmentReads = useCallback((chatId: string, delta: number) => {
-    setPendingAttachmentReadsByChat((current) => {
-      const nextCount = Math.max(0, (current[chatId] ?? 0) + delta);
-      const next = { ...current };
-      if (nextCount === 0) {
-        delete next[chatId];
-      } else {
-        next[chatId] = nextCount;
-      }
-      return next;
-    });
-  }, []);
-
-  const appendAttachmentForChat = useCallback(
-    (chatId: string, attachment: Attachment) => {
-      if (useChatStore.getState().activeChatId === chatId) {
-        updateAttachments((prev) => [...prev, attachment]);
-        return;
-      }
-      const pendingAttachments = pendingAttachmentDraftsRef.current.get(chatId) ?? [];
-      pendingAttachmentDraftsRef.current.set(chatId, [...pendingAttachments, attachment]);
-    },
-    [updateAttachments],
-  );
-
-  useEffect(() => {
-    attachmentsRef.current = attachments;
-  }, [attachments]);
-
   // Restore draft when mounting or switching chats
   const prevChatIdRef = useRef<string | null>(null);
   useEffect(() => {
@@ -557,12 +439,6 @@ export const ChatInput = memo(function ChatInput({
         } else {
           submittedDrafts.storeEmpty(prevChatIdRef.current);
         }
-        const prevAttachments = attachmentsRef.current;
-        if (prevAttachments.length > 0) {
-          pendingAttachmentDraftsRef.current.set(prevChatIdRef.current, prevAttachments);
-        } else {
-          pendingAttachmentDraftsRef.current.delete(prevChatIdRef.current);
-        }
       }
       prevChatIdRef.current = activeChatId;
     }
@@ -574,13 +450,8 @@ export const ChatInput = memo(function ChatInput({
       syncInputState(draft);
       // Resize textarea to fit content
       resizeChatInputTextarea(textareaRef.current);
-      const restoredAttachments = pendingAttachmentDraftsRef.current.get(activeChatId) ?? [];
-      replaceAttachments(restoredAttachments);
-      pendingAttachmentDraftsRef.current.delete(activeChatId);
-    } else if (!activeChatId) {
-      replaceAttachments([]);
     }
-  }, [activeChatId, setInputDraft, clearInputDraft, syncInputState, replaceAttachments]);
+  }, [activeChatId, setInputDraft, clearInputDraft, syncInputState]);
 
   // An impersonate draft writes into the box as it streams, and lands there when done. A finished draft is put in
   // once; after that the box is the user's to edit.
@@ -765,8 +636,6 @@ export const ChatInput = memo(function ChatInput({
   const canRetry = !isInputBusy && lastMessageRole === "user";
   const canContinue =
     !isInputBusy && mode === "roleplay" && groupResponseOrder !== "manual" && lastMessageRole === "assistant";
-  const pendingAttachmentReads = activeChatId ? (pendingAttachmentReadsByChat[activeChatId] ?? 0) : 0;
-  const isReadingAttachments = pendingAttachmentReads > 0;
   const hasPendingAttachments = isReadingAttachments || attachments.length > 0;
   const requiresManualGuideTarget = groupResponseOrder === "manual" && activeCharacterNames.length > 1;
   const inputBusyReason = isInputBusy
@@ -775,60 +644,6 @@ export const ChatInput = memo(function ChatInput({
       : "Wait for agents to finish."
     : null;
 
-  const removeAttachment = (idx: number) => {
-    updateAttachments((prev) => prev.filter((_, i) => i !== idx));
-  };
-
-  const addFiles = useCallback(
-    async (files: FileList | File[]) => {
-      const originChatId = useChatStore.getState().activeChatId;
-      if (!originChatId) return;
-
-      const acceptedFiles = Array.from(files).filter((file) => {
-        if (file.size > 20 * 1024 * 1024) {
-          toast.error(localizeUi("ui.chat.chatinput.value1IsTooLargeMax20Mb", { value1: file.name }));
-          return false;
-        }
-        if (!isSupportedChatAttachment(file)) {
-          toast.error(
-            localizeUi("ui.chat.chatinput.value1IsNotSupportedInChatAttachImagesPdfs", {
-              value1: file.name || localizeUi("ui.chat.chatinput.thatFile"),
-            }),
-          );
-          return false;
-        }
-        return true;
-      });
-
-      if (acceptedFiles.length === 0) return;
-      adjustPendingAttachmentReads(originChatId, acceptedFiles.length);
-
-      for (const file of acceptedFiles) {
-        const displayName = file.name || "pasted-file";
-        if (file.type.startsWith("image/")) {
-          try {
-            appendAttachmentForChat(originChatId, await prepareImageAttachment(file, displayName));
-          } catch {
-            toast.error(localizeUi("ui.chat.chatinput.failedToPrepareValue1", { value1: displayName }));
-          } finally {
-            adjustPendingAttachmentReads(originChatId, -1);
-          }
-          continue;
-        }
-
-        try {
-          const data = await readBlobAsDataUrl(file);
-          appendAttachmentForChat(originChatId, { type: inferAttachmentType(file), data, name: displayName });
-        } catch {
-          toast.error(localizeUi("ui.chat.chatinput.failedToReadValue1", { value1: displayName }));
-        } finally {
-          adjustPendingAttachmentReads(originChatId, -1);
-        }
-      }
-    },
-    [adjustPendingAttachmentReads, appendAttachmentForChat, localizeUi],
-  );
-
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (!files?.length || !activeChatId) return;
@@ -836,49 +651,6 @@ export const ChatInput = memo(function ChatInput({
     void addFiles(files);
     e.target.value = "";
   };
-
-  const handlePaste = useCallback(
-    (e: React.ClipboardEvent) => {
-      const items = e.clipboardData?.items;
-      if (!items || !activeChatId) return;
-      const files: File[] = [];
-      for (const item of Array.from(items)) {
-        if (item.kind === "file") {
-          const file = item.getAsFile();
-          if (file) files.push(file);
-        }
-      }
-      if (files.length > 0) {
-        e.preventDefault();
-        void addFiles(files);
-      }
-    },
-    [activeChatId, addFiles],
-  );
-
-  const handleDrop = useCallback(
-    (e: React.DragEvent) => {
-      if (!isFileDrag(e.dataTransfer)) return;
-      e.preventDefault();
-      setIsDragging(false);
-      if (!activeChatId) return;
-      const files = Array.from(e.dataTransfer.files);
-      if (files.length > 0) void addFiles(files);
-    },
-    [activeChatId, addFiles],
-  );
-
-  const handleDragOver = useCallback((e: React.DragEvent) => {
-    if (!isFileDrag(e.dataTransfer)) return;
-    e.preventDefault();
-    setIsDragging(true);
-  }, []);
-
-  const handleDragLeave = useCallback((e: React.DragEvent) => {
-    // Only leave if we exit the container (not just enter a child)
-    if (e.currentTarget.contains(e.relatedTarget as Node)) return;
-    setIsDragging(false);
-  }, []);
 
   // Get the current textarea value (always from the DOM directly)
   const getValue = () => textareaRef.current?.value ?? "";
@@ -1100,13 +872,7 @@ export const ChatInput = memo(function ChatInput({
           syncInputState(submittedDraft);
           setCompletions(submittedCompletions);
         }
-        if (submittedAttachments.length > 0) {
-          if (activeChatIdAfterFailure === activeChatId) {
-            updateAttachments((current) => (current.length === 0 ? submittedAttachments : current));
-          } else {
-            pendingAttachmentDraftsRef.current.set(activeChatId, submittedAttachments);
-          }
-        }
+        restoreAttachmentsAfterFailedSend(activeChatId, submittedAttachments);
         if (submittedDraft && (canRestoreVisibleDraft || activeChatIdAfterFailure !== activeChatId)) {
           setInputDraft(activeChatId, submittedDraft);
         }
@@ -1178,13 +944,8 @@ export const ChatInput = memo(function ChatInput({
         syncInputState(submittedDraft);
         setCompletions(submittedCompletions);
       }
-      if (submittedAttachments.length > 0) {
-        if (activeChatIdAfterFailure === submittingChatId && canRestoreVisibleDraft) {
-          updateAttachments((current) => (current.length === 0 ? submittedAttachments : current));
-        } else {
-          pendingAttachmentDraftsRef.current.set(submittingChatId, submittedAttachments);
-        }
-      }
+      // The files come back whenever this chat is still open, even when newer text owns the box.
+      restoreAttachmentsAfterFailedSend(submittingChatId, submittedAttachments);
       if (
         submittedDraft &&
         !replacedByNewerDraft &&
@@ -1205,7 +966,7 @@ export const ChatInput = memo(function ChatInput({
       syncInputState("");
       setCompletions([]);
     }
-    const pendingAttachments = attachments.map((a) => ({ type: a.type, data: a.data, filename: a.name, name: a.name }));
+    const pendingAttachments = toPersistedAttachments(attachments);
     replaceAttachments([]);
     if (!composerTakenByNewerDraft) clearInputDraft(activeChatId);
     clearResponseQueue(activeChatId);
@@ -1226,24 +987,37 @@ export const ChatInput = memo(function ChatInput({
           requestChatScrollToBottom({ chatId: activeChatId, behavior: "auto" });
           return;
         }
-        const created = await createMessage.mutateAsync({
-          role: "user",
-          content: message,
-          characterId: null,
-          ...(replyDraft ? { extra: { replyTo: replyDraft } } : {}),
-        });
-        requestChatScrollToBottom({ chatId: activeChatId, behavior: "auto" });
-        if (pendingAttachments.length) {
-          await updateMessageExtra.mutateAsync({
-            messageId: created.id,
-            extra: { attachments: pendingAttachments },
-          });
-        }
       } catch (error) {
+        // A spatial turn is not rolled back: deleting its message would not undo the move.
         restoreSubmittedDraft();
         const msg = error instanceof Error ? error.message : "Failed to send message";
         toast.error(msg);
+        return;
       }
+      const posted = await createUserMessageWithRollback({
+        create: () =>
+          createMessage.mutateAsync({
+            role: "user",
+            content: message,
+            characterId: null,
+            ...(replyDraft ? { extra: { replyTo: replyDraft } } : {}),
+          }),
+        attachments: pendingAttachments,
+        saveAttachments: (messageId, attachments) =>
+          updateMessageExtra.mutateAsync({ messageId, extra: { attachments } }),
+        remove: (messageId) => deleteMessage.mutateAsync({ messageId, skipTrash: true }),
+      });
+      if (posted.ok) {
+        requestChatScrollToBottom({ chatId: activeChatId, behavior: "auto" });
+        return;
+      }
+      restoreSubmittedDraft();
+      const msg = posted.error instanceof Error ? posted.error.message : "Failed to send message";
+      toast.error(
+        posted.rollbackFailed
+          ? localizeUi("ui.chat.chatinput.value1ThePartialMessageMayNeedToBeRemoved", { value1: msg })
+          : msg,
+      );
       return;
     }
 
@@ -1289,7 +1063,8 @@ export const ChatInput = memo(function ChatInput({
     updateMessageExtra,
     syncInputState,
     replaceAttachments,
-    updateAttachments,
+    deleteMessage,
+    restoreAttachmentsAfterFailedSend,
     setInputDraft,
     completions,
     onPeekPrompt,
@@ -1418,12 +1193,7 @@ export const ChatInput = memo(function ChatInput({
     const submittedHeight = textareaRef.current?.style.height ?? "auto";
     const submittedAttachments = attachments;
     const submittedCompletions = completions;
-    const pendingAttachments = submittedAttachments.map((a) => ({
-      type: a.type,
-      data: a.data,
-      filename: a.name,
-      name: a.name,
-    }));
+    const pendingAttachments = toPersistedAttachments(submittedAttachments);
 
     if (!composerTakenByNewerDraft) {
       if (textareaRef.current) {
@@ -1438,34 +1208,25 @@ export const ChatInput = memo(function ChatInput({
     clearResponseQueue(submittingChatId);
     setReplyDraft(submittingChatId, null);
 
-    let createdMessageId: string | null = null;
-    try {
-      const created = await createMessage.mutateAsync({
-        role: "user",
-        content: message,
-        characterId: null,
-        ...(replyDraft ? { extra: { replyTo: replyDraft } } : {}),
-      });
-      createdMessageId = created.id;
-      if (pendingAttachments.length) {
-        await updateMessageExtra.mutateAsync({
-          messageId: created.id,
-          extra: { attachments: pendingAttachments },
-        });
-      }
+    const posted = await createUserMessageWithRollback({
+      create: () =>
+        createMessage.mutateAsync({
+          role: "user",
+          content: message,
+          characterId: null,
+          ...(replyDraft ? { extra: { replyTo: replyDraft } } : {}),
+        }),
+      attachments: pendingAttachments,
+      saveAttachments: (messageId, attachments) =>
+        updateMessageExtra.mutateAsync({ messageId, extra: { attachments } }),
+      remove: (messageId) => deleteMessage.mutateAsync({ messageId, skipTrash: true }),
+    });
+    if (posted.ok) {
       // A posted impersonate draft is done; a failed post keeps its Redo and Undo.
       if (getImpersonateDraft(submittingChatId) === postedImpersonateDraft) forgetImpersonateDraft(submittingChatId);
-    } catch (error) {
+    } else {
       if (replyDraft && !useChatStore.getState().replyDrafts.has(submittingChatId))
         setReplyDraft(submittingChatId, replyDraft);
-      let rollbackFailed = false;
-      if (createdMessageId) {
-        try {
-          await deleteMessage.mutateAsync({ messageId: createdMessageId, skipTrash: true });
-        } catch {
-          rollbackFailed = true;
-        }
-      }
       const activeChatIdAfterFailure = useChatStore.getState().activeChatId;
       const currentValue = textareaRef.current?.value ?? "";
       // A newer draft written while this was posting owns the box and its saved text; it is not overwritten.
@@ -1479,13 +1240,7 @@ export const ChatInput = memo(function ChatInput({
         syncInputState(submittedDraft);
         setCompletions(submittedCompletions);
       }
-      if (submittedAttachments.length > 0) {
-        if (activeChatIdAfterFailure === submittingChatId) {
-          updateAttachments((current) => (current.length === 0 ? submittedAttachments : current));
-        } else {
-          pendingAttachmentDraftsRef.current.set(submittingChatId, submittedAttachments);
-        }
-      }
+      restoreAttachmentsAfterFailedSend(submittingChatId, submittedAttachments);
       if (
         submittedDraft &&
         !replacedByNewerDraft &&
@@ -1493,9 +1248,9 @@ export const ChatInput = memo(function ChatInput({
       ) {
         setInputDraft(submittingChatId, submittedDraft);
       }
-      const msg = error instanceof Error ? error.message : "Failed to post message";
+      const msg = posted.error instanceof Error ? posted.error.message : "Failed to post message";
       toast.error(
-        rollbackFailed
+        posted.rollbackFailed
           ? localizeUi("ui.chat.chatinput.value1ThePartialMessageMayNeedToBeRemoved", { value1: msg })
           : msg,
       );
@@ -1511,7 +1266,7 @@ export const ChatInput = memo(function ChatInput({
     clearInputDraft,
     setInputDraft,
     replaceAttachments,
-    updateAttachments,
+    restoreAttachmentsAfterFailedSend,
     createMessage,
     deleteMessage,
     updateMessageExtra,
@@ -1998,38 +1753,24 @@ export const ChatInput = memo(function ChatInput({
       <WindowTitle where="composer" />
       {/* Slash command autocomplete popup */}
       {completions.length > 0 && (
-        <div
-          data-chat-input-popup="commands"
-          className="mari-chat-style-surface mari-chat-input-popup mb-2 max-h-[min(18rem,45dvh)] overflow-y-auto rounded-xl border border-foreground/10 bg-[var(--card)] shadow-xl backdrop-blur-xl [-webkit-overflow-scrolling:touch]"
-        >
-          {completions.map((cmd, i) => (
-            <button
-              key={cmd.name}
-              onMouseDown={(e) => {
-                e.preventDefault();
-                if (textareaRef.current) {
-                  textareaRef.current.value = `/${cmd.name} `;
-                  handleInput();
-                  textareaRef.current.focus();
-                }
-                setCompletions([]);
-              }}
-              className={cn(
-                "flex w-full min-w-0 flex-col items-start gap-1 px-3 py-2.5 text-left text-sm transition-colors",
-                i === selectedCompletion
-                  ? "bg-foreground/10 text-foreground"
-                  : "text-foreground/70 hover:bg-foreground/5",
-              )}
-            >
-              <span className="min-w-0 whitespace-normal font-mono font-semibold text-foreground/80 [overflow-wrap:anywhere]">
-                {getSlashCommandUsage(cmd, localizeUi)}
-              </span>
-              <span className="min-w-0 text-xs leading-snug opacity-60 [overflow-wrap:anywhere]">
-                {getSlashCommandDescription(cmd, localizeUi)}
-              </span>
-            </button>
-          ))}
-        </div>
+        <SlashCommandPopover
+          items={completions.map((cmd) => ({
+            key: cmd.name,
+            usage: getSlashCommandUsage(cmd, localizeUi),
+            description: getSlashCommandDescription(cmd, localizeUi),
+          }))}
+          selectedIndex={selectedCompletion}
+          onPick={(i) => {
+            const cmd = completions[i];
+            if (!cmd) return;
+            if (textareaRef.current) {
+              textareaRef.current.value = `/${cmd.name} `;
+              handleInput();
+              textareaRef.current.focus();
+            }
+            setCompletions([]);
+          }}
+        />
       )}
 
       {/* Feedback toast */}
@@ -2170,42 +1911,12 @@ export const ChatInput = memo(function ChatInput({
         </div>
       )}
 
-      {/* Attachment previews */}
-      {(attachments.length > 0 || isReadingAttachments) && (
-        <div className="mb-2 flex flex-wrap gap-2">
-          {attachments.map((att, i) => (
-            <div
-              key={i}
-              className="group relative flex items-center gap-1.5 rounded-lg bg-foreground/10 px-2 py-1 text-xs text-foreground/70 ring-1 ring-foreground/10"
-            >
-              {att.type.startsWith("image/") ? (
-                <img src={att.data} alt={att.name} className="h-8 w-8 rounded object-cover" />
-              ) : (
-                <FileText
-                  size="1rem"
-                  className={cn(
-                    "shrink-0",
-                    att.type === PDF_ATTACHMENT_MIME_TYPE ? "text-[var(--primary)]" : "text-foreground/50",
-                  )}
-                />
-              )}
-              <span className="max-w-[7.5rem] truncate">{att.name}</span>
-              <button
-                onClick={() => removeAttachment(i)}
-                className="ml-0.5 rounded-full p-0.5 opacity-60 transition-opacity hover:opacity-100"
-              >
-                <X size="0.75rem" />
-              </button>
-            </div>
-          ))}
-          {isReadingAttachments && (
-            <div className="flex items-center gap-1.5 rounded-lg bg-foreground/10 px-2 py-1 text-xs text-foreground/60 ring-1 ring-foreground/10">
-              <Spinner size="sm" />
-              {localizeUi("ui.chat.chatinput.readingFile")}
-            </div>
-          )}
-        </div>
-      )}
+      {/* Attachment chips */}
+      <ComposerAttachmentChips
+        attachments={attachments}
+        isReadingAttachments={isReadingAttachments}
+        onRemove={removeAttachment}
+      />
 
       {chipRowHint && (
         <p className="mb-1 flex items-center gap-1.5 px-0.5 text-xs text-[var(--muted-foreground)]">
@@ -2251,33 +1962,17 @@ export const ChatInput = memo(function ChatInput({
         })}
       >
         {/* Attachment button */}
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="image/*,application/pdf,.pdf,.txt,.md,.markdown,.json,.jsonl,.csv,.log,.xml,.yaml,.yml"
-          multiple
-          className="hidden"
-          onChange={handleFileUpload}
-        />
         {/* Paperclip + quick switchers share one tight group. The paperclip glyph is
             narrow, so on desktop its button is narrower and tucked in: the empty
             space after it then matches link-to-persona and emoji-to-send. */}
         <div className="flex shrink-0 items-center gap-1">
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
+          <ComposerAttachButton
+            fileInputRef={fileInputRef}
+            hasAttachments={attachments.length > 0}
+            onFileChange={handleFileUpload}
             disabled={!activeChatId || isInputBusy}
-            className={cn(
-              "flex h-9 w-9 items-center justify-center rounded-xl transition-all active:scale-90 disabled:cursor-not-allowed disabled:text-foreground/25 disabled:opacity-50 sm:h-8 sm:w-8",
-              attachments.length
-                ? "bg-foreground/10 text-foreground/75 ring-1 ring-foreground/20"
-                : "text-foreground/40 hover:bg-foreground/10 hover:text-foreground/70",
-            )}
-            title={t("chat.input.attachFiles")}
-            aria-label={t("chat.input.attachFiles")}
-          >
-            <Paperclip size="1rem" />
-          </button>
+            className="disabled:cursor-not-allowed disabled:text-foreground/25 disabled:opacity-50"
+          />
 
           {/* Quick Switchers — desktop: inline, mobile: chevron. The wrapper hides them on phones,
               where the chevron's Quick Switcher already has the model and persona pickers; a class on

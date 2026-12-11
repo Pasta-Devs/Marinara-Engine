@@ -2,6 +2,7 @@ import { errorMessageWithCause } from "../../utils/error-cause.js";
 import { allowsDefaultChatModel } from "../../services/llm/local-context-limit.js";
 import { applyChatModelOverride, readChatModelOverride } from "../../services/generation/connection-resolution.js";
 import { resolveImagePromptWriterInstructions } from "../../services/generation/image-prompt-instructions.js";
+import { configuredPersonaPools } from "../../services/agents/persona-stat-bars.js";
 import type { FastifyInstance } from "fastify";
 import type { ConversationPresenceSkips } from "./conversation-presence-runtime.js";
 import { randomUUID } from "crypto";
@@ -155,7 +156,10 @@ import { injectMemoryRecallContext } from "../../services/generation/memory-reca
 import { buildCommittedTrackerSections } from "../../services/generation/committed-tracker-context.js";
 import {
   loadCharacterTrackerFieldsOff,
+  loadPersonaStatsFieldSettings,
+  omitPersonaStatsFieldsFromAgentContext,
   omitCharacterTrackerFieldsFromAgentContext,
+  resolveLivePromptPools,
 } from "../../services/agents/agent-tracker-context.js";
 import { buildDirectorSecretPlotAgent } from "../../services/generation/director-secret-plot-runtime.js";
 import {
@@ -1732,6 +1736,17 @@ async function buildRetryAgentContext(args: {
   // Fields switched off in the Character Tracker's settings stay out of every prompt (#10266).
   const characterFieldsOff = await loadCharacterTrackerFieldsOff(agentsStore);
   omitCharacterTrackerFieldsFromAgentContext(agentContext, characterFieldsOff);
+  const personaFieldSettings = await loadPersonaStatsFieldSettings(agentsStore);
+  const livePools = await resolveLivePromptPools({
+    agentsEnabled: isChatAgentsEnabled(chatMeta),
+    activeAgentIds: activeTrackerTypes,
+    personaFieldSettings,
+    characterFieldsOff,
+    readSnapshot: () => agentContext.gameState,
+  });
+  agentContext.personaPoolsLive = livePools.personaPoolsLive;
+  agentContext.liveCharacterPoolKeys = livePools.liveCharacterPoolKeys;
+  omitPersonaStatsFieldsFromAgentContext(agentContext, personaFieldSettings);
   const beholderConfig =
     readsTrackerState && chatMode === "roleplay" && activeTrackerTypes.has("beholder")
       ? await agentsStore.getByType("beholder")
@@ -1745,6 +1760,7 @@ async function buildRetryAgentContext(args: {
       : null,
     wrapFormat,
     characterFieldsOff,
+    personaFieldSettings,
   });
 
   // CYOA re-rolls: inject the previous choices so the agent generates a fresh,
@@ -3610,6 +3626,7 @@ async function applyRetryResultEffects(args: {
   const retryTrackerEffects: TrackerEffectTarget = {
     db: app.db,
     personaStats: agentContext.persona?.personaStats,
+    personaPools: configuredPersonaPools(agentContext.persona?.rpgStats),
     personaWardrobe: personaWardrobeOwner(agentContext.persona),
     canEditTrackers: (trackerResult) => customAgentCanApplyRetryResult(trackerResult, resolvedAgents, "edit_trackers"),
     loadSnapshot: loadRetryTargetGameStateSnapshot,
