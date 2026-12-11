@@ -1693,7 +1693,9 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
   const escapeFromPage = useEffectEvent((event: globalThis.KeyboardEvent) => {
     if (event.key !== "Escape" || event.defaultPrevented || event.isComposing || event.keyCode === 229) return;
     // Companion and float: Escape closes her only from inside her panel (closeCompanionOnEscape).
-    if (document.activeElement !== document.body || pane !== "mari" || nonModal) return;
+    // #10545: where the key was pressed, not where focus is now. A picture viewer over her window closes on this same
+    // Escape and drops focus to the page before this listener runs; that Escape was the viewer's alone.
+    if (event.target !== document.body || pane !== "mari" || nonModal) return;
     event.preventDefault();
     leaveDetail();
   });
