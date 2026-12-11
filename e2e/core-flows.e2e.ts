@@ -30,6 +30,7 @@ import {
   openChatSettingsTool,
 } from "./chat-settings-tools.js";
 import { UI_PERSISTENCE } from "../packages/client/src/lib/ui-persistence.js";
+import { DEFAULT_MESSAGE_ACTION_PINS } from "../packages/client/src/lib/message-action-pins.js";
 
 const TRANSPARENT_GIF_BASE64 = "R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==";
 const TRANSPARENT_PNG_BASE64 =
@@ -6754,6 +6755,8 @@ for (const mode of ["conversation", "roleplay"] as const) {
       });
       expect(messageResponse.ok()).toBeTruthy();
       const message = (await messageResponse.json()) as { id: string };
+      // The bar as it ships: the default pins, then More (#10503). The fixture pins every action, too many for 320px.
+      await seedUIState(page, { messageActionPins: DEFAULT_MESSAGE_ACTION_PINS }, "merge");
       await page.addInitScript((chatId) => localStorage.setItem("marinara-active-chat-id", chatId), chat.id);
       await page.route("**/api/generate", (route) =>
         route.fulfill({ status: 503, json: { error: "Synthetic generation boundary reached." } }),
@@ -6777,10 +6780,11 @@ for (const mode of ["conversation", "roleplay"] as const) {
       const userActions = userRow.locator(".mari-message-actions");
       await expect.poll(() => userActions.evaluate((bar) => getComputedStyle(bar).opacity)).toBe("1");
       const copy = await userActions.locator('button[title="Copy"]').boundingBox();
-      const translate = await userActions.locator('button[title="Translate"]').boundingBox();
       const edit = await userActions.locator('button[title="Edit"]').boundingBox();
-      expect(copy!.x).toBeLessThan(translate!.x);
-      expect(translate!.x).toBeLessThan(edit!.x);
+      const branch = await userActions.locator('button[title="Branch from here"]').boundingBox();
+      // A user message's bar runs left to right in the pinned order, like a reply's (#10503).
+      expect(copy!.x).toBeLessThan(edit!.x);
+      expect(edit!.x).toBeLessThan(branch!.x);
       await testInfo.attach(`${mode}-user-actions-${testInfo.project.name}.png`, {
         body: await userRow.screenshot(),
         contentType: "image/png",
@@ -25347,6 +25351,10 @@ test("Background library organization works with desktop drag and touch drag", a
     await expect(page.getByRole("dialog", { name: "Sort backgrounds", exact: true })).toHaveCount(0);
     await page.getByRole("button", { name: /Tags \(/ }).click();
     await page.getByRole("button", { name: "smoke-folder", exact: true }).click();
+    // The tag picker stays open for more tags (#10424); Escape closes it and leaves the library open.
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog", { name: /^Tags/u })).toHaveCount(0);
+    await expect(backgroundLibrary).toBeVisible();
 
     const backgroundRow = page.locator(`[data-background-id="${backgroundId}"]:not([aria-hidden="true"])`);
     await expect(backgroundRow).toBeVisible();

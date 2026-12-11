@@ -70,6 +70,9 @@ test("the connection editor protects unsaved changes and tests the connection", 
     );
     await editor.locator(`[data-account-model-id="${connectionId}"]`).click();
     await page.getByRole("button", { name: "Save and continue", exact: true }).click();
+    // The editor ignores Escape while a save is in flight (Cancel is off then), so let the failed save finish first.
+    await expect(page.locator("[data-sonner-toast]").filter({ hasText: "deliberate fixture failure" })).toBeVisible();
+    await expect(editor.getByRole("button", { name: "Cancel", exact: true })).toBeEnabled();
     await expect(editor).toBeVisible();
     await expect(name).toHaveValue("Studio changed");
     await expect
