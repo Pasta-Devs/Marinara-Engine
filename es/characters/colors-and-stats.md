@@ -69,8 +69,19 @@ Haz clic en **Add** (Agregar) para crear una reserva o un atributo, y en la X de
 
 La pestaña **Stats** de una persona tiene dos bloques separados, cada uno con su propio interruptor.
 
-- **Persona Status Bars** (Barras de estado de la persona), que se activan con **Enable Persona Stats** (Activar estadísticas de la persona), siguen necesidades físicas y mentales. Las barras iniciales son Satiety, Energy, Hygiene y Mood, cada una en 100 de 100. En **Status Bars**, cada barra tiene un nombre, un valor actual, un máximo y un color. Haz clic en **Add** para crear una y en la X para quitar una.
+- **Persona Status Bars** (Barras de estado de la persona), que se activan con **Enable Persona Stats** (Activar estadísticas de la persona), siguen necesidades físicas y mentales. Las barras iniciales son Satiety, Energy, Hygiene y Mood, cada una en 100 de 100. En **Status Bars**, cada barra tiene un color, un icono, un nombre y un máximo. Haz clic en **Add** para crear una y en la X para quitar una.
 - **Enable Roleplay Stats** (Activar Estadísticas de Roleplay) funciona como en una tarjeta de personaje. Le da a tu persona **Pools** (que empiezan con HP y MP en 100 de 100) y **Attributes** (que empiezan con STR, DEX, CON, INT, WIS y CHA en 10).
+
+#### Copiar o pegar barras de estado como JSON
+
+JSON es un formato de datos de texto plano. Te permite copiar un conjunto completo de barras de estado a otra persona, o pegar uno sacado de una guía.
+
+1. En la pestaña **Stats** de la persona, activa **Enable Persona Stats**.
+2. Junto a **Status Bars**, haz clic en **JSON**. Las barras aparecen como una lista, cada una con `name`, `value`, `max` y `color`. El `value` es el valor con el que empieza la barra en un chat nuevo.
+3. Copia el texto o reemplázalo por la lista que quieras.
+4. Haz clic en **Save** (Guardar) en el encabezado.
+
+Si el texto no es JSON válido, o a una barra le falta alguno de esos valores o tiene un `max` menor que 1, aparece un error encima del cuadro y las barras se quedan como estaban hasta que lo corrijas. Para volver a ver las barras como filas, haz clic en **Fields** (Campos).
 
 <a id="mrpg-picks-on-a-card"></a>
 

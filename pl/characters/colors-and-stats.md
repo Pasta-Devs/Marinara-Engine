@@ -69,8 +69,19 @@ Kliknij **Add** (dodaj), aby dodać pulę albo atrybut, i X w wierszu, aby go us
 
 Zakładka **Stats** persony ma dwa osobne bloki, każdy z własnym przełącznikiem.
 
-- **Persona Status Bars** (paski stanu persony), włączane przełącznikiem **Enable Persona Stats** (włączenie statystyk persony), śledzą potrzeby fizyczne i psychiczne. Paski startowe to Satiety, Energy, Hygiene i Mood, każdy na poziomie 100 ze 100. W sekcji **Status Bars** każdy pasek ma nazwę, wartość bieżącą, wartość maksymalną i kolor. Kliknij **Add**, aby dodać pasek, a X, aby go usunąć.
+- **Persona Status Bars** (paski stanu persony), włączane przełącznikiem **Enable Persona Stats** (włączenie statystyk persony), śledzą potrzeby fizyczne i psychiczne. Paski startowe to Satiety, Energy, Hygiene i Mood, każdy na poziomie 100 ze 100. W sekcji **Status Bars** każdy pasek ma kolor, ikonę, nazwę i wartość maksymalną. Kliknij **Add**, aby dodać pasek, a X, aby go usunąć.
 - **Enable Roleplay Stats** (Włącz Statystyki Roleplay) działa tak samo jak w karcie postaci. Daje personie sekcję **Pools** (na starcie HP i MP na poziomie 100 ze 100) oraz sekcję **Attributes** (na starcie STR, DEX, CON, INT, WIS i CHA o wartości 10).
+
+#### Kopiowanie i wklejanie pasków stanu w formacie JSON
+
+JSON to format danych zapisywany zwykłym tekstem. Pozwala skopiować cały zestaw pasków stanu do innej persony albo wkleić zestaw z przewodnika.
+
+1. W zakładce **Stats** persony włącz **Enable Persona Stats**.
+2. Obok tytułu sekcji **Status Bars** kliknij **JSON**. Paski wyświetlają się jako lista i każdy ma `name`, `value`, `max` i `color`. Wartość `value` to punkt startowy paska w nowym czacie.
+3. Skopiuj tekst albo zastąp go listą, której potrzebujesz.
+4. Kliknij **Save** (zapis) w nagłówku.
+
+Jeśli tekst nie jest poprawnym kodem JSON, pasek nie ma którejś z tych wartości albo jego wartość `max` jest mniejsza niż 1, nad polem tekstowym pojawia się błąd, a paski zostają bez zmian, dopóki go nie poprawisz. Żeby znów zobaczyć paski jako wiersze, kliknij **Fields** (pola).
 
 <a id="mrpg-picks-on-a-card"></a>
 

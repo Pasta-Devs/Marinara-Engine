@@ -69,8 +69,19 @@ linear-gradient(90deg, #f59e0b, #ef4444)
 
 用户角色的 **Stats** 选项卡有两个独立区块，各有各的开关。
 
-- **Persona Status Bars**(用户角色状态条) 用 **Enable Persona Stats**(启用用户角色属性) 开启，用来追踪生理和心理需求。初始的状态条是 Satiety、Energy、Hygiene 和 Mood，数值都是 100，满值 100。在 **Status Bars**(状态条) 下，每条都有名字、当前值、最大值和颜色。点击 **Add** 新增一条，点击 X 删除一条。
+- **Persona Status Bars**(用户角色状态条) 用 **Enable Persona Stats**(启用用户角色属性) 开启，用来追踪生理和心理需求。初始的状态条是 Satiety、Energy、Hygiene 和 Mood，数值都是 100，满值 100。在 **Status Bars**(状态条) 下，每条都有颜色、图标、名字和最大值。点击 **Add** 新增一条，点击 X 删除一条。
 - **Enable Roleplay Stats**(启用角色扮演属性) 的机制和角色卡一样，给你的用户角色提供 **Pools**(初始为 HP 和 MP，数值都是 100，满值 100) 和 **Attributes**(初始为 STR、DEX、CON、INT、WIS 和 CHA，全部为 10)。
+
+#### 用 JSON 复制或粘贴状态条
+
+JSON 是一种纯文本数据格式。用它可以把一整套状态条复制到另一个用户角色，或者把指南里的一套状态条粘贴进来。
+
+1. 在用户角色的 **Stats** 选项卡里，打开 **Enable Persona Stats**。
+2. 点击 **Status Bars** 旁边的 **JSON**。状态条会显示成一个列表，每条都有 `name`、`value`、`max` 和 `color`。`value` 是这条状态条在新聊天里的起始值。
+3. 复制这段文本，或者换成你想要的列表。
+4. 点击标题栏里的 **Save**(保存)。
+
+如果文本不是合法的 JSON，或者某条状态条缺了其中某个值，或者它的 `max` 小于 1，文本框上方会显示错误，状态条也会保持原样，直到你改正为止。想重新按行查看状态条，点击 **Fields**(字段)。
 
 <a id="mrpg-picks-on-a-card"></a>
 
