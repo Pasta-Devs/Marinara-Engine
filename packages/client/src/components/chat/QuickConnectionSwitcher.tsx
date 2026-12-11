@@ -231,6 +231,7 @@ export function QuickConnectionSwitcher({
               onAdd={() => openAddConnection({ job: "main" })}
               current={chatPick.current}
               onApply={chatPick.apply}
+              picksForChatOnly
               onDone={close}
               showLocalModel={offersLocalModel}
               shuffle={{ active: isRandom }}

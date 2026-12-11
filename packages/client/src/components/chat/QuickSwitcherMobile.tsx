@@ -209,6 +209,7 @@ export function QuickSwitcherMobile({ contextBudget }: { contextBudget?: Profess
                   onAdd={() => openAddConnection({ job: "main" })}
                   current={chatPick.current}
                   onApply={chatPick.apply}
+                  picksForChatOnly
                   onDone={closeMenu}
                   searchAtBottom
                   connectionChips

@@ -496,6 +496,7 @@ export function ConnectionSwitcherBody({
   className,
   listClassName,
   catalogBrowse = true,
+  picksForChatOnly = false,
   searchAtBottom = false,
   connectionChips = false,
   hideNow = false,
@@ -609,6 +610,11 @@ export function ConnectionSwitcherBody({
   connectionChips?: boolean;
   /** False skips catalog search and Browse (Quick Switcher's connection-only mode). */
   catalogBrowse?: boolean;
+  /**
+   * The host is a chat's own model pick (useChatModelPick): a model from an account's full list runs in this chat only
+   * and is not added to Your models until it is starred (owner call, small b). The hint says so.
+   */
+  picksForChatOnly?: boolean;
   /** Job pickers also list provider models below the stars in the initial pane. */
   showUnstarred?: boolean;
 }) {
@@ -2214,12 +2220,15 @@ export function ConnectionSwitcherBody({
             {shownEntries.catalogRest.length > 0 && (
               <section data-switcher-section="all" aria-label={restLabel}>
                 {heading(restLabel, shownEntries.catalogRest.length)}
-                {/* A model from the account's full list is saved to its models when chosen: say so first. */}
+                {/* What choosing a model from the account's full list does, said first: a chat's pick is for that chat
+                    until it is starred; other pickers save it to the account's models. */}
                 <p
                   data-switcher-saves-hint
                   className="px-3 pb-1 text-[0.6875rem] max-sm:text-[13px] text-foreground/50"
                 >
-                  {t("connections.switcher.allModelsSaves", { account: shownGroup?.name ?? "" })}
+                  {picksForChatOnly
+                    ? t("connections.switcher.allModelsThisChat")
+                    : t("connections.switcher.allModelsSaves", { account: shownGroup?.name ?? "" })}
                 </p>
                 <EntryRows
                   listKey={`rest:${paneKey}`}

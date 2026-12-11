@@ -193,6 +193,7 @@ export function ConnectionSection({
                 onAdd={() => openAddConnection()}
                 current={chatPick.current}
                 onApply={chatPick.apply}
+                picksForChatOnly
                 onDone={close}
                 onLeave={onLeave}
                 autoFocusSearch
