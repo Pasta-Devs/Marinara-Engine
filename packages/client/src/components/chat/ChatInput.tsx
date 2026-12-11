@@ -72,7 +72,7 @@ import { requestChatScrollToBottom } from "../../lib/chat-scroll-events";
 import { EmojiPicker } from "../ui/EmojiPicker";
 import { SpeechToTextButton } from "../ui/SpeechToTextButton";
 import { QuickConnectionSwitcher } from "./QuickConnectionSwitcher";
-import { ComposerAttachButton } from "./composer/ComposerAttachButton";
+import { ComposerMenu } from "./composer/ComposerMenu";
 import { resizeChatInputTextarea } from "./composer/composer-textarea";
 import { createUserMessageWithRollback, toPersistedAttachments } from "./composer/composer-send";
 import { ComposerAttachmentChips } from "./composer/ComposerAttachmentChips";
@@ -1909,7 +1909,7 @@ export const ChatInput = memo(function ChatInput({
         })}
       >
         {/* Attachment button */}
-        <ComposerAttachButton
+        <ComposerMenu
           fileInputRef={fileInputRef}
           hasAttachments={attachments.length > 0}
           onFileChange={handleFileUpload}

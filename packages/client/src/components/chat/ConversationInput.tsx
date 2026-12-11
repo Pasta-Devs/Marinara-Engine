@@ -50,7 +50,7 @@ import { isGenerationSendBlocked, isIosWebKitBrowser } from "../../lib/generatio
 import { requestChatScrollToBottom } from "../../lib/chat-scroll-events";
 import { searchStandardEmojiShortcodes, type StandardEmojiShortcode } from "../../lib/emoji-shortcodes";
 import { QuickConnectionSwitcher } from "./QuickConnectionSwitcher";
-import { ComposerAttachButton } from "./composer/ComposerAttachButton";
+import { ComposerMenu } from "./composer/ComposerMenu";
 import { resizeChatInputTextarea } from "./composer/composer-textarea";
 import {
   createUserMessageWithRollback,
@@ -1997,7 +1997,7 @@ export function ConversationInput({
         })}
       >
         {/* Attach button */}
-        <ComposerAttachButton
+        <ComposerMenu
           fileInputRef={fileInputRef}
           hasAttachments={attachments.length > 0}
           onFileChange={(e) => {

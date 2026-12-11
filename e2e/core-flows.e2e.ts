@@ -2242,7 +2242,7 @@ test("mobile Roleplay context and edit controls keep their chrome and space", as
       element.dispatchEvent(new Event("scroll"));
     });
     await expect(composer).toBeVisible();
-    await expect(inputContainer.getByTitle("Attach files", { exact: true })).toBeVisible();
+    await expect(inputContainer.getByTitle("Attach and more", { exact: true })).toBeVisible();
     await expect(inputContainer.getByTitle("Quick Switcher", { exact: true })).toBeVisible();
     await expect(inputContainer.locator("button.mari-chat-send-btn")).toBeVisible();
 
