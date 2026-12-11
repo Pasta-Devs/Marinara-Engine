@@ -39,7 +39,13 @@ import {
   type RulesetLiveState,
   type RulesetSheetOp,
 } from "../rulesets/live-state.js";
-import { resolveRulesetValueRef, rulesetAbilityModifier } from "../rulesets/sheet-math.js";
+import {
+  resolveRulesetValueRef,
+  rulesetAbilityModifier,
+  rulesetOutcomeBand,
+  rulesetOutcomeBandFor,
+  type RulesetOutcomeBand,
+} from "../rulesets/sheet-math.js";
 import { rulesetMaterialFor } from "../rulesets/material.js";
 import {
   RULESET_PICK_UP_OPTION_PREFIX,
@@ -16647,6 +16653,29 @@ function chargeThen(
   ];
 }
 
+/** What an outcome band makes of an attack (1.855): a critical success is a critical hit, any other
+ *  success a hit, and everything else a miss. */
+function attackOutcomeOf(band: RulesetOutcomeBand): "hit" | "miss" | "critical" {
+  return band.success ? (band.critical ? "critical" : "hit") : "miss";
+}
+
+/** The band an attack is said to land in: the one it was read in, unless what came after the roll
+ *  (Adamantine, Stroke of Luck, a blow from beside one held still) made it another result, when it is
+ *  the ruleset's own band for that result. */
+function bandMatching(
+  bands: NonNullable<RulesetDefinition["resolution"]["outcomes"]>,
+  read: RulesetOutcomeBand,
+  outcome: "hit" | "miss" | "critical",
+): RulesetOutcomeBand {
+  if (attackOutcomeOf(read) === outcome) return read;
+  return (
+    rulesetOutcomeBandFor(bands, { success: outcome !== "miss", critical: outcome === "critical" }) ??
+    // A ruleset with no plain band for it (a critical success with no plain success below) names
+    // the band it was read in.
+    read
+  );
+}
+
 function resolveActionBodyIn(
   ctx: RulesetCombatContext,
   actor: RulesetCombatant,
@@ -17161,10 +17190,29 @@ function resolveActionBodyIn(
       // A pool's successes meet what the defense now asks, never fewer than one. A symbol throw's
       // difficulty dice were thrown with it, so what it landed with stands.
       const needed = symbolic ? roll.defense : pooled ? Math.max(1, guarded.defense) : guarded.defense;
-      const outcome =
-        roll.natural || (symbolic ? roll.total >= rulesetSymbolNeeded(ctx.definition) : roll.total >= needed)
+      // Read off the bands (1.855), the band is read again against the defense as it now is. A critical
+      // the band gave needs the band still to give it; one something else gave (a blow from beside one
+      // held still) stands while it lands, as one Adamantine took stays taken.
+      const bands = roll.band ? ctx.definition.resolution.outcomes : undefined;
+      const reread =
+        bands && roll.band
+          ? rulesetOutcomeBand(bands, {
+              face: roll.band.face,
+              sides: ctx.combat.attackRoll!.dice.sides,
+              total: roll.total,
+              against: needed,
+            })
+          : undefined;
+      const outcome = reread
+        ? !reread.success
+          ? "miss"
+          : roll.critical && (reread.critical || !roll.band!.critical)
+            ? "critical"
+            : "hit"
+        : roll.natural || (symbolic ? roll.total >= rulesetSymbolNeeded(ctx.definition) : roll.total >= needed)
           ? landsAt
           : "miss";
+      const band = bands && reread ? bandMatching(bands, reread, outcome) : undefined;
       if (pooled && outcome !== "miss") extraDice = roll.total - needed;
       // Picked up after its maker chose their spends (1.382), it was checked already.
       if ((needed !== roll.defense || roll.lowered) && !roll.spends) {
@@ -17179,6 +17227,7 @@ function resolveActionBodyIn(
           ...(guarded.guards.length > 0 ? { guards: guarded.guards } : {}),
           ...(guarded.guards.length > 0 && needed === guarded.defense ? { unguarded: guarded.unguarded } : {}),
           outcome,
+          ...(band ? { band: band.label } : {}),
         });
       }
       mode = roll.mode;
@@ -17460,7 +17509,17 @@ function resolveActionBodyIn(
           );
         }
         const total = kept + toHit + bonusTotal(bonuses);
-        let outcome: "hit" | "miss" | "critical" = total >= guarded.defense ? "hit" : "miss";
+        // Read off the ruleset's own outcome bands (1.855), by the margin over the defense and the kept
+        // die's natural: a critical success is a critical hit, a success a hit, anything else a miss.
+        const bands = ctx.combat.attackRoll!.outcomes === "resolution" ? ctx.definition.resolution.outcomes : undefined;
+        const rolledBand = bands
+          ? rulesetOutcomeBand(bands, { face: kept, sides: dice.sides, total, against: guarded.defense })
+          : undefined;
+        let outcome: "hit" | "miss" | "critical" = rolledBand
+          ? attackOutcomeOf(rolledBand)
+          : total >= guarded.defense
+            ? "hit"
+            : "miss";
         // A critical range the attacker's sheet reads (1.81) widens a critical face down to it.
         const criticalFrom =
           naturals.max === "critical"
@@ -17496,6 +17555,8 @@ function resolveActionBodyIn(
           rulesetCombatEffects(ctx.definition, ctx.combat, target, ctx.state).has("criticals-against-normal")
         )
           outcome = "hit";
+        // The band named is the one the outcome settled in, where something above moved it.
+        const band = bands && rolledBand ? bandMatching(bands, rolledBand, outcome) : undefined;
         ctx.events.push({
           type: "attack",
           actorId: actor.id,
@@ -17512,6 +17573,7 @@ function resolveActionBodyIn(
           defense: guarded.defense,
           ...(guarded.guards.length > 0 ? { guards: guarded.guards, unguarded: guarded.unguarded } : {}),
           outcome,
+          ...(band ? { band: band.label } : {}),
         });
         // Help is spent by the attack it was given for, landed or not.
         spendHelp(actor, target);
@@ -17545,6 +17607,7 @@ function resolveActionBodyIn(
               defense: guarded.defense,
               critical,
               natural: single && kept >= criticalFrom && naturals.max !== "none",
+              ...(rolledBand ? { band: { face: kept, critical: attackOutcomeOf(rolledBand) === "critical" } } : {}),
             },
             mine: used.mine.map((entry) => entry.condition),
             hurt: [],

@@ -53,7 +53,12 @@ import {
   rulesetHeldChargesMax,
   RULESET_ITEM_SLOT_PREFIX,
 } from "./ammo.js";
-import { resolveRulesetValueRef, rulesetAbilityModifier, rulesetHeldItemDoes } from "../rulesets/sheet-math.js";
+import {
+  resolveRulesetValueRef,
+  rulesetAbilityModifier,
+  rulesetHeldItemDoes,
+  rulesetOutcomeBand,
+} from "../rulesets/sheet-math.js";
 import { rulesetMaterialFor } from "../rulesets/material.js";
 import { normalizeCharacterLookupName } from "../../utils/character-lookup-name.js";
 import { parseRulesetCombatDice, rulesetAverageDamage } from "./dice.js";
@@ -2199,13 +2204,16 @@ export function rulesetHitChance(
   bonus?: RulesetBonusDice,
   /** The lowest natural face that is a critical for this attacker (1.81), which always lands. */
   criticalFrom?: number,
+  /** The ruleset's outcome bands, where its attacks read them (`attackRoll.outcomes: "resolution"`,
+   *  1.855): a face lands when its band is a success, the natural shift included. */
+  outcomes?: RulesetDefinition["resolution"]["outcomes"],
 ): number | null {
   if (bonus && (bonus.flat !== 0 || bonus.dice.length > 0)) {
     const shares = bonusDistribution(bonus);
     if (!shares) return null;
     let chance = 0;
     for (const [amount, share] of shares) {
-      const one = rulesetHitChance(combat, toHit + amount, defense, mode, undefined, criticalFrom);
+      const one = rulesetHitChance(combat, toHit + amount, defense, mode, undefined, criticalFrom, outcomes);
       if (one === null) return null;
       chance += share * one;
     }
@@ -2214,8 +2222,17 @@ export function rulesetHitChance(
   // A pool fight's chance is `rulesetPoolChance`'s, which needs the ruleset's own die to count.
   if (!combat.attackRoll) return null;
   const { dice, naturals } = combat.attackRoll;
+  const bands = combat.attackRoll.outcomes === "resolution" ? outcomes : undefined;
   let single: number | null = null;
-  if (dice.count === 1) {
+  if (bands && dice.count === 1) {
+    // A higher face never lands in a worse band, so the kept-of-two sums below hold for bands too.
+    let hits = 0;
+    for (let face = 1; face <= dice.sides; face++) {
+      if (rulesetOutcomeBand(bands, { face, sides: dice.sides, total: face + toHit, against: defense }).success)
+        hits += 1;
+    }
+    single = hits / dice.sides;
+  } else if (dice.count === 1) {
     let hits = 0;
     const landsFrom =
       naturals.max === "critical" ? Math.max(2, Math.min(dice.sides, criticalFrom ?? dice.sides)) : dice.sides;
@@ -4586,7 +4603,7 @@ function hitChanceAgainst(
         mode,
         action.target,
       )
-    : rulesetHitChance(combat, toHit, defense, mode, bonus, actor.criticalFrom);
+    : rulesetHitChance(combat, toHit, defense, mode, bonus, actor.criticalFrom, definition.resolution.outcomes);
 }
 
 /** An attack option's chance against each target it may be aimed at, for a player picking one: the

@@ -3100,6 +3100,9 @@ export interface RulesetHeldAttack {
     natural: boolean;
     /** What answers took off it after it hit (1.250): Cutting Words. */
     lowered?: number;
+    /** Read off the outcome bands (1.855): the kept die's face, to read the band again against the
+     *  defense as it then is, and whether the band it was read in was a critical success. */
+    band?: { face: number; critical: boolean };
     /** A symbol fight's throw (1.382): the symbols it left, spent once it is known to land. */
     symbols?: Record<string, number>;
     /** What each side asked has chosen to buy with them so far, by spend id. A side that is here was
@@ -3483,6 +3486,10 @@ export type RulesetCombatEvent =
       /** With `guards`: the defense they rose from, where `defense` is that plus them (#8273). */
       unguarded?: number;
       outcome: RulesetCombatAttackOutcome;
+      /** Where the attack reads the ruleset's outcome bands (`combat.attackRoll.outcomes:
+       *  "resolution"`, Capability API 1.855): the label of the band it landed in, or of the band for
+       *  the result something after the roll made it (Adamantine's plain hit). */
+      band?: string;
       /** Under `dice-pool`: the pool as it was thrown. `total` is its net successes and `defense` the
        *  successes it needed. */
       pool?: RulesetCombatPoolRoll;
@@ -4321,6 +4328,8 @@ export type RulesetCombatEvent =
       /** With `guards`: the defense they rose from, where `defense` is that plus them (#8273). */
       unguarded?: number;
       outcome: RulesetCombatAttackOutcome;
+      /** The band it now lands in, where the attack reads the outcome bands (1.855). */
+      band?: string;
     }
   /** What the ground the target stands on added to the defense the next attack is rolled against. */
   /** Cover between the target and an attack (`defense` is what it is rolled against now), or between
