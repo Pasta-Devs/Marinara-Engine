@@ -1,7 +1,7 @@
 // Shared time: the characters this schedule is linked with (#10508). Schedule AI
-// plans the week around them; their schedules don't change. Links stored on this
-// card are edited here and saved by Save schedule; a link stored on the other
-// character's card shows read-only, since only that character's save writes it.
+// plans the week around them; their schedules don't change. Every pair shows once,
+// seen from this character, whichever card stores it; Save schedule writes each
+// edit to the card that stores the link (planScheduleLinkWrites).
 import { useRef, useState } from "react";
 import { ChevronRight, Link2, X } from "lucide-react";
 import { useTranslation as useUiTranslation } from "react-i18next";
@@ -73,7 +73,6 @@ export function ScheduleSharedTimeSection({ characterId, characterName, links, o
   const addButtonRef = useRef<HTMLButtonElement | null>(null);
   const resolved = resolveRosterScheduleLinks(roster, characterId, links);
   const nameOf = (id: string) => roster.get(id)?.name ?? id;
-  const incoming = resolved.filter((link) => !link.setOn.includes(characterId));
   const circularIds = new Set(resolved.filter((link) => link.circular).map((link) => link.characterId));
   const kindOptions = (["together", "follows", "leads"] as const).map((kind) => ({
     value: kind,
@@ -157,34 +156,6 @@ export function ScheduleSharedTimeSection({ characterId, characterName, links, o
                       className="w-full rounded-md bg-[var(--secondary)] px-3 py-2 outline-none ring-1 ring-[var(--border)] focus:ring-[var(--primary)]/50"
                     />
                   </label>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-        {incoming.length > 0 && (
-          <ul className="space-y-2">
-            {incoming.map((link) => {
-              const otherName = nameOf(link.characterId);
-              return (
-                <li
-                  key={link.characterId}
-                  className="flex items-start gap-2 rounded-md bg-[var(--background)] p-2.5 ring-1 ring-[var(--border)]"
-                >
-                  <RosterAvatar entry={roster.get(link.characterId)} />
-                  <div className="min-w-0 flex-1 space-y-0.5">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="truncate font-medium">{otherName}</span>
-                      <span className={CHIP_CLASS}>{localizeUi(KIND_LABEL_KEYS[link.relation])}</span>
-                    </div>
-                    <p className="text-[var(--muted-foreground)]">
-                      {link.circular ? localizeUi("schedule.links.circular") : kindHint(link.relation, otherName)}
-                    </p>
-                    {link.notes.length > 0 && <p className="text-[var(--muted-foreground)]">{link.notes.join("; ")}</p>}
-                    <p className="text-[var(--muted-foreground)] italic">
-                      {localizeUi("schedule.links.setOn", { name: otherName })}
-                    </p>
-                  </div>
                 </li>
               );
             })}

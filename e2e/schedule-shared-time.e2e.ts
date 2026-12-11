@@ -1,6 +1,6 @@
 // Shared time (#10508): a schedule links other characters, so Schedule AI plans the week around theirs. The schedule
-// editor lists the links set on this card (editable) and the links set on another card (read-only), adds new ones from
-// the character picker, and Save schedule writes them; the Character Editor's Weekly schedule card names them.
+// editor lists every link once, seen from this character, whichever card stores it; edits go back to that card, new
+// links from the character picker go on this one, and the Character Editor's Weekly schedule card names them.
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { CONVERSATION_SCHEDULE_DAYS, type ConversationScheduleLink, type WeekSchedule } from "@marinara-engine/shared";
@@ -64,7 +64,7 @@ test("schedule editor links characters' schedules in Shared time", async ({ page
       conversationSchedule: schedule,
       conversationScheduleLinks: [{ characterId: jeanId, kind: "follows", note: "Same squad" }],
     });
-    // Kitty's card holds a link to Emma, so Emma's editor shows it read-only.
+    // Kitty's card holds a link to Emma; Emma's editor shows and edits it there.
     const kittyId = await createCharacter(request, ids, kitty, {
       conversationSchedule: schedule,
       conversationScheduleLinks: [{ characterId: emmaId, kind: "together", note: "Roommates" }],
@@ -89,13 +89,13 @@ test("schedule editor links characters' schedules in Shared time", async ({ page
     await expect(jeanRow.getByText(`${emma} fits around ${jean}'s schedule.`, { exact: true })).toBeVisible();
     await expect(jeanRow.getByRole("textbox")).toHaveValue("Same squad");
 
-    // A link stored on Kitty's card: shown, not editable here.
+    // A link stored on Kitty's card shows like Emma's own, editable.
     const kittyRow = section.getByRole("listitem").filter({ hasText: kitty });
-    await expect(kittyRow.getByText("Together", { exact: true })).toBeVisible();
-    await expect(kittyRow.getByText("Roommates", { exact: true })).toBeVisible();
-    await expect(kittyRow.getByText(`Set on ${kitty}'s schedule. Change it there.`, { exact: true })).toBeVisible();
-    await expect(kittyRow.getByRole("combobox")).toHaveCount(0);
-    await expect(kittyRow.getByRole("button", { name: `Remove ${kitty}`, exact: true })).toHaveCount(0);
+    await expect(kittyRow.getByRole("combobox", { name: "Link type", exact: true })).toHaveAttribute(
+      "data-value",
+      "together",
+    );
+    await expect(kittyRow.getByRole("textbox")).toHaveValue("Roommates");
     await section.scrollIntoViewIfNeeded();
     await page.screenshot({ path: info.outputPath("shared-time-seeded.png"), animations: "disabled" });
 
@@ -116,6 +116,9 @@ test("schedule editor links characters' schedules in Shared time", async ({ page
     );
     await loganRow.getByRole("textbox").fill("Bar on Fridays");
     await chooseOption(page, jeanRow.getByRole("combobox", { name: "Link type", exact: true }), "Leads");
+    // Emma follows Kitty now: Kitty's card stores it as Kitty leading Emma.
+    await chooseOption(page, kittyRow.getByRole("combobox", { name: "Link type", exact: true }), "Follows");
+    await kittyRow.getByRole("textbox").fill("Roommates; Kitty sets the house rules");
     await expect(jeanRow.getByText(`${jean} fits around ${emma}'s schedule.`, { exact: true })).toBeVisible();
     await section.scrollIntoViewIfNeeded();
     await page.screenshot({ path: info.outputPath("shared-time-edited.png"), animations: "disabled" });
@@ -128,8 +131,10 @@ test("schedule editor links characters' schedules in Shared time", async ({ page
         { characterId: jeanId, kind: "leads", note: "Same squad" },
         { characterId: loganId, kind: "together", note: "Bar on Fridays" },
       ]);
-    // Kitty's link stays on Kitty's card.
-    expect(await savedLinks(request, kittyId)).toEqual([{ characterId: emmaId, kind: "together", note: "Roommates" }]);
+    // The Kitty edit is saved on Kitty's card, turned around.
+    await expect
+      .poll(() => savedLinks(request, kittyId))
+      .toEqual([{ characterId: emmaId, kind: "leads", note: "Roommates; Kitty sets the house rules" }]);
 
     // The Character Editor's Weekly schedule card names the linked characters.
     await manager.getByRole("button", { name: "Close Character schedule manager", exact: true }).click();

@@ -7541,7 +7541,6 @@
   "schedule.links.note": "What they share",
   "schedule.links.notePlaceholder": "e.g. roommates; breakfast together at 7",
   "schedule.links.remove": "Remove {{name}}",
-  "schedule.links.setOn": "Set on {{name}}'s schedule. Change it there.",
   "schedule.links.title": "Shared time",
   "schedule.repair.apply": "Apply to draft",
   "schedule.repair.help": "Correct the model output, then apply it to this draft. Your saved schedule stays unchanged until you save.",

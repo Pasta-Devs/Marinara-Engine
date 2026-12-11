@@ -7,6 +7,8 @@ import {
   type ConversationPresenceStatus,
   type ScheduleBlock,
   type WeekSchedule,
+  planScheduleLinkWrites,
+  scheduleLinksSeenFrom,
 } from "@marinara-engine/shared";
 import { Modal } from "../ui/Modal";
 import { SHEET_BUTTON_PRIMARY, SHEET_BUTTON_QUIET } from "../ui/neutral-surface-styles";
@@ -26,8 +28,8 @@ import {
 import { downloadJsonFile, sanitizeExportFilenamePart } from "../../lib/download-json";
 import { useConnections } from "../../hooks/use-connections";
 import { useChat } from "../../hooks/use-chats";
-import { useCharacter, useCharacters, usePersonaCardRows } from "../../hooks/use-characters";
-import { readScheduleLinkRoster } from "../../lib/character-schedule-links";
+import { useCharacter, useCharacters, usePersonaCardRows, useUpdateCharacter } from "../../hooks/use-characters";
+import { readScheduleLinkRoster, rosterScheduleLinkCards } from "../../lib/character-schedule-links";
 import { ScheduleSharedTimeSection } from "./ScheduleSharedTimeSection";
 import { useDismiss } from "../../hooks/use-dismiss";
 import { ConnectionSelect } from "../connections/ConnectionSelect";
@@ -386,7 +388,7 @@ export function CharacterScheduleEditorModal({
   const generationAbortRef = useRef<AbortController | null>(null);
   const generationErrorRef = useRef<HTMLDivElement | null>(null);
   const [repairDraft, setRepairDraft] = useState<{ text: string; day?: string } | null>(null);
-  // Shared time: null until edited, so an untouched editor never writes links it may not have loaded yet.
+  // Shared time: every pair seen from this character; null until edited.
   const [linksDraft, setLinksDraft] = useState<ConversationScheduleLink[] | null>(null);
   const { data: characterRows } = useCharacters(open);
   // The list holds the character library only; a cast member moved to personas still has its own card loaded here.
@@ -401,10 +403,40 @@ export function CharacterScheduleEditorModal({
     }
     return roster;
   }, [characterId, characterRows, editedRow, personaCardRows]);
+  // Both lists must be in: before that the saved links are unknown, and a save would overwrite them.
+  const linkRosterReady = characterRows !== undefined && personaCardRows !== undefined && linkRoster.has(characterId);
+  const linkCards = useMemo(() => rosterScheduleLinkCards(linkRoster), [linkRoster]);
+  const savedLinks = useMemo(() => scheduleLinksSeenFrom(characterId, linkCards), [characterId, linkCards]);
+  const updateCharacter = useUpdateCharacter();
+  /**
+   * Writes the Shared time edits of other characters' cards (a link stays on the card that stores it, and a pair
+   * stored on both keeps this character's link) and returns this card's links for onSave, when they change.
+   */
+  const commitLinkWrites = (): ConversationScheduleLink[] | undefined => {
+    if (!linkRosterReady) return undefined;
+    const writes = planScheduleLinkWrites(characterId, linkCards, linksDraftRef.current ?? savedLinks);
+    for (const [id, links] of writes) {
+      if (id === characterId) continue;
+      updateCharacter.mutate(
+        { id, data: { extensions: { conversationScheduleLinks: links } }, skipVersionSnapshot: true },
+        {
+          onError: (error) =>
+            toast.error(
+              error instanceof Error
+                ? error.message
+                : localizeUi("ui.chat.characterscheduleeditormodal.failedToSaveSchedule"),
+            ),
+        },
+      );
+    }
+    return writes.get(characterId);
+  };
+  const commitLinkWritesRef = useRef(commitLinkWrites);
   const linksDraftRef = useRef(linksDraft);
   useEffect(() => {
     linksDraftRef.current = linksDraft;
-  }, [linksDraft]);
+    commitLinkWritesRef.current = commitLinkWrites;
+  });
   const availableConnections = filterLanguageGenerationConnections(
     (connections ?? []) as Array<
       ConnectionProviderLike & { id: string; name: string; profileImportReviewRequired?: string }
@@ -584,7 +616,7 @@ export function CharacterScheduleEditorModal({
       draftRef.current = nextDraft;
       setDraft(nextDraft);
       // The saved blocks may come from drafts that used unsaved links; save those links with them.
-      onSave(characterId, draftToSchedule(nextDraft, schedule), linksDraftRef.current ?? undefined);
+      onSave(characterId, draftToSchedule(nextDraft, schedule), commitLinkWritesRef.current());
       setSummaryStale(false);
     } catch (error) {
       if (controller.signal.aborted) return;
@@ -786,7 +818,7 @@ export function CharacterScheduleEditorModal({
 
   const save = () => {
     if (!validateDailyCap()) return;
-    onSave(characterId, currentSchedule, linksDraft ?? undefined);
+    onSave(characterId, currentSchedule, commitLinkWrites());
     handleClose();
   };
 
@@ -1175,11 +1207,10 @@ export function CharacterScheduleEditorModal({
         <ScheduleSharedTimeSection
           characterId={characterId}
           characterName={characterName}
-          links={linksDraft ?? linkRoster.get(characterId)?.links ?? []}
+          links={linksDraft ?? savedLinks}
           onChange={setLinksDraft}
           roster={linkRoster}
-          // Until the roster has this character its saved links are unknown, and a save would replace them.
-          disabled={generationBusy || !characterRows || !linkRoster.has(characterId)}
+          disabled={generationBusy || !linkRosterReady}
         />
 
         <details

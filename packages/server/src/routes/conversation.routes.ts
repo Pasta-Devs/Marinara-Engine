@@ -16,6 +16,7 @@ import {
   CONVERSATION_SCHEDULE_DAYS,
   getScheduleLinksToPlanAround,
   isChatProvider,
+  applyScheduleLinkEdits,
   normalizeScheduleLinks,
   orderScheduleGeneration,
   resolveScheduleLinks,
@@ -653,11 +654,8 @@ export async function conversationRoutes(app: FastifyInstance) {
     try {
       let linkCards = await loadScheduleLinkCards([characterId]);
       if (req.body.links !== undefined) {
-        // Links added in the editor but not saved yet already shape this draft.
-        linkCards = [
-          ...linkCards.filter((card) => card.id !== characterId),
-          { id: characterId, links: normalizeScheduleLinks(req.body.links, characterId) },
-        ];
+        // The editor's unsaved links (every pair, seen from this character) already shape this draft.
+        linkCards = applyScheduleLinkEdits(characterId, linkCards, normalizeScheduleLinks(req.body.links, characterId));
       }
       const linkedSchedules = await loadLinkedSchedulePartners(characterId, linkCards);
       if (mode === "day") {

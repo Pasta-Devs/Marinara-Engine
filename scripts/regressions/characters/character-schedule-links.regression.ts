@@ -4,10 +4,13 @@
 // into Together, and the order bulk generation drafts a cast in.
 import assert from "node:assert/strict";
 import {
+  applyScheduleLinkEdits,
   getScheduleLinksToPlanAround,
   normalizeScheduleLinks,
   orderScheduleGeneration,
+  planScheduleLinkWrites,
   resolveScheduleLinks,
+  scheduleLinksSeenFrom,
   type ScheduleLinkCard,
 } from "../../../packages/shared/src/utils/conversation-schedule-links.js";
 import type { WeekSchedule } from "../../../packages/shared/src/utils/conversation-presence.js";
@@ -194,6 +197,52 @@ const byId = (links: ReturnType<typeof resolveScheduleLinks>) =>
   );
   assert.match(systemPrompt, /Tuesday: 00:00-07:00 offline sleeping; 07:00-00:00 dnd Tuesday patrol/);
   assert.doesNotMatch(systemPrompt, /Wednesday patrol/, "day mode sends only that day of a linked schedule");
+}
+
+// Seen from one character: own links first, links stored on partners turned around, one row per pair.
+{
+  const cards: ScheduleLinkCard[] = [
+    { id: "nightwing", links: [{ characterId: "beastboy", kind: "together" }] },
+    { id: "beastboy", links: [{ characterId: "nightwing", kind: "follows", note: "patrols" }] },
+    { id: "raven", links: [{ characterId: "nightwing", kind: "follows", note: "breakfast at 8" }] },
+  ];
+  assert.deepEqual(scheduleLinksSeenFrom("nightwing", cards), [
+    { characterId: "beastboy", kind: "together" },
+    { characterId: "raven", kind: "leads", note: "breakfast at 8" },
+  ]);
+
+  // Untouched: only the duplicate pair is cleaned, on the partner's card; the own card keeps its link.
+  const untouched = planScheduleLinkWrites("nightwing", cards, scheduleLinksSeenFrom("nightwing", cards));
+  assert.deepEqual([...untouched.keys()], ["beastboy"]);
+  assert.deepEqual(untouched.get("beastboy"), []);
+
+  // Editing a link stored on the partner's card rewrites it there, turned around; nightwing's card stays.
+  const edited = planScheduleLinkWrites("nightwing", cards, [
+    { characterId: "beastboy", kind: "together" },
+    { characterId: "raven", kind: "follows", note: "Tower breakfast" },
+  ]);
+  assert.equal(edited.has("nightwing"), false);
+  assert.deepEqual(edited.get("raven"), [{ characterId: "nightwing", kind: "leads", note: "Tower breakfast" }]);
+
+  // Removing it deletes it from the card that stores it; a new link goes on the own card.
+  const removed = planScheduleLinkWrites("nightwing", cards, [
+    { characterId: "beastboy", kind: "together" },
+    { characterId: "cyborg", kind: "together", note: "training" },
+  ]);
+  assert.deepEqual(removed.get("raven"), []);
+  assert.deepEqual(removed.get("nightwing"), [
+    { characterId: "beastboy", kind: "together" },
+    { characterId: "cyborg", kind: "together", note: "training" },
+  ]);
+
+  // Drafting before Save sees the edited pair from both sides.
+  const applied = applyScheduleLinkEdits("nightwing", cards, [{ characterId: "raven", kind: "together" }]);
+  assert.equal(byId(resolveScheduleLinks("raven", applied)).nightwing?.relation, "together");
+  assert.equal(
+    byId(resolveScheduleLinks("nightwing", applied)).beastboy,
+    undefined,
+    "a removed pair is gone both ways",
+  );
 }
 
 console.log("character-schedule-links regression passed");

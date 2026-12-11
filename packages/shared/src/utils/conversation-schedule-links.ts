@@ -156,6 +156,94 @@ export function resolveScheduleLinks(characterId: string, cards: readonly Schedu
   }));
 }
 
+const INVERSE_KIND: Record<ConversationScheduleLinkKind, ConversationScheduleLinkKind> = {
+  together: "together",
+  follows: "leads",
+  leads: "follows",
+};
+
+/** The same link stored on the other card: Follows there is Leads here, and the other way round. */
+export function invertScheduleLinkKind(kind: ConversationScheduleLinkKind): ConversationScheduleLinkKind {
+  return INVERSE_KIND[kind];
+}
+
+/**
+ * Every link of `characterId`, one per partner and seen from it: the links on its own card, then links stored on
+ * partners' cards, turned around. A pair stored on both cards shows the own card's link, the one a save keeps.
+ */
+export function scheduleLinksSeenFrom(
+  characterId: string,
+  cards: readonly ScheduleLinkCard[],
+): ConversationScheduleLink[] {
+  const own = cards.find((card) => card.id === characterId)?.links ?? [];
+  const seen = new Set(own.map((link) => link.characterId));
+  const links = [...own];
+  for (const card of cards) {
+    if (card.id === characterId || seen.has(card.id)) continue;
+    const stored = card.links.find((link) => link.characterId === characterId);
+    if (!stored) continue;
+    seen.add(card.id);
+    const kind = invertScheduleLinkKind(stored.kind);
+    links.push(stored.note ? { characterId: card.id, kind, note: stored.note } : { characterId: card.id, kind });
+  }
+  return links;
+}
+
+const sameLinks = (a: readonly ConversationScheduleLink[], b: readonly ConversationScheduleLink[]) =>
+  JSON.stringify(normalizeScheduleLinks(a)) === JSON.stringify(normalizeScheduleLinks(b));
+
+/**
+ * The card link lists after `characterId`'s links were edited (`edited`: one per partner, seen from it, as
+ * `scheduleLinksSeenFrom` gives them). A link stays on the card that stores it, so editing a link stored on the
+ * partner's card rewrites it there, turned around; a new link goes on `characterId`'s card. A pair stored on both
+ * cards keeps `characterId`'s link only. Returns only the cards whose list changes.
+ */
+export function planScheduleLinkWrites(
+  characterId: string,
+  cards: readonly ScheduleLinkCard[],
+  edited: readonly ConversationScheduleLink[],
+): Map<string, ConversationScheduleLink[]> {
+  const writes = new Map<string, ConversationScheduleLink[]>();
+  const editedLinks = normalizeScheduleLinks(edited, characterId);
+  const editedById = new Map(editedLinks.map((link) => [link.characterId, link]));
+  const own = cards.find((card) => card.id === characterId)?.links ?? [];
+  const ownIds = new Set(own.map((link) => link.characterId));
+  const storedOnPartner = new Set(
+    cards
+      .filter((card) => card.id !== characterId && card.links.some((link) => link.characterId === characterId))
+      .map((card) => card.id),
+  );
+  const nextOwn = editedLinks.filter((link) => ownIds.has(link.characterId) || !storedOnPartner.has(link.characterId));
+  if (!sameLinks(own, nextOwn)) writes.set(characterId, nextOwn);
+  for (const card of cards) {
+    if (!storedOnPartner.has(card.id)) continue;
+    const edit = editedById.get(card.id);
+    const next = card.links.flatMap((link): ConversationScheduleLink[] => {
+      if (link.characterId !== characterId) return [link];
+      // Removed in the editor, or the pair is also stored on characterId's card, which wins.
+      if (!edit || ownIds.has(card.id)) return [];
+      const kind = invertScheduleLinkKind(edit.kind);
+      return [edit.note ? { characterId, kind, note: edit.note } : { characterId, kind }];
+    });
+    if (!sameLinks(card.links, next)) writes.set(card.id, next);
+  }
+  return writes;
+}
+
+/** `cards` as they will be once `planScheduleLinkWrites` is saved, so a draft can use links not saved yet. */
+export function applyScheduleLinkEdits(
+  characterId: string,
+  cards: readonly ScheduleLinkCard[],
+  edited: readonly ConversationScheduleLink[],
+): ScheduleLinkCard[] {
+  const writes = planScheduleLinkWrites(characterId, cards, edited);
+  const next = cards.map((card) => (writes.has(card.id) ? { id: card.id, links: writes.get(card.id)! } : card));
+  if (writes.has(characterId) && !cards.some((card) => card.id === characterId)) {
+    next.push({ id: characterId, links: writes.get(characterId)! });
+  }
+  return next;
+}
+
 /** The linked characters a schedule should be planned around: Together partners and leaders. */
 export function getScheduleLinksToPlanAround(links: readonly ResolvedScheduleLink[]): ResolvedScheduleLink[] {
   return links.filter((link) => link.relation !== "leads");

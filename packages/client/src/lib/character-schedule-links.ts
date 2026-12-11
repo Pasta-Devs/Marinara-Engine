@@ -1,4 +1,5 @@
 import {
+  applyScheduleLinkEdits,
   normalizeAvatarCrop,
   normalizeScheduleLinks,
   resolveScheduleLinks,
@@ -47,17 +48,19 @@ export function readScheduleLinkRoster(rows: unknown): Map<string, ScheduleLinkR
   return roster;
 }
 
-/** Everyone `characterId` is linked with; `ownLinks` stands in for the links saved on its own card. */
+/** The roster's cards that store links. */
+export function rosterScheduleLinkCards(roster: ReadonlyMap<string, ScheduleLinkRosterEntry>): ScheduleLinkCard[] {
+  return [...roster.values()].filter((entry) => entry.links.length > 0).map(({ id, links }) => ({ id, links }));
+}
+
+/** Everyone `characterId` is linked with; `edited` (every pair, seen from it) stands in for unsaved edits. */
 export function resolveRosterScheduleLinks(
   roster: ReadonlyMap<string, ScheduleLinkRosterEntry>,
   characterId: string,
-  ownLinks?: readonly ConversationScheduleLink[],
+  edited?: readonly ConversationScheduleLink[],
 ): ResolvedScheduleLink[] {
-  const cards: ScheduleLinkCard[] = [];
-  for (const entry of roster.values()) {
-    if (entry.id !== characterId && entry.links.length > 0) cards.push({ id: entry.id, links: entry.links });
-  }
-  cards.push({ id: characterId, links: ownLinks ?? roster.get(characterId)?.links ?? [] });
+  const cards = rosterScheduleLinkCards(roster);
+  const withEdits = edited ? applyScheduleLinkEdits(characterId, cards, edited) : cards;
   // A link to a character that no longer exists is not shown.
-  return resolveScheduleLinks(characterId, cards).filter((link) => roster.has(link.characterId));
+  return resolveScheduleLinks(characterId, withEdits).filter((link) => roster.has(link.characterId));
 }
