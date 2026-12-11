@@ -207,6 +207,8 @@ export interface Chat {
   messageCount?: number | null;
   /** A branch: how many of its messages it copied from its parent at the fork; null for other chats. */
   branchCopiedCount?: number | null;
+  /** When the chat was archived; null or missing when it is not archived. */
+  archivedAt?: string | null;
   createdAt: string;
   updatedAt: string;
   metadata: ChatMetadata;

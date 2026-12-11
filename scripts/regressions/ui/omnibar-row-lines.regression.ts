@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { PROVIDERS } from "../../../packages/shared/src/constants/providers.ts";
-import { buildOmnibarChatRows, buildOmnibarConnectionRows } from "../../../packages/client/src/lib/omnibar-entity-rows.js";
+import {
+  buildOmnibarChatRows,
+  buildOmnibarConnectionRows,
+} from "../../../packages/client/src/lib/omnibar-entity-rows.js";
 import { buildOmnibarLorebookEntryResults } from "../../../packages/client/src/lib/omnibar-results.js";
 import { searchOmnibar } from "../../../packages/client/src/lib/omnibar-search.js";
 
@@ -18,7 +21,10 @@ const entry = (overrides: Record<string, unknown>) => ({
   ...overrides,
 });
 const [byContent, byName] = buildOmnibarLorebookEntryResults({
-  entries: [entry({}), entry({ id: "entry-2", name: "Tide Clock", keys: ["tide"], content: "A brass clock." })] as never,
+  entries: [
+    entry({}),
+    entry({ id: "entry-2", name: "Tide Clock", keys: ["tide"], content: "A brass clock." }),
+  ] as never,
   lorebookNameById: new Map([["book-1", "Port Notes"]]),
   query: "bell",
   t,
@@ -65,7 +71,9 @@ const chatRow = (characterIds: string[]) =>
     connectionById: new Map(),
     personaById: new Map(),
     chatModeLabels: { roleplay: "Roleplay", conversation: "Conversation", game: "Game" } as never,
-    latestMessageByChatId: new Map([["chat-1", { role: "assistant", content: "We ride out.", characterId: "ayla" }]]) as never,
+    latestMessageByChatId: new Map([
+      ["chat-1", { role: "assistant", content: "We ride out.", characterId: "ayla" }],
+    ]) as never,
     t,
     now: Date.parse("2026-01-10T12:05:00.000Z"),
   })[0]!;
@@ -89,6 +97,49 @@ assert.deepEqual(
   chatHits.map((result) => result.id),
   ["chat:b-new", "chat:a-old"],
   "the more recent chat leads an equal name match",
+);
+
+// Owner call 18: search still finds an archived chat, marks it Archived, and ranks it under chats that are not
+// archived, even a more recent or closer match.
+const archivedRow = buildOmnibarChatRows({
+  chats: [
+    {
+      id: "arch",
+      name: "Harbor",
+      mode: "roleplay",
+      characterIds: [],
+      archivedAt: "2026-10-10T00:00:00Z",
+      lastMessageAt: "2026-10-10T00:00:00Z",
+      updatedAt: "2026-10-10T00:00:00Z",
+    },
+  ] as never,
+  characterById: new Map(),
+  connectionById: new Map(),
+  personaById: new Map(),
+  chatModeLabels: { roleplay: "Roleplay", conversation: "Conversation", game: "Game" } as never,
+  t,
+})[0]!;
+assert.equal(archivedRow.archived, true);
+assert.equal(archivedRow.description, "Archived", "an archived chat is marked in search");
+assert.equal(archivedRow.preview().subtitle, "Archived", "and in the line the row shows");
+const archivedHits = searchOmnibar("harbor", {
+  commands: [],
+  chats: [
+    { ...archivedRow, lastActive: Date.parse("2026-10-10T00:00:00Z") },
+    { id: "live", name: "Harbor watch", lastActive: Date.parse("2026-01-01T00:00:00Z") },
+  ],
+  resources: [],
+  connections: [],
+} as never).filter((result) => result.id.startsWith("chat:"));
+assert.deepEqual(
+  archivedHits.map((result) => result.id),
+  ["chat:live", "chat:arch"],
+  "the archived chat is still found, after the one that is not archived",
+);
+assert.equal(
+  archivedHits.find((result) => result.id === "chat:arch")?.matchKind,
+  "literal",
+  "a lowered archived chat still counts as a name match, so it is not dropped beside literal results",
 );
 
 process.stdout.write("omnibar-row-lines regression passed\n");

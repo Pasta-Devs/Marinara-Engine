@@ -56,7 +56,7 @@ To organize presets:
 - **⋯** at the end of a row (or right-click the row) has **Duplicate**, **Move to folder**, **Export**, **Export for SillyTavern**, **Select** and **Delete**. **Duplicate** makes an editable copy and opens it, which is how you customize a built-in preset. The default preset can't be deleted.
 - Drag a row above or below another to set your own order. The sort menu switches to **My order**.
 - **New folder** (the folder icon next to the title) groups presets. Drag a preset onto a folder, or use **Move to folder**.
-- **Delete** moves a preset you made to **Recently deleted**, with **Undo** in the message that confirms it. Restore it there within 30 days. Deleting a built-in preset restores its defaults instead. **Recently deleted** (the box with an arrow next to the title) opens that list showing presets. See [Recently deleted](../chats/managing-chats.md#recently-deleted).
+- **Delete** moves a preset you made to **Recently deleted**, with **Undo** in the message that confirms it. Restore it there within 30 days. Deleting a built-in preset restores its defaults instead. **Recently deleted** (the bin next to the title) opens that list showing presets. See [Recently deleted](../chats/managing-chats.md#recently-deleted).
 - **Select** (the check icon next to the title) lets you pick several presets, then **Move to folder**, **Export** (one `marinara-presets.zip`) or **Delete** them from the bar at the bottom.
 
 Regex scripts have their own page, [Library → Regex scripts](../extending/regex-scripts.md), and so do custom tools, [Library → Custom tools](../extending/custom-tools.md).

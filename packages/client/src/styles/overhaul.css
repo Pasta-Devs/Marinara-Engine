@@ -16594,6 +16594,26 @@ input.ov-edhead__title:not(#ov-x) {
 .ov-chats-fold-more {
   display: none;
 }
+/* The chat list's Archived filter is on (owner call 18): one quiet line above the rows, with the way back. */
+.ov-chats-archived {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin: 0 0.75rem 0.375rem;
+  padding: 0.375rem 0.5rem;
+  border-bottom: 1px solid var(--ov-line);
+  color: var(--ov-dim);
+  font-size: 0.75rem;
+}
+.ov-chats-archived__text {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.ov-chats-archived__back {
+  flex-shrink: 0;
+  color: var(--primary);
+  font-weight: 600;
+}
 @container (max-width: 360px) {
   :root[data-marinara-touch-device="true"] [data-component="ChatSidebar"] .ov-chats-fold {
     display: none;

@@ -86,7 +86,7 @@ export function useOmnibarEmptyState({
     const lastActive = (chat: Chat) => chat.lastMessageAt ?? chat.updatedAt;
     return (
       [...(chats ?? [])]
-        .filter((chat) => chat.id !== activeChatId && !isUnfinishedSetup(chat))
+        .filter((chat) => chat.id !== activeChatId && !isUnfinishedSetup(chat) && !chat.archivedAt)
         .sort((a, b) => lastActive(b).localeCompare(lastActive(a)))
         .flatMap((chat) => {
           const row = rowById.get(`chat:${chat.id}`);

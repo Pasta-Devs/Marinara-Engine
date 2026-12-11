@@ -68,6 +68,11 @@ export const chats = fileTable("chats", {
    * restored, is left out of every list, and is removed for good after the message trash's retention period.
    */
   deletedAt: text("deleted_at"),
+  /**
+   * Set when the chat was archived (ISO time). An archived chat leaves the normal chat lists and Home's Recent chats,
+   * and shows under the chat list's "Archived" filter; search still finds it. Null for every other chat.
+   */
+  archivedAt: text("archived_at"),
   createdAt: text("created_at").notNull(),
   updatedAt: text("updated_at").notNull(),
 });

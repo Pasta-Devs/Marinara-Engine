@@ -57,6 +57,7 @@ import {
   ArrowDown,
   FolderInput,
   Folder as FolderIcon,
+  Archive,
   ArchiveRestore,
   Upload,
 } from "lucide-react";
@@ -77,6 +78,7 @@ import {
   useDeleteChatGroup,
   useUpdateChat,
   useUpdateChatMetadata,
+  useSetChatArchived,
   usePrefetchChatMessages,
   offerChatsDeleteUndo,
 } from "../../hooks/use-chats";
@@ -414,6 +416,7 @@ export const ChatSidebar = memo(function ChatSidebar() {
   const rowMenu = useKitMenu({ keepOrder: true });
   const closeRowSheet = useCallback(() => setRowSheet(null), []);
   const updateChatMetadata = useUpdateChatMetadata();
+  const setChatArchived = useSetChatArchived();
   // The overhaul look (compact rows, previews, mode counts) applies to phones too.
   const overhaulActive = overhaulDesktop || overhaulMobile;
   const { data: chats, isError: chatsError, isLoading, isFetching, refetch: refetchChats } = useChats();
@@ -525,6 +528,9 @@ export const ChatSidebar = memo(function ChatSidebar() {
   // Picked tags: the classic layout picks one chip at a time, the new layout's Tags selector several
   // (chats carrying all of them, or "Untagged").
   const [pickedTags, setPickedTags] = useState<string[]>(NO_TAGS);
+  // The "Archived" filter (owner call 18): the list shows only archived chats while it is on, and none of them
+  // otherwise.
+  const [showArchived, setShowArchived] = useState(false);
   const activeTag = pickedTags[0] ?? null;
   const [tagsExpanded, setTagsExpanded] = useState(false);
   const [activeTab, setActiveTab] = useState<"conversation" | "roleplay" | "game">("conversation");
@@ -597,6 +603,11 @@ export const ChatSidebar = memo(function ChatSidebar() {
     setVisibleChatLimit(CHAT_LIST_PAGE_SIZE);
   }, [activeTab, searchQuery, pickedTags, sort]);
 
+  // The open chat stays in the list while it is archived (opened from search), marked Archived, so its row is there.
+  const openArchivedGroup = useMemo(() => {
+    const open = activeChatId ? chats?.find((chat) => chat.id === activeChatId) : undefined;
+    return open?.archivedAt ? (open.groupId ?? open.id) : null;
+  }, [chats, activeChatId]);
   const modeChats = useMemo(
     () =>
       (chats ?? []).filter(
@@ -605,9 +616,11 @@ export const ChatSidebar = memo(function ChatSidebar() {
           !(chat.mode === "conversation" && chat.metadata?.gameId) &&
           // A new chat still in its setup is a draft, not a chat yet: it joins the list once set up
           // (or kept as "Setup not finished"). It showed as a stray "New Conversation" (Nov 15).
-          !isUnfinishedSetup(chat),
+          !isUnfinishedSetup(chat) &&
+          (Boolean(chat.archivedAt) === showArchived ||
+            (!showArchived && openArchivedGroup !== null && (chat.groupId ?? chat.id) === openArchivedGroup)),
       ),
-    [chats, activeTab],
+    [chats, activeTab, showArchived, openArchivedGroup],
   );
   // With no chat open, the list first opens on the mode of the most recent chat, not always on Conversation: someone
   // with only Roleplay chats saw "No conversations yet" next to Home's three recent chats (QC panel Dec 1, #7). An open
@@ -1774,6 +1787,7 @@ export const ChatSidebar = memo(function ChatSidebar() {
     // What the row shows besides its name, read as the row button's description (QC panel 3 AX15).
     const rowDescription = [
       isChatPinned(chat) ? localizeUi("ui.layout.chatsidebar.pinned") : null,
+      chat.archivedAt && !showArchived ? localizeUi("ui.layout.chatsidebar.archived") : null,
       multiplayerLabel,
       subtitle,
       rowPreview && !(subtitle && !liveInTimeSlot)
@@ -1881,6 +1895,15 @@ export const ChatSidebar = memo(function ChatSidebar() {
             } satisfies SwipeAction,
           ]
         : []),
+      // Archive puts a chat away without deleting it (owner call 18).
+      {
+        key: "archive",
+        label: chat.archivedAt
+          ? localizeUi("ui.layout.chatsidebar.unarchiveChat")
+          : localizeUi("ui.layout.chatsidebar.archiveChat"),
+        icon: chat.archivedAt ? <ArchiveRestore size="1rem" /> : <Archive size="1rem" />,
+        onSelect: () => setChatArchived.mutate({ id: chat.id, archived: !chat.archivedAt, name: displayName }),
+      },
       {
         key: "delete",
         label: localizeUi("lorebook.editor.batch.delete"),
@@ -2247,6 +2270,9 @@ export const ChatSidebar = memo(function ChatSidebar() {
                   {isChatPinned(chat) ? (
                     <Pin size="0.6875rem" className="shrink-0 text-[var(--muted-foreground)]" aria-hidden="true" />
                   ) : null}
+                  {chat.archivedAt && !showArchived ? (
+                    <Archive size="0.6875rem" className="shrink-0 text-[var(--muted-foreground)]" aria-hidden="true" />
+                  ) : null}
                 </span>
               )}
               {taggingChatId === chat.id ? (
@@ -2514,6 +2540,13 @@ export const ChatSidebar = memo(function ChatSidebar() {
   // The empty list has its own "+ New Game" button: the toolbar's "+ New" steps aside while it shows, so there is one
   // (QC panel 7, p3-25).
   const showEmptyListCta = displayChats.length === 0 && !isLoading && !chatsError;
+  const archivedInMode = showEmptyListCta
+    ? new Set(
+        (chats ?? [])
+          .filter((chat) => chat.mode === activeTab && chat.archivedAt && !isUnfinishedSetup(chat))
+          .map((chat) => chat.groupId ?? chat.id),
+      ).size
+    : 0;
 
   return (
     <nav
@@ -2601,9 +2634,17 @@ export const ChatSidebar = memo(function ChatSidebar() {
                         onSelect: () => void refreshChatList(),
                       },
                       {
+                        key: "archived",
+                        label: localizeUi(
+                          showArchived ? "ui.layout.chatsidebar.hideArchived" : "ui.layout.chatsidebar.showArchived",
+                        ),
+                        icon: <Archive size="1rem" />,
+                        onSelect: () => setShowArchived((on) => !on),
+                      },
+                      {
                         key: "trash",
                         label: localizeUi("chat.trash.title"),
-                        icon: <ArchiveRestore size="1rem" />,
+                        icon: <Trash2 size="1rem" />,
                         onSelect: () => openDeletedChatsPage(),
                       },
                     ],
@@ -2653,12 +2694,23 @@ export const ChatSidebar = memo(function ChatSidebar() {
               </button>
               <button
                 type="button"
+                onClick={() => setShowArchived((on) => !on)}
+                aria-pressed={showArchived}
+                className={cn("ov-chats-fold ov-icon-btn ov-icon-btn--sm", showArchived && "is-on")}
+                title={localizeUi("ui.layout.chatsidebar.archivedFilter")}
+                aria-label={localizeUi("ui.layout.chatsidebar.archivedFilter")}
+              >
+                <Archive size="0.8125rem" />
+              </button>
+              {/* A bin, so it doesn't read as the archive beside it (QC panel 7, p8-05). */}
+              <button
+                type="button"
                 onClick={() => openDeletedChatsPage()}
                 className="ov-chats-fold ov-icon-btn ov-icon-btn--sm"
                 title={localizeUi("chat.trash.title")}
                 aria-label={localizeUi("chat.trash.title")}
               >
-                <ArchiveRestore size="0.8125rem" />
+                <Trash2 size="0.8125rem" />
               </button>
               {showEmptyListCta ? null : (
                 <button
@@ -2704,7 +2756,9 @@ export const ChatSidebar = memo(function ChatSidebar() {
             const cfg = MODE_CONFIG[tab];
             const isActive = activeTab === tab;
             const tabUnread =
-              chats?.filter((c) => c.mode === tab).reduce((sum, c) => sum + (unreadCounts.get(c.id) || 0), 0) ?? 0;
+              chats
+                ?.filter((c) => c.mode === tab && !c.archivedAt)
+                .reduce((sum, c) => sum + (unreadCounts.get(c.id) || 0), 0) ?? 0;
             return (
               <button
                 key={tab}
@@ -2740,7 +2794,9 @@ export const ChatSidebar = memo(function ChatSidebar() {
                 ) : null}
                 {overhaulActive ? (
                   <small className="ov-mode-count" data-fit-part="count">
-                    {chats?.filter((c) => c.mode === tab && !isUnfinishedSetup(c)).length ?? 0}
+                    {chats?.filter(
+                      (c) => c.mode === tab && !isUnfinishedSetup(c) && Boolean(c.archivedAt) === showArchived,
+                    ).length ?? 0}
                   </small>
                 ) : null}
                 {tabUnread > 0 && !isActive && (
@@ -3047,6 +3103,19 @@ export const ChatSidebar = memo(function ChatSidebar() {
                   </button>
                   <button
                     type="button"
+                    role="menuitemcheckbox"
+                    aria-checked={showArchived}
+                    onClick={() => {
+                      setOvmListMenuOpen(false);
+                      setShowArchived((on) => !on);
+                    }}
+                  >
+                    <Archive size={18} />
+                    <span className="ovm-chats-menu__text">{localizeUi("ui.layout.chatsidebar.archivedFilter")}</span>
+                    {showArchived ? <Check size={18} className="ovm-chats-menu__check" /> : null}
+                  </button>
+                  <button
+                    type="button"
                     role="menuitem"
                     onClick={() => {
                       setOvmListMenuOpen(false);
@@ -3054,7 +3123,7 @@ export const ChatSidebar = memo(function ChatSidebar() {
                       openDeletedChatsPage();
                     }}
                   >
-                    <ArchiveRestore size={18} />
+                    <Trash2 size={18} />
                     {localizeUi("chat.trash.title")}
                   </button>
                 </div>
@@ -3204,7 +3273,22 @@ export const ChatSidebar = memo(function ChatSidebar() {
           />
         )}
 
-        {showEmptyListCta && (
+        {showArchived ? (
+          // The Archived filter says it is on, and how to leave it, above the list (owner call 18).
+          <div className="ov-chats-archived" role="status">
+            <Archive size="0.8125rem" aria-hidden="true" />
+            <span className="ov-chats-archived__text">
+              {showEmptyListCta
+                ? localizeUi("ui.layout.chatsidebar.noArchived")
+                : localizeUi("ui.layout.chatsidebar.archivedOnly")}
+            </span>
+            <button type="button" className="ov-chats-archived__back" onClick={() => setShowArchived(false)}>
+              {localizeUi("ui.layout.chatsidebar.hideArchived")}
+            </button>
+          </div>
+        ) : null}
+
+        {showEmptyListCta && !showArchived && (
           <div className="flex flex-col items-center gap-2 px-3 py-12 text-center">
             <div className="mari-chrome-accent-soft-tile mari-accent-animated animate-float flex h-12 w-12 items-center justify-center rounded-2xl">
               <ChatModeIcon mode={activeTab} size="1.25rem" />
@@ -3231,6 +3315,17 @@ export const ChatSidebar = memo(function ChatSidebar() {
               <span>+</span>
               {t(`navigation.chatSidebar.new.${activeTab}`)}
             </button>
+            {/* Every chat of this mode is archived: the way to them, rather than only "no chats yet". */}
+            {archivedInMode > 0 ? (
+              <button
+                type="button"
+                onClick={() => setShowArchived(true)}
+                className={overhaulActive ? "ov-btn mt-1" : "mari-chrome-control mari-chrome-control--compact mt-1"}
+              >
+                <Archive size="0.875rem" aria-hidden="true" />
+                {localizeUi("ui.layout.chatsidebar.showArchivedCount", { count: archivedInMode })}
+              </button>
+            ) : null}
             {/* The list matches names only: a word from inside the chats is one tap from searching their messages
                 (QC panel 3, p5-08). */}
             {searchAllOffer ? (

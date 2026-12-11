@@ -8,7 +8,7 @@
 // action don't fit beside the title, the whole row takes the line under the title, never a lone button.
 // ──────────────────────────────────────────────
 import { useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
-import { ArchiveRestore, CheckSquare, Download, FolderPlus, Globe, MoreHorizontal, Plus } from "lucide-react";
+import { CheckSquare, Download, FolderPlus, Globe, MoreHorizontal, Plus, Trash2 } from "lucide-react";
 import { cn } from "../../lib/utils";
 import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
 import { useKitMenu, type KitAction, type KitSelection } from "./LibraryKit";
@@ -75,7 +75,7 @@ export function trashHeadAction(label: string, open: () => void): HeadAction {
   return {
     key: "trash",
     label,
-    icon: <ArchiveRestore size={15} aria-hidden="true" />,
+    icon: <Trash2 size={15} aria-hidden="true" />,
     iconOnly: true,
     keep: 0,
     onSelect: open,

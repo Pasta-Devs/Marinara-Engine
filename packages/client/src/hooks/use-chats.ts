@@ -1647,6 +1647,54 @@ export function useUpdateChat() {
   });
 }
 
+/**
+ * Archive or unarchive a chat (owner call 18). The chat and its branches leave the normal chat lists and Home's
+ * Recent chats, or come back. The toast offers Undo.
+ */
+export function useSetChatArchived() {
+  const qc = useQueryClient();
+  const mutation = useMutation({
+    mutationFn: ({ id, archived }: { id: string; archived: boolean; name?: string; quiet?: boolean }) =>
+      api.put<Chat>(`/chats/${id}/archived`, { archived }),
+    onMutate: async ({ id, archived }) => {
+      await qc.cancelQueries({ queryKey: chatKeys.list() });
+      const previous = qc.getQueryData<Chat[]>(chatKeys.list());
+      const groupId = previous?.find((chat) => chat.id === id)?.groupId ?? null;
+      const archivedAt = archived ? new Date().toISOString() : null;
+      qc.setQueryData<Chat[]>(chatKeys.list(), (old) =>
+        old?.map((chat) => (chat.id === id || (groupId && chat.groupId === groupId) ? { ...chat, archivedAt } : chat)),
+      );
+      return { previous };
+    },
+    onError: (_error, _vars, context) => {
+      if (context?.previous) qc.setQueryData(chatKeys.list(), context.previous);
+      toast.error(translate("ui.layout.chatsidebar.archiveFailed"));
+    },
+    onSuccess: (_chat, { id, archived, name, quiet }) => {
+      if (quiet) return;
+      const shown = name?.trim() ? `"${name.trim()}"` : translate("ui.layout.chatsidebar.thisChat");
+      toast(
+        translate(archived ? "ui.layout.chatsidebar.archivedToast" : "ui.layout.chatsidebar.unarchivedToast", {
+          name: shown,
+        }),
+        {
+          duration: 8000,
+          action: {
+            label: translate("ui.chat.messagetrash.undo"),
+            onClick: () => mutation.mutate({ id, archived: !archived, quiet: true }),
+          },
+        },
+      );
+    },
+    onSettled: (_chat, _error, { id }) => {
+      void qc.invalidateQueries({ queryKey: chatKeys.list() });
+      void qc.invalidateQueries({ queryKey: chatKeys.detail(id) });
+      void qc.invalidateQueries({ queryKey: homeFeedKeys.all });
+    },
+  });
+  return mutation;
+}
+
 export function useUpdateChatMetadata(options?: { serialize?: boolean }) {
   const qc = useQueryClient();
   return useMutation({

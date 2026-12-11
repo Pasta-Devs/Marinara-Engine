@@ -4,7 +4,7 @@ Your chats live in the sidebar on the right, under **Chats**. Click **Library** 
 
 ## The chat list and mode tabs
 
-At the top are **Import**, **New folder**, **Select chats**, **Recently deleted** and **New**. On a phone, all but **New** are in the **⋯** menu beside it. Under them are three mode tabs, each with how many chats it holds. Each tab lists only the chats of that mode. With no chat open, the list starts on the mode of your most recent chat; an open chat shows its own mode's tab. In a very narrow sidebar the tabs drop their icons and counts first, and only then shorten **Conversation** to **Convo**.
+At the top are **Import**, **New folder**, **Select chats**, **Archived chats**, **Recently deleted** and **New**. On a phone, all but **New** are in the **⋯** menu beside it. Under them are three mode tabs, each with how many chats it holds. Each tab lists only the chats of that mode. With no chat open, the list starts on the mode of your most recent chat; an open chat shows its own mode's tab. In a very narrow sidebar the tabs drop their icons and counts first, and only then shorten **Conversation** to **Convo**.
 
 | Tab              | Mode                                                  |
 | ---------------- | ----------------------------------------------------- |
@@ -12,9 +12,21 @@ At the top are **Import**, **New folder**, **Select chats**, **Recently deleted*
 | **Roleplay**     | Roleplay: a scene with characters and world tracking. |
 | **Game**         | Game: a single-player RPG run by the AI.              |
 
-Each row shows the chat name and the avatars of its characters. In Conversation chats, a colored dot on an avatar shows that character's status. A red badge is the count of unread messages. A row with a small branch icon and a number is a chat with several branches, grouped into one row. See [Chat Branches](branches.md). At its end, a row shows when the chat was last used and how many messages it has. Turn either off in **Settings → Appearance → Layout**. Last on the row is **More actions** (⋯). It opens the same menu as right-clicking the row: **Rename**, **Tags**, **Move to folder**, **Pin**, **Export** and **Delete**, in the same order as a Library row's menu. **Move to folder** shows only once the tab has at least one folder. On a touch screen it opens that menu as a sheet, the same one you get by pressing and holding the row. Branch rows and folder rows have a ⋯ menu too. In a narrow sidebar, the ⋯ shows when you point at the row. On a computer, pointing at a row also shows a peek of the chat.
+Each row shows the chat name and the avatars of its characters. In Conversation chats, a colored dot on an avatar shows that character's status. A red badge is the count of unread messages. A row with a small branch icon and a number is a chat with several branches, grouped into one row. See [Chat Branches](branches.md). At its end, a row shows when the chat was last used and how many messages it has. Turn either off in **Settings → Appearance → Layout**. Last on the row is **More actions** (⋯). It opens the same menu as right-clicking the row: **Rename**, **Tags**, **Move to folder**, **Pin**, **Export**, **Archive** and **Delete**, in the same order as a Library row's menu. **Move to folder** shows only once the tab has at least one folder. On a touch screen it opens that menu as a sheet, the same one you get by pressing and holding the row. Branch rows and folder rows have a ⋯ menu too. In a narrow sidebar, the ⋯ shows when you point at the row. On a computer, pointing at a row also shows a peek of the chat.
 
 Pinned chats lead the list. To pin one, click its ⋯ or right-click it (or swipe it left on a touch screen) and choose **Pin**.
+
+## Archive a chat
+
+Archive a chat to put it away without deleting it. It keeps all its messages and settings.
+
+1. Click the chat row's ⋯, or right-click the row, and choose **Archive**. On a touch screen, you can also press and hold the row and tap **Archive**.
+
+The chat leaves the Chats list and **Recent chats** on Home, together with all its branches. An **Archived "…"** message with **Undo** shows for a few seconds. An archived chat sends no messages on its own. Search (<kbd>Ctrl</kbd>+<kbd>K</kbd>) still finds it, below the chats that are not archived, and marks it **Archived**.
+
+To see your archived chats, click **Archived chats** (the box) at the top of the Chats list. On a phone it is in the **⋯** menu beside **New**. The list then shows only archived chats, with **Showing archived chats** above them. Click **Back to all chats** to leave. If every chat in a tab is archived, the empty tab offers **Show archived chats** too.
+
+To bring a chat back, open **Archived chats**, click the row's ⋯ and choose **Unarchive**.
 
 ## Start a chat
 
@@ -67,7 +79,7 @@ The app-wide setting **Confirm before deleting** controls these dialogs. It is o
 
 ### Recently deleted
 
-Deleted chats, characters, personas, lorebooks and presets wait in **Recently deleted** for 30 days, then they are removed for good. To open it, click **Recently deleted** (the box with an arrow) at the top of the Chats list. On a phone it is in the **⋯** menu beside **New**. The **Characters**, **Personas**, **Lorebooks** and **Presets** pages in the Library have the same button next to their title. You can also open it from **Settings → Data → Backup & restore → Recently deleted → Open Recently deleted**.
+Deleted chats, characters, personas, lorebooks and presets wait in **Recently deleted** for 30 days, then they are removed for good. To open it, click **Recently deleted** (the bin) at the top of the Chats list. On a phone it is in the **⋯** menu beside **New**. The **Characters**, **Personas**, **Lorebooks** and **Presets** pages in the Library have the same button next to their title. You can also open it from **Settings → Data → Backup & restore → Recently deleted → Open Recently deleted**.
 
 The **Show** menu picks what the list holds: **Everything**, **Chats**, **Characters**, **Personas**, **Lorebooks** or **Presets**. Opened from a Library page, it starts on that page's kind. The **Type** column says what each row is.
 

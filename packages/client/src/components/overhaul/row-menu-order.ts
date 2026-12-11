@@ -31,6 +31,7 @@ const ROW_MENU_SLOTS: Record<string, number> = {
   "export-png": 72,
   select: 80,
   restore: 90,
+  archive: 95,
   delete: 100,
   remove: 100,
 };

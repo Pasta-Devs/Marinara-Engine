@@ -1280,6 +1280,7 @@ export async function chatsRoutes(app: FastifyInstance) {
         lastMessageAt: normalized.lastMessageAt,
         messageCount: typeof normalized.messageCount === "number" ? normalized.messageCount : null,
         branchCopiedCount: typeof normalized.branchCopiedCount === "number" ? normalized.branchCopiedCount : null,
+        archivedAt: normalized.archivedAt ?? null,
         createdAt: normalized.createdAt,
         updatedAt: normalized.updatedAt,
         metadata: req.query.view === "list" ? omitChatListMetadata(normalized.metadata) : normalized.metadata,
@@ -1341,6 +1342,8 @@ export async function chatsRoutes(app: FastifyInstance) {
           !shouldHideProfessorMariChat(chat) &&
           !isSetupDraftChat(chat) &&
           !isKeptSetupDraftChat(chat) &&
+          // Archived chats leave Home's Recent chats, as they leave the sidebar (owner call 18).
+          !chat.archivedAt &&
           !seenRecentChatIds.has(chat.id)
         ) {
           seenRecentChatIds.add(chat.id);
@@ -1441,7 +1444,8 @@ export async function chatsRoutes(app: FastifyInstance) {
   // Static path — Fastify prefers it over GET /:id.
   app.get("/autonomous-candidates", async () => {
     const chats = await storage.list();
-    const candidates = chats.filter(isBackgroundAutonomousCandidate);
+    // An archived chat is put away: it gets no messages on its own until it is unarchived (owner call 18).
+    const candidates = chats.filter((chat) => !chat.archivedAt && isBackgroundAutonomousCandidate(chat));
     // Exclude EMPTIED Roleplay DM threads: the legacy poll's GET /chats ran
     // cleanupEmptyRoleplayDmChats as a side effect, and an emptied thread with
     // stale in-memory activity state could otherwise receive an autonomous
@@ -2011,6 +2015,17 @@ export async function chatsRoutes(app: FastifyInstance) {
   // The quick switch and Chat Settings pick (decision 26): it applies to this chat only. A catalog model is stored
   // as an override on one of the Connection's Models (its key and endpoint); a model the library already holds
   // points the chat at that saved Model instead. The previous choices are kept for "Recent" and Undo.
+  // Archive / Unarchive (owner call 18): the chat and its branches leave the normal lists, or come back.
+  app.put<{ Params: { id: string }; Body: { archived?: unknown } }>("/:id/archived", async (req, reply) => {
+    const archived = (req.body as { archived?: unknown } | undefined)?.archived;
+    if (typeof archived !== "boolean") return reply.status(400).send({ error: "archived must be true or false" });
+    const existing = await storage.getById(req.params.id);
+    if (!existing || existing.deletedAt || isHomeProfessorMariChat(existing)) return notFound(reply, "Chat not found");
+    const updated = await storage.setArchivedForChat(req.params.id, archived);
+    if (!updated) return notFound(reply, "Chat not found");
+    return normalizeChatForResponse(updated);
+  });
+
   app.put<{ Params: { id: string } }>("/:id/model", async (req, reply) => {
     const pick = chatModelPickSchema.parse(req.body);
     const existing = await storage.getById(req.params.id);

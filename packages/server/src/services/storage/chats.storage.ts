@@ -2165,6 +2165,23 @@ export function createChatsStorage(db: DB) {
       return updated[0] ?? null;
     },
 
+    /**
+     * Archive or unarchive a chat. It applies to every branch that shares its groupId, as a folder does, because the
+     * chat list shows a group as one row. updatedAt stays, so the chat keeps its place when it comes back.
+     */
+    async setArchivedForChat(chatId: string, archived: boolean) {
+      const rows = await db.select().from(chats).where(eq(chats.id, chatId));
+      const chat = rows[0];
+      if (!chat) return null;
+      const archivedAt = archived ? (chat.archivedAt ?? now()) : null;
+      await db
+        .update(chats)
+        .set({ archivedAt })
+        .where(chat.groupId ? eq(chats.groupId, chat.groupId) : eq(chats.id, chatId));
+      const updated = await db.select().from(chats).where(eq(chats.id, chatId));
+      return updated[0] ?? null;
+    },
+
     /** List all chats belonging to a group. */
     async listByGroup(groupId: string, options: { includeTrashed?: boolean } = {}) {
       await ensureChatLastMessageAtBackfilled();
