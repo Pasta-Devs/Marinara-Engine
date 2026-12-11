@@ -10,6 +10,7 @@ import {
   resolveScheduleLinks,
   type ScheduleLinkCard,
 } from "../../../packages/shared/src/utils/conversation-schedule-links.js";
+import type { WeekSchedule } from "../../../packages/shared/src/utils/conversation-presence.js";
 
 const byId = (links: ReturnType<typeof resolveScheduleLinks>) =>
   Object.fromEntries(links.map((link) => [link.characterId, link]));
@@ -121,6 +122,73 @@ const byId = (links: ReturnType<typeof resolveScheduleLinks>) =>
     { id: "b", links: [{ characterId: "a", kind: "follows" }] },
   ];
   assert.deepEqual(orderScheduleGeneration(["b", "a"], circle), ["b", "a"]);
+}
+
+// The prompt: Schedule AI sees the linked characters' blocks, and only the requested day in day mode.
+{
+  const { generateCharacterSchedule, generateCharacterDaySchedule } =
+    await import("../../../packages/server/src/services/conversation/schedule.service.js");
+  const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+  const week = (blocks: (day: string) => WeekSchedule["days"][string]): WeekSchedule => ({
+    weekStart: "2026-12-07T00:00:00.000Z",
+    days: Object.fromEntries(DAYS.map((day) => [day, blocks(day)])),
+    inactivityThresholdMinutes: 60,
+    talkativeness: 50,
+  });
+  const scott = {
+    ...week((day) => [
+      { time: "00:00-07:00", activity: "sleeping", status: "offline" },
+      { time: "07:00-00:00", activity: `${day} patrol`, status: "dnd" },
+    ]),
+    routineSummary: "Up at dawn, on patrol most evenings.",
+  };
+  const emma = week((day) => [{ time: "00:00-00:00", activity: `${day} office`, status: "dnd" }]);
+  const linkedSchedules = [
+    {
+      name: "Scott Summers",
+      relation: "together" as const,
+      notes: ["roommates", "breakfast at 7"],
+      routineSummary: scott.routineSummary,
+      schedule: scott,
+    },
+    { name: "Jean Grey", relation: "follows" as const, notes: [] },
+  ];
+  let systemPrompt = "";
+  const provider = (content: string) =>
+    ({
+      maxTokensOverrideValue: undefined,
+      chatComplete: async (messages: Array<{ role: string; content: string }>) => {
+        systemPrompt = messages[0]!.content;
+        return { content };
+      },
+    }) as never;
+  const weekJson = JSON.stringify({ talkativeness: 50, inactivityThresholdMinutes: 60, days: emma.days });
+
+  await generateCharacterSchedule(provider(weekJson), "m", "Emma Frost", "", "", "", undefined, { linkedSchedules });
+  assert.match(systemPrompt, /Shared time with linked characters/);
+  assert.match(systemPrompt, /What they share: roommates; breakfast at 7/);
+  assert.match(systemPrompt, /Routine: Up at dawn, on patrol most evenings\./);
+  assert.match(systemPrompt, /Tuesday: 00:00-07:00 offline sleeping; 07:00-00:00 dnd Tuesday patrol/);
+  assert.match(systemPrompt, /Jean Grey: Emma Frost fits around Jean Grey's schedule/);
+  assert.match(systemPrompt, /No schedule yet\./, "a linked character without a schedule is still named");
+
+  await generateCharacterSchedule(provider(weekJson), "m", "Emma Frost", "", "", "", undefined, {});
+  assert.doesNotMatch(systemPrompt, /Shared time/, "no links, no extra prompt");
+
+  await generateCharacterDaySchedule(
+    provider(JSON.stringify({ blocks: emma.days.Tuesday })),
+    "m",
+    "Emma Frost",
+    "",
+    "",
+    "Tuesday",
+    emma,
+    "",
+    "",
+    { linkedSchedules },
+  );
+  assert.match(systemPrompt, /Tuesday: 00:00-07:00 offline sleeping; 07:00-00:00 dnd Tuesday patrol/);
+  assert.doesNotMatch(systemPrompt, /Wednesday patrol/, "day mode sends only that day of a linked schedule");
 }
 
 console.log("character-schedule-links regression passed");
