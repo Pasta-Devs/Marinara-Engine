@@ -266,15 +266,53 @@ export function ExtensionRevisionHistorySettings({ anchorId }: { anchorId?: stri
   );
 }
 
-export function PersonalExtensionsSettings() {
-  return <ExtensionSettings mode="personal" />;
+export function PersonalExtensionsSettings({ showExternal }: { showExternal: boolean }) {
+  const [editors, setEditors] = useState<Array<{ mode: ExtensionSettingsMode; id: string }>>([]);
+  const [previousShowExternal, setPreviousShowExternal] = useState(showExternal);
+  if (showExternal !== previousShowExternal) {
+    setPreviousShowExternal(showExternal);
+    if (!showExternal) setEditors(editors.filter((editor) => editor.mode !== "external"));
+  }
+  const setEditor = useCallback((mode: ExtensionSettingsMode, id: string | null) => {
+    setEditors((current) => {
+      const others = current.filter((editor) => editor.mode !== mode);
+      return id ? [...others, { mode, id }] : others;
+    });
+  }, []);
+  const panelShowing = useUIStore(selectSettingsShown);
+  const topicHidden = useSettingsTopicHidden("settings-section-personal-extensions");
+  // One Back handler preserves which editor opened last even when the topic is hidden and shown again.
+  const lastEditor = editors.at(-1);
+  useBackDismiss(panelShowing && !topicHidden && !!lastEditor, () => {
+    if (lastEditor) setEditor(lastEditor.mode, null);
+  });
+  return (
+    <>
+      <ExtensionSettings
+        mode="personal"
+        editorId={editors.find((editor) => editor.mode === "personal")?.id ?? null}
+        setEditor={setEditor}
+      />
+      {showExternal && (
+        <ExtensionSettings
+          mode="external"
+          editorId={editors.find((editor) => editor.mode === "external")?.id ?? null}
+          setEditor={setEditor}
+        />
+      )}
+    </>
+  );
 }
 
-export function ExternalExtensionsSettings() {
-  return <ExtensionSettings mode="external" />;
-}
-
-function ExtensionSettings({ mode }: { mode: ExtensionSettingsMode }) {
+function ExtensionSettings({
+  mode,
+  editorId,
+  setEditor,
+}: {
+  mode: ExtensionSettingsMode;
+  editorId: string | null;
+  setEditor: (mode: ExtensionSettingsMode, id: string | null) => void;
+}) {
   const { t: localizeUi } = useUiTranslation();
   const { t } = useTranslation();
   const { data: allExtensions = [], isLoading, error } = usePersonalExtensions();
@@ -287,13 +325,11 @@ function ExtensionSettings({ mode }: { mode: ExtensionSettingsMode }) {
   );
   const isExternal = mode === "external";
   const sectionId = isExternal ? "external-extensions" : "personal-extensions";
-  const topicHidden = useSettingsTopicHidden(`settings-section-${sectionId}`);
   const createExtension = useCreatePersonalExtension();
   const updateExtension = useUpdatePersonalExtension();
   const approveExtension = useApprovePersonalExtension();
   const rollbackExtension = useRollbackPersonalExtension();
   const deleteExtension = useDeletePersonalExtension();
-  const [editorId, setEditorId] = useState<string | null>(null);
   const [draft, setDraft] = useState<EditorDraft>(EMPTY_DRAFT);
   const [importing, setImporting] = useState(false);
   const [, refreshTraffic] = useState(0);
@@ -320,19 +356,15 @@ function ExtensionSettings({ mode }: { mode: ExtensionSettingsMode }) {
     deleteExtension.isPending ||
     importing;
 
-  const openExisting = useCallback((extension: PersonalExtensionListItem) => {
-    setDraft(extensionDraft(extension));
-    setEditorId(extension.id);
-  }, []);
+  const openExisting = useCallback(
+    (extension: PersonalExtensionListItem) => {
+      setDraft(extensionDraft(extension));
+      setEditor(mode, extension.id);
+    },
+    [mode, setEditor],
+  );
 
-  const closeEditor = useCallback(() => {
-    setEditorId(null);
-    setDraft({ ...EMPTY_DRAFT });
-  }, []);
-
-  // Phone Back steps from the editor to the list exactly like the button: same function, no extra discard.
-  const panelShowing = useUIStore(selectSettingsShown);
-  useBackDismiss(panelShowing && !topicHidden && !!editorId, closeEditor);
+  const closeEditor = useCallback(() => setEditor(mode, null), [mode, setEditor]);
 
   const saveDraft = useCallback(async () => {
     if (!editingExtension) {

@@ -337,29 +337,45 @@ test("Settings search focuses each field, including an anchor on the field itsel
   }
 });
 
-test("Settings search focuses video fields once their settings load", async ({ page }) => {
-  let finishLoading = () => {};
-  const waiting = new Promise<void>((resolve) => {
-    finishLoading = resolve;
+for (const openShortcuts of [false, true]) {
+  const name = openShortcuts
+    ? "Keyboard Shortcuts keeps focus when video settings finish loading"
+    : "Settings search focuses video fields once their settings load";
+  test(name, async ({ page }) => {
+    let finishLoading = () => {};
+    const waiting = new Promise<void>((resolve) => {
+      finishLoading = resolve;
+    });
+    await page.route("**/api/app-settings/video-generation", async (route) => {
+      await waiting;
+      return route.fulfill({ json: { value: null } });
+    });
+    try {
+      await page.goto("/");
+      const search = page.getByRole("searchbox", { name: "Search all settings", exact: true });
+      await search.fill("Conversation call clips");
+      await search.press("Enter");
+      await expect(page.locator('#settings-section-video-generation [aria-busy="true"]')).toBeVisible();
+      const clips = page.locator("#settings-control-video-call-clips");
+      if (openShortcuts) {
+        await page.getByRole("button", { name: "Back to search results", exact: true }).focus();
+        await page.keyboard.press("?");
+        const shortcuts = page.getByRole("dialog", { name: "Keyboard shortcuts", exact: true });
+        await expect(shortcuts).toBeVisible();
+        finishLoading();
+        await expect(clips).toBeAttached();
+        await expect(clips).not.toHaveAttribute("data-settings-search-target", "true");
+        await expect.poll(() => shortcuts.evaluate((dialog) => dialog.contains(document.activeElement))).toBe(true);
+      } else {
+        finishLoading();
+        await expect(clips).toHaveAttribute("data-settings-search-target", "true");
+        await expect(clips.getByRole("textbox").first()).toBeFocused();
+      }
+    } finally {
+      finishLoading();
+    }
   });
-  await page.route("**/api/app-settings/video-generation", async (route) => {
-    await waiting;
-    return route.fulfill({ json: { value: null } });
-  });
-  try {
-    await page.goto("/");
-    const search = page.getByRole("searchbox", { name: "Search all settings", exact: true });
-    await search.fill("Conversation call clips");
-    await search.press("Enter");
-    await expect(page.locator('#settings-section-video-generation [aria-busy="true"]')).toBeVisible();
-    finishLoading();
-    const clips = page.locator("#settings-control-video-call-clips");
-    await expect(clips).toHaveAttribute("data-settings-search-target", "true");
-    await expect(clips.getByRole("textbox").first()).toBeFocused();
-  } finally {
-    finishLoading();
-  }
-});
+}
 
 test("Global Search has one voice result and keeps inline toggles and Settings navigation", async ({ page }) => {
   await page.route("**/api/tts/config", (route) => route.fulfill({ json: ttsConfigSchema.parse({}) }));

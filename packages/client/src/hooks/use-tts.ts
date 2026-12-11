@@ -59,6 +59,7 @@ export function useUpdateTTSConfig() {
     // The Voice job's switch is visible at once, so a card draft made before it is known to be out of date.
     onMutate: ({ enabled, source, connectionId }) =>
       qc.setQueryData<TTSConfigResponse>(KEYS.config, (old) => old && { ...old, enabled, source, connectionId }),
+    onError: () => qc.invalidateQueries({ queryKey: KEYS.config }),
     onSuccess: () => invalidateTTSSettings(qc),
   });
 }

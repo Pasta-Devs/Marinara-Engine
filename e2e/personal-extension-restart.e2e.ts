@@ -213,6 +213,15 @@ test("the extension editor keeps its back link pinned and Back returns to the li
   await topics.click();
   await personalTopic.click();
   await expect(description).toHaveValue("Unsaved external extension description");
+  await row.click();
+  await expect(back).toBeVisible();
+  await topics.click();
+  await historyTopic.click();
+  await topics.click();
+  await personalTopic.click();
+  await page.goBack();
+  await expect(back).toHaveCount(0);
+  await expect(description).toHaveValue("Unsaved external extension description");
   await externalEditor.getByRole("button", { name: "External Extensions", exact: true }).click();
 
   if (info.project.name.startsWith("mobile-")) {

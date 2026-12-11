@@ -175,6 +175,9 @@ test("a Voice pick whose save fails says so, not that Voice now uses it (#10474)
         .filter({ hasText: /Voice now uses/ })
         .count(),
     ).toBe(0);
+    await expect(jobs.locator('[data-defaults-role="voice"] [data-defaults-tile]')).toHaveAccessibleName(
+      /^Voice: Off\b/u,
+    );
     expect((await (await request.get("/api/tts/config")).json()).enabled).toBe(false);
   } finally {
     await request.put("/api/tts/config", { data: original });

@@ -222,11 +222,7 @@ import { AccessStatusSettings, AdminSecretMaker } from "./settings/AccessStatusS
 import { RequestTimeoutSettings } from "./settings/RequestTimeoutSettings";
 import { FEATURE_SWITCHES_CONTROL_ID, FeatureSwitchesSettings } from "./settings/FeatureSwitchesSettings";
 import { CustomGenerationParametersSettings } from "./settings/CustomGenerationParametersSettings";
-import {
-  ExternalExtensionsSettings,
-  ExtensionRevisionHistorySettings,
-  PersonalExtensionsSettings,
-} from "./settings/PersonalExtensionsSettings";
+import { ExtensionRevisionHistorySettings, PersonalExtensionsSettings } from "./settings/PersonalExtensionsSettings";
 import { usePersonalExtensionPolicy, useSetExternalExtensionsEnabled } from "../../hooks/use-personal-extensions";
 import { useAgentImportPolicy, useSetAgentImportsEnabled } from "../../hooks/use-agents";
 import { useCanRestartServer, useRestartServer } from "../../hooks/use-server-restart";
@@ -1525,6 +1521,16 @@ export function SettingsPanel() {
 
   useEffect(() => {
     if (!searchJump || searchJump.section.id !== focusedSection?.id || searching) return;
+    let observer: MutationObserver | undefined;
+    const stopWatching = () => {
+      observer?.disconnect();
+      document.removeEventListener("focusin", cancelOutsideFocus);
+    };
+    const cancelOutsideFocus = (event: FocusEvent) => {
+      if (!(event.target instanceof Node) || settingsRootRef.current?.contains(event.target)) return;
+      stopWatching();
+      setSearchJump(null);
+    };
     let frame = window.requestAnimationFrame(() => {
       frame = window.requestAnimationFrame(() => {
         const panel = activePanelRef.current;
@@ -1536,7 +1542,7 @@ export function SettingsPanel() {
               ? panel.querySelector<HTMLElement>(`#${getSettingsControlAnchorId(searchJump.control.id)}`)
               : null;
           if (searchJump.type === "control" && !control && section?.querySelector('[aria-busy="true"]')) return;
-          observer?.disconnect();
+          stopWatching();
           const target = control ?? section;
           if (!target) return;
           panel
@@ -1562,16 +1568,21 @@ export function SettingsPanel() {
           setSearchJump(null);
         };
         if (searchJump.type === "control" && section?.querySelector('[aria-busy="true"]')) {
+          const active = document.activeElement;
+          if (active?.closest('[aria-modal="true"]') && !settingsRootRef.current?.contains(active)) {
+            setSearchJump(null);
+            return;
+          }
+          document.addEventListener("focusin", cancelOutsideFocus);
           observer = new MutationObserver(focus);
           observer.observe(section, { childList: true, subtree: true, attributeFilter: ["aria-busy"] });
         }
         focus();
       });
     });
-    let observer: MutationObserver | undefined;
     return () => {
       window.cancelAnimationFrame(frame);
-      observer?.disconnect();
+      stopWatching();
     };
   }, [focusedSection, searchJump, searching]);
 
@@ -5377,8 +5388,7 @@ function AddonsSettings() {
   return (
     <div className="flex flex-col gap-3">
       <ExtensionRevisionHistorySettings {...getSettingsSectionAnchorProps("extension-history")} />
-      <PersonalExtensionsSettings />
-      {extensionPolicy?.externalExtensionsEnabled && <ExternalExtensionsSettings />}
+      <PersonalExtensionsSettings showExternal={extensionPolicy?.externalExtensionsEnabled === true} />
     </div>
   );
 }
