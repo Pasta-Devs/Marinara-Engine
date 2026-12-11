@@ -62,6 +62,8 @@ import {
   resolveTrackerPanelContentScale,
   resolveTrackerPanelDesktopWidth,
   resolveTrackerPanelReflow,
+  resolveTrackerPanelUltrawideDock,
+  TRACKER_PANEL_ULTRAWIDE_MIN_VIEWPORT,
 } from "../../lib/tracker-panel-layout";
 import { useThreePaneSidebarFold } from "../../hooks/use-three-pane-sidebar-fold";
 import { CS_DOCK_COVER_EVENT, CS_DOCK_COVER_PROPERTY, readDockCover } from "../../hooks/use-chat-settings-reflow";
@@ -246,6 +248,8 @@ const SHARED_SIDEBAR_WIDTH_MAX = Math.min(SIDEBAR_WIDTH_MAX, RIGHT_PANEL_WIDTH_M
 const TRACKER_PANEL_EDGE_OFFSET = 8;
 const TRACKER_PANEL_HUD_GAP = 6;
 const TRACKER_PANEL_CHAT_GAP = 8;
+/** Between the chat column and the Tracker panel docked beside it on an ultrawide window. */
+const TRACKER_PANEL_ULTRAWIDE_GAP = 24;
 // The narrowest docked Tracker Panel: its close, settings and help buttons still fit side by side (#7188).
 const TRACKER_PANEL_MIN_DOCKED_WIDTH = 96;
 /** Below this a mouse-layout panel reads too small: the chat makes room for a readable panel instead. */
@@ -833,6 +837,7 @@ export function AppShell({
   // the slim rail's tiles are small targets, so the panel opens over the chat's edge at a readable width instead
   // (p7-02). It stays inside the main area, beside the one sidebar, never under it.
   const touchScreen = useMatchMedia("(hover: none) and (any-pointer: coarse)");
+  const trackerPanelUltrawide = !touchScreen && viewportWidth >= TRACKER_PANEL_ULTRAWIDE_MIN_VIEWPORT;
   const trackerPanelReflowWidth = touchScreen
     ? Math.max(trackerPanelWidth, TRACKER_PANEL_WIDENED_MIN_WIDTH)
     : trackerPanelWidth;
@@ -843,6 +848,12 @@ export function AppShell({
   const trackerPanelReflowRef = useRef(false);
   // The chat column's width while the chat had not made room, to judge the room again while it has.
   const trackerPanelColumnWidthRef = useRef(0);
+  // ...and how far its centre sat from the chat area's centre then (a scrollbar on one side moves it a little).
+  const trackerPanelColumnOffsetRef = useRef(0);
+  // Ultrawide (owner's call, QC panel 7, call 15): the panel is a full-height column right beside the chat column
+  // instead of a card at the far edge of the area. Its left edge while docked that way.
+  const [trackerPanelDock, setTrackerPanelDock] = useState<{ left: number; gap: number } | null>(null);
+  const trackerPanelAvatarOverhangRef = useRef(0);
   const [trackerPanelWindowTarget, setDetachedWindowTarget] = useState<DetachedWindowTarget | null>(null);
   const trackerPanelWindowTargetRef = useRef<DetachedWindowTarget | null>(null);
   const trackerPanelDockingPopupRef = useRef<DetachedWindowTarget["popup"] | null>(null);
@@ -2061,6 +2072,7 @@ export function AppShell({
       setTrackerPanelWidthMeasured(false);
       trackerPanelReflowRef.current = false;
       setTrackerPanelReflow(false);
+      setTrackerPanelDock(null);
       return;
     }
 
@@ -2119,22 +2131,59 @@ export function AppShell({
       const chatPositioned = chatColumn.closest("[data-chat-position]") !== null;
       const areaWidth = mainRect.width - readDockCover();
       const reflowed = trackerPanelReflowRef.current;
-      if (!reflowed) trackerPanelColumnWidthRef.current = chatColumnRect.width;
+      if (!reflowed) {
+        trackerPanelColumnWidthRef.current = chatColumnRect.width;
+        trackerPanelColumnOffsetRef.current =
+          chatColumnRect.left + chatColumnRect.width / 2 - (mainRect.left + areaWidth / 2);
+        // Message avatars sit outside the column (the column is the message box's width); the docked panel keeps
+        // clear of them.
+        let overhang = 0;
+        chatArea?.querySelectorAll<HTMLElement>(".mari-message-avatar").forEach((avatar) => {
+          const rect = avatar.getBoundingClientRect();
+          if (rect.width <= 0) return;
+          overhang = Math.max(
+            overhang,
+            trackerPanelSide === "left" ? chatColumnRect.left - rect.left : rect.right - chatColumnRect.right,
+          );
+        });
+        trackerPanelAvatarOverhangRef.current = Math.ceil(overhang);
+      }
+      const dockGap = TRACKER_PANEL_ULTRAWIDE_GAP + trackerPanelAvatarOverhangRef.current;
+      const dockLeft =
+        trackerPanelUltrawide && !chatPositioned
+          ? resolveTrackerPanelUltrawideDock({
+              areaLeft: mainRect.left,
+              areaWidth,
+              columnWidth: trackerPanelColumnWidthRef.current,
+              columnOffset: trackerPanelColumnOffsetRef.current,
+              panelWidth: trackerPanelReflowWidth,
+              gap: dockGap,
+              side: trackerPanelSide,
+            })
+          : null;
+      setTrackerPanelDock((current) =>
+        dockLeft === null
+          ? null
+          : current?.left === dockLeft && current.gap === dockGap
+            ? current
+            : { left: dockLeft, gap: dockGap },
+      );
       const gutter = reflowed
         ? (areaWidth - trackerPanelColumnWidthRef.current) / 2
         : trackerPanelSide === "left"
           ? chatColumnRect.left - mainRect.left
           : mainRect.right - readDockCover() - chatColumnRect.right;
       const nextReflow =
-        !chatPositioned &&
-        resolveTrackerPanelReflow({
-          areaWidth,
-          gutter,
-          readableWidth: touchScreen ? TRACKER_PANEL_WIDENED_MIN_WIDTH : TRACKER_PANEL_READABLE_MIN_WIDTH,
-          panelWidth: trackerPanelReflowWidth,
-          gap: TRACKER_PANEL_CHAT_GAP,
-          minChatWidth: TRACKER_PANEL_REFLOW_MIN_CHAT_WIDTH,
-        });
+        dockLeft !== null ||
+        (!chatPositioned &&
+          resolveTrackerPanelReflow({
+            areaWidth,
+            gutter,
+            readableWidth: touchScreen ? TRACKER_PANEL_WIDENED_MIN_WIDTH : TRACKER_PANEL_READABLE_MIN_WIDTH,
+            panelWidth: trackerPanelReflowWidth,
+            gap: TRACKER_PANEL_CHAT_GAP,
+            minChatWidth: TRACKER_PANEL_REFLOW_MIN_CHAT_WIDTH,
+          }));
       trackerPanelReflowRef.current = nextReflow;
       setTrackerPanelReflow(nextReflow);
 
@@ -2191,6 +2240,7 @@ export function AppShell({
     trackerPanelReflowWidth,
     trackerPanelSide,
     trackerPanelSurfaceAvailable,
+    trackerPanelUltrawide,
     trackerPanelWidth,
   ]);
 
@@ -2235,8 +2285,12 @@ export function AppShell({
       : trackerPanelResolvedWidth;
   const trackerPanelContentScale = resolveTrackerPanelContentScale(trackerPanelWidth, trackerPanelShownWidth);
   // The room the chat makes on the panel's side (globals.css, .rpg-chat-area), gone again as the panel closes.
+  const trackerPanelDocked = trackerPanelReflow && trackerPanelDock !== null;
   const trackerPanelReflowRoom =
-    trackerPanelReflow && trackerPanelVisible ? trackerPanelShownWidth + TRACKER_PANEL_CHAT_GAP : 0;
+    trackerPanelReflow && trackerPanelVisible
+      ? trackerPanelShownWidth +
+        (trackerPanelDocked ? (trackerPanelDock?.gap ?? TRACKER_PANEL_ULTRAWIDE_GAP) : TRACKER_PANEL_CHAT_GAP)
+      : 0;
   const trackerPanelPortal =
     trackerPanelActive &&
     trackerPanelModeAvailable &&
@@ -2310,13 +2364,22 @@ export function AppShell({
         data-component={`TrackerDataSidebarDesktop.${side}`}
         data-tracker-size-profile={trackerPanelSizeProfile}
         aria-label={localizeUi("ui.layout.appshell.trackerDataPanel")}
+        data-tracker-docked={trackerPanelDocked ? "ultrawide" : undefined}
         className={cn(
-          "mari-tracker-panel fixed z-30 hidden overflow-hidden bg-zinc-950/95 shadow-2xl ring-1 ring-[var(--marinara-app-accent-solid)] backdrop-blur-2xl transition-[width] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] will-change-[transform,opacity] md:block",
-          side === "left" ? "rounded-r-xl" : "rounded-l-xl",
+          "mari-tracker-panel fixed z-30 hidden overflow-hidden bg-zinc-950/95 backdrop-blur-2xl transition-[width] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] will-change-[transform,opacity] md:block",
+          // Docked beside the chat it is part of the page, like the sidebar: a quiet line, no glow or shadow.
+          trackerPanelDocked
+            ? "rounded-xl border border-[var(--ov-line,var(--border))]"
+            : cn(
+                "shadow-2xl ring-1 ring-[var(--marinara-app-accent-solid)]",
+                side === "left" ? "rounded-r-xl" : "rounded-l-xl",
+              ),
         )}
         style={{
           top: trackerPanelTop,
           maxHeight: `calc(100vh - ${trackerPanelTop + TRACKER_PANEL_EDGE_OFFSET}px)`,
+          // A full-height column when docked beside the chat.
+          ...(trackerPanelDocked ? { height: `calc(100vh - ${trackerPanelTop + TRACKER_PANEL_EDGE_OFFSET}px)` } : {}),
           width: trackerPanelShownWidth,
           transformOrigin: `${side === "left" ? "left" : "right"} ${Math.max(
             -56,
@@ -2329,6 +2392,7 @@ export function AppShell({
                 // Kept current between renders by use-chat-settings-reflow, which writes it on this element.
                 [CS_DOCK_COVER_PROPERTY]: `${readDockCover()}px`,
               }),
+          ...(trackerPanelDocked ? { left: trackerPanelDock?.left, right: "auto" } : {}),
           ...(trackerPanelBackgroundStyle ?? {}),
         }}
       >

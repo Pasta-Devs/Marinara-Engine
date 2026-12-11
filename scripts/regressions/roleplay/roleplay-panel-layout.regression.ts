@@ -6,6 +6,7 @@ import {
   resolveTrackerPanelContentScale,
   resolveTrackerPanelDesktopWidth,
   resolveTrackerPanelReflow,
+  resolveTrackerPanelUltrawideDock,
 } from "../../../packages/client/src/lib/tracker-panel-layout.js";
 
 const unstackedEchoLayout = resolveEchoChamberTopLayout({
@@ -142,4 +143,20 @@ assert.equal(
   }),
   false,
   "a chat too narrow to give the room keeps its width; the panel floats over its edge",
+);
+
+// Ultrawide (QC panel 7, call 15): the panel docks right beside the chat column, the pair centred in the chat's area.
+// A 3060px area from x=0 with a 1000px column and a 320px panel 24px apart leaves 1716px: 858px each side.
+const dock = { areaLeft: 0, areaWidth: 3060, columnWidth: 1000, columnOffset: 0, panelWidth: 320, gap: 24 };
+assert.equal(resolveTrackerPanelUltrawideDock({ ...dock, side: "right" }), 858 + 1000 + 24, "right: after the column");
+assert.equal(resolveTrackerPanelUltrawideDock({ ...dock, side: "left" }), 858, "left: before the column");
+assert.equal(
+  resolveTrackerPanelUltrawideDock({ ...dock, columnOffset: -6, side: "right" }),
+  858 - 6 + 1000 + 24,
+  "a column off centre (a scrollbar) moves the pair with it",
+);
+assert.equal(
+  resolveTrackerPanelUltrawideDock({ ...dock, areaWidth: 1360, side: "right" }),
+  null,
+  "no dock when the column would have to narrow for it",
 );

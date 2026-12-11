@@ -60,3 +60,39 @@ export function resolveTrackerPanelContentScale(preferredWidth: number, resolved
   if (preferredWidth <= 0 || resolvedWidth <= 0 || resolvedWidth >= preferredWidth) return 1;
   return Math.max(minimumScale, resolvedWidth / preferredWidth);
 }
+
+/** Windows at least this wide dock the Tracker panel beside the chat column (owner's call, QC panel 7, call 15). */
+export const TRACKER_PANEL_ULTRAWIDE_MIN_VIEWPORT = 2400;
+
+interface TrackerPanelUltrawideDockInput {
+  /** The chat's area: its left edge and its width (left of docked Chat settings), with no room made for the panel. */
+  areaLeft: number;
+  areaWidth: number;
+  /** The chat column's width and how far its centre sits from the area's centre, with no room made for the panel. */
+  columnWidth: number;
+  columnOffset: number;
+  panelWidth: number;
+  gap: number;
+  side: "left" | "right";
+}
+
+/**
+ * On an ultrawide window the Tracker panel is a column right beside the chat column, the two centred together in the
+ * chat's area (the chat makes the panel's room on its side, like docked Chat settings), instead of a card at the
+ * area's far edge. Returns the panel's left edge, or null when the column would have to narrow to fit it.
+ */
+export function resolveTrackerPanelUltrawideDock({
+  areaLeft,
+  areaWidth,
+  columnWidth,
+  columnOffset,
+  panelWidth,
+  gap,
+  side,
+}: TrackerPanelUltrawideDockInput): number | null {
+  // Both sides of the pair keep at least a gap of room, so the column never narrows for the panel.
+  const leftover = areaWidth - columnWidth - panelWidth - gap;
+  if (columnWidth <= 0 || leftover < gap * 2) return null;
+  const pairLeft = areaLeft + leftover / 2 + columnOffset;
+  return Math.round(side === "left" ? pairLeft : pairLeft + columnWidth + gap);
+}
