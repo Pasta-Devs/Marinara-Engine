@@ -95,7 +95,7 @@ Link characters who share their days, such as roommates, a squad or a couple. **
 | **Follows** | This character fits around the other character's schedule. |
 | **Leads** | The other character fits around this character's schedule. |
 
-A link is stored on the schedule where you set it. The other character's editor shows it too, marked **Set on** plus the name, and you change or remove it there. If **Follows** links go in a circle (A follows B and B follows A), both plan around each other, as with **Together**.
+Each pair of characters has one link. Both characters' editors show it, each from its own side (**Follows** on one side is **Leads** on the other), and you can change or remove it from either one. If **Follows** links go in a circle (A follows B and B follows A), both plan around each other, as with **Together**.
 
 When you generate schedules for several characters at once, with **Generate** in **Chat Settings** or in the **Character Schedule Manager**, the characters others follow go first. Their followers then plan around the new schedules.
 
