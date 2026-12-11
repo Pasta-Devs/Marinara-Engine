@@ -175,7 +175,9 @@ import { MariList } from "./mari-primitives";
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
 import {
   consumeProfessorMariOpenRequest,
+  nextPendingMariAsk,
   PROFESSOR_MARI_OPEN_EVENT,
+  type PendingMariAsk,
   type ProfessorMariOpenDetail,
 } from "../../lib/professor-mari-open";
 import { MariTurnReviews, MariReferencedResources, CompactMariMessage } from "./mari/CompactMariMessage";
@@ -2900,8 +2902,8 @@ export function HomeProfessorMariChat({
         returnToComposer();
         setRecoveryState((current) => current && { ...current, inComposer: true });
       });
-      // The chat never opened, so nothing went out: the text you sent goes back, as above.
-      if (!runChatId && overrideText === undefined) {
+      // The chat never opened, so nothing went out: the text you sent goes back, as above. So does a door's question.
+      if (!runChatId && (overrideText === undefined || overrideRecovery?.waitInComposer)) {
         returnToComposer();
         setRecoveryState((current) => current && { ...current, inComposer: true });
       }
@@ -2966,7 +2968,7 @@ export function HomeProfessorMariChat({
   const handledSubmitRequestRef = useRef(0);
   // #10545: the question each request brought, taken when it arrives. A door that opens her without sending while it
   // waits (Ctrl+J, say) replaces `initialAskContext`, and must neither send its own text nor drop this one.
-  const pendingSubmitRef = useRef<{ request: number; context: ProfessorMariAskContext | null } | null>(null);
+  const pendingSubmitRef = useRef<PendingMariAsk | null>(null);
   // An effect event, so the effect runs when the request or draft changes, not on
   // every render because handleSubmit is a new function each time. The context comes
   // in as a parameter rather than read from `handoffContext` state: the effect that
@@ -2986,8 +2988,7 @@ export function HomeProfessorMariChat({
   );
   useEffect(() => {
     if (!omnibarMode || !submitDraftRequest || handledSubmitRequestRef.current === submitDraftRequest) return;
-    if (pendingSubmitRef.current?.request !== submitDraftRequest)
-      pendingSubmitRef.current = { request: submitDraftRequest, context: initialAskContext };
+    pendingSubmitRef.current = nextPendingMariAsk(pendingSubmitRef.current, submitDraftRequest, initialAskContext);
     const { context } = pendingSubmitRef.current;
     // A request with no question (Enter on the continue row) has nothing to send.
     if (!context?.query?.trim()) {

@@ -389,3 +389,31 @@ test("a question waiting for her to be ready goes out, even when another door op
     expect(bodies.join("\n")).toContain("What can you do?");
   });
 });
+
+test("when her chat can't open, the Ask row's question waits in her box ahead of what you typed", async ({
+  page,
+  request,
+}, testInfo) => {
+  test.skip(!testInfo.project.name.includes("desktop"), "The failure is the same on phones.");
+  test.setTimeout(90_000);
+  await withFixtureProvider(request, async (bodies) => {
+    await openApp(page);
+    await openMari(page);
+    await expect(composer(page)).toBeVisible();
+    await composer(page).fill("blbubbllblbl");
+    await closeMari(page);
+
+    // From here on, opening her chat for a send fails before anything goes out.
+    await page.route(
+      (url) => url.pathname === "/api/chats/internal/professor-mari",
+      (route) =>
+        route.request().method() === "GET"
+          ? route.fulfill({ status: 500, json: { error: "fixture: chat unavailable" } })
+          : route.continue(),
+    );
+    await openSearch(page);
+    await askFromSearch(page, "What can you do?");
+    await expect(composer(page)).toHaveValue("What can you do?\n\nblbubbllblbl");
+    expect(bodies).toHaveLength(0);
+  });
+});
