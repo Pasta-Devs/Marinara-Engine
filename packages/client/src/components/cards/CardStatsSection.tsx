@@ -304,9 +304,12 @@ function PersonaStats({
   };
 
   // Status Bars as JSON (#10514): the typed text and the bars it sits on. It lasts until the bars change some other
-  // way (Fields, another persona, a restored version); text that can't be used saves nothing and waits to be fixed.
-  const barsDraft =
-    barsJson && barsJson.personaId === personaId && stateValuesEqual(barsJson.bars, parsed.bars) ? barsJson.text : null;
+  // way (Fields, another persona, a restored version) and is then dropped, so it can't come back if the bars later
+  // match again; text that can't be used saves nothing and waits to be fixed.
+  const barsDraftLive =
+    barsJson !== null && barsJson.personaId === personaId && stateValuesEqual(barsJson.bars, parsed.bars);
+  if (barsJson && !barsDraftLive) setBarsJson(null);
+  const barsDraft = barsDraftLive ? barsJson.text : null;
   const barsDraftParse = barsDraft === null ? null : parsePersonaBarsJson(barsDraft);
   const barsError = barsDraftParse && !barsDraftParse.ok ? barsDraftParse : null;
 
