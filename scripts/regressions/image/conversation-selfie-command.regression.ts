@@ -466,6 +466,7 @@ try {
   assert.deepEqual(splitSelfieCaption("a, b\nCaption:\nAster waves."), { prompt: "a, b", caption: "Aster waves." });
   assert.deepEqual(splitSelfieCaption("a, b, caption text"), { prompt: "a, b, caption text", caption: null });
   assert.deepEqual(splitSelfieCaption("Caption: Aster waves.\na, b"), { prompt: "a, b", caption: "Aster waves." });
+  assert.deepEqual(splitSelfieCaption('a, b\nCaption: "Aster waves." '), { prompt: "a, b", caption: "Aster waves." });
   assert.deepEqual(splitSelfieCaption("a, b\nCaption: Aster waves.\nc, d"), {
     prompt: "a, b\nc, d",
     caption: "Aster waves.",

@@ -2607,8 +2607,14 @@ export async function galleryRoutes(app: FastifyInstance) {
           chatId,
           filePath,
           prompt,
-          // The same request draws the same thing, so its description still fits; an edited prompt drops it.
-          description: input.prompt.trim() === (record?.prompt ?? original.prompt).trim() ? original.description : null,
+          // The same request draws the same thing, so its description still fits. An edited prompt or character
+          // prompt, or a painted-over area, drops it.
+          description:
+            input.prompt.trim() === (record?.prompt ?? original.prompt).trim() &&
+            input.editMode !== "infill" &&
+            JSON.stringify(characterPrompts) === JSON.stringify(record?.characterPrompts ?? [])
+              ? original.description
+              : null,
           provider,
           model,
           width: generated.width,

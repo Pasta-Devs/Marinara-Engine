@@ -119,8 +119,9 @@ export const SELFIE_CAPTION_INSTRUCTION =
 export function cleanSelfieCaption(text: string | null | undefined): string | null {
   const caption = (text ?? "")
     .replace(/[*_]{2}/gu, "")
-    .replace(/^["“']+|["”']+$/gu, "")
     .replace(/\s+/gu, " ")
+    .trim()
+    .replace(/^["“']+|["”']+$/gu, "")
     .trim()
     .slice(0, SELFIE_CAPTION_MAX_CHARS)
     .trim();
