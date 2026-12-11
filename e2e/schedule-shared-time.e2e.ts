@@ -155,6 +155,22 @@ test("schedule editor links characters' schedules in Shared time", async ({ page
       })
       .toBe(true);
     await page.screenshot({ path: info.outputPath("weekly-schedule-card.png"), animations: "disabled" });
+
+    // The Character Editor opens the same editor and saves links straight to the card: drop Logan there.
+    await page.getByRole("button", { name: "Edit schedule", exact: true }).click();
+    const cardEditor = page.getByRole("dialog", { name: `Edit ${emma} Schedule`, exact: true });
+    await waitForPickerWindow(cardEditor);
+    const cardSection = cardEditor.locator("details").filter({ has: page.getByText("Shared time", { exact: true }) });
+    await cardSection.getByText("Shared time", { exact: true }).click();
+    await cardSection.getByRole("button", { name: `Remove ${logan}`, exact: true }).click();
+    await expect(cardSection.getByRole("listitem").filter({ hasText: logan })).toHaveCount(0);
+    await cardEditor.getByRole("button", { name: "Save schedule", exact: true }).click();
+    await expect(cardEditor).toBeHidden();
+    await expect
+      .poll(() => savedLinks(request, emmaId))
+      .toEqual([{ characterId: jeanId, kind: "leads", note: "Same squad" }]);
+    await expect(summary).not.toContainText(logan);
+    await expect(summary).toContainText(jean);
   } finally {
     for (const id of ids) await request.delete(`/api/characters/${id}`);
   }
