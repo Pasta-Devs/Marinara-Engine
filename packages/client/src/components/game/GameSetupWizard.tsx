@@ -549,7 +549,26 @@ function normalizeGameLanguage(language: string): string {
   return GAME_LANGUAGE_LOOKUP.get(trimmed.toLowerCase()) ?? trimmed;
 }
 
-export function GameSetupWizard({
+/** The setup a player saved with "Save as default": new games start from it (this browser only, like the draft). */
+const GAME_SETUP_DEFAULTS_KEY = "marinara-game-setup-defaults";
+
+function readGameSetupDefaults(): unknown {
+  try {
+    const stored = JSON.parse(localStorage.getItem(GAME_SETUP_DEFAULTS_KEY) ?? "null") as { file?: unknown } | null;
+    return stored?.file ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** "Reset defaults" opens the page again from scratch, so every field goes back to the built-in start. */
+export function GameSetupWizard(props: GameSetupWizardProps) {
+  const [revision, setRevision] = useState(0);
+  return <GameSetupWizardInner key={revision} {...props} onDefaultsReset={() => setRevision((value) => value + 1)} />;
+}
+
+function GameSetupWizardInner({
+  onDefaultsReset,
   activeChatId,
   isNewGame,
   chatMetadata,
@@ -567,7 +586,7 @@ export function GameSetupWizard({
   characters,
   initialPartyCharacterIds = [],
   multiplayerPlayers,
-}: GameSetupWizardProps) {
+}: GameSetupWizardProps & { onDefaultsReset: () => void }) {
   // The older sheet's field labels point at their inputs (and name their button groups) by these ids.
   const sheetFieldId = useId();
   const { t: localizeUi } = useUiTranslation();
@@ -786,6 +805,8 @@ export function GameSetupWizard({
     preferences: false,
   });
   const [importedSetupNotice, setImportedSetupNotice] = useState<string | null>(null);
+  // Whether this page started from the saved "Save as default" setup: the button then offers "Reset defaults".
+  const [defaultsApplied, setDefaultsApplied] = useState(false);
   const setupImportInputRef = useRef<HTMLInputElement>(null);
   const ovImportInputRef = useRef<HTMLInputElement>(null);
   // New layout: setup is the page in the game's own tab, not a stepper window.
@@ -1843,6 +1864,22 @@ export function GameSetupWizard({
     } catch {
       stored = null;
     }
+    const defaultsFile = stored?.file ? null : readGameSetupDefaults();
+    if (defaultsFile) {
+      // No draft: a new game starts from the saved defaults, as a new Conversation or Roleplay does. The name stays
+      // the game's own.
+      try {
+        const typedName = gameName;
+        applySetupShareFile(parseGameSetupShareFileJson(JSON.stringify(defaultsFile)));
+        setGameName(typedName);
+        setDefaultsApplied(true);
+        const startPersona = gameSetupStartPersonaId(setupChat?.personaId, allChats, personas);
+        if (startPersona) setPersonaId((current) => current ?? startPersona);
+        return;
+      } catch {
+        /* unreadable defaults: start blank */
+      }
+    }
     if (!stored?.file) {
       // Your persona starts as in a new Conversation or Roleplay: the one this game was made with (the persona
       // used last), else the last chat's, else the only one, instead of None (panel p8-03).
@@ -2039,6 +2076,36 @@ export function GameSetupWizard({
               ? (connection.audioGenerationSource ?? null)
               : null,
     };
+  };
+
+  // "Save as default" / "Reset defaults", as on the Conversation and Roleplay setup pages (owner call 14). Saved like
+  // the draft is, so it reads back with the same import checks.
+  const handleDefaultsAction = () => {
+    try {
+      if (defaultsApplied) {
+        localStorage.removeItem(GAME_SETUP_DEFAULTS_KEY);
+        // Start over without the defaults: the draft is dropped too, so the page opens blank.
+        skipDraftSaveRef.current = true;
+        localStorage.removeItem(setupDraftKey);
+        onDefaultsReset();
+        return;
+      }
+      const config = buildSetupConfig();
+      const file = buildGameSetupShareFile({
+        gameName: "Game",
+        config,
+        effectiveGenerationParameters: config.generationParameters,
+        preferences,
+        fallbackGmConnectionId: gmConnectionId,
+        labels: buildSetupShareLabels(),
+        connections: {},
+      });
+      localStorage.setItem(GAME_SETUP_DEFAULTS_KEY, JSON.stringify({ file, savedAt: Date.now() }));
+      setDefaultsApplied(true);
+      toast.success(localizeUi("chat.wizard.defaults.saved"));
+    } catch {
+      toast.error(localizeUi("chat.wizard.defaults.failed"));
+    }
   };
 
   const handleExportSetup = () => {
@@ -5303,13 +5370,28 @@ export function GameSetupWizard({
                   className="ov-setup__btn"
                   onClick={() => ovImportInputRef.current?.click()}
                   disabled={isLoading || !setupImportResourcesReady}
+                  aria-label={localizeUi("ui.game.gamesetupwizard.importSetup")}
                   title={localizeUi("ui.game.gamesetupwizard.importASetupDownloadedFromAnotherCampaignYouCan")}
                 >
                   <FileDown size={14} aria-hidden="true" />
-                  {/* One label on every width (QC panel 5, X14). */}
-                  {localizeUi("ui.game.gamesetupwizard.importSetup")}
+                  {/* One label on every width (QC panel 5, X14); on a phone the icon alone, like Export beside it, so
+                      Save as default and Start keep one row as on the other setup pages (owner call 14). */}
+                  <span className="ov-setup__wide">{localizeUi("ui.game.gamesetupwizard.importSetup")}</span>
                 </button>
               )}
+              <button
+                type="button"
+                onClick={handleExportSetup}
+                disabled={isLoading || setupDownloadBlocked}
+                className="ov-setup__btn"
+                aria-label={localizeUi("ui.game.gamesetupsummary.exportSetup")}
+                title={localizeUi("ui.game.gamesetupsummary.exportSetupHint")}
+              >
+                {/* Export uses the out-arrow, as in every Library ⋯ menu; Import the in-arrow (QC panel 7, p6-10). The
+                    word shows where the bar has room and stays the button's name on a phone. */}
+                <Upload size={14} aria-hidden="true" />
+                <span className="ov-setup__wide">{localizeUi("ui.game.gamesetupsummary.exportSetup")}</span>
+              </button>
               <span className="ov-setup__status" role="status">
                 {isLoading ? (
                   <>
@@ -5331,19 +5413,18 @@ export function GameSetupWizard({
                   pageMissing
                 )}
               </span>
-              <button
-                type="button"
-                onClick={handleExportSetup}
-                disabled={isLoading || setupDownloadBlocked}
-                className="ov-setup__btn"
-                aria-label={localizeUi("ui.game.gamesetupsummary.exportSetup")}
-                title={localizeUi("ui.game.gamesetupsummary.exportSetupHint")}
-              >
-                {/* Export uses the out-arrow, as in every Library ⋯ menu; Import the in-arrow (QC panel 7, p6-10). The
-                    word shows where the bar has room and stays the button's name on a phone. */}
-                <Upload size={14} aria-hidden="true" />
-                <span className="ov-setup__wide">{localizeUi("ui.game.gamesetupsummary.exportSetup")}</span>
-              </button>
+              {isNewGame && !multiplayerPlayers && (
+                <span className="ov-setup__defaults">
+                  <button
+                    type="button"
+                    className="ov-hit-y rounded-lg px-3 py-1.5 text-xs text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)]"
+                    onClick={handleDefaultsAction}
+                    disabled={isLoading || !setupImportResourcesReady}
+                  >
+                    {localizeUi(defaultsApplied ? "chat.wizard.defaults.reset" : "chat.wizard.defaults.save")}
+                  </button>
+                </span>
+              )}
               <button
                 type="button"
                 data-setup-start

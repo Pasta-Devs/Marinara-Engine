@@ -45,3 +45,35 @@ assert.match(
   /targetLocationCount:\s*plan\.targetLocationCount/u,
   "Game setup must send the custom place target to World Maps draft generation",
 );
+
+// Owner call 14 (one Start for a new game): the setup page's Start builds the world and the game then starts by itself,
+// so the start screen never asks for the model a second time; it asks only when the game has no model.
+assert.match(
+  gameSurfaceSource,
+  /onSuccess: \(res\) => \{\s*startAfterSetupChatIdRef\.current = chatId;/u,
+  "a world built from this tab's setup page is marked to start by itself",
+);
+assert.match(
+  gameSurfaceSource,
+  /startAfterSetupChatIdRef\.current !== activeChatId\) return;[\s\S]{0,400}handleStartGameNow\(\);/u,
+  "once the world is ready, the marked game starts without a second Start Game",
+);
+assert.match(
+  gameSurfaceSource,
+  /\{!startScreenHasModel && \([\s\S]{0,600}gmPartyModel/u,
+  "the start screen's model field shows only when the game has no model",
+);
+// The bar shares the other setup pages' layout: Import and Export on the left, then the status, Save as default and
+// Start, in that order (Save as default right before Start, as the shared bar's narrow-screen rules expect).
+const gameBar = gameSetupWizardSource.slice(gameSetupWizardSource.indexOf("ref={ovImportInputRef}"));
+const barOrder = [
+  "ui.game.gamesetupwizard.importSetup",
+  "ui.game.gamesetupsummary.exportSetup",
+  'className="ov-setup__status"',
+  "chat.wizard.defaults.save",
+  "data-setup-start",
+].map((needle) => gameBar.indexOf(needle));
+assert.ok(
+  barOrder.every((at, index) => at >= 0 && (index === 0 || at > barOrder[index - 1]!)),
+  `game setup bar order ${barOrder.join(",")}`,
+);

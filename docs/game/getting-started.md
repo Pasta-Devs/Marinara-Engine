@@ -25,9 +25,9 @@ Everything else is optional and off by default. You can add it later:
 3. Check the **Model**, the model that runs the Game Master, at the end of the same part. Choose an account you added before. If the list is empty, add one first. For world generation, pick a strong paid model (see [Choosing a model](#choosing-a-model)).
 4. Everything else is under **More options** and has a default, so you can leave it as it is. Click the title at the top to name your adventure.
 5. Click **Start** at the bottom (**Create world** in the classic layout). The button shows **Generating World…** while Marinara builds your world. This is one large request to your model, so wait until it finishes.
-6. When the world is ready, the game screen shows **Start Game**. Click it. The GM then writes the first message.
+6. When the world is ready, the game starts by itself with the model you picked: the world's overview types out while the GM writes the first message. Click **Continue** to play.
 
-If custom HUD widgets are on (the default), a **Review Starting Widgets** button sits under **Start Game**. You can skip it, or use it to change the starting widgets first. See [Game Mode: HUD Widgets](hud-widgets.md).
+A game whose world is ready but that has not started yet (for example after a reload, or one set up on another device) shows **Start Game** instead. Click it to start. It asks for the **Game Master model** only when the game has no model yet. If custom HUD widgets are on (the default), a **Review Starting Widgets** button sits under **Start Game**. You can skip it, or use it to change the starting widgets first. See [Game Mode: HUD Widgets](hud-widgets.md).
 
 If you close the page before you click **Start**, the game stays in your chats as **Setup not finished**. Open it to finish the setup.
 
@@ -49,7 +49,14 @@ The page starts with one short part, **Who's playing**. Everything else sits fol
 
 With no agents downloaded, **Features** shows **No agents downloaded yet.** in place of **Enable agents**, with a **Browse agents** button that opens the **Agents** page, where you download them.
 
-**Import setup** at the bottom loads a saved setup file. **Export setup** (beside **Start**; only its icon on a narrow screen) saves this setup as a file.
+The bar at the bottom works like the one on the Conversation and Roleplay setup pages:
+
+| Button | What it does |
+| --- | --- |
+| **Import setup** | Loads a saved setup file. On a narrow screen it shows only its icon. |
+| **Export setup** | Saves this setup as a file. On a narrow screen it shows only its icon. |
+| **Save as default** | Every new game on this browser starts with these choices. The game's name is not saved. Once saved, the button reads **Reset defaults**: click it to forget the defaults and start this page over from the built-in choices. |
+| **Start** | Builds the world and starts the game. |
 
 The **Ideas** buttons beside **Setting** and **Your goals** offer suggestions that change each time the page opens. In a Tactical game, the GM writes a short brief for each fight and Marinara builds a board from it. See [Combat](combat.md#tactical-battles-and-terrain).
 
