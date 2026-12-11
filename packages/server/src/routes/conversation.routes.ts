@@ -890,7 +890,6 @@ export async function conversationRoutes(app: FastifyInstance) {
           existing,
         );
         newSchedules[charId] = fullSchedule;
-        generatedThisRun.set(charId, fullSchedule);
 
         // Update character's conversationStatus to match current schedule
         const statusOverrides = parseConversationStatusOverrides(meta.conversationStatusOverrides);
@@ -916,6 +915,8 @@ export async function conversationRoutes(app: FastifyInstance) {
           });
         });
 
+        // Only a saved schedule is planned around later in this run; a failed save leaves the card one.
+        generatedThisRun.set(charId, fullSchedule);
         results[charId] = { status: "generated", schedule: fullSchedule };
       } catch (err) {
         if (signal.aborted) return;

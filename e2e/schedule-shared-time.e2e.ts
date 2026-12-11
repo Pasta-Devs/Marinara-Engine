@@ -20,10 +20,18 @@ const schedule: WeekSchedule = {
   ),
 };
 
-async function createCharacter(request: APIRequestContext, name: string, extensions: Record<string, unknown>) {
+/** Create a character and record its id at once, so cleanup also covers it when a later step fails. */
+async function createCharacter(
+  request: APIRequestContext,
+  ids: string[],
+  name: string,
+  extensions: Record<string, unknown>,
+) {
   const response = await request.post("/api/characters", { data: { data: { name, extensions } } });
   expect(response.ok(), await response.text()).toBeTruthy();
-  return ((await response.json()) as { id: string }).id;
+  const id = ((await response.json()) as { id: string }).id;
+  ids.push(id);
+  return id;
 }
 
 async function savedLinks(request: APIRequestContext, id: string) {
@@ -51,18 +59,17 @@ test("schedule editor links characters' schedules in Shared time", async ({ page
   const ids: string[] = [];
   try {
     await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
-    const jeanId = await createCharacter(request, jean, { conversationSchedule: schedule });
-    const emmaId = await createCharacter(request, emma, {
+    const jeanId = await createCharacter(request, ids, jean, { conversationSchedule: schedule });
+    const emmaId = await createCharacter(request, ids, emma, {
       conversationSchedule: schedule,
       conversationScheduleLinks: [{ characterId: jeanId, kind: "follows", note: "Same squad" }],
     });
     // Kitty's card holds a link to Emma, so Emma's editor shows it read-only.
-    const kittyId = await createCharacter(request, kitty, {
+    const kittyId = await createCharacter(request, ids, kitty, {
       conversationSchedule: schedule,
       conversationScheduleLinks: [{ characterId: emmaId, kind: "together", note: "Roommates" }],
     });
-    const loganId = await createCharacter(request, logan, {});
-    ids.push(jeanId, emmaId, kittyId, loganId);
+    const loganId = await createCharacter(request, ids, logan, {});
     await seedUIState(page, { hasCompletedOnboarding: true, sidebarOpen: true, rightPanelOpen: false });
     await page.addInitScript((version) => localStorage.setItem("marinara:whats-new:seen-version", version), version);
     await page.goto("/");

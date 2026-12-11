@@ -441,8 +441,13 @@ export function CharacterScheduleEditorModal({
     setWeekDraftMode(schedule ? "adjust" : "rewrite");
     setGenerationError("");
     setRepairDraft(null);
-    setLinksDraft(null);
   }, [characterId, initialDay, open, schedule]);
+
+  // Link edits are their own draft. A summary save changes the schedule prop, which resets the blocks above, but
+  // must not drop links not saved yet; only opening the editor or switching character starts them over.
+  useEffect(() => {
+    if (open) setLinksDraft(null);
+  }, [characterId, open]);
 
   useEffect(() => {
     setGenerationConnectionId(null);
