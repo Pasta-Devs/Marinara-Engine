@@ -1,5 +1,5 @@
-// What a Library section's count counts, said in words ("1 account", "2 chat setups and Image settings"). The
-// Connections count is accounts while its page also says how many models, and the Chat setups count includes the
+// What a Library section's count counts, said in words ("1 connection", "2 chat setups and Image settings"). The
+// Connections count is connections (saved keys or addresses) while its page also says how many models, and the Chat setups count includes the
 // Image settings row, which isn't a chat setup (QC panel 7, p2-10).
 
 /** Sections whose count names its unit on hover. */

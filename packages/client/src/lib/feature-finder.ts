@@ -470,7 +470,7 @@ export const FEATURE_FINDER_ENTRIES: readonly FeatureEntry[] = [
     id: "generationParameters",
     name: "Temperature and samplers",
     summary:
-      "Temperature, Top P, penalties and the other sampler settings: in a preset's Parameters, a chat's settings or the account. DRY, XTC and other extras go in Custom Parameters.",
+      "Temperature, Top P, penalties and the other sampler settings: in a preset's Parameters, a chat's settings or the connection. DRY, XTC and other extras go in Custom Parameters.",
     sillyTavern: [
       "sampler",
       "sampler setting",

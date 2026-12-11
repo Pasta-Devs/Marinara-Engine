@@ -2,9 +2,9 @@
 
 This guide connects Marinara Engine to an AI model that runs on your own computer or server, through a program such as Ollama, LM Studio, KoboldCpp, llama.cpp, TabbyAPI, vLLM or text-generation-webui (oobabooga). For Sidecar, the small built-in model Marinara runs by itself with no separate server, see [Sidecar Setup](local-model.md).
 
-## Set up a Custom connection
+## Set up an OpenAI-compatible connection
 
-In the app, this kind of account is called **OpenAI-compatible**. It means the server accepts the same request format as the OpenAI chat API. Ollama, LM Studio, KoboldCpp, llama.cpp, TabbyAPI, vLLM and text-generation-webui all do.
+In the app, this kind of connection is called **OpenAI-compatible**. It means the server accepts the same request format as the OpenAI chat API. Ollama, LM Studio, KoboldCpp, llama.cpp, TabbyAPI, vLLM and text-generation-webui all do.
 
 Before you start, install a model server, start it, and load a model in it. For example, download Ollama from `ollama.com` and follow its steps to pull a model. Marinara connects to the server and does not start it for you. The server answers requests at a web address on your computer, called an endpoint.
 
@@ -12,10 +12,10 @@ Before you start, install a model server, start it, and load a model in it. For 
 2. Servers Marinara found running on its computer come first, with how many models each has. Under **Self-hosted**, click your server: **Ollama**, **LM Studio**, **KoboldCpp**, **llama.cpp**, **TabbyAPI**, **vLLM** or **text-generation-webui**. You can also type its name in **Search services**: `tabby`, `vllm`, `ooba` and `oobabooga` find them too. For any other server, click **Proxy** at the top and type its address.
 3. Check **Server address**. For the named servers it is filled in with the usual address. For another server, type its address. See the table below. A full chat address that ends in `/chat/completions` also works. Marinara uses the part before it. Marinara checks the address as you type and says under the field whether the server answers.
 4. Most local servers need no key, so leave **API key (optional)** empty. TabbyAPI is different: it makes a key the first time it starts and refuses requests without it, so its **API key** field sits right under the address. Paste the `api_key` from `api_tokens.yml` in TabbyAPI's folder (or turn off its key check with `disable_auth`). **More options** holds **Requests per minute** and **Parallel requests** (see [Requests go in task order](#requests-go-in-task-order)).
-5. Click **Connect**. If the check failed, the button reads **Continue anyway** and saves the account without a passing check.
-6. The window now reads "_Your account_ is connected", then "Found N models in _your account_. Use them for:" (or "Found in _your account_ — use it for:"). Tick **Main** to answer your chats with this server. When the server lists more than one model, pick the model in the dropdown under **Main**; otherwise the line under it names the model it will use. Click **Done**. **Skip for now** (or closing the sheet) adds the account without giving it a job; give it one later in the **Main model** box at the top of **Connections**.
+5. Click **Connect**. If the check failed, the button reads **Continue anyway** and saves the connection without a passing check.
+6. The window now reads "_Your connection_ is connected", then "Found N models in _your connection_. Use them for:" (or "Found in _your connection_ — use it for:"). Tick **Main** to answer your chats with this server. When the server lists more than one model, pick the model in the dropdown under **Main**; otherwise the line under it names the model it will use. Click **Done**. **Skip for now** (or closing the sheet) adds the connection without giving it a job; give it one later in the **Main model** box at the top of **Connections**.
 
-The account now shows in **Connections** with its models. To rename it, click its title.
+The connection now shows in **Connections** with its models. A named server (Ollama, LM Studio...) keeps its name; one you added by address under **Proxy** is named after that address, such as `192.168.1.20:5001`. To rename it, click its title.
 
 If it did not work:
 
@@ -26,11 +26,11 @@ For a speech server you run, such as Kokoro or AllTalk, see [Your own speech ser
 
 ## Use whatever model the server has loaded
 
-A local or self-hosted server can answer with the model it has loaded, so its account can hold a **Default** model. In the Connections table it reads "Whatever model the server has loaded" and has no star.
+A local or self-hosted server can answer with the model it has loaded, so its connection can hold a **Default** model. In the Connections table it reads "Whatever model the server has loaded" and has no star.
 
 - llama.cpp and KoboldCpp run one model and answer with it whatever the request names, so Default sends no model name.
 - Ollama and LM Studio need a name. For them, Default asks the server which model is running (Ollama's `/api/ps`, LM Studio's loaded model) and sends that name. If Ollama runs no model, the reply stops with "Ollama has no model running": start one with `ollama run <model>`, or add a named model. If Ollama at its usual address (port 11434) does not answer that question, the reply stops with "Ollama did not say which model is running" instead of sending no name.
-- A new account for a server on your computer or network can start with a **Default** model, depending on the server. If yours has none, or to add one later, click **⋯** on the account and choose **Add model**. **Default** is the first row.
+- A new connection for a server on your computer or network can start with a **Default** model, depending on the server. If yours has none, or to add one later, click **⋯** on the connection and choose **Add model**. **Default** is the first row.
 - Use **Default** like any other model: make it **Main** in the **Main model** box, or pick it in **Model for this chat**.
 - Click **Default** to give it its own settings, such as its parameters and prompt preset, as you would for a named model.
 
@@ -91,13 +91,13 @@ The same model can answer decision questions, such as agent activation checks, w
 
 ## Requests go in task order
 
-A Custom connection to a server on your own computer or home network gets two requests at a time from Marinara, in task order: agents that run before the reply, then the reply, then agents beside or after it, then everything else. One of the two is kept free for the reply, so a tracker or a memory helper never makes the reply wait behind it.
+An OpenAI-compatible connection to a server on your own computer or home network gets two requests at a time from Marinara, in task order: agents that run before the reply, then the reply, then agents beside or after it, then everything else. One of the two is kept free for the reply, so a tracker or a memory helper never makes the reply wait behind it.
 
-If your server runs a different number of requests at once (for example `OLLAMA_NUM_PARALLEL` in Ollama, or the parallel setting in LM Studio or KoboldCpp), click **Key, address, balance** on the account card to open **Edit account**, open **More options** and set **Parallel requests** to the same number (it shows 2 when empty). With two or more, trackers and background work leave one free for the reply. With 1, everything goes strictly one at a time, so a reply can wait for a running tracker to finish.
+If your server runs a different number of requests at once (for example `OLLAMA_NUM_PARALLEL` in Ollama, or the parallel setting in LM Studio or KoboldCpp), click **Key, address, balance** on the connection card to open **Edit connection**, open **More options** and set **Parallel requests** to the same number (it shows 2 when empty). With two or more, trackers and background work leave one free for the reply. With 1, everything goes strictly one at a time, so a reply can wait for a running tracker to finish.
 
 ## Treat as local/custom endpoint
 
-In **Edit model**, a toggle named **Treat as local/custom endpoint** sits under **Local / custom endpoint**. It is off by default. It shows only for older models that are not tied to an account. Models you add now never show it.
+In **Edit model**, a toggle named **Treat as local/custom endpoint** sits under **Local / custom endpoint**. It is off by default. It shows only for older models that are not tied to a connection. Models you add now never show it.
 
 Turn it on for a proxy or self-hosted server that is not a known service. It makes Marinara always attempt tool calls, and it lets Professor Mari use a backup tool method (a JSON tool protocol) in place of native tool calls only. Turn it on if Professor Mari stops after using a tool, or if your server claims OpenAI compatibility but does not handle tool calls well. If your model works without it, leave it off.
 

@@ -2,13 +2,13 @@
 
 This guide connects a local LTX 2.3 ComfyUI image-to-video workflow to Game Mode Storyboards, so each storyboard frame becomes a short video clip. It is an advanced setup for players with a local GPU and ComfyUI. Some players call this Story Mode. In Marinara the controls are labeled **Game Mode** and **Storyboards**.
 
-The setup was developed with **Krea 2** first-frame images and the **Z-Image Turbo Narrative** Image style. Other image accounts should work if they accept descriptive natural-language scene prompts. The LTX video renders locally in ComfyUI. Whether the first-frame image is local or hosted depends on the image account you pick.
+The setup was developed with **Krea 2** first-frame images and the **Z-Image Turbo Narrative** Image style. Other image connections should work if they accept descriptive natural-language scene prompts. The LTX video renders locally in ComfyUI. Whether the first-frame image is local or hosted depends on the image connection you pick.
 
 The finished path has these steps:
 
 1. The GM writes a narration turn.
 2. The Animation Planner returns an `imagePrompt` and a `narrationBeat`.
-3. The `imagePrompt` goes to the image account and becomes the first-frame illustration.
+3. The `imagePrompt` goes to the image connection and becomes the first-frame illustration.
 4. The `narrationBeat` goes through **Narration Passthrough** and becomes `%prompt%`.
 5. The first frame and the prompt go to the ComfyUI LTX 2.3 workflow, which makes an MP4 clip.
 
@@ -21,10 +21,10 @@ You need:
 1. A working local ComfyUI that Marinara can reach. See [ComfyUI Workflow Setup](../media/comfyui.md).
 2. A GPU with enough VRAM (the memory on your graphics card). An 8 GB card can work for a first test at 480p with one keyframe.
 3. The editable `ltx-director-simple` workflow, or an equivalent LTX 2.3 image-to-video graph that completes in ComfyUI, and its `ltx-director-simple-api` API-format export.
-4. An image account in Marinara for the first-frame illustrations.
+4. An image connection in Marinara for the first-frame illustrations.
 5. The **Storyboard** agent, downloaded from **Library → Agents** and turned on for the game under **Chat settings → Agents**. See [Storyboard Agent Guide](storyboard.md).
 
-The editable workflow and its API export are different files. Open `ltx-director-simple` in ComfyUI, install every custom node that ComfyUI Manager reports as missing, and test the graph there. Import `ltx-director-simple-api` into Marinara. After every node or model change, export the graph again in API format and replace the JSON on the Marinara account. Do not paste the normal visual-editor workflow into Marinara.
+The editable workflow and its API export are different files. Open `ltx-director-simple` in ComfyUI, install every custom node that ComfyUI Manager reports as missing, and test the graph there. Import `ltx-director-simple-api` into Marinara. After every node or model change, export the graph again in API format and replace the JSON on the Marinara connection. Do not paste the normal visual-editor workflow into Marinara.
 
 ## Prepare the ComfyUI API workflow
 
@@ -53,9 +53,9 @@ In the API export, replace the matching values with these quoted Marinara placeh
 | `%duration_seconds%` | The clip duration in seconds |
 | `%length%` | The duration as a frame count at Marinara's 16 FPS default |
 | `%fps%` | The frame rate Marinara uses |
-| `%width%`, `%height%` | Dimensions from the video account's resolution and aspect ratio |
+| `%width%`, `%height%` | Dimensions from the video connection's resolution and aspect ratio |
 | `%seed%` | A new random seed for each request |
-| `%model%` | Optional model value from the account, when the workflow does not fix its loader model |
+| `%model%` | Optional model value from the connection, when the workflow does not fix its loader model |
 
 Marinara can also fill `%length_s%`, `%global_prompt%`, `%local_prompts%` and `%segment_lengths%`. These four are optional. The simple path does not need them and sends its prompt through `%prompt%`.
 
@@ -77,19 +77,19 @@ The reference image belongs inside the `segments` array of LTX Director's `timel
 1. Queue the editable workflow in ComfyUI and confirm it makes a playable MP4.
 2. Select **Save (API Format)**, **Export (API)** or **Export to API**, depending on your ComfyUI version.
 3. Add or confirm the placeholders in the new API JSON.
-4. Replace the workflow stored on the Marinara account.
+4. Replace the workflow stored on the Marinara connection.
 
 Deleting a node and continuing to use an older export leaves references to a node that no longer exists. ComfyUI then rejects the request.
 
-## Create the video account
+## Create the video connection
 
 1. Open **Library → Connections**.
-2. Click **New connection** and choose a **Video Generation** account.
+2. Click **New connection** and choose a **Video Generation** connection.
 3. Choose **ComfyUI**.
 4. Enter the **Base URL**, normally `http://127.0.0.1:8188` when ComfyUI runs on the same computer.
 5. Paste the full API-format workflow into **ComfyUI workflow**.
 6. For the first low-VRAM test, choose a six-second default duration, **16:9** and 480p.
-7. Save the account.
+7. Save the connection.
 
 A text-only connection test cannot exercise `%reference_image_name%`. Test image-to-video from a Gallery image or a Storyboard after saving.
 
@@ -110,7 +110,7 @@ Open the Game Mode chat, then **Chat settings → Agents**. Turn on **Enable age
 
 The Animation Planner already receives the turn's character-appearance context, so **Attach card appearance** stays off to avoid adding it twice. **Storyboard First Frame** also avoids repeating campaign art direction around the planner's finished first-frame scene.
 
-**Send avatar references** controls reference images sent to the first-frame image service. It does not control LTX's first-frame input: LTX receives the finished illustration through `%reference_image_name%`. Turn avatar references on only after you confirm your image account supports them and they help.
+**Send avatar references** controls reference images sent to the first-frame image service. It does not control LTX's first-frame input: LTX receives the finished illustration through `%reference_image_name%`. Turn avatar references on only after you confirm your image connection supports them and they help.
 
 The first frame strongly affects animation quality. It should show the exact moment before the planned movement, with the subject, route, hands, door, prop or target clearly visible.
 
@@ -118,7 +118,7 @@ The first frame strongly affects animation quality. It should show the exact mom
 
 | Setting | Recommended value |
 | --- | --- |
-| **Video model** | The LTX 2.3 ComfyUI account you created |
+| **Video model** | The LTX 2.3 ComfyUI connection you created |
 | **Game video prompt** | **Narration Passthrough** |
 
 **Game video prompt** controls manual Gallery and Game Assets animations. Storyboard clips can use their own prompt without changing those.
@@ -193,7 +193,7 @@ The API workflow does not match the installed graph. Look for a deleted node, a 
 
 ### Images are created but videos are not
 
-Check **Automatic storyboard animations** and the Game Mode **Video model**. Animations need both the first-frame illustration and a selected video account.
+Check **Automatic storyboard animations** and the Game Mode **Video model**. Animations need both the first-frame illustration and a selected video connection.
 
 ### LTX receives no starting image
 
@@ -217,7 +217,7 @@ Closing the browser request or losing the connection can stop Marinara's polling
 
 ### The workflow works in ComfyUI but fails from Marinara
 
-Compare the saved account JSON with your newest API export. Check the base URL, placeholder spelling, custom nodes, model paths, output node, dimensions and duration fields. The editable graph can work while Marinara still holds an older exported snapshot.
+Compare the saved connection JSON with your newest API export. Check the base URL, placeholder spelling, custom nodes, model paths, output node, dimensions and duration fields. The editable graph can work while Marinara still holds an older exported snapshot.
 
 For server traces, turn on debug logging and look for `[debug/game/storyboard-video]` and `[video-gen/comfyui]`. A healthy request shows the completed global prompt, an uploaded reference-image filename, the duration, the frame count and a queued ComfyUI prompt ID.
 

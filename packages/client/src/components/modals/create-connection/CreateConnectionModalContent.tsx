@@ -684,7 +684,7 @@ export function CreateConnectionModalContent({
   const accountFields = () => ({
     ...(name.trim() || autoName || twinName
       ? { name: name.trim() || autoName || twinName! }
-      : // A local server's own tile (LM Studio, Ollama...) names the account, not "Custom · host" (TB-16).
+      : // A local server's own tile (LM Studio, Ollama...) names the connection, not its address (TB-16).
         presetName
         ? { name: presetName }
         : // The server would name a voice or decision Connection "Audio" / "Decision", and an image or
@@ -711,7 +711,8 @@ export function CreateConnectionModalContent({
           : t("connections.add.alreadyConnectedCount", { name: account.existingName, count }),
       );
     } else {
-      const label = name.trim() || twinName || presetName || serviceName(service ?? provider!);
+      // The name it was saved with: an OpenAI-compatible address is named after its host (QC panel 7 board).
+      const label = name.trim() || twinName || presetName || account.autoName || serviceName(service ?? provider!);
       // Kept after "Continue anyway" while the server is silent: a warning, not a green "added" (QC panel 7, p3-03).
       if (unanswered) {
         toast.warning(t("connections.add.addedNoAnswer", { name: label }));
@@ -1064,8 +1065,8 @@ export function CreateConnectionModalContent({
   const requiresAccessKey = !keyless && !isLocal && (!isMedia || !!selectedMedia);
   const canContinueAnyway = !!failure && (!requiresAccessKey || !!apiKey.trim()) && (!isLocal || !!baseUrl.trim());
   const resetTest = () => setTested(null);
-  // The same service at the same address is already an account: offer it before making a silent twin (two
-  // "Custom · 127.0.0.1:7950", each with its own Default). "Add another" still makes a second one, as for a
+  // The same service at the same address is already a connection: offer it before making a silent twin (two
+  // "127.0.0.1:7950", each with its own Default). "Add another" still makes a second one, as for a
   // second key.
   const sameAddress = (url: string | undefined) => serverAddressKey(url);
   const existingAccount =
@@ -1094,12 +1095,12 @@ export function CreateConnectionModalContent({
     // the name field's placeholder, not its text, so typing a name replaces it (QC panel 2, p4-02).
     if (!name.trim() && !apiKey.trim()) {
       const taken = new Set((accounts ?? []).map((account) => account.name));
-      // A plain OpenAI-compatible address keeps the generic name ("Custom · host") and icon, even where another
+      // A plain OpenAI-compatible address keeps its address as its name and the generic icon, even where another
       // account (Ollama) uses that address: "Ollama (2)" with Ollama's icon read as a second Ollama (QC panel 5, p4-02).
       const host = hostOf(accountFields().baseUrl);
       const base =
         presetName ||
-        (service && service !== "custom" ? serviceName(service) : host ? `Custom · ${host}` : existingName);
+        (service && service !== "custom" ? serviceName(service) : host || existingName);
       if (!taken.has(base)) {
         setTwinName(base);
         return;

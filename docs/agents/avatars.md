@@ -209,7 +209,7 @@ On the **2D Avatars** page, choose a character or persona, then use **Make an av
 
 ### Faces from the avatar
 
-**Make faces from the avatar** makes faces without a background, also for a character or persona with no sprites yet. It needs an avatar and an image generation account. It opens the same sprite generation as the character and persona editors, with the avatar as the reference.
+**Make faces from the avatar** makes faces without a background, also for a character or persona with no sprites yet. It needs an avatar and an image generation connection. It opens the same sprite generation as the character and persona editors, with the avatar as the reference.
 
 1. Choose **All faces** (all 29 feelings), **Main faces** (the six), **Missing faces** (the ones not saved yet) or pick faces yourself. Each extra feeling sits in its main face's row until it has its own face.
 2. Faces are drawn in batches, main faces first. Older GPT Image models draw one face per picture. A picture that fails is tried once more. If it fails again, the run stops with **Retry picture**. **Review prompt** shows that picture's prompt and why it failed. Edit it and click **Retry picture** to try again with your edit, which changes only that picture. **Cancel** keeps the faces already made.
@@ -226,25 +226,25 @@ Each face the avatar shows for a feeling is one row, with its **Eyes closed** an
 
 The line under the title counts every picture, such as `Pictures saved: 40 of 58. Still to make: 8. Waiting for a missing face: 10.` A face that is not made yet has no row, because its pictures are drawn from it. A face whose sprite was deleted has nothing to draw from either, so its pictures wait too. A feeling shown by its own face under another name, such as `scared` for fear, uses that face's pictures and is not counted as waiting. The last card names the faces to make, with **Make missing faces**. Saving them adds their rows and keeps the pictures already saved.
 
-1. Check **Image model** (your default image account is picked for you).
+1. Check **Image model** (your default image connection is picked for you).
 2. Click **Make** for one missing picture, or the **Make N pictures** button for all. Each picture is one image request. With **Expose media prompts before sending** on (in Settings), you see and edit each prompt first.
 3. New pictures appear one at a time. Select **Keep** on good ones and **Try again** on the others. **Try again** also redraws a picture you already have. The picture being redrawn stays dimmed with a spinner. **Cancel** stops it, on the server too. If **Try again** fails, the old picture stays. To redo a kept picture, select **Kept** to let it go first.
 4. Select **Save kept pictures**. They become the avatar's blink and talk pictures next to a copy of the sprite they were drawn from, so they always line up. If you replace a sprite before saving, make its pictures again.
 
-With an image account that accepts a reference picture, your sprite is the only reference, at the size and shape the model accepts, with a prompt that asks to change only the eyes or mouth. Models move, scale or pad the picture they return, so it is lined up with your sprite first. Only the eyes (for a blink) or the mouth (for talking) are taken from it. Everything else stays your sprite's own pixels, so the avatar does not jump. If the eyes did not close, the mouth did not open, or the picture was too far off to line up, the picture fails with a message. Try again.
+With an image connection that accepts a reference picture, your sprite is the only reference, at the size and shape the model accepts, with a prompt that asks to change only the eyes or mouth. Models move, scale or pad the picture they return, so it is lined up with your sprite first. Only the eyes (for a blink) or the mouth (for talking) are taken from it. Everything else stays your sprite's own pixels, so the avatar does not jump. If the eyes did not close, the mouth did not open, or the picture was too far off to line up, the picture fails with a message. Try again.
 
-Some accounts cannot edit pictures, such as Pollinations, Together AI, Horde, DALL-E, or a ComfyUI workflow with no reference slot. With one of them, **Make** draws a new face with its blink and talk pictures in one picture, so the three match, as [Faces from the avatar](#faces-from-the-avatar) does. The row shows **New face**. **Keep** keeps the face and both pictures together, and saving makes the new face that feeling's face. Your sprite is not changed. This needs an appearance or description on the character or persona.
+Some connections cannot edit pictures, such as Pollinations, Together AI, Horde, DALL-E, or a ComfyUI workflow with no reference slot. With one of them, **Make** draws a new face with its blink and talk pictures in one picture, so the three match, as [Faces from the avatar](#faces-from-the-avatar) does. The row shows **New face**. **Keep** keeps the face and both pictures together, and saving makes the new face that feeling's face. Your sprite is not changed. This needs an appearance or description on the character or persona.
 
 ### Mesh avatar
 
 1. Pick a **Sprite to use**. The full-body neutral sprite is picked for you when there is one. A front-facing full-body or bust sprite works best.
-2. Choose the **Chat provider that can see pictures**. **The agent's provider** uses the one set on the 2D Avatars page, then your default agent account. Its model must accept pictures.
+2. Choose the **Chat provider that can see pictures**. **The agent's provider** uses the one set on the 2D Avatars page, then your default agent connection. Its model must accept pictures.
 3. Select **Make mesh avatar**. The chat model finds the face, and Marinara builds the avatar from your sprite as it is. **Cancel** stops it.
 4. Check the preview: outlines should sit on the eyes, brows and mouth. Select **Save as mesh avatar**, or **Discard** and try another sprite or model.
 
 A generated mesh avatar moves its head, eyes, brows and mouth, and blinks and talks with its own eyelids and mouth. Hair moves with the head. Hands, single hair strands and hanging accessories are not rigged. Small sprites are built from a bigger copy so the mouth fits the face. When the face fills most of a large sprite, a smaller copy is used to stay quick.
 
-Your sprite goes to the image account for blink and talk pictures (and to its fallback image account if one is set and accepts a reference), and to the chat model for a mesh avatar. An account that cannot edit pictures gets only the prompt, which includes the appearance. The prompts come with the 2D Avatars agent. With **Expose media prompts before sending** on you can read and change each prompt. With debug mode on, every prompt is written to the server log.
+Your sprite goes to the image connection for blink and talk pictures (and to its fallback image connection if one is set and accepts a reference), and to the chat model for a mesh avatar. A connection that cannot edit pictures gets only the prompt, which includes the appearance. The prompts come with the 2D Avatars agent. With **Expose media prompts before sending** on you can read and change each prompt. With debug mode on, every prompt is written to the server log.
 
 ## Make your own model
 

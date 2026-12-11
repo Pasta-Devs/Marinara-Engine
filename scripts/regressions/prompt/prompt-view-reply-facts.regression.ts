@@ -15,11 +15,22 @@ i18n.addResourceBundle(
 
 const local = { provider: "custom", baseUrl: "http://localhost:5001/v1" };
 assert.equal(connectionAccountName({ ...local, name: "KoboldCpp" }), "KoboldCpp");
-assert.equal(connectionAccountName({ ...local, name: "Custom · localhost:5001" }), "Custom", "a made-up name");
-assert.equal(connectionAccountName({ ...local, name: "Custom · localhost:5001 · …ab12" }), "Custom");
-assert.equal(connectionAccountName({ ...local, name: "" }), "Custom");
+// A name Marinara made up reads as the address: the current one (the host) and the older "Custom · host".
+assert.equal(connectionAccountName({ ...local, name: "localhost:5001" }), "localhost:5001", "a made-up name");
+assert.equal(connectionAccountName({ ...local, name: "localhost:5001 · …ab12" }), "localhost:5001");
+assert.equal(connectionAccountName({ ...local, name: "Custom · localhost:5001" }), "localhost:5001", "an older one");
+assert.equal(connectionAccountName({ ...local, name: "Custom · localhost:5001 · …ab12" }), "localhost:5001");
+assert.equal(connectionAccountName({ ...local, name: "" }), "localhost:5001");
+assert.equal(connectionAccountName({ provider: "custom", name: "", baseUrl: "" }), "OpenAI-compatible");
 assert.equal(connectionAccountName({ provider: "openrouter", name: "My key", baseUrl: "" }), "OpenRouter");
-for (const name of ["KoboldCpp", "Custom · localhost:5001", "Custom · localhost:5001 · …ab12", ""]) {
+for (const name of [
+  "KoboldCpp",
+  "localhost:5001",
+  "localhost:5001 · …ab12",
+  "Custom · localhost:5001",
+  "Custom · localhost:5001 · …ab12",
+  "",
+]) {
   assert.equal(
     connectionAccountName({ ...local, name }),
     getConnectionIdentity({ ...local, name }, []).name,

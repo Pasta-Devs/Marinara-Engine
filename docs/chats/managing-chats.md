@@ -30,14 +30,14 @@ To bring a chat back, open **Archived chats**, click the row's ⋯ and choose **
 
 ## Start a chat
 
-Before you start: add at least one account in **Connections**. See [Connecting to an AI Provider](../connections/connecting-to-a-provider.md).
+Before you start: add at least one connection in **Connections**. See [Connecting to an AI Provider](../connections/connecting-to-a-provider.md).
 
 1. Click the tab for the mode you want.
 2. Click **New** at the top of the list. Its tooltip is **New Conversation**, **New Roleplay** or **New Game**, to match the tab. You can also start one from **Conversation**, **Roleplay** or **Game** on Home.
 
 Marinara creates the chat and opens its setup page in a new tab: one page with the main choices and **More options** for the rest. See [Conversation Mode: Getting Started](../conversation/getting-started.md), [Roleplay Mode: Getting Started](../roleplay/getting-started.md) and [Game Mode: Getting Started](../game/getting-started.md). Until you finish the setup, the chat stays out of the list. If you leave the setup and choose to keep it, it shows up as **Setup not finished**, so you can come back to it. The chat starts with the name **New Conversation**, **New Roleplay** or **New Game**. Once you pick its characters, it takes their names, such as **Luna** or **Luna, Sam**, whether you started it from Home, the Chats list or a character's page. If another chat already has that name, the new one is numbered: **Luna (2)**, **Luna (3)**. The mode isn't part of the name, because every list shows it beside the name. If you saved a starred default chat setup for Conversation or Roleplay, Marinara applies it to the new chat. See [Chat Setups](settings-profiles.md).
 
-If it did not work: with no account saved, the **New connection** window opens instead of a chat. Pick a service, click **Connect**, then choose a model. The full steps are in [Connecting to an AI Provider](../connections/connecting-to-a-provider.md).
+If it did not work: with no connection saved, the **New connection** window opens instead of a chat. Pick a service, click **Connect**, then choose a model. The full steps are in [Connecting to an AI Provider](../connections/connecting-to-a-provider.md).
 
 ## Import a chat
 

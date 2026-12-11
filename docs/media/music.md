@@ -12,7 +12,7 @@ Before you start: open **Library → Agents** and install **Music DJ** from the 
 
 It plays from three sources.
 
-| Source | Account needed | Cost | Best for |
+| Source | Connection needed | Cost | Best for |
 | --- | --- | --- | --- |
 | **Spotify** | Your own Spotify account, and Spotify Premium to play | Free to set up, Premium to play | Real, named songs on your own devices |
 | **YouTube** | A free Google API key | Free | Playback with no login and no Premium |
@@ -162,7 +162,7 @@ A character can then name a song for Spotify, or describe a track for YouTube, a
 
 ## Generate music and sound effects
 
-Marinara can also compose new instrumental music and sound effects, without Music DJ. Game Mode and Gacha Forge make both, and Roleplay's **Sound Cues** make sound effects. It needs a **Music & Sound Effects** account from ElevenLabs, SunoAPI or your own compatible server. To add one, open **Library → Connections → New connection** and click **Music**. See [Adding a Music & Sound Effects account](../connections/connecting-to-a-provider.md#adding-a-music--sound-effects-account) and [Generated sound effects and music](../game/game-assets.md#generated-sound-effects-and-music).
+Marinara can also compose new instrumental music and sound effects, without Music DJ. Game Mode and Gacha Forge make both, and Roleplay's **Sound Cues** make sound effects. It needs a **Music & Sound Effects** connection from ElevenLabs, SunoAPI or your own compatible server. To add one, open **Library → Connections → New connection** and click **Music**. See [Adding a Music & Sound Effects connection](../connections/connecting-to-a-provider.md#adding-a-music--sound-effects-connection) and [Generated sound effects and music](../game/game-assets.md#generated-sound-effects-and-music).
 
 ## Troubleshooting
 

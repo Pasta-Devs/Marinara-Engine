@@ -305,9 +305,9 @@ Only statements a stage can use enter its plan: enabled preset sections and grou
 
 #### Requests and time
 
-On a hosted Decision account, one turn can make several billed requests. Statements can be batched, but lorebook activation, newly activated entry content, recursive matches and agent phases can need more batches. A local chat model adds processing time instead of charges, and answers a `decision_choice:` with one yes/no question per option.
+On a hosted Decision connection, one turn can make several billed requests. Statements can be batched, but lorebook activation, newly activated entry content, recursive matches and agent phases can need more batches. A local chat model adds processing time instead of charges, and answers a `decision_choice:` with one yes/no question per option.
 
-Each request has a time limit, 1.5 seconds by default for a hosted Decision account, or 4 seconds for an OpenAI-compatible chat model account or a local model. See [Time limits](../connections/decision-models.md#time-limits). A local reasoning model holds off before the reply unless you turn on **Also gate agents that run before the reply**.
+Each request has a time limit, 1.5 seconds by default for a hosted Decision connection, or 4 seconds for an OpenAI-compatible chat model connection or a local model. See [Time limits](../connections/decision-models.md#time-limits). A local reasoning model holds off before the reply unless you turn on **Also gate agents that run before the reply**.
 
 #### Answer reuse
 
@@ -328,7 +328,7 @@ On a direct Anthropic account with **Enable prompt caching** on, Marinara marks 
 Likely causes, in order:
 
 1. No Decision model is set. Every decision condition is false. The editor shows a warning under any field that uses one.
-2. The Decision model is not answering: a bad key, no credits or a rate limit on a hosted account, a local model that is stopped or too slow, or an installed decision model that did not start.
+2. The Decision model is not answering: a bad key, no credits or a rate limit on a hosted connection, a local model that is stopped or too slow, or an installed decision model that did not start.
 3. It is a reasoning model that holds off before the reply.
 4. Too many statements in the planning stage, past the allowance.
 5. It answers, but below its threshold. This is usually the wording.

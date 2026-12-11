@@ -140,7 +140,7 @@ In Roleplay, an empty **Send** also starts a brand new reply after the AI alread
 
 A failed reply shows a toast (a short pop-up message) at the bottom of the screen for a few seconds, and your message gets a **Failed · Retry** line. Click **Failed** to see the reason again, or **Retry** to ask for the reply again. You can copy the toast's text.
 
-When the chat's connection is the problem (its server can't be reached, it turned the key down, or the account is out of credit), the toast says so in one sentence and has an **Open connection** button that opens that connection's page.
+When the chat's connection is the problem (its server can't be reached, it turned the key down, or the connection is out of credit), the toast says so in one sentence and has an **Open connection** button that opens that connection's page.
 
 Marinara rewrites some other errors into a next step:
 

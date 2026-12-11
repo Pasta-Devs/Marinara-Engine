@@ -8,7 +8,7 @@ The JSON you paste into Marinara is a snapshot. Marinara keeps no live link to t
 
 Install ComfyUI, add the checkpoints and custom nodes your workflow needs, and start its server. The usual local address is `http://127.0.0.1:8188`.
 
-If ComfyUI runs on a different computer on your home network, its server must listen on an address that Marinara can reach. Image accounts also require `IMAGE_LOCAL_URLS_ENABLED=true` in Marinara's `.env`; see the [Server Configuration Reference](../CONFIGURATION.md). Check the other computer's firewall if the connection still fails.
+If ComfyUI runs on a different computer on your home network, its server must listen on an address that Marinara can reach. Image connections also require `IMAGE_LOCAL_URLS_ENABLED=true` in Marinara's `.env`; see the [Server Configuration Reference](../CONFIGURATION.md). Check the other computer's firewall if the connection still fails.
 
 A local language model and an image model may not fit in GPU memory at the same time, especially on an 8 GB card. Marinara's image queue stops image jobs from running together, but it cannot make two loaded models fit into the same VRAM. If you run out of memory, use a cloud language model, run ComfyUI on another device, or unload one model before using the other.
 
@@ -24,14 +24,14 @@ If it did not work, see [Troubleshooting](#troubleshooting).
 
 ## Use an authenticated proxy
 
-ComfyUI itself has no login. When a proxy in front of it asks for a token or extra headers, Marinara sends them with every ComfyUI request: queue, history, image download, reference upload and model listing. The token is saved on the account, and the headers on the image or video model.
+ComfyUI itself has no login. When a proxy in front of it asks for a token or extra headers, Marinara sends them with every ComfyUI request: queue, history, image download, reference upload and model listing. The token is saved on the connection, and the headers on the image or video model.
 
-1. If the proxy checks a token, open **Connections**, edit the ComfyUI account and enter the token under **API key**. Marinara sends it as an `Authorization: Bearer` header. A value that already carries a scheme, such as `Basic ...`, is sent as-is.
-2. Save the account.
+1. If the proxy checks a token, open **Connections**, edit the ComfyUI connection and enter the token under **API key**. Marinara sends it as an `Authorization: Bearer` header. A value that already carries a scheme, such as `Basic ...`, is sent as-is.
+2. Save the connection.
 3. If the proxy needs extra non-secret headers, open the image or video model and expand **Local image defaults** or **Video defaults**. Enter a JSON object under **Custom Request Headers**.
 4. Save the model and choose **Test image** or **Test video**. A 401 or 403 means the proxy rejected the credentials.
 
-> **Warning:** Never paste secrets into **Custom Request Headers**. Use **API key** for secrets. Account exports leave the key out.
+> **Warning:** Never paste secrets into **Custom Request Headers**. Use **API key** for secrets. Connection exports leave the key out.
 
 ## Build and export a workflow
 
@@ -47,7 +47,7 @@ An API-format workflow is different from the normal visual-editor workflow. Its 
 
 ## ComfyUI video workflows
 
-Add a **ComfyUI** account under **Images & video** and open its video model. Paste an API-format workflow into the required **ComfyUI workflow (optional)** field. WAN 2.2 and other local video graphs are supported as long as the same workflow runs in ComfyUI and saves an MP4 through an output such as the core **SaveVideo** node.
+Add a **ComfyUI** connection under **Images & video** and open its video model. Paste an API-format workflow into the required **ComfyUI workflow (optional)** field. WAN 2.2 and other local video graphs are supported as long as the same workflow runs in ComfyUI and saves an MP4 through an output such as the core **SaveVideo** node.
 
 Video workflows can use these placeholders, kept inside quotes:
 

@@ -1026,17 +1026,17 @@ export function OvConnectionsViewer({ children }: { children: ReactNode }) {
         { label: localize("Import"), icon: Download, onClick: () => openModal("import-connection", { inline: true }) },
       ]}
       headExtra={<LibraryImportStrip types={["import-connection"]} />}
-      listLabel={localize("Accounts")}
+      listLabel={localize("Connections")}
       search={search}
       onSearch={setSearch}
-      searchPlaceholder={localize("Search accounts and models")}
+      searchPlaceholder={localize("Search connections and models")}
       newLabel={localize("New connection")}
       newAnchor="ov-add-account-viewer"
       onNew={() => openModal("create-connection", { anchor: "ov-add-account-viewer" })}
       groups={groups}
       selectedId={selectedId}
       onSelect={(id) => openConnectionDetail(id)}
-      emptyList={localize("No accounts yet.")}
+      emptyList={localize("No connections yet.")}
       emptyDetail={localize("Pick a model on the left, or add a connection.")}
     >
       {selectedId === JOBS_PAGE_ID ? (
@@ -1110,7 +1110,7 @@ export function OvConnectionPageMobile({ children }: { children: ReactNode }) {
     );
   if (!accountPage && !device && !embeddingPage && selectedId !== DECISION_DEVICE_ID) return <>{children}</>;
   const title = accountPage
-    ? localize("Account")
+    ? localize("Connection")
     : device
       ? (deviceEngines.find((entry) => entry.item === device)?.name ??
         t(`connections.add.device.${device === "local-model" ? "local_model" : device}`))

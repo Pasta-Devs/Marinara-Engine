@@ -13,8 +13,8 @@ Find your symptom, then follow the fix. Most problems clear after you restart Ma
 Check these in order.
 
 1. Look for a toast (a short message at the bottom of the screen). It usually names the problem. See [Connection and generation errors](#connection-and-generation-errors).
-2. Check the chat has an account and a model: open **Chat settings** and look at the connection. With none, add an account in **Connections**. See [Connecting to an AI Provider](connections/connecting-to-a-provider.md).
-3. Check the API key is correct and the account has credit. A wrong key or an empty balance is a common cause.
+2. Check the chat has a connection and a model: open **Chat settings** and look at the connection. With none, add a connection in **Connections**. See [Connecting to an AI Provider](connections/connecting-to-a-provider.md).
+3. Check the API key is correct and the connection has credit. A wrong key or an empty balance is a common cause.
 4. Check the model name and, for a local server such as Ollama or LM Studio, that the server is running.
 5. Send your message again, or pick a different model.
 
@@ -81,14 +81,14 @@ Generation errors show as a toast at the bottom of the screen. It names the reas
 
 | Message or symptom                                                                                    | Fix                                                                                                                                                                                                                                                                                                                           |
 | ----------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **No API connection configured for this chat**                                                        | The chat has no account. Add one in **Connections**, then pick it for the chat. See [Connecting to an AI Provider](connections/connecting-to-a-provider.md).                                                                                                                                                                  |
+| **No API connection configured for this chat**                                                        | The chat has no connection. Add one in **Connections**, then pick it for the chat. See [Connecting to an AI Provider](connections/connecting-to-a-provider.md).                                                                                                                                                                  |
 | The model does not accept a parameter                                                                 | Open **Chat settings → Advanced parameters** and turn off the switch next to the parameter the toast names.                                                                                                                                                                                                                   |
 | The model says a parameter is required                                                                | Turn that parameter's switch on.                                                                                                                                                                                                                                                                                              |
 | **This model's chat template needs user and assistant messages to take turns**                        | Some local models, such as Mistral-based models on llama.cpp, need alternating messages. Marinara merges back-to-back messages and retries once. If it persists, set **Post-Processing Messages** to **Single User Message** in **Chat settings → Advanced parameters**, or serve the model with a less strict chat template. |
-| **The AI returned an empty response. Try sending your message again.**                                | Send again. If it repeats, try another model or account.                                                                                                                                                                                                                                                                      |
+| **The AI returned an empty response. Try sending your message again.**                                | Send again. If it repeats, try another model or connection.                                                                                                                                                                                                                                                                      |
 | **The model declined this request**                                                                   | The model refused to write this reply. In Game Mode, see [The model declines a turn](game/getting-started.md#the-model-declines-a-turn). Elsewhere, retry, then try another model, preset or character card.                                                                                                                  |
 | **A generation is already in progress for this chat**                                                 | A reply is still streaming. Wait, or click **Stop**, then try again.                                                                                                                                                                                                                                                          |
-| **No connections are marked for the random pool**                                                     | Random routing is on but no account is in the pool. Add one, or turn random routing off.                                                                                                                                                                                                                                      |
+| **No connections are marked for the random pool**                                                     | Random routing is on but no connection is in the pool. Add one, or turn random routing off.                                                                                                                                                                                                                                      |
 | Every message fails with a network error, and your computer reaches the internet only through a proxy | Tell Marinara about the proxy. See [Outbound HTTP proxy](CONFIGURATION.md#outbound-http-proxy).                                                                                                                                                                                                                               |
 
 ## After an update
@@ -251,7 +251,7 @@ pnpm --config.trustPolicy=off --config.confirmModulesPurge=false install --froze
 1. Open **Chat settings → Memory Recall** and confirm **Memory** is set to **Simple**.
 2. Open **Access memories for this chat**. In **Memories for This Chat**, look at each chunk's status.
 3. **Waiting for vector** means the memory is still being processed. Wait, then chat again.
-4. **Embedding unavailable** means no embedding source works. Set up an embedding account, or let the built-in embedding model load. To use one source for every chat, pick it for the **Embeddings** job on the **Jobs** page in **Connections** (**Jobs ›** under **Main model**).
+4. **Embedding unavailable** means no embedding source works. Set up an embedding connection, or let the built-in embedding model load. To use one source for every chat, pick it for the **Embeddings** job on the **Jobs** page in **Connections** (**Jobs ›** under **Main model**).
 
 A memory needs at least 5 new messages before it is created. Recall shows only memories that closely match your new message, so it can return nothing even when memories exist.
 
@@ -263,16 +263,16 @@ A steady dot on the **Chat settings** button, or a notice that Advanced Memory f
 2. Click **Fix**. It repairs every scene it can with the Helper model and never changes summaries you edited.
 3. Select each scene number under **need your review**, check its text and characters in **Access memories for this chat**, and click **Save correction**.
 
-If **Fix** stops with an error, check the Helper model's account, then click **Resume processing** or **Fix** again. See [Fixing memory problems](agents/memory.md#fixing-memory-problems).
+If **Fix** stops with an error, check the Helper model's connection, then click **Resume processing** or **Fix** again. See [Fixing memory problems](agents/memory.md#fixing-memory-problems).
 
 ### Summaries are not generating
 
-Summaries need a working text account.
+Summaries need a working text connection.
 
-- Roleplay: open **Chat settings → Summaries**, confirm an account is set, and use **Summarize older messages** to catch up an older chat.
+- Roleplay: open **Chat settings → Summaries**, confirm a connection is set, and use **Summarize older messages** to catch up an older chat.
 - Conversation: open **Chat settings → Summaries** and use **Backfill** to retry failed days.
 - If your chat requires agent write approval, an AI summary waits for your review.
-- A summary that keeps failing, for example from a bad API key, is retried later. Fix the account, then use **Backfill**.
+- A summary that keeps failing, for example from a bad API key, is retried later. Fix the connection, then use **Backfill**.
 
 ## Downloadable agent problems
 
@@ -312,10 +312,10 @@ Then restart Marinara and click **Reapply Cleanup** in the sprite generation win
 Storyboards turn finished narration into keyframe images and optional clips. See the [Storyboard Agent Guide](game/storyboard.md) and [Game Mode: Getting Started](game/getting-started.md).
 
 - Install **Storyboard** from **Library → Agents**, then turn on **Enable agents** and **Enable storyboards** for the chat.
-- Keyframes need an image account. Clips also need a video account.
+- Keyframes need an image connection. Clips also need a video connection.
 - Game, automatic: open **Chat settings → Agents → Storyboards** and confirm **Automatic storyboard illustrations** is on. Turn on **Automatic storyboard animations** for clips.
 - Manual scene video: open **Chat settings → Gallery**, generate or upload an image, then use **Video** or **Animate**. Check the **Videos** tab.
-- Roleplay: add the **Storyboard** agent to the chat. Choose **Still images** or **Animations**, set **Messages per episode** and pick the image account. **Manual only** runs from **Create storyboard** in the **Gallery** section of **Chat settings**.
+- Roleplay: add the **Storyboard** agent to the chat. Choose **Still images** or **Animations**, set **Messages per episode** and pick the image connection. **Manual only** runs from **Create storyboard** in the **Gallery** section of **Chat settings**.
 - If a custom prompt works better with all characters combined, turn off **Use NovelAI character prompts**.
 - Slow services can time out. Raise `IMAGE_GEN_TIMEOUT_MS` or `VIDEO_GEN_TIMEOUT_MS` in `.env`, then restart Marinara.
 - If you see `Outbound response exceeded 31457280 bytes`, the image service response exceeded the default 30 MiB limit for responses Marinara reads into memory. ComfyUI can reach this limit when it embeds the workflow or reference images in the file. Turn off metadata in ComfyUI, or raise `IMAGE_GEN_MAX_RESPONSE_BYTES` in `.env` and restart Marinara. See [Timeouts and image response limits](CONFIGURATION.md#timeouts) for the separate limits on 4K images streamed from the native Gemini API.
@@ -333,7 +333,7 @@ For world setup and ending a session, the window first offers **Try again**, whi
 ## Voice, calls and TTS
 
 - **Characters do not speak in a call.** Text to Speech is not set up. Open **Connections → Text to Speech**, turn it on, choose a source, enter your key, pick a voice and save. A character with no voice shows as text only.
-- **Speech stops with "No audio after N s".** Your voice server is slower than Marinara waits, which is common for a local server on a laptop. `N` is your current timeout. Raise **Request timeout (seconds)** in **Connections → Text to Speech**, or in the audio account the message names. See [Request timeout](media/tts-setup.md#request-timeout).
+- **Speech stops with "No audio after N s".** Your voice server is slower than Marinara waits, which is common for a local server on a laptop. `N` is your current timeout. Raise **Request timeout (seconds)** in **Connections → Text to Speech**, or in the audio connection the message names. See [Request timeout](media/tts-setup.md#request-timeout).
 - **The microphone does not work.** Install **Calls** from **Library → Agents**. Then open **Connections → Speech to text**, find **Local speech model** under **On this device**, choose a Whisper model and click **Download Whisper**. Firefox needs this because it has no browser speech recognition. Uninstalling Calls deletes its Whisper models. You can also use your own server: see [Use your own speech-to-text server](conversation/calls.md#use-your-own-speech-to-text-server).
 - **Local Whisper is disabled in Lite mode.** The lite image cannot run the local speech model. Use a full install.
 

@@ -17,7 +17,7 @@ The Shattered Coast
 
 Marinara keeps an authoritative current location in this hierarchy. The current breadcrumb, exact location details, nearby destinations, and eligible linked lore can ground the next response. Maps can also follow explicit movement or discovery established by the latest user message. The visible AI narration can describe the result, but it cannot move the map or invent locations by itself.
 
-Maps can be independent per chat or linked to one account-owned shared world. Templates create clean copies that can diverge. A shared world instead keeps one canonical hierarchy and artwork set while each linked chat retains its own current location, travel history, snapshots, and Game bindings.
+Maps can be independent per chat or linked to one connection-owned shared world. Templates create clean copies that can diverge. A shared world instead keeps one canonical hierarchy and artwork set while each linked chat retains its own current location, travel history, snapshots, and Game bindings.
 
 ## Feature overview
 
@@ -27,7 +27,7 @@ World Maps gives you:
 - list, positioned-map and ordered-layer views, parent/child travel and direct links;
 - travel to any connected place, one stop per turn or the whole route in one turn;
 - validated movement and discovery established by your latest message;
-- account-wide templates and shared worlds you can link across Roleplay and Game chats, with reviewed per-chat drafts;
+- connection-wide templates and shared worlds you can link across Roleplay and Game chats, with reviewed per-chat drafts;
 - AI-assisted map drafts and expansions, public descriptions, private model memory and exact-location lore;
 - portable import and export with optional linked lore and artwork;
 - reference images and backgrounds for locations, with reviewed batch generation of missing artwork; and
@@ -37,7 +37,7 @@ Available destinations are in the model's context. With CYOA choices on, the mod
 
 ## Choose the right map relationship
 
-The library contains two reusable account-owned resources, while every chat keeps its own runtime location and history. A resource's friendly name is not its identity; World Maps adds **(copy)** or a number when a newly saved resource would otherwise have the same name.
+The library contains two reusable connection-owned resources, while every chat keeps its own runtime location and history. A resource's friendly name is not its identity; World Maps adds **(copy)** or a number when a newly saved resource would otherwise have the same name.
 
 | Resource or state             | Owned by                        | Choose it when                                                                    | What later edits affect                       |
 | ----------------------------- | ------------------------------- | --------------------------------------------------------------------------------- | --------------------------------------------- |
@@ -65,7 +65,7 @@ If it did not work, see [World Maps is missing from Chat settings](#world-maps-i
 
 ## Install and activate the package
 
-The World Maps page shows the installed version and readiness, the account-wide world map library, the chat it targets and that chat's map status. Installing the package makes it available. It does not turn it on in every chat.
+The World Maps page shows the installed version and readiness, the connection-wide world map library, the chat it targets and that chat's map status. Installing the package makes it available. It does not turn it on in every chat.
 
 ### Roleplay
 
@@ -86,8 +86,8 @@ During Game setup, choose World Maps and then select one of its setup routes:
 
 After choosing **Use template**, the picker shows **Shared worlds** first and **Independent templates** second:
 
-- **Use shared world** links the new Game to that canonical account-owned world. The Game still keeps its own current location, history, snapshots, bindings, and unpublished discoveries.
-- **Use template** creates a Game-owned working copy for review. It never edits the account template.
+- **Use shared world** links the new Game to that canonical connection-owned world. The Game still keeps its own current location, history, snapshots, bindings, and unpublished discoveries.
+- **Use template** creates a Game-owned working copy for review. It never edits the connection template.
 
 The selected resource's locations become the hierarchical starting world. A fallback regular Game map is not promoted into its place.
 
@@ -101,7 +101,7 @@ From the library you can create a template manually or with **Create with AI**, 
 
 Each use creates an independent working copy. Later edits to the template do not change chats that already copied it, and chat edits do not change the template.
 
-Templates keep account-wide Global Gallery artwork references. When you use **Save as template** from a chat, Maps promotes referenced chat artwork to the Global Gallery and reuses an identical shared image when one exists. Only the artwork is shared. Each applied map is still an independent copy.
+Templates keep connection-wide Global Gallery artwork references. When you use **Save as template** from a chat, Maps promotes referenced chat artwork to the Global Gallery and reuses an identical shared image when one exists. Only the artwork is shared. Each applied map is still an independent copy.
 
 ## Link chats to one shared world
 

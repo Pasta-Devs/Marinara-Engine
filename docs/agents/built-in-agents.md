@@ -260,7 +260,7 @@ After each reply, word matching hands the tracker only the most relevant active 
 
 - **Phase**: Post-Processing.
 - **Where it works**: Roleplay only.
-- **Key settings**: **Vault scan connection** (default: the Agent connection), **Messages per batch** (20), **Maximum memories created per character** (10), **Maximum memories considered per character** (5) and **Maximum memories injected** (3). Use **Scan chat** for the first backfill and **Open vault** to search, add, edit, resolve, restore or delete memories.
+- **Key settings**: **Vault sca connection** (default: the Agent connection), **Messages per batch** (20), **Maximum memories created per character** (10), **Maximum memories considered per character** (5) and **Maximum memories injected** (3). Use **Scan chat** for the first backfill and **Open vault** to search, add, edit, resolve, restore or delete memories.
 - **Prompt placement**: without a preset marker, chosen nags enter the next reply inside `<context><memory_nags>…</memory_nags></context>`. Add a Memory Nag Agent section to place them yourself.
 - **Data**: the vault belongs to one chat and stays if the package is turned off or uninstalled. Deleting a memory is permanent and always asks first.
 

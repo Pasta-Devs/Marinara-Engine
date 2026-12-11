@@ -39,19 +39,19 @@ If it did not work: Memory Recall needs an embedding source (next section). If y
 
 Memory Recall needs a model that makes fingerprints. If you set nothing, Marinara uses **Marinara's own search** (see below), which is the simple answer for most people. To use a service instead, set it on an account, not in chat settings.
 
-Before you start: you need an account that offers embeddings. See [Connecting to an AI Provider](../connections/connecting-to-a-provider.md).
+Before you start: you need a connection that offers embeddings. See [Connecting to an AI Provider](../connections/connecting-to-a-provider.md).
 
 1. Open **Connections** and click the model to open **Edit model**.
 2. Click **More** and find **Semantic search (embeddings)**.
 3. Enter an embedding model name, for example `text-embedding-3-small`.
 4. Optional: set **Embedding endpoint URL** to change the address.
-5. Optional: use **Embedding provider** to borrow another account's key and address. **Same as this provider** keeps this account's own.
+5. Optional: use **Embedding provider** to borrow another connection's key and address. **Same as this provider** keeps this connection's own.
 
-Some services offer no embeddings. Marinara then asks you to pick a dedicated embedding account, such as an OpenAI-compatible one, Google, or the built-in model.
+Some services offer no embeddings. Marinara then asks you to pick a dedicated embedding connection, such as an OpenAI-compatible one, Google, or the built-in model.
 
-To use one source everywhere, choose it for the **Embeddings** job on the **Jobs** page in **Connections** (**Jobs ›** under **Main model**). Accounts with no embedding model of their own use it. An account's own setting still wins.
+To use one source everywhere, choose it for the **Embeddings** job on the **Jobs** page in **Connections** (**Jobs ›** under **Main model**). Connections with no embedding model of their own use it. A connection's own setting still wins.
 
-With no embedding account and no **Embeddings** default, Marinara falls back to **Marinara's own search**: a small model it downloads once, the first time it is needed, and runs on your computer with no API key. It does not run on Lite builds or Android. For better results, especially outside English, download the built-in embedding model under **Library → Connections → On this device → Embeddings**. It runs on the program the [Sidecar](../connections/local-model.md) download installs.
+With no embedding connection and no **Embeddings** default, Marinara falls back to **Marinara's own search**: a small model it downloads once, the first time it is needed, and runs on your computer with no API key. It does not run on Lite builds or Android. For better results, especially outside English, download the built-in embedding model under **Library → Connections → On this device → Embeddings**. It runs on the program the [Sidecar](../connections/local-model.md) download installs.
 
 The same setting powers lorebook semantic search, so you set it up once for both.
 
@@ -128,7 +128,7 @@ The **Automatic Summaries** panel keeps summaries current as you chat.
 ### Summary prompt, provider and output size
 
 - **Summary Prompt**: click **Edit** to change the instructions the AI uses. Click **Templates** to manage saved prompts with **New template**, **Duplicate**, **Edit** and **Delete**. Templates are global: picking one in a Roleplay chat changes the prompt for every Roleplay chat.
-- **Summary Provider**: the account that writes summaries. It uses your default agent account first and the chat's own second.
+- **Summary Provider**: the connection that writes summaries. It uses your default agent connection first and the chat's own second.
 - **Maximum output size**: how long a summary can be. The default is 4096 tokens. The range is 1 to 32768.
 
 ### Display options
@@ -194,7 +194,7 @@ For a chat that already has history, click **Prepare existing history** first (s
 | --- | --- | --- |
 | **Maximum allowed context before compression (tokens)** | 65,000 | When the outgoing prompt reaches this size, older context is cut off and summarized for recall. |
 | **Summary and recall budget (tokens)** | 6,500 | How much of the context goes to memories. At least 10% of the maximum is recommended. |
-| **Helper model** | Agent account, then chat account | Makes scene decisions, summaries and continuity. |
+| **Helper model** | Agent connection, then chat connection | Makes scene decisions, summaries and continuity. |
 | **Maximum recalled scenes** | 3 | Upper limit of scenes recalled per reply. 0 turns off optional scene recall. |
 | **Moving context** | 3 to 5 messages | Messages in each recalled excerpt. 0 for both gives summaries without excerpts. |
 | **Standalone scene check interval (messages)** | 5 | How many new messages pass between scene checks. |
@@ -255,13 +255,13 @@ Advanced Memory finds scene changes in those messages again and summarizes the s
 A decision model is a small model that answers yes-or-no questions. It is off by default and saved per Roleplay chat.
 
 1. Turn on **Use Decision model** in Advanced Memory.
-2. Pick a model in **Memory Decision connection**. Under **Built-in model** it lists the same models as the global **Decision model**. One that cannot answer yet is greyed out with the reason, and a stopped one starts when asked. Under **Connections** it lists your saved Decision accounts. See [Decision Models](../connections/decision-models.md).
+2. Pick a model in **Memory Decision connection**. Under **Built-in model** it lists the same models as the global **Decision model**. One that cannot answer yet is greyed out with the reason, and a stopped one starts when asked. Under **Connections** it lists your saved Decision connections. See [Decision Models](../connections/decision-models.md).
 
 This choice is separate from the global Decision default.
 
 The model finds scene boundaries while preparing history and checking ongoing scenes. Before a new reply it picks memories in two passes. See [How decision recall works](#how-decision-recall-works) for the details.
 
-Hosted accounts receive recent conversation text and the shortlisted recaps or messages being scored, and may charge for several requests per reply. Recall filters character access before sending candidates.
+Hosted connections receive recent conversation text and the shortlisted recaps or messages being scored, and may charge for several requests per reply. Recall filters character access before sending candidates.
 
 ### Deciding who sees new messages
 
@@ -336,7 +336,7 @@ Game Mode chats turn on Advanced Memory Recall the same way: set **Memory** to *
 | Nothing seems related | Recall adds only closely related memories. Adding nothing is normal. |
 | Memory Recall adds nothing while the chat is short | Expected. Recall adds only messages that no longer fit in the context window. See [What Memory Recall adds](#what-memory-recall-adds). |
 | Recall got worse after switching embedding models | Use the rebuild icon in **Memories for This Chat**. |
-| Summaries are not generating | The chat needs a working text account. Roleplay **Summaries** use **Summary Provider**. If none works, generation is skipped. |
+| Summaries are not generating | The chat needs a working text connection. Roleplay **Summaries** use **Summary Provider**. If none works, generation is skipped. |
 | AI summaries never appear | **Review agent outputs** may be waiting for your approval. |
 | A summary is stuck | Failed summaries retry after a delay. Run **Summarize older messages** (Roleplay) or **Backfill** (Conversation). |
 | A scene is marked **Check who was there** | Press **Fix**, or open it in **Access memories for this chat** and use **Edit character access**. |
@@ -403,7 +403,7 @@ To keep a scene out of recall, turn off its memory record. Character-specific hi
 - When one request fails, times out or is too large, only those memories fall back to ordinary recall, after the scenes the model chose, and the receipt says so. A missing connection or a pass with no answer falls back completely to the shortlist ranking and text matching. Unavailable scene decisions fall back to the standard scene checker.
 - Embeddings are made in this mode too. A new summarized scene gets them right away. Older scenes and ones made with another embedding model get them after replies, a few at a time. **Reindex** does all at once.
 - **Peek Prompt → Decision diagnostics → Advanced Memory activity** shows saved results from the latest recall and scene check: model, time, scores, selected memories or scene starts, fallback status and why a scene has no excerpt. It keeps up to 128 results. These are past activity, not predictions. Opening it does not rerun decisions. Compatible swipes reuse saved selections. A continuation chooses its memories again.
-- Hosted Decision accounts get bounded batches within their context budget. Managed Open-Jev models use their measured time per question, and a Decision account answers one request's questions together, so it counts each request once.
+- Hosted Decision connections get bounded batches within their context budget. Managed Open-Jev models use their measured time per question, and a Decision connection answers one request's questions together, so it counts each request once.
 
 ### Preset placement
 

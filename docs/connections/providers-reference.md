@@ -1,8 +1,8 @@
 # Supported AI Providers
 
-This page is a reference for the main services Marinara Engine can connect to: where to get its API key, its default address, and its quirks. To add an account step by step, read [Connecting to an AI Provider](connecting-to-a-provider.md) first.
+This page is a reference for the main services Marinara Engine can connect to: where to get its API key, its default address, and its quirks. To add a connection step by step, read [Connecting to an AI Provider](connecting-to-a-provider.md) first.
 
-You choose a service after **New connection**, on the tab for what it makes: **Text**, **Image**, **Video**, **Voice**, or **Decision**. Typing in the search box looks through every tab. The list uses the name shown below. The address is the web address Marinara sends requests to. It belongs to the account: click **Key, address, balance** on the account card to open **Edit account**, where it is called **Address**. Marinara fills it in for known services. Change it only for a proxy or a server you run. A model uses its account's address; for a proxy with one path per provider, click **+ Own address** in the model editor to give one model another path on the same server.
+You choose a service after **New connection**, on the tab for what it makes: **Text**, **Image**, **Video**, **Voice**, or **Decision**. Typing in the search box looks through every tab. The list uses the name shown below. The address is the web address Marinara sends requests to. It belongs to the connection: click **Key, address, balance** on the connection card to open **Edit connection**, where it is called **Address**. Marinara fills it in for known services. Change it only for a proxy or a server you run. A model uses its connection's address; for a proxy with one path per provider, click **+ Own address** in the model editor to give one model another path on the same server.
 
 Models change often, so this page does not list them. After you connect, the model list loads in the picker. Click **Refresh model list** in the picker to reload it.
 
@@ -22,11 +22,11 @@ These services use an API key, except the three subscription services, which use
 | OpenRouter | `openrouter.ai/keys` |
 | NanoGPT | `nano-gpt.com/api` |
 | xAI / Grok | `console.x.ai` |
-| Arli AI | `www.arliai.com/account` |
+| Arli AI | `www.arliai.com/connection` |
 | Z.AI | `z.ai/manage-apikey/apikey-list` |
 | DeepSeek | `platform.deepseek.com/api_keys` |
 | AI Horde | `aihorde.net/register` (optional, see [AI Horde](#ai-horde)) |
-| BeaverNet | `net.beaverai.org/account` |
+| BeaverNet | `net.beaverai.org/connection` |
 | OpenAI-compatible, Claude (Subscription), OpenAI (ChatGPT), Grok CLI (Subscription) | No key page. See the notes below. |
 
 Default addresses, which Marinara fills in for you:
@@ -58,7 +58,7 @@ An aggregator is a service where one key reaches models from many companies. Ope
 
 ### OpenAI
 
-**OpenAI** runs the GPT models. For DALL-E images, add **OpenAI** and pick **Image** models on the same account. This applies to the other services that make images with the same key.
+**OpenAI** runs the GPT models. For DALL-E images, add **OpenAI** and pick **Image** models on the same connection. This applies to the other services that make images with the same key.
 
 ### Anthropic
 
@@ -85,7 +85,7 @@ An aggregator is a service where one key reaches models from many companies. Ope
 **OpenRouter** is an aggregator with two extra options in the model editor:
 
 - **Preferred provider** forces routing to one named backend. The name must match the one on the OpenRouter models page. Leave it empty for automatic routing.
-- **Enable prompt caching** marks the parts of the prompt that the model can reuse for your next message, so long chats cost less. It starts on for each model you add to an OpenRouter account. What it marks depends on the model:
+- **Enable prompt caching** marks the parts of the prompt that the model can reuse for your next message, so long chats cost less. It starts on for each model you add to an OpenRouter connection. What it marks depends on the model:
 
 | Model | What is cached | How long |
 | --- | --- | --- |
@@ -116,9 +116,9 @@ Caching saves the most when the start of the prompt stays the same between messa
 
 #### Subscription usage
 
-With a NanoGPT subscription, the account can show your live quota.
+With a NanoGPT subscription, the connection can show your live quota.
 
-1. Click **⋯** on the account's row, choose **Edit account**, and open **Usage and balance**.
+1. Click **⋯** on the connection's row, choose **Edit connection**, and open **Usage and balance**.
 2. If outside reads are off, click **Turn on**. To add a management key, click **Add a usage-only key**, paste it, and click **Show usage**.
 3. Turn on **Show the usage meter on the card** and save.
 
@@ -137,13 +137,13 @@ The same meter shows under the context bar in a chat's connection picker and in 
 
 ### Arli AI
 
-**Arli AI** is a hosted chat service with no built-in model list. After you connect, the picker loads its models. For Arli AI images, add **Arli AI** and pick **Image** models on the same account.
+**Arli AI** is a hosted chat service with no built-in model list. After you connect, the picker loads its models. For Arli AI images, add **Arli AI** and pick **Image** models on the same connection.
 
 ### Z.AI
 
 **Z.AI** serves the GLM models (GLM 5.4, GLM 5.3, GLM 5.3 Flash, and earlier) on its own API. GLM 5.2, 5.3, and 5.4 models accept the **Maximum** reasoning level. The default address is the pay-as-you-go endpoint. Z.AI's Coding Plan uses a different endpoint, so a Coding Plan key may not work here.
 
-GLM 5.4 is only on the GLM Coding Plan. To use it, set the account's **Address** to `https://api.z.ai/api/coding/paas/v4`. GLM 5.4 always thinks, so its **Reasoning Effort** offers **Low**, **High**, and **Max**, with no **Off**.
+GLM 5.4 is only on the GLM Coding Plan. To use it, set the connection's **Address** to `https://api.z.ai/api/coding/paas/v4`. GLM 5.4 always thinks, so its **Reasoning Effort** offers **Low**, **High**, and **Max**, with no **Off**.
 
 ### DeepSeek
 
@@ -155,7 +155,7 @@ Connect DeepSeek with its own tile, not by pointing **OpenAI** at DeepSeek's add
 
 ### AI Horde
 
-**AI Horde** is a free network where volunteers run models on their own computers. Its tile sets up an **OpenAI-compatible** account with AI Horde's address.
+**AI Horde** is a free network where volunteers run models on their own computers. Its tile sets up an **OpenAI-compatible** connection with AI Horde's address.
 
 The **API key** field starts with the anonymous key `0000000000`, which works without an account. Anonymous requests wait longest in the queue. A free key from `aihorde.net/register` waits less, and you earn kudos (Horde points that move your requests up the queue) when you share your own computer with the network.
 
@@ -163,7 +163,7 @@ The model list shows the models that volunteers run at the moment, so it changes
 
 ### BeaverNet
 
-**BeaverNet** is a free community network: people with spare graphics cards run models, and everyone else uses them. Its tile sets up an **OpenAI-compatible** account with BeaverNet's address. Create a free key at `net.beaverai.org/account`.
+**BeaverNet** is a free community network: people with spare graphics cards run models, and everyone else uses them. Its tile sets up an **OpenAI-compatible** connection with BeaverNet's address. Create a free key at `net.beaverai.org/connection`.
 
 ### OpenAI-compatible
 
@@ -175,7 +175,7 @@ NovelAI is an image service only for now: it has no chat tile.
 
 Under **Images & video**, each tile has its own address and its own rule about whether a key is needed. The tiles are Stability AI, Together AI, NovelAI, Venice.ai, Atlas Cloud, fal.ai, SpicyAPI, Pollinations, Stable Horde, Seedance 2.0, and local servers: ComfyUI, SD Web UI (AUTOMATIC1111 / Forge), SwarmUI, RunPod Serverless (ComfyUI), Draw Things, and Block Entropy. Draw Things, ComfyUI, SwarmUI, SD Web UI, and RunPod are tagged **Self-hosted**.
 
-Image and video models from OpenAI, OpenRouter, xAI, NanoGPT, Arli AI, Z.AI, and Google come from your chat account for that service. Add the chat account, then pick **Image** or **Video** models on it.
+Image and video models from OpenAI, OpenRouter, xAI, NanoGPT, Arli AI, Z.AI, and Google come from your chat connection for that service. Add the chat connection, then pick **Image** or **Video** models on it.
 
 See [Image Generation Providers and Setup](../media/image-providers.md) and [Scene Video Generation](../media/scene-video.md).
 
@@ -198,11 +198,11 @@ The **Voice** type chip in **Add** lists **ElevenLabs**, **PocketTTS**, **Own sp
 
 Each source fills in a default address and model. **Default voice** is the voice used when nothing more specific, such as a per-character voice, is set. **Request timeout (seconds)** is how long Marinara waits for one spoken line. Raise it for a slow voice server.
 
-To choose the speech account Marinara uses by default, click **Jobs ›** under the Main model on the Connections page, then **Voice (Text to Speech)**. To read messages aloud with one, pick it as the **Source** in the **Text to Speech** card. See [Text to Speech (TTS) Setup](../media/tts-setup.md) and [Use an Audio connection](../media/tts-setup.md#use-a-voice-model-from-an-account).
+To choose the speech connection Marinara uses by default, click **Jobs ›** under the Main model on the Connections page, then **Voice (Text to Speech)**. To read messages aloud with one, pick it as the **Source** in the **Text to Speech** card. See [Text to Speech (TTS) Setup](../media/tts-setup.md) and [Use an Audio connection](../media/tts-setup.md#use-a-voice-model-from-a-connection).
 
 ## Music & Sound Effects
 
-This account type makes instrumental music and sound effects, separately from speech. To add one, click **Music** in **Library → Connections → New connection**, then **ElevenLabs**, **SunoAPI** or **Own music server**. See [Adding a Music & Sound Effects account](connecting-to-a-provider.md#adding-a-music--sound-effects-account). An upgrade (see below) or an import can also create one. You edit one with **Edit model**, where you pick its service and turn on **Music generation**, **Sound-effect generation**, or both. Game setup asks for one in **Music & Sound Effects account**, and its default choice is **Use the default Music & Sound Effects account**.
+This connection type makes instrumental music and sound effects, separately from speech. To add one, click **Music** in **Library → Connections → New connection**, then **ElevenLabs**, **SunoAPI** or **Own music server**. See [Adding a Music & Sound Effects connection](connecting-to-a-provider.md#adding-a-music--sound-effects-connection). An upgrade (see below) or an import can also create one. You edit one with **Edit model**, where you pick its service and turn on **Music generation**, **Sound-effect generation**, or both. Game setup asks for one in **Music & Sound Effects connection**, and its default choice is **Use the default Music & Sound Effects connection**.
 
 The services:
 
@@ -216,7 +216,7 @@ Notes:
 - Music style prompts can have up to 1,000 characters. Sound-effect prompts can have up to 500.
 - Each request can cost money with your provider. See the [music API](https://docs.sunoapi.org/suno-api/generate-music) and [sound-effects API](https://docs.sunoapi.org/suno-api/generate-sounds). SunoAPI sound effects have not been verified with a paid account.
 
-On upgrade, each Audio account with generation turned on gains a separate Music & Sound Effects account. Older standalone ElevenLabs Game settings can create their own, so you may see more than one. Speech accounts and voice assignments stay unchanged, and saved Game account IDs do not change. Generation works only when the matching migrated account is available and has the music or sound-effect option on. Otherwise pick another suitable account. Removing a migrated account does not recreate it on restart. Endpoints restored from a profile stay unavailable until you review and save them locally.
+On upgrade, each Audio connection with generation turned on gains a separate Music & Sound Effects connection. Older standalone ElevenLabs Game settings can create their own, so you may see more than one. Speech connections and voice assignments stay unchanged, and saved Game account IDs do not change. Generation works only when the matching migrated connection is available and has the music or sound-effect option on. Otherwise pick another suitable connection. Removing a migrated connection does not recreate it on restart. Endpoints restored from a profile stay unavailable until you review and save them locally.
 
 Turn on generated audio per Game, or turn on **Sound effects** in Roleplay's command settings to use `[sound: description]`. Gacha Forge has its own generative-audio setting. Stock Game audio stays available when generation is off.
 
@@ -224,9 +224,9 @@ Turn on generated audio per Game, or turn on **Sound effects** in Roleplay's com
 
 Embeddings turn text into lists of numbers so Marinara can find related text. They power lorebook semantic search and Memory Recall. Most chat services let you set an embedding model and an optional **Embedding endpoint URL** under **More** → **Semantic search (embeddings)** in the model's **Edit model** window.
 
-**Anthropic**, **Claude (Subscription)**, **OpenAI (ChatGPT)**, and **Grok CLI (Subscription)** cannot make embeddings. For those, use the **Embedding provider** dropdown to borrow another account, such as an OpenAI-compatible one, **Google Gemini**, or the **Built-in model**.
+**Anthropic**, **Claude (Subscription)**, **OpenAI (ChatGPT)**, and **Grok CLI (Subscription)** cannot make embeddings. For those, use the **Embedding provider** dropdown to borrow another connection, such as an OpenAI-compatible one, **Google Gemini**, or the **Built-in model**.
 
-To use one embedding source for every account that has no embedding settings of its own, click **Jobs ›** under the Main model on the Connections page, then **Embeddings**. **Marinara's own search** keeps the built-in embedding model. An account's own embedding model or **Embedding provider** still wins. Vectorize your lorebooks and memories again after you change it. See [Semantic Search for Lorebooks](../lorebooks/semantic-search.md).
+To use one embedding source for every connection that has no embedding settings of its own, click **Jobs ›** under the Main model on the Connections page, then **Embeddings**. **Marinara's own search** keeps the built-in embedding model. An account's own embedding model or **Embedding provider** still wins. Vectorize your lorebooks and memories again after you change it. See [Semantic Search for Lorebooks](../lorebooks/semantic-search.md).
 
 ## Timeouts
 

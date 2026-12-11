@@ -11,14 +11,14 @@ Marinara records your microphone or camera in your browser. Depending on the inp
 ## What you need
 
 - **Calls** installed.
-- A Conversation chat with at least one character, and an account for the model that writes replies.
+- A Conversation chat with at least one character, and a connection for the model that writes replies.
 - **Audio/Video Calls** and **Call Audio Pipeline** turned on in the chat's settings.
-- Optional: a Text to Speech account, so characters speak. Without it they reply as text.
+- Optional: a Text to Speech connection, so characters speak. Without it they reply as text.
 - Optional: the default microphone mode needs a one-time Local Whisper download (see [Download Local Whisper](#download-local-whisper)). You can instead type in the call chat.
 
 ## Set up your first call
 
-Before you start: you need a Conversation chat with at least one character, and an account for the model that writes the replies (see [Connecting to an AI Provider](../connections/connecting-to-a-provider.md)).
+Before you start: you need a Conversation chat with at least one character, and a connection for the model that writes the replies (see [Connecting to an AI Provider](../connections/connecting-to-a-provider.md)).
 
 1. Optional: set up Text to Speech (see [Set up Text to Speech](#set-up-text-to-speech)). Without it, every character joins as text only.
 2. Open the chat, then open **Chat settings → Agents → Calls**.
@@ -43,7 +43,7 @@ The master **Commands** switch in the same section must be on for in-call comman
 Text to Speech decides which characters can speak and with which voice. Read [Text to Speech (TTS) Setup](../media/tts-setup.md) for the full walkthrough. In short:
 
 1. Open **Connections** and click the **Voice** row in the **Jobs** page.
-2. Pick a voice model or a voice service. Picking one turns Text to Speech on. The account of that model supplies the key and address.
+2. Pick a voice model or a voice service. Picking one turns Text to Speech on. The connection of that model supplies the key and address.
 3. Click the gear of the **Voice** row to open **Voice settings**.
 4. In **Who speaks**, pick a **Shared voice**, or give characters and personas their own voices under **Character and persona voices**. Per-character voices make group calls easier to follow.
 5. Click **Preview** to confirm you hear audio.
@@ -98,7 +98,7 @@ The soundboard has four built-in sounds you cannot delete: **Soft Chime**, **Tap
 
 This part is optional and advanced. **Character video presence** replaces a still avatar tile with a looping AI-made clip of the character. It is off by default. The switch is in **Chat settings → Agents → Calls**.
 
-Before you start: add a Video Generation account in **Connections**, and mark one as **Default for Videos** or pick one each time.
+Before you start: add a Video Generation connection in **Connections**, and mark one as **Default for Videos** or pick one each time.
 
 1. Open a character or persona editor.
 2. Open the **Sprites** tab, then the **Clips** sub-tab.
@@ -192,7 +192,7 @@ When a call ends, a card appears in the Conversation. Its title is **Call Starte
 | A character types instead of speaking | Check your Text to Speech settings and voice assignments. See [Text to Speech (TTS) Setup](../media/tts-setup.md). |
 | The model misunderstands my speech | Try **Whisper Base (Multilingual)**, reduce noise, or use **Provider-native audio/video** if your model supports it. For a language Whisper handles poorly, [use your own speech-to-text server](#use-your-own-speech-to-text-server) and set its **Language**. |
 | The camera or screen button is disabled | Use **Provider-native audio/video** mode and turn on **Camera and screen input**. Your model must also accept camera or screen input. |
-| A character stops replying mid-call | Check the model account for the chat, then send a message in the call chat again. |
+| A character stops replying mid-call | Check the model connection for the chat, then send a message in the call chat again. |
 | The call does not work on my phone | The call chat opens with **Open call chat**. For speech, confirm TTS is set up. For the microphone, the same Local Whisper and permission steps apply. |
 
 ## Related guides

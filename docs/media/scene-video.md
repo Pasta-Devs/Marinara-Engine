@@ -6,7 +6,7 @@ Scene videos work in Roleplay and Game Mode chats. Conversation chats send video
 
 Game Mode and **Animate illustration** always start from a picture, so generate or upload one first. In Roleplay, `/video` and the Gallery's **Video** button follow Illustrator's **First frame** setting. With no First frame chosen, they need no picture.
 
-Scene videos use a separate kind of account, **Video Generation**, not normal image generation. Finished clips are saved with the chat and shown in the Gallery, where you can pin, download or view them.
+Scene videos use a separate kind of connection, **Video Generation**, not normal image generation. Finished clips are saved with the chat and shown in the Gallery, where you can pin, download or view them.
 
 ## Set up a video service
 
@@ -198,7 +198,7 @@ Seedance needs a public link to your picture. On a local server, turn on **Uploa
 
 ### A video request keeps failing
 
-Check that the account has a valid API key and video access. Open the account in **Connections** and confirm the key and model. For server timeouts see the [Server Configuration Reference](../CONFIGURATION.md).
+Check that the connection has a valid API key and video access. Open the connection in **Connections** and confirm the key and model. For server timeouts see the [Server Configuration Reference](../CONFIGURATION.md).
 
 ## Related guides
 

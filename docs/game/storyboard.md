@@ -26,7 +26,7 @@ Game Mode Storyboard uses exactly one completed GM narration turn as its story s
 
 ### Make a Game Storyboard
 
-**Before you start:** the game needs an image account (the Game's own, or one from the global Storyboard setup). See [Image Generation Providers](../media/image-providers.md).
+**Before you start:** the game needs an image connection (the Game's own, or one from the global Storyboard setup). See [Image Generation Providers](../media/image-providers.md).
 
 1. Install Storyboard and open a Game Mode chat.
 2. Open **Chat settings → Agents**, turn on **Enable agents**, then **Enable storyboards**.
@@ -66,7 +66,7 @@ Open **Chat settings → Agents → Storyboards**.
 | **Storyboard illustration prompt** | Game Scene Illustration | Formats the planned frame for the image service. |
 | **Storyboard video prompt** | Cinematic Scene Video | Formats the first frame and motion plan for the video service. |
 
-The package also supplies NovelAI, comic, manga, anime and LTX-oriented planners. Choosing an animation planner does not turn video on by itself. **Automatic storyboard animations** and a video account are still required.
+The package also supplies NovelAI, comic, manga, anime and LTX-oriented planners. Choosing an animation planner does not turn video on by itself. **Automatic storyboard animations** and a video connection are still required.
 
 Each chat can override the agent defaults. Chat settings marks inherited values as **Using agent default** and offers a reset control once you override one.
 
@@ -78,9 +78,9 @@ Game Mode keeps separate planners for stills and animations.
 completed GM narration
   -> still or animation planner
   -> Storyboard illustration prompt
-  -> image account
+  -> image connection
   -> optional Storyboard video prompt
-  -> video account
+  -> video connection
 ```
 
 The planner chooses and orders the story beats. The illustration prompt is a formatter for the service, not another planner. With animations on, the animation planner produces an exact first-frame description and a motion direction, and the video prompt turns the motion direction into the final request.
@@ -94,7 +94,7 @@ For replay, play/pause and mute, open **Game controls** (the game controller but
 
 ### Storyboard Optimized is not the agent switch
 
-The setup page's **Storyboard Optimized** presentation changes the GM narration prompt so turns contain stronger filmable visual anchors. It does not install or turn on Storyboard, turn on automatic media or choose image and video accounts. You can use the agent with either **Standard** or **Storyboard Optimized**. Install and turn on the agent separately.
+The setup page's **Storyboard Optimized** presentation changes the GM narration prompt so turns contain stronger filmable visual anchors. It does not install or turn on Storyboard, turn on automatic media or choose image and video connections. You can use the agent with either **Standard** or **Storyboard Optimized**. Install and turn on the agent separately.
 
 ### Game Mode recipes
 
@@ -107,13 +107,13 @@ Chain: **Illustration Planner** Still Keyframes, **Animation Planner** Comic Pag
 Game checklist:
 
 - **Illustrator**: On (setup page, **More options → Features**)
-- Image account: Google/Nano Banana, **Image style**: Default, and keep the setup-generated art style
+- Image connection: Google/Nano Banana, **Image style**: Default, and keep the setup-generated art style
 - **Automatic storyboard illustrations**: On
 - **Automatic storyboard animations**: Off
 - **Keyframes per turn**: 3
-- Video account: None
+- Video connection: None
 
-This makes ordinary still Storyboards. The saved Comic Page animation chain applies only if you later pick a video account and turn on **Automatic storyboard animations**.
+This makes ordinary still Storyboards. The saved Comic Page animation chain applies only if you later pick a video connection and turn on **Automatic storyboard animations**.
 
 #### NovelAI Direct Tags
 
@@ -139,7 +139,7 @@ The pass-through template sends the planner's compact NovelAI tags without wrapp
 
 Chain: **Illustration Planner** Still Keyframes as the still-only fallback, **Animation Planner** LTX Simple Image-to-Video, **Storyboard illustration prompt** Storyboard First Frame, **Storyboard video prompt** Narration Passthrough, **Use storyboard template** On.
 
-On an 8 GB VRAM GPU, start with one keyframe at 480p. After it works, move toward three keyframes and higher sizes. For the ComfyUI account, placeholders and full test, see [LTX 2.3 Storyboards in Game Mode](ltx-2-3-storyboards.md).
+On an 8 GB VRAM GPU, start with one keyframe at 480p. After it works, move toward three keyframes and higher sizes. For the ComfyUI connection, placeholders and full test, see [LTX 2.3 Storyboards in Game Mode](ltx-2-3-storyboards.md).
 
 ## Roleplay Storyboards
 
@@ -152,7 +152,7 @@ Roleplay Storyboards group completed exchanges into a visual episode shown below
 3. Choose an **Automatic mode**:
    - **Manual only**: no automatic episode. **Create storyboard** makes a still episode on demand.
    - **Still images**: automatically makes an illustrated episode.
-   - **Animations**: automatically makes keyframe images and a clip for each frame. A video account is required.
+   - **Animations**: automatically makes keyframe images and a clip for each frame. A video connection is required.
 4. Set **Messages per episode** and **Keyframes per episode**.
 5. Finish a new assistant response, or open **Chat settings → Gallery** and select **Create storyboard**.
 
@@ -187,8 +187,8 @@ Open **Library → Agents**, click **Storyboard** and open its setup. These valu
 
 | Setting | Default | Purpose |
 | --- | --- | --- |
-| Agent connection | Your selected agent account | Plans the storyboard with a model. |
-| **Image model** | **Use the chat image connection** | Makes every keyframe. An image account is needed somewhere in the fallback chain. |
+| Agent connection | Your selected agent connection | Plans the storyboard with a model. |
+| **Image model** | **Use the chat image connection** | Makes every keyframe. An image connection is needed somewhere in the fallback chain. |
 | **Video connection** | **Use the chat video connection** | Makes clips when animations are on. |
 | **Automatic generation** | Still images | The starting automatic behavior for newly activated chats. |
 | **Keyframes per turn** | 3 (1 to 200) | Target number of ordered frames. |
@@ -198,15 +198,15 @@ Open **Library → Agents**, click **Storyboard** and open its setup. These valu
 | **Attach card appearance** | On | Adds matched character appearance to image prompts. A card or persona with **Image tags** in use supplies those instead of its **Appearance** prose. |
 | **Send avatar references** | On | Sends matched character and persona avatars when the image service accepts references. |
 | **Use the final image template** | On | Formats a planned frame before it goes to the image service. In a Game chat, this is **Use storyboard template**. |
-| **Use NovelAI character prompts** | On | Native per-character prompting on supported official NovelAI V4 and V4.5 accounts only. Other services use the shared prompt path. |
+| **Use NovelAI character prompts** | On | Native per-character prompting on supported official NovelAI V4 and V4.5 connections only. Other services use the shared prompt path. |
 
 For Game Mode, the library has two planning lanes, chosen by whether the game makes stills or clips: **Still planner** (default Still Keyframes) and **Animation planner** (default Comic Page Animation). Planner text is editable in the global agent setup, and each Game chat chooses among the options in its own settings.
 
 After planning, shared formatters create the final requests: **Default image prompt** (Game Scene Illustration) and **Default video prompt** (Cinematic Scene Video). Each numbered stage has its own collapsed **Prompt library**: Stage 2 for image formatters, Stage 3 for image-aware motion planners and Stage 4 for video passthrough formatters. Image choices also include **Storyboard Illustration** and **Storyboard First Frame**. Video choices include **Anime Game Video**, **Comic Page Video** and **Narration Passthrough**. Game and Roleplay chats can pick different formatters.
 
-Stage 3's **Image-aware shot planning** also follows the video account's **Video prompting instructions**. Use that field in the account editor to say what your video model expects, such as camera wording, prompt length or sound cues.
+Stage 3's **Image-aware shot planning** also follows the video connection's **Video prompting instructions**. Use that field in the connection editor to say what your video model expects, such as camera wording, prompt length or sound cues.
 
-Accounts are picked slightly differently by mode. Roleplay has per-chat prompt, image and video selectors, and **Use global default** inherits the Storyboard setup. Game Mode uses its own planning, image and video accounts when set, then falls back to the agent defaults. Stills need an image account. Animations need a successful keyframe image and a video account.
+Connections are picked slightly differently by mode. Roleplay has per-chat prompt, image and video selectors, and **Use global default** inherits the Storyboard setup. Game Mode uses its own planning, image and video connections when set, then falls back to the agent defaults. Stills need an image connection. Animations need a successful keyframe image and a video connection.
 
 ## Image prompting and character consistency
 
@@ -234,7 +234,7 @@ Existing Game chats may hold settings from the older built-in Storyboard UI. Mar
 ### Create storyboard is available but generation fails
 
 - Turn on **Enable agents** and **Enable storyboards** for the chat.
-- Pick a valid image-generation account in the Roleplay Storyboard card, Game settings or global Storyboard setup.
+- Pick a valid image-generation connection in the Roleplay Storyboard card, Game settings or global Storyboard setup.
 - Wait for the assistant or GM response to finish, then try again.
 
 ### Roleplay did not create an automatic episode
@@ -247,7 +247,7 @@ Existing Game chats may hold settings from the older built-in Storyboard UI. Mar
 ### Images appear but videos do not
 
 - In Roleplay, choose **Animations**. In Game Mode, turn on **Automatic storyboard animations**.
-- Pick a Video Generation account that supports image-to-video input.
+- Pick a Video Generation connection that supports image-to-video input.
 - Check the Gallery's **Videos** tab. A clip may finish after its keyframe image.
 - If planning fell back after a model failure, Marinara can keep fallback images and skip videos for that run.
 

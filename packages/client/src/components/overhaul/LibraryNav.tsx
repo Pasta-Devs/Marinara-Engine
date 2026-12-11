@@ -56,7 +56,7 @@ export function useLibraryCounts(): Partial<Record<string, number>> {
       ? // The page also lists the Image settings row, so the count does too (QC panel 2, D15: 2 shown as 3 rows).
         profiles.data.filter((profile) => isProfileMode(profile.mode)).length + 1
       : undefined,
-    // Accounts, like the Connections page's "3 accounts" (models with no account count one each).
+    // Connections, like the Connections page's "3 connections" (models with no connection of their own count one each).
     connections:
       Array.isArray(connections.data) && Array.isArray(connectionAccounts.data)
         ? countConnections(connections.data as never[], connectionAccounts.data)

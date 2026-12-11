@@ -3,6 +3,7 @@ import {
   IMAGE_GENERATION_SOURCES,
   PROVIDERS,
   connectionAccountName,
+  generatedCustomName,
   VIDEO_GENERATION_SOURCES,
   isChatProvider,
   type APIProvider,
@@ -88,9 +89,10 @@ export function getConnectionIdentity(
   const endpoint = hostOf(account.baseUrl);
   const savedName = account.name.trim();
   if (account.provider === "custom") {
-    const generated = endpoint ? `Custom · ${endpoint}` : "Custom";
-    const tail = savedName.startsWith(`${generated} · …`) ? savedName.slice(generated.length + 3) : null;
-    const generatedTail = tail?.length === 5 ? tail : null;
+    // An automatic name (the address, or the older "Custom · address") reads as the address; a second connection
+    // at the same address keeps its key's end ("…ab12") beside it.
+    const generated = generatedCustomName(savedName, endpoint);
+    const generatedTail = generated && savedName.length > generated.length ? savedName.slice(generated.length + 3) : null;
     const name = connectionAccountName(account);
     return {
       name,

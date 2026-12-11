@@ -36,7 +36,7 @@ Your images, audio and other files are in their own folders next to `storage`. T
 | `custom-stickers` | Custom sticker images |
 | `notification-sounds` | Your custom notification sound |
 | `long-term-memory` | Data for the long-term memory agent |
-| `lorebooks/images`, `prompts/images`, `agents/images`, `connections/images` | Images attached to lorebooks, presets, agents and accounts |
+| `lorebooks/images`, `prompts/images`, `agents/images`, `connections/images` | Images attached to lorebooks, presets, agents and connections |
 
 The data folder also holds `backups/` (your [automatic backups](backup-and-restore.md#automatic-backups)) and the encryption key file. **Download backup** includes every folder in the table, `storage` and the key file.
 

@@ -2,7 +2,7 @@
 
 This guide lists the server settings you can change with environment variables, which are settings the server reads from a plain text file named `.env`. Marinara works with no configuration. Most people only need it to let other devices connect, protect a shared server, move the data folder, turn up logging or give slow jobs more time.
 
-Your AI accounts, characters and chat options are set inside the app. To add an AI account, see [Connecting to an AI Provider](connections/connecting-to-a-provider.md).
+Your AI connections, characters and chat options are set inside the app. To add an AI connection, see [Connecting to an AI Provider](connections/connecting-to-a-provider.md).
 
 ## Edit the .env file
 
@@ -214,7 +214,7 @@ To find the notices server, and the proxy when an [outbound proxy](#outbound-htt
 
 ## Optional multiplayer
 
-Multiplayer is off by default. It lets people share a private Conversation, Roleplay or Game room with no fixed roster cap. Each guest uses their own trusted Marinara. Guests need no AI account. The host provides the AI accounts and can read and keep shared content. While either gate is off, Marinara makes no background session, certificate or peer checks.
+Multiplayer is off by default. It lets people share a private Conversation, Roleplay or Game room with no fixed roster cap. Each guest uses their own trusted Marinara. Guests need no AI connection. The host provides the AI connections and can read and keep shared content. While either gate is off, Marinara makes no background session, certificate or peer checks.
 
 1. Set `MULTIPLAYER_ENABLED=true` in the `.env` of each participating Marinara and restart it. Only the exact value `true` works, and hot reload does not apply it.
 2. Open **Settings → Advanced → Multiplayer**, read the warning and turn on the setting. This does not start a listener or join a room.
@@ -310,13 +310,13 @@ The tables above cover access control, storage, logging, timeouts, privileged ac
 | `MARINARA_NOTICES_ENABLED` | `true` | Whether the server fetches maintainer notices. See [Marinara notices](#marinara-notices). |
 | `MARINARA_NOTICES_URL` | `notices.json` on the `notices` branch | Notices file override for forks and mirrors. It is validated the same way, and links outside `https://github.com/Pasta-Devs/` are dropped. Its host must be in the hosts file or DNS. See [Marinara notices](#marinara-notices). |
 | `MARINARA_ENV_FILE` | project-root `.env` | Path override for the `.env` file. Set before startup. |
-| `MARINARA_MEDIA_GENERATION_CONCURRENCY` | `4` | Most image or video requests at once, across the whole server. Lower it to 1-2 if a local ComfyUI or SwarmUI runs out of VRAM. `0` removes the ceiling. Invalid values are ignored with a warning. Batch work never takes the last slot. Works on top of **Queue media generation requests** (**Settings → Media → Generation defaults**, on by default), which queues image and video jobs per account. |
+| `MARINARA_MEDIA_GENERATION_CONCURRENCY` | `4` | Most image or video requests at once, across the whole server. Lower it to 1-2 if a local ComfyUI or SwarmUI runs out of VRAM. `0` removes the ceiling. Invalid values are ignored with a warning. Batch work never takes the last slot. Works on top of **Queue media generation requests** (**Settings → Media → Generation defaults**, on by default), which queues image and video jobs per connection. |
 | `MARINARA_MEDIA_GENERATION_WAIT_TIMEOUT_MS` | `600000` (10 min) | How long a request waits for a free slot before it fails. `0` waits forever. |
 | `MARINARA_SHARED_GPU_HOSTS` | empty | Comma-separated `host:port` list for one GPU shared by a local model and a local image or video backend, such as llama-swap. Text and media requests to a listed host take turns, so a picture cannot wait forever behind chat replies. A picture or clip waits at most `MARINARA_MEDIA_GENERATION_WAIT_TIMEOUT_MS`. Embeddings are not held. Applies to new requests without a restart. |
 | `MARINARA_ENV_WATCH` | `1` | How `.env` is watched. Default: change events (about 250 ms debounce) with a 30-second check as fallback. `poll`: always the 30-second check. `0`: off. See [Restart or hot reload](#restart-or-hot-reload). |
 | `TZ` | system default | Host fallback timezone for server jobs, such as `Europe/Warsaw`. Leave it unset or empty to use the host timezone. A saved Conversation **Schedule timezone** takes priority for schedules. |
 | `CORS_ORIGINS` | empty | Browser origins on another address allowed to make cross-origin requests. Marinara's own pages and the Vite dev server need no entry. On an APK-managed Android install, pages served on the phone itself are never allowed. |
-| `AUTO_CREATE_DEFAULT_CONNECTION` | `true` | Legacy flag. Current builds bundle no starter key, so it creates nothing. Add your own account in the app. |
+| `AUTO_CREATE_DEFAULT_CONNECTION` | `true` | Legacy flag. Current builds bundle no starter key, so it creates nothing. Add your own connection in the app. |
 
 **Schedule timezone** defaults to your device's timezone. You can change it during Conversation setup, in Conversation Chat settings or in the character schedule editor. It is one global setting shared by every Conversation chat and synced to other clients on the same server.
 
@@ -334,7 +334,7 @@ The tables above cover access control, storage, logging, timeouts, privileged ac
 
 ### Scene video providers
 
-Video accounts are set up in the app. These settings only tune the jobs. Values are in milliseconds.
+Video connections are set up in the app. These settings only tune the jobs. Values are in milliseconds.
 
 | Variable | Default | What it does |
 | --- | --- | --- |
@@ -362,7 +362,7 @@ All are off by default, which keeps the old behavior, except `STORAGE_YIELDING_S
 
 | Variable | Default | What it does |
 | --- | --- | --- |
-| `PROVIDER_RETRY_TRANSIENT_ERRORS` | `false` | Retries a refused or unreachable connection, or a 502 or 503, up to twice with a wait of at most 5 s, and only before any text reached you. A 504 or dropped connection is never retried. Not used when the account has a fallback, which is tried at once. A slow-failing host can delay the error by about 20 s. |
+| `PROVIDER_RETRY_TRANSIENT_ERRORS` | `false` | Retries a refused or unreachable connection, or a 502 or 503, up to twice with a wait of at most 5 s, and only before any text reached you. A 504 or dropped connection is never retried. Not used when the connection has a fallback, which is tried at once. A slow-failing host can delay the error by about 20 s. |
 | `STORAGE_SKIP_UNCHANGED_WRITES` | `false` | A save skips rewriting a chat file or `manifest.json` when its content matches what this server last wrote and the file on disk is unchanged. A file just restored from its `.bak` is always rewritten. |
 | `STORAGE_YIELDING_SERIALIZE` | `true` | Prepares and writes large chat files in short slices, so saving a very long chat does not pause other requests. The bytes written are the same. `false` saves each file in one step, as before 2026-12. |
 | `STORAGE_CACHE_WINDOWS_BOOT_ID` | `false` | Windows only. Remembers the boot-time check the storage lock runs at every start (about 1.5 to 2 s of PowerShell) in `.writer-boot-id.json` in `DATA_DIR`, until the next reboot. |
@@ -375,7 +375,7 @@ All are off by default, which keeps the old behavior, except `STORAGE_YIELDING_S
 
 | Variable | Default | What it does |
 | --- | --- | --- |
-| `CLAUDE_SUBSCRIPTION_USE_INSTALLED_CLI` | `true` | Whether **Claude (Subscription)** accounts use the Claude Code on this computer when it is at least as new as the bundled copy. Android has no bundled copy and needs this on. `false` always uses the bundled copy. Applies within five minutes. |
+| `CLAUDE_SUBSCRIPTION_USE_INSTALLED_CLI` | `true` | Whether **Claude (Subscription)** connections use the Claude Code on this computer when it is at least as new as the bundled copy. Android has no bundled copy and needs this on. `false` always uses the bundled copy. Applies within five minutes. |
 | `DOCS_I18N_BASE_URL` | official `docs-i18n` branch | Where documentation and UI language packs download from. UI packs use its `ui/` subtree. Must be a public `https://` host. |
 | `GIPHY_API_KEY` | empty | Giphy key for GIF search in Conversation mode. Search stays off until you set it and restart. |
 | `INTIFACE_URL` | `ws://127.0.0.1:12345` | Default address of the Intiface haptic app. |

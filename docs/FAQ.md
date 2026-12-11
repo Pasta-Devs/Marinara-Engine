@@ -46,7 +46,7 @@ To get instant replies in one chat, turn **Conversation schedules** off in that 
 
 ## Do I need an API key to use Marinara?
 
-Yes, for online AI services. An **API key** is a secret code from an AI service that lets Marinara use your account there. You need at least one account before you can start a chat. Open **Library → Connections**, click **New connection**, choose a service, paste your key and click **Connect**. See [Connecting to an AI Provider](connections/connecting-to-a-provider.md).
+Yes, for online AI services. An **API key** is a secret code from an AI service that lets Marinara use your account there. You need at least one connection before you can start a chat. Open **Library → Connections**, click **New connection**, choose a service, paste your key and click **Connect**. See [Connecting to an AI Provider](connections/connecting-to-a-provider.md).
 
 Some options need no key. **AI Horde** works without an account: Marinara fills in its anonymous key. The subscription options (Claude, ChatGPT and Grok) sign in through a command-line tool. **Sidecar**, the built-in model, runs on the computer Marinara runs on, but it is made for helper jobs, not for your chats. See [Sidecar Setup](connections/local-model.md).
 
@@ -66,7 +66,7 @@ Marinara is free. The AI service usually is not: you pay what it charges, and ma
 
 ## Are my API keys safe?
 
-Yes. Every API key is encrypted with AES-256 before it is saved. Account and profile exports leave secret values out, so re-enter your keys after you use **Import profile**, including on a full backup ZIP. A full backup ZIP holds the encrypted records and the key file that unlocks them, so keep it private. See [Backing Up and Restoring](data/backup-and-restore.md).
+Yes. Every API key is encrypted with AES-256 before it is saved. Connection and profile exports leave secret values out, so re-enter your keys after you use **Import profile**, including on a full backup ZIP. A full backup ZIP holds the encrypted records and the key file that unlocks them, so keep it private. See [Backing Up and Restoring](data/backup-and-restore.md).
 
 ## What is a character card?
 
@@ -92,7 +92,7 @@ Noodle is a local, fictional social network for your characters. Install **Noodl
 
 ## Why does my character not reply?
 
-Usually the chat has no account or model, the API key is wrong, or the account is out of credit. See [My character does not reply](TROUBLESHOOTING.md#my-character-does-not-reply).
+Usually the chat has no connection or model, the API key is wrong, or the connection is out of credit. See [My character does not reply](TROUBLESHOOTING.md#my-character-does-not-reply).
 
 ## Why doesn't my character remember earlier messages?
 
@@ -128,7 +128,7 @@ Yes, in Conversation mode. You need a model on the **Voice** job in **Connection
 
 ## Can Marinara generate images?
 
-Yes. Add an image generation account, such as **Pollinations** (no key needed) or a paid service. See [Connecting to an AI Provider](connections/connecting-to-a-provider.md).
+Yes. Add an image generation connection, such as **Pollinations** (no key needed) or a paid service. See [Connecting to an AI Provider](connections/connecting-to-a-provider.md).
 
 ## How do I read the documentation inside the app?
 

@@ -59,4 +59,16 @@ assert.equal(
   "OpenAI-compatible",
   "audio is not DALL-E",
 );
+// An OpenAI-compatible address goes by its host (owner's call, QC panel 7 board): a new automatic name is the host,
+// an older "Custom · host" reads the same, and a second one at that address keeps its key's end.
+for (const name of ["127.0.0.1:7950", "Custom · 127.0.0.1:7950"]) {
+  const byAddress = getConnectionIdentity({ name, provider: "custom", baseUrl: "http://127.0.0.1:7950/v1" }, []);
+  assert.equal(byAddress.name, "127.0.0.1:7950", `"${name}" reads as its address`);
+  assert.equal(byAddress.endpoint, "", "the address is not repeated beside it");
+  assert.equal(byAddress.accountLabel, null);
+}
+for (const name of ["127.0.0.1:7950 · …ab12", "Custom · 127.0.0.1:7950 · …ab12"]) {
+  const twin = getConnectionIdentity({ name, provider: "custom", baseUrl: "http://127.0.0.1:7950/v1" }, []);
+  assert.equal(twin.title, "127.0.0.1:7950 · …ab12", `"${name}" keeps its key's end`);
+}
 console.log("connection-identity: shared chat/media/custom identities passed");

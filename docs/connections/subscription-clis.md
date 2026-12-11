@@ -8,7 +8,7 @@ The plan you need:
 - **OpenAI (ChatGPT)**: a ChatGPT account. Usage limits depend on the plan.
 - **Grok CLI (Subscription)**: SuperGrok or X Premium+.
 
-## Add a subscription account
+## Add a subscription connection
 
 Before you start, know that the CLI must be installed and signed in on the computer that runs the Marinara server. This is not the phone or browser you view Marinara on. If Marinara runs on another computer or in Docker, do steps 1 and 2 there. The `npm` commands need Node.js, which you have if you installed Marinara from source. See [Installation](../INSTALLATION.md).
 
@@ -83,13 +83,13 @@ Marinara also keeps out what the CLI would load from your home folder for coding
 
 ## Plan usage
 
-Claude (Subscription) and OpenAI (ChatGPT) accounts can show how much of your plan's limits you have used.
+Claude (Subscription) and OpenAI (ChatGPT) connections can show how much of your plan's limits you have used.
 
-1. Click **⋯** on the account's row, choose **Edit account**, and open **Usage and balance**.
+1. Click **⋯** on the connection's row, choose **Edit connection**, and open **Usage and balance**.
 2. If outside reads are off, click **Turn on**.
 3. Turn on **Show the usage meter on the card**, then save.
 
-Each limit window gets a bar with the percent used and when it resets, for example `58% · resets in 2h`. The same bars appear in a chat's connection picker and in the chat's **Connection** settings while this account is active. They do not appear for **Shuffle**.
+Each limit window gets a bar with the percent used and when it resets, for example `58% · resets in 2h`. The same bars appear in a chat's connection picker and in the chat's **Connection** settings while this connection is active. They do not appear for **Shuffle**.
 
 - The bars count everything on your plan, not only Marinara. For Claude that includes Claude Code and claude.ai. For ChatGPT it includes all Codex use, such as the Codex CLI. Chats on chatgpt.com have their own limits and are not included.
 - The services report a percent for each window and no token counts.
@@ -100,7 +100,7 @@ Each limit window gets a bar with the percent used and when it resets, for examp
 ## Limits of these services
 
 - They need a paid plan (or an eligible ChatGPT plan) and the CLI signed in on the Marinara computer.
-- None of them offers embeddings. Lorebook semantic search and memory recall need a separate account for embeddings.
+- None of them offers embeddings. Lorebook semantic search and memory recall need a separate connection for embeddings.
 - **Send test message** needs a model chosen first, except for Grok CLI.
 
 ## Related guides

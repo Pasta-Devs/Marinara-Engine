@@ -6,7 +6,7 @@ Pick Roleplay for a story scene. Pick [Conversation](../conversation/getting-sta
 
 ## Start a roleplay
 
-Before you start: add an account in **Connections**. See [Connecting to an AI Provider](../connections/connecting-to-a-provider.md).
+Before you start: add a connection in **Connections**. See [Connecting to an AI Provider](../connections/connecting-to-a-provider.md).
 
 1. Click **Roleplay** on the Home screen. Or open your chats (**Library** at the top right, then **Chats** at the top of the sidebar), pick the **Roleplay** tab and click **New**.
 2. The **New Roleplay** page opens in its own tab. Click the title at the top to name the roleplay (optional).
@@ -170,7 +170,7 @@ If it did not work: with **Library only**, upload a sound whose file name says w
 
 Turn on **HTML Artifacts** to let the narrator make one in-world object, such as a spellbook page, a sign, a sketch on a letter or a terminal readout. The command is `[html: prompt="..."]`. It needs no agent. You can also ask for one yourself with `/html <what you want>`.
 
-The artifact appears where the narrator placed the command, after the reply finishes. In the Visual Novel layout you see only a marker. A reply can make at most 3 artifacts, and each is a separate model request. The request uses the **Immersive HTML** agent's connection if it has one, then your default agent connection, then the chat's connection. That connection's **Parallel requests** setting (in the account editor) sets how many run at once. For a plain styled page, the built-in **Documents** kinds are free and instant.
+The artifact appears where the narrator placed the command, after the reply finishes. In the Visual Novel layout you see only a marker. A reply can make at most 3 artifacts, and each is a separate model request. The request uses the **Immersive HTML** agent's connection if it has one, then your default agent connection, then the chat's connection. That connection's **Parallel requests** setting (in the connection editor) sets how many run at once. For a plain styled page, the built-in **Documents** kinds are free and instant.
 
 The narrator does not see the artifact's HTML. In later turns it sees a short plain-text version: the artifact's readable text and one line on how it looks. Open the "used html command" marker under the message to read or edit that text, or to delete the artifact, which also removes it from the narrator's memory. If a run fails, the marker says why.
 

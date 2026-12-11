@@ -21,7 +21,7 @@ The **Provider** list has four options.
 | **Google Translate** | Nothing | The default. Free, no key. Up to 5000 characters per request. |
 | **DeepL API** | A DeepL API key | Higher quality. Free and paid keys both work. |
 | **DeepLX (self-hosted)** | A DeepLX server URL | For a DeepLX server you run yourself. |
-| **AI (via connection)** | An AI account | Uses one of your AI models to translate. |
+| **AI (via connection)** | An AI connection | Uses one of your AI models to translate. |
 
 Google Translate works with no setup. Pick another only if you need what it offers.
 
@@ -40,7 +40,7 @@ If it did not work: a wrong code or name gives an error or an unchanged text. Ch
 
 ### DeepL API
 
-Pick **DeepL API** and paste your DeepL account key into **DeepL API key**. A key ending in `:fx` is a free-tier key, and Marinara sends it to DeepL's free service. Any other key is treated as paid.
+Pick **DeepL API** and paste your DeepL connection key into **DeepL API key**. A key ending in `:fx` is a free-tier key, and Marinara sends it to DeepL's free service. Any other key is treated as paid.
 
 ```text
 xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx:fx
@@ -62,7 +62,7 @@ A DeepLX server at a public internet address does not need this setting.
 
 Pick **AI (via connection)** to use one of your AI models. Three fields appear.
 
-- **Connection**: which AI account translates. It is required. If you leave it unset, translation fails with "Connection ID is required for AI translation". See [Connecting to an AI Provider](../connections/connecting-to-a-provider.md).
+- **Connection**: which AI connection translates. It is required. If you leave it unset, translation fails with "Connection ID is required for AI translation". See [Connecting to an AI Provider](../connections/connecting-to-a-provider.md).
 - **Outgoing message prompt** and **Incoming response prompt**: the instructions the AI gets when it translates your messages and its own replies. Both start with a built-in default you can edit for this chat. `{{targetLanguage}}` becomes **Model language** or **My language**. After you change a prompt, **Restore** resets it. The default prompt is:
 
 ```text

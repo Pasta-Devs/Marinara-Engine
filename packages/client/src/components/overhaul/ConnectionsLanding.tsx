@@ -2,7 +2,7 @@
 // New layout: the Connections landing page (board 1-2, "ConnList").
 // Accounts in one table, each folding open to its Models; a compact Defaults grid on top
 // says which Model each job uses. Model rows open the Model editor; the account name opens
-// the account editor. Add account opens the add window anchored under its button.
+// the connection editor. New connection opens the add window anchored under its button.
 // ──────────────────────────────────────────────
 import { ToolbarSelect } from "./ToolbarSelect";
 import { LibraryImportStrip } from "../layout/ModalRenderer";
@@ -919,7 +919,7 @@ export function ConnectionsLanding() {
                     type="button"
                     className="ov-conn-card__name"
                     onClick={() => openConnectionDetail(`${ACCOUNT_PREFIX}${account.id}`)}
-                    title={localize("Edit account")}
+                    title={localize("Edit connection")}
                   >
                     {/* One format for every card: the name, then the address dimmed. A name made from the address
                         ("Custom · 127.0.0.1:7950") splits the same way (QC panel 6 p4-06). */}
@@ -942,7 +942,7 @@ export function ConnectionsLanding() {
                   <button
                     type="button"
                     className="ov-conn__more"
-                    aria-label={localize("Account actions")}
+                    aria-label={localize("Connection actions")}
                     aria-haspopup="menu"
                     aria-expanded={menu?.id === account.id}
                     onClick={(event) => openMenu(event, account.id)}
@@ -1155,7 +1155,7 @@ export function ConnectionsLanding() {
       onChange={setGroupBy}
       label={localize("Group")}
       options={[
-        { value: "connection", label: localize("By account") },
+        { value: "connection", label: localize("By connection") },
         { value: "folder", label: localize("By folder") },
       ]}
     />
@@ -1172,7 +1172,7 @@ export function ConnectionsLanding() {
             // A screen reader runs the count into the title without a break ("Connections1 account", QC panel 3 p7-15).
             <span className="ov-conn__count">
               <span className="sr-only">, </span>
-              {(accounts ?? []).length} {localize((accounts ?? []).length === 1 ? "account" : "accounts")} ·{" "}
+              {(accounts ?? []).length} {localize((accounts ?? []).length === 1 ? "connection" : "connections")} ·{" "}
               {modelCount} {localize(modelCount === 1 ? "model" : "models")}
             </span>
           )}
@@ -1206,7 +1206,7 @@ export function ConnectionsLanding() {
         <LibraryToolbar
           search={
             showSearch ? (
-              <LibrarySearch value={search} onChange={setSearch} placeholder={localize("Search accounts and models")} />
+              <LibrarySearch value={search} onChange={setSearch} placeholder={localize("Search connections and models")} />
             ) : null
           }
           kind={
@@ -1234,7 +1234,7 @@ export function ConnectionsLanding() {
       ) : nothing && (needle || kind !== "all") ? (
         <p className="ov-list__empty">{localize("Nothing matches.")}</p>
       ) : nothing && !accounts?.length ? (
-        <p className="ov-list__empty">{localize("No accounts yet.")}</p>
+        <p className="ov-list__empty">{localize("No connections yet.")}</p>
       ) : (
         <MasonryColumns className="ov-conn-cards">
           {/* Plain arrays, not a fragment: each card has to reach MasonryColumns on its own to get a column. */}
@@ -1292,7 +1292,7 @@ export function ConnectionsLanding() {
                 setMenu(null);
               }}
             >
-              {localize("Edit account")}
+              {localize("Edit connection")}
             </button>
             <button
               type="button"

@@ -2,7 +2,7 @@
 
 A preset is a saved blueprint for the prompt, the text Marinara sends to the model for each reply. It decides what goes in and in what order: your instructions, the character card, your persona, the chat history, lorebook entries and more. Use the **Preset Editor** to build one, then assign it to a chat.
 
-Presets build the prompt in **Roleplay** chats. **Conversation** and **Game** chats use a single prompt box instead (see [Conversation and Game chats](#conversation-and-game-chats)). Presets need no API key, but you still need a working account to send the prompt. See [Connecting to an AI Provider](../connections/connecting-to-a-provider.md).
+Presets build the prompt in **Roleplay** chats. **Conversation** and **Game** chats use a single prompt box instead (see [Conversation and Game chats](#conversation-and-game-chats)). Presets need no API key, but you still need a working connection to send the prompt. See [Connecting to an AI Provider](../connections/connecting-to-a-provider.md).
 
 ## Assign a preset to a chat
 
@@ -125,7 +125,7 @@ Deleting the preset from the **Presets** panel also restores its defaults instea
 
 When an update brings a new version of the preset, Marinara applies it only if you have not edited the preset. If you have, your edits stay, and **Restore defaults** brings in the new version.
 
-The preset supplies prompt text but no generation parameters, so its **Parameters** page has no settings. Its older saved sampling, reasoning, formatting and token settings are ignored, and your account settings, chat overrides and app defaults apply instead.
+The preset supplies prompt text but no generation parameters, so its **Parameters** page has no settings. Its older saved sampling, reasoning, formatting and token settings are ignored, and your connection settings, chat overrides and app defaults apply instead.
 
 ## Sections and markers
 

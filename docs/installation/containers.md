@@ -159,7 +159,7 @@ The lite image is a smaller download built on Wolfi, a minimal Linux base for co
 | Local Whisper voice input | No speech-to-text for Conversation calls. |
 | Avatar mood reader | 2D and 3D Avatars pick faces from a word list, not from the small local emotion model. |
 
-Everything else works: chat, roleplay, Game Mode, agents, lorebooks, characters and remote AI services. For AI features you must add an account for an outside service. See [Connecting to an AI Provider](../connections/connecting-to-a-provider.md).
+Everything else works: chat, roleplay, Game Mode, agents, lorebooks, characters and remote AI services. For AI features you must add a connection for an outside service. See [Connecting to an AI Provider](../connections/connecting-to-a-provider.md).
 
 ```bash
 docker run -d --name marinara-lite \

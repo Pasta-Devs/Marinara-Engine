@@ -1,6 +1,6 @@
 # Generation Parameters
 
-Generation parameters are the settings that control how the model writes each reply, such as **Temperature** and **Max Output Tokens**. Presets and accounts provide defaults, and the **Advanced parameters** section of **Chat settings** overrides them for one chat. The defaults work well for normal chatting and roleplay, so change these only to fix a specific problem.
+Generation parameters are the settings that control how the model writes each reply, such as **Temperature** and **Max Output Tokens**. Presets and connections provide defaults, and the **Advanced parameters** section of **Chat settings** overrides them for one chat. The defaults work well for normal chatting and roleplay, so change these only to fix a specific problem.
 
 ## Where to find them
 
@@ -69,9 +69,9 @@ Every numeric parameter, plus **Reasoning Effort** and **Verbosity**, has a smal
 
 Use it when a service says two settings cannot be used together (turn one off), or when an error says a parameter is not accepted (turn it off) or is required (turn it on).
 
-Until a switch is changed, a chat follows the switches of its account and preset. A number you set in a chat's own **Advanced parameters** (Temperature, Max Output Tokens, Top P, Top K, Min P, Frequency penalty, Presence penalty) is sent even when the model's own switch for it is off, and it stays sent when you switch the chat to another model. To stop sending it, turn its switch off in the chat. An account with no saved defaults sends every setting its model takes: **Temperature**, **Top P**, **Max Output Tokens** and **Reasoning Effort**, plus **Top K**, **Min P**, **Frequency** and **Presence** when they are not 0. Turning on **Use custom defaults for this model** on a model with no saved defaults starts each setting as it is sent now: its Send switch on with the value in use, or off. So turning it on changes nothing that is sent until you change a setting.
+Until a switch is changed, a chat follows the switches of its connection and preset. A number you set in a chat's own **Advanced parameters** (Temperature, Max Output Tokens, Top P, Top K, Min P, Frequency penalty, Presence penalty) is sent even when the model's own switch for it is off, and it stays sent when you switch the chat to another model. To stop sending it, turn its switch off in the chat. An account with no saved defaults sends every setting its model takes: **Temperature**, **Top P**, **Max Output Tokens** and **Reasoning Effort**, plus **Top K**, **Min P**, **Frequency** and **Presence** when they are not 0. Turning on **Use custom defaults for this model** on a model with no saved defaults starts each setting as it is sent now: its Send switch on with the value in use, or off. So turning it on changes nothing that is sent until you change a setting.
 
-The **In use** line ("In use: 0.95 · from preset") follows what is really sent and says where the value comes from: the preset, the account (connection), this chat, or the built-in default. It shows on every device, including the Chat settings pages on a phone or tablet. For example, a custom endpoint on your own server gets a Reasoning Effort level only for a few model families, so for other models it reads **not sent** (**Off** is still sent, see [Connecting a Local or Self-Hosted Model](../connections/local-self-hosted.md#thinking-models)).
+The **In use** line ("In use: 0.95 · from preset") follows what is really sent and says where the value comes from: the preset, the connection, this chat, or the built-in default. It shows on every device, including the Chat settings pages on a phone or tablet. For example, a custom endpoint on your own server gets a Reasoning Effort level only for a few model families, so for other models it reads **not sent** (**Off** is still sent, see [Connecting a Local or Self-Hosted Model](../connections/local-self-hosted.md#thinking-models)).
 
 ## Default values
 
@@ -108,8 +108,8 @@ A value still shows in the box when its Send switch is off. It is not sent until
 
 **Custom Parameters** lets you add raw settings Marinara has no field for. Type a JSON object, and Marinara merges it into the request.
 
-- Saved as account defaults, they are sent for every text generation that uses the account: Conversation, Roleplay, Game, Noodle, summaries, agents and installed agent packages. This includes custom endpoints on your own machine.
-- Per-chat Custom Parameters are added for that chat and override matching account keys.
+- Saved as connection defaults, they are sent for every text generation that uses the connection: Conversation, Roleplay, Game, Noodle, summaries, agents and installed agent packages. This includes custom endpoints on your own machine.
+- Per-chat Custom Parameters are added for that chat and override matching connection keys.
 - A wrong key can make the service reject the request. Use lowercase `true`, `false` and `null`. Leave this empty unless a service's guide tells you to add a key.
 
 ## Custom request parameters
@@ -120,11 +120,11 @@ A custom endpoint, and a server on your computer or network, also shows **Sample
 
 ## Stop sequences
 
-**Stop sequences** in **Advanced parameters** ends the reply as soon as the model writes one of them. Write one per line, and `\n` for a line break: `\nUser:` stops before a new line that starts with "User:". A preset's stop sequences apply until a chat or account sets its own. Agents don't use them.
+**Stop sequences** in **Advanced parameters** ends the reply as soon as the model writes one of them. Write one per line, and `\n` for a line break: `\nUser:` stops before a new line that starts with "User:". A preset's stop sequences apply until a chat or connection sets its own. Agents don't use them.
 
 ## Service Tier
 
-**Service Tier** appears only when the chat's account uses OpenRouter or NanoGPT. It picks how the service routes your request. **Default** sends no tier. **Flex** can be cheaper and slower. **Priority** can be faster and cost more.
+**Service Tier** appears only when the chat's connection uses OpenRouter or NanoGPT. It picks how the service routes your request. **Default** sends no tier. **Flex** can be cheaper and slower. **Priority** can be faster and cost more.
 
 ## Context message limit
 
@@ -153,7 +153,7 @@ With automatic summaries hiding summarised messages, keep **Limit context messag
 
 **Exclude past reasoning** is on by default. It keeps saved reasoning from earlier turns out of new prompts. Leave it on unless you have a clear reason to feed old reasoning back.
 
-Turning it off shows **Past reasoning blocks**. The default is 1, which keeps the most recent available reasoning block. A value of 0 includes all available blocks. This does not delete stored thoughts, and only reasoning the current account supports can be replayed.
+Turning it off shows **Past reasoning blocks**. The default is 1, which keeps the most recent available reasoning block. A value of 0 includes all available blocks. This does not delete stored thoughts, and only reasoning the current connection supports can be replayed.
 
 ## Image captioning
 
@@ -176,39 +176,39 @@ In **Library › Connections**, open **Image reading** in **Defaults** and choos
 
 **Instructions** and **Request** have a reset button that puts the built-in text back. Clear **Answer length** or **Temperature** to use its built-in value again. If a local model describes a picture well when you ask it directly but not through Marinara, copy the system prompt and question you use directly into **Instructions** and **Request**. A model's inline thinking (`<think>…</think>`) is removed from the description.
 
-If it did not work: when captioning fails, because the captioning account is broken, deleted or returns nothing, the reply stops with an **Image captioning failed** error. Marinara does not send the image instead. Fix or change the captioning model, or turn **Image captioning** off.
+If it did not work: when captioning fails, because the captioning connection is broken, deleted or returns nothing, the reply stops with an **Image captioning failed** error. Marinara does not send the image instead. Fix or change the captioning model, or turn **Image captioning** off.
 
 ## Save as connection default
 
-At the bottom of **Advanced parameters**, **Save as connection default** writes your current values onto the account. New chats that use that account then start from them. It appears only for a saved, normal account. It is hidden for the random pool and the built-in model.
+At the bottom of **Advanced parameters**, **Save as connection default** writes your current values onto the connection. New chats that use that connection then start from them. It appears only for a saved, normal connection. It is hidden for the random pool and the built-in model.
 
-**Reset to defaults** clears every per-chat change and returns the chat to its inherited settings. Inherited Send switches follow the selected account. A Send switch you changed yourself stays a chat override until you reset it.
+**Reset to defaults** clears every per-chat change and returns the chat to its inherited settings. Inherited Send switches follow the selected connection. A Send switch you changed yourself stays a chat override until you reset it.
 
 ## How defaults layer and override
 
 Marinara resolves each parameter through this list. Later items override earlier ones.
 
-1. The preset's **Parameters**, or built-in defaults when no preset is used. Output starts at 4096 tokens, because presets cannot set output limits. In Roleplay, an account's preset override beats the chat's selected preset.
+1. The preset's **Parameters**, or built-in defaults when no preset is used. Output starts at 4096 tokens, because presets cannot set output limits. In Roleplay, a connection's preset override beats the chat's selected preset.
 2. The model's **Default chat parameters**.
 3. This chat's **Advanced parameters**.
-4. Mode rules. An active scene chat sets output to 8192, reasoning to **Maximum** and verbosity to **High**. Game uses saved account and chat parameters without forcing sampling, reasoning or a minimum output size.
-5. Output limits. Game applies the model's known output limit, and the account's **Max output tokens (ceiling)** caps requests in every mode. Available context can reduce the budget further.
+4. Mode rules. An active scene chat sets output to 8192, reasoning to **Maximum** and verbosity to **High**. Game uses saved connection and chat parameters without forcing sampling, reasoning or a minimum output size.
+5. Output limits. Game applies the model's known output limit, and the connection's **Max output tokens (ceiling)** caps requests in every mode. Available context can reduce the budget further.
 
 The **In use** line beside a parameter shows the value that wins and which layer it came from, for example **In use: 16384 · this chat**, or **In use: 4096 · output token cap** when a model cap applies. A disabled Send switch shows **not sent**. Services can still require parameters or adjust unsupported values. Custom Parameters and context fitting may change the final request. Resetting chat parameters removes only this chat's override (item 3). The value then comes from the model's **Default chat parameters** if set, otherwise from the preset. Mode rules and output limits (items 4 and 5) still apply afterwards.
 
 ## Parameters for agents
 
-Agent calls use the **Default chat parameters** saved on the model they run on: the agent's own account, or the chat's account when the agent has none. The Send switches and model limits apply as for a chat reply. The rules below explain when agents use a chat's **Advanced parameters**.
+Agent calls use the **Default chat parameters** saved on the model they run on: the agent's own connection, or the chat's connection when the agent has none. The Send switches and model limits apply as for a chat reply. The rules below explain when agents use a chat's **Advanced parameters**.
 
 In Roleplay, a chat's **Reasoning Effort** and its Send switch also apply to Illustrator's **Prompt model**. Automatic illustrations, narrator commands and manual illustrations use that chat setting when you set it. The fallback model uses its own saved effort when it has one.
 
 - **Sent to agents:** Temperature, Top P, Top K, Frequency, Presence, Reasoning Effort, Verbosity, Service Tier, Custom Parameters, custom headers, and the extra parameters you add under **Settings**, then **Advanced**, then **Custom request parameters** (such as Top A or a seed). A parameter whose Send switch is off is not sent.
 - **Not sent to agents:** Max Output Tokens, stop sequences, prefills, Thinking Tags and other prompt-format settings. Each agent keeps its own **Max Output Tokens**.
-- **Temperature:** an agent uses the account's temperature, or 0.7 when none is saved. Beholder always uses 0, and the Illustrator's prompt writer uses its own value. During a chat reply, agents on the chat's account take the temperature and Send switches the chat resolved. Retries use the account's saved values.
-- **Reasoning Effort:** a level you pick, or **Off**, applies to every agent on that account whose model takes it, once its Send switch is on. **Use custom defaults for this model** starts that switch as it is sent now. A high level makes agents slower and costlier, so pick a lower level, or leave the switch off, to make them think less. With no level saved, agents that answer in JSON ask for thinking off, and other agents leave the model's default. Gemini 4 Argon and Carbon can't turn thinking off, so on Google AI Studio and Vertex their agents send **Medium** instead, and Gemini 4 Hydrogen's and Neon's send **High**.
-- **Room to think:** when the account saves a Reasoning Effort, or the model is Gemini 4 Argon, Carbon, Hydrogen or Neon, Marinara adds room for thinking on top of the agent's **Max Output Tokens**, within the account's output cap, the model's limit and the free context. A custom endpoint gets it even when it does not send the level.
+- **Temperature:** an agent uses the connection's temperature, or 0.7 when none is saved. Beholder always uses 0, and the Illustrator's prompt writer uses its own value. During a chat reply, agents on the chat's connection take the temperature and Send switches the chat resolved. Retries use the connection's saved values.
+- **Reasoning Effort:** a level you pick, or **Off**, applies to every agent on that connection whose model takes it, once its Send switch is on. **Use custom defaults for this model** starts that switch as it is sent now. A high level makes agents slower and costlier, so pick a lower level, or leave the switch off, to make them think less. With no level saved, agents that answer in JSON ask for thinking off, and other agents leave the model's default. Gemini 4 Argon and Carbon can't turn thinking off, so on Google AI Studio and Vertex their agents send **Medium** instead, and Gemini 4 Hydrogen's and Neon's send **High**.
+- **Room to think:** when the connection saves a Reasoning Effort, or the model is Gemini 4 Argon, Carbon, Hydrogen or Neon, Marinara adds room for thinking on top of the agent's **Max Output Tokens**, within the connection's output cap, the model's limit and the free context. A custom endpoint gets it even when it does not send the level.
 
-Installed agent packages follow the same account values. A value the account saves and sends replaces what the package asks for, and anything unset keeps the package's own setting. **Reasoning Effort** or **Max Output Tokens** switched off on the account is not sent, even if the package asks. Temperature and Verbosity start switched off, so the package's own value stays.
+Installed agent packages follow the same connection values. A value the connection saves and sends replaces what the package asks for, and anything unset keeps the package's own setting. **Reasoning Effort** or **Max Output Tokens** switched off on the connection is not sent, even if the package asks. Temperature and Verbosity start switched off, so the package's own value stays.
 
 ## Some models ignore some parameters
 
@@ -220,7 +220,7 @@ Click **Show unsupported parameters** to see the hidden controls anyway. Each sa
 
 The list depends on the model that will answer the chat:
 
-- A chat with its own model uses that model, including a model picked from the account's model list for this chat only.
+- A chat with its own model uses that model, including a model picked from the connection's model list for this chat only.
 - A chat with no model of its own answers with your Main model, so it shows Main's settings, and Advanced parameters says so ("This chat has no model of its own, so it uses your Main model…").
 - A chat set to **Shuffle** shows every setting, because each reply can come from a different model. Each model ignores the settings it doesn't use.
   With an auto-routing model that changes which model answers each time, parameters can behave differently from turn to turn. Pin one model to keep behavior steady.

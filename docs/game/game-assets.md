@@ -150,28 +150,28 @@ The setting starts off. When you turn it on, Marinara vectorizes every music, am
 
 Marinara compares a request with each asset's category, folder names, file name, folder notes and, for a generated sound, its description. A file must be close enough in meaning to be picked. If none is, the match by words decides, as it does with the setting off.
 
-If it did not work: test your embedding model with **Test embedding** in its account. **Marinara's own search** does not run on Lite builds or on Android, so there pick an embedding model, or matching uses words only.
+If it did not work: test your embedding model with **Test embedding** in its connection. **Marinara's own search** does not run on Lite builds or on Android, so there pick an embedding model, or matching uses words only.
 
 ## Generated sound effects and music
 
-Game Mode can generate sound effects and music through a **Music & Sound Effects** account. Choose ElevenLabs, SunoAPI or a custom compatible server. Each new sound or track uses that service account. Bundled audio stays available without generation.
+Game Mode can generate sound effects and music through a **Music & Sound Effects** connection. Choose ElevenLabs, SunoAPI or a custom compatible server. Each new sound or track uses that service account. Bundled audio stays available without generation.
 
-**Before you start:** you need a **Music & Sound Effects** account. In **Library → Connections → New connection**, click **Music**, then your service. See [Adding a Music & Sound Effects account](../connections/connecting-to-a-provider.md#adding-a-music--sound-effects-account). With no such account, the **Game Audio** card in the setup wizard has an **New connection** button that opens the same window.
+**Before you start:** you need a **Music & Sound Effects** connection. In **Library → Connections → New connection**, click **Music**, then your service. See [Adding a Music & Sound Effects connection](../connections/connecting-to-a-provider.md#adding-a-music--sound-effects-connection). With no such connection, the **Game Audio** card in the setup wizard has an **New connection** button that opens the same window.
 
-To change the account later:
+To change the connection later:
 
-1. In **Connections**, open the account's model with **Edit model**.
+1. In **Connections**, open the connection's model with **Edit model**.
 2. Choose the service, enter its key and select the music and sound-effect models. SunoAPI music also needs a public HTTPS callback URL. A custom server needs its endpoint paths.
 3. Turn on **Sound-effect generation**, **Music generation**, or both.
-4. Save the account. See [provider setup and limits](../connections/providers-reference.md#music--sound-effects).
+4. Save the connection. See [provider setup and limits](../connections/providers-reference.md#music--sound-effects).
 
 Then turn it on when you create a game:
 
 1. On the **New Game** setup page, click **More options** and find **Game Audio** under **Features**.
-2. Under the account choice, pick your account or keep **Use the default Music & Sound Effects account**.
+2. Under the connection choice, pick your connection or keep **Use the default Music & Sound Effects connection**.
 3. Leave **Sound effects** and **Music** on, or switch off the one you do not want.
 
-Each toggle needs the matching capability turned on in the selected account. A speech-only Audio account is not used for generation.
+Each toggle needs the matching capability turned on in the selected connection. A speech-only Audio connection is not used for generation.
 
 During play:
 

@@ -6,12 +6,12 @@ Selfies come from the optional **Illustrator** package and use image generation.
 
 ## Turn selfies on
 
-Before you start: install **Illustrator** from **Library → Agents**, and add an image account, which is an account for a service that makes pictures (see [Image Generation Providers and Setup](../media/image-providers.md)).
+Before you start: install **Illustrator** from **Library → Agents**, and add an image connection, which is a saved key or address for a service that makes pictures (see [Image Generation Providers and Setup](../media/image-providers.md)).
 
 1. Open a Conversation chat, then open **Chat settings**.
 2. Find the **Agents** section and open **Illustrator settings**.
 3. Turn on **Generated selfies**. The selfie settings appear below it.
-4. In **Selfie model**, pick your image account.
+4. In **Selfie model**, pick your image connection.
 
 Turning on **Generated selfies** also turns on the master **Commands** switch for the chat.
 
@@ -23,7 +23,7 @@ If it did not work: **Illustrator settings** shows only when Illustrator is inst
 
 All of these live in **Illustrator settings** and apply to the current chat only.
 
-- **Selfie model**: the image account that draws the picture. The default is **None (selfies disabled)**.
+- **Selfie model**: the image connection that draws the picture. The default is **None (selfies disabled)**.
 - **Prompt model**: the text model that writes the picture description. The default is **Agent default**.
 - **Image style**: a saved set of art-style words, such as "anime". The default is the default style from Style Profiles in Advanced settings. See [Image style Profiles](../media/style-profiles.md).
 - **Images per generation**: how many variants to make for each illustration or selfie.
@@ -72,7 +72,7 @@ If it did not work: if the picture is made but cannot be posted, it stays in the
 
 A character decides on its own when to send a selfie. You do not type anything. Marinara generates the picture and posts it, and later replies see a short note of what it showed.
 
-If it did not work: when you see the literal text `[selfie...]` in a message, check that the chat is in Conversation Mode, **Commands** and **Selfies** are on, **Generated selfies** is on and **Selfie model** is set. If generation starts but fails, read the error about the image account.
+If it did not work: when you see the literal text `[selfie...]` in a message, check that the chat is in Conversation Mode, **Commands** and **Selfies** are on, **Generated selfies** is on and **Selfie model** is set. If generation starts but fails, read the error about the image connection.
 
 ## Make a selfie again
 
@@ -81,7 +81,7 @@ If it did not work: when you see the literal text `[selfie...]` in a message, ch
 3. Edit the prompts if you want, including **Character prompts**. Pick an **Image model**, or keep **Chat's image provider**.
 4. Click **Generate image**.
 
-The new picture replaces the old one in the message. The old one stays in the Gallery. If you leave the prompt unchanged, the new picture keeps the sentence about what it shows. After you edit the prompt or the **Character prompts**, or use **Inpaint image**, it has none. Each try is one image request. Pictures made before this option existed use the chat's selfie account, and their negative and character prompts were not saved.
+The new picture replaces the old one in the message. The old one stays in the Gallery. If you leave the prompt unchanged, the new picture keeps the sentence about what it shows. After you edit the prompt or the **Character prompts**, or use **Inpaint image**, it has none. Each try is one image request. Pictures made before this option existed use the chat's selfie connection, and their negative and character prompts were not saved.
 
 ## Video messages
 
@@ -97,7 +97,7 @@ Open **Chat settings → Agents → Illustrator settings**, **Video messages**.
 
 - **Generated videos**: lets characters send video messages on their own. Off by default in new chats, because each clip is a video request. It also shows as **Videos** in the **Commands** list.
 - **Video Run Interval**: shown once **Generated videos** is on. How many messages must pass between clips. **0** stops them.
-- **Video model**: the video account. **Default video provider** uses your default.
+- **Video model**: the video connection. **Default video provider** uses your default.
 - **First frame**: the picture the clip starts from (below).
 
 `/video` and the Gallery **Video** button work either way and ignore the interval. Swiping a reply that sent a clip lets the new swipe send its own. In a group chat each character can send one clip per reply, up to **Videos per reply** (3 by default) under **Settings → Media → Video generation**.

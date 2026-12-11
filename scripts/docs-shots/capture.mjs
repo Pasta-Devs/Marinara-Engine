@@ -213,7 +213,7 @@ const SHOTS = [
   {
     name: "add-account",
     guide: "connections/connecting-to-a-provider.md",
-    heading: "Adding an account",
+    heading: "Adding a connection",
     alt: "Add connection opened on the Connections page, with the kinds of service to pick from.",
     steps: [...library("Connections"), { click: 'button:has-text("Add connection")' }, { wait: 1000 }],
   },

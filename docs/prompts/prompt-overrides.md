@@ -6,7 +6,7 @@ They do not change the prompt sent to your chat model. For that, use a preset. S
 
 A sprite is a piece of character art, such as an expression or a pose. A storyboard is a set of illustrated frames from a Game Mode turn or a finished Roleplay episode.
 
-Before you start: Prompt Overrides only matter for features that generate images or video, and those need an image or video generation account first. Without one, the template is never used. See [Image Generation Providers and Setup](../media/image-providers.md) and [Scene Video Generation](../media/scene-video.md).
+Before you start: Prompt Overrides only matter for features that generate images or video, and those need an image or video generation connection first. Without one, the template is never used. See [Image Generation Providers and Setup](../media/image-providers.md) and [Scene Video Generation](../media/scene-video.md).
 
 ## Find the editors
 

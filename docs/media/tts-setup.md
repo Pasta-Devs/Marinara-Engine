@@ -14,8 +14,8 @@ Text to speech (TTS) reads chat messages and game narration out loud. This guide
 Picking a model for the **Voice** job turns text to speech on. It does not make anything speak by itself. It shows the **Speak** button on each message and the **Auto-play** options. You still choose what is read and when.
 
 1. Open **Library → Connections** and click **Jobs ›** under **Main model**. On the **Jobs** page, click **Voice**. The **Model for Voice** window opens.
-2. Pick a voice model from one of your accounts, or a voice engine on this device such as **Local PocketTTS**. The **Voice** job shows your pick.
-3. No voice account yet? Click **New connection** at the bottom of the window, or **New connection** on the Connections page and open the **Voice** tab.
+2. Pick a voice model from one of your connections, or a voice engine on this device such as **Local PocketTTS**. The **Voice** job shows your pick.
+3. No voice connection yet? Click **New connection** at the bottom of the window, or **New connection** on the Connections page and open the **Voice** tab.
 4. To turn text to speech off, click **Voice** again and choose **Turn voice off**. While it is off, nothing is read aloud.
 
 A voice service is the service that makes the audio. Marinara supports these:
@@ -29,22 +29,22 @@ Marinara keeps a separate saved profile for each voice service: its key, address
 
 Requests go through Marinara's own server. Your API key is stored encrypted on the server. After you save it, the field shows masked dots and the real key never returns to your browser.
 
-### Use a Voice model from an account
+### Use a Voice model from a connection
 
-If you already added an **Audio** account (see [Supported AI Providers](../connections/providers-reference.md#audio)), you do not need to enter its details again. Its voice models appear in the **Voice** picker.
+If you already added an **Audio** connection (see [Supported AI Providers](../connections/providers-reference.md#audio)), you do not need to enter its details again. Its voice models appear in the **Voice** picker.
 
 1. Click **Voice** on the **Jobs** page and pick the model.
 2. Click **Voice settings** at the bottom of the window. Choose your voices and the other settings.
 
-Marinara then uses that account's address, key, model and **Request timeout (seconds)**, so the voice settings do not show those fields. The key stays in the account and is never copied into the voice settings or sent to your browser. Changes to the account, such as a new key, apply at once.
+Marinara then uses that connection's address, key, model and **Request timeout (seconds)**, so the voice settings do not show those fields. The key stays in the connection and is never copied into the voice settings or sent to your browser. Changes to the connection, such as a new key, apply at once.
 
-Voices, speed and other speech settings are saved per account. Two accounts of the same type never share them. Your settings for the four regular voice services stay as they were.
+Voices, speed and other speech settings are saved per connection. Two connections of the same type never share them. Your settings for the four regular voice services stay as they were.
 
-If the chosen account is deleted or unusable, the row shows **The voice account is missing** and nothing is spoken until you pick another voice model. Marinara never switches on its own.
+If the chosen connection is deleted or unusable, the row shows **The voice connection is missing** and nothing is spoken until you pick another voice model. Marinara never switches on its own.
 
 ## Set the address, key and model
 
-The **New connection** window asks for the key or address only. To change them later, click **⋯** on the account in **Connections**, then **Edit account**. Skip this when you chose an Audio account. The account supplies these.
+The **New connection** window asks for the key or address only. To change them later, click **⋯** on the connection in **Connections**, then **Edit connection**. Skip this when you chose an Audio connection. The connection supplies these.
 
 1. Check **Address**. Each service fills in a default (table below). Change it only for a proxy or a server you run. For **OpenAI-compatible**, the address can be the server's `/v1` address or its full speech URL ending in `/audio/speech`.
 2. Paste your key into **API key**. To keep an existing key, leave the masked dots. To remove it, clear the field.
@@ -81,7 +81,7 @@ If it did not work: an error that says "TTS provider unreachable" means Marinara
 
 Marinara waits up to 60 seconds for each spoken line. A voice server on your own computer, especially a laptop, can need longer for a long line. Raise **Request timeout (seconds)** under **More** in **Voice settings** (open **Voice** on the **Jobs** page, then **Voice settings**). The range is 10 to 3,600 seconds.
 
-An Audio account has its own **Request timeout (seconds)**, below **Default voice** in its model's **Edit model** window and in **Voice settings**. Chats that speak through an Audio account, including one picked for the **Voice** job, use that limit. The limit in **Voice settings** covers speech from those settings, including **Preview**. If a line takes too long, the error says how many seconds Marinara waited and which setting to raise.
+An Audio connection has its own **Request timeout (seconds)**, below **Default voice** in its model's **Edit model** window and in **Voice settings**. Chats that speak through an Audio connection, including one picked for the **Voice** job, use that limit. The limit in **Voice settings** covers speech from those settings, including **Preview**. If a line takes too long, the error says how many seconds Marinara waited and which setting to raise.
 
 ## Choose voices
 
@@ -93,7 +93,7 @@ Pick the voice in **Shared voice**. To load your service's real voice list, clic
 
 The official PocketTTS server has no voice-list endpoint, so Marinara shows its built-in voices and keeps a text field beside the list for another built-in name or supported voice URL. Compatible wrapper servers can return their own list and accept custom IDs or paths.
 
-For **ElevenLabs** you must pick a voice. Marinara loads the whole account library: personal, workspace, saved and default voices. The picker has a search box and a count of loaded voices. It starts on "Select an ElevenLabs voice", and playback is blocked until you choose a real one.
+For **ElevenLabs** you must pick a voice. Marinara loads the whole connection library: personal, workspace, saved and default voices. The picker has a search box and a count of loaded voices. It starts on "Select an ElevenLabs voice", and playback is blocked until you choose a real one.
 
 ### Selected per character or persona
 
@@ -115,9 +115,9 @@ Narration is text no single character speaks, such as scene description or a gam
 
 It is used when a line's speaker is Narrator, GM, Game Master or System, in Roleplay and Conversation messages, for the narration that **Roleplay speaker extractor** separates from dialogue, and for Game Mode narration with no named speaker. With ElevenLabs, pick a narrator voice here. If you leave it empty, narration falls back only when a global voice is set.
 
-**Narrator source** lists the voice models of your Audio accounts and the voice services that the **Voice** picker marks **This device**, such as **Local PocketTTS** and, once a built-in voice model is downloaded, **Built-in model (TTS)**. Narration then speaks through that source and the voice you pick below it, while characters and personas keep the main voice model. For example, the built-in model can read narration for free while ElevenLabs reads the dialogue. If you leave the voice empty, narration uses that source's default voice. ElevenLabs has none of its own, so for ElevenLabs pick a voice here or set **Default voice** on its model. Without one, narration goes back to the character voices' model.
+**Narrator source** lists the voice models of your Audio connections and the voice services that the **Voice** picker marks **This device**, such as **Local PocketTTS** and, once a built-in voice model is downloaded, **Built-in model (TTS)**. Narration then speaks through that source and the voice you pick below it, while characters and personas keep the main voice model. For example, the built-in model can read narration for free while ElevenLabs reads the dialogue. If you leave the voice empty, narration uses that source's default voice. ElevenLabs has none of its own, so for ElevenLabs pick a voice here or set **Default voice** on its model. Without one, narration goes back to the character voices' model.
 
-If that account is deleted or that source is no longer offered, for example after the built-in model is removed, narration goes back to the character voices' model and narrator voice. **Voice settings** says so under **Narrator source** until you choose another source.
+If that connection is deleted or that source is no longer offered, for example after the built-in model is removed, narration goes back to the character voices' model and narrator voice. **Voice settings** says so under **Narrator source** until you choose another source.
 
 ### Random NPC voices (Game Mode only)
 
@@ -207,7 +207,7 @@ If the voice mispronounces a character or persona name, add a **Phonetic name** 
 ## Troubleshooting
 
 - **Nothing speaks**: check that the **Voice** job on the **Jobs** page is not **Off**. Then check the right **Auto-play** toggle, or use **Speak** on a message.
-- **The Voice row shows The voice account is missing**: the account behind the voice model was deleted or cannot be used. Pick another voice model. See [Use a Voice model from an account](#use-a-voice-model-from-an-account).
+- **The Voice row shows The voice connection is missing**: the connection behind the voice model was deleted or cannot be used. Pick another voice model. See [Use a Voice model from a connection](#use-a-voice-model-from-a-connection).
 - **No voices in the list**: check that the **Voice** row has a model and a valid key, then click **Refresh voices from provider**. The official PocketTTS server uses Marinara's built-in list. For a compatible PocketTTS wrapper, check that `<Base URL>/v1/voices` responds.
 - **ElevenLabs will not speak**: pick a real voice, not the "Select an ElevenLabs voice" placeholder. Check that the voice model is a speech model, not a voice-design model whose ID contains `ttv`.
 - **A line stops with "No audio after 60 s"**: the voice server needs more time. Raise **Request timeout (seconds)** where the message says. See [Request timeout](#request-timeout).
@@ -220,29 +220,29 @@ These sections are for advanced setups.
 
 ### Game music and sound effects on a compatible audio server
 
-1. In **Library → Connections → New connection**, click **Music**, then **Own music server**. Type the **Server address** and key, then click **Connect**. The account's model editor opens. To change an existing **Music & Sound Effects** account instead, open it with **Edit model** and choose **Custom compatible server**.
+1. In **Library → Connections → New connection**, click **Music**, then **Own music server**. Type the **Server address** and key, then click **Connect**. The connection's model editor opens. To change an existing **Music & Sound Effects** connection instead, open it with **Edit model** and choose **Custom compatible server**.
 2. Check the address and key, and enter the model for your music or sound-effect server.
 3. Set **Generation API format** and enter the endpoint paths your server provides. A blank path leaves that capability unavailable.
 4. Turn on **Music generation**, **Sound-effect generation**, or both.
-5. Select this account in Game setup or the game's audio settings. Keep your speech account selected separately in the voice settings of the **Voice** job.
+5. Select this connection in Game setup or the game's audio settings. Keep your speech connection selected separately in the voice settings of the **Voice** job.
 
-Endpoint paths are added to the account's Base URL. For `http://localhost:8002/v1`, use `chat/completions` to reach `/v1/chat/completions`. Local HTTP endpoints need `TTS_LOCAL_URLS_ENABLED=true` in `.env`.
+Endpoint paths are added to the connection's Base URL. For `http://localhost:8002/v1`, use `chat/completions` to reach `/v1/chat/completions`. Local HTTP endpoints need `TTS_LOCAL_URLS_ENABLED=true` in `.env`.
 
 Two API formats are supported:
 
 - **Prompt JSON → MP3 audio** posts `{ "model": "your-model", "prompt": "the requested sound", "duration": 5, "response_format": "mp3" }` and expects MP3 bytes. Game music uses the context track's duration (120 seconds by default). Sound effects ask for 5 seconds.
 - **Chat Completions → inline audio (ACE-Step compatible)** posts `model`, one user `messages` entry, `stream: false`, and `audio_config` with `duration`, `instrumental: true` and `format: "mp3"`. It accepts inline MP3 from `choices[0].message.audio`, either an ACE-Step audio URL array holding a base64 data URL or an object with base64 `data`. See the [ACE-Step compatible API contract](https://github.com/ace-step/ACE-Step-1.5/blob/main/docs/en/Openrouter_API_DOC.md). Remote result URLs and asynchronous job APIs are not supported.
 
-Turn on only what your server implements. An OpenAI-compatible speech endpoint alone does not mean it supports music or sound effects. A service such as Infermatic must expose one of these formats or supply an adapter. Its live music endpoint has not been verified here. For native ElevenLabs or SunoAPI generation, use that source under **Music & Sound Effects**. See [the account reference](../connections/providers-reference.md#music--sound-effects).
+Turn on only what your server implements. An OpenAI-compatible speech endpoint alone does not mean it supports music or sound effects. A service such as Infermatic must expose one of these formats or supply an adapter. Its live music endpoint has not been verified here. For native ElevenLabs or SunoAPI generation, use that source under **Music & Sound Effects**. See [the connection reference](../connections/providers-reference.md#music--sound-effects).
 
 Generated context music is composed once per area or encounter tier and reused. Repeated sound effects use the audio cache. A generation error leaves the cache available for retry.
 
 ### Gacha Forge dialogue and audio
 
-Gacha Forge 1.11.0 or later uses the **Voice** job's selected account and its per-character voice assignments. - Turn on **Read character dialogue** to read dialogue from imported characters that have an assigned voice. It is in a new world's **Lore** setup step, or in Gacha Forge's own world settings for an existing world. Narration, thoughts, generated units without an Engine character ID and characters without a voice stay silent. A name alone never borrows another character's voice.
+Gacha Forge 1.11.0 or later uses the **Voice** job's selected connection and its per-character voice assignments. - Turn on **Read character dialogue** to read dialogue from imported characters that have an assigned voice. It is in a new world's **Lore** setup step, or in Gacha Forge's own world settings for an existing world. Narration, thoughts, generated units without an Engine character ID and characters without a voice stay silent. A name alone never borrows another character's voice.
 
-- A selected Audio account can be used when the **Voice** job is not **Off**.
-- Stock Game music and sound effects need no generation account. To compose new tracks, turn on **Generate music and sound effects** in Gacha Forge and choose a Music & Sound Effects account under **Audio connection**. It appears when generation is on. Home, combat, boss, story-scene and character-story tracks are generated when first needed, then reused. These requests use your service account.
+- A selected Audio connection can be used when the **Voice** job is not **Off**.
+- Stock Game music and sound effects need no generation connection. To compose new tracks, turn on **Generate music and sound effects** in Gacha Forge and choose a Music & Sound Effects connection under **Audio connection**. It appears when generation is on. Home, combat, boss, story-scene and character-story tracks are generated when first needed, then reused. These requests use your service account.
 - The top-right mute button silences music, dialogue and sound effects together. Gacha Forge's visual settings have separate volume controls for the three, including zero, plus the autoplay pause (default **3 seconds**, after the text reveal and any spoken dialogue). Choices still wait for the player. Spoken dialogue is canceled when you leave a scene. Leaving the world stops its audio.
 
 Update the installed Gacha Forge package as well as the Engine to get these controls.

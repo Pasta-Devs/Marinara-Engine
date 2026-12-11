@@ -795,7 +795,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     labelKey: "settings.controls.queueMedia.label",
     label: "Queue media generation requests",
     description:
-      "Sends image and video generation jobs to each provider account one at a time, from every feature. Keep this on for providers that reject simultaneous requests.",
+      "Sends image and video generation jobs to each provider connection one at a time, from every feature. Keep this on for providers that reject simultaneous requests.",
     descriptionKey: "settings.controls.queueMedia.help",
     aliases: ["media", "image", "video", "queue", "generation"],
     kind: "Toggle",

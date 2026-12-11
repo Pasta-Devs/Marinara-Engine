@@ -2,7 +2,7 @@
 
 **Sidecar** is the built-in model: a small AI model that Marinara downloads and runs on the computer Marinara runs on. It needs no API key and no online account, and nothing leaves that computer. When you open Marinara from a phone, Sidecar still runs on the computer, not on the phone.
 
-It is small, so it suits background helper work: tracker agents (helpers that keep track of story details), Game Mode scene effects, lorebook embeddings, and decision checks. It is too weak for good roleplay or Professor Mari edits. For those, use a stronger account. See [Connecting to an AI Provider](connecting-to-a-provider.md).
+It is small, so it suits background helper work: tracker agents (helpers that keep track of story details), Game Mode scene effects, lorebook embeddings, and decision checks. It is too weak for good roleplay or Professor Mari edits. For those, use a stronger connection. See [Connecting to an AI Provider](connecting-to-a-provider.md).
 
 If **Sidecar** is missing from **On this device**, you have a "Lite" install, a slimmed-down build without the local runtime.
 

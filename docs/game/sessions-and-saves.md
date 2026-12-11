@@ -102,7 +102,7 @@ Game Mode keeps a snapshot of the setup used to create each new campaign. Play f
 
 > **Warning:** The text includes your long player preferences and custom GM instructions. A downloaded file also holds the game's rating guidelines and content boundaries. Read it before you post it. Credentials, server URLs, API keys and local database IDs are never included.
 
-Character cards, personas, lorebooks, models and accounts are named but not bundled, so another player needs their own equivalents. Campaigns created before snapshots existed cannot recover settings that were never stored, so **Initial Game Setup** shows only when a trustworthy snapshot exists.
+Character cards, personas, lorebooks, models and connections are named but not bundled, so another player needs their own equivalents. Campaigns created before snapshots existed cannot recover settings that were never stored, so **Initial Game Setup** shows only when a trustworthy snapshot exists.
 
 ## See the GM's hidden notes
 

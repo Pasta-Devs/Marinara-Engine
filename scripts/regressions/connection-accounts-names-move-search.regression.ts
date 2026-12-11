@@ -77,14 +77,15 @@ try {
     baseUrl: "https://b.example/v1",
     apiKey: "fixture-custom-bbbb",
   });
-  assert.equal(hostA.name, "Custom · a.example");
-  assert.equal(hostB.name, "Custom · b.example", "two hosts are already apart");
+  // An OpenAI-compatible address is named after its host, not "Custom" (owner's call, QC panel 7 board).
+  assert.equal(hostA.name, "a.example");
+  assert.equal(hostB.name, "b.example", "two hosts are already apart");
   const hostA2 = await addAccount({
     provider: "custom",
     baseUrl: "https://a.example/v1",
     apiKey: "fixture-custom-cccc",
   });
-  assert.equal(hostA2.name, "Custom · a.example · …cccc");
+  assert.equal(hostA2.name, "a.example · …cccc");
 
   // ── Distinct automatic names at migration (startup linking): only the accounts it creates are named ──
   // Raw rows, as an older build left them: no account yet.
