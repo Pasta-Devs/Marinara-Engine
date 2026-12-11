@@ -121,10 +121,14 @@ await runNamedCases([
     run: () => {
       requestProfessorMariOpen();
       const bare = consumeProfessorMariOpenRequest("omnibar");
-      assert.equal(bare?.destination, "omnibar");
-      assert.equal("draft" in (bare ?? {}), false, "Ctrl+J, the top-bar button and the pull bring no text");
+      assert.ok(bare, "the request is kept");
+      assert.equal(bare.destination, "omnibar");
+      assert.equal("draft" in bare, false, "Ctrl+J, the top-bar button and the pull bring no text");
       requestProfessorMariOpen({ draft: "", resume: true });
-      assert.equal("draft" in (consumeProfessorMariOpenRequest("omnibar") ?? {}), false, "an empty draft is no text");
+      const empty = consumeProfessorMariOpenRequest("omnibar");
+      assert.ok(empty, "the request is kept");
+      assert.equal(empty.resume, true, "the rest of the request goes along");
+      assert.equal("draft" in empty, false, "an empty draft is no text");
       requestProfessorMariOpen("Explain this character");
       assert.equal(consumeProfessorMariOpenRequest("omnibar")?.draft, "Explain this character", "a door's text stays");
     },
