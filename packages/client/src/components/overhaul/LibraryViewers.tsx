@@ -16,6 +16,7 @@ import {
   Download,
   Folder,
   FolderPlus,
+  Pencil,
   Plus,
   Search,
   Trash2,
@@ -24,6 +25,7 @@ import {
 import { toast } from "sonner";
 import { getFolderImportEntries } from "@marinara-engine/shared";
 import { useTranslation } from "react-i18next";
+import { useParkedDraftsStore } from "../../hooks/use-editor-leave-save";
 import { PROVIDERS, type APIConnection, type APIProvider } from "@marinara-engine/shared";
 import { useUIStore } from "../../stores/ui.store";
 import { useOverhaulStore } from "../../stores/overhaul.store";
@@ -177,7 +179,10 @@ export function OvViewer({
   kit,
   findExtra,
   headExtra,
+  parkedField,
 }: {
+  /** The detail field of this page's items: a row whose unsaved edits wait in the section tab shows the pencil. */
+  parkedField?: string;
   kit?: OvViewerKit;
   /** Under the page head, full width: the import strip (LibraryImportStrip). */
   headExtra?: ReactNode;
@@ -215,6 +220,8 @@ export function OvViewer({
   children: ReactNode;
 }) {
   const localize = useLocalizedUiText();
+  const { t } = useTranslation();
+  const parkedKeys = useParkedDraftsStore((s) => s.keys);
   const [closed, setClosed] = useState<Record<string, boolean>>({});
   const [headSlot, setHeadSlot] = useState<HTMLDivElement | null>(null);
   const listWidth = useViewerListWidth();
@@ -401,6 +408,16 @@ export function OvViewer({
                               <span className="ov-vw__name">{row.name}</span>
                               {row.sub ? <small className={cn(row.monoSub && "is-mono")}>{row.sub}</small> : null}
                             </span>
+                            {parkedField && parkedKeys.includes(`${parkedField}:${row.id}`) ? (
+                              <span
+                                className="ov-tab__draft"
+                                role="img"
+                                aria-label={t("editor.draft.tabUnsaved")}
+                                title={t("editor.draft.tabUnsaved")}
+                              >
+                                <Pencil size={11} aria-hidden="true" />
+                              </span>
+                            ) : null}
                           </button>
                           {row.trail ? <span className="ov-vw__trail">{row.trail}</span> : null}
                           {rowMenu && kit ? (
@@ -600,6 +617,7 @@ export function OvRegexViewer({ children }: { children: ReactNode }) {
     <OvViewer
       title={localize("Regex scripts")}
       meta={`${scripts.length} ${localize(scripts.length === 1 ? "script" : "scripts")} · ${enabledCount} ${localize("enabled")}`}
+      parkedField="regexDetailId"
       tools={[
         // New folder first, then Import, as on every other Library page.
         {
@@ -1003,6 +1021,7 @@ export function OvConnectionsViewer({ children }: { children: ReactNode }) {
     <OvViewer
       title={localize("Connections")}
       meta={`${accountCount} ${localize(accountCount === 1 ? "account" : "accounts")} · ${modelCount} ${localize(modelCount === 1 ? "model" : "models")}`}
+      parkedField="connectionDetailId"
       tools={[
         { label: localize("Import"), icon: Download, onClick: () => openModal("import-connection", { inline: true }) },
       ]}

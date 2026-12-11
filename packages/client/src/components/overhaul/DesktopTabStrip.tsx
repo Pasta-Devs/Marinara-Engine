@@ -10,7 +10,7 @@
 // right-click menu has Add to group too.
 // ──────────────────────────────────────────────
 import { isKeyboardContextMenu, useMenuKeyboard } from "../../hooks/use-menu-keyboard";
-import { editorLeaveKeyForTab } from "../../lib/editor-leave";
+import { parkedKeysForTab } from "../../lib/editor-leave";
 import { useParkedDraftsStore } from "../../hooks/use-editor-leave-save";
 import { toast } from "sonner";
 import { translate } from "../../localization/i18n";
@@ -287,8 +287,7 @@ export function DesktopTabStrip({
   }, []);
   // Bulk closes leave tabs whose unsaved edits wait as drafts; closing one of those asks on its own.
   const waitingDraft = (tab: OverhaulTab) => {
-    const editorKey = editorLeaveKeyForTab(tab);
-    return !!editorKey && useParkedDraftsStore.getState().keys.includes(editorKey);
+    return parkedKeysForTab(tab, useParkedDraftsStore.getState().keys).length > 0;
   };
   // Says why some tabs stayed open, so it never looks like the close half-worked (TLR5).
   const sayKept = (kept: number) => {

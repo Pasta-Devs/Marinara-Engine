@@ -14,7 +14,12 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import type { LorebookCategory, LorebookScope, SourceRectAvatarCrop } from "@marinara-engine/shared";
 import { api } from "../../lib/api-client";
-import { useCreateCharacter, useCreatePersona, useUploadAvatar, useUploadPersonaAvatar } from "../../hooks/use-characters";
+import {
+  useCreateCharacter,
+  useCreatePersona,
+  useUploadAvatar,
+  useUploadPersonaAvatar,
+} from "../../hooks/use-characters";
 import { lorebookKeys } from "../../hooks/use-lorebooks";
 import { presetKeys } from "../../hooks/use-presets";
 import { useFeatureEnabled, useFeatureSettings } from "../../hooks/use-feature-settings";
@@ -86,8 +91,7 @@ function NewItemDraftForm({ kind, props }: { kind: NewDraftKind; props: Record<s
   const nameId = useId();
   const startName = typeof props.defaultName === "string" ? props.defaultName : "";
   const startCategory = (typeof props.defaultCategory === "string" ? props.defaultCategory : "uncategorized") as
-    | LorebookCategory
-    | string;
+    LorebookCategory | string;
   const [name, setName] = useState(startName);
   const [description, setDescription] = useState("");
   const [firstMessage, setFirstMessage] = useState("");
@@ -322,7 +326,10 @@ function NewItemDraftForm({ kind, props }: { kind: NewDraftKind; props: Record<s
                     ))}
                   </select>
                 </OvRow>
-                <OvRow label={t("ui.lorebooks.lorebookeditor.vectors")} hint={t("ui.modals.createlorebookmodal.vectorsHelp")}>
+                <OvRow
+                  label={t("ui.lorebooks.lorebookeditor.vectors")}
+                  hint={t("ui.modals.createlorebookmodal.vectorsHelp")}
+                >
                   <OvToggle label="" on={vectors} onChange={setVectorsChoice} />
                 </OvRow>
                 {vectors && !hasEmbeddingModel ? <EmbeddingModelNote className="ov-newdraft__note" /> : null}

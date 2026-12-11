@@ -157,3 +157,47 @@ const TAB_EDITOR_FIELDS: Record<string, (typeof EDITOR_IDS)[number]> = {
   agent: "agentDetailId",
   regex: "regexDetailId",
 };
+
+/**
+ * Library sections whose editors open inside the section's own page and share its tab (Regex scripts, Connections,
+ * Agents). Their unsaved edits wait in that section tab, as an item editor's wait in its own tab (owner's call on
+ * QC panel 7 p2-06): the tab shows the dot, the item's edits come back when you open it again, and closing the tab
+ * asks. Custom tools and Chat setups keep no draft copy, so they still ask when you leave.
+ */
+const SECTION_EDITOR_FIELDS: Record<string, (typeof EDITOR_IDS)[number]> = {
+  regex: "regexDetailId",
+  connections: "connectionDetailId",
+  agents: "agentDetailId",
+};
+
+/** The section tab (`{ kind: "library", id }`) whose page holds editor `key`, or null for editors with their own tab. */
+export function sectionTabForEditorKey(key: string): { kind: "library"; id: string } | null {
+  const [field, id] = [key.slice(0, key.indexOf(":")), key.slice(key.indexOf(":") + 1)];
+  // A new item has no saved copy to put its edits back on, so it asks instead.
+  if (!id || id === "__new__") return null;
+  const section = Object.keys(SECTION_EDITOR_FIELDS).find((each) => SECTION_EDITOR_FIELDS[each] === field);
+  return section ? { kind: "library", id: section } : null;
+}
+
+/**
+ * The waiting drafts a tab holds, out of `parked` (the parked editor keys): its own editor's, or for a section tab
+ * every item of that section with edits waiting.
+ */
+export function parkedKeysForTab(tab: { kind: string; id: string }, parked: readonly string[]): string[] {
+  const own = editorLeaveKeyForTab(tab);
+  if (own) return parked.includes(own) ? [own] : [];
+  const field = tab.kind === "library" ? SECTION_EDITOR_FIELDS[tab.id] : undefined;
+  return field ? parked.filter((key) => key.startsWith(`${field}:`)) : [];
+}
+
+/** True for a tab that can hold unsaved edits: an item editor's tab or a section tab with editors inside. */
+export function tabHoldsEditors(tab: { kind: string; id: string }): boolean {
+  return !!editorLeaveKeyForTab(tab) || (tab.kind === "library" && !!SECTION_EDITOR_FIELDS[tab.id]);
+}
+
+/** The leave key of the item open in a section tab's page right now (`regexDetailId:<id>`), if any. */
+export function openSectionEditorKey(tab: { kind: string; id: string }, state: EditorIds): string | null {
+  const field = tab.kind === "library" ? SECTION_EDITOR_FIELDS[tab.id] : undefined;
+  const id = field ? state[field] : null;
+  return field && id ? `${field}:${id}` : null;
+}

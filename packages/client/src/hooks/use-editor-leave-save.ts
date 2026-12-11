@@ -4,7 +4,12 @@ import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { toast } from "sonner";
 import { create } from "zustand";
-import { editorLeaveKeyForTab, registerEditorLeaveHandler, type PageLeaveStates } from "../lib/editor-leave";
+import {
+  editorLeaveKeyForTab,
+  registerEditorLeaveHandler,
+  sectionTabForEditorKey,
+  type PageLeaveStates,
+} from "../lib/editor-leave";
 import { showChoiceDialog } from "../lib/app-dialogs";
 import { announce } from "../lib/live-announcer";
 import { isOverhaulLook, useOverhaulStore } from "../stores/overhaul.store";
@@ -342,7 +347,9 @@ export function registerEditorLeave(
       // New layout only, and only when this editor has a tab to come back to: the edits wait there.
       if (!isOverhaulLook() || saving || pending || !draftRef.current) return false;
       const tabs = useOverhaulStore.getState().tabs;
-      if (!tabs.some((tab) => editorLeaveKeyForTab(tab) === key)) return false;
+      // An editor inside a section's page (Regex scripts, Connections, Agents) parks in that section's tab.
+      const sectionTab = sectionTabForEditorKey(key);
+      if (!sectionTab && !tabs.some((tab) => editorLeaveKeyForTab(tab) === key)) return false;
       const focused = document.activeElement;
       if (focused instanceof HTMLInputElement || focused instanceof HTMLTextAreaElement) {
         flushSync(() => focused.blur());
@@ -350,6 +357,8 @@ export function registerEditorLeave(
       if (!latest.current.dirty) return false;
       keepDraft(key, draftRef.current);
       useParkedDraftsStore.getState().park(key);
+      // The section tab stays in the top bar while edits wait in it (a section tab is otherwise only a preview).
+      if (sectionTab) useOverhaulStore.getState().touchTab(sectionTab);
       // The editor is about to unmount; its edits wait in the tab.
       latest.current = { ...latest.current, dirty: false };
       return true;

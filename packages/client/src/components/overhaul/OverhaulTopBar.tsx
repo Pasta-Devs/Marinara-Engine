@@ -88,7 +88,13 @@ import { selectHomeBrowserPackages, useInstalledCapabilityPackages } from "../..
 import { resolveCapabilityPackageDisplay } from "../../lib/capability-package-localization";
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
 import { isAssetTab, LIBRARY_SECTIONS, openLibrarySection, pressLibraryButton } from "./library-navigation";
-import { editorLeaveKeyForTab, requestEditorClose } from "../../lib/editor-leave";
+import {
+  editorLeaveKeyForTab,
+  openSectionEditorKey,
+  parkedKeysForTab,
+  requestEditorClose,
+  tabHoldsEditors,
+} from "../../lib/editor-leave";
 import { showChoiceDialog } from "../../lib/app-dialogs";
 import { discardParkedDraft, useEditorDraftOfferStore, useParkedDraftsStore } from "../../hooks/use-editor-leave-save";
 import { translate } from "../../localization/i18n";
@@ -326,9 +332,18 @@ export function activateTab(tab: OverhaulTab) {
       overhaul.setLibraryPage(null);
       useChatStore.getState().setActiveChatId(tab.id);
       return;
-    case "library":
+    case "library": {
+      // A section tab with edits waiting (Regex scripts, Connections, Agents) opens the item they belong to, where
+      // they come back, still unsaved, like an item editor's tab.
+      const waiting = parkedKeysForTab(tab, useParkedDraftsStore.getState().keys)[0];
+      const field = waiting?.slice(0, waiting.indexOf(":"));
+      const itemId = waiting?.slice(waiting.indexOf(":") + 1);
       openLibrarySection(tab.id as LibrarySection);
+      if (itemId && field === "regexDetailId") ui.openRegexDetail(itemId);
+      else if (itemId && field === "connectionDetailId") ui.openConnectionDetail(itemId);
+      else if (itemId && field === "agentDetailId") ui.openAgentDetail(itemId);
       return;
+    }
     case "character":
       ui.openCharacterDetail(tab.id);
       return;
@@ -710,10 +725,9 @@ export function TabPresence({ tab, chats, dotOnly = false }: { tab: OverhaulTab;
 
 /** True for an editor tab with unsaved changes: open now, or waiting as a draft. */
 function useTabUnsaved(tab: OverhaulTab, current: boolean): boolean {
-  const editorKey = editorLeaveKeyForTab(tab);
-  const parked = useParkedDraftsStore((s) => (editorKey ? s.keys.includes(editorKey) : false));
+  const parked = useParkedDraftsStore((s) => parkedKeysForTab(tab, s.keys).length > 0);
   const openDirty = useUIStore((s) => current && s.editorDirty);
-  return Boolean(editorKey) && (parked || openDirty);
+  return tabHoldsEditors(tab) && (parked || openDirty);
 }
 
 /**
@@ -913,6 +927,38 @@ export function closeTabAndMove(
   if (editorKey && key === currentKey) {
     // Closing the open editor's tab is leaving for real: Save / Don't save / Keep editing first.
     if (!requestEditorClose(editorKey, close, true)) close();
+    return;
+  }
+  // A section tab (Regex scripts, Connections, Agents): the item open in it asks first, then any other item whose
+  // edits wait in the tab.
+  const sectionOpenKey = key === currentKey ? openSectionEditorKey(tab, useUIStore.getState()) : null;
+  const sectionWaiting = () =>
+    parkedKeysForTab(tab, useParkedDraftsStore.getState().keys).filter((each) => each !== sectionOpenKey);
+  if (!editorKey && tabHoldsEditors(tab)) {
+    const askWaiting = () => {
+      const waiting = sectionWaiting();
+      if (waiting.length === 0) return close();
+      void showChoiceDialog({
+        title: translate("editor.leave.title"),
+        message: translate("editor.draft.closeTabMessage"),
+        choices: [
+          { key: "open", label: translate("editor.draft.openToSave") },
+          { key: "discard", label: translate("editor.leave.discard"), tone: "destructive" },
+        ],
+        cancelLabel: translate("editor.draft.keepTab"),
+        layout: "row",
+      }).then((choice) => {
+        if (choice === "open") {
+          useOverhaulStore.getState().setAllTabsOpen(false);
+          activateTab(tab);
+        } else if (choice === "discard") {
+          for (const each of waiting) discardParkedDraft(each);
+          close();
+        }
+      });
+    };
+    if (sectionOpenKey && requestEditorClose(sectionOpenKey, askWaiting, true)) return;
+    askWaiting();
     return;
   }
   if (editorKey && useParkedDraftsStore.getState().keys.includes(editorKey)) {
