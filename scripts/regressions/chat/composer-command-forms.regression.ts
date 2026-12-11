@@ -220,17 +220,19 @@ async function runForm(
     assert.deepEqual(timers, [90 * 60_000, 5 * 60_000, 2 * 3_600_000]);
     assert.match(hours.feedback ?? "", /Reminder set for/u);
 
-    // Once it fires, the reminder clears its own "set" note: the composer drops it only while it still shows.
+    // Once it fires, the reminder clears its own "set" note: the composer drops it only while it still shows. Two
+    // identical reminders share one note, so it stays until the second fires.
     const dismissed: string[] = [];
-    const fired = await runForm(
-      "conversation",
-      "remind",
-      { hours: 0, minutes: 1, text: "text Raven" },
-      { ctx: { dismissFeedback: (text) => void dismissed.push(text) } },
-    );
+    const remindTwice = { ctx: { dismissFeedback: (text: string) => void dismissed.push(text) } };
+    const first = await runForm("conversation", "remind", { hours: 0, minutes: 1, text: "text Raven" }, remindTwice);
+    const second = await runForm("conversation", "remind", { hours: 0, minutes: 1, text: "text Raven" }, remindTwice);
+    assert.equal(first.feedback, second.feedback, "identical reminders set the same note");
+    const [fireFirst, fireSecond] = handlers.slice(-2);
     assert.deepEqual(dismissed, [], "the note stays until the reminder fires");
-    await handlers.at(-1)!();
-    assert.deepEqual(dismissed, [fired.feedback], "the fired reminder clears the note it set");
+    await fireFirst!();
+    assert.deepEqual(dismissed, [], "an identical reminder still waits, so its note stays");
+    await fireSecond!();
+    assert.deepEqual(dismissed, [second.feedback], "the last of them clears the note");
     assert.ok(
       requests.some((request) => request.url.endsWith("/chats/form-chat/messages")),
       "it still posts the reminder",
