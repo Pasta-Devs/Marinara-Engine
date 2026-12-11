@@ -126,6 +126,24 @@ for (const mode of MODES) {
         await expect(popover).toContainText("Set Popover fixture to online");
         await expect(popover).not.toContainText("ui.chat.slash");
       });
+
+      test("a command and a space keep the usage card; Enter closes it before it sends", async ({ page }) => {
+        await openChat(page, chatId);
+        const input = page.locator("textarea[data-chat-composer]").first();
+        const popover = page.locator('[data-chat-input-popup="commands"]');
+        await input.fill("/remind ");
+        await expect(popover).toContainText("/remind");
+        // Details after the command close it, as in roleplay.
+        await input.fill("/remind 5m");
+        await expect(popover).toBeHidden();
+        await input.fill("/remind ");
+        await expect(popover).toBeVisible();
+        await input.press("Enter");
+        await expect(popover).toBeHidden();
+        await expect(input).toHaveValue("/remind ");
+        await input.press("Enter");
+        await expect(page.getByText(/Usage: \/remind/u)).toBeVisible();
+      });
     }
   });
 }
