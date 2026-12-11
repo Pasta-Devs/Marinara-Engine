@@ -74,6 +74,9 @@ export function ConversationMessageBubble({ ctx }: { ctx: MessageRenderContext }
     bubbleCornerClass,
     shouldHideUserAvatar,
   } = ctx;
+  // A message that is only media (a selfie or video sent without text) shows the media without an empty bubble.
+  const mediaOnly =
+    !isStreaming && !renderedContent.trim() && !extra.diceRollResult && (extra.attachments?.length ?? 0) > 0;
 
   return (
     <>
@@ -270,7 +273,7 @@ export function ConversationMessageBubble({ ctx }: { ctx: MessageRenderContext }
                 ));
               })}
             </div>
-          ) : (
+          ) : mediaOnly ? null : (
             <div
               className={cn(
                 "mari-message-content mari-chat-style-text text-[0.9375rem] leading-relaxed break-words whitespace-pre-wrap",

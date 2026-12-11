@@ -52,6 +52,7 @@ import { ChatWindowWelcomeModal } from "../modals/ChatWindowWelcomeModal";
 import { useGameModeStore } from "../../stores/game-mode.store";
 import { useGenerate } from "../../hooks/use-generate";
 import { useGenerateGallerySelfie, type ChatImage } from "../../hooks/use-gallery";
+import { reviewedSelfieCaption, type ConversationSelfieRequest } from "../../lib/selfie-command-args";
 import {
   characterKeys,
   spriteKeys,
@@ -267,9 +268,15 @@ type ConversationVideoPromptPreview = Omit<RoleplaySceneVideoPromptPreview, "gal
 };
 
 type GenerateConversationSelfiePayload = {
-  characterId: string;
+  /** A chat character's selfie; `persona` asks for the user's own instead. */
+  characterId?: string;
+  persona?: boolean;
+  /** What the picture should show, for the prompt writer. */
+  context?: string;
   promptOverride?: string;
   negativePromptOverride?: string;
+  /** The writer's caption from the preview: a reviewed prompt skips the writer. */
+  captionOverride?: string;
   previewOnly?: boolean;
   queueImageGenerationRequests: boolean;
   debugMode: boolean;
@@ -2152,17 +2159,19 @@ const LocalChatArea = memo(function LocalChatArea({
   );
 
   const handleGenerateConversationSelfie = useCallback(
-    async (characterId?: string) => {
+    async (request: ConversationSelfieRequest = {}) => {
       if (!activeChatId || chatMode !== "conversation") return;
+      // The user's own selfie, or a character's: the one asked for, else the conversation's first.
       const targetCharacterId =
-        characterId && chatCharIds.includes(characterId)
-          ? characterId
+        request.characterId && chatCharIds.includes(request.characterId)
+          ? request.characterId
           : (chatCharIds.find((id) => characterMap.has(id)) ?? chatCharIds[0]);
-      if (!targetCharacterId) {
+      if (!request.persona && !targetCharacterId) {
         throw new Error("Add a character to this conversation before generating a selfie.");
       }
       const payload: GenerateConversationSelfiePayload = {
-        characterId: targetCharacterId,
+        ...(request.persona ? { persona: true } : { characterId: targetCharacterId }),
+        ...(request.context?.trim() ? { context: request.context.trim() } : {}),
         queueImageGenerationRequests: useUIStore.getState().queueImageGenerationRequests,
         debugMode: useUIStore.getState().debugMode,
       };
@@ -2189,9 +2198,13 @@ const LocalChatArea = memo(function LocalChatArea({
             if (!override?.prompt.trim()) return;
             payload.promptOverride = override.prompt;
             if (override.negativePrompt !== undefined) payload.negativePromptOverride = override.negativePrompt;
+            const caption = reviewedSelfieCaption(preview.items[0], override.prompt);
+            if (caption) payload.captionOverride = caption;
           }
         }
-        await generateGallerySelfie.mutateAsync(payload);
+        const result = await generateGallerySelfie.mutateAsync(payload);
+        // The picture is kept even when it can't be posted in the chat.
+        if (!result?.messageId) toast(localizeUi("ui.chat.chatarea.selfieSavedToGalleryOnly"));
       } finally {
         closeConversationSelfiePromptReview(null);
       }

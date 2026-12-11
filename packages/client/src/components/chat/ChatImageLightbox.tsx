@@ -368,6 +368,12 @@ export function ChatImageLightbox({
                 {localizeUi("ui.chat.chatimagelightbox.retryPrompt")}
               </button>
             )}
+            {/* What the picture shows: a selfie's caption, or a description written in the Gallery. */}
+            {image.description?.trim() && (
+              <p className="w-full rounded-xl border border-[var(--border)] bg-[var(--sidebar)] px-4 py-3 text-sm text-[var(--foreground)]">
+                {image.description.trim()}
+              </p>
+            )}
             <ImagePromptPanel
               prompt={prompt}
               negativePrompt={record?.negativePrompt}

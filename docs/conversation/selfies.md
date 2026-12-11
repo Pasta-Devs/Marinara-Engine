@@ -1,6 +1,6 @@
 # Selfies
 
-A selfie is an image a character generates of themselves and sends in a Conversation chat, like a photo shared in a messaging app. This guide covers turning selfies on, choosing how they look, asking for one by hand, and video messages.
+A selfie is an image a character generates of themselves and sends in a Conversation chat, like a photo shared in a messaging app. You can also ask for one by hand, of a character or of your persona. This guide covers turning selfies on, choosing how they look, asking for one by hand, and video messages.
 
 Selfies come from the optional **Illustrator** package and use image generation. Each selfie is one image request to the service you pick, so they stay off until you set them up. They are different from the scene pictures in Roleplay and Game Mode.
 
@@ -28,25 +28,45 @@ All of these live in **Illustrator Settings** and apply to the current chat only
 - **Image Style**: a saved set of art-style words, such as "anime". The default is the default style from Style Profiles in Advanced settings. See [Image Style Profiles](../media/style-profiles.md).
 - **Images Per Generation**: how many variants to make for each illustration or selfie.
 - **Resolution**: the image size. It shows only after you set **Selfie model**. The default is 896x1152.
-- **Send Avatar References**: sends the character's avatar or sprite as a reference picture. Off by default. It works only if the image service accepts reference pictures.
-- **Attach Card Appearance**: adds the card's **Appearance** text of each named character to the prompt. Off by default.
+- **Send Avatar References**: sends the avatar or sprite of whoever is in the selfie as a reference picture, your persona's too. Off by default. It works only if the image service accepts reference pictures.
+- **Attach Card Appearance**: adds the **Appearance** text of each character or persona in the selfie to the prompt. Off by default.
 
 **Resolution** options: 512x512, 512x768, 768x768, 768x1024, 896x1152 and 1024x1024. 896x1152 is a tall portrait that suits most selfies.
 
 **Send Avatar References** and **Attach Card Appearance** each offer **Off**, **Images only**, **Videos only** and **Images and videos**.
 
-If the card or persona has **Image tags** in use (the **Image tags** tab of **Appearance** in the editor, with **Use for image prompts** ticked), Marinara sends those instead of the **Appearance** prose. An Appearance alternative active in the chat uses its own tags or prose. Use it when **Appearance** is written for the story, not for pictures. With **Attach Card Appearance** on and one character in the selfie, that character's **Negative tags** join the negative prompt. A group selfie leaves them out.
+If the card or persona has **Image tags** in use (the **Image tags** tab of **Appearance** in the editor, with **Use for image prompts** ticked), Marinara sends those instead of the **Appearance** prose. An Appearance alternative active in the chat uses its own tags or prose. Use it when **Appearance** is written for the story, not for pictures. With **Attach Card Appearance** on and only one character or persona in the selfie, their **Negative tags** join the negative prompt. A group selfie leaves them out.
 
-A selfie that a character sends in a reply also carries the pictures in the **Reference images** of the lorebook entries active for that reply, when the image service accepts reference pictures. No setting turns them on. Stability AI, Arli AI, SD Web UI and Draw Things get none, because they would start the selfie from the entry's picture. The Gallery's **Selfie** button sends none.
+A selfie that a character sends in a reply also carries the pictures in the **Reference images** of the lorebook entries active for that reply, when the image service accepts reference pictures. No setting turns them on. Stability AI, Arli AI, SD Web UI and Draw Things get none, because they would start the selfie from the entry's picture. A selfie you ask for by hand sends none.
 
 ## Ask for a selfie by hand
 
+Type `/selfie` in the message box, or click **Selfie** in the chat's **Gallery**. Each selfie uses **Selfie model** and costs one image request.
+
+1. Type `/selfie`, then who is in it, then what the picture should show:
+   - `/selfie at the beach`: the first character in the chat, at the beach.
+   - `/selfie Emma at the beach`: the character Emma. A first name works when only one character has it. Otherwise, type the full name.
+   - `/selfie me in the rain`: your persona. `myself` and your persona's name work too.
+2. Click **Send**, or press <kbd>Enter</kbd> if **Send on Enter** is on for your chat mode.
+3. If **Expose media prompts before sending** is on (**Settings → Generations → Overall Generations**), review or edit the prompt and click **Generate**. Canceling sends no request.
+
+The selfie arrives as a new message from whoever is in it, and it is saved in the Gallery. Your own selfie is posted as your message and does not ask for a reply. Send a message when you want the characters to answer. Later replies see a short note of what the picture shows, as they do for a selfie a character sends.
+
+The model that writes the picture's prompt also adds one plain sentence about what the picture shows. Click the picture to read it above the prompt. Later replies read that sentence instead of the prompt. If **Image captioning** is on, they read the captioning model's description instead. A model that skips the sentence leaves the picture without one, and later replies read the start of the prompt.
+
+The model that writes the picture description reads the latest messages of the chat, as many as Illustrator reads for a picture (its **Agent Budget**). What you type after the name comes last, so it steers the picture. Ask for a group selfie, such as `/selfie me group selfie with everyone`, to have every character in it. Yours includes you.
+
+A name never matches by part of a word. In `/selfie a cozy morning`, the whole text describes the picture. To make sure a name is read as a name, put it in quotes: `/selfie "Emma Frost" waving`.
+
+To use the Gallery instead:
+
 1. Open **Chat Settings** and expand the **Gallery** section.
 2. Click **Selfie**. With more than one character, pick who takes it from the list beside the button.
-3. If **Expose media prompts before sending** is on (**Settings → Generations → Overall Generations**), review or edit the prompt and click **Generate**. Canceling sends no request.
-4. Wait while the button reads **Generating...**.
+3. Wait while the button reads **Generating...**.
 
-You see "Selfie generated." and the picture appears in the chat. A manual request uses **Selfie model** and costs one image request.
+You see "Selfie generated." and the picture appears in the chat.
+
+If it did not work: if the picture is made but cannot be posted, it stays in the Gallery and you see "The selfie was saved to the Gallery." `/selfie me` needs a persona chosen for the chat.
 
 ## How characters send selfies
 
@@ -61,7 +81,7 @@ If it did not work: when you see the literal text `[selfie...]` in a message, ch
 3. Edit the prompts if you want, including **Character prompts**. Pick an **Image model**, or keep **Chat's image provider**.
 4. Click **Generate image**.
 
-The new picture replaces the old one in the message. The old one stays in the Gallery. Each try is one image request. Pictures made before this option existed use the chat's selfie account, and their negative and character prompts were not saved.
+The new picture replaces the old one in the message. The old one stays in the Gallery. If you leave the prompt unchanged, the new picture keeps the sentence about what it shows. After you edit the prompt or the **Character prompts**, or use **Inpaint image**, it has none. Each try is one image request. Pictures made before this option existed use the chat's selfie account, and their negative and character prompts were not saved.
 
 ## Video messages
 

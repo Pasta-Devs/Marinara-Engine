@@ -138,7 +138,11 @@ import { createMessageTrashStorage, MessageTrashPinnedLimitError } from "../serv
 import { createAppSettingsStorage } from "../services/storage/app-settings.storage.js";
 import { createChatPresetsStorage } from "../services/storage/chat-presets.storage.js";
 import { createCharactersStorage } from "../services/storage/characters.storage.js";
-import { type ChatUserIdentity, personaPromptFields, resolveChatUserIdentity } from "../services/chat-user-identity.js";
+import {
+  personaPromptFields,
+  personaSnapshotFromIdentity,
+  resolveChatUserIdentity,
+} from "../services/chat-user-identity.js";
 import { withAvatarFileLifecycleLock } from "../services/image/avatar-file-lifecycle.js";
 import { isFeatureEnabled } from "../services/features/feature-settings.js";
 import { createConnectionsStorage } from "../services/storage/connections.storage.js";
@@ -198,6 +202,8 @@ import { insertMemoryChunks, rebuildMemoryChunks } from "../services/memory-reca
 import { createAdvancedMemoryService } from "../services/advanced-memory.js";
 import { copyAdvancedMemoryRecords, remapAdvancedMemoryMetadata } from "../services/advanced-memory-transfer.js";
 import { forwardPromptPreview } from "./generate/prompt-preview.js";
+import { appendSentSelfieNotes } from "./generate/conversation-prompt-formatting.js";
+import { normalizePromptAttachments } from "../services/generation/image-captioning-runtime.js";
 import { wrapContent } from "../services/prompt/format-engine.js";
 import { chatSummaryFingerprintMatches, fingerprintChatSummary } from "../services/prompt/chat-summary-fingerprint.js";
 import { newId } from "../utils/id-generator.js";
@@ -676,24 +682,6 @@ async function buildPersonaSnapshotForChat(
   if (!chat) return null;
   const identity = await resolveChatUserIdentity(charactersStore, chat);
   return identity ? personaSnapshotFromIdentity(identity) : null;
-}
-
-function personaSnapshotFromIdentity(identity: ChatUserIdentity) {
-  return {
-    personaId: identity.id,
-    source: identity.source,
-    name: identity.name,
-    description: identity.description,
-    personality: identity.personality,
-    scenario: identity.scenario,
-    backstory: identity.backstory,
-    appearance: identity.appearance,
-    avatarUrl: identity.avatarPath,
-    avatarCrop: identity.avatarCrop ? JSON.stringify(identity.avatarCrop) : null,
-    nameColor: identity.nameColor,
-    dialogueColor: identity.dialogueColor,
-    boxColor: identity.boxColor,
-  };
 }
 
 type ChatIdentityFields = { personaId?: string | null; personaCharacterId?: string | null; mode?: string | null };
@@ -4175,7 +4163,11 @@ export async function chatsRoutes(app: FastifyInstance) {
           const mappedMessages = filteredMessages.map((m: any) => ({
             id: typeof m.id === "string" ? m.id : null,
             role: m.role === "narrator" ? "system" : m.role,
-            content: m.content as string,
+            // A selfie you posted is a user message with no text: its note says what it shows, as in generation.
+            content:
+              m.role === "user"
+                ? appendSentSelfieNotes((m.content as string) ?? "", normalizePromptAttachments(m.extra))
+                : (m.content as string),
             characterId: typeof m.characterId === "string" && m.characterId ? m.characterId : null,
           }));
 

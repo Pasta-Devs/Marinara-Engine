@@ -10,6 +10,7 @@ import { useGalleryStore } from "../stores/gallery.store";
 import { toast } from "sonner";
 import { startSceneWithPromptPreferences } from "./scene-generation";
 import { isMessageHidden } from "./message-visibility";
+import { parseSelfieCommandArgs, type ConversationSelfieRequest } from "./selfie-command-args";
 import { rollWithPersonalExtensionDiceFormats } from "./personal-extension-dice-formats";
 export { isMessageHidden } from "./message-visibility";
 import {
@@ -105,8 +106,10 @@ export interface SlashCommandContext {
   illustrate?: (prompt?: string, messageRange?: [string, string], promptTemplateId?: string) => void | Promise<void>;
   /** Make one in-world HTML artifact on the latest reply. */
   html?: (prompt: string) => void | Promise<void>;
-  /** Trigger the same Conversation selfie action exposed in the chat Gallery. */
-  selfie?: (characterId?: string) => void | Promise<void>;
+  /** Trigger the same Conversation selfie action exposed in the chat Gallery, for a character or the user. */
+  selfie?: (request?: ConversationSelfieRequest) => void | Promise<void>;
+  /** The user in this chat (the persona, or the character played as the user); null when the chat has none. */
+  persona?: { name: string } | null;
   /** Have a Conversation character send a video message, as the chat Gallery's Video button does. */
   video?: (characterId?: string) => void | Promise<void>;
   /** Roleplay /video: a clip of the latest reply, or of the description. */
@@ -1536,40 +1539,55 @@ const COMMANDS: SlashCommand[] = [
   },
   {
     name: "selfie",
-    description: "Generate a Conversation selfie",
-    usage: "/selfie [name (optional)]",
+    description: "Send a selfie of a character or of yourself",
+    usage: "/selfie [name or me] [what it should show]",
     requiredCapabilityId: "illustrator",
     modes: ["conversation"],
     local: true,
     async execute(args, ctx) {
       if (!ctx.selfie) {
-        return { handled: true, feedback: "Selfie generation is not available in this chat." };
+        return { handled: true, feedback: await translateSlash("ui.chat.slash.selfie.unavailable") };
       }
       if (useGalleryStore.getState().selfieGeneratingChatIds.has(ctx.chatId)) {
-        return { handled: true, feedback: "Selfie generation is already running for this chat." };
+        return { handled: true, feedback: await translateSlash("ui.chat.slash.selfie.alreadyRunning") };
       }
 
-      const requestedCharacter = args.trim();
-      const target = requestedCharacter ? findSceneCharacter(ctx.characters ?? [], requestedCharacter) : null;
-      if (requestedCharacter && !target) {
-        const available = formatAvailableCharacterList(ctx.characters ?? []);
+      // A leading name, or "me", picks who is in it; the rest tells the prompt writer what it shows (#10507).
+      const target = parseSelfieCommandArgs(args, ctx.characters ?? [], ctx.persona);
+      if (target.kind === "no-persona") {
+        return { handled: true, feedback: await translateSlash("ui.chat.slash.selfie.noPersona") };
+      }
+      if (target.kind === "ambiguous") {
+        return {
+          handled: true,
+          feedback: await translateSlash("ui.chat.slash.selfie.ambiguousName", {
+            name: target.name,
+            matches: target.matches.join(", "),
+          }),
+        };
+      }
+      if (target.kind === "unknown") {
+        const available = formatAvailableCharacterList([
+          ...(ctx.characters ?? []),
+          ...(ctx.persona ? [{ name: "me" }] : []),
+        ]);
         return {
           handled: true,
           feedback: available
-            ? `Character not found: ${requestedCharacter}\nAvailable: ${available}`
-            : "Add a character to this conversation before generating a selfie.",
+            ? await translateSlash("ui.chat.slash.selfie.nameNotFound", { name: target.name, available })
+            : await translateSlash("ui.chat.slash.selfie.noCharacters"),
         };
       }
 
       useGalleryStore.getState().setChatGeneratingSelfie(ctx.chatId, true);
       try {
         await withSlashCommandTimeout(
-          Promise.resolve(ctx.selfie(target?.id)),
+          Promise.resolve(ctx.selfie(target.request)),
           ILLUSTRATE_SLASH_TIMEOUT_MS,
-          "Selfie generation timed out.",
+          await translateSlash("ui.chat.slash.selfie.timedOut"),
         );
       } catch (error) {
-        toast.error(error instanceof Error ? error.message : "Selfie generation failed.");
+        toast.error(error instanceof Error ? error.message : await translateSlash("ui.chat.slash.selfie.failed"));
       } finally {
         useGalleryStore.getState().setChatGeneratingSelfie(ctx.chatId, false);
       }
@@ -1623,7 +1641,7 @@ const COMMANDS: SlashCommand[] = [
       // A name that fits more than one character (an exact name two share, or else a shared partial name) picks
       // no one, so a paid clip never goes to the wrong character.
       // ponytail: /video only; the other commands still take the first match. Upgrade path: make
-      // findSceneCharacter itself refuse ambiguous names (changes /selfie, /emote and the rest).
+      // findSceneCharacter itself refuse ambiguous names (changes /emote and the rest).
       if (target) {
         const requestedLookup = normalizeLookup(requestedCharacter);
         const characters = ctx.characters ?? [];
