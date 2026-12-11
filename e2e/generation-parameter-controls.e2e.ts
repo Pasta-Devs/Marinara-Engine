@@ -188,8 +188,10 @@ test("game chat inherits connection send switches after editing another value an
     await drawer.getByRole("button", { name: "Connection", exact: true }).click();
     // The chat's model field opens the composer's two-pane picker: the account on the left, its Models on the right.
     const field = drawer.locator("[data-chat-settings-model-field]");
+    // The field's own button: the open picker's footer has a More button with aria-expanded too (#10475).
+    const trigger = field.locator(":scope > button[aria-expanded]");
     const choose = async (connection: { name: string; accountId: string }) => {
-      await field.locator("button[aria-expanded]").click();
+      await trigger.click();
       // A narrow drawer opens on one pane (the current account's); its back button returns to the account list.
       const account = field.locator(`[data-switcher-pane="${connection.accountId}"]`);
       const back = field.locator("[data-switcher-back]");
@@ -201,7 +203,7 @@ test("game chat inherits connection send switches after editing another value an
         .filter({ hasText: connection.name })
         .first()
         .click();
-      await expect(field.locator("button[aria-expanded]")).toContainText(connection.name);
+      await expect(trigger).toContainText(connection.name);
     };
     await choose(connections[1]);
     await expect(reasoning).not.toBeChecked();

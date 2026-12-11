@@ -48,8 +48,10 @@ test("soup/language picker searches native names and picks with the search and t
   expect(box.y + box.height).toBeLessThanOrEqual(viewport.height);
 
   await search.fill("zzzz");
-  await expect(popup.getByText("No matches.", { exact: true })).toBeVisible();
-  await expect(popup.getByText("No matches.", { exact: true })).toBeInViewport({ ratio: 1 });
+  // The note shares its box with a Clear search button (#10424), so it is not the box's whole text.
+  const noMatches = popup.getByText("No matches.");
+  await expect(noMatches).toBeVisible();
+  await expect(noMatches).toBeInViewport({ ratio: 1 });
   await testInfo.attach("language-picker-empty", {
     body: await page.screenshot({ path: testInfo.outputPath("language-picker-empty.png") }),
     contentType: "image/png",
