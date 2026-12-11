@@ -1,4 +1,4 @@
-import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
 import { acquireMariThreadLock, releaseMariThreadLock } from "./mari-thread-lock.js";
@@ -198,11 +198,10 @@ test("a new chat starts with an empty composer", async ({ page }, testInfo) => {
   await expect(mariPane(page).locator(".mari-composer-chip")).toHaveCount(0);
 });
 
-/**
- * A model that answers every request at once, set as her connection. `run` gets the request bodies it received, so a
- * test can read what was sent.
- */
-async function withFixtureProvider(request: APIRequestContext, run: (bodies: string[]) => Promise<void>) {
+test("a door that sends at once leaves her kept files in the composer", async ({ page, request }, testInfo) => {
+  test.skip(!testInfo.project.name.includes("desktop"), "The door is the same on phones.");
+  test.setTimeout(90_000);
+
   const bodies: string[] = [];
   const provider = createServer((incoming, response) => {
     if (incoming.method !== "POST") {
@@ -247,43 +246,7 @@ async function withFixtureProvider(request: APIRequestContext, run: (bodies: str
     connectionId = ((await connection.json()) as { id: string }).id;
     const mariChat = await request.get(`/api/chats/internal/professor-mari?connectionId=${connectionId}`);
     expect(mariChat.ok(), await mariChat.text()).toBeTruthy();
-    await run(bodies);
-  } finally {
-    const threads = (await (await request.get("/api/chats/internal/professor-mari/chats")).json()) as Array<{
-      id: string;
-    }>;
-    for (const thread of threads)
-      await request.delete(`/api/chats/internal/professor-mari/chats/${thread.id}`).catch(() => undefined);
-    if (connectionId) await request.delete(`/api/connections/${connectionId}`).catch(() => undefined);
-    await new Promise<void>((resolve) => provider.close(() => resolve()));
-  }
-}
 
-/** The search window from a closed window: Ctrl+K over the page. */
-async function openSearch(page: Page) {
-  await page
-    .locator("main")
-    .first()
-    .click({ position: { x: 5, y: 5 } });
-  await page.keyboard.press("Control+k");
-}
-
-/** Types a question in the search window and picks its "Ask Prof. Mari" row, which sends it at once. */
-async function askFromSearch(page: Page, question: string) {
-  await omnibar(page).getByRole("searchbox", { name: "Search Marinara" }).fill(question);
-  const row = omnibar(page).locator('[data-result-id="ask-professor-mari"]').getByRole("button").first();
-  await row.click();
-  // On touch the first tap opens the row's preview, and a tap on the open row runs it.
-  if (await page.evaluate(() => window.matchMedia("(pointer: coarse)").matches)) await row.click();
-}
-
-const settled = (page: Page) =>
-  expect(mariPane(page).locator('.mari-work-timeline[data-active="true"]')).toHaveCount(0, { timeout: 30_000 });
-
-test("a door that sends at once leaves her kept files in the composer", async ({ page, request }, testInfo) => {
-  test.skip(!testInfo.project.name.includes("desktop"), "The door is the same on phones.");
-  test.setTimeout(90_000);
-  await withFixtureProvider(request, async (bodies) => {
     await holdSlowRead(page);
     await openApp(page);
     await openMari(page);
@@ -295,13 +258,22 @@ test("a door that sends at once leaves her kept files in the composer", async ({
     await expect(chip(page, "Reading file")).toBeVisible();
     await closeMari(page);
 
-    await openSearch(page);
-    await askFromSearch(page, "What can you do?");
-    // The question carries no files, so a file still reading in her box does not hold it.
-    await expect.poll(() => bodies.length, { timeout: 30_000 }).toBeGreaterThan(0);
-    await settled(page);
-    await expect(chip(page, "Reading file")).toBeVisible();
+    // The search window's Ask row with an instruction opens her and sends at once.
+    await page
+      .locator("main")
+      .first()
+      .click({ position: { x: 5, y: 5 } });
+    await page.keyboard.press("Control+k");
+    await omnibar(page).getByRole("searchbox", { name: "Search Marinara" }).fill("What can you do?");
+    await omnibar(page).locator('[data-result-id="ask-professor-mari"]').getByRole("button").first().click();
+    // A file still reading holds every send: the door waits for it instead of being dropped.
+    await expect(composer(page)).toHaveValue("What can you do?");
+    expect(bodies).toHaveLength(0);
     await releaseSlowRead(page);
+    await expect.poll(() => bodies.length, { timeout: 30_000 }).toBeGreaterThan(0);
+    await expect(mariPane(page).locator('.mari-work-timeline[data-active="true"]')).toHaveCount(0, {
+      timeout: 30_000,
+    });
     const sent = bodies.join("\n");
     expect(sent).toContain("What can you do?");
     expect(sent).not.toContain("data:image");
@@ -311,109 +283,13 @@ test("a door that sends at once leaves her kept files in the composer", async ({
     await expect(chip(page, "picture.png")).toBeVisible();
     await expect(chip(page, "slow.txt")).toBeVisible();
     await expect(composer(page)).toHaveValue("");
-  });
-});
-
-// Ylli: "i care more about keeping text than attached images". The Ask row sends its own question, as it leaves the
-// files (above), and what you typed in her box stays there.
-for (const way of ["Back to Search", "closing her window"] as const) {
-  test(`the Ask row sends its question and keeps what you typed in her box (${way})`, async ({ page, request }) => {
-    test.setTimeout(90_000);
-    await withFixtureProvider(request, async (bodies) => {
-      await openApp(page);
-      await openMari(page);
-      await expect(composer(page)).toBeVisible();
-      await composer(page).fill("blbubbllblbl");
-      if (way === "Back to Search") {
-        await omnibar(page).getByRole("button", { name: "Back to Search", exact: true }).click();
-      } else {
-        await closeMari(page);
-        await openSearch(page);
-      }
-      await askFromSearch(page, "What can you do?");
-      await expect.poll(() => bodies.length, { timeout: 30_000 }).toBeGreaterThan(0);
-      await settled(page);
-      const sent = bodies.join("\n");
-      expect(sent).toContain("What can you do?");
-      expect(sent).not.toContain("blbubbllblbl");
-      await expect(composer(page)).toHaveValue("blbubbllblbl");
-    });
-  });
-}
-
-test("with no model, the Ask row's question waits in her box ahead of what you typed", async ({ page }) => {
-  test.setTimeout(60_000);
-  // No model: the send stops at the connection picker. A model another spec left on this server must not send it.
-  await page.route("**/api/connections", (route) =>
-    route.request().method() === "GET" ? route.fulfill({ json: [] }) : route.continue(),
-  );
-  await openApp(page);
-  await openMari(page);
-  await expect(composer(page)).toBeVisible();
-  await composer(page).fill("blbubbllblbl");
-  await closeMari(page);
-  await openSearch(page);
-  await askFromSearch(page, "What can you do?");
-  await expect(composer(page)).toHaveValue("What can you do?\n\nblbubbllblbl");
-});
-
-test("a question waiting for her to be ready goes out, even when another door opens her meanwhile", async ({
-  page,
-  request,
-}, testInfo) => {
-  test.skip(!testInfo.project.name.includes("desktop"), "The wait is the same on phones.");
-  test.setTimeout(90_000);
-  await withFixtureProvider(request, async (bodies) => {
-    // Her connections stay loading until the test lets them through, so the Ask row's question has to wait.
-    let releaseConnections = () => {};
-    const connectionsHeld = new Promise<void>((resolve) => (releaseConnections = resolve));
-    await page.route("**/api/connections", async (route) => {
-      if (route.request().method() === "GET") await connectionsHeld;
-      await route.continue();
-    });
-    await openApp(page);
-    await openSearch(page);
-    await askFromSearch(page, "What can you do?");
-    await expect(composer(page)).toBeVisible();
-
-    // Ctrl+J with an empty search: a door that opens her with this screen's context and no question.
-    await omnibar(page).getByRole("button", { name: "Back to Search", exact: true }).click();
-    await omnibar(page).getByRole("searchbox", { name: "Search Marinara" }).fill("");
-    await page.keyboard.press("Control+j");
-    await expect(composer(page)).toBeVisible();
-    expect(bodies).toHaveLength(0);
-
-    releaseConnections();
-    await expect.poll(() => bodies.length, { timeout: 30_000 }).toBeGreaterThan(0);
-    await settled(page);
-    expect(bodies.join("\n")).toContain("What can you do?");
-  });
-});
-
-test("when her chat can't open, the Ask row's question waits in her box ahead of what you typed", async ({
-  page,
-  request,
-}, testInfo) => {
-  test.skip(!testInfo.project.name.includes("desktop"), "The failure is the same on phones.");
-  test.setTimeout(90_000);
-  await withFixtureProvider(request, async (bodies) => {
-    await openApp(page);
-    await openMari(page);
-    await expect(composer(page)).toBeVisible();
-    await composer(page).fill("blbubbllblbl");
-    await closeMari(page);
-
-    // From here on, opening her chat for a send fails before anything goes out.
-    await page.route(
-      (url) => url.pathname === "/api/chats/internal/professor-mari",
-      (route) =>
-        route.request().method() === "GET"
-          ? route.fulfill({ status: 500, json: { error: "fixture: chat unavailable" } })
-          : route.continue(),
-    );
-    await openSearch(page);
-    await askFromSearch(page, "What can you do?");
-    await expect(composer(page)).toHaveValue("What can you do?\n\nblbubbllblbl");
-    expect(bodies).toHaveLength(0);
-  });
+  } finally {
+    const threads = (await (await request.get("/api/chats/internal/professor-mari/chats")).json()) as Array<{
+      id: string;
+    }>;
+    for (const thread of threads)
+      await request.delete(`/api/chats/internal/professor-mari/chats/${thread.id}`).catch(() => undefined);
+    if (connectionId) await request.delete(`/api/connections/${connectionId}`).catch(() => undefined);
+    await new Promise<void>((resolve) => provider.close(() => resolve()));
+  }
 });

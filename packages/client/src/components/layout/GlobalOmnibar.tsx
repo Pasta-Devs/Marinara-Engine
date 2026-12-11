@@ -1314,16 +1314,7 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
     );
   }, [openChat]);
   /** Every route into the Work pane goes through here, so none forgets a flag. */
-  const enterMariPane = (askContext?: ProfessorMariAskContext, submitDraft = false, draftOverride?: string) => {
-    // #10545: a door that sends at once sends the text it brought as its context's query, and never writes it into
-    // her box, so what you typed there stays for your own next message.
-    // A request with text and no context gets one, so the question never goes out with an older door's context.
-    const context = submitDraft
-      ? {
-          ...(askContext ?? buildAskContext(draftOverride ?? "", null)),
-          ...(draftOverride ? { query: draftOverride } : {}),
-        }
-      : askContext;
+  const enterMariPane = (context?: ProfessorMariAskContext, submitDraft = false, draftOverride?: string) => {
     startFieldFlight();
     handedOffQueryRef.current = true;
     // Set here, not in buildAskContext: that also runs while rendering, and would clear the mark first.
@@ -1337,7 +1328,7 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
       setSessionValue("mariHandoff", {
         status: "pending",
         context,
-        draft: submitDraft ? undefined : (draftOverride ?? context.query),
+        draft: draftOverride ?? context.query,
       });
     }
     if (submitDraft) setMariSubmitDraftRequest((current) => current + 1);
@@ -1764,7 +1755,7 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
     // brings no text, and the open chat travels as its own facet, not also as a
     // "Current chat" resource.
     const draft = options.arrival ? "" : parseOmnibarScope(query.trim()).query;
-    if (draft && !options.submitDraft) useChatStore.getState().setInputDraft(PROFESSOR_MARI_DRAFT_KEY, draft);
+    if (draft) useChatStore.getState().setInputDraft(PROFESSOR_MARI_DRAFT_KEY, draft);
     if (draft && options.submitDraft) markTry("mari");
     // A deliberate pick of the Fix row — not the fallback landing on the same id — is what opens
     // the chat-error door (A5/N6): `selectedResult` is only set on an actual pick.
@@ -1807,8 +1798,8 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
       toast.info(t("omnibar.aside.escalateBusy", "Professor Mari is still working. Continue when she finishes."));
       return;
     }
-    // It sends at once, so the question goes as the context's query and her box keeps what you typed (#10545).
     const draft = question ?? asideState.query;
+    if (draft) useChatStore.getState().setInputDraft(PROFESSOR_MARI_DRAFT_KEY, draft);
     markTry("mari");
     const focusResult = mariFallbackFocus(contextResults);
     rememberMariReturn(focusResult);

@@ -175,9 +175,7 @@ import { MariList } from "./mari-primitives";
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
 import {
   consumeProfessorMariOpenRequest,
-  nextPendingMariAsk,
   PROFESSOR_MARI_OPEN_EVENT,
-  type PendingMariAsk,
   type ProfessorMariOpenDetail,
 } from "../../lib/professor-mari-open";
 import { MariTurnReviews, MariReferencedResources, CompactMariMessage } from "./mari/CompactMariMessage";
@@ -2607,8 +2605,6 @@ export function HomeProfessorMariChat({
     > & {
       /** A retry: reuse your message when the server already saved it, instead of sending it twice. */
       reuseSavedMessage?: boolean;
-      /** #10545: a door's question. If it cannot go out, it waits in her box, ahead of what you typed. */
-      waitInComposer?: boolean;
     },
     overrideContext?: ProfessorMariAskContext | null,
     /** Ctrl+Enter or the send menu: wait until she finishes instead of going in at her next step. */
@@ -2647,15 +2643,7 @@ export function HomeProfessorMariChat({
         ? { source: "home" as const, capability: "edit" as const, ...baseContext, declinedFields }
         : baseContext;
     const messageText = text || (submittedAttachments.length > 0 ? "Please inspect the attached file." : "");
-    // The door's question is in no box yet, so a send that stops before it leaves puts it there instead of dropping it.
-    const holdInComposer = () => {
-      if (overrideRecovery?.waitInComposer)
-        setDraft((current) => [text, current].filter((part) => part.trim()).join("\n\n"));
-    };
-    if (!messageText) return;
-    // The door's question carries no files, so a file still reading in her box does not hold it.
-    if (regenerationInFlightRef.current || (isReadingAttachments && !overrideRecovery?.waitInComposer))
-      return holdInComposer();
+    if (!messageText || regenerationInFlightRef.current || isReadingAttachments) return;
     // A send that never went out comes back ahead of anything typed since, instead of being lost.
     const returnToComposer = () => {
       setDraft((current) => [text, current].filter((part) => part.trim()).join("\n\n"));
@@ -2664,8 +2652,7 @@ export function HomeProfessorMariChat({
     };
     if (isBusy || workspaceTimelineActive) {
       // Only the composer's own send queues. A chip or retry waits, and a command means now, so it keeps its draft.
-      if (overrideText !== undefined || overrideRecovery || overrideContext !== undefined || !chatId)
-        return holdInComposer();
+      if (overrideText !== undefined || overrideRecovery || overrideContext !== undefined || !chatId) return;
       if (/^\/(restart|title)(\s|$)/iu.test(messageText)) return;
       // Cleared first, like a normal send, so what you type next is never swept away with this one.
       setDraft("");
@@ -2706,7 +2693,6 @@ export function HomeProfessorMariChat({
     if (await handleTitleCommand(messageText)) return;
 
     if (!effectiveConnectionId) {
-      holdInComposer();
       setConnectionMenuOpen(true);
       return;
     }
@@ -2725,7 +2711,6 @@ export function HomeProfessorMariChat({
       if (clearedDraft) setDraft((current) => [text, current].filter((part) => part.trim()).join("\n\n"));
       if (clearedAttachments) setAttachments((current) => [...submittedAttachments, ...current]);
       if (clearedDraft) composerReferences.restoreReferences(submittedReferences);
-      holdInComposer();
       toast.error(t("mari.presave.failed"));
       void refreshWorkspaceStatus().catch(() => undefined);
       return setSending(false);
@@ -2902,8 +2887,8 @@ export function HomeProfessorMariChat({
         returnToComposer();
         setRecoveryState((current) => current && { ...current, inComposer: true });
       });
-      // The chat never opened, so nothing went out: the text you sent goes back, as above. So does a door's question.
-      if (!runChatId && (overrideText === undefined || overrideRecovery?.waitInComposer)) {
+      // The chat never opened, so nothing went out: the text you sent goes back, as above.
+      if (!runChatId && overrideText === undefined) {
         returnToComposer();
         setRecoveryState((current) => current && { ...current, inComposer: true });
       }
@@ -2966,46 +2951,33 @@ export function HomeProfessorMariChat({
   // the user had typed so far; a flag that was already true would deliver no change
   // at all on the next handoff, and that query would silently never send.
   const handledSubmitRequestRef = useRef(0);
-  // #10545: the question each request brought, taken when it arrives. A door that opens her without sending while it
-  // waits (Ctrl+J, say) replaces `initialAskContext`, and must neither send its own text nor drop this one.
-  const pendingSubmitRef = useRef<PendingMariAsk | null>(null);
   // An effect event, so the effect runs when the request or draft changes, not on
   // every render because handleSubmit is a new function each time. The context comes
   // in as a parameter rather than read from `handoffContext` state: the effect that
   // seeds `handoffContext` from `initialAskContext` can run in the same commit as
   // this one, and a state update scheduled by that effect is not visible here yet.
-  // #10545: it sends the door's text alone, its context's query. What is in her composer (text and its links, files
-  // kept from before or attached before you went back to Search) stays for your own next message: nobody wrote it for
-  // this one, and it goes before you could look.
-  // If it cannot go out (no model yet, a failed pre-save), it waits in her box ahead of what you typed.
+  // #10545: it sends the door's text alone. Files in her composer (kept from before, or attached before you went back
+  // to Search) stay for your own next message: nobody attached them to this one, and it goes before you could look.
   const submitHandoffDraft = useEffectEvent(
     (context: ProfessorMariAskContext | null) =>
-      void handleSubmit(
-        context?.query ?? "",
-        { attachments: [], context, references: [], waitInComposer: true },
-        context,
-      ),
+      void handleSubmit(undefined, { attachments: [], context, references: composerReferences.references }, context),
   );
   useEffect(() => {
     if (!omnibarMode || !submitDraftRequest || handledSubmitRequestRef.current === submitDraftRequest) return;
-    pendingSubmitRef.current = nextPendingMariAsk(pendingSubmitRef.current, submitDraftRequest, initialAskContext);
-    const { context } = pendingSubmitRef.current;
-    // A request with no question (Enter on the continue row) has nothing to send.
-    if (!context?.query?.trim()) {
-      handledSubmitRequestRef.current = submitDraftRequest;
-      return;
-    }
-    // Not marked handled yet: a still-busy or still-loading-connections
+    // Not marked handled yet: an empty, still-busy, or still-loading-connections
     // moment must retry, not drop it — connections load asynchronously, so
-    // `effectiveConnectionId` can still be null here even once the door's text is in.
-    if (isBusy || workspaceTimelineActive || connectionsLoading) return;
+    // `effectiveConnectionId` can still be null here even once `draft` is set.
+    // #10545: so must a file still reading in her composer (also one from before she closed), which holds every send.
+    if (!draft.trim() || isBusy || workspaceTimelineActive || connectionsLoading || isReadingAttachments) return;
     handledSubmitRequestRef.current = submitDraftRequest;
-    submitHandoffDraft(context);
+    submitHandoffDraft(initialAskContext);
     keepKeyboardInWindow();
   }, [
     connectionsLoading,
+    draft,
     initialAskContext,
     isBusy,
+    isReadingAttachments,
     keepKeyboardInWindow,
     omnibarMode,
     workspaceTimelineActive,

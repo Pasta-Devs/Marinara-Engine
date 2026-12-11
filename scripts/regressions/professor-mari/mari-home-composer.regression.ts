@@ -9,7 +9,6 @@ import {
 } from "../../../packages/client/src/components/chat/mari/mari-chat-helpers.js";
 import {
   consumeProfessorMariOpenRequest,
-  nextPendingMariAsk,
   requestProfessorMariOpen,
 } from "../../../packages/client/src/lib/professor-mari-open.js";
 import { runNamedCases } from "../fixtures/named-cases.js";
@@ -132,24 +131,6 @@ await runNamedCases([
       assert.equal("draft" in empty, false, "an empty draft is no text");
       requestProfessorMariOpen("Explain this character");
       assert.equal(consumeProfessorMariOpenRequest("omnibar")?.draft, "Explain this character", "a door's text stays");
-    },
-  },
-  {
-    // #10545: a door that sends at once can wait (connections loading); the question it brought is the one that goes.
-    name: "a waiting question keeps its own text, and takes only the open chat from later contexts",
-    run: () => {
-      const asked = { source: "command-center" as const, capability: "explain" as const, query: "What can you do?" };
-      const waiting = nextPendingMariAsk(null, 1, asked);
-      assert.equal(waiting.context?.query, "What can you do?");
-      const arrival = { source: "command-center" as const, capability: "explain" as const };
-      assert.equal(nextPendingMariAsk(waiting, 1, arrival), waiting, "a door that opens her without sending (Ctrl+J)");
-      const other = { ...asked, query: "How do I import a character?", activeChat: { id: "c2", label: "Other" } };
-      assert.equal(nextPendingMariAsk(waiting, 1, other), waiting, "another question's context, chat and all");
-      const enriched = { ...asked, activeChat: { id: "c1", label: "Tavern" } };
-      const joined = nextPendingMariAsk(waiting, 1, enriched);
-      assert.equal(joined.context?.query, "What can you do?");
-      assert.deepEqual(joined.context?.activeChat, { id: "c1", label: "Tavern" }, "the open chat loaded meanwhile");
-      assert.equal(nextPendingMariAsk(joined, 2, arrival).context, arrival, "a new request starts over");
     },
   },
 ]);
