@@ -184,6 +184,7 @@ const OvConnectionsViewer = preloadedLazy(() =>
 const OvConnectionPageMobile = preloadedLazy(() =>
   import("../overhaul/LibraryViewers").then((module) => module.OvConnectionPageMobile),
 );
+const NewItemDraft = preloadedLazy(() => import("../overhaul/NewItemDraft").then((module) => module.NewItemDraft));
 const LibraryLandingPage = preloadedLazy(() =>
   import("../overhaul/LibraryLandingPage").then((module) => module.LibraryLandingPage),
 );
@@ -1615,6 +1616,16 @@ export function AppShell({
 
   // UI overhaul: Regex scripts, Connections and Agents open in a master-detail viewer
   // (list on the left, the item's editor on the right), like the Preset editor.
+  const newDraftKind =
+    characterDetailId === "__new__"
+      ? "character"
+      : personaDetailId === "__new__"
+        ? "persona"
+        : lorebookDetailId === "__new__"
+          ? "lorebook"
+          : presetDetailId === "__new__"
+            ? "preset"
+            : null;
   const ovOtherDetail = Boolean(
     personaDetailId ||
     presetDetailId ||
@@ -1689,6 +1700,9 @@ export function AppShell({
       <OverhaulDocsPage key={overhaulDocsTab} tabId={overhaulDocsTab} />
     ) : regexDetailId ? (
       <RegexScriptEditor />
+    ) : overhaulEnabled && newDraftKind ? (
+      // New layout: New character / persona / lorebook / preset is a draft editor until Save (NewItemDraft.tsx).
+      <NewItemDraft kind={newDraftKind} />
     ) : personaDetailId ? (
       <PersonaEditor />
     ) : toolDetailId ? (

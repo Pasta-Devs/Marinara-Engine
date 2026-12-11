@@ -243,3 +243,21 @@
 :root:not([data-overhaul="mobile"]) .ov-vw.is-empty .ov-vw__pick {
   scrollbar-gutter: stable;
 }
+
+/* ─── New character / persona / lorebook / preset: the draft editor before the first Save (NewItemDraft.tsx) ─── */
+.ov-newdraft .ov-ed__col {
+  max-width: 44rem;
+}
+.ov-newdraft__note {
+  margin: 0 0 0.75rem;
+  color: var(--ov-muted);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+.ov-newdraft__avatar {
+  display: flex;
+  justify-content: flex-start;
+}
+[dir="rtl"] .ov-newdraft__avatar {
+  justify-content: flex-end;
+}
