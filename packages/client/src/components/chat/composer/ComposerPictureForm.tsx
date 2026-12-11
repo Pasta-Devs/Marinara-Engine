@@ -172,9 +172,8 @@ function ComposerPictureDialog({
     if (!image || attaching) return;
     setAttaching(true);
     try {
-      const response = await fetch(image.url);
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const blob = await response.blob();
+      // Through the API client, so the media read gets its auth; it adds the /api prefix image.url already has.
+      const blob = await api.blob(image.url.replace(/^\/api(?=\/)/, ""));
       const extension = blob.type.split("/")[1]?.replace("jpeg", "jpg") || "png";
       // The form closed (or the chat changed) while the picture downloaded: it is not attached anywhere.
       if (closedRef.current) return;

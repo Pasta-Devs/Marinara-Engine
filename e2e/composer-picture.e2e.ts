@@ -9,7 +9,8 @@ import { seedUIState } from "./ui-state-fixture.js";
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 const MODES = ["roleplay", "conversation"] as const;
 const SHOTS = "test-results/composer-picture";
-const PICTURE_URL = "/e2e-fixtures/composer-picture.png";
+// Under /api like a real gallery picture: the form reads it through the API client.
+const PICTURE_URL = "/api/e2e-fixtures/composer-picture.png";
 
 /** A square PNG with a soft diagonal gradient, so the screenshots show a picture and not a blank box. */
 function gradientPng(size: number): Buffer {
