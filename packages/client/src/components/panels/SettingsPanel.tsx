@@ -2988,6 +2988,7 @@ function GameAssetsSettings() {
   const meaningMatch = useAssetMeaningMatch();
   const assetFileRef = useRef<HTMLInputElement>(null);
   const folderId = React.useId();
+  const formatsId = React.useId();
   const [assetCategory, setAssetCategory] = useState<GameAssetCategoryId>("backgrounds");
   const [assetSubcategory, setAssetSubcategory] = useState<string>(
     GAME_ASSET_CATEGORY_BY_ID.get("backgrounds")?.defaultFolder ?? "custom",
@@ -3142,20 +3143,20 @@ function GameAssetsSettings() {
 
         <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
           <div className="flex min-w-0 flex-col gap-1">
-            <span className="inline-flex items-center gap-1.5 text-[0.625rem] font-medium text-[var(--muted-foreground)]">
+            <span className="text-[0.625rem] font-medium text-[var(--muted-foreground)]">
               {localizeUi("ui.panels.gameassetssettings.type")}
-              <HelpTooltip
-                ariaLabel={localizeUi("settings.gameAssets.formats.help")}
-                text={localizeUi(assetCategoryMeta.formatsKey)}
-              />
             </span>
             <Select
               value={assetCategory}
               options={GAME_ASSET_CATEGORIES.map((category) => ({ value: category.id, label: category.label }))}
               onChange={handleAssetCategoryChange}
               label={localizeUi("ui.panels.gameassetssettings.type")}
+              aria-describedby={formatsId}
               className="w-full rounded-lg bg-[var(--background)] px-3 py-2 text-xs text-[var(--foreground)] outline-none ring-1 ring-[var(--border)] focus:ring-[var(--primary)]"
             />
+            <p id={formatsId} className="text-[0.625rem] text-[var(--muted-foreground)]">
+              {localizeUi(assetCategoryMeta.formatsKey)}
+            </p>
           </div>
           <div className="flex min-w-0 flex-col gap-1">
             <label htmlFor={folderId} className="text-[0.625rem] font-medium text-[var(--muted-foreground)]">

@@ -150,7 +150,6 @@ for (const theme of ["dark", "light"] as const) {
     await expect(section.getByRole("button", { name: "Rescan", exact: true })).toBeVisible();
     await expect(section.locator('input[type="file"]')).toHaveCount(1);
     const type = section.getByRole("combobox", { name: "Type", exact: true });
-    const formats = section.getByRole("button", { name: "Supported file formats", exact: true });
     const folder = section.getByRole("textbox", { name: "Folder", exact: true });
     const example = "Use state/genre/intensity, like exploration/fantasy/calm.";
     for (const [name, help] of [
@@ -163,12 +162,8 @@ for (const theme of ["dark", "light"] as const) {
       await chooseOption(page, type, name);
       if (name === "Music") await expect(folder).toHaveAccessibleDescription(example);
       else await expect(section.getByText(example, { exact: true })).toHaveCount(0);
-      const tip = page.getByText(help, { exact: true });
-      await expect(tip).toBeHidden();
-      await formats.focus();
-      await expect(tip).toBeVisible();
-      await formats.press("Escape");
-      await expect(tip).toBeHidden();
+      await expect(type).toHaveAccessibleDescription(help);
+      await expect(section.getByText(help, { exact: true })).toBeVisible();
     }
     await testInfo.attach(`assets-${theme}`, { body: await page.screenshot(), contentType: "image/png" });
     await section.getByRole("button", { name: "Asset Browser", exact: true }).click();

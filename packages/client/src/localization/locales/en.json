@@ -8231,7 +8231,6 @@
   "settings.features.weightedShuffle.label": "Weighted Shuffle",
   "settings.gameAssets.formats.audio": "MP3 / OGG / WAV / FLAC / M4A / AAC / WebM",
   "settings.gameAssets.formats.backgrounds": "PNG / JPG / JPEG / GIF / WebP / AVIF",
-  "settings.gameAssets.formats.help": "Supported file formats",
   "settings.gameAssets.formats.sprites": "PNG / JPG / JPEG / GIF / WebP / AVIF / SVG",
   "settings.gameAssets.meaningMatch.description": "Finds Game assets and Roleplay sound cues by meaning as well as name. Uses your Embeddings model from Connections or Marinara’s built-in search. The first search indexes the library and takes longer for large libraries.",
   "settings.gameAssets.meaningMatch.label": "Match assets by meaning",
