@@ -214,6 +214,8 @@ for (const mode of MODES) {
       await row(page, "Roll dice").click();
       await expect(menu(page)).toHaveCount(0);
       await expect(form(page, "Roll dice")).toBeVisible();
+      // Opening a form types nothing into the message box, where rows used to put their command.
+      await expect(composer(page)).toHaveValue("call mom");
       await focusInside(page, "Roll dice").toBe(true);
       await expect(formLine(page, "Roll dice")).toHaveText("/roll 1d20");
       const d6 = form(page, "Roll dice").getByRole("button", { name: "d6", exact: true });
@@ -301,6 +303,7 @@ for (const mode of MODES) {
         await row(page, "Status").click();
         const status = form(page, "Status");
         await expect(status).toBeVisible();
+        await expect(composer(page)).toHaveValue("");
         await status.getByRole("button", { name: /^Busy/u }).click();
         // One character in the chat: the command takes them, so the form asks for no name.
         await expect(formLine(page, "Status")).toHaveText("/status dnd");
