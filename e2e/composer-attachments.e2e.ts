@@ -3,6 +3,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
+import { crc32, deflateSync } from "node:zlib";
 import { seedUIState } from "./ui-state-fixture.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
@@ -29,7 +30,42 @@ async function openChat(page: Page, chatId: string) {
 
 /** The composer's chip for a file name (the chip row above the input, not the saved message's file chip). */
 function chipFor(page: Page, name: string): Locator {
-  return page.locator("div.mb-2.flex.flex-wrap.gap-2 > div").filter({ hasText: name });
+  return page.locator(`[data-composer-attachment="${name}"]`);
+}
+
+/** A 240x160 two-tone PNG, big enough for the viewer to show it at a readable size. */
+function testPicture(rgb: [number, number, number]): Buffer {
+  const width = 240;
+  const height = 160;
+  const rows = Buffer.alloc((width * 3 + 1) * height);
+  for (let y = 0; y < height; y += 1) {
+    const row = y * (width * 3 + 1);
+    for (let x = 0; x < width; x += 1) {
+      const shade = x < width / 2 ? 1 : 0.55;
+      rows[row + 1 + x * 3] = Math.round(rgb[0] * shade);
+      rows[row + 2 + x * 3] = Math.round(rgb[1] * shade);
+      rows[row + 3 + x * 3] = Math.round(rgb[2] * shade);
+    }
+  }
+  const chunk = (type: string, data: Buffer) => {
+    const body = Buffer.concat([Buffer.from(type, "ascii"), data]);
+    const length = Buffer.alloc(4);
+    length.writeUInt32BE(data.length);
+    const crc = Buffer.alloc(4);
+    crc.writeUInt32BE(crc32(body));
+    return Buffer.concat([length, body, crc]);
+  };
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(width, 0);
+  header.writeUInt32BE(height, 4);
+  header[8] = 8; // bit depth
+  header[9] = 2; // truecolour
+  return Buffer.concat([
+    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+    chunk("IHDR", header),
+    chunk("IDAT", deflateSync(rows)),
+    chunk("IEND", Buffer.alloc(0)),
+  ]);
 }
 
 for (const mode of MODES) {
@@ -104,7 +140,7 @@ for (const mode of MODES) {
       await fileInput.setInputFiles({ name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("hello notes") });
       const chip = chipFor(page, "notes.txt");
       await expect(chip).toHaveCount(1);
-      await chip.locator("button").click();
+      await chip.getByRole("button", { name: "Remove notes.txt" }).click();
       await expect(chipFor(page, "notes.txt")).toHaveCount(0);
 
       await fileInput.setInputFiles({
@@ -122,6 +158,39 @@ for (const mode of MODES) {
         textarea.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }));
       });
       await expect(chipFor(page, "pasted.txt")).toHaveCount(1);
+    });
+
+    test("an image chip shows its picture and opens the viewer", async ({ page }, info) => {
+      await openChat(page, chatId);
+      await page
+        .locator('input[type="file"]')
+        .first()
+        .setInputFiles([
+          { name: "photo-a.png", mimeType: "image/png", buffer: testPicture([230, 90, 120]) },
+          { name: "photo-b.png", mimeType: "image/png", buffer: testPicture([90, 140, 230]) },
+        ]);
+      await expect(chipFor(page, "photo-a.png").locator("img")).toBeVisible();
+      await expect(chipFor(page, "photo-b.png").locator("img")).toBeVisible();
+
+      await page.getByRole("button", { name: "View photo-a.png" }).click();
+      const close = page.getByRole("button", { name: "Close image" });
+      await expect(close).toBeVisible();
+      // Two pictures attached: the viewer can step to the other one.
+      await expect(page.getByRole("button", { name: "Next image" }).first()).toBeVisible();
+      const path = info.outputPath(`chip-viewer-${mode}.png`);
+      await page.screenshot({ path, animations: "disabled" });
+      await info.attach(`${mode} chip viewer`, { path, contentType: "image/png" });
+      await page.keyboard.press("Escape");
+      await expect(close).toBeHidden();
+      await expect(chipFor(page, "photo-a.png")).toHaveCount(1);
+
+      // Remove takes the chip away without opening the viewer.
+      await page.getByRole("button", { name: "Remove photo-a.png" }).click();
+      await expect(chipFor(page, "photo-a.png")).toHaveCount(0);
+      await expect(close).toHaveCount(0);
+      const chipsPath = info.outputPath(`chip-row-${mode}.png`);
+      await chipFor(page, "photo-b.png").screenshot({ path: chipsPath });
+      await info.attach(`${mode} image chip`, { path: chipsPath, contentType: "image/png" });
     });
 
     test("send saves the attachment on the user message", async ({ page, request }) => {

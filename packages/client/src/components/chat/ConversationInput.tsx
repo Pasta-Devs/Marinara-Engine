@@ -6,7 +6,6 @@ import {
   Send,
   Smile,
   StopCircle,
-  X,
   Keyboard,
   AtSign,
   Languages,
@@ -51,6 +50,7 @@ import { requestChatScrollToBottom } from "../../lib/chat-scroll-events";
 import { searchStandardEmojiShortcodes, type StandardEmojiShortcode } from "../../lib/emoji-shortcodes";
 import { QuickConnectionSwitcher } from "./QuickConnectionSwitcher";
 import { ComposerAttachButton } from "./composer/ComposerAttachButton";
+import { ComposerAttachmentChips } from "./composer/ComposerAttachmentChips";
 import { QuickPersonaSwitcher } from "./QuickPersonaSwitcher";
 import { QuickSwitcherMobile } from "./QuickSwitcherMobile";
 import { showChoiceDialog } from "../../lib/app-dialogs";
@@ -84,7 +84,7 @@ import {
 } from "@marinara-engine/shared";
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
 import { Spinner } from "../ui/Spinner";
-import { PDF_ATTACHMENT_MIME_TYPE, type Attachment } from "./composer/composer-attachments";
+import type { Attachment } from "./composer/composer-attachments";
 import { SlashCommandPopover } from "./composer/SlashCommandPopover";
 import { useComposerAttachments } from "./composer/use-composer-attachments";
 import { useIsMobileComposerViewport } from "./composer/use-mobile-composer-viewport";
@@ -315,6 +315,7 @@ export function ConversationInput({
     isReadingAttachments,
     replaceAttachments,
     updateAttachments,
+    removeAttachment,
     addFiles,
     fileInputRef,
     handlePaste,
@@ -1989,40 +1990,12 @@ export function ConversationInput({
         </div>
       )}
 
-      {/* Attachment preview */}
-      {(attachments.length > 0 || isReadingAttachments) && (
-        <div className="mb-2 flex flex-wrap gap-2">
-          {attachments.map((att, i) => (
-            <div
-              key={i}
-              className="flex items-center gap-1.5 rounded-lg bg-foreground/10 px-2.5 py-1.5 text-xs ring-1 ring-foreground/10"
-            >
-              {att.type.startsWith("image/") ? null : (
-                <FileText
-                  size="0.875rem"
-                  className={cn(
-                    "shrink-0",
-                    att.type === PDF_ATTACHMENT_MIME_TYPE ? "text-[var(--primary)]" : "text-foreground/45",
-                  )}
-                />
-              )}
-              <span className="max-w-[120px] truncate">{att.name}</span>
-              <button
-                onClick={() => updateAttachments((prev) => prev.filter((_, idx) => idx !== i))}
-                className="rounded p-0.5 text-foreground/45 hover:text-[var(--destructive)]"
-              >
-                <X size="0.625rem" />
-              </button>
-            </div>
-          ))}
-          {isReadingAttachments && (
-            <div className="flex items-center gap-1.5 rounded-lg bg-foreground/10 px-2.5 py-1.5 text-xs text-foreground/60 ring-1 ring-foreground/10">
-              <Spinner size="sm" />
-              {localizeUi("ui.chat.chatinput.readingFile")}
-            </div>
-          )}
-        </div>
-      )}
+      {/* Attachment chips */}
+      <ComposerAttachmentChips
+        attachments={attachments}
+        isReadingAttachments={isReadingAttachments}
+        onRemove={removeAttachment}
+      />
 
       {chipRowHint && (
         <p className="mb-1 flex items-center gap-1.5 px-0.5 text-xs text-[var(--muted-foreground)]">

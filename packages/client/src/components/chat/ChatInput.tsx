@@ -5,7 +5,6 @@ import { useState, useRef, useCallback, useEffect, useMemo, memo, type FormEvent
 import {
   Send,
   StopCircle,
-  X,
   Smile,
   UserCheck,
   PencilLine,
@@ -74,6 +73,7 @@ import { EmojiPicker } from "../ui/EmojiPicker";
 import { SpeechToTextButton } from "../ui/SpeechToTextButton";
 import { QuickConnectionSwitcher } from "./QuickConnectionSwitcher";
 import { ComposerAttachButton } from "./composer/ComposerAttachButton";
+import { ComposerAttachmentChips } from "./composer/ComposerAttachmentChips";
 import { QuickPersonaSwitcher } from "./QuickPersonaSwitcher";
 import { QuickSwitcherMobile } from "./QuickSwitcherMobile";
 import { SlashCommandFeedback } from "./SlashCommandFeedback";
@@ -88,7 +88,6 @@ import { CapabilityElement } from "../capabilities/CapabilityElement";
 import type { PendingSpatialTransitionDraft } from "../../stores/chat.store";
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
 import { Spinner } from "../ui/Spinner";
-import { PDF_ATTACHMENT_MIME_TYPE } from "./composer/composer-attachments";
 import { SlashCommandPopover } from "./composer/SlashCommandPopover";
 import { useComposerAttachments } from "./composer/use-composer-attachments";
 import { useIsMobileComposerViewport } from "./composer/use-mobile-composer-viewport";
@@ -1914,42 +1913,12 @@ export const ChatInput = memo(function ChatInput({
         </div>
       )}
 
-      {/* Attachment previews */}
-      {(attachments.length > 0 || isReadingAttachments) && (
-        <div className="mb-2 flex flex-wrap gap-2">
-          {attachments.map((att, i) => (
-            <div
-              key={i}
-              className="group relative flex items-center gap-1.5 rounded-lg bg-foreground/10 px-2 py-1 text-xs text-foreground/70 ring-1 ring-foreground/10"
-            >
-              {att.type.startsWith("image/") ? (
-                <img src={att.data} alt={att.name} className="h-8 w-8 rounded object-cover" />
-              ) : (
-                <FileText
-                  size="1rem"
-                  className={cn(
-                    "shrink-0",
-                    att.type === PDF_ATTACHMENT_MIME_TYPE ? "text-[var(--primary)]" : "text-foreground/50",
-                  )}
-                />
-              )}
-              <span className="max-w-[7.5rem] truncate">{att.name}</span>
-              <button
-                onClick={() => removeAttachment(i)}
-                className="ml-0.5 rounded-full p-0.5 opacity-60 transition-opacity hover:opacity-100"
-              >
-                <X size="0.75rem" />
-              </button>
-            </div>
-          ))}
-          {isReadingAttachments && (
-            <div className="flex items-center gap-1.5 rounded-lg bg-foreground/10 px-2 py-1 text-xs text-foreground/60 ring-1 ring-foreground/10">
-              <Spinner size="sm" />
-              {localizeUi("ui.chat.chatinput.readingFile")}
-            </div>
-          )}
-        </div>
-      )}
+      {/* Attachment chips */}
+      <ComposerAttachmentChips
+        attachments={attachments}
+        isReadingAttachments={isReadingAttachments}
+        onRemove={removeAttachment}
+      />
 
       {chipRowHint && (
         <p className="mb-1 flex items-center gap-1.5 px-0.5 text-xs text-[var(--muted-foreground)]">
