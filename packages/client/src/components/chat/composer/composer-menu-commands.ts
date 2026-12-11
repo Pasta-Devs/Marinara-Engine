@@ -197,9 +197,10 @@ export function buildComposerMenuSections(input: {
 }
 
 /**
- * How much of a draft a prefill replaces: a `/command` already at its start, with the spaces after it, so picking
- * another command swaps it rather than stacking two. Whatever follows stays as the new command's details.
+ * How much of a draft a prefill replaces: a `/command` already at its start (after any blank space, which send trims
+ * too), with the spaces after it, so picking another command swaps it rather than stacking two. Whatever follows stays
+ * as the new command's details.
  */
 export function leadingSlashCommandLength(draft: string): number {
-  return /^\/\S*[^\S\n]*/u.exec(draft)?.[0].length ?? 0;
+  return /^\s*\/\S*[^\S\n]*/u.exec(draft)?.[0].length ?? 0;
 }

@@ -78,5 +78,11 @@ assert.equal(leadingSlashCommandLength("/remind  call mom"), 9);
 assert.equal(leadingSlashCommandLength("/selfie\nat the beach"), 7);
 // A slash later in the draft is not a command.
 assert.equal(leadingSlashCommandLength("and/or"), 0);
+// Blank space before a command is part of what's replaced, as send trims it and still runs the command.
+assert.equal(leadingSlashCommandLength("  /guided look"), 10);
+assert.equal(leadingSlashCommandLength("\n/roll"), 6);
+// Ordinary text keeps its own leading spaces.
+assert.equal(leadingSlashCommandLength("  call mom"), 0);
+assert.equal(leadingSlashCommandLength("  and/or"), 0);
 
 console.log("composer-menu-commands regression passed");
