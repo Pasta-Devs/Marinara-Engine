@@ -1,4 +1,5 @@
-import { Plus, X } from "lucide-react";
+import { useState } from "react";
+import { Braces, Plus, X } from "lucide-react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import {
   defaultPersonaBars,
@@ -18,12 +19,16 @@ import {
   resolveStatIconAssignment,
   setStatIconAssignment,
 } from "../../lib/stat-icon-assignments";
+import { layoutStateJson, stateValuesEqual } from "../../lib/state-editor/state-editor-json";
 import { parseTrackerCardColorConfig } from "../../lib/tracker-card-colors";
 import { CharacterCombatIconSection, PersonaCombatIconSection } from "../characters/GameModeIconSection";
 import { ClassicCardSection } from "../overhaul/ClassicCardSection";
 import { SettingsSwitch } from "../panels/settings/SettingControls";
+import { parsePersonaBarsJson } from "../personas/persona-card-view";
 import { RulesetSheetsSection } from "../rulesets/RulesetSheetsSection";
 import { ColorField } from "../ui/ColorPicker";
+import { StateEditModeSwitch, type StateEditMode } from "../ui/state-editor/StateEditModeSwitch";
+import { StateJsonError, StateJsonField } from "../ui/state-editor/StateJsonField";
 import { StatIconPicker } from "../ui/StatIconPicker";
 import { CardProseSectionHeader as SectionHeader } from "./CardProse";
 import { CardRpgFields, DEFAULT_RPG_STATS } from "./CardRpgFields";
@@ -255,6 +260,8 @@ function PersonaStats({
   avatarUrl: string | null;
 }) {
   const { t: localizeUi } = useUiTranslation();
+  const [barsMode, setBarsMode] = useState<StateEditMode>("fields");
+  const [barsJson, setBarsJson] = useState<{ personaId: string | null; bars: unknown; text: string } | null>(null);
   // The persona's stats as the card projects them; the persona setter writes back only the parts that changed.
   const persona = personaFromCard({ ...data, extensions: extensionsOf(data) } as CharacterData);
   const trackerCardColors = parseTrackerCardColorConfig(persona.trackerCardColors);
@@ -296,6 +303,23 @@ function PersonaStats({
     save({ ...parsed, bars: nextBars });
   };
 
+  // Status Bars as JSON (#10514): the typed text and the bars it sits on. It lasts until the bars change some other
+  // way (Fields, another persona, a restored version) and is then dropped, so it can't come back if the bars later
+  // match again; text that can't be used saves nothing and waits to be fixed.
+  const barsDraftLive =
+    barsJson !== null && barsJson.personaId === personaId && stateValuesEqual(barsJson.bars, parsed.bars);
+  if (barsJson && !barsDraftLive) setBarsJson(null);
+  const barsDraft = barsDraftLive ? barsJson.text : null;
+  const barsDraftParse = barsDraft === null ? null : parsePersonaBarsJson(barsDraft);
+  const barsError = barsDraftParse && !barsDraftParse.ok ? barsDraftParse : null;
+
+  const editBarsJson = (text: string) => {
+    const result = parsePersonaBarsJson(text);
+    // Valid bars save the way the Fields view saves them; the icons stay with the bar names.
+    if (result.ok && !stateValuesEqual(result.bars, parsed.bars)) save({ ...parsed, bars: result.bars });
+    setBarsJson({ personaId, bars: result.ok ? result.bars : parsed.bars, text });
+  };
+
   // RPG Attributes helpers
   const rpgStats: RPGStatsConfig = parsed.rpgStats ?? DEFAULT_RPG_STATS;
   const rpgPools = normalizeRpgStatPools(rpgStats);
@@ -335,68 +359,111 @@ function PersonaStats({
         <>
           {/* Stat bars */}
           <div className="space-y-3">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-sm font-semibold">{localizeUi("ui.personas.personastatstab.statusBars")}</h3>
-              <button
-                type="button"
-                onClick={addBar}
-                className="mari-chrome-accent-surface mari-accent-animated flex items-center gap-1 rounded-lg px-2.5 py-1 text-[0.6875rem] font-medium transition-colors"
-              >
-                <Plus size="0.75rem" />
-                {localizeUi("ui.personas.personastatstab.add")}
-              </button>
+              <div className="flex items-center gap-2">
+                <StateEditModeSwitch mode={barsMode} onChange={setBarsMode} />
+                {barsMode === "fields" && !barsError && (
+                  <button
+                    type="button"
+                    onClick={addBar}
+                    className="mari-chrome-accent-surface mari-accent-animated flex items-center gap-1 rounded-lg px-2.5 py-1 text-[0.6875rem] font-medium transition-colors"
+                  >
+                    <Plus size="0.75rem" />
+                    {localizeUi("ui.personas.personastatstab.add")}
+                  </button>
+                )}
+              </div>
             </div>
 
-            <div className="space-y-2">
-              {parsed.bars.map((bar, i) => (
-                <div key={i} className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-3 space-y-2">
-                  <div className="flex items-center gap-2">
-                    <ColorField value={bar.color} onChange={(color) => updateBar(i, "color", color)} label={bar.name} />
-                    <StatIconPicker
-                      value={resolveStatIconAssignment(
-                        trackerCardColors.statIcons ?? [],
-                        bar.name,
-                        getStatNameOccurrence(parsed.bars, i),
-                      )}
-                      statName={bar.name}
-                      onSelect={(icon) =>
-                        updateStatIcons(
-                          setStatIconAssignment(
-                            trackerCardColors.statIcons ?? [],
-                            bar.name,
-                            getStatNameOccurrence(parsed.bars, i),
-                            icon ?? undefined,
-                          ),
-                        )
-                      }
-                    />
-                    <input
-                      value={bar.name}
-                      onChange={(e) => updateBar(i, "name", e.target.value)}
-                      className="flex-1 rounded-lg border border-[var(--border)] bg-[var(--input)] px-2 py-1 text-xs font-medium"
-                      placeholder={localizeUi("ui.personas.personastatstab.statName")}
-                    />
-                    <span className="text-[0.625rem] text-[var(--muted-foreground)]">
-                      {localizeUi("ui.personas.personastatstab.max")}
-                    </span>
-                    <input
-                      type="number"
-                      value={bar.max}
-                      onChange={(e) => updateBar(i, "max", parseInt(e.target.value) || 1)}
-                      className="w-14 rounded-lg border border-[var(--border)] bg-[var(--input)] px-2 py-1 text-center text-xs"
-                      min={1}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => removeBar(i)}
-                      className="rounded-lg p-1 text-[var(--muted-foreground)] transition-colors hover:bg-[var(--primary)]/15 hover:text-[var(--primary)]"
-                    >
-                      <X size="0.75rem" />
-                    </button>
+            {barsError && (
+              <StateJsonError
+                message={
+                  barsError.error === "json"
+                    ? localizeUi("ui.stateEditor.editor.invalidJson")
+                    : barsError.error === "notList"
+                      ? localizeUi("ui.personas.personastatstab.barsJsonNotList")
+                      : localizeUi("ui.personas.personastatstab.barsJsonBadBar", { row: barsError.row })
+                }
+                detail={barsError.error === "json" ? barsError.detail : undefined}
+              />
+            )}
+
+            {barsMode === "json" ? (
+              <StateJsonField
+                value={barsDraft ?? layoutStateJson(parsed.bars).text}
+                onChange={editBarsJson}
+                ariaLabel={localizeUi("ui.stateEditor.editor.ariaLabel", {
+                  section: localizeUi("ui.personas.personastatstab.statusBars"),
+                })}
+                invalid={barsError !== null}
+                rows={16}
+              />
+            ) : barsError ? (
+              <button
+                type="button"
+                onClick={() => setBarsMode("json")}
+                className="mari-chrome-accent-surface mari-accent-animated flex items-center gap-1 rounded-lg px-2.5 py-1 text-[0.6875rem] font-medium transition-colors"
+              >
+                <Braces size="0.75rem" />
+                {localizeUi("ui.stateEditor.fields.fixInJson")}
+              </button>
+            ) : (
+              <div className="space-y-2">
+                {parsed.bars.map((bar, i) => (
+                  <div key={i} className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-3 space-y-2">
+                    <div className="flex items-center gap-2">
+                      <ColorField
+                        value={bar.color}
+                        onChange={(color) => updateBar(i, "color", color)}
+                        label={bar.name}
+                      />
+                      <StatIconPicker
+                        value={resolveStatIconAssignment(
+                          trackerCardColors.statIcons ?? [],
+                          bar.name,
+                          getStatNameOccurrence(parsed.bars, i),
+                        )}
+                        statName={bar.name}
+                        onSelect={(icon) =>
+                          updateStatIcons(
+                            setStatIconAssignment(
+                              trackerCardColors.statIcons ?? [],
+                              bar.name,
+                              getStatNameOccurrence(parsed.bars, i),
+                              icon ?? undefined,
+                            ),
+                          )
+                        }
+                      />
+                      <input
+                        value={bar.name}
+                        onChange={(e) => updateBar(i, "name", e.target.value)}
+                        className="flex-1 rounded-lg border border-[var(--border)] bg-[var(--input)] px-2 py-1 text-xs font-medium"
+                        placeholder={localizeUi("ui.personas.personastatstab.statName")}
+                      />
+                      <span className="text-[0.625rem] text-[var(--muted-foreground)]">
+                        {localizeUi("ui.personas.personastatstab.max")}
+                      </span>
+                      <input
+                        type="number"
+                        value={bar.max}
+                        onChange={(e) => updateBar(i, "max", parseInt(e.target.value) || 1)}
+                        className="w-14 rounded-lg border border-[var(--border)] bg-[var(--input)] px-2 py-1 text-center text-xs"
+                        min={1}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => removeBar(i)}
+                        className="rounded-lg p-1 text-[var(--muted-foreground)] transition-colors hover:bg-[var(--primary)]/15 hover:text-[var(--primary)]"
+                      >
+                        <X size="0.75rem" />
+                      </button>
+                    </div>
                   </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
           </div>
         </>
       )}

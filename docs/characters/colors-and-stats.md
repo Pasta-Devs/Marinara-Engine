@@ -65,8 +65,19 @@ Click **Add** to create a pool or attribute, and the X on a row to remove it.
 
 A persona **Stats** tab has two separate blocks, each with its own switch.
 
-- **Persona Status Bars**, turned on with **Enable Persona Stats**, track physical and mental needs. The starter bars are Satiety, Energy, Hygiene and Mood, each at 100 of 100. Under **Status Bars**, each bar has a name, current value, maximum and color. Click **Add** to create one and the X to remove one.
+- **Persona Status Bars**, turned on with **Enable Persona Stats**, track physical and mental needs. The starter bars are Satiety, Energy, Hygiene and Mood, each at 100 of 100. Under **Status Bars**, each bar has a color, an icon, a name and a maximum. Click **Add** to create one and the X to remove one.
 - **Enable Roleplay Stats** works like a character card. It gives your persona **Pools** (starting with HP and MP at 100 of 100) and **Attributes** (starting with STR, DEX, CON, INT, WIS and CHA at 10).
+
+#### Copy or paste status bars as JSON
+
+JSON is a plain-text format for data. It lets you copy a whole set of status bars to another persona, or paste a set from a guide.
+
+1. On the persona's **Stats** tab, turn on **Enable Persona Stats**.
+2. Next to **Status Bars**, click **JSON**. The bars show as a list, each with a `name`, `value`, `max` and `color`. The `value` is where the bar starts in a new chat.
+3. Copy the text, or replace it with the list you want.
+4. Click **Save** in the header.
+
+If the text is not valid JSON, or a bar is missing one of those values or has a `max` below 1, an error shows above the box and the bars stay as they were until you fix it. To see the bars as rows again, click **Fields**.
 
 ### MRPG picks on a card
 
