@@ -57,6 +57,7 @@ import {
 } from "./live-state.js";
 import {
   resolveRulesetValueRef,
+  rulesetBasicSaveShare,
   rulesetCheckAdjust,
   rulesetCheckModifier,
   rulesetSymbolPoolRatings,
@@ -434,6 +435,8 @@ function useHeldRulesetItem(input: RulesetItemUseInput): RulesetItemUseOutcome {
     const health = definition.combat?.health ?? definition.battle?.health;
     let saved = false;
     let saveSaid: string | undefined;
+    // Whether the save landed in a critical band of its result, for a basic save (1.855).
+    let savedCritical = false;
     if (use.save && use.saveDifficulty !== undefined) {
       const held = rulesetSheetItems({ itemOf: input.itemOf }, stacks, stack.holder);
       const evaluated = evaluateRulesetSheetLive(definition, user.build, live, held);
@@ -444,7 +447,7 @@ function useHeldRulesetItem(input: RulesetItemUseInput): RulesetItemUseOutcome {
       const modifier =
         Math.trunc(rulesetCheckModifier(evaluated, target)) +
         rulesetCheckAdjust(definition, user.build, evaluated, target);
-      const thrown = rollGateOutsideFight(
+      const thrown = throwGateOutsideFight(
         definition,
         { build: user.build, live },
         held,
@@ -459,20 +462,24 @@ function useHeldRulesetItem(input: RulesetItemUseInput): RulesetItemUseOutcome {
         roll,
       );
       saved = thrown.success;
+      savedCritical = thrown.critical;
       const named = save?.label ?? use.save.save;
       saveSaid = `${/\bsave$/iu.test(named) ? named : `${named} save`} ${thrown.total} against ${thrown.difficulty}, ${saved ? "made" : "failed"}`;
     }
     const dealt = rolled(use.amount);
     // As a fight reads a save (2026-10-23): "negates" takes nothing, "half" half, and "none" leaves the
     // damage as it is and only keeps off what it applies (a Potion of Poison's 3d6 always lands).
+    // A basic save (1.855) takes what its band leaves, as in a fight.
     const amount = dealt
-      ? saved
-        ? use.save?.onSuccess === "half"
-          ? Math.floor(dealt.total / 2)
-          : use.save?.onSuccess === "negates"
-            ? 0
-            : dealt.total
-        : dealt.total
+      ? use.save?.onSuccess === "basic"
+        ? Math.floor(dealt.total * rulesetBasicSaveShare(saved, savedCritical))
+        : saved
+          ? use.save?.onSuccess === "half"
+            ? Math.floor(dealt.total / 2)
+            : use.save?.onSuccess === "negates"
+              ? 0
+              : dealt.total
+          : dealt.total
       : 0;
     if (dealt && health && amount > 0) {
       const now =
@@ -719,6 +726,16 @@ export const rollRulesetCheckOutsideFight = rollGateOutsideFight;
  *  user's wound penalty and what their conditions and items do to that check, and the lean they give
  *  it. A pool's difficulty is the successes it needs, never fewer than one nor more than it can count. */
 function rollGateOutsideFight(
+  ...args: Parameters<typeof throwGateOutsideFight>
+): Omit<NonNullable<RulesetItemUseSaid["gate"]>, "check"> {
+  const { critical: _critical, ...thrown } = throwGateOutsideFight(...args);
+  return thrown;
+}
+
+/** `rollGateOutsideFight`, and whether the roll landed in a critical band of its result: a critical
+ *  success when it succeeded, a critical failure when it failed, read from the ruleset's own outcome
+ *  bands where a summed check has them (1.855), for a basic save. False for any other kind of check. */
+function throwGateOutsideFight(
   definition: RulesetDefinition,
   user: { build: RulesetSheetBuild; live: unknown },
   held: ReturnType<typeof rulesetSheetItems>,
@@ -726,7 +743,7 @@ function rollGateOutsideFight(
   roll: (sides: number) => number,
   /** A lean the check is made with besides what the sheet gives it (1.802): a tell's `advantageIf`. */
   lean?: "advantage" | "disadvantage",
-): Omit<NonNullable<RulesetItemUseSaid["gate"]>, "check"> {
+): Omit<NonNullable<RulesetItemUseSaid["gate"]>, "check"> & { critical: boolean } {
   const resolution = definition.resolution;
   // The sheet as it stands, for what a change reads off it (1.429).
   const evaluated = evaluateRulesetSheetLive(definition, user.build, user.live, held);
@@ -749,12 +766,12 @@ function rollGateOutsideFight(
   if (resolution.kind === "dice-pool") {
     const required = Math.min(rulesetPoolMaxSuccesses(resolution), Math.max(1, ask.difficulty));
     const rolled = rollDicePoolCheck(definition, { modifier, required, isSave: false }, roll);
-    return { total: rolled.total, difficulty: required, success: rolled.success, rolls: rolled.rolls };
+    return { total: rolled.total, difficulty: required, success: rolled.success, rolls: rolled.rolls, critical: false };
   }
   if (resolution.kind === "dice-highest") {
     const dc = Math.min(resolution.keep * resolution.die.sides, Math.max(1, ask.difficulty));
     const rolled = rollDiceHighestCheck(definition, { modifier, dc, isSave: false }, roll);
-    return { total: rolled.total, difficulty: dc, success: rolled.success, rolls: rolled.rolls };
+    return { total: rolled.total, difficulty: dc, success: rolled.success, rolls: rolled.rolls, critical: false };
   }
   if (resolution.kind === "symbol-pool") {
     const ratings = rulesetSymbolPoolRatings(
@@ -773,7 +790,7 @@ function rollGateOutsideFight(
       },
       roll,
     );
-    return { total: rolled.total, difficulty, success: rolled.success, rolls: rolled.rolls };
+    return { total: rolled.total, difficulty, success: rolled.success, rolls: rolled.rolls, critical: false };
   }
   const mode = rulesetCheckRollMode(lean ? { [lean]: true } : {}, effects);
   const rolled = rollDiceSumCheck(
@@ -787,7 +804,13 @@ function rollGateOutsideFight(
     },
     roll,
   );
-  return { total: rolled.total, difficulty: ask.difficulty, success: rolled.success, rolls: rolled.rolls };
+  return {
+    total: rolled.total,
+    difficulty: ask.difficulty,
+    success: rolled.success,
+    rolls: rolled.rolls,
+    critical: rolled.success ? rolled.criticalSuccess : rolled.criticalFailure,
+  };
 }
 
 /** What happened, in one line for the Game Master: "Juno uses Poultice: heals 4 (Grit 6/11). 1 left." */

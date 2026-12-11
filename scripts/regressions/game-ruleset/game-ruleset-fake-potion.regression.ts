@@ -22,7 +22,7 @@ const doc = JSON.parse(readFileSync(join(root, "docs/development/ruleset-5e-2014
   string,
   any
 >;
-const poison = (onSuccess: "none" | "half" | "negates") => ({
+const poison = (onSuccess: "none" | "half" | "negates" | "basic") => ({
   kind: "attack",
   budget: "action",
   range: 0,
@@ -105,6 +105,50 @@ const poisoned = (live: unknown) =>
   const mild = drink("mild", 6, 20);
   assert.match(rulesetItemUseLine(mild.said), /made, takes nothing/u);
   assert.equal(hp(mild.live), 30);
+}
+// A basic save (Capability API 1.855), where the ruleset reads four outcome bands: the share its band
+// leaves, as in a fight. 3d6 of 3s is 9 against DC 13; the drinker's save is +0.
+{
+  const banded = structuredClone(doc);
+  banded.resolution.outcomes = {
+    by: "margin",
+    naturals: "shift",
+    tiers: [
+      { id: "crit_success", label: "Critical success", atLeast: 10, success: true, critical: true },
+      { id: "success", label: "Success", atLeast: 0, success: true },
+      { id: "failure", label: "Failure", atLeast: -9 },
+      { id: "crit_failure", label: "Critical failure", critical: true },
+    ],
+  };
+  Object.assign(banded.combat.attackRoll, { naturals: { max: "none", min: "none" }, outcomes: "resolution" });
+  banded.catalogs
+    .find((one: { id: string }) => one.id === "gear")
+    .entries.push({ id: "basic", label: "Potion of Basic Poison", item: { category: "potion", use: poison("basic") } });
+  const parsed = parseRulesetDefinition(banded);
+  assert.ok(parsed.ok, parsed.ok ? "" : parsed.issues.join("; "));
+  const rules = parsed.definition;
+  const basicBook = rulesetItemBook(
+    rules,
+    Object.fromEntries((rules.catalogs ?? []).map((catalog) => [catalog.id, catalog.entries ?? []])),
+  );
+  const basicBuild = defaultRulesetSheetBuild(rules);
+  basicBuild.fields = { ...basicBuild.fields, hp_max: 30 };
+  const left = (save: number) => {
+    const used = useRulesetItemOutsideFight({
+      definition: rules,
+      itemOf: basicBook.itemOf,
+      stacks: [{ id: "st", name: "Bottle", item: "gear/basic", quantity: 2 }],
+      stackId: "st",
+      user: { name: "Ada", build: basicBuild, live: {} },
+      roll: (sides: number) => (sides === 20 ? save : 3),
+    });
+    assert.ok(used.ok, JSON.stringify(used));
+    return readRulesetLive(rules, basicBuild, used.live).pools.find((one) => one.key === "hp")!.value;
+  };
+  assert.equal(left(15), 26, "a success: half of 9, rounded down");
+  assert.equal(left(20), 30, "a natural 20, one band better: nothing");
+  assert.equal(left(5), 21, "a failure: all 9");
+  assert.equal(left(2), 12, "ten under: double, 18");
 }
 // A drinker with no live state yet who makes the save: still a state, never undefined (2026-10-23 retest:
 // the server read its keys and threw).

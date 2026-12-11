@@ -1462,6 +1462,13 @@ export function rulesetOutcomeBand(
   return bandOf(outcomeTier(outcomes, { margin: roll.total - roll.against, total: roll.total, natural }).tier);
 }
 
+/** What a basic save (`onSuccess: "basic"`, Capability API 1.855) leaves of the damage: nothing on a
+ *  critical success, half on a success, all of it on a failure, twice on a critical failure. `critical`
+ *  is whether the save's band was a critical one of the result it settled on. */
+export function rulesetBasicSaveShare(saved: boolean, critical: boolean): number {
+  return saved ? (critical ? 0 : 0.5) : critical ? 2 : 1;
+}
+
 /** The first band, best first, that is the result a fight settled on after the roll (1.855): what
  *  Adamantine leaves of a critical hit is the ruleset's own band for a plain hit. */
 export function rulesetOutcomeBandFor(

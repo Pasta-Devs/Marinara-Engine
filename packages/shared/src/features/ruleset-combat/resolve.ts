@@ -42,6 +42,7 @@ import {
 import {
   resolveRulesetValueRef,
   rulesetAbilityModifier,
+  rulesetBasicSaveShare,
   rulesetOutcomeBand,
   rulesetOutcomeBandFor,
   type RulesetOutcomeBand,
@@ -2880,8 +2881,7 @@ function rollSaveBanded(...args: Parameters<typeof rollSave>): { saved: boolean;
  *  some other way than its band says (a Legendary Resistance, a rescue, a contest) or without a roll
  *  is a plain success or failure. */
 function basicSaveShare(saved: boolean, band?: RulesetOutcomeBand): number {
-  const critical = !!band && band.success === saved && band.critical;
-  return saved ? (critical ? 0 : 0.5) : critical ? 2 : 1;
+  return rulesetBasicSaveShare(saved, !!band && band.success === saved && band.critical);
 }
 
 /** What a clause's own save leaves of it (1.855 adds basic): half on a made save, a basic save's share
