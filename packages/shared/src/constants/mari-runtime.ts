@@ -24,6 +24,13 @@ export function isDryRunOutput(output: string | null | undefined): boolean {
   return output?.startsWith(APP_DATA_DRY_RUN_PREFIX) === true || output?.startsWith(MARI_DRY_RUN_SENTINEL) === true;
 }
 
+/** Storage keeps a short status for the trace and the full recovery note in the assistant message. */
+export function compactMariTraceStatus(content: string): string {
+  const text = content.trim();
+  const limit = 320;
+  return text.length > limit ? `${text.slice(0, limit - 1)}…` : text;
+}
+
 // #7949: before her first write on a handbook surface in a chat, Professor Mari must read that
 // surface's built-in skill. On unless the user turns it off; "false" is the only stored off value.
 // Written only by PUT /api/professor-mari/workspace/skill-gate. Read fresh on every app_data call.

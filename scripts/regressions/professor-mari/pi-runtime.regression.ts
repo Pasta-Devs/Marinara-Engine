@@ -1057,6 +1057,26 @@ try {
     assert.ok(statusTexts(events).some((text) => /same no_such_tool error/u.test(text)));
   }
 
+  // A long terminal error is compacted in the trace but stays complete in the saved answer.
+  {
+    mode = "auto";
+    const path = `${"x".repeat(220)}.txt`;
+    const failedReads = Array.from({ length: MAX_REPEATED_COMMAND_FAILURES }, (_, index) =>
+      reply("I tried to read the file.", [{ id: `long-read-${index}`, name: "read", args: { path } }]),
+    );
+    const { chat, done } = await start("pi repeated failure with a long filename", failedReads);
+    await done;
+    const saved = await lastAssistant(chat.id);
+    assert.ok(saved);
+    const note = saved.content.split("\n\n").at(-1) ?? "";
+    assert.match(note, /same read error/u);
+    assert.ok(note.includes(path));
+    assert.ok(note.length > 320);
+    const replay = await replayedAssistantText(chat.id);
+    assert.equal(replay.at(-1), saved.content);
+    assert.equal(replay.filter((text) => text.includes("same read error")).length, 1);
+  }
+
   // Ask-latch: a question in a turn whose only call pi rejects still binds the run, so a silent write next round is refused.
   {
     mode = "auto";

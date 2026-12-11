@@ -1,5 +1,6 @@
 // How one of Mari's tool calls reads in her timeline: its title, detail and tone, from the raw call.
 import {
+  compactMariTraceStatus,
   isDryRunOutput,
   latestMariTodos,
   mergeMariActionResults,
@@ -289,8 +290,13 @@ export function timelineItemsFromTrace(trace: MariWorkspaceTraceItem[], message:
   const trailingItems = items.slice(lastTextIndex + 1);
   for (const item of [...trailingItems].reverse()) {
     if (item.type !== "status") continue;
-    if (beforeNotes === item.content) beforeNotes = "";
-    else if (beforeNotes.endsWith(`\n\n${item.content}`)) beforeNotes = beforeNotes.slice(0, -item.content.length - 2);
+    const prefix = item.content.endsWith("…") ? item.content.slice(0, -1) : item.content;
+    const noteStart = beforeNotes.lastIndexOf(`\n\n${prefix}`);
+    if (noteStart !== -1 && compactMariTraceStatus(beforeNotes.slice(noteStart + 2)) === item.content) {
+      beforeNotes = beforeNotes.slice(0, noteStart);
+    } else if (compactMariTraceStatus(beforeNotes) === item.content) {
+      beforeNotes = "";
+    }
   }
   if (beforeNotes !== savedText) {
     const notes = savedText.slice(beforeNotes.length).trimStart();
