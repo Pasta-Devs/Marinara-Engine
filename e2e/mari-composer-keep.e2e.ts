@@ -297,12 +297,11 @@ test("a door that sends at once leaves her kept files in the composer", async ({
 
     await openSearch(page);
     await askFromSearch(page, "What can you do?");
-    // A file still reading holds every send: the door waits for it instead of being dropped.
-    await expect(chip(page, "Reading file")).toBeVisible();
-    expect(bodies).toHaveLength(0);
-    await releaseSlowRead(page);
+    // The question carries no files, so a file still reading in her box does not hold it.
     await expect.poll(() => bodies.length, { timeout: 30_000 }).toBeGreaterThan(0);
     await settled(page);
+    await expect(chip(page, "Reading file")).toBeVisible();
+    await releaseSlowRead(page);
     const sent = bodies.join("\n");
     expect(sent).toContain("What can you do?");
     expect(sent).not.toContain("data:image");
@@ -356,4 +355,37 @@ test("with no model, the Ask row's question waits in her box ahead of what you t
   await openSearch(page);
   await askFromSearch(page, "What can you do?");
   await expect(composer(page)).toHaveValue("What can you do?\n\nblbubbllblbl");
+});
+
+test("a question waiting for her to be ready goes out, even when another door opens her meanwhile", async ({
+  page,
+  request,
+}, testInfo) => {
+  test.skip(!testInfo.project.name.includes("desktop"), "The wait is the same on phones.");
+  test.setTimeout(90_000);
+  await withFixtureProvider(request, async (bodies) => {
+    // Her connections stay loading until the test lets them through, so the Ask row's question has to wait.
+    let releaseConnections = () => {};
+    const connectionsHeld = new Promise<void>((resolve) => (releaseConnections = resolve));
+    await page.route("**/api/connections", async (route) => {
+      if (route.request().method() === "GET") await connectionsHeld;
+      await route.continue();
+    });
+    await openApp(page);
+    await openSearch(page);
+    await askFromSearch(page, "What can you do?");
+    await expect(composer(page)).toBeVisible();
+
+    // Ctrl+J with an empty search: a door that opens her with this screen's context and no question.
+    await omnibar(page).getByRole("button", { name: "Back to Search", exact: true }).click();
+    await omnibar(page).getByRole("searchbox", { name: "Search Marinara" }).fill("");
+    await page.keyboard.press("Control+j");
+    await expect(composer(page)).toBeVisible();
+    expect(bodies).toHaveLength(0);
+
+    releaseConnections();
+    await expect.poll(() => bodies.length, { timeout: 30_000 }).toBeGreaterThan(0);
+    await settled(page);
+    expect(bodies.join("\n")).toContain("What can you do?");
+  });
 });

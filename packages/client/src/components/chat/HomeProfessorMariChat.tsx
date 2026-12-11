@@ -2651,7 +2651,9 @@ export function HomeProfessorMariChat({
         setDraft((current) => [text, current].filter((part) => part.trim()).join("\n\n"));
     };
     if (!messageText) return;
-    if (regenerationInFlightRef.current || isReadingAttachments) return holdInComposer();
+    // The door's question carries no files, so a file still reading in her box does not hold it.
+    if (regenerationInFlightRef.current || (isReadingAttachments && !overrideRecovery?.waitInComposer))
+      return holdInComposer();
     // A send that never went out comes back ahead of anything typed since, instead of being lost.
     const returnToComposer = () => {
       setDraft((current) => [text, current].filter((part) => part.trim()).join("\n\n"));
@@ -2962,6 +2964,9 @@ export function HomeProfessorMariChat({
   // the user had typed so far; a flag that was already true would deliver no change
   // at all on the next handoff, and that query would silently never send.
   const handledSubmitRequestRef = useRef(0);
+  // #10545: the question each request brought, taken when it arrives. A door that opens her without sending while it
+  // waits (Ctrl+J, say) replaces `initialAskContext`, and must neither send its own text nor drop this one.
+  const pendingSubmitRef = useRef<{ request: number; context: ProfessorMariAskContext | null } | null>(null);
   // An effect event, so the effect runs when the request or draft changes, not on
   // every render because handleSubmit is a new function each time. The context comes
   // in as a parameter rather than read from `handoffContext` state: the effect that
@@ -2981,25 +2986,25 @@ export function HomeProfessorMariChat({
   );
   useEffect(() => {
     if (!omnibarMode || !submitDraftRequest || handledSubmitRequestRef.current === submitDraftRequest) return;
-    // A request with no question (Enter on the continue row) has nothing to send. Done, so a later door that only
-    // brings text along is never sent by it.
-    if (!initialAskContext?.query?.trim()) {
+    if (pendingSubmitRef.current?.request !== submitDraftRequest)
+      pendingSubmitRef.current = { request: submitDraftRequest, context: initialAskContext };
+    const { context } = pendingSubmitRef.current;
+    // A request with no question (Enter on the continue row) has nothing to send.
+    if (!context?.query?.trim()) {
       handledSubmitRequestRef.current = submitDraftRequest;
       return;
     }
     // Not marked handled yet: a still-busy or still-loading-connections
     // moment must retry, not drop it — connections load asynchronously, so
     // `effectiveConnectionId` can still be null here even once the door's text is in.
-    // #10545: so must a file still reading in her composer (also one from before she closed), which holds every send.
-    if (isBusy || workspaceTimelineActive || connectionsLoading || isReadingAttachments) return;
+    if (isBusy || workspaceTimelineActive || connectionsLoading) return;
     handledSubmitRequestRef.current = submitDraftRequest;
-    submitHandoffDraft(initialAskContext);
+    submitHandoffDraft(context);
     keepKeyboardInWindow();
   }, [
     connectionsLoading,
     initialAskContext,
     isBusy,
-    isReadingAttachments,
     keepKeyboardInWindow,
     omnibarMode,
     workspaceTimelineActive,
