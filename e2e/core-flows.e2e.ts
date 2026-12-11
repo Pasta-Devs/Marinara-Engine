@@ -10597,7 +10597,7 @@ test("preset import and save-export feedback follow the active accent", async ({
   }
 });
 
-test("prompt preset transfers discard deprecated generation parameters", async ({ request }, testInfo) => {
+test("prompt preset transfers keep generation parameters without token limits", async ({ request }, testInfo) => {
   test.skip(!testInfo.project.name.includes("desktop"), "Prompt preset transfer contracts are covered once.");
 
   const suffix = Date.now().toString(36);
@@ -10645,7 +10645,13 @@ test("prompt preset transfers discard deprecated generation parameters", async (
       };
     };
     expect(envelope.type).toBe("marinara_preset");
-    expect(envelope.data.preset.parameters).toBeUndefined();
+    // Exports carry the preset's Parameters tab; output length stays on the connection (#10510).
+    expect(envelope.data.preset.parameters).toMatchObject({
+      temperature: 0.37,
+      reasoningEffort: "maximum",
+      verbosity: "high",
+    });
+    expect(envelope.data.preset.parameters).not.toHaveProperty("maxTokens");
     expect(envelope.data.preset.conversationPrompt).toBe("Conversation prompt survives transfer.");
     expect(envelope.data.sections).toContainEqual(
       expect.objectContaining({ content: "Supported section content survives transfer." }),
@@ -10659,7 +10665,7 @@ test("prompt preset transfers discard deprecated generation parameters", async (
     const manifest = JSON.parse(manifestEntry!.getData().toString("utf8")) as {
       config: { data: { preset: Record<string, unknown> } };
     };
-    expect(manifest.config.data.preset.parameters).toBeUndefined();
+    expect(manifest.config.data.preset.parameters).toEqual(envelope.data.preset.parameters);
 
     const nativeImportResponse = await request.post("/api/import/marinara", {
       data: {
@@ -10690,9 +10696,8 @@ test("prompt preset transfers discard deprecated generation parameters", async (
     const nativeParameters = JSON.parse(nativeStored.parameters) as Record<string, unknown>;
     expect(nativeStored.conversationPrompt).toBe("Conversation prompt survives transfer.");
     expect(nativeStored.wrapFormat).toBe("markdown");
-    expect(nativeParameters).not.toHaveProperty("temperature");
+    expect(nativeParameters).toMatchObject({ temperature: 0.13, reasoningEffort: "low" });
     expect(nativeParameters).not.toHaveProperty("maxTokens");
-    expect(nativeParameters).not.toHaveProperty("reasoningEffort");
     const nativeSectionsResponse = await request.get(`/api/prompts/${nativeImport.id}/sections`);
     expect(await nativeSectionsResponse.json()).toContainEqual(
       expect.objectContaining({ content: "Supported section content survives transfer." }),

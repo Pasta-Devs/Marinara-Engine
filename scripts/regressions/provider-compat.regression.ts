@@ -535,6 +535,18 @@ try {
     assistantPrefill: "Visible prefix",
     assistantReasoningPrefill: "Reasoning prefix",
   });
+  // A bad field drops only itself: headers survive a bad temperature, and arrays never pass as enum levels.
+  assert.deepEqual(
+    parseStoredGenerationParameters({
+      temperature: 9,
+      topP: 0.8,
+      customHeaders: { "X-Feature": "enabled" },
+      reasoningEffort: ["low"],
+      verbosity: ["high"],
+      serviceTier: null,
+    }),
+    { topP: 0.8, customHeaders: { "X-Feature": "enabled" }, serviceTier: null },
+  );
   // Connection/chat overlays share this parser across modes; omitted fields must not override another source.
   assert.deepEqual(parseStoredGenerationParameters({}), {});
   assert.deepEqual(parseStoredGenerationParameters({ temperature: 0.7 }), { temperature: 0.7 });
