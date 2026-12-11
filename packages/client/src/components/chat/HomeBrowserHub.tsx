@@ -1441,11 +1441,21 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
   useLayoutEffect(() => {
     const strip = tabStripRef.current;
     if (!strip) return;
-    setTabStripWidth(strip.clientWidth);
+    let width = strip.clientWidth;
+    setTabStripWidth(width);
     if (typeof ResizeObserver === "undefined") return;
     // Observers run after layout and before paint. Rendering here, not later, keeps a rotation or a header
-    // that reappears (fullscreen exit, keyboard closing) from painting the unfolded row for a frame.
-    const observer = new ResizeObserver(() => flushSync(() => setTabStripWidth(strip.clientWidth)));
+    // that reappears (fullscreen exit, keyboard closing) from painting the unfolded row for a frame. flushSync
+    // also commits every other render the app has waiting; when one of them starts another observer, WebKit
+    // reports a "ResizeObserver loop" (as in Tabs, #10105). Opening the Card browser from Home did that: Home's
+    // grid observer restarted inside this callback. So only a drawn strip whose width changed commits here: the
+    // first callback after observe() changes nothing, and a hidden strip (width 0) has no frame to keep.
+    const observer = new ResizeObserver(() => {
+      if (strip.clientWidth === width) return;
+      width = strip.clientWidth;
+      if (width) flushSync(() => setTabStripWidth(width));
+      else setTabStripWidth(0);
+    });
     observer.observe(strip);
     return () => observer.disconnect();
   }, [compactHeaderHost, compactAppHeader, pageActive, browserFullscreen]);
