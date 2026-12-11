@@ -2951,6 +2951,10 @@ export function HomeProfessorMariChat({
   // the user had typed so far; a flag that was already true would deliver no change
   // at all on the next handoff, and that query would silently never send.
   const handledSubmitRequestRef = useRef(0);
+  // #10545: what her box held when the request's text arrived. While the send waits, her box can change: a door that
+  // only fills it (Ctrl+J with a question in the search field) or your own typing. Then the box is yours again and the
+  // waiting send is dropped, so text nobody asked to send never goes out on its own.
+  const pendingSubmitRef = useRef<{ request: number; text: string } | null>(null);
   // An effect event, so the effect runs when the request or draft changes, not on
   // every render because handleSubmit is a new function each time. The context comes
   // in as a parameter rather than read from `handoffContext` state: the effect that
@@ -2968,7 +2972,15 @@ export function HomeProfessorMariChat({
     // moment must retry, not drop it — connections load asynchronously, so
     // `effectiveConnectionId` can still be null here even once `draft` is set.
     // #10545: so must a file still reading in her composer (also one from before she closed), which holds every send.
-    if (!draft.trim() || isBusy || workspaceTimelineActive || connectionsLoading || isReadingAttachments) return;
+    if (!draft.trim()) return;
+    if (pendingSubmitRef.current?.request !== submitDraftRequest)
+      pendingSubmitRef.current = { request: submitDraftRequest, text: draft.trim() };
+    // Trimmed: the omnibar writes the handoff text trimmed a render later, which is the same text.
+    if (draft.trim() !== pendingSubmitRef.current.text) {
+      handledSubmitRequestRef.current = submitDraftRequest;
+      return;
+    }
+    if (isBusy || workspaceTimelineActive || connectionsLoading || isReadingAttachments) return;
     handledSubmitRequestRef.current = submitDraftRequest;
     submitHandoffDraft(initialAskContext);
     keepKeyboardInWindow();

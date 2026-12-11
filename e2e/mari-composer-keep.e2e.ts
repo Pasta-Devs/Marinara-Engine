@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
 import { acquireMariThreadLock, releaseMariThreadLock } from "./mari-thread-lock.js";
@@ -85,6 +85,65 @@ const omnibar = (page: Page) => page.locator('[data-component="GlobalOmnibar"]')
 const mariPane = (page: Page) => page.locator('[data-component="GlobalOmnibar.Mari"]');
 const composer = (page: Page) => mariPane(page).locator("textarea.mari-workspace-composer__input");
 const chip = (page: Page, name: string) => mariPane(page).locator(".mari-composer-chip", { hasText: name });
+
+/** A fixture model for her sends, with her chat bound to it. `run` gets the request bodies it receives. */
+async function withFixtureProvider(request: APIRequestContext, run: (bodies: string[]) => Promise<void>) {
+  const bodies: string[] = [];
+  const provider = createServer((incoming, response) => {
+    if (incoming.method !== "POST") {
+      incoming.resume();
+      response.writeHead(200, { "content-type": "application/json" });
+      response.end(JSON.stringify({ data: [{ id: "fixture" }] }));
+      return;
+    }
+    const chunks: Buffer[] = [];
+    incoming.on("data", (chunk: Buffer) => chunks.push(chunk));
+    incoming.on("end", () => {
+      bodies.push(Buffer.concat(chunks).toString());
+      const action = { say: "I can help with your characters.", commands: [], stop: true };
+      response.writeHead(200, { "content-type": "text/event-stream", connection: "close" });
+      response.end(
+        [
+          `data: ${JSON.stringify({ choices: [{ index: 0, delta: { content: JSON.stringify(action) }, finish_reason: null }] })}`,
+          `data: ${JSON.stringify({ choices: [{ index: 0, delta: {}, finish_reason: "stop" }] })}`,
+          "data: [DONE]",
+          "",
+        ].join("\n\n"),
+      );
+    });
+  });
+  await new Promise<void>((resolve) => provider.listen(0, "127.0.0.1", resolve));
+
+  let connectionId = "";
+  try {
+    const address = provider.address();
+    if (!address || typeof address === "string") throw new Error("Missing fixture provider address");
+    const connection = await request.post("/api/connections", {
+      data: {
+        name: `Mari keep fixture ${Date.now().toString(36)}`,
+        provider: "custom",
+        baseUrl: `http://127.0.0.1:${address.port}/v1`,
+        apiKey: "fixture",
+        model: "fixture",
+        maxContext: 65536,
+      },
+    });
+    expect(connection.ok(), await connection.text()).toBeTruthy();
+    connectionId = ((await connection.json()) as { id: string }).id;
+    const mariChat = await request.get(`/api/chats/internal/professor-mari?connectionId=${connectionId}`);
+    expect(mariChat.ok(), await mariChat.text()).toBeTruthy();
+
+    await run(bodies);
+  } finally {
+    const threads = (await (await request.get("/api/chats/internal/professor-mari/chats")).json()) as Array<{
+      id: string;
+    }>;
+    for (const thread of threads)
+      await request.delete(`/api/chats/internal/professor-mari/chats/${thread.id}`).catch(() => undefined);
+    if (connectionId) await request.delete(`/api/connections/${connectionId}`).catch(() => undefined);
+    await new Promise<void>((resolve) => provider.close(() => resolve()));
+  }
+}
 
 async function closeMari(page: Page) {
   await omnibar(page).getByRole("button", { name: "Close", exact: true }).click();
@@ -202,51 +261,7 @@ test("a door that sends at once leaves her kept files in the composer", async ({
   test.skip(!testInfo.project.name.includes("desktop"), "The door is the same on phones.");
   test.setTimeout(90_000);
 
-  const bodies: string[] = [];
-  const provider = createServer((incoming, response) => {
-    if (incoming.method !== "POST") {
-      incoming.resume();
-      response.writeHead(200, { "content-type": "application/json" });
-      response.end(JSON.stringify({ data: [{ id: "fixture" }] }));
-      return;
-    }
-    const chunks: Buffer[] = [];
-    incoming.on("data", (chunk: Buffer) => chunks.push(chunk));
-    incoming.on("end", () => {
-      bodies.push(Buffer.concat(chunks).toString());
-      const action = { say: "I can help with your characters.", commands: [], stop: true };
-      response.writeHead(200, { "content-type": "text/event-stream", connection: "close" });
-      response.end(
-        [
-          `data: ${JSON.stringify({ choices: [{ index: 0, delta: { content: JSON.stringify(action) }, finish_reason: null }] })}`,
-          `data: ${JSON.stringify({ choices: [{ index: 0, delta: {}, finish_reason: "stop" }] })}`,
-          "data: [DONE]",
-          "",
-        ].join("\n\n"),
-      );
-    });
-  });
-  await new Promise<void>((resolve) => provider.listen(0, "127.0.0.1", resolve));
-
-  let connectionId = "";
-  try {
-    const address = provider.address();
-    if (!address || typeof address === "string") throw new Error("Missing fixture provider address");
-    const connection = await request.post("/api/connections", {
-      data: {
-        name: `Mari keep fixture ${Date.now().toString(36)}`,
-        provider: "custom",
-        baseUrl: `http://127.0.0.1:${address.port}/v1`,
-        apiKey: "fixture",
-        model: "fixture",
-        maxContext: 65536,
-      },
-    });
-    expect(connection.ok(), await connection.text()).toBeTruthy();
-    connectionId = ((await connection.json()) as { id: string }).id;
-    const mariChat = await request.get(`/api/chats/internal/professor-mari?connectionId=${connectionId}`);
-    expect(mariChat.ok(), await mariChat.text()).toBeTruthy();
-
+  await withFixtureProvider(request, async (bodies) => {
     await holdSlowRead(page);
     await openApp(page);
     await openMari(page);
@@ -283,13 +298,43 @@ test("a door that sends at once leaves her kept files in the composer", async ({
     await expect(chip(page, "picture.png")).toBeVisible();
     await expect(chip(page, "slow.txt")).toBeVisible();
     await expect(composer(page)).toHaveValue("");
-  } finally {
-    const threads = (await (await request.get("/api/chats/internal/professor-mari/chats")).json()) as Array<{
-      id: string;
-    }>;
-    for (const thread of threads)
-      await request.delete(`/api/chats/internal/professor-mari/chats/${thread.id}`).catch(() => undefined);
-    if (connectionId) await request.delete(`/api/connections/${connectionId}`).catch(() => undefined);
-    await new Promise<void>((resolve) => provider.close(() => resolve()));
-  }
+  });
+});
+
+test("a question waiting for her is not sent once a door changes her box", async ({ page, request }, testInfo) => {
+  test.skip(!testInfo.project.name.includes("desktop"), "The doors are the same on phones.");
+  test.setTimeout(90_000);
+  await withFixtureProvider(request, async (bodies) => {
+    await holdSlowRead(page);
+    await openApp(page);
+    await openMari(page);
+    await expect(composer(page)).toBeVisible();
+    await mariPane(page).locator('input[type="file"]').setInputFiles(SLOW_FILE);
+    await expect(chip(page, "Reading file")).toBeVisible();
+    await closeMari(page);
+
+    // The Ask row's question waits for the file still reading.
+    await page
+      .locator("main")
+      .first()
+      .click({ position: { x: 5, y: 5 } });
+    await page.keyboard.press("Control+k");
+    const search = omnibar(page).getByRole("searchbox", { name: "Search Marinara" });
+    await search.fill("What can you do?");
+    await omnibar(page).locator('[data-result-id="ask-professor-mari"]').getByRole("button").first().click();
+    await expect(composer(page)).toHaveValue("What can you do?");
+
+    // Meanwhile, back to Search, and Ctrl+J with another question: that one only goes into her box.
+    await page.keyboard.press("Control+k");
+    await expect(search).toBeVisible();
+    await search.fill("How do I import a character?");
+    await page.keyboard.press("Control+j");
+    await expect(composer(page)).toHaveValue("How do I import a character?");
+
+    await releaseSlowRead(page);
+    await expect(chip(page, "slow.txt")).toBeVisible();
+    await page.waitForTimeout(1_500);
+    expect(bodies).toHaveLength(0);
+    await expect(composer(page)).toHaveValue("How do I import a character?");
+  });
 });
