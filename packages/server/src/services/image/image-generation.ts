@@ -3319,7 +3319,9 @@ function collectNovelAiReferenceImages(request: ImageGenRequest): string[] {
  * Style is `character&style` with "Prefer same outfit" on and `…_anyoutfit` off, while Character is
  * `character_mainoutfit` on and plain `character` off. Outfit (`costume`) has no outfit box.
  * A picture without a role keeps today's Character & Style, outfit on; `preferReferenceOutfit: false` turns the box
- * off for every picture.
+ * off for every picture. With the box off, a picture without a role is a likeness the prompt dresses (the avatar
+ * route's outfits, agent packages' characters), so it follows the connection's type as an identity picture does
+ * (Agents #2719).
  */
 export function resolveNovelAiReferenceCaption(
   role: NovelAiReferenceRole | undefined,
@@ -3327,7 +3329,7 @@ export function resolveNovelAiReferenceCaption(
   preferReferenceOutfit?: boolean,
 ): string {
   if (role === "outfit-only") return "costume";
-  if (!role) return preferReferenceOutfit === false ? "character&style_anyoutfit" : "character&style";
+  if (!role && preferReferenceOutfit !== false) return "character&style";
   const outfitOn = role === "outfit" && preferReferenceOutfit !== false;
   if (referenceType === "character") return outfitOn ? "character_mainoutfit" : "character";
   return outfitOn ? "character&style" : "character&style_anyoutfit";
