@@ -1,5 +1,5 @@
-// The composer menu behind the paperclip, in both composers (roleplay ChatInput, Conversation ConversationInput):
-// the paperclip opens it, "Attach files or photos" opens the file picker, the keyboard reaches it, and on a touch phone
+// The composer menu behind the plus button, in both composers (roleplay ChatInput, Conversation ConversationInput):
+// the plus button opens it, "Attach files or photos" opens the file picker, the keyboard reaches it, and on a touch phone
 // it is a bottom sheet with a grab handle and thumb-sized rows. Rows that need details open a form (a dialog, a sheet
 // on a phone) that runs the line it shows.
 import { expect, test, type Page } from "@playwright/test";
@@ -70,7 +70,7 @@ async function openChat(
   await expect(page.locator("textarea[data-chat-composer]")).toBeVisible({ timeout: 30_000 });
 }
 
-const paperclip = (page: Page) => page.getByRole("button", { name: "Attach and more", exact: true });
+const plusButton = (page: Page) => page.getByRole("button", { name: "Attach and more", exact: true });
 const menu = (page: Page) => page.getByRole("menu", { name: "Attach and more", exact: true });
 const attachRow = (page: Page) => menu(page).getByRole("menuitem", { name: /^Attach files or photos/ });
 const row = (page: Page, name: string) => menu(page).getByRole("menuitem", { name: new RegExp(`^${name}`) });
@@ -126,12 +126,12 @@ for (const mode of MODES) {
       if (characterId) await request.delete(`/api/characters/${characterId}`);
     });
 
-    test("the paperclip opens the menu, and Attach opens the file picker", async ({ page }, testInfo) => {
+    test("the plus button opens the menu, and Attach opens the file picker", async ({ page }, testInfo) => {
       await openChat(page, chatId);
       await expect(menu(page)).toHaveCount(0);
-      await paperclip(page).click();
+      await plusButton(page).click();
       await expect(menu(page)).toBeVisible();
-      await expect(paperclip(page)).toHaveAttribute("aria-expanded", "true");
+      await expect(plusButton(page)).toHaveAttribute("aria-expanded", "true");
       await expect(attachRow(page)).toContainText("Send files or photos with your message");
 
       const chooserOpened = page.waitForEvent("filechooser");
@@ -142,13 +142,13 @@ for (const mode of MODES) {
 
       await expect(menu(page)).toHaveCount(0);
       await expect(page.locator('[data-composer-attachment="notes.txt"]')).toBeVisible();
-      await expect(paperclip(page)).toHaveAttribute("aria-expanded", "false");
+      await expect(plusButton(page)).toHaveAttribute("aria-expanded", "false");
       testInfo.annotations.push({ type: "project", description: testInfo.project.name });
     });
 
     test("a press outside closes the menu without attaching", async ({ page }) => {
       await openChat(page, chatId);
-      await paperclip(page).click();
+      await plusButton(page).click();
       await expect(menu(page)).toBeVisible();
       const isSheet = (await menu(page).getAttribute("data-composer-menu")) === "sheet";
       // The sheet's backdrop covers the page; the desktop popover leaves the chat open to a click.
@@ -157,23 +157,23 @@ for (const mode of MODES) {
       await expect(page.locator("[data-composer-attachment]")).toHaveCount(0);
     });
 
-    test("the keyboard opens the menu on its first row and Escape returns to the paperclip", async ({
+    test("the keyboard opens the menu on its first row and Escape returns to the plus button", async ({
       page,
     }, testInfo) => {
       test.skip(testInfo.project.name !== "desktop-chromium", "Keyboard use is the desktop path.");
       await openChat(page, chatId);
-      await paperclip(page).focus();
+      await plusButton(page).focus();
       await page.keyboard.press("Enter");
       await expect(menu(page)).toBeVisible();
       await expect(attachRow(page)).toBeFocused();
       await page.keyboard.press("Escape");
       await expect(menu(page)).toHaveCount(0);
-      await expect(paperclip(page)).toBeFocused();
+      await expect(plusButton(page)).toBeFocused();
     });
 
     test("the menu lists this mode's command rows", async ({ page }) => {
       await openChat(page, chatId);
-      await paperclip(page).click();
+      await plusButton(page).click();
       await expect(menu(page)).toBeVisible();
       for (const [section, names] of Object.entries(ROWS[mode])) {
         const rows = menu(page).locator(`[data-composer-menu-section="${section}"] [role="menuitem"]`);
@@ -188,7 +188,7 @@ for (const mode of MODES) {
 
     test("without the Illustrator, its rows stay out of the menu", async ({ page }) => {
       await openChat(page, chatId, "dark", { illustrator: false });
-      await paperclip(page).click();
+      await plusButton(page).click();
       await expect(menu(page)).toBeVisible();
       const needsIllustrator = mode === "conversation" ? ["Selfie", "Video message"] : ["Illustrate", "Video clip"];
       for (const name of needsIllustrator) await expect(row(page, name)).toHaveCount(0);
@@ -198,7 +198,7 @@ for (const mode of MODES) {
     test("a row that runs a command keeps what you typed", async ({ page }) => {
       await openChat(page, chatId);
       await composer(page).fill("hello there");
-      await paperclip(page).click();
+      await plusButton(page).click();
       await row(page, "Help").click();
       await expect(menu(page)).toHaveCount(0);
       await expect(page.getByRole("heading", { name: /Available Commands/ })).toBeVisible();
@@ -210,7 +210,7 @@ for (const mode of MODES) {
     }, testInfo) => {
       await openChat(page, chatId);
       await composer(page).fill("call mom");
-      await paperclip(page).click();
+      await plusButton(page).click();
       await row(page, "Roll dice").click();
       await expect(menu(page)).toHaveCount(0);
       await expect(form(page, "Roll dice")).toBeVisible();
@@ -238,7 +238,7 @@ for (const mode of MODES) {
       test("Link with @ types @ and opens the character list", async ({ page }) => {
         await openChat(page, chatId);
         await composer(page).fill("hi");
-        await paperclip(page).click();
+        await plusButton(page).click();
         await row(page, "Link with @").click();
         await expect(composer(page)).toHaveValue("hi @");
         const mentions = page.locator('[data-chat-input-popup="mentions"]');
@@ -250,7 +250,7 @@ for (const mode of MODES) {
         await composer(page).fill("/he");
         const commands = page.locator('[data-chat-input-popup="commands"]');
         await expect(commands).toBeVisible();
-        await paperclip(page).click();
+        await plusButton(page).click();
         await row(page, "Link with @").click();
         await expect(composer(page)).toHaveValue("/he @");
         await expect(commands).toHaveCount(0);
@@ -261,7 +261,7 @@ for (const mode of MODES) {
         page,
       }) => {
         await openChat(page, chatId);
-        await paperclip(page).click();
+        await plusButton(page).click();
         await row(page, "Remind me").click();
         const remind = form(page, "Remind me");
         await expect(remind).toBeVisible();
@@ -277,7 +277,7 @@ for (const mode of MODES) {
         // Closing keeps it: every way out does, so nothing asks "Discard changes?".
         await remind.getByRole("button", { name: "Cancel", exact: true }).click();
         await expect(remind).toHaveCount(0);
-        await paperclip(page).click();
+        await plusButton(page).click();
         await row(page, "Remind me").click();
         await expect(remind.getByLabel("What about")).toHaveValue("stretch");
         await expect(formLine(page, "Remind me")).toHaveText("/remind 5m stretch");
@@ -291,7 +291,7 @@ for (const mode of MODES) {
         await expect(page.getByText(/Reminder set for/u)).toBeVisible();
 
         // Running it starts the next one afresh.
-        await paperclip(page).click();
+        await plusButton(page).click();
         await row(page, "Remind me").click();
         await expect(remind.getByLabel("What about")).toHaveValue("");
         await expect(remind.getByLabel("Minutes")).toHaveValue("30");
@@ -299,7 +299,7 @@ for (const mode of MODES) {
 
       test("Status sets the status you pick, and Games opens the games picker", async ({ page }) => {
         await openChat(page, chatId);
-        await paperclip(page).click();
+        await plusButton(page).click();
         await row(page, "Status").click();
         const status = form(page, "Status");
         await expect(status).toBeVisible();
@@ -311,7 +311,7 @@ for (const mode of MODES) {
         await expect(status).toHaveCount(0);
         await expect(page.getByText("Set Menu fixture to dnd.")).toBeVisible();
 
-        await paperclip(page).click();
+        await plusButton(page).click();
         await row(page, "Games").click();
         await expect(page.getByRole("dialog", { name: "Start a game" })).toBeVisible();
       });
@@ -321,7 +321,7 @@ for (const mode of MODES) {
       test(`form screenshot and shape (${theme})`, async ({ page }, testInfo) => {
         await openChat(page, chatId, theme);
         const title = mode === "conversation" ? "Selfie" : "Guide the reply";
-        await paperclip(page).click();
+        await plusButton(page).click();
         await row(page, title).click();
         const dialog = form(page, title);
         await expect(dialog).toBeVisible();
@@ -358,7 +358,7 @@ for (const mode of MODES) {
         if (mode === "roleplay") {
           // Illustrate's message range, the new field.
           await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
-          await paperclip(page).click();
+          await plusButton(page).click();
           await row(page, "Illustrate").click();
           const illustrate = form(page, "Illustrate");
           await illustrate.getByLabel("First message").fill("4");
@@ -376,7 +376,7 @@ for (const mode of MODES) {
     for (const theme of ["dark", "light"] as const) {
       test(`menu screenshot and shape (${theme})`, async ({ page }, testInfo) => {
         await openChat(page, chatId, theme);
-        await paperclip(page).click();
+        await plusButton(page).click();
         await expect(menu(page)).toBeVisible();
         const phone = testInfo.project.name.startsWith("mobile");
         await expect(menu(page)).toHaveAttribute("data-composer-menu", phone ? "sheet" : "popover");
@@ -388,9 +388,9 @@ for (const mode of MODES) {
           const rowHeight = await attachRow(page).evaluate((row) => row.getBoundingClientRect().height);
           expect(rowHeight).toBeGreaterThanOrEqual(52);
         } else {
-          // Above the paperclip, not over it.
+          // Above the plus button, not over it.
           const panel = menu(page).locator("xpath=ancestor::div[contains(@class, 'mari-chat-input-popup')][1]");
-          const [buttonBox, panelBox] = await Promise.all([paperclip(page).boundingBox(), panel.boundingBox()]);
+          const [buttonBox, panelBox] = await Promise.all([plusButton(page).boundingBox(), panel.boundingBox()]);
           expect(buttonBox && panelBox && panelBox.y + panelBox.height <= buttonBox.y).toBeTruthy();
           // Every row fits on a 900px-tall window: nothing waits below a scroll.
           expect(await panel.evaluate((el) => el.scrollHeight <= el.clientHeight)).toBe(true);
@@ -420,7 +420,7 @@ for (const mode of MODES) {
       const expected = await commands.evaluate(surface);
       expect(expected.blur).not.toBe("none");
       // Opened over the `/` list, as it can be, the menu reads as the same composer surface, not a see-through one.
-      await paperclip(page).click();
+      await plusButton(page).click();
       await expect(menu(page)).toBeVisible();
       const panel = menu(page).locator("xpath=ancestor::div[contains(@class, 'mari-chat-input-popup')][1]");
       expect(await panel.evaluate(surface)).toEqual(expected);
