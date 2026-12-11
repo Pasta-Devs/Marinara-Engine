@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { seedUIState } from "./ui-state-fixture.js";
 import { clickTopbarPanel } from "./topbar-navigation.js";
+import { chooseMoreAction } from "./library-toolbar.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version as string;
 
@@ -47,12 +48,15 @@ test("the Profiles tab edits and creates settings profiles in the center editor"
     if (await skip.isVisible()) await skip.click();
     await clickTopbarPanel(page, "presets");
 
-    // Prompts: Select all ticks every listed preset.
-    await page.getByRole("button", { name: "Select presets" }).click();
-    const selectAllPresets = page.getByLabel("Select all presets");
+    // Prompts: Select all ticks every listed preset. Select is in the More actions menu and Select all in the
+    // selection bar since #10442.
+    await chooseMoreAction(page, "Select presets");
+    const selectAllPresets = page
+      .locator(".mari-selection-action-bar")
+      .getByRole("checkbox", { name: "Select all", exact: true });
     await selectAllPresets.check();
     await expect(selectAllPresets).toBeChecked();
-    await page.getByRole("button", { name: "Exit preset selection mode" }).click();
+    await chooseMoreAction(page, "Exit preset selection mode");
 
     // Profiles: open the profile, rename it, and Back saves the rename.
     await openProfilesTab(page);

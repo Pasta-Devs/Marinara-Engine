@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { seedUIState } from "./ui-state-fixture.js";
 import { clickTopbarPanel } from "./topbar-navigation.js";
+import { chooseMoreAction } from "./library-toolbar.js";
 import { prepareViteFixtureDependencies } from "./vite-fixture-dependencies.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
@@ -69,7 +70,7 @@ test("character library restores New Folder and bulk tags persist across reload"
     await expect(page.locator(`[data-character-folder-id="${createdFolderId}"]`)).toBeVisible();
     await page.screenshot({ path: testInfo.outputPath("character-new-folder-restored.png") });
 
-    await page.getByRole("button", { name: "Select characters", exact: true }).click();
+    await chooseMoreAction(page, "Select characters");
     for (const [index, id] of createdIds.entries()) {
       if (index === 1) {
         await page.getByPlaceholder("Search characters/tags", { exact: true }).fill(`${name} (copy)`);
@@ -122,7 +123,7 @@ test("character library restores New Folder and bulk tags persist across reload"
         .toContain("keep-after-reload");
     }
 
-    await page.getByRole("button", { name: "Select characters", exact: true }).click();
+    await chooseMoreAction(page, "Select characters");
     for (const id of createdIds) {
       await page
         .locator(`[data-character-id="${id}"]`)
