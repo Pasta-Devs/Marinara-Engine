@@ -1,8 +1,9 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, ChevronRight, Download, Plus, RefreshCw, Sparkles, Trash2, Upload } from "lucide-react";
 import {
   CONVERSATION_SCHEDULE_DAYS,
   type ConversationMessageIntent,
+  type ConversationScheduleLink,
   type ConversationPresenceStatus,
   type ScheduleBlock,
   type WeekSchedule,
@@ -25,6 +26,9 @@ import {
 import { downloadJsonFile, sanitizeExportFilenamePart } from "../../lib/download-json";
 import { useConnections } from "../../hooks/use-connections";
 import { useChat } from "../../hooks/use-chats";
+import { useCharacters } from "../../hooks/use-characters";
+import { readScheduleLinkRoster } from "../../lib/character-schedule-links";
+import { ScheduleSharedTimeSection } from "./ScheduleSharedTimeSection";
 import { useDismiss } from "../../hooks/use-dismiss";
 import { ConnectionSelect } from "../connections/ConnectionSelect";
 import {
@@ -46,7 +50,8 @@ type CharacterScheduleEditorModalProps = {
   schedule?: WeekSchedule;
   initialDay?: string | null;
   onClose: () => void;
-  onSave: (characterId: string, schedule: WeekSchedule) => void;
+  /** `links` is set only when Shared time was changed; it replaces the links saved on the card. */
+  onSave: (characterId: string, schedule: WeekSchedule, links?: ConversationScheduleLink[]) => void;
 };
 
 type DraftSchedule = {
@@ -381,6 +386,10 @@ export function CharacterScheduleEditorModal({
   const generationAbortRef = useRef<AbortController | null>(null);
   const generationErrorRef = useRef<HTMLDivElement | null>(null);
   const [repairDraft, setRepairDraft] = useState<{ text: string; day?: string } | null>(null);
+  // Shared time: null until edited, so an untouched editor never writes links it may not have loaded yet.
+  const [linksDraft, setLinksDraft] = useState<ConversationScheduleLink[] | null>(null);
+  const { data: characterRows } = useCharacters(open);
+  const linkRoster = useMemo(() => readScheduleLinkRoster(characterRows), [characterRows]);
   const availableConnections = filterLanguageGenerationConnections(
     (connections ?? []) as Array<
       ConnectionProviderLike & { id: string; name: string; profileImportReviewRequired?: string }
@@ -432,6 +441,7 @@ export function CharacterScheduleEditorModal({
     setWeekDraftMode(schedule ? "adjust" : "rewrite");
     setGenerationError("");
     setRepairDraft(null);
+    setLinksDraft(null);
   }, [characterId, initialDay, open, schedule]);
 
   useEffect(() => {
@@ -587,6 +597,7 @@ export function CharacterScheduleEditorModal({
         draftMode: weekDraftMode,
         timeZone: useUIStore.getState().conversationTimeZone,
         debugMode: useUIStore.getState().debugMode,
+        links: linksDraft ?? undefined,
       };
       let nextSchedule = currentSchedule;
       if (weekRequestMode === "day") {
@@ -677,6 +688,7 @@ export function CharacterScheduleEditorModal({
           timeZone: useUIStore.getState().conversationTimeZone,
           connectionId,
           debugMode: useUIStore.getState().debugMode,
+          links: linksDraft ?? undefined,
         },
         { signal: controller.signal },
       );
@@ -753,7 +765,7 @@ export function CharacterScheduleEditorModal({
 
   const save = () => {
     if (!validateDailyCap()) return;
-    onSave(characterId, currentSchedule);
+    onSave(characterId, currentSchedule, linksDraft ?? undefined);
     handleClose();
   };
 
@@ -1138,6 +1150,16 @@ export function CharacterScheduleEditorModal({
             </details>
           </fieldset>
         </details>
+
+        <ScheduleSharedTimeSection
+          characterId={characterId}
+          characterName={characterName}
+          links={linksDraft ?? linkRoster.get(characterId)?.links ?? []}
+          onChange={setLinksDraft}
+          roster={linkRoster}
+          // Until the roster has this character its saved links are unknown, and a save would replace them.
+          disabled={generationBusy || !linkRoster.has(characterId)}
+        />
 
         <details
           open={weekGuideOpen}

@@ -9,7 +9,13 @@ import {
   type ConvoBehaviorConfig,
   type WeekSchedule,
 } from "@marinara-engine/shared";
-import { useCharacter, useGenerateCharacterConvoProfile, useUpdateCharacter } from "../../hooks/use-characters";
+import {
+  useCharacter,
+  useCharacters,
+  useGenerateCharacterConvoProfile,
+  useUpdateCharacter,
+} from "../../hooks/use-characters";
+import { readScheduleLinkRoster, resolveRosterScheduleLinks } from "../../lib/character-schedule-links";
 import { CharacterScheduleEditorModal } from "../chat/CharacterScheduleEditorModal";
 import { ConvoProfileFields, WeeklySchedulePanel } from "../characters/ConvoProfileFields";
 import { extensionsOf } from "./card-editor-fields";
@@ -85,6 +91,12 @@ export function CardConvoSection({
   const schedule =
     (savedExtensions?.conversationSchedule as WeekSchedule | undefined) ??
     (ext.conversationSchedule as WeekSchedule | undefined);
+  const { data: characterRows } = useCharacters(!!characterId);
+  const sharedTimeNames = useMemo(() => {
+    if (!characterId) return [];
+    const roster = readScheduleLinkRoster(characterRows);
+    return resolveRosterScheduleLinks(roster, characterId).map((link) => roster.get(link.characterId)?.name ?? "");
+  }, [characterId, characterRows]);
   const fields = (
     // Key by the edited card so transient edit state resets on switch.
     <ConvoProfileFields
@@ -145,7 +157,9 @@ export function CardConvoSection({
     <div className="mari-editor-grid">
       {fields}
       <div className="mari-editor-stack">
-        {characterId && <WeeklySchedulePanel schedule={schedule} onEdit={() => setScheduleOpen(true)} />}
+        {characterId && (
+          <WeeklySchedulePanel schedule={schedule} onEdit={() => setScheduleOpen(true)} sharedWith={sharedTimeNames} />
+        )}
       </div>
       {/* No chatId: the schedule belongs to the character, so the editor works
         without a chat open. The draft routes fall back to the default connection. */}
@@ -155,11 +169,13 @@ export function CardConvoSection({
         characterName={data.name}
         schedule={schedule}
         onClose={() => setScheduleOpen(false)}
-        onSave={(savedCharacterId, updated) =>
+        onSave={(savedCharacterId, updated, links) =>
           updateCharacter.mutate(
             {
               id: savedCharacterId,
-              data: { extensions: { conversationSchedule: updated } },
+              data: {
+                extensions: { conversationSchedule: updated, ...(links ? { conversationScheduleLinks: links } : {}) },
+              },
               skipVersionSnapshot: true,
             },
             {

@@ -98,6 +98,7 @@ import {
   normalizeManualTrackerAgentTypes,
   type GeneratedSceneVideo,
   type SpritePlacement,
+  type ConversationScheduleLink,
   type SpriteSide,
   type WeekSchedule,
 } from "@marinara-engine/shared";
@@ -1731,11 +1732,13 @@ const LocalChatArea = memo(function LocalChatArea({
   // The character owns its schedule; the chat's `characterSchedules` map is only
   // a cache, so write the card and let the server re-resolve the chat copy.
   const handleSaveCharacterSchedule = useCallback(
-    (savedCharacterId: string, updated: WeekSchedule) => {
+    (savedCharacterId: string, updated: WeekSchedule, links?: ConversationScheduleLink[]) => {
       updateCharacter.mutate(
         {
           id: savedCharacterId,
-          data: { extensions: { conversationSchedule: updated } },
+          data: {
+            extensions: { conversationSchedule: updated, ...(links ? { conversationScheduleLinks: links } : {}) },
+          },
           skipVersionSnapshot: true,
         },
         {
