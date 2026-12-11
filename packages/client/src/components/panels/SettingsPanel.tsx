@@ -652,30 +652,35 @@ const GAME_ASSET_CATEGORIES = [
     label: "Music",
     defaultFolder: "exploration/fantasy/calm",
     accept: "audio/*,.mp3,.ogg,.wav,.flac,.m4a,.aac,.webm",
+    formatsKey: "settings.gameAssets.formats.audio",
   },
   {
     id: "ambient",
     label: "Ambient",
     defaultFolder: "nature",
     accept: "audio/*,.mp3,.ogg,.wav,.flac,.m4a,.aac,.webm",
+    formatsKey: "settings.gameAssets.formats.audio",
   },
   {
     id: "sfx",
     label: "Sound Effects",
     defaultFolder: "exploration",
     accept: "audio/*,.mp3,.ogg,.wav,.flac,.m4a,.aac,.webm",
+    formatsKey: "settings.gameAssets.formats.audio",
   },
   {
     id: "sprites",
     label: "Sprites",
     defaultFolder: "generic-fantasy",
     accept: "image/*,.svg",
+    formatsKey: "settings.gameAssets.formats.sprites",
   },
   {
     id: "backgrounds",
     label: "Backgrounds",
     defaultFolder: "custom",
     accept: "image/*",
+    formatsKey: "settings.gameAssets.formats.backgrounds",
   },
 ] as const;
 
@@ -2982,6 +2987,7 @@ function GameAssetsSettings() {
   const openGameAssetsBrowser = useUIStore((s) => s.openGameAssetsBrowser);
   const meaningMatch = useAssetMeaningMatch();
   const assetFileRef = useRef<HTMLInputElement>(null);
+  const folderId = React.useId();
   const [assetCategory, setAssetCategory] = useState<GameAssetCategoryId>("backgrounds");
   const [assetSubcategory, setAssetSubcategory] = useState<string>(
     GAME_ASSET_CATEGORY_BY_ID.get("backgrounds")?.defaultFolder ?? "custom",
@@ -3136,8 +3142,12 @@ function GameAssetsSettings() {
 
         <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
           <div className="flex min-w-0 flex-col gap-1">
-            <span className="text-[0.625rem] font-medium text-[var(--muted-foreground)]">
+            <span className="inline-flex items-center gap-1.5 text-[0.625rem] font-medium text-[var(--muted-foreground)]">
               {localizeUi("ui.panels.gameassetssettings.type")}
+              <HelpTooltip
+                ariaLabel={localizeUi("settings.gameAssets.formats.help")}
+                text={localizeUi(assetCategoryMeta.formatsKey)}
+              />
             </span>
             <Select
               value={assetCategory}
@@ -3147,17 +3157,24 @@ function GameAssetsSettings() {
               className="w-full rounded-lg bg-[var(--background)] px-3 py-2 text-xs text-[var(--foreground)] outline-none ring-1 ring-[var(--border)] focus:ring-[var(--primary)]"
             />
           </div>
-          <label className="flex min-w-0 flex-col gap-1">
-            <span className="text-[0.625rem] font-medium text-[var(--muted-foreground)]">
+          <div className="flex min-w-0 flex-col gap-1">
+            <label htmlFor={folderId} className="text-[0.625rem] font-medium text-[var(--muted-foreground)]">
               {localizeUi("ui.panels.gameassetssettings.folder")}
-            </span>
+            </label>
             <input
+              id={folderId}
+              aria-describedby={assetCategory === "music" ? folderId + "-hint" : undefined}
               value={assetSubcategory}
               onChange={(e) => setAssetSubcategory(e.target.value)}
               placeholder={assetCategoryMeta.defaultFolder}
               className="w-full rounded-lg bg-[var(--background)] px-3 py-2 text-xs text-[var(--foreground)] outline-none ring-1 ring-[var(--border)] focus:ring-[var(--primary)]"
             />
-          </label>
+            {assetCategory === "music" && (
+              <p id={folderId + "-hint"} className="text-[0.625rem] text-[var(--muted-foreground)]">
+                {localizeUi("settings.gameAssets.musicFolderExample", { example: assetCategoryMeta.defaultFolder })}
+              </p>
+            )}
+          </div>
         </div>
 
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
@@ -3190,10 +3207,6 @@ function GameAssetsSettings() {
             </span>
           )}
         </div>
-
-        <p className="text-[0.625rem] leading-relaxed text-[var(--muted-foreground)]">
-          {localizeUi("ui.panels.gameassetssettings.audioSupportsMp3OggWavFlacM4aAacAnd")}
-        </p>
       </div>
     </SettingsSection>
   );
