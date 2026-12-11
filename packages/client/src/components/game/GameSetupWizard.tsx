@@ -5351,15 +5351,6 @@ function GameSetupWizardInner({
           footer={pageFailure}
           bar={
             <>
-              <input
-                ref={ovImportInputRef}
-                type="file"
-                accept=".json,application/json"
-                onChange={(event) => void handleImportSetupFile(event)}
-                className="sr-only"
-                tabIndex={-1}
-                aria-hidden="true"
-              />
               {isLoading && onStopGeneration ? (
                 <button type="button" className="ov-setup__btn" onClick={onStopGeneration}>
                   {localizeUi("game.setup.stopGeneration")}
@@ -5440,6 +5431,16 @@ function GameSetupWizardInner({
             </>
           }
         >
+          {/* Import setup's file picker sits on the page, not in the bar, where it took a gap of the phone row. */}
+          <input
+            ref={ovImportInputRef}
+            type="file"
+            accept=".json,application/json"
+            onChange={(event) => void handleImportSetupFile(event)}
+            className="sr-only"
+            tabIndex={-1}
+            aria-hidden="true"
+          />
           {importedSetupNotice && (
             <p className="ov-gsp__notice" role="status" aria-live="polite">
               <CheckCircle2 size={13} aria-hidden="true" />

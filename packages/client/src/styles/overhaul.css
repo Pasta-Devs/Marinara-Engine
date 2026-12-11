@@ -18031,6 +18031,12 @@ input.ov-edhead__title:not(#ov-x) {
   .ov-setup__status:empty {
     flex: 1 1 0;
   }
+  /* New Game's bar holds two more buttons (Import and Export setup): an empty status takes no gap there, so Save as
+     default and Start stay on the phone's one row (owner call 14). The defaults' own auto margin keeps Start at the
+     end. */
+  .ov-setup--game .ov-setup__status:empty {
+    display: none;
+  }
   /* Start, and "Save as default" beside it, stay at the end whether or not a status line takes the row above
      (QC panel 5, p8-07). */
   .ov-setup__barin > .ov-setup__btn.is-primary,

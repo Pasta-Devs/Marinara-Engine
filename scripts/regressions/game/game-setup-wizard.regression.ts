@@ -65,7 +65,9 @@ assert.match(
 );
 // The bar shares the other setup pages' layout: Import and Export on the left, then the status, Save as default and
 // Start, in that order (Save as default right before Start, as the shared bar's narrow-screen rules expect).
-const gameBar = gameSetupWizardSource.slice(gameSetupWizardSource.indexOf("ref={ovImportInputRef}"));
+const gameBar = gameSetupWizardSource.slice(
+  gameSetupWizardSource.indexOf("bar={", gameSetupWizardSource.indexOf('kind="game"')),
+);
 const barOrder = [
   "ui.game.gamesetupwizard.importSetup",
   "ui.game.gamesetupsummary.exportSetup",
