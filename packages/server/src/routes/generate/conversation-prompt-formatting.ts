@@ -280,20 +280,22 @@ export function formatSentVideoNotes(
  * otherwise the image prompt's first paragraph (later ones are appearance and reference notes).
  */
 export function formatSentSelfieNotes(attachments: PromptAttachment[] | undefined): string {
-  return (attachments ?? [])
-    .filter(isSentSelfieAttachment)
+  // Stored extra is not schema-checked: read each field only when it is a string.
+  const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
+  return (Array.isArray(attachments) ? attachments : [])
+    .filter((attachment) => !!attachment && typeof attachment === "object" && isSentSelfieAttachment(attachment))
     .map((attachment) => {
       // What it shows: a vision caption (it saw the picture), else the writer's caption, else the prompt.
       const description = (
-        attachment.imageCaption?.trim() ||
-        attachment.selfieCaption?.trim() ||
-        (attachment.prompt ?? "").split(/\n\s*\n/)[0]!
+        text(attachment.imageCaption) ||
+        text(attachment.selfieCaption) ||
+        (typeof attachment.prompt === "string" ? attachment.prompt : "").split(/\n\s*\n/)[0]!
       )
         .replace(/\s+/g, " ")
         .trim()
         .slice(0, SENT_SELFIE_DESCRIPTION_MAX_CHARS);
       // Selfies saved before the sender was recorded have no name; their note stays unattributed.
-      const sender = attachment.characterName?.trim();
+      const sender = text(attachment.characterName);
       return `\n[${sender ? `${sender} sent` : "Sent"} a selfie${description ? `: ${description}` : ""}]`;
     })
     .join("");
