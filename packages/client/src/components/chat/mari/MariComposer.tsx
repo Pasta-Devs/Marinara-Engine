@@ -155,7 +155,7 @@ type MariComposerProps = {
   pickerOpen?: boolean;
   onPickerAction?: (action: ComposerPickerAction) => void;
   onActiveTokenChange?: (token: ReturnType<typeof activeToken>) => void;
-  /** The commands the `/` picker and the paperclip menu offer, how to run one, and the counts shown beside some. */
+  /** The commands the `/` picker and the plus menu offer, how to run one, and the counts shown beside some. */
   availableCommands?: readonly MariCommandId[];
   onCommand?: (id: MariCommandId) => void;
   commandCounts?: Partial<Record<MariCommandId, number>>;
@@ -290,7 +290,7 @@ export function MariComposer({
     textarea.setSelectionRange(caretRequest.pos, caretRequest.pos);
     setCaret(caretRequest.pos);
   }, [caretRequest, floatingTextareaRef]);
-  // The paperclip's "Link with @" types the trigger at the caret, which opens the picker.
+  // The plus menu's "Link with @" types the trigger at the caret, which opens the picker.
   const [atRequest, setAtRequest] = useState<{ pos: number; n: number } | null>(null);
   const linkWithAt = () => {
     const at = Math.min(caret, draft.length);
