@@ -8,13 +8,19 @@ Open **Library → Characters**. The page shows your characters as portrait card
 
 - **Browse online** opens the [Card Browser](bot-browser.md) to find characters on public sites.
 - **Import** brings in a character file. See [Importing and Exporting Character Cards](import-export.md).
-- **New character** opens the **Create character** window, blank or from a template. The **New character** card in the grid does the same.
+- **New character** opens a new, unsaved character as a page; it is saved when you click **Save** (see [Create a character](creating-and-editing-characters.md#create-a-character)). The **New character** card in the grid does the same, blank or from a template.
 - **Search characters or tag:name** filters the cards (see [Search](#search)).
 - **Tags**, beside the search box, narrows the cards to the tags you pick (see [Tags](#tags)).
 - **Favourites** and **Recently edited** narrow the cards. On a phone these are one **Filter** list.
 - The sort menu offers **A to Z**, **Z to A**, **Newest**, **Oldest** and **My order**.
 - The three size buttons make the cards small, medium or large.
 - **New folder** (the folder icon), **Select** (the check icon) and **Recently deleted** (the box with an arrow) sit next to the page title. On a narrow screen **Recently deleted** is in the **⋯** menu. It opens [Recently deleted](../chats/managing-chats.md#recently-deleted) showing characters.
+
+Every Library list page (Characters, Personas, Lorebooks, Presets, Chat setups, Regex scripts, Connections, Agents, Custom tools and Assets) is laid out the same way:
+
+- A count beside the title, such as **5 characters**. It counts the same things as the number beside the section in the Library list.
+- One toolbar under the title, in this order: the search box, **Tags** and the other filters, then on the right the sort menu and the view buttons. A page shows only the parts it has. On Chat setups, Regex scripts, Custom tools and Connections the toolbar sits at the top of the list on the left.
+- **New** opens a new, unsaved item as a page. Nothing is saved until you click **Save**.
 
 On a wide window the Characters page, like Home and the other Library lists (Personas, Lorebooks, Presets, Connections, Agents, Assets and the rest), sits in a centred column about as wide as Home's. A character, lorebook or preset you open for editing still uses the full width.
 

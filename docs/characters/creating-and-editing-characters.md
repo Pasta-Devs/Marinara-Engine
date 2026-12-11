@@ -5,15 +5,15 @@ A character card is the file that defines an AI character: who they are, how the
 ## Create a character
 
 1. Open **Library**, then **Characters**.
-2. Click **New character** at the top. The **Create character** window opens. (The **New character** tile in the grid also offers a template.)
-3. Type a name in **Name \***. A name is required.
-4. Click the round picture to add an avatar. This step is optional.
-5. Click **Create character**.
+2. Click **New character** at the top. A new, unsaved character opens as a page, with **New · not saved yet** under its name. (The **New character** tile in the grid also offers a template.)
+3. Type a **Name**. A name is required.
+4. Click **Choose avatar** to add a picture. This step is optional.
+5. Write a **Description** (who the character is) and a **First message** (how a Roleplay chat opens). Both are optional here.
+6. Click **Save** at the top. Nothing is saved before this.
 
-The card is saved with empty fields, and the Character Editor opens.
+The character is saved, and the full Character Editor opens in its place for everything else: greetings, the lorebook, pictures and the rest. Click **Save** again after you change anything there.
 
-6. Under **Card**, write the **Description**: who the character is. Add a **First message** under **Dialogue & greetings**, which is how a Roleplay chat opens.
-7. Click **Save** at the top.
+If you leave the new character before **Save**, the app asks whether to save it. In the classic layout, **New character** opens the **Create character** window instead.
 
 If you already have a card file, click **Import** instead. See [Importing and Exporting Character Cards](import-export.md). To find characters other people made, click **Browse online**. See [Card Browser](bot-browser.md).
 

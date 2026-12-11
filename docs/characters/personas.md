@@ -5,15 +5,13 @@ A persona is the character card that stands for you in a chat: your name, your d
 ## Create a persona
 
 1. Open **Library**, then **Personas**.
-2. Click **New persona** at the top. The **Create persona** window opens. (The **New persona** tile in the grid also offers a template.)
-3. Optionally click the round picture to choose an avatar, as when you create a character.
-4. Type a name in **Name \***. It is the only required field.
-5. Click **Create persona**.
+2. Click **New persona** at the top. A new, unsaved persona opens as a page. (The **New persona** tile in the grid also offers a template.)
+3. Optionally click **Choose avatar** to add a picture, as when you create a character.
+4. Type a **Name**. It is the only required field.
+5. Write your **Description**: your name, looks and how you act.
+6. Click **Save** at the top. Nothing is saved before this.
 
-The persona is created with an empty description and opens in the Persona Editor.
-
-5. Under **Card**, write your **Description**: your name, looks and how you act.
-6. Click **Save** at the top.
+The persona is saved and opens in the Persona Editor, where you can fill in the rest. In the classic layout, **New persona** opens the **Create persona** window instead.
 
 Then pick it in the chat where you want to use it. See [Choosing Your Persona in a Chat](choosing-your-persona.md).
 

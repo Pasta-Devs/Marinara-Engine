@@ -57,8 +57,10 @@ Split view needs room for two pages. Phones never split. A tablet held sideways 
 
 When you edit a character, persona, lorebook, preset, agent, connection or regex script and leave it without saving (another tab, a chat, Home or a Library section), your changes wait in that tab. Nothing asks you first:
 
-- The tab shows a small **dot** next to its name, in the top bar and in **All tabs**, even after a reload.
+- The tab shows a small pencil next to its name, in the top bar and in **All tabs**, even after a reload.
 - Go back to the tab and your changes are there again, still unsaved. Press **Save** to keep them.
+- **Regex scripts, Connections and Agents** open their items inside the section's page, so the section's tab (such as **Regex scripts**) holds the changes. The tab stays in the top bar with the pencil while changes wait in it, and the script or model shows the pencil in the list too. Click the tab to go back to the item with its changes. Moving from one script to another in the list works the same way.
+- **Custom tools**, **Chat setups** and new items you have not saved yet (a new character, script or agent) ask before you leave them, since they have no saved copy to keep the changes on.
 - Your changes are also kept in this browser about a second after you stop typing (at most five seconds apart while you type), so a reload, a crash or a closed tab loses at most a moment of typing. After a reload, the editor shows a bar with **Restore** and **Discard**.
 
 If the same card was saved on another device after you started your changes, **Restore** puts back only the fields you changed and keeps the rest of the newer version.

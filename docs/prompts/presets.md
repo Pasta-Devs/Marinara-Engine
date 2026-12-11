@@ -24,9 +24,9 @@ If the preset has variables, the **Configure Preset Variables** window opens. Se
 ## Create a preset
 
 1. Open **Library → Presets**. The Library is on the right.
-2. Click **New preset**. The **Create Preset** window opens.
+2. Click **New preset**. A new, unsaved preset opens as a page.
 3. Type a **Name**. It is required. Add a **Description** if you want.
-4. Click **Create**. The preset opens in the **Preset Editor**.
+4. Click **Save** at the top. Nothing is saved before this. The preset opens in the **Preset Editor** with the default prompt order.
 5. Build the prompt under **Prompt order** on the left.
 6. Click **Save** in the top right.
 

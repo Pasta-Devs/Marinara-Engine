@@ -15,12 +15,11 @@ Keyword matching works with any model and needs no setup. To match by meaning in
 ## Create a lorebook and add an entry
 
 1. Open **Library**, then **Lorebooks**. On a computer the Library is the sidebar on the right; on a phone, or a tablet held upright, it is a full page that opens from **Library** at the top right.
-2. Click **New lorebook** at the top. The **Create lorebook** window opens.
+2. Click **New lorebook** at the top. A new, unsaved lorebook opens as a page.
 3. Type a **Name**. This field is required.
 4. Add a **Description** if you want.
 5. Pick a **Category**. The default is **Other**. If you will link this lorebook to a character, pick **Character**, because the character's picker lists only that category.
-6. Click **Create lorebook**. The new lorebook appears in the list.
-7. Click the lorebook's row. The lorebook opens as a page, with its entries listed on the left. There are no tabs: **Book settings** at the top holds the settings for the whole lorebook.
+6. Click **Save** at the top. Nothing is saved before this. The lorebook is saved and opens as a page, with its entries listed on the left. There are no tabs: **Book settings** at the top holds the settings for the whole lorebook.
 8. Click **New entry** above the entry list. The new entry, named **New Entry**, opens in the entry editor. On a computer it fills the right side of the page; on a phone or tablet held upright it opens as a full page.
 9. Type a name in **Name**, such as `Eldoria`.
 10. In **Primary keys**, type `Eldoria` and press <kbd>Enter</kbd>.
