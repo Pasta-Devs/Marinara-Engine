@@ -1,0 +1,159 @@
+// Composer attachments in both composers (roleplay ChatInput, Conversation ConversationInput):
+// pick, remove, refuse unsupported files, paste, and send with an attachment through a fake provider.
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import { readFileSync } from "node:fs";
+import { createServer } from "node:http";
+import { seedUIState } from "./ui-state-fixture.js";
+
+const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
+const MODES = ["roleplay", "conversation"] as const;
+
+async function openChat(page: Page, chatId: string) {
+  await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
+  await seedUIState(page, {
+    hasCompletedOnboarding: true,
+    rightPanelOpen: false,
+    sidebarOpen: false,
+    chatHelpSeenModes: ["conversation", "roleplay", "game"],
+  });
+  await page.addInitScript(
+    ({ id, appVersion }) => {
+      localStorage.setItem("marinara-active-chat-id", id);
+      localStorage.setItem("marinara:whats-new:seen-version", appVersion);
+    },
+    { id: chatId, appVersion: version },
+  );
+  await page.goto("/");
+  await expect(page.locator("textarea[data-chat-composer]")).toBeVisible();
+}
+
+/** The composer's chip for a file name (the chip row above the input, not the saved message's file chip). */
+function chipFor(page: Page, name: string): Locator {
+  return page.locator("div.mb-2.flex.flex-wrap.gap-2 > div").filter({ hasText: name });
+}
+
+for (const mode of MODES) {
+  test.describe(`${mode} composer attachments`, () => {
+    let provider: ReturnType<typeof createServer>;
+    let connectionId = "";
+    let characterId = "";
+    let chatId = "";
+    let providerCalls = 0;
+
+    test.beforeEach(async ({ request }) => {
+      providerCalls = 0;
+      provider = createServer((incoming, response) => {
+        incoming.resume();
+        incoming.on("end", () => {
+          if (incoming.method !== "POST" || incoming.url !== "/v1/chat/completions") {
+            response.writeHead(200, { "content-type": "application/json" });
+            response.end(JSON.stringify({ data: [{ id: "fixture" }] }));
+            return;
+          }
+          providerCalls += 1;
+          response.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-cache" });
+          response.write(
+            `data: ${JSON.stringify({ choices: [{ index: 0, delta: { content: "Noted." }, finish_reason: null }] })}\n\n`,
+          );
+          response.end(
+            `data: ${JSON.stringify({ choices: [{ index: 0, delta: {}, finish_reason: "stop" }] })}\n\ndata: [DONE]\n\n`,
+          );
+        });
+      });
+      await new Promise<void>((resolve) => provider.listen(0, "127.0.0.1", resolve));
+      const address = provider.address();
+      if (!address || typeof address === "string") throw new Error("Attachment fixture provider did not bind");
+      const connection = await request.post("/api/connections", {
+        data: {
+          name: "Attachment fixture",
+          provider: "custom",
+          baseUrl: `http://127.0.0.1:${address.port}/v1`,
+          apiKey: "fixture",
+          model: "fixture",
+          maxContext: 32768,
+        },
+      });
+      expect(connection.ok()).toBeTruthy();
+      connectionId = (await connection.json()).id;
+      const character = await request.post("/api/characters", {
+        data: { data: { name: "Attach fixture", first_mes: "" } },
+      });
+      expect(character.ok()).toBeTruthy();
+      characterId = (await character.json()).id;
+      const chat = await request.post("/api/chats", {
+        data: { name: `Attachments ${mode}`, mode, characterIds: [characterId], connectionId },
+      });
+      expect(chat.ok()).toBeTruthy();
+      chatId = (await chat.json()).id;
+      expect(
+        (await request.patch(`/api/chats/${chatId}/metadata`, { data: { enableAgents: false } })).ok(),
+      ).toBeTruthy();
+    });
+
+    test.afterEach(async ({ request }) => {
+      await new Promise<void>((resolve) => provider.close(() => resolve()));
+      if (chatId) await request.delete(`/api/chats/${chatId}?force=true`);
+      if (characterId) await request.delete(`/api/characters/${characterId}`);
+      if (connectionId) await request.delete(`/api/connections/${connectionId}`);
+    });
+
+    test("picks, removes and refuses files; paste adds a chip", async ({ page }) => {
+      await openChat(page, chatId);
+      const fileInput = page.locator('input[type="file"]').first();
+
+      await fileInput.setInputFiles({ name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("hello notes") });
+      const chip = chipFor(page, "notes.txt");
+      await expect(chip).toHaveCount(1);
+      await chip.locator("button").click();
+      await expect(chipFor(page, "notes.txt")).toHaveCount(0);
+
+      await fileInput.setInputFiles({
+        name: "tool.exe",
+        mimeType: "application/octet-stream",
+        buffer: Buffer.from("MZ"),
+      });
+      await expect(page.getByText("tool.exe")).toHaveCount(0);
+      await page.waitForTimeout(300);
+      await expect(chipFor(page, "tool.exe")).toHaveCount(0);
+
+      await page.locator("textarea[data-chat-composer]").evaluate((textarea) => {
+        const data = new DataTransfer();
+        data.items.add(new File(["pasted body"], "pasted.txt", { type: "text/plain" }));
+        textarea.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }));
+      });
+      await expect(chipFor(page, "pasted.txt")).toHaveCount(1);
+    });
+
+    test("send saves the attachment on the user message", async ({ page, request }) => {
+      await openChat(page, chatId);
+      await page
+        .locator('input[type="file"]')
+        .first()
+        .setInputFiles({ name: "sent.txt", mimeType: "text/plain", buffer: Buffer.from("sent body") });
+      await expect(chipFor(page, "sent.txt")).toHaveCount(1);
+      await page.locator("textarea[data-chat-composer]").fill("Here is a file.");
+      const send = page.locator(mode === "roleplay" ? "button.mari-chat-send-btn" : "button:has(svg.lucide-send)");
+      await send.click();
+      await expect(chipFor(page, "sent.txt")).toHaveCount(0);
+
+      await expect
+        .poll(async () => {
+          const messages = (await (await request.get(`/api/chats/${chatId}/messages`)).json()) as Array<{
+            role: string;
+            content: string;
+            extra?: unknown;
+          }>;
+          const user = messages.find(
+            (message) => message.role === "user" && message.content.includes("Here is a file."),
+          );
+          if (!user) return null;
+          const extra = typeof user.extra === "string" ? JSON.parse(user.extra) : user.extra;
+          return (
+            extra as { attachments?: Array<{ name?: string; filename?: string; type: string }> } | null
+          )?.attachments?.map((attachment) => attachment.name ?? attachment.filename);
+        })
+        .toEqual(["sent.txt"]);
+      expect(providerCalls).toBeGreaterThan(0);
+    });
+  });
+}
