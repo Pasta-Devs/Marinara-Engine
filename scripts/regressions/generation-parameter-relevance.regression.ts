@@ -726,6 +726,41 @@ try {
     "xhigh",
   );
 
+  // OpenRouter lists xhigh for Gemini 4 Hydrogen and Neon (not Argon or Carbon), so the panel offers it and sends it.
+  for (const [model, top] of [
+    ["google/gemini-4-neon", "xhigh"],
+    ["google/gemini-4-hydrogen", "xhigh"],
+    ["google/gemini-4-carbon", "high"],
+  ] as const) {
+    assert.equal(
+      reasoningEffortChoices({ provider: "openrouter", model }).at(-1)?.label,
+      top,
+      `OpenRouter ${model} tops out at ${top}`,
+    );
+    for (const level of ["xhigh", "maximum"] as const) {
+      const body = JSON.parse(
+        await capture(
+          registry("openrouter", `${base}/openrouter.ai/api/v1`),
+          "openrouter",
+          model,
+          {
+            temperature: 0.7,
+            maxTokens: 777,
+            topP: 0.9,
+            topK: 40,
+            frequencyPenalty: 0,
+            presencePenalty: 0,
+            reasoningEffort: level,
+            verbosity: "low",
+            serviceTier: "flex",
+          },
+          false,
+        ),
+      );
+      assert.equal(body.reasoning?.effort, top, `OpenRouter ${model} sends ${top} for ${level}`);
+    }
+  }
+
   // With no stored effort the native request leaves thinking off and keeps both samplers, as the panel shows.
   {
     const body = JSON.parse(
