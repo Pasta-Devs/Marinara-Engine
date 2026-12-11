@@ -91,7 +91,11 @@ assert.match(clientSettingsSource, /PERSONAL_EXTENSION_CAPABILITIES\.filter/u);
 assert.match(clientSettingsSource, /settings\.personalExtensions\.approval\.titleFullPage/u);
 assert.match(clientSettingsSource, /acknowledgeFullPageAccess:\s*fullPageAccess/u);
 assert.doesNotMatch(clientSettingsSource, /\+ New Draft/u);
-assert.match(settingsPanelSource, /extensionPolicy\?\.externalExtensionsEnabled && <ExternalExtensionsSettings/u);
+assert.match(
+  settingsPanelSource,
+  /<PersonalExtensionsSettings showExternal=\{extensionPolicy\?\.externalExtensionsEnabled === true\}/u,
+);
+assert.match(clientSettingsSource, /showExternal && \(\s*<ExtensionSettings\s*mode="external"/u);
 assert.match(settingsPanelSource, /settings\.externalExtensions\.warning/u);
 
 assert.match(clientInjectorSource, /iframe\.setAttribute\("sandbox", "allow-scripts"\)/u);
