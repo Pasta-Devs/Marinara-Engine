@@ -92,7 +92,7 @@ test("Images and video remain configurable without Illustrator and prompt lists 
   await page.goto("/");
   const pane = page.locator(".mari-settings-panel-chrome");
   await pane.getByRole("tab", { name: "Images & Video", exact: true }).click();
-  await chooseOption(page, pane.getByRole("combobox", { name: "View", exact: true }), "All settings");
+  await pane.getByRole("button", { name: "All settings", exact: true }).click();
   for (const id of ["overall-generations", "image-generation", "video-generation", "prompt-overrides"])
     await expect(pane.locator(`#settings-section-${id}`)).toBeVisible();
   await expect(pane.locator("#settings-control-image-background-size input").first()).toBeEnabled();
@@ -111,7 +111,7 @@ test("Images and video remain configurable without Illustrator and prompt lists 
   const draft = overrides.locator("textarea").nth(1);
   await expect(draft).toHaveValue("A scene");
   await draft.fill("Keep this draft");
-  await chooseOption(page, pane.getByRole("combobox", { name: "View", exact: true }), "Topics");
+  await pane.getByRole("button", { name: "Topics", exact: true }).click();
   await pane.locator("#settings-topic-prompt-overrides").click();
   await expect(draft).toHaveValue("Keep this draft");
 });
@@ -184,7 +184,7 @@ test("Data keeps backup settings and storage cleanup confirmation", async ({ pag
   await retentionHelp.press("Escape");
   await pane.getByRole("button", { name: "Weekly", exact: true }).click();
   await expect.poll(() => backup.frequency).toBe("weekly");
-  await chooseOption(page, pane.getByRole("combobox", { name: "View", exact: true }), "All settings");
+  await pane.getByRole("button", { name: "All settings", exact: true }).click();
   const storage = pane.locator("#settings-section-storage-optimization");
   await storage.getByRole("button", { name: "Check Avatar Storage", exact: true }).click();
   await storage.getByRole("button", { name: "Delete Abandoned Avatars", exact: true }).click();

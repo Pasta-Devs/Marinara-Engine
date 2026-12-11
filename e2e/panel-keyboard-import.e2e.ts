@@ -1,4 +1,3 @@
-import { chooseOption } from "./select-field.js";
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { UI_PERSISTENCE } from "../packages/client/src/lib/ui-persistence.js";
@@ -93,7 +92,7 @@ test("shell panel focus returns to its opener and profile import is keyboard rea
   await expect.poll(() => panel.evaluate((element) => document.activeElement === element)).toBe(true);
 
   await page.getByRole("tab", { name: "Data", exact: true }).click();
-  await chooseOption(page, page.getByRole("combobox", { name: "View", exact: true }), "All settings");
+  await page.getByRole("button", { name: "All settings", exact: true }).click();
   const importProfile = page.getByRole("button", { name: "Import Profile (JSON/ZIP)", exact: true });
   await expect(importProfile).toBeVisible();
   const hiddenInput = page.locator('input[type="file"][accept=".json,.zip,application/json,application/zip"]');

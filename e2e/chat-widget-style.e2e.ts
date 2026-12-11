@@ -107,7 +107,7 @@ async function openAppearance(page: Page) {
   await closeChatSettings(page);
   await clickTopbarPanel(page, "settings");
   await page.getByRole("tab", { name: "Appearance", exact: true }).click();
-  await chooseOption(page, page.getByRole("combobox", { name: "View", exact: true }), "All settings");
+  await page.getByRole("button", { name: "All settings", exact: true }).click();
 
   const controls = page.locator("[data-chat-widget-style-controls]");
   await controls.scrollIntoViewIfNeeded();

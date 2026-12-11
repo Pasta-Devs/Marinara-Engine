@@ -1,4 +1,3 @@
-import { chooseOption } from "./select-field.js";
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { seedUIState } from "./ui-state-fixture.js";
@@ -214,7 +213,7 @@ test("gallery auto-save setting defaults on and persists off across reload", asy
         useUIStore.getState().setSettingsTab("generations");
         useUIStore.getState().openRightPanel("settings");
       });
-      await chooseOption(page, page.getByRole("combobox", { name: "View", exact: true }), "All settings");
+      await page.getByRole("button", { name: "All settings", exact: true }).click();
     };
     await openSettings();
     const toggle = page.getByRole("switch", {

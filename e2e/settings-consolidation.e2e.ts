@@ -1,4 +1,3 @@
-import { chooseOption } from "./select-field.js";
 import { chatSettingsDrawer, drawerToggle, openChatSettings } from "./chat-settings-tools.js";
 import { expect, test } from "@playwright/test";
 import { clickTopbarPanel } from "./topbar-navigation.js";
@@ -60,10 +59,10 @@ test("Focused sections keep one title and restore section headings in Show all",
   await pane.locator("#settings-topic-application").click();
   await expect(pane.getByText("App Behavior", { exact: true })).toHaveCount(1);
   await expect(pane.locator("#settings-section-application button").first()).toBeVisible();
-  await chooseOption(page, pane.getByRole("combobox", { name: "View", exact: true }), "All settings");
+  await pane.getByRole("button", { name: "All settings", exact: true }).click();
   await expect(pane.locator("#settings-section-application").getByText("App Behavior", { exact: true })).toBeVisible();
   await pane.getByRole("tab", { name: "Data", exact: true }).click();
-  await chooseOption(page, pane.getByRole("combobox", { name: "View", exact: true }), "Topics");
+  await pane.getByRole("button", { name: "Topics", exact: true }).click();
   await pane.locator("#settings-topic-backup-export").click();
   await expect(pane.getByRole("heading", { name: "Backup & Restore", exact: true })).toBeVisible();
   const backup = pane.locator("#settings-section-backup-export");
@@ -95,7 +94,7 @@ test("Empty Personal Extensions shows its guidance once and retains External Ext
   await expect(pane.getByText(extensionAdvice, { exact: true })).toHaveCount(1);
   await expect(pane.locator("#settings-section-external-extensions")).toBeVisible();
   await expect(pane.locator("#settings-section-external-extensions button").first()).toBeVisible();
-  await chooseOption(page, pane.getByRole("combobox", { name: "View", exact: true }), "All settings");
+  await pane.getByRole("button", { name: "All settings", exact: true }).click();
   await expect(pane.getByText(extensionAdvice, { exact: true })).toHaveCount(1);
 });
 

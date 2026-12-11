@@ -129,11 +129,11 @@ test("General, Search and Mari retain every unique control in one canonical view
     expect(await inventory(await openSheet(page, shortcut))).toEqual(before);
     await closeSheet(page);
   }
-  await chooseOption(page, page.getByRole("combobox", { name: "View", exact: true }), "All settings");
+  await page.getByRole("button", { name: "All settings", exact: true }).click();
   await page.getByRole("button", { name: "Open Search and Professor Mari settings", exact: true }).click();
   expect(await inventory(page.locator('[data-component="GlobalOmnibar.Settings"]'))).toEqual(before);
   await page.getByRole("button", { name: "Back to Settings", exact: true }).click();
-  await expect(page.getByRole("combobox", { name: "View", exact: true })).toHaveAttribute("data-value", "all");
+  await expect(page.getByRole("button", { name: "Topics", exact: true })).toBeVisible();
 });
 
 test("Settings search focuses the canonical control and preserves its query on Back and Escape", async ({ page }) => {

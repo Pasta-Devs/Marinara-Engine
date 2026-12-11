@@ -174,6 +174,8 @@ import {
   Gauge,
   HardDrive,
   LifeBuoy,
+  List,
+  ListTree,
   SlidersHorizontal,
   ToggleRight,
   Wrench,
@@ -1734,20 +1736,31 @@ export function SettingsPanel() {
                   : t(showAll ? "settings.navigation.allInView" : "settings.navigation.topics")}
               </h2>
             </div>
-            <Select
-              value={focusedSection ? null : showAll ? "all" : "topics"}
-              options={[
-                { value: "topics", label: t("settings.navigation.topics") },
-                { value: "all", label: t("settings.navigation.allInView") },
-              ]}
-              onChange={(view) => {
-                setFocusedSectionId(null);
-                setShowAll(view === "all");
-              }}
-              label={t("settings.navigation.view")}
-              triggerLabel={t("settings.navigation.view")}
-              className={cn(SETTINGS_BUTTON_CLASS, "mari-settings-view-toggle")}
-            />
+            <div
+              role="group"
+              aria-label={t("settings.navigation.view")}
+              className="mari-chrome-segmented mari-chrome-segmented--two w-[5.125rem] max-sm:h-11 max-sm:w-[5.625rem]"
+            >
+              {[
+                { all: false, label: t("settings.navigation.topics"), Icon: ListTree },
+                { all: true, label: t("settings.navigation.allInView"), Icon: List },
+              ].map(({ all, label, Icon }) => (
+                <button
+                  key={label}
+                  type="button"
+                  aria-label={label}
+                  aria-pressed={showAll === all}
+                  title={label}
+                  className="mari-chrome-segmented__button focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--ring)]"
+                  onClick={() => {
+                    setFocusedSectionId(null);
+                    setShowAll(all);
+                  }}
+                >
+                  <Icon size="1rem" aria-hidden="true" />
+                </button>
+              ))}
+            </div>
           </div>
 
           {browsing && (

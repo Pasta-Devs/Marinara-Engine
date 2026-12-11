@@ -8271,7 +8271,7 @@
   "settings.navigation.searchHint": "Try a setting name or a phrase like “bigger text” or “backup”.",
   "settings.navigation.topicNavigation": "Settings topics",
   "settings.navigation.topics": "Topics",
-  "settings.navigation.view": "View",
+  "settings.navigation.view": "Settings view",
   "settings.notifications.android": "Android",
   "settings.notifications.android.help": "Requires the Marinara Android app.",
   "settings.notifications.automaticReplies.help": "Shows a notification when an automatic Conversation reply arrives.",

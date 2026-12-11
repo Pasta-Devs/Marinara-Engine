@@ -1,4 +1,3 @@
-import { chooseOption } from "./select-field.js";
 // #7106: Settings -> Appearance -> Roleplay Presentation -> Chat position moves the Roleplay messages and
 // composer together to the left or right of the visible chat area on wide screens. Phones keep the full width.
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
@@ -162,7 +161,7 @@ async function settledLayout(page: Page, check: (layout: Layout) => void) {
 async function choosePosition(page: Page, position: Position) {
   await clickTopbarPanel(page, "settings");
   await page.getByRole("tab", { name: "Appearance", exact: true }).click();
-  await chooseOption(page, page.getByRole("combobox", { name: "View", exact: true }), "All settings");
+  await page.getByRole("button", { name: "All settings", exact: true }).click();
 
   const choices = page.getByRole("group", { name: "Chat position", exact: true });
   await choices.scrollIntoViewIfNeeded();
