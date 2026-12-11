@@ -8,7 +8,7 @@
 // ──────────────────────────────────────────────
 import type { ComposerMenuMode } from "./composer-menu-commands";
 import { quoteSlashArgument, type ConversationStatusChoice } from "./conversation-slash-completions";
-import { findSceneCharacter, resolveGuidedCharacterTarget } from "../../../lib/slash-commands";
+import { findSceneCharacter, parseCommandTokens, resolveGuidedCharacterTarget } from "../../../lib/slash-commands";
 import { parseSelfieCommandArgs } from "../../../lib/selfie-command-args";
 
 export type ComposerFormCommand = "selfie" | "video" | "roll" | "remind" | "status" | "illustrate" | "guided";
@@ -201,7 +201,7 @@ export function unreachableCharacters(
   return unreachable;
 }
 
-/** Whom the command's own reader finds for the name the form would write. */
+/** Whom the command's own reader finds for the name as the form writes it. */
 function namedCharacterId(
   command: ComposerFormCommand,
   name: string,
@@ -213,10 +213,23 @@ function namedCharacterId(
       const target = parseSelfieCommandArgs(selfieName(name), characters, persona);
       return target.kind === "request" ? target.request.characterId : undefined;
     }
-    case "guided":
-      return resolveGuidedCharacterTarget(`respond as ${guidedName(name)}`, characters)?.character.id;
+    case "guided": {
+      // With a direction after it too, which must stay the direction.
+      const alone = resolveGuidedCharacterTarget(`respond as ${guidedTarget(name, "")}`, characters);
+      const withText = resolveGuidedCharacterTarget(`respond as ${guidedTarget(name, "and more")}`, characters);
+      return alone?.character.id === withText?.character.id && withText?.guideText === "and more"
+        ? alone?.character.id
+        : undefined;
+    }
+    case "status": {
+      // Status reads its arguments as tokens, which drop quote marks around a bare word.
+      const requested = parseCommandTokens(quoteSlashArgument(name))
+        .map((token) => token.value)
+        .join(" ");
+      return findSceneCharacter(characters, requested)?.id;
+    }
     default:
-      // Video and Status look the name up as it is, the exact name first.
+      // Conversation's Video looks the name up as it is, the exact name first.
       return findSceneCharacter(characters, name)?.id;
   }
 }
@@ -339,7 +352,7 @@ export function buildComposerCommandLine(
       );
     }
     case "guided":
-      if (name) return line("respond as", guidedName(name), text);
+      if (name) return line("respond as", guidedTarget(name, text));
       // A direction that starts like "as …" or "for …" would be read as who responds: quoted, it stays a direction.
       return line(/^(?:(?:respond|reply|answer)\s+)?(?:for|as|from)\s/iu.test(text) ? `"${text}"` : text);
   }
@@ -353,9 +366,11 @@ function selfieName(name: string): string {
 }
 
 /**
- * `/guided respond as` takes a quoted name only without quote marks inside; a bare one is matched by its words, the
- * longest name first, so "Emma Frost" still wins over "Emma".
+ * Who `/guided respond as` steers, and the direction after it. It takes a quoted name only without quote marks
+ * inside. A bare one is matched by its words, the longest name first, so a colon ends it: "D'Arcy: Smith waves" stays
+ * D'Arcy's, even next to a D'Arcy Smith. The reader drops that colon from the direction.
  */
-function guidedName(name: string): string {
-  return /["']/u.test(name) ? name : `"${name}"`;
+function guidedTarget(name: string, text: string): string {
+  if (!/["']/u.test(name)) return [`"${name}"`, text].filter(Boolean).join(" ");
+  return text ? `${name}: ${text}` : name;
 }

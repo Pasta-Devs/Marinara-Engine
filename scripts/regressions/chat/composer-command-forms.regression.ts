@@ -253,6 +253,14 @@ async function runForm(
     bob.requests.map(({ url }) => url),
     ["/api/characters/bob"],
   );
+  // A name in quote marks is quoted again, so the command's tokens keep them.
+  const ghosts = [...cast, { id: "ghost", name: "'Ghost'" }, { id: "plain-ghost", name: "Ghost" }];
+  const ghost = await runForm("conversation", "status", { status: "online", who: "ghost" }, { characters: ghosts });
+  assert.equal(ghost.line, `/status online "'Ghost'"`);
+  assert.deepEqual(
+    ghost.requests.map(({ url }) => url),
+    ["/api/characters/ghost"],
+  );
   const clear = await runForm("conversation", "status", { status: "clear", who: "darcy" });
   assert.deepEqual(
     clear.requests.map(({ url }) => url),
@@ -333,8 +341,20 @@ async function runForm(
   assert.equal((frost.calls[0]![1] as { forCharacterId: string }).forCharacterId, "emma-frost");
   // A name with a quote mark can't be quoted for /guided: bare, the longest name still wins.
   const darcy = await runForm("roleplay", "guided", { who: "darcy", text: "Darcy smiles" });
-  assert.equal(darcy.line, "/guided respond as D'Arcy Darcy smiles");
+  assert.equal(darcy.line, "/guided respond as D'Arcy: Darcy smiles");
   assert.equal((darcy.calls[0]![1] as { forCharacterId: string }).forCharacterId, "darcy");
+  // The colon ends a bare name, so a direction can't stretch it into a longer one.
+  const longer = await runForm(
+    "roleplay",
+    "guided",
+    { who: "darcy", text: "Smith waves" },
+    { characters: [...cast, { id: "darcy-smith", name: "D'Arcy Smith" }] },
+  );
+  assert.equal(longer.line, "/guided respond as D'Arcy: Smith waves");
+  const longerCall = longer.calls[0]![1] as { forCharacterId: string; generationGuide?: unknown };
+  assert.equal(longerCall.forCharacterId, "darcy");
+  // The direction is "Smith waves" alone: the reader dropped the colon.
+  assert.match(String(longerCall.generationGuide), /the following: Smith waves\]$/u);
   const bob = await runForm("roleplay", "guided", { who: "bob", text: "he hammers on" });
   assert.equal((bob.calls[0]![1] as { forCharacterId: string }).forCharacterId, "bob");
 

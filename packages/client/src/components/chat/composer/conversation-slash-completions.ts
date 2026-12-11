@@ -40,7 +40,8 @@ export function isConversationHiddenSlashCommand(command: SlashCommand): boolean
 export function quoteSlashArgument(value: string): string {
   const trimmed = value.trim();
   if (!trimmed) return "";
-  if (!/[\s"\\]/u.test(trimmed)) return trimmed;
+  // Any quote mark: the command's tokens would read a bare 'Ghost' as Ghost.
+  if (!/[\s"'\\\u2018\u201c]/u.test(trimmed)) return trimmed;
   return `"${trimmed.replace(/["\\]/g, "\\$&")}"`;
 }
 

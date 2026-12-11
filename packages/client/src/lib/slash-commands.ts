@@ -463,7 +463,7 @@ function parseNamedArgs(input: string): Record<string, string> {
   return values;
 }
 
-function parseCommandTokens(input: string): Array<{ value: string; quoted: boolean }> {
+export function parseCommandTokens(input: string): Array<{ value: string; quoted: boolean }> {
   const tokens: Array<{ value: string; quoted: boolean }> = [];
   const tokenPattern =
     /"([^"\\]*(?:\\.[^"\\]*)*)"|'([^'\\]*(?:\\.[^'\\]*)*)'|\u201c([^\u201d\\]*(?:\\.[^\u201d\\]*)*)\u201d|\u2018([^\u2019\\]*(?:\\.[^\u2019\\]*)*)\u2019|(\S+)/g;
