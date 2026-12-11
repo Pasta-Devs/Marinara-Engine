@@ -5,6 +5,7 @@ import {
   buildComposerCommandLine,
   composerFormErrors,
   composerFormFields,
+  currentWho,
   getComposerFormSpec,
   initialComposerFormValues,
   ME,
@@ -288,8 +289,13 @@ async function runForm(
   assert.deepEqual(one.calls, [
     ["illustrate", { prompt: undefined, messageRange: ["m4", "m4"], promptTemplateId: undefined }],
   ]);
-  const latest = await runForm("roleplay", "illustrate", { text: "range=1 is just words here" });
-  assert.equal(latest.calls.length, 1);
+  // What to show goes in as typed, so a typed range= or template= at its start still works, as on the command line;
+  // the line under "Same as typing" shows it.
+  const typedRange = await runForm("roleplay", "illustrate", { text: "range=1 the first message" });
+  assert.equal(typedRange.line, "/illustrate range=1 the first message");
+  assert.deepEqual(typedRange.calls, [
+    ["illustrate", { prompt: "the first message", messageRange: ["m1", "m1"], promptTemplateId: undefined }],
+  ]);
   // The chat's length is the server's to know: the command answers past it, the form doesn't guess.
   messageCount = 3;
   const past = await runForm("roleplay", "illustrate", { rangeFrom: 2, rangeTo: 9 });
@@ -360,6 +366,36 @@ async function runForm(
   );
   const manualRun = await runForm("roleplay", "guided", { who: "emma", text: "go" }, { requiresGuideTarget: true });
   assert.equal((manualRun.calls[0]![1] as { forCharacterId: string }).forCharacterId, "emma");
+}
+
+// ── A pick of someone no longer in the chat, or made before the characters loaded, falls back to the first pick, so
+// the line names whom the picker shows. ──
+{
+  const selfie = getComposerFormSpec("conversation", "selfie")!;
+  const context = { mode: "conversation" as const, characters: cast, persona };
+  assert.equal(currentWho(selfie, "gone", context), "emma-frost");
+  assert.equal(currentWho(selfie, null, context), "emma-frost", "a form opened before the characters loaded");
+  assert.equal(currentWho(selfie, ME, context), ME);
+  assert.equal(currentWho(selfie, ME, { ...context, persona: null }), "emma-frost", "no persona, no Me");
+  assert.equal(currentWho(selfie, "emma", context), "emma");
+  const stale = await runForm("conversation", "selfie", { who: "gone", text: "waving" });
+  assert.equal(stale.line, '/selfie "Emma Frost" waving');
+  assert.deepEqual(stale.calls, [["selfie", { characterId: "emma-frost", context: "waving" }]]);
+  // Guide's Anyone stays no one; a guide for someone who left falls back to the first character.
+  const guided = getComposerFormSpec("roleplay", "guided")!;
+  assert.equal(currentWho(guided, null, { ...context, mode: "roleplay" }), null);
+  assert.equal(currentWho(guided, "gone", { ...context, mode: "roleplay" }), null);
+  // A shared name is never picked, even when it was saved.
+  assert.equal(
+    currentWho(selfie, "kai-1", {
+      ...context,
+      characters: [
+        { id: "kai-1", name: "Kai" },
+        { id: "kai-2", name: "Kai" },
+      ],
+    }),
+    null,
+  );
 }
 
 // ── Shared names: a name two characters share picks no one, so the picker greys both. ──

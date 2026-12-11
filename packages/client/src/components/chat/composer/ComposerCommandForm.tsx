@@ -9,6 +9,7 @@
 import { useCallback, useId, useRef, useState, type FormEvent, type ReactNode, type RefObject } from "react";
 import { UserRound, Users } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { useUIStore } from "../../../stores/ui.store";
 import { cn } from "../../../lib/utils";
 import { CharacterPickerList } from "../../characters/CharacterPickerList";
 import { DraftNumberInput } from "../../ui/DraftNumberInput";
@@ -20,6 +21,7 @@ import {
   buildComposerCommandLine,
   composerFormErrors,
   composerFormFields,
+  currentWho,
   DEFAULT_DICE,
   DICE_PRESETS,
   getComposerFormSpec,
@@ -130,8 +132,11 @@ function ComposerCommandFormDialog({
   );
   // The latest values for submit: a number field commits on blur, which comes just before the submit it triggers.
   const valuesRef = useRef(values);
+  // Once the form has run, a late blur commit must not save it again for the next opening.
+  const ranRef = useRef(false);
   const update = useCallback(
     (patch: Partial<ComposerFormValues>) => {
+      if (ranRef.current) return;
       const next = { ...valuesRef.current, ...patch };
       valuesRef.current = next;
       savedForms.set(savedKey, next);
@@ -140,10 +145,14 @@ function ComposerCommandFormDialog({
     [savedKey],
   );
   const [showErrors, setShowErrors] = useState(false);
+  // A multi-line field takes Enter as the message box does, by the chat's Send on Enter setting.
+  const enterToSend = useUIStore((state) => (mode === "roleplay" ? state.enterToSendRP : state.enterToSendConvo));
   // A touch phone, as ComposerMenu tells one: closing leaves focus off the message box, so the keyboard stays shut.
   const [phone] = useState(() => window.matchMedia("(max-width: 639px) and (pointer: coarse)").matches);
 
   const fields = composerFormFields(spec, context);
+  // The pick the picker shows is the one the line names.
+  const pickedWho = currentWho(spec, values.who, context);
   const errors = showErrors ? composerFormErrors(spec, values, context) : [];
   const errorFor = (field: ComposerFormField) => {
     const error = errors.find((candidate) => candidate.field === field);
@@ -159,6 +168,7 @@ function ComposerCommandFormDialog({
       setShowErrors(true);
       return;
     }
+    ranRef.current = true;
     savedForms.delete(savedKey);
     // The form closes first: the command can take minutes (a picture, a clip), and its feedback shows in the composer.
     onClose();
@@ -318,7 +328,7 @@ function ComposerCommandFormDialog({
                 kind="character"
                 only={characters.map((character) => character.id)}
                 searchable={characters.length > 6}
-                characterIds={values.who && values.who !== ME ? [values.who] : []}
+                characterIds={pickedWho && pickedWho !== ME ? [pickedWho] : []}
                 onPickCharacter={(id) => update({ who: id })}
                 unavailable={Object.fromEntries([...shared].map((id) => [id, t("chat.input.forms.sharedName")]))}
                 defaultChoice={
@@ -327,7 +337,7 @@ function ComposerCommandFormDialog({
                         label: t("chat.input.forms.me"),
                         subtitle: persona.name,
                         icon: <UserRound size="0.8rem" />,
-                        picked: values.who === ME,
+                        picked: pickedWho === ME,
                         onPick: () => update({ who: ME }),
                       }
                     : who.anyone
@@ -335,7 +345,7 @@ function ComposerCommandFormDialog({
                           label: t("chat.input.forms.anyone"),
                           subtitle: t("chat.input.forms.anyoneHint"),
                           icon: <Users size="0.8rem" />,
-                          picked: values.who === null,
+                          picked: pickedWho === null,
                           onPick: () => update({ who: null }),
                         }
                       : undefined
@@ -392,8 +402,8 @@ function ComposerCommandFormDialog({
               value={values.text}
               onChange={(event) => update({ text: event.target.value })}
               onKeyDown={(event) => {
-                // Enter runs the form, as in the message box; Shift+Enter starts a new line.
-                if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) submit(event);
+                if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+                if (enterToSend ? !event.shiftKey : event.metaKey || event.ctrlKey) submit(event);
               }}
               aria-describedby={describedBy}
               aria-invalid={invalid || undefined}

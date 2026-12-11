@@ -174,12 +174,31 @@ export function sharedNameCharacterIds(characters: readonly FormCharacter[]): Se
   return new Set([...byName.values()].filter((ids) => ids.length > 1).flat());
 }
 
-export function initialComposerFormValues(spec: ComposerFormSpec, context: ComposerFormContext): ComposerFormValues {
+/** The pick a form starts on: the first character a name can reach, or no one for "Anyone". */
+function initialWho(spec: ComposerFormSpec, context: ComposerFormContext): string | null {
+  if (!spec.who || spec.who.anyone) return null;
   const shared = sharedNameCharacterIds(context.characters);
-  // The first character a name can reach: the one a command takes when you name no one.
-  const first = context.characters.find((character) => !shared.has(character.id))?.id ?? null;
+  return context.characters.find((character) => !shared.has(character.id))?.id ?? null;
+}
+
+/**
+ * Who a form has picked, among the chat's characters as they are now. A saved pick of someone who has left the chat,
+ * or a form opened before its characters loaded, falls back to the first pick, so the line never drops a name the
+ * picker shows as picked.
+ */
+export function currentWho(spec: ComposerFormSpec, who: string | null, context: ComposerFormContext): string | null {
+  if (!spec.who) return null;
+  if (who === ME) return spec.who.me && context.persona ? ME : initialWho(spec, context);
+  if (who === null) return spec.who.anyone ? null : initialWho(spec, context);
+  const reachable =
+    context.characters.some((character) => character.id === who) &&
+    !sharedNameCharacterIds(context.characters).has(who);
+  return reachable ? who : initialWho(spec, context);
+}
+
+export function initialComposerFormValues(spec: ComposerFormSpec, context: ComposerFormContext): ComposerFormValues {
   return {
-    who: spec.who && !spec.who.anyone ? first : null,
+    who: initialWho(spec, context),
     text: "",
     dice: spec.dice ? DEFAULT_DICE : "",
     hours: spec.time ? 0 : null,
@@ -210,8 +229,9 @@ export function composerFormErrors(
   if (spec.text?.required && !text) errors.push({ field: "text", key: `${KEY}.errors.${spec.command}Text` });
   if (spec.status && !values.status) errors.push({ field: "status", key: `${KEY}.errors.status` });
   if (spec.command === "guided") {
-    if (context.requiresGuideTarget && !values.who) errors.push({ field: "who", key: `${KEY}.errors.guidedWho` });
-    else if (!values.who && !text) errors.push({ field: "text", key: `${KEY}.errors.guidedText` });
+    const who = currentWho(spec, values.who, context);
+    if (context.requiresGuideTarget && !who) errors.push({ field: "who", key: `${KEY}.errors.guidedWho` });
+    else if (!who && !text) errors.push({ field: "text", key: `${KEY}.errors.guidedText` });
   }
   if (spec.range) {
     const range = messageRange(values);
@@ -238,7 +258,7 @@ export function buildComposerCommandLine(
 ): string {
   const text = values.text.trim();
   const shownFields = composerFormFields(spec, context);
-  const who = shownFields.includes("who") ? values.who : null;
+  const who = shownFields.includes("who") ? currentWho(spec, values.who, context) : null;
   const name =
     who && who !== ME ? (context.characters.find((character) => character.id === who)?.name.trim() ?? null) : null;
   const line = (...parts: Array<string | null | undefined | false>) =>

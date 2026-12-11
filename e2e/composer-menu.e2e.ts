@@ -276,7 +276,12 @@ for (const mode of MODES) {
         await row(page, "Remind me").click();
         await expect(remind.getByLabel("What about")).toHaveValue("stretch");
         await expect(formLine(page, "Remind me")).toHaveText("/remind 5m stretch");
-        await remind.getByRole("button", { name: "Set reminder", exact: true }).click();
+        // Enter in a number field only settles the number (as everywhere in the app); Enter in a text field runs the form.
+        await remind.getByLabel("Minutes").fill("10");
+        await remind.getByLabel("Minutes").press("Enter");
+        await expect(remind).toBeVisible();
+        await expect(formLine(page, "Remind me")).toHaveText("/remind 10m stretch");
+        await remind.getByLabel("What about").press("Enter");
         await expect(remind).toHaveCount(0);
         await expect(page.getByText(/Reminder set for/u)).toBeVisible();
 
@@ -284,6 +289,7 @@ for (const mode of MODES) {
         await paperclip(page).click();
         await row(page, "Remind me").click();
         await expect(remind.getByLabel("What about")).toHaveValue("");
+        await expect(remind.getByLabel("Minutes")).toHaveValue("30");
       });
 
       test("Status sets the status you pick, and Games opens the games picker", async ({ page }) => {
