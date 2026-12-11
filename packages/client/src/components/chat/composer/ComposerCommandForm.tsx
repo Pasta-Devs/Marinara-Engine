@@ -323,20 +323,24 @@ function ComposerCommandFormDialog({
         const who = spec.who!;
         const unreachable = unreachableCharacters(spec, context);
         const meChoice = who.me && persona;
+        const long = characters.length > 6;
         return field(
           "who",
           t(who.labelKey),
           ({ labelId, describedBy }) => (
+            // Only a long list scrolls, under its search. Its height ends partway through a row (search ~3rem, rows
+            // 2.75rem, 3.5rem on phones), so the cut row shows there is more: at 15rem nine characters ended on a
+            // whole row and looked complete. A short list shows every row.
             <div
               role="group"
               aria-labelledby={labelId}
               aria-describedby={describedBy}
-              className="flex max-h-[min(15rem,36dvh)] min-h-0 flex-col"
+              className={cn("flex min-h-0 flex-col", long && "max-h-[min(16.25rem,36dvh)]")}
             >
               <CharacterPickerList
                 kind="character"
                 only={characters.map((character) => character.id)}
-                searchable={characters.length > 6}
+                searchable={long}
                 characterIds={pickedWho && pickedWho !== ME ? [pickedWho] : []}
                 onPickCharacter={(id) => update({ who: id })}
                 unavailable={Object.fromEntries(
