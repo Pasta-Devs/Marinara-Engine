@@ -239,7 +239,7 @@ export function timelineItemsFromTrace(trace: MariWorkspaceTraceItem[], message:
   const items = trace.map((item, index): WorkspaceTimelineItem => {
     if (item.type === "tool") {
       return {
-        id: `${message.id}-tool-${item.tool.id || index}`,
+        id: item.tool.id ? `tool-${item.tool.id}` : `${message.id}-tool-${index}`,
         type: "tool",
         tool: {
           id: item.tool.id || `${message.id}-${index}`,
