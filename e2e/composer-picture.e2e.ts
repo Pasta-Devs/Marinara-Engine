@@ -221,9 +221,17 @@ for (const mode of MODES) {
       testInfo.annotations.push({ type: "project", description: testInfo.project.name });
     });
 
-    test("/photo opens the form with its description, and closing it deletes the try", async ({ page }) => {
+    test("/photo opens the form with its description, keeps attached files, and closing it deletes the try", async ({
+      page,
+    }) => {
       const { requests, deleted } = await stubPictures(page, chatId);
       await openChat(page, chatId);
+      // A file attached before the command stays attached: the picture would join it.
+      await page
+        .locator('input[type="file"]')
+        .first()
+        .setInputFiles({ name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("hello notes") });
+      await expect(page.locator("[data-composer-attachment]")).toHaveCount(1);
       await composer(page).fill("/photo A lighthouse in a storm");
       await composer(page).press("Escape");
       // Roleplay sends with Ctrl+Enter by default (Enter makes a new line).
@@ -237,7 +245,7 @@ for (const mode of MODES) {
       await page.keyboard.press("Escape");
       await expect(form(page)).toHaveCount(0);
       await expect.poll(() => deleted).toEqual(["picture-1"]);
-      await expect(page.locator("[data-composer-attachment]")).toHaveCount(0);
+      await expect(page.locator("[data-composer-attachment]")).toHaveCount(1);
     });
 
     for (const theme of ["dark", "light"] as const) {

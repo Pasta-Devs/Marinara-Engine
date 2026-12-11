@@ -267,7 +267,7 @@ export const ChatInput = memo(function ChatInput({
     [activeChatId],
   );
   const closePictureForm = useCallback(() => setPictureForm(null), []);
-  const attachPicture = useCallback((file: File) => addFiles([file]), [addFiles]);
+  const attachPicture = useCallback(async (file: File) => (await addFiles([file])) > 0, [addFiles]);
   const inactiveCharacterIds = useMemo(
     () =>
       new Set(
@@ -853,7 +853,9 @@ export const ChatInput = memo(function ChatInput({
       const submittedDraft = textareaRef.current?.value ?? "";
       slashSubmittedTextRef.current = submittedDraft;
       const submittedHeight = textareaRef.current?.style.height ?? "auto";
-      const submittedAttachments = attachments;
+      // A command that keeps attachments leaves them in place, so a failure has none to put back.
+      const keepsAttachments = match.command.keepsAttachments === true;
+      const submittedAttachments = keepsAttachments ? [] : attachments;
       const submittedCompletions = completions;
       if (textareaRef.current) {
         textareaRef.current.value = "";
@@ -861,7 +863,7 @@ export const ChatInput = memo(function ChatInput({
       }
       syncInputState("");
       setCompletions([]);
-      replaceAttachments([]);
+      if (!keepsAttachments) replaceAttachments([]);
 
       const restoreSubmittedDraft = () => {
         const activeChatIdAfterFailure = useChatStore.getState().activeChatId;

@@ -14,7 +14,7 @@ import { parseChatImageGenerationRecord } from "@marinara-engine/shared";
 import { useQueryClient } from "@tanstack/react-query";
 import { api } from "../../../lib/api-client";
 import { cn } from "../../../lib/utils";
-import { galleryKeys, type ChatImage } from "../../../hooks/use-gallery";
+import { galleryKeys, useGenerateChatPicture, type ChatImage } from "../../../hooks/use-gallery";
 import { CharacterPickerList } from "../../characters/CharacterPickerList";
 import { Modal } from "../../ui/Modal";
 import { Spinner } from "../../ui/Spinner";
@@ -47,8 +47,8 @@ interface ComposerPictureFormProps {
   chatId: string | null;
   characters?: readonly FormCharacter[];
   persona?: { name: string } | null;
-  /** Hands the picture to the composer as a file for the next message. */
-  onAttach: (file: File) => Promise<void> | void;
+  /** Hands the picture to the composer as a file for the next message; resolves to whether it was attached. */
+  onAttach: (file: File) => Promise<boolean>;
   onClose: () => void;
   restoreFocusRef?: RefObject<HTMLElement | null>;
 }
@@ -81,6 +81,7 @@ function ComposerPictureDialog({
 }: Omit<ComposerPictureFormProps, "description" | "chatId"> & { chatId: string; initialDescription: string }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
+  const generatePicture = useGenerateChatPicture(chatId);
   const formId = useId();
   const [description, setDescription] = useState(initialDescription);
   const [castIds, setCastIds] = useState<string[]>([]);
@@ -148,8 +149,7 @@ function ComposerPictureDialog({
     }
     setGenerating(true);
     try {
-      const next = await api.post<ChatImage>(`/gallery/${chatId}/generate-image`, {
-        kind: "picture",
+      const next = await generatePicture.mutateAsync({
         shape,
         prompt: description.trim(),
         characterIds: castIds,
@@ -176,7 +176,14 @@ function ComposerPictureDialog({
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const blob = await response.blob();
       const extension = blob.type.split("/")[1]?.replace("jpeg", "jpg") || "png";
-      await onAttach(new File([blob], `picture.${extension}`, { type: blob.type || "image/png" }));
+      // The form closed (or the chat changed) while the picture downloaded: it is not attached anywhere.
+      if (closedRef.current) return;
+      const attached = await onAttach(new File([blob], `picture.${extension}`, { type: blob.type || "image/png" }));
+      // The composer already said why it refused the file; the picture stays here, still eligible for cleanup.
+      if (!attached) {
+        setAttaching(false);
+        return;
+      }
       keptRef.current = image.id;
       close();
     } catch {

@@ -39,6 +39,8 @@ export interface SlashCommand {
   modes?: Array<"conversation" | "roleplay">;
   /** If true, command is executed locally and doesn't send to the LLM */
   local?: boolean;
+  /** Leaves the files attached in the composer where they are (`/photo` adds its picture to them). */
+  keepsAttachments?: boolean;
   /** Execute the command. Returns a string result, or null if it dispatches an action elsewhere. */
   execute: (args: string, ctx: SlashCommandContext) => Promise<SlashCommandResult>;
 }
@@ -1559,6 +1561,7 @@ const COMMANDS: SlashCommand[] = [
     requiredCapabilityId: "illustrator",
     modes: ["conversation", "roleplay"],
     local: true,
+    keepsAttachments: true,
     async execute(args, ctx) {
       if (!ctx.picture) {
         return { handled: true, feedback: await translateSlash("ui.chat.slash.photo.unavailable") };

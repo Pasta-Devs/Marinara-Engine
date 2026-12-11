@@ -222,7 +222,7 @@ export function ConversationInput({
     [activeChatId],
   );
   const closePictureForm = useCallback(() => setPictureForm(null), []);
-  const attachPicture = useCallback((file: File) => addFiles([file]), [addFiles]);
+  const attachPicture = useCallback(async (file: File) => (await addFiles([file])) > 0, [addFiles]);
   const availableConversationGames = useMemo(
     () =>
       installedCapabilities.filter(
@@ -768,11 +768,13 @@ export function ConversationInput({
         availableCapabilityIds,
         conversationGames: conversationGameSlashContributions,
       };
+      // A command that keeps attachments leaves them in place, so a failure has none to put back.
+      const keepsAttachments = matched.command.keepsAttachments === true;
       const submittedInput: SubmittedConversationInput = {
         chatId: activeChatId,
         draft: textareaRef.current?.value ?? "",
         height: textareaRef.current?.style.height ?? "auto",
-        attachments,
+        attachments: keepsAttachments ? [] : attachments,
         completions,
         mentionQuery: _mentionQuery,
         mentionCompletions,
@@ -783,7 +785,7 @@ export function ConversationInput({
       }
       clearInputDraft(activeChatId);
       syncInputState("");
-      replaceAttachments([]);
+      if (!keepsAttachments) replaceAttachments([]);
       setCompletions([]);
       setMentionQuery(null);
       setMentionCompletions([]);
