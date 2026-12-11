@@ -7,7 +7,6 @@ import {
   Smile,
   StopCircle,
   X,
-  Paperclip,
   Keyboard,
   AtSign,
   Languages,
@@ -51,6 +50,7 @@ import { isGenerationSendBlocked, isIosWebKitBrowser } from "../../lib/generatio
 import { requestChatScrollToBottom } from "../../lib/chat-scroll-events";
 import { searchStandardEmojiShortcodes, type StandardEmojiShortcode } from "../../lib/emoji-shortcodes";
 import { QuickConnectionSwitcher } from "./QuickConnectionSwitcher";
+import { ComposerAttachButton } from "./composer/ComposerAttachButton";
 import { QuickPersonaSwitcher } from "./QuickPersonaSwitcher";
 import { QuickSwitcherMobile } from "./QuickSwitcherMobile";
 import { showChoiceDialog } from "../../lib/app-dialogs";
@@ -2062,31 +2062,15 @@ export function ConversationInput({
         })}
       >
         {/* Attach button */}
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="image/*,application/pdf,.pdf,.txt,.md,.markdown,.json,.jsonl,.csv,.log,.xml,.yaml,.yml"
-          multiple
-          className="hidden"
-          onChange={(e) => {
+        <ComposerAttachButton
+          fileInputRef={fileInputRef}
+          hasAttachments={attachments.length > 0}
+          onFileChange={(e) => {
             if (e.target.files) void addFiles(e.target.files);
             e.target.value = "";
           }}
+          className="shrink-0"
         />
-        <button
-          type="button"
-          onClick={() => fileInputRef.current?.click()}
-          className={cn(
-            "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-all active:scale-90 sm:h-8 sm:w-8",
-            attachments.length
-              ? "bg-foreground/10 text-foreground/75 ring-1 ring-foreground/20"
-              : "text-foreground/40 hover:bg-foreground/10 hover:text-foreground/70",
-          )}
-          title={t("chat.input.attachFiles")}
-          aria-label={t("chat.input.attachFiles")}
-        >
-          <Paperclip size="1rem" />
-        </button>
 
         {/* Quick Switchers — desktop: inline, mobile: chevron */}
         <div className="hidden shrink-0 items-center gap-1 sm:flex">

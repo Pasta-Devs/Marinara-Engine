@@ -4,7 +4,6 @@
 import { useState, useRef, useCallback, useEffect, useMemo, memo, type FormEvent } from "react";
 import {
   Send,
-  Paperclip,
   StopCircle,
   X,
   Smile,
@@ -74,6 +73,7 @@ import { requestChatScrollToBottom } from "../../lib/chat-scroll-events";
 import { EmojiPicker } from "../ui/EmojiPicker";
 import { SpeechToTextButton } from "../ui/SpeechToTextButton";
 import { QuickConnectionSwitcher } from "./QuickConnectionSwitcher";
+import { ComposerAttachButton } from "./composer/ComposerAttachButton";
 import { QuickPersonaSwitcher } from "./QuickPersonaSwitcher";
 import { QuickSwitcherMobile } from "./QuickSwitcherMobile";
 import { SlashCommandFeedback } from "./SlashCommandFeedback";
@@ -1989,29 +1989,13 @@ export const ChatInput = memo(function ChatInput({
         })}
       >
         {/* Attachment button */}
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="image/*,application/pdf,.pdf,.txt,.md,.markdown,.json,.jsonl,.csv,.log,.xml,.yaml,.yml"
-          multiple
-          className="hidden"
-          onChange={handleFileUpload}
-        />
-        <button
-          type="button"
-          onClick={() => fileInputRef.current?.click()}
+        <ComposerAttachButton
+          fileInputRef={fileInputRef}
+          hasAttachments={attachments.length > 0}
+          onFileChange={handleFileUpload}
           disabled={!activeChatId || isInputBusy}
-          className={cn(
-            "flex h-9 w-9 items-center justify-center rounded-xl transition-all active:scale-90 disabled:cursor-not-allowed disabled:text-foreground/25 disabled:opacity-50 sm:h-8 sm:w-8",
-            attachments.length
-              ? "bg-foreground/10 text-foreground/75 ring-1 ring-foreground/20"
-              : "text-foreground/40 hover:bg-foreground/10 hover:text-foreground/70",
-          )}
-          title={t("chat.input.attachFiles")}
-          aria-label={t("chat.input.attachFiles")}
-        >
-          <Paperclip size="1rem" />
-        </button>
+          className="disabled:cursor-not-allowed disabled:text-foreground/25 disabled:opacity-50"
+        />
 
         {/* Quick Switchers — desktop: inline, mobile: chevron */}
         <QuickConnectionSwitcher className="hidden sm:flex" contextBudget={showContextUsage ? contextBudget : null} />
