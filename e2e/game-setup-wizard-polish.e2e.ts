@@ -176,7 +176,10 @@ test("a card imported from the Party step joins the party, and the setup keeps w
     await wizard.getByRole("button", { name: "Import character", exact: true }).click();
     const importWindow = page.getByRole("dialog", { name: "Import character", exact: true });
     await expect(importWindow).toBeVisible();
-    const imported = page.waitForResponse("**/api/import/st-character/batch");
+    // The modal adds ?library=character (#10439), so match the path alone.
+    const imported = page.waitForResponse(
+      (response) => new URL(response.url()).pathname === "/api/import/st-character/batch",
+    );
     await importWindow.locator('input[type="file"]').setInputFiles({
       name: "scout.json",
       mimeType: "application/json",
