@@ -8,6 +8,8 @@ export type PromptAttachment = {
   galleryId?: string | null;
   /** Character who sent a Conversation selfie; older selfies lack it. */
   characterName?: string | null;
+  /** What a selfie shows, in the sentence its prompt writer added; a vision caption still comes first. */
+  selfieCaption?: string | null;
   imageCaption?: string | null;
   imageCaptionConnectionId?: string | null;
   imageCaptionModel?: string | null;

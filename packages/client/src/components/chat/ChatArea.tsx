@@ -52,7 +52,7 @@ import { ChatWindowWelcomeModal } from "../modals/ChatWindowWelcomeModal";
 import { useGameModeStore } from "../../stores/game-mode.store";
 import { useGenerate } from "../../hooks/use-generate";
 import { useGenerateGallerySelfie, type ChatImage } from "../../hooks/use-gallery";
-import type { ConversationSelfieRequest } from "../../lib/selfie-command-args";
+import { reviewedSelfieCaption, type ConversationSelfieRequest } from "../../lib/selfie-command-args";
 import {
   characterKeys,
   spriteKeys,
@@ -275,6 +275,8 @@ type GenerateConversationSelfiePayload = {
   context?: string;
   promptOverride?: string;
   negativePromptOverride?: string;
+  /** The writer's caption from the preview: a reviewed prompt skips the writer. */
+  captionOverride?: string;
   previewOnly?: boolean;
   queueImageGenerationRequests: boolean;
   debugMode: boolean;
@@ -2196,6 +2198,8 @@ const LocalChatArea = memo(function LocalChatArea({
             if (!override?.prompt.trim()) return;
             payload.promptOverride = override.prompt;
             if (override.negativePrompt !== undefined) payload.negativePromptOverride = override.negativePrompt;
+            const caption = reviewedSelfieCaption(preview.items[0], override.prompt);
+            if (caption) payload.captionOverride = caption;
           }
         }
         const result = await generateGallerySelfie.mutateAsync(payload);

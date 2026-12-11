@@ -224,6 +224,8 @@ const generateConversationSelfieSchema = z
     context: z.string().max(2000).optional(),
     promptOverride: z.string().trim().min(1).max(200_000).optional(),
     negativePromptOverride: z.string().max(200_000).optional(),
+    /** The caption the preview returned, kept with the reviewed prompt. */
+    captionOverride: z.string().trim().max(1_000).optional(),
     previewOnly: z.boolean().optional().default(false),
     queueImageGenerationRequests: z.boolean().optional().default(true),
     debugMode: z.boolean().optional().default(false),
@@ -2021,7 +2023,7 @@ export async function galleryRoutes(app: FastifyInstance) {
 
     // Filled by the engine's events (and preview callback) while it runs.
     const outcome: {
-      preview?: { prompt: string; negativePrompt: string; width: number; height: number };
+      preview?: { prompt: string; negativePrompt: string; width: number; height: number; caption?: string | null };
       error?: string;
     } = {};
     const attachments: Record<string, unknown>[] = [];
@@ -2051,6 +2053,7 @@ export async function galleryRoutes(app: FastifyInstance) {
       },
       promptOverride: input.promptOverride,
       negativePromptOverride: input.negativePromptOverride,
+      captionOverride: input.captionOverride,
       sendEvent: (event) => {
         const data = isRecord(event.data) ? event.data : {};
         if (event.type === "selfie" && isRecord(data.attachment)) attachments.push(data.attachment);
@@ -2075,6 +2078,7 @@ export async function galleryRoutes(app: FastifyInstance) {
             ...(reviewed.negativePrompt ? { negativePrompt: reviewed.negativePrompt } : {}),
             width: reviewed.width,
             height: reviewed.height,
+            ...(reviewed.caption ? { caption: reviewed.caption } : {}),
           },
         ],
       };
@@ -2603,6 +2607,8 @@ export async function galleryRoutes(app: FastifyInstance) {
           chatId,
           filePath,
           prompt,
+          // The same request draws the same thing, so its description still fits; an edited prompt drops it.
+          description: input.prompt.trim() === (record?.prompt ?? original.prompt).trim() ? original.description : null,
           provider,
           model,
           width: generated.width,

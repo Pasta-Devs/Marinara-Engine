@@ -163,6 +163,8 @@ export function useGenerateGallerySelfie(chatId: string) {
       context?: string;
       promptOverride?: string;
       negativePromptOverride?: string;
+      /** The caption the prompt review came with. */
+      captionOverride?: string;
       queueImageGenerationRequests?: boolean;
       debugMode?: boolean;
     }) => api.post<ChatImage & { messageId: string | null }>(`/gallery/${chatId}/selfie`, input),

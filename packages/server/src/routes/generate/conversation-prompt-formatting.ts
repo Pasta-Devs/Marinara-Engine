@@ -283,7 +283,12 @@ export function formatSentSelfieNotes(attachments: PromptAttachment[] | undefine
   return (attachments ?? [])
     .filter(isSentSelfieAttachment)
     .map((attachment) => {
-      const description = (attachment.imageCaption?.trim() || (attachment.prompt ?? "").split(/\n\s*\n/)[0]!)
+      // What it shows: a vision caption (it saw the picture), else the writer's caption, else the prompt.
+      const description = (
+        attachment.imageCaption?.trim() ||
+        attachment.selfieCaption?.trim() ||
+        (attachment.prompt ?? "").split(/\n\s*\n/)[0]!
+      )
         .replace(/\s+/g, " ")
         .trim()
         .slice(0, SENT_SELFIE_DESCRIPTION_MAX_CHARS);

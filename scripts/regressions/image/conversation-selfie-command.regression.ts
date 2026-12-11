@@ -33,8 +33,9 @@ const Fastify = requireServer("fastify") as typeof import("fastify").default;
 const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
 const { galleryRoutes } = await import("../../../packages/server/src/routes/gallery.routes.js");
 const { generateRoutes } = await import("../../../packages/server/src/routes/generate.routes.js");
-const { handleConversationSelfieCommand } =
+const { handleConversationSelfieCommand, splitSelfieCaption } =
   await import("../../../packages/server/src/services/generation/conversation-selfie-command-runtime.js");
+const { createGalleryStorage } = await import("../../../packages/server/src/services/storage/gallery.storage.js");
 const { logger } = await import("../../../packages/server/src/lib/logger.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
 const { createConnectionsStorage } =
@@ -52,6 +53,8 @@ const png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
 const writerUrls: string[] = [];
 // What each prompt-writer request asked, as JSON of its messages.
 const writerRequests: string[] = [];
+// What the prompt writer answers; the caption cases give it a closing `Caption:` line.
+let writerAnswer = "selfie taken by Pat, cafe";
 const imagePrompts: string[] = [];
 // Reference pictures sent: init images to SD Web UI, edit inputs to xAI.
 const initImages: string[] = [];
@@ -93,7 +96,7 @@ const provider = createServer(async (request, response) => {
   // The writer names the user, Pat, who is taking the photo, as a real model often does.
   response.end(
     JSON.stringify({
-      choices: [{ message: { role: "assistant", content: "selfie taken by Pat, cafe" }, finish_reason: "stop" }],
+      choices: [{ message: { role: "assistant", content: writerAnswer }, finish_reason: "stop" }],
       usage: { total_tokens: 20 },
     }),
   );
@@ -454,6 +457,79 @@ try {
   assert.equal(peek.statusCode, 200, peek.body);
   assert.match(JSON.stringify(peek.json().prompt), /\[Fel sent a selfie: selfie taken by Pat/u);
 
+  // The writer closes with a one-line caption. It never reaches the image model; the picture's description, the
+  // attachment and the history note carry it, and the prompt review hands it back for Generate.
+  assert.deepEqual(splitSelfieCaption('a, b\n\n**Caption:** "Aster waves."'), {
+    prompt: "a, b",
+    caption: "Aster waves.",
+  });
+  assert.deepEqual(splitSelfieCaption("a, b\nCaption:\nAster waves."), { prompt: "a, b", caption: "Aster waves." });
+  assert.deepEqual(splitSelfieCaption("a, b, caption text"), { prompt: "a, b, caption text", caption: null });
+  assert.deepEqual(splitSelfieCaption("Caption: Aster waves.\na, b"), { prompt: "a, b", caption: "Aster waves." });
+  assert.deepEqual(splitSelfieCaption("a, b\nCaption: Aster waves.\nc, d"), {
+    prompt: "a, b\nc, d",
+    caption: "Aster waves.",
+  });
+  const caption = "Aster grins over a latte at the cafe.";
+  writerAnswer = `selfie of Aster, cafe, soft light\n\nCaption: ${caption}`;
+  writerRequests.length = 0;
+  imagePrompts.length = 0;
+  const captionPreview = await app.inject({
+    method: "POST",
+    url: `/api/gallery/${personaChat.id}/selfie`,
+    payload: { characterId: aster.id, previewOnly: true },
+  });
+  assert.equal(captionPreview.statusCode, 200, captionPreview.body);
+  assert.match(writerRequests.at(-1) ?? "", /starts with `Caption:`/u, "the writer is asked for a caption");
+  const reviewItem = captionPreview.json().items[0] as { prompt: string; caption?: string };
+  assert.equal(reviewItem.caption, caption, "the review gets the caption");
+  assert.doesNotMatch(reviewItem.prompt, /Caption|latte/u, "the prompt under review has no caption");
+  const writerCalls = writerRequests.length;
+  const reviewedSelfie = await app.inject({
+    method: "POST",
+    url: `/api/gallery/${personaChat.id}/selfie`,
+    payload: { characterId: aster.id, promptOverride: reviewItem.prompt, captionOverride: reviewItem.caption },
+  });
+  assert.equal(reviewedSelfie.statusCode, 200, reviewedSelfie.body);
+  assert.equal(writerRequests.length, writerCalls, "a reviewed prompt skips the writer");
+  assert.doesNotMatch(imagePrompts.at(-1) ?? "", /Caption|latte/u, "the image model never sees the caption");
+  const reviewed = reviewedSelfie.json() as { id: string; messageId: string; description?: string | null };
+  assert.equal(reviewed.description, caption, "the picture's description is the caption");
+  const captionedExtra = () =>
+    chats.getMessage(reviewed.messageId).then(
+      (message) =>
+        JSON.parse(String(message?.extra ?? "{}")) as {
+          attachments?: Array<{ selfieCaption?: string; galleryId?: string }>;
+        },
+    );
+  assert.equal((await captionedExtra()).attachments?.[0]?.selfieCaption, caption, "the attachment carries it");
+  const captionPeek = await app.inject({
+    method: "POST",
+    url: "/api/generate/dryRun",
+    payload: { chatId: personaChat.id, returnPrompt: true },
+  });
+  assert.ok(
+    JSON.stringify(captionPeek.json().prompt).includes(`[Aster sent a selfie: ${caption}]`),
+    "the next reply reads the caption, not the prompt",
+  );
+  // Regenerate with the same prompt keeps the caption; an edited prompt drops it, from the picture and the note.
+  const regenerate = async (prompt: string) =>
+    app.inject({
+      method: "POST",
+      url: `/api/gallery/${personaChat.id}/images/${(await captionedExtra()).attachments?.[0]?.galleryId}/regenerate`,
+      payload: { prompt, messageId: reviewed.messageId },
+    });
+  const same = await regenerate(reviewItem.prompt);
+  assert.equal(same.statusCode, 200, same.body);
+  assert.equal((same.json() as { image: { description?: string | null } }).image.description, caption);
+  assert.equal((await captionedExtra()).attachments?.[0]?.selfieCaption, caption, "the redraw keeps the caption");
+  const edited = await regenerate("selfie of Aster at the beach");
+  assert.equal(edited.statusCode, 200, edited.body);
+  assert.equal((edited.json() as { image: { description?: string | null } }).image.description ?? null, null);
+  assert.equal((await captionedExtra()).attachments?.[0]?.selfieCaption, undefined, "an edited redraw drops it");
+  assert.ok((await createGalleryStorage(db).listByChatId(personaChat.id)).some((row) => row.description === caption));
+  writerAnswer = "selfie taken by Pat, cafe";
+
   const model = "gemini-3.1-flash-image";
   const nativeConnection = await connections.create({
     name: "Gemini 4K selfies",
@@ -483,7 +559,6 @@ try {
   });
   const { createAppSettingsStorage } =
     await import("../../../packages/server/src/services/storage/app-settings.storage.js");
-  const { createGalleryStorage } = await import("../../../packages/server/src/services/storage/gallery.storage.js");
   await createAppSettingsStorage(db).set("ui", JSON.stringify({ imageSelfieWidth: 2160, imageSelfieHeight: 3840 }));
   await selfie({ chatMeta: { ...chatMeta, imageGenConnectionId: nativeConnection.id } });
   assert.deepEqual(nativeCanvas, { aspectRatio: "9:16", imageSize: "4K" });

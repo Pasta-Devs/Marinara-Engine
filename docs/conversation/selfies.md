@@ -52,6 +52,8 @@ Type `/selfie` in the message box, or click **Selfie** in the chat's **Gallery**
 
 The selfie arrives as a new message from whoever is in it, and it is saved in the Gallery. Your own selfie is posted as your message and does not ask for a reply. Send a message when you want the characters to answer. Later replies see a short note of what the picture shows, as they do for a selfie a character sends.
 
+The model that writes the picture's prompt also adds one plain sentence about what the picture shows. Click the picture to read it above the prompt. Later replies read that sentence instead of the prompt. If **Image captioning** is on, they read the captioning model's description instead. A model that skips the sentence leaves the picture without one, and later replies read the start of the prompt.
+
 The model that writes the picture description reads the latest messages of the chat, as many as Illustrator reads for a picture (its **Agent Budget**). What you type after the name comes last, so it steers the picture. Ask for a group selfie, such as `/selfie me group selfie with everyone`, to have every character in it. Yours includes you.
 
 A name never matches by part of a word. In `/selfie a cozy morning`, the whole text describes the picture. To make sure a name is read as a name, put it in quotes: `/selfie "Emma Frost" waving`.
@@ -79,7 +81,7 @@ If it did not work: when you see the literal text `[selfie...]` in a message, ch
 3. Edit the prompts if you want, including **Character prompts**. Pick an **Image model**, or keep **Chat's image provider**.
 4. Click **Generate image**.
 
-The new picture replaces the old one in the message. The old one stays in the Gallery. Each try is one image request. Pictures made before this option existed use the chat's selfie account, and their negative and character prompts were not saved.
+The new picture replaces the old one in the message. The old one stays in the Gallery. If you leave the prompt unchanged, the new picture keeps the sentence about what it shows. After you edit the prompt, it has none. Each try is one image request. Pictures made before this option existed use the chat's selfie account, and their negative and character prompts were not saved.
 
 ## Video messages
 

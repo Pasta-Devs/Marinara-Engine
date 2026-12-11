@@ -405,7 +405,7 @@ const cases: RegressionCase[] = [
       // and /selfie use this same writer since #10507.
       assert.match(
         routeSource("services/generation/conversation-selfie-command-runtime.ts"),
-        /removeCopiedPromptGuidance\(\s*answer,\s*\[styleGuidance, imgConnFull\.imagePromptInstructions, characterImageInstructions\],\s*\{ promptMode: findImageStyleProfile\(imageSettings\.styleProfiles, styleProfileId\)\.promptMode \},/u,
+        /removeCopiedPromptGuidance\(\s*written\.prompt,\s*\[styleGuidance, imgConnFull\.imagePromptInstructions, characterImageInstructions\],\s*\{ promptMode: findImageStyleProfile\(imageSettings\.styleProfiles, styleProfileId\)\.promptMode \},/u,
       );
       assert.match(
         routeSource("services/generation/illustrator-background-generation.ts"),

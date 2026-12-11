@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-import { parseSelfieCommandArgs } from "../../../packages/client/src/lib/selfie-command-args.js";
+import { parseSelfieCommandArgs, reviewedSelfieCaption } from "../../../packages/client/src/lib/selfie-command-args.js";
 import { matchSlashCommand, type SlashCommandContext } from "../../../packages/client/src/lib/slash-commands.js";
 import { i18n, translate } from "../../../packages/client/src/localization/i18n.js";
 
@@ -109,5 +109,11 @@ assert.equal(
   "Nobody here is called Emmy.\nAvailable: Emma Frost, James, me",
 );
 assert.equal(sent.length, 2, "nothing is drawn for a name that matches nobody");
+
+// The writer's caption goes back with the reviewed prompt only while that prompt is unchanged.
+const previewed = { prompt: "selfie of Emma, beach", caption: "Emma waves from the beach." };
+assert.equal(reviewedSelfieCaption(previewed, " selfie of Emma, beach "), "Emma waves from the beach.");
+assert.equal(reviewedSelfieCaption(previewed, "selfie of Emma, library"), undefined, "an edited prompt drops it");
+assert.equal(reviewedSelfieCaption({ prompt: "selfie" }, "selfie"), undefined);
 
 console.info("/selfie reads a leading name or me, and the rest as guidance.");

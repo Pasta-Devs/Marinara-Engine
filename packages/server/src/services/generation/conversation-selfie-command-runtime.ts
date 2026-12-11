@@ -106,6 +106,59 @@ export type SelfiePersonaSubject = {
 
 /** How much of the recent conversation the prompt writer gets, as for a video message's selfie. */
 const SELFIE_CONVERSATION_MAX_CHARS = 2_000;
+const SELFIE_CAPTION_MAX_CHARS = 300;
+
+/**
+ * Asks the selfie's prompt writer for a caption after the prompt. It sits after the (editable) template, so a
+ * custom template still gets it; a writer that leaves it out gives no caption.
+ */
+export const SELFIE_CAPTION_INSTRUCTION =
+  "After the image prompt, add one last line that starts with `Caption:` and says in one short, plain sentence what the photo shows (who, doing what, where), the way someone would describe a photo they were sent. No tags, weights or style words in it. The caption is not part of the image prompt.";
+
+/** A caption as the chat keeps it: one plain line, no emphasis or quotes, at most ${SELFIE_CAPTION_MAX_CHARS} characters. */
+export function cleanSelfieCaption(text: string | null | undefined): string | null {
+  const caption = (text ?? "")
+    .replace(/[*_]{2}/gu, "")
+    .replace(/^["“']+|["”']+$/gu, "")
+    .replace(/\s+/gu, " ")
+    .trim()
+    .slice(0, SELFIE_CAPTION_MAX_CHARS)
+    .trim();
+  return caption || null;
+}
+
+const SELFIE_CAPTION_LINE = /^[ \t]*[*_]{0,2}caption[*_]{0,2}[ \t]*:[*_]{0,2}[ \t]*(.*)$/iu;
+
+/**
+ * Cuts the writer's `Caption:` line out of its answer, wherever the writer put it: the caption is for the chat
+ * (history notes and the picture's description), never for the image model. A caption on the line after a bare
+ * `Caption:` counts too.
+ */
+export function splitSelfieCaption(answer: string): { prompt: string; caption: string | null } {
+  const lines = answer.split("\n");
+  for (let index = lines.length - 1; index >= 0; index -= 1) {
+    const match = SELFIE_CAPTION_LINE.exec(lines[index]!);
+    if (!match) continue;
+    let text = match[1]!;
+    let removed = 1;
+    if (!text.trim() && index + 1 < lines.length) {
+      text = lines[index + 1]!;
+      removed = 2;
+    }
+    lines.splice(index, removed);
+    return { prompt: lines.join("\n").trim(), caption: cleanSelfieCaption(text) };
+  }
+  return { prompt: answer.trim(), caption: null };
+}
+
+/** A selfie prompt as the review shows it, with the writer's caption to carry back on Generate. */
+export type SelfiePreview = {
+  prompt: string;
+  negativePrompt: string;
+  width: number;
+  height: number;
+  caption?: string | null;
+};
 
 const GROUP_SELFIE_REQUEST_RE =
   /\bgroup\s+(?:selfie|photo|picture|video|clip)\b|\b(?:selfie|photo|picture|video|clip)\b[^\n.!?]{0,80}\b(?:together|everyone|everybody|all (?:of us|participants|characters))\b/iu;
@@ -172,9 +225,11 @@ export async function handleConversationSelfieCommand(args: {
   queue?: boolean;
   /** Stop once the prompt is ready and report it through `onPreview`, without drawing anything. */
   previewOnly?: boolean;
-  onPreview?: (preview: { prompt: string; negativePrompt: string; width: number; height: number }) => void;
+  onPreview?: (preview: SelfiePreview) => void;
   /** A reviewed prompt: it replaces the written one and is sent as is. */
   promptOverride?: string | null;
+  /** The caption the writer gave the reviewed prompt, since a reviewed prompt skips the writer. */
+  captionOverride?: string | null;
   negativePromptOverride?: string | null;
   /** The reply's activated lorebook entries with pictures; only a character's own [selfie] has them. */
   lorebookImageEntries?: readonly LorebookImageEntry[];
@@ -302,10 +357,10 @@ async function generateSelfie(
   const selfieSystemPrompt = styleGuidance
     ? `${baseSelfieSystemPrompt}${formatImageStylePromptGuidance(styleGuidance)}`
     : baseSelfieSystemPrompt;
-  const selfieSystemPromptWithImageInstructions = appendImagePromptInstructions(
+  const selfieSystemPromptWithImageInstructions = `${appendImagePromptInstructions(
     selfieSystemPrompt,
     imgConnFull.imagePromptInstructions,
-  );
+  )}\n\n${SELFIE_CAPTION_INSTRUCTION}`;
   const recentConversation = args.recentConversation?.trim().slice(-SELFIE_CONVERSATION_MAX_CHARS);
   // The request comes last, so it steers the moment the conversation sets.
   const userPrompt = [
@@ -327,6 +382,7 @@ async function generateSelfie(
     logDebugOverride(debugOverrideEnabled, "[debug/commands/selfie] prompt-builder user:\n%s", userPrompt);
   }
   let imagePrompt = args.promptOverride?.trim() ?? "";
+  let selfieCaption = imagePrompt ? cleanSelfieCaption(args.captionOverride) : null;
   if (!imagePrompt) {
     const promptResult = await promptRuntime.provider.chatComplete(
       [
@@ -353,12 +409,14 @@ async function generateSelfie(
 
     // Some local models put their reasoning inline; an unclosed block means it never got to the answer.
     const answer = extractLeadingThinkingBlocks(promptResult.content ?? "").content.trim();
+    const written = splitSelfieCaption(answer);
+    selfieCaption = written.caption;
     // The writer follows the style, the connection's instructions and the card's image habits; a
     // sentence of them it copied word for word is not image-model text (#7357).
     imagePrompt = /^<(?:think|thinking|reasoning)\b/iu.test(answer)
       ? ""
       : removeCopiedPromptGuidance(
-          answer,
+          written.prompt,
           [styleGuidance, imgConnFull.imagePromptInstructions, characterImageInstructions],
           { promptMode: findImageStyleProfile(imageSettings.styleProfiles, styleProfileId).promptMode },
         );
@@ -514,7 +572,15 @@ async function generateSelfie(
     negativePromptOverride: args.negativePromptOverride ?? undefined,
   });
   if (args.previewOnly) {
-    return reportSelfiePreview(args, imgConnFull, imageDefaults, selfieSubmission, selfieWidth, selfieHeight);
+    return reportSelfiePreview(
+      args,
+      imgConnFull,
+      imageDefaults,
+      selfieSubmission,
+      selfieWidth,
+      selfieHeight,
+      selfieCaption,
+    );
   }
   logDebugOverride(debugOverrideEnabled, "[debug/commands/selfie] final image prompt:\n%s", selfieSubmission.prompt);
   const galleryImages = createPendingGalleryImages(args.chatId);
@@ -602,6 +668,7 @@ async function generateSelfie(
         chatId: args.chatId,
         filePath,
         prompt: selfieSubmission.prompt,
+        description: selfieCaption,
         provider: effectiveImageProvider,
         model: effectiveImageModel,
         width: imageResult.width,
@@ -649,6 +716,7 @@ async function generateSelfie(
         galleryId: galleryEntry?.id,
         // Names the sender in later prompt history; a merged group reply can hold several speakers.
         characterName: args.charName,
+        ...(selfieCaption ? { selfieCaption } : {}),
       };
       if (args.messageId) {
         const generationSwipeIndex = Number.isInteger(args.swipeIndex) ? args.swipeIndex! : 0;
@@ -682,15 +750,16 @@ async function generateSelfie(
 
 /** A selfie preview: the prompt as it would be sent and the size it would be drawn at, for the prompt review. */
 function reportSelfiePreview(
-  args: { onPreview?: (preview: { prompt: string; negativePrompt: string; width: number; height: number }) => void },
+  args: { onPreview?: (preview: SelfiePreview) => void },
   connection: Parameters<typeof resolveImagePromptReviewSize>[0]["connection"],
   imageDefaults: Parameters<typeof resolveImagePromptReviewSize>[0]["imageDefaults"],
   submission: { prompt: string; negativePrompt: string },
   width: number,
   height: number,
+  caption: string | null,
 ): void {
   const size = resolveImagePromptReviewSize({ connection, prompt: submission.prompt, width, height, imageDefaults });
-  args.onPreview?.({ ...submission, width: size.width, height: size.height });
+  args.onPreview?.({ ...submission, width: size.width, height: size.height, ...(caption ? { caption } : {}) });
 }
 
 function readNestedString(value: unknown, key: string): string | null {

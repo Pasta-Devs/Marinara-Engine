@@ -33,6 +33,18 @@ const CLOSING_QUOTES: Record<string, string> = { '"': '"', "“": "”" };
  * writer. Without a leading name the whole text is guidance and the default subject takes the selfie. A name never
  * matches by a fragment, so "a cozy morning" stays guidance; a quoted name must match someone.
  */
+/**
+ * The caption to send with a reviewed selfie prompt: the writer's caption describes the prompt it wrote, so an edited
+ * prompt gets none (as Regenerate drops it after an edit).
+ */
+export function reviewedSelfieCaption(
+  preview: { prompt: string; caption?: string } | undefined,
+  reviewedPrompt: string,
+): string | undefined {
+  const caption = preview?.caption?.trim();
+  return caption && preview!.prompt.trim() === reviewedPrompt.trim() ? caption : undefined;
+}
+
 export function parseSelfieCommandArgs(
   args: string,
   characters: ReadonlyArray<{ id: string; name: string }>,
