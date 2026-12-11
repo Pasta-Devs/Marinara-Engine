@@ -73,6 +73,7 @@ import { EmojiPicker } from "../ui/EmojiPicker";
 import { SpeechToTextButton } from "../ui/SpeechToTextButton";
 import { QuickConnectionSwitcher } from "./QuickConnectionSwitcher";
 import { ComposerMenu } from "./composer/ComposerMenu";
+import { buildComposerMenuSections, leadingSlashCommandLength } from "./composer/composer-menu-commands";
 import { resizeChatInputTextarea } from "./composer/composer-textarea";
 import { createUserMessageWithRollback, toPersistedAttachments } from "./composer/composer-send";
 import { ComposerAttachmentChips } from "./composer/ComposerAttachmentChips";
@@ -1049,12 +1050,22 @@ export const ChatInput = memo(function ChatInput({
   ]);
 
   const runQuickSlashCommand = useCallback(
-    async (commandLine: string, fallbackError: string) => {
+    async (commandLine: string, fallbackError: string, options?: { keepDraft?: boolean }) => {
       if (!activeChatId) return;
       const submittingChatId = activeChatId;
       const match = matchSlashCommand(commandLine, { mode, availableCapabilityIds });
       const ctx = buildContext();
       if (!match || !ctx) return;
+      // A menu row runs a command of its own: what you typed stays in the box.
+      if (options?.keepDraft) {
+        try {
+          const result = await match.command.execute(match.args, ctx);
+          if (result.feedback) setFeedback(result.feedback);
+        } catch (error) {
+          toast.error(error instanceof Error ? error.message : fallbackError);
+        }
+        return;
+      }
 
       const previousDraft = textareaRef.current?.value ?? "";
       slashSubmittedTextRef.current = previousDraft;
@@ -1103,6 +1114,31 @@ export const ChatInput = memo(function ChatInput({
       }
     },
     [activeChatId, availableCapabilityIds, buildContext, completions, mode, setInputDraft, syncInputState],
+  );
+
+  // A menu row that needs details puts `/command ` in front of the draft (replacing a command already there) and
+  // leaves the caret after it, so what you typed becomes its details.
+  const prefillSlashCommand = useCallback(
+    (command: string) => {
+      const el = textareaRef.current;
+      if (!el) return;
+      el.setSelectionRange(0, leadingSlashCommandLength(el.value));
+      insertTextAtCursor(`/${command} `);
+    },
+    [insertTextAtCursor],
+  );
+
+  const composerMenuSections = useMemo(
+    () =>
+      buildComposerMenuSections({
+        mode,
+        canRun: (command) => matchSlashCommand(`/${command}`, { mode, availableCapabilityIds }) !== null,
+        t,
+        run: (commandLine) =>
+          void runQuickSlashCommand(commandLine, t("chat.input.menu.commandFailed"), { keepDraft: true }),
+        prefill: prefillSlashCommand,
+      }),
+    [availableCapabilityIds, mode, prefillSlashCommand, runQuickSlashCommand, t],
   );
 
   const handleImpersonateQuickButton = useCallback(
@@ -1536,6 +1572,8 @@ export const ChatInput = memo(function ChatInput({
     const shouldDeferDeleteWork = mode === "roleplay" && isDeleting && heldDeleteKeyRef.current;
     const fixed = applyTextareaQuoteFormat(el, quoteFormat, inputEvent);
     syncInputState(fixed);
+    // Typing dismisses a command's feedback; a menu row shows it with your draft still in the box.
+    setFeedback((current) => (current === null ? current : null));
     // Emptying the box ends a finished impersonate draft.
     if (activeChatId && !/\S/u.test(fixed)) forgetImpersonateDraft(activeChatId);
     if (!isDeleting) {
@@ -1580,11 +1618,6 @@ export const ChatInput = memo(function ChatInput({
       }
     }
   };
-
-  // Dismiss feedback on new input
-  useEffect(() => {
-    if (hasInput && feedback) setFeedback(null);
-  }, [hasInput, feedback]);
 
   const handleEmojiSelect = useCallback(
     (emoji: string) => {
@@ -1915,6 +1948,7 @@ export const ChatInput = memo(function ChatInput({
           onFileChange={handleFileUpload}
           disabled={!activeChatId || isInputBusy}
           className="disabled:cursor-not-allowed disabled:text-foreground/25 disabled:opacity-50"
+          sections={composerMenuSections}
         />
 
         {/* Quick Switchers — desktop: inline, mobile: chevron */}

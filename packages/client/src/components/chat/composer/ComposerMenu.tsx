@@ -48,6 +48,8 @@ export function ComposerMenu({
   const [open, setOpen] = useState<null | "popover" | "sheet">(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  // Where the phone sheet hands focus back on closing: the paperclip, or wherever a row put it.
+  const restoreFocusRef = useRef<HTMLElement | null>(null);
   const close = useCallback(() => setOpen(null), []);
 
   // Opening moves focus to the first row, as the message More menu does, so the arrow keys work at once. A frame
@@ -78,6 +80,19 @@ export function ComposerMenu({
     ...sections.filter((section) => section.items.length > 0),
   ];
 
+  // A row that moves focus (one that types a command puts it in the box) keeps it: the sheet hands focus back there
+  // rather than to the paperclip, so the phone keyboard it opened stays open. The Popover leaves focus outside alone.
+  const keepRowFocus = (item: MenuItem): MenuItem => ({
+    ...item,
+    onSelect: () => {
+      item.onSelect();
+      const active = listRef.current?.ownerDocument.activeElement as HTMLElement | null | undefined;
+      if (active && active !== active.ownerDocument.body && !listRef.current?.contains(active)) {
+        restoreFocusRef.current = active;
+      }
+    },
+  });
+
   const label = t("chat.input.menu.label");
   const sheet = open === "sheet";
   const list = (
@@ -103,7 +118,7 @@ export function ComposerMenu({
           >
             {section.title}
           </p>
-          <MenuItems items={section.items} onClose={close} sheet={sheet} />
+          <MenuItems items={section.items.map(keepRowFocus)} onClose={close} sheet={sheet} />
         </section>
       ))}
     </div>
@@ -123,6 +138,7 @@ export function ComposerMenu({
         ref={buttonRef}
         type="button"
         onClick={(event) => {
+          restoreFocusRef.current = event.currentTarget;
           const view = event.currentTarget.ownerDocument.defaultView ?? window;
           setOpen((current) => (current ? null : isTouchPhone(view) ? "sheet" : "popover"));
         }}
@@ -148,7 +164,7 @@ export function ComposerMenu({
         side="top"
         align="start"
         gap={7}
-        className="marinara-chat-popover mari-chat-style-surface max-h-[min(28rem,70dvh)] w-[min(19rem,calc(100vw-1rem))] overflow-y-auto overscroll-contain rounded-xl border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--marinara-chat-chrome-panel-bg)] p-1.5 text-[var(--foreground)]"
+        className="marinara-chat-popover mari-chat-style-surface max-h-[min(36rem,70dvh)] w-[min(19rem,calc(100vw-1rem))] overflow-y-auto overscroll-contain rounded-xl border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--marinara-chat-chrome-panel-bg)] p-1.5 text-[var(--foreground)]"
       >
         {list}
       </Popover>
@@ -160,7 +176,7 @@ export function ComposerMenu({
           hideHeader
           opaque
           chatFloatingPanel
-          restoreFocusRef={buttonRef}
+          restoreFocusRef={restoreFocusRef}
           dataComponent="ComposerMenu.Sheet"
           contentClassName="!px-2 !pt-0 !pb-2"
         >
