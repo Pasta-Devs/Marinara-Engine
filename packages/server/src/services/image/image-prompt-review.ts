@@ -20,6 +20,8 @@ export function resolveImagePromptReviewSize(args: {
   width: number;
   height: number;
   imageDefaults?: ImageGenerationDefaultsProfile | null;
+  /** The size was picked on purpose: NovelAI's size-by-subject-count setting leaves it alone. */
+  keepRequestedSize?: boolean;
 }): { width: number; height: number } {
   const requestedSize = { width: args.width, height: args.height };
   const isNativeNovelAi =
@@ -33,6 +35,7 @@ export function resolveImagePromptReviewSize(args: {
     height: args.height,
     model: args.connection.model ?? undefined,
     imageDefaults: args.imageDefaults,
+    keepRequestedSize: args.keepRequestedSize,
   });
 }
 

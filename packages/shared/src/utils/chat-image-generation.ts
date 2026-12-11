@@ -45,6 +45,11 @@ export interface ChatImageGenerationRecord {
   animation?: ImageAnimation;
   /** Canvas to use for regeneration. Older rows used their width and height for this. */
   requestSize?: { width: number; height: number };
+  /**
+   * The size was picked on purpose (the composer's picture shapes), so regenerating keeps it instead of letting NovelAI's
+   * size-by-subject-count setting choose one.
+   */
+  keepRequestedSize?: true;
   /** Provider seed sent to generate the image when known (e.g. native NovelAI). */
   seed?: number;
 }
@@ -65,6 +70,7 @@ export type ChatImageGenerationRecordInput = {
   wardrobeReplacedIds?: readonly string[] | null;
   animation?: ImageAnimation | null;
   requestSize?: ChatImageGenerationRecord["requestSize"];
+  keepRequestedSize?: boolean | null;
   seed?: number | null;
 };
 
@@ -162,6 +168,7 @@ export function buildChatImageGenerationRecord(input: ChatImageGenerationRecordI
         },
     ...(animation ? { animation } : {}),
     ...(requestSize ? { requestSize } : {}),
+    ...(requestSize && input.keepRequestedSize === true ? { keepRequestedSize: true as const } : {}),
     ...(seed !== undefined ? { seed } : {}),
   };
 }
@@ -202,6 +209,7 @@ export function parseChatImageGenerationRecord(value: unknown): ChatImageGenerat
       : [],
     animation: readAnimation(record.animation),
     requestSize: readRequestSize(record.requestSize),
+    keepRequestedSize: record.keepRequestedSize === true,
     seed: readSeed(record.seed),
   });
 }

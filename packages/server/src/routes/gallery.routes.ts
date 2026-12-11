@@ -267,6 +267,19 @@ const mapsArtworkContextSchema = z
 const GALLERY_PICTURE_SHAPE_SIZE_KEY = { wide: "background", square: "portrait", tall: "illustration" } as const;
 type GalleryPictureShape = keyof typeof GALLERY_PICTURE_SHAPE_SIZE_KEY;
 
+/**
+ * The size for a shape, from its Image settings size but always that shape: those sizes can be set to anything (a
+ * NovelAI user's portrait is often 832×1216). Wide and tall turn the size round when it points the other way; square
+ * is the largest square, in steps of 64, within the size's pixel count, so it never costs more than the setting.
+ */
+function galleryPictureShapeSize(shape: GalleryPictureShape, size: { width: number; height: number }) {
+  const { width, height } = size;
+  if (shape === "wide") return width >= height ? size : { width: height, height: width };
+  if (shape === "tall") return height >= width ? size : { width: height, height: width };
+  const side = Math.max(64, Math.floor(Math.sqrt(width * height) / 64) * 64);
+  return { width: side, height: side };
+}
+
 const generateGalleryImageSchema = z.object({
   /**
    * `background` (default) frames the prompt as a location, for Maps artwork. `picture` is the composer's
@@ -1096,7 +1109,7 @@ export async function galleryRoutes(app: FastifyInstance) {
       });
     }
     const sizeKey = GALLERY_PICTURE_SHAPE_SIZE_KEY[input.shape];
-    const shapeSize = context.imageSettings[sizeKey];
+    const shapeSize = galleryPictureShapeSize(input.shape, context.imageSettings[sizeKey]);
     const compiled = await buildSceneIllustrationProviderPrompt({
       chatId: context.chat.id,
       prompt: input.prompt.trim(),
@@ -1141,6 +1154,7 @@ export async function galleryRoutes(app: FastifyInstance) {
       width: shapeSize.width,
       height: shapeSize.height,
       imageDefaults: context.imageDefaults,
+      keepRequestedSize: true,
     });
     return { ...compiled, ...reviewed, ...size };
   }
@@ -2350,6 +2364,8 @@ export async function galleryRoutes(app: FastifyInstance) {
           quality: resolveConnectionImageQuality(context.imageConnection),
           signal,
           sceneBackground: input.kind === "background",
+          // A picked shape stays that shape, also on NovelAI with size-by-subject-count on.
+          keepRequestedSize: input.kind === "picture",
           fallback: context.imageFallback,
         },
       );
@@ -2366,6 +2382,7 @@ export async function galleryRoutes(app: FastifyInstance) {
         generation: buildChatImageGenerationRecord({
           prompt: compiledPrompt.prompt,
           requestSize: { width: compiledPrompt.width, height: compiledPrompt.height },
+          keepRequestedSize: input.kind === "picture",
           connectionId: context.imageConnection.id,
           negativePrompt: compiledPrompt.negativePrompt,
           seed: generated.seed,
@@ -2699,6 +2716,7 @@ export async function galleryRoutes(app: FastifyInstance) {
             model: imageModel,
             width,
             height,
+            keepRequestedSize: record?.keepRequestedSize,
             imageEndpointId: imageConnection.imageEndpointId || undefined,
             comfyWorkflow: imageConnection.comfyuiWorkflow || undefined,
             imageDefaults,
@@ -2747,6 +2765,7 @@ export async function galleryRoutes(app: FastifyInstance) {
           generation: buildChatImageGenerationRecord({
             prompt: input.prompt,
             requestSize: generated.requestSize ?? { width, height },
+            keepRequestedSize: record?.keepRequestedSize,
             connectionId: generated.effectiveConnection?.connectionId ?? imageConnection.id,
             negativePrompt,
             characterPrompts,

@@ -24,6 +24,12 @@ const { createCharactersStorage } = await import("../../../packages/server/src/s
 const { createConnectionsStorage } =
   await import("../../../packages/server/src/services/storage/connections.storage.js");
 const { createGalleryStorage } = await import("../../../packages/server/src/services/storage/gallery.storage.js");
+const { createAppSettingsStorage } =
+  await import("../../../packages/server/src/services/storage/app-settings.storage.js");
+const { resolveImagePromptReviewSize } =
+  await import("../../../packages/server/src/services/image/image-prompt-review.js");
+const { DEFAULT_NOVELAI_DEFAULTS } =
+  await import("../../../packages/shared/src/constants/image-generation-defaults.js");
 const { getSharp } = await import("../../../packages/server/src/services/image/sharp-runtime.js");
 const { characterDataSchema } = await import("../../../packages/shared/dist/index.js");
 
@@ -109,6 +115,11 @@ try {
   const saved = await createGalleryStorage(db).getById(picture.json().id, conversation.id);
   assert.ok(saved, "the picture is saved to the chat gallery");
   assert.ok(typeof saved.generation === "string", "with a generation record, so Try again can regenerate it");
+  assert.equal(
+    JSON.parse(saved.generation).keepRequestedSize,
+    true,
+    "the record says the shape was picked, so Try again keeps it",
+  );
   assert.ok(existsSync(join(directory, "gallery", picture.json().filePath)));
   assert.equal((await chats.listMessages(conversation.id)).length, 0, "no message is posted");
 
@@ -120,6 +131,44 @@ try {
   const tall = await generate(conversation.id, { kind: "picture", shape: "tall", prompt: "A tall tower" });
   assert.equal(tall.statusCode, 200, tall.body);
   assert.equal(requests.at(-1)!.size, "896x1280");
+
+  // Each shape keeps its shape whatever Image settings hold: a NovelAI-style 832×1216 portrait size still makes a
+  // square, no bigger than the setting's pixel count, and a background set tall still makes a wide picture.
+  await createAppSettingsStorage(db).set(
+    "ui",
+    JSON.stringify({
+      imagePortraitWidth: 832,
+      imagePortraitHeight: 1216,
+      imageBackgroundWidth: 720,
+      imageBackgroundHeight: 1280,
+    }),
+  );
+  const square = await generate(conversation.id, { kind: "picture", shape: "square", prompt: "A teacup" });
+  assert.equal(square.statusCode, 200, square.body);
+  assert.equal(requests.at(-1)!.size, "960x960", "square stays square within the portrait size's pixels");
+  const turned = await generate(conversation.id, { kind: "picture", shape: "wide", prompt: "A long road" });
+  assert.equal(turned.statusCode, 200, turned.body);
+  assert.equal(requests.at(-1)!.size, "1280x720", "wide turns a tall background size round");
+
+  // NovelAI's size-by-subject-count setting would turn one person into 832×1216; a picked shape keeps its size.
+  const novelAi = { baseUrl: "https://image.novelai.net", model: "nai-diffusion-4-5-full", imageService: "novelai" };
+  const bySubjects = {
+    version: 1 as const,
+    service: "novelai" as const,
+    seed: -1,
+    novelai: { ...DEFAULT_NOVELAI_DEFAULTS, dynamicResolutionBySubjectCount: true },
+  };
+  const novelAiSize = (keepRequestedSize?: boolean) =>
+    resolveImagePromptReviewSize({
+      connection: novelAi,
+      prompt: "1girl, reading",
+      width: 960,
+      height: 960,
+      imageDefaults: bySubjects,
+      keepRequestedSize,
+    });
+  assert.deepEqual(novelAiSize(), { width: 832, height: 1216 }, "without the flag the subject count decides");
+  assert.deepEqual(novelAiSize(true), { width: 960, height: 960 }, "a picked shape keeps its size");
 
   // A character from outside the chat is refused before anything is generated.
   const before = requests.length;
