@@ -63,6 +63,7 @@ import { extensionFromImageMime, isAllowedImageBuffer, resolveInside } from "../
 import { logger } from "../../lib/logger.js";
 import { removeUnattachedAvatarFile } from "../image/avatar-file-lifecycle.js";
 import { encodePersonaCreate } from "../personas/persona-projector.js";
+import { parseStoredGenerationParameters } from "../../routes/generate/generate-route-utils.js";
 
 function resolveNativeSelectiveLogic(value: unknown): "and" | "and_all" | "or" | "not" | "not_all" {
   return value === "and_all" || value === "or" || value === "not" || value === "not_all" ? value : "and";
@@ -1066,7 +1067,8 @@ async function importPreset(data: unknown, db: DB) {
       gameStorySettings: parseGamePresetStorySettings(p.gameStorySettings ?? p.game_story_settings),
       variableGroups: safeParseJson(p.variableGroups, []),
       variableValues: safeParseJson(p.variableValues, {}),
-      parameters: {},
+      // Checked against the parameter schema; storage drops token limits.
+      parameters: parseStoredGenerationParameters(p.parameters) ?? {},
       wrapFormat: (p.wrapFormat as any) ?? "xml",
       scopedRegexMode: resolveScopedRegexMode(p.scopedRegexMode),
       author: String(p.author ?? ""),
