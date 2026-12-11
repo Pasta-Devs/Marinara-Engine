@@ -1057,8 +1057,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     sectionId: "app-style",
     labelKey: "settings.appearance.sidebarSide",
     label: "Sidebar side",
-    description:
-      "Docks Chats and panels on the chosen side. Choosing Left also moves Home to the right and the phone menu button to the left.",
+    description: "Docks Chats and panels on the chosen side.",
     descriptionKey: "settings.appearance.sidebarSideHelp",
     aliases: [
       "Desktop sidebar side",

@@ -103,11 +103,7 @@ test("Sidebar controls keep their explanations behind help", async ({ page, isMo
   const search = pane.getByRole("searchbox");
   for (const [query, id, copy] of [
     ["Desktop sidebar width", "desktop-sidebar-width", "Resizes the sidebar that Chats and the panels share."],
-    [
-      "Desktop sidebar side",
-      "desktop-sidebar-side",
-      "Docks Chats and panels on the chosen side. Choosing Left also moves Home to the right and the phone menu button to the left.",
-    ],
+    ["Desktop sidebar side", "desktop-sidebar-side", "Docks Chats and panels on the chosen side."],
   ] as const) {
     await search.fill(query);
     await search.press("Enter");

@@ -7778,7 +7778,7 @@
   "settings.appearance.oneSidebarWidthHelp": "Resizes the sidebar that Chats and the panels share.",
   "settings.appearance.resetSidebarWidth": "Reset width",
   "settings.appearance.sidebarSide": "Sidebar side",
-  "settings.appearance.sidebarSideHelp": "Docks Chats and panels on the chosen side. Choosing Left also moves Home to the right and the phone menu button to the left.",
+  "settings.appearance.sidebarSideHelp": "Docks Chats and panels on the chosen side.",
   "settings.appearance.sidebarSideLeft": "Left",
   "settings.appearance.sidebarSideRight": "Right",
   "settings.appearance.sidebarWidth": "Desktop sidebar width",
