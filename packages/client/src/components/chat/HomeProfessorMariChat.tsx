@@ -237,6 +237,7 @@ import { useMariSkillMemoryActions } from "./mari/use-mari-skill-memory-actions"
 import { useMariChatHistoryActions } from "./mari/use-mari-chat-history-actions";
 import { useMariMessageActions } from "./mari/use-mari-message-actions";
 import { useMariWorkspaceRun } from "./mari/use-mari-workspace-run";
+import { useMariComposerFileReads, useMariComposerFiles } from "./mari/use-mari-composer-files";
 import { MariOmnibarHeaderChrome } from "./mari/MariOmnibarHeaderChrome";
 
 // #10090: her pane's mount asks for her status from two effects in one effect flush, and each answer re-rendered her
@@ -446,14 +447,15 @@ export function HomeProfessorMariChat({
     [completionLorebooks.data],
   );
   const draftCompletion = useMemo(() => completeInlineAt(draft, completionCandidates), [completionCandidates, draft]);
-  const [attachments, setAttachments] = useState<ProfessorMariAttachment[]>([]);
+  // #10545: kept outside her window, like her draft text, so closing it doesn't drop the files you attached.
+  const [attachments, setAttachments] = useMariComposerFiles();
   const [composerScroll, setComposerScroll] = useState({ left: 0, top: 0 });
   const [handoffContext, setHandoffContext] = useState<ProfessorMariAskContext | null>(() => initialAskContext ?? null);
   const characterFallbackName = t("omnibar.categories.character", "Character");
   const focusedCharacter = resolveContextCharacter(handoffContext, characterPreviewById, characterFallbackName);
   const lorebookFallbackName = t("omnibar.categories.lorebook", "Lorebook");
   const focusedLorebook = resolveContextLorebook(handoffContext, lorebookPreviewById, lorebookFallbackName);
-  const [isReadingAttachments, setIsReadingAttachments] = useState(false);
+  const [isReadingAttachments, startAttachmentRead] = useMariComposerFileReads();
   const [selectedConnectionId, setSelectedConnectionId] = useState<string | null>(null);
   const { data: featureModels, isLoading: featureModelsLoading } = useFeatureModels();
   const [workspaceStatus, setWorkspaceStatus] = useState<MariWorkspaceStatus | null>(null);
@@ -2228,6 +2230,7 @@ export function HomeProfessorMariChat({
     setMessages([]);
     setLoadedMessagesChatId(chat.id);
     setDraft("");
+    setAttachments([]);
     clearMariChips();
     setWorkspaceActive(false);
     useChatStore.getState().clearStreamBuffer(chat.id);
@@ -2239,7 +2242,7 @@ export function HomeProfessorMariChat({
     if (chatHistoryOpen) await loadChatHistory();
     await qc.invalidateQueries({ queryKey: chatKeys.messages(chat.id) });
     toast.success(localizeUi("ui.chat.homeprofessormarichat.professorMariSPreviousChatWasSaved"));
-  }, [chatHistoryOpen, clearMariChips, loadChatHistory, qc, setDraft, startMariThread, localizeUi]);
+  }, [chatHistoryOpen, clearMariChips, loadChatHistory, qc, setAttachments, setDraft, startMariThread, localizeUi]);
 
   // A question card replaces chips: tapping one would send past the question.
   const chipRowChips = pendingQuestions.length > 0 ? NO_CHIPS : visibleSuggestionChips;
@@ -2391,7 +2394,7 @@ export function HomeProfessorMariChat({
         duration: 12_000,
       });
     }
-  }, [chatId, clearMariChips, localizeUi, setDraft, showPendingMessages]);
+  }, [chatId, clearMariChips, localizeUi, setAttachments, setDraft, showPendingMessages]);
 
   const {
     handleNewSkill,
@@ -2455,7 +2458,6 @@ export function HomeProfessorMariChat({
     setWorkspaceRunClock,
     setWorkspaceTimeline,
   });
-  const attachmentReads = useRef(0);
   const handleAttachmentUpload = useCallback(
     async (files: FileList | readonly File[] | null) => {
       const acceptedFiles = Array.from(files ?? []).filter((file) => {
@@ -2475,8 +2477,7 @@ export function HomeProfessorMariChat({
       });
       if (acceptedFiles.length === 0) return;
 
-      attachmentReads.current += 1;
-      setIsReadingAttachments(true);
+      const finishRead = startAttachmentRead();
       const prepared: ProfessorMariAttachment[] = [];
       try {
         for (const file of acceptedFiles) {
@@ -2511,12 +2512,11 @@ export function HomeProfessorMariChat({
             }),
           );
         }
-        // Two quick pastes read at once; Send stays off until the last one is done.
-        attachmentReads.current -= 1;
-        if (attachmentReads.current === 0) setIsReadingAttachments(false);
+        // Two quick pastes read at once, and a read can outlast her window: Send stays off until the last one is done.
+        finishRead();
       }
     },
-    [localizeUi],
+    [localizeUi, setAttachments, startAttachmentRead],
   );
 
   // R14: every way a run can fail (an HTTP error from the provider, a timeout, no answer, a dropped
@@ -2951,20 +2951,37 @@ export function HomeProfessorMariChat({
   // the user had typed so far; a flag that was already true would deliver no change
   // at all on the next handoff, and that query would silently never send.
   const handledSubmitRequestRef = useRef(0);
+  // #10545: what her box held when the request's text arrived. While the send waits, her box can change: a door that
+  // only fills it (Ctrl+J with a question in the search field) or your own typing. Then the box is yours again and the
+  // waiting send is dropped, so text nobody asked to send never goes out on its own.
+  const pendingSubmitRef = useRef<{ request: number; text: string } | null>(null);
   // An effect event, so the effect runs when the request or draft changes, not on
   // every render because handleSubmit is a new function each time. The context comes
   // in as a parameter rather than read from `handoffContext` state: the effect that
   // seeds `handoffContext` from `initialAskContext` can run in the same commit as
   // this one, and a state update scheduled by that effect is not visible here yet.
+  // #10545: it sends the door's text alone. Files in her composer (kept from before, or attached before you went back
+  // to Search) stay for your own next message: nobody attached them to this one, and it goes before you could look.
   const submitHandoffDraft = useEffectEvent(
-    (context: ProfessorMariAskContext | null) => void handleSubmit(undefined, undefined, context),
+    (context: ProfessorMariAskContext | null) =>
+      void handleSubmit(undefined, { attachments: [], context, references: composerReferences.references }, context),
   );
   useEffect(() => {
     if (!omnibarMode || !submitDraftRequest || handledSubmitRequestRef.current === submitDraftRequest) return;
     // Not marked handled yet: an empty, still-busy, or still-loading-connections
     // moment must retry, not drop it — connections load asynchronously, so
     // `effectiveConnectionId` can still be null here even once `draft` is set.
-    if (!draft.trim() || isBusy || workspaceTimelineActive || connectionsLoading) return;
+    // #10545: so must a file still reading in her composer (also one from before she closed), which holds every send.
+    // Trimmed: the omnibar writes the handoff text trimmed a render later, which is the same text. Checked before the
+    // empty wait below, so clearing her box ends the wait too.
+    if (pendingSubmitRef.current?.request === submitDraftRequest && draft.trim() !== pendingSubmitRef.current.text) {
+      handledSubmitRequestRef.current = submitDraftRequest;
+      return;
+    }
+    if (!draft.trim()) return;
+    if (pendingSubmitRef.current?.request !== submitDraftRequest)
+      pendingSubmitRef.current = { request: submitDraftRequest, text: draft.trim() };
+    if (isBusy || workspaceTimelineActive || connectionsLoading || isReadingAttachments) return;
     handledSubmitRequestRef.current = submitDraftRequest;
     submitHandoffDraft(initialAskContext);
     keepKeyboardInWindow();
@@ -2973,6 +2990,7 @@ export function HomeProfessorMariChat({
     draft,
     initialAskContext,
     isBusy,
+    isReadingAttachments,
     keepKeyboardInWindow,
     omnibarMode,
     workspaceTimelineActive,
