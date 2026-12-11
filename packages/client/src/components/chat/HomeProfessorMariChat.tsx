@@ -205,7 +205,6 @@ import {
   PROFESSOR_MARI_DEFAULT_CHAT_NAME,
   buildProfessorMariAutoTitle,
   getMessageThinking,
-  MARI_WELCOME,
   ProfessorMariMobilePortal,
   MARI_PANEL_SLOT_CLASS,
   retryOf,
@@ -3949,13 +3948,10 @@ export function HomeProfessorMariChat({
               className="flex min-h-0 w-full max-w-2xl flex-col justify-center gap-1 px-1 text-center text-[0.6875rem] leading-[1.35] text-[var(--muted-foreground)]"
               data-component="HomeProfessorMariChat.Welcome"
             >
-              {MARI_WELCOME.split("\n\n")
-                .slice(0, 2)
-                .map((paragraph, index) => (
-                  <p key={paragraph} className={cn(index === 0 && "font-semibold text-[var(--foreground)]")}>
-                    {paragraph}
-                  </p>
-                ))}
+              <p className="font-semibold text-[var(--foreground)]">
+                {t("ui.chat.homeprofessormarichat.welcomeTitle")}
+              </p>
+              <p>{t("ui.chat.homeprofessormarichat.welcomeIntro")}</p>
             </div>
             <button
               type="button"

@@ -74,7 +74,7 @@ She does not receive a whole item only because you opened its editor.
 
 Before you start: add an account for text generation. See [Connecting to an AI Provider](../connections/connecting-to-a-provider.md).
 
-1. Click the connection button next to the paperclip. It shows the name of her account, or **Select connection** when none is picked.
+1. Click the connection button next to the plus button. It shows the name of her account, or **Select connection** when none is picked.
 2. Pick a text generation account from the **Connections** list. If you downloaded the **Built-in model**, it shows here too.
 3. Click a model in the list to use it. The model is saved to the account, so your other chats on that account switch too. The **Built-in model** has no model list.
 
@@ -101,9 +101,9 @@ A held change waits instead of being saved. It shows **Apply** and **Don't apply
 
 When she creates or updates a character, persona, lorebook or preset, the result can show **Open**, which opens that item. An updated result can also show **Review** while a review is pending.
 
-## The paperclip menu
+## The plus menu
 
-Click the paperclip button, labeled **Attach**. It has three sections.
+Click the plus button, labeled **Attach and more**. It has three sections.
 
 | Section | Items |
 | --- | --- |
