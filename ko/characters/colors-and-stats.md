@@ -69,8 +69,19 @@ linear-gradient(90deg, #f59e0b, #ef4444)
 
 페르소나의 **Stats** 탭에는 각자 스위치를 가진 두 블록이 따로 있습니다.
 
-- **Enable Persona Stats**(페르소나 능력치 활성화)로 켜는 **Persona Status Bars**(페르소나 상태바)는 신체적, 정신적 욕구를 추적합니다. 기본 막대는 Satiety, Energy, Hygiene, Mood이며 각각 100 중 100입니다. **Status Bars**(상태바) 아래에서 막대마다 이름, 현재 값, 최댓값, 색상을 정합니다. **Add**를 클릭하면 막대를 만들고 X를 클릭하면 삭제합니다.
+- **Enable Persona Stats**(페르소나 능력치 활성화)로 켜는 **Persona Status Bars**(페르소나 상태바)는 신체적, 정신적 욕구를 추적합니다. 기본 막대는 Satiety, Energy, Hygiene, Mood이며 각각 100 중 100입니다. **Status Bars**(상태바) 아래에서 막대마다 색상, 아이콘, 이름, 최댓값을 정합니다. **Add**를 클릭하면 막대를 만들고 X를 클릭하면 삭제합니다.
 - **Enable Roleplay Stats**(롤플레이 스탯 활성화)는 캐릭터 카드와 같은 방식으로 동작합니다. 페르소나에 **Pools**(HP와 MP가 100 중 100으로 시작)와 **Attributes**(STR, DEX, CON, INT, WIS, CHA가 10으로 시작)가 생깁니다.
+
+#### 상태바를 JSON으로 복사하거나 붙여넣기
+
+JSON은 일반 텍스트로 된 데이터 형식입니다. JSON을 쓰면 상태바 한 세트를 통째로 다른 페르소나에 복사하거나, 가이드에 있는 세트를 붙여넣을 수 있습니다.
+
+1. 페르소나의 **Stats** 탭에서 **Enable Persona Stats**를 켜세요.
+2. **Status Bars** 옆의 **JSON**을 클릭하세요. 막대가 목록으로 표시되며, 막대마다 `name`, `value`, `max`, `color`가 있습니다. `value`는 새 채팅에서 막대가 시작하는 값입니다.
+3. 텍스트를 복사하거나, 원하는 목록으로 바꾸세요.
+4. 헤더의 **Save**(저장)를 클릭하세요.
+
+텍스트가 유효한 JSON이 아니거나, 막대에 이 값 중 하나가 빠졌거나, `max`가 1보다 작으면 상자 위에 오류가 표시되고, 고칠 때까지 막대는 그대로 유지됩니다. 막대를 다시 행으로 보려면 **Fields**(필드)를 클릭하세요.
 
 <a id="mrpg-picks-on-a-card"></a>
 

@@ -69,8 +69,19 @@ Clique em **Add** (adicionar) para criar um pool ou um atributo, e no X de uma l
 
 A aba **Stats** de uma persona tem dois blocos separados, cada um com seu próprio botão liga/desliga.
 
-- **Persona Status Bars** (barras de status da persona), ativadas com **Enable Persona Stats**, acompanham necessidades físicas e mentais. As barras iniciais são Satiety, Energy, Hygiene e Mood, cada uma com 100 de 100. Em **Status Bars**, cada barra tem nome, valor atual, máximo e cor. Clique em **Add** para criar uma e no X para remover uma.
+- **Persona Status Bars** (barras de status da persona), ativadas com **Enable Persona Stats**, acompanham necessidades físicas e mentais. As barras iniciais são Satiety, Energy, Hygiene e Mood, cada uma com 100 de 100. Em **Status Bars**, cada barra tem cor, ícone, nome e máximo. Clique em **Add** para criar uma e no X para remover uma.
 - **Enable Roleplay Stats** (Ativar Status de Roleplay) funciona como em um card de personagem. Ele dá à sua persona **Pools** (começando com HP e MP em 100 de 100) e **Attributes** (começando com STR, DEX, CON, INT, WIS e CHA em 10).
+
+#### Copiar ou colar barras de status como JSON
+
+JSON é um formato de dados em texto simples. Com ele, você copia um conjunto inteiro de barras de status para outra persona ou cola um conjunto tirado de um guia.
+
+1. Na aba **Stats** da persona, ative **Enable Persona Stats**.
+2. Ao lado de **Status Bars**, clique em **JSON**. As barras aparecem como uma lista, cada uma com `name`, `value`, `max` e `color`. O `value` é o valor com que a barra começa em um chat novo.
+3. Copie o texto ou substitua-o pela lista que você quiser.
+4. Clique em **Save** (salvar) no cabeçalho.
+
+Se o texto não for um JSON válido, ou se uma barra estiver sem algum desses valores ou tiver um `max` menor que 1, aparece um erro acima da caixa e as barras continuam como estavam até você corrigir. Para ver as barras como linhas de novo, clique em **Fields** (campos).
 
 <a id="mrpg-picks-on-a-card"></a>
 

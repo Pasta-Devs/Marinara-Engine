@@ -69,8 +69,19 @@ Clique sur **Add** (ajouter) pour créer une réserve ou un attribut, et sur le 
 
 L'onglet **Stats** d'un persona contient deux blocs distincts, chacun avec son propre interrupteur.
 
-- Les **Persona Status Bars** (barres d'état du persona), activées avec **Enable Persona Stats** (activer les caractéristiques du persona), suivent les besoins physiques et mentaux. Les barres de départ sont Satiety, Energy, Hygiene et Mood, chacune à 100 sur 100. Sous **Status Bars** (barres d'état), chaque barre a un nom, une valeur actuelle, un maximum et une couleur. Clique sur **Add** pour en créer une et sur le X pour en supprimer une.
+- Les **Persona Status Bars** (barres d'état du persona), activées avec **Enable Persona Stats** (activer les caractéristiques du persona), suivent les besoins physiques et mentaux. Les barres de départ sont Satiety, Energy, Hygiene et Mood, chacune à 100 sur 100. Sous **Status Bars** (barres d'état), chaque barre a une couleur, une icône, un nom et un maximum. Clique sur **Add** pour en créer une et sur le X pour en supprimer une.
 - **Enable Roleplay Stats** (Activer les Caractéristiques de Roleplay) fonctionne comme sur une fiche de personnage. Il donne à ton persona des **Pools** (au départ HP et MP à 100 sur 100) et des **Attributes** (au départ STR, DEX, CON, INT, WIS et CHA à 10).
+
+#### Copier ou coller des barres d'état en JSON
+
+Le JSON est un format de données en texte brut. Il te permet de copier tout un ensemble de barres d'état vers un autre persona, ou de coller un ensemble trouvé dans un guide.
+
+1. Dans l'onglet **Stats** du persona, active **Enable Persona Stats**.
+2. À côté de **Status Bars**, clique sur **JSON**. Les barres s'affichent sous forme de liste, chacune avec les clés `name`, `value`, `max` et `color`. La clé `value` est la valeur de départ de la barre dans un nouveau chat.
+3. Copie le texte, ou remplace-le par la liste que tu veux.
+4. Clique sur **Save** (enregistrer) dans l'en-tête.
+
+Si le texte n'est pas du JSON valide, s'il manque une de ces valeurs à une barre ou si son `max` est inférieur à 1, une erreur s'affiche au-dessus de la zone de texte et les barres restent telles qu'elles étaient jusqu'à ce que tu la corriges. Pour revoir les barres sous forme de lignes, clique sur **Fields** (champs).
 
 <a id="mrpg-picks-on-a-card"></a>
 
