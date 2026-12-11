@@ -104,7 +104,8 @@ async function openChat(page: Page, chatId: string) {
     { id: chatId, appVersion: version },
   );
   await page.goto("/");
-  await expect(page.locator("textarea[data-chat-composer]")).toBeVisible();
+  // The first load on a cold dev server compiles the app, which can outlast the default 10 s.
+  await expect(page.locator("textarea[data-chat-composer]")).toBeVisible({ timeout: 30_000 });
 }
 
 async function attachAndType(page: Page, name: string, text: string) {
