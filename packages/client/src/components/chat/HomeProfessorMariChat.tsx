@@ -237,6 +237,7 @@ import { useMariSkillMemoryActions } from "./mari/use-mari-skill-memory-actions"
 import { useMariChatHistoryActions } from "./mari/use-mari-chat-history-actions";
 import { useMariMessageActions } from "./mari/use-mari-message-actions";
 import { useMariWorkspaceRun } from "./mari/use-mari-workspace-run";
+import { useMariComposerFiles } from "./mari/use-mari-composer-files";
 import { MariOmnibarHeaderChrome } from "./mari/MariOmnibarHeaderChrome";
 
 // #10090: her pane's mount asks for her status from two effects in one effect flush, and each answer re-rendered her
@@ -446,7 +447,8 @@ export function HomeProfessorMariChat({
     [completionLorebooks.data],
   );
   const draftCompletion = useMemo(() => completeInlineAt(draft, completionCandidates), [completionCandidates, draft]);
-  const [attachments, setAttachments] = useState<ProfessorMariAttachment[]>([]);
+  // #10545: kept outside her window, like her draft text, so closing it doesn't drop the files you attached.
+  const [attachments, setAttachments] = useMariComposerFiles();
   const [composerScroll, setComposerScroll] = useState({ left: 0, top: 0 });
   const [handoffContext, setHandoffContext] = useState<ProfessorMariAskContext | null>(() => initialAskContext ?? null);
   const characterFallbackName = t("omnibar.categories.character", "Character");
@@ -2228,6 +2230,7 @@ export function HomeProfessorMariChat({
     setMessages([]);
     setLoadedMessagesChatId(chat.id);
     setDraft("");
+    setAttachments([]);
     clearMariChips();
     setWorkspaceActive(false);
     useChatStore.getState().clearStreamBuffer(chat.id);
@@ -2239,7 +2242,7 @@ export function HomeProfessorMariChat({
     if (chatHistoryOpen) await loadChatHistory();
     await qc.invalidateQueries({ queryKey: chatKeys.messages(chat.id) });
     toast.success(localizeUi("ui.chat.homeprofessormarichat.professorMariSPreviousChatWasSaved"));
-  }, [chatHistoryOpen, clearMariChips, loadChatHistory, qc, setDraft, startMariThread, localizeUi]);
+  }, [chatHistoryOpen, clearMariChips, loadChatHistory, qc, setAttachments, setDraft, startMariThread, localizeUi]);
 
   // A question card replaces chips: tapping one would send past the question.
   const chipRowChips = pendingQuestions.length > 0 ? NO_CHIPS : visibleSuggestionChips;
@@ -2391,7 +2394,7 @@ export function HomeProfessorMariChat({
         duration: 12_000,
       });
     }
-  }, [chatId, clearMariChips, localizeUi, setDraft, showPendingMessages]);
+  }, [chatId, clearMariChips, localizeUi, setAttachments, setDraft, showPendingMessages]);
 
   const {
     handleNewSkill,
@@ -2516,7 +2519,7 @@ export function HomeProfessorMariChat({
         if (attachmentReads.current === 0) setIsReadingAttachments(false);
       }
     },
-    [localizeUi],
+    [localizeUi, setAttachments],
   );
 
   // R14: every way a run can fail (an HTTP error from the provider, a timeout, no answer, a dropped
@@ -2956,8 +2959,11 @@ export function HomeProfessorMariChat({
   // in as a parameter rather than read from `handoffContext` state: the effect that
   // seeds `handoffContext` from `initialAskContext` can run in the same commit as
   // this one, and a state update scheduled by that effect is not visible here yet.
+  // #10545: it sends the door's text alone. Files in her composer (kept from before, or attached before you went back
+  // to Search) stay for your own next message: nobody attached them to this one, and it goes before you could look.
   const submitHandoffDraft = useEffectEvent(
-    (context: ProfessorMariAskContext | null) => void handleSubmit(undefined, undefined, context),
+    (context: ProfessorMariAskContext | null) =>
+      void handleSubmit(undefined, { attachments: [], context, references: composerReferences.references }, context),
   );
   useEffect(() => {
     if (!omnibarMode || !submitDraftRequest || handledSubmitRequestRef.current === submitDraftRequest) return;
