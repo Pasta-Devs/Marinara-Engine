@@ -1773,49 +1773,24 @@ export function parseStoredGenerationParameters(raw: unknown): StoredGenerationP
   // dropping the whole advanced-parameter fallback.
   const source = parsed as Record<string, unknown>;
   const out: StoredGenerationParameters = {};
-  if (source.temperature !== undefined) {
-    const temperature = generationParametersSchema.shape.temperature.safeParse(source.temperature);
-    if (temperature.success) out.temperature = temperature.data;
-  }
-  if (source.topP !== undefined) {
-    const topP = generationParametersSchema.shape.topP.safeParse(source.topP);
-    if (topP.success) out.topP = topP.data;
-  }
-  if (source.topK !== undefined) {
-    const topK = generationParametersSchema.shape.topK.safeParse(source.topK);
-    if (topK.success) out.topK = topK.data;
-  }
-  if (source.minP !== undefined) {
-    const minP = generationParametersSchema.shape.minP.safeParse(source.minP);
-    if (minP.success) out.minP = minP.data;
-  }
-  if (source.maxTokens !== undefined) {
-    const maxTokens = generationParametersSchema.shape.maxTokens.safeParse(source.maxTokens);
-    if (maxTokens.success) out.maxTokens = maxTokens.data;
-  }
-  if (source.maxContext !== undefined) {
-    const maxContext = generationParametersSchema.shape.maxContext.safeParse(source.maxContext);
-    if (maxContext.success) out.maxContext = maxContext.data;
-  }
-  if (source.frequencyPenalty !== undefined) {
-    const frequencyPenalty = generationParametersSchema.shape.frequencyPenalty.safeParse(source.frequencyPenalty);
-    if (frequencyPenalty.success) out.frequencyPenalty = frequencyPenalty.data;
-  }
-  if (source.presencePenalty !== undefined) {
-    const presencePenalty = generationParametersSchema.shape.presencePenalty.safeParse(source.presencePenalty);
-    if (presencePenalty.success) out.presencePenalty = presencePenalty.data;
-  }
-  if (
-    source.reasoningEffort === null ||
-    ["low", "medium", "high", "xhigh", "maximum"].includes(String(source.reasoningEffort))
-  ) {
-    out.reasoningEffort = source.reasoningEffort as StoredGenerationParameters["reasoningEffort"];
-  }
-  if (source.verbosity === null || ["low", "medium", "high"].includes(String(source.verbosity))) {
-    out.verbosity = source.verbosity as StoredGenerationParameters["verbosity"];
-  }
-  if (source.serviceTier === null || source.serviceTier === "flex" || source.serviceTier === "priority") {
-    out.serviceTier = source.serviceTier as StoredGenerationParameters["serviceTier"];
+  // Each salvaged field is checked against its own schema, so a bad field drops only itself.
+  for (const key of [
+    "temperature",
+    "topP",
+    "topK",
+    "minP",
+    "maxTokens",
+    "maxContext",
+    "frequencyPenalty",
+    "presencePenalty",
+    "reasoningEffort",
+    "verbosity",
+    "serviceTier",
+    "customHeaders",
+  ] as const) {
+    if (source[key] === undefined) continue;
+    const field = generationParametersSchema.shape[key].safeParse(source[key]);
+    if (field.success) (out as Record<string, unknown>)[key] = field.data;
   }
   if (typeof source.assistantPrefill === "string") out.assistantPrefill = source.assistantPrefill;
   if (typeof source.assistantReasoningPrefill === "string") {
