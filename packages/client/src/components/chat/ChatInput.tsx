@@ -74,6 +74,7 @@ import { SpeechToTextButton } from "../ui/SpeechToTextButton";
 import { QuickConnectionSwitcher } from "./QuickConnectionSwitcher";
 import { ComposerAttachButton } from "./composer/ComposerAttachButton";
 import { resizeChatInputTextarea } from "./composer/composer-textarea";
+import { createUserMessageWithRollback, toPersistedAttachments } from "./composer/composer-send";
 import { ComposerAttachmentChips } from "./composer/ComposerAttachmentChips";
 import { QuickPersonaSwitcher } from "./QuickPersonaSwitcher";
 import { QuickSwitcherMobile } from "./QuickSwitcherMobile";
@@ -192,6 +193,7 @@ export const ChatInput = memo(function ChatInput({
     replaceAttachments,
     updateAttachments,
     removeAttachment,
+    restoreAttachmentsAfterFailedSend,
     addFiles,
     fileInputRef,
     handlePaste,
@@ -855,13 +857,7 @@ export const ChatInput = memo(function ChatInput({
           syncInputState(submittedDraft);
           setCompletions(submittedCompletions);
         }
-        if (submittedAttachments.length > 0) {
-          if (activeChatIdAfterFailure === activeChatId) {
-            updateAttachments((current) => (current.length === 0 ? submittedAttachments : current));
-          } else {
-            pendingAttachmentDraftsRef.current.set(activeChatId, submittedAttachments);
-          }
-        }
+        restoreAttachmentsAfterFailedSend(activeChatId, submittedAttachments);
         if (submittedDraft && (canRestoreVisibleDraft || activeChatIdAfterFailure !== activeChatId)) {
           setInputDraft(activeChatId, submittedDraft);
         }
@@ -960,7 +956,7 @@ export const ChatInput = memo(function ChatInput({
       syncInputState("");
       setCompletions([]);
     }
-    const pendingAttachments = attachments.map((a) => ({ type: a.type, data: a.data, filename: a.name, name: a.name }));
+    const pendingAttachments = toPersistedAttachments(attachments);
     replaceAttachments([]);
     if (!composerTakenByNewerDraft) clearInputDraft(activeChatId);
     clearResponseQueue(activeChatId);
@@ -1045,6 +1041,7 @@ export const ChatInput = memo(function ChatInput({
     syncInputState,
     replaceAttachments,
     updateAttachments,
+    restoreAttachmentsAfterFailedSend,
     setInputDraft,
     completions,
     onPeekPrompt,
@@ -1173,12 +1170,7 @@ export const ChatInput = memo(function ChatInput({
     const submittedHeight = textareaRef.current?.style.height ?? "auto";
     const submittedAttachments = attachments;
     const submittedCompletions = completions;
-    const pendingAttachments = submittedAttachments.map((a) => ({
-      type: a.type,
-      data: a.data,
-      filename: a.name,
-      name: a.name,
-    }));
+    const pendingAttachments = toPersistedAttachments(submittedAttachments);
 
     if (!composerTakenByNewerDraft) {
       if (textareaRef.current) {
@@ -1193,34 +1185,25 @@ export const ChatInput = memo(function ChatInput({
     clearResponseQueue(submittingChatId);
     setReplyDraft(submittingChatId, null);
 
-    let createdMessageId: string | null = null;
-    try {
-      const created = await createMessage.mutateAsync({
-        role: "user",
-        content: message,
-        characterId: null,
-        ...(replyDraft ? { extra: { replyTo: replyDraft } } : {}),
-      });
-      createdMessageId = created.id;
-      if (pendingAttachments.length) {
-        await updateMessageExtra.mutateAsync({
-          messageId: created.id,
-          extra: { attachments: pendingAttachments },
-        });
-      }
+    const posted = await createUserMessageWithRollback({
+      create: () =>
+        createMessage.mutateAsync({
+          role: "user",
+          content: message,
+          characterId: null,
+          ...(replyDraft ? { extra: { replyTo: replyDraft } } : {}),
+        }),
+      attachments: pendingAttachments,
+      saveAttachments: (messageId, attachments) =>
+        updateMessageExtra.mutateAsync({ messageId, extra: { attachments } }),
+      remove: (messageId) => deleteMessage.mutateAsync({ messageId, skipTrash: true }),
+    });
+    if (posted.ok) {
       // A posted impersonate draft is done; a failed post keeps its Redo and Undo.
       if (getImpersonateDraft(submittingChatId) === postedImpersonateDraft) forgetImpersonateDraft(submittingChatId);
-    } catch (error) {
+    } else {
       if (replyDraft && !useChatStore.getState().replyDrafts.has(submittingChatId))
         setReplyDraft(submittingChatId, replyDraft);
-      let rollbackFailed = false;
-      if (createdMessageId) {
-        try {
-          await deleteMessage.mutateAsync({ messageId: createdMessageId, skipTrash: true });
-        } catch {
-          rollbackFailed = true;
-        }
-      }
       const activeChatIdAfterFailure = useChatStore.getState().activeChatId;
       const currentValue = textareaRef.current?.value ?? "";
       // A newer draft written while this was posting owns the box and its saved text; it is not overwritten.
@@ -1234,13 +1217,7 @@ export const ChatInput = memo(function ChatInput({
         syncInputState(submittedDraft);
         setCompletions(submittedCompletions);
       }
-      if (submittedAttachments.length > 0) {
-        if (activeChatIdAfterFailure === submittingChatId) {
-          updateAttachments((current) => (current.length === 0 ? submittedAttachments : current));
-        } else {
-          pendingAttachmentDraftsRef.current.set(submittingChatId, submittedAttachments);
-        }
-      }
+      restoreAttachmentsAfterFailedSend(submittingChatId, submittedAttachments);
       if (
         submittedDraft &&
         !replacedByNewerDraft &&
@@ -1248,9 +1225,9 @@ export const ChatInput = memo(function ChatInput({
       ) {
         setInputDraft(submittingChatId, submittedDraft);
       }
-      const msg = error instanceof Error ? error.message : "Failed to post message";
+      const msg = posted.error instanceof Error ? posted.error.message : "Failed to post message";
       toast.error(
-        rollbackFailed
+        posted.rollbackFailed
           ? localizeUi("ui.chat.chatinput.value1ThePartialMessageMayNeedToBeRemoved", { value1: msg })
           : msg,
       );
@@ -1266,7 +1243,7 @@ export const ChatInput = memo(function ChatInput({
     clearInputDraft,
     setInputDraft,
     replaceAttachments,
-    updateAttachments,
+    restoreAttachmentsAfterFailedSend,
     createMessage,
     deleteMessage,
     updateMessageExtra,

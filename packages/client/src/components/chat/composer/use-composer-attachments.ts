@@ -176,6 +176,22 @@ export function useComposerAttachments({ activeChatId, localizeUi, notifyTooLarg
     setIsDragging(false);
   }, []);
 
+  /**
+   * A failed send gives its files back: into the row when that chat is still open (unless new files took the row),
+   * else into the chat's stash for when it opens again.
+   */
+  const restoreAttachmentsAfterFailedSend = useCallback(
+    (chatId: string, submitted: Attachment[]) => {
+      if (submitted.length === 0) return;
+      if (useChatStore.getState().activeChatId === chatId) {
+        updateAttachments((current) => (current.length === 0 ? submitted : current));
+      } else {
+        pendingAttachmentDraftsRef.current.set(chatId, submitted);
+      }
+    },
+    [updateAttachments],
+  );
+
   return {
     attachments,
     attachmentsRef,
@@ -184,6 +200,7 @@ export function useComposerAttachments({ activeChatId, localizeUi, notifyTooLarg
     replaceAttachments,
     updateAttachments,
     removeAttachment,
+    restoreAttachmentsAfterFailedSend,
     addFiles,
     fileInputRef,
     handlePaste,

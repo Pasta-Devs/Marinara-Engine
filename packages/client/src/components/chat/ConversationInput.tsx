@@ -51,6 +51,11 @@ import { searchStandardEmojiShortcodes, type StandardEmojiShortcode } from "../.
 import { QuickConnectionSwitcher } from "./QuickConnectionSwitcher";
 import { ComposerAttachButton } from "./composer/ComposerAttachButton";
 import { resizeChatInputTextarea } from "./composer/composer-textarea";
+import {
+  createUserMessageWithRollback,
+  toPersistedAttachments,
+  type PersistedAttachment,
+} from "./composer/composer-send";
 import { ComposerAttachmentChips } from "./composer/ComposerAttachmentChips";
 import { QuickPersonaSwitcher } from "./QuickPersonaSwitcher";
 import { QuickSwitcherMobile } from "./QuickSwitcherMobile";
@@ -116,13 +121,6 @@ type SubmittedConversationInput = {
   completions: ConversationSlashCompletion[];
   mentionQuery: string | null;
   mentionCompletions: string[];
-};
-
-type PersistedAttachment = {
-  type: string;
-  data: string;
-  filename: string;
-  name: string;
 };
 
 const CONVERSATION_STATUS_COMPLETIONS = [
@@ -315,8 +313,8 @@ export function ConversationInput({
     pendingAttachmentDraftsRef,
     isReadingAttachments,
     replaceAttachments,
-    updateAttachments,
     removeAttachment,
+    restoreAttachmentsAfterFailedSend,
     addFiles,
     fileInputRef,
     handlePaste,
@@ -611,18 +609,12 @@ export function ConversationInput({
         setMentionQuery(submitted.mentionQuery);
         setMentionCompletions(submitted.mentionCompletions);
       }
-      if (submitted.attachments.length > 0) {
-        if (activeChatIdAfterFailure === submitted.chatId) {
-          updateAttachments((current) => (current.length === 0 ? submitted.attachments : current));
-        } else {
-          pendingAttachmentDraftsRef.current.set(submitted.chatId, submitted.attachments);
-        }
-      }
+      restoreAttachmentsAfterFailedSend(submitted.chatId, submitted.attachments);
       if (submitted.draft && (canRestoreVisibleDraft || activeChatIdAfterFailure !== submitted.chatId)) {
         setInputDraft(submitted.chatId, submitted.draft);
       }
     },
-    [setInputDraft, syncInputState, updateAttachments],
+    [restoreAttachmentsAfterFailedSend, setInputDraft, syncInputState],
   );
 
   const createDurableMessageWithRollback = useCallback(
@@ -637,43 +629,33 @@ export function ConversationInput({
       submitted: SubmittedConversationInput;
       scrollToBottom?: boolean;
     }) => {
-      let createdMessageId: string | null = null;
-      try {
-        const created = await createMessage.mutateAsync({
-          role: "user",
-          content,
-          characterId: null,
-          ...(submitted.replyTo ? { extra: { replyTo: submitted.replyTo } } : {}),
-        });
-        createdMessageId = created.id;
-        if (persistedAttachments.length > 0) {
-          await updateMessageExtra.mutateAsync({
-            messageId: created.id,
-            extra: { attachments: persistedAttachments },
-          });
-        }
+      const result = await createUserMessageWithRollback({
+        create: () =>
+          createMessage.mutateAsync({
+            role: "user",
+            content,
+            characterId: null,
+            ...(submitted.replyTo ? { extra: { replyTo: submitted.replyTo } } : {}),
+          }),
+        attachments: persistedAttachments,
+        saveAttachments: (messageId, attachments) =>
+          updateMessageExtra.mutateAsync({ messageId, extra: { attachments } }),
+        remove: (messageId) => deleteMessage.mutateAsync({ messageId, skipTrash: true }),
+      });
+      if (result.ok) {
         if (scrollToBottom) {
           requestChatScrollToBottom({ chatId: submitted.chatId, behavior: "auto" });
         }
         return true;
-      } catch (error) {
-        let rollbackFailed = false;
-        if (createdMessageId) {
-          try {
-            await deleteMessage.mutateAsync({ messageId: createdMessageId, skipTrash: true });
-          } catch {
-            rollbackFailed = true;
-          }
-        }
-        restoreSubmittedInput(submitted);
-        const message = error instanceof Error ? error.message : "Failed to post message";
-        toast.error(
-          rollbackFailed
-            ? localizeUi("ui.chat.chatinput.value1ThePartialMessageMayNeedToBeRemoved", { value1: message })
-            : message,
-        );
-        return false;
       }
+      restoreSubmittedInput(submitted);
+      const message = result.error instanceof Error ? result.error.message : "Failed to post message";
+      toast.error(
+        result.rollbackFailed
+          ? localizeUi("ui.chat.chatinput.value1ThePartialMessageMayNeedToBeRemoved", { value1: message })
+          : message,
+      );
+      return false;
     },
     [createMessage, deleteMessage, localizeUi, restoreSubmittedInput, updateMessageExtra],
   );
@@ -966,12 +948,7 @@ export function ConversationInput({
       mentionQuery: _mentionQuery,
       mentionCompletions,
     };
-    const pendingAttachments = submittedInput.attachments.map((attachment) => ({
-      type: attachment.type,
-      data: attachment.data,
-      filename: attachment.name,
-      name: attachment.name,
-    }));
+    const pendingAttachments = toPersistedAttachments(submittedInput.attachments);
 
     // Cancel the pending draft save so it cannot restore the sent text after clearInputDraft.
     if (draftTimerRef.current) {
@@ -1204,12 +1181,7 @@ export function ConversationInput({
       mentionQuery: _mentionQuery,
       mentionCompletions,
     };
-    const pendingAttachments = submittedInput.attachments.map((attachment) => ({
-      type: attachment.type,
-      data: attachment.data,
-      filename: attachment.name,
-      name: attachment.name,
-    }));
+    const pendingAttachments = toPersistedAttachments(submittedInput.attachments);
 
     if (textareaRef.current) {
       textareaRef.current.value = "";
