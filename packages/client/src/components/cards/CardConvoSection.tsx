@@ -12,6 +12,7 @@ import {
 import {
   useCharacter,
   useCharacters,
+  usePersonaCardRows,
   useGenerateCharacterConvoProfile,
   useUpdateCharacter,
 } from "../../hooks/use-characters";
@@ -92,11 +93,13 @@ export function CardConvoSection({
     (savedExtensions?.conversationSchedule as WeekSchedule | undefined) ??
     (ext.conversationSchedule as WeekSchedule | undefined);
   const { data: characterRows } = useCharacters(!!characterId);
+  const { data: personaCardRows } = usePersonaCardRows(!!characterId);
   const sharedTimeNames = useMemo(() => {
     if (!characterId) return [];
     const roster = readScheduleLinkRoster(characterRows);
+    for (const [id, entry] of readScheduleLinkRoster(personaCardRows)) if (!roster.has(id)) roster.set(id, entry);
     return resolveRosterScheduleLinks(roster, characterId).map((link) => roster.get(link.characterId)?.name ?? "");
-  }, [characterId, characterRows]);
+  }, [characterId, characterRows, personaCardRows]);
   const fields = (
     // Key by the edited card so transient edit state resets on switch.
     <ConvoProfileFields
