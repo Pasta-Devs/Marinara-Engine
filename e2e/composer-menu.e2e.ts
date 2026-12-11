@@ -1,6 +1,7 @@
 // The composer menu behind the paperclip, in both composers (roleplay ChatInput, Conversation ConversationInput):
 // the paperclip opens it, "Attach files or photos" opens the file picker, the keyboard reaches it, and on a touch phone
-// it is a bottom sheet with a grab handle and thumb-sized rows.
+// it is a bottom sheet with a grab handle and thumb-sized rows. Rows that need details open a form (a dialog, a sheet
+// on a phone) that runs the line it shows.
 import { expect, test, type Page } from "@playwright/test";
 import { mkdirSync, readFileSync } from "node:fs";
 import { seedUIState } from "./ui-state-fixture.js";
@@ -74,6 +75,12 @@ const menu = (page: Page) => page.getByRole("menu", { name: "Attach and more", e
 const attachRow = (page: Page) => menu(page).getByRole("menuitem", { name: /^Attach files or photos/ });
 const row = (page: Page, name: string) => menu(page).getByRole("menuitem", { name: new RegExp(`^${name}`) });
 const composer = (page: Page) => page.locator("textarea[data-chat-composer]");
+/** A row's form: a dialog named after the row. */
+const form = (page: Page, title: string) => page.getByRole("dialog", { name: title, exact: true });
+const formLine = (page: Page, title: string) => form(page, title).locator("[data-composer-form-line]");
+/** Focus sits inside the form, so the keyboard and a screen reader start there (on a phone too). */
+const focusInside = (page: Page, title: string) =>
+  expect.poll(() => form(page, title).evaluate((dialog) => dialog.contains(document.activeElement)));
 /** The draft the composer saved for a chat, as a reload would restore it. */
 const storedDraft = (page: Page, chatId: string) =>
   page.evaluate((id) => {
@@ -90,6 +97,11 @@ const ROWS = {
   },
   roleplay: { fun: ["Illustrate", "Video clip", "Roll dice", "Random event"], chat: ["Guide the reply", "Help"] },
 } as const;
+/** The rows that open a form, which show a chevron and say they open a dialog. */
+const FORM_ROWS: Record<(typeof MODES)[number], readonly string[]> = {
+  conversation: ["Selfie", "Video message", "Roll dice", "Status", "Remind me"],
+  roleplay: ["Illustrate", "Video clip", "Roll dice", "Guide the reply"],
+};
 
 for (const mode of MODES) {
   test.describe(`composer menu (${mode})`, () => {
@@ -166,7 +178,11 @@ for (const mode of MODES) {
       for (const [section, names] of Object.entries(ROWS[mode])) {
         const rows = menu(page).locator(`[data-composer-menu-section="${section}"] [role="menuitem"]`);
         await expect(rows).toHaveCount(names.length);
-        for (const [index, name] of names.entries()) await expect(rows.nth(index)).toContainText(name);
+        for (const [index, name] of names.entries()) {
+          await expect(rows.nth(index)).toContainText(name);
+          if (FORM_ROWS[mode].includes(name)) await expect(rows.nth(index)).toHaveAttribute("aria-haspopup", "dialog");
+          else await expect(rows.nth(index)).not.toHaveAttribute("aria-haspopup", "dialog");
+        }
       }
     });
 
@@ -189,63 +205,33 @@ for (const mode of MODES) {
       await expect(composer(page)).toHaveValue("hello there");
     });
 
-    test("a row that needs details types its command in front of the draft", async ({ page }) => {
+    test("Roll dice opens its form, which runs the line it shows and keeps what you typed", async ({
+      page,
+    }, testInfo) => {
       await openChat(page, chatId);
-      const [first, second] =
-        mode === "conversation"
-          ? [
-              { row: "Remind me", command: "/remind " },
-              { row: "Status", command: "/status " },
-            ]
-          : [
-              { row: "Guide the reply", command: "/guided " },
-              { row: "Video clip", command: "/video " },
-            ];
-      // "call mom" is typed just before the row is picked, so the save that typing queues (300ms) is still pending
-      // when the row saves its own text.
+      await composer(page).fill("call mom");
       await paperclip(page).click();
-      await expect(menu(page)).toBeVisible();
-      await composer(page).evaluate((el: HTMLTextAreaElement) => {
-        Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set?.call(el, "call mom");
-        el.dispatchEvent(new Event("input", { bubbles: true }));
-      });
-      await row(page, first.row).click();
+      await row(page, "Roll dice").click();
       await expect(menu(page)).toHaveCount(0);
-      await expect(composer(page)).toHaveValue(`${first.command}call mom`);
-      // With details already after it, the command's `/` list stays shut, as when typing.
-      if (mode === "roleplay") await expect(page.locator('[data-chat-input-popup="commands"]')).toHaveCount(0);
-      // The caret waits after the command for its details, and stays in the box once the menu has closed (on a
-      // phone the sheet hands focus back a frame later).
+      await expect(form(page, "Roll dice")).toBeVisible();
+      // Opening a form types nothing into the message box, where rows used to put their command.
+      await expect(composer(page)).toHaveValue("call mom");
+      await focusInside(page, "Roll dice").toBe(true);
+      await expect(formLine(page, "Roll dice")).toHaveText("/roll 1d20");
+      const d6 = form(page, "Roll dice").getByRole("button", { name: "d6", exact: true });
+      await d6.click();
+      await expect(d6).toHaveAttribute("aria-pressed", "true");
+      await expect(formLine(page, "Roll dice")).toHaveText("/roll 1d6");
+
+      await form(page, "Roll dice").getByRole("button", { name: "Roll dice", exact: true }).click();
+      await expect(form(page, "Roll dice")).toHaveCount(0);
+      // The roll lands in the chat, as a typed /roll 1d6 would, and what you typed stays in the box.
+      await expect(page.getByText("1d6", { exact: true }).first()).toBeVisible();
+      await expect(composer(page)).toHaveValue("call mom");
+      // A computer hands focus back to the message box; a phone keeps its keyboard shut.
       await page.waitForTimeout(150);
-      await expect(composer(page)).toBeFocused();
-      expect(await composer(page).evaluate((el: HTMLTextAreaElement) => el.selectionStart)).toBe(first.command.length);
-      // That pending save must not land after the row's and put "call mom" back.
-      await page.waitForTimeout(300);
-      expect(await storedDraft(page, chatId)).toBe(`${first.command}call mom`);
-
-      // Another such row swaps the command rather than stacking a second one.
-      await paperclip(page).click();
-      await row(page, second.row).click();
-      await expect(composer(page)).toHaveValue(`${second.command}call mom`);
-
-      // A command already in the box is replaced, and the `/` list switches from the old text to the new command's
-      // usage, as typing it would, so Enter or Tab can't swap the row's command back out.
-      if (mode === "roleplay") {
-        const commands = page.locator('[data-chat-input-popup="commands"]');
-        await composer(page).fill("/he");
-        await expect(commands).toContainText("/help");
-        await paperclip(page).click();
-        await row(page, first.row).click();
-        await expect(composer(page)).toHaveValue(first.command);
-        await expect(commands).toContainText(first.command.trim());
-        await expect(commands).not.toContainText("/help");
-        // Details after the command close it, as when typing.
-        await paperclip(page).click();
-        await row(page, second.row).click();
-        await composer(page).press("x");
-        await expect(composer(page)).toHaveValue(`${second.command}x`);
-        await expect(commands).toHaveCount(0);
-      }
+      if (testInfo.project.name.startsWith("mobile")) await expect(composer(page)).not.toBeFocused();
+      else await expect(composer(page)).toBeFocused();
     });
 
     if (mode === "conversation") {
@@ -269,29 +255,121 @@ for (const mode of MODES) {
         await expect(composer(page)).toHaveValue("/he @");
         await expect(commands).toHaveCount(0);
         await expect(mentions).toBeVisible();
-        await composer(page).fill("hi @Menu fixture ");
-
-        // A row that types a command closes an open character list, so Enter can't drop a name into it.
-        await paperclip(page).click();
-        await row(page, "Link with @").click();
-        await expect(mentions).toBeVisible();
-        await paperclip(page).click();
-        await row(page, "Remind me").click();
-        await expect(composer(page)).toHaveValue("/remind hi @Menu fixture @");
-        await expect(mentions).toHaveCount(0);
       });
 
-      test("Status lists the statuses, and Games opens the games picker", async ({ page }) => {
+      test("Remind me says what is missing at the field, and keeps what you entered until it runs", async ({
+        page,
+      }) => {
+        await openChat(page, chatId);
+        await paperclip(page).click();
+        await row(page, "Remind me").click();
+        const remind = form(page, "Remind me");
+        await expect(remind).toBeVisible();
+        // A press on the heading stays in the form: the composer behind it doesn't take the focus.
+        await remind.getByRole("heading", { name: "Remind me", exact: true }).click();
+        await expect(composer(page)).not.toBeFocused();
+        await remind.getByRole("button", { name: "Set reminder", exact: true }).click();
+        await expect(remind.getByText("Write what the reminder is about.")).toBeVisible();
+        await remind.getByLabel("What about").fill("stretch");
+        await remind.getByRole("button", { name: "5 min", exact: true }).click();
+        await expect(formLine(page, "Remind me")).toHaveText("/remind 5m stretch");
+
+        // Closing keeps it: every way out does, so nothing asks "Discard changes?".
+        await remind.getByRole("button", { name: "Cancel", exact: true }).click();
+        await expect(remind).toHaveCount(0);
+        await paperclip(page).click();
+        await row(page, "Remind me").click();
+        await expect(remind.getByLabel("What about")).toHaveValue("stretch");
+        await expect(formLine(page, "Remind me")).toHaveText("/remind 5m stretch");
+        // Enter in a number field only settles the number (as everywhere in the app); Enter in a text field runs the form.
+        await remind.getByLabel("Minutes").fill("10");
+        await remind.getByLabel("Minutes").press("Enter");
+        await expect(remind).toBeVisible();
+        await expect(formLine(page, "Remind me")).toHaveText("/remind 10m stretch");
+        await remind.getByLabel("What about").press("Enter");
+        await expect(remind).toHaveCount(0);
+        await expect(page.getByText(/Reminder set for/u)).toBeVisible();
+
+        // Running it starts the next one afresh.
+        await paperclip(page).click();
+        await row(page, "Remind me").click();
+        await expect(remind.getByLabel("What about")).toHaveValue("");
+        await expect(remind.getByLabel("Minutes")).toHaveValue("30");
+      });
+
+      test("Status sets the status you pick, and Games opens the games picker", async ({ page }) => {
         await openChat(page, chatId);
         await paperclip(page).click();
         await row(page, "Status").click();
-        await expect(composer(page)).toHaveValue("/status ");
-        await expect(page.locator('[data-chat-input-popup="commands"]')).toContainText("online");
+        const status = form(page, "Status");
+        await expect(status).toBeVisible();
+        await expect(composer(page)).toHaveValue("");
+        await status.getByRole("button", { name: /^Busy/u }).click();
+        // One character in the chat: the command takes them, so the form asks for no name.
+        await expect(formLine(page, "Status")).toHaveText("/status dnd");
+        await status.getByRole("button", { name: "Set status", exact: true }).click();
+        await expect(status).toHaveCount(0);
+        await expect(page.getByText("Set Menu fixture to dnd.")).toBeVisible();
 
-        await composer(page).fill("");
         await paperclip(page).click();
         await row(page, "Games").click();
         await expect(page.getByRole("dialog", { name: "Start a game" })).toBeVisible();
+      });
+    }
+
+    for (const theme of ["dark", "light"] as const) {
+      test(`form screenshot and shape (${theme})`, async ({ page }, testInfo) => {
+        await openChat(page, chatId, theme);
+        const title = mode === "conversation" ? "Selfie" : "Guide the reply";
+        await paperclip(page).click();
+        await row(page, title).click();
+        const dialog = form(page, title);
+        await expect(dialog).toBeVisible();
+        await expect(dialog).toHaveAttribute("data-component", "ComposerCommandForm");
+        // The picker lists this chat's characters only, the first one picked (Guide starts on Anyone).
+        const fixture = dialog.getByRole("button", { name: /Menu fixture/u });
+        await expect(fixture).toBeVisible();
+        if (mode === "conversation") {
+          await expect(formLine(page, title)).toHaveText('/selfie "Menu fixture"');
+          await dialog.getByLabel("What it shows (optional)").fill("waving from the beach");
+          await expect(formLine(page, title)).toHaveText('/selfie "Menu fixture" waving from the beach');
+        } else {
+          await expect(formLine(page, title)).toHaveText("/guided");
+          await fixture.click();
+          await dialog.getByLabel("Direction").fill("as the storm hits, she runs");
+          await expect(formLine(page, title)).toHaveText(
+            '/guided respond as "Menu fixture" as the storm hits, she runs',
+          );
+        }
+        const action = dialog.getByRole("button", { name: mode === "conversation" ? "Take selfie" : "Guide reply" });
+        await expect(action).toBeVisible();
+        if (testInfo.project.name.startsWith("mobile")) {
+          // soup: a thumb-sized main action, and fields with 16px text so iOS does not zoom.
+          expect((await action.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+          const fontSize = await dialog
+            .locator("textarea, input[type=text]")
+            .first()
+            .evaluate((el) => getComputedStyle(el).fontSize);
+          expect(Number.parseFloat(fontSize)).toBeGreaterThanOrEqual(16);
+        }
+        await page.waitForTimeout(350);
+        mkdirSync(SHOTS, { recursive: true });
+        await page.screenshot({ path: `${SHOTS}/${mode}-form-${testInfo.project.name}-${theme}.png` });
+        if (mode === "roleplay") {
+          // Illustrate's message range, the new field.
+          await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
+          await paperclip(page).click();
+          await row(page, "Illustrate").click();
+          const illustrate = form(page, "Illustrate");
+          await illustrate.getByLabel("First message").fill("4");
+          await illustrate.getByLabel("Last message").fill("2");
+          await illustrate.getByRole("button", { name: "Illustrate", exact: true }).click();
+          await expect(illustrate.getByText("Start at or before the last message.")).toBeVisible();
+          await illustrate.getByLabel("Last message").fill("9");
+          await expect(formLine(page, "Illustrate")).toHaveText("/illustrate range=4-9");
+          await page.waitForTimeout(350);
+          await page.screenshot({ path: `${SHOTS}/${mode}-illustrate-${testInfo.project.name}-${theme}.png` });
+        }
       });
     }
 
