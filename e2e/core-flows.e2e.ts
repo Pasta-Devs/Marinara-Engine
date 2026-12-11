@@ -23100,7 +23100,8 @@ test("mobile chat composer follows the visual viewport above the software keyboa
         .poll(() =>
           topbar.evaluate((element) => {
             const color = getComputedStyle(element).backgroundColor;
-            const safeArea = document.querySelector('[data-component="CenterContent"] > div')!;
+            // The iOS safe-area spacer drawn just above the bar (since #10458 it sits inside the bar's wrapper).
+            const safeArea = element.previousElementSibling!;
             return {
               html: getComputedStyle(document.documentElement).backgroundColor === color,
               body: getComputedStyle(document.body).backgroundColor === color,
