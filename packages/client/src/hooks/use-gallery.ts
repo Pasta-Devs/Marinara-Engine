@@ -173,6 +173,7 @@ export function useGenerateGallerySelfie(chatId: string) {
       qc.invalidateQueries({ queryKey: galleryKeys.assets(chatId) });
       // The selfie is posted in the chat as a message from whoever is in it.
       qc.invalidateQueries({ queryKey: chatKeys.messages(chatId) });
+      qc.invalidateQueries({ queryKey: chatKeys.messageCount(chatId) });
     },
   });
 }

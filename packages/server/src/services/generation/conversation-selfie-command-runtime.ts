@@ -510,7 +510,13 @@ async function generateSelfie(
     if (selfieUseAvatarReferences && referenceResolution.referenceImages.length > 0) {
       selfieCastPictures = referenceResolution.referencePictures;
       selfieReferenceCharacterIds = referenceResolution.characterIds;
-      selfieReferencePersonaId = referenceResolution.personaId;
+      // Recorded only when the persona's picture went with the request, so Regenerate never adds one it lacked.
+      const personaPictureSent = referenceResolution.referencePictures.some(
+        (picture) =>
+          picture.kind === "persona" ||
+          (!!referenceResolution.personaId && picture.replacesId === referenceResolution.personaId),
+      );
+      selfieReferencePersonaId = personaPictureSent ? referenceResolution.personaId : null;
     }
   }
   // Activated entries' pictures fill what the cap leaves, when the connection takes them (#9698); a NovelAI

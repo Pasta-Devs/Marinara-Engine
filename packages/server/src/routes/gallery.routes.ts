@@ -2100,12 +2100,15 @@ export async function galleryRoutes(app: FastifyInstance) {
             // Read the user's card again: its avatar may have changed while the picture was drawn, and the snapshot
             // must point at a file that is kept.
             const sender = await resolveChatUserIdentity(characters, chat);
+            // The persona went away while the picture was drawn: without a sender the message would show someone
+            // else, so the picture stays in the Gallery only.
+            if (!sender) return null;
             return chats.createMessage({
               chatId,
               role: "user",
               characterId: null,
               content: "",
-              extra: { attachments, ...(sender ? { personaSnapshot: personaSnapshotFromIdentity(sender) } : {}) },
+              extra: { attachments, personaSnapshot: personaSnapshotFromIdentity(sender) },
             });
           })
         : await chats.createMessage({

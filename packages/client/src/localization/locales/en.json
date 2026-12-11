@@ -12977,7 +12977,7 @@
   "ui.chat.slash.illustrate.templateNotFound": "Illustrator Prompt Mode not found: {{name}}\nAvailable: {{available}}",
   "ui.chat.slash.messageOutOfRange": "Message {{index}} does not exist. This chat has {{total}} messages.",
   "ui.chat.slash.selfie.alreadyRunning": "A selfie is already being made for this chat.",
-  "ui.chat.slash.selfie.ambiguousName": "More than one matches {{name}}: {{matches}}\nType the full name, or put it in quotes.",
+  "ui.chat.slash.selfie.ambiguousName": "More than one matches {{name}}: {{matches}}\nType the full name.",
   "ui.chat.slash.selfie.failed": "Selfie generation failed.",
   "ui.chat.slash.selfie.nameNotFound": "Nobody here is called {{name}}.\nAvailable: {{available}}",
   "ui.chat.slash.selfie.noCharacters": "Add a character to this conversation before generating a selfie.",
