@@ -31,6 +31,12 @@ const KIND_LABEL_KEYS: Record<ConversationScheduleLinkKind, string> = {
   leads: "schedule.links.kind.leads",
 };
 
+const KIND_DESCRIPTION_KEYS: Record<ConversationScheduleLinkKind, string> = {
+  together: "schedule.links.kindDescription.together",
+  follows: "schedule.links.kindDescription.follows",
+  leads: "schedule.links.kindDescription.leads",
+};
+
 const KIND_HINT_KEYS: Record<ConversationScheduleLinkKind, string> = {
   together: "schedule.links.hint.together",
   follows: "schedule.links.hint.follows",
@@ -72,6 +78,7 @@ export function ScheduleSharedTimeSection({ characterId, characterName, links, o
   const kindOptions = (["together", "follows", "leads"] as const).map((kind) => ({
     value: kind,
     label: localizeUi(KIND_LABEL_KEYS[kind]),
+    description: localizeUi(KIND_DESCRIPTION_KEYS[kind]),
   }));
   const kindHint = (kind: ConversationScheduleLinkKind, otherName: string) =>
     localizeUi(KIND_HINT_KEYS[kind], { name: characterName, other: otherName });

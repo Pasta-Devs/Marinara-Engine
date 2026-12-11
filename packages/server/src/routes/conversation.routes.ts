@@ -531,7 +531,12 @@ export async function conversationRoutes(app: FastifyInstance) {
    */
   async function loadScheduleLinkCards(ids: readonly string[]): Promise<ScheduleLinkCard[]> {
     const cards: ScheduleLinkCard[] = [];
-    for (const row of await chars.listIncluding(ids)) {
+    // A link owner can sit in either library (a cast member moved to personas keeps its links).
+    const rows = [...(await chars.listIncluding(ids)), ...(await chars.list({ library: "persona" }))];
+    const seen = new Set<string>();
+    for (const row of rows) {
+      if (seen.has(row.id)) continue;
+      seen.add(row.id);
       if (typeof row.data !== "string" || !row.data.includes("conversationScheduleLinks")) continue;
       try {
         const data = JSON.parse(row.data) as CharacterData;
@@ -555,7 +560,10 @@ export async function conversationRoutes(app: FastifyInstance) {
       const row = await chars.getById(link.characterId);
       if (!row) continue;
       const data = JSON.parse(row.data as string) as CharacterData;
-      const schedule = scheduleFor(link.characterId) ?? readCharacterSchedule(data);
+      // A stored schedule without a days map counts as none, so it can't break the follower's draft.
+      const usable = (value: WeekSchedule | undefined) =>
+        value && value.days && typeof value.days === "object" ? value : undefined;
+      const schedule = usable(scheduleFor(link.characterId)) ?? usable(readCharacterSchedule(data));
       partners.push({
         name: data.name,
         relation: link.relation === "follows" ? "follows" : "together",

@@ -101,7 +101,7 @@ When you generate schedules for several characters at once, with **Generate** in
 
 The **Weekly schedule** card in the **Character Editor** (**Conversation** section) names the linked characters under the summary, after **Shared time with**.
 
-> **Note:** Each linked character's schedule is added to the Schedule AI request, so more links use more tokens. A linked character with no schedule yet is described only by **What they share**.
+> **Note:** Each **Together** or **Follows** link adds the other character's schedule to the Schedule AI request, so more links use more tokens. A **Leads** link adds nothing to this character's request. A linked character with no schedule yet is described only by **What they share**.
 
 ### Schedule AI: redraft the week
 

@@ -376,6 +376,43 @@ try {
   assert.match(draftPrompt, /Schedule fixture: they plan their days together/);
   assert.match(draftPrompt, /Library partners/);
   assert.doesNotMatch(draftPrompt, /Link leader/, "An unsaved removal already leaves the draft");
+
+  // A partner whose stored schedule has no days map counts as unscheduled instead of failing the draft.
+  const broken = await chars.create({ name: "Broken partner", extensions: { conversationSchedule: {} } } as never);
+  response = await draftFor([{ characterId: broken!.id, kind: "follows", note: "Gym buddies" }]);
+  assert.equal(response.statusCode, 200, response.body);
+  const brokenPrompt = requests
+    .at(-1)!
+    .messages.map((message) => message.content)
+    .join("\n");
+  assert.match(brokenPrompt, /Broken partner[\s\S]*No schedule yet\./);
+  assert.match(brokenPrompt, /Gym buddies/);
+
+  // A link stored on a persona-library card still reaches the character it points at.
+  const personaOwner = await chars.create(
+    {
+      name: "Persona roommate",
+      extensions: { conversationScheduleLinks: [{ characterId: leader!.id, kind: "together", note: "Shared flat" }] },
+    } as never,
+    undefined,
+    null,
+    null,
+    "persona",
+  );
+  assert.ok(personaOwner);
+  response = await app.inject({
+    method: "POST",
+    url: "/api/conversation/schedule/draft",
+    payload: { characterId: leader!.id, mode: "week", schedule },
+  });
+  assert.equal(response.statusCode, 200, response.body);
+  assert.match(
+    requests
+      .at(-1)!
+      .messages.map((message) => message.content)
+      .join("\n"),
+    /Persona roommate[\s\S]*Shared flat/,
+  );
 } finally {
   provider.closeAllConnections();
   await new Promise<void>((done) => provider.close(() => done()));
