@@ -2625,7 +2625,6 @@
   "connections.editor.imageTransparency.unsupported": "Not supported",
   "connections.editor.maxOutputAutomatic": "Automatic",
   "connections.editor.modelName": "Model name",
-  "connections.editor.more": "More",
   "connections.editor.name": "Name",
   "connections.editor.section.advanced": "More",
   "connections.editor.section.chatDefaults": "Parameters",
