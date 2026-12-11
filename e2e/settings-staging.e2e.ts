@@ -1,4 +1,5 @@
 import { chooseOption } from "./select-field.js";
+import { pressGlobalSearchShortcut } from "./topbar-navigation.js";
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { UI_PERSISTENCE } from "../packages/client/src/lib/ui-persistence.js";
@@ -85,7 +86,7 @@ for (const theme of ["dark", "light"] as const) {
     await expect(pickedEditor.getByRole("combobox", { name: "What to change" })).not.toHaveAttribute("data-value", "");
     await pickedEditor.getByRole("button", { name: "Close", exact: true }).click();
     // Mobile deliberately steps aside for the editor; reopen the existing Settings pane.
-    await page.keyboard.press("Control+k");
+    await pressGlobalSearchShortcut(page);
     const global = page.locator('[data-component="GlobalOmnibar"]');
     await global.getByRole("searchbox", { name: "Search Marinara" }).fill("UI Editor");
     await global.locator('[data-result-id="settings-control:ui-element-styles"]').click();
@@ -239,7 +240,7 @@ for (const theme of ["dark", "light"] as const) {
         UI_PERSISTENCE.name,
       ),
     ).toEqual({ app: { opacity: 90 } });
-    await page.keyboard.press("Control+k");
+    await pressGlobalSearchShortcut(page);
     const global = page.locator('[data-component="GlobalOmnibar"]');
     await global.getByRole("searchbox", { name: "Search Marinara" }).fill("UI Editor");
     await global.locator('[data-result-id="settings-control:ui-element-styles"]').click();
@@ -455,7 +456,7 @@ for (const storedUnfocusedOnly of [false, true]) {
       checked: !original,
     });
     await restored.close();
-    await page.keyboard.press("Control+k");
+    await pressGlobalSearchShortcut(page);
     const dialog = page.locator('[data-component="GlobalOmnibar"]');
     await dialog
       .getByRole("searchbox", { name: "Search Marinara", exact: true })
@@ -571,7 +572,7 @@ test("System notifications share a positive focus setting and keep delivery swit
   await restored.locator("#settings-topic-notifications").click();
   await expect(restored.locator("#settings-control-notifications-when-focused").getByRole("switch")).toBeChecked();
   await restored.close();
-  await page.keyboard.press("Control+k");
+  await pressGlobalSearchShortcut(page);
   const dialog = page.locator('[data-component="GlobalOmnibar"]');
   await dialog
     .getByRole("searchbox", { name: "Search Marinara", exact: true })

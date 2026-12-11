@@ -38,7 +38,7 @@ You see "Prompt override saved", and the pill changes to **Custom active**.
 
 ## Keep a template without using it
 
-Turn off **Apply this override**, below the preview. Its help says "Turn this off to keep the template saved without using it." Marinara keeps using the built-in template, and the pill reads **Custom paused**.
+Turn off **Use custom template**, below the preview. Marinara uses the built-in template, keeps your edits, and shows **Custom paused**.
 
 ## Go back to the built-in template
 

@@ -49,7 +49,6 @@ import {
   type SettingsSectionId,
   type SettingsTabId,
 } from "../../lib/settings-registry";
-import { executeStateNavigation } from "../../lib/state-navigation";
 import { cn, copyToClipboard } from "../../lib/utils";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
@@ -1472,6 +1471,7 @@ export function SettingsPanel() {
   const settingsTab = normalizeSettingsTab(rawSettingsTab);
   const [settingsSearch, setSettingsSearch] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
+  const [searchJump, setSearchJump] = useState<SettingsSearchResult | null>(null);
   const [returnToResults, setReturnToResults] = useState(false);
   const [focusedSectionId, setFocusedSectionId] = useState<SettingsSectionId | null>(null);
   const settingsShowAll = useUIStore((s) => s.settingsShowAll);
@@ -1508,33 +1508,41 @@ export function SettingsPanel() {
         useUIStore.getState().openOmnibarSettings(result.type === "control" ? result.control.id : null, true);
         return;
       }
-      setSearchOpen(false);
       if (result.type === "control" && result.control.home) {
-        executeStateNavigation({
-          kind: "settings",
-          tab: section.tab,
-          sectionId: section.id,
-          controlId: result.control.id,
-        });
+        setFocusedSectionId(null);
+        setReturnToResults(false);
+        useUIStore.getState().openModal("job-settings", { job: "voice" });
         return;
       }
+      setSearchOpen(false);
       setSettingsTab(section.tab);
       setFocusedSectionId(section.id);
       setReturnToResults(fromSearch);
-      mountedSettingsTabs.add(section.tab);
-      window.requestAnimationFrame(() =>
-        window.requestAnimationFrame(() => {
-          const panel = activePanelRef.current;
-          if (!panel) return;
-          const target =
-            panel.querySelector<HTMLElement>(
-              `#${result.type === "control" ? getSettingsControlAnchorId(result.control.id) : getSettingsSectionAnchorId(section.id)}`,
-            ) ?? panel.querySelector<HTMLElement>(`#${getSettingsSectionAnchorId(section.id)}`);
+      setSearchJump(result);
+    },
+    [setSettingsTab],
+  );
+
+  useEffect(() => {
+    if (!searchJump || searchJump.section.id !== focusedSection?.id || searching) return;
+    let frame = window.requestAnimationFrame(() => {
+      frame = window.requestAnimationFrame(() => {
+        const panel = activePanelRef.current;
+        if (!panel) return;
+        const section = panel.querySelector<HTMLElement>(`#${getSettingsSectionAnchorId(searchJump.section.id)}`);
+        const focus = () => {
+          const control =
+            searchJump.type === "control"
+              ? panel.querySelector<HTMLElement>(`#${getSettingsControlAnchorId(searchJump.control.id)}`)
+              : null;
+          if (searchJump.type === "control" && !control && section?.querySelector('[aria-busy="true"]')) return;
+          observer?.disconnect();
+          const target = control ?? section;
           if (!target) return;
           panel
             .querySelectorAll("[data-settings-search-target]")
             .forEach((previous) => previous.removeAttribute("data-settings-search-target"));
-          if (result.type === "control") target.setAttribute("data-settings-search-target", "true");
+          if (control) control.setAttribute("data-settings-search-target", "true");
           const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
           const top = target.getBoundingClientRect().top - panel.getBoundingClientRect().top + panel.scrollTop;
           panel.scrollTo({ top: Math.max(0, top - 12), behavior: reducedMotion ? "instant" : "smooth" });
@@ -1542,21 +1550,30 @@ export function SettingsPanel() {
             'input:not(:disabled):not([type="hidden"]), select:not(:disabled), textarea:not(:disabled)';
           const focusableSelector =
             fieldSelector + ', button:not(:disabled):not(.cursor-help), a[href], [tabindex]:not([tabindex="-1"])';
-          const focusTarget =
-            result.type === "control"
-              ? ((target.matches(focusableSelector) ? target : null) ??
-                target.querySelector<HTMLElement>("[data-settings-focus]") ??
-                target.querySelector<HTMLElement>(fieldSelector) ??
-                target.querySelector<HTMLElement>(focusableSelector) ??
-                target)
-              : target;
+          const focusTarget = control
+            ? ((target.matches(focusableSelector) ? target : null) ??
+              target.querySelector<HTMLElement>("[data-settings-focus]") ??
+              target.querySelector<HTMLElement>(fieldSelector) ??
+              target.querySelector<HTMLElement>(focusableSelector) ??
+              target)
+            : target;
           if (focusTarget === target && !target.matches(focusableSelector)) target.tabIndex = -1;
           focusTarget.focus({ preventScroll: true });
-        }),
-      );
-    },
-    [mountedSettingsTabs, setSettingsTab],
-  );
+          setSearchJump(null);
+        };
+        if (searchJump.type === "control" && section?.querySelector('[aria-busy="true"]')) {
+          observer = new MutationObserver(focus);
+          observer.observe(section, { childList: true, subtree: true, attributeFilter: ["aria-busy"] });
+        }
+        focus();
+      });
+    });
+    let observer: MutationObserver | undefined;
+    return () => {
+      window.cancelAnimationFrame(frame);
+      observer?.disconnect();
+    };
+  }, [focusedSection, searchJump, searching]);
 
   useEffect(() => {
     if (!settingsTargetControlId && !settingsTargetSectionId) return;
@@ -1597,9 +1614,13 @@ export function SettingsPanel() {
             value={settingsSearch}
             onChange={(event) => {
               setSettingsSearch(event.target.value);
+              setSearchJump(null);
               setSearchOpen(true);
             }}
-            onFocus={() => setSearchOpen(true)}
+            onFocus={() => {
+              setSearchJump(null);
+              setSearchOpen(true);
+            }}
             onKeyDown={(event) => {
               if (event.nativeEvent.isComposing || event.keyCode === 229) return;
               if (event.key === "Escape") {
@@ -2816,7 +2837,10 @@ function VideoGenerationSettings() {
       {...getSettingsSectionAnchorProps("video-generation")}
     >
       {videoSettingsQuery.isLoading ? (
-        <div className="flex items-center gap-2 rounded-lg bg-[var(--background)]/55 px-3 py-2 text-xs text-[var(--muted-foreground)] ring-1 ring-[var(--border)]">
+        <div
+          aria-busy="true"
+          className="flex items-center gap-2 rounded-lg bg-[var(--background)]/55 px-3 py-2 text-xs text-[var(--muted-foreground)] ring-1 ring-[var(--border)]"
+        >
           <Spinner size="sm" />
           {localizeUi("ui.panels.videogenerationsettings.loadingVideoSettings")}
         </div>
@@ -3774,12 +3798,12 @@ function AppearanceSettings() {
                   {
                     id: "default" as VisualTheme,
                     label: "Default (Marinara)",
-                    desc: "Retro layout with glow effects",
+                    descriptionKey: "settings.appearance.visualStyle.marinaraDescription",
                   },
                   {
                     id: "sillytavern" as VisualTheme,
                     label: "SillyTavern",
-                    desc: "Classic SillyTavern layout",
+                    descriptionKey: "settings.appearance.visualStyle.sillyTavernDescription",
                   },
                 ] as const
               ).map((opt) => (
@@ -3791,7 +3815,9 @@ function AppearanceSettings() {
                   className={SETTINGS_CHOICE_CARD_CLASS}
                 >
                   <span className="font-semibold">{opt.label}</span>
-                  <span className="text-[0.625rem] text-[var(--muted-foreground)] leading-tight">{opt.desc}</span>
+                  <span className="text-[0.625rem] text-[var(--muted-foreground)] leading-tight">
+                    {localizeUi(opt.descriptionKey)}
+                  </span>
                 </button>
               ))}
             </div>
@@ -4539,8 +4565,9 @@ function AppearanceSettings() {
             </div>
           </div>
 
-          <div id={getSettingsControlAnchorId("conversation-bubble-width")} className="grid scroll-mt-3 gap-2">
+          <div className="grid gap-2">
             <ToggleSetting
+              anchorId={getSettingsControlAnchorId("conversation-bubble-width")}
               label={localizeUi("settings.controls.conversationBubbleWidth.enabled")}
               help={localizeUi("settings.controls.conversationBubbleWidth.help")}
               checked={conversationBubbleWidthPercent !== null}
@@ -4572,8 +4599,9 @@ function AppearanceSettings() {
               </div>
             )}
           </div>
-          <div id={getSettingsControlAnchorId("conversation-message-box-width")} className="grid scroll-mt-3 gap-2">
+          <div className="grid gap-2">
             <ToggleSetting
+              anchorId={getSettingsControlAnchorId("conversation-message-box-width")}
               label={localizeUi("settings.controls.conversationMessageBoxWidth.enabled")}
               help={localizeUi("settings.controls.conversationMessageBoxWidth.help")}
               checked={conversationMessageBoxWidthPercent !== null}
@@ -7182,7 +7210,19 @@ function BackupRestoreSettings() {
                   </div>
                   <button
                     type="button"
-                    onClick={() => deleteBackupMutation.mutate(b.name)}
+                    disabled={deleteBackupMutation.isPending}
+                    onClick={async () => {
+                      if (
+                        await showConfirmDialog({
+                          title: localizeUi("settings.actions.deleteBackup"),
+                          message: localizeUi("settings.actions.deleteBackupConfirm", { name: b.name }),
+                          confirmLabel: localizeUi("lorebook.editor.batch.delete"),
+                          tone: "destructive",
+                        })
+                      ) {
+                        deleteBackupMutation.mutate(b.name);
+                      }
+                    }}
                     aria-label={localizeUi("settings.actions.deleteBackup")}
                     title={localizeUi("settings.actions.deleteBackup")}
                     className={cn(SETTINGS_ICON_BUTTON_CLASS, "mari-chrome-control--danger ml-2")}

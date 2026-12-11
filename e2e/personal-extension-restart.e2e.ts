@@ -154,7 +154,7 @@ test("the extension editor keeps its back link pinned and Back returns to the li
     localStorage.setItem("marinara:whats-new:seen-version", appVersion);
   }, version);
   // A short window, so the editor is taller than the panel and has to scroll.
-  await page.setViewportSize({ width: page.viewportSize()!.width, height: 600 });
+  await page.setViewportSize({ width: page.viewportSize()!.width, height: 550 });
   await page.goto("/");
 
   const panel = page.locator("#settings-panel-addons");
@@ -171,7 +171,7 @@ test("the extension editor keeps its back link pinned and Back returns to the li
     const scroller = element.closest(".overflow-y-auto")!;
     const editor = element.parentElement!.parentElement!;
     const start = editor.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop;
-    scroller.scrollTop = start + 120;
+    scroller.scrollTop = start + 200;
     const editorBottom = editor.getBoundingClientRect().bottom;
     return {
       moved: scroller.scrollTop - start,
@@ -179,7 +179,7 @@ test("the extension editor keeps its back link pinned and Back returns to the li
       pinnedGap: element.parentElement!.getBoundingClientRect().top - scroller.getBoundingClientRect().top,
     };
   });
-  expect(scrolled.moved).toBeGreaterThan(90);
+  expect(scrolled.moved).toBeGreaterThan(150);
   expect(scrolled.editorStillBelowView).toBe(true);
   // Pinned flush with the top of the scroller, with no strip of scrolled content showing above it.
   expect(Math.abs(scrolled.pinnedGap)).toBeLessThan(2);

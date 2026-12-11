@@ -44,7 +44,7 @@ export const SETTINGS_CHOICE_CARD_CLASS = "mari-chrome-control mari-chrome-contr
 /** Focus changes visibility only: existing controls and their draft state stay mounted. */
 export const SettingsFocusContext = createContext<string | null>(null);
 
-function useSettingsTopicHidden(anchorId?: string) {
+export function useSettingsTopicHidden(anchorId?: string) {
   const focused = useContext(SettingsFocusContext);
   if (!anchorId?.startsWith("settings-section-")) return false;
   const section = anchorId.replace("settings-section-", "");

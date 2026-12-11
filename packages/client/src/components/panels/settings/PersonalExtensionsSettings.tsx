@@ -75,6 +75,7 @@ import {
   SETTINGS_PRIMARY_FULL_BUTTON_CLASS,
   SettingsSection,
   SettingsTopic,
+  useSettingsTopicHidden,
 } from "./SettingControls";
 import { Spinner } from "../../ui/Spinner";
 import { Checkbox } from "../../ui/Checkbox";
@@ -285,6 +286,8 @@ function ExtensionSettings({ mode }: { mode: ExtensionSettingsMode }) {
     [allExtensions, mode],
   );
   const isExternal = mode === "external";
+  const sectionId = isExternal ? "external-extensions" : "personal-extensions";
+  const topicHidden = useSettingsTopicHidden(`settings-section-${sectionId}`);
   const createExtension = useCreatePersonalExtension();
   const updateExtension = useUpdatePersonalExtension();
   const approveExtension = useApprovePersonalExtension();
@@ -329,7 +332,7 @@ function ExtensionSettings({ mode }: { mode: ExtensionSettingsMode }) {
 
   // Phone Back steps from the editor to the list exactly like the button: same function, no extra discard.
   const panelShowing = useUIStore(selectSettingsShown);
-  useBackDismiss(panelShowing && !!editorId, closeEditor);
+  useBackDismiss(panelShowing && !topicHidden && !!editorId, closeEditor);
 
   const saveDraft = useCallback(async () => {
     if (!editingExtension) {
@@ -619,10 +622,7 @@ function ExtensionSettings({ mode }: { mode: ExtensionSettingsMode }) {
     const fullPageAccess = draft.capabilities.includes(PERSONAL_EXTENSION_FULL_PAGE_CAPABILITY);
     const currentTraffic = current ? getPersonalExtensionTraffic(current.id) : null;
     return (
-      <SettingsTopic
-        sectionId={isExternal ? "external-extensions" : "personal-extensions"}
-        className="flex flex-col gap-3"
-      >
+      <SettingsTopic sectionId={sectionId} className="flex flex-col gap-3">
         {/* Pinned while the editor scrolls: -top-3 cancels the scroller's p-3 so it sits flush, and the row must stay a direct child of this root. */}
         <div className="sticky -top-3 z-10 -mb-2 -mt-1.5 bg-[var(--background)] pb-1 pt-1.5">
           <button type="button" onClick={closeEditor} className={cn(SETTINGS_BUTTON_CLASS, "self-start")}>
@@ -970,7 +970,7 @@ function ExtensionSettings({ mode }: { mode: ExtensionSettingsMode }) {
           isExternal ? t("settings.externalExtensions.title") : localizeUi("settings.sections.personalExtensions.title")
         }
         icon={isExternal ? <ShieldAlert size="0.875rem" /> : <Code2 size="0.875rem" />}
-        anchorId={isExternal ? "settings-section-external-extensions" : "settings-section-personal-extensions"}
+        anchorId={`settings-section-${sectionId}`}
       >
         <div className="flex flex-col gap-3">
           {isExternal && (

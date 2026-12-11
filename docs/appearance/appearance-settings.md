@@ -31,7 +31,7 @@ In **App Style**, the **Color Scheme** dropdown has **Dark** (the default) and *
 
 **Accent Color** accepts a plain color or a gradient, a smooth blend of two or more colors. Clear it with **Reset to default** to return to the default.
 
-| Setting          | What it colors                                                                                   | Default                                              |
+| Setting | What it colors | Default |
 | ---------------- | ------------------------------------------------------------------------------------------------ | ---------------------------------------------------- |
 | **Accent Color** | Buttons, active icons, focus rings, highlights, panel outlines and the controls around the chat. | **Marinara Gradient**, a pink, orange and cyan blend |
 
@@ -55,7 +55,7 @@ If your device asks for reduced motion, both animations are skipped.
 ### Other App Style controls
 
 - **Custom Mouse Pointer** (on by default) uses Marinara's accent-colored cursor. Turn it off for your system cursor, or to let a custom theme control it.
-- **Reduce Ambient Animations & Effects** stops decorative animation, ambient particles, rotating previews and gradual text reveal. Marinara also does this when your device asks for reduced motion.
+- **Reduce motion and effects** stops decorative animation, ambient particles, rotating previews and gradual text reveal. Marinara also does this when your device asks for reduced motion.
 - **Show Dice Rolls as Text** (off by default) shows each dice roll as a short line of text with the dice, their results and the total, instead of animated dice. Rolls still happen, and the model and the game still get their results. It applies in every chat mode, including the dice inside skill checks.
 - **Desktop sidebar width** sets the width of the sidebar on a computer, from 280 to 480 px. **Chats** and the panels, such as **Characters** and **Settings**, all open in this one sidebar. **Reset width** sets it back to 320 px. You can also drag the sidebar's inner edge. Phones and tablets keep their full-screen panels.
 - **Sidebar side** docks the sidebar on the **Right** (the default) or the **Left** of the window. With **Left**, the top bar mirrors: **Chats** and the panel buttons move to the left, and **Home** moves to the right. Phones and tablets mirror the top bar too: on an upright phone, the **More** button moves to the left and its menu opens from there. Their panels still open full screen.
@@ -71,17 +71,17 @@ In **Text & Scale**:
 
 - **Display Size** sets the base text size for the whole app on this device. The change applies at once. Choose one of these:
 
-| Choice                | Size  |
+| Choice | Size |
 | --------------------- | ----- |
-| **Tiny**              | 12 px |
-| **Small**             | 14 px |
-| **Medium**            | 16 px |
-| **Default**           | 17 px |
-| **Large**             | 19 px |
-| **Huge**              | 22 px |
-| **Extra large**       | 26 px |
+| **Tiny** | 12 px |
+| **Small** | 14 px |
+| **Medium** | 16 px |
+| **Default** | 17 px |
+| **Large** | 19 px |
+| **Huge** | 22 px |
+| **Extra large** | 26 px |
 | **Extra extra large** | 30 px |
-| **Maximum**           | 34 px |
+| **Maximum** | 34 px |
 
 - **Chat Font Size** is a slider for chat message text, from 12 px to 72 px. The default is 16 px.
 
@@ -113,7 +113,7 @@ Use **Backgrounds** to pick an image and set **Background Blur**. **Chat List Ba
 - **Custom message box width** (off by default) narrows the message box at the bottom of the chat and centers it. Turn it on to show a **Message box width** slider from 40% to 100% of the chat area, starting at 75%.
 - Phones and windows under 768 pixels wide keep the default widths for both settings.
 - **Avatar Shape** is **Circular** or **Square**. Avatar size stays the same.
-- **Always display swipe menu** shows swipe arrows and the counter from the first response. Turn it off to show them only after regeneration.
+- **Always show swipe controls** shows swipe arrows and the counter from the first response. Turn it off to show them only after regeneration.
 - **Conversation gradient** sets a two-color background for all Conversation chats, with separate colors for **Dark** and **Light**. **Conversation background image opacity** sets how strongly the image shows through that tint.
 
 ## Roleplay appearance
@@ -124,17 +124,17 @@ Use **Backgrounds** to pick an image and set **Background Blur**. **Chat List Ba
 
 **Roleplay Presentation** styles Roleplay messages.
 
-| Setting                                  | What it does                                                                                                                                                                                                      | Default           |
+| Setting | What it does | Default |
 | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
-| **Chat position**                        | Where messages and the input box sit on wide screens: **Left**, **Center** or **Right**. An open sidebar or a Tracker Panel on the same side moves them along (see **Sidebar side**). Phones keep the full width. | **Center**        |
-| **Visual Novel display**                 | Shows one finished paragraph at a time with a dialogue portrait and your sprites. It changes the current Roleplay and the default for chats with no saved style.                                                  | Off               |
-| **Roleplay Messages Background Opacity** | A 0% to 100% slider. Lower it to let the background show through message bubbles.                                                                                                                                 | 90%               |
-| **Roleplay Avatars**                     | The avatar style beside each message: **None**, **Small Circles**, **Small Rectangles** or **Glued Side Panel**. Saved on this device only.                                                                       | **Small Circles** |
-| **Scrollable Avatars**                   | Keeps avatars visible while you scroll a long message.                                                                                                                                                            | Off               |
-| **Message avatar scale**                 | A 75% to 250% slider. Saved on this device only.                                                                                                                                                                  | 100%              |
-| **Default sprite scale**                 | A 50% to 175% slider. A chat's own sprite size still wins.                                                                                                                                                        | 100%              |
+| **Chat position** | Where messages and the input box sit on wide screens: **Left**, **Center** or **Right**. An open sidebar or a Tracker Panel on the same side moves them along (see **Sidebar side**). Phones keep the full width. | **Center** |
+| **Visual Novel display** | Shows one finished paragraph at a time with a dialogue portrait and your sprites. It changes the current Roleplay and the default for chats with no saved style. | Off |
+| **Roleplay Messages Background Opacity** | A 0% to 100% slider. Lower it to let the background show through message bubbles. | 90% |
+| **Roleplay Avatars** | The avatar style beside each message: **None**, **Small Circles**, **Small Rectangles** or **Glued Side Panel**. Saved on this device only. | **Small Circles** |
+| **Keep avatars in view** | Keeps avatars visible while you scroll a long message. | Off |
+| **Message avatar scale** | A 75% to 250% slider. Saved on this device only. | 100% |
+| **Default sprite scale** | A 50% to 175% slider. A chat's own sprite size still wins. | 100% |
 
-This section also has **Custom chat width**, **Always display swipe menu**, **Reduced paint effects** (flattens costly transparency and shadows to keep navigation smooth), **Show Thinking In Messages**, **Don't Collapse Thinking** and **Narrator's Cycling Avatars**. With **Visual Novel display** on, **Auto-play VN paragraphs** with a **Paragraph delay**, **Dialogue portrait scale** and **Full-body sprite scale** also appear.
+This section also has **Custom chat width**, **Always show swipe controls**, **Reduced paint effects** (flattens costly transparency and shadows to keep navigation smooth), **Show Thinking In Messages**, **Don't Collapse Thinking** and **Narrator's Cycling Avatars**. With **Visual Novel display** on, **Auto-play VN paragraphs** with a **Paragraph delay**, **Dialogue portrait scale** and **Full-body sprite scale** also appear.
 
 ## Game appearance
 

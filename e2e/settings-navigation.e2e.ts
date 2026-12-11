@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { SETTINGS_SECTIONS, SETTINGS_TABS } from "../packages/shared/src/constants/settings-registry.js";
-import { clickTopbarPanel } from "./topbar-navigation.js";
+import { clickTopbarPanel, pressGlobalSearchShortcut } from "./topbar-navigation.js";
 import { mockLoopbackAccess, seedUIState } from "./ui-state-fixture.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
@@ -208,13 +208,7 @@ for (const entry of ["topic", "search", "all-settings"] as const) {
 test("Search opened normally keeps its settings-button focus and Escape behavior", async ({ page }) => {
   const opener = page.getByRole("searchbox", { name: "Search all settings", exact: true });
   await opener.focus();
-  const shortcut = await page.evaluate(() => {
-    const platform =
-      (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform ??
-      navigator.platform;
-    return /mac|iphone|ipad|ipod/i.test(platform ?? "") ? "Meta+k" : "Control+k";
-  });
-  await page.keyboard.press(shortcut);
+  await pressGlobalSearchShortcut(page);
   const dialog = page.locator('[data-component="GlobalOmnibar"]');
   const settingsButton = dialog.getByRole("button", { name: "Search and Professor Mari settings", exact: true });
   await settingsButton.focus();

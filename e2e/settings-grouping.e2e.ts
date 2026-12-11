@@ -1,4 +1,5 @@
 import { chooseOption, pickerLabels } from "./select-field.js";
+import { openJobSettings } from "./connections-panel.js";
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { ttsConfigSchema } from "../packages/shared/src/types/tts.js";
@@ -124,6 +125,8 @@ test("TTS search opens its existing Connections control without changing configu
     return route.fulfill({ json: ttsConfigSchema.parse({}) });
   });
   await page.goto("/");
+  const topic = page.locator("#settings-topic-application");
+  await topic.click();
   const search = page.getByRole("searchbox", { name: "Search all settings", exact: true });
   await search.fill("text to speech");
   const result = page.locator("#settings-search-results button").first();
@@ -131,9 +134,65 @@ test("TTS search opens its existing Connections control without changing configu
   await search.press("Enter");
   const voiceSettings = page.getByRole("dialog", { name: "Voice settings", exact: true });
   await expect(voiceSettings).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(voiceSettings).toBeHidden();
+  await expect(search).toHaveValue("text to speech");
+  await expect(result).toBeVisible();
+  await result.click();
   await voiceSettings.getByRole("button", { name: "Choose a model", exact: true }).click();
-  await expect(page.getByRole("dialog", { name: "Model for Voice", exact: true })).toBeVisible();
+  const picker = page.getByRole("dialog", { name: "Model for Voice", exact: true });
+  await expect(picker).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(picker).toBeHidden();
+  await expect(result).toBeVisible();
+  await search.press("Escape");
+  await expect(topic).toBeVisible();
   expect(writes).toEqual([]);
+});
+
+test("Choosing a Voice model from Jobs discards the draft only after confirmation", async ({ page, request }) => {
+  const created = await request.post("/api/connections", {
+    data: {
+      name: "Voice settings draft fixture",
+      provider: "audio",
+      audioSource: "openai",
+      baseUrl: "http://127.0.0.1:9/v1",
+      model: "test-tts",
+      audioVoice: "saved-voice",
+    },
+  });
+  expect(created.ok()).toBeTruthy();
+  const { id } = (await created.json()) as { id: string };
+  await page.route("**/api/tts/config", (route) =>
+    route.fulfill({ json: ttsConfigSchema.parse({ enabled: false, connectionId: id }) }),
+  );
+
+  try {
+    await page.goto("/");
+    await openJobSettings(page, "voice");
+    const voice = page.getByRole("dialog", { name: "Voice settings", exact: true });
+    const defaultVoice = voice
+      .locator('[data-connection-part="voice"]')
+      .getByRole("textbox", { name: /^Default voice/i });
+    await expect(defaultVoice).toHaveValue("saved-voice");
+    await defaultVoice.fill("unsaved-voice");
+    const choose = voice.getByRole("button", { name: "Choose a model", exact: true });
+    const confirmation = page.getByRole("dialog", { name: "Unsaved Changes", exact: true });
+    await choose.click();
+    await confirmation.getByRole("button", { name: "Cancel", exact: true }).click();
+    await expect(defaultVoice).toHaveValue("unsaved-voice");
+    await choose.click();
+    await confirmation.getByRole("button", { name: "Discard", exact: true }).click();
+    const picker = page.getByRole("dialog", { name: "Model for Voice", exact: true });
+    await expect(picker).toBeVisible();
+    await expect(voice).toBeHidden();
+    await page.keyboard.press("Escape");
+    await expect(picker).toBeHidden();
+    await openJobSettings(page, "voice");
+    await expect(defaultVoice).toHaveValue("saved-voice");
+  } finally {
+    await request.delete(`/api/connections/${id}`);
+  }
 });
 
 test("Prerequisite hints appear only while relevant and global defaults remain editable", async ({ page }) => {
@@ -161,6 +220,16 @@ test("Data keeps backup settings and storage cleanup confirmation", async ({ pag
     backupExists: false,
   };
   let cleanupRequests = 0;
+  let backupDeletes = 0;
+  const archive = "marinara-backup-test.zip";
+  await page.route("**/api/backup", (route) =>
+    route.fulfill({ json: backupDeletes ? [] : [{ name: archive, createdAt: "2026-12-11T00:00:00Z", path: archive }] }),
+  );
+  await page.route(`**/api/backup/${archive}`, (route) => {
+    expect(route.request().method()).toBe("DELETE");
+    backupDeletes++;
+    return route.fulfill({ json: {} });
+  });
   await page.route("**/api/backup/automatic", (route) => {
     if (route.request().method() === "PUT") backup = { ...backup, ...route.request().postDataJSON() };
     return route.fulfill({ json: backup });
@@ -187,6 +256,16 @@ test("Data keeps backup settings and storage cleanup confirmation", async ({ pag
   await retentionHelp.press("Escape");
   await pane.getByRole("button", { name: "Weekly", exact: true }).click();
   await expect.poll(() => backup.frequency).toBe("weekly");
+  const deleteBackup = pane.getByRole("button", { name: "Delete backup", exact: true });
+  const backupPrompt = page.getByRole("dialog", { name: "Delete backup", exact: true });
+  await deleteBackup.click();
+  await expect(backupPrompt).toContainText(archive);
+  await backupPrompt.getByRole("button", { name: "Cancel", exact: true }).click();
+  expect(backupDeletes).toBe(0);
+  await deleteBackup.click();
+  await backupPrompt.getByRole("button", { name: "Delete", exact: true }).click();
+  await expect.poll(() => backupDeletes).toBe(1);
+  await expect(deleteBackup).toBeHidden();
   await pane.getByRole("button", { name: "All settings", exact: true }).click();
   const storage = pane.locator("#settings-section-storage-optimization");
   await storage.getByRole("button", { name: "Check Avatar Storage", exact: true }).click();
@@ -248,6 +327,37 @@ test("Settings search focuses each field, including an anchor on the field itsel
     const control = field ? target.locator(field).first() : target;
     await expect(control).toBeFocused();
     if (!field) await expect(control).not.toHaveAttribute("tabindex", "-1");
+    if (id === "conversation-bubble-width" || id === "conversation-message-box-width") {
+      await control.click();
+      await search.fill(query);
+      await search.press("Enter");
+      await expect(control).toBeChecked();
+      await expect(control).toBeFocused();
+    }
+  }
+});
+
+test("Settings search focuses video fields once their settings load", async ({ page }) => {
+  let finishLoading = () => {};
+  const waiting = new Promise<void>((resolve) => {
+    finishLoading = resolve;
+  });
+  await page.route("**/api/app-settings/video-generation", async (route) => {
+    await waiting;
+    return route.fulfill({ json: { value: null } });
+  });
+  try {
+    await page.goto("/");
+    const search = page.getByRole("searchbox", { name: "Search all settings", exact: true });
+    await search.fill("Conversation call clips");
+    await search.press("Enter");
+    await expect(page.locator('#settings-section-video-generation [aria-busy="true"]')).toBeVisible();
+    finishLoading();
+    const clips = page.locator("#settings-control-video-call-clips");
+    await expect(clips).toHaveAttribute("data-settings-search-target", "true");
+    await expect(clips.getByRole("textbox").first()).toBeFocused();
+  } finally {
+    finishLoading();
   }
 });
 

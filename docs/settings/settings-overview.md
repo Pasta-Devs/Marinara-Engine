@@ -107,7 +107,7 @@ Marinara plays a built-in tone for notifications. To use your own sound:
 
 The sound plays on every device connected to this server. You can preview, replace or remove it. If the file cannot be read, Marinara plays the built-in tone. The file is part of backups and profile exports.
 
-Under **System Notifications**, choose **Browser** or **Android** for **Automatic Conversation replies** and **Generation completions**. Turn on **Show notifications when Marinara is focused** if you want either kind to appear while you use Marinara.
+Under **System Notifications**, choose **Browser** or **Android** for **Automatic Conversation replies** and **Generation completions**. Turn on **Show notifications when Marinara is focused** if you want either kind to appear while you use Marinara. Browser and Android alerts omit message text.
 
 #### Get notifications on your phone while Marinara is closed
 
