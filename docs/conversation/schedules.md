@@ -53,7 +53,7 @@ Automatic weekly renewal is off unless you turn on **Renew weekly** for that cha
 
 Marinara tries a renewal once for each chat each time the app page loads. If it fails, it does not try again until you reload the page. Click **Generate** to try again.
 
-**Schedule generation preferences**, in the same **Schedules** area of **Chat Settings**, holds free-text guidance for how schedules are written. It applies to every Conversation chat the next time schedules are generated. Example:
+**Schedule generation preferences**, below the time zone in **Chat Settings → Autonomous Messaging**, holds free-text guidance for how schedules are written. It applies to every Conversation chat the next time schedules are generated. Example:
 
 ```text
 Make everyone go to sleep before midnight. I work 9-5 on weekdays.
@@ -78,6 +78,30 @@ Open **Advanced timing** inside **Tuning** for three more controls.
 - **Daily safety limit**: the most check-ins per day for this character. Leave it on **Default**, or enter a whole number of 1 or more. If the chat also has a numeric cap, the lower number wins; otherwise this number replaces the talkativeness number.
 - **Delay while you're away**: extra minutes before the character replies while its status is **Away**. Leave it blank for a random 1 to 3 minutes. You can use 0 to 120.
 - **Delay while you're busy**: the same while its status is **Busy**. Leave it blank for a random 2 to 5 minutes. You can use 0 to 120.
+
+### Shared time: link characters' schedules
+
+Link characters who share their days, such as roommates, a squad or a couple. **Schedule AI** then plans this character's week around theirs. A link never changes the other character's schedule.
+
+1. Open **Shared time** in the schedule editor.
+2. Click **Link characters** and pick one or more characters. Each one gets a row.
+3. Pick a **Link type** for each row (table below).
+4. Optional: describe what they share in **What they share**, for example `roommates; breakfast together at 7`.
+5. Click **Save schedule**. The links are saved with the schedule.
+
+| Link type | Result |
+| --- | --- |
+| **Together** | Both characters plan around each other. |
+| **Follows** | This character fits around the other character's schedule. |
+| **Leads** | The other character fits around this character's schedule. |
+
+A link is stored on the schedule where you set it. The other character's editor shows it too, marked **Set on** plus the name, and you change or remove it there. If **Follows** links go in a circle (A follows B and B follows A), both plan around each other, as with **Together**.
+
+When you generate schedules for several characters at once, with **Generate** in **Chat Settings** or in the **Character Schedule Manager**, the characters others follow go first. Their followers then plan around the new schedules.
+
+The **Weekly schedule** card in the **Character Editor** (**Conversation** section) names the linked characters under the summary, after **Shared time with**.
+
+> **Note:** Each linked character's schedule is added to the Schedule AI request, so more links use more tokens. A linked character with no schedule yet is described only by **What they share**.
 
 ### Schedule AI: redraft the week
 
