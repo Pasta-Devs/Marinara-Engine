@@ -814,6 +814,7 @@ import {
   conversationPromptHistoryContent,
   formatConversationGroupOutputFormat,
   appendSentMediaNotes,
+  appendSentSelfieNotes,
   isSentVideoAttachment,
   resolvePresetModePrompt,
 } from "./generate/conversation-prompt-formatting.js";
@@ -2793,8 +2794,28 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
       ) => {
         if (!messageId || !updatedAttachments) return;
         try {
-          await chats.updateMessageExtra(messageId, { attachments: updatedAttachments });
-          return true;
+          // Captioning waits on the vision model. Merge only its caption fields into the message as it is now (read
+          // inside the message's patch queue, which version selection also holds), and only where the attachment still
+          // shows the same picture: another version picked meanwhile stays.
+          let merged = false;
+          await chats.updateMessageExtra(messageId, (existing) => {
+            const currentAttachments = existing.attachments;
+            if (!Array.isArray(currentAttachments)) return null;
+            const pictureOf = (attachment: PromptAttachment | undefined) =>
+              attachment?.galleryId ?? attachment?.url ?? attachment?.data ?? null;
+            const attachments = currentAttachments.map((attachment: unknown, index: number) => {
+              const captioned = updatedAttachments[index];
+              if (!attachment || typeof attachment !== "object" || !captioned) return attachment;
+              if (pictureOf(attachment as PromptAttachment) !== pictureOf(captioned)) return attachment;
+              const captionFields = Object.fromEntries(
+                Object.entries(captioned).filter(([key]) => key.startsWith("imageCaption")),
+              );
+              return { ...attachment, ...captionFields };
+            });
+            merged = true;
+            return { attachments };
+          });
+          return merged;
         } catch (error) {
           logger.warn(error, "[image-captioning] Failed to cache image captions for message %s", messageId);
           return false;
@@ -2818,7 +2839,9 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
         chatMessages
           .filter(
             (message: any) =>
-              message.role === "assistant" && normalizePromptAttachments(message.extra)?.some(isSentSelfieAttachment),
+              // A selfie of the user's persona is the user's message (#10507).
+              (message.role === "assistant" || message.role === "user") &&
+              normalizePromptAttachments(message.extra)?.some(isSentSelfieAttachment),
           )
           .slice(-2)
           .map((message: any) => message.id),
@@ -2846,16 +2869,15 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           signal: generationSignal,
           debugMode: requestDebug,
         });
-        const selfieCaptionedAttachments =
-          m.role === "assistant" && selfieCaptionMessageIds.has(m.id)
-            ? await captionSentSelfies({
-                attachments: attachmentInputs.updatedAttachments ?? attachments,
-                imageCaptioning: imageCaptioningRuntime,
-                readImageDataUrl: readSentSelfieDataUrl,
-                signal: generationSignal,
-                debugMode: requestDebug,
-              })
-            : null;
+        const selfieCaptionedAttachments = selfieCaptionMessageIds.has(m.id)
+          ? await captionSentSelfies({
+              attachments: attachmentInputs.updatedAttachments ?? attachments,
+              imageCaptioning: imageCaptioningRuntime,
+              readImageDataUrl: readSentSelfieDataUrl,
+              signal: generationSignal,
+              debugMode: requestDebug,
+            })
+          : null;
         const updatedAttachments = selfieCaptionedAttachments ?? attachmentInputs.updatedAttachments;
         const captionsPersisted = await persistPromptAttachmentCaptions(
           typeof m.id === "string" ? m.id : null,
@@ -2877,6 +2899,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             updatedAttachments ?? attachments,
             chatMode === "conversation" && attachments?.some(isSentVideoAttachment) ? await getChatSpeakerNames() : [],
           );
+        else if (m.role === "user") content = appendSentSelfieNotes(content, updatedAttachments ?? attachments);
         const hiddenFromAICharacterIds = getMessageHiddenFromAICharacterIds(m);
         const conversationStartForCharacterIds = getMessageConversationStartCharacterIds(m);
 

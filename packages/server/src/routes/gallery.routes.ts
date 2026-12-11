@@ -12,9 +12,7 @@ import {
   imageEditValidationError,
   parseChatImageGenerationRecord,
   LOCAL_SIDECAR_CONNECTION_ID,
-  mergeNegativePrompt,
   readImageAppearanceOverride,
-  readImageNegativeTags,
   resolveImageBackend,
   resolveGameSetupArtStylePrompt,
   VIDEO_GENERATION_SETTINGS_KEY,
@@ -22,7 +20,8 @@ import {
 } from "@marinara-engine/shared";
 import { createGalleryStorage } from "../services/storage/gallery.storage.js";
 import { listSpriteCatalog } from "../services/sprites/sprite-catalog.js";
-import { resolveChatUserIdentity } from "../services/chat-user-identity.js";
+import { personaSnapshotFromIdentity, resolveChatUserIdentity } from "../services/chat-user-identity.js";
+import { withAvatarFileLifecycleLock } from "../services/image/avatar-file-lifecycle.js";
 import { createChatsStorage } from "../services/storage/chats.storage.js";
 import { createCharactersStorage } from "../services/storage/characters.storage.js";
 import { createCharacterGalleryStorage } from "../services/storage/character-gallery.storage.js";
@@ -55,19 +54,11 @@ import {
   supportsNovelAiCharacterPrompts,
 } from "../services/image/character-prompts.js";
 import {
-  compileImagePrompt,
-  formatImageStylePromptGuidance,
-  removeCopiedPromptGuidance,
-  resolveImageStyleGuidanceText,
-} from "../services/image/image-prompt-compiler.js";
-import {
   resolveImagePromptReviewSize,
   resolveReviewedImagePromptSubmission,
 } from "../services/image/image-prompt-review.js";
 import { buildBackgroundProviderPrompt } from "../services/game/game-asset-generation.js";
-import { generateIllustratorImageVariants } from "../services/image/illustrator-image-variants.js";
 import { persistChatImageVersionToEntityGalleries } from "../services/image/entity-image-variants.js";
-import { persistGeneratedImageToEntityGalleries } from "../services/image/generated-image-entity-gallery.js";
 import {
   deleteChatImageVersions,
   selectChatImageVersion,
@@ -87,11 +78,14 @@ import { resolveAgentsDefaultConnectionId } from "../services/generation/agent-r
 import { sidecarModelService } from "../services/sidecar/sidecar-model.service.js";
 import type { ChatMessage } from "../services/llm/base-provider.js";
 import { resolveIllustratorImageConnectionId } from "../services/generation/illustrator-background-generation.js";
-import { resolveConversationSelfieSystemPrompt } from "../services/conversation/selfie-prompt.js";
+import {
+  handleConversationSelfieCommand,
+  type SelfiePersonaSubject,
+} from "../services/generation/conversation-selfie-command-runtime.js";
+import { loadCharacterPromptInfo } from "../services/generation/character-prompt-context.js";
 import { appendImagePromptInstructions } from "../services/generation/image-prompt-instructions.js";
 import { imageConnectionTakesEntryPictures } from "../services/image/writer-reference-pictures.js";
 import {
-  suppressesReferencePromptLine,
   readRecordedReferencePictures,
   resolveIllustratorCharacterReferences,
 } from "./generate/illustrator-references.js";
@@ -99,10 +93,7 @@ import { readSpatialLocationReferenceImageById } from "../services/image/spatial
 import {
   assembleReferencePictures,
   referenceRoleOf,
-  castReferenceLine,
-  fitReferencesToBudget,
   referencePictureRoom,
-  wardrobeRecordOf,
 } from "../services/image/reference-budget.js";
 import { resolveBaseUrl } from "./generate/generate-route-utils.js";
 import {
@@ -225,15 +216,23 @@ class GallerySceneVideoRequestError extends Error {
   }
 }
 
-const generateConversationSelfieSchema = z.object({
-  characterId: z.string().min(1),
-  context: z.string().max(2000).optional(),
-  promptOverride: z.string().trim().min(1).max(200_000).optional(),
-  negativePromptOverride: z.string().max(200_000).optional(),
-  previewOnly: z.boolean().optional().default(false),
-  queueImageGenerationRequests: z.boolean().optional().default(true),
-  debugMode: z.boolean().optional().default(false),
-});
+const generateConversationSelfieSchema = z
+  .object({
+    characterId: z.string().min(1).optional(),
+    /** A selfie of the chat's user (its persona, or the character played as the user), posted as their message. */
+    persona: z.boolean().optional().default(false),
+    context: z.string().max(2000).optional(),
+    promptOverride: z.string().trim().min(1).max(200_000).optional(),
+    negativePromptOverride: z.string().max(200_000).optional(),
+    /** The caption the preview returned, kept with the reviewed prompt. */
+    captionOverride: z.string().trim().max(1_000).optional(),
+    previewOnly: z.boolean().optional().default(false),
+    queueImageGenerationRequests: z.boolean().optional().default(true),
+    debugMode: z.boolean().optional().default(false),
+  })
+  .refine((input) => input.persona !== Boolean(input.characterId), {
+    message: "Choose a character or the persona for the selfie.",
+  });
 
 const generateConversationVideoSchema = z.object({
   characterId: z.string().min(1),
@@ -536,11 +535,6 @@ export async function resolveRegenerationImageConnection(
   const conversation = conversationId ? await connections.getWithKey(conversationId) : null;
   if (conversation?.provider === "image_generation") return conversation;
   return (await resolveGalleryImageConnection(app, chatMode, metadata)).connection;
-}
-
-function readStringArray(value: unknown): string[] {
-  if (!Array.isArray(value)) return [];
-  return value.filter((entry): entry is string => typeof entry === "string" && entry.trim().length > 0);
 }
 
 /**
@@ -1939,13 +1933,6 @@ export async function galleryRoutes(app: FastifyInstance) {
     if (!isValidChatId(chatId)) return reply.status(400).send({ error: "Invalid chatId" });
 
     const input = generateConversationSelfieSchema.parse(req.body);
-    const requestDebug = input.debugMode === true;
-    const debugOverrideEnabled = requestDebug || isDebugAgentsEnabled();
-    const debugLogsEnabled = debugOverrideEnabled || logger.isLevelEnabled("debug");
-    const debugLog = (message: string, ...args: unknown[]) => {
-      logDebugOverride(debugOverrideEnabled, message, ...args);
-    };
-
     const chat = await chats.getById(chatId);
     if (!chat) return notFound(reply, "Chat not found");
     if (chat.mode !== "conversation") {
@@ -1953,12 +1940,13 @@ export async function galleryRoutes(app: FastifyInstance) {
     }
 
     const chatCharacterIds = parseStringArray(chat.characterIds);
-    if (!chatCharacterIds.includes(input.characterId)) {
+    const identity = await resolveChatUserIdentity(characters, chat);
+    if (input.persona && !identity) {
+      return reply.status(400).send({ error: "This conversation has no persona to take a selfie of." });
+    }
+    if (!input.persona && !chatCharacterIds.includes(input.characterId ?? "")) {
       return reply.status(400).send({ error: "Selected character is not in this conversation." });
     }
-
-    const character = await characters.getById(input.characterId, chatId);
-    if (!character) return notFound(reply, "Character not found");
 
     const meta = parseChatMetadata(chat.metadata);
     const imageConnectionId = readTrimmedString(meta.imageGenConnectionId);
@@ -1974,345 +1962,167 @@ export async function galleryRoutes(app: FastifyInstance) {
       return reply.status(400).send({ error: "Selected selfie connection is not an image generation connection." });
     }
 
-    const defaultPromptConnection =
-      chat.connectionId && chat.connectionId !== LOCAL_SIDECAR_CONNECTION_ID
-        ? await connections.getWithKey(chat.connectionId)
-        : null;
-
-    const characterData = parseJsonRecord(character.data);
-    const characterName = readTrimmedString(characterData.name) ?? "character";
-    const { appearance, imageAppearance } = getCharacterAppearance(characterData);
-    // Same inputs the character-sent selfie passes (conversation-selfie-command-runtime.ts),
-    // so `/selfie` and the gallery button get the personality and image-instruction blocks too.
-    const personality = readTrimmedString(characterData.personality) ?? "";
-    const characterImageInstructions =
-      readTrimmedString(parseJsonRecord(characterData.extensions).conversationImageInstructions) ?? "";
-    const selfiePromptTemplate = readTrimmedString(meta.selfiePrompt) ?? "";
-    const selfieTags = readStringArray(meta.selfieTags);
-    const selfiePositivePrompt = readTrimmedString(meta.selfiePositivePrompt) ?? selfieTags.join(", ").trim();
-    const selfieNegativePrompt = readTrimmedString(meta.selfieNegativePrompt) ?? "";
-    const promptOverridesStorage = createPromptOverridesStorage(app.db);
-    const imageDefaults = resolveConnectionImageDefaults(imageConn);
-    const imageSettings = await loadImageGenerationUserSettings(app.db);
-    const configuredStyleProfileId =
-      ((meta.gameSetupConfig as Record<string, unknown> | undefined)?.imageStyleProfileId as string | undefined) ??
-      (meta.imageStyleProfileId as string | undefined) ??
-      null;
-    const styleProfileId =
-      (typeof configuredStyleProfileId === "string" && configuredStyleProfileId.trim()
-        ? configuredStyleProfileId.trim()
-        : undefined) ??
-      imageDefaults?.styleProfileId ??
-      imageSettings.styleProfiles.defaultProfileId;
-    // Style feeds the prompt-building model as guidance rather than being pasted
-    // verbatim into the final image prompt (#4028).
-    const styleGuidance = resolveImageStyleGuidanceText(imageSettings.styleProfiles, styleProfileId);
-    const baseSelfieSystemPrompt = await resolveConversationSelfieSystemPrompt({
-      promptOverridesStorage,
-      chatPromptTemplate: selfiePromptTemplate,
-      appearance,
-      imageAppearance,
-      charName: characterName,
-      characterImageInstructions,
-      personality,
+    // A character played as the user is drawn as the character it is; only a persona takes the persona's path.
+    const userSubject = input.persona ? identity : null;
+    const subjectCharacterId = userSubject
+      ? userSubject.source === "character"
+        ? userSubject.id
+        : null
+      : input.characterId!;
+    // The same engine as a selfie a character sends in a reply, so both draw alike (picture check, group shots).
+    const charInfo = await loadCharacterPromptInfo({
+      chars: characters,
+      // The user's own group selfie has the user in it too.
+      characterIds:
+        subjectCharacterId && !chatCharacterIds.includes(subjectCharacterId)
+          ? [...chatCharacterIds, subjectCharacterId]
+          : chatCharacterIds,
+      chatMode: "conversation",
+      chatId,
     });
-    const selfieSystemPrompt = styleGuidance
-      ? `${baseSelfieSystemPrompt}${formatImageStylePromptGuidance(styleGuidance)}`
-      : baseSelfieSystemPrompt;
-    const selfieSystemPromptWithImageInstructions = appendImagePromptInstructions(
-      selfieSystemPrompt,
-      imageConn.imagePromptInstructions,
-    );
-
-    const selfieAbortSignal = createResponseAbortSignal(reply, SCENE_VIDEO_GENERATION_TIMEOUT_MS, "Selfie generation");
-    let promptRuntime;
-    try {
-      promptRuntime = await resolveIllustratorPromptRuntime({
-        chatMetadata: meta,
-        defaultConnection: defaultPromptConnection,
-        defaultConnectionId: chat.connectionId,
-        connections,
-        resolveBaseUrl,
-      });
-    } catch (err) {
-      const message = err instanceof Error ? err.message : "Selfie Prompt Model connection is unavailable.";
-      return reply.status(400).send({ error: message });
-    }
-    const promptBuilder = promptRuntime.provider;
-    const promptContext = input.context?.trim()
-      ? `Context for the selfie: ${input.context.trim()}`
-      : `Generate a casual selfie of ${characterName} based on the current conversation context.`;
-
-    if (debugLogsEnabled) {
-      debugLog("[debug/gallery/selfie] prompt-builder system:\n%s", selfieSystemPromptWithImageInstructions);
-      debugLog("[debug/gallery/selfie] prompt-builder user:\n%s", promptContext);
-    }
-
-    let imagePrompt = input.promptOverride?.trim() ?? "";
-    if (!imagePrompt) {
-      try {
-        const promptResult = await promptBuilder.chatComplete(
-          [
-            { role: "system", content: selfieSystemPromptWithImageInstructions },
-            { role: "user", content: promptContext },
-          ],
-          {
-            model: promptRuntime.model,
-            ...(promptRuntime.suppressModelParameters ? {} : { temperature: 0.7, maxTokens: 8196 }),
-            suppressModelParameters: promptRuntime.suppressModelParameters,
-            signal: selfieAbortSignal,
-            enableCaching: promptRuntime.enableCaching,
-            anthropicExtendedCacheTtl: promptRuntime.anthropicExtendedCacheTtl,
-          },
-        );
-        // A sentence of the guidance the writer copied word for word is not image-model text (#7357).
-        imagePrompt = removeCopiedPromptGuidance(
-          (promptResult.content ?? "").trim(),
-          [styleGuidance, imageConn.imagePromptInstructions, characterImageInstructions],
-          { promptMode: findImageStyleProfile(imageSettings.styleProfiles, styleProfileId).promptMode },
-        );
-      } catch (err) {
-        logger.warn(err, "[gallery/selfie] Failed to build selfie image prompt for chat %s", chatId);
-        const message = err instanceof Error ? err.message : "Failed to build selfie prompt";
-        return reply.status(502).send({ error: message });
-      }
-    }
-
-    if (!imagePrompt) {
-      return reply.status(502).send({ error: "The conversation model returned an empty selfie prompt." });
-    }
-
-    const imageFallback = await resolveImageConnectionFallback(connections, imageConn.id);
-    const suppressReferencePromptLine = suppressesReferencePromptLine(
-      {
-        model: imageConn.model,
-        baseUrl: imageConn.baseUrl,
-        imageService: imageConn.imageService,
-        imageGenerationSource: imageConn.imageGenerationSource,
-      },
-      imageFallback,
-    );
-    let finalPrompt = selfiePositivePrompt ? `${imagePrompt}, ${selfiePositivePrompt}` : imagePrompt;
-    let referenceImages: string[] | undefined;
-    let referenceRoles: ReturnType<typeof referenceRoleOf>[] | undefined;
-    let selfieWardrobe: { wardrobeImagePaths: string[]; wardrobeReplacedIds: string[] } | undefined;
-    const selfieUseAvatarReferences = meta.selfieUseAvatarReferences === true;
-    const selfieIncludeCharacterAppearance = meta.selfieIncludeCharacterAppearance === true;
-    if (selfieUseAvatarReferences || selfieIncludeCharacterAppearance) {
-      const referenceResolution = await resolveIllustratorCharacterReferences({
-        charactersStore: characters,
-        chatProjection: { chatId, getById: characters.getById },
-        characterGallery,
-        chatCharacters: [
-          {
-            id: character.id,
-            name: characterName,
-            avatarPath: character.avatarPath ?? null,
-            appearance,
-            // #7053: `appearance` above is already the override when one is
-            // enabled, but pass it explicitly so the reference resolver's own
-            // precedence cannot fall back to the raw card text.
-            appearanceOverride: readImageAppearanceOverride(parseJsonRecord(characterData.extensions), null),
-          },
-        ],
-        persona: null,
-        requestedNames: [characterName],
-        promptText: [characterName, input.context ?? "", imagePrompt].join("\n"),
-        fallbackToChatCharacters: false,
-        // One main picture (avatar, sheet or a worn Form's), then a worn item's other pictures where the connection
-        // takes extras (#10096). One character, no persona, so nothing else can fill the room.
-        maxReferences: 6,
-        includeWardrobeExtras: imageConnectionTakesEntryPictures(imageConn),
-      });
-      if (selfieIncludeCharacterAppearance && referenceResolution.appearanceBlock) {
-        finalPrompt += `\n\n${referenceResolution.appearanceBlock}`;
-        logger.debug(
-          "[gallery/selfie] Added character appearance notes for: %s",
-          referenceResolution.appearanceNames.join(", "),
-        );
-      }
-      if (selfieUseAvatarReferences && referenceResolution.referenceImages.length > 0) {
-        // A NovelAI reference budget keeps the main picture first (#10227).
-        const kept = fitReferencesToBudget(referenceResolution.referencePictures, referencePictureRoom(imageDefaults));
-        if (kept.length > 0) {
-          referenceImages = kept.map((picture) => picture.image);
-          referenceRoles = kept.map(referenceRoleOf);
-          // A worn Form's picture may stand in for the avatar; Regenerate sends the same (#10096).
-          selfieWardrobe = wardrobeRecordOf(kept);
-          const castLine = castReferenceLine(kept.map((picture) => picture.name));
-          if (castLine && !suppressReferencePromptLine) {
-            finalPrompt += `\n\n${castLine}`;
+    const subjectCharacter = subjectCharacterId
+      ? charInfo.find((character) => character.id === subjectCharacterId)
+      : null;
+    if (subjectCharacterId && !subjectCharacter) return notFound(reply, "Character not found");
+    const personaSubject: SelfiePersonaSubject | null =
+      userSubject?.source === "persona"
+        ? {
+            reference: {
+              id: userSubject.id,
+              name: userSubject.name,
+              avatarPath: userSubject.avatarPath,
+              appearance: userSubject.appearance,
+              appearanceOverride: userSubject.imageAppearanceOverride || null,
+              characterSheetImageId: userSubject.characterSheetImageId,
+              useCharacterSheetAsReference: userSubject.useCharacterSheetAsReference,
+              nameAliases: userSubject.nameAliases ?? [],
+              wardrobeImages: userSubject.wardrobeReferenceImages,
+            },
+            personality: userSubject.personality,
+            imageNegativeTags: userSubject.imageNegativeTags,
           }
-          logger.debug(
-            "[gallery/selfie] Sending character reference for: %s",
-            kept.map((picture) => picture.name).join(", "),
-          );
-        }
-      }
-    }
+        : null;
+    const subjectName = subjectCharacter?.name ?? userSubject?.name ?? "";
 
-    const selfieResolution = readTrimmedString(meta.selfieResolution) ?? "";
-    const [selfieWidth, selfieHeight] = selfieResolution.split("x").map(Number) as [number, number];
-    const width = Number.isSafeInteger(selfieWidth) && selfieWidth > 0 ? selfieWidth : imageSettings.selfie.width;
-    const height = Number.isSafeInteger(selfieHeight) && selfieHeight > 0 ? selfieHeight : imageSettings.selfie.height;
-    const compiledPrompt = compileImagePrompt({
-      kind: "selfie",
-      prompt: finalPrompt,
-      // One character: its negative tags join the negative, like the character-sent selfie's lone subject.
-      negativePrompt:
-        (selfieIncludeCharacterAppearance
-          ? mergeNegativePrompt(
-              selfieNegativePrompt,
-              readImageNegativeTags(parseJsonRecord(characterData.extensions)) ?? "",
-            )
-          : selfieNegativePrompt) || undefined,
-      styleProfiles: imageSettings.styleProfiles,
-      styleProfileId,
-      imageDefaults,
-      omitProfileStyleText: true,
-      omitProfileSubjectTags: true,
+    // A selfie asked for by hand shows the latest moment of the conversation, as much of it as Illustrator reads.
+    const names = new Map(charInfo.map((character) => [character.id, character.name]));
+    const recentConversation = formatRecentVideoContext(await chats.listMessages(chatId), {
+      count: await loadIllustratorContextSize(app.db),
+      // A message hidden from a character stays out of that character's selfie; the user's own sees what they saw.
+      characterId: userSubject ? null : subjectCharacterId,
+      speaker: (message) =>
+        message.role === "user"
+          ? (identity?.name ?? "User")
+          : (names.get(typeof message.characterId === "string" ? message.characterId : "") ?? "Assistant"),
     });
-    const imageModel = imageConn.model || "";
-    const imageBaseUrl = imageConn.baseUrl || "https://image.pollinations.ai";
-    const imageSource = imageConn.imageGenerationSource || imageModel;
-    const imageServiceHint = imageConn.imageService || imageSource;
-    const promptSubmission = resolveReviewedImagePromptSubmission({
-      generatedPrompt: compiledPrompt.prompt,
-      generatedNegativePrompt: compiledPrompt.negativePrompt ?? "",
+
+    // The built-in local model has no stored connection; its id still reaches the Prompt Model.
+    const promptConnectionId = chat.connectionId ?? "";
+    const storedPromptConnectionId =
+      promptConnectionId && promptConnectionId !== LOCAL_SIDECAR_CONNECTION_ID ? promptConnectionId : null;
+
+    // Filled by the engine's events (and preview callback) while it runs.
+    const outcome: {
+      preview?: { prompt: string; negativePrompt: string; width: number; height: number; caption?: string | null };
+      error?: string;
+    } = {};
+    const attachments: Record<string, unknown>[] = [];
+    await handleConversationSelfieCommand({
+      command: { type: "selfie", context: input.context?.trim() || undefined },
+      characterId: subjectCharacterId,
+      chatId,
+      messageId: null,
+      chatMeta: meta,
+      charInfo,
+      persona: null,
+      personaSubject,
+      promptConnection: storedPromptConnectionId ? await connections.getWithKey(storedPromptConnectionId) : null,
+      promptConnectionId,
+      recentConversation,
+      debugMode: input.debugMode,
+      serviceTier: null,
+      db: app.db,
+      chars: characters,
+      chats,
+      connections,
+      signal: createResponseAbortSignal(reply, SCENE_VIDEO_GENERATION_TIMEOUT_MS, "Selfie generation"),
+      queue: input.queueImageGenerationRequests,
+      previewOnly: input.previewOnly,
+      onPreview: (selfiePreview) => {
+        outcome.preview = selfiePreview;
+      },
       promptOverride: input.promptOverride,
       negativePromptOverride: input.negativePromptOverride,
+      captionOverride: input.captionOverride,
+      sendEvent: (event) => {
+        const data = isRecord(event.data) ? event.data : {};
+        if (event.type === "selfie" && isRecord(data.attachment)) attachments.push(data.attachment);
+        if (event.type === "selfie_error") {
+          outcome.error = typeof data.error === "string" ? data.error : "Selfie failed";
+        }
+      },
     });
-    const providerPrompt = promptSubmission.prompt;
-    const providerNegativePrompt = promptSubmission.negativePrompt;
 
     if (input.previewOnly) {
-      const previewSize = resolveImagePromptReviewSize({
-        connection: imageConn,
-        prompt: providerPrompt,
-        width,
-        height,
-        imageDefaults,
-      });
+      const reviewed = outcome.preview;
+      if (!reviewed) {
+        return reply.status(502).send({ error: outcome.error ?? "The selfie prompt could not be written." });
+      }
       return {
         items: [
           {
             id: "conversation-selfie",
             kind: "selfie",
-            title: `${characterName} selfie`,
-            prompt: providerPrompt,
-            ...(providerNegativePrompt ? { negativePrompt: providerNegativePrompt } : {}),
-            width: previewSize.width,
-            height: previewSize.height,
+            title: `${subjectName} selfie`,
+            prompt: reviewed.prompt,
+            ...(reviewed.negativePrompt ? { negativePrompt: reviewed.negativePrompt } : {}),
+            width: reviewed.width,
+            height: reviewed.height,
+            ...(reviewed.caption ? { caption: reviewed.caption } : {}),
           },
         ],
       };
     }
 
-    if (debugLogsEnabled) {
-      debugLog("[debug/gallery/selfie] final image prompt:\n%s", providerPrompt);
-      if (providerNegativePrompt) {
-        debugLog("[debug/gallery/selfie] negative prompt:\n%s", providerNegativePrompt);
-      }
-    }
+    const firstGalleryId = attachments
+      .map((attachment) => attachment.galleryId)
+      .find((id): id is string => typeof id === "string" && id.length > 0);
+    const image = firstGalleryId ? await storage.getById(firstGalleryId, chatId) : null;
+    if (!image) return reply.status(502).send({ error: outcome.error ?? "Image provider did not return a selfie" });
 
-    const unsavedSelfiePaths = new Set<string>();
+    // The selfie arrives as a message from whoever is in it, as a video message does: the user's own as their
+    // message, which asks for no reply. If it can't be posted, the picture stays in the Gallery and the reply says so
+    // with a null messageId.
+    let messageId: string | null = null;
     try {
-      const imageResults = await generateIllustratorImageVariants({
-        count: meta.illustratorImagesPerGeneration,
-        generate: async () => {
-          const result = await generateAndSaveGalleryImage(
+      const message = userSubject
+        ? await withAvatarFileLifecycleLock(async () => {
+            // Read the user's card again: its avatar may have changed while the picture was drawn, and the snapshot
+            // must point at a file that is kept.
+            const sender = await resolveChatUserIdentity(characters, chat);
+            // The persona went away while the picture was drawn: without a sender the message would show someone
+            // else, so the picture stays in the Gallery only.
+            if (!sender) return null;
+            return chats.createMessage({
+              chatId,
+              role: "user",
+              characterId: null,
+              content: "",
+              extra: { attachments, personaSnapshot: personaSnapshotFromIdentity(sender) },
+            });
+          })
+        : await chats.createMessage({
             chatId,
-            imageSource,
-            imageBaseUrl,
-            imageConn.apiKey || "",
-            imageServiceHint,
-            {
-              prompt: providerPrompt,
-              negativePrompt: providerNegativePrompt || undefined,
-              model: imageModel,
-              width,
-              height,
-              imageEndpointId: imageConn.imageEndpointId || undefined,
-              comfyWorkflow: imageConn.comfyuiWorkflow || undefined,
-              imageDefaults,
-              quality: resolveConnectionImageQuality(imageConn),
-              referenceImages,
-              referenceRoles,
-              signal: selfieAbortSignal,
-              fallback: imageFallback,
-            },
-            { shared: true },
-          );
-          unsavedSelfiePaths.add(result.filePath);
-          return result;
-        },
-        onVariantError: (error, index) =>
-          logger.warn(error, "[gallery/selfie] Variant %d failed for chat %s", index + 1, chatId),
-      });
-      const savedImages = [];
-      for (const imageResult of imageResults) {
-        const { filePath } = imageResult;
-        const image = await storage.create({
-          chatId,
-          filePath,
-          prompt: providerPrompt,
-          provider: imageConn.provider ?? "image_generation",
-          model: imageModel || "unknown",
-          width: imageResult.width,
-          height: imageResult.height,
-          generation: buildChatImageGenerationRecord({
-            prompt: providerPrompt,
-            requestSize: { width, height },
-            connectionId: imageResult.effectiveConnection?.connectionId ?? imageConn.id,
-            negativePrompt: providerNegativePrompt,
-            referenceCharacterIds: referenceImages ? [character.id] : [],
-            ...(referenceImages ? selfieWardrobe : {}),
-            seed: imageResult.seed,
-          }),
-        });
-        if (!image) throw new Error("Generated selfie metadata could not be saved");
-        unsavedSelfiePaths.delete(filePath);
-        await persistGeneratedImageToEntityGalleries({
-          enabled: imageSettings.autoSaveToGalleries,
-          sourceFilePath: filePath,
-          sourceChatImageId: image.id,
-          generation: image.generation,
-          characterIds: [character.id],
-          characterGallery,
-          personaGallery,
-          prompt: providerPrompt,
-          provider: imageConn.provider ?? "image_generation",
-          model: imageModel || "unknown",
-          width: imageResult.width,
-          height: imageResult.height,
-        });
-        savedImages.push(image);
-      }
-      const image = savedImages[0];
-      if (!image) throw new Error("Image provider did not return a selfie");
-      logger.info(
-        "[gallery/selfie] Generated %d selfie image(s) for %s in chat %s",
-        savedImages.length,
-        characterName,
-        chatId,
-      );
-      return {
-        ...image,
-        url: buildGalleryImageUrl(image, chatId),
-      };
-    } catch (err) {
-      logger.warn(err, "[gallery/selfie] Selfie generation failed for chat %s", chatId);
-      const message = err instanceof Error ? err.message : "Selfie generation failed";
-      return reply.status(502).send({ error: message });
-    } finally {
-      for (const filePath of unsavedSelfiePaths) {
-        try {
-          removeSavedImageFromDisk(filePath);
-        } catch (error) {
-          logger.warn(error, "[gallery/selfie] Could not remove an unrecorded selfie");
-        }
-      }
+            role: "assistant",
+            characterId: subjectCharacterId,
+            content: "",
+            extra: { attachments },
+          });
+      messageId = message?.id ?? null;
+    } catch (postErr) {
+      logger.warn(postErr, "[gallery/selfie] Saved a selfie but could not post it in chat %s", chatId);
     }
+    return { ...image, url: buildGalleryImageUrl(image, chatId), messageId };
   });
 
   app.post<{ Params: { chatId: string } }>("/:chatId/generate-image/preview", async (req, reply) => {
@@ -2800,6 +2610,14 @@ export async function galleryRoutes(app: FastifyInstance) {
           chatId,
           filePath,
           prompt,
+          // The same request draws the same thing, so its description still fits. An edited prompt or character
+          // prompt, or a painted-over area, drops it.
+          description:
+            input.prompt.trim() === (record?.prompt ?? original.prompt).trim() &&
+            input.editMode !== "infill" &&
+            JSON.stringify(characterPrompts) === JSON.stringify(record?.characterPrompts ?? [])
+              ? original.description
+              : null,
           provider,
           model,
           width: generated.width,

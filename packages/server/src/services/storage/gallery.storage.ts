@@ -11,6 +11,8 @@ export interface CreateChatImageInput {
   chatId: string;
   filePath: string;
   prompt?: string;
+  /** What the picture shows, e.g. a selfie's caption from its prompt writer. */
+  description?: string | null;
   provider?: string;
   model?: string;
   width?: number;
@@ -60,6 +62,7 @@ export function createGalleryStorage(db: DB) {
         width: input.width ?? null,
         height: input.height ?? null,
         generation: input.generation ? JSON.stringify(input.generation) : null,
+        description: input.description?.trim() || null,
         createdAt: now(),
       });
       return this.getById(id, input.chatId);
