@@ -8840,6 +8840,7 @@ test("legacy browser records are cleaned while extension imports stay locked", a
   await expect(page.getByText("Supported local formats", { exact: true })).toHaveCount(0);
   await expect(page.getByText("Theme Library", { exact: true })).toBeHidden();
   await page.getByRole("tab", { name: "Appearance", exact: true }).click();
+  await page.getByRole("button", { name: "Topics", exact: true }).click();
   await page.locator("#settings-topic-theme-library").click();
   await expect(page.locator("#settings-section-theme-library")).toBeVisible();
   await expect(page.getByText("Legacy Extension Cleanup", { exact: true })).toHaveCount(0);
@@ -8876,7 +8877,14 @@ test("Personal Extensions default to the Professor Mari-only locked workflow", a
     }),
   ).toBe(true);
 
-  const warning = page.getByText(/Third-party extensions may contain malicious or dangerous code\./u);
+  const warning = page
+    .locator("#settings-section-danger-zone")
+    .getByText(
+      "Third-party extensions run code in your browser or server. Review code and permissions before enabling.",
+      {
+        exact: true,
+      },
+    );
   await expect(warning).toBeVisible();
   const warningColors = await warning.evaluate((element) => {
     const probe = document.createElement("span");

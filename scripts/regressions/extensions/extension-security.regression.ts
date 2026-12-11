@@ -65,11 +65,16 @@ const professorMariSource = readSource(
   "../../../packages/server/src/services/professor-mari/workspace-agent.service.ts",
 );
 
-assert.match(
-  localizationSource,
-  /Ask Professor Mari to create an extension for you\. Nothing runs until you enable it and approve the exact code hash\./u,
+const localization = JSON.parse(localizationSource) as Record<string, string>;
+assert.equal(
+  localization["settings.personalExtensions.safety"],
+  "Marinara runs only approved versions of Personal Extensions.",
 );
-assert.match(localizationSource, /read-only active chat and Character IDs\./u);
+assert.match(clientSettingsSource, /t\("settings\.personalExtensions\.safety"\)/u);
+assert.match(
+  localization["settings.personalExtensions.approval.browser"]!,
+  /read-only active chat and Character IDs\./u,
+);
 assert.match(localizationSource, /It also requests: \{\{permissions\}\}\./u);
 assert.match(localizationSource, /Read active Character cards/u);
 assert.match(localizationSource, /Read active Persona/u);
