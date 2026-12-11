@@ -981,16 +981,19 @@ function throwHarm(
   };
 }
 
-/** What a critical hit adds, by the rule the ruleset declared: the same dice thrown again, or their
- *  highest faces added once. */
+/** What a critical hit adds, by the rule the ruleset declared: the same dice thrown again, their
+ *  highest faces added once, or (`double-total`, 1.855) the part's own normal total, dice and flat
+ *  together, added once more. `normal` is that total: 0 for a part that exists only on a critical. */
 function criticalExtra(
   ctx: RulesetCombatContext,
   amount: RulesetCombatAmount,
   extra?: { amount: RulesetCombatAmount; times: number },
   /** As `rollAmount`'s: the amount's own dice thrown again for the critical are rerolled the same way. */
   rerollUpTo?: number,
+  normal = 0,
 ): { rolls: number[]; flat: number } {
   const rule = ctx.combat.attackRoll?.critical ?? "none";
+  if (rule === "double-total") return { rolls: [], flat: normal };
   const dice: Array<{ count: number; sides: number }> = [{ count: amount.count, sides: amount.sides }];
   if (extra && extra.times > 0) {
     dice.push({ count: extra.amount.count * extra.times, sides: extra.amount.sides });
@@ -18071,7 +18074,7 @@ function resolveActionBodyIn(
             ? rollAmount(ctx, action.amountAgainst.amount, extra, action.damage.reroll)
             : damage();
       const bonus = critical
-        ? empowerCritical(criticalExtra(ctx, action.damage, extra, action.damage.reroll), action.damage)
+        ? empowerCritical(criticalExtra(ctx, action.damage, extra, action.damage.reroll, rolled.total), action.damage)
         : { rolls: [], flat: 0 };
       // A symbol fight's hit adds what its successes and spends bought, and the target soaks it as a
       // number off the whole blow (1.382), never below none.
@@ -18105,7 +18108,12 @@ function resolveActionBodyIn(
         // Halved by its own save when it has one, and by the action's save-for-half when it does not.
         const clauseHalved = clause.save ? own : halved;
         const rolledClause = clauses[index]!();
-        const clauseBonus = critical ? empowerCritical(criticalExtra(ctx, clause), clause) : { rolls: [], flat: 0 };
+        const clauseBonus = critical
+          ? empowerCritical(
+              criticalExtra(ctx, clause, undefined, undefined, clause.onCritical ? 0 : rolledClause.total),
+              clause,
+            )
+          : { rolls: [], flat: 0 };
         const clauseTotal = rolledClause.total + sumOf(clauseBonus.rolls) + clauseBonus.flat;
         land({
           sourceId: actor.id,
@@ -18131,7 +18139,9 @@ function resolveActionBodyIn(
       const rolled: { rolls: number[]; flat: number; total: number; pool?: RulesetDamageInput["pool"] } = pooled
         ? throwHarm(ctx, target, rider.amount, type, 0, undefined, true, { qualities: attack?.qualities })
         : rollAmount(ctx, rider.amount);
-      const bonus = critical ? criticalExtra(ctx, rider.amount) : { rolls: [], flat: 0 };
+      const bonus = critical
+        ? criticalExtra(ctx, rider.amount, undefined, undefined, rolled.total)
+        : { rolls: [], flat: 0 };
       const total = rolled.total + sumOf(bonus.rolls) + bonus.flat;
       land({
         sourceId: actor.id,
@@ -18162,14 +18172,21 @@ function resolveActionBodyIn(
               (!clause.onCritical || critical) &&
               (clause.whileOn === undefined || rulesetItemOn(actor, clause.whileOn)),
           )
-          .map((clause) => ({ amount: clause as RulesetCombatAmount, type: clause.type ?? addDamage.type })),
+          .map((clause) => ({
+            amount: clause as RulesetCombatAmount,
+            type: clause.type ?? addDamage.type,
+            // Dealt only on a critical, so there is no normal total of it to double.
+            onCritical: !!clause.onCritical,
+          })),
       ];
       for (const one of amounts) {
         const extraOf = "extra" in one ? one.extra : undefined;
         const rolled: { rolls: number[]; flat: number; total: number; pool?: RulesetDamageInput["pool"] } = pooled
           ? throwHarm(ctx, target, one.amount, one.type, 0, extraOf)
           : rollAmount(ctx, one.amount, extraOf);
-        const bonus = critical ? criticalExtra(ctx, one.amount, extraOf) : { rolls: [], flat: 0 };
+        const bonus = critical
+          ? criticalExtra(ctx, one.amount, extraOf, undefined, "onCritical" in one && one.onCritical ? 0 : rolled.total)
+          : { rolls: [], flat: 0 };
         const total = rolled.total + sumOf(bonus.rolls) + bonus.flat;
         land({
           sourceId: actor.id,
@@ -18219,12 +18236,16 @@ function resolveActionBodyIn(
           spentOnUse.push({ holder: takenModifiers.includes(one) ? target : actor, condition: one.condition });
         const amount = dice ?? { count: 0, sides: 0, flat: 0 };
         const rolled = rollAmount(ctx, amount);
-        const bonus = critical && !onCritical ? criticalExtra(ctx, amount) : { rolls: [], flat: 0 };
         const sign = modifier.minus ? -1 : 1;
         // A value off its holder's sheet (1.413): Deflect Missiles' Dexterity modifier + monk level.
         const added = modifier.add
           ? (rulesetHolderValue(ctx.definition, takenModifiers.includes(one) ? target : actor, modifier.add) ?? 0)
           : 0;
+        // Under `double-total` the whole addition doubles (the sign is applied below, so it is undone here).
+        const bonus =
+          critical && !onCritical
+            ? criticalExtra(ctx, amount, undefined, undefined, sign * (modifier.flat ?? 0) + rolled.total + added)
+            : { rolls: [], flat: 0 };
         const flat = (modifier.flat ?? 0) + sign * (rolled.flat + bonus.flat + added);
         const addition = (modifier.flat ?? 0) + sign * (rolled.total + sumOf(bonus.rolls) + bonus.flat + added);
         const damageType = modifier.damageType ?? action.damage?.type;

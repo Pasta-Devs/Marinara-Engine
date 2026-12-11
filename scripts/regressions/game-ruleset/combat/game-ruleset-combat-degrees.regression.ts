@@ -20,6 +20,8 @@
  *   - What changes the outcome after the roll (Adamantine, a blow from beside one held still) still
  *     does, and the band named is the one that outcome is.
  *   - The hit-chance estimate counts the bands, the natural shift included.
+ *   - `critical: "double-total"` doubles each damaged part's own total (dice and flat), riders too, and
+ *     leaves a clause that exists only on a critical as it rolled; the other rules are as they were.
  */
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
@@ -354,6 +356,84 @@ try {
     assert.equal(chance(20, 10), 1, "even the natural 1");
     assert.equal(rulesetHitChances(definition, fight(9, 30), "ogre", "stab", ["knight"]).knight, 0.05);
     assert.equal(rulesetHitChances(definition, fight(9, 8), "ogre", "stab", ["knight"]).knight, 0.95);
+  }
+
+  // ── A critical that doubles what the blow rolled ──
+  {
+    const result = parseRulesetDefinition(
+      doc((document) => {
+        document.combat.attackRoll.critical = "double-total";
+      }),
+    );
+    assert.ok(result.ok, result.ok ? "" : result.issues.join("; "));
+    const rules = result.definition as RulesetDefinition;
+    const sword = {
+      count: 1,
+      sides: 8,
+      flat: 4,
+      type: "slashing",
+      plus: [{ count: 1, sides: 6, flat: 0, type: "fire" }],
+    };
+    const stats = (damage: unknown): RulesetStatBlock =>
+      ({
+        health: 500,
+        defense: 10,
+        initiativeModifier: 0,
+        speed: 30,
+        actions: [{ id: "cut", name: "Cut", budget: "action", toHit: 5, reach: 5, damage }],
+      }) as unknown as RulesetStatBlock;
+    /** What each damage event dealt, in order, for one cut with a d20 of `d20`; d8 shows 6, d6 shows 4. */
+    const cut = (rule: string, d20: number, damage: unknown = sword, rider = false) => {
+      const doubled = parseRulesetDefinition(
+        doc((document) => {
+          document.combat.attackRoll.critical = rule;
+        }),
+      );
+      assert.ok(doubled.ok, doubled.ok ? "" : doubled.issues.join("; "));
+      const state = createRulesetEncounter({
+        definition: doubled.definition as RulesetDefinition,
+        seed: 1,
+        roller: () => 10,
+        combatants: [
+          { id: "ogre", name: "Ogre", side: "enemy", block: stats(damage) },
+          { id: "knight", name: "Knight", side: "party", block: stats(damage) },
+        ],
+        board: {
+          grid: { width: 5, height: 3, tiles: Array.from({ length: 3 }, () => Array(5).fill("plains")) } as never,
+          placements: { ogre: { x: 1, y: 1 }, knight: { x: 2, y: 1 } },
+        },
+      });
+      state.order = ["ogre", "knight"];
+      state.turn = 0;
+      if (rider)
+        rulesetCombatant(state, "ogre")!.riders = [
+          { id: "edge", label: "Sneak", on: "hit", amount: { count: 1, sides: 6, flat: 2 } },
+        ] as never;
+      const step = applyRulesetCombatChoice(
+        doubled.definition as RulesetDefinition,
+        state,
+        { actorId: "ogre", optionId: "cut", targetIds: ["knight"] },
+        (sides) => (sides === 20 ? d20 : sides === 8 ? 6 : 4),
+      );
+      return step.events
+        .filter((one): one is Extract<RulesetCombatEvent, { type: "damage" }> => one.type === "damage")
+        .map((one) => one.amount);
+    };
+    // 1d8+4 rolling 6 is 10, and 20 on a critical; the 1d6 fire clause rolling 4 is 4, and 8.
+    assert.deepEqual(cut("double-total", 15, { ...sword, plus: [] }), [10], "a hit deals the roll");
+    assert.deepEqual(cut("double-total", 20, { ...sword, plus: [] }), [20], "a critical deals twice it, flat too");
+    assert.deepEqual(cut("double-total", 15), [10, 4], "a hit with a clause");
+    assert.deepEqual(cut("double-total", 20), [20, 8], "the clause doubles with the blow");
+    // A rider on the blow doubles on its own total: 1d6+2 rolling 4 is 6, and 12.
+    assert.deepEqual(cut("double-total", 15, { ...sword, plus: [] }, true), [10, 6]);
+    assert.deepEqual(cut("double-total", 20, { ...sword, plus: [] }, true), [20, 12], "a rider doubles too");
+    // A clause that exists only on a critical is not doubled: it is the critical's own extra.
+    const brutal = { ...sword, plus: [{ count: 1, sides: 6, flat: 0, type: "fire", onCritical: true }] };
+    assert.deepEqual(cut("double-total", 20, brutal), [20, 4], "an onCritical clause is added as it rolled");
+    // The other rules are as they were: dice again, or the dice at their top, the flat part never doubled.
+    assert.deepEqual(cut("double-dice", 20, { ...sword, plus: [] }), [16], "double-dice: 6 + 6 + 4");
+    assert.deepEqual(cut("max-dice", 20, { ...sword, plus: [] }), [18], "max-dice: 6 + 8 + 4");
+    assert.deepEqual(cut("none", 20, { ...sword, plus: [] }), [10], "none");
   }
 
   console.log("combat degrees: parse checks and attacks by band passed");
