@@ -256,7 +256,7 @@ Para limitar esse custo, defina **Reference pictures per image** (imagens de ref
 
 No V5, as imagens de chat (Illustrator, selfies, Regenerate) informam à NovelAI para que serve cada referência. Um avatar, uma Character Sheet ou uma imagem de transformação mostra quem é o personagem, então vai com **Prefer same outfit** (preferir a mesma roupa) desativado e as roupas do prompt têm prioridade. Uma imagem de roupa em uso vai com a opção ativada, para a roupa ser mantida. Uma imagem marcada com **Only the outfit** (só a roupa) no guarda-roupa vai como referência Outfit da NovelAI, que usa a roupa, não o rosto. Isso funciona melhor quando o prompt cita a roupa, mesmo em uma ou duas palavras: sem roupa no prompt, a NovelAI ainda copia a roupa das referências. Imagens de local e de lorebook vão como antes.
 
-**Character references without their art style** (referências de personagem sem o estilo de arte delas) envia essas imagens como referência Character da NovelAI em vez de Character & Style, para as imagens levarem a identidade e a roupa do personagem, enquanto as tags de estilo do prompt definem o visual. Vem desativado por padrão e vale só para V5.
+**Character references without their art style** (referências de personagem sem o estilo de arte delas) envia essas imagens como referência Character da NovelAI em vez de Character & Style, para as imagens levarem a identidade e a roupa do personagem, enquanto as tags de estilo do prompt definem o visual. Também cobre as imagens de avatar enviadas quando você gera uma roupa no guarda-roupa de um personagem, e os personagens desenhados por pacotes de agentes como o Otome Hearth. Vem desativado por padrão e vale só para V5.
 
 <a id="queue-media-generation-requests"></a>
 
