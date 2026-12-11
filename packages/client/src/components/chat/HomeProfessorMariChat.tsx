@@ -237,7 +237,7 @@ import { useMariSkillMemoryActions } from "./mari/use-mari-skill-memory-actions"
 import { useMariChatHistoryActions } from "./mari/use-mari-chat-history-actions";
 import { useMariMessageActions } from "./mari/use-mari-message-actions";
 import { useMariWorkspaceRun } from "./mari/use-mari-workspace-run";
-import { useMariComposerFiles } from "./mari/use-mari-composer-files";
+import { useMariComposerFileReads, useMariComposerFiles } from "./mari/use-mari-composer-files";
 import { MariOmnibarHeaderChrome } from "./mari/MariOmnibarHeaderChrome";
 
 // #10090: her pane's mount asks for her status from two effects in one effect flush, and each answer re-rendered her
@@ -455,7 +455,7 @@ export function HomeProfessorMariChat({
   const focusedCharacter = resolveContextCharacter(handoffContext, characterPreviewById, characterFallbackName);
   const lorebookFallbackName = t("omnibar.categories.lorebook", "Lorebook");
   const focusedLorebook = resolveContextLorebook(handoffContext, lorebookPreviewById, lorebookFallbackName);
-  const [isReadingAttachments, setIsReadingAttachments] = useState(false);
+  const [isReadingAttachments, startAttachmentRead] = useMariComposerFileReads();
   const [selectedConnectionId, setSelectedConnectionId] = useState<string | null>(null);
   const { data: featureModels, isLoading: featureModelsLoading } = useFeatureModels();
   const [workspaceStatus, setWorkspaceStatus] = useState<MariWorkspaceStatus | null>(null);
@@ -2458,7 +2458,6 @@ export function HomeProfessorMariChat({
     setWorkspaceRunClock,
     setWorkspaceTimeline,
   });
-  const attachmentReads = useRef(0);
   const handleAttachmentUpload = useCallback(
     async (files: FileList | readonly File[] | null) => {
       const acceptedFiles = Array.from(files ?? []).filter((file) => {
@@ -2478,8 +2477,7 @@ export function HomeProfessorMariChat({
       });
       if (acceptedFiles.length === 0) return;
 
-      attachmentReads.current += 1;
-      setIsReadingAttachments(true);
+      const finishRead = startAttachmentRead();
       const prepared: ProfessorMariAttachment[] = [];
       try {
         for (const file of acceptedFiles) {
@@ -2514,12 +2512,11 @@ export function HomeProfessorMariChat({
             }),
           );
         }
-        // Two quick pastes read at once; Send stays off until the last one is done.
-        attachmentReads.current -= 1;
-        if (attachmentReads.current === 0) setIsReadingAttachments(false);
+        // Two quick pastes read at once, and a read can outlast her window: Send stays off until the last one is done.
+        finishRead();
       }
     },
-    [localizeUi, setAttachments],
+    [localizeUi, setAttachments, startAttachmentRead],
   );
 
   // R14: every way a run can fail (an HTTP error from the provider, a timeout, no answer, a dropped

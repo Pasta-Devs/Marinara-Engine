@@ -11,13 +11,31 @@ import type { ProfessorMariAttachment } from "./mari-chat-helpers";
  * open window shows it at once.
  */
 let unsentFiles: ProfessorMariAttachment[] = [];
+let filesReading = 0;
 const listeners = new Set<() => void>();
+
+function notify() {
+  for (const listener of listeners) listener();
+}
 
 function setUnsentFiles(next: SetStateAction<ProfessorMariAttachment[]>) {
   const value = typeof next === "function" ? next(unsentFiles) : next;
   if (value === unsentFiles) return;
   unsentFiles = value;
-  for (const listener of listeners) listener();
+  notify();
+}
+
+/** Starts reading a picked file; call the returned function once it is done, read or not. */
+function startFileRead() {
+  filesReading += 1;
+  if (filesReading === 1) notify();
+  let done = false;
+  return () => {
+    if (done) return;
+    done = true;
+    filesReading -= 1;
+    if (filesReading === 0) notify();
+  };
 }
 
 function subscribe(listener: () => void) {
@@ -28,8 +46,17 @@ function subscribe(listener: () => void) {
 }
 
 const readUnsentFiles = () => unsentFiles;
+const readFilesReading = () => filesReading > 0;
 
 /** Her composer's files and their setter, shaped like the `useState` pair they replace. */
 export function useMariComposerFiles() {
   return [useSyncExternalStore(subscribe, readUnsentFiles), setUnsentFiles] as const;
+}
+
+/**
+ * Whether a picked file is still being read, and the call that starts a read. Kept here with the files, so a read
+ * that outlasts her window still shows, and still holds Send, when she opens again.
+ */
+export function useMariComposerFileReads() {
+  return [useSyncExternalStore(subscribe, readFilesReading), startFileRead] as const;
 }

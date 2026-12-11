@@ -142,6 +142,39 @@ for (const theme of ["dark", "light"] as const)
     await expect(chip(page, "notes.txt")).toBeVisible();
   });
 
+test("a file still reading when her window closes shows, and holds Send, when she opens again", async ({
+  page,
+}, testInfo) => {
+  test.skip(!testInfo.project.name.includes("desktop"), "The reading state is the same on phones.");
+  test.setTimeout(60_000);
+  // slow.txt takes three seconds to read, long enough to close and reopen her window in between.
+  await page.addInitScript(() => {
+    const read = FileReader.prototype.readAsDataURL;
+    FileReader.prototype.readAsDataURL = function (this: FileReader, blob: Blob) {
+      if (blob instanceof File && blob.name === "slow.txt") setTimeout(() => read.call(this, blob), 3_000);
+      else read.call(this, blob);
+    };
+  });
+  await openApp(page);
+  await openMari(page);
+  await expect(composer(page)).toBeVisible();
+  await composer(page).fill("Read this when it is ready");
+  await mariPane(page)
+    .locator('input[type="file"]')
+    .setInputFiles({ name: "slow.txt", mimeType: "text/plain", buffer: Buffer.from("Slow notes.") });
+  const reading = chip(page, "Reading file");
+  await expect(reading).toBeVisible();
+
+  await closeMari(page);
+  await openMari(page);
+  const send = mariPane(page).getByRole("button", { name: "Send to Professor Mari" });
+  await expect(reading).toBeVisible();
+  await expect(send).toBeDisabled();
+  await expect(chip(page, "slow.txt")).toBeVisible({ timeout: 10_000 });
+  await expect(reading).toHaveCount(0);
+  await expect(send).toBeEnabled();
+});
+
 test("a new chat starts with an empty composer", async ({ page }, testInfo) => {
   test.skip(!testInfo.project.name.includes("desktop"), "The new-chat rule is the same on phones.");
   test.setTimeout(60_000);
