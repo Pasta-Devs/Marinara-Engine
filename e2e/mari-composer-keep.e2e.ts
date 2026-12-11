@@ -334,7 +334,34 @@ test("a question waiting for her is not sent once a door changes her box", async
     await releaseSlowRead(page);
     await expect(chip(page, "slow.txt")).toBeVisible();
     await page.waitForTimeout(1_500);
-    expect(bodies).toHaveLength(0);
+    // A send would have emptied her box before the model sees it.
     await expect(composer(page)).toHaveValue("How do I import a character?");
+    expect(bodies).toHaveLength(0);
+  });
+});
+
+test("the Ask row sends its question over what her open box held", async ({ page, request }, testInfo) => {
+  test.skip(!testInfo.project.name.includes("desktop"), "The door is the same on phones.");
+  test.setTimeout(90_000);
+  await withFixtureProvider(request, async (bodies) => {
+    await openApp(page);
+    await openMari(page);
+    await expect(composer(page)).toBeVisible();
+    await composer(page).fill("blbubbllblbl");
+    // Ctrl+K from inside her goes back to Search; her window stays open behind it, holding that text.
+    await page.keyboard.press("Control+k");
+    const search = omnibar(page).getByRole("searchbox", { name: "Search Marinara" });
+    await expect(search).toBeVisible();
+    await search.fill("What can you do?");
+    await omnibar(page).locator('[data-result-id="ask-professor-mari"]').getByRole("button").first().click();
+    await expect.poll(() => bodies.length, { timeout: 30_000 }).toBeGreaterThan(0);
+    await expect(mariPane(page).locator('.mari-work-timeline[data-active="true"]')).toHaveCount(0, {
+      timeout: 30_000,
+    });
+    const sent = bodies.join("\n");
+    expect(sent).toContain("What can you do?");
+    // Decision 9: the Ask row's question takes the place of what you typed.
+    expect(sent).not.toContain("blbubbllblbl");
+    await expect(composer(page)).toHaveValue("");
   });
 });
