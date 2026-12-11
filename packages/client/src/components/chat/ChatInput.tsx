@@ -1127,6 +1127,9 @@ export const ChatInput = memo(function ChatInput({
       if (!el) return;
       el.setSelectionRange(0, leadingSlashCommandLength(el.value));
       insertTextAtCursor(`/${command} `);
+      // A list opened for the text this replaced would otherwise take the next Enter or Tab.
+      setCompletions([]);
+      setSelectedCompletion(0);
     },
     [insertTextAtCursor],
   );

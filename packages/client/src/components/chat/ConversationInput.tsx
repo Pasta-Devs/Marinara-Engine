@@ -1159,6 +1159,10 @@ export function ConversationInput({
       if (!el) return;
       el.setSelectionRange(0, leadingSlashCommandLength(el.value));
       insertTextAtCursor(`/${command} `);
+      // A mention or emoji list opened for the text this replaced would otherwise take the next Enter or Tab.
+      setMentionQuery(null);
+      setMentionCompletions([]);
+      setEmojiCompletions([]);
       // `/status ` lists the statuses, as it does when you type it.
       setCompletions(
         buildConversationSlashCompletions(

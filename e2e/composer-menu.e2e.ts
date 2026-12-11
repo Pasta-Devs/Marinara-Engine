@@ -210,6 +210,17 @@ for (const mode of MODES) {
       await paperclip(page).click();
       await row(page, second.row).click();
       await expect(composer(page)).toHaveValue(`${second.command}call mom`);
+
+      // A command already in the box is replaced, and the `/` list it had open closes, so Enter or Tab can't swap
+      // the row's command back out.
+      if (mode === "roleplay") {
+        await composer(page).fill("/he");
+        await expect(page.locator('[data-chat-input-popup="commands"]')).toBeVisible();
+        await paperclip(page).click();
+        await row(page, first.row).click();
+        await expect(composer(page)).toHaveValue(first.command);
+        await expect(page.locator('[data-chat-input-popup="commands"]')).toHaveCount(0);
+      }
     });
 
     if (mode === "conversation") {
@@ -223,6 +234,15 @@ for (const mode of MODES) {
         await expect(mentions).toContainText("Menu fixture");
         await page.keyboard.press("Enter");
         await expect(composer(page)).toHaveValue("hi @Menu fixture ");
+
+        // A row that types a command closes an open character list, so Enter can't drop a name into it.
+        await paperclip(page).click();
+        await row(page, "Link with @").click();
+        await expect(mentions).toBeVisible();
+        await paperclip(page).click();
+        await row(page, "Remind me").click();
+        await expect(composer(page)).toHaveValue("/remind hi @Menu fixture @");
+        await expect(mentions).toHaveCount(0);
       });
 
       test("Status lists the statuses, and Games opens the games picker", async ({ page }) => {
