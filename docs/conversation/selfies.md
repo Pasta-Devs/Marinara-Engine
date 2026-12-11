@@ -81,7 +81,7 @@ If it did not work: when you see the literal text `[selfie...]` in a message, ch
 3. Edit the prompts if you want, including **Character prompts**. Pick an **Image model**, or keep **Chat's image provider**.
 4. Click **Generate image**.
 
-The new picture replaces the old one in the message. The old one stays in the Gallery. If you leave the prompt unchanged, the new picture keeps the sentence about what it shows. After you edit the prompt or the **Character prompts**, it has none. Each try is one image request. Pictures made before this option existed use the chat's selfie account, and their negative and character prompts were not saved.
+The new picture replaces the old one in the message. The old one stays in the Gallery. If you leave the prompt unchanged, the new picture keeps the sentence about what it shows. After you edit the prompt or the **Character prompts**, or use **Inpaint image**, it has none. Each try is one image request. Pictures made before this option existed use the chat's selfie account, and their negative and character prompts were not saved.
 
 ## Video messages
 

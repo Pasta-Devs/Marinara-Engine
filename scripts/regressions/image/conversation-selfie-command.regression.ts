@@ -526,10 +526,24 @@ try {
       url: `/api/gallery/${personaChat.id}/images/${(await captionedExtra()).attachments?.[0]?.galleryId}/regenerate`,
       payload: { prompt, messageId: reviewed.messageId },
     });
+  // A vision caption describes the shown picture only, so a new version drops it.
+  const seeded = (await captionedExtra()).attachments!;
+  await chats.updateMessageExtra(reviewed.messageId, {
+    attachments: seeded.map((attachment) => ({
+      ...attachment,
+      imageCaption: "OLD_VISION",
+      imageCaptionPromptKey: "k",
+    })),
+  });
   const same = await regenerate(reviewItem.prompt);
   assert.equal(same.statusCode, 200, same.body);
   assert.equal((same.json() as { image: { description?: string | null } }).image.description, caption);
   assert.equal((await captionedExtra()).attachments?.[0]?.selfieCaption, caption, "the redraw keeps the caption");
+  assert.doesNotMatch(
+    JSON.stringify((await captionedExtra()).attachments),
+    /OLD_VISION|imageCaptionPromptKey/u,
+    "the old vision caption goes",
+  );
   const edited = await regenerate("selfie of Aster at the beach");
   assert.equal(edited.statusCode, 200, edited.body);
   assert.equal((edited.json() as { image: { description?: string | null } }).image.description ?? null, null);

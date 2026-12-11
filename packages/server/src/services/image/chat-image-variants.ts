@@ -59,6 +59,8 @@ async function replaceReferences(tx: DB, chatId: string, ids: string[], selected
       changed = true;
       if (!patch) return [];
       const next: Record<string, unknown> = { ...attachment, ...patch };
+      // A vision caption described the picture shown before; the next reply captions the new one again.
+      for (const key of Object.keys(next)) if (key.startsWith("imageCaption")) delete next[key];
       // A selfie's history note reads its caption from the attachment, so it follows the shown version.
       if (isSentSelfieAttachment(next)) next.selfieCaption = selected?.description ?? undefined;
       return [next];
