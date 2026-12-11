@@ -18,6 +18,22 @@ const FILES = [
   { name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("Some notes for Mari.") },
 ];
 
+const SLOW_FILE = { name: "slow.txt", mimeType: "text/plain", buffer: Buffer.from("Slow notes.") };
+
+/** slow.txt is not read until the test releases it, so a test can close and reopen her window while it reads. */
+async function holdSlowRead(page: Page) {
+  await page.addInitScript(() => {
+    const read = FileReader.prototype.readAsDataURL;
+    FileReader.prototype.readAsDataURL = function (this: FileReader, blob: Blob) {
+      if (blob instanceof File && blob.name === "slow.txt")
+        (window as unknown as { releaseSlowRead: () => void }).releaseSlowRead = () => read.call(this, blob);
+      else read.call(this, blob);
+    };
+  });
+}
+const releaseSlowRead = (page: Page) =>
+  page.evaluate(() => (window as unknown as { releaseSlowRead: () => void }).releaseSlowRead());
+
 /**
  * #10545: Professor Mari's composer keeps what you typed and attached when her window closes, as the chat composers
  * keep each chat's draft (#10513), and her picture chips open the picture viewer.
@@ -147,21 +163,12 @@ test("a file still reading when her window closes shows, and holds Send, when sh
 }, testInfo) => {
   test.skip(!testInfo.project.name.includes("desktop"), "The reading state is the same on phones.");
   test.setTimeout(60_000);
-  // slow.txt takes three seconds to read, long enough to close and reopen her window in between.
-  await page.addInitScript(() => {
-    const read = FileReader.prototype.readAsDataURL;
-    FileReader.prototype.readAsDataURL = function (this: FileReader, blob: Blob) {
-      if (blob instanceof File && blob.name === "slow.txt") setTimeout(() => read.call(this, blob), 3_000);
-      else read.call(this, blob);
-    };
-  });
+  await holdSlowRead(page);
   await openApp(page);
   await openMari(page);
   await expect(composer(page)).toBeVisible();
   await composer(page).fill("Read this when it is ready");
-  await mariPane(page)
-    .locator('input[type="file"]')
-    .setInputFiles({ name: "slow.txt", mimeType: "text/plain", buffer: Buffer.from("Slow notes.") });
+  await mariPane(page).locator('input[type="file"]').setInputFiles(SLOW_FILE);
   const reading = chip(page, "Reading file");
   await expect(reading).toBeVisible();
 
@@ -170,7 +177,8 @@ test("a file still reading when her window closes shows, and holds Send, when sh
   const send = mariPane(page).getByRole("button", { name: "Send to Professor Mari" });
   await expect(reading).toBeVisible();
   await expect(send).toBeDisabled();
-  await expect(chip(page, "slow.txt")).toBeVisible({ timeout: 10_000 });
+  await releaseSlowRead(page);
+  await expect(chip(page, "slow.txt")).toBeVisible();
   await expect(reading).toHaveCount(0);
   await expect(send).toBeEnabled();
 });
@@ -239,11 +247,15 @@ test("a door that sends at once leaves her kept files in the composer", async ({
     const mariChat = await request.get(`/api/chats/internal/professor-mari?connectionId=${connectionId}`);
     expect(mariChat.ok(), await mariChat.text()).toBeTruthy();
 
+    await holdSlowRead(page);
     await openApp(page);
     await openMari(page);
     await expect(composer(page)).toBeVisible();
     await mariPane(page).locator('input[type="file"]').setInputFiles(FILES[0]!);
     await expect(chip(page, "picture.png")).toBeVisible();
+    // A second file is still reading when she closes, and when the door opens her again.
+    await mariPane(page).locator('input[type="file"]').setInputFiles(SLOW_FILE);
+    await expect(chip(page, "Reading file")).toBeVisible();
     await closeMari(page);
 
     // The search window's Ask row with an instruction opens her and sends at once.
@@ -254,6 +266,10 @@ test("a door that sends at once leaves her kept files in the composer", async ({
     await page.keyboard.press("Control+k");
     await omnibar(page).getByRole("searchbox", { name: "Search Marinara" }).fill("What can you do?");
     await omnibar(page).locator('[data-result-id="ask-professor-mari"]').getByRole("button").first().click();
+    // A file still reading holds every send: the door waits for it instead of being dropped.
+    await expect(composer(page)).toHaveValue("What can you do?");
+    expect(bodies).toHaveLength(0);
+    await releaseSlowRead(page);
     await expect.poll(() => bodies.length, { timeout: 30_000 }).toBeGreaterThan(0);
     await expect(mariPane(page).locator('.mari-work-timeline[data-active="true"]')).toHaveCount(0, {
       timeout: 30_000,
@@ -262,8 +278,10 @@ test("a door that sends at once leaves her kept files in the composer", async ({
     expect(sent).toContain("What can you do?");
     expect(sent).not.toContain("data:image");
     expect(sent).not.toContain("picture.png");
-    // The file waits for your own next message.
+    expect(sent).not.toContain("slow.txt");
+    // The files wait for your own next message.
     await expect(chip(page, "picture.png")).toBeVisible();
+    await expect(chip(page, "slow.txt")).toBeVisible();
     await expect(composer(page)).toHaveValue("");
   } finally {
     const threads = (await (await request.get("/api/chats/internal/professor-mari/chats")).json()) as Array<{

@@ -2967,7 +2967,8 @@ export function HomeProfessorMariChat({
     // Not marked handled yet: an empty, still-busy, or still-loading-connections
     // moment must retry, not drop it — connections load asynchronously, so
     // `effectiveConnectionId` can still be null here even once `draft` is set.
-    if (!draft.trim() || isBusy || workspaceTimelineActive || connectionsLoading) return;
+    // #10545: so must a file still reading in her composer (also one from before she closed), which holds every send.
+    if (!draft.trim() || isBusy || workspaceTimelineActive || connectionsLoading || isReadingAttachments) return;
     handledSubmitRequestRef.current = submitDraftRequest;
     submitHandoffDraft(initialAskContext);
     keepKeyboardInWindow();
@@ -2976,6 +2977,7 @@ export function HomeProfessorMariChat({
     draft,
     initialAskContext,
     isBusy,
+    isReadingAttachments,
     keepKeyboardInWindow,
     omnibarMode,
     workspaceTimelineActive,
