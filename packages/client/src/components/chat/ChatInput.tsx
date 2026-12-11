@@ -191,7 +191,6 @@ export const ChatInput = memo(function ChatInput({
     pendingAttachmentDraftsRef,
     isReadingAttachments,
     replaceAttachments,
-    updateAttachments,
     removeAttachment,
     restoreAttachmentsAfterFailedSend,
     addFiles,
@@ -929,13 +928,8 @@ export const ChatInput = memo(function ChatInput({
         syncInputState(submittedDraft);
         setCompletions(submittedCompletions);
       }
-      if (submittedAttachments.length > 0) {
-        if (activeChatIdAfterFailure === submittingChatId && canRestoreVisibleDraft) {
-          updateAttachments((current) => (current.length === 0 ? submittedAttachments : current));
-        } else {
-          pendingAttachmentDraftsRef.current.set(submittingChatId, submittedAttachments);
-        }
-      }
+      // The files come back whenever this chat is still open, even when newer text owns the box.
+      restoreAttachmentsAfterFailedSend(submittingChatId, submittedAttachments);
       if (
         submittedDraft &&
         !replacedByNewerDraft &&
@@ -977,24 +971,37 @@ export const ChatInput = memo(function ChatInput({
           requestChatScrollToBottom({ chatId: activeChatId, behavior: "auto" });
           return;
         }
-        const created = await createMessage.mutateAsync({
-          role: "user",
-          content: message,
-          characterId: null,
-          ...(replyDraft ? { extra: { replyTo: replyDraft } } : {}),
-        });
-        requestChatScrollToBottom({ chatId: activeChatId, behavior: "auto" });
-        if (pendingAttachments.length) {
-          await updateMessageExtra.mutateAsync({
-            messageId: created.id,
-            extra: { attachments: pendingAttachments },
-          });
-        }
       } catch (error) {
+        // A spatial turn is not rolled back: deleting its message would not undo the move.
         restoreSubmittedDraft();
         const msg = error instanceof Error ? error.message : "Failed to send message";
         toast.error(msg);
+        return;
       }
+      const posted = await createUserMessageWithRollback({
+        create: () =>
+          createMessage.mutateAsync({
+            role: "user",
+            content: message,
+            characterId: null,
+            ...(replyDraft ? { extra: { replyTo: replyDraft } } : {}),
+          }),
+        attachments: pendingAttachments,
+        saveAttachments: (messageId, attachments) =>
+          updateMessageExtra.mutateAsync({ messageId, extra: { attachments } }),
+        remove: (messageId) => deleteMessage.mutateAsync({ messageId, skipTrash: true }),
+      });
+      if (posted.ok) {
+        requestChatScrollToBottom({ chatId: activeChatId, behavior: "auto" });
+        return;
+      }
+      restoreSubmittedDraft();
+      const msg = posted.error instanceof Error ? posted.error.message : "Failed to send message";
+      toast.error(
+        posted.rollbackFailed
+          ? localizeUi("ui.chat.chatinput.value1ThePartialMessageMayNeedToBeRemoved", { value1: msg })
+          : msg,
+      );
       return;
     }
 
@@ -1040,7 +1047,7 @@ export const ChatInput = memo(function ChatInput({
     updateMessageExtra,
     syncInputState,
     replaceAttachments,
-    updateAttachments,
+    deleteMessage,
     restoreAttachmentsAfterFailedSend,
     setInputDraft,
     completions,
