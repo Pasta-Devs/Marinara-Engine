@@ -33,6 +33,7 @@ const Fastify = requireServer("fastify") as typeof import("fastify").default;
 const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
 const { galleryRoutes } = await import("../../../packages/server/src/routes/gallery.routes.js");
 const { generateRoutes } = await import("../../../packages/server/src/routes/generate.routes.js");
+const { chatsRoutes } = await import("../../../packages/server/src/routes/chats.routes.js");
 const { handleConversationSelfieCommand, splitSelfieCaption } =
   await import("../../../packages/server/src/services/generation/conversation-selfie-command-runtime.js");
 const { createGalleryStorage } = await import("../../../packages/server/src/services/storage/gallery.storage.js");
@@ -106,6 +107,7 @@ const app = Fastify();
 app.decorate("db", db);
 await app.register(galleryRoutes, { prefix: "/api/gallery" });
 await app.register(generateRoutes, { prefix: "/api/generate" });
+await app.register(chatsRoutes, { prefix: "/api/chats" });
 const chats = createChatsStorage(db);
 const characters = createCharactersStorage(db);
 const characterGallery = createCharacterGalleryStorage(db);
@@ -456,6 +458,10 @@ try {
   });
   assert.equal(peek.statusCode, 200, peek.body);
   assert.match(JSON.stringify(peek.json().prompt), /\[Fel sent a selfie: selfie taken by Pat/u);
+  // The hover peek builds its own history: the media-only selfie message is not an empty turn there either.
+  const hoverPeek = await app.inject({ method: "POST", url: `/api/chats/${personaChat.id}/peek-prompt`, payload: {} });
+  assert.equal(hoverPeek.statusCode, 200, hoverPeek.body);
+  assert.match(hoverPeek.body, /\[Fel sent a selfie: selfie taken by Pat/u, "peek-prompt carries the selfie note");
 
   // The writer closes with a one-line caption. It never reaches the image model; the picture's description, the
   // attachment and the history note carry it, and the prompt review hands it back for Generate.
