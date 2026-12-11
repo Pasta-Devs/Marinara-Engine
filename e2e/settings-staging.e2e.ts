@@ -98,12 +98,22 @@ for (const theme of ["dark", "light"] as const) {
   });
 }
 
-test("Sidebar controls keep their explanations behind help", async ({ page, isMobile }) => {
+test("Appearance controls keep their explanations behind help", async ({ page, isMobile }) => {
   const pane = page.locator(".mari-settings-panel-chrome");
   const search = pane.getByRole("searchbox");
   for (const [query, id, copy] of [
     ["Desktop sidebar width", "desktop-sidebar-width", "Resizes the sidebar that Chats and the panels share."],
     ["Desktop sidebar side", "desktop-sidebar-side", "Docks Chats and panels on the chosen side."],
+    [
+      "Custom bubble width",
+      "conversation-bubble-width",
+      "Sets how wide bubbles can get in the Bubbles layout on wide screens.",
+    ],
+    [
+      "Custom message box width",
+      "conversation-message-box-width",
+      "Narrows and centers the message box on wide screens.",
+    ],
   ] as const) {
     await search.fill(query);
     await search.press("Enter");

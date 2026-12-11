@@ -1394,8 +1394,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     sectionId: "chat-display",
     labelKey: "settings.controls.conversationBubbleWidth.enabled",
     label: "Custom bubble width",
-    description:
-      "Set how wide message bubbles can grow in the Bubbles layout on wide screens, or turn this off to restore the default. Phones don't change.",
+    description: "Sets how wide bubbles can get in the Bubbles layout on wide screens.",
     descriptionKey: "settings.controls.conversationBubbleWidth.help",
     aliases: ["conversation", "bubbles", "width", "wide", "resize", "percentage"],
     keywords: ["bubble width", "message width"],
@@ -1406,8 +1405,7 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     sectionId: "chat-display",
     labelKey: "settings.controls.conversationMessageBoxWidth.enabled",
     label: "Custom message box width",
-    description:
-      "Narrow the message box on wide screens and center it, or turn this off to use the full width. Phones don't change.",
+    description: "Narrows and centers the message box on wide screens.",
     descriptionKey: "settings.controls.conversationMessageBoxWidth.help",
     aliases: ["conversation", "composer", "input", "width", "resize", "percentage"],
     keywords: ["message box width", "input width", "composer width"],
