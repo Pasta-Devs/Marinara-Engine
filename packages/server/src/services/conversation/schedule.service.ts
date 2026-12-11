@@ -145,7 +145,11 @@ function buildLinkedSchedulesPrompt(characterName: string, partners: LinkedSched
     if (partner.notes.length > 0) lines.push(`What they share: ${partner.notes.join("; ")}`);
     if (partner.routineSummary?.trim()) lines.push(`Routine: ${partner.routineSummary.trim()}`);
     if (!partner.schedule) {
-      lines.push(`No schedule yet. Place what they share at the days and times named above.`);
+      lines.push(
+        partner.notes.length > 0
+          ? `No schedule yet. Place what they share at the days and times named above.`
+          : `No schedule yet.`,
+      );
       continue;
     }
     if (day) lines.push(summarizeDayForPrompt(partner.schedule, day));

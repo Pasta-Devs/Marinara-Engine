@@ -1334,7 +1334,7 @@ export function usePersonas(enabled = true) {
  *  key, so its invalidations reach it. */
 export function usePersonaCardRows(enabled = true) {
   return useQuery({
-    queryKey: [...personaCacheKeys.list, "card-rows"] as const,
+    queryKey: personaCacheKeys.cardRows,
     queryFn: () => fetchAllCharacterPages<Character>({ library: "persona" }),
     enabled,
     staleTime: 5 * 60_000,
