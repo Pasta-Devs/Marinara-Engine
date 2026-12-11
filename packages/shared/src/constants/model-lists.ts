@@ -242,7 +242,9 @@ export function supportsXhighReasoningEffort(model: string): boolean {
     normalized.startsWith("gpt-5.3-codex") ||
     /^grok-4\.[67](?:$|-)/.test(normalized.replace(/^x-ai\//, "")) ||
     normalized === "grok-4.20-multi-agent" ||
-    isClaudeAdaptiveOnlyNoSamplingModel(normalized)
+    isClaudeAdaptiveOnlyNoSamplingModel(normalized) ||
+    // OpenRouter and NanoGPT list xhigh for google/gemini-4-hydrogen and -neon too.
+    isGeminiHydrogenOrNeonModel(normalized)
   );
 }
 
