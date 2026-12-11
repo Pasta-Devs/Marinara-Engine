@@ -91,16 +91,21 @@ const storedDraft = (page: Page, chatId: string) =>
 /** The command rows each mode offers, by section, in order (the plan locked with Ylli on 2026-12-11). */
 const ROWS = {
   conversation: {
+    attach: ["Attach files or photos", "Generate a picture"],
     fun: ["Selfie", "Video message", "Games", "Roll dice"],
     reference: ["Link with @"],
     chat: ["Status", "Remind me", "Help"],
   },
-  roleplay: { fun: ["Illustrate", "Video clip", "Roll dice", "Random event"], chat: ["Guide the reply", "Help"] },
+  roleplay: {
+    attach: ["Attach files or photos", "Generate a picture"],
+    fun: ["Illustrate", "Video clip", "Roll dice", "Random event"],
+    chat: ["Guide the reply", "Help"],
+  },
 } as const;
 /** The rows that open a form, which show a chevron and say they open a dialog. */
 const FORM_ROWS: Record<(typeof MODES)[number], readonly string[]> = {
-  conversation: ["Selfie", "Video message", "Roll dice", "Status", "Remind me"],
-  roleplay: ["Illustrate", "Video clip", "Roll dice", "Guide the reply"],
+  conversation: ["Generate a picture", "Selfie", "Video message", "Roll dice", "Status", "Remind me"],
+  roleplay: ["Generate a picture", "Illustrate", "Video clip", "Roll dice", "Guide the reply"],
 };
 
 for (const mode of MODES) {
@@ -190,7 +195,10 @@ for (const mode of MODES) {
       await openChat(page, chatId, "dark", { illustrator: false });
       await plusButton(page).click();
       await expect(menu(page)).toBeVisible();
-      const needsIllustrator = mode === "conversation" ? ["Selfie", "Video message"] : ["Illustrate", "Video clip"];
+      const needsIllustrator =
+        mode === "conversation"
+          ? ["Generate a picture", "Selfie", "Video message"]
+          : ["Generate a picture", "Illustrate", "Video clip"];
       for (const name of needsIllustrator) await expect(row(page, name)).toHaveCount(0);
       await expect(row(page, "Roll dice")).toBeVisible();
     });
