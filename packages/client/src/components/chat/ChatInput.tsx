@@ -1127,11 +1127,13 @@ export const ChatInput = memo(function ChatInput({
       if (!el) return;
       el.setSelectionRange(0, leadingSlashCommandLength(el.value));
       insertTextAtCursor(`/${command} `);
-      // A list opened for the text this replaced would otherwise take the next Enter or Tab.
-      setCompletions([]);
+      // The `/` list now matches the new box, as typing it would: an empty draft shows the command's usage, details
+      // after it close the list. A list left from the replaced text would otherwise take the next Enter or Tab.
+      const trimmed = el.value.trim();
+      setCompletions(trimmed.includes(" ") ? [] : getSlashCompletions(trimmed, { mode, availableCapabilityIds }));
       setSelectedCompletion(0);
     },
-    [insertTextAtCursor],
+    [availableCapabilityIds, insertTextAtCursor, mode],
   );
 
   const composerMenuSections = useMemo(

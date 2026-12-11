@@ -2,9 +2,10 @@
 // Chat: the composer menu behind the paperclip (shared by ChatInput and ConversationInput)
 //
 // As in Professor Mari's composer (MariAttachButton), the paperclip opens a menu: "Attach files or photos" first, then
-// the composer's own sections. On a computer it is a Popover above the paperclip, styled like the message More menu
-// (MessageActionBar); on a touch phone it is a Modal bottom sheet, as QuickSwitcherMobile beside it opens, with the
-// grab handle and pull-to-close and no title (soup's Menu sheet).
+// the composer's own sections. On a computer it is a Popover above the paperclip, on the same blurred card as the
+// composer's other lists (the `/` list in SlashCommandPopover, the @ list), so the two read as one composer; on a
+// touch phone it is a Modal bottom sheet, as QuickSwitcherMobile beside it opens, with the grab handle and
+// pull-to-close and no title (soup's Menu sheet).
 // ──────────────────────────────────────────────
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type RefObject } from "react";
 import { Paperclip } from "lucide-react";
@@ -115,7 +116,7 @@ export function ComposerMenu({
           role="group"
           aria-label={section.title}
           data-composer-menu-section={section.id}
-          className={cn(index > 0 && "mt-1 border-t border-[var(--marinara-chat-chrome-panel-divider)] pt-1")}
+          className={cn(index > 0 && "mt-1 border-t border-foreground/10 pt-1")}
         >
           <p
             aria-hidden="true"
@@ -169,7 +170,7 @@ export function ComposerMenu({
         side="top"
         align="start"
         gap={7}
-        className="marinara-chat-popover mari-chat-style-surface max-h-[min(36rem,70dvh)] w-[min(19rem,calc(100vw-1rem))] overflow-y-auto overscroll-contain rounded-xl border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--marinara-chat-chrome-panel-bg)] p-1.5 text-[var(--foreground)]"
+        className="mari-chat-style-surface mari-chat-input-popup max-h-[min(36rem,70dvh)] w-[min(19rem,calc(100vw-1rem))] overflow-y-auto overscroll-contain rounded-xl border border-foreground/10 bg-[var(--card)] p-1.5 text-[var(--foreground)] shadow-xl backdrop-blur-xl"
       >
         {list}
       </Popover>

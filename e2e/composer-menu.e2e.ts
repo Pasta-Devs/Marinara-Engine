@@ -200,6 +200,8 @@ for (const mode of MODES) {
       await row(page, first.row).click();
       await expect(menu(page)).toHaveCount(0);
       await expect(composer(page)).toHaveValue(`${first.command}call mom`);
+      // With details already after it, the command's `/` list stays shut, as when typing.
+      if (mode === "roleplay") await expect(page.locator('[data-chat-input-popup="commands"]')).toHaveCount(0);
       // The caret waits after the command for its details, and stays in the box once the menu has closed (on a
       // phone the sheet hands focus back a frame later).
       await page.waitForTimeout(150);
@@ -211,15 +213,23 @@ for (const mode of MODES) {
       await row(page, second.row).click();
       await expect(composer(page)).toHaveValue(`${second.command}call mom`);
 
-      // A command already in the box is replaced, and the `/` list it had open closes, so Enter or Tab can't swap
-      // the row's command back out.
+      // A command already in the box is replaced, and the `/` list switches from the old text to the new command's
+      // usage, as typing it would, so Enter or Tab can't swap the row's command back out.
       if (mode === "roleplay") {
+        const commands = page.locator('[data-chat-input-popup="commands"]');
         await composer(page).fill("/he");
-        await expect(page.locator('[data-chat-input-popup="commands"]')).toBeVisible();
+        await expect(commands).toContainText("/help");
         await paperclip(page).click();
         await row(page, first.row).click();
         await expect(composer(page)).toHaveValue(first.command);
-        await expect(page.locator('[data-chat-input-popup="commands"]')).toHaveCount(0);
+        await expect(commands).toContainText(first.command.trim());
+        await expect(commands).not.toContainText("/help");
+        // Details after the command close it, as when typing.
+        await paperclip(page).click();
+        await row(page, second.row).click();
+        await composer(page).press("x");
+        await expect(composer(page)).toHaveValue(`${second.command}x`);
+        await expect(commands).toHaveCount(0);
       }
     });
 
@@ -286,7 +296,7 @@ for (const mode of MODES) {
           expect(rowHeight).toBeGreaterThanOrEqual(52);
         } else {
           // Above the paperclip, not over it.
-          const panel = menu(page).locator("xpath=ancestor::div[contains(@class, 'marinara-chat-popover')][1]");
+          const panel = menu(page).locator("xpath=ancestor::div[contains(@class, 'mari-chat-input-popup')][1]");
           const [buttonBox, panelBox] = await Promise.all([paperclip(page).boundingBox(), panel.boundingBox()]);
           expect(buttonBox && panelBox && panelBox.y + panelBox.height <= buttonBox.y).toBeTruthy();
           // Every row fits on a 900px-tall window: nothing waits below a scroll.
@@ -298,5 +308,32 @@ for (const mode of MODES) {
         await page.screenshot({ path: `${SHOTS}/${mode}-${testInfo.project.name}-${theme}.png` });
       });
     }
+
+    test("the menu sits on the same card as the / list", async ({ page }, testInfo) => {
+      test.skip(testInfo.project.name.startsWith("mobile"), "A phone gets the opaque sheet.");
+      await openChat(page, chatId);
+      await composer(page).fill("/");
+      const commands = page.locator('[data-chat-input-popup="commands"]');
+      await expect(commands).toBeVisible();
+      const surface = (el: Element) => {
+        const style = getComputedStyle(el);
+        return {
+          background: style.backgroundColor,
+          blur: style.backdropFilter,
+          border: style.borderTopColor,
+          radius: style.borderTopLeftRadius,
+        };
+      };
+      const expected = await commands.evaluate(surface);
+      expect(expected.blur).not.toBe("none");
+      // Opened over the `/` list, as it can be, the menu reads as the same composer surface, not a see-through one.
+      await paperclip(page).click();
+      await expect(menu(page)).toBeVisible();
+      const panel = menu(page).locator("xpath=ancestor::div[contains(@class, 'mari-chat-input-popup')][1]");
+      expect(await panel.evaluate(surface)).toEqual(expected);
+      await page.waitForTimeout(350);
+      mkdirSync(SHOTS, { recursive: true });
+      await page.screenshot({ path: `${SHOTS}/${mode}-${testInfo.project.name}-over-slash-list.png` });
+    });
   });
 }
