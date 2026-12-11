@@ -1346,7 +1346,7 @@ export function ConversationInput({
           setSelectedCompletion((p) => (p - 1 + completions.length) % completions.length);
           return;
         }
-        if (e.key === "Tab" || e.key === "Enter") {
+        if (e.key === "Tab" || (e.key === "Enter" && !e.shiftKey)) {
           e.preventDefault();
           const completion = completions[selectedCompletion];
           if (completion && textareaRef.current) {
@@ -1963,17 +1963,6 @@ export function ConversationInput({
           className="shrink-0"
           sections={composerMenuSections}
         />
-        <ComposerCommandForm
-          command={commandForm?.command ?? null}
-          mode="conversation"
-          chatId={activeChatId}
-          characters={activeChatCharacters}
-          persona={personaName ? { name: personaName } : null}
-          busy={isSendBlocked}
-          onRun={runCommandFormLine}
-          onClose={closeCommandForm}
-          restoreFocusRef={textareaRef}
-        />
 
         {/* Quick Switchers — desktop: inline, mobile: chevron */}
         <div className="hidden shrink-0 items-center gap-1 sm:flex">
@@ -2127,6 +2116,18 @@ export function ConversationInput({
           </button>
         </div>
       </div>
+      {/* Outside the input bar: its pointer and drop handlers would catch the form's events through the portal. */}
+      <ComposerCommandForm
+        command={commandForm?.command ?? null}
+        mode="conversation"
+        chatId={activeChatId}
+        characters={activeChatCharacters}
+        persona={personaName ? { name: personaName } : null}
+        busy={isSendBlocked}
+        onRun={runCommandFormLine}
+        onClose={closeCommandForm}
+        restoreFocusRef={textareaRef}
+      />
 
       {showCharPicker && (
         <TriggerResponseMenu

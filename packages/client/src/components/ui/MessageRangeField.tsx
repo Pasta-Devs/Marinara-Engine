@@ -39,7 +39,8 @@ export function MessageRangeField({
   placeholderFrom,
   placeholderTo,
 }: MessageRangeFieldProps) {
-  const ring = invalid ? "ring-amber-500/70" : "ring-[var(--border)]";
+  // An invalid range takes the theme's accent held steady, never a colour that pulses with Accent Pulse.
+  const ring = invalid ? "ring-[var(--marinara-app-accent-static)]" : "ring-[var(--border)]";
   return (
     <div className="flex min-w-0 items-center gap-2" data-component="MessageRangeField">
       <DraftNumberInput
@@ -51,6 +52,7 @@ export function MessageRangeField({
         onCommit={(from) => onChange({ ...value, from })}
         ariaLabel={fromLabel}
         ariaDescribedBy={describedBy}
+        ariaInvalid={invalid}
         placeholder={placeholderFrom}
         className={cn(INPUT_CLASS, ring)}
       />
@@ -65,6 +67,7 @@ export function MessageRangeField({
         onCommit={(to) => onChange({ ...value, to })}
         ariaLabel={toLabel}
         ariaDescribedBy={describedBy}
+        ariaInvalid={invalid}
         placeholder={placeholderTo}
         className={cn(INPUT_CLASS, ring)}
       />

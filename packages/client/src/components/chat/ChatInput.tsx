@@ -1962,17 +1962,6 @@ export const ChatInput = memo(function ChatInput({
           className="disabled:cursor-not-allowed disabled:text-foreground/25 disabled:opacity-50"
           sections={composerMenuSections}
         />
-        <ComposerCommandForm
-          command={commandForm?.command ?? null}
-          mode={mode}
-          chatId={activeChatId}
-          characters={activeChatCharacters}
-          requiresGuideTarget={requiresManualGuideTarget}
-          busy={isInputBusy}
-          onRun={runCommandFormLine}
-          onClose={closeCommandForm}
-          restoreFocusRef={textareaRef}
-        />
 
         {/* Quick Switchers — desktop: inline, mobile: chevron */}
         <QuickConnectionSwitcher className="hidden sm:flex" contextBudget={showContextUsage ? contextBudget : null} />
@@ -2128,6 +2117,18 @@ export const ChatInput = memo(function ChatInput({
           )}
         </button>
       </div>
+      {/* Outside the input bar: its pointer and drop handlers would catch the form's events through the portal. */}
+      <ComposerCommandForm
+        command={commandForm?.command ?? null}
+        mode={mode}
+        chatId={activeChatId}
+        characters={activeChatCharacters}
+        requiresGuideTarget={requiresManualGuideTarget}
+        busy={isInputBusy}
+        onRun={runCommandFormLine}
+        onClose={closeCommandForm}
+        restoreFocusRef={textareaRef}
+      />
 
       {/* Character picker dropdown (portal) */}
       {showCharPicker && (

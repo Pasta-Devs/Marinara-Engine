@@ -59,7 +59,7 @@ Besides **Attach files or photos**, the paperclip menu offers the most-used [sla
   - A form says at the field what is missing, such as a reminder with no message, before it runs anything.
   - Closing a form keeps what you entered in it for that chat, until you run it.
   - While a reply is still coming, the form's button waits until the reply has finished.
-  - Two characters with the same name can't be picked, because the command can't tell them apart.
+  - Two characters with the same name can't be picked, because the command can't tell them apart. The same goes for a character whose name the command would read as someone else, such as one called Me in **Selfie**.
 - **Link with @** types `@` and opens the list of characters in the chat, as typing `@` does.
 
 A row shows only when the chat can use its command: **Selfie**, **Video message**, **Illustrate** and **Video clip** need the Illustrator agent.

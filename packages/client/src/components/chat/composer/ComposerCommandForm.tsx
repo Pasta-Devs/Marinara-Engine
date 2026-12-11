@@ -28,7 +28,8 @@ import {
   initialComposerFormValues,
   ME,
   REMIND_PRESETS,
-  sharedNameCharacterIds,
+  unreachableCharacters,
+  type UnreachableReason,
   type ComposerFormContext,
   type ComposerFormField,
   type ComposerFormSpec,
@@ -44,7 +45,8 @@ const savedForms = new Map<string, ComposerFormValues>();
 const LABEL = "mb-1.5 block text-xs font-medium text-[var(--foreground)]";
 const FIELD = "mari-chrome-field min-h-10 w-full rounded-lg px-3 py-2 text-xs max-sm:text-base";
 const HINT = "mt-1 text-[0.6875rem] leading-snug text-[var(--muted-foreground)] max-sm:text-[13px]";
-const ERROR = "mt-1 text-[0.6875rem] leading-snug text-[var(--destructive)] max-sm:text-[13px]";
+// Errors take the theme's accent held steady: --destructive follows --primary, which Accent Pulse animates.
+const ERROR = "mt-1 text-[0.6875rem] leading-snug text-[var(--marinara-app-accent-static)] max-sm:text-[13px]";
 // CharacterScheduleEditorModal's choice chips, with a thumb-sized height on phones.
 const CHIP =
   "rounded-md px-2.5 py-1.5 text-[0.6875rem] font-semibold ring-1 ring-[var(--border)] transition-colors max-sm:min-h-11 max-sm:text-[13px]";
@@ -64,6 +66,11 @@ const STATUS_DOT: Record<string, string> = {
   idle: "bg-yellow-500",
   dnd: "bg-red-500",
   offline: "bg-gray-400",
+};
+
+const UNREACHABLE_KEYS: Record<UnreachableReason, string> = {
+  sharedName: "chat.input.forms.sharedName",
+  unnamable: "chat.input.forms.unnamable",
 };
 
 const NO_CHARACTERS: readonly FormCharacter[] = [];
@@ -244,8 +251,8 @@ function ComposerCommandFormDialog({
         return field(
           "time",
           t("chat.input.forms.remind.time"),
-          ({ id, labelId, describedBy }) => (
-            <div role="group" aria-labelledby={labelId} className="space-y-2">
+          ({ id, labelId, describedBy, invalid }) => (
+            <div role="group" aria-labelledby={labelId} aria-describedby={describedBy} className="space-y-2">
               <div className="flex items-center gap-2 text-xs text-[var(--muted-foreground)] max-sm:text-[13px]">
                 <DraftNumberInput
                   id={id}
@@ -256,6 +263,7 @@ function ComposerCommandFormDialog({
                   onCommit={(hours) => update({ hours })}
                   ariaLabel={t("chat.input.forms.remind.hours")}
                   ariaDescribedBy={describedBy}
+                  ariaInvalid={invalid}
                   className={cn(FIELD, "w-16 text-center tabular-nums")}
                 />
                 <span aria-hidden="true">{t("chat.input.forms.remind.hoursShort")}</span>
@@ -267,6 +275,7 @@ function ComposerCommandFormDialog({
                   onCommit={(minutes) => update({ minutes })}
                   ariaLabel={t("chat.input.forms.remind.minutes")}
                   ariaDescribedBy={describedBy}
+                  ariaInvalid={invalid}
                   className={cn(FIELD, "w-16 text-center tabular-nums")}
                 />
                 <span aria-hidden="true">{t("chat.input.forms.remind.minutesShort")}</span>
@@ -312,7 +321,7 @@ function ComposerCommandFormDialog({
         );
       case "who": {
         const who = spec.who!;
-        const shared = sharedNameCharacterIds(characters);
+        const unreachable = unreachableCharacters(spec, context);
         const meChoice = who.me && persona;
         return field(
           "who",
@@ -330,7 +339,9 @@ function ComposerCommandFormDialog({
                 searchable={characters.length > 6}
                 characterIds={pickedWho && pickedWho !== ME ? [pickedWho] : []}
                 onPickCharacter={(id) => update({ who: id })}
-                unavailable={Object.fromEntries([...shared].map((id) => [id, t("chat.input.forms.sharedName")]))}
+                unavailable={Object.fromEntries(
+                  [...unreachable].map(([id, reason]) => [id, t(UNREACHABLE_KEYS[reason])]),
+                )}
                 defaultChoice={
                   meChoice
                     ? {
@@ -407,6 +418,7 @@ function ComposerCommandFormDialog({
               }}
               aria-describedby={describedBy}
               aria-invalid={invalid || undefined}
+              aria-required={text.required || undefined}
               placeholder={t(text.placeholderKey)}
               rows={3}
               className={cn(FIELD, "resize-y leading-relaxed")}
@@ -419,6 +431,7 @@ function ComposerCommandFormDialog({
               onChange={(event) => update({ text: event.target.value })}
               aria-describedby={describedBy}
               aria-invalid={invalid || undefined}
+              aria-required={text.required || undefined}
               placeholder={t(text.placeholderKey)}
               autoComplete="off"
               className={FIELD}

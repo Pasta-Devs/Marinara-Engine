@@ -263,6 +263,9 @@ for (const mode of MODES) {
         await row(page, "Remind me").click();
         const remind = form(page, "Remind me");
         await expect(remind).toBeVisible();
+        // A press on the heading stays in the form: the composer behind it doesn't take the focus.
+        await remind.getByRole("heading", { name: "Remind me", exact: true }).click();
+        await expect(composer(page)).not.toBeFocused();
         await remind.getByRole("button", { name: "Set reminder", exact: true }).click();
         await expect(remind.getByText("Write what the reminder is about.")).toBeVisible();
         await remind.getByLabel("What about").fill("stretch");

@@ -952,6 +952,7 @@
   "chat.input.forms.status.clearHint": "Clears the status you set",
   "chat.input.forms.status.label": "Status",
   "chat.input.forms.status.who": "Character",
+  "chat.input.forms.unnamable": "This command can't name it",
   "chat.input.forms.videoClip.action": "Make clip",
   "chat.input.forms.videoClip.placeholder": "The ship slips out of the harbour",
   "chat.input.forms.videoClip.text": "What happens (optional)",

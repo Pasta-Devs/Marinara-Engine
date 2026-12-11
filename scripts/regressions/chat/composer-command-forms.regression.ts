@@ -10,6 +10,7 @@ import {
   initialComposerFormValues,
   ME,
   sharedNameCharacterIds,
+  unreachableCharacters,
   type ComposerFormContext,
   type ComposerFormValues,
   type FormCharacter,
@@ -410,6 +411,47 @@ async function runForm(
     { id: "c", name: "Rin" },
   ];
   assert.equal(initialComposerFormValues(spec, { mode: "conversation", characters: twinsFirst, persona }).who, "c");
+}
+
+// ── A name the command would read as someone else is greyed too, checked with the command's own reader. ──
+{
+  const odd = [
+    ...cast,
+    { id: "me-char", name: "Me" },
+    { id: "fel-char", name: "Fel" },
+    { id: "ghost", name: "'Ghost'" },
+    { id: "plain-ghost", name: "Ghost" },
+  ];
+  const selfie = getComposerFormSpec("conversation", "selfie")!;
+  const selfieContext = { mode: "conversation" as const, characters: odd, persona };
+  // /selfie "Me" is you, "Fel" is both you and a character, and the selfie reader drops quote marks, so it can't tell
+  // 'Ghost' from Ghost.
+  assert.deepEqual(Object.fromEntries(unreachableCharacters(selfie, selfieContext)), {
+    "me-char": "unnamable",
+    "fel-char": "unnamable",
+    ghost: "unnamable",
+    "plain-ghost": "unnamable",
+  });
+  assert.equal(currentWho(selfie, "me-char", selfieContext), "emma-frost");
+  const picked = await runForm("conversation", "selfie", { who: "me-char", text: "waving" }, { characters: odd });
+  assert.deepEqual(picked.calls, [["selfie", { characterId: "emma-frost", context: "waving" }]]);
+  // A bare 'Ghost' loses its quote marks to the guided reader and finds Ghost.
+  const guided = getComposerFormSpec("roleplay", "guided")!;
+  const guidedContext = { mode: "roleplay" as const, characters: odd, persona };
+  assert.deepEqual(Object.fromEntries(unreachableCharacters(guided, guidedContext)), { ghost: "unnamable" });
+  // Every other name in the cast reaches its own character, in every form that picks one.
+  for (const [mode, command] of [
+    ["conversation", "video"],
+    ["conversation", "status"],
+    ["roleplay", "guided"],
+    ["conversation", "selfie"],
+  ] as const) {
+    const spec = getComposerFormSpec(mode, command)!;
+    assert.equal(unreachableCharacters(spec, { mode, characters: cast, persona }).size, 0, `${mode} ${command}`);
+  }
+  // Shared names keep their own reason.
+  const twins = [...cast, { id: "emma-2", name: "emma " }];
+  assert.equal(unreachableCharacters(selfie, { ...selfieContext, characters: twins }).get("emma-2"), "sharedName");
 }
 
 // ── Forms exist only where their command runs. ──

@@ -133,6 +133,9 @@ for (const mode of MODES) {
         const popover = page.locator('[data-chat-input-popup="commands"]');
         await input.fill("/remind ");
         await expect(popover).toContainText("/remind");
+        // Shift+Enter still starts a new line.
+        await input.press("Shift+Enter");
+        await expect(input).toHaveValue("/remind \n");
         // Details after the command close it, as in roleplay.
         await input.fill("/remind 5m");
         await expect(popover).toBeHidden();

@@ -226,7 +226,7 @@ function splitLeadingQuotedTarget(value: string): { targetName: string; rest: st
   return { targetName: match[1]!.trim(), rest: match[2] ?? "" };
 }
 
-function resolveGuidedCharacterTarget(
+export function resolveGuidedCharacterTarget(
   args: string,
   characters: Array<{ id: string; name: string }> = [],
 ): { character: { id: string; name: string }; guideText: string } | null {
@@ -486,7 +486,7 @@ function isAllEmoteTarget(value: string): boolean {
   return normalized === "all" || normalized === "*";
 }
 
-function findSceneCharacter<T extends { name: string }>(characters: T[], name: string): T | null {
+export function findSceneCharacter<T extends { name: string }>(characters: T[], name: string): T | null {
   const normalized = normalizeLookup(name);
   if (!normalized) return null;
   return (

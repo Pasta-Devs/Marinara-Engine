@@ -8,6 +8,8 @@
 // ──────────────────────────────────────────────
 import type { ComposerMenuMode } from "./composer-menu-commands";
 import { quoteSlashArgument, type ConversationStatusChoice } from "./conversation-slash-completions";
+import { findSceneCharacter, resolveGuidedCharacterTarget } from "../../../lib/slash-commands";
+import { parseSelfieCommandArgs } from "../../../lib/selfie-command-args";
 
 export type ComposerFormCommand = "selfie" | "video" | "roll" | "remind" | "status" | "illustrate" | "guided";
 
@@ -174,11 +176,56 @@ export function sharedNameCharacterIds(characters: readonly FormCharacter[]): Se
   return new Set([...byName.values()].filter((ids) => ids.length > 1).flat());
 }
 
-/** The pick a form starts on: the first character a name can reach, or no one for "Anyone". */
+/** Why the picker greys a character: its command can't name it. */
+export type UnreachableReason = "sharedName" | "unnamable";
+
+/**
+ * The characters a form's command can't name, and why. A name two characters share picks no one. Every other name is
+ * read back with the command's own reader, so a character called "Me", one with your persona's name, or a name in
+ * quote marks is greyed instead of naming someone else.
+ */
+export function unreachableCharacters(
+  spec: ComposerFormSpec,
+  context: ComposerFormContext,
+): Map<string, UnreachableReason> {
+  const unreachable = new Map<string, UnreachableReason>();
+  for (const id of sharedNameCharacterIds(context.characters)) unreachable.set(id, "sharedName");
+  if (!spec.who) return unreachable;
+  const characters = [...context.characters];
+  for (const character of characters) {
+    if (unreachable.has(character.id)) continue;
+    if (namedCharacterId(spec.command, character.name.trim(), characters, context.persona) !== character.id) {
+      unreachable.set(character.id, "unnamable");
+    }
+  }
+  return unreachable;
+}
+
+/** Whom the command's own reader finds for the name the form would write. */
+function namedCharacterId(
+  command: ComposerFormCommand,
+  name: string,
+  characters: FormCharacter[],
+  persona: ComposerFormContext["persona"],
+): string | undefined {
+  switch (command) {
+    case "selfie": {
+      const target = parseSelfieCommandArgs(selfieName(name), characters, persona);
+      return target.kind === "request" ? target.request.characterId : undefined;
+    }
+    case "guided":
+      return resolveGuidedCharacterTarget(`respond as ${guidedName(name)}`, characters)?.character.id;
+    default:
+      // Video and Status look the name up as it is, the exact name first.
+      return findSceneCharacter(characters, name)?.id;
+  }
+}
+
+/** The pick a form starts on: the first character its command can name, or no one for "Anyone". */
 function initialWho(spec: ComposerFormSpec, context: ComposerFormContext): string | null {
   if (!spec.who || spec.who.anyone) return null;
-  const shared = sharedNameCharacterIds(context.characters);
-  return context.characters.find((character) => !shared.has(character.id))?.id ?? null;
+  const unreachable = unreachableCharacters(spec, context);
+  return context.characters.find((character) => !unreachable.has(character.id))?.id ?? null;
 }
 
 /**
@@ -191,8 +238,7 @@ export function currentWho(spec: ComposerFormSpec, who: string | null, context: 
   if (who === ME) return spec.who.me && context.persona ? ME : initialWho(spec, context);
   if (who === null) return spec.who.anyone ? null : initialWho(spec, context);
   const reachable =
-    context.characters.some((character) => character.id === who) &&
-    !sharedNameCharacterIds(context.characters).has(who);
+    context.characters.some((character) => character.id === who) && !unreachableCharacters(spec, context).has(who);
   return reachable ? who : initialWho(spec, context);
 }
 
