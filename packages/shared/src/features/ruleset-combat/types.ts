@@ -3514,6 +3514,10 @@ export type RulesetCombatEvent =
       total: number;
       difficulty: number;
       success: boolean;
+      /** Where the fight reads the ruleset's outcome bands (`combat.attackRoll.outcomes:
+       *  "resolution"`, Capability API 1.855): the label of the band the save landed in, against
+       *  the difficulty, the natural shift included. `success` is that band's. */
+      band?: string;
       /** A condition that fails this save automatically rolls nothing. */
       automatic?: boolean;
       /** Under `dice-pool`: the pool as it was thrown. `total` is its net successes and `difficulty`

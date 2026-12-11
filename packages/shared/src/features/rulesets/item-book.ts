@@ -1756,7 +1756,13 @@ export function rulesetItemUseDoes(use: RulesetItemUseFact): string[] {
     use.toHit ? `${use.toHit} to hit${use.target !== undefined ? ` at ${use.target}` : ""}` : "",
     use.save
       ? `${use.save.save}${use.save.difficulty !== undefined ? ` ${use.save.difficulty}` : ""} save${
-          use.save.onSuccess === "half" ? " for half" : use.save.onSuccess === "negates" ? " negates it" : ""
+          use.save.onSuccess === "half"
+            ? " for half"
+            : use.save.onSuccess === "negates"
+              ? " negates it"
+              : use.save.onSuccess === "basic"
+                ? " (basic)"
+                : ""
         }`
       : "",
     ...(use.applies ?? []),

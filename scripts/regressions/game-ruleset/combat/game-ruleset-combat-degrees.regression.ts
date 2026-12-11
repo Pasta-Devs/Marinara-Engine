@@ -22,6 +22,12 @@
  *   - The hit-chance estimate counts the bands, the natural shift included.
  *   - `critical: "double-total"` doubles each damaged part's own total (dice and flat), riders too, and
  *     leaves a clause that exists only on a critical as it rolled; the other rules are as they were.
+ *   - A save reads the bands too (#10559's worked rolls), and the save event names its band. A basic
+ *     save takes nothing on a critical success, half on a success, all on a failure and double on a
+ *     critical failure, on the action's save and on a clause's own; evasion takes nothing on any
+ *     success and half on any failure; a Legendary Resistance's success is a plain one.
+ *   - The save odds count success bands. Without the switch every save and its damage are as before.
+ *   - A natural already in the best or worst band stays there, on an attack and on a save.
  */
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
@@ -36,7 +42,9 @@ import {
   rulesetCombatant,
   rulesetHitChance,
   rulesetHitChances,
+  rulesetSaveFailChances,
   rulesetWindowOptions,
+  type RulesetCombatAction,
   type RulesetCombatEvent,
   type RulesetDefinition,
   type RulesetEncounterState,
@@ -436,7 +444,207 @@ try {
     assert.deepEqual(cut("none", 20, { ...sword, plus: [] }), [10], "none");
   }
 
-  console.log("combat degrees: parse checks and attacks by band passed");
+  // ── Saves read the bands, and a basic save: #10559's worked rolls ──
+  {
+    const definitionOf = (switched = true) => {
+      const result = parseRulesetDefinition(
+        (switched ? banded : doc)((document) => {
+          if (switched) document.resolution.outcomes.naturals = "shift";
+          document.sheet.live.conditions.push({ id: "evasive", label: "Evasive" });
+          document.combat.conditions.push({ condition: "evasive", evasion: ["dex_save"] });
+        }),
+      );
+      assert.ok(result.ok, result.ok ? "" : result.issues.join("; "));
+      return result.definition as RulesetDefinition;
+    };
+    const definition = definitionOf();
+    const unswitched = definitionOf(false);
+    const stats = (legendary = 0): RulesetStatBlock =>
+      ({
+        health: 500,
+        defense: 10,
+        initiativeModifier: 0,
+        speed: 30,
+        ...(legendary ? { legendaryResistance: legendary } : {}),
+        actions: [
+          { id: "stab", name: "Stab", budget: "action", toHit: 0, reach: 5, damage: { count: 1, sides: 4, flat: 0 } },
+        ],
+      }) as unknown as RulesetStatBlock;
+    /** A 6d6 blast (the d6s show 6, 5, 4, 3, 2, 1: 21) against DC 20, the knight's Reflex at `reflex`.
+     *  `clause` puts the 6d6 on a clause with its own save beside a d4 that always lands. */
+    const blast = (
+      d20s: number[],
+      {
+        rules = definition,
+        onSuccess = "basic",
+        reflex = 8,
+        difficulty = 20,
+        knight = [] as string[],
+        legendary = 0,
+        clause = false,
+      } = {},
+    ) => {
+      const state = createRulesetEncounter({
+        definition: rules,
+        seed: 1,
+        roller: () => 10,
+        combatants: [
+          { id: "ogre", name: "Ogre", side: "enemy", block: stats() },
+          { id: "knight", name: "Knight", side: "party", block: stats(legendary) },
+        ],
+        board: {
+          grid: { width: 5, height: 3, tiles: Array.from({ length: 3 }, () => Array(5).fill("plains")) } as never,
+          placements: { ogre: { x: 1, y: 1 }, knight: { x: 2, y: 1 } },
+        },
+      });
+      state.order = ["ogre", "knight"];
+      state.turn = 0;
+      const ogre = rulesetCombatant(state, "ogre")!;
+      const knightOf = rulesetCombatant(state, "knight")!;
+      knightOf.saves.dex_save = reflex;
+      for (const condition of knight) knightOf.tracked.push({ condition, rounds: null });
+      const { toHit: _toHit, ...rest } = ogre.actions[0]!;
+      const sixDice = { count: 6, sides: 6, flat: 0 };
+      const save = { save: "dex_save", difficulty, onSuccess };
+      ogre.actions.push({
+        ...rest,
+        id: "blast",
+        label: "Blast",
+        ...(clause
+          ? { autoHit: true, damage: { count: 1, sides: 4, flat: 0, plus: [{ ...sixDice, save }] } }
+          : { damage: sixDice, save }),
+      } as unknown as RulesetCombatAction);
+      const d6s = [6, 5, 4, 3, 2, 1];
+      const step = applyRulesetCombatChoice(
+        rules,
+        state,
+        { actorId: "ogre", optionId: "blast", targetIds: ["knight"] },
+        (sides) => (sides === 20 ? d20s.shift()! : sides === 6 ? d6s.shift()! : 4),
+      );
+      const saves = step.events.filter(
+        (one): one is Extract<RulesetCombatEvent, { type: "save" }> => one.type === "save",
+      );
+      const damage = step.events
+        .filter((one): one is Extract<RulesetCombatEvent, { type: "damage" }> => one.type === "damage")
+        .map((one) => one.amount);
+      return { save: saves[0]!, damage, events: step.events, state };
+    };
+    const row = (d20: number, options: Parameters<typeof blast>[1] = {}) => {
+      const { save, damage } = blast([d20], options);
+      return [save.total, save.success, save.band, damage.reduce((sum, one) => sum + one, 0)];
+    };
+
+    // The five rows: 6d6 rolls 21 against DC 20, Reflex +8.
+    assert.deepEqual(row(2), [10, false, "Critical failure", 42], "ten under: double");
+    assert.deepEqual(row(5), [13, false, "Failure", 21], "a failure: full");
+    assert.deepEqual(row(12), [20, true, "Success", 10], "a success: half, rounded down");
+    assert.deepEqual(row(20), [28, true, "Critical success", 0], "a natural 20 one better: nothing");
+    assert.deepEqual(row(1), [9, false, "Critical failure", 42], "a natural 1 already worst stays there");
+    // Reflex +25 rolls a natural 1: 26 is a success by number, one step worse a failure.
+    assert.deepEqual(row(1, { reflex: 25 }), [26, false, "Failure", 21], "a natural 1 one worse: full");
+    // A natural 20 already in the best band stays there.
+    assert.deepEqual(row(20, { difficulty: 5 }), [28, true, "Critical success", 0], "best band holds");
+
+    // Evasion with a basic save: nothing on any success, half on any failure.
+    assert.deepEqual(row(12, { knight: ["evasive"] }), [20, true, "Success", 0], "evasion: a success takes 0");
+    assert.deepEqual(row(20, { knight: ["evasive"] }).slice(3), [0], "evasion: a critical success takes 0");
+    assert.deepEqual(row(5, { knight: ["evasive"] }), [13, false, "Failure", 10], "evasion: a failure takes half");
+    assert.deepEqual(row(2, { knight: ["evasive"] }).slice(3), [10], "evasion: a critical failure takes half");
+
+    // A Legendary Resistance turns a failure into a plain success: half.
+    const resisted = blast([5], { legendary: 1 });
+    assert.ok(
+      resisted.events.some((one) => one.type === "legendaryResistance"),
+      "resisted",
+    );
+    assert.deepEqual(resisted.damage, [10], "legendary resistance: a plain success, half");
+
+    // A clause's own basic save: the d4 lands whole, the 6d6 by its save's band.
+    assert.deepEqual(blast([2], { clause: true }).damage, [4, 42], "clause: critical failure, double");
+    assert.deepEqual(blast([12], { clause: true }).damage, [4, 10], "clause: success, half");
+    assert.deepEqual(blast([20], { clause: true }).damage, [4, 0], "clause: critical success, nothing");
+
+    // Under the switch, a half save reads the bands too: a natural 20 short of the DC is a success.
+    assert.deepEqual(row(20, { onSuccess: "half", reflex: -1 }), [19, true, "Success", 10]);
+    // Without the switch, every save is as it was: the total against the DC, no band, half on a success.
+    assert.deepEqual(row(2, { rules: unswitched, onSuccess: "half" }), [10, false, undefined, 21]);
+    assert.deepEqual(row(12, { rules: unswitched, onSuccess: "half" }), [20, true, undefined, 10]);
+    assert.deepEqual(row(20, { rules: unswitched, onSuccess: "half" }), [28, true, undefined, 10]);
+    assert.deepEqual(row(20, { rules: unswitched, onSuccess: "half", reflex: -1 }), [19, false, undefined, 21]);
+    assert.deepEqual(row(5, { rules: unswitched, onSuccess: "half", knight: ["evasive"] }).slice(3), [10]);
+    assert.deepEqual(row(12, { rules: unswitched, onSuccess: "half", knight: ["evasive"] }).slice(3), [0]);
+
+    // The save odds count success bands, the natural shift included.
+    const odds = (reflex: number, rules = definition) => {
+      // The odds are read off the fight the blast was set up in: its action and saves, as they were.
+      const { state } = blast([10], { rules, reflex });
+      return rulesetSaveFailChances(rules, state, "ogre", "blast", ["knight"]).knight;
+    };
+    assert.equal(odds(8), 0.55, "+8 against DC 20 fails on 1-11");
+    assert.equal(odds(25), 0.05, "+25 fails only on the natural 1");
+    assert.equal(odds(-1), 0.95, "-1 makes it only on the natural 20");
+    assert.equal(odds(25, unswitched), 0, "without the switch, +25 never fails");
+    assert.equal(odds(-1, unswitched), 1, "without the switch, -1 never makes it");
+  }
+
+  // ── Clamp edges on an attack: a natural already in the end band stays there ──
+  {
+    const result = parseRulesetDefinition(
+      banded((document) => {
+        document.resolution.outcomes.naturals = "shift";
+      }),
+    );
+    assert.ok(result.ok, result.ok ? "" : result.issues.join("; "));
+    const rules = result.definition as RulesetDefinition;
+    const swing = (toHit: number, defense: number, d20: number) => {
+      const stats = (bonus: number, ac: number): RulesetStatBlock =>
+        ({
+          health: 200,
+          defense: ac,
+          initiativeModifier: 0,
+          speed: 30,
+          actions: [
+            {
+              id: "stab",
+              name: "Stab",
+              budget: "action",
+              toHit: bonus,
+              reach: 5,
+              damage: { count: 1, sides: 6, flat: 0 },
+            },
+          ],
+        }) as unknown as RulesetStatBlock;
+      const state = createRulesetEncounter({
+        definition: rules,
+        seed: 1,
+        roller: () => 10,
+        combatants: [
+          { id: "ogre", name: "Ogre", side: "enemy", block: stats(toHit, 10) },
+          { id: "knight", name: "Knight", side: "party", block: stats(0, defense) },
+        ],
+        board: {
+          grid: { width: 5, height: 3, tiles: Array.from({ length: 3 }, () => Array(5).fill("plains")) } as never,
+          placements: { ogre: { x: 1, y: 1 }, knight: { x: 2, y: 1 } },
+        },
+      });
+      state.order = ["ogre", "knight"];
+      state.turn = 0;
+      const step = applyRulesetCombatChoice(
+        rules,
+        state,
+        { actorId: "ogre", optionId: "stab", targetIds: ["knight"] },
+        (sides) => (sides === 20 ? d20 : 4),
+      );
+      const attack = step.events.find(
+        (one): one is Extract<RulesetCombatEvent, { type: "attack" }> => one.type === "attack",
+      )!;
+      return [attack.outcome, attack.band];
+    };
+    assert.deepEqual(swing(20, 10, 20), ["critical", "Critical success"], "a natural 20 in the best band");
+    assert.deepEqual(swing(0, 30, 1), ["miss", "Critical failure"], "a natural 1 in the worst band");
+  }
+
+  console.log("combat degrees: parse checks, attacks and saves by band passed");
 } finally {
   if (previousDataDir === undefined) delete process.env.DATA_DIR;
   else process.env.DATA_DIR = previousDataDir;

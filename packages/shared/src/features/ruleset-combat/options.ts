@@ -4716,7 +4716,17 @@ export function rulesetSaveFailChances(
     const bonus = rulesetBonusDice(
       rulesetConditionModifiers(definition, combat, target, "saves", state, save.save, against),
     );
-    const saves = rulesetHitChance(plain, target.saves[save.save] ?? 0, save.difficulty, mode, bonus);
+    // Where saves read the outcome bands (1.855), a face makes it when its band is a success, the
+    // natural shift included.
+    const saves = rulesetHitChance(
+      plain,
+      target.saves[save.save] ?? 0,
+      save.difficulty,
+      mode,
+      bonus,
+      undefined,
+      definition.resolution.outcomes,
+    );
     if (saves !== null) chances[id] = Math.round((1 - saves) * 1000) / 1000;
   }
   return chances;
