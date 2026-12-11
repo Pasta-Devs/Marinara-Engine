@@ -129,7 +129,7 @@ test("TTS search opens its existing Connections control without changing configu
   const result = page.locator("#settings-search-results button").first();
   await expect(result).toContainText("Connections");
   await search.press("Enter");
-  await expect(page.getByRole("dialog", { name: "Model for Voice", exact: true })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Voice settings", exact: true })).toBeVisible();
   expect(writes).toEqual([]);
 });
 
@@ -208,13 +208,18 @@ test("A theme draft stays in its topic and survives a topic change", async ({ pa
   await expect(reference).toContainText("--marinara-chat-chrome-surface-bg");
   await expect(reference).toContainText('{ "name": "...", "css": "..." }');
   const css = pane.getByPlaceholder("/* Enter your CSS here... */");
-  await css.fill("/* unsaved theme */");
+  const preview = page.locator("#marinara-css-editor-preview");
+  const draft = ":root { --settings-test-preview: 1; }";
+  await css.fill(draft);
+  await expect(page.locator("html")).toHaveCSS("--settings-test-preview", "1");
   await pane.getByRole("button", { name: "Back to topics", exact: true }).click();
   await pane.locator("#settings-topic-app-style").click();
   await expect(css).toBeHidden();
+  await expect(preview).toHaveCount(0);
   await pane.getByRole("button", { name: "Back to topics", exact: true }).click();
   await pane.locator("#settings-topic-theme-library").click();
-  await expect(css).toHaveValue("/* unsaved theme */");
+  await expect(css).toHaveValue(draft);
+  await expect(page.locator("html")).toHaveCSS("--settings-test-preview", "1");
 });
 
 test("Settings search focuses each field, including an anchor on the field itself", async ({ page }) => {
@@ -245,14 +250,18 @@ test("Global Search has one voice result and keeps inline toggles and Settings n
   await page.route("**/api/tts/config", (route) => route.fulfill({ json: ttsConfigSchema.parse({}) }));
   await page.goto("/");
   await expect(page.getByRole("searchbox", { name: "Search all settings", exact: true })).toBeVisible();
-  await page.keyboard.press("Control+k");
+  await page.getByRole("button", { name: "All settings", exact: true }).click();
+  const shortcut = await page.evaluate(() =>
+    /mac|iphone|ipad|ipod/i.test(navigator.platform) ? "Meta+k" : "Control+k",
+  );
+  await page.keyboard.press(shortcut);
   const dialog = page.locator('[data-component="GlobalOmnibar"]');
   const search = dialog.getByRole("searchbox", { name: "Search Marinara", exact: true });
   await search.fill("text to speech");
   await expect(dialog.locator('[data-result-id="settings-control:text-to-speech"]')).toBeVisible();
   await expect(dialog.locator('[data-result-id="tts-settings"]')).toHaveCount(0);
   await search.press("Enter");
-  const voiceSetup = page.getByRole("dialog", { name: "Model for Voice", exact: true });
+  const voiceSetup = page.getByRole("dialog", { name: "Voice settings", exact: true });
   await expect(voiceSetup).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(voiceSetup).toBeHidden();
@@ -266,7 +275,7 @@ test("Global Search has one voice result and keeps inline toggles and Settings n
     ["Show token usage", "show-token-usage", "showTokenUsage"],
     ["Reduced effects", "reduce-ambient-effects", "reduceAmbientEffects"],
   ] as const) {
-    await page.keyboard.press("Control+k");
+    await page.keyboard.press(shortcut);
     await search.fill(query);
     const row = dialog.locator('[data-result-id="settings-control:' + id + '"]');
     await expect(row).toHaveCount(1);
@@ -282,6 +291,12 @@ test("Global Search has one voice result and keeps inline toggles and Settings n
     await search.focus();
     await search.press("Shift+Enter");
     await expect(dialog).toHaveCount(0);
-    await expect(page.locator("#settings-control-" + id)).toBeVisible();
+    const target = page.locator("#settings-control-" + id);
+    await expect(target).toHaveAttribute("data-settings-search-target", "true");
+    if (id === "speech-to-text") {
+      await expect(target.getByRole("switch")).toBeFocused();
+      await page.getByRole("button", { name: "Back to all settings", exact: true }).click();
+      await expect(page.locator(".mari-settings-panel-chrome")).toHaveAttribute("data-settings-view", "all");
+    }
   }
 });

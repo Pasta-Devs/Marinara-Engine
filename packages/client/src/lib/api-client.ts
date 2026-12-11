@@ -105,9 +105,6 @@ export function isRequestTimeoutError(error: unknown): boolean {
   return error instanceof DOMException && error.name === "TimeoutError";
 }
 
-export const PRIVILEGED_ACCESS_HINT =
-  "This action needs loopback access or admin access. Open the app through localhost, or make the admin secret in Settings → Advanced → Server & Updates → Admin Access on the server's own computer (or set ADMIN_SECRET=<secret> in the server .env), then paste it in Admin Access on this device. Marinara sends it as the X-Admin-Secret header.";
-
 /**
  * Build a user-facing message for a privileged-gated action (theme install,
  * Professor Mari workspace mutation, etc.). The privileged gate replies 403 with a
@@ -116,7 +113,8 @@ export const PRIVILEGED_ACCESS_HINT =
  */
 export function getPrivilegedActionErrorMessage(error: unknown, fallback: string): string {
   if (error instanceof ApiError && error.status === 403) {
-    return error.message ? `${PRIVILEGED_ACCESS_HINT} (${error.message})` : PRIVILEGED_ACCESS_HINT;
+    const hint = i18n.t("settings.access.privilegedActionHint");
+    return error.message ? `${hint} (${error.message})` : hint;
   }
   if (error instanceof Error && error.message) return error.message;
   return fallback;

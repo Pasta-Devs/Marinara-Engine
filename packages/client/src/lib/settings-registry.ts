@@ -68,6 +68,14 @@ export function settingsLocationPath(
 /** The shape of i18next's `t` that the registry needs: a key plus the English text to fall back on. */
 export type SettingsTranslate = (key: string, defaultValue: string) => string;
 
+export function settingsSectionDescription(
+  section: SettingsSectionMeta,
+  localize: (englishText: string) => string,
+  t: SettingsTranslate,
+): string {
+  return section.descriptionKey ? t(section.descriptionKey, section.description) : localize(section.description);
+}
+
 export function settingsControlLabel(control: SettingsSearchableControlMeta, t: SettingsTranslate): string {
   return t(control.labelKey, control.label);
 }
@@ -1447,11 +1455,11 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
   {
     id: "tracker-replace-hud-icons",
     sectionId: "roleplay-tracker",
-    labelKey: "settings.search.trackerReplaceHudIcons.label",
-    label: "Replace tracker HUD icons",
+    labelKey: "settings.controls.replaceTrackerIcons.label",
+    label: "Dock Tracker Panel to edge",
     description: "Dock the Tracker Panel at the screen edge.",
     descriptionKey: "settings.search.trackerReplaceHudIcons.description",
-    aliases: ["tracker", "hud", "icons"],
+    aliases: ["tracker", "hud", "icons", "Replace tracker HUD icons"],
     kind: "Toggle",
   },
   {
@@ -2005,7 +2013,7 @@ export function searchSettings(
         section.label,
         localize(section.label),
         section.description,
-        localize(section.description),
+        settingsSectionDescription(section, localize, t),
       ],
     );
     if (value) ranked.push({ result: { type: "control", control, section }, score: value });
@@ -2014,7 +2022,7 @@ export function searchSettings(
     const value = score(
       [section.label, localize(section.label)],
       section.aliases,
-      [section.description, localize(section.description)],
+      [section.description, settingsSectionDescription(section, localize, t)],
       [],
     );
     if (value) ranked.push({ result: { type: "section", section }, score: value - 1 });

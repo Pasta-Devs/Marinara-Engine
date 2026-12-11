@@ -45,6 +45,10 @@ test("Settings search keeps composition keys in the input", async ({ page }) => 
 });
 
 test("Settings back navigation restores focus and preserves a control value", async ({ page }) => {
+  const search = page.getByRole("searchbox", { name: "Search all settings", exact: true });
+  await search.fill("Chat Font Size");
+  await search.press("Escape");
+  await expect(search).toHaveValue("Chat Font Size");
   const topic = page.locator("#settings-topic-application");
   await topic.focus();
   await page.keyboard.press("Enter");
@@ -53,9 +57,9 @@ test("Settings back navigation restores focus and preserves a control value", as
   await back.focus();
   await page.keyboard.press("Enter");
   await expect(topic).toBeFocused();
+  await expect(page.locator("#settings-search-results")).toBeHidden();
 
-  const search = page.getByRole("searchbox", { name: "Search all settings", exact: true });
-  await search.fill("Chat Font Size");
+  await search.focus();
   await search.press("Enter");
   const font = page.locator('#settings-control-chat-font-size input[type="range"]');
   await expect(font).toBeFocused();

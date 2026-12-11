@@ -346,12 +346,12 @@ test("UX sweep: Appearance topics, groups, width and hidden-panel state", async 
   await expect(panel.locator("#settings-section-chat-display")).toBeHidden();
   await expect(panel.locator("#settings-section-roleplay-tracker fieldset")).toBeVisible();
   await page.getByRole("searchbox", { name: "Search all settings", exact: true }).fill("Backgrounds");
-  await page.getByRole("button", { name: /Appearance \/ Backgrounds Backgrounds/ }).click();
+  await page.getByRole("button", { name: /Appearance › Backgrounds Backgrounds/ }).click();
   await expect(panel.locator("#settings-section-chat-backgrounds")).toBeInViewport();
   await page.getByRole("button", { name: "All settings", exact: true }).click();
-  for (const mode of ["Conversation", "Game"]) {
-    await expect(panel.locator("#settings-section-roleplay-tracker")).toBeVisible();
-    await expect(panel.getByRole("heading", { name: mode, exact: true })).toBeVisible();
+  await expect(panel.locator("#settings-section-roleplay-tracker")).toBeVisible();
+  for (const topic of ["Conversation Presentation", "Roleplay Presentation", "Game Presentation"]) {
+    await expect(panel.getByText(topic, { exact: true })).toBeVisible();
   }
   const slider = panel.getByLabel("Desktop sidebar width", { exact: true });
   await slider.fill("280");
@@ -373,6 +373,7 @@ test("UX sweep: Appearance topics, groups, width and hidden-panel state", async 
     useUIStore.getState().openRightPanel("settings");
   });
   await page.getByRole("tab", { name: "Appearance", exact: true }).click();
+  await page.getByRole("button", { name: "Topics", exact: true }).click();
   await page.locator("#settings-topic-app-style").click();
   await expect(page.getByLabel("Desktop sidebar width", { exact: true })).toHaveValue("480");
 });
@@ -382,7 +383,7 @@ test("UX sweep: Background library mobile toolbar, accent marker and settled mod
   await clickTopbarPanel(page, "settings");
   await page.getByRole("tab", { name: "Appearance", exact: true }).click();
   await page.getByRole("searchbox", { name: "Search all settings", exact: true }).fill("Backgrounds");
-  await page.getByRole("button", { name: /Appearance \/ Backgrounds Backgrounds/ }).click();
+  await page.getByRole("button", { name: /Appearance › Backgrounds Backgrounds/ }).click();
   await page.getByRole("button", { name: "Choose from library", exact: true }).click();
   const library = page.getByRole("dialog", { name: "Background Library" });
   await expect(library).toBeVisible();

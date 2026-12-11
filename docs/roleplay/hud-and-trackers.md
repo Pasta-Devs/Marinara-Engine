@@ -130,7 +130,7 @@ Turn on **Rewrite portrait prompts with AI** in the Character Tracker agent sett
 
 ### Tracker Panel settings
 
-Open **Settings → Appearance**, open the **Roleplay** group, and find the **Tracker Panel** section.
+Open **Settings → Appearance → Tracker Panel**.
 
 | Setting                                          | What it does                                                                                                                                  |
 | ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |

@@ -30,6 +30,7 @@ test("soup/language picker searches native names and picks with the search and t
   const packs = await mockUILanguagePacks(page);
   await page.goto("/");
   await clickTopbarPanel(page, "settings");
+  await page.locator("#settings-topic-application").click();
   const trigger = page.locator("#settings-control-language-select");
   await expect(trigger).toBeEnabled();
   await trigger.click();
@@ -109,12 +110,16 @@ test("soup/documentation picker stages a language without switching or downloadi
   });
   await page.goto("/");
   await clickTopbarPanel(page, "settings");
+  await page.locator("#settings-topic-application").click();
   const trigger = page.locator("#settings-docs-language-select");
   await trigger.click();
   const popup = page.getByRole("dialog", { name: "Documentation Language", exact: true });
   await popup.getByRole("searchbox", { name: "Search…", exact: true }).fill("deutsch");
   await popup.locator("[data-pick-row]").filter({ hasText: "Deutsch" }).click();
   await expect(trigger).toContainText("Deutsch");
+  await expect(
+    page.locator("#settings-control-docs-language").getByText("Missing translations use English.", { exact: true }),
+  ).toBeVisible();
   await expect(page.getByRole("button", { name: "Download & Replace", exact: true })).toBeVisible();
   expect(writes).toEqual([]);
 });

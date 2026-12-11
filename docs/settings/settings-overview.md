@@ -158,7 +158,6 @@ These rules change how chat text is handled in **Settings → Appearance → Tex
 | **Bold dialogue in quotes**                     | Shows text inside quotation marks in bold. On by default.                                                          |
 | **Convert LaTeX symbols**                       | Shows LaTeX math commands as symbols. Code is left alone. On by default.                                           |
 | **Quote style**                                 | **Straight** keeps plain marks (default). **Typographic** rewrites them as curved quotation marks and apostrophes. |
-| **Load images from other websites in messages** | Controls images hosted on other websites. Off by default.                                                          |
 
 #### Bold dialogue in quotes
 
@@ -168,9 +167,9 @@ With this on, the words inside the quotation marks in `"I missed you," she said.
 
 Some models write math as LaTeX commands. With this on, `\rightarrow`, `\neq`, `\times` and `\alpha` show as `→`, `≠`, `×` and `α`.
 
-#### Load images from other websites in messages
+### Automatically load external images
 
-With this off, an image from another website in a message, greeting or card preview shows the website's name and a **Load image** button. This stops a message from contacting other sites on its own. Select **Load image** to show that image. Marinara remembers your choice on all your devices. Turn the setting on to show every image right away. Images stored in Marinara, such as gallery pictures, avatars and sprites, always show.
+Find this switch in **Settings → General → App Behavior**. With it off, an image from another website in a message, greeting or card preview shows the website's name and a **Load image** button. This stops a message from contacting other sites on its own. Select **Load image** to show that image. Marinara remembers your choice on all your devices. Turn the setting on to show every image right away. Images stored in Marinara, such as gallery pictures, avatars and sprites, always show.
 
 ## The Advanced tab
 
@@ -219,7 +218,7 @@ The newest change wins. If you open Marinara on a second device soon after a cha
 Some Appearance settings never sync because they depend on screen size. Set them again on each device:
 
 - **Display Size** and **Chat Font Size**, at **Settings → Appearance → Text & Scale**
-- **Roleplay Avatars** and **Message avatar scale**, at **Settings → Appearance → Roleplay**
+- **Roleplay Avatars** and **Message avatar scale**, at **Settings → Appearance → Roleplay Presentation**
 
 See [Appearance Settings](../appearance/appearance-settings.md). If the server cannot be reached, the app keeps working from your local settings and tries again at your next change.
 

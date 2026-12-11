@@ -2,7 +2,7 @@
 
 The background library holds images you upload and pick by hand to sit behind your chat. For the **Background** agent that picks a backdrop for you each turn, see [Roleplay Backgrounds](../roleplay/backgrounds.md). For AI-generated backgrounds made from the Gallery, see [Scene Backgrounds and the Gallery](../media/scene-backgrounds.md).
 
-A chat background shows in all chat modes. In **Settings → Appearance → Conversation Presentation**, use **Conversation gradient** to tint the image and **Conversation background image opacity** to set how strongly it shows. See [Appearance Settings](appearance-settings.md).
+A chat background shows in all chat modes. In Conversation chats, go to **Settings → Appearance → Conversation Presentation** and use **Conversation gradient** to tint the image and **Conversation background image opacity** to set how strongly it shows. See [Appearance Settings](appearance-settings.md).
 
 ## Change the background of a chat
 
@@ -22,7 +22,7 @@ To use your own image, import it first (see [Import a background](#import-a-back
 
 It has the **Choose from library** button, the **Background Blur** slider, and the **Chat List Backgrounds** control (see [Appearance Settings](appearance-settings.md)).
 
-The picker shows a preview of the current background, or **Default background** when none is chosen. Under it, up to three **Recent** backgrounds are one tap away. Click **Choose from library** to open the **Background library** window.
+The background control shows a preview of the current image, or **Default background** when none is chosen. Under it, up to three **Recent** backgrounds are one tap away. Click **Choose from library** to open the **Background library** window.
 
 ## The background library
 

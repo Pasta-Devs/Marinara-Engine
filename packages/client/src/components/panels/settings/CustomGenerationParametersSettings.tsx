@@ -160,12 +160,17 @@ export function CustomGenerationParametersSettings() {
                   </code>
                   {(definition.tooltip || definition.requestKey === "min_p") && (
                     <HelpTooltip
-                      text={[
-                        definition.tooltip,
-                        definition.requestKey === "min_p" && t("settings.customGenerationParameters.minPBuiltIn"),
-                      ]
-                        .filter(Boolean)
-                        .join(" ")}
+                      text={
+                        <>
+                          {definition.tooltip}
+                          {definition.requestKey === "min_p" && (
+                            <>
+                              {definition.tooltip && " "}
+                              {t("settings.customGenerationParameters.minPBuiltIn")}
+                            </>
+                          )}
+                        </>
+                      }
                     />
                   )}
                 </div>

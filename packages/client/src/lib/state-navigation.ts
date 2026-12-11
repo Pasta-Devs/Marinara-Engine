@@ -1,4 +1,3 @@
-import { openAddConnection } from "./add-connection";
 import type { AchievementEvent } from "@marinara-engine/shared";
 import { trackAchievementEvent } from "../hooks/use-achievements";
 import { useChatStore } from "../stores/chat.store";
@@ -60,7 +59,7 @@ export function executeStateNavigation(target: ProfessorMariNavigationTarget): b
     SETTINGS_SEARCHABLE_CONTROLS.some((control) => control.id === target.controlId && control.home)
   ) {
     ui.openRightPanel("connections");
-    openAddConnection({ category: "device", item: "tts" });
+    ui.openModal("job-settings", { job: "voice" });
   } else if (target.kind === "settings") {
     ui.setSettingsTab(target.tab);
     ui.setSettingsTargetControlId(target.controlId ?? null);

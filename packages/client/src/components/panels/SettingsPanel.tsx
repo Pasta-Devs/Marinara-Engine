@@ -42,6 +42,7 @@ import {
   SETTINGS_SECTIONS,
   searchSettings,
   settingsControlDescription,
+  settingsSectionDescription,
   settingsLocationPath,
   settingsControlLabel,
   type SettingsSearchResult,
@@ -1471,6 +1472,7 @@ export function SettingsPanel() {
   const settingsTab = normalizeSettingsTab(rawSettingsTab);
   const [settingsSearch, setSettingsSearch] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
+  const [returnToResults, setReturnToResults] = useState(false);
   const [focusedSectionId, setFocusedSectionId] = useState<SettingsSectionId | null>(null);
   const settingsShowAll = useUIStore((s) => s.settingsShowAll);
   const setShowAll = useUIStore((s) => s.setSettingsShowAll);
@@ -1480,6 +1482,7 @@ export function SettingsPanel() {
   const activeSection = focusedSectionId ? SETTINGS_SECTION_BY_ID.get(focusedSectionId) : undefined;
   const focusedSection = activeSection?.tab === settingsTab ? activeSection : undefined;
   const showAll = settingsShowAll && !focusedSection;
+  const backToResults = !!focusedSection && returnToResults && !!settingsSearch.trim();
   const activeTab = TABS.find((tab) => tab.id === settingsTab)!;
   const activeSections = SETTINGS_SECTIONS.filter((section) => section.tab === settingsTab);
   const searchResults = searchSettings(settingsSearch, localize, t);
@@ -1499,7 +1502,7 @@ export function SettingsPanel() {
   };
 
   const jumpToSearchResult = useCallback(
-    (result: SettingsSearchResult) => {
+    (result: SettingsSearchResult, fromSearch = false) => {
       const section = result.section;
       if (section.id === "omnibar") {
         useUIStore.getState().openOmnibarSettings(result.type === "control" ? result.control.id : null, true);
@@ -1517,6 +1520,7 @@ export function SettingsPanel() {
       }
       setSettingsTab(section.tab);
       setFocusedSectionId(section.id);
+      setReturnToResults(fromSearch);
       mountedSettingsTabs.add(section.tab);
       window.requestAnimationFrame(() =>
         window.requestAnimationFrame(() => {
@@ -1555,19 +1559,24 @@ export function SettingsPanel() {
   );
 
   useEffect(() => {
-    if (!settingsTargetControlId) return;
+    if (!settingsTargetControlId && !settingsTargetSectionId) return;
     const control = SETTINGS_SEARCHABLE_CONTROLS.find((entry) => entry.id === settingsTargetControlId);
-    const section = control ? SETTINGS_SECTION_BY_ID.get(control.sectionId) : null;
-    if (control && section) jumpToSearchResult({ type: "control", control, section });
+    const controlSection = control && SETTINGS_SECTION_BY_ID.get(control.sectionId);
+    if (control && controlSection) {
+      jumpToSearchResult({ type: "control", control, section: controlSection });
+    } else if (settingsTargetSectionId) {
+      const section = SETTINGS_SECTION_BY_ID.get(settingsTargetSectionId);
+      if (section) jumpToSearchResult({ type: "section", section });
+    }
     setSettingsTargetControlId(null);
-  }, [jumpToSearchResult, setSettingsTargetControlId, settingsTargetControlId]);
-
-  useEffect(() => {
-    if (!settingsTargetSectionId) return;
-    const section = SETTINGS_SECTION_BY_ID.get(settingsTargetSectionId);
-    if (section) jumpToSearchResult({ type: "section", section });
     setSettingsTargetSectionId(null);
-  }, [jumpToSearchResult, setSettingsTargetSectionId, settingsTargetSectionId]);
+  }, [
+    jumpToSearchResult,
+    setSettingsTargetControlId,
+    setSettingsTargetSectionId,
+    settingsTargetControlId,
+    settingsTargetSectionId,
+  ]);
 
   return (
     <div
@@ -1599,7 +1608,7 @@ export function SettingsPanel() {
               }
               if (searching && event.key === "Enter" && searchResults[0]) {
                 event.preventDefault();
-                jumpToSearchResult(searchResults[0]);
+                jumpToSearchResult(searchResults[0], true);
               }
               if (searching && event.key === "ArrowDown") {
                 event.preventDefault();
@@ -1669,12 +1678,12 @@ export function SettingsPanel() {
                 const description =
                   result.type === "control"
                     ? settingsControlDescription(result.control, t)
-                    : localize(result.section.description);
+                    : settingsSectionDescription(result.section, localize, t);
                 return (
                   <button
                     key={`${result.type}-${result.type === "control" ? result.control.id : result.section.id}`}
                     type="button"
-                    onClick={() => jumpToSearchResult(result)}
+                    onClick={() => jumpToSearchResult(result, true)}
                     className="group flex w-full items-center gap-2 rounded-md px-2 py-3 text-left hover:bg-[var(--accent)]/60 focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
                   >
                     <span className="min-w-0 flex-1">
@@ -1708,20 +1717,24 @@ export function SettingsPanel() {
       ) : (
         <>
           <div className="mari-settings-view-bar flex shrink-0 items-center gap-2 border-b border-[var(--border)]/60 px-3 py-2">
-            {!showAll && (settingsSearch.trim() || (focusedSection && !settingsShowAll)) && (
+            {focusedSection && (
               <button
                 type="button"
                 aria-label={t(
-                  settingsSearch.trim() ? "settings.navigation.backToResults" : "settings.navigation.backToTopics",
+                  backToResults
+                    ? "settings.navigation.backToResults"
+                    : settingsShowAll
+                      ? "settings.navigation.backToAll"
+                      : "settings.navigation.backToTopics",
                 )}
                 onClick={() => {
-                  if (settingsSearch.trim()) setSearchOpen(true);
+                  if (backToResults) setSearchOpen(true);
                   else setFocusedSectionId(null);
                   window.requestAnimationFrame(() => {
-                    const target = settingsSearch.trim()
+                    const target = backToResults
                       ? searchInputRef.current
                       : document.getElementById(
-                          focusedSection ? `settings-topic-${focusedSection.id}` : `settings-tab-${settingsTab}`,
+                          settingsShowAll ? `settings-tab-${settingsTab}` : `settings-topic-${focusedSection.id}`,
                         );
                     target?.focus();
                   });
@@ -2106,9 +2119,11 @@ function DocsLanguageSetting() {
           })}
         </p>
       ) : null}
-      <p className="text-[0.625rem] text-[var(--muted-foreground)]">
-        {localizeUi("settings.application.docsLanguage.fallbackNote")}
-      </p>
+      {((pendingSwitch && selection !== "en") || active !== "en") && (
+        <p className="text-[0.625rem] text-[var(--muted-foreground)]">
+          {localizeUi("settings.application.docsLanguage.fallbackNote")}
+        </p>
+      )}
       {needsDownload ? (
         <p className="text-[0.625rem] text-[var(--muted-foreground)]">
           {localizeUi("settings.application.docsLanguage.downloadNote")}
@@ -2294,7 +2309,9 @@ function GeneralSettings() {
             label={localizeUi("settings.controls.musicPlayer.label")}
             checked={musicDjInstalled && musicPlayerEnabled}
             onChange={setMusicPlayerEnabled}
-            help={localizeUi("settings.controls.musicPlayer.requiresMusicDj")}
+            help={localizeUi(
+              musicDjInstalled ? "settings.controls.musicPlayer.help" : "settings.controls.musicPlayer.requiresMusicDj",
+            )}
             disabled={!musicDjInstalled}
           />
         </div>
@@ -2700,7 +2717,7 @@ function ImageGenerationSettings() {
         <ImageDimensionRow
           controlId="image-character-sheet-size"
           label={localizeUi("settings.controls.characterSheets.label")}
-
+          help={localizeUi("settings.controls.characterSheets.help")}
           width={imageCharacterSheetWidth}
           height={imageCharacterSheetHeight}
           onCommit={setImageCharacterSheetDimensions}
@@ -4932,10 +4949,10 @@ function AppearanceSettings() {
                     ) : (
                       <div className="flex h-14 items-stretch overflow-hidden bg-black/25">
                         <div className="mari-settings-scene-preview relative flex w-[42%] shrink-0 items-end justify-center overflow-hidden">
-                          <div className="absolute left-1/2 top-2 h-4 w-4 -translate-x-1/2 rounded-full bg-orange-50/45 shadow-[0_0_12px_rgba(255,237,213,0.35)]" />
-                          <div className="h-8 w-8 rounded-t-full bg-zinc-950/35" />
+                          <div className="absolute left-1/2 top-2 h-4 w-4 -translate-x-1/2 rounded-full bg-[var(--foreground)]/45 shadow-[0_0_12px_var(--foreground)]" />
+                          <div className="h-8 w-8 rounded-t-full bg-[var(--background)]/35" />
                           <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[32%] backdrop-blur-[4px] [mask-image:linear-gradient(to_bottom,transparent_0%,rgba(0,0,0,0.25)_28%,rgba(0,0,0,0.8)_100%)] [-webkit-mask-image:linear-gradient(to_bottom,transparent_0%,rgba(0,0,0,0.25)_28%,rgba(0,0,0,0.8)_100%)]" />
-                          <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_bottom,rgba(255,255,255,0)_0%,rgba(255,255,255,0)_72%,rgba(113,113,122,0.84)_92%,rgba(113,113,122,1)_100%)]" />
+                          <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_bottom,transparent_72%,var(--background)_100%)]" />
                         </div>
                         <div className="flex-1 px-3 py-2">
                           <div className="h-1.5 w-14 rounded-full bg-white/20" />
@@ -5058,7 +5075,7 @@ function AppearanceSettings() {
               <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
                 <div className="flex h-20 w-full shrink-0 items-end justify-center gap-3 overflow-hidden rounded-md bg-black/30 p-2 ring-1 ring-[var(--border)]/70 sm:w-28">
                   <div
-                    className="shrink-0 rounded-lg border border-white/20 bg-gradient-to-b from-sky-300/80 via-cyan-200/65 to-slate-800/90 shadow-lg transition-all"
+                    className="mari-settings-scene-preview shrink-0 rounded-lg border border-[var(--border)] shadow-lg transition-all"
                     style={{
                       width: toPreviewRem(gameAvatarPreview.width),
                       height: toPreviewRem(gameAvatarPreview.height),
@@ -5271,6 +5288,7 @@ const THEME_PREVIEW_DEBOUNCE_MS = 300;
 
 function ThemesSettings() {
   const { t: localizeUi } = useUiTranslation();
+  const focusedSection = useContext(SettingsFocusContext);
   const { data: syncedThemes = [], isLoading } = useThemes();
   const createTheme = useCreateTheme();
   const updateTheme = useUpdateTheme();
@@ -5293,7 +5311,7 @@ function ThemesSettings() {
     const previewStyleId = "marinara-css-editor-preview";
     const existingStyle = document.getElementById(previewStyleId) as HTMLStyleElement | null;
 
-    if (!editorOpen || !livePreview) {
+    if (!editorOpen || !livePreview || (focusedSection && focusedSection !== "theme-library")) {
       existingStyle?.remove();
       return;
     }
@@ -5311,7 +5329,7 @@ function ThemesSettings() {
     }, THEME_PREVIEW_DEBOUNCE_MS);
 
     return () => window.clearTimeout(previewTimeout);
-  }, [editorOpen, livePreview, themeCss]);
+  }, [editorOpen, focusedSection, livePreview, themeCss]);
 
   useEffect(
     () => () => {
@@ -6260,7 +6278,7 @@ function ProfileImportSettings() {
         title: localizeUi("ui.panels.importsettings.importProfile"),
         message: formatProfileImportConfirmationMessage(preview, localizeUi),
         confirmLabel: localizeUi("ui.chat.chatbranchselector.import"),
-        cancelLabel: "Cancel",
+        cancelLabel: localizeUi("ui.dialogs.cancel"),
         tone: "destructive",
       });
       if (!confirmed) {
@@ -6576,13 +6594,10 @@ function ProfileImportSettings() {
           aria-live="polite"
           className={cn(
             "flex flex-col gap-2 rounded-lg border px-3 py-2 text-xs",
-            profileImportProgress.status === "error"
-              ? "border-[var(--destructive)]/40 bg-[var(--destructive)]/10 text-[var(--destructive)]"
-              : profileImportProgress.status === "success" && profileImportProgress.warnings?.length
-                ? "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-200"
-                : profileImportProgress.status === "success"
-                  ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-300"
-                  : "border-emerald-500/30 bg-emerald-500/10 text-[var(--foreground)]",
+            profileImportProgress.status === "error" ||
+              (profileImportProgress.status === "success" && profileImportProgress.warnings?.length)
+              ? "border-[var(--marinara-app-accent-solid)]/30 bg-[var(--marinara-app-accent-solid)]/10 text-[var(--marinara-app-accent-solid)]"
+              : "border-[var(--border)] bg-[var(--secondary)] text-[var(--foreground)]",
           )}
         >
           <div className="flex items-center justify-between gap-3">
@@ -6594,7 +6609,7 @@ function ProfileImportSettings() {
               ) : profileImportProgress.status === "error" ? (
                 <AlertTriangle size="0.875rem" className="shrink-0" />
               ) : (
-                <Spinner size="sm" className="shrink-0 text-emerald-500" />
+                <Spinner size="sm" className="shrink-0 text-[var(--primary)]" />
               )}
               <span className="truncate font-medium">{profileImportProgress.label}</span>
             </div>
@@ -6607,14 +6622,7 @@ function ProfileImportSettings() {
             <>
               <div className="h-1.5 overflow-hidden rounded-full bg-[var(--border)]">
                 <div
-                  className={cn(
-                    "h-full rounded-full transition-all duration-300",
-                    profileImportProgress.status === "success" && profileImportProgress.warnings?.length
-                      ? "bg-amber-500"
-                      : profileImportProgress.status === "success"
-                        ? "bg-emerald-500"
-                        : "bg-emerald-400",
-                  )}
+                  className="h-full rounded-full bg-[var(--marinara-app-accent-solid)] transition-all duration-300"
                   style={{ width: `${getProfileImportPercent(profileImportProgress)}%` }}
                 />
               </div>
@@ -6639,12 +6647,12 @@ function ProfileImportSettings() {
                 </div>
               )}
               {profileImportProgress.warnings?.length ? (
-                <div className="rounded-md border border-amber-500/30 bg-amber-500/10 px-2 py-1.5 text-[0.6875rem] text-amber-700 dark:text-amber-200">
+                <div className="rounded-md border border-[var(--marinara-app-accent-solid)]/30 bg-[var(--marinara-app-accent-solid)]/10 px-2 py-1.5 text-[0.6875rem] text-[var(--marinara-app-accent-solid)]">
                   <div className="font-medium">
                     {formatProfileImportWarningSummary(profileImportProgress.warnings, profileImportWarningCopy)}
                   </div>
                   {formatProfileImportWarningDetails(profileImportProgress.warnings, profileImportWarningCopy) && (
-                    <div className="mt-0.5 break-words text-amber-700/80 dark:text-amber-100/80">
+                    <div className="mt-0.5 break-words">
                       {formatProfileImportWarningDetails(profileImportProgress.warnings, profileImportWarningCopy)}
                     </div>
                   )}
@@ -6823,18 +6831,21 @@ function BackupRestoreSettings() {
     compatible: "marinara-compatible-export.zip",
     zip: "marinara-profile.zip",
   };
-  const profileExportSuccessMessages: Record<ProfileExportFormat, string> = {
-    native: "Profile exported!",
-    compatible: "Compatible export created!",
-    zip: "Profile ZIP exported!",
-  };
+  const profileExportSuccessKeys = {
+    native: "settings.transfer.exportProfile.savedNative",
+    compatible: "settings.transfer.exportProfile.savedCompatible",
+    zip: "settings.transfer.exportProfile.savedZip",
+  } satisfies Record<ProfileExportFormat, string>;
   const handleExportProfile = async (format: ProfileExportFormat) => {
     setExportingProfile(true);
     setExportProfileDialogOpen(false);
     try {
       const res = await api.raw(`/backup/export-profile?format=${format}`);
       if (!res.ok) {
-        const failure = await readProfileExportFailure(res, "Export failed");
+        const failure = await readProfileExportFailure(
+          res,
+          localizeUi("ui.panels.advancedsettings.failedToExportProfile"),
+        );
         if (
           format === "native" &&
           failure.code === "PROFILE_EXPORT_JSON_TOO_LARGE" &&
@@ -6844,7 +6855,7 @@ function BackupRestoreSettings() {
             title: localizeUi("ui.panels.advancedsettings.exportProfileAsZip"),
             message: failure.message,
             confirmLabel: localizeUi("ui.panels.advancedsettings.exportZip"),
-            cancelLabel: "Cancel",
+            cancelLabel: localizeUi("ui.dialogs.cancel"),
           });
           if (confirmed) {
             await handleExportProfile("zip");
@@ -6857,7 +6868,7 @@ function BackupRestoreSettings() {
         await res.blob(),
         getDownloadFilename(res, profileExportFallbackNames[format]),
       );
-      if (saveStatus === "saved") toast.success(profileExportSuccessMessages[format]);
+      if (saveStatus === "saved") toast.success(localizeUi(profileExportSuccessKeys[format]));
     } catch (err) {
       toast.error(err instanceof Error ? err.message : localizeUi("ui.panels.advancedsettings.failedToExportProfile"));
     } finally {

@@ -97,7 +97,7 @@ These choices permanently delete the saved versions. **Cancel** keeps them all.
 You can check and edit the prompt before Marinara sends a background request to your image service.
 
 1. Open **Settings**, then **Images & Video**, then **Overall Generations**.
-2. Turn on **Expose media prompts before sending**.
+2. Turn on **Review image and video prompts**.
 
 With this setting on, a **Review Image Prompt** window opens before each request is sent. Its help text reads: "Edit the prompt below before Marinara sends the image request to your provider."
 

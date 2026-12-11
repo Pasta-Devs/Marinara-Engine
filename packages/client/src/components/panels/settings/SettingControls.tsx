@@ -402,7 +402,7 @@ export function ConversationSoundSetting() {
                     handleMobileNotificationToggle(
                       enabled,
                       setConversationMobileNotifications,
-                      "Android notifications enabled for autonomous messages.",
+                      localizeUi("settings.notifications.androidAutonomousEnabled"),
                     )
                   }
                   disabled={!nativeNotificationsAvailable}
@@ -443,7 +443,7 @@ export function ConversationSoundSetting() {
                     handleMobileNotificationToggle(
                       enabled,
                       setGenerationMobileNotifications,
-                      "Android notifications enabled for generation completions.",
+                      localizeUi("settings.notifications.androidGenerationEnabled"),
                     )
                   }
                   disabled={!nativeNotificationsAvailable}

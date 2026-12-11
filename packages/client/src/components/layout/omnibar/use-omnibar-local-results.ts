@@ -113,7 +113,7 @@ export function useOmnibarLocalResults({
   );
   const searchableCommandResults = useMemo<OmnibarResult[]>(
     () =>
-      // The registry row opens and focuses the same TTS control.
+      // The Settings registry row opens the same Voice settings window.
       data.commands
         .filter((command) => command.id !== "tts-settings")
         .map((command) => ({

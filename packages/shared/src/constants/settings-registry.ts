@@ -53,6 +53,7 @@ export type SettingsSectionMeta = {
   tab: SettingsTabId;
   label: string;
   description: string;
+  descriptionKey?: string;
   aliases: string[];
 };
 
@@ -303,6 +304,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionMeta[] = [
     tab: "addons",
     label: "Revision history",
     description: "Saved extension revisions and retention.",
+    descriptionKey: "settings.sections.extensionHistory.searchDescription",
     aliases: ["extension", "history", "revisions", "retention", "prune"],
   },
   {
@@ -345,6 +347,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionMeta[] = [
     tab: "advanced",
     label: "Server & Updates",
     description: "Admin access, server restart, updates, and browser refresh.",
+    descriptionKey: "settings.sections.updates.searchDescription",
     aliases: ["updates", "admin access", "admin secret", "restart server", "refresh app", "version", "release"],
   },
   {
@@ -352,6 +355,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionMeta[] = [
     tab: "advanced",
     label: "Debug & Support",
     description: "Open the server console, log model requests, time interactions, or copy support diagnostics.",
+    descriptionKey: "settings.sections.diagnostics.searchDescription",
     aliases: ["support diagnostics", "debugging", "console", "logs", "system info", "gpu", "ticket", "bug report"],
   },
   {

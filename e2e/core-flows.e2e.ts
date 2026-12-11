@@ -13931,6 +13931,8 @@ test("Backup & Restore identifies the automatic backup location", async ({ page 
   await expect(backupSection).toContainText("Automatic backups kept");
   await expect(backupSection.getByLabel("Number of automatic backups kept")).toHaveValue("1");
   await expect(backupSection).toContainText("DATA_DIR/backups");
+  await expect(backupSection).toContainText("marinara-automatic-backup.zip");
+  await expect(backupSection).toContainText("Docker defaults to /app/data");
   await expect(backupSection).toContainText("On Android, use Download Backup");
 });
 
@@ -13982,10 +13984,7 @@ test("custom generation parameters become reusable chat controls", async ({ page
     const parametersHelp = parametersSection.getByRole("button", { name: "Show help" });
     await parametersHelp.click();
     await expect(
-      page.getByText(
-        "Create reusable numeric provider parameters here. Once added, they become available in Chat Settings and connection defaults.",
-        { exact: true },
-      ),
+      page.getByText("Define numeric provider fields and enable them per chat or connection.", { exact: true }),
     ).toBeVisible();
     await parametersHelp.click();
 
@@ -25093,7 +25092,7 @@ test("Background cards keep names readable and load thumbnails", async ({ page }
   await clickTopbarPanel(page, "settings");
   await page.getByRole("tab", { name: "Appearance" }).click();
   await page.getByRole("searchbox", { name: "Search all settings", exact: true }).fill("Backgrounds");
-  await page.getByRole("button", { name: /Appearance \/ Backgrounds Backgrounds/ }).click();
+  await page.getByRole("button", { name: /Appearance › Backgrounds Backgrounds/ }).click();
   await page.getByRole("button", { name: "Choose from library" }).click();
   await expect(page.getByRole("dialog", { name: "Background Library" })).toBeVisible();
 
@@ -25192,7 +25191,7 @@ test("Roleplay displays a selected background when its file route is GET-only", 
 
     await clickTopbarPanel(page, "settings");
     await page.getByRole("searchbox", { name: "Search all settings", exact: true }).fill("Backgrounds");
-    await page.getByRole("button", { name: /Appearance \/ Backgrounds Backgrounds/ }).click();
+    await page.getByRole("button", { name: /Appearance › Backgrounds Backgrounds/ }).click();
     await page.getByRole("button", { name: "Reset to default" }).click();
     await expect
       .poll(async () =>
@@ -25292,7 +25291,7 @@ test("Background library organization works with desktop drag and touch drag", a
     await clickTopbarPanel(page, "settings");
     await page.getByRole("tab", { name: "Appearance" }).click();
     await page.getByRole("searchbox", { name: "Search all settings", exact: true }).fill("Backgrounds");
-    await page.getByRole("button", { name: /Appearance \/ Backgrounds Backgrounds/ }).click();
+    await page.getByRole("button", { name: /Appearance › Backgrounds Backgrounds/ }).click();
     await page.getByRole("button", { name: "Choose from library" }).click();
     await expect(page.getByRole("dialog", { name: "Background Library" })).toBeVisible();
     await expect(page.getByRole("button", { name: /My uploads/ })).toBeVisible();

@@ -153,8 +153,7 @@ test("Language and image settings use the requested wording and language groupin
   const docs = pane.locator("#settings-control-docs-language");
   expect(await docs.evaluate((element) => element.previousElementSibling?.id)).toBe("settings-control-language");
   await expect(docs).toHaveCSS("border-top-width", "0px");
-  await expect(docs.getByText("Missing translations use English.", { exact: true })).toBeVisible();
-  await expect(pane.getByText("Missing translations use English.", { exact: true })).toHaveCount(1);
+  await expect(docs.getByText("Missing translations use English.", { exact: true })).toHaveCount(0);
   await expect(
     pane.getByText("Downloads the selected pack for offline use. Missing translations use English.", { exact: true }),
   ).toHaveCount(0);

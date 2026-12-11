@@ -29,7 +29,7 @@ test("Background library downloads a background with its file name (#7129)", asy
     await clickTopbarPanel(page, "settings");
     await page.getByRole("tab", { name: "Appearance", exact: true }).click();
     await page.getByRole("searchbox", { name: "Search all settings", exact: true }).fill("Backgrounds");
-    await page.getByRole("button", { name: /Appearance \/ Backgrounds Backgrounds/ }).click();
+    await page.getByRole("button", { name: /Appearance › Backgrounds Backgrounds/ }).click();
     await page.getByRole("button", { name: "Choose from library", exact: true }).click();
     const library = page.getByRole("dialog", { name: "Background Library" });
     await library.getByPlaceholder("Search backgrounds").fill(filename.replace(/\.gif$/, ""));
@@ -83,7 +83,7 @@ test("Background chooser combines preview, library access and a separate reset",
   await expect(reset).toHaveCount(0);
   await chooser.focus();
   await page.keyboard.press("Enter");
-  const library = page.getByRole("dialog", { name: "Background Library", exact: true });
+  const library = page.getByRole("dialog", { name: "Background library", exact: true });
   await expect(library).toBeVisible();
   await expect(library.locator('input[type="file"]')).toHaveJSProperty("multiple", true);
   await library
@@ -108,7 +108,7 @@ test("Background chooser combines preview, library access and a separate reset",
   await chooser.focus();
   await page.keyboard.press("Space");
   await expect(library).toBeVisible();
-  await library.getByRole("button", { name: "Close Background Library", exact: true }).click();
+  await library.getByRole("button", { name: "Close Background library", exact: true }).click();
   await expect(library).toBeHidden();
   await expect(chooser).toBeFocused();
 });
