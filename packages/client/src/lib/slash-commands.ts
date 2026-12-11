@@ -775,7 +775,7 @@ function readHiddenFromAICharacterIds(extra: unknown): string[] {
 
 // ── Command definitions ────────────────
 
-/** Reminders still waiting, by their "set" note: two identical reminders share one note until the last one fires. */
+/** Reminders still waiting, by chat and "set" note: identical reminders in one chat share a note until the last fires. */
 const pendingReminderNotes = new Map<string, number>();
 
 const COMMANDS: SlashCommand[] = [
@@ -1316,14 +1316,15 @@ const COMMANDS: SlashCommand[] = [
       const invalidate = ctx.invalidate;
       const dismissFeedback = ctx.dismissFeedback;
       const feedback = `⏰ Reminder set for ${timeStr} from now: "${message}"\n(Keep this tab open — the reminder lives in your browser session.)`;
-      pendingReminderNotes.set(feedback, (pendingReminderNotes.get(feedback) ?? 0) + 1);
+      const noteKey = `${chatId}\u0000${feedback}`;
+      pendingReminderNotes.set(noteKey, (pendingReminderNotes.get(noteKey) ?? 0) + 1);
 
       setTimeout(async () => {
         // The note that it is set is out of date once it fires, unless an identical reminder still waits.
-        const waiting = (pendingReminderNotes.get(feedback) ?? 1) - 1;
-        if (waiting > 0) pendingReminderNotes.set(feedback, waiting);
+        const waiting = (pendingReminderNotes.get(noteKey) ?? 1) - 1;
+        if (waiting > 0) pendingReminderNotes.set(noteKey, waiting);
         else {
-          pendingReminderNotes.delete(feedback);
+          pendingReminderNotes.delete(noteKey);
           dismissFeedback?.(feedback);
         }
         try {

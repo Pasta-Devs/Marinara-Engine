@@ -237,6 +237,27 @@ async function runForm(
       requests.some((request) => request.url.endsWith("/chats/form-chat/messages")),
       "it still posts the reminder",
     );
+
+    // The same reminder in two chats is two notes: each clears when its own chat's reminder fires.
+    const inA: string[] = [];
+    const inB: string[] = [];
+    const same = { hours: 0, minutes: 1, text: "stretch" };
+    await runForm("conversation", "remind", same, {
+      ctx: { chatId: "chat-a", dismissFeedback: (text) => void inA.push(text) },
+    });
+    await runForm("conversation", "remind", same, {
+      ctx: { chatId: "chat-b", dismissFeedback: (text) => void inB.push(text) },
+    });
+    const [fireA, fireB] = handlers.slice(-2);
+    await fireA!();
+    assert.equal(inA.length, 1, "chat A's note clears when its reminder fires");
+    assert.deepEqual(inB, [], "chat B's reminder still waits");
+    await fireB!();
+    assert.equal(inB.length, 1, "then chat B's clears");
+    assert.ok(
+      requests.some((request) => request.url.endsWith("/chats/chat-b/messages")),
+      "each posts to its own chat",
+    );
   } finally {
     globalThis.setTimeout = realSetTimeout;
   }
