@@ -14,7 +14,8 @@ for (const mode of ["roleplay", "conversation"] as const) {
   }
 }
 
-// The locked rows, in order, when the chat can run everything.
+// The locked rows, in order, when the chat can run everything. Rows that need details open a form that builds the
+// command (#10544), Roll dice included, so its dice can be picked; the rest run their command at once.
 assert.deepEqual(
   getComposerMenuRows("conversation", () => true).map((row) => `${row.section}:${row.command}:${row.action}`),
   [
