@@ -10,10 +10,14 @@ const PROFESSOR_MARI_OPEN_REQUEST_TTL_MS = 30_000;
 let pendingProfessorMariOpen: { request: ProfessorMariOpenDetail; expiresAt: number } | null = null;
 
 export function requestProfessorMariOpen(handoff: string | ProfessorMariOpenDetail = "") {
-  const request: ProfessorMariOpenDetail =
-    typeof handoff === "string"
-      ? { destination: "omnibar", draft: handoff }
-      : { ...handoff, destination: handoff.destination ?? "omnibar" };
+  const { draft, ...rest } = typeof handoff === "string" ? { draft: handoff } : handoff;
+  // #10545: a door that brings no text (Ctrl+J, the top-bar button, the pull) carries no draft. Her chat puts a
+  // door's draft in place of what you typed, so an empty one wiped your text every time she opened.
+  const request: ProfessorMariOpenDetail = {
+    ...rest,
+    destination: rest.destination ?? "omnibar",
+    ...(draft ? { draft } : {}),
+  };
   pendingProfessorMariOpen = { request, expiresAt: Date.now() + PROFESSOR_MARI_OPEN_REQUEST_TTL_MS };
   if (typeof window !== "undefined") {
     window.dispatchEvent(new CustomEvent<ProfessorMariOpenDetail>(PROFESSOR_MARI_OPEN_EVENT, { detail: request }));

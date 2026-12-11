@@ -5077,6 +5077,29 @@ strong {
   max-width: 100%;
 }
 
+/* Conversation's bubble cap, shared by the Bubbles layout's bubbles and its multi-speaker replies (#10554): 32rem,
+   or the row minus the avatar column when that is narrower. Themes and custom CSS can set
+   --mari-conversation-bubble-max-width; Custom bubble width sets it on wide screens. The mode selector outranks
+   `.mari-message-body { max-width: 100% }` above without !important, so both overrides still work. */
+[data-chat-mode="conversation"] .mari-conversation-bubble-cap {
+  max-width: var(--mari-conversation-bubble-max-width, min(32rem, 100% - 2.5rem));
+}
+
+/* Conversation's Custom bubble width and Custom message box width (ConversationView sets the percentages). Phones and
+   narrow windows keep the default widths. */
+@media (min-width: 768px) {
+  [data-chat-mode="conversation"][data-conversation-custom-bubble-width="true"] {
+    --mari-conversation-bubble-max-width: min(var(--mari-conversation-custom-bubble-width), 100% - 2.5rem);
+  }
+
+  /* Never under 30rem (the full width when the chat is narrower), so the text field keeps room beside its buttons. */
+  [data-chat-mode="conversation"][data-conversation-custom-message-box-width="true"] > .mari-chat-input {
+    width: clamp(min(100%, 30rem), var(--mari-conversation-custom-message-box-width), 100%);
+    /* Centered. flex-start or flex-end would put it on the left or the right. */
+    align-self: center;
+  }
+}
+
 .mari-message-content {
   min-width: 0;
   max-width: 100%;

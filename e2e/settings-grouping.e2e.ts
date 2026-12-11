@@ -238,6 +238,8 @@ test("Settings search focuses each field, including an anchor on the field itsel
     ["Conversation background image opacity", "conversation-background-image-opacity", "input"],
     ["Conversation gradient", "conversation-gradient", "button[aria-pressed]"],
     ["Conversation Theme", "conversation-gradient", "button[aria-pressed]"],
+    ["Custom bubble width", "conversation-bubble-width", '[role="switch"]'],
+    ["Custom message box width", "conversation-message-box-width", '[role="switch"]'],
     ["Speech-to-text", "speech-to-text", '[role="switch"]'],
   ] as const) {
     await search.fill(query);

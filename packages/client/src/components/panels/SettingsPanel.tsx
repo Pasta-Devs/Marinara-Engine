@@ -3512,6 +3512,10 @@ function AppearanceSettings() {
   const setAlwaysDisplayRoleplaySwipeMenu = useUIStore((s) => s.setAlwaysDisplayRoleplaySwipeMenu);
   const conversationAvatarShape = useUIStore((s) => s.conversationAvatarShape);
   const setConversationAvatarShape = useUIStore((s) => s.setConversationAvatarShape);
+  const conversationBubbleWidthPercent = useUIStore((s) => s.conversationBubbleWidthPercent);
+  const setConversationBubbleWidthPercent = useUIStore((s) => s.setConversationBubbleWidthPercent);
+  const conversationMessageBoxWidthPercent = useUIStore((s) => s.conversationMessageBoxWidthPercent);
+  const setConversationMessageBoxWidthPercent = useUIStore((s) => s.setConversationMessageBoxWidthPercent);
   const weatherEffects = useUIStore((s) => s.weatherEffects);
   const setWeatherEffects = useUIStore((s) => s.setWeatherEffects);
   const chatFontColor = useUIStore((s) => s.chatFontColor);
@@ -4533,6 +4537,73 @@ function AppearanceSettings() {
                 </div>
               )}
             </div>
+          </div>
+
+          <div id={getSettingsControlAnchorId("conversation-bubble-width")} className="grid scroll-mt-3 gap-2">
+            <ToggleSetting
+              label={localizeUi("settings.controls.conversationBubbleWidth.enabled")}
+              help={localizeUi("settings.controls.conversationBubbleWidth.help")}
+              checked={conversationBubbleWidthPercent !== null}
+              onChange={(enabled) => setConversationBubbleWidthPercent(enabled ? 75 : null)}
+            />
+            {conversationBubbleWidthPercent !== null && (
+              <div className="grid gap-1 text-xs">
+                <label htmlFor="conversation-bubble-width-percent">
+                  {localizeUi("settings.controls.conversationBubbleWidth.label")}
+                </label>
+                <div className="flex items-center gap-2">
+                  <input
+                    id="conversation-bubble-width-percent"
+                    type="range"
+                    min={40}
+                    max={100}
+                    step={1}
+                    value={conversationBubbleWidthPercent}
+                    onChange={(event) => setConversationBubbleWidthPercent(Number(event.target.value))}
+                    className="min-w-0 flex-1 accent-[var(--primary)]"
+                  />
+                  <output
+                    htmlFor="conversation-bubble-width-percent"
+                    className="w-12 text-right tabular-nums text-[var(--muted-foreground)]"
+                  >
+                    {conversationBubbleWidthPercent}%
+                  </output>
+                </div>
+              </div>
+            )}
+          </div>
+          <div id={getSettingsControlAnchorId("conversation-message-box-width")} className="grid scroll-mt-3 gap-2">
+            <ToggleSetting
+              label={localizeUi("settings.controls.conversationMessageBoxWidth.enabled")}
+              help={localizeUi("settings.controls.conversationMessageBoxWidth.help")}
+              checked={conversationMessageBoxWidthPercent !== null}
+              onChange={(enabled) => setConversationMessageBoxWidthPercent(enabled ? 75 : null)}
+            />
+            {conversationMessageBoxWidthPercent !== null && (
+              <div className="grid gap-1 text-xs">
+                <label htmlFor="conversation-message-box-width-percent">
+                  {localizeUi("settings.controls.conversationMessageBoxWidth.label")}
+                </label>
+                <div className="flex items-center gap-2">
+                  <input
+                    id="conversation-message-box-width-percent"
+                    type="range"
+                    min={40}
+                    max={100}
+                    step={1}
+                    value={conversationMessageBoxWidthPercent}
+                    onChange={(event) => setConversationMessageBoxWidthPercent(Number(event.target.value))}
+                    className="min-w-0 flex-1 accent-[var(--primary)]"
+                  />
+                  <output
+                    htmlFor="conversation-message-box-width-percent"
+                    className="w-12 text-right tabular-nums text-[var(--muted-foreground)]"
+                  >
+                    {conversationMessageBoxWidthPercent}%
+                  </output>
+                </div>
+              </div>
+            )}
           </div>
           <div
             id={getSettingsControlAnchorId("conversation-avatar-shape")}

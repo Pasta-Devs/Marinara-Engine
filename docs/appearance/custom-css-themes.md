@@ -272,6 +272,8 @@ For example, with **Apply preset font** and **Apply preset colors** on:
 
 Unset variables follow the widget settings and preset. The matching switch must be on for these variables to apply through the built-in styling. Conversation messages keep their own shape even when **Apply preset shape** is on. Custom themes can also target the classes directly; keep focus outlines, menus and message content outside any decorative clipping.
 
+Conversation bubbles stop at `32rem` by default. Set `--mari-conversation-bubble-max-width` to change that, with or without the **Apply preset** switches, for example `:root { --mari-conversation-bubble-max-width: 100%; }`. On a computer, **Custom bubble width** in **Settings → Appearance → Conversation Presentation** wins while it is on.
+
 On phones, the three-dot menu expands into round buttons. Its trigger is `[data-chat-tools-menu-button]`, the open stack is `[data-chat-tools-menu]`, and each list item has `data-chat-tools-menu-item` set to its window ID. Tool buttons use `.mari-window-bubble.mari-chat-tools-button` and `data-chat-tools-menu-tool` with that same ID. The stack has no window frame; its buttons follow widget colors and button size, independently of the three switches for the rest of the chat, while keeping their round shape.
 
 ## Styling character sheets
