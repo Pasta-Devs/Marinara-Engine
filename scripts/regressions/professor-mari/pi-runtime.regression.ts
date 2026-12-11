@@ -179,6 +179,16 @@ try {
       ? { content: String(row.content), extra: JSON.parse(String(row.extra ?? "{}")) as Record<string, unknown> }
       : null;
   };
+  const replayedAssistantText = async (chatId: string) => {
+    const row = (await chats.listMessages(chatId)).findLast((message) => message.role === "assistant");
+    assert.ok(row);
+    const message = { ...row, role: "assistant" as const, extra: JSON.parse(String(row.extra)) };
+    const trace = getMessageWorkspaceTrace(message);
+    assert.ok(trace);
+    return timelineItemsFromTrace(trace, message)
+      .filter((item) => item.type === "text")
+      .map((item) => item.content);
+  };
   const statusTexts = (events: Array<{ type: string; data?: unknown }>) =>
     events
       .filter((event) => event.type === "status")
@@ -1104,6 +1114,30 @@ try {
     assert.ok(statusTexts(events).some((text) => /Tool round limit reached/u.test(text)));
   }
 
+  // A wordless summary can end the run with both a stopped-call note and a continuation instruction.
+  for (const laterTool of [false, true]) {
+    mode = "auto";
+    maxToolRounds = laterTool ? 2 : 1;
+    const narration = "I checked the first record.";
+    const { chat, done } = await start(`pi cap with two terminal notes ${laterTool}`, [
+      reply(narration, [{ id: "cap-notes-read", name: "read", args: { path: "hello.txt" } }]),
+      ...(laterTool ? [reply("", [{ id: "cap-notes-later", name: "read", args: { path: "hello.txt" } }])] : []),
+      reply("", [{ id: "cap-notes-extra", name: "read", args: { path: "hello.txt" } }]),
+    ]);
+    await done;
+    maxToolRounds = undefined;
+    const saved = await lastAssistant(chat.id);
+    assert.ok(saved);
+    const [answer, stoppedCall, continuation] = saved.content.split("\n\n");
+    assert.equal(answer, narration);
+    assert.match(stoppedCall ?? "", /tried to call more tools/u);
+    assert.match(continuation ?? "", /Tool round limit reached/u);
+    assert.deepEqual(
+      await replayedAssistantText(chat.id),
+      laterTool ? [narration, `${stoppedCall}\n\n${continuation}`] : [saved.content],
+    );
+  }
+
   // A final answer with chips is one model request, and the stored answer is the first text.
   {
     mode = "auto";
@@ -1640,6 +1674,7 @@ try {
     assert.ok(!statusTexts(cut.events).some((text) => /kept hitting/u.test(text)));
     assert.ok(!JSON.stringify(cut.events).includes("Continue the task."), "a recovery offers no continue chip");
     assert.equal((await lastAssistant(cut.chat.id))?.content, "Done, in two smaller steps.");
+    assert.deepEqual(await replayedAssistantText(cut.chat.id), ["Done, in two smaller steps."]);
 
     const cutAlways = await start("pi cut always", [cutWrite, cutWrite, cutWrite, reply("never")]);
     await cutAlways.done;
@@ -1655,18 +1690,13 @@ try {
     const partialTurn = { ...reply(partial), finishReason: "length" };
     const partialRun = await start("pi cut with partial text", [partialTurn, partialTurn, partialTurn]);
     await partialRun.done;
-    const saved = (await chats.listMessages(partialRun.chat.id)).findLast((message) => message.role === "assistant");
+    const saved = await lastAssistant(partialRun.chat.id);
     assert.ok(saved);
-    const message = { ...saved, role: "assistant" as const, extra: JSON.parse(String(saved.extra)) };
-    assert.match(message.content, /^I found the first record and\n\n/u);
-    assert.match(message.content, /Raise Max Output Tokens/u);
-    const trace = getMessageWorkspaceTrace(message);
-    assert.ok(trace);
+    assert.match(saved.content, /^I found the first record and\n\n/u);
+    assert.match(saved.content, /Raise Max Output Tokens/u);
     assert.deepEqual(
-      timelineItemsFromTrace(trace, message)
-        .filter((item) => item.type === "text")
-        .map((item) => item.content),
-      [message.content],
+      await replayedAssistantText(partialRun.chat.id),
+      [saved.content],
       "replay keeps the partial answer and the terminal instructions together without repeating either",
     );
 
