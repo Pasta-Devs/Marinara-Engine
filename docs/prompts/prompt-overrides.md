@@ -24,11 +24,11 @@ Two editors are there. Click a title to expand it.
 ## Editing a template
 
 1. Open an editor.
-2. Pick a template from **Registered prompt**. The list depends on the editor.
+2. Pick a template from **Prompt to customize**. The list depends on the editor.
 3. Check the status pill beside it, and read the short description under the dropdown.
 4. Under **Available variables**, click a variable chip to insert it. Variables look like `${charName}`.
 5. Edit the text in the **Template** box.
-6. Check **Rendered preview**. It fills your template with example values.
+6. Check **Preview with example values** to see how Marinara fills in the template.
 7. Fix any **Unknown variables** warning. A name that is not on the **Available variables** list is not filled in.
 8. Click **Save**.
 

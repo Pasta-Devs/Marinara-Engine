@@ -414,13 +414,8 @@ function PromptOverridesEditorBody({
       </label>
 
       <div className="rounded-lg bg-[var(--background)]/55 p-2.5 ring-1 ring-[var(--border)]/70">
-        <div className="mb-1.5 flex items-center justify-between gap-2">
-          <span className="text-[0.625rem] font-medium text-[var(--muted-foreground)]">
-            {localizeUi("ui.panels.promptoverrideseditorbody.renderedPreview")}
-          </span>
-          <span className="text-[0.5625rem] text-[var(--muted-foreground)]">
-            {localizeUi("ui.panels.promptoverrideseditorbody.exampleValues")}
-          </span>
+        <div className="mb-1.5 text-[0.625rem] font-medium text-[var(--muted-foreground)]">
+          {localizeUi("settings.promptOverrides.previewWithExampleValues")}
         </div>
         <pre className="max-h-40 overflow-auto whitespace-pre-wrap break-words rounded-md bg-[var(--secondary)]/70 p-2 font-mono text-[0.625rem] leading-relaxed text-[var(--foreground)]">
           {loadingPrompt

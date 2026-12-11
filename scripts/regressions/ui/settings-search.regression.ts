@@ -52,6 +52,8 @@ console.info(
 for (const [query, id] of [
   ["Google Fonts", "google-fonts"],
   ["Desktop sidebar side", "desktop-sidebar-side"],
+  ["Turn context placement", "mari-context-depth"],
+  ["Chat Chrome Text Color", "chat-chrome-text-color"],
   ["Background Blur", "background-blur"],
   ["Conversation background image opacity", "conversation-background-image-opacity"],
   ["Narrator's Avatar Borders", "narrator-avatar-borders"],

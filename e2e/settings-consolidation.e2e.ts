@@ -70,7 +70,7 @@ test("Focused sections keep one title and restore section headings in Show all",
     await expect(backup.getByRole("button", { name, exact: true })).toBeVisible();
     await expect(pane.getByRole("button", { name, exact: true })).toHaveCount(1);
   }
-  await expect(backup.getByRole("switch", { name: "Keep my current versions, only add what's missing" })).toBeVisible();
+  await expect(backup.getByRole("switch", { name: "Keep my current versions" })).toBeVisible();
   await expect(backup.locator(":scope > div").first()).toHaveClass(/mari-settings-section__content/);
   await pane.getByRole("button", { name: "Back to topics", exact: true }).click();
   await expect(pane.locator("#settings-topic-profile-marinara")).toHaveCount(0);
