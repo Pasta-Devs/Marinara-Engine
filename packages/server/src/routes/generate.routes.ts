@@ -2794,24 +2794,28 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
       ) => {
         if (!messageId || !updatedAttachments) return;
         try {
-          // Captioning waits on the vision model. Merge only its caption fields into the message as it is now, and
-          // only where the attachment still shows the same picture: another version picked meanwhile stays.
-          const current = await chats.getMessage(messageId);
-          const currentAttachments = parseExtra(current?.extra).attachments;
-          if (!Array.isArray(currentAttachments)) return false;
-          const pictureOf = (attachment: PromptAttachment | undefined) =>
-            attachment?.galleryId ?? attachment?.url ?? attachment?.data ?? null;
-          const merged = currentAttachments.map((attachment: unknown, index: number) => {
-            const captioned = updatedAttachments[index];
-            if (!attachment || typeof attachment !== "object" || !captioned) return attachment;
-            if (pictureOf(attachment as PromptAttachment) !== pictureOf(captioned)) return attachment;
-            const captionFields = Object.fromEntries(
-              Object.entries(captioned).filter(([key]) => key.startsWith("imageCaption")),
-            );
-            return { ...attachment, ...captionFields };
+          // Captioning waits on the vision model. Merge only its caption fields into the message as it is now (read
+          // inside the message's patch queue, which version selection also holds), and only where the attachment still
+          // shows the same picture: another version picked meanwhile stays.
+          let merged = false;
+          await chats.updateMessageExtra(messageId, (existing) => {
+            const currentAttachments = existing.attachments;
+            if (!Array.isArray(currentAttachments)) return null;
+            const pictureOf = (attachment: PromptAttachment | undefined) =>
+              attachment?.galleryId ?? attachment?.url ?? attachment?.data ?? null;
+            const attachments = currentAttachments.map((attachment: unknown, index: number) => {
+              const captioned = updatedAttachments[index];
+              if (!attachment || typeof attachment !== "object" || !captioned) return attachment;
+              if (pictureOf(attachment as PromptAttachment) !== pictureOf(captioned)) return attachment;
+              const captionFields = Object.fromEntries(
+                Object.entries(captioned).filter(([key]) => key.startsWith("imageCaption")),
+              );
+              return { ...attachment, ...captionFields };
+            });
+            merged = true;
+            return { attachments };
           });
-          await chats.updateMessageExtra(messageId, { attachments: merged });
-          return true;
+          return merged;
         } catch (error) {
           logger.warn(error, "[image-captioning] Failed to cache image captions for message %s", messageId);
           return false;
