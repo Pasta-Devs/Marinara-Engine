@@ -24,6 +24,7 @@ import {
   leaveWithoutSaving,
   type PageLeaveStates,
 } from "../../lib/editor-leave";
+import { useRecentlyDeletedFilter, type RecentlyDeletedFilter } from "./recently-deleted-filter";
 
 export type LibrarySectionEntry = {
   id: LibrarySection;
@@ -144,10 +145,13 @@ function showLibrarySection(requested: LibrarySection) {
 }
 
 /**
- * Recently deleted chats (QC panel 4 #1), from the chat list's tools or Settings > Data. The chat list stays as it was;
- * on a phone its page closes so the page shows.
+ * Recently deleted (QC panel 4 #1), from the chat list's tools, Settings > Data or search; each Library section opens
+ * it showing its own items (QC panel 7 p2-01). The chat list stays as it was; on a phone its page closes so the page
+ * shows.
  */
-export function openDeletedChatsPage() {
+export function openDeletedChatsPage(filter: RecentlyDeletedFilter = "all") {
+  // A click handler passes its event here: anything but a filter name shows everything.
+  useRecentlyDeletedFilter.getState().setFilter(typeof filter === "string" ? filter : "all");
   const proceed = () =>
     leaveWithoutSaving(() => {
       const overhaul = useOverhaulStore.getState();

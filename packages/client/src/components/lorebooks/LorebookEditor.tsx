@@ -165,7 +165,7 @@ import {
   createUntouchedNewEntryTracker,
   type UntouchedNewEntryTracker,
 } from "../../lib/lorebook-new-entry";
-import { toastDeleted } from "../../lib/deleted-toast";
+import { quotedName, toastMovedToRecentlyDeleted } from "../../lib/library-trash";
 import { OvTagChipsField } from "../overhaul/TagChipsField";
 
 // ──────────────────────────────────────────────
@@ -2302,7 +2302,7 @@ export function LorebookEditor() {
     if (
       !(await showConfirmDialog({
         title: localizeUi("ui.lorebooks.lorebookeditor.deleteLorebook_570bd40"),
-        message: localizeUi("dialog.delete.namedContents", {
+        message: localizeUi("dialog.delete.namedToTrash", {
           name: lorebook?.name || localizeUi("ui.lorebooks.lorebookeditor.deleteLorebook"),
         }),
         confirmLabel: localizeUi("lorebook.editor.batch.delete"),
@@ -2312,7 +2312,7 @@ export function LorebookEditor() {
       return;
     }
     await deleteLorebook.mutateAsync(lorebookId);
-    toastDeleted(lorebook?.name);
+    toastMovedToRecentlyDeleted("lorebook", [lorebookId], quotedName(lorebook?.name));
     leaveWithoutSaving(closeDetail);
   }, [closeDetail, deleteLorebook, lorebook?.name, lorebookId, localizeUi]);
 

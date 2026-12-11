@@ -8,7 +8,7 @@
 // action don't fit beside the title, the whole row takes the line under the title, never a lone button.
 // ──────────────────────────────────────────────
 import { useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
-import { CheckSquare, Download, FolderPlus, Globe, MoreHorizontal, Plus } from "lucide-react";
+import { ArchiveRestore, CheckSquare, Download, FolderPlus, Globe, MoreHorizontal, Plus } from "lucide-react";
 import { cn } from "../../lib/utils";
 import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
 import { useKitMenu, type KitAction, type KitSelection } from "./LibraryKit";
@@ -65,6 +65,21 @@ export function selectHeadAction(label: string, selection: KitSelection): HeadAc
 
 export function browseHeadAction(label: string, open: () => void, title?: string): HeadAction {
   return { key: "browse", label, title, icon: <Globe size={14} aria-hidden="true" />, keep: 2, onSelect: open };
+}
+
+/**
+ * Recently deleted, showing this section's items (QC panel 7 p2-01): a small tool like the chat list's, the first to
+ * move into the ⋯ when room runs out.
+ */
+export function trashHeadAction(label: string, open: () => void): HeadAction {
+  return {
+    key: "trash",
+    label,
+    icon: <ArchiveRestore size={15} aria-hidden="true" />,
+    iconOnly: true,
+    keep: 0,
+    onSelect: open,
+  };
 }
 
 /** Import keeps its word longest: a file to bring in is what a new user arrives with. */

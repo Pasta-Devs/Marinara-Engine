@@ -2604,7 +2604,7 @@ export const ChatSidebar = memo(function ChatSidebar() {
                         key: "trash",
                         label: localizeUi("chat.trash.title"),
                         icon: <ArchiveRestore size="1rem" />,
-                        onSelect: openDeletedChatsPage,
+                        onSelect: () => openDeletedChatsPage(),
                       },
                     ],
                     "button",
@@ -2653,7 +2653,7 @@ export const ChatSidebar = memo(function ChatSidebar() {
               </button>
               <button
                 type="button"
-                onClick={openDeletedChatsPage}
+                onClick={() => openDeletedChatsPage()}
                 className="ov-chats-fold ov-icon-btn ov-icon-btn--sm"
                 title={localizeUi("chat.trash.title")}
                 aria-label={localizeUi("chat.trash.title")}

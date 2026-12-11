@@ -192,7 +192,8 @@ export function useOmnibarEntityRows({
   const regexScripts = useRegexScripts();
   const backgrounds = useQuery({
     queryKey: ["backgrounds"],
-    queryFn: () => api.get<{ id: string; filename: string; tags?: string[]; versionOf?: string | null }[]>("/backgrounds"),
+    queryFn: () =>
+      api.get<{ id: string; filename: string; tags?: string[]; versionOf?: string | null }[]>("/backgrounds"),
     staleTime: 60_000,
   });
   const libraryItemCommands = useMemo(() => {
@@ -206,7 +207,17 @@ export function useOmnibarEntityRows({
               kind: "navigation" as const,
               icon: "trash" as const,
               aliases: ["recently deleted", "deleted chats", "trash", "bin", "recycle bin", "restore chat", "undelete"],
-              keywords: ["deleted", "restore deleted chat", "get a chat back"],
+              keywords: [
+                "deleted",
+                "restore deleted chat",
+                "get a chat back",
+                // Library items wait there too (QC panel 7 p2-01).
+                "deleted character",
+                "restore character",
+                "deleted persona",
+                "deleted lorebook",
+                "deleted preset",
+              ],
               action: { kind: "open-library-item", section: "deleted-chats" } as const,
             },
           ]

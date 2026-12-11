@@ -148,6 +148,7 @@ import { useMariCompanionEditor, useMariEditorFields } from "../../hooks/use-mar
 import { MariFieldReview, MariFieldReviewProvider, useMariFieldReview } from "../characters/MariFieldReview";
 import { EditorHeader, EditorHeaderAction, EditorSaveButton } from "../ui/EditorHeader";
 import { GameStoryBoundariesFields } from "../game/GameStoryBoundariesFields";
+import { quotedName, toastMovedToRecentlyDeleted } from "../../lib/library-trash";
 import { OvTagChipsField } from "../overhaul/TagChipsField";
 import { toastDeleted } from "../../lib/deleted-toast";
 
@@ -513,7 +514,7 @@ export function PresetEditor() {
     if (
       !(await showConfirmDialog({
         title: localizeUi("ui.presets.preseteditor.deletePreset"),
-        message: localizeUi("dialog.delete.namedPermanent", {
+        message: localizeUi("dialog.delete.namedToTrash", {
           name: (data?.preset as { name?: string } | undefined)?.name || localizeUi("chat.toolbar.preset"),
         }),
         confirmLabel: localizeUi("lorebook.editor.batch.delete"),
@@ -523,9 +524,12 @@ export function PresetEditor() {
       return;
     }
     const deletedName = (data?.preset as { name?: string } | undefined)?.name;
-    deletePreset.mutate(presetDetailId, {
-      onSuccess: () => {
-        toastDeleted(deletedName);
+    const deletedId = presetDetailId;
+    deletePreset.mutate(deletedId, {
+      onSuccess: (restored) => {
+        // The built-in preset takes its defaults back instead; any other waits in Recently deleted (QC panel 7 p2-01).
+        if (restored) toastDeleted(deletedName);
+        else toastMovedToRecentlyDeleted("preset", [deletedId], quotedName(deletedName));
         leaveWithoutSaving(closePresetDetail);
       },
     });

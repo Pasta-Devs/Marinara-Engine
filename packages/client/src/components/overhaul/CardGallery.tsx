@@ -50,7 +50,9 @@ import {
   importHeadAction,
   newHeadPrimary,
   selectHeadAction,
+  trashHeadAction,
 } from "./HeadActions";
+import { openDeletedChatsPage } from "./library-navigation";
 import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
 import { avatarInitial } from "../../lib/avatar-initial";
 import { cn } from "../../lib/utils";
@@ -359,7 +361,7 @@ export function CardGallery({
     const failed = await kitDelete(
       ids,
       (id) => (isCharacters ? deleteCharacter.mutateAsync(id) : deletePersona.mutateAsync(id)),
-      { noun: nounPlural, localize, names },
+      { noun: nounPlural, localize, names, trash: isCharacters ? "character" : "persona" },
     );
     if (failed) selection.set(new Set(failed));
     if (failed && !failed.length) selection.stop();
@@ -979,6 +981,9 @@ export function CardGallery({
                 folders.create();
               }),
               selectHeadAction(localize("Select"), selection),
+              trashHeadAction(localizeUi("chat.trash.title"), () =>
+                openDeletedChatsPage(isCharacters ? "character" : "persona"),
+              ),
               onBrowse ? browseHeadAction(localizeUi("ui.overhaul.text.browseOnline"), onBrowse) : null,
               importHeadAction(localize("Import"), onImport),
             ]}

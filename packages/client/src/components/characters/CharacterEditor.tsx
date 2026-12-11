@@ -314,7 +314,7 @@ import { useTranslation, useTranslation as useUiTranslation } from "react-i18nex
 import { Spinner } from "../ui/Spinner";
 import { Select } from "../ui/Select";
 import { characterFavoriteUpdate } from "./character-export-lorebooks";
-import { toastDeleted } from "../../lib/deleted-toast";
+import { quotedName, toastMovedToRecentlyDeleted } from "../../lib/library-trash";
 
 // ── Tabs ──
 const TABS = [
@@ -1494,7 +1494,7 @@ export function CharacterEditor() {
     if (
       !(await showConfirmDialog({
         title: localizeUi("ui.characters.charactereditor.deleteCharacter_07d0983"),
-        message: localizeUi("dialog.delete.namedPermanent", {
+        message: localizeUi("dialog.delete.namedToTrash", {
           name:
             getPersistedCharacterName(rawCharacter as ParsedCharacter | undefined) ||
             localizeUi("ui.characters.charactereditor.thisCharacter"),
@@ -1506,7 +1506,12 @@ export function CharacterEditor() {
       return;
     }
     await deleteCharacter.mutateAsync(characterId);
-    toastDeleted(getPersistedCharacterName(rawCharacter as ParsedCharacter | undefined));
+    // It waits in Recently deleted, with Undo on the toast (QC panel 7 p2-01).
+    toastMovedToRecentlyDeleted(
+      "character",
+      [characterId],
+      quotedName(getPersistedCharacterName(rawCharacter as ParsedCharacter | undefined)),
+    );
     leaveWithoutSaving(closeDetail);
   };
 

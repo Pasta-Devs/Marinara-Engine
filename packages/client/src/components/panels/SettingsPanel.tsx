@@ -9874,7 +9874,11 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
                   {localizeUi("chat.trash.settingsHelp")}
                 </span>
               </div>
-              <button type="button" className={cn(SETTINGS_BUTTON_CLASS, "shrink-0")} onClick={openDeletedChatsPage}>
+              <button
+                type="button"
+                className={cn(SETTINGS_BUTTON_CLASS, "shrink-0")}
+                onClick={() => openDeletedChatsPage()}
+              >
                 {localizeUi("chat.trash.settingsOpen")}
               </button>
             </div>

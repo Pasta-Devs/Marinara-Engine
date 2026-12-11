@@ -21916,6 +21916,27 @@ button.ov-conn-card__name:hover b {
 .ov-deleted-chats__table tbody tr {
   cursor: default;
 }
+/* Which items show (QC panel 7 p2-01): everything, chats, or one Library section's items. */
+.ov-deleted-chats__filter {
+  display: flex;
+  margin: 0 0 0.75rem;
+}
+/* The row's type under its name, only where the Type column is hidden (phones, a narrow main area). */
+.ov-deleted-chats__type-inline {
+  display: none;
+}
+:root[data-overhaul="mobile"] .ov-deleted-chats__type-inline:not(#ovm-x) {
+  display: block;
+  margin-left: 0;
+  margin-right: 0;
+}
+@container mari-main (max-width: 44rem) {
+  .ov-deleted-chats__type-inline:not(#ovm-x) {
+    display: block;
+    margin-left: 0;
+    margin-right: 0;
+  }
+}
 .ov-deleted-chats__actions {
   width: 1%;
   text-align: right;

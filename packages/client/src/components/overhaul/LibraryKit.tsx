@@ -56,6 +56,7 @@ import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
 import { cn } from "../../lib/utils";
 import { useOverhaulMobile, useOverhaulStore } from "../../stores/overhaul.store";
 import { confirmNonEmptyFolderDelete, showConfirmDialog, showPromptDialog } from "../../lib/app-dialogs";
+import { toastMovedToRecentlyDeleted, type LibraryTrashKind } from "../../lib/library-trash";
 import { api } from "../../lib/api-client";
 import { EXPORT_FAILED_TOAST_ID } from "../../lib/file-download";
 import { toast } from "sonner";
@@ -1686,16 +1687,29 @@ export async function saveTagsEach(
 export async function kitDelete(
   ids: string[],
   remove: (id: string) => Promise<unknown>,
-  { noun, localize, names }: { noun: string; localize: (text: string) => string; names?: string },
+  {
+    noun,
+    localize,
+    names,
+    trash,
+  }: {
+    noun: string;
+    localize: (text: string) => string;
+    names?: string;
+    /** The items go to Recently deleted (QC panel 7 p2-01): the dialog and toast say so, and the toast offers Undo. */
+    trash?: LibraryTrashKind;
+  },
 ): Promise<string[] | null> {
   if (!ids.length) return null;
   const ok = await showConfirmDialog({
     title: translate("ui.overhaul.text.deleteNameQuestion", { name: names ?? `${ids.length} ${noun}` }),
-    message: localize(
-      ids.length === 1
-        ? "This can't be undone. Export first if you might want it back."
-        : "This can't be undone. Export first if you might want them back.",
-    ),
+    message: trash
+      ? translate("libraryTrash.confirm", { count: ids.length })
+      : localize(
+          ids.length === 1
+            ? "This can't be undone. Export first if you might want it back."
+            : "This can't be undone. Export first if you might want them back.",
+        ),
     confirmLabel: localize("Delete"),
     tone: "destructive",
   });
@@ -1703,8 +1717,12 @@ export async function kitDelete(
   const results = await Promise.allSettled(ids.map((id) => remove(id)));
   const failed = ids.filter((_, index) => results[index]?.status === "rejected");
   const done = ids.length - failed.length;
+  if (done && trash) {
+    const doneIds = ids.filter((id) => !failed.includes(id));
+    toastMovedToRecentlyDeleted(trash, doneIds, !failed.length && names ? names : `${done} ${noun}`);
+  }
   // The toast names what went, as the dialog did: Deleted "Wren", or Deleted 3 characters (QC panel 7, p3-12).
-  if (done)
+  else if (done)
     toast.success(
       !failed.length && names
         ? translate("ui.overhaul.text.deletedName", { name: names })
