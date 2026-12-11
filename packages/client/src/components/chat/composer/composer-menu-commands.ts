@@ -198,9 +198,11 @@ export function buildComposerMenuSections(input: {
 
 /**
  * How much of a draft a prefill replaces: a `/command` already at its start (after any blank space, which send trims
- * too), with the spaces after it, so picking another command swaps it rather than stacking two. Whatever follows stays
- * as the new command's details.
+ * too), with the spaces after it, so picking another command swaps it rather than stacking two. `isCommand` says
+ * whether that leading `/word` is a command or the start of one, as the `/` list decides; anything else (a path such as
+ * `/home/x`, which send posts as text) stays. Whatever follows stays as the new command's details.
  */
-export function leadingSlashCommandLength(draft: string): number {
-  return /^\s*\/\S*[^\S\n]*/u.exec(draft)?.[0].length ?? 0;
+export function leadingSlashCommandLength(draft: string, isCommand: (token: string) => boolean): number {
+  const match = /^\s*(\/\S*)[^\S\n]*/u.exec(draft);
+  return match?.[1] && isCommand(match[1]) ? match[0].length : 0;
 }

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { matchSlashCommand } from "../../../packages/client/src/lib/slash-commands.js";
+import { getSlashCompletions, matchSlashCommand } from "../../../packages/client/src/lib/slash-commands.js";
 import type { TFunction } from "i18next";
 import {
   buildComposerMenuSections,
@@ -68,21 +68,31 @@ assert.ok(
   "rows only wait while a reply is coming",
 );
 
-// A prefill replaces a command already at the start of the draft, with its spaces, and keeps the rest.
-assert.equal(leadingSlashCommandLength(""), 0);
-assert.equal(leadingSlashCommandLength("call mom"), 0);
-assert.equal(leadingSlashCommandLength("/roll"), 5);
-assert.equal(leadingSlashCommandLength("/roll 2d6"), 6);
-assert.equal(leadingSlashCommandLength("/remind  call mom"), 9);
+// A prefill replaces a command already at the start of the draft, with its spaces, and keeps the rest. What counts
+// as a command is the `/` list's rule (a command or the start of one), as the composers pass it.
+const leading = (draft: string) =>
+  leadingSlashCommandLength(draft, (token) => getSlashCompletions(token, { mode: "roleplay" }).length > 0);
+assert.equal(leading(""), 0);
+assert.equal(leading("call mom"), 0);
+assert.equal(leading("/roll"), 5);
+assert.equal(leading("/roll 2d6"), 6);
+assert.equal(leading("/remind  call mom"), 9);
+// A half-typed command is replaced too, as the `/` list already offers it.
+assert.equal(leading("/he"), 3);
+assert.equal(leading("/"), 1);
 // A line break is the draft's own text, not the command's spacing.
-assert.equal(leadingSlashCommandLength("/selfie\nat the beach"), 7);
+assert.equal(leading("/roll\nat the beach"), 5);
 // A slash later in the draft is not a command.
-assert.equal(leadingSlashCommandLength("and/or"), 0);
+assert.equal(leading("and/or"), 0);
 // Blank space before a command is part of what's replaced, as send trims it and still runs the command.
-assert.equal(leadingSlashCommandLength("  /guided look"), 10);
-assert.equal(leadingSlashCommandLength("\n/roll"), 6);
+assert.equal(leading("  /guided look"), 10);
+assert.equal(leading("\n/roll"), 6);
 // Ordinary text keeps its own leading spaces.
-assert.equal(leadingSlashCommandLength("  call mom"), 0);
-assert.equal(leadingSlashCommandLength("  and/or"), 0);
+assert.equal(leading("  call mom"), 0);
+assert.equal(leading("  and/or"), 0);
+// Slash text that is no command is the message's own text, which send posts as is: a path, an unknown word.
+assert.equal(leading("/home/x meet me"), 0);
+assert.equal(leading("  /home/x meet me"), 0);
+assert.equal(leading("/hello there"), 0);
 
 console.log("composer-menu-commands regression passed");

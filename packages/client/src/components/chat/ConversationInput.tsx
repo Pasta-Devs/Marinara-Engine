@@ -1162,7 +1162,16 @@ export function ConversationInput({
     (command: string) => {
       const el = textareaRef.current;
       if (!el) return;
-      el.setSelectionRange(0, leadingSlashCommandLength(el.value));
+      el.setSelectionRange(
+        0,
+        leadingSlashCommandLength(el.value, (token) =>
+          getSlashCompletions(token, {
+            mode: "conversation",
+            availableCapabilityIds,
+            conversationGames: conversationGameSlashContributions,
+          }).some((command) => !isConversationHiddenSlashCommand(command)),
+        ),
+      );
       insertTextAtCursor(`/${command} `);
       // A mention or emoji list opened for the text this replaced would otherwise take the next Enter or Tab.
       setMentionQuery(null);

@@ -1130,7 +1130,13 @@ export const ChatInput = memo(function ChatInput({
     (command: string) => {
       const el = textareaRef.current;
       if (!el) return;
-      el.setSelectionRange(0, leadingSlashCommandLength(el.value));
+      el.setSelectionRange(
+        0,
+        leadingSlashCommandLength(
+          el.value,
+          (token) => getSlashCompletions(token, { mode, availableCapabilityIds }).length > 0,
+        ),
+      );
       insertTextAtCursor(`/${command} `);
       // The `/` list now matches the new box, as typing it would: an empty draft shows the command's usage, details
       // after it close the list. A list left from the replaced text would otherwise take the next Enter or Tab.
