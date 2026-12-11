@@ -6,21 +6,12 @@
 // the caller passes sections and a save function (see lib/state-editor).
 // ──────────────────────────────────────────────
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import {
-  AlertTriangle,
-  ArrowLeft,
-  ArrowRight,
-  Braces,
-  ChevronRight,
-  ListTree,
-  Lock,
-  RotateCcw,
-  Wand2,
-} from "lucide-react";
+import { AlertTriangle, ArrowLeft, ArrowRight, Braces, ChevronRight, Lock, RotateCcw, Wand2 } from "lucide-react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { UnifiedLineDiff } from "../../chat/MariUnifiedDiff";
+import { StateEditModeSwitch, type StateEditMode } from "./StateEditModeSwitch";
 import { StateFieldsView } from "./StateFieldsView";
-import { StateJsonField } from "./StateJsonField";
+import { StateJsonError, StateJsonField } from "./StateJsonField";
 import { showConfirmDialog } from "../../../lib/app-dialogs";
 import { cn } from "../../../lib/utils";
 import { SearchInput } from "../SearchInput";
@@ -56,7 +47,6 @@ interface StateEditorProps {
 }
 
 type StateEditorView = "section" | "results" | "review";
-type StateSectionMode = "fields" | "json";
 
 const SECONDARY_BUTTON =
   "inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg bg-[var(--secondary)] px-3 py-1.5 text-xs font-medium text-[var(--foreground)] ring-1 ring-[var(--border)] transition-colors hover:bg-[var(--accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50";
@@ -102,7 +92,7 @@ export function StateEditor({
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [pendingLine, setPendingLine] = useState<number | null>(null);
-  const [mode, setMode] = useState<StateSectionMode>("fields");
+  const [mode, setMode] = useState<StateEditMode>("fields");
   const [focusPath, setFocusPath] = useState<StateEditorPath | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -350,31 +340,7 @@ export function StateEditor({
             ) : null}
           </div>
           <div className="flex shrink-0 flex-wrap items-center gap-0.5">
-            <div
-              role="group"
-              aria-label={localizeUi("ui.stateEditor.editor.viewLabel")}
-              className="mr-1 inline-flex rounded-lg bg-[var(--secondary)]/60 p-0.5 ring-1 ring-[var(--border)]/60"
-            >
-              {(["fields", "json"] as const).map((option) => (
-                <button
-                  key={option}
-                  type="button"
-                  onClick={() => setMode(option)}
-                  aria-pressed={mode === option}
-                  className={cn(
-                    "inline-flex min-h-7 items-center gap-1 rounded-md px-2 text-[0.6875rem] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]",
-                    mode === option
-                      ? "bg-[var(--background)] text-[var(--foreground)] shadow-sm ring-1 ring-[var(--border)]/60"
-                      : "text-[var(--muted-foreground)] hover:text-[var(--foreground)]",
-                  )}
-                >
-                  {option === "fields" ? <ListTree size="0.75rem" /> : <Braces size="0.75rem" />}
-                  {localizeUi(
-                    option === "fields" ? "ui.stateEditor.editor.viewFields" : "ui.stateEditor.editor.viewJson",
-                  )}
-                </button>
-              ))}
-            </div>
+            <StateEditModeSwitch mode={mode} onChange={setMode} className="mr-1" />
             {mode === "json" && !readOnly ? (
               <button
                 type="button"
@@ -395,16 +361,7 @@ export function StateEditor({
           </div>
         </div>
         {activeStatus?.kind === "invalid" ? (
-          <div
-            role="alert"
-            className="flex items-center gap-2 rounded-lg bg-[var(--marinara-app-accent-static)]/10 px-3 py-2 text-xs text-[var(--marinara-app-accent-static)] ring-1 ring-[var(--marinara-app-accent-static)]/30"
-          >
-            <AlertTriangle size="0.875rem" className="shrink-0" />
-            <span className="min-w-0 break-words">
-              {localizeUi("ui.stateEditor.editor.invalidJson")}
-              {activeStatus.error ? <span className="opacity-80"> {activeStatus.error}</span> : null}
-            </span>
-          </div>
+          <StateJsonError message={localizeUi("ui.stateEditor.editor.invalidJson")} detail={activeStatus.error} />
         ) : null}
         {mode === "json" ? (
           <StateJsonField
