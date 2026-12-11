@@ -7,6 +7,10 @@ import {
   resolveContextCharacter,
   resolveContextLorebook,
 } from "../../../packages/client/src/components/chat/mari/mari-chat-helpers.js";
+import {
+  consumeProfessorMariOpenRequest,
+  requestProfessorMariOpen,
+} from "../../../packages/client/src/lib/professor-mari-open.js";
 import { runNamedCases } from "../fixtures/named-cases.js";
 
 const professorMariHomeSource = readFileSync(
@@ -109,6 +113,20 @@ await runNamedCases([
       assert.equal(resolveContextLorebook(lorebook, new Map(), "Lorebook"), book);
       assert.notEqual(resolveContextLorebook(lorebook, new Map(), "Lorebuch"), book, "a new fallback name is shown");
       assert.equal(resolveContextLorebook(lorebook, new Map(), "Lorebuch")?.name, "Lorebuch");
+    },
+  },
+  {
+    // #10545: her chat applies a door's draft over what you typed, so an empty one wiped it on every reopen.
+    name: "a door that brings no text carries no draft",
+    run: () => {
+      requestProfessorMariOpen();
+      const bare = consumeProfessorMariOpenRequest("omnibar");
+      assert.equal(bare?.destination, "omnibar");
+      assert.equal("draft" in (bare ?? {}), false, "Ctrl+J, the top-bar button and the pull bring no text");
+      requestProfessorMariOpen({ draft: "", resume: true });
+      assert.equal("draft" in (consumeProfessorMariOpenRequest("omnibar") ?? {}), false, "an empty draft is no text");
+      requestProfessorMariOpen("Explain this character");
+      assert.equal(consumeProfessorMariOpenRequest("omnibar")?.draft, "Explain this character", "a door's text stays");
     },
   },
 ]);
