@@ -128,7 +128,8 @@ export function buildConversationSlashCompletions(
       });
   }
 
-  return getSlashCompletions(input, { mode: "conversation", availableCapabilityIds, conversationGames })
+  // A command followed by a space keeps its card, as in roleplay; details after it close the list.
+  return getSlashCompletions(input.trim(), { mode: "conversation", availableCapabilityIds, conversationGames })
     .filter((command) => !isConversationHiddenSlashCommand(command))
     .map((command) => {
       const { value, cursor } = buildSlashCommandPrefill(command, characters);
