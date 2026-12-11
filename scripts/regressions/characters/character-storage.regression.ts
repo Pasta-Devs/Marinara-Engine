@@ -27,6 +27,7 @@ import {
   MAX_REFERENCED_PERSONAS,
 } from "../../../packages/server/src/services/prompt/macro-context.js";
 import { assemblePrompt } from "../../../packages/server/src/services/prompt/assembler.js";
+import { liveTrackedCharacterPoolKeys } from "../../../packages/server/src/services/agents/agent-tracker-context.js";
 import { resolveMacros } from "../../../packages/shared/src/utils/macro-engine.js";
 
 const storageRoot = mkdtempSync(join(tmpdir(), "marinara-character-storage-"));
@@ -545,6 +546,7 @@ try {
         depth_prompt: { prompt: "FIELDED_DEPTH_PROMPT", depth: 4, role: "system" },
         aboutMe: "FIELDED_ABOUT_ME",
         convoBehavior: { instruction: "FIELDED_CONVO_BEHAVIOR" },
+        rpgStats: { enabled: true, attributes: [{ name: "STR", value: 14 }], hp: { value: 100, max: 100 } },
       },
     }),
   );
@@ -594,6 +596,24 @@ try {
   ]) {
     assert.match(allCard.content, new RegExp(`FIELDED_${field}`, "u"), `\`.all\` adds ${field}`);
   }
+  // #10480: with the Character Tracker holding live values for the card, `.all` keeps the attributes but drops the
+  // card's pool values, so a stale HP never sits next to the live one. An untracked card keeps them.
+  assert.match(allCard.content, /HP: 100\/100/u, "an untracked card keeps its card pools");
+  const trackedAllCard = await buildReferencedCharacterContext({
+    db,
+    activeCharacterIds: [],
+    sources: [`{{${fielded.id}.all}}`],
+    chatMessages: [],
+    macroCtx: referenceMacroCtx,
+    wrapFormat: "xml",
+    chatId: "fielded-reference",
+    includeLorebooks: false,
+    liveCharacterPoolKeys: liveTrackedCharacterPoolKeys({
+      presentCharacters: [{ characterId: fielded.id, name: "Fielded", stats: [{ name: "HP", value: 35, max: 100 }] }],
+    }),
+  });
+  assert.match(trackedAllCard.content, /STR: 14/u, "a tracked card keeps its attributes");
+  assert.doesNotMatch(trackedAllCard.content, /HP: 100\/100/u, "a tracked card drops its card pool values");
   const allWins = await referencedCard(`{{${fielded.id}.name}} {{${fielded.id}}} {{${fielded.id}.all}}`);
   assert.match(allWins.content, /FIELDED_SYSTEM_PROMPT/u, "one `.all` mention adds every field");
   for (const selector of ["name", "description", "example_dialogue"]) {

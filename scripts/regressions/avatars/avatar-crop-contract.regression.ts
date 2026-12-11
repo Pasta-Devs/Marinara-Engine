@@ -9,6 +9,7 @@
 //  - Noodle's stored crop parsing (both formats, null on an empty rect) and the style it produces
 //  - parseCharacterDisplayData owning character crop normalization
 //  - editor/widget output limited to SourceRectAvatarCrop
+//  - rectangle frames fit a crop to their shape instead of dropping it
 //  - removed alias names stay gone from packages and regression scripts
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
@@ -24,7 +25,11 @@ import {
   normalizeNoodleAccountSettings,
   parseNoodleAvatarCrop,
 } from "../../../packages/server/src/services/storage/noodle.storage.js";
-import { getAvatarCropStyle, isLegacyAvatarCrop } from "../../../packages/client/src/lib/utils.js";
+import {
+  fitAvatarCropToAspect,
+  getAvatarCropStyle,
+  isLegacyAvatarCrop,
+} from "../../../packages/client/src/lib/utils.js";
 import { parseCharacterDisplayData } from "../../../packages/client/src/lib/character-display.js";
 
 const repoRoot = fileURLToPath(new URL("../../..", import.meta.url));
@@ -213,6 +218,66 @@ assert.deepEqual(getAvatarCropStyle(null), {});
 assert.deepEqual(getAvatarCropStyle(undefined), {});
 assert.equal(isLegacyAvatarCrop({ zoom: 1.5, offsetX: 2, offsetY: -3 }), true);
 assert.equal(isLegacyAvatarCrop({ srcX: 0.25, srcY: 0.1, srcWidth: 0.5, srcHeight: 0.5 }), false);
+
+// ── 7b. Rectangle frames fit a crop instead of dropping it ──
+// Roleplay's rectangle avatars and Glued Side Panel are taller than wide. They showed the whole picture
+// whatever the card's crop was; now the square crop grows to the frame's shape, from its top and
+// within the picture, so nothing stretches.
+const closeTo = (actual: number, expected: number, message: string) =>
+  assert.ok(Math.abs(actual - expected) < 1e-9, `${message}: expected ${expected}, got ${actual}`);
+const assertFitted = (
+  crop: Parameters<typeof fitAvatarCropToAspect>[0],
+  aspect: number,
+  expected: { srcX: number; srcY: number; srcWidth: number; srcHeight: number },
+  message: string,
+) => {
+  const fitted = fitAvatarCropToAspect(crop, aspect);
+  assert.ok(fitted && !isLegacyAvatarCrop(fitted), `${message}: a current-format crop stays one`);
+  for (const key of ["srcX", "srcY", "srcWidth", "srcHeight"] as const) {
+    closeTo(fitted[key], expected[key], `${message} (${key})`);
+  }
+};
+// A face on a 1000 × 2000 portrait: 500 px square, so half the width and a quarter of the height.
+const portraitFace = { srcX: 0.25, srcY: 0.05, srcWidth: 0.5, srcHeight: 0.25 };
+assertFitted(portraitFace, 6 / 11, { srcX: 0.25, srcY: 0.05, srcWidth: 0.5, srcHeight: 0.25 / (6 / 11) }, "panel");
+assertFitted(
+  portraitFace,
+  2.75 / 3.5,
+  { srcX: 0.25, srcY: 0.05, srcWidth: 0.5, srcHeight: 0.25 / (2.75 / 3.5) },
+  "rectangles",
+);
+const panelStyle = getAvatarCropStyle(fitAvatarCropToAspect(portraitFace, 0.5));
+assert.equal(panelStyle.width, "200%", "the frame is as wide as the face");
+assert.equal(panelStyle.height, "200%", "the frame shows half the portrait's height, face first");
+assert.equal(panelStyle.top, "-10%");
+// Near the bottom the region moves up to stay inside the picture and still holds the crop.
+assertFitted(
+  { srcX: 0.25, srcY: 0.7, srcWidth: 0.5, srcHeight: 0.25 },
+  0.5,
+  { srcX: 0.25, srcY: 0.5, srcWidth: 0.5, srcHeight: 0.5 },
+  "bottom",
+);
+// A picture too short for the shape gives the largest region of it, centered on the crop.
+assertFitted(
+  { srcX: 0, srcY: 0, srcWidth: 1, srcHeight: 1 },
+  0.5,
+  { srcX: 0.25, srcY: 0, srcWidth: 0.5, srcHeight: 1 },
+  "short",
+);
+// A wide frame keeps the crop's height and shows more on both sides.
+assertFitted(
+  { srcX: 0.4, srcY: 0.4, srcWidth: 0.2, srcHeight: 0.2 },
+  2,
+  { srcX: 0.3, srcY: 0.4, srcWidth: 0.4, srcHeight: 0.2 },
+  "wide",
+);
+assert.deepEqual(fitAvatarCropToAspect({ zoom: 2, offsetX: -10, offsetY: 5 }, 0.5), {
+  zoom: 2,
+  offsetX: -10,
+  offsetY: 5,
+});
+assert.equal(fitAvatarCropToAspect(null, 0.5), null);
+assert.equal(fitAvatarCropToAspect(undefined, 0.5), null);
 
 // ── 8. parseCharacterDisplayData owns crop normalization ──
 const display = parseCharacterDisplayData({

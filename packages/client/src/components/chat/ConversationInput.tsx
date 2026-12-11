@@ -7,8 +7,6 @@ import {
   Send,
   Smile,
   StopCircle,
-  X,
-  Paperclip,
   Keyboard,
   AtSign,
   Languages,
@@ -37,6 +35,7 @@ import {
   matchSlashCommand,
   shouldExecuteQuickPostAsCommand,
   getSlashCompletions,
+  getSlashCommandDescription,
   getSlashCommandUsage,
   withComposerReplyAndAttachments,
   type ConversationGameSlashContribution,
@@ -53,14 +52,21 @@ import { useHasKeyboard } from "../../lib/hardware-keyboard";
 import { isApplePlatform } from "../../lib/command-center";
 import { applyTextareaQuoteFormat } from "../../lib/textarea-quotes";
 import { translateDraftText } from "../../lib/draft-translation";
-import { prepareImageAttachment, readBlobAsDataUrl } from "../../lib/chat-attachment-images";
-import { isFileDrag } from "../../lib/chat-resource-drag";
+import { prepareImageAttachment } from "../../lib/chat-attachment-images";
 import { CARD_ASSET_INSERT_EVENT, type CardAssetInsertDetail } from "../../lib/card-asset-links";
 import { isGenerationSendBlocked, isIosWebKitBrowser } from "../../lib/generation-stream-policy";
 import { requestChatScrollToBottom } from "../../lib/chat-scroll-events";
 import { searchStandardEmojiShortcodes, type StandardEmojiShortcode } from "../../lib/emoji-shortcodes";
 import { TryingModelNote } from "./TryingModelNote";
 import { QuickConnectionSwitcher } from "./QuickConnectionSwitcher";
+import { ComposerAttachButton } from "./composer/ComposerAttachButton";
+import { resizeChatInputTextarea } from "./composer/composer-textarea";
+import {
+  createUserMessageWithRollback,
+  toPersistedAttachments,
+  type PersistedAttachment,
+} from "./composer/composer-send";
+import { ComposerAttachmentChips } from "./composer/ComposerAttachmentChips";
 import { QuickPersonaSwitcher } from "./QuickPersonaSwitcher";
 import { QuickSwitcherMobile } from "./QuickSwitcherMobile";
 import { showChoiceDialog } from "../../lib/app-dialogs";
@@ -92,32 +98,18 @@ import {
   type Persona,
   isInstalledCapabilityReady,
 } from "@marinara-engine/shared";
+import type { TFunction } from "i18next";
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
 import { Spinner } from "../ui/Spinner";
 import { useComposerPlaceholderFit, useComposerStack } from "../../hooks/use-composer-stack";
-
-interface Attachment {
-  type: string;
-  data: string;
-  name: string;
-}
+import type { Attachment } from "./composer/composer-attachments";
+import { SlashCommandPopover } from "./composer/SlashCommandPopover";
+import { useComposerAttachments } from "./composer/use-composer-attachments";
+import { useIsMobileComposerViewport } from "./composer/use-mobile-composer-viewport";
+import type { ConversationSelfieRequest } from "../../lib/selfie-command-args";
 
 type EmojiCompletion =
   ({ kind: "custom" } & ConversationCustomEmoji) | ({ kind: "standard"; source: "Standard" } & StandardEmojiShortcode);
-
-const TEXT_ATTACHMENT_EXTENSIONS = new Set([
-  "csv",
-  "json",
-  "jsonl",
-  "log",
-  "markdown",
-  "md",
-  "txt",
-  "xml",
-  "yaml",
-  "yml",
-]);
-const PDF_ATTACHMENT_MIME_TYPE = "application/pdf";
 
 const CONVERSATION_HIDDEN_SLASH_COMMANDS = new Set(["impersonate", "impersonate_prompt"]);
 
@@ -144,19 +136,12 @@ type SubmittedConversationInput = {
   mentionCompletions: string[];
 };
 
-type PersistedAttachment = {
-  type: string;
-  data: string;
-  filename: string;
-  name: string;
-};
-
 const CONVERSATION_STATUS_COMPLETIONS = [
-  { value: "online", description: "Set a character to online" },
-  { value: "idle", description: "Set a character to away" },
-  { value: "dnd", description: "Set a character to busy" },
-  { value: "offline", description: "Set a character to offline" },
-  { value: "clear", description: "Clear a manual status override" },
+  { value: "online", descriptionKey: "ui.chat.slash.statusCompletion.online" },
+  { value: "idle", descriptionKey: "ui.chat.slash.statusCompletion.idle" },
+  { value: "dnd", descriptionKey: "ui.chat.slash.statusCompletion.dnd" },
+  { value: "offline", descriptionKey: "ui.chat.slash.statusCompletion.offline" },
+  { value: "clear", descriptionKey: "ui.chat.slash.statusCompletion.clear" },
 ] as const;
 
 function isConversationHiddenSlashCommand(command: SlashCommand): boolean {
@@ -197,6 +182,7 @@ function buildConversationSlashCompletions(
   characters: Array<{ id: string; name: string }> | undefined,
   availableCapabilityIds: ReadonlySet<string>,
   conversationGames: readonly ConversationGameSlashContribution[],
+  translate: TFunction,
 ): ConversationSlashCompletion[] {
   if (!input.startsWith("/")) return [];
 
@@ -207,7 +193,7 @@ function buildConversationSlashCompletions(
       return CONVERSATION_STATUS_COMPLETIONS.map((status) => ({
         key: `status:${status.value}`,
         label: status.value,
-        description: status.description,
+        description: translate(status.descriptionKey),
         insertValue: `/status ${status.value} `,
         cursor: `/status ${status.value} `.length,
         kind: "status",
@@ -224,7 +210,7 @@ function buildConversationSlashCompletions(
       return CONVERSATION_STATUS_COMPLETIONS.filter((status) => status.value.startsWith(action)).map((status) => ({
         key: `status:${status.value}`,
         label: status.value,
-        description: status.description,
+        description: translate(status.descriptionKey),
         insertValue: `/status ${status.value} `,
         cursor: `/status ${status.value} `.length,
         kind: "status",
@@ -245,7 +231,7 @@ function buildConversationSlashCompletions(
         return {
           key: `character:${action}:${character.id}`,
           label: character.name,
-          description: `Set ${character.name} to ${action}`,
+          description: translate("ui.chat.slash.statusCompletionCharacter", { name: character.name, status: action }),
           insertValue,
           cursor: insertValue.length,
           kind: "character" as const,
@@ -263,64 +249,13 @@ function buildConversationSlashCompletions(
         command,
         description:
           command.name === "status"
-            ? `${command.description}. Use online, idle, dnd, offline, or clear, then a character name.`
-            : command.description,
+            ? [getSlashCommandDescription(command, translate), translate("ui.chat.slash.statusCommandHint")].join(". ")
+            : getSlashCommandDescription(command, translate),
         insertValue: value,
         cursor,
         kind: "command" as const,
       };
     });
-}
-
-function getFileExtension(fileName: string): string {
-  const match = fileName.toLowerCase().match(/\.([a-z0-9]+)$/);
-  return match?.[1] ?? "";
-}
-
-function inferAttachmentType(file: File): string {
-  const extension = getFileExtension(file.name);
-  if (extension === "pdf") return PDF_ATTACHMENT_MIME_TYPE;
-  if (file.type) return file.type;
-  if (extension === "json" || extension === "jsonl") return "application/json";
-  if (extension === "csv") return "text/csv";
-  if (extension === "md" || extension === "markdown") return "text/markdown";
-  if (extension === "xml") return "application/xml";
-  if (extension === "yaml" || extension === "yml") return "application/yaml";
-  if (extension === "txt" || extension === "log") return "text/plain";
-  return "application/octet-stream";
-}
-
-function isSupportedChatAttachment(file: File): boolean {
-  if (file.type.startsWith("image/")) return true;
-  if (file.type.startsWith("text/")) return true;
-  const type = inferAttachmentType(file);
-  if (type === PDF_ATTACHMENT_MIME_TYPE) return true;
-  if (
-    type === "application/json" ||
-    type === "application/xml" ||
-    type === "application/yaml" ||
-    type === "application/x-yaml"
-  ) {
-    return true;
-  }
-  return TEXT_ATTACHMENT_EXTENSIONS.has(getFileExtension(file.name));
-}
-
-function useIsMobileComposerViewport() {
-  const [isMobileViewport, setIsMobileViewport] = useState(() =>
-    typeof window === "undefined" ? false : window.matchMedia("(max-width: 767px)").matches,
-  );
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const media = window.matchMedia("(max-width: 767px)");
-    const update = () => setIsMobileViewport(media.matches);
-    update();
-    media.addEventListener("change", update);
-    return () => media.removeEventListener("change", update);
-  }, []);
-
-  return isMobileViewport;
 }
 
 interface ConversationInputProps {
@@ -337,8 +272,11 @@ interface ConversationInputProps {
   }>;
   onPeekPrompt?: () => void;
   onIllustrate?: (prompt?: string, messageRange?: [string, string]) => void | Promise<void>;
-  onGenerateSelfie?: (characterId?: string) => void | Promise<void>;
+  /** A selfie of a character or of the user, with what it should show. */
+  onGenerateSelfie?: (request?: ConversationSelfieRequest) => void | Promise<void>;
   onGenerateVideo?: (characterId?: string) => void | Promise<void>;
+  /** The user's name in this chat (the persona, or the character played as the user), for `/selfie Fel …`. */
+  personaName?: string | null;
 }
 
 export function ConversationInput({
@@ -350,6 +288,7 @@ export function ConversationInput({
   onIllustrate,
   onGenerateSelfie,
   onGenerateVideo,
+  personaName = null,
 }: ConversationInputProps) {
   const { t: localizeUi } = useUiTranslation();
   const { t } = useTranslation();
@@ -365,15 +304,12 @@ export function ConversationInput({
   const [completions, setCompletions] = useState<ConversationSlashCompletion[]>([]);
   const [selectedCompletion, setSelectedCompletion] = useState(0);
   const [feedback, setFeedback] = useState<string | null>(null);
-  const [attachments, setAttachments] = useState<Attachment[]>([]);
-  const [pendingAttachmentReadsByChat, setPendingAttachmentReadsByChat] = useState<Record<string, number>>({});
   const [isTranslatingDraft, setIsTranslatingDraft] = useState(false);
   const [mobilePickerOpen, setMobilePickerOpen] = useState(false);
   const [mobilePickerTab, setMobilePickerTab] = useState<MobilePickerTab>("emoji");
   const [charPickerOpen, setCharPickerOpen] = useState(false);
   const charPickerBtnRef = useRef<HTMLButtonElement>(null);
   const isMobileComposerViewport = useIsMobileComposerViewport();
-  const [isDragging, setIsDragging] = useState(false);
   // @mention autocomplete
   const [_mentionQuery, setMentionQuery] = useState<string | null>(null);
   const [mentionCompletions, setMentionCompletions] = useState<string[]>([]);
@@ -390,11 +326,28 @@ export function ConversationInput({
   const inputBarRef = useRef<HTMLDivElement>(null);
   useComposerStack(inputBarRef, textareaRef);
   const focusAfterMobileRestoreRef = useRef(false);
-  const attachmentsRef = useRef<Attachment[]>([]);
-  const pendingAttachmentDraftsRef = useRef<Map<string, Attachment[]>>(new Map());
   const currentInputFrameRef = useRef<number | null>(null);
   const pendingCurrentInputRef = useRef("");
   const activeChatId = useChatStore((s) => s.activeChatId);
+  const notifyTooLarge = useCallback(
+    (fileName: string) =>
+      toast.error(localizeUi("ui.chat.conversationinput.value1Exceeds20MbLimit", { value1: fileName })),
+    [localizeUi],
+  );
+  const {
+    attachments,
+    isReadingAttachments,
+    replaceAttachments,
+    removeAttachment,
+    restoreAttachmentsAfterFailedSend,
+    addFiles,
+    fileInputRef,
+    handlePaste,
+    isDragging,
+    handleDrop,
+    handleDragOver,
+    handleDragLeave,
+  } = useComposerAttachments({ activeChatId, localizeUi, notifyTooLarge });
   const mariChips = useAgentStore((s) => s.mariChips);
   const mariChipsChatId = useAgentStore((s) => s.mariChipsChatId);
   const professorMariSuggestionsEnabled = useUIStore((s) => s.professorMariSuggestionsEnabled);
@@ -476,9 +429,6 @@ export function ConversationInput({
   const deleteMessage = useDeleteMessage(activeChatId);
   const updateMessageExtra = useUpdateMessageExtra(activeChatId);
   const qc = useQueryClient();
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const pendingAttachmentReads = activeChatId ? (pendingAttachmentReadsByChat[activeChatId] ?? 0) : 0;
-  const isReadingAttachments = pendingAttachmentReads > 0;
   const hasPendingAttachments = isReadingAttachments || attachments.length > 0;
   const shouldShowMobileCollapsedComposer =
     isMobileComposerViewport &&
@@ -629,11 +579,6 @@ export function ConversationInput({
     [setCurrentInput],
   );
 
-  const replaceAttachments = useCallback((next: Attachment[]) => {
-    attachmentsRef.current = next;
-    setAttachments(next);
-  }, []);
-
   const insertTextAtCursor = useCallback(
     (text: string) => {
       const el = textareaRef.current;
@@ -644,8 +589,7 @@ export function ConversationInput({
       const cursor = start + text.length;
       el.value = nextValue;
       el.selectionStart = el.selectionEnd = cursor;
-      el.style.height = "auto";
-      el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
+      resizeChatInputTextarea(el);
       syncInputState(nextValue);
       setInputDraft(activeChatId, nextValue);
       el.focus();
@@ -681,8 +625,7 @@ export function ConversationInput({
           if (el && activeChatId) {
             const text = `Create it - ${summary}`;
             el.value = text;
-            el.style.height = "auto";
-            el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
+            resizeChatInputTextarea(el);
             syncInputState(text);
             setInputDraft(activeChatId, text);
             el.focus();
@@ -695,8 +638,7 @@ export function ConversationInput({
       const current = el.value;
       const next = current.trim() ? `${current.trimEnd()} ${chip.prompt}` : chip.prompt;
       el.value = next;
-      el.style.height = "auto";
-      el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
+      resizeChatInputTextarea(el);
       syncInputState(next);
       setInputDraft(activeChatId, next);
       el.focus();
@@ -715,14 +657,6 @@ export function ConversationInput({
     return () => window.removeEventListener(CARD_ASSET_INSERT_EVENT, handleCardAssetInsert);
   }, [activeChatId, insertTextAtCursor]);
 
-  const updateAttachments = useCallback((updater: (current: Attachment[]) => Attachment[]) => {
-    setAttachments((current) => {
-      const next = updater(current);
-      attachmentsRef.current = next;
-      return next;
-    });
-  }, []);
-
   const restoreSubmittedInput = useCallback(
     (submitted: SubmittedConversationInput) => {
       if (submitted.replyTo && !useChatStore.getState().replyDrafts.has(submitted.chatId))
@@ -738,18 +672,12 @@ export function ConversationInput({
         setMentionQuery(submitted.mentionQuery);
         setMentionCompletions(submitted.mentionCompletions);
       }
-      if (submitted.attachments.length > 0) {
-        if (activeChatIdAfterFailure === submitted.chatId) {
-          updateAttachments((current) => (current.length === 0 ? submitted.attachments : current));
-        } else {
-          pendingAttachmentDraftsRef.current.set(submitted.chatId, submitted.attachments);
-        }
-      }
+      restoreAttachmentsAfterFailedSend(submitted.chatId, submitted.attachments);
       if (submitted.draft && (canRestoreVisibleDraft || activeChatIdAfterFailure !== submitted.chatId)) {
         setInputDraft(submitted.chatId, submitted.draft);
       }
     },
-    [setInputDraft, syncInputState, updateAttachments],
+    [restoreAttachmentsAfterFailedSend, setInputDraft, syncInputState],
   );
 
   const createDurableMessageWithRollback = useCallback(
@@ -764,75 +692,36 @@ export function ConversationInput({
       submitted: SubmittedConversationInput;
       scrollToBottom?: boolean;
     }) => {
-      let createdMessageId: string | null = null;
-      try {
-        const created = await createMessage.mutateAsync({
-          role: "user",
-          content,
-          characterId: null,
-          ...(submitted.replyTo ? { extra: { replyTo: submitted.replyTo } } : {}),
-        });
-        createdMessageId = created.id;
-        if (persistedAttachments.length > 0) {
-          await updateMessageExtra.mutateAsync({
-            messageId: created.id,
-            extra: { attachments: persistedAttachments },
-          });
-        }
+      const result = await createUserMessageWithRollback({
+        create: () =>
+          createMessage.mutateAsync({
+            role: "user",
+            content,
+            characterId: null,
+            ...(submitted.replyTo ? { extra: { replyTo: submitted.replyTo } } : {}),
+          }),
+        attachments: persistedAttachments,
+        saveAttachments: (messageId, attachments) =>
+          updateMessageExtra.mutateAsync({ messageId, extra: { attachments } }),
+        remove: (messageId) => deleteMessage.mutateAsync({ messageId, skipTrash: true }),
+      });
+      if (result.ok) {
         if (scrollToBottom) {
           requestChatScrollToBottom({ chatId: submitted.chatId, behavior: "auto" });
         }
         return true;
-      } catch (error) {
-        let rollbackFailed = false;
-        if (createdMessageId) {
-          try {
-            await deleteMessage.mutateAsync({ messageId: createdMessageId, skipTrash: true });
-          } catch {
-            rollbackFailed = true;
-          }
-        }
-        restoreSubmittedInput(submitted);
-        const message = error instanceof Error ? error.message : "Failed to post message";
-        toast.error(
-          rollbackFailed
-            ? localizeUi("ui.chat.chatinput.value1ThePartialMessageMayNeedToBeRemoved", { value1: message })
-            : message,
-        );
-        return false;
       }
+      restoreSubmittedInput(submitted);
+      const message = result.error instanceof Error ? result.error.message : "Failed to post message";
+      toast.error(
+        result.rollbackFailed
+          ? localizeUi("ui.chat.chatinput.value1ThePartialMessageMayNeedToBeRemoved", { value1: message })
+          : message,
+      );
+      return false;
     },
     [createMessage, deleteMessage, localizeUi, restoreSubmittedInput, updateMessageExtra],
   );
-
-  const adjustPendingAttachmentReads = useCallback((chatId: string, delta: number) => {
-    setPendingAttachmentReadsByChat((current) => {
-      const nextCount = Math.max(0, (current[chatId] ?? 0) + delta);
-      const next = { ...current };
-      if (nextCount === 0) {
-        delete next[chatId];
-      } else {
-        next[chatId] = nextCount;
-      }
-      return next;
-    });
-  }, []);
-
-  const appendAttachmentForChat = useCallback(
-    (chatId: string, attachment: Attachment) => {
-      if (useChatStore.getState().activeChatId === chatId) {
-        updateAttachments((prev) => [...prev, attachment]);
-        return;
-      }
-      const pendingAttachments = pendingAttachmentDraftsRef.current.get(chatId) ?? [];
-      pendingAttachmentDraftsRef.current.set(chatId, [...pendingAttachments, attachment]);
-    },
-    [updateAttachments],
-  );
-
-  useEffect(() => {
-    attachmentsRef.current = attachments;
-  }, [attachments]);
 
   // Restore draft
   const prevChatIdRef = useRef<string | null>(null);
@@ -845,27 +734,13 @@ export function ConversationInput({
         } else {
           clearInputDraft(prevChatIdRef.current);
         }
-        const prevAttachments = attachmentsRef.current;
-        if (prevAttachments.length > 0) {
-          pendingAttachmentDraftsRef.current.set(prevChatIdRef.current, prevAttachments);
-        } else {
-          pendingAttachmentDraftsRef.current.delete(prevChatIdRef.current);
-        }
       }
       prevChatIdRef.current = activeChatId;
       if (textareaRef.current) {
         const draft = activeChatId ? (useChatStore.getState().inputDrafts.get(activeChatId) ?? "") : "";
         textareaRef.current.value = draft;
         syncInputState(draft);
-        textareaRef.current.style.height = "auto";
-        textareaRef.current.style.height = `${Math.min(textareaRef.current.scrollHeight, 160)}px`;
-      }
-      if (activeChatId) {
-        const restoredAttachments = pendingAttachmentDraftsRef.current.get(activeChatId) ?? [];
-        replaceAttachments(restoredAttachments);
-        pendingAttachmentDraftsRef.current.delete(activeChatId);
-      } else {
-        replaceAttachments([]);
+        resizeChatInputTextarea(textareaRef.current);
       }
       if (activeChatId && window.matchMedia?.("(pointer: fine)").matches) {
         requestAnimationFrame(() => {
@@ -913,102 +788,6 @@ export function ConversationInput({
     };
     window.addEventListener("pagehide", flushDraft);
     return () => window.removeEventListener("pagehide", flushDraft);
-  }, []);
-
-  const handleFileUpload = useCallback(
-    async (files: FileList | File[] | null) => {
-      if (!files) return;
-      const originChatId = useChatStore.getState().activeChatId;
-      if (!originChatId) return;
-
-      const MAX_SIZE = 20 * 1024 * 1024;
-      const acceptedFiles = Array.from(files).filter((file) => {
-        if (file.size > MAX_SIZE) {
-          toast.error(localizeUi("ui.chat.conversationinput.value1Exceeds20MbLimit", { value1: file.name }));
-          return false;
-        }
-        if (!isSupportedChatAttachment(file)) {
-          toast.error(
-            localizeUi("ui.chat.chatinput.value1IsNotSupportedInChatAttachImagesPdfs", {
-              value1: file.name || localizeUi("ui.chat.chatinput.thatFile"),
-            }),
-          );
-          return false;
-        }
-        return true;
-      });
-
-      if (acceptedFiles.length === 0) return;
-      adjustPendingAttachmentReads(originChatId, acceptedFiles.length);
-
-      for (const file of acceptedFiles) {
-        const displayName = file.name || "pasted-file";
-        if (file.type.startsWith("image/")) {
-          try {
-            appendAttachmentForChat(originChatId, await prepareImageAttachment(file, displayName));
-          } catch {
-            toast.error(localizeUi("ui.chat.chatinput.failedToPrepareValue1", { value1: displayName }));
-          } finally {
-            adjustPendingAttachmentReads(originChatId, -1);
-          }
-          continue;
-        }
-
-        try {
-          const data = await readBlobAsDataUrl(file);
-          appendAttachmentForChat(originChatId, { type: inferAttachmentType(file), data, name: displayName });
-        } catch {
-          toast.error(localizeUi("ui.chat.chatinput.failedToReadValue1", { value1: displayName }));
-        } finally {
-          adjustPendingAttachmentReads(originChatId, -1);
-        }
-      }
-    },
-    [adjustPendingAttachmentReads, appendAttachmentForChat, localizeUi],
-  );
-
-  const handlePaste = useCallback(
-    (e: React.ClipboardEvent) => {
-      const items = e.clipboardData?.items;
-      if (!items || !activeChatId) return;
-      const files: File[] = [];
-      for (const item of Array.from(items)) {
-        if (item.kind === "file") {
-          const file = item.getAsFile();
-          if (file) files.push(file);
-        }
-      }
-      if (files.length > 0) {
-        e.preventDefault();
-        handleFileUpload(files);
-      }
-    },
-    [activeChatId, handleFileUpload],
-  );
-
-  const handleDrop = useCallback(
-    (e: React.DragEvent) => {
-      if (!isFileDrag(e.dataTransfer)) return;
-      e.preventDefault();
-      setIsDragging(false);
-      if (!activeChatId) return;
-      const files = Array.from(e.dataTransfer.files);
-      if (files.length > 0) {
-        handleFileUpload(files);
-      }
-    },
-    [activeChatId, handleFileUpload],
-  );
-
-  const handleDragOver = useCallback((e: React.DragEvent) => {
-    if (!isFileDrag(e.dataTransfer)) return;
-    e.preventDefault();
-    setIsDragging(true);
-  }, []);
-
-  const handleDragLeave = useCallback((e: React.DragEvent) => {
-    if (e.currentTarget.contains(e.relatedTarget as Node)) return;
-    setIsDragging(false);
   }, []);
 
   /** Extract @mentioned character names from a message string. */
@@ -1157,6 +936,7 @@ export function ConversationInput({
         lastMessageRole,
         illustrate: onIllustrate,
         selfie: onGenerateSelfie,
+        persona: personaName ? { name: personaName } : null,
         video: onGenerateVideo,
         availableCapabilityIds,
         conversationGames: conversationGameSlashContributions,
@@ -1227,12 +1007,7 @@ export function ConversationInput({
       mentionQuery: _mentionQuery,
       mentionCompletions,
     };
-    const pendingAttachments = submittedInput.attachments.map((attachment) => ({
-      type: attachment.type,
-      data: attachment.data,
-      filename: attachment.name,
-      name: attachment.name,
-    }));
+    const pendingAttachments = toPersistedAttachments(submittedInput.attachments);
 
     // Cancel the pending draft save so it cannot restore the sent text after clearInputDraft.
     if (draftTimerRef.current) {
@@ -1316,6 +1091,7 @@ export function ConversationInput({
     onIllustrate,
     onGenerateSelfie,
     onGenerateVideo,
+    personaName,
     availableCapabilityIds,
     conversationGameSlashContributions,
     localizeUi,
@@ -1360,6 +1136,7 @@ export function ConversationInput({
         lastMessageRole,
         illustrate: onIllustrate,
         selfie: onGenerateSelfie,
+        persona: personaName ? { name: personaName } : null,
         video: onGenerateVideo,
         availableCapabilityIds,
         conversationGames: conversationGameSlashContributions,
@@ -1418,6 +1195,7 @@ export function ConversationInput({
       onIllustrate,
       onGenerateSelfie,
       onGenerateVideo,
+      personaName,
       availableCapabilityIds,
       conversationGameSlashContributions,
       qc,
@@ -1468,12 +1246,7 @@ export function ConversationInput({
       mentionQuery: _mentionQuery,
       mentionCompletions,
     };
-    const pendingAttachments = submittedInput.attachments.map((attachment) => ({
-      type: attachment.type,
-      data: attachment.data,
-      filename: attachment.name,
-      name: attachment.name,
-    }));
+    const pendingAttachments = toPersistedAttachments(submittedInput.attachments);
 
     if (textareaRef.current) {
       textareaRef.current.value = "";
@@ -1529,8 +1302,7 @@ export function ConversationInput({
       const el = textareaRef.current;
       if (!el || !activeChatId || isSendBlocked || isReadingAttachments) return;
       el.value = content;
-      el.style.height = "auto";
-      el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
+      resizeChatInputTextarea(el);
       syncInputState(content);
       setInputDraft(activeChatId, content);
       await handleSend();
@@ -1780,8 +1552,7 @@ export function ConversationInput({
       if (resizeTimerRef.current) clearTimeout(resizeTimerRef.current);
       resizeTimerRef.current = setTimeout(() => {
         if (!el) return;
-        el.style.height = "auto";
-        el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
+        resizeChatInputTextarea(el);
       }, 150);
       syncInputState(formatted);
 
@@ -1805,6 +1576,7 @@ export function ConversationInput({
           activeChatCharacters,
           availableCapabilityIds,
           conversationGameSlashContributions,
+          t,
         );
         setCompletions(results);
         setSelectedCompletion(0);
@@ -1871,6 +1643,7 @@ export function ConversationInput({
       syncInputState,
       availableCapabilityIds,
       conversationGameSlashContributions,
+      t,
     ],
   );
 
@@ -1887,8 +1660,7 @@ export function ConversationInput({
       const value = el.value;
       el.value = value.slice(0, start) + emoji + value.slice(end);
       el.selectionStart = el.selectionEnd = start + emoji.length;
-      el.style.height = "auto";
-      el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
+      resizeChatInputTextarea(el);
       syncInputState(el.value);
       if (activeChatId) setInputDraft(activeChatId, el.value);
       el.focus();
@@ -1914,8 +1686,7 @@ export function ConversationInput({
       el.selectionStart = el.selectionEnd = cursor;
       // Grow the textarea now — programmatic value changes don't fire the input-event auto-resize,
       // so without this the newline'd sticker line stays hidden until the user types.
-      el.style.height = "auto";
-      el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
+      resizeChatInputTextarea(el);
       syncInputState(el.value);
       if (activeChatId) setInputDraft(activeChatId, el.value);
       el.focus();
@@ -2028,8 +1799,7 @@ export function ConversationInput({
       if (!translated || !textareaRef.current) return;
       const formatted = formatTextQuotes(translated, quoteFormat);
       textareaRef.current.value = formatted;
-      textareaRef.current.style.height = "auto";
-      textareaRef.current.style.height = `${Math.min(textareaRef.current.scrollHeight, 160)}px`;
+      resizeChatInputTextarea(textareaRef.current);
       syncInputState(formatted);
       setInputDraft(activeChatId, formatted);
       textareaRef.current.focus();
@@ -2053,8 +1823,7 @@ export function ConversationInput({
 
       el.value = nextValue;
       el.setSelectionRange(nextCursor, nextCursor);
-      el.style.height = "auto";
-      el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
+      resizeChatInputTextarea(el);
       syncInputState(nextValue);
       if (activeChatId) setInputDraft(activeChatId, nextValue);
       el.focus();
@@ -2196,56 +1965,36 @@ export function ConversationInput({
       <WindowTitle where="composer" />
       {/* Slash command autocomplete */}
       {completions.length > 0 && (
-        <div
-          data-chat-input-popup="commands"
-          className="mari-chat-style-surface mari-chat-input-popup absolute bottom-full left-3 right-3 z-40 mb-1 max-h-[min(18rem,45dvh)] overflow-y-auto rounded-lg border border-foreground/10 bg-[var(--card)] shadow-lg [-webkit-overflow-scrolling:touch]"
-        >
-          {completions.map((cmd, i) => (
-            <button
-              key={cmd.key}
-              onMouseDown={(e) => {
-                e.preventDefault();
-                if (textareaRef.current) {
-                  textareaRef.current.value = cmd.insertValue;
-                  textareaRef.current.setSelectionRange(cmd.cursor, cmd.cursor);
-                  syncInputState(cmd.insertValue);
-                  if (activeChatId) setInputDraft(activeChatId, cmd.insertValue);
-                  setCompletions([]);
-                  textareaRef.current.focus();
-                }
-              }}
-              className={cn(
-                "flex w-full min-w-0 flex-col items-start gap-1 px-3 py-2.5 text-left text-sm transition-colors",
-                i === selectedCompletion ? "bg-foreground/10 text-foreground" : "hover:bg-foreground/10",
-              )}
-            >
-              <span
-                className={cn(
-                  "min-w-0 whitespace-normal text-xs [overflow-wrap:anywhere]",
-                  cmd.kind === "character" ? "font-medium" : "font-mono",
-                )}
-              >
-                {cmd.command
-                  ? getSlashCommandUsage(cmd.command, t)
-                  : cmd.kind === "status"
-                    ? t("ui.chat.slash.statusCompletionUsage", { status: cmd.label })
-                    : cmd.label}
-              </span>
-              {cmd.description && (
-                <span className="min-w-0 text-[0.6875rem] leading-snug text-foreground/45 [overflow-wrap:anywhere]">
-                  {cmd.description}
-                </span>
-              )}
-            </button>
-          ))}
-        </div>
+        <SlashCommandPopover
+          items={completions.map((cmd) => ({
+            key: cmd.key,
+            usage: cmd.command
+              ? getSlashCommandUsage(cmd.command, t)
+              : cmd.kind === "status"
+                ? t("ui.chat.slash.statusCompletionUsage", { status: cmd.label })
+                : cmd.label,
+            description: cmd.description,
+            plainUsage: cmd.kind === "character",
+          }))}
+          selectedIndex={selectedCompletion}
+          onPick={(i) => {
+            const cmd = completions[i];
+            if (!cmd || !textareaRef.current) return;
+            textareaRef.current.value = cmd.insertValue;
+            textareaRef.current.setSelectionRange(cmd.cursor, cmd.cursor);
+            syncInputState(cmd.insertValue);
+            if (activeChatId) setInputDraft(activeChatId, cmd.insertValue);
+            setCompletions([]);
+            textareaRef.current.focus();
+          }}
+        />
       )}
 
       {/* @mention autocomplete */}
       {mentionCompletions.length > 0 && (
         <div
           data-chat-input-popup="mentions"
-          className="mari-chat-style-surface mari-chat-input-popup absolute bottom-full left-0 right-0 mb-1 overflow-hidden rounded-lg border border-foreground/10 bg-[var(--card)] shadow-lg"
+          className="mari-chat-style-surface mari-chat-input-popup absolute bottom-full left-0 right-0 mb-1 overflow-hidden rounded-xl border border-foreground/10 bg-[var(--card)] shadow-xl backdrop-blur-xl"
         >
           {mentionCompletions.map((name, i) => (
             <button
@@ -2270,7 +2019,7 @@ export function ConversationInput({
       {emojiCompletions.length > 0 && (
         <div
           data-chat-input-popup="emoji-completions"
-          className="mari-chat-style-surface mari-chat-input-popup absolute bottom-full left-0 right-0 mb-1 max-h-56 overflow-y-auto rounded-lg border border-foreground/10 bg-[var(--card)] shadow-lg sm:left-[2%] sm:right-[2%]"
+          className="mari-chat-style-surface mari-chat-input-popup absolute bottom-full left-0 right-0 mb-1 max-h-56 overflow-y-auto rounded-xl border border-foreground/10 bg-[var(--card)] shadow-xl backdrop-blur-xl sm:left-[2%] sm:right-[2%]"
         >
           {emojiCompletions.map((em, i) => (
             <button
@@ -2324,40 +2073,12 @@ export function ConversationInput({
         </div>
       )}
 
-      {/* Attachment preview */}
-      {(attachments.length > 0 || isReadingAttachments) && (
-        <div className="mb-2 flex flex-wrap gap-2">
-          {attachments.map((att, i) => (
-            <div
-              key={i}
-              className="flex items-center gap-1.5 rounded-lg bg-foreground/10 px-2.5 py-1.5 text-xs ring-1 ring-foreground/10"
-            >
-              {att.type.startsWith("image/") ? null : (
-                <FileText
-                  size="0.875rem"
-                  className={cn(
-                    "shrink-0",
-                    att.type === PDF_ATTACHMENT_MIME_TYPE ? "text-[var(--primary)]" : "text-foreground/45",
-                  )}
-                />
-              )}
-              <span className="max-w-[120px] truncate">{att.name}</span>
-              <button
-                onClick={() => updateAttachments((prev) => prev.filter((_, idx) => idx !== i))}
-                className="rounded p-0.5 text-foreground/45 hover:text-[var(--destructive)]"
-              >
-                <X size="0.625rem" />
-              </button>
-            </div>
-          ))}
-          {isReadingAttachments && (
-            <div className="flex items-center gap-1.5 rounded-lg bg-foreground/10 px-2.5 py-1.5 text-xs text-foreground/60 ring-1 ring-foreground/10">
-              <Spinner size="sm" />
-              {localizeUi("ui.chat.chatinput.readingFile")}
-            </div>
-          )}
-        </div>
-      )}
+      {/* Attachment chips */}
+      <ComposerAttachmentChips
+        attachments={attachments}
+        isReadingAttachments={isReadingAttachments}
+        onRemove={removeAttachment}
+      />
 
       {chipRowHint && (
         <p className="mb-1 flex items-center gap-1.5 px-0.5 text-xs text-[var(--muted-foreground)]">
@@ -2402,18 +2123,6 @@ export function ConversationInput({
           className: isProfessorMariChat ? "mari-professor-composer" : undefined,
         })}
       >
-        {/* Attach button */}
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="image/*,application/pdf,.pdf,.txt,.md,.markdown,.json,.jsonl,.csv,.log,.xml,.yaml,.yml"
-          multiple
-          className="hidden"
-          onChange={(e) => {
-            void handleFileUpload(e.target.files);
-            e.target.value = "";
-          }}
-        />
         {/* Paperclip + quick switchers share one tight group. The paperclip glyph is
             narrow, so on desktop its button is narrower and tucked in: the empty
             space after it then matches link-to-persona and emoji-to-send. */}
@@ -2438,20 +2147,15 @@ export function ConversationInput({
           </button>
         ) : null}
         <div className={cn("shrink-0 items-center gap-0.5 sm:flex sm:gap-1", phoneToolsFolded ? "hidden" : "flex")}>
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            className={cn(
-              "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-all active:scale-90 sm:h-8 sm:w-8",
-              attachments.length
-                ? "bg-foreground/10 text-foreground/75 ring-1 ring-foreground/20"
-                : "text-foreground/40 hover:bg-foreground/10 hover:text-foreground/70",
-            )}
-            title={t("chat.input.attachFiles")}
-            aria-label={t("chat.input.attachFiles")}
-          >
-            <Paperclip size="1rem" />
-          </button>
+          <ComposerAttachButton
+            fileInputRef={fileInputRef}
+            hasAttachments={attachments.length > 0}
+            onFileChange={(e) => {
+              if (e.target.files) void addFiles(e.target.files);
+              e.target.value = "";
+            }}
+            className="shrink-0"
+          />
 
           {/* Quick Switchers — desktop: inline, mobile: chevron */}
           <div className="hidden shrink-0 items-center gap-1 sm:flex">

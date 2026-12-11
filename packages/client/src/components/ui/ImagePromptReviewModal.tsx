@@ -49,6 +49,8 @@ export type ImagePromptReviewReferences = {
   }>;
   unused: ImagePromptReviewReferencePicture[];
   literalLoaders: Array<{ nodeId: string; title: string | null; file: string }>;
+  /** A selfie's caption from its prompt writer. Not shown; the caller sends it back with the reviewed prompt. */
+  caption?: string;
 };
 
 export type ImagePromptOverride = {

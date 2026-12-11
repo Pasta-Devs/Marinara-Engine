@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
+  resolvePersonaStatsFieldSettings,
   extractCharacterCardCastMembers,
   applyTrackerFieldLocksToGameStatePatch,
   roleplayInventoryTrackerLockKey,
@@ -60,6 +61,46 @@ import {
 import "../fixtures/regression-agent-definitions.js";
 
 const cases: RegressionCase[] = [
+  {
+    name: "committed persona context preserves defaults and renders only enabled live fields",
+    run() {
+      const args = {
+        chatEnableAgents: true,
+        activeAgentIds: ["persona-stats"],
+        chatMetadata: {},
+        wrapFormat: "none" as const,
+        latestGameState: {
+          personaStats: [{ name: "Energy", value: 5, max: 10 }],
+          personaPools: JSON.stringify([{ name: "MP", value: 120, max: 350 }]),
+          playerStats: {
+            status: "Ready",
+            personaOutfit: "Cloak",
+            personaCustomFields: [
+              { name: "Title", value: "Mage" },
+              { name: "Empty", value: " " },
+            ],
+          },
+        },
+      };
+      assert.equal(buildCommittedTrackerContextBlock(args), "Context:\n- Energy: 5/10\n\nStatus: Ready");
+      const personaFieldSettings = resolvePersonaStatsFieldSettings({
+        personaFieldsOn: ["pools", "outfit", "customFields"],
+      });
+      const enabled = buildCommittedTrackerContextBlock({ ...args, personaFieldSettings });
+      assert.equal(enabled, "Context:\n- MP: 120/350\n\nOutfit: Cloak\n\nTitle: Mage");
+      assert.equal(enabled?.match(/MP: 120\/350/gu)?.length, 1);
+      assert.equal(
+        buildCommittedTrackerContextBlock({
+          ...args,
+          personaFieldSettings: resolvePersonaStatsFieldSettings({ personaFieldsOn: [] }),
+        }),
+        null,
+      );
+      assert.equal(buildCommittedTrackerContextBlock({ ...args, personaFieldSettings, chatEnableAgents: false }), null);
+      assert.equal(buildCommittedTrackerContextBlock({ ...args, personaFieldSettings, activeAgentIds: [] }), null);
+      assert.equal(buildCommittedTrackerSections({ ...args, personaFieldSettings })["persona-stats"], enabled);
+    },
+  },
   {
     name: "roleplay tracker lorebook context is opt-in and keeps author notes",
     run() {
@@ -1519,7 +1560,10 @@ const cases: RegressionCase[] = [
 
       const angryCharacter = { ...character, mood: "furious", thoughts: "happy inside" };
       assert.equal(getCharacterExpressionHint(angryCharacter), "angry");
-      assert.equal(getCharacterExpressionHint(angryCharacter, null, { allowMood: false, allowThoughts: true }), "happy");
+      assert.equal(
+        getCharacterExpressionHint(angryCharacter, null, { allowMood: false, allowThoughts: true }),
+        "happy",
+      );
       assert.equal(
         getCharacterExpressionHint(angryCharacter, null, { allowMood: false, allowThoughts: false }),
         "neutral",
@@ -1535,7 +1579,11 @@ const cases: RegressionCase[] = [
       assert.equal(unloaded.has("stats"), true);
       assert.equal(resolveLoadedCharacterTrackerFieldsOff([]).size, 0);
       assert.deepEqual(
-        [...resolveLoadedCharacterTrackerFieldsOff([{ type: "character-tracker", settings: { characterFieldsOff: ["thoughts"] } }])],
+        [
+          ...resolveLoadedCharacterTrackerFieldsOff([
+            { type: "character-tracker", settings: { characterFieldsOff: ["thoughts"] } },
+          ]),
+        ],
         ["thoughts"],
       );
     },

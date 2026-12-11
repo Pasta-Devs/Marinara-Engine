@@ -436,6 +436,7 @@ function TrackerWindow({
             >
               {() => (
                 <PersonaStatsPanel
+                  {...tracker.personaFields}
                   bars={tracker.personaStatBars}
                   onUpdate={(bars) => patchField("personaStats", bars)}
                   status={tracker.personaStatus}

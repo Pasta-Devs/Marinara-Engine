@@ -8,6 +8,8 @@ export type PromptAttachment = {
   galleryId?: string | null;
   /** Character who sent a Conversation selfie; older selfies lack it. */
   characterName?: string | null;
+  /** What a selfie shows, in the sentence its prompt writer added; a vision caption still comes first. */
+  selfieCaption?: string | null;
   imageCaption?: string | null;
   imageCaptionConnectionId?: string | null;
   imageCaptionModel?: string | null;
@@ -51,7 +53,10 @@ export function parseExtra(extra: unknown): Record<string, unknown> {
  * `selfie_*` with type "image"; Illustrator images share that type but stay hidden from the model.
  */
 export function isSentSelfieAttachment(attachment: PromptAttachment): boolean {
-  return attachment.type === "image" && !!attachment.filename?.startsWith("selfie_");
+  // Stored extra is not schema-checked, so a field can hold any type.
+  return (
+    attachment.type === "image" && typeof attachment.filename === "string" && attachment.filename.startsWith("selfie_")
+  );
 }
 
 export function getAttachmentFilename(attachment: PromptAttachment): string {

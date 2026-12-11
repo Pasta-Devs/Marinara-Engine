@@ -8292,6 +8292,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
       const previousRecentEvents = parseJsonField<string[]>(previousState?.recentEvents, []);
       const previousPlayerStats = parseJsonField<Record<string, unknown> | null>(previousState?.playerStats, null);
       const previousPersonaStats = parseJsonField<any[] | null>(previousState?.personaStats, null);
+      const previousPersonaPools = parseJsonField<any[] | null>(previousState?.personaPools, null);
       const previousHiddenTrackerFields = parseTrackerHiddenFields(previousState?.hiddenTrackerFields);
       // The ruleset's items, so what comes back from the detailed inventory is stacked as its item allows.
       const carryRules = await loadGameInventoryItemBook(app.db, { metadata: prevMeta }, "game-master");
@@ -8478,6 +8479,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
             recentEvents: previousRecentEvents,
             playerStats: previousPlayerStats as any,
             personaStats: previousPersonaStats as any,
+            personaPools: previousPersonaPools as any,
             hiddenTrackerFields: previousHiddenTrackerFields,
             // A new session continues with the party as the last one left it: spent slots stay
             // spent until a rest restores them.

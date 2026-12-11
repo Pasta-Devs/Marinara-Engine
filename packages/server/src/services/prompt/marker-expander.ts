@@ -24,6 +24,7 @@ import type {
   MacroContext,
   ResolveMacroOptions,
 } from "@marinara-engine/shared";
+import { characterHasLivePools } from "../agents/agent-tracker-context.js";
 import { createCharactersStorage } from "../storage/characters.storage.js";
 import { createAgentsStorage } from "../storage/agents.storage.js";
 import type { SwipeOverride } from "../storage/lorebook-provenance.js";
@@ -71,6 +72,8 @@ export interface MarkerContext {
   sendPersonaPublicFace?: boolean;
   /** Raw personaStats JSON (for rpgStats injection) */
   personaStats?: any;
+  personaPoolsLive?: boolean;
+  liveCharacterPoolKeys?: ReadonlySet<string>;
   chatMessages: ChatMLMessage[];
   /** Chat setting "Drop in steps of": Chat History's Max messages lets old messages go this many at once. */
   historyDropStep?: number;
@@ -266,6 +269,7 @@ async function expandCharacter(
     const row = await charStorage.getById(charId, ctx.chatId);
     if (!row) continue;
     const data = JSON.parse(row.data) as CharacterData;
+    const poolsLive = characterHasLivePools(ctx.liveCharacterPoolKeys, charId, data.name);
     const profile = characterMacroProfileFromData(data);
     const characterMacroContext = macroContextForCharacterProfile(ctx.macroCtx, profile);
 
@@ -301,7 +305,7 @@ async function expandCharacter(
       if (field === "system_prompt" && ctx.cardSystemPromptAsMain === charId) continue; // Sent as Main instead.
       // Skip per-character scenario when a group scenario override is active
       if (field === "scenario" && ctx.groupScenarioOverrideText) continue;
-      const value = cardPromptText(getCharacterField(data, field));
+      const value = cardPromptText(getCharacterField(data, field, poolsLive));
       if (value) {
         const resolved = resolveMacros(
           value,
@@ -325,7 +329,9 @@ async function expandCharacter(
 
     // Auto-include RPG attributes if enabled and not already in fields
     if (!fields.includes("stats") && !fields.includes("rpg_attributes")) {
-      const statsText = formatRpgStatsForPrompt(data.extensions?.rpgStats as RPGStatsConfig | undefined);
+      const statsText = formatRpgStatsForPrompt(data.extensions?.rpgStats as RPGStatsConfig | undefined, {
+        pools: !poolsLive,
+      });
       if (statsText) {
         charParts.push(wrapContent(resolveSanitizedPromptLeaf(statsText, ctx), "rpg_attributes", ctx.wrapFormat, 2));
       }
@@ -385,7 +391,7 @@ export function characterMacroProfileFromData(data: CharacterData): CharacterMac
   };
 }
 
-function getCharacterField(data: CharacterData, field: string): string {
+function getCharacterField(data: CharacterData, field: string, poolsLive = false): string {
   switch (field) {
     case "name":
       return data.name;
@@ -409,7 +415,7 @@ function getCharacterField(data: CharacterData, field: string): string {
     case "appearance":
       return data.extensions?.appearance ?? "";
     case "stats":
-      return formatRpgStatsForPrompt(data.extensions?.rpgStats as RPGStatsConfig | undefined);
+      return formatRpgStatsForPrompt(data.extensions?.rpgStats as RPGStatsConfig | undefined, { pools: !poolsLive });
     default:
       return "";
   }
@@ -441,7 +447,7 @@ async function expandPersona(
   // Include RPG attributes if enabled
   if (ctx.personaStats?.rpgStats?.enabled) {
     const rpg = ctx.personaStats.rpgStats as RPGStatsConfig;
-    const statsText = formatRpgStatsForPrompt(rpg);
+    const statsText = formatRpgStatsForPrompt(rpg, { pools: !ctx.personaPoolsLive });
     if (statsText) {
       parts.push(wrapContent(resolveSanitizedPromptLeaf(statsText, ctx), "rpg_attributes", ctx.wrapFormat, 2));
     }

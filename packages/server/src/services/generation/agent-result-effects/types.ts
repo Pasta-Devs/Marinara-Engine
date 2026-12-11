@@ -2,6 +2,7 @@ import type {
   AgentContext,
   AgentResult,
   CharacterTrackerField,
+  CharacterStat,
   GameMap,
   GameNpc,
   LorebookEntry,
@@ -18,10 +19,12 @@ import type { PersonaWardrobeOwner, TrackerWardrobeChangeEvent } from "./tracker
 export type AgentResultEffectOrigin = "generate" | "retry";
 
 /** A game-state snapshot row as the tracker effects read it. */
-export type TrackerSnapshotRow = { id: string; playerStats?: unknown; personaStats?: unknown } & Record<
-  string,
-  unknown
->;
+export type TrackerSnapshotRow = {
+  id: string;
+  playerStats?: unknown;
+  personaStats?: unknown;
+  personaPools?: unknown;
+} & Record<string, unknown>;
 
 /**
  * What the tracker effects need from the route. Finding the snapshot stays with each route, because the two differ on
@@ -32,6 +35,7 @@ export interface TrackerEffectTarget {
   db: DB;
   /** Card definitions initialize bars; model output can only change their current totals. */
   personaStats: NonNullable<AgentContext["persona"]>["personaStats"];
+  personaPools?: CharacterStat[];
   /** The card the user plays, when Persona Stats may change its outfit or Form (#10465). */
   personaWardrobe?: PersonaWardrobeOwner | null;
   /** The capability gate: built-in agents always pass, a custom agent needs "edit trackers". */

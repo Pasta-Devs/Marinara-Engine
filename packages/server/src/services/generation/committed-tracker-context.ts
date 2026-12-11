@@ -3,7 +3,9 @@ import {
   formatCustomTrackerFieldForPrompt,
   omitCharacterTrackerFields,
   parseTrackerHiddenFields,
+  resolvePersonaStatsFieldSettings,
   type CharacterTrackerField,
+  type PersonaStatsFieldSettings,
 } from "@marinara-engine/shared";
 import { compactPresentCharactersForHiddenFields } from "../agents/agent-tracker-context.js";
 import { formatBeholderStateForPrompt, normalizeBeholderState } from "../agents/beholder-state.js";
@@ -27,6 +29,7 @@ type GameStateSnapshotLike = {
   worldCustomFields?: unknown;
   presentCharacters?: unknown;
   personaStats?: unknown;
+  personaPools?: unknown;
   playerStats?: unknown;
   hiddenTrackerFields?: unknown;
 };
@@ -167,6 +170,7 @@ export function buildCommittedTrackerContextBlock(args: {
   omitNarratorNote?: boolean;
   /** Character Tracker fields switched off in its settings (#10266): left out of the Present Characters lines. */
   characterFieldsOff?: readonly CharacterTrackerField[];
+  personaFieldSettings?: PersonaStatsFieldSettings;
 }): string | null {
   if (!args.chatEnableAgents || args.activeAgentIds.length === 0) return null;
 
@@ -176,6 +180,7 @@ export function buildCommittedTrackerContextBlock(args: {
   const hasWorldState = active.has("world-state");
   const hasCharTracker = active.has("character-tracker");
   const hasPersonaStats = active.has("persona-stats");
+  const personaFields = args.personaFieldSettings ?? resolvePersonaStatsFieldSettings(undefined);
   const hasQuest = active.has("quest");
   const hasCustomTracker = active.has("custom-tracker");
   const hasInventoryTracker = active.has("inventory-tracker");
@@ -220,7 +225,7 @@ export function buildCommittedTrackerContextBlock(args: {
     }
   }
 
-  if (hasPersonaStats && snap.personaStats) {
+  if (hasPersonaStats && personaFields.fieldsOn.includes("stats") && snap.personaStats) {
     const psBars = parseJsonOrNull(snap.personaStats);
     if (Array.isArray(psBars) && psBars.length > 0) {
       const barLines = psBars.map(formatStatLine).filter(isNonEmptyLine);
@@ -228,11 +233,33 @@ export function buildCommittedTrackerContextBlock(args: {
     }
   }
 
+  if (hasPersonaStats && personaFields.fieldsOn.includes("pools")) {
+    const pools = parseJsonOrNull(snap.personaPools);
+    if (Array.isArray(pools)) {
+      const lines = pools.map(formatStatLine).filter(isNonEmptyLine);
+      if (lines.length) trackerParts.push(wrapContent(lines.join("\n"), "Persona Pools", args.wrapFormat));
+    }
+  }
+
   if (snap.playerStats) {
     const stats = parseJsonOrNull(snap.playerStats) as any;
     if (stats) {
-      if (hasPersonaStats && stats.status) {
+      if (hasPersonaStats && personaFields.fieldsOn.includes("status") && stats.status) {
         trackerParts.push(wrapContent(`Status: ${stats.status}`, "Status", args.wrapFormat));
+      }
+
+      if (hasPersonaStats && personaFields.fieldsOn.includes("outfit") && asText(stats.personaOutfit)) {
+        trackerParts.push(wrapContent(`Outfit: ${asText(stats.personaOutfit)}`, "Persona Outfit", args.wrapFormat));
+      }
+      if (
+        hasPersonaStats &&
+        personaFields.fieldsOn.includes("customFields") &&
+        Array.isArray(stats.personaCustomFields)
+      ) {
+        const lines = stats.personaCustomFields
+          .map((field: unknown) => formatNamedValueLine(field))
+          .filter(isNonEmptyLine);
+        if (lines.length) trackerParts.push(wrapContent(lines.join("\n"), "Persona Custom Fields", args.wrapFormat));
       }
 
       if (hasQuest && Array.isArray(stats.activeQuests) && stats.activeQuests.length > 0) {
@@ -243,7 +270,12 @@ export function buildCommittedTrackerContextBlock(args: {
         }
       }
 
-      if (hasPersonaStats && Array.isArray(stats.stats) && stats.stats.length > 0) {
+      if (
+        hasPersonaStats &&
+        personaFields.fieldsOn.includes("stats") &&
+        Array.isArray(stats.stats) &&
+        stats.stats.length > 0
+      ) {
         const statLines = (stats.stats as unknown[]).map(formatStatLine).filter(isNonEmptyLine);
         if (statLines.length > 0) trackerParts.push(wrapContent(statLines.join("\n"), "Stats", args.wrapFormat));
       }
@@ -311,6 +343,7 @@ export function buildCommittedTrackerSections(args: {
   wrapFormat: WrapFormat;
   omitNarratorNote?: boolean;
   characterFieldsOff?: readonly CharacterTrackerField[];
+  personaFieldSettings?: PersonaStatsFieldSettings;
 }): Record<string, string> {
   const sections: Record<string, string> = {};
   for (const agentType of new Set(args.activeAgentIds)) {
@@ -335,6 +368,7 @@ export function injectCommittedTrackerContext(args: {
   chatMetadata: Record<string, unknown>;
   wrapFormat: WrapFormat;
   characterFieldsOff?: readonly CharacterTrackerField[];
+  personaFieldSettings?: PersonaStatsFieldSettings;
   /** Return true only when an enabled preset section consumed this saved state. */
   placeSection?(agentType: string, content: string): boolean;
   dedupeLastMessageWrappers(messages: PromptMessage[]): void;
@@ -356,6 +390,7 @@ export function injectCommittedTrackerContext(args: {
     wrapFormat: args.wrapFormat,
     excludeAgentIds: placedAgentIds,
     characterFieldsOff: args.characterFieldsOff,
+    personaFieldSettings: args.personaFieldSettings,
   });
 
   if (!contextBlock) return;

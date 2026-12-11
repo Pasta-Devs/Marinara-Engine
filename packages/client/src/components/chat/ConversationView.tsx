@@ -43,6 +43,7 @@ import { useUIStore } from "../../stores/ui.store";
 import { playConfiguredNotificationPing } from "../../lib/notification-sound";
 import { rememberBoundedSetValue } from "../../lib/bounded-set";
 import { useRenderTimer } from "../../lib/perf-diagnostics";
+import type { ConversationSelfieRequest } from "../../lib/selfie-command-args";
 import { messageHasPendingPostProcessing } from "../../lib/chat-message-extra";
 import {
   getTranscriptRenderWindow,
@@ -111,7 +112,7 @@ interface ConversationViewProps {
   onToggleHiddenFromAI: (messageId: string, current: boolean) => void;
   onPeekPrompt: (messageId?: string) => void;
   onIllustrate?: (prompt?: string, messageRange?: [string, string]) => void | Promise<void>;
-  onGenerateSelfie?: (characterId?: string) => void | Promise<void>;
+  onGenerateSelfie?: (request?: ConversationSelfieRequest) => void | Promise<void>;
   onGenerateVideo?: (characterId?: string) => void | Promise<void>;
   lastAssistantMessageId: string | null;
   onOpenSettings: (event?: ReactMouseEvent<HTMLElement>, options?: { initialSection?: "autonomous" | null }) => void;
@@ -1753,6 +1754,7 @@ export function ConversationView({
         onIllustrate={onIllustrate}
         onGenerateSelfie={onGenerateSelfie}
         onGenerateVideo={onGenerateVideo}
+        personaName={personaInfo?.name ?? null}
       />
     </div>
   );

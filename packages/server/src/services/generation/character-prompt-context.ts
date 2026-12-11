@@ -363,6 +363,7 @@ export function injectIdentityFallbackMessages(args: {
   /** #10252: send the persona's Public Face, when it has one, in place of its card fields. */
   sendPersonaPublicFace?: boolean;
   persona?: { personaStats?: unknown } | null;
+  personaPoolsLive?: boolean;
   promptTemplateSources?: readonly string[];
   resolvePromptMacros(value: string): string;
   /** Conversation mode only: enables the opt-in per-card convo display-name line.
@@ -489,7 +490,7 @@ export function injectIdentityFallbackMessages(args: {
   if (args.persona?.personaStats) {
     const pStats = parseRecord(args.persona.personaStats);
     if (pStats?.rpgStats?.enabled) {
-      const rpgText = formatRpgStatsForPrompt(pStats.rpgStats as RPGStatsConfig);
+      const rpgText = formatRpgStatsForPrompt(pStats.rpgStats as RPGStatsConfig, { pools: !args.personaPoolsLive });
       fieldParts.push(wrapContent(sanitizePromptLeaf(rpgText, args.wrapFormat), "rpg_attributes", args.wrapFormat, 2));
     }
   }
