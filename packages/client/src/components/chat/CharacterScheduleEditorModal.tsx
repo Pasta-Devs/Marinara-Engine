@@ -408,29 +408,33 @@ export function CharacterScheduleEditorModal({
   const linkCards = useMemo(() => rosterScheduleLinkCards(linkRoster), [linkRoster]);
   const savedLinks = useMemo(() => scheduleLinksSeenFrom(characterId, linkCards), [characterId, linkCards]);
   const updateCharacter = useUpdateCharacter();
+  /** The links drafts and Save use: the edits, else the saved pairs once both card lists are in. */
+  const effectiveLinks = linksDraft ?? (linkRosterReady ? savedLinks : undefined);
   /**
    * Writes the Shared time edits of other characters' cards (a link stays on the card that stores it, and a pair
-   * stored on both keeps this character's link) and returns this card's links for onSave, when they change.
+   * stored on both keeps this character's link), then resolves to this card's links for onSave, when they change.
+   * Rejects when one of those writes fails, so the caller saves nothing and keeps the editor open; a retried Save
+   * plans again from the refreshed cards.
    */
-  const commitLinkWrites = (): ConversationScheduleLink[] | undefined => {
+  const commitLinkWrites = async (): Promise<ConversationScheduleLink[] | undefined> => {
     if (!linkRosterReady) return undefined;
     const writes = planScheduleLinkWrites(characterId, linkCards, linksDraftRef.current ?? savedLinks);
-    for (const [id, links] of writes) {
-      if (id === characterId) continue;
-      updateCharacter.mutate(
-        { id, data: { extensions: { conversationScheduleLinks: links } }, skipVersionSnapshot: true },
-        {
-          onError: (error) =>
-            toast.error(
-              error instanceof Error
-                ? error.message
-                : localizeUi("ui.chat.characterscheduleeditormodal.failedToSaveSchedule"),
-            ),
-        },
-      );
-    }
+    const results = await Promise.allSettled(
+      [...writes]
+        .filter(([id]) => id !== characterId)
+        .map(([id, links]) =>
+          updateCharacter.mutateAsync({
+            id,
+            data: { extensions: { conversationScheduleLinks: links } },
+            skipVersionSnapshot: true,
+          }),
+        ),
+    );
+    const failed = results.find((result): result is PromiseRejectedResult => result.status === "rejected");
+    if (failed) throw failed.reason;
     return writes.get(characterId);
   };
+  const savingRef = useRef(false);
   const commitLinkWritesRef = useRef(commitLinkWrites);
   const linksDraftRef = useRef(linksDraft);
   useEffect(() => {
@@ -616,7 +620,7 @@ export function CharacterScheduleEditorModal({
       draftRef.current = nextDraft;
       setDraft(nextDraft);
       // The saved blocks may come from drafts that used unsaved links; save those links with them.
-      onSave(characterId, draftToSchedule(nextDraft, schedule), commitLinkWritesRef.current());
+      onSave(characterId, draftToSchedule(nextDraft, schedule), await commitLinkWritesRef.current());
       setSummaryStale(false);
     } catch (error) {
       if (controller.signal.aborted) return;
@@ -650,7 +654,7 @@ export function CharacterScheduleEditorModal({
         draftMode: weekDraftMode,
         timeZone: useUIStore.getState().conversationTimeZone,
         debugMode: useUIStore.getState().debugMode,
-        links: linksDraft ?? undefined,
+        links: effectiveLinks,
       };
       let nextSchedule = currentSchedule;
       if (weekRequestMode === "day") {
@@ -741,7 +745,7 @@ export function CharacterScheduleEditorModal({
           timeZone: useUIStore.getState().conversationTimeZone,
           connectionId,
           debugMode: useUIStore.getState().debugMode,
-          links: linksDraft ?? undefined,
+          links: effectiveLinks,
         },
         { signal: controller.signal },
       );
@@ -818,8 +822,23 @@ export function CharacterScheduleEditorModal({
 
   const save = () => {
     if (!validateDailyCap()) return;
-    onSave(characterId, currentSchedule, commitLinkWrites());
-    handleClose();
+    if (savingRef.current) return;
+    savingRef.current = true;
+    void commitLinkWrites()
+      .then((links) => {
+        onSave(characterId, currentSchedule, links);
+        handleClose();
+      })
+      .catch((error: unknown) =>
+        toast.error(
+          error instanceof Error
+            ? error.message
+            : localizeUi("ui.chat.characterscheduleeditormodal.failedToSaveSchedule"),
+        ),
+      )
+      .finally(() => {
+        savingRef.current = false;
+      });
   };
 
   const exportSchedule = () => {

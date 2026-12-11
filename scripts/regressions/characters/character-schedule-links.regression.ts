@@ -197,6 +197,29 @@ const byId = (links: ReturnType<typeof resolveScheduleLinks>) =>
   );
   assert.match(systemPrompt, /Tuesday: 00:00-07:00 offline sleeping; 07:00-00:00 dnd Tuesday patrol/);
   assert.doesNotMatch(systemPrompt, /Wednesday patrol/, "day mode sends only that day of a linked schedule");
+
+  // A Tuesday draft also gets the linked character's Monday blocks that run past midnight.
+  const nightOwl = week((day) =>
+    day === "Monday"
+      ? [
+          { time: "00:00-22:00", activity: "Monday day", status: "online" },
+          { time: "22:00-02:00", activity: "night patrol", status: "dnd" },
+        ]
+      : [{ time: "00:00-00:00", activity: `${day} rest`, status: "online" }],
+  );
+  await generateCharacterDaySchedule(
+    provider(JSON.stringify({ blocks: emma.days.Tuesday })),
+    "m",
+    "Emma Frost",
+    "",
+    "",
+    "Tuesday",
+    emma,
+    "",
+    "",
+    { linkedSchedules: [{ name: "Night Owl", relation: "together", notes: [], schedule: nightOwl }] },
+  );
+  assert.match(systemPrompt, /Tuesday after midnight: 00:00-02:00 dnd night patrol \(from Monday 22:00\)/);
 }
 
 // Seen from one character: own links first, links stored on partners turned around, one row per pair.

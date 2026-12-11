@@ -115,6 +115,32 @@ function summarizeDayForPrompt(schedule: WeekSchedule, day: string): string {
   return `${day}: ${summary || "unscheduled"}`;
 }
 
+/** For a block like 22:00-02:00 that ends after midnight, its start and end; one ending at 00:00 stays on its day. */
+function overnightRange(time: string): { start: string; end: string } | null {
+  const match = /^(\d{1,2}:\d{2})\s*-\s*(\d{1,2}:\d{2})$/.exec(time.trim());
+  if (!match) return null;
+  const minutes = (value: string) => Number(value.split(":")[0]) * 60 + Number(value.split(":")[1]);
+  const start = minutes(match[1]!);
+  const end = minutes(match[2]!);
+  return end > 0 && end < start ? { start: match[1]!, end: match[2]! } : null;
+}
+
+/** One day of a linked schedule, with the blocks from the night before that run into it. */
+function summarizeLinkedDayForPrompt(schedule: WeekSchedule, day: string): string[] {
+  const index = DAYS.indexOf(day as (typeof DAYS)[number]);
+  const previousDay = DAYS[(index + DAYS.length - 1) % DAYS.length]!;
+  // Only the part after midnight belongs to this day.
+  const overnight = (schedule.days[previousDay] ?? []).flatMap((block) => {
+    const range = overnightRange(block.time);
+    return range
+      ? [`00:00-${range.end} ${block.status ?? "online"} ${block.activity} (from ${previousDay} ${range.start})`]
+      : [];
+  });
+  const lines = [summarizeDayForPrompt(schedule, day)];
+  if (index >= 0 && overnight.length > 0) lines.unshift(`${day} after midnight: ${overnight.join("; ")}`);
+  return lines;
+}
+
 function summarizeWeekForPrompt(schedule: WeekSchedule): string[] {
   return DAYS.map((day) => summarizeDayForPrompt(schedule, day));
 }
@@ -152,7 +178,7 @@ function buildLinkedSchedulesPrompt(characterName: string, partners: LinkedSched
       );
       continue;
     }
-    if (day) lines.push(summarizeDayForPrompt(partner.schedule, day));
+    if (day) lines.push(...summarizeLinkedDayForPrompt(partner.schedule, day));
     else lines.push(...summarizeWeekForPrompt(partner.schedule));
   }
   return [...lines, ``];
