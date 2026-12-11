@@ -98,6 +98,7 @@ import {
   normalizeMariContextDepth,
   DEFAULT_MARI_RUNTIME,
   isMariRuntime,
+  compactMariTraceStatus,
   type MariRuntime,
   MODEL_LISTS,
   buildMariChangeExcerpts,
@@ -1633,8 +1634,8 @@ export function sanitizeTraceForStorage(trace: MariWorkspaceTraceItem[]): MariWo
         return content ? { type: "thinking", content, startedAt: item.startedAt, updatedAt: item.updatedAt } : null;
       }
       if (item.type === "status") {
-        const content = item.content.trim();
-        return content ? { type: "status", content: compactTraceText(content, 320) } : null;
+        const content = compactMariTraceStatus(item.content);
+        return content ? { type: "status", content } : null;
       }
       return {
         type: "tool",

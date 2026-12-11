@@ -1802,9 +1802,7 @@ export function HomeProfessorMariChat({
   useEffect(() => {
     if (appendedArrival) appendedArrivalNodeRef.current?.scrollIntoView({ block: "nearest" });
   }, [appendedArrival]);
-  // M4/M3: the timeline stays mounted (and keeps the transcript's height) through the reload that
-  // applies the reply, and keeps showing workspaceTimeline (now with active=false) as the turn's
-  // permanent record afterward - it is only cleared when the next send or chat switch starts a new run.
+  // M4/M3: the timeline stays mounted through completion and displays the saved trace once it loads.
   const workspaceTimelineVisible = workspaceTimelineActive || workspaceTimeline.length > 0;
   const visiblePendingChangeReviews = useMemo(
     () => (!sending && !workspaceTimelineActive ? pendingChangeReviews : []),

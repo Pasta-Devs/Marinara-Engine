@@ -7,6 +7,10 @@ import { createRequire, syncBuiltinESMExports } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
+  getMessageWorkspaceTrace,
+  timelineItemsFromTrace,
+} from "../../../packages/client/src/components/chat/mari/mari-tool-presentation.js";
+import {
   parseTextualToolCalls,
   stripTextualToolCalls,
 } from "../../../packages/server/src/services/llm/textual-tool-call-parser.js";
@@ -174,6 +178,16 @@ try {
     return row
       ? { content: String(row.content), extra: JSON.parse(String(row.extra ?? "{}")) as Record<string, unknown> }
       : null;
+  };
+  const replayedAssistantText = async (chatId: string) => {
+    const row = (await chats.listMessages(chatId)).findLast((message) => message.role === "assistant");
+    assert.ok(row);
+    const message = { ...row, role: "assistant" as const, extra: JSON.parse(String(row.extra)) };
+    const trace = getMessageWorkspaceTrace(message);
+    assert.ok(trace);
+    return timelineItemsFromTrace(trace, message)
+      .filter((item) => item.type === "text")
+      .map((item) => item.content);
   };
   const statusTexts = (events: Array<{ type: string; data?: unknown }>) =>
     events
@@ -1043,6 +1057,26 @@ try {
     assert.ok(statusTexts(events).some((text) => /same no_such_tool error/u.test(text)));
   }
 
+  // A long terminal error is compacted in the trace but stays complete in the saved answer.
+  {
+    mode = "auto";
+    const path = `${"x".repeat(220)}.txt`;
+    const failedReads = Array.from({ length: MAX_REPEATED_COMMAND_FAILURES }, (_, index) =>
+      reply("I tried to read the file.", [{ id: `long-read-${index}`, name: "read", args: { path } }]),
+    );
+    const { chat, done } = await start("pi repeated failure with a long filename", failedReads);
+    await done;
+    const saved = await lastAssistant(chat.id);
+    assert.ok(saved);
+    const note = saved.content.split("\n\n").at(-1) ?? "";
+    assert.match(note, /same read error/u);
+    assert.ok(note.includes(path));
+    assert.ok(note.length > 320);
+    const replay = await replayedAssistantText(chat.id);
+    assert.equal(replay.at(-1), saved.content);
+    assert.equal(replay.filter((text) => text.includes("same read error")).length, 1);
+  }
+
   // Ask-latch: a question in a turn whose only call pi rejects still binds the run, so a silent write next round is refused.
   {
     mode = "auto";
@@ -1098,6 +1132,30 @@ try {
     assert.equal(existsSync(join(workspaceDir, "cap.txt")), false);
     assert.match((await lastAssistant(chat.id))?.content ?? "", /^Here is what I found\./u);
     assert.ok(statusTexts(events).some((text) => /Tool round limit reached/u.test(text)));
+  }
+
+  // A wordless summary can end the run with both a stopped-call note and a continuation instruction.
+  for (const laterTool of [false, true]) {
+    mode = "auto";
+    maxToolRounds = laterTool ? 2 : 1;
+    const narration = "I checked the first record.";
+    const { chat, done } = await start(`pi cap with two terminal notes ${laterTool}`, [
+      reply(narration, [{ id: "cap-notes-read", name: "read", args: { path: "hello.txt" } }]),
+      ...(laterTool ? [reply("", [{ id: "cap-notes-later", name: "read", args: { path: "hello.txt" } }])] : []),
+      reply("", [{ id: "cap-notes-extra", name: "read", args: { path: "hello.txt" } }]),
+    ]);
+    await done;
+    maxToolRounds = undefined;
+    const saved = await lastAssistant(chat.id);
+    assert.ok(saved);
+    const [answer, stoppedCall, continuation] = saved.content.split("\n\n");
+    assert.equal(answer, narration);
+    assert.match(stoppedCall ?? "", /tried to call more tools/u);
+    assert.match(continuation ?? "", /Tool round limit reached/u);
+    assert.deepEqual(
+      await replayedAssistantText(chat.id),
+      laterTool ? [narration, `${stoppedCall}\n\n${continuation}`] : [saved.content],
+    );
   }
 
   // A final answer with chips is one model request, and the stored answer is the first text.
@@ -1636,6 +1694,7 @@ try {
     assert.ok(!statusTexts(cut.events).some((text) => /kept hitting/u.test(text)));
     assert.ok(!JSON.stringify(cut.events).includes("Continue the task."), "a recovery offers no continue chip");
     assert.equal((await lastAssistant(cut.chat.id))?.content, "Done, in two smaller steps.");
+    assert.deepEqual(await replayedAssistantText(cut.chat.id), ["Done, in two smaller steps."]);
 
     const cutAlways = await start("pi cut always", [cutWrite, cutWrite, cutWrite, reply("never")]);
     await cutAlways.done;
@@ -1646,6 +1705,20 @@ try {
       "a cut-off change offers a continue chip",
     );
     assert.equal(existsSync(join(workspaceDir, "cut.txt")), false);
+
+    const partial = "I found the first record and";
+    const partialTurn = { ...reply(partial), finishReason: "length" };
+    const partialRun = await start("pi cut with partial text", [partialTurn, partialTurn, partialTurn]);
+    await partialRun.done;
+    const saved = await lastAssistant(partialRun.chat.id);
+    assert.ok(saved);
+    assert.match(saved.content, /^I found the first record and\n\n/u);
+    assert.match(saved.content, /Raise Max Output Tokens/u);
+    assert.deepEqual(
+      await replayedAssistantText(partialRun.chat.id),
+      [saved.content],
+      "replay keeps the partial answer and the terminal instructions together without repeating either",
+    );
 
     const thinking = await start("pi cut thinking", [
       { content: "", toolCalls: [], finishReason: "length" },

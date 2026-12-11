@@ -105,6 +105,43 @@ async function cleanUp(request: APIRequestContext, connectionId: string) {
   await request.delete(`/api/connections/${connectionId}`).catch(() => undefined);
 }
 
+test("shows the saved reply when the live stream ends without its text", async ({ page, request }) => {
+  const provider = await startReplyProvider();
+  const reply = "The completed reply is available in chat history.";
+  provider.state.reply = reply;
+  const { width, height } = page.viewportSize()!;
+  const connectionId = await openMariWithProvider(page, request, provider.baseUrl, width, height);
+  try {
+    await page.route("**/api/professor-mari/workspace/prompt", async (route) => {
+      const response = await route.fetch();
+      const stream = await response.text();
+      const frames = stream.split("\n\n");
+      await route.fulfill({
+        response,
+        // Keep a live timeline even when the answer text never makes it to the browser.
+        body: [
+          'data: {"type":"thinking","data":"Checking the record."}',
+          ...frames.filter((frame) => !/"type":"(?:draft|token)"/.test(frame)),
+        ].join("\n\n"),
+      });
+    });
+
+    await page.keyboard.press("Control+j");
+    const mariPane = page.locator('[data-component="GlobalOmnibar.Mari"]');
+    const composer = mariPane.locator("textarea:visible");
+    await composer.fill("Check the record");
+    await composer.press("Enter");
+
+    const finished = mariPane.locator('.mari-work-timeline[data-active="false"]');
+    await expect(finished.locator(".mari-run-outcome")).toBeVisible({ timeout: 30_000 });
+    await expect(finished.getByText(reply, { exact: true })).toBeVisible();
+    await expect(mariPane.getByText(reply, { exact: true })).toHaveCount(1);
+  } finally {
+    await cleanUp(request, connectionId);
+    await provider.close();
+  }
+});
+
 for (const [label, width, height] of [
   ["390", 390, 844],
   ["1440", 1440, 900],
