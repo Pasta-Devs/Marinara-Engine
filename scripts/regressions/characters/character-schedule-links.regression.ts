@@ -171,6 +171,11 @@ const byId = (links: ReturnType<typeof resolveScheduleLinks>) =>
   assert.match(systemPrompt, /Tuesday: 00:00-07:00 offline sleeping; 07:00-00:00 dnd Tuesday patrol/);
   assert.match(systemPrompt, /Jean Grey: Emma Frost fits around Jean Grey's schedule/);
   assert.match(systemPrompt, /No schedule yet\./, "a linked character without a schedule is still named");
+  assert.match(
+    systemPrompt,
+    /named under "What they share" are fixed plans/,
+    "times in a link note count even when the linked character has no schedule",
+  );
 
   await generateCharacterSchedule(provider(weekJson), "m", "Emma Frost", "", "", "", undefined, {});
   assert.doesNotMatch(systemPrompt, /Shared time/, "no links, no extra prompt");

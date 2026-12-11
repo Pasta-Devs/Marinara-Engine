@@ -131,6 +131,9 @@ function buildLinkedSchedulesPrompt(characterName: string, partners: LinkedSched
     `${characterName} shares parts of daily life with the characters below. Only ${characterName}'s schedule is being written; theirs stay exactly as listed.`,
     `Put the activities they share (meals, shifts, patrols, dates, commutes, evenings in) in the same time ranges on the same days as in their schedules.`,
     `Never place a shared activity while the other character is offline or busy with something that rules it out. Activities they do not share can differ.`,
+    `Days and times named under "What they share" are fixed plans: keep every one, even when the linked character has no schedule yet, and let them outrank ${characterName}'s usual routine.`,
+    `When a shared activity already sits in a linked character's schedule (team training, a patrol, a meal), use that exact time range, even if it is also shared with someone else.`,
+    `A shared activity that runs past midnight continues from 00:00 on the next day.`,
   ];
   for (const partner of partners) {
     lines.push(
@@ -142,7 +145,7 @@ function buildLinkedSchedulesPrompt(characterName: string, partners: LinkedSched
     if (partner.notes.length > 0) lines.push(`What they share: ${partner.notes.join("; ")}`);
     if (partner.routineSummary?.trim()) lines.push(`Routine: ${partner.routineSummary.trim()}`);
     if (!partner.schedule) {
-      lines.push(`No schedule yet.`);
+      lines.push(`No schedule yet. Place what they share at the days and times named above.`);
       continue;
     }
     if (day) lines.push(summarizeDayForPrompt(partner.schedule, day));
