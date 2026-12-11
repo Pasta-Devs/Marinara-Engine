@@ -264,7 +264,8 @@ for (const mode of MODES) {
           )?.attachments?.map((attachment) => attachment.name ?? attachment.filename);
         })
         .toEqual(["sent.txt"]);
-      expect(providerCalls).toBeGreaterThan(0);
+      // The server saves the files before it calls the provider, so the message can show up first.
+      await expect.poll(() => providerCalls).toBeGreaterThan(0);
     });
   });
 }
