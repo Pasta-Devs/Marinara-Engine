@@ -187,8 +187,6 @@ export const ChatInput = memo(function ChatInput({
   );
   const {
     attachments,
-    attachmentsRef,
-    pendingAttachmentDraftsRef,
     isReadingAttachments,
     replaceAttachments,
     removeAttachment,
@@ -417,12 +415,6 @@ export const ChatInput = memo(function ChatInput({
         } else {
           submittedDrafts.storeEmpty(prevChatIdRef.current);
         }
-        const prevAttachments = attachmentsRef.current;
-        if (prevAttachments.length > 0) {
-          pendingAttachmentDraftsRef.current.set(prevChatIdRef.current, prevAttachments);
-        } else {
-          pendingAttachmentDraftsRef.current.delete(prevChatIdRef.current);
-        }
       }
       prevChatIdRef.current = activeChatId;
     }
@@ -434,13 +426,8 @@ export const ChatInput = memo(function ChatInput({
       syncInputState(draft);
       // Resize textarea to fit content
       resizeChatInputTextarea(textareaRef.current);
-      const restoredAttachments = pendingAttachmentDraftsRef.current.get(activeChatId) ?? [];
-      replaceAttachments(restoredAttachments);
-      pendingAttachmentDraftsRef.current.delete(activeChatId);
-    } else if (!activeChatId) {
-      replaceAttachments([]);
     }
-  }, [activeChatId, setInputDraft, clearInputDraft, syncInputState, replaceAttachments]);
+  }, [activeChatId, setInputDraft, clearInputDraft, syncInputState]);
 
   // An impersonate draft writes into the box as it streams, and lands there when done. A finished draft is put in
   // once; after that the box is the user's to edit.

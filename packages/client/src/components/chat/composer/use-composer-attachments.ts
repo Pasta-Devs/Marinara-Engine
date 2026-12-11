@@ -11,6 +11,13 @@ import { inferAttachmentType, isSupportedChatAttachment, type Attachment } from 
 
 const MAX_ATTACHMENT_BYTES = 20 * 1024 * 1024;
 
+/**
+ * Each chat's unsent files while another chat is open. It lives outside the composer because both composers are
+ * rebuilt on every chat switch, which wiped a per-composer stash. Memory only: pictures as data URLs would overflow
+ * localStorage, so a reload clears them (the typed text survives, in the chat store).
+ */
+const attachmentDraftsByChat = new Map<string, Attachment[]>();
+
 interface UseComposerAttachmentsOptions {
   activeChatId: string | null;
   localizeUi: TFunction;
@@ -20,15 +27,15 @@ interface UseComposerAttachmentsOptions {
 
 /**
  * Attachment state, per-chat stash and file intake (picker, paste, drop) shared by both composers.
- * The chat-switch effect and the send / restore paths stay in each composer and use the returned
- * `replaceAttachments`, `updateAttachments` and `pendingAttachmentDraftsRef`.
+ * It also keeps each chat's files across chat switches. The send paths stay in each composer: they clear the row
+ * with `replaceAttachments` and give files back after a failed send with `restoreAttachmentsAfterFailedSend`.
  */
 export function useComposerAttachments({ activeChatId, localizeUi, notifyTooLarge }: UseComposerAttachmentsOptions) {
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [pendingAttachmentReadsByChat, setPendingAttachmentReadsByChat] = useState<Record<string, number>>({});
   const [isDragging, setIsDragging] = useState(false);
   const attachmentsRef = useRef<Attachment[]>([]);
-  const pendingAttachmentDraftsRef = useRef<Map<string, Attachment[]>>(new Map());
+  const showingChatIdRef = useRef<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const pendingAttachmentReads = activeChatId ? (pendingAttachmentReadsByChat[activeChatId] ?? 0) : 0;
@@ -60,21 +67,38 @@ export function useComposerAttachments({ activeChatId, localizeUi, notifyTooLarg
     });
   }, []);
 
+  /** Whether this composer shows `chatId` right now; one the chat switch already replaced does not. */
+  const isShowingChat = useCallback(
+    (chatId: string) => showingChatIdRef.current === chatId && useChatStore.getState().activeChatId === chatId,
+    [],
+  );
+
+  // ponytail: files that land after the chat was left and opened again (a slow read, a send that failed meanwhile)
+  // wait in the stash until the chat opens the next time, as the typed text does. Handing them to the new composer
+  // live would need the stash in a store it subscribes to.
   const appendAttachmentForChat = useCallback(
     (chatId: string, attachment: Attachment) => {
-      if (useChatStore.getState().activeChatId === chatId) {
+      if (isShowingChat(chatId)) {
         updateAttachments((prev) => [...prev, attachment]);
         return;
       }
-      const pendingAttachments = pendingAttachmentDraftsRef.current.get(chatId) ?? [];
-      pendingAttachmentDraftsRef.current.set(chatId, [...pendingAttachments, attachment]);
+      attachmentDraftsByChat.set(chatId, [...(attachmentDraftsByChat.get(chatId) ?? []), attachment]);
     },
-    [updateAttachments],
+    [isShowingChat, updateAttachments],
   );
 
+  // Opening a chat takes its stashed files; leaving it (the composer is rebuilt) stashes the row again.
   useEffect(() => {
-    attachmentsRef.current = attachments;
-  }, [attachments]);
+    showingChatIdRef.current = activeChatId;
+    const stashed = activeChatId ? attachmentDraftsByChat.get(activeChatId) : undefined;
+    if (activeChatId) attachmentDraftsByChat.delete(activeChatId);
+    replaceAttachments(stashed ?? []);
+    return () => {
+      showingChatIdRef.current = null;
+      const row = attachmentsRef.current;
+      if (activeChatId && row.length > 0) attachmentDraftsByChat.set(activeChatId, row);
+    };
+  }, [activeChatId, replaceAttachments]);
 
   const removeAttachment = useCallback(
     (idx: number) => {
@@ -183,19 +207,17 @@ export function useComposerAttachments({ activeChatId, localizeUi, notifyTooLarg
   const restoreAttachmentsAfterFailedSend = useCallback(
     (chatId: string, submitted: Attachment[]) => {
       if (submitted.length === 0) return;
-      if (useChatStore.getState().activeChatId === chatId) {
+      if (isShowingChat(chatId)) {
         updateAttachments((current) => (current.length === 0 ? submitted : current));
       } else {
-        pendingAttachmentDraftsRef.current.set(chatId, submitted);
+        attachmentDraftsByChat.set(chatId, submitted);
       }
     },
-    [updateAttachments],
+    [isShowingChat, updateAttachments],
   );
 
   return {
     attachments,
-    attachmentsRef,
-    pendingAttachmentDraftsRef,
     isReadingAttachments,
     replaceAttachments,
     updateAttachments,

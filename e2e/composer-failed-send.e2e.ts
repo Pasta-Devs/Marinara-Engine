@@ -128,6 +128,13 @@ async function postOnly(page: Page, mode: "roleplay" | "conversation", isMobile:
   } else await page.getByRole("button", { name: /^Post only/ }).click();
 }
 
+async function switchChat(page: Page, id: string) {
+  await page.evaluate(async (chatId) => {
+    const { useChatStore } = await import("/src/stores/chat.store.ts" as string);
+    useChatStore.getState().setActiveChatId(chatId);
+  }, id);
+}
+
 /** The user messages whose text contains `text`, with the names of their saved files. */
 async function userMessages(request: APIRequestContext, chatId: string, text: string) {
   const messages = (await (await request.get(`/api/chats/${chatId}/messages`)).json()) as Array<{
@@ -146,7 +153,12 @@ async function userMessages(request: APIRequestContext, chatId: string, text: st
 }
 
 /** Fails the first file save, checks the user gets everything back, then sends again and expects one message. */
-async function failFirstSaveThenRetry(page: Page, request: APIRequestContext, chatId: string, send: () => Promise<void>) {
+async function failFirstSaveThenRetry(
+  page: Page,
+  request: APIRequestContext,
+  chatId: string,
+  send: () => Promise<void>,
+) {
   let failedSaves = 0;
   await page.route(EXTRA_SAVE, (route) => {
     if (route.request().method() !== "PATCH") return route.fallback();
@@ -181,10 +193,7 @@ for (const mode of ["roleplay", "conversation"] as const) {
   });
 }
 
-test("roleplay, manual reply order: a file that fails to save leaves no message behind", async ({
-  page,
-  request,
-}) => {
+test("roleplay, manual reply order: a file that fails to save leaves no message behind", async ({ page, request }) => {
   // In a group chat that waits for the user to pick who answers, Send only saves the user's message.
   const { chatId } = await createChat(request, "roleplay", {
     characters: 2,
@@ -221,4 +230,47 @@ test("roleplay: a failed reply gives the file back even after typing something n
 
   await expect(page.locator('[data-composer-attachment="kept.txt"]')).toHaveCount(1);
   await expect(input).toHaveValue("Second thought.");
+});
+
+test("roleplay: a reply that fails after switching chats gives the file back on return", async ({ page, request }) => {
+  const { chatId, characterIds, connectionId } = await createChat(request, "roleplay");
+  const other = await request.post("/api/chats", {
+    data: { name: "Failed send other", mode: "roleplay", characterIds, connectionId },
+  });
+  expect(other.ok()).toBeTruthy();
+  const otherChatId = (await other.json()).id as string;
+  try {
+    await openChat(page, chatId);
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    let generateCalls = 0;
+    await page.route("**/api/generate", async (route) => {
+      if (route.request().method() !== "POST") return route.fallback();
+      generateCalls += 1;
+      await held;
+      await route.fulfill({ status: 500, json: { error: "Generation failed" } });
+    });
+
+    await attachAndType(page, "kept.txt", "Sent before leaving.");
+    await page.locator("button.mari-chat-send-btn").click();
+    await expect.poll(() => generateCalls).toBe(1);
+    await switchChat(page, otherChatId);
+    await expect(page.locator('[data-composer-attachment="kept.txt"]')).toHaveCount(0);
+    release();
+    // The failed send keeps its text as this chat's draft; its files are stashed in the same step.
+    await expect
+      .poll(() =>
+        page.evaluate(async (id) => {
+          const { useChatStore } = await import("/src/stores/chat.store.ts" as string);
+          return useChatStore.getState().inputDrafts.get(id) ?? null;
+        }, chatId),
+      )
+      .toBe("Sent before leaving.");
+
+    await switchChat(page, chatId);
+    await expect(page.locator('[data-composer-attachment="kept.txt"]')).toHaveCount(1);
+    await expect(page.locator("textarea[data-chat-composer]")).toHaveValue("Sent before leaving.");
+  } finally {
+    await request.delete(`/api/chats/${otherChatId}?force=true`);
+  }
 });

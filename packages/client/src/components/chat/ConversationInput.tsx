@@ -314,8 +314,6 @@ export function ConversationInput({
   );
   const {
     attachments,
-    attachmentsRef,
-    pendingAttachmentDraftsRef,
     isReadingAttachments,
     replaceAttachments,
     removeAttachment,
@@ -676,12 +674,6 @@ export function ConversationInput({
         } else {
           clearInputDraft(prevChatIdRef.current);
         }
-        const prevAttachments = attachmentsRef.current;
-        if (prevAttachments.length > 0) {
-          pendingAttachmentDraftsRef.current.set(prevChatIdRef.current, prevAttachments);
-        } else {
-          pendingAttachmentDraftsRef.current.delete(prevChatIdRef.current);
-        }
       }
       prevChatIdRef.current = activeChatId;
       if (textareaRef.current) {
@@ -689,13 +681,6 @@ export function ConversationInput({
         textareaRef.current.value = draft;
         syncInputState(draft);
         resizeChatInputTextarea(textareaRef.current);
-      }
-      if (activeChatId) {
-        const restoredAttachments = pendingAttachmentDraftsRef.current.get(activeChatId) ?? [];
-        replaceAttachments(restoredAttachments);
-        pendingAttachmentDraftsRef.current.delete(activeChatId);
-      } else {
-        replaceAttachments([]);
       }
       if (activeChatId && window.matchMedia?.("(pointer: fine)").matches) {
         requestAnimationFrame(() => {

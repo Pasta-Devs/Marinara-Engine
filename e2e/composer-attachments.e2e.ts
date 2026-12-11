@@ -33,6 +33,13 @@ function chipFor(page: Page, name: string): Locator {
   return page.locator(`[data-composer-attachment="${name}"]`);
 }
 
+async function switchChat(page: Page, id: string) {
+  await page.evaluate(async (chatId) => {
+    const { useChatStore } = await import("/src/stores/chat.store.ts" as string);
+    useChatStore.getState().setActiveChatId(chatId);
+  }, id);
+}
+
 /** A 240x160 two-tone PNG, big enough for the viewer to show it at a readable size. */
 function testPicture(rgb: [number, number, number]): Buffer {
   const width = 240;
@@ -191,6 +198,40 @@ for (const mode of MODES) {
       const chipsPath = info.outputPath(`chip-row-${mode}.png`);
       await chipFor(page, "photo-b.png").screenshot({ path: chipsPath });
       await info.attach(`${mode} image chip`, { path: chipsPath, contentType: "image/png" });
+    });
+
+    test("a chat keeps its files while another chat is open", async ({ page, request }) => {
+      const other = await request.post("/api/chats", {
+        data: { name: `Attachments ${mode} other`, mode, characterIds: [characterId], connectionId },
+      });
+      expect(other.ok()).toBeTruthy();
+      const otherChatId = (await other.json()).id as string;
+      try {
+        await openChat(page, chatId);
+        await page
+          .locator('input[type="file"]')
+          .first()
+          .setInputFiles({ name: "kept.txt", mimeType: "text/plain", buffer: Buffer.from("kept body") });
+        await expect(chipFor(page, "kept.txt")).toHaveCount(1);
+
+        // The other chat starts without it, and coming back brings it back.
+        await switchChat(page, otherChatId);
+        await expect(page.locator("textarea[data-chat-composer]")).toBeVisible();
+        await expect(chipFor(page, "kept.txt")).toHaveCount(0);
+        await switchChat(page, chatId);
+        await expect(chipFor(page, "kept.txt")).toHaveCount(1);
+
+        // Removed files stay removed after another round trip.
+        await page.getByRole("button", { name: "Remove kept.txt" }).click();
+        await expect(chipFor(page, "kept.txt")).toHaveCount(0);
+        await switchChat(page, otherChatId);
+        await expect(page.locator("textarea[data-chat-composer]")).toBeVisible();
+        await switchChat(page, chatId);
+        await expect(page.locator("textarea[data-chat-composer]")).toBeVisible();
+        await expect(chipFor(page, "kept.txt")).toHaveCount(0);
+      } finally {
+        await request.delete(`/api/chats/${otherChatId}?force=true`);
+      }
     });
 
     test("send saves the attachment on the user message", async ({ page, request }) => {
