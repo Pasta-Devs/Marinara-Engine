@@ -538,6 +538,11 @@ export function ConversationInput({
       el.selectionStart = el.selectionEnd = cursor;
       resizeChatInputTextarea(el);
       syncInputState(nextValue);
+      // A save the last keystroke queued would land after this one and put the old text back.
+      if (draftTimerRef.current) {
+        clearTimeout(draftTimerRef.current);
+        draftTimerRef.current = null;
+      }
       setInputDraft(activeChatId, nextValue);
       el.focus();
     },

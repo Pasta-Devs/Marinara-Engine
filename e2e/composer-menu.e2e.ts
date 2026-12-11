@@ -74,6 +74,12 @@ const menu = (page: Page) => page.getByRole("menu", { name: "Attach and more", e
 const attachRow = (page: Page) => menu(page).getByRole("menuitem", { name: /^Attach files or photos/ });
 const row = (page: Page, name: string) => menu(page).getByRole("menuitem", { name: new RegExp(`^${name}`) });
 const composer = (page: Page) => page.locator("textarea[data-chat-composer]");
+/** The draft the composer saved for a chat, as a reload would restore it. */
+const storedDraft = (page: Page, chatId: string) =>
+  page.evaluate((id) => {
+    const entries = JSON.parse(localStorage.getItem("marinara-input-drafts") ?? "[]") as Array<[string, string]>;
+    return new Map(entries).get(id) ?? "";
+  }, chatId);
 
 /** The command rows each mode offers, by section, in order (the plan locked with Ylli on 2026-12-11). */
 const ROWS = {
@@ -195,8 +201,14 @@ for (const mode of MODES) {
               { row: "Guide the reply", command: "/guided " },
               { row: "Video clip", command: "/video " },
             ];
-      await composer(page).fill("call mom");
+      // "call mom" is typed just before the row is picked, so the save that typing queues (300ms) is still pending
+      // when the row saves its own text.
       await paperclip(page).click();
+      await expect(menu(page)).toBeVisible();
+      await composer(page).evaluate((el: HTMLTextAreaElement) => {
+        Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set?.call(el, "call mom");
+        el.dispatchEvent(new Event("input", { bubbles: true }));
+      });
       await row(page, first.row).click();
       await expect(menu(page)).toHaveCount(0);
       await expect(composer(page)).toHaveValue(`${first.command}call mom`);
@@ -207,6 +219,9 @@ for (const mode of MODES) {
       await page.waitForTimeout(150);
       await expect(composer(page)).toBeFocused();
       expect(await composer(page).evaluate((el: HTMLTextAreaElement) => el.selectionStart)).toBe(first.command.length);
+      // That pending save must not land after the row's and put "call mom" back.
+      await page.waitForTimeout(300);
+      expect(await storedDraft(page, chatId)).toBe(`${first.command}call mom`);
 
       // Another such row swaps the command rather than stacking a second one.
       await paperclip(page).click();
