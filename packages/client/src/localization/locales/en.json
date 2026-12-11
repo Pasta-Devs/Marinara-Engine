@@ -8370,7 +8370,7 @@
   "settings.personalExtensions.capabilities.title": "Requested access",
   "settings.personalExtensions.empty.description": "Ask Professor Mari to create an extension.",
   "settings.personalExtensions.fullPageCssLabel": "Page CSS (applies directly to Marinara)",
-  "settings.personalExtensions.safety": "Approve each code version before it can run.",
+  "settings.personalExtensions.safety": "Marinara runs only approved versions of Personal Extensions.",
   "settings.personalExtensions.sandbox.browser": "Isolated iframe: active chat/character IDs only. No app page, browser data, network, messages, cards or metadata.",
   "settings.personalExtensions.sandbox.fullPage": "Full browser-session access without a sandbox. Enable only trusted code. Reload after disabling if changes remain.",
   "settings.personalExtensions.sandbox.server": "Isolated server sandbox; unavailable on unsupported platforms. Review the code and hash before enabling.",
