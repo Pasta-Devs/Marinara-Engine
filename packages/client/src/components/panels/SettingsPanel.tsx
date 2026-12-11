@@ -1755,7 +1755,7 @@ export function SettingsPanel() {
                     setShowAll(all);
                   }}
                 >
-                  <svg width="1.5rem" height="1.5rem" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <svg width="0.875rem" height="0.875rem" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                     {all ? (
                       <path
                         d="M3 5h18M3 12h18M3 19h18"
