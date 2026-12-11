@@ -7,6 +7,10 @@ import { createRequire, syncBuiltinESMExports } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
+  getMessageWorkspaceTrace,
+  timelineItemsFromTrace,
+} from "../../../packages/client/src/components/chat/mari/mari-tool-presentation.js";
+import {
   parseTextualToolCalls,
   stripTextualToolCalls,
 } from "../../../packages/server/src/services/llm/textual-tool-call-parser.js";
@@ -1646,6 +1650,25 @@ try {
       "a cut-off change offers a continue chip",
     );
     assert.equal(existsSync(join(workspaceDir, "cut.txt")), false);
+
+    const partial = "I found the first record and";
+    const partialTurn = { ...reply(partial), finishReason: "length" };
+    const partialRun = await start("pi cut with partial text", [partialTurn, partialTurn, partialTurn]);
+    await partialRun.done;
+    const saved = (await chats.listMessages(partialRun.chat.id)).findLast((message) => message.role === "assistant");
+    assert.ok(saved);
+    const message = { ...saved, role: "assistant" as const, extra: JSON.parse(String(saved.extra)) };
+    assert.match(message.content, /^I found the first record and\n\n/u);
+    assert.match(message.content, /Raise Max Output Tokens/u);
+    const trace = getMessageWorkspaceTrace(message);
+    assert.ok(trace);
+    assert.deepEqual(
+      timelineItemsFromTrace(trace, message)
+        .filter((item) => item.type === "text")
+        .map((item) => item.content),
+      [message.content],
+      "replay keeps the partial answer and the terminal instructions together without repeating either",
+    );
 
     const thinking = await start("pi cut thinking", [
       { content: "", toolCalls: [], finishReason: "length" },

@@ -272,8 +272,14 @@ export function timelineItemsFromTrace(trace: MariWorkspaceTraceItem[], message:
     return { id: `${message.id}-${item.type}-${index}`, type: item.type, content: item.content };
   });
 
-  if (!items.some((item) => item.type === "text") && message.content.trim()) {
+  const lastText = items.findLast((item) => item.type === "text");
+  const lastItem = items.at(-1);
+  if (!lastText && message.content.trim()) {
     items.push({ id: `${message.id}-text-fallback`, type: "text", content: message.content });
+  } else if (lastText && lastItem?.type === "status") {
+    // Terminal instructions were also sent as text. Replay them only when they end the saved answer.
+    const answerWithNote = `${lastText.content.trimEnd()}\n\n${lastItem.content}`;
+    if (message.content.trimEnd().endsWith(answerWithNote)) lastText.content = answerWithNote;
   }
   return markReplayedNarration(items);
 }
