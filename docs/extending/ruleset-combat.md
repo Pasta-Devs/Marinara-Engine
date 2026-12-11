@@ -10,6 +10,7 @@ Sections on this page:
 - [Combat: a fight your own rules resolve](#combat-a-fight-your-own-rules-resolve)
   - [Every key](#every-key)
   - [Saves against conditions, damage or magic](#saves-against-conditions-damage-or-magic)
+  - [Four degrees of success](#four-degrees-of-success)
   - [A fight thrown in pools: dice-pool](#a-fight-thrown-in-pools-dice-pool)
   - [A fight thrown in symbol dice: symbol-pool](#a-fight-thrown-in-symbol-dice-symbol-pool)
   - [Minimum damage dice](#minimum-damage-dice)
@@ -215,12 +216,14 @@ same keys for a d20 system:
   resolution's own pools. The dice, whether the system rolls twice and keeps one (`advantage`), what
   the extreme faces of a single die do (`naturals.max`: `critical`, `hit` or `none`; `naturals.min`:
   `miss` or `none`), and what a critical hit does to the damage (`critical`: `double-dice` rolls the
-  damage dice again, `max-dice` adds their highest faces once, `none` is a plain hit). Lucky faces
+  damage dice again, `max-dice` adds their highest faces once, `double-total` deals twice what the blow
+  rolled, `none` is a plain hit; see [Four degrees of success](#four-degrees-of-success)). Lucky faces
   need a single die, exactly as they do for checks. Saving throws inside a fight roll these same
   dice. `criticalFrom` widens the critical face: a value read off the attacker's sheet that is the
   lowest natural face counting as a critical, such as `{ "field": "critical_from" }` for a 5e Champion
   whose sheet says 19. It is held to the die's highest face, a value under 2 means no range at all (the highest face only, as for a character whose field is left at 0), and it needs a single die
-  with `naturals.max` set to `critical`. Capability API 1.81.
+  with `naturals.max` set to `critical`. Capability API 1.81. `outcomes: "resolution"` makes attacks
+  and saves read your outcome bands (see [Four degrees of success](#four-degrees-of-success)).
 - `economy`: required. `budgets` is what a turn may hold: an id, a label, `per` (`turn` refills at
   the start of the holder's own turn, `round` when a new round begins) and a `count`. The FIRST
   budget you declare is the main one, and is what a standard action spends. `movement` is an
@@ -648,6 +651,64 @@ Outside combat, Game Master save requests carry no structured source or conditio
 `against` never matches those requests. The sheet, item details, battle details and
 Game Master sheet summary show these restrictions. Requires schemaVersion 2 and
 capabilityApi 1.134 or newer.
+
+### Four degrees of success
+
+Some systems read an attack or a save as one of four results: a critical success, a success, a failure or a critical failure. Set `attackRoll.outcomes` to `"resolution"` and the fight reads the bands you declared in `resolution.outcomes` instead of a plain hit or miss. Declaring the bands is not enough on its own: without the switch, a fight rolls and compares as it always did. It needs Capability API 1.855.
+
+The switch has four requirements, and the ruleset is refused without them:
+
+- `resolution.outcomes` is declared and read `by: "margin"`, which is how far the roll is past the defense or the difficulty.
+- `attackRoll.dice` is a single die.
+- `attackRoll.naturals` is `none` for both `max` and `min`. Let the bands move on a natural instead, with `resolution.outcomes.naturals: "shift"`.
+- There is no `criticalFrom`.
+
+Each band is read by its flags, not its name:
+
+| Band                 | An attack is   | A basic save takes |
+| -------------------- | -------------- | ------------------ |
+| Critical and success | a critical hit | no damage          |
+| Success              | a hit          | half, rounded down |
+| Failure              | a miss         | all of it          |
+| Critical and failure | a miss         | double             |
+
+A fight with a saving throw uses the same die as the attack (`attackRoll.dice`), so the same bands read the saves too. A save's result follows its band, so every rule that asks whether a save succeeded sees the band's answer. A Legendary Resistance turns a failure into a plain success, so a basic save takes half. Evasion takes nothing on any success and half on any failure.
+
+`onSuccess: "basic"` is the new value for a save. It goes beside `none`, `half` and `negates` on an action's or an entry's `save`, and beside `none` and `half` on a `plus` clause's own save. It is refused unless `attackRoll.outcomes` is `"resolution"`.
+
+`critical: "double-total"` deals twice what the blow rolled, dice and flat together, for the first amount and every `plus` clause. It doubles the scaled total, where `double-dice` rolls only the dice again and leaves the flat part alone. A clause that exists only on a critical is not doubled again. It works with or without the switch.
+
+An attack event and a save event name the band they landed in, and the combat log prints that band instead of "hit", "miss" or "critical". The event's `outcome` is still `hit`, `miss` or `critical`.
+
+This is the 2e Remaster rules' degrees of success, with a natural 20 or a natural 1 moving the result one band:
+
+```json
+"resolution": {
+  "kind": "dice-sum",
+  "dice": { "count": 1, "sides": 20 },
+  "outcomes": {
+    "by": "margin",
+    "naturals": "shift",
+    "tiers": [
+      { "id": "critical_success", "label": "Critical success", "atLeast": 10, "success": true, "critical": true },
+      { "id": "success", "label": "Success", "atLeast": 0, "success": true },
+      { "id": "failure", "label": "Failure", "atLeast": -9 },
+      { "id": "critical_failure", "label": "Critical failure", "critical": true }
+    ]
+  }
+},
+"combat": {
+  "kind": "attack-vs-defense",
+  "attackRoll": {
+    "dice": { "count": 1, "sides": 20 },
+    "naturals": { "max": "none", "min": "none" },
+    "critical": "double-total",
+    "outcomes": "resolution"
+  }
+}
+```
+
+A save written `{ "save": "reflex", "difficulty": 20, "onSuccess": "basic" }` then takes nothing on a critical success, half on a success, all of it on a failure and double on a critical failure. What a band applies to the target, such as a condition at one value on a failure and a higher one on a critical failure, is not read yet, because conditions have no value to raise.
 
 ### A fight thrown in pools: `dice-pool`
 

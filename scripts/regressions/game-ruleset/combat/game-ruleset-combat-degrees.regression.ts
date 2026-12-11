@@ -28,6 +28,9 @@
  *     success and half on any failure; a Legendary Resistance's success is a plain one.
  *   - The save odds count success bands. Without the switch every save and its damage are as before.
  *   - A natural already in the best or worst band stays there, on an attack and on a save.
+ *   - A basic save parses on a spell's save and a weapon clause's save, and is refused without the switch.
+ *   - Bands declared without the switch change nothing: attacks and saves are as before.
+ *   - The combat log names the band in place of hit, miss or success, and reads as before without one.
  */
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
@@ -39,6 +42,7 @@ import {
   applyRulesetCombatChoice,
   createRulesetEncounter,
   parseRulesetDefinition,
+  rulesetCatalogEntryIssues,
   rulesetCombatant,
   rulesetHitChance,
   rulesetHitChances,
@@ -56,8 +60,18 @@ const previousDataDir = process.env.DATA_DIR;
 process.env.DATA_DIR = dataDir;
 
 try {
-  const { getCapabilityPackageInstallIssue } =
-    await import("../../../../packages/server/src/services/capability-packages/package-manager.service.js");
+  const [{ getCapabilityPackageInstallIssue }, { rulesetCombatEventLine, rulesetCombatNames }] = await Promise.all([
+    import("../../../../packages/server/src/services/capability-packages/package-manager.service.js"),
+    import("../../../../packages/client/src/lib/ruleset-combat-log.js"),
+  ]);
+  const english = JSON.parse(
+    readFileSync(
+      fileURLToPath(new URL("../../../../packages/client/src/localization/locales/en.json", import.meta.url)),
+      "utf8",
+    ),
+  ) as Record<string, string>;
+  const t = ((key: string, params: Record<string, unknown> = {}) =>
+    (english[key] ?? key).replace(/\{\{(\w+)\}\}/g, (_match, name: string) => String(params[name] ?? ""))) as never;
   const baseText = readFileSync(
     fileURLToPath(new URL("../../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
     "utf8",
@@ -166,6 +180,70 @@ try {
       issue,
       /catalogs\.0\.entries\.\d\.creature\.actions\.\d\..*onSuccess: A basic save .*outcomes "resolution"/,
     );
+  }
+
+  // A basic save in a catalog: a spell's own save, and the save on a clause of a weapon's attack.
+  {
+    const spells = { id: "spells", label: "Spells", feeds: ["spells"], entries: [] } as never;
+    const spell = {
+      id: "fireball",
+      label: "Fireball",
+      rows: [{ list: "spells", values: { name: "Fireball", level: 3 } }],
+      mechanics: {
+        kind: "attack",
+        amount: { dice: "8d6" },
+        damageType: "fire",
+        save: { save: "dex_save", onSuccess: "basic" },
+      },
+    } as never;
+    const entryIssues = (definition: RulesetDefinition) =>
+      rulesetCatalogEntryIssues(definition, spells, [spell]).map(
+        (issue) => `${issue.path.join(".")}: ${issue.message}`,
+      );
+    const switchedOn = parseRulesetDefinition(banded());
+    const switchedOff = parseRulesetDefinition(doc());
+    assert.ok(switchedOn.ok && switchedOff.ok);
+    assert.deepEqual(entryIssues(switchedOn.definition), [], "a spell's basic save parses under the switch");
+    const spellIssues = entryIssues(switchedOff.definition);
+    assert.equal(spellIssues.length, 1, spellIssues.join(" | "));
+    assert.match(spellIssues[0]!, /mechanics\.save\.onSuccess: A basic save .*outcomes "resolution"/);
+
+    const sword = (document: Record<string, any>) => {
+      document.items = {
+        categories: [{ id: "gear", label: "Gear" }],
+        slots: [{ id: "hand", label: "Hand", count: 2 }],
+      };
+      document.catalogs.push({
+        id: "kit",
+        label: "Kit",
+        holds: "items",
+        entries: [
+          {
+            id: "flame-tongue",
+            label: "Flame Tongue",
+            item: {
+              category: "gear",
+              slots: { hand: 1 },
+              attack: {
+                budget: "action",
+                toHit: { bonus: 5 },
+                damage: {
+                  dice: "1d8",
+                  bonus: 2,
+                  type: "slashing",
+                },
+                plus: [{ dice: "2d6", type: "fire", save: { save: "dex_save", difficulty: 12, onSuccess: "basic" } }],
+              },
+            },
+          },
+        ],
+      });
+    };
+    const itemOn = parseRulesetDefinition(banded(sword));
+    assert.ok(itemOn.ok, itemOn.ok ? "" : itemOn.issues.join("; "));
+    const itemOff = issuesOf(doc(sword));
+    assert.equal(itemOff.length, 1, itemOff.join(" | "));
+    assert.match(itemOff[0]!, /catalogs\.2\.entries\.0\.item\.attack\.plus\.0\.save\.onSuccess: A basic save/);
   }
 
   // A critical that doubles the whole blow needs no switch.
@@ -564,6 +642,21 @@ try {
     assert.deepEqual(blast([12], { clause: true }).damage, [4, 10], "clause: success, half");
     assert.deepEqual(blast([20], { clause: true }).damage, [4, 0], "clause: critical success, nothing");
 
+    // The log names the band in place of "a success", and reads as before without one.
+    {
+      const { save, state } = blast([12]);
+      const names = rulesetCombatNames(
+        definition,
+        { combatants: state.combatants.map((one) => ({ id: one.id, name: one.name })) } as never,
+        t,
+      );
+      const { band: _band, ...plainSave } = save;
+      assert.match(rulesetCombatEventLine(save, names, t), /against 20: Success\.$/);
+      assert.match(rulesetCombatEventLine(plainSave, names, t), /against 20, a success\.$/);
+      const failed = blast([2]).save;
+      assert.match(rulesetCombatEventLine(failed, names, t), /against 20: Critical failure\.$/);
+    }
+
     // Under the switch, a half save reads the bands too: a natural 20 short of the DC is a success.
     assert.deepEqual(row(20, { onSuccess: "half", reflex: -1 }), [19, true, "Success", 10]);
     // Without the switch, every save is as it was: the total against the DC, no band, half on a success.
@@ -573,6 +666,23 @@ try {
     assert.deepEqual(row(20, { rules: unswitched, onSuccess: "half", reflex: -1 }), [19, false, undefined, 21]);
     assert.deepEqual(row(5, { rules: unswitched, onSuccess: "half", knight: ["evasive"] }).slice(3), [10]);
     assert.deepEqual(row(12, { rules: unswitched, onSuccess: "half", knight: ["evasive"] }).slice(3), [0]);
+
+    // Bands declared but not switched on change nothing either: no band on the event, the total
+    // against the DC, and a plain half.
+    const declared = parseRulesetDefinition(
+      doc((document) => {
+        document.resolution.outcomes = { by: "margin", tiers: structuredClone(bands) };
+        document.sheet.live.conditions.push({ id: "evasive", label: "Evasive" });
+        document.combat.conditions.push({ condition: "evasive", evasion: ["dex_save"] });
+      }),
+    );
+    assert.ok(declared.ok, declared.ok ? "" : declared.issues.join("; "));
+    const declaredRules = declared.definition as RulesetDefinition;
+    assert.deepEqual(row(2, { rules: declaredRules, onSuccess: "half" }), [10, false, undefined, 21]);
+    assert.deepEqual(row(12, { rules: declaredRules, onSuccess: "half" }), [20, true, undefined, 10]);
+    assert.deepEqual(row(20, { rules: declaredRules, onSuccess: "half" }), [28, true, undefined, 10]);
+    assert.deepEqual(row(20, { rules: declaredRules, onSuccess: "half", reflex: -1 }), [19, false, undefined, 21]);
+    assert.deepEqual(row(5, { rules: declaredRules, onSuccess: "none" }), [13, false, undefined, 21]);
 
     // The save odds count success bands, the natural shift included.
     const odds = (reflex: number, rules = definition) => {
@@ -585,6 +695,8 @@ try {
     assert.equal(odds(-1), 0.95, "-1 makes it only on the natural 20");
     assert.equal(odds(25, unswitched), 0, "without the switch, +25 never fails");
     assert.equal(odds(-1, unswitched), 1, "without the switch, -1 never makes it");
+    assert.equal(odds(25, declaredRules), 0, "declared bands, no switch: +25 never fails");
+    assert.equal(odds(-1, declaredRules), 1, "declared bands, no switch: -1 never makes it");
   }
 
   // ── Clamp edges on an attack: a natural already in the end band stays there ──
@@ -595,8 +707,8 @@ try {
       }),
     );
     assert.ok(result.ok, result.ok ? "" : result.issues.join("; "));
-    const rules = result.definition as RulesetDefinition;
-    const swing = (toHit: number, defense: number, d20: number) => {
+    const bandedRules = result.definition as RulesetDefinition;
+    const swing = (toHit: number, defense: number, d20: number, rules = bandedRules) => {
       const stats = (bonus: number, ac: number): RulesetStatBlock =>
         ({
           health: 200,
@@ -640,8 +752,73 @@ try {
       )!;
       return [attack.outcome, attack.band];
     };
+    // The log says the band's label in place of "a hit", "a miss" or "a critical hit".
+    {
+      const stats = (bonus: number, ac: number): RulesetStatBlock =>
+        ({
+          health: 200,
+          defense: ac,
+          initiativeModifier: 0,
+          speed: 30,
+          actions: [
+            {
+              id: "stab",
+              name: "Stab",
+              budget: "action",
+              toHit: bonus,
+              reach: 5,
+              damage: { count: 1, sides: 6, flat: 0 },
+            },
+          ],
+        }) as unknown as RulesetStatBlock;
+      const state = createRulesetEncounter({
+        definition: bandedRules,
+        seed: 1,
+        roller: () => 10,
+        combatants: [
+          { id: "ogre", name: "Ogre", side: "enemy", block: stats(9, 10) },
+          { id: "knight", name: "Knight", side: "party", block: stats(0, 18) },
+        ],
+        board: {
+          grid: { width: 5, height: 3, tiles: Array.from({ length: 3 }, () => Array(5).fill("plains")) } as never,
+          placements: { ogre: { x: 1, y: 1 }, knight: { x: 2, y: 1 } },
+        },
+      });
+      state.order = ["ogre", "knight"];
+      state.turn = 0;
+      const names = rulesetCombatNames(
+        bandedRules,
+        { combatants: state.combatants.map((one) => ({ id: one.id, name: one.name })) } as never,
+        t,
+      );
+      const attack = applyRulesetCombatChoice(
+        bandedRules,
+        state,
+        { actorId: "ogre", optionId: "stab", targetIds: ["knight"] },
+        (sides) => (sides === 20 ? 19 : 4),
+      ).events.find((one): one is Extract<RulesetCombatEvent, { type: "attack" }> => one.type === "attack")!;
+      assert.equal(attack.band, "Critical success");
+      assert.match(rulesetCombatEventLine(attack, names, t), /against .*: Critical success\.$/);
+      const { band: _band, ...plain } = attack;
+      assert.match(rulesetCombatEventLine(plain, names, t), /, a critical hit\.$/);
+      assert.match(rulesetCombatEventLine({ ...attack, outcome: "miss", band: "Failure" }, names, t), /: Failure\.$/);
+    }
     assert.deepEqual(swing(20, 10, 20), ["critical", "Critical success"], "a natural 20 in the best band");
     assert.deepEqual(swing(0, 30, 1), ["miss", "Critical failure"], "a natural 1 in the worst band");
+
+    // Bands declared but not switched on: an attack is as it always was, with no band on the event.
+    const declared = parseRulesetDefinition(
+      doc((document) => {
+        document.resolution.outcomes = { by: "margin", tiers: structuredClone(bands) };
+      }),
+    );
+    assert.ok(declared.ok, declared.ok ? "" : declared.issues.join("; "));
+    const declaredRules = declared.definition as RulesetDefinition;
+    assert.deepEqual(swing(9, 18, 9, declaredRules), ["hit", undefined], "meets the AC: a hit");
+    assert.deepEqual(swing(9, 18, 8, declaredRules), ["miss", undefined], "one short: a miss");
+    assert.deepEqual(swing(9, 18, 19, declaredRules), ["hit", undefined], "ten over without a natural: still a hit");
+    assert.deepEqual(swing(9, 30, 20, declaredRules), ["critical", undefined], "a natural 20 hits and crits");
+    assert.deepEqual(swing(20, 10, 1, declaredRules), ["miss", undefined], "a natural 1 misses");
   }
 
   console.log("combat degrees: parse checks, attacks and saves by band passed");

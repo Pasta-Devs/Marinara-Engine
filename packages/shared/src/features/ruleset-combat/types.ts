@@ -1878,7 +1878,7 @@ export interface RulesetCombatAroundHit {
 export interface RulesetCombatModeLine {
   amount: RulesetCombatAmount;
   type?: string;
-  save: { save: string; difficulty: number; onSuccess: "none" | "half" | "basic" };
+  save: { save: string; difficulty: number; onSuccess: "none" | "half" };
 }
 
 /** A contest as the fight resolves it: the check each side adds, who takes a tie, and what winning

@@ -1761,7 +1761,7 @@ export function rulesetItemUseDoes(use: RulesetItemUseFact): string[] {
             : use.save.onSuccess === "negates"
               ? " negates it"
               : use.save.onSuccess === "basic"
-                ? " (basic)"
+                ? " basic save"
                 : ""
         }`
       : "",
@@ -1802,7 +1802,7 @@ export function rulesetItemAttackText(attack: RulesetItemAttackFact): string {
           clause.against ? ` against ${clause.against.join(" or ")}` : ""
         }${clause.critical ? " on a critical hit" : ""}${clause.toggled ? ` while ${clause.toggled} is on` : ""}${
           clause.save
-            ? ` (${clause.save.save} ${clause.save.difficulty} ${clause.save.onSuccess === "half" ? "for half" : clause.save.onSuccess === "basic" ? "basic" : "negates"})`
+            ? ` (${clause.save.save} ${clause.save.difficulty} ${clause.save.onSuccess === "half" ? "for half" : clause.save.onSuccess === "basic" ? "basic save" : "negates"})`
             : ""
         }`,
     ),

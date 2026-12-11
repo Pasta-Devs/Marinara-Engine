@@ -8337,7 +8337,6 @@ function carriesSaveAgainst(value: unknown, depth = 0): boolean {
   return Object.values(record).some((one) => carriesSaveAgainst(one, depth + 1));
 }
 
-/** A save rolled only when its holder takes damage (1.129), wherever an `applies` is written. */
 /** A save whose success reads the outcome bands (1.855): `onSuccess: "basic"`, wherever a save is written. */
 function carriesBasicSave855(value: unknown, depth = 0): boolean {
   if (depth > 40 || value === null || typeof value !== "object") return false;
@@ -8347,6 +8346,7 @@ function carriesBasicSave855(value: unknown, depth = 0): boolean {
   return Object.values(record).some((one) => carriesBasicSave855(one, depth + 1));
 }
 
+/** A save rolled only when its holder takes damage (1.129), wherever an `applies` is written. */
 function carriesDamageOnlySaves(value: unknown, depth = 0): boolean {
   if (depth > 40 || value === null || typeof value !== "object") return false;
   if (Array.isArray(value)) return value.some((one) => carriesDamageOnlySaves(one, depth + 1));
