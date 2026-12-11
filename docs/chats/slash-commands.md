@@ -17,7 +17,7 @@ In the tables, the format of each command is in its row. Replace bracketed label
 
 Some commands run in your browser and cost nothing. Others ask the model to write text, which uses your account and may use tokens (the units that services count and bill).
 
-Slash commands work in the Conversation and Roleplay message boxes. In Game, only a bare `/illustrate` (or `/ill`) with no range or prompt works, and only when Game illustrations are set up with an image account. Anything else that starts with a slash is sent as normal text. In Roleplay and Conversation, the commands `/illustrate`, `/selfie` and `/video` need the Illustrator agent and appear only when it is installed.
+Slash commands work in the Conversation and Roleplay message boxes. In Game, only a bare `/illustrate` (or `/ill`) with no range or prompt works, and only when Game illustrations are set up with an image account. Anything else that starts with a slash is sent as normal text. In Roleplay and Conversation, the commands `/photo`, `/illustrate`, `/selfie` and `/video` need the Illustrator agent and appear only when it is installed.
 
 Several commands use message numbers. Marinara counts from the first message in the chat as number 1. `/goto`, `/hide` and `/unhide` use these numbers. **Show message numbers** displays them. See [Message Actions](messages.md#message-display-toggles).
 
@@ -35,6 +35,7 @@ These work in Conversation and Roleplay.
 | `/unhide` | Puts globally hidden messages back. Format: `/unhide [range]`. |
 | `/sys` | Adds a system message. It shows in the chat and steers the model, but no character speaks it. Also `/system`. Format: `/sys [message]`. |
 | `/macros` | Lists prompt macros such as `{{user}}` and `{{char}}`. Also `/macro`. |
+| `/photo` | Opens **Generate a picture**, to make a picture and attach it to your next message. What you type after the command becomes its description. Needs the Illustrator agent. See [Generate a picture](sending-and-streaming.md#generate-a-picture). Format: `/photo [what it shows (optional)]`. |
 | `/remind` | Sets a timer, then posts a reminder in the chat. Also `/reminder`, `/timer`. Format: `/remind [time] [message]`. |
 
 Examples:
