@@ -174,8 +174,6 @@ import {
   Gauge,
   HardDrive,
   LifeBuoy,
-  List,
-  ListTree,
   SlidersHorizontal,
   ToggleRight,
   Wrench,
@@ -1739,25 +1737,47 @@ export function SettingsPanel() {
             <div
               role="group"
               aria-label={t("settings.navigation.view")}
-              className="mari-chrome-segmented mari-chrome-segmented--two w-[5.125rem] max-sm:h-11 max-sm:w-[5.625rem]"
+              className="mari-chrome-segmented mari-chrome-segmented--two !min-h-0 w-20 max-sm:w-[5.625rem]"
             >
               {[
-                { all: false, label: t("settings.navigation.topics"), Icon: ListTree },
-                { all: true, label: t("settings.navigation.allInView"), Icon: List },
-              ].map(({ all, label, Icon }) => (
+                { all: false, label: t("settings.navigation.topics") },
+                { all: true, label: t("settings.navigation.allInView") },
+              ].map(({ all, label }) => (
                 <button
                   key={label}
                   type="button"
                   aria-label={label}
                   aria-pressed={showAll === all}
                   title={label}
-                  className="mari-chrome-segmented__button focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--ring)]"
+                  className="mari-chrome-segmented__button !min-h-[2.125rem] focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--ring)] max-sm:!min-h-11"
                   onClick={() => {
                     setFocusedSectionId(null);
                     setShowAll(all);
                   }}
                 >
-                  <Icon size="1rem" aria-hidden="true" />
+                  <svg width="1.5rem" height="1.5rem" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    {all ? (
+                      <path
+                        d="M3 5h18M3 12h18M3 19h18"
+                        stroke="currentColor"
+                        strokeWidth="1.65"
+                        strokeLinecap="round"
+                      />
+                    ) : (
+                      <>
+                        <path
+                          d="M3 4v8h5.5v8M7.5 4h14M12.75 12h8.75M12.75 20h8.75"
+                          stroke="currentColor"
+                          strokeWidth="1.65"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                        <circle cx="3" cy="4" r="1.85" fill="currentColor" />
+                        <circle cx="8.5" cy="12" r="1.85" fill="currentColor" />
+                        <circle cx="8.5" cy="20" r="1.85" fill="currentColor" />
+                      </>
+                    )}
+                  </svg>
                 </button>
               ))}
             </div>
