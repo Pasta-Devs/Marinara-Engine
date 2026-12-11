@@ -20502,7 +20502,7 @@ test("a phone turned sideways keeps the app out from under its camera", async ({
       .getByRole("group", { name: "Presets", exact: true })
       .getByRole("button", { name: "Regexes", exact: true })
       .click();
-    await page.getByRole("button", { name: "Select regex scripts", exact: true }).click();
+    await chooseMoreAction(panelSheet, "Select regex scripts");
     await page.getByRole("checkbox", { name: `Select ${regexName}`, exact: true }).check();
     const actionBar = page.locator(".mari-selection-action-bar");
     await expect(actionBar).toBeVisible();
