@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { openJobsPage } from "./connections-panel.js";
+import { openJobSettings, openJobsPage } from "./connections-panel.js";
 import { seedUIState } from "./ui-state-fixture.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version as string;
@@ -142,8 +142,14 @@ test("a Voice pick whose save fails says so, not that Voice now uses it (#10474)
   expect(response.ok(), await response.text()).toBeTruthy();
   const row = (await response.json()) as { id: string; accountId: string };
   const original = await (await request.get("/api/tts/config")).json();
+  const disabled = { ...original, enabled: false, connectionId: row.id };
+  let releaseRefresh = () => {};
+  const refresh = new Promise<void>((resolve) => {
+    releaseRefresh = resolve;
+  });
+  let saveFailed = false;
   try {
-    const off = await request.put("/api/tts/config", { data: { ...original, enabled: false, connectionId: row.id } });
+    const off = await request.put("/api/tts/config", { data: disabled });
     expect(off.ok(), await off.text()).toBeTruthy();
     await seedUIState(page, {
       hasCompletedOnboarding: true,
@@ -153,10 +159,16 @@ test("a Voice pick whose save fails says so, not that Voice now uses it (#10474)
       connectionsCollapsed: [],
     });
     await page.addInitScript((value) => localStorage.setItem("marinara:whats-new:seen-version", value), version);
-    // The page's saves of the Text to Speech settings fail; the test's own requests still reach the server.
-    await page.route("**/api/tts/config", (route) =>
-      route.request().method() === "GET" ? route.continue() : route.fulfill({ status: 500, json: { error: "boom" } }),
-    );
+    // Hold the read that restores the saved choice until we've seen the write error.
+    await page.route("**/api/tts/config", async (route) => {
+      if (route.request().method() !== "GET") {
+        saveFailed = true;
+        return route.fulfill({ status: 500, json: { error: "boom" } });
+      }
+      if (!saveFailed) return route.continue();
+      await refresh;
+      return route.fulfill({ json: disabled });
+    });
     await page.goto("/");
     const jobs = await openJobsPage(page);
     await jobs.locator('[data-defaults-role="voice"] [data-defaults-tile]').click();
@@ -168,6 +180,15 @@ test("a Voice pick whose save fails says so, not that Voice now uses it (#10474)
       .first()
       .click();
     await expect(page.locator("[data-sonner-toast]").filter({ hasText: "Could not save." })).toBeVisible();
+    if (await picker.isVisible()) await page.keyboard.press("Escape");
+    await expect(picker).toBeHidden();
+    await openJobSettings(page, "voice");
+    const voice = page.getByRole("dialog", { name: "Voice settings", exact: true });
+    const speed = voice.locator('[data-component="TTSConfigCard"] input[type="range"]').first();
+    await speed.press("End");
+    releaseRefresh();
+    await expect(page.getByText("Voice changed before your edits could save.", { exact: true })).toBeVisible();
+    await voice.getByRole("button", { name: "Close Voice settings", exact: true }).click();
     // Counted once: an absence check that retries would only wait for an 8-second toast to expire.
     expect(
       await page
@@ -180,6 +201,7 @@ test("a Voice pick whose save fails says so, not that Voice now uses it (#10474)
     );
     expect((await (await request.get("/api/tts/config")).json()).enabled).toBe(false);
   } finally {
+    releaseRefresh();
     await request.put("/api/tts/config", { data: original });
     await request.delete(`/api/connections/${row.id}`);
     await request.delete(`/api/connection-accounts/${row.accountId}`);

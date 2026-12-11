@@ -8918,6 +8918,7 @@
   "tts.requestTimeout": "Request timeout (seconds)",
   "tts.requestTimeoutHelp": "Stops waiting for a spoken line after this many seconds.",
   "tts.speedHelp": "Controls speech playback speed. 1.0× is normal; range: 0.25×–4.0×.",
+  "tts.voiceChangedBeforeSave": "Voice changed before your edits could save.",
   "tts.xaiSpeedHelp": "Controls speech playback speed. xAI Voice uses 0.7×–1.5× even if you previously saved a wider value.",
   "ui.achievements.unlocked": "Achievement unlocked",
   "ui.agents.agentcatalogview.agent": "agent",
