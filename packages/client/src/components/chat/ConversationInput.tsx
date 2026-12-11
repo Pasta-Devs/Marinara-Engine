@@ -50,6 +50,7 @@ import { requestChatScrollToBottom } from "../../lib/chat-scroll-events";
 import { searchStandardEmojiShortcodes, type StandardEmojiShortcode } from "../../lib/emoji-shortcodes";
 import { QuickConnectionSwitcher } from "./QuickConnectionSwitcher";
 import { ComposerAttachButton } from "./composer/ComposerAttachButton";
+import { resizeChatInputTextarea } from "./composer/composer-textarea";
 import { ComposerAttachmentChips } from "./composer/ComposerAttachmentChips";
 import { QuickPersonaSwitcher } from "./QuickPersonaSwitcher";
 import { QuickSwitcherMobile } from "./QuickSwitcherMobile";
@@ -527,8 +528,7 @@ export function ConversationInput({
       const cursor = start + text.length;
       el.value = nextValue;
       el.selectionStart = el.selectionEnd = cursor;
-      el.style.height = "auto";
-      el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
+      resizeChatInputTextarea(el);
       syncInputState(nextValue);
       setInputDraft(activeChatId, nextValue);
       el.focus();
@@ -564,8 +564,7 @@ export function ConversationInput({
           if (el && activeChatId) {
             const text = `Create it - ${summary}`;
             el.value = text;
-            el.style.height = "auto";
-            el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
+            resizeChatInputTextarea(el);
             syncInputState(text);
             setInputDraft(activeChatId, text);
             el.focus();
@@ -578,8 +577,7 @@ export function ConversationInput({
       const current = el.value;
       const next = current.trim() ? `${current.trimEnd()} ${chip.prompt}` : chip.prompt;
       el.value = next;
-      el.style.height = "auto";
-      el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
+      resizeChatInputTextarea(el);
       syncInputState(next);
       setInputDraft(activeChatId, next);
       el.focus();
@@ -703,8 +701,7 @@ export function ConversationInput({
         const draft = activeChatId ? (useChatStore.getState().inputDrafts.get(activeChatId) ?? "") : "";
         textareaRef.current.value = draft;
         syncInputState(draft);
-        textareaRef.current.style.height = "auto";
-        textareaRef.current.style.height = `${Math.min(textareaRef.current.scrollHeight, 160)}px`;
+        resizeChatInputTextarea(textareaRef.current);
       }
       if (activeChatId) {
         const restoredAttachments = pendingAttachmentDraftsRef.current.get(activeChatId) ?? [];
@@ -1268,8 +1265,7 @@ export function ConversationInput({
       const el = textareaRef.current;
       if (!el || !activeChatId || isSendBlocked || isReadingAttachments) return;
       el.value = content;
-      el.style.height = "auto";
-      el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
+      resizeChatInputTextarea(el);
       syncInputState(content);
       setInputDraft(activeChatId, content);
       await handleSend();
@@ -1471,8 +1467,7 @@ export function ConversationInput({
       if (resizeTimerRef.current) clearTimeout(resizeTimerRef.current);
       resizeTimerRef.current = setTimeout(() => {
         if (!el) return;
-        el.style.height = "auto";
-        el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
+        resizeChatInputTextarea(el);
       }, 150);
       syncInputState(formatted);
 
@@ -1578,8 +1573,7 @@ export function ConversationInput({
       const value = el.value;
       el.value = value.slice(0, start) + emoji + value.slice(end);
       el.selectionStart = el.selectionEnd = start + emoji.length;
-      el.style.height = "auto";
-      el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
+      resizeChatInputTextarea(el);
       syncInputState(el.value);
       if (activeChatId) setInputDraft(activeChatId, el.value);
       el.focus();
@@ -1605,8 +1599,7 @@ export function ConversationInput({
       el.selectionStart = el.selectionEnd = cursor;
       // Grow the textarea now — programmatic value changes don't fire the input-event auto-resize,
       // so without this the newline'd sticker line stays hidden until the user types.
-      el.style.height = "auto";
-      el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
+      resizeChatInputTextarea(el);
       syncInputState(el.value);
       if (activeChatId) setInputDraft(activeChatId, el.value);
       el.focus();
@@ -1719,8 +1712,7 @@ export function ConversationInput({
       if (!translated || !textareaRef.current) return;
       const formatted = formatTextQuotes(translated, quoteFormat);
       textareaRef.current.value = formatted;
-      textareaRef.current.style.height = "auto";
-      textareaRef.current.style.height = `${Math.min(textareaRef.current.scrollHeight, 160)}px`;
+      resizeChatInputTextarea(textareaRef.current);
       syncInputState(formatted);
       setInputDraft(activeChatId, formatted);
       textareaRef.current.focus();
@@ -1744,8 +1736,7 @@ export function ConversationInput({
 
       el.value = nextValue;
       el.setSelectionRange(nextCursor, nextCursor);
-      el.style.height = "auto";
-      el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
+      resizeChatInputTextarea(el);
       syncInputState(nextValue);
       if (activeChatId) setInputDraft(activeChatId, nextValue);
       el.focus();

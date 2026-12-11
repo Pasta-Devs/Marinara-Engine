@@ -73,6 +73,7 @@ import { EmojiPicker } from "../ui/EmojiPicker";
 import { SpeechToTextButton } from "../ui/SpeechToTextButton";
 import { QuickConnectionSwitcher } from "./QuickConnectionSwitcher";
 import { ComposerAttachButton } from "./composer/ComposerAttachButton";
+import { resizeChatInputTextarea } from "./composer/composer-textarea";
 import { ComposerAttachmentChips } from "./composer/ComposerAttachmentChips";
 import { QuickPersonaSwitcher } from "./QuickPersonaSwitcher";
 import { QuickSwitcherMobile } from "./QuickSwitcherMobile";
@@ -113,27 +114,6 @@ const submittedDrafts = createSubmittedDraftHold({
   set: (chatId, text) => useChatStore.getState().setInputDraft(chatId, text),
   clear: (chatId) => useChatStore.getState().clearInputDraft(chatId),
 });
-
-function getChatInputTextareaMaxHeightPx() {
-  if (typeof window === "undefined") return 200;
-  const isMobile = window.matchMedia("(max-width: 767px)").matches;
-  if (!isMobile) return 200;
-  const viewportHeight = window.visualViewport?.height ?? window.innerHeight;
-  return Math.max(56, Math.min(128, Math.floor(viewportHeight * 0.24)));
-}
-
-function resizeChatInputTextarea(el: HTMLTextAreaElement) {
-  const maxHeight = getChatInputTextareaMaxHeightPx();
-
-  // Measure without a vertical scrollbar. If the scrollbar is allowed to
-  // appear during measurement it narrows the textarea, creates an extra wrap,
-  // and can make Firefox alternate between two heights on successive inputs.
-  el.style.overflowY = "hidden";
-  el.style.height = "auto";
-  const contentHeight = el.scrollHeight;
-  el.style.height = `${Math.min(contentHeight, maxHeight)}px`;
-  el.style.overflowY = contentHeight > maxHeight ? "auto" : "hidden";
-}
 
 interface ChatInputProps {
   mode?: "conversation" | "roleplay";
