@@ -39,7 +39,7 @@ const cases: RegressionCase[] = [
               model,
               [off("medium"), "low", "medium", "high", "high", "high"],
             ]),
-            ...["gpt-6-astra", "gpt-6.1-sol", "gpt-6.2-sol", "gpt-6.2-astra"].map(
+            ...["gpt-6-astra", "gpt-6.1-sol", "gpt-6.2-sol", "gpt-6.2-astra", "gpt-6.3-astra"].map(
               (model): [string, string, Array<string | null>] => [
                 provider,
                 model,
@@ -363,7 +363,14 @@ const cases: RegressionCase[] = [
               }
             }
           }
-          for (const model of ["gpt-6-astra", "gpt-6.1-sol", "gpt-6.2-sol", "gpt-6.2-astra", "kimi-k3"]) {
+          for (const model of [
+            "gpt-6-astra",
+            "gpt-6.1-sol",
+            "gpt-6.2-sol",
+            "gpt-6.2-astra",
+            "gpt-6.3-astra",
+            "kimi-k3",
+          ]) {
             const body = await request("custom", model, "none", tools);
             assert.equal(body.reasoning_effort, "low");
             assert.equal(body.chat_template_kwargs?.enable_thinking, undefined);
