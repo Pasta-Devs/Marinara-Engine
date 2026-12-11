@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { matchSlashCommand } from "../../../packages/client/src/lib/slash-commands.js";
+import type { TFunction } from "i18next";
 import {
+  buildComposerMenuSections,
   COMPOSER_MENU_ROWS,
   getComposerMenuRows,
   leadingSlashCommandLength,
@@ -37,6 +39,33 @@ assert.deepEqual(
     (row) => row.command,
   ),
   ["selfie", "roll", "status", "remind", "help"],
+);
+
+// While a reply is coming, rows that run a command wait (and say so); rows that type one stay usable.
+const keyAsText = ((key: string) => key) as unknown as TFunction;
+const busySections = buildComposerMenuSections({
+  mode: "conversation",
+  canRun: () => true,
+  busy: true,
+  t: keyAsText,
+  run: () => {},
+  prefill: () => {},
+});
+const busyRows = busySections.flatMap((section) => section.items);
+assert.deepEqual(
+  busyRows.filter((item) => item.disabled).map((item) => item.label),
+  [
+    "chat.input.menu.commands.games.label",
+    "chat.input.menu.commands.roll.label",
+    "chat.input.menu.commands.help.label",
+  ],
+);
+for (const item of busyRows.filter((entry) => entry.disabled)) assert.equal(item.hint, "chat.input.menu.waitForReply");
+assert.ok(
+  buildComposerMenuSections({ mode: "roleplay", canRun: () => true, t: keyAsText, run: () => {}, prefill: () => {} })
+    .flatMap((section) => section.items)
+    .every((item) => !item.disabled),
+  "rows only wait while a reply is coming",
 );
 
 // A prefill replaces a command already at the start of the draft, with its spaces, and keeps the rest.

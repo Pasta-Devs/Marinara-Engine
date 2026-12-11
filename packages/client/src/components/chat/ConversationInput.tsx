@@ -496,6 +496,9 @@ export function ConversationInput({
 
   const syncInputState = useCallback(
     (value: string) => {
+      // Any change to the box (typing, sending, an insert) dismisses a command's feedback. A menu row runs its command
+      // without touching the box, so its feedback shows beside your draft.
+      setFeedback((current) => (current === null ? current : null));
       const nextHasInput = value.trim().length > 0;
       setHasInput((current) => (current === nextHasInput ? current : nextHasInput));
       pendingCurrentInputRef.current = value;
@@ -1188,6 +1191,7 @@ export function ConversationInput({
     () =>
       buildComposerMenuSections({
         mode: "conversation",
+        busy: isSendBlocked,
         canRun: (command) => {
           const matched = matchSlashCommand(`/${command}`, {
             mode: "conversation",
@@ -1216,6 +1220,7 @@ export function ConversationInput({
       activeCharacterNames.length,
       availableCapabilityIds,
       conversationGameSlashContributions,
+      isSendBlocked,
       prefillSlashCommand,
       runQuickSlashCommand,
       startMention,
@@ -1525,8 +1530,6 @@ export function ConversationInput({
         resizeChatInputTextarea(el);
       }, 150);
       syncInputState(formatted);
-      // Typing dismisses a command's feedback; a menu row shows it with your draft still in the box.
-      setFeedback((current) => (current === null ? current : null));
 
       if (activeChatId) {
         if (draftTimerRef.current) clearTimeout(draftTimerRef.current);

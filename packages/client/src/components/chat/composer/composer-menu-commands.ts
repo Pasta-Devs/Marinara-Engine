@@ -163,6 +163,8 @@ export function getComposerMenuRows(
 export function buildComposerMenuSections(input: {
   mode: ComposerMenuMode;
   canRun: (command: string) => boolean;
+  /** A reply is still coming: rows that run a command wait for it, as a typed command does; rows that type one don't. */
+  busy?: boolean;
   t: TFunction;
   run: (commandLine: string) => void;
   prefill: (command: string) => void;
@@ -170,12 +172,17 @@ export function buildComposerMenuSections(input: {
 }): ComposerMenuSection[] {
   const { t } = input;
   const rows = getComposerMenuRows(input.mode, input.canRun);
-  const toItem = (row: ComposerMenuCommandRow): MenuItem => ({
-    label: t(row.labelKey),
-    hint: t(row.hintKey),
-    icon: createElement(row.icon, { size: "1rem", "aria-hidden": true }),
-    onSelect: () => (row.action === "run" ? input.run(`/${row.command}`) : input.prefill(row.command)),
-  });
+  const toItem = (row: ComposerMenuCommandRow): MenuItem => {
+    const waiting = input.busy === true && row.action === "run";
+    return {
+      label: t(row.labelKey),
+      // A waiting row says why, rather than sitting there disabled.
+      hint: t(waiting ? "chat.input.menu.waitForReply" : row.hintKey),
+      icon: createElement(row.icon, { size: "1rem", "aria-hidden": true }),
+      disabled: waiting,
+      onSelect: () => (row.action === "run" ? input.run(`/${row.command}`) : input.prefill(row.command)),
+    };
+  };
   return [
     { id: "fun", title: t("chat.input.menu.sections.fun"), items: rows.filter((r) => r.section === "fun").map(toItem) },
     ...(input.reference?.length

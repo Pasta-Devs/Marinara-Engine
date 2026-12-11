@@ -333,6 +333,9 @@ export const ChatInput = memo(function ChatInput({
 
   const syncInputState = useCallback(
     (value: string) => {
+      // Any change to the box (typing, sending, an insert) dismisses a command's feedback. A menu row runs its command
+      // without touching the box, so its feedback shows beside your draft.
+      setFeedback((current) => (current === null ? current : null));
       const nextHasInput = /\S/u.test(value);
       updateCurrentInputSnapshot(value);
       if (hasInputRef.current === nextHasInput) return;
@@ -1572,8 +1575,6 @@ export const ChatInput = memo(function ChatInput({
     const shouldDeferDeleteWork = mode === "roleplay" && isDeleting && heldDeleteKeyRef.current;
     const fixed = applyTextareaQuoteFormat(el, quoteFormat, inputEvent);
     syncInputState(fixed);
-    // Typing dismisses a command's feedback; a menu row shows it with your draft still in the box.
-    setFeedback((current) => (current === null ? current : null));
     // Emptying the box ends a finished impersonate draft.
     if (activeChatId && !/\S/u.test(fixed)) forgetImpersonateDraft(activeChatId);
     if (!isDeleting) {

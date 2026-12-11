@@ -941,6 +941,7 @@
   "chat.input.menu.sections.chat": "Chat",
   "chat.input.menu.sections.fun": "Fun",
   "chat.input.menu.sections.reference": "Reference",
+  "chat.input.menu.waitForReply": "Works once the reply finishes",
   "chat.input.message": "Message...",
   "chat.input.messageCharacters": "Message {{names}}, / for commands",
   "chat.input.mobile.message": "Message… /cmds",
