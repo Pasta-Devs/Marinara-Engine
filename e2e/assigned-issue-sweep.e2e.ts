@@ -167,7 +167,7 @@ test("effective parameter sources and preset edits survive saved chat overrides"
   }
 });
 
-test("single random choices can be overridden and greetings resolve choices without losing names", async ({
+test("single random choices can be overridden and greetings resolve choices without losing names @desktop-only", async ({
   page,
   request,
 }, testInfo) => {

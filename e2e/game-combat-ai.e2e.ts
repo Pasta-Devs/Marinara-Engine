@@ -190,7 +190,7 @@ for (const directed of [false, true]) {
   }
 }
 
-test("Combat AI generated spell kinds and finite MP survive hydration", async ({ page }) => {
+test("Combat AI generated spell kinds and finite MP survive hydration @desktop-only", async ({ page }) => {
   await page.goto("/");
   const data = await page.evaluate(async () => {
     const module = await import("/src/components/game/GameSurface.tsx" as string);

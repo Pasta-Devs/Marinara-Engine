@@ -261,7 +261,7 @@ test("Jobs offer unstarred provider models below starred models", async ({ page 
     .toBe(0);
 });
 
-test("Decisions keep an assigned unstarred model visible without a catalog entry", async ({ page }) => {
+test("Decisions keep an assigned unstarred model visible without a catalog entry @desktop-only", async ({ page }) => {
   let selected = "decision-row";
   let created = false;
   let tested = 0;

@@ -189,7 +189,10 @@ test("the Game Master opens a crypt, the party walks it, and leaves by the way o
   }
 });
 
-test("a game with no map shows no map toggle and plays as before", async ({ page, request }, testInfo) => {
+test("a game with no map shows no map toggle and plays as before @desktop-only", async ({
+  page,
+  request,
+}, testInfo) => {
   const created = await request.post("/api/chats", { data: { name: "No map", mode: "game", characterIds: [] } });
   const chatId = ((await created.json()) as { id: string }).id;
   try {

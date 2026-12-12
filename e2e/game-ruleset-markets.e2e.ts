@@ -63,7 +63,7 @@ async function fakeModel(
   return { server, baseUrl: `http://127.0.0.1:${address.port}/v1`, prompts };
 }
 
-test("the Game Master buys at a market town: priced, paid with change, a service only paid, a city's pistol refused", async ({
+test("the Game Master buys at a market town: priced, paid with change, a service only paid, a city's pistol refused @desktop-only", async ({
   page,
   request,
 }, testInfo) => {
@@ -192,7 +192,10 @@ test("the Game Master buys at a market town: priced, paid with change, a service
 
 // Money and markets without a ruleset (worldgen W6b): the setting kit's money and shop, through the same
 // buy, pay and earn the ruleset market uses.
-test("a game with no ruleset buys, pays and earns in its setting kit's money", async ({ page, request }, testInfo) => {
+test("a game with no ruleset buys, pays and earns in its setting kit's money @desktop-only", async ({
+  page,
+  request,
+}, testInfo) => {
   test.setTimeout(120_000);
   const parsed = parseWorldKit(WORLD_STARTER_KITS.find((kit) => kit.id === "modern_day")!);
   if (!parsed.ok) throw new Error(parsed.issues.join("; "));

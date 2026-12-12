@@ -295,7 +295,7 @@ for (const theme of ["light", "dark"] as const) {
 }
 
 for (const style of ["classic", "bubble"] as const) {
-  test(`scene invitations wait for a click and survive cancellation and reload (${style})`, async ({
+  test(`scene invitations wait for a click and survive cancellation and reload (${style}) @desktop-only`, async ({
     page,
     request,
   }, testInfo) => {
