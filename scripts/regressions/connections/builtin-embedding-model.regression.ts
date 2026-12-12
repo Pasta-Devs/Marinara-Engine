@@ -340,9 +340,12 @@ try {
   // A server of one's own running Nemotron: a 400 for one picture (too long for its context) does not stop pictures
   // for good; a 400 that says pictures are not supported does.
   let pictureAnswers: Array<{ status: number; body: unknown }> = [];
+  const pictureBodies: string[] = [];
   const pictureServer = createServer((req, res) => {
-    req.resume();
+    let body = "";
+    req.on("data", (chunk) => (body += chunk));
     req.on("end", () => {
+      pictureBodies.push(body);
       const answer = pictureAnswers.shift() ?? { status: 200, body: { data: [{ embedding: [1, 0] }] } };
       res.writeHead(answer.status, { "Content-Type": "application/json" });
       res.end(JSON.stringify(answer.body));
@@ -368,7 +371,13 @@ try {
     const tooLong = { status: 400, body: { error: { message: "input is too large to process" } } };
     pictureAnswers = [tooLong];
     assert.equal(await ownServer.embedPictures([{ picture }]), null, "that picture goes as text");
-    assert.deepEqual(await ownServer.embedPictures([{ picture }]), [[1, 0]], "the next picture still goes");
+    assert.deepEqual(
+      await ownServer.embedPictures([{ picture, text: "word ".repeat(2_000) }]),
+      [[1, 0]],
+      "the next picture still goes",
+    );
+    const sentText = JSON.parse(pictureBodies.at(-1)!).input[0].content.at(-1).text as string;
+    assert.ok(sentText.length <= 2_400, "a long page's text is cut to fit a small context beside the picture");
     pictureAnswers = [{ status: 400, body: { error: { message: "image input is not supported" } } }];
     assert.equal(await ownServer.embedPictures([{ picture }]), null);
     assert.equal(await ownServer.embedPictures([{ picture }]), null, "a server without pictures is not asked again");

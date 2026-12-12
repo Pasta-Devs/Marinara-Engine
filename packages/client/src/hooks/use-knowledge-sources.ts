@@ -58,20 +58,24 @@ export type KnowledgePageStatus =
 export interface KnowledgePagesStatus {
   /** The Embeddings model reads pictures, so PDF pages are found by what they show as well. */
   readsPictures: boolean;
+  /** The embedding space the files are prepared for. */
+  space: string;
   files: Record<string, KnowledgePageStatus>;
 }
 
 /**
  * The server was asked to get these files ready: how many times, and when last. A file that could not be read is
  * asked for again after a wait that doubles (30 s, 1 min, 2 min, 4 min) and then left alone; a file that got ready
- * is forgotten, so a later change of Embeddings model gets it ready again at once.
+ * is forgotten. Counted per embedding space, so a change of Embeddings model starts the count again.
  */
 const pagePrepareTries = new Map<string, { tries: number; at: number }>();
 const PAGE_PREPARE_MAX_TRIES = 5;
 const PAGE_PREPARE_FIRST_WAIT_MS = 30_000;
 
-function mayAskToPrepare(id: string, now: number) {
-  const tried = pagePrepareTries.get(id);
+const prepareKey = (space: string, id: string) => `${space}\n${id}`;
+
+function mayAskToPrepare(key: string, now: number) {
+  const tried = pagePrepareTries.get(key);
   if (!tried) return true;
   if (tried.tries >= PAGE_PREPARE_MAX_TRIES) return false;
   return now - tried.at >= PAGE_PREPARE_FIRST_WAIT_MS * 2 ** (tried.tries - 1);
@@ -89,35 +93,38 @@ export function useKnowledgePageStatus(ids: string[], enabled: boolean) {
       const status = await api.get<KnowledgePagesStatus>(`/knowledge-sources/pages?ids=${encodeURIComponent(key)}`);
       const now = Date.now();
       for (const [id, file] of Object.entries(status.files)) {
-        if (file.state === "ready") pagePrepareTries.delete(id);
+        if (file.state === "ready") pagePrepareTries.delete(prepareKey(status.space, id));
       }
       const waiting = Object.entries(status.files)
-        .filter(([id, file]) => file.state === "none" && mayAskToPrepare(id, now))
+        .filter(([id, file]) => file.state === "none" && mayAskToPrepare(prepareKey(status.space, id), now))
         .map(([id]) => id);
       if (waiting.length > 0) {
-        const before = new Map(waiting.map((id) => [id, pagePrepareTries.get(id)]));
-        for (const id of waiting) {
-          pagePrepareTries.set(id, { tries: (pagePrepareTries.get(id)?.tries ?? 0) + 1, at: now });
+        const keys = waiting.map((id) => prepareKey(status.space, id));
+        const before = new Map(keys.map((key) => [key, pagePrepareTries.get(key)]));
+        for (const key of keys) {
+          pagePrepareTries.set(key, { tries: (pagePrepareTries.get(key)?.tries ?? 0) + 1, at: now });
         }
         try {
           await api.post("/knowledge-sources/pages/prepare", { ids: waiting });
           for (const id of waiting) status.files[id] = { state: "indexing", done: 0, total: 0 };
         } catch {
           // Not asked after all (the server could not be reached): this does not count as a try.
-          for (const [id, tried] of before) {
-            if (tried) pagePrepareTries.set(id, tried);
-            else pagePrepareTries.delete(id);
+          for (const [key, tried] of before) {
+            if (tried) pagePrepareTries.set(key, tried);
+            else pagePrepareTries.delete(key);
           }
         }
       }
       return status;
     },
     refetchInterval: (query) => {
+      const space = query.state.data?.space ?? "";
       const files = Object.entries(query.state.data?.files ?? {});
       if (files.some(([, file]) => file.state === "indexing")) return 3_000;
       // A file that could not be got ready is looked at again, to try once more after its wait.
       const retrying = files.some(
-        ([id, file]) => file.state === "none" && (pagePrepareTries.get(id)?.tries ?? 0) < PAGE_PREPARE_MAX_TRIES,
+        ([id, file]) =>
+          file.state === "none" && (pagePrepareTries.get(prepareKey(space, id))?.tries ?? 0) < PAGE_PREPARE_MAX_TRIES,
       );
       return retrying ? PAGE_PREPARE_FIRST_WAIT_MS : false;
     },

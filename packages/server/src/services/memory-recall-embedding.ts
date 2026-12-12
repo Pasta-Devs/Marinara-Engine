@@ -148,6 +148,9 @@ export function embeddingModelReadsPictures(model: string): boolean {
   return resolveMemoryRecallEmbeddingInputProfile(model).id === "nemotron-embed";
 }
 
+/** Text sent with a picture to a server of one's own (see embedPictures below). */
+const REMOTE_PICTURE_TEXT_CHARS = 2_400;
+
 /** Servers that turned pictures down, by vector space, until the Engine restarts; they get text only. */
 const picturesRefused = new Set<string>();
 
@@ -496,8 +499,11 @@ async function resolveEmbeddingSource(
             try {
               const vectors: number[][] = [];
               for (const document of documents) {
+                // Its context size is unknown: a picture takes about 1,600 tokens, so its text is kept short enough
+                // for a 4,096-token context even in a script that spends a token on every character.
+                const text = document.text?.slice(0, REMOTE_PICTURE_TEXT_CHARS);
                 const [vector] = await provider.embedContent(
-                  [pictureEmbeddingContent(documentPrefix, document.picture, document.text)],
+                  [pictureEmbeddingContent(documentPrefix, document.picture, text)],
                   embeddingModel,
                   signal,
                 );

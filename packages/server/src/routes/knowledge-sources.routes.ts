@@ -315,6 +315,8 @@ export async function knowledgeSourcesRoutes(app: FastifyInstance) {
     const readsPictures = !!embedder.source?.embedPictures;
     return {
       readsPictures,
+      // The embedding space, so the page's retry count starts again after a change of Embeddings model.
+      space: embedder.space,
       files: Object.fromEntries(
         ids.flatMap((id) => {
           const file = getFilePageSource(id);

@@ -303,11 +303,15 @@ async function buildIndex(file: FilePageSource, embedder: FilePageEmbedder): Pro
     progress.set(file.id, { done: 0, total: pages.length });
     const stored: StoredPage[] = [];
     let picturesTaken = withPictures;
+    /** Some page that should have gone as a picture went as text only (the server failed, or it would not draw). */
+    let picturesPartial = false;
     const missingPages: number[] = [];
     for (const entry of pages) {
       let vector: number[] | null = null;
       let picture = false;
-      if (pdf && picturesTaken && (await renderPdfPage(pdf, entry.page, picturePath(file.id, entry.page)))) {
+      const drawn = !!pdf && picturesTaken && (await renderPdfPage(pdf, entry.page, picturePath(file.id, entry.page)));
+      if (pdf && picturesTaken && !drawn) picturesPartial = true;
+      if (drawn) {
         // The kept page picture is larger, for the agent to read; the embedding model gets a smaller copy.
         const dataUrl = await embeddingPictureFromFile(picturePath(file.id, entry.page));
         const vectors = dataUrl
@@ -321,8 +325,9 @@ async function buildIndex(file: FilePageSource, embedder: FilePageEmbedder): Pro
           if (!entry.text) throw new Error(`Could not embed the picture of page ${entry.page}`);
           // The server turned pictures down: the rest of this file goes as text.
           picturesTaken = false;
+          picturesPartial = true;
         }
-      } else if (pdf && withPictures) {
+      } else if (pdf && withPictures && !picturesTaken) {
         // Kept for the agent even when the page was embedded by its text.
         await renderPdfPage(pdf, entry.page, picturePath(file.id, entry.page));
       }
@@ -345,7 +350,7 @@ async function buildIndex(file: FilePageSource, embedder: FilePageEmbedder): Pro
       version: INDEX_VERSION,
       space: embedder.space,
       pictures: withPictures,
-      ...(withPictures && !picturesTaken ? { picturesPartial: true } : {}),
+      ...(picturesPartial ? { picturesPartial: true } : {}),
       ...(missingPages.length > 0 ? { missingPages } : {}),
       builtAt: Date.now(),
       size: file.size,
