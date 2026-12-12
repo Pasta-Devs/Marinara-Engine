@@ -615,15 +615,6 @@
 [data-roleplay-vn-navigation] button {
   --mari-chat-control-existing-bg: transparent;
 }
-.mari-chat-quick-reply {
-  --mari-chat-control-existing-bg: var(--card);
-  --mari-chat-control-existing-border: color-mix(in oklab, var(--foreground) 20%, transparent);
-}
-.mari-chat-quick-reply:disabled {
-  --mari-chat-control-existing-bg: color-mix(in oklab, var(--card) 75%, transparent);
-  --mari-chat-control-existing-border: color-mix(in oklab, var(--foreground) 10%, transparent);
-}
-.mari-chat-quick-reply:not(:disabled):hover,
 .mari-chat-dice-control {
   --mari-chat-control-existing-bg: color-mix(in oklab, var(--foreground) 10%, transparent);
 }

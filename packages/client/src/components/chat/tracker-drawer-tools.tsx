@@ -11,6 +11,9 @@ import { createPortal } from "react-dom";
 /** undefined: not in a tracker drawer. null: in one, its header not mounted yet. */
 export const TrackerDrawerToolsHost = createContext<HTMLElement | null | undefined>(undefined);
 
+/** True inside a phone tracker sheet, whose title bar holds the one lock mode button: the trackers in it show none. */
+export const TrackerLockInWindowHeader = createContext(false);
+
 export function useInTrackerDrawer() {
   return useContext(TrackerDrawerToolsHost) !== undefined;
 }

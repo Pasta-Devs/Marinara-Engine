@@ -1,6 +1,7 @@
-import { TrackerHeadTools, useInTrackerDrawer } from "./tracker-drawer-tools";
+import { TrackerHeadTools, TrackerLockInWindowHeader, useInTrackerDrawer } from "./tracker-drawer-tools";
 import {
   useCallback,
+  useContext,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -291,7 +292,9 @@ function HudFieldLockButton({
 function HudLockModeToggle() {
   const { t: localizeUi } = useUiTranslation();
   const { lockMode, onSetLockMode } = useTrackerLockContext();
-  if (!onSetLockMode) return null;
+  // A phone tracker sheet has it once, in its title bar.
+  const inWindowHeader = useContext(TrackerLockInWindowHeader);
+  if (!onSetLockMode || inWindowHeader) return null;
 
   return (
     <button
@@ -489,12 +492,8 @@ export function CombinedPlayerPanel({
 
   return (
     <>
-      {/* Its window's title bar names it and closes it (QC panel 5: the name and close showed twice). */}
-      <div className={cn(NEUTRAL_PANEL_HEADER, "flex items-center justify-end")}>
-        <span className="flex items-center gap-1">
-          <HudLockModeToggle />
-        </span>
-      </div>
+      {/* Its sheet's title bar names it, closes it and holds the lock mode button, so it has no header row of its
+          own (a row with only a second lock button, Dec 12). */}
       <div className="overflow-y-auto max-h-[min(calc(75vh-2rem),30rem)] divide-y divide-[var(--border)]">
         {showPersona && (
           <div className="p-2">

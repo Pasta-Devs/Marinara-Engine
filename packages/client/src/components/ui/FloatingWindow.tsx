@@ -594,6 +594,9 @@ export function FloatingWindow({
   // A launcher in Chat tools or elsewhere: no bubble, and closing hands focus back to that launcher.
   const phoneLauncherElsewhere = phoneBubble && minimizable?.phoneLauncherElsewhere === true;
   const phoneMenu = phoneBubble && (minimizable?.phoneMenu === true || phoneLauncherElsewhere);
+  // A sheet never moves; its lock only holds a phone bubble in place. With no bubble (opened from a menu or the
+  // tracker strip) the lock did nothing and read as a second lock beside a tracker's own (Dec 12).
+  const positionLockShown = !sheet || (phoneBubble && !phoneMenu);
   const openInStore = useFloatingWindowStore((state) => state.open[id] === true);
   const savedPhoneBubble = useFloatingWindowStore((state) => state.phoneBubbles[id]);
   const phoneBounds = usePhoneBubbleBounds(phoneBubble);
@@ -1276,7 +1279,7 @@ export function FloatingWindow({
                   <Pin size="0.875rem" fill={pinned ? "currentColor" : "none"} />
                 </button>
               )}
-              {!poppedOut && (
+              {!poppedOut && positionLockShown && (
                 <button
                   type="button"
                   data-window-control="lock"
