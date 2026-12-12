@@ -4,7 +4,7 @@ import { createServer } from "node:http";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { CONVERSATION_SCHEDULE_DAYS, type WeekSchedule } from "../../packages/shared/src/index.js";
+import { CONVERSATION_SCHEDULE_DAYS, hashScheduleDays, type WeekSchedule } from "../../packages/shared/src/index.js";
 
 const dir = mkdtempSync(join(tmpdir(), "marinara-schedule-generation-"));
 process.env.DATA_DIR = dir;
@@ -21,6 +21,8 @@ const { createChatsStorage } = await import("../../packages/server/src/services/
 const { createConnectionsStorage } = await import("../../packages/server/src/services/storage/connections.storage.js");
 const requests: Array<{ model: string; messages: Array<{ content: string }> }> = [];
 let content = "";
+/** When set, answers by prompt (the group plan gets its own reply); otherwise every request gets `content`. */
+let respond: ((prompt: string) => string) | null = null;
 let pausedStarted: (() => void) | null = null;
 let pausedClosed: (() => void) | null = null;
 const provider = createServer(async (req, res) => {
@@ -33,7 +35,9 @@ const provider = createServer(async (req, res) => {
     return;
   }
   res.writeHead(200, { "content-type": "application/json" });
-  res.end(JSON.stringify({ choices: [{ message: { role: "assistant", content }, finish_reason: "stop" }] }));
+  const body = requests.at(-1)!;
+  const reply = respond ? respond(body.messages.map((message) => message.content).join("\n")) : content;
+  res.end(JSON.stringify({ choices: [{ message: { role: "assistant", content: reply }, finish_reason: "stop" }] }));
 });
 const db = await getDB();
 const connections = createConnectionsStorage(db);
@@ -413,6 +417,92 @@ try {
       .join("\n"),
     /Persona roommate[\s\S]*Shared flat/,
   );
+  // Group plans (#10584): a run with a linked group settles the group's shared plans in one request first; every
+  // member's week then gets them as fixed plans, keeps the ones it is in, and is stamped against the run's final weeks.
+  const pairA = await chars.create({ name: "Pair A" } as never);
+  const pairB = await chars.create({
+    name: "Pair B",
+    extensions: { conversationScheduleLinks: [{ characterId: pairA!.id, kind: "together", note: "Train at dawn" }] },
+  } as never);
+  const groupPlanReply = JSON.stringify({
+    sharedPlans: [
+      { days: ["Monday", "Friday"], time: "07:00-08:00", activity: "team training", members: ["Pair A", "Pair B"] },
+      { days: ["Monday"], time: "09:00-10:00", activity: "solo nap", members: ["Pair A"] },
+    ],
+  });
+  let weekCount = 0;
+  respond = (prompt) => {
+    if (prompt.includes("You plan the shared week")) return groupPlanReply;
+    weekCount += 1;
+    return JSON.stringify({ ...schedule, days: weekOf(`Week ${weekCount}`) });
+  };
+  const groupStart = requests.length;
+  response = await app.inject({
+    method: "POST",
+    url: "/api/conversation/schedule/generate",
+    payload: { characterIds: [pairA!.id, pairB!.id], forceRefresh: true },
+  });
+  assert.equal(response.statusCode, 200, response.body);
+  const groupPrompts = requests
+    .slice(groupStart)
+    .map((request) => request.messages.map((message) => message.content).join("\n"));
+  assert.equal(groupPrompts.length, 3, "One group plan, then one week per member");
+  assert.match(groupPrompts[0]!, /You plan the shared week/);
+  assert.match(groupPrompts[0]!, /Train at dawn/);
+  for (const prompt of groupPrompts.slice(1)) {
+    assert.match(prompt, /Plans already settled with the group/);
+    assert.match(prompt, /Monday, Friday 07:00-08:00: team training \(with Pair A, Pair B\)/);
+    assert.doesNotMatch(prompt, /solo nap/, "A plan with one member is no shared plan");
+  }
+  const savedA = JSON.parse((await chars.getById(pairA!.id))!.data).extensions.conversationSchedule as WeekSchedule;
+  const savedB = JSON.parse((await chars.getById(pairB!.id))!.data).extensions.conversationSchedule as WeekSchedule;
+  assert.deepEqual(
+    savedA.sharedPlans?.map((plan) => plan.memberIds),
+    [[pairA!.id, pairB!.id]],
+  );
+  assert.equal(savedA.linkStamps?.[pairB!.id], hashScheduleDays(savedB), "The first-drafted member is re-stamped");
+  assert.equal(savedB.linkStamps?.[pairA!.id], hashScheduleDays(savedA));
+
+  // A failed group plan never fails the run: the members are drafted one by one, without shared plans.
+  respond = (prompt) =>
+    prompt.includes("You plan the shared week")
+      ? "not json at all"
+      : JSON.stringify({ ...schedule, days: weekOf("Solo") });
+  response = await app.inject({
+    method: "POST",
+    url: "/api/conversation/schedule/generate",
+    payload: { characterIds: [pairA!.id, pairB!.id], forceRefresh: true },
+  });
+  assert.equal(response.statusCode, 200, response.body);
+  assert.equal(response.json().results[pairA!.id].status, "generated");
+  assert.equal(response.json().results[pairB!.id].schedule.sharedPlans, undefined);
+
+  // The Manager settles plans once, then drafts one character per request with those plans: no second plan call.
+  respond = (prompt) => (prompt.includes("You plan the shared week") ? groupPlanReply : JSON.stringify(schedule));
+  response = await app.inject({
+    method: "POST",
+    url: "/api/conversation/schedule/group-plan",
+    payload: { characterIds: [pairA!.id, pairB!.id] },
+  });
+  assert.equal(response.statusCode, 200, response.body);
+  const managerPlans = response.json().sharedPlans as WeekSchedule["sharedPlans"];
+  assert.equal(managerPlans?.length, 1);
+  const managerStart = requests.length;
+  response = await app.inject({
+    method: "POST",
+    url: "/api/conversation/schedule/generate",
+    payload: { characterIds: [pairB!.id], forceRefresh: true, sharedPlans: managerPlans },
+  });
+  assert.equal(response.statusCode, 200, response.body);
+  assert.equal(requests.length - managerStart, 1, "Plans passed in are used as they are");
+  assert.match(
+    requests
+      .at(-1)!
+      .messages.map((message) => message.content)
+      .join("\n"),
+    /team training/,
+  );
+  respond = null;
 } finally {
   provider.closeAllConnections();
   await new Promise<void>((done) => provider.close(() => done()));

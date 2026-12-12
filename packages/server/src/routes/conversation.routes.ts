@@ -17,16 +17,25 @@ import {
   getScheduleLinksToPlanAround,
   isChatProvider,
   applyScheduleLinkEdits,
+  findScheduleLinkGroups,
+  hashScheduleDays,
+  normalizeLinkStamps,
   normalizeScheduleLinks,
+  normalizeSharedPlans,
   orderScheduleGeneration,
   resolveScheduleLinks,
+  type ConversationSharedPlan,
   type ScheduleLinkCard,
 } from "@marinara-engine/shared";
 import { resolveBaseUrl } from "../services/generation/connection-base-url.js";
 import type { CharacterData, ConversationStatusOverride } from "@marinara-engine/shared";
 import {
   type LinkedSchedulePartner,
+  type ScheduleGroupMember,
+  type ScheduleGroupOutsider,
+  type SharedPlanForPrompt,
   generateCharacterSchedule,
+  generateScheduleGroupPlan,
   generateCharacterDaySchedule,
   generateScheduleRoutineSummary,
   ScheduleDraftError,
@@ -550,6 +559,38 @@ export async function conversationRoutes(app: FastifyInstance) {
     return cards;
   }
 
+  /** What a linked character's days look like when it has no routine summary: the card summary, else the description. */
+  function describeCharacterForPlan(data: CharacterData): string {
+    const text = data.summary?.trim() || data.description?.trim() || "";
+    return text.length > 400 ? `${text.slice(0, 400).trimEnd()}…` : text;
+  }
+
+  /** For each partner with blocks, the hash of the days this schedule was planned around. */
+  function stampPartners(partners: readonly LinkedSchedulePartner[]): Record<string, string> {
+    const stamps: Record<string, string> = {};
+    for (const partner of partners) {
+      const hash = partner.id ? hashScheduleDays(partner.schedule) : "";
+      if (partner.id && hash) stamps[partner.id] = hash;
+    }
+    return stamps;
+  }
+
+  /** The shared plans `characterId` takes part in, with every member named, for the prompts. */
+  function sharedPlansForPrompt(
+    characterId: string,
+    plans: readonly ConversationSharedPlan[] | undefined,
+    nameOf: (id: string) => string | undefined,
+  ): SharedPlanForPrompt[] {
+    return (plans ?? [])
+      .filter((plan) => plan.memberIds.includes(characterId))
+      .map((plan) => ({
+        days: plan.days,
+        time: plan.time,
+        activity: plan.activity,
+        memberNames: plan.memberIds.map((id) => nameOf(id)).filter((name): name is string => !!name),
+      }));
+  }
+
   /** The linked characters a schedule is planned around; `scheduleFor` wins over the schedule on their card. */
   async function loadLinkedSchedulePartners(
     characterId: string,
@@ -566,14 +607,81 @@ export async function conversationRoutes(app: FastifyInstance) {
         value && value.days && typeof value.days === "object" ? value : undefined;
       const schedule = usable(scheduleFor(link.characterId)) ?? usable(readCharacterSchedule(data));
       partners.push({
+        id: link.characterId,
         name: data.name,
         relation: link.relation === "follows" ? "follows" : "together",
         notes: link.notes,
         routineSummary: schedule?.routineSummary,
+        about: describeCharacterForPlan(data),
         schedule,
       });
     }
     return partners;
+  }
+
+  /**
+   * Settle the shared plans of every linked group within `runIds`. A group whose plan request fails, or whose
+   * reply doesn't parse, gets none: its members are then drafted one by one as before.
+   */
+  async function planScheduleGroups(
+    runIds: readonly string[],
+    cards: readonly ScheduleLinkCard[],
+    plan: (members: ScheduleGroupMember[], outsiders: ScheduleGroupOutsider[]) => Promise<ConversationSharedPlan[]>,
+    signal: AbortSignal,
+  ): Promise<ConversationSharedPlan[]> {
+    const all: ConversationSharedPlan[] = [];
+    for (const group of findScheduleLinkGroups(runIds, cards)) {
+      if (signal.aborted) return all;
+      try {
+        const inGroup = new Set(group);
+        const dataById = new Map<string, CharacterData>();
+        const load = async (id: string) => {
+          if (!dataById.has(id)) {
+            const row = await chars.getById(id);
+            if (row) dataById.set(id, JSON.parse(row.data as string) as CharacterData);
+          }
+          return dataById.get(id);
+        };
+        const members: ScheduleGroupMember[] = [];
+        const outsiderIds = new Set<string>();
+        for (const id of group) {
+          const data = await load(id);
+          if (!data) continue;
+          const links: ScheduleGroupMember["links"] = [];
+          for (const link of resolveScheduleLinks(id, cards)) {
+            if (!inGroup.has(link.characterId)) {
+              if (link.relation !== "leads") outsiderIds.add(link.characterId);
+              continue;
+            }
+            const partner = await load(link.characterId);
+            if (partner) links.push({ name: partner.name, relation: link.relation, notes: link.notes });
+          }
+          const schedule = readCharacterSchedule(data);
+          members.push({
+            id,
+            name: data.name,
+            summary: schedule?.routineSummary?.trim() || describeCharacterForPlan(data),
+            links,
+          });
+        }
+        const outsiders: ScheduleGroupOutsider[] = [];
+        // A handful at most: they are context, and every one adds a week to the prompt.
+        for (const id of [...outsiderIds].slice(0, 6)) {
+          const data = await load(id);
+          if (data) outsiders.push({ name: data.name, schedule: readCharacterSchedule(data) });
+        }
+        if (members.length < 2) continue;
+        all.push(...(await plan(members, outsiders)));
+      } catch (error) {
+        if (signal.aborted) return all;
+        logger.warn(
+          error instanceof Error ? error : undefined,
+          "[schedule] Group plan failed for %s; drafting them one by one",
+          group.join(", "),
+        );
+      }
+    }
+    return all;
   }
 
   function preserveDraftScheduleFields(schedule: WeekSchedule, existing?: WeekSchedule): WeekSchedule {
@@ -661,6 +769,12 @@ export async function conversationRoutes(app: FastifyInstance) {
         linkCards = applyScheduleLinkEdits(characterId, linkCards, normalizeScheduleLinks(req.body.links, characterId));
       }
       const linkedSchedules = await loadLinkedSchedulePartners(characterId, linkCards);
+      // The group's settled plans stay fixed in a one-character draft; names come from the partners loaded above.
+      const names = new Map([
+        [characterId, charData.name],
+        ...linkedSchedules.map((p) => [p.id ?? "", p.name] as const),
+      ]);
+      const sharedPlans = sharedPlansForPrompt(characterId, req.body.schedule?.sharedPlans, (id) => names.get(id));
       if (mode === "day") {
         const day = typeof req.body.day === "string" ? req.body.day : "";
         if (!CONVERSATION_SCHEDULE_DAYS.includes(day)) return reply.status(400).send({ error: "Invalid schedule day" });
@@ -681,6 +795,7 @@ export async function conversationRoutes(app: FastifyInstance) {
             debugMode: req.body.debugMode === true,
             signal,
             linkedSchedules,
+            sharedPlans,
           },
         );
         return reply.send({ day, blocks, weekStart: getMonday(scheduleNow).toISOString() });
@@ -702,10 +817,16 @@ export async function conversationRoutes(app: FastifyInstance) {
           debugMode: req.body.debugMode === true,
           signal,
           linkedSchedules,
+          sharedPlans,
         },
       );
+      const linkStamps = stampPartners(linkedSchedules);
       const fullSchedule = preserveDraftScheduleFields(
-        { ...schedule, weekStart: getMonday(scheduleNow).toISOString() },
+        {
+          ...schedule,
+          weekStart: getMonday(scheduleNow).toISOString(),
+          ...(Object.keys(linkStamps).length > 0 ? { linkStamps } : {}),
+        },
         req.body.schedule,
       );
       return reply.send({ schedule: fullSchedule });
@@ -754,6 +875,59 @@ export async function conversationRoutes(app: FastifyInstance) {
     }
   });
 
+  // POST /schedule/group-plan: the shared plans of the linked groups among `characterIds`, for a client that then
+  // drafts them one request at a time (the Character Schedule Manager) and passes the plans to /schedule/generate.
+  app.post<{
+    Body: {
+      chatId?: string;
+      characterIds?: unknown;
+      scheduleGenerationPreferences?: unknown;
+      timeZone?: unknown;
+      connectionId?: string;
+      debugMode?: boolean;
+    };
+  }>("/schedule/group-plan", async (req, reply) => {
+    const signal = scheduleRequestSignal(reply);
+    const characterIds = Array.isArray(req.body.characterIds)
+      ? [...new Set(req.body.characterIds.filter((id): id is string => typeof id === "string" && !!id.trim()))]
+      : [];
+    if (characterIds.length === 0) return reply.status(400).send({ error: "characterIds is required" });
+    const prefs = req.body.scheduleGenerationPreferences;
+    if (prefs != null && typeof prefs !== "string") {
+      return reply.status(400).send({ error: "scheduleGenerationPreferences must be a string" });
+    }
+    const context = await resolveScheduleGenerationContext(req.body.chatId, characterIds[0]!, req.body.connectionId);
+    if ("error" in context) return reply.status(context.errorStatus ?? 400).send({ error: context.error });
+    const requestedTimeZone = normalizePromptTimeZone(req.body.timeZone);
+    if (req.body.timeZone != null && !requestedTimeZone) {
+      return reply.status(400).send({ error: "timeZone must be a valid IANA timezone" });
+    }
+    const contextMeta = context.chat
+      ? typeof context.chat.metadata === "string"
+        ? JSON.parse(context.chat.metadata)
+        : (context.chat.metadata ?? {})
+      : {};
+    const scheduleTimeZone = requestedTimeZone ?? resolveConversationTimeZone(contextMeta);
+    const { provider, model } = context;
+    const linkCards = await loadScheduleLinkCards(characterIds);
+    const sharedPlans = await planScheduleGroups(
+      characterIds,
+      linkCards,
+      async (members, outsiders) =>
+        (
+          await generateScheduleGroupPlan(provider, model, members, outsiders, {
+            timeZone: scheduleTimeZone,
+            debugMode: req.body.debugMode === true,
+            signal,
+            userSchedulePreferences: typeof prefs === "string" ? prefs.trim() : "",
+          })
+        ).sharedPlans,
+      signal,
+    );
+    if (signal.aborted) return;
+    return reply.send({ sharedPlans });
+  });
+
   // ─────────────────────────────────────────────
   // POST /schedule/generate — Generate or refresh weekly schedules
   // ─────────────────────────────────────────────
@@ -765,6 +939,10 @@ export async function conversationRoutes(app: FastifyInstance) {
       characterIds?: string[];
       scheduleGenerationPreferences?: string;
       timeZone?: unknown;
+      /** Plans a group-plan request already settled (the Manager drafts one character per request). */
+      sharedPlans?: unknown;
+      connectionId?: string;
+      debugMode?: boolean;
     };
   }>("/schedule/generate", async (req, reply) => {
     const signal = scheduleRequestSignal(reply);
@@ -789,11 +967,12 @@ export async function conversationRoutes(app: FastifyInstance) {
     // Resolve connection (need decrypted API key; "random" is a sentinel, not a persisted connection id)
     const { conn, error: connectionError } = await resolveConversationScheduleConnection(
       connections,
-      chat?.connectionId ?? null,
+      (typeof req.body.connectionId === "string" && req.body.connectionId) || (chat?.connectionId ?? null),
     );
     if (!conn) return reply.status(400).send({ error: connectionError ?? "No connection configured" });
     const baseUrl = resolveBaseUrl(conn);
     if (!baseUrl) return reply.status(400).send({ error: "No base URL" });
+    const debugMode = req.body.debugMode === true;
 
     const meta = chat ? (typeof chat.metadata === "string" ? JSON.parse(chat.metadata) : (chat.metadata ?? {})) : {};
     if (requestedTimeZone) meta.conversationTimeZone = requestedTimeZone;
@@ -836,6 +1015,7 @@ export async function conversationRoutes(app: FastifyInstance) {
     // run is planned around with its new schedule rather than the one on its card.
     const linkCards = await loadScheduleLinkCards(characterIds);
     const generatedThisRun = new Map<string, WeekSchedule>();
+    const queue: Array<{ charId: string; charData: CharacterData; existing: WeekSchedule | undefined }> = [];
 
     for (const charId of orderScheduleGeneration(characterIds, linkCards)) {
       if (signal.aborted) return;
@@ -872,6 +1052,35 @@ export async function conversationRoutes(app: FastifyInstance) {
         continue;
       }
 
+      queue.push({ charId, charData, existing });
+    }
+
+    // Settle each linked group's shared plans first, so a group's times don't depend on who is drafted first.
+    const runIds = queue.map((entry) => entry.charId);
+    const suppliedPlans = req.body.sharedPlans === undefined ? null : normalizeSharedPlans(req.body.sharedPlans);
+    const groupPlans =
+      suppliedPlans ??
+      (await planScheduleGroups(
+        runIds,
+        linkCards,
+        async (members, outsiders) =>
+          (
+            await generateScheduleGroupPlan(provider, model, members, outsiders, {
+              timeZone: scheduleTimeZone,
+              debugMode,
+              signal,
+              userSchedulePreferences,
+            })
+          ).sharedPlans,
+        signal,
+      ));
+    if (signal.aborted) return;
+    const plansOf = (id: string) => groupPlans.filter((plan) => plan.memberIds.includes(id));
+    const namesById = new Map(queue.map((entry) => [entry.charId, entry.charData.name]));
+    const nameOf = (id: string) => namesById.get(id);
+
+    for (const { charId, charData, existing } of queue) {
+      if (signal.aborted) return;
       try {
         logger.info("[schedule] Generating schedule for %s (%s)...", charData.name, charId);
         const recentContinuityContext = existing
@@ -886,15 +1095,25 @@ export async function conversationRoutes(app: FastifyInstance) {
           charData.personality ?? "",
           userSchedulePreferences,
           recentContinuityContext,
-          { timeZone: scheduleTimeZone, signal, linkedSchedules },
+          {
+            timeZone: scheduleTimeZone,
+            signal,
+            debugMode,
+            linkedSchedules,
+            sharedPlans: sharedPlansForPrompt(charId, plansOf(charId), nameOf),
+          },
         );
         signal.throwIfAborted();
         logger.info("[schedule] Generated schedule for %s, days: %s", charData.name, Object.keys(schedule.days ?? {}));
 
+        const ownPlans = plansOf(charId);
+        const linkStamps = stampPartners(linkedSchedules);
         const fullSchedule = preserveTimingSettings(
           {
             ...schedule,
             weekStart: mondayStr,
+            ...(ownPlans.length > 0 ? { sharedPlans: ownPlans } : {}),
+            ...(Object.keys(linkStamps).length > 0 ? { linkStamps } : {}),
           },
           existing,
         );
@@ -932,6 +1151,44 @@ export async function conversationRoutes(app: FastifyInstance) {
         const msg = err instanceof Error ? err.message : "Schedule generation failed";
         logger.error(err instanceof Error ? err : undefined, "[schedule] ERROR for %s: %s", charData.name, msg);
         results[charId] = { status: `error: ${msg}` };
+      }
+    }
+
+    // A member drafted before its Together partner was stamped against the partner's old week; the run's final
+    // schedules are what they now share, so re-stamp them (no partner of this run shows as out of date).
+    for (const [charId, schedule] of generatedThisRun) {
+      if (signal.aborted) return;
+      const stamps = normalizeLinkStamps(schedule.linkStamps);
+      let changed = false;
+      const plannedAround = getScheduleLinksToPlanAround(resolveScheduleLinks(charId, linkCards));
+      for (const { characterId: partnerId } of plannedAround) {
+        const partner = generatedThisRun.get(partnerId);
+        const hash = partner ? hashScheduleDays(partner) : "";
+        if (hash && hash !== stamps[partnerId]) {
+          stamps[partnerId] = hash;
+          changed = true;
+        }
+      }
+      if (!changed) continue;
+      const restamped: WeekSchedule = { ...schedule, linkStamps: stamps };
+      try {
+        await withCharacterUpdateQueue(charId, () => {
+          signal.throwIfAborted();
+          return chars.update(
+            charId,
+            { extensions: { conversationSchedule: restamped } } as Partial<CharacterData>,
+            undefined,
+            {
+              skipVersionSnapshot: true,
+            },
+          );
+        });
+        generatedThisRun.set(charId, restamped);
+        newSchedules[charId] = restamped;
+        results[charId] = { status: "generated", schedule: restamped };
+      } catch (error) {
+        if (signal.aborted) return;
+        logger.warn(error instanceof Error ? error : undefined, "[schedule] Re-stamping %s failed", charId);
       }
     }
 

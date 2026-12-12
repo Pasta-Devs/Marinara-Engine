@@ -14,7 +14,10 @@ import {
   getActiveStatusOverride,
   getCurrentStatus,
   getEffectiveCurrentStatus,
+  MAX_SHARED_PLANS,
+  normalizeSharedPlans,
   type CharacterSchedules,
+  type ConversationSharedPlan,
   type ConversationMessageIntent,
   type ConversationPresenceStatus,
   type CurrentConversationStatus,
@@ -51,11 +54,15 @@ export type WeekScheduleDraftMode = "rewrite" | "adjust" | "vary" | "repair";
 
 /** A linked character whose schedule the drafted character's schedule should line up with. */
 export type LinkedSchedulePartner = {
+  /** The partner's character id, when known; used to stamp the schedule planned around it. */
+  id?: string;
   name: string;
   /** `together`: both plan around each other. `follows`: the drafted character fits around this one. */
   relation: "together" | "follows";
   notes: string[];
   routineSummary?: string | null;
+  /** The card's summary or a description excerpt, for a partner without a routine summary. */
+  about?: string;
   schedule?: WeekSchedule;
 };
 
@@ -66,7 +73,24 @@ export type WeekScheduleDraftOptions = {
   signal?: AbortSignal;
   /** Linked characters to plan around; their schedules are context and never change here. */
   linkedSchedules?: LinkedSchedulePartner[];
+  /** Activities already settled with the character's linked group; the draft puts each in as listed. */
+  sharedPlans?: SharedPlanForPrompt[];
 };
+
+/** A shared plan with its members named, as the prompts show it. */
+export type SharedPlanForPrompt = { days: string[]; time: string; activity: string; memberNames: string[] };
+
+/** One member of a linked group whose shared plans are being settled. */
+export type ScheduleGroupMember = {
+  id: string;
+  name: string;
+  /** What the member's days look like: routine summary, card summary or a description excerpt. */
+  summary: string;
+  links: Array<{ name: string; relation: "together" | "follows" | "leads"; notes: string[] }>;
+};
+
+/** A linked character outside the group, whose saved week the plans have to fit around. */
+export type ScheduleGroupOutsider = { name: string; schedule?: WeekSchedule };
 
 /** Keep failed model output available for manual repair without saving it. */
 export class ScheduleDraftError extends Error {
@@ -170,6 +194,7 @@ function buildLinkedSchedulesPrompt(characterName: string, partners: LinkedSched
     );
     if (partner.notes.length > 0) lines.push(`What they share: ${partner.notes.join("; ")}`);
     if (partner.routineSummary?.trim()) lines.push(`Routine: ${partner.routineSummary.trim()}`);
+    else if (partner.about?.trim()) lines.push(`About: ${partner.about.trim()}`);
     if (!partner.schedule) {
       lines.push(
         partner.notes.length > 0
@@ -182,6 +207,19 @@ function buildLinkedSchedulesPrompt(characterName: string, partners: LinkedSched
     else lines.push(...summarizeWeekForPrompt(partner.schedule));
   }
   return [...lines, ``];
+}
+
+function buildSharedPlansPrompt(characterName: string, plans: SharedPlanForPrompt[], day?: string): string[] {
+  const relevant = day ? plans.filter((plan) => plan.days.includes(day)) : plans;
+  if (relevant.length === 0) return [];
+  return [
+    `Plans already settled with the group:`,
+    `${characterName} and the characters named below agreed on these activities. Put each one in exactly as listed: same days, same time range, same activity. Plan the rest of the day around them.`,
+    ...relevant.map(
+      (plan) => `- ${day ?? plan.days.join(", ")} ${plan.time}: ${plan.activity} (with ${plan.memberNames.join(", ")})`,
+    ),
+    ``,
+  ];
 }
 
 function summarizeBlocks(blocks: DaySchedule): string[] {
@@ -265,6 +303,7 @@ export async function generateCharacterSchedule(
         ]
       : []),
     ...buildLinkedSchedulesPrompt(characterName, options.linkedSchedules ?? []),
+    ...buildSharedPlansPrompt(characterName, options.sharedPlans ?? []),
     ...(userSchedulePreferences?.trim()
       ? [
           `User preferences:`,
@@ -378,6 +417,7 @@ export async function generateCharacterDaySchedule(
     ...summarizeScheduleExcept(currentSchedule, day),
     ``,
     ...buildLinkedSchedulesPrompt(characterName, options.linkedSchedules ?? [], day),
+    ...buildSharedPlansPrompt(characterName, options.sharedPlans ?? [], day),
     `If there is specific ${day} guidance, prioritize it over the global guidance.`,
     `Return only JSON in this exact shape:`,
     `{ "blocks": [ { "time": "00:00-07:00", "activity": "sleeping", "status": "offline" } ] }`,
@@ -494,6 +534,94 @@ const generatedBlocksSchema = z
       ranges.every(([, end], index) => end === ranges[(index + 1) % ranges.length]![0])
     );
   });
+
+/**
+ * The first call of a group run: settle the activities a linked group shares (training, meals, patrols)
+ * before any member's week is drafted, so the group's times don't depend on who is drafted first.
+ * Returns valid plans only; a reply that doesn't parse gives none, and the run goes on without them.
+ */
+export async function generateScheduleGroupPlan(
+  provider: BaseLLMProvider,
+  model: string,
+  members: ScheduleGroupMember[],
+  outsiders: ScheduleGroupOutsider[],
+  options: { timeZone?: string; debugMode?: boolean; signal?: AbortSignal; userSchedulePreferences?: string } = {},
+): Promise<{ sharedPlans: ConversationSharedPlan[]; raw: string }> {
+  const lines = [
+    `You plan the shared week of a group of fictional characters whose schedules are linked.`,
+    `Decide only the recurring activities two or more of them do together (training, meals, shifts, patrols, commutes, evenings in, dates). Do not plan anything a character does alone.`,
+    `Each character's own week is written afterwards around these plans, so pick times that suit everyone taking part.`,
+    `Where one character follows another, the one being followed sets the time and the follower adapts.`,
+    `Days and times named under "What they share" are fixed: keep them as given.`,
+    `Never put a shared activity while an outside character listed at the end is offline or busy with something that rules it out.`,
+    ...(options.timeZone ? [`Schedule timezone: ${options.timeZone}`] : []),
+    ``,
+    `Characters:`,
+  ];
+  for (const member of members) {
+    lines.push(``, `- ${member.name}`);
+    if (member.summary.trim()) lines.push(`About: ${member.summary.trim()}`);
+    for (const link of member.links) {
+      const relation =
+        link.relation === "follows"
+          ? `follows ${link.name} (fits around ${link.name})`
+          : link.relation === "leads"
+            ? `is followed by ${link.name}`
+            : `plans together with ${link.name}`;
+      lines.push(
+        `  ${member.name} ${relation}${link.notes.length > 0 ? `. What they share: ${link.notes.join("; ")}` : ""}`,
+      );
+    }
+  }
+  const scheduled = outsiders.filter((outsider) => outsider.schedule);
+  if (scheduled.length > 0) {
+    lines.push(``, `Linked characters outside the group (their weeks are fixed):`);
+    for (const outsider of scheduled) lines.push(`- ${outsider.name}`, ...summarizeWeekForPrompt(outsider.schedule!));
+  }
+  if (options.userSchedulePreferences?.trim()) {
+    lines.push(``, `User preferences (honor them):`, options.userSchedulePreferences.trim());
+  }
+  lines.push(
+    ``,
+    `RESPOND IN EXACTLY THIS JSON FORMAT (no markdown, no code blocks, just raw JSON), with at most ${MAX_SHARED_PLANS} plans:`,
+    `{ "sharedPlans": [ { "days": ["Monday", "Tuesday"], "time": "07:00-08:00", "activity": "team training", "members": ["Name A", "Name B"] } ] }`,
+    `Use the exact character names above, 24-hour "HH:MM-HH:MM" times, and full English day names. An empty list is fine when they share nothing regular.`,
+  );
+  const systemPrompt = lines.join("\n");
+  logDebugOverride(
+    options.debugMode === true || isDebugAgentsEnabled(),
+    "[schedule] group plan / %s system:\n%s\nUser: Plan the shared week now.",
+    model,
+    systemPrompt,
+  );
+  const result = await provider.chatComplete(
+    [
+      { role: "system", content: systemPrompt },
+      { role: "user", content: "Plan the shared week now." },
+    ],
+    { model, temperature: 0.7, maxTokens: provider.maxTokensOverrideValue ?? 4096, signal: options.signal },
+  );
+  const content = result.content ?? "";
+  const idByName = new Map(members.map((member) => [member.name.trim().toLowerCase(), member.id]));
+  try {
+    const parsed = parseRepairedJson<{ sharedPlans?: unknown }>(content);
+    const plans = Array.isArray(parsed.sharedPlans) ? parsed.sharedPlans : [];
+    const withIds = plans.map((plan) => {
+      if (!plan || typeof plan !== "object") return plan;
+      const record = plan as Record<string, unknown>;
+      const names = Array.isArray(record.members) ? record.members : [];
+      return {
+        ...record,
+        memberIds: names
+          .map((name) => (typeof name === "string" ? idByName.get(name.trim().toLowerCase()) : undefined))
+          .filter((id): id is string => !!id),
+      };
+    });
+    return { sharedPlans: normalizeSharedPlans(withIds, new Set(members.map((member) => member.id))), raw: content };
+  } catch {
+    return { sharedPlans: [], raw: content };
+  }
+}
 
 function parseGeneratedBlocks(value: unknown, day: string): DaySchedule {
   const parsed = generatedBlocksSchema.safeParse(value);
