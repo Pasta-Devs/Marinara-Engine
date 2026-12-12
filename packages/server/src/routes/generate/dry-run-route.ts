@@ -53,7 +53,6 @@ import {
   roleplayHiddenWhisperMessageIds,
   latestRoleplayUserInput,
 } from "../../services/generation/roleplay-commands.js";
-import { randomUUID } from "node:crypto";
 import { createChatsStorage } from "../../services/storage/chats.storage.js";
 import {
   createAdvancedMemoryService,
@@ -2807,7 +2806,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
     // SSE streaming mode
     if (streaming) {
       const abortController = new AbortController();
-      const runId = randomUUID();
+      const runId = crypto.randomUUID();
       activeDryRuns.set(runId, { abortController, chatId });
 
       const onClose = () => {
@@ -2903,7 +2902,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
     // - Read it from the `x-dryrun-runid` response header and then call /dryRun/abort.
     const abortController = new AbortController();
     const providedRunId = typeof (body as any).runId === "string" ? ((body as any).runId as string).trim() : "";
-    const runId = providedRunId || randomUUID();
+    const runId = providedRunId || crypto.randomUUID();
     activeDryRuns.set(runId, { abortController, chatId });
 
     const onClose = () => {

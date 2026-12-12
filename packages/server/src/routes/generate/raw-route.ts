@@ -1,6 +1,5 @@
 import { allowsDefaultChatModel } from "../../services/llm/local-context-limit.js";
 import type { FastifyInstance } from "fastify";
-import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import {
   BUILTIN_EMBEDDING_CONNECTION_ID,
@@ -327,7 +326,7 @@ export async function registerRawRoute(app: FastifyInstance) {
       });
     }
 
-    const runId = body.runId || randomUUID();
+    const runId = body.runId || crypto.randomUUID();
     const debugOverride = body.debugMode === true || isDebugAgentsEnabled();
     // Checked before building the log text: a raw prompt can be megabytes, and is usually not logged.
     const debugLogged = debugOverride || logger.isLevelEnabled("debug");

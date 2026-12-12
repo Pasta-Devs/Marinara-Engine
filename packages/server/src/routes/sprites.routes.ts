@@ -15,7 +15,6 @@ import {
 import AdmZip from "adm-zip";
 import { execFile } from "node:child_process";
 import { existsSync, readdirSync, unlinkSync, statSync, readFileSync, lstatSync } from "node:fs";
-import { randomUUID } from "node:crypto";
 import { writeFile, mkdir, unlink, copyFile, rm, readFile, mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, delimiter, dirname, extname, isAbsolute, join, relative, resolve } from "node:path";
@@ -120,6 +119,12 @@ import {
   validateImageAssetBuffer,
   validateImageAssetFile,
 } from "../utils/media-file-security.js";
+import {
+  getFfmpegCommandSetting,
+  getImageGenTimeoutMs,
+  getSpriteAnimatedFfmpegTimeoutMs,
+  getSpriteGenerationTimeoutSetting,
+} from "../config/runtime-config.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -136,7 +141,7 @@ const SPRITE_EXPORT_NAME_RE = /[^a-z0-9._ -]+/gi;
 const ANIMATED_EXPRESSION_ASPECT_RATIO = "9:16" as const;
 const ANIMATED_EXPRESSION_GIF_WIDTH = 512;
 const ANIMATED_EXPRESSION_GIF_FPS = 12;
-const ANIMATED_EXPRESSION_FFMPEG_TIMEOUT_MS = Number(process.env.SPRITE_ANIMATED_FFMPEG_TIMEOUT_MS ?? 180_000);
+const ANIMATED_EXPRESSION_FFMPEG_TIMEOUT_MS = getSpriteAnimatedFfmpegTimeoutMs();
 
 interface SpriteCleanupBackupEntry {
   expression: string;
@@ -247,16 +252,14 @@ type SpritePromptPlan = {
   promptOverridesStorage: ReturnType<typeof createPromptOverridesStorage>;
 };
 
-const SPRITE_GENERATION_TIMEOUT_MS = Number(
-  process.env.SPRITE_GENERATION_TIMEOUT_MS ?? process.env.IMAGE_GEN_TIMEOUT_MS ?? 1_800_000,
-);
+const SPRITE_GENERATION_TIMEOUT_MS = Number(getSpriteGenerationTimeoutSetting() ?? getImageGenTimeoutMs());
 
 class SpriteGenerationTimeoutError extends GenerationTimeoutError {
   constructor(timeoutMs: number) {
     // The Image generation row only helps when no sprite-specific limit overrides it.
     super("Sprite generation", timeoutMs, {
       task: "sprite",
-      ...(process.env.SPRITE_GENERATION_TIMEOUT_MS ? {} : { setting: "images" as const }),
+      ...(getSpriteGenerationTimeoutSetting() ? {} : { setting: "images" as const }),
     });
     this.name = "SpriteGenerationTimeoutError";
   }
@@ -563,7 +566,7 @@ function findExecutableOnPath(name: string): string | null {
 }
 
 function resolveFfmpegCommand(): string {
-  const configured = process.env.FFMPEG_PATH?.trim() || process.env.FFMPEG_COMMAND?.trim();
+  const configured = getFfmpegCommandSetting();
   if (configured) return configured;
   const found = findExecutableOnPath("ffmpeg");
   if (found) return found;
@@ -1548,7 +1551,7 @@ export async function spritesRoutes(app: FastifyInstance) {
         )
       )
         return reply.code(409).send({ error: "A folder with that name already exists" });
-      catalog.folders.push({ id: randomUUID(), ...body.data, category: body.data.category ?? "expressions" });
+      catalog.folders.push({ id: crypto.randomUUID(), ...body.data, category: body.data.category ?? "expressions" });
       await writeSpriteCatalog(req.params.characterId, catalog);
       return listSpriteCatalog(req.params.characterId);
     });
@@ -1801,7 +1804,7 @@ export async function spritesRoutes(app: FastifyInstance) {
             });
           expression = matches[0]!.expression;
         } else if (current.some((sprite) => sprite.expression.toLowerCase() === expression.toLowerCase()))
-          expression = `${expression}_sprite_${randomUUID().replace(/-/g, "").slice(0, 12)}`;
+          expression = `${expression}_sprite_${crypto.randomUUID().replace(/-/g, "").slice(0, 12)}`;
       }
       const previous = current.find((sprite) => sprite.expression.toLowerCase() === expression.toLowerCase());
       if (previous) expression = previous.expression;
@@ -1910,7 +1913,7 @@ export async function spritesRoutes(app: FastifyInstance) {
       return notFound(reply, "No matching sprites found");
     }
 
-    const backupId = `${Date.now()}-${randomUUID()}`;
+    const backupId = `${Date.now()}-${crypto.randomUUID()}`;
     const backupDir = join(dir, ".cleanup-backups", backupId);
     const manifest: SpriteCleanupBackupManifest = {
       id: backupId,

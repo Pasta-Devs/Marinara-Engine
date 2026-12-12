@@ -5,7 +5,7 @@ import { openEditorSection } from "./editor-sections.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 
-test("shared entry duplication keeps a pending enabled change", async ({ page, request }) => {
+test("shared entry duplication keeps a pending enabled change @desktop-only", async ({ page, request }) => {
   const book = await (await request.post("/api/lorebooks", { data: { name: "Pending shared toggle" } })).json();
   const entry = await (
     await request.post(`/api/lorebooks/${book.id}/entries`, { data: { name: "Pending entry", enabled: true } })

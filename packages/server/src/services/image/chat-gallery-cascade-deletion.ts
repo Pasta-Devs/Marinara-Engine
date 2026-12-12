@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { sha256Hex } from "../../utils/sha256.js";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { basename, join } from "node:path";
 import type { DB } from "../../db/connection.js";
@@ -87,7 +87,7 @@ function matchingLegacyMetadata(source: ChatGalleryImage, candidate: EntityGalle
 }
 
 function fileDigest(filePath: string): string {
-  return createHash("sha256").update(readFileSync(filePath)).digest("hex");
+  return sha256Hex(readFileSync(filePath));
 }
 
 function exactFileCopy(sourcePath: string, candidatePath: string, sourceDigest: string): boolean {

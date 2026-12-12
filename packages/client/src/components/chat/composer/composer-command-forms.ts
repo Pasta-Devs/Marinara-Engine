@@ -13,13 +13,31 @@ import {
   ILLUSTRATE_CHARACTER_NAME_MAX,
   ILLUSTRATE_CHARACTER_NAMES_MAX,
   parseCommandTokens,
+  parseTargetedHideArguments,
+  resolveAsCommandTarget,
   resolveGuidedCharacterTarget,
 } from "../../../lib/slash-commands";
 import { parseSelfieCommandArgs, SELFIE_WITH_MAX } from "../../../lib/selfie-command-args";
 
-export type ComposerFormCommand = "selfie" | "video" | "roll" | "remind" | "status" | "illustrate" | "guided";
+export type ComposerFormCommand =
+  | "selfie"
+  | "video"
+  | "roll"
+  | "remind"
+  | "status"
+  | "illustrate"
+  | "guided"
+  | "impersonate_draft"
+  | "impersonate_post"
+  | "impersonate_prompt"
+  | "as"
+  | "scene"
+  | "html"
+  | "hide"
+  | "unhide"
+  | "goto";
 
-export type ComposerFormField = "status" | "time" | "range" | "who" | "dice" | "text";
+export type ComposerFormField = "status" | "time" | "range" | "number" | "who" | "dice" | "text";
 
 /** A chat character, as the commands find them: by name. */
 export interface FormCharacter {
@@ -40,6 +58,8 @@ export interface ComposerFormValues {
   status: ConversationStatusChoice | null;
   rangeFrom: number | null;
   rangeTo: number | null;
+  /** A whole message number (Go to message). */
+  number: number | null;
 }
 
 export interface ComposerFormContext {
@@ -50,6 +70,14 @@ export interface ComposerFormContext {
   persona: { name: string } | null;
   /** A group chat whose replies go to whoever you name: a guided reply has to name someone. */
   requiresGuideTarget?: boolean;
+  /** The chat's impersonate prompt, if it has its own: what the Impersonate prompt form starts with. */
+  impersonatePrompt?: string;
+}
+
+/** A starter text a form offers: one tap puts it in the text field. */
+export interface ComposerFormStarter {
+  labelKey: string;
+  textKey: string;
 }
 
 export interface ComposerFormSpec {
@@ -65,16 +93,33 @@ export interface ComposerFormSpec {
     anyone?: boolean;
     /** Shown only when the chat has more than one character; with one, the command takes them on its own. */
     onlyWithSeveral?: boolean;
+    /** What the "Anyone" row says, when it means something else (Hide: everyone). */
+    anyoneKeys?: { label: string; hint: string };
     /** Picks any number of people (and optionally "Me"), none by default, instead of one. */
     multi?: boolean;
     /** A multi-pick whose first pick leads (sends the selfie): the picks keep the order they were made in. */
     ordered?: boolean;
   };
-  text?: { labelKey: string; placeholderKey: string; required?: boolean; multiline?: boolean };
+  text?: {
+    labelKey: string;
+    placeholderKey: string;
+    required?: boolean;
+    multiline?: boolean;
+    hintKey?: string;
+    /** The error for an empty required field; the default is `errors.<command>Text`. */
+    errorKey?: string;
+    /** Buttons that fill the field with a ready-made text. */
+    starters?: readonly ComposerFormStarter[];
+    /** A button that runs this line at once (Impersonate prompt: back to the default). */
+    reset?: { labelKey: string; line: string };
+  };
   dice?: boolean;
   time?: boolean;
   status?: boolean;
-  range?: boolean;
+  /** A message range; `required` asks for one, `labelKey` and `hintKey` say it in the command's words. */
+  range?: true | { required?: boolean; labelKey: string; hintKey: string };
+  /** One whole message number, from 1. */
+  number?: { labelKey: string; hintKey?: string };
 }
 
 export const ME = "me";
@@ -93,6 +138,56 @@ export const REMIND_PRESETS = [
 export const ILLUSTRATE_RANGE_MAX = 200;
 
 const KEY = "chat.input.forms";
+
+const IMPERSONATE_DIRECTION: NonNullable<ComposerFormSpec["text"]> = {
+  labelKey: `${KEY}.impersonate.text`,
+  placeholderKey: `${KEY}.impersonate.placeholder`,
+  hintKey: `${KEY}.impersonate.hint`,
+  multiline: true,
+};
+
+const HTML_STARTERS: readonly ComposerFormStarter[] = ["map", "letter", "noticeBoard", "characterSheet"].map((id) => ({
+  labelKey: `${KEY}.html.starters.${id}.label`,
+  textKey: `${KEY}.html.starters.${id}.text`,
+}));
+
+// Hide and Unhide take a range, which they need; Hide can also keep the messages from one character only.
+const SCENE_FORM: ComposerFormSpec = {
+  command: "scene",
+  titleKey: "chat.input.menu.commands.scene.label",
+  actionKey: `${KEY}.scene.action`,
+  text: {
+    labelKey: `${KEY}.scene.text`,
+    placeholderKey: `${KEY}.scene.placeholder`,
+    hintKey: `${KEY}.scene.hint`,
+    multiline: true,
+  },
+};
+
+const HIDE_FORM: ComposerFormSpec = {
+  command: "hide",
+  titleKey: "chat.input.menu.commands.hide.label",
+  actionKey: `${KEY}.hide.action`,
+  range: { required: true, labelKey: `${KEY}.hide.range`, hintKey: `${KEY}.hide.rangeHint` },
+  who: {
+    labelKey: `${KEY}.hide.who`,
+    hintKey: `${KEY}.hide.whoHint`,
+    anyone: true,
+    anyoneKeys: { label: `${KEY}.hide.everyone`, hint: `${KEY}.hide.everyoneHint` },
+  },
+};
+const UNHIDE_FORM: ComposerFormSpec = {
+  command: "unhide",
+  titleKey: "chat.input.menu.commands.unhide.label",
+  actionKey: `${KEY}.unhide.action`,
+  range: { required: true, labelKey: `${KEY}.unhide.range`, hintKey: `${KEY}.unhide.rangeHint` },
+};
+const GOTO_FORM: ComposerFormSpec = {
+  command: "goto",
+  titleKey: "chat.input.menu.commands.goto.label",
+  actionKey: `${KEY}.goto.action`,
+  number: { labelKey: `${KEY}.goto.number`, hintKey: `${KEY}.goto.hint` },
+};
 
 const FORMS: Record<ComposerMenuMode, Partial<Record<ComposerFormCommand, ComposerFormSpec>>> = {
   conversation: {
@@ -129,6 +224,10 @@ const FORMS: Record<ComposerMenuMode, Partial<Record<ComposerFormCommand, Compos
       time: true,
       text: { labelKey: `${KEY}.remind.text`, placeholderKey: `${KEY}.remind.placeholder`, required: true },
     },
+    hide: { ...HIDE_FORM, who: undefined },
+    unhide: UNHIDE_FORM,
+    goto: GOTO_FORM,
+    scene: SCENE_FORM,
   },
   roleplay: {
     illustrate: {
@@ -158,6 +257,61 @@ const FORMS: Record<ComposerMenuMode, Partial<Record<ComposerFormCommand, Compos
       who: { labelKey: `${KEY}.guided.who`, anyone: true },
       text: { labelKey: `${KEY}.guided.text`, placeholderKey: `${KEY}.guided.placeholder`, multiline: true },
     },
+    impersonate_draft: {
+      command: "impersonate_draft",
+      titleKey: "chat.input.menu.commands.impersonateDraft.label",
+      actionKey: `${KEY}.impersonateDraft.action`,
+      text: IMPERSONATE_DIRECTION,
+    },
+    impersonate_post: {
+      command: "impersonate_post",
+      titleKey: "chat.input.menu.commands.impersonatePost.label",
+      actionKey: `${KEY}.impersonatePost.action`,
+      text: IMPERSONATE_DIRECTION,
+    },
+    impersonate_prompt: {
+      command: "impersonate_prompt",
+      titleKey: "chat.input.menu.commands.impersonatePrompt.label",
+      actionKey: `${KEY}.impersonatePrompt.action`,
+      text: {
+        labelKey: `${KEY}.impersonatePrompt.text`,
+        placeholderKey: `${KEY}.impersonatePrompt.placeholder`,
+        hintKey: `${KEY}.impersonatePrompt.hint`,
+        errorKey: `${KEY}.errors.impersonatePromptText`,
+        required: true,
+        multiline: true,
+        reset: { labelKey: `${KEY}.impersonatePrompt.reset`, line: "/impersonate_prompt reset" },
+      },
+    },
+    as: {
+      command: "as",
+      titleKey: "chat.input.menu.commands.as.label",
+      actionKey: `${KEY}.as.action`,
+      who: { labelKey: `${KEY}.as.who` },
+      text: {
+        labelKey: `${KEY}.as.text`,
+        placeholderKey: `${KEY}.as.placeholder`,
+        hintKey: `${KEY}.as.hint`,
+        multiline: true,
+      },
+    },
+    scene: SCENE_FORM,
+    html: {
+      command: "html",
+      titleKey: "chat.input.menu.commands.html.label",
+      actionKey: `${KEY}.html.action`,
+      text: {
+        labelKey: `${KEY}.html.text`,
+        placeholderKey: `${KEY}.html.placeholder`,
+        hintKey: `${KEY}.html.hint`,
+        required: true,
+        multiline: true,
+        starters: HTML_STARTERS,
+      },
+    },
+    hide: HIDE_FORM,
+    unhide: UNHIDE_FORM,
+    goto: GOTO_FORM,
   },
 };
 
@@ -171,6 +325,7 @@ export function composerFormFields(spec: ComposerFormSpec, context: ComposerForm
   if (spec.status) fields.push("status");
   if (spec.time) fields.push("time");
   if (spec.range) fields.push("range");
+  if (spec.number) fields.push("number");
   if (spec.who && !(spec.who.onlyWithSeveral && context.characters.length < 2)) {
     // A multi-pick with no one to pick (no characters, no persona to be "Me") has nothing to show.
     if (!spec.who.multi || context.characters.length > 0 || meIsNamable(spec, context)) fields.push("who");
@@ -266,6 +421,15 @@ function namedCharacterId(
         .join(" ");
       return findSceneCharacter(characters, requested)?.id;
     }
+    case "as": {
+      // As the reader takes it: the quoted name, then whatever follows as the message.
+      const read = resolveAsCommandTarget(`${quotedName(name)} and more`, characters);
+      return read.message === "and more" ? (read.target?.id ?? undefined) : undefined;
+    }
+    case "hide": {
+      const read = parseTargetedHideArguments(`1 ${quotedName(name)}`, "roleplay", characters);
+      return read.kind === "targeted" ? read.character.id : undefined;
+    }
     case "illustrate":
       // The cast is a quoted, comma-separated list, so a name with a comma or a quote mark can't be named, and "me"
       // reads as your persona.
@@ -345,6 +509,8 @@ export function initialComposerFormValues(spec: ComposerFormSpec, context: Compo
     status: null,
     rangeFrom: null,
     rangeTo: null,
+    number: null,
+    ...(spec.command === "impersonate_prompt" && context.impersonatePrompt ? { text: context.impersonatePrompt } : {}),
   };
 }
 
@@ -365,7 +531,19 @@ export function composerFormErrors(
   if (spec.time && (values.hours ?? 0) * 60 + (values.minutes ?? 0) <= 0) {
     errors.push({ field: "time", key: `${KEY}.errors.remindTime` });
   }
-  if (spec.text?.required && !text) errors.push({ field: "text", key: `${KEY}.errors.${spec.command}Text` });
+  if (spec.text?.required && !text) {
+    errors.push({ field: "text", key: spec.text.errorKey ?? `${KEY}.errors.${spec.command}Text` });
+  }
+  if (
+    spec.command === "as" &&
+    composerFormFields(spec, context).includes("who") &&
+    !currentWho(spec, values.who, context)
+  ) {
+    errors.push({ field: "who", key: `${KEY}.errors.asWho` });
+  }
+  if (spec.number && (values.number === null || values.number < 1)) {
+    errors.push({ field: "number", key: `${KEY}.errors.gotoNumber` });
+  }
   if (spec.status && !values.status) errors.push({ field: "status", key: `${KEY}.errors.status` });
   if (spec.command === "guided") {
     const who = currentWho(spec, values.who, context);
@@ -412,8 +590,10 @@ export function composerFormErrors(
   }
   if (spec.range) {
     const range = messageRange(values);
-    if (range && range.end < range.start) errors.push({ field: "range", key: `${KEY}.errors.rangeOrder` });
-    else if (range && range.end - range.start + 1 > ILLUSTRATE_RANGE_MAX) {
+    if (!range && typeof spec.range === "object" && spec.range.required) {
+      errors.push({ field: "range", key: `${KEY}.errors.rangeRequired` });
+    } else if (range && range.end < range.start) errors.push({ field: "range", key: `${KEY}.errors.rangeOrder` });
+    else if (range && spec.command === "illustrate" && range.end - range.start + 1 > ILLUSTRATE_RANGE_MAX) {
       errors.push({ field: "range", key: `${KEY}.errors.rangeSize`, params: { max: ILLUSTRATE_RANGE_MAX } });
     }
   }
@@ -487,11 +667,36 @@ export function buildComposerCommandLine(
         text,
       );
     }
+    case "impersonate_draft":
+    case "impersonate_post":
+    case "scene":
+    case "html":
+      return line(text);
+    case "impersonate_prompt":
+      // Quoted whole, so a prompt that starts or ends with a quote mark comes back as it was written.
+      return line(`"${text}"`);
+    case "as":
+      // The command takes one pair of quote marks off a message, so one that starts with a quote mark is wrapped (and
+      // escaped) to come back as written: "Hello there." stays in quotes.
+      return line(name ? quotedName(name) : null, /^["'\u201c\u2018]/u.test(text) ? quotedName(text) : text);
+    case "hide":
+    case "unhide": {
+      const range = messageRange(values);
+      const span = range ? (range.start === range.end ? String(range.start) : `${range.start}-${range.end}`) : null;
+      return line(span, name ? quotedName(name) : null);
+    }
+    case "goto":
+      return line(values.number === null ? null : String(values.number));
     case "guided":
       if (name) return line("respond as", guidedTarget(name, text));
       // A direction that starts like "as …" or "for …" would be read as who responds: quoted, it stays a direction.
       return line(/^(?:(?:respond|reply|answer)\s+)?(?:for|as|from)\s/iu.test(text) ? `"${text}"` : text);
   }
+}
+
+/** A name in quote marks, as `/as` and `/hide` read one: `"` and `\\` inside are escaped. */
+function quotedName(name: string): string {
+  return `"${name.replace(/["\\]/gu, (char) => `\\${char}`)}"`;
 }
 
 /** `/selfie` closes a quoted name at the first `"` (or `”`), with no escapes; a name with both is unreachable. */

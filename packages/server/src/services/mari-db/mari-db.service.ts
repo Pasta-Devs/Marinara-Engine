@@ -21,7 +21,7 @@ import {
 } from "../generation/connection-resolution.js";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { spawn } from "node:child_process";
-import { createHash } from "node:crypto";
+import { sha256Hex } from "../../utils/sha256.js";
 import { appendFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import { existsSync, readFileSync, readdirSync, renameSync, rmSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
@@ -710,7 +710,7 @@ function sortForHash(value: unknown): unknown {
 }
 
 function hash(value: unknown): string {
-  return createHash("sha256").update(stableJson(value)).digest("hex");
+  return sha256Hex(stableJson(value));
 }
 
 function parseJsonMaybe(value: unknown): unknown {

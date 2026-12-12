@@ -4,7 +4,8 @@
 import { readdir, readFile, lstat, stat, copyFile, mkdir, open, unlink } from "node:fs/promises";
 import { join, extname, basename, relative, resolve, sep } from "node:path";
 import { existsSync, readdirSync } from "node:fs";
-import { createHash, randomUUID } from "node:crypto";
+import { createHash } from "node:crypto";
+import { sha256Hex } from "../../utils/sha256.js";
 import { inflateSync } from "node:zlib";
 import type { DB } from "../../db/connection.js";
 import {
@@ -749,11 +750,9 @@ function characterImportSignature(data: unknown): string | null {
   const name = normalizeTextForMatch(typeof inner.name === "string" ? inner.name : record.name);
   if (!name) return null;
   const text = (value: unknown) => (typeof value === "string" ? value.replace(/\r\n/g, "\n").trim() : "");
-  return createHash("sha256")
-    .update(
-      `${name}\u0001${text(inner.description ?? record.description)}\u0001${text(inner.first_mes ?? record.first_mes)}`,
-    )
-    .digest("hex");
+  return sha256Hex(
+    `${name}\u0001${text(inner.description ?? record.description)}\u0001${text(inner.first_mes ?? record.first_mes)}`,
+  );
 }
 
 /**
@@ -1070,7 +1069,7 @@ export async function runSTBulkImport(
       try {
         // Copy avatar image
         const ext = extname(p.path).toLowerCase();
-        const destName = `${randomUUID()}${ext}`;
+        const destName = `${crypto.randomUUID()}${ext}`;
         await copyFile(p.path, join(AVATAR_DIR, destName));
         const avatarPath = `/api/avatars/file/${destName}`;
         let persona: Awaited<ReturnType<typeof storage.createPersona>>;
@@ -1159,7 +1158,7 @@ export async function runSTBulkImport(
         const groupKey = normalizedFolderName || normalizedCharacterName;
         let groupId = charGroupIds.get(groupKey);
         if (!groupId) {
-          groupId = randomUUID();
+          groupId = crypto.randomUUID();
           charGroupIds.set(groupKey, groupId);
         }
 
@@ -1223,7 +1222,7 @@ export async function runSTBulkImport(
         }
         const groupKey = normalizeTextForMatch(gc.groupName);
         if (!gcGroupIds.has(groupKey)) {
-          gcGroupIds.set(groupKey, randomUUID());
+          gcGroupIds.set(groupKey, crypto.randomUUID());
         }
         const chatResult = await importSTChat(content, db, {
           personaLookup,
@@ -1312,7 +1311,7 @@ export async function runSTBulkImport(
       onProgress?.({ category: "Backgrounds", item: bg.name, current: idx, total, imported });
       try {
         const ext = extname(bg.name).toLowerCase();
-        const destName = `${randomUUID()}${ext}`;
+        const destName = `${crypto.randomUUID()}${ext}`;
         await copyFile(bg.path, join(BG_DIR, destName));
         imported.backgrounds++;
       } catch (err) {

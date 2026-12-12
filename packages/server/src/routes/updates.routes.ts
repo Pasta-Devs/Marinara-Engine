@@ -8,7 +8,6 @@ import { execFile } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { promisify } from "node:util";
-import { randomUUID } from "node:crypto";
 import {
   getMonorepoRoot,
   isDockerRuntime,
@@ -443,7 +442,7 @@ async function createUpdateStash(root: string): Promise<UpdateStash | null> {
   });
   if (!status.trim()) return null;
 
-  const marker = `auto-stash before update ${randomUUID()}`;
+  const marker = `auto-stash before update ${crypto.randomUUID()}`;
   await execFileAsync("git", ["stash", "push", "-q", "-m", marker], {
     cwd: root,
     timeout: 10_000,

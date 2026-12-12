@@ -1,7 +1,7 @@
 // ──────────────────────────────────────────────
 // Importer: SillyTavern Chat (JSONL)
 // ──────────────────────────────────────────────
-import { createHash } from "node:crypto";
+import { sha256Hex } from "../../utils/sha256.js";
 import { z } from "zod";
 import type { DB } from "../../db/connection.js";
 import { logger } from "../../lib/logger.js";
@@ -236,7 +236,7 @@ function normalizeSpeakerKey(value: unknown): string {
  * one at a time (Settings, the chat list, a chat's branches) as well as one from an earlier folder run.
  */
 export function stChatFileFingerprint(content: string) {
-  return createHash("sha256").update(content.replace(/\r\n/g, "\n")).digest("hex");
+  return sha256Hex(content.replace(/\r\n/g, "\n"));
 }
 
 /** The chat name a SillyTavern chat file gives: its file name without .jsonl, underscores as spaces. */

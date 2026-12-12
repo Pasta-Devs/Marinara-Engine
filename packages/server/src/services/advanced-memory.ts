@@ -1,5 +1,5 @@
 import { partialInput } from "@marinara-engine/shared";
-import { createHash } from "node:crypto";
+import { sha256Hex } from "../utils/sha256.js";
 import {
   ADVANCED_MEMORY_SCENE_AUDIENCE as SCENE_AUDIENCE,
   ADVANCED_MEMORY_SCENE_AUDIENCE_UNMATCHED as SCENE_AUDIENCE_UNMATCHED,
@@ -118,6 +118,7 @@ import {
   readableAttachmentText,
   type PromptAttachment,
 } from "./generation/prompt-attachments.js";
+import { isDebugAgentsEnabled } from "../config/runtime-config.js";
 
 export interface AdvancedMemoryMessage {
   id: string;
@@ -473,7 +474,7 @@ function longTermMemoryListed(metadata: Metadata): boolean {
 }
 
 function hash(value: unknown): string {
-  return createHash("sha256").update(JSON.stringify(value)).digest("hex");
+  return sha256Hex(JSON.stringify(value));
 }
 
 /** Only prompt-relevant source state invalidates memory; UI reactions must not trigger resummarization. */
@@ -1817,7 +1818,7 @@ export function createAdvancedMemoryService(db: DB, { includeExcerptsInStatus = 
   ): Promise<unknown> {
     const { resolved, maxTokens, maxContext } = helper;
     logDebugOverride(
-      options.debugMode === true || process.env.DEBUG_AGENTS === "true",
+      options.debugMode === true || isDebugAgentsEnabled(),
       "[advanced-memory] %s for %s (%s):\n%s",
       label,
       ctx.chatId,
@@ -2114,7 +2115,7 @@ export function createAdvancedMemoryService(db: DB, { includeExcerptsInStatus = 
             // A failed decision is still recorded: later turns don't wait on it again, and a reply in
             // progress never sees its source messages change. The user can still hide it by hand.
             logDebugOverride(
-              options.debugMode === true || process.env.DEBUG_AGENTS === "true",
+              options.debugMode === true || isDebugAgentsEnabled(),
               "[advanced-memory] Message visibility for %s (hidden character IDs by message): %j",
               chatId,
               plan.hidden ? Object.fromEntries(plan.hidden) : "none decided",
@@ -2298,7 +2299,7 @@ export function createAdvancedMemoryService(db: DB, { includeExcerptsInStatus = 
             ? `${pass > 0 ? `${recollectPrompt(false)}\n\n${RECOLLECTION_MERGE}` : prompt}\n${formatInstruction}`
             : `${prompt}${pass > 0 ? audienceText(recollecting, false) : audienceInstruction}\n\n${pass > 0 ? `${combinePrompt}\n\n` : ""}Summarize only the supplied eligible source material. Preserve corrections, chronological order and explicit story-time anchors; distinguish plans, beliefs, and events. An unknown story timeframe stays unknown; source message numbers show order, not elapsed time. Do not add facts from outside these sources.${shortening}`;
         logDebugOverride(
-          options.debugMode === true || process.env.DEBUG_AGENTS === "true",
+          options.debugMode === true || isDebugAgentsEnabled(),
           "[advanced-memory] Summary prompt for %s (%s): %s\n%s",
           ctx.chatId,
           resolved.model,
@@ -2565,7 +2566,7 @@ export function createAdvancedMemoryService(db: DB, { includeExcerptsInStatus = 
         const asked = reply === undefined;
         if (reply === undefined) {
           logDebugOverride(
-            options.debugMode === true || process.env.DEBUG_AGENTS === "true",
+            options.debugMode === true || isDebugAgentsEnabled(),
             "[advanced-memory] Compaction prompt for %s (%s): %s\n%s",
             ctx.chatId,
             resolved.model,
@@ -3306,7 +3307,7 @@ export function createAdvancedMemoryService(db: DB, { includeExcerptsInStatus = 
       }
       if (startIds === null) {
         logDebugOverride(
-          options.debugMode === true || process.env.DEBUG_AGENTS === "true",
+          options.debugMode === true || isDebugAgentsEnabled(),
           "[advanced-memory] Scene prompt for %s (%s): %s\n%s",
           ctx.chatId,
           resolved.model,

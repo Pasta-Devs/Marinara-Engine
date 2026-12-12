@@ -183,7 +183,10 @@ for (const theme of ["dark", "light"] as const) {
     }
   });
 
-  test(`foreign keyword loading, retry and late responses stay honest · ${theme}`, async ({ page, request }, info) => {
+  test(`foreign keyword loading, retry and late responses stay honest · ${theme} @desktop-only`, async ({
+    page,
+    request,
+  }, info) => {
     const f = await fixture(request, `race-${info.project.name}-${theme}-${Date.now()}`);
     const library = gate();
     const retriedLibrary = gate();

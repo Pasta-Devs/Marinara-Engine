@@ -20,7 +20,6 @@
 //     same mechanism Zed and other IDE integrations use.
 //   • SDK docs: https://docs.anthropic.com/en/docs/claude-code/sdk
 //
-import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -343,7 +342,7 @@ function buildResumeSelection(messages: ChatMessage[], model: string): PromptSel
   // and is what the SDK resumes by. The SDK calls `sessionStore.load()` once
   // before subprocess spawn, materializes the entries to its own temp JSONL,
   // and resumes from there — Marinara writes nothing to disk itself.
-  const sessionId = randomUUID();
+  const sessionId = crypto.randomUUID();
   const cwd = resumeScratchCwd();
   const entries = assembleEntries(
     split.history,

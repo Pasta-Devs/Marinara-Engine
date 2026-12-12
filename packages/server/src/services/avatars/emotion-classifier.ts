@@ -30,7 +30,7 @@ import {
   type AvatarExtraFeeling,
   type AvatarFeeling,
 } from "@marinara-engine/shared";
-import { isDebugAgentsEnabled } from "../../config/runtime-config.js";
+import { isDebugAgentsEnabled, isLiteBuild } from "../../config/runtime-config.js";
 import { logDebugOverride, logger } from "../../lib/logger.js";
 import {
   AVATAR_EMOTION_MODEL_BYTES,
@@ -138,7 +138,7 @@ async function downloadAndStartLocalModel(onProgress: (downloadedBytes: number) 
 
 function unsupportedReason(): AvatarEmotionModelStatus["unsupported"] {
   if (!testLoader) return localEmotionModelUnsupportedReason();
-  return process.env.MARINARA_LITE === "true" || process.env.MARINARA_LITE === "1" ? "lite" : null;
+  return isLiteBuild() ? "lite" : null;
 }
 
 /** Whether this server can run the local model at all (it may still need downloading or loading). */

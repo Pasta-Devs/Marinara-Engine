@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { sha256Hex } from "../../utils/sha256.js";
 import { lstat, mkdir, readFile, readdir, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { z } from "zod";
@@ -22,7 +22,6 @@ const OFFLINE_MS = 7 * 24 * 60 * 60_000;
 const CACHE_FILES = 128;
 const MAX_INDEX_BYTES = 2 * 1024 * 1024;
 const MAX_CACHE_BYTES = 2 * MAX_PACKAGE_DOCUMENTATION_BYTES;
-const digest = (value: string | Uint8Array) => createHash("sha256").update(value).digest("hex");
 const headingSlug = (text: string) =>
   text
     .toLowerCase()
@@ -118,14 +117,14 @@ export function createPackageDocumentationReader(deps: DocumentationDependencies
 
   async function readCache(key: string, context: PackageDocumentationContext, guideId: string) {
     try {
-      const path = join(deps.cacheRoot, `${digest(key)}.json`);
+      const path = join(deps.cacheRoot, `${sha256Hex(key)}.json`);
       if ((await lstat(path)).size > MAX_CACHE_BYTES) return null;
       const cached = cacheSchema.parse(JSON.parse(await readFile(path, "utf8")));
       const age = now() - Date.parse(cached.value.retrievedAt);
       if (
         cached.key !== key ||
         (context.version && cached.sourceIdentity !== (context.documentationUrl ?? "")) ||
-        cached.sha256 !== digest(cached.value.content) ||
+        cached.sha256 !== sha256Hex(cached.value.content) ||
         age < 0 ||
         age > OFFLINE_MS ||
         cached.value.packageId !== context.packageId ||
@@ -144,11 +143,11 @@ export function createPackageDocumentationReader(deps: DocumentationDependencies
       const validated = cachedReadSchema.parse(value);
       await mkdir(deps.cacheRoot, { recursive: true });
       await writeFileAtomic(
-        join(deps.cacheRoot, `${digest(key)}.json`),
+        join(deps.cacheRoot, `${sha256Hex(key)}.json`),
         JSON.stringify({
           key,
           sourceIdentity: context.documentationUrl ?? "",
-          sha256: digest(validated.content),
+          sha256: sha256Hex(validated.content),
           value: validated,
         }),
         { mode: 0o600 },
@@ -269,7 +268,7 @@ export function createPackageDocumentationReader(deps: DocumentationDependencies
         const bytes = await fetchBytes(sourceUrl, MAX_PACKAGE_DOCUMENTATION_BYTES, signal);
         if (
           reference?.source === "catalog" &&
-          (bytes.length !== reference.bytes || digest(bytes) !== reference.sha256)
+          (bytes.length !== reference.bytes || sha256Hex(bytes) !== reference.sha256)
         ) {
           throw new Error("Documentation checksum differs from the published index");
         }

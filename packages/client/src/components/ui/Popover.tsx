@@ -226,8 +226,12 @@ export interface MenuItem {
   checked?: boolean;
   /** An on/off setting: `checked` is its state, not the menu's one choice. */
   toggle?: boolean;
-  /** Opens a dialog for the details (a trailing chevron, as Professor Mari's rows that open a list show). */
+  /** Opens a dialog for the details: says so to screen readers, with no chevron (that marks a submenu). */
   opensDialog?: boolean;
+  /** Opens a submenu the caller swaps in: the row draws the chevron and the menu stays open (no auto-close). */
+  opensSubmenu?: boolean;
+  /** Names the row for the caller (`data-menu-item-id`), such as to put focus back on it. */
+  id?: string;
 }
 
 /**
@@ -303,12 +307,16 @@ export function MenuItems({
           type="button"
           role={item.toggle ? "menuitemcheckbox" : item.checked === undefined ? "menuitem" : "menuitemradio"}
           aria-checked={item.checked}
-          aria-haspopup={item.opensDialog ? "dialog" : undefined}
+          aria-haspopup={item.opensSubmenu ? "menu" : item.opensDialog ? "dialog" : undefined}
+          // The parent row is gone while its submenu shows, so a row you can press is always closed.
+          aria-expanded={item.opensSubmenu ? false : undefined}
+          data-menu-item-id={item.id}
+          data-menu-submenu={item.opensSubmenu ? "" : undefined}
           disabled={item.disabled}
           onClick={() => {
             if (item.disabled) return;
             item.onSelect();
-            onClose();
+            if (!item.opensSubmenu) onClose();
           }}
           className={cn(
             "flex w-full items-center gap-2 text-left transition-colors outline-none focus-visible:bg-[var(--accent)]",
@@ -334,7 +342,7 @@ export function MenuItems({
             )}
           </span>
           {item.checked && <Check size="0.75rem" className="shrink-0 text-[var(--primary)]" />}
-          {item.opensDialog && (
+          {item.opensSubmenu && (
             <ChevronRight size="0.875rem" aria-hidden="true" className="shrink-0 text-[var(--muted-foreground)]" />
           )}
         </button>

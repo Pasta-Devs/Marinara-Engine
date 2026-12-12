@@ -34,7 +34,6 @@ import type {
 import { existsSync, mkdirSync } from "node:fs";
 import { unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { randomUUID } from "node:crypto";
 import { DATA_DIR } from "../../utils/data-dir.js";
 import { isAllowedImageBuffer } from "../../utils/security.js";
 import { parseJsonBytes } from "../../utils/large-json.js";
@@ -422,7 +421,7 @@ export async function importSTCharacter(raw: Record<string, unknown>, db: DB, op
       const avatarBuffer = Buffer.from(base64, "base64");
       const imageInfo = isAllowedImageBuffer(avatarBuffer, declaredExt ? `.${declaredExt}` : undefined);
       if (imageInfo) {
-        const filename = `${randomUUID()}.${imageInfo.ext}`;
+        const filename = `${crypto.randomUUID()}.${imageInfo.ext}`;
         const filePath = join(AVATAR_DIR, filename);
         await beforeCardWrite(async () => {
           ensureAvatarDir();

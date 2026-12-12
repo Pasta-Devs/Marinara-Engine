@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import { spawn } from "node:child_process";
 import { resolve } from "node:path";
 import { StringDecoder } from "node:string_decoder";
@@ -9,6 +8,7 @@ import {
   spawnWorkspaceSandboxedProcess,
   type WorkspaceSandboxedShell,
 } from "../professor-mari/workspace-shell-sandbox.js";
+import { readEnvFlagOverride } from "../../config/runtime-config.js";
 
 type Row = Record<string, unknown>;
 
@@ -144,8 +144,7 @@ function transformFailure(stderr: string, fallback: string) {
 }
 
 function unsafeFallbackEnabled() {
-  const value = process.env[UNSAFE_TRANSFORM_FALLBACK_ENV]?.trim().toLowerCase();
-  return value === "1" || value === "true" || value === "yes" || value === "on";
+  return readEnvFlagOverride(UNSAFE_TRANSFORM_FALLBACK_ENV) === true;
 }
 
 async function spawnTransformProcess(workspaceRoot: string, args: string[]): Promise<WorkspaceSandboxedShell> {
@@ -191,7 +190,7 @@ async function spawnTransformProcess(workspaceRoot: string, args: string[]): Pro
 
 export async function runMariTransformSandbox(input: RunMariTransformInput): Promise<MariTransformOutput[]> {
   const workspaceRoot = resolve(input.workspaceRoot);
-  const marker = `MARINARA_TRANSFORM_${randomUUID()}:`;
+  const marker = `MARINARA_TRANSFORM_${crypto.randomUUID()}:`;
   const sandboxed = await spawnTransformProcess(workspaceRoot, [
     "--permission",
     // Seatbelt/bubblewrap owns the read boundary. Node's permission layer is

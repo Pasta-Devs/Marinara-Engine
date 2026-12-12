@@ -730,6 +730,7 @@ export const ChatInput = memo(function ChatInput({
       html: onHtml,
       picture: openPictureForm,
       roleplayVideo: onRoleplayVideo,
+      peekPrompt: onPeekPrompt,
       availableCapabilityIds,
     };
   }, [
@@ -752,6 +753,7 @@ export const ChatInput = memo(function ChatInput({
     personaName,
     onHtml,
     onRoleplayVideo,
+    onPeekPrompt,
     availableCapabilityIds,
     pendingSpatialTransition,
     qc,
@@ -1100,6 +1102,8 @@ export const ChatInput = memo(function ChatInput({
       if (!match || !ctx) return;
       // A menu row runs a command of its own: what you typed stays in the box.
       if (options?.keepDraft) {
+        // An impersonate draft lands in the box over what is typed there, and Undo gives that text back.
+        slashSubmittedTextRef.current = textareaRef.current?.value ?? "";
         try {
           const result = await match.command.execute(match.args, ctx);
           if (result.feedback) setFeedback(result.feedback);
@@ -1989,6 +1993,7 @@ export const ChatInput = memo(function ChatInput({
         {/* Attachment button */}
         <ComposerMenu
           fileInputRef={fileInputRef}
+          mode={mode}
           hasAttachments={attachments.length > 0}
           onFileChange={handleFileUpload}
           disabled={!activeChatId || isInputBusy}
@@ -2159,6 +2164,9 @@ export const ChatInput = memo(function ChatInput({
         characters={activeChatCharacters}
         persona={personaName ? { name: personaName } : null}
         requiresGuideTarget={requiresManualGuideTarget}
+        impersonatePrompt={
+          typeof chatMetadata.impersonatePrompt === "string" ? chatMetadata.impersonatePrompt : undefined
+        }
         busy={isInputBusy}
         onRun={runCommandFormLine}
         onClose={closeCommandForm}

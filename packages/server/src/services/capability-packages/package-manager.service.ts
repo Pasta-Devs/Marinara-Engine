@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { sha256Hex } from "../../utils/sha256.js";
 import { existsSync } from "node:fs";
 import {
   lstat,
@@ -92,7 +93,7 @@ import { openZipArchive, type ZipArchive, type ZipEntry, type ZipEntryBudget } f
 import { getBuildBranch } from "../../config/build-info.js";
 import { sidecarSpeechService } from "../sidecar/sidecar-speech.service.js";
 import { writeFileAtomic } from "../../utils/atomic-write.js";
-import { getMonorepoRoot } from "../../config/runtime-config.js";
+import { getAgentCatalogUrlSetting, getMonorepoRoot } from "../../config/runtime-config.js";
 import { createPackageDocumentationReader } from "./package-documentation.service.js";
 
 const ROOT = join(DATA_DIR, "capability-packages");
@@ -193,7 +194,7 @@ function isOfficialCatalogUrl(url: string): boolean {
 const ENGINE_RELEASE_VERSION_PATTERN = /^v?(\d+)\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/u;
 export function resolveCapabilityCatalogUrl(
   engineVersion: string = APP_VERSION,
-  configuredUrl: string | undefined = process.env.MARINARA_AGENT_CATALOG_URL,
+  configuredUrl: string | undefined = getAgentCatalogUrlSetting(),
   branch: OfficialAgentBranch = resolveOfficialAgentBranch(),
 ): string {
   const override = configuredUrl?.trim();
@@ -235,7 +236,7 @@ export function isPreviewCatalogChannel(engineBranch: string | null = getBuildBr
  *  fallback to the legacy alias for a non-release version string. */
 export function resolvePreviewCatalogUrl(
   engineVersion: string = APP_VERSION,
-  configuredUrl: string | undefined = process.env.MARINARA_AGENT_CATALOG_URL,
+  configuredUrl: string | undefined = getAgentCatalogUrlSetting(),
   previewChannel: boolean = isPreviewCatalogChannel(),
 ): string | null {
   // An explicit override IS the whole catalog. Synthesising a preview sibling for
@@ -14215,7 +14216,7 @@ async function readVerifiedInstalledPackageFile(
     before.mtimeNs !== after.mtimeNs ||
     before.ctimeNs !== after.ctimeNs ||
     data.byteLength !== declaration.bytes ||
-    createHash("sha256").update(data).digest("hex") !== declaration.sha256
+    sha256Hex(data) !== declaration.sha256
   ) {
     throw new Error(`Installed package ${installed.id} failed integrity verification for ${normalized}`);
   }
@@ -14421,8 +14422,7 @@ function verifyRulesetLocalePack(
   name: string,
 ): Record<string, string> {
   if (data.byteLength !== pack.bytes) throw new Error(`${name} is not the size the catalog lists`);
-  if (createHash("sha256").update(data).digest("hex") !== pack.sha256)
-    throw new Error(`${name} does not match the checksum the catalog lists`);
+  if (sha256Hex(data) !== pack.sha256) throw new Error(`${name} does not match the checksum the catalog lists`);
   let document: unknown;
   try {
     document = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(data));
@@ -14546,7 +14546,7 @@ async function readRulesetLocalePack(
   } catch {
     return null;
   }
-  return { sha256: createHash("sha256").update(data).digest("hex"), data };
+  return { sha256: sha256Hex(data), data };
 }
 
 /** Installs a catalog entry through the caller's download rather than the network, for regressions. */
@@ -14611,7 +14611,7 @@ async function installCatalogPackage(
   }
   const archive = await download(artifact.url, Math.min(artifact.bytes + 1, MAX_ARTIFACT_BYTES));
   if (archive.byteLength !== artifact.bytes) throw new Error("Downloaded package size does not match the catalog");
-  const digest = createHash("sha256").update(archive).digest("hex");
+  const digest = sha256Hex(archive);
   if (digest !== artifact.sha256) throw new Error("Downloaded package checksum does not match the catalog");
   if (isCatalogExperience(entry)) {
     // The same reader, checks and sanitizing as an Experience file a player imports, held to the catalog's manifest.
@@ -14657,7 +14657,7 @@ async function installCatalogPackage(
     if (!declaration) throw new Error(`Package contains undeclared file ${name}`);
     if (item.size !== declaration.bytes) throw new Error(`Package file size mismatch for ${name}`);
     const data = item.read(declaration.bytes);
-    if (createHash("sha256").update(data).digest("hex") !== declaration.sha256) {
+    if (sha256Hex(data) !== declaration.sha256) {
       throw new Error(`Package file checksum mismatch for ${name}`);
     }
     verifiedFiles.set(name, data);
@@ -14935,7 +14935,7 @@ async function installExperienceFile(
       const sanitized = sanitizeExperienceAsset(path, original);
       if (sanitized.equals(original)) continue;
       await writeFile(output, sanitized, { mode: 0o600 });
-      stored.set(path, { sha256: createHash("sha256").update(sanitized).digest("hex"), bytes: sanitized.length });
+      stored.set(path, { sha256: sha256Hex(sanitized), bytes: sanitized.length });
     }
     const restate = <T extends { path: string; sha256: string; bytes: number }>(file: T): T => {
       const replaced = stored.get(normalizeArchivePath(file.path));

@@ -128,7 +128,7 @@ test("a wuxia fight marks an aura in the phase's own colour and names its five p
 
 // A setting's battlefields (worldgen W6d): a cyberpunk rooftop is laid out as open ground, and the
 // board's tiles go by the setting's words.
-test("a cyberpunk rooftop fight is laid out as open ground and its tiles go by the setting's words", async ({
+test("a cyberpunk rooftop fight is laid out as open ground and its tiles go by the setting's words @desktop-only", async ({
   page,
   request,
 }, testInfo) => {

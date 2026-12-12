@@ -35,10 +35,11 @@ import { buildLlamaArgs, buildLlamaStartupPlans } from "./sidecar-launch-plan.js
 import { decisionServerInstall, decisionServerRuntimeService } from "./decision-server-runtimes.js";
 import { downloadFileWithProgress, isAbortError } from "./sidecar-download.js";
 import { sidecarRuntimeService } from "./sidecar-runtime.service.js";
+import { isLiteBuild } from "../../config/runtime-config.js";
 
 const EMBEDDING_DIR = join(getDataDir(), "models", "builtin-embedding");
 const CONFIG_PATH = join(EMBEDDING_DIR, "builtin-embedding-config.json");
-const isLite = process.env.MARINARA_LITE === "true" || process.env.MARINARA_LITE === "1";
+const isLite = isLiteBuild();
 const READY_TIMEOUT_MS = 120_000;
 const REQUEST_TIMEOUT_MS = 120_000;
 /** Room left for the special tokens llama.cpp adds around a text. */

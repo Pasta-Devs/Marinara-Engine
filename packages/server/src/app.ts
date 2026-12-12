@@ -45,6 +45,8 @@ import {
   isRequestLoggingDisabled,
   isAutoCreateDefaultConnectionDisabled,
   getFileStorageDir,
+  getWakeLockStatus,
+  isLiteBuild,
 } from "./config/runtime-config.js";
 import { corsDelegate } from "./config/cors-config.js";
 import { decisionProcessService } from "./services/sidecar/decision-process.service.js";
@@ -86,7 +88,7 @@ import { openCodeSessionHook } from "./utils/opencode-session.js";
 import { isApiRequest } from "./utils/api-request.js";
 import { startMessageTrashMaintenance, sweepExpiredMessageTrash } from "./services/storage/message-trash.storage.js";
 
-const isLite = process.env.MARINARA_LITE === "true" || process.env.MARINARA_LITE === "1";
+const isLite = isLiteBuild();
 const MAX_UPLOAD_BYTES = 256 * 1024 * 1024;
 
 function resolveServerOs(): string {
@@ -494,7 +496,7 @@ export async function buildApp(https?: { cert: Buffer; key: Buffer }) {
       // Termux background-reliability telemetry (#5655/#5656): the launcher
       // exports its wake-lock outcome, and the freeze detector records the
       // most recent host-suspension it observed. Null on non-Termux hosts.
-      wakeLock: process.env.MARINARA_WAKE_LOCK_STATUS || null,
+      wakeLock: getWakeLockStatus(),
       lastFreeze: getLastFreeze(),
       // #5506 diagnostics: how the PREVIOUS session ended. An external kill
       // (phantom process killer, battery manager, reboot) leaves no in-process

@@ -1,7 +1,6 @@
 // ──────────────────────────────────────────────
 // Professor Mari native command workspace runtime
 // ──────────────────────────────────────────────
-import { randomUUID } from "node:crypto";
 import { existsSync, lstatSync, readlinkSync, realpathSync } from "node:fs";
 import { delimiter, dirname, join, relative, resolve } from "node:path";
 import type { FastifyInstance } from "fastify";
@@ -4131,7 +4130,7 @@ export class ProfessorMariWorkspaceService {
             isRecord(parsed) && typeof parsed.after === "string" && parsed.after.length <= 8_000 ? parsed.after : null;
           if (after !== null && after !== quickEditTarget.currentValue) {
             const proposal: ProfessorMariQuickEditProposal = {
-              id: randomUUID(),
+              id: crypto.randomUUID(),
               resource: quickEditTarget.resource,
               fieldId: quickEditTarget.fieldId,
               fieldLabel: quickEditTarget.fieldLabel,
@@ -4607,7 +4606,7 @@ export class ProfessorMariWorkspaceService {
       const checkupChatId = replyCheckupChatId(promptText, args.context);
       if (checkupChatId) {
         const checkup: WorkspaceCommandCall = {
-          id: `reply-checkup-${randomUUID()}`,
+          id: `reply-checkup-${crypto.randomUUID()}`,
           name: "app_data",
           arguments: { action: "chat.diagnose", chatId: checkupChatId },
         };
@@ -5418,7 +5417,7 @@ export class ProfessorMariWorkspaceService {
     const heldCalls: WorkspaceCommandCall[] = Array.isArray(lastExtra.mariHeldCalls)
       ? lastExtra.mariHeldCalls.flatMap((raw): WorkspaceCommandCall[] =>
           isRecord(raw) && typeof raw.name === "string" && isRecord(raw.arguments)
-            ? [{ id: `held-${randomUUID()}`, name: raw.name, arguments: raw.arguments } as WorkspaceCommandCall]
+            ? [{ id: `held-${crypto.randomUUID()}`, name: raw.name, arguments: raw.arguments } as WorkspaceCommandCall]
             : [],
         )
       : [];

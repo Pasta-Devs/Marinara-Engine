@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { sha256Hex } from "../../utils/sha256.js";
 import { existsSync } from "node:fs";
 import { mkdir, readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
@@ -175,7 +175,7 @@ export function normalizeCustomAgentRepositoryUrl(value: string): RepositoryIden
 
   const url = `https://github.com/${owner.toLowerCase()}/${name.toLowerCase()}`;
   return {
-    id: createHash("sha256").update(url).digest("hex").slice(0, 16),
+    id: sha256Hex(url).slice(0, 16),
     url,
     owner: owner.toLowerCase(),
     name: name.toLowerCase(),
@@ -335,7 +335,7 @@ async function fetchRepositorySnapshot(value: string): Promise<RepositorySnapsho
     );
     return {
       repository,
-      digest: createHash("sha256").update(archive).digest("hex"),
+      digest: sha256Hex(archive),
       definitions: contents.definitions,
       rulesets,
     };
@@ -431,12 +431,6 @@ function managedAgentsForRepository(agents: StoredAgent[], repositoryId: string)
   return managed;
 }
 
-/** The same digest the storage files a version under, so a preview row and the storage agree on
- *  whether the repository is offering the bytes that are already installed. */
-function rulesetDigest(text: string): string {
-  return createHash("sha256").update(text, "utf8").digest("hex");
-}
-
 function buildRulesetChanges(
   candidates: readonly RepositoryRulesetCandidate[],
   stored: readonly GameRulesetRow[],
@@ -467,7 +461,9 @@ function buildRulesetChanges(
       rulesetId,
       name: definition.name,
       version: definition.version,
-      status: current ? (current === rulesetDigest(text) ? "unchanged" : "conflict") : versions ? "new-version" : "new",
+      // The same digest the storage files a version under, so a preview row and the storage agree on
+      // whether the repository is offering the bytes that are already installed.
+      status: current ? (current === sha256Hex(text) ? "unchanged" : "conflict") : versions ? "new-version" : "new",
       coverage: definition.coverage.summary,
       issues: [],
     };

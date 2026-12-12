@@ -66,6 +66,11 @@ export interface CharacterPickerListProps {
   exclude?: readonly string[];
   /** Character kind: the only ids the list shows, in this order and without folders, such as a chat's characters. */
   only?: readonly string[];
+  /**
+   * Character kind: a fixed section on top, such as a chat's characters, in this order. Search and `exclude` apply;
+   * these ids are left out of the folders below, so no one shows twice.
+   */
+  pinned?: { label: string; ids: readonly string[] };
   /** Set false for a short list, which needs no search box. */
   searchable?: boolean;
   /** Ids shown greyed out, with the reason as the subtitle. */
@@ -170,6 +175,7 @@ export function CharacterPickerList({
   busy = false,
   exclude,
   only,
+  pinned,
   searchable = true,
   unavailable,
   badge,
@@ -254,13 +260,15 @@ export function CharacterPickerList({
     () => folderTree((rawCharacterGroups ?? []) as CharacterGroup[], sortByName),
     [rawCharacterGroups],
   );
-  const { characterContents, ungroupedGroup, characterCount, visibleCharacterIds } = useMemo(() => {
+  const { characterContents, ungroupedGroup, characterCount, visibleCharacterIds, pinnedCharacters } = useMemo(() => {
     const visible = allCharacters.filter((c) => {
       const data = parseCharacterDisplayData(c);
       return characterMatchesSearch(data, query) || includesTextForMatch(data.comment, query);
     });
+    const pinnedIds = new Set(pinned?.ids ?? NO_IDS);
+    const pinnedVisible = (pinned?.ids ?? NO_IDS).flatMap((id) => visible.filter((c) => c.id === id));
     const groups = buildCharacterIdentityGroups(
-      visible,
+      visible.filter((c) => !pinnedIds.has(c.id)),
       (rawCharacterGroups ?? []) as CharacterGroup[],
       t("ui.chat.personapicker.ungrouped"),
     );
@@ -271,10 +279,11 @@ export function CharacterPickerList({
     return {
       characterContents: contents,
       ungroupedGroup: ungrouped,
-      characterCount: groups.reduce((sum, g) => sum + g.members.length, 0),
+      characterCount: pinnedVisible.length + groups.reduce((sum, g) => sum + g.members.length, 0),
       visibleCharacterIds: visible.map((c) => c.id),
+      pinnedCharacters: pinnedVisible,
     };
-  }, [allCharacters, rawCharacterGroups, characterTree, query, t]);
+  }, [allCharacters, rawCharacterGroups, characterTree, query, t, pinned?.ids]);
   // The folders that show, at every level, "Ungrouped" last.
   const characterFolders = [
     ...folderTreeRows(characterTree)
@@ -434,6 +443,12 @@ export function CharacterPickerList({
       {ungroupedGroup && looseCharacters.length === 0 && characterFolder(ungroupedGroup)}
       {looseCharacters.map((c) => characterRow(c, false))}
     </>
+  );
+  // The caller's pinned characters sit in a fixed section above the rest.
+  const pinnedSection = pinned && pinnedCharacters.length > 0 && (
+    <PickerFolder header={<FolderLabel label={pinned.label} count={pinnedCharacters.length} />} addable={NO_IDS} open>
+      {pinnedCharacters.map((c) => characterRow(c, true))}
+    </PickerFolder>
   );
 
   // A persona folder: its subfolders above its own personas, like the character folders.
@@ -602,6 +617,7 @@ export function CharacterPickerList({
         ) : (
           <>
             {noneRow}
+            {pinnedSection}
             {characterList}
           </>
         )}

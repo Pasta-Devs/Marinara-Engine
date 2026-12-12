@@ -1,6 +1,6 @@
 import { selectEntityImageVersion, appendEntityImageVersion } from "../services/image/entity-image-variants.js";
 import type { FastifyInstance } from "fastify";
-import { createHash } from "node:crypto";
+import { sha256Hex } from "../utils/sha256.js";
 import { mkdir, writeFile, unlink } from "node:fs/promises";
 import { basename, join, extname } from "node:path";
 import { getSharp } from "../services/image/sharp-runtime.js";
@@ -148,7 +148,7 @@ export async function entityImageEditRoutes(app: FastifyInstance) {
           }
         }
       }
-      const outputName = `avatar-source-${createHash("sha256").update(bytes).digest("hex")}${extname(filename).toLowerCase()}`;
+      const outputName = `avatar-source-${sha256Hex(bytes)}${extname(filename).toLowerCase()}`;
       const filePath = `${folder}/${entity.id}/${outputName}`;
       return withGalleryFileLifecycleLock(filePath, async () => {
         const images =

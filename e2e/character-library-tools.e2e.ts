@@ -151,7 +151,7 @@ test("character library restores New Folder and bulk tags persist across reload"
   }
 });
 
-test("bulk tag batches keep successes and retry only rejected cards", async ({ page }) => {
+test("bulk tag batches keep successes and retry only rejected cards @desktop-only", async ({ page }) => {
   // Exercise the real modal and hook with a large selection without creating ten thousand files.
   // The panel's failed-ID selection callback is covered by the library test above.
   const cards = Array.from({ length: 10001 }, (_, index) => ({

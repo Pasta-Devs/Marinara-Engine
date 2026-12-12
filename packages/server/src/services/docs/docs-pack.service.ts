@@ -9,7 +9,7 @@
 // downloaded or deleted. Only one downloaded language is kept on disk.
 // ──────────────────────────────────────────────
 import { execFile } from "node:child_process";
-import { createHash } from "node:crypto";
+import { sha256Hex } from "../../utils/sha256.js";
 import { existsSync } from "node:fs";
 import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
@@ -22,7 +22,7 @@ import {
   normalizeDocsLanguage,
 } from "@marinara-engine/shared";
 import { logger } from "../../lib/logger.js";
-import { getDataDir, getMonorepoRoot } from "../../config/runtime-config.js";
+import { getDataDir, getDocsI18nBaseUrlSetting, getMonorepoRoot } from "../../config/runtime-config.js";
 import { resolveInside, safeFetch } from "../../utils/security.js";
 
 const execFileAsync = promisify(execFile);
@@ -84,7 +84,7 @@ export function isDocsPackInstalled(code: string): boolean {
 }
 
 export function docsPackBaseUrl(): string {
-  const configured = process.env.DOCS_I18N_BASE_URL?.trim();
+  const configured = getDocsI18nBaseUrlSetting();
   const base = configured || DEFAULT_BASE_URL;
   return base.replace(/\/+$/, "");
 }
@@ -213,7 +213,7 @@ export async function fetchPackFile(url: string, file: DocsPackManifestFile): Pr
       if (buffer.byteLength !== file.bytes) {
         throw new Error(`Size mismatch for ${file.path}: expected ${file.bytes}, got ${buffer.byteLength}`);
       }
-      const sha256 = createHash("sha256").update(buffer).digest("hex");
+      const sha256 = sha256Hex(buffer);
       if (sha256 !== file.sha256) throw new Error(`Hash mismatch for ${file.path}`);
       return buffer;
     } catch (err) {
@@ -289,7 +289,7 @@ export async function verifyDocsPackHashes(code: string): Promise<boolean> {
   for (const file of manifest.files) {
     try {
       const content = await readFile(join(docsPackRoot(code), ...file.path.split("/")));
-      if (createHash("sha256").update(content).digest("hex") !== file.sha256) return false;
+      if (sha256Hex(content) !== file.sha256) return false;
     } catch {
       return false;
     }

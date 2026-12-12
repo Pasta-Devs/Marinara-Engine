@@ -96,7 +96,7 @@ test("a reopened chat receives a saved illustration after orphaned server work f
   }
 });
 
-test("idle chats do not poll and navigating away stops orphan recovery", async ({ page, request }) => {
+test("idle chats do not poll and navigating away stops orphan recovery @desktop-only", async ({ page, request }) => {
   const first = await createChat(request, "Active orphan");
   const second = await createChat(request, "Idle chat");
   const reads = { active: 0, idle: 0 };
@@ -133,7 +133,7 @@ test("idle chats do not poll and navigating away stops orphan recovery", async (
   }
 });
 
-test("orphan recovery yields to a resumed local stream and its typewriter", async ({ page, request }) => {
+test("orphan recovery yields to a resumed local stream and its typewriter @desktop-only", async ({ page, request }) => {
   const { chatId, messageId } = await createChat(request, "Local stream ownership");
   let serverActive = true;
   let statusReads = 0;
@@ -190,7 +190,10 @@ test("orphan recovery yields to a resumed local stream and its typewriter", asyn
 });
 
 for (const stage of ["assistant-ready", "transport-done", "live-provider", "partial-save"] as const) {
-  test(`Roleplay Stop releases buffered text and the composer (${stage})`, async ({ page, request }, testInfo) => {
+  test(`Roleplay Stop releases buffered text and the composer (${stage}) @desktop-only`, async ({
+    page,
+    request,
+  }, testInfo) => {
     const replyText = "The lantern lights the quiet path. ".repeat(30).trim();
     const holdsProvider = stage === "live-provider" || stage === "partial-save";
     const nextReplyText = "The second generation keeps its own live reply.";

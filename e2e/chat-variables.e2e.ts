@@ -83,7 +83,7 @@ const confirmRemoval = async (page: import("@playwright/test").Page) =>
     .getByRole("button", { name: "Remove", exact: true })
     .click();
 
-test("a new variable row validates only after the user starts editing", async ({ page, request }) => {
+test("a new variable row validates only after the user starts editing @desktop-only", async ({ page, request }) => {
   const chat = await createChat(request, "New variable validation");
   const drawer = await openChatVariables(page, chat.id);
   await drawer.getByRole("button", { name: "Add variable", exact: true }).click();
@@ -95,7 +95,10 @@ test("a new variable row validates only after the user starts editing", async ({
   await expect(name).toHaveAttribute("aria-invalid", "false");
 });
 
-test("removing a variable asks first, and only a confirmed removal is saved", async ({ page, request }) => {
+test("removing a variable asks first, and only a confirmed removal is saved @desktop-only", async ({
+  page,
+  request,
+}) => {
   const chat = await createChat(request, "Confirm variable removal");
   try {
     await request.patch(`/api/chats/${chat.id}/metadata`, { data: { macroVariables: { char1: "Mary" } } });

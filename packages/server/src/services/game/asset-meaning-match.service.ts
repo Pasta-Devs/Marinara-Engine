@@ -9,7 +9,7 @@
 // (Nemotron-3.5-Embed), a background is embedded as its picture together with that text, so it is found by what it
 // shows even when its name and notes say little.
 // ──────────────────────────────────────────────
-import { createHash } from "node:crypto";
+import { sha256Hex } from "../../utils/sha256.js";
 import { lstatSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import {
@@ -164,7 +164,7 @@ function loadVectors(space: string): VectorStore {
 }
 
 function textKey(text: string): string {
-  return createHash("sha256").update(text).digest("hex").slice(0, 32);
+  return sha256Hex(text).slice(0, 32);
 }
 
 // One vectorizing run at a time, so a match that arrives while the library is being vectorized waits for it and

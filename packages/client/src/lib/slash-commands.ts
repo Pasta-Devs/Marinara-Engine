@@ -115,6 +115,8 @@ export interface SlashCommandContext {
     promptTemplateId?: string,
     characterNames?: string[],
   ) => void | Promise<void>;
+  /** Open the prompt preview for the chat, as typing `{{prompt}}` does. */
+  peekPrompt?: () => void;
   /** Make one in-world HTML artifact on the latest reply. */
   html?: (prompt: string) => void | Promise<void>;
   /** Open the Generate a picture form, with what `/photo` was given as its description. */
@@ -372,7 +374,7 @@ async function buildMacroHelpText(): Promise<string> {
     ),
     "",
     "Input Actions:",
-    "{{prompt}} - Open the prompt preview for the current chat without sending a message",
+    "To open the prompt preview for the current chat without sending a message, use /prompt (typing {{prompt}} does the same).",
   ].join("\n");
 }
 
@@ -595,7 +597,7 @@ function stripSingleWrappingQuotePair(input: string): string {
   return trimmed;
 }
 
-function resolveAsCommandTarget(
+export function resolveAsCommandTarget(
   args: string,
   characters: Array<{ id: string | null; name: string }>,
 ): { target: { id: string | null; name: string } | null; requestedName: string; message: string } {
@@ -711,6 +713,9 @@ function isConversationStatusValue(value: string): value is ConversationStatusVa
  * 1-indexed positions. Supports: `5`, `3-8`, `2,5,9`, `2-5,8,12-14`.
  * Returns null if the expression is empty or contains invalid tokens.
  */
+// No chat comes near this many messages; a larger number is a typo, and expanding it would freeze the page.
+const MAX_MESSAGE_INDEX = 100_000;
+
 function parseMessageIndices(input: string): number[] | null {
   const trimmed = input.trim();
   if (!trimmed) return null;
@@ -729,6 +734,7 @@ function parseMessageIndices(input: string): number[] | null {
       const start = Number.parseInt(range[1]!, 10);
       const end = Number.parseInt(range[2]!, 10);
       if (!Number.isFinite(start) || !Number.isFinite(end) || start < 1 || end < 1) return null;
+      if (start > MAX_MESSAGE_INDEX || end > MAX_MESSAGE_INDEX) return null;
       const lo = Math.min(start, end);
       const hi = Math.max(start, end);
       for (let i = lo; i <= hi; i++) indices.add(i);
@@ -736,7 +742,7 @@ function parseMessageIndices(input: string): number[] | null {
       // Single number
       if (!/^\d+$/u.test(segment)) return null;
       const n = Number.parseInt(segment, 10);
-      if (!Number.isFinite(n) || n < 1) return null;
+      if (!Number.isFinite(n) || n < 1 || n > MAX_MESSAGE_INDEX) return null;
       indices.add(n);
     }
   }
@@ -1883,6 +1889,17 @@ const COMMANDS: SlashCommand[] = [
 
       ctx.invalidate();
       toast.success(`Restored ${targetIds.length} message${targetIds.length !== 1 ? "s" : ""} to AI context`);
+      return { handled: true };
+    },
+  },
+  {
+    name: "prompt",
+    description: "Open the prompt preview for the current chat without sending a message",
+    usage: "/prompt",
+    local: true,
+    async execute(_args, ctx) {
+      if (!ctx.peekPrompt) return { handled: true, feedback: await translateSlash("ui.chat.slash.prompt.unavailable") };
+      ctx.peekPrompt();
       return { handled: true };
     },
   },

@@ -34,7 +34,7 @@ import type { FileHandle } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { pipeline } from "node:stream/promises";
 import { StringDecoder } from "node:string_decoder";
-import { randomBytes, randomUUID } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import { createInflateRaw, inflateRawSync } from "node:zlib";
 import AdmZip from "adm-zip";
 import { FILE_BACKED_TABLES, STORAGE_WRITER_LEASE_FILENAME, isLazyUnitTable } from "../db/file-backed-store.js";
@@ -84,7 +84,7 @@ import {
 } from "@marinara-engine/shared";
 import { getDataDir } from "../utils/data-dir.js";
 import { uniqueExportName } from "../utils/export-stream.js";
-import { getFileStorageDir } from "../config/runtime-config.js";
+import { getFileStorageDir, getProfileExportJsonLimitSetting } from "../config/runtime-config.js";
 import { normalizeTimestampOverrides } from "../services/import/import-timestamps.js";
 import { flushDB, type DB } from "../db/connection.js";
 import { requirePrivilegedAccess } from "../middleware/privileged-gate.js";
@@ -2223,7 +2223,7 @@ async function sendNativeProfileZipExport(app: FastifyInstance, reply: FastifyRe
 }
 
 function getProfileJsonExportLimitBytes() {
-  const configured = Number(process.env.PROFILE_EXPORT_JSON_LIMIT_BYTES);
+  const configured = getProfileExportJsonLimitSetting();
   return Number.isFinite(configured) && configured > 0 ? configured : PROFILE_IMPORT_BODY_LIMIT_BYTES;
 }
 
@@ -4048,7 +4048,7 @@ async function writeAutomaticBackup(app: FastifyInstance, retentionCount: number
         const previousStat = await stat(finalPath);
         archivedPreviousPath = join(
           backupsRoot,
-          automaticBackupArchiveFilename(previousStat.mtime, randomUUID().slice(0, 8)),
+          automaticBackupArchiveFilename(previousStat.mtime, crypto.randomUUID().slice(0, 8)),
         );
         await rename(finalPath, archivedPreviousPath);
       }
@@ -4359,7 +4359,7 @@ export async function backupRoutes(app: FastifyInstance) {
       }
       return reply.status(409).send({ error: "A backup download is already being prepared" });
     }
-    const jobId = randomUUID();
+    const jobId = crypto.randomUUID();
     activeBackupDownloadJobId = jobId;
     const timestamp = new Date().toISOString().replace(/[:.]/g, "-").replace("T", "_").slice(0, 19);
     const backupName = `marinara-backup-${timestamp}`;
@@ -4633,7 +4633,7 @@ export async function backupRoutes(app: FastifyInstance) {
 
       if (previewOnly) {
         const imported = profileStoragePreviewStats ?? previewLegacyProfileImportStats(data, warnings);
-        const previewToken = randomUUID();
+        const previewToken = crypto.randomUUID();
         profileImportPreviews.set(previewToken, importInput);
         retainInputForPreview = true;
         return {

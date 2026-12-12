@@ -3,7 +3,7 @@
 // ──────────────────────────────────────────────
 import { existsSync, lstatSync, mkdirSync, renameSync, statSync, unlinkSync } from "node:fs";
 import { open, writeFile, type FileHandle } from "node:fs/promises";
-import { createHash, randomUUID } from "node:crypto";
+import { createHash } from "node:crypto";
 import { extname, join } from "node:path";
 import { realPathInAppFolder } from "../../utils/app-folder.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
@@ -175,7 +175,7 @@ async function makePreview(
       .webp({ quality: 72 })
       .toBuffer();
     mkdirSync(thumbDir, { recursive: true });
-    const temporaryPath = `${thumbPath}.${process.pid}.${randomUUID()}.tmp`;
+    const temporaryPath = `${thumbPath}.${process.pid}.${crypto.randomUUID()}.tmp`;
     try {
       await writeFile(temporaryPath, buffer, { flag: "wx" });
       try {

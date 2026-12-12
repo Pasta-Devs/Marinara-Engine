@@ -830,10 +830,239 @@ async function runTyped(line: string): Promise<FormRun> {
   assert.equal(unreachableCharacters(selfie, { ...selfieContext, characters: twins }).get("emma-2"), "sharedName");
 }
 
+// ── Impersonate: the direction goes after the command as typed; the prompt is quoted whole and starts from the
+// chat's own. ──
+{
+  const drafted: string[] = [];
+  const draft = await runForm(
+    "roleplay",
+    "impersonate_draft",
+    { text: "Admit she was right" },
+    { ctx: { impersonateDraft: (direction) => void drafted.push(direction) } },
+  );
+  assert.equal(draft.line, "/impersonate_draft Admit she was right");
+  assert.deepEqual(drafted, ["Admit she was right"]);
+  const emptyDraft = await runForm(
+    "roleplay",
+    "impersonate_draft",
+    {},
+    { ctx: { impersonateDraft: (direction) => void drafted.push(direction) } },
+  );
+  assert.equal(emptyDraft.line, "/impersonate_draft");
+  assert.equal(drafted.at(-1), "");
+
+  const post = await runForm("roleplay", "impersonate_post", { text: "Say goodbye" });
+  assert.equal(post.line, "/impersonate_post Say goodbye");
+  assert.equal((post.calls[0]?.[1] as { impersonate?: boolean; userMessage?: string }).impersonate, true);
+  assert.equal((post.calls[0]?.[1] as { userMessage?: string }).userMessage, "Say goodbye");
+
+  const promptSpec = getComposerFormSpec("roleplay", "impersonate_prompt")!;
+  const promptContext = { mode: "roleplay" as const, characters: cast, persona, impersonatePrompt: "Play my OC:" };
+  assert.equal(initialComposerFormValues(promptSpec, promptContext).text, "Play my OC:");
+  assert.equal(initialComposerFormValues(promptSpec, { ...promptContext, impersonatePrompt: undefined }).text, "");
+  assert.deepEqual(
+    composerFormErrors(
+      promptSpec,
+      initialComposerFormValues(promptSpec, { ...promptContext, impersonatePrompt: "" }),
+      promptContext,
+    ),
+    [{ field: "text", key: "chat.input.forms.errors.impersonatePromptText" }],
+  );
+  // A prompt that starts or ends with a quote mark comes back as written.
+  for (const text of ["You will now play as my OC:", '"Stay in character"', "Speak like 'a pirate'"]) {
+    const saved = await runForm("roleplay", "impersonate_prompt", { text });
+    assert.deepEqual(
+      saved.requests.map((request) => [request.method, request.body]),
+      [["PATCH", { impersonatePrompt: text }]],
+      text,
+    );
+  }
+  // The reset button's line is a real command.
+  const reset = getComposerFormSpec("roleplay", "impersonate_prompt")!.text!.reset!.line;
+  const resetMatch = matchSlashCommand(reset, { mode: "roleplay" });
+  assert.ok(resetMatch);
+  calls = [];
+  requests = [];
+  await resetMatch.command.execute(resetMatch.args, commandContext("roleplay", cast));
+  assert.deepEqual(
+    requests.map((request) => [request.method, request.body]),
+    [["PATCH", { impersonatePrompt: null }]],
+  );
+}
+
+// ── Speak as: a quoted whole name, with or without a message. ──
+{
+  const asEmma = await runForm("roleplay", "as", { who: "emma", text: "Hello there" });
+  assert.equal(asEmma.line, '/as "Emma" Hello there');
+  assert.deepEqual(asEmma.calls, [
+    ["createMessage", { role: "assistant", characterId: "emma", content: "Hello there" }],
+  ]);
+  const asFrost = await runForm("roleplay", "as", { who: "emma-frost" });
+  assert.equal(asFrost.line, '/as "Emma Frost"');
+  assert.equal(asFrost.calls.length, 1);
+  assert.equal((asFrost.calls[0]?.[1] as { userMessage?: string }).userMessage, "[Respond as Emma Frost]");
+  // A name with quote marks is escaped, and read back as the same character.
+  const asBob = await runForm("roleplay", "as", { who: "bob", text: "Hi" });
+  assert.equal(asBob.line, '/as "Bob \\"Builder\\" Lee" Hi');
+  assert.deepEqual(asBob.calls, [["createMessage", { role: "assistant", characterId: "bob", content: "Hi" }]]);
+  // The command takes one pair of quote marks off a message: a quoted line keeps its own.
+  for (const text of ['"Hello there."', "'Hello' she said", '"Hi" and "bye"', "She said \\ no"]) {
+    const quoted = await runForm("roleplay", "as", { who: "emma", text });
+    assert.deepEqual(
+      quoted.calls,
+      [["createMessage", { role: "assistant", characterId: "emma", content: text }]],
+      text,
+    );
+  }
+  const asSpec = getComposerFormSpec("roleplay", "as")!;
+  const asContext = { mode: "roleplay" as const, characters: cast, persona };
+  assert.equal(unreachableCharacters(asSpec, asContext).size, 0);
+  // Nobody to speak: the form says so.
+  assert.deepEqual(
+    composerFormErrors(asSpec, initialComposerFormValues(asSpec, { ...asContext, characters: [] }), {
+      ...asContext,
+      characters: [],
+    }).map((error) => error.key),
+    ["chat.input.forms.errors.asWho"],
+  );
+}
+
+// ── New scene and HTML panel. ──
+{
+  const sceneSpec = getComposerFormSpec("roleplay", "scene")!;
+  const sceneContext = { mode: "roleplay" as const, characters: cast, persona };
+  const sceneValues = { ...initialComposerFormValues(sceneSpec, sceneContext), text: " A rainy night " };
+  assert.deepEqual(composerFormErrors(sceneSpec, sceneValues, sceneContext), []);
+  assert.equal(buildComposerCommandLine(sceneSpec, sceneValues, sceneContext), "/scene A rainy night");
+  assert.equal(
+    buildComposerCommandLine(sceneSpec, initialComposerFormValues(sceneSpec, sceneContext), sceneContext),
+    "/scene",
+  );
+  assert.ok(matchSlashCommand("/scene A rainy night", { mode: "roleplay" }));
+  // A Conversation can branch a roleplay scene too, with the same form.
+  assert.equal(getComposerFormSpec("conversation", "scene"), sceneSpec);
+  assert.ok(matchSlashCommand("/scene A rainy night", { mode: "conversation" }));
+
+  const htmlSpec = getComposerFormSpec("roleplay", "html")!;
+  const htmlContext = { mode: "roleplay" as const, characters: cast, persona };
+  assert.deepEqual(
+    composerFormErrors(htmlSpec, initialComposerFormValues(htmlSpec, htmlContext), htmlContext).map(
+      (error) => error.key,
+    ),
+    ["chat.input.forms.errors.htmlText"],
+  );
+  assert.equal(htmlSpec.text!.starters!.length, 4);
+  const html = await runForm(
+    "roleplay",
+    "html",
+    { text: "A spellbook page" },
+    { ctx: { html: async (prompt) => void calls.push(["html", prompt]) } },
+  );
+  assert.equal(html.line, "/html A spellbook page");
+  assert.deepEqual(html.calls, [["html", "A spellbook page"]]);
+  // Every starter is real text, and each one is accepted as the description.
+  for (const starter of htmlSpec.text!.starters!) {
+    const text = i18n.t(starter.textKey);
+    assert.ok(text && text !== starter.textKey, starter.textKey);
+    assert.ok(i18n.t(starter.labelKey) !== starter.labelKey, starter.labelKey);
+    assert.deepEqual(
+      composerFormErrors(htmlSpec, { ...initialComposerFormValues(htmlSpec, htmlContext), text }, htmlContext),
+      [],
+    );
+  }
+}
+
+// ── Messages: Hide, Unhide and Go to message. ──
+{
+  // A huge range is refused instead of expanded, so a typo can't freeze the page.
+  const huge = await runForm("conversation", "unhide", { rangeFrom: 1, rangeTo: 9007199254740992 });
+  assert.deepEqual(
+    huge.requests.filter((request) => request.method === "PATCH"),
+    [],
+  );
+  const hide = await runForm("conversation", "hide", { rangeFrom: 3, rangeTo: 5 });
+  assert.equal(hide.line, "/hide 3-5");
+  assert.deepEqual(
+    hide.requests.filter((request) => request.method === "PATCH").map((request) => request.body),
+    [{ messageIds: ["m3", "m4", "m5"], hidden: true }],
+  );
+  const hideOne = await runForm("conversation", "hide", { rangeFrom: 7 });
+  assert.equal(hideOne.line, "/hide 7");
+  const hideOnlyTo = await runForm("conversation", "hide", { rangeTo: 7 });
+  assert.equal(hideOnlyTo.line, "/hide 7");
+
+  // Roleplay can hide from one character; their name is quoted and read back as the same character.
+  const hideFrom = await runForm("roleplay", "hide", { rangeFrom: 2, rangeTo: 4, who: "emma" });
+  assert.equal(hideFrom.line, '/hide 2-4 "Emma"');
+  assert.deepEqual(
+    hideFrom.requests.filter((request) => request.method === "PATCH").map((request) => request.body),
+    [2, 3, 4].map(() => ({ hiddenFromAICharacterIds: ["emma"] })),
+  );
+  const hideEveryone = await runForm("roleplay", "hide", { rangeFrom: 2 });
+  assert.equal(hideEveryone.line, "/hide 2");
+  const hideBob = await runForm("roleplay", "hide", { rangeFrom: 2, who: "bob" });
+  assert.equal(hideBob.line, '/hide 2 "Bob \\"Builder\\" Lee"');
+  assert.equal(hideBob.requests.filter((request) => request.method === "PATCH").length, 1);
+  assert.equal(
+    composerFormFields(getComposerFormSpec("conversation", "hide")!, {
+      mode: "conversation",
+      characters: cast,
+      persona,
+    }).includes("who"),
+    false,
+  );
+  assert.equal(
+    unreachableCharacters(getComposerFormSpec("roleplay", "hide")!, { mode: "roleplay", characters: cast, persona })
+      .size,
+    0,
+  );
+
+  const unhide = await runForm("roleplay", "unhide", { rangeFrom: 1, rangeTo: 3 });
+  assert.equal(unhide.line, "/unhide 1-3");
+  assert.equal(unhide.requests.filter((request) => request.method === "PATCH").length, 0, "nothing was hidden");
+
+  const goto = await runForm("conversation", "goto", { number: 9 });
+  assert.equal(goto.line, "/goto 9");
+  assert.equal(goto.feedback, undefined);
+
+  // What the command would refuse is said at the field.
+  for (const [command, key, values] of [
+    ["hide", "rangeRequired", {}],
+    ["unhide", "rangeRequired", {}],
+    ["hide", "rangeOrder", { rangeFrom: 5, rangeTo: 2 }],
+    ["goto", "gotoNumber", {}],
+    ["goto", "gotoNumber", { number: 0 }],
+  ] as const) {
+    const spec = getComposerFormSpec("roleplay", command)!;
+    const context = { mode: "roleplay" as const, characters: cast, persona };
+    assert.deepEqual(
+      composerFormErrors(spec, { ...initialComposerFormValues(spec, context), ...values }, context).map(
+        (error) => error.key,
+      ),
+      [`chat.input.forms.errors.${key}`],
+      `${command} ${key}`,
+    );
+  }
+  // A range far longer than Illustrate's cap is fine for Hide.
+  const bigSpec = getComposerFormSpec("conversation", "hide")!;
+  const bigContext = { mode: "conversation" as const, characters: cast, persona };
+  assert.deepEqual(
+    composerFormErrors(
+      bigSpec,
+      { ...initialComposerFormValues(bigSpec, bigContext), rangeFrom: 1, rangeTo: 500 },
+      bigContext,
+    ),
+    [],
+  );
+}
+
 // ── Forms exist only where their command runs. ──
 assert.equal(getComposerFormSpec("roleplay", "selfie"), null);
 assert.equal(getComposerFormSpec("conversation", "illustrate"), null);
 assert.equal(getComposerFormSpec("conversation", "guided"), null);
 assert.equal(getComposerFormSpec("conversation", "help"), null);
+assert.equal(getComposerFormSpec("conversation", "impersonate_draft"), null);
+assert.equal(getComposerFormSpec("conversation", "as"), null);
+assert.equal(getComposerFormSpec("conversation", "html"), null);
 
 console.info("composer-command-forms: every form builds a line its command reads as the form showed");

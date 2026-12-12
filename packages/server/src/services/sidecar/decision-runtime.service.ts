@@ -12,6 +12,7 @@
  */
 import { spawn, type ChildProcess } from "node:child_process";
 import { createHash } from "node:crypto";
+import { sha256Hex } from "../../utils/sha256.js";
 import { createReadStream, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { rm } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
@@ -127,7 +128,7 @@ function expectedStamp(): string {
  * `uv pip sync`. Verified before every install rather than only on first write.
  */
 function verifyRequirementsLock(): void {
-  const actual = createHash("sha256").update(readFileSync(REQUIREMENTS_LOCK_PATH)).digest("hex");
+  const actual = sha256Hex(readFileSync(REQUIREMENTS_LOCK_PATH));
   if (actual !== DECISION_RUNTIME_MANIFEST.openJev.requirementsLockSha256) {
     throw new Error(
       "The bundled decision runtime dependency lock failed integrity verification. Reinstall Marinara Engine before retrying; do not bypass the runtime integrity check.",

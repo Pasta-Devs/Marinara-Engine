@@ -768,6 +768,7 @@ export function ConversationInput({
         picture: openPictureForm,
         persona: personaName ? { name: personaName } : null,
         video: onGenerateVideo,
+        peekPrompt: onPeekPrompt,
         availableCapabilityIds,
         conversationGames: conversationGameSlashContributions,
       };
@@ -970,6 +971,7 @@ export function ConversationInput({
         picture: openPictureForm,
         persona: personaName ? { name: personaName } : null,
         video: onGenerateVideo,
+        peekPrompt: onPeekPrompt,
         availableCapabilityIds,
         conversationGames: conversationGameSlashContributions,
       };
@@ -1038,6 +1040,7 @@ export function ConversationInput({
       onIllustrate,
       onGenerateSelfie,
       onGenerateVideo,
+      onPeekPrompt,
       personaName,
       availableCapabilityIds,
       conversationGameSlashContributions,
@@ -1102,6 +1105,7 @@ export function ConversationInput({
           activeCharacterNames.length > 0
             ? [
                 {
+                  id: "mention",
                   label: t("chat.input.menu.commands.mention.label"),
                   hint: t("chat.input.menu.commands.mention.hint"),
                   icon: <AtSign size="1rem" aria-hidden="true" />,
@@ -1980,6 +1984,7 @@ export function ConversationInput({
         {/* Attach button */}
         <ComposerMenu
           fileInputRef={fileInputRef}
+          mode="conversation"
           hasAttachments={attachments.length > 0}
           onFileChange={(e) => {
             if (e.target.files) void addFiles(e.target.files);

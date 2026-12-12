@@ -332,7 +332,7 @@ for (const mode of MODES) {
       await expect(writeSwitch(page)).toBeChecked();
     });
 
-    test("a failed prompt writer shows its message, and no picture is made", async ({ page }) => {
+    test("a failed prompt writer shows its message, and no picture is made @desktop-only", async ({ page }) => {
       const message = "No prompt model to write the picture's prompt: pick one in this chat's settings.";
       const { requests } = await stubPictures(page, chatId, { writerError: message });
       await openChat(page, chatId, "dark", { composerPictureWritesPrompt: true });
@@ -345,7 +345,7 @@ for (const mode of MODES) {
       expect(requests).toHaveLength(1);
     });
 
-    test("the request carries the debug setting", async ({ page }) => {
+    test("the request carries the debug setting @desktop-only", async ({ page }) => {
       const { requests } = await stubPictures(page, chatId);
       await openChat(page, chatId, "dark", { debugMode: true });
       await openForm(page);
@@ -355,7 +355,7 @@ for (const mode of MODES) {
       expect(requests[0]).toMatchObject({ debugMode: true });
     });
 
-    test("a picture made with reference pictures says so", async ({ page }) => {
+    test("a picture made with reference pictures says so @desktop-only", async ({ page }) => {
       await stubPictures(page, chatId, { usesReferences: true });
       await openChat(page, chatId);
       await openForm(page);
@@ -365,7 +365,7 @@ for (const mode of MODES) {
       await expect(referencesHint(page)).toBeVisible();
     });
 
-    test("with prompt review on, the captions come back with the reviewed prompt", async ({ page }) => {
+    test("with prompt review on, the captions come back with the reviewed prompt @desktop-only", async ({ page }) => {
       const captions = [{ name: "Picture fixture", prompt: "girl, red hair" }];
       const { requests } = await stubPictures(page, chatId, { captions });
       await openChat(page, chatId, "dark", { reviewImagePromptsBeforeSend: true, composerPictureWritesPrompt: true });
