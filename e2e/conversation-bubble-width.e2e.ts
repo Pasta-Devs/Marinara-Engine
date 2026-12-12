@@ -234,14 +234,3 @@ test("Custom message box width narrows and centers the message box on wide scree
     expect(composer.width).toBeGreaterThan(10 * r);
   }).toPass();
 });
-
-// PR screenshots: both themes, Linear and Bubbles, with the message box narrowed. Not assertions.
-for (const theme of ["dark", "light"] as const)
-  for (const style of ["classic", "bubble"] as const)
-    test(`screenshot · message box at 70% · ${style} · ${theme}`, async ({ page, isMobile }, info) => {
-      test.skip(isMobile, "The settings change nothing on a phone");
-      await page.setViewportSize({ width: 1600, height: 900 });
-      await openChat(page, { theme, conversationMessageStyle: style, conversationMessageBoxWidthPercent: 70 });
-      await expect(page.locator("[data-chat-composer]")).toBeVisible();
-      await shot(page, info, `message-box-70-${style}-${theme}`);
-    });

@@ -4,13 +4,12 @@
 // writePrompt; a writer error and the reference-pictures line come from the stubbed route. The image route is stubbed,
 // so no connection is needed.
 import { expect, test, type Page, type Route } from "@playwright/test";
-import { mkdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { crc32, deflateSync } from "node:zlib";
 import { seedUIState } from "./ui-state-fixture.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 const MODES = ["roleplay", "conversation"] as const;
-const SHOTS = "test-results/composer-picture";
 // Under /api like a real gallery picture: the form reads it through the API client.
 const PICTURE_URL = "/api/e2e-fixtures/composer-picture.png";
 
@@ -451,40 +450,5 @@ for (const mode of MODES) {
       await expect(viewer).toBeVisible();
       await expect(viewer.getByRole("button", { name: /Regenerate/ }).first()).toBeVisible();
     });
-
-    for (const theme of ["dark", "light"] as const) {
-      test(`screenshots: the form and its picture (${theme})`, async ({ page }, testInfo) => {
-        await stubPictures(page, chatId);
-        await openChat(page, chatId, theme);
-        mkdirSync(SHOTS, { recursive: true });
-        await plusButton(page).click();
-        await pictureRow(page).click();
-        await expect(form(page)).toBeVisible();
-        await description(page).fill("A cat asleep on a sunny windowsill");
-        await form(page).getByText("Pat Fixture", { exact: true }).click();
-        await page.waitForTimeout(400);
-        await page.screenshot({ path: `${SHOTS}/${mode}-describe-${testInfo.project.name}-${theme}.png` });
-        await generateButton(page).click();
-        await expect(result(page)).toBeVisible();
-        await page.waitForTimeout(400);
-        await page.screenshot({ path: `${SHOTS}/${mode}-result-${testInfo.project.name}-${theme}.png` });
-      });
-    }
-
-    for (const theme of ["dark", "light"] as const) {
-      test(`screenshots: the switch on, and the reference-pictures line (${theme})`, async ({ page }, testInfo) => {
-        await stubPictures(page, chatId, { usesReferences: true });
-        await openChat(page, chatId, theme, { composerPictureWritesPrompt: true });
-        mkdirSync(SHOTS, { recursive: true });
-        await openForm(page);
-        await description(page).fill("A cat asleep on a sunny windowsill");
-        await page.waitForTimeout(400);
-        await page.screenshot({ path: `${SHOTS}/${mode}-writer-${testInfo.project.name}-${theme}.png` });
-        await generateButton(page).click();
-        await expect(referencesHint(page)).toBeVisible();
-        await page.waitForTimeout(400);
-        await page.screenshot({ path: `${SHOTS}/${mode}-references-${testInfo.project.name}-${theme}.png` });
-      });
-    }
   });
 }

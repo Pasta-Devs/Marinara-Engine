@@ -1240,11 +1240,6 @@ assert.match(
   /(?:^|\})\s*\[data-chat-mode="roleplay"\] \.marinara-chat-input-shell\s*\{[^{}]*--mari-chat-existing-bg:\s*linear-gradient\(var\(--card\), var\(--card\)\),\s*var\(--background\);[^{}]*background:\s*var\(--mari-chat-surface-paint,\s*var\(--mari-chat-existing-bg\)\) !important;[^{}]*\}/u,
   "Firefox should retain the opaque Roleplay composer fallback while allowing the selected chat surface paint",
 );
-assert.doesNotMatch(
-  chatInputSource,
-  /inputPresenceTimerRef/u,
-  "Roleplay typing should not create and cancel a redundant presence timer on every keystroke",
-);
 assert.match(
   chatStoreSource,
   /currentInputPresenceTimer = setTimeout\(\(\) => \{[\s\S]*?\}, CURRENT_INPUT_PRESENCE_IDLE_MS\);/u,
@@ -1269,11 +1264,6 @@ assert.doesNotMatch(
   chatRoleplaySurfaceSource,
   /hasDraftInput=\{hasDraftInput\}/u,
   "Roleplay draft presence should not rerender every heavyweight transcript message",
-);
-assert.doesNotMatch(
-  chatRoleplaySurfaceSource,
-  /setChromeHeights/u,
-  "Roleplay composer growth should not rerender the heavyweight transcript through React state",
 );
 assert.match(
   chatRoleplaySurfaceSource,

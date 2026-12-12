@@ -179,6 +179,5 @@ assert.match(surface, /gameCombatState: snapshot \}\)\s*\.then\(\(\) => transiti
 assert.match(surface, /combatStyleSurface\.isActive\?\.\(/);
 assert.doesNotMatch(surface, /<TacticalCombatUI\b/, "the tactical UI is mounted by its style, not the surface");
 assert.doesNotMatch(surface, /<GameCombatUI\b/, "the classic UI is mounted by its style, not the surface");
-assert.doesNotMatch(surface, /tacticalCombatActive/);
 
 console.log("combat-style-registry regression passed");

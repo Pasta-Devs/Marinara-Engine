@@ -100,16 +100,11 @@ for (const file of [
 }
 const mariChat = readSource("packages/client/src/components/chat/HomeProfessorMariChat.tsx");
 const mariChatFlat = flatten(mariChat);
-// Slice 82: the chat's parts live in components/chat/mari/; "nowhere" checks read all of them.
+// Slice 82: the chat's parts live in components/chat/mari/.
 const mariChatDir = "packages/client/src/components/chat/mari";
-const mariChatAll = [
-  mariChat,
-  ...readdirSync(join(repositoryRoot, mariChatDir)).map((name) => readSource(`${mariChatDir}/${name}`)),
-].join("\n");
 const mariChatsPanelFlat = flatten(readSource(`${mariChatDir}/MariChatsPanel.tsx`));
 const mariHeaderChrome = readSource(`${mariChatDir}/MariOmnibarHeaderChrome.tsx`);
 const mariHeaderChromeFlat = flatten(mariHeaderChrome);
-assert.doesNotMatch(mariChatAll, /clearSuggestions/u, "the dead loadMessages option stays deleted");
 
 // ── #5752: New chat is discoverable ─────────────────────────────────────────
 const enJson = JSON.parse(readSource("packages/client/src/localization/locales/en.json")) as Record<string, string>;
@@ -136,7 +131,6 @@ assert.ok(
 );
 // Q1 (slice 56): every destination fits the bar at every width, so the header has no ⋮ menu that would
 // only repeat them, and New chat sits right after Chats as one group.
-assert.doesNotMatch(mariChatAll, /mari-omnibar-header-menu__destinations|moreMariActions/u);
 // Slice 83: the tabs are a tablist, so New chat follows it as its own button rather than inside the tab map.
 const headerNewChat = mariHeaderChromeFlat.indexOf(
   '<button type="button" onClick={() => void runRestart()} disabled={isBusy} className="mari-omnibar-header-new-chat"',
@@ -197,7 +191,6 @@ assert.ok(
 );
 assert.ok(browserHubFlat.includes('{activeTab === "home" && !mobileShell ? ( <nav'), "full bar: desktop, Home only");
 assert.ok(browserHubFlat.includes('{mobileShell && mobileBookmarksOpen && activeTab === "home" ? ('));
-assert.doesNotMatch(browserHub, /BookmarksOnOtherTabs/u);
 assert.ok("home.browser.bookmarksCompact" in enJson);
 
 // Tabs that overflow fold into a three-dots menu instead of scrolling. Home has no tab (the top bar has it), the

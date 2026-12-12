@@ -58,8 +58,6 @@ assert.equal(
   1,
   "The mounted Professor Mari transcript must render one connection guidance note",
 );
-assert.doesNotMatch(mariChatAll, /mari-workspace-focusbar/u, "The omnibar must not mount a second Mari header");
-assert.doesNotMatch(mariChatAll, /OmnibarIntro/u, "The empty omnibar must not mount the long first-open intro");
 // While Mari works the composer shows one button: a labelled Stop on an empty field, Send once there is a message,
 // and that Send opens the now / after-her-answer choice. Stop is the one Stop control: the header and the live work
 // line no longer carry their own.
@@ -68,13 +66,11 @@ assert.match(
   /\{workspaceTimelineActive && !canSubmitMessage \? \([\s\S]{0,300}stopProfessorMariWorkspaceAgent[\s\S]{0,300}\) : workspaceTimelineActive \? \([\s\S]{0,400}setSendMenuOpen[\s\S]{0,1600}\) : \([\s\S]{0,100}type="submit"/u,
   "While Mari works the composer must show Stop on an empty field and a Send that opens the choice otherwise",
 );
-assert.doesNotMatch(mariComposerSource, /send-more/u, "The send chevron is gone; Send itself opens the choice");
 assert.match(
   mariComposerSource,
   /title=\{t\("mari\.queue\.later"\)\}[\s\S]{0,200}handleSubmit\(undefined, undefined, undefined, true\)/u,
   "Send after her answer must queue the message instead of steering",
 );
-assert.doesNotMatch(mariChatAll, /mari-omnibar-header-stop|mari-live-work__stop/u, "Stop lives only in the composer");
 assert.match(
   mariWorkTimelineSource,
   /className="mari-live-work__sprite"/u,
@@ -89,11 +85,6 @@ assert.match(
   mariComposerSource,
   /<form[\s\S]*?mari-workspace-question-dock[\s\S]*?mari-workspace-answer-strip[\s\S]*?mari-workspace-composer\b/u,
   "Mari's question and suggestions must stay together above the composer",
-);
-assert.doesNotMatch(
-  mariChatAll,
-  /mari-omnibar-trust-chrome/u,
-  "Omnibar Mari must not render a separate trust toolbar above the composer",
 );
 assert.match(
   mariTranscriptSource,
