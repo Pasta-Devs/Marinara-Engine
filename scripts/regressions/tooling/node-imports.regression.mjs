@@ -15,6 +15,8 @@ const cases = [
         ["import type { Stats } from 'fs';", ["fs"]],
         ['import {\n  readFile, // kept\n  writeFile,\n} from "node:fs/promises";', ["node:fs/promises"]],
         ['import { readFile /* file access */ } from "fs";', ["fs"]],
+        ["const quote = /'/; const fs = require('fs');", ["fs"]],
+        ['import os = require("os");\nconst zlib = require(`zlib`);', ["os", "zlib"]],
         ['import * as os from "node:os";\nexport { sep } from "path";', ["node:os", "path"]],
         ['import "node:process";', ["node:process"]],
         ['  const { rm } = await import("fs/promises");', ["fs/promises"]],
@@ -37,9 +39,12 @@ const cases = [
         'export enum Direction {\n  to,\n  from,\n}\nconst source = "crypto";',
         '// require("node:fs") was here once.\n/* await import("fs") */\nexport const kept = 1;',
         "const hint = 'require(\"zlib\")';\nconst other = \"import('node:os')\";",
+        'const pattern = /require("node:fs")/u;',
       ]) {
         assert.deepEqual(nodeImports(text), [], text);
       }
+      const jsx = 'export const Hint = () => <p>require("node:fs")</p>;';
+      assert.deepEqual(nodeImports(jsx, "packages/client/src/Hint.tsx"), [], jsx);
     },
   },
 

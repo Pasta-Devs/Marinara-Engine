@@ -16,11 +16,30 @@ const LIST_FILE = "scripts/server-node-imports.txt";
 const SERVER = "packages/server/src/";
 const NO_NODE = ["packages/client/src/", "packages/shared/src/"];
 
-/** The Node built-ins `text` imports, spelled as written, so "fs" and "node:fs" stay apart. */
-export function nodeImports(text) {
-  // TypeScript's import scanner reads tokens, so a comment inside an import does not hide it, and a comment or a
-  // string that only mentions one is not an import.
-  const specifiers = ts.preProcessFile(text, true, true).importedFiles.map((file) => file.fileName);
+/**
+ * The Node built-ins the source file `text` imports, spelled as written, so "fs" and "node:fs" stay apart. `path`
+ * tells TypeScript how to parse it (.tsx and .jsx read JSX). Imports are read from the syntax tree, type-only ones
+ * included: a comment, string, regular expression or JSX text that mentions an import is not one, and none hides one.
+ */
+export function nodeImports(text, path = "source.ts") {
+  const specifiers = [];
+  const add = (node) => {
+    if (node && ts.isStringLiteralLike(node)) specifiers.push(node.text);
+  };
+  const visit = (node) => {
+    if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) add(node.moduleSpecifier);
+    else if (ts.isImportEqualsDeclaration(node) && ts.isExternalModuleReference(node.moduleReference))
+      add(node.moduleReference.expression);
+    else if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument)) add(node.argument.literal);
+    else if (
+      ts.isCallExpression(node) &&
+      (node.expression.kind === ts.SyntaxKind.ImportKeyword ||
+        (ts.isIdentifier(node.expression) && node.expression.text === "require"))
+    )
+      add(node.arguments[0]);
+    ts.forEachChild(node, visit);
+  };
+  visit(ts.createSourceFile(path, text, ts.ScriptTarget.Latest));
   return [...new Set(specifiers)].filter((specifier) => specifier.startsWith("node:") || isBuiltin(specifier));
 }
 
@@ -33,7 +52,7 @@ export function checkNodeImports(files, listed) {
   const known = new Set(listed);
   const importing = new Set();
   for (const { path, text } of files) {
-    const imports = nodeImports(text);
+    const imports = nodeImports(text, path);
     if (imports.length === 0) continue;
     if (!path.startsWith(SERVER)) {
       problems.push(
