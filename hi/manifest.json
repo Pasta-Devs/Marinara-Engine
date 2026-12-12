@@ -84,8 +84,8 @@
     },
     {
       "path": "appearance/appearance-settings.md",
-      "sha256": "70ff78e46e0898896d68a26d2644262d898dc3befcc2d27036a33a8ce0b82bde",
-      "bytes": 23638
+      "sha256": "0f180360404328f7b8d1d8515c869f44adcf8707e466418aeeab91bef129135a",
+      "bytes": 25032
     },
     {
       "path": "appearance/card-css-theming.md",
@@ -164,8 +164,8 @@
     },
     {
       "path": "chats/chat-settings.md",
-      "sha256": "b0482afe843dbc6f338068feebfa8df8f97956e5cf65d8b84d6f0fae7805f670",
-      "bytes": 44119
+      "sha256": "3cf11b121b0641834357178d623bf977f89d7c3d8b3bb8c4e2513d37e3e9a6bd",
+      "bytes": 44529
     },
     {
       "path": "chats/connected-chats.md",
@@ -194,8 +194,8 @@
     },
     {
       "path": "chats/messages.md",
-      "sha256": "aaacebb1cbf37e21b223290f67254cdb7c9bbb26f308ee609f8f8ec839101daf",
-      "bytes": 18957
+      "sha256": "fef6834181a9c2a4693a704904fe830e0948c445d1ebb01bc98ae83b3c11a6ce",
+      "bytes": 21322
     },
     {
       "path": "chats/peek-prompt.md",
@@ -739,8 +739,8 @@
     },
     {
       "path": "roleplay/hud-and-trackers.md",
-      "sha256": "aa99a2baca9fd8bac48381958d903b6bd79f572376787b57633030dcdf84a8bd",
-      "bytes": 38151
+      "sha256": "d65cc5866c4955ef1f5288682fa18f5797b6e990494b689d5c1eea9253da1506",
+      "bytes": 38474
     },
     {
       "path": "roleplay/narrative-director.md",
