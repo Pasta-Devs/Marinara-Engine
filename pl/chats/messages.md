@@ -12,7 +12,22 @@ Najczęściej używane:
 - **Regenerate** (ponowne generowanie) prosi model o nową wersję odpowiedzi AI. Każda taka wersja to swipe.
 - **Delete** (usunięcie) usuwa wiadomość.
 
-Przyciski są ikonami. Ich etykiety podaje tabela poniżej. Niektóre pojawiają się tylko w określonych sytuacjach.
+Na pasku narzędzi są przypięte przyciski i menu **More actions** (więcej działań, ⋯). Menu pokazuje wszystkie działania dostępne dla tej wiadomości wraz z nazwami, więc nie musisz zgadywać znaczenia ikon. Część działań pojawia się tylko w określonych sytuacjach.
+
+Przypięte domyślnie:
+
+- **Roleplay**: Copy, Edit, Regenerate, Peek prompt, View model thoughts, Branch from here, Delete.
+- **Conversation**: Reply, Add reaction, Copy, Edit, Regenerate, Peek prompt, View model thoughts, Branch from here.
+
+### Wybierz, co zostaje na pasku narzędzi
+
+1. Otwórz **More actions** przy dowolnej wiadomości.
+2. Dotknij pinezki obok działania, aby zachować je na pasku. Dotknij wypełnionej pinezki, aby przenieść działanie z powrotem do menu.
+3. Przeciągnij przypięte działanie za uchwyt, aby zmienić jego kolejność, lub ustaw fokus na uchwycie i naciśnij <kbd>Alt</kbd>+<kbd>Up</kbd> albo <kbd>Alt</kbd>+<kbd>Down</kbd>.
+
+Tryby Roleplay i Conversation zachowują osobne ustawienia. Obowiązują one we wszystkich czatach w danym trybie, na każdym urządzeniu. Przypięte działanie niedostępne dla danej wiadomości nie pojawi się przy niej – na przykład gdy nie ma rozumowania lub przeredagowanej wersji albo synteza mowy jest wyłączona.
+
+### Co robi każde działanie
 
 | Przycisk | Do czego służy |
 | --- | --- |
@@ -31,6 +46,8 @@ Przyciski są ikonami. Ich etykiety podaje tabela poniżej. Niektóre pojawiają
 | **View model thoughts** (podgląd myśli modelu) | Otwiera ukryte rozumowanie modelu. Tylko wtedy, gdy model zwrócił rozumowanie. |
 | **Show original before rewrite** (pokazanie oryginału) / **Show rewritten version** (pokazanie wersji przepisanej) | Przełącza między tekstem oryginalnym a przepisanym, gdy agent (pomocnik działający obok odpowiedzi) przepisał wiadomość. |
 | **Mark as new start** (oznacz jako nowy początek) | Tylko w trybie Roleplay. Gdy włączona jest funkcja Advanced Memory (pamięć długoterminowa aplikacji Marinara Engine), pamięć modelu o czacie zaczyna się od tej wiadomości. Zobacz [Memory Recall i podsumowania czatu](../agents/memory.md). |
+| **Speak** (czytaj na głos) / **Stop speaking** (zatrzymaj odczyt) | Czyta wiadomość na głos, gdy synteza mowy jest włączona. |
+| **Voice controls** (sterowanie odczytem) | Tylko w trybie Roleplay. Otwiera opcje czytania, wstrzymania, wyczyszczenia dźwięku z pamięci podręcznej i zmiany głośności dla tej wiadomości. |
 | **Pause speaking** (wstrzymanie mowy) / **Resume speaking** (wznowienie mowy) / **Restart speaking** (odtworzenie mowy od nowa) | Steruje odczytem na głos, gdy włączona jest funkcja Text to Speech (synteza mowy, czyli głos czytający wiadomości) i trwa odczyt. |
 
 Więcej: [Peek Prompt](peek-prompt.md), [Gałęzie czatu](branches.md), [Sceny](../roleplay/scenes.md) (czat sceny to krótki czat w trybie Roleplay odgałęziony od innego czatu), [Tłumaczenie wiadomości](../integrations/message-translation.md), [Konfiguracja syntezy mowy (TTS)](../media/tts-setup.md), [Sterowane generowanie i Impersonate](guided-and-impersonate.md), [prywatne notatki](../roleplay/getting-started.md#your-private-notes).

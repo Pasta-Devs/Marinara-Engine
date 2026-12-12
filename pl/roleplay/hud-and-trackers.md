@@ -17,7 +17,7 @@ Jeśli to nie zadziałało: gdy żaden agent śledzący nie jest włączony, pas
 
 ## Gdzie pojawia się pasek HUD
 
-Na telefonie trackery to ruchome przyciski **World State** i **Player & Tracker**. Dotknij jednego z nich, żeby otworzyć jego panel, a **X**, żeby go zamknąć. Gdy World State ma już szczegóły, jego przycisk pokazuje mały baner z lokalizacją, dniem, godziną, pogodą i temperaturą. Przeciągnij przyciski w dowolne miejsce. Czat zapamiętuje, gdzie je ustawisz. Ich wygląd zależy od ustawienia **Chat widget style** (styl widgetów czatu) w **Settings → Appearance → App** (ustawienia, wygląd, aplikacja).
+Na telefonie trackery to ruchome przyciski **World State** i **Player & Tracker**. Dotknij jednego z nich, żeby otworzyć jego panel, a **X**, żeby go zamknąć. Gdy World State ma już szczegóły, jego przycisk pokazuje mały baner z lokalizacją, dniem, godziną, pogodą i temperaturą. Przeciągnij pływający przycisk w dowolne miejsce. Czat zapamięta, gdzie go ustawisz. Ich wygląd zależy od ustawienia **Chat widget style** (styl widgetów czatu) w **Settings → Appearance → App Style** (ustawienia, wygląd, styl aplikacji). Aby przenieść World State znad czatu, włącz **World State in the top bar** (stan świata na górnym pasku) na karcie **Tracker Panel** w **Settings → Appearance → Tracker Panel**. Przycisk pojawi się na górnym pasku i nie będzie można go przeciągnąć.
 
 Na komputerze te same trackery pojawiają się w jednym z dwóch miejsc:
 
