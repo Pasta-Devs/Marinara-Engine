@@ -86,7 +86,7 @@ Make everyone go to sleep before midnight. I work 9-5 on weekdays.
 룸메이트, 동료 부대원, 연인처럼 함께 일과를 보내는 캐릭터를 연결하세요. **Schedule AI**는 상대의 스케줄을 고려해 이 캐릭터의 한 주를 계획합니다. 연결해도 상대의 스케줄은 바뀌지 않습니다.
 
 1. 스케줄 편집기에서 **Shared time**을 여세요.
-2. **Link characters**를 클릭하고 캐릭터를 하나 이상 고르세요. 캐릭터마다 행 하나가 생깁니다.
+2. **Link characters**를 클릭하고 캐릭터를 하나 이상 고르세요. 캐릭터마다 행 하나가 생깁니다. 현재 열린 채팅의 캐릭터가 **In this chat**(이 채팅에 있음) 아래에 먼저 표시됩니다.
 3. 각 행의 **Link type**을 고르세요(아래 표 참고).
 4. 선택 사항: **What they share**에 함께 하는 일을 적으세요. 예를 들어 `roommates; breakfast together at 7`을 입력할 수 있습니다.
 5. **Save schedule**을 클릭하세요. 연결이 스케줄과 함께 저장됩니다.
