@@ -31,7 +31,7 @@ Solo usas uno de los dos a la vez. Consulta [El Tracker Panel](#the-tracker-pane
 | Widget | Necesita este agente | Muestra |
 | --- | --- | --- |
 | **World State** | World State | Ubicación, fecha, hora, clima, temperatura y tus campos personalizados del mundo |
-| **Persona Stats** | Persona Stats | Las barras de estado de tu persona y una línea de estado |
+| **Persona Stats** | Persona Stats | Las barras de estado de tu persona y una línea de estado. Si los activas, también las reservas de RPG, un atuendo y los campos personalizados |
 | **Present Characters** | Character Tracker | Quién está en la escena, con ánimo, aspecto y campos personalizados |
 | **Inventory** | Persona Stats | Los objetos que llevas, con cantidades |
 | **Inventory Tracker** | Inventory Tracker | Listas separadas para monedas, equipo puesto y objetos que llevas |
@@ -52,7 +52,7 @@ Todos los campos son editables, así que puedes corregir un valor en el que la I
 2. Haz clic en el valor y escribe el nuevo.
 
 - **World State**: **Location**, **Date**, **Time**, **Weather**, **Temperature** y los campos personalizados del mundo.
-- **Persona Stats**: una línea de **Status** y barras con nombre, con un valor actual y un valor máximo. Añade o quita barras.
+- **Persona Stats**. Una línea de **Status** y barras con nombre, valor actual y máximo. Añade o quita barras. Si activas los interruptores correspondientes en **Persona fields** (Campos de la persona) del agente, también muestra una línea de **Outfit**, tus campos personalizados y tus reservas de RPG, como HP y MP, debajo de las barras. Edítalos y bloquéalos igual que las barras. Las reservas vienen de la persona y los nombres de los campos, de los ajustes del agente.
 - **Present Characters**: añade o quita personajes. Edita el emoji, el nombre, el **Mood**, el **Look**, el **Outfit**, los **Thinks** (pensamientos privados) y los campos personalizados de cada uno. Puedes subir un avatar para cada uno. El botón **Auto** activa o desactiva "Auto-generate avatars".
 - **Inventory**: añade o quita objetos. Edita los nombres y las cantidades.
 - **Inventory Tracker**: añade o quita entradas en **Currencies**, **Equipped** e **Inventory**. Para mover un objeto a otro grupo, quítalo y añádelo allí.
