@@ -85,6 +85,11 @@ export const CHAT_SETTINGS_CATALOG: readonly ChatSettingsCatalogEntry[] = [
     label: "chat.settings.regex.usePreset",
   },
   {
+    section: "roleplay-background",
+    label: "chat.settings.weatherEffect.label",
+    description: "chat.settings.weatherEffect.help",
+  },
+  {
     section: "conversation-connected-chats",
     label: "ui.chat.chatsettingsdrawer.crossChatAwareness",
     description: "ui.chat.chatsettingsdrawer.charactersKnowWhatHappensInTheirOtherChats",
