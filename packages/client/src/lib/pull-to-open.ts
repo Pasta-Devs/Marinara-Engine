@@ -1,6 +1,6 @@
 // Pull-to-open on the phone top bar: the pure parts. No DOM, so the regression
 // script can drive them with plain numbers. The look and feel is ported from the
-// approved prototype (.tmp/omnibar-ux/drop/index.html, slice 15).
+// approved prototype (slice 15), which is not kept in the repository.
 
 /** Movement before the gesture decides whether it is a pull at all. */
 export const PULL_LOCK_DISTANCE = 10;

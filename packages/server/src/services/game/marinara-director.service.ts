@@ -138,11 +138,6 @@ export function marinaraFighter(state: MarinaraDirectorState, id: string): Marin
   return state.fighters.find((f) => f.id === id);
 }
 
-/** Whether a skill is aimed at the user's own side (heals, buffs, guards). */
-function alliedAim(aims: string | undefined): boolean {
-  return aims === "ally" || aims === "self" || aims === "party" || aims === "downed-ally";
-}
-
 /** The skills a fighter shows on its menu: every active it has, usable now or not. */
 /**
  * Casters' skills reach 3 tiles on a board (their basic attack stays at 2). With 2 they spent a third
@@ -1285,14 +1280,6 @@ export function marinaraActionChoices(
   }
   out.push({ action: { type: "defend" } });
   return out;
-}
-
-/** Whether a classic skill id of this fighter's aims at its own side. */
-export function marinaraAimsAllied(state: MarinaraDirectorState, unitId: string, skillId: string): boolean {
-  const actor = marinaraFighter(state, unitId);
-  const skill = actor?.skills.find((s) => s.id === skillId);
-  const effect = skill ? MARINARA_SKILL_EFFECTS[skill.id] : undefined;
-  return alliedAim(effect?.target);
 }
 
 /** The director's unit for a fighter: the shell a fight's screens, morale and AI profile read. */

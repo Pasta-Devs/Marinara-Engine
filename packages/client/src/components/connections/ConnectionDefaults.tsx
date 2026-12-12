@@ -15,7 +15,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { AlertTriangle, ChevronRight, Shuffle, SlidersHorizontal, type LucideIcon } from "lucide-react";
+import { ChevronRight, Shuffle, SlidersHorizontal, type LucideIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import {
@@ -1082,9 +1082,6 @@ export function JobPickerWindow({ job, onClose }: { job: Job; onClose: () => voi
   );
 }
 
-/** The card shows this many problems; "+N more" opens the Jobs page for the rest. */
-const PROBLEMS_SHOWN = 3;
-
 /** The tiles, sorted for the card and the page (lib/connection-jobs-summary.ts). */
 function useJobsSummary(connectionsList: ConnectionRowData[]) {
   const { t } = useTranslation();
@@ -1102,124 +1099,6 @@ export function useJobsHasAttention(connectionsList: ConnectionRowData[]): boole
     summary.main && (hasProblem(summary.main) || (summary.main.warning && !summary.main.warning.quiet)),
   );
   return mainHasAttention || summary.problems.length > 0;
-}
-
-/** One job's problem on the card: "Job: short warning", and its fix when it has one, in the row fix's look. */
-function JobProblemLine({ tile }: { tile: DefaultsTile }) {
-  const { t } = useTranslation();
-  const textId = useId();
-  const warning = tile.warning;
-  if (!warning) return null;
-  return (
-    <li className="flex min-h-9 min-w-0 items-center gap-2 px-1.5 text-xs max-md:min-h-11">
-      <AlertTriangle size="0.75rem" aria-hidden className="shrink-0 text-[var(--warning)]" />
-      <span id={textId} title={warning.text} className="min-w-0 flex-1 truncate text-[var(--foreground)]">
-        {t("connections.defaults.jobLabel", { role: tile.title, value: warning.short ?? warning.text })}
-      </span>
-      {warning.fix && (
-        <button
-          type="button"
-          onClick={warning.fix.run}
-          title={warning.text}
-          aria-describedby={textId}
-          className="group flex min-h-9 shrink-0 items-center rounded-md outline-none focus-visible:[&>span]:ring-1 focus-visible:[&>span]:ring-[var(--ring)] max-md:min-h-11"
-        >
-          <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-md bg-[color-mix(in_srgb,var(--warning)_10%,transparent)] px-1.5 py-0.5 text-[0.625rem] text-[var(--warning)] transition-colors group-hover:bg-[color-mix(in_srgb,var(--warning)_20%,transparent)]">
-            <AlertTriangle size="0.625rem" aria-hidden className="shrink-0" />
-            {warning.fix.label}
-          </span>
-        </button>
-      )}
-    </li>
-  );
-}
-
-/** A quiet text button on the card, such as "All jobs". */
-const CARD_LINK = cn(
-  "inline-flex min-h-9 w-fit items-center gap-1 rounded-md px-1.5 text-xs font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)] max-md:min-h-11",
-  FOCUS,
-);
-
-/**
- * The Jobs card at the top of the Connections panel: Main (one tap to change), one sentence on what the other jobs
- * follow, their problems, and the way to the Jobs page.
- */
-export function ConnectionJobsSummary({
-  connectionsList,
-  onOpenJobs,
-  onOpenDevice,
-  current = false,
-}: {
-  connectionsList: ConnectionRowData[];
-  onOpenJobs: () => void;
-  onOpenDevice: (item: DeviceItem) => void;
-  /** The Jobs page shows beside the list (a wide panel), so its row reads as the current one. */
-  current?: boolean;
-}) {
-  const { t } = useTranslation();
-  useMigrateVoiceJob();
-  const summary = useJobsSummary(connectionsList);
-  const modelFor = useJobModels(connectionsList);
-  const titleId = useId();
-  // Off jobs are not named: the sentence says what runs, and the Jobs page lists them.
-  const sentence = summary.exceptions.length
-    ? t("connections.jobs.followMainExcept", {
-        jobs: new Intl.ListFormat(i18n.resolvedLanguage ?? i18n.language, { type: "conjunction" }).format(
-          summary.exceptions.map((tile) => tile.title),
-        ),
-      })
-    : t("connections.jobs.allFollowMain");
-  const shown = summary.problems.slice(0, PROBLEMS_SHOWN);
-  const more = summary.problems.length - shown.length;
-  return (
-    <section aria-labelledby={titleId} className="mari-connection-group mari-connection-defaults-box">
-      <button
-        type="button"
-        data-connections-row="defaults"
-        onClick={onOpenJobs}
-        aria-current={current || undefined}
-        aria-label={t("connections.jobs.openWithSummary", { summary: sentence })}
-        className={cn(
-          "relative flex min-h-11 w-full min-w-0 items-center gap-1.5 rounded-lg px-1.5 py-1 text-start",
-          current && "bg-foreground/[0.06]",
-          FOCUS,
-        )}
-      >
-        <span id={titleId} className="min-w-0 flex-1 text-base font-semibold leading-6 text-[var(--foreground)]">
-          {t("connections.defaults.title")}
-        </span>
-        <ChevronRight size="1rem" aria-hidden className="shrink-0 text-[var(--muted-foreground)]" />
-      </button>
-      <div className="flex flex-col gap-1 pt-0.5">
-        {summary.main && (
-          <div className="mari-connection-model-well">
-            <div className="mari-connection-model-slot min-w-0">
-              <DefaultsJobRow tile={summary.main} job={JOB.main} modelFor={modelFor} onOpenDevice={onOpenDevice} />
-            </div>
-          </div>
-        )}
-        <p className="px-1.5 pt-1 text-xs text-[var(--muted-foreground)]">{sentence}</p>
-        {shown.length > 0 && (
-          <ul aria-label={t("connections.jobs.problems", { count: summary.problems.length })} className="flex flex-col">
-            {shown.map((tile) => (
-              <JobProblemLine key={tile.key} tile={tile} />
-            ))}
-            {more > 0 && (
-              <li>
-                <button type="button" onClick={onOpenJobs} className={CARD_LINK}>
-                  {t("connections.jobs.moreProblems", { count: more })}
-                </button>
-              </li>
-            )}
-          </ul>
-        )}
-        <button type="button" data-connections-jobs-open onClick={onOpenJobs} className={CARD_LINK}>
-          {t("connections.jobs.all")}
-          <ChevronRight size="0.875rem" aria-hidden className="shrink-0" />
-        </button>
-      </div>
-    </section>
-  );
 }
 
 /** One part of the Jobs page under its own small heading. */

@@ -13336,7 +13336,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
           role: "system",
           // The system slot, never userContent: the lore must not compete with the
           // player's own preferences against that field's separate 8,000 cap. The
-          // append happens AFTER experienceGenerationSchema.parse because only the
+          // append happens AFTER gameRouteExperienceGenerationSchema.parse because only the
           // server can resolve macros, so the lore never passes the 16,000-char
           // `instructions` cap — the completed prompt is checked against model context.
           content: lorebookContext

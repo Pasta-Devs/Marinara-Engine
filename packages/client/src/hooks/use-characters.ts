@@ -52,7 +52,7 @@ import type { CustomTagPatch } from "../lib/custom-emoji";
 import type { GalleryTagKind } from "@marinara-engine/shared";
 import { galleryImageUploadForm, type GalleryImageUploadInput } from "../lib/gallery-image-upload";
 import { commitFolderParent, withPendingParents, type PendingFolderMove } from "../lib/folder-tree";
-export type { GalleryImageUploadInput, GalleryImageUploadMetadata } from "../lib/gallery-image-upload";
+export type { GalleryImageUploadMetadata } from "../lib/gallery-image-upload";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value);
@@ -423,28 +423,6 @@ export async function reconcileUpdatedCard(qc: QueryClient, updatedCharacter: un
   qc.invalidateQueries({ queryKey: characterKeys.list() });
   // A chat may play this card as its persona after a move to Characters (#10015).
   qc.invalidateQueries({ queryKey: personaCacheKeys.inChat(updatedId), exact: true });
-}
-
-export interface CharacterSummaryDraft {
-  name?: string;
-  description?: string;
-  personality?: string;
-  scenario?: string;
-  backstory?: string;
-}
-
-/** Shared by the editor's single Generate action and the library's bulk run. */
-export function generateCharacterSummary(id: string, draft?: CharacterSummaryDraft) {
-  return api.post<{ summary: string }>(`/characters/${encodeURIComponent(id)}/summary/generate`, {
-    debugMode: useUIStore.getState().debugMode,
-    draft,
-  });
-}
-
-export function useGenerateCharacterSummary() {
-  return useMutation({
-    mutationFn: ({ id, draft }: { id: string; draft?: CharacterSummaryDraft }) => generateCharacterSummary(id, draft),
-  });
 }
 
 export type CharacterConvoProfileTarget = "aboutMe" | "behavior";

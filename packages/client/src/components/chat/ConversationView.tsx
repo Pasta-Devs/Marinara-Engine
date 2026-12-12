@@ -1626,7 +1626,7 @@ export function ConversationView({
       {/* Setup modals mounted once here (stable position) so they never double-render.
           Keyed by chatId so their internal selection state resets on a chat switch
           (matches ConversationInput below) — otherwise stale selected ids would
-          inflate botCount and could deal an empty botCharacterIds list. */}
+          carry over into the next chat's setup. */}
       {/* Keys must be unique across this whole children list — ConversationInput
           below is also keyed by chatId, and duplicate sibling keys make React
           duplicate/orphan the setup modals (stuck un-closable "Start UNO"). */}

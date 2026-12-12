@@ -41,7 +41,6 @@ export function collectProcessDiagnostics() {
   };
 }
 
-export type { StorageHealthStatus, StorageHealthSummary };
 export type StorageHealthSection = StorageHealthSummary;
 
 /**

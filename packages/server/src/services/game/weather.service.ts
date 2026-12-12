@@ -1,5 +1,4 @@
 import { normalizeWeatherType, type WeatherType, type CombatWeather } from "@marinara-engine/shared";
-export type { WeatherType } from "@marinara-engine/shared";
 // ──────────────────────────────────────────────
 // Game: Weather Progression Service
 //

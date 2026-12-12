@@ -20,7 +20,7 @@ import { MAX_CONTEXT_ITEM_CONTENT_LENGTH, MAX_CONTEXT_LABEL_LENGTH } from "@mari
 // preserved by the context trimmer, unlike history). Cap per item as a hard
 // server-side sanity guard; the client estimates tokens and steers the user to
 // Last-N / a range before they get near this. ~200K chars ≈ 50K tokens.
-export { MAX_CONTEXT_ITEM_CONTENT_LENGTH, MAX_CONTEXT_LABEL_LENGTH };
+export { MAX_CONTEXT_ITEM_CONTENT_LENGTH };
 
 export type MariWorkspaceContextKind = "chat_history";
 

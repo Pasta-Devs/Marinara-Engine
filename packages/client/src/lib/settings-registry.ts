@@ -22,7 +22,7 @@ import {
   type SettingsSectionMeta,
 } from "@marinara-engine/shared";
 
-export type { SettingsTabId, SettingsSectionId, SettingsSectionMeta } from "@marinara-engine/shared";
+export type { SettingsTabId, SettingsSectionId } from "@marinara-engine/shared";
 export { SETTINGS_TABS, SETTINGS_SECTIONS, SETTINGS_SECTION_BY_ID } from "@marinara-engine/shared";
 
 /**

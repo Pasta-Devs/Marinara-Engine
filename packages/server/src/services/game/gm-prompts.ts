@@ -750,13 +750,13 @@ export function buildGmSystemPrompt(ctx: GmPromptContext): string {
 
   // ── Current State ──
   // Moved to buildGmFormatReminder() so the model sees the latest
-  // game state closest to generation (same rationale as active_widgets).
+  // game state closest to generation (same rationale as the HUD widgets below).
   // The scene's changing state (weather, perception, morale, map, NPCs, notes, the
   // tactical board) is buildGmSceneState(), sent in the turn reminder instead: anything that
   // changes here invalidates the provider's prompt cache for the whole history after it.
 
   // ── Active HUD Widgets ──
-  // Moved to buildGmFormatReminder() so they sit next to <widget_commands>
+  // Moved to buildGmFormatReminder() so they sit next to the widget commands
   // in the last user message, keeping current state closest to generation.
 
   // ── World Overview (what the player was shown at setup) ──
@@ -3117,38 +3117,6 @@ export function buildSetupPrompt(ctx: SetupPromptContext = {}): string {
   ].join("\n");
 }
 
-/** Build a session summary prompt. */
-export function buildSessionSummaryPrompt(language?: string | null): string {
-  const normalizedLanguage = normalizePromptLanguage(language);
-  return [
-    `Summarize this completed game session as structured continuity data.`,
-    `Return JSON with exactly these keys and no others: summary, resumePoint, partyDynamics, partyState, keyDiscoveries, characterMoments, littleDetails, npcUpdates, statsSnapshot.`,
-    ``,
-    `1. **summary**: Chronological recap of the key events in 2–4 paragraphs. This is the only field that should read like a flowing narrative. Do not duplicate bullet-list items verbatim from the fields below.`,
-    `2. **resumePoint**: One short paragraph or 1–3 sentences stating the exact in-world situation at session end and where the next session must resume from. Name the location, present characters, current pressure, and the immediate unfinished action or decision when possible.`,
-    `3. **partyDynamics**: How party member relationships evolved this session. Relationship changes only.`,
-    `4. **partyState**: Current condition of the party after the session (HP, morale, injuries, resources, exhaustion, or readiness).`,
-    `5. **keyDiscoveries**: Array of durable, actionable continuity facts: important plot points, hidden truths, twists, quests, lore learned, locations, and newly opened leads that still matter next session. Use this single bucket for both discoveries and reveals. Do not include emotional moments or NPC stance changes unless that fact itself is the core continuity item.`,
-    `6. **characterMoments**: Array of notable personal moments between the player and specific characters. Use this only for bonding, romance, betrayal, confessions, arguments, or other interpersonal beats. Empty array if none.`,
-    `7. **littleDetails**: Array of small personal details to recall later: preferences, habits, favorite things, casual promises, private jokes, fears, motifs, or fragments of a character's past that are not major plot discoveries. Empty array if none.`,
-    `8. **npcUpdates**: Array of new NPCs, NPC reputation changes, and important shifts in an NPC's stance, allegiance, or immediate agenda.`,
-    `9. **statsSnapshot**: Current party stats, inventory, quest states, and any location / pressure details needed for continuity. This must be a JSON object, not prose.`,
-    ``,
-    `Cross-field dedupe rules:`,
-    `- Each fact belongs in the single best category only once. Do not repeat the same information across summary, keyDiscoveries, characterMoments, littleDetails, npcUpdates, or statsSnapshot.`,
-    `- If something is primarily a relationship or emotional beat, keep it out of keyDiscoveries and npcUpdates.`,
-    `- If something is primarily an NPC stance change, keep it out of keyDiscoveries unless that stance change is itself the core continuity fact.`,
-    `- If something is primarily a lore/quest lead, keep it out of characterMoments.`,
-    `- Use empty strings, empty arrays, or {} when a category has no meaningful content.`,
-    ``,
-    normalizedLanguage
-      ? `Language: write every natural-language value in ${normalizedLanguage}. Keep the JSON keys exactly as specified in English.`
-      : ``,
-    ``,
-    `Output valid JSON only.`,
-  ].join("\n");
-}
-
 /** Build a prompt for concluding a session in one pass. */
 export function buildSessionConclusionPrompt(args: {
   language?: string | null;
@@ -3216,30 +3184,6 @@ export function buildSessionConclusionPrompt(args: {
     `- Use empty strings, empty arrays, or {} when a category has no meaningful content.`,
     ``,
     `Output valid JSON only.`,
-  ].join("\n");
-}
-
-/** Build the prompt for adjusting party character cards at session end. */
-export function buildCardAdjustmentPrompt(): string {
-  return [
-    `You are the Game Master reviewing what happened during this session to decide how the party's character cards should evolve.`,
-    ``,
-    `Based on the session summary and current cards, decide for EACH character whether their card should change. Changes are OPTIONAL — only adjust what makes narrative sense:`,
-    `- **abilities**: Add new abilities the character learned or demonstrated. Remove abilities that were lost or superseded.`,
-    `- **strengths**: Update if the character developed new strengths or overcame weaknesses.`,
-    `- **weaknesses**: Update if the character gained new vulnerabilities or overcame old ones.`,
-    `- **shortDescription**: Update only if the character's identity meaningfully shifted.`,
-    `- **class**: Update only if the character evolved into a new class/role (e.g. "Apprentice Mage" → "Battlemage").`,
-    `- **rpgStats**: Adjust attribute values (±1–3 per session), HP max, etc. Small incremental changes only.`,
-    PARTY_TEMPERAMENT_CHANGE_RULE,
-    ``,
-    `RULES:`,
-    `- Return the FULL updated card for each character, even if only one field changed.`,
-    `- If a character needs NO changes, return their card unchanged.`,
-    `- Be conservative — only make changes that are clearly justified by session events.`,
-    `- This represents organic character growth, not sudden transformation.`,
-    ``,
-    `Output as a JSON array of character card objects, one per character, with the same structure as the input cards.`,
   ].join("\n");
 }
 

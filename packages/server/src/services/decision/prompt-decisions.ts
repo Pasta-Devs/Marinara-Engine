@@ -807,5 +807,3 @@ export function createLorebookDecisionResolver(args: {
   resolver.planText = (text) => planDecisionStatements(text, args.macroContext, { settledOnly: true }).text;
   return resolver;
 }
-
-export { DECISION_CHOICE_NONE };

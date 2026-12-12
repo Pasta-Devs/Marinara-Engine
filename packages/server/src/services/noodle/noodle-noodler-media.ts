@@ -5,7 +5,6 @@ import { logger } from "../../lib/logger.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
 import { resolveInside } from "../../utils/security.js";
 import { getSharp } from "../../utils/sharp.js";
-import { stageImageToDisk } from "../image/image-generation.js";
 
 // NoodleR-owned media lives under the gallery data dir but in a namespace whose
 // path contains a slash, so the public gallery serve routes (which reject slashes in the
@@ -15,55 +14,9 @@ const GALLERY_DIR = join(DATA_DIR, "gallery");
 // while NoodleR is in alpha; if that stops being true, migrate rather than rename again.
 export const NOODLER_MEDIA_PREFIX = "noodler-media/";
 
-export type NoodlerPostMediaUpload = {
-  buffer: Buffer;
-  extension: string;
-};
-
 /** Access-checked serving URL for a NoodleR post's generated image. */
 export function noodlerPostMediaUrl(postId: string): string {
   return `/api/noodle/noodler/posts/${encodeURIComponent(postId)}/media`;
-}
-
-export const NOODLER_MEDIA_URL_PREFIX = "/api/noodle/noodler/posts/";
-
-/**
- * Bind a stored NoodleR media URL to the persona it is being served to. The media route
- * gates on the persona, so audience-facing projections must carry it; unrelated (uploaded
- * or external) image URLs are returned untouched.
- */
-export function noodlerPostMediaUrlForPersona(imageUrl: string | null, personaId: string): string | null {
-  if (!imageUrl?.startsWith(NOODLER_MEDIA_URL_PREFIX)) return imageUrl;
-  return `${imageUrl}?personaId=${encodeURIComponent(personaId)}`;
-}
-
-/**
- * Promote uploaded NoodleR media and persist its stable post-owned references as one
- * compensating operation. A null result means the target disappeared before persistence.
- */
-export async function persistNoodlerPostWithUploadedMedia<T>(
-  accountId: string,
-  postId: string,
-  upload: NoodlerPostMediaUpload,
-  persist: (media: { imageUrl: string; noodlerMediaPath: string }) => Promise<T | null>,
-): Promise<T | null> {
-  const stagedMedia = stageImageToDisk(
-    `${NOODLER_MEDIA_PREFIX}${accountId}`,
-    upload.buffer.toString("base64"),
-    upload.extension,
-  );
-  try {
-    stagedMedia.promote();
-    const result = await persist({
-      imageUrl: noodlerPostMediaUrl(postId),
-      noodlerMediaPath: stagedMedia.filePath,
-    });
-    if (result === null) stagedMedia.compensate();
-    return result;
-  } catch (error) {
-    stagedMedia.compensate();
-    throw error;
-  }
 }
 
 // A locked post shows a blurred teaser, not a grey frame — that is what the onboarding

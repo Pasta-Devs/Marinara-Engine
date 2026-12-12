@@ -216,11 +216,6 @@ export class ProfessorMariWorkspaceSkillsService {
     return { skills, diagnostics };
   }
 
-  async listSummaries(): Promise<MariWorkspaceSkillSummary[]> {
-    const response = await this.list();
-    return response.skills.map(({ content: _content, ...summary }) => summary);
-  }
-
   async create(input: SkillDraft): Promise<MariWorkspaceSkillDetail> {
     await this.ensureStorage();
     this.assertContent(input.content);

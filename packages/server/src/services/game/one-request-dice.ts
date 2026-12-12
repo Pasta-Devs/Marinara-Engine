@@ -93,7 +93,7 @@ import {
   type SkillCheckRequest,
 } from "./skill-check-resolution.service.js";
 
-export { PLACEHOLDER_BODY_MAX, ROLL_UNAVAILABLE_TEXT } from "@marinara-engine/shared";
+export { ROLL_UNAVAILABLE_TEXT } from "@marinara-engine/shared";
 
 /** How much of a refused span is worth carrying into a log line. */
 const LOGGED_SPAN_MAX = 200;

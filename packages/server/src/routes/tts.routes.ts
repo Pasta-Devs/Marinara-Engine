@@ -46,11 +46,7 @@ import { getChatGenerationTimeoutMs, isTtsLocalUrlsEnabled } from "../config/run
 import { safeFetch } from "../utils/security.js";
 import { isLocalInferenceBaseUrl } from "../middleware/ip-allowlist.js";
 import { detectTTSAudioMimeType, resolveTTSAudioResponseContentType } from "../services/audio/audio-content-type.js";
-export {
-  isAllowedTTSAudioContentType,
-  detectTTSAudioMimeType,
-  resolveTTSAudioResponseContentType,
-} from "../services/audio/audio-content-type.js";
+export { detectTTSAudioMimeType, resolveTTSAudioResponseContentType } from "../services/audio/audio-content-type.js";
 import { logger, logDebugOverride } from "../lib/logger.js";
 import { logRateLimited } from "../lib/log-rate-limit.js";
 import { isRefusedFetch } from "../services/decision/system-one.client.js";

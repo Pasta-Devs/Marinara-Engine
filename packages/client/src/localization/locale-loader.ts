@@ -2,8 +2,6 @@ import { normalizeLocaleResource, normalizeUILanguage, UI_LANGUAGE_CODES } from 
 import { api } from "../lib/api-client";
 import { DEFAULT_APP_LANGUAGE, type AppLanguage, type LoadedLocale, type LocaleDescriptor } from "./locale-types";
 
-export { normalizeLocaleResource } from "@marinara-engine/shared";
-
 const englishAsset = import.meta.env
   ? import.meta.glob<string>("./locales/en.json", { import: "default", query: "?url" })["./locales/en.json"]!
   : async () => `${new URL(/* @vite-ignore */ ".", import.meta.url).href}locales/en.json`;

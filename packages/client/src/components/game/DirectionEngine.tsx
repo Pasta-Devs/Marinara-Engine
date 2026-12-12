@@ -295,7 +295,7 @@ function EffectOverlay({ effect }: { effect: ActiveEffect }) {
     }
 
     case "screen_shake":
-      // Handled via content style (buildContentStyle), not overlay
+      // Handled via content style (buildVisualStyle), not overlay
       return null;
 
     case "color_grade": {

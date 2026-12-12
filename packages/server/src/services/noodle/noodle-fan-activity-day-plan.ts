@@ -312,12 +312,6 @@ export function finishNoodleFanActivityRun(
   };
 }
 
-export function nextAvailableNoodleFanActivityRun(
-  plan: PersistedNoodleFanActivityDayPlan,
-): NoodleFanActivityDayPlanRun | null {
-  return plan.runs.find((run) => run.status === "scheduled") ?? null;
-}
-
 export function claimManualNoodleFanActivityRun(
   plan: PersistedNoodleFanActivityDayPlan,
   at: Date,

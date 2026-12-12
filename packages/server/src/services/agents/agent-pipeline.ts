@@ -447,13 +447,6 @@ export async function runParallelAgents(
 // Full Pipeline (convenience wrapper)
 // ──────────────────────────────────────────────
 
-export interface AgentPipelineResult {
-  /** Text snippets injected before generation (from pre-gen agents) */
-  contextInjections: string[];
-  /** All agent results from every phase */
-  allResults: AgentResult[];
-}
-
 /**
  * Run ALL enabled agents across the full pipeline.
  * Call `preGenerate` before generating, fire `runParallel` concurrently

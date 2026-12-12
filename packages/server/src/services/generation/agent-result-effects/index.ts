@@ -23,13 +23,10 @@ export { personaWardrobeOwner } from "./tracker-wardrobe.js";
 export type {
   AgentResultEffectDeps,
   BackgroundEffectTarget,
-  CharacterTrackerTarget,
-  AgentResultEffectOrigin,
   LorebookEffectTarget,
   SpriteEffectTarget,
   TrackerEffectTarget,
   TrackerSnapshotRow,
-  WorldStateSaveContext,
   WorldStateTarget,
 } from "./types.js";
 
