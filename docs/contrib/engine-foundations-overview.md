@@ -119,7 +119,7 @@ Both items are off by default. With them off, the prompt and the stored data are
 
 ## A4. Robustness
 
-Every behaviour change here is an environment setting that defaults to off, documented in a Robustness table in `docs/CONFIGURATION.md` and in `.env.example`. The areas touch separate files, so each can be reviewed, split out or reverted alone. New parameters and fields are optional, and `isRateLimitError` and `base-provider.ts` are untouched by this commit.
+Every behaviour change here is an environment setting that defaults to off (except `STORAGE_YIELDING_SERIALIZE`, on since #10574), documented in a Robustness table in `docs/CONFIGURATION.md` and in `.env.example`. The areas touch separate files, so each can be reviewed, split out or reverted alone. New parameters and fields are optional, and `isRateLimitError` and `base-provider.ts` are untouched by this commit.
 
 ### A4a. Storage writes
 
@@ -128,13 +128,13 @@ Every behaviour change here is an environment setting that defaults to off, docu
 **What this adds.**
 
 - `STORAGE_SKIP_UNCHANGED_WRITES`: a flush skips a write when the content equals this process's last durable write and the file on disk still has that write's size and mtime. A file recovered from `.bak` is always rewritten.
-- `STORAGE_YIELDING_SERIALIZE`: large shards are serialized in 12 ms slices that yield to the event loop, so a save of a very long chat does not stall other requests. The output is byte-identical to `serializeTableRows`.
+- `STORAGE_YIELDING_SERIALIZE`: large shards are serialized in 12 ms slices that yield to the event loop, so a save of a very long chat does not stall other requests. The output is byte-identical to `serializeTableRows`. **On by default since #10574**, which also writes text over 2M characters in slices (`textWriteSlices`, never splitting a surrogate pair): encoding a 100 MB shard in one `writeFile` call blocked for about 240 ms. `STORAGE_YIELDING_SERIALIZE=false` restores the single-call serializer and write.
 
-**What stays exactly the same.** With both off: `serializeTableRows`, `beforeTableWrite`, `atomicWriteFile`, as before. Every real write still goes through `atomicWriteFile`.
+**What stays exactly the same.** With `STORAGE_SKIP_UNCHANGED_WRITES` off and `STORAGE_YIELDING_SERIALIZE=false`: `serializeTableRows`, `beforeTableWrite`, `atomicWriteFile`, as before. Every real write still goes through `atomicWriteFile`.
 
 **How to check it yourself.** `node scripts/run-regressions.mjs --filter robustness-storage-write`
 
-**How to turn it off / revert.** Leave both settings unset.
+**How to turn it off / revert.** Leave `STORAGE_SKIP_UNCHANGED_WRITES` unset and set `STORAGE_YIELDING_SERIALIZE=false`.
 
 ### A4b. Windows boot
 
