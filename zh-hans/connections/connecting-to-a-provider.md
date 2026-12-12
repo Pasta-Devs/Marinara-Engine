@@ -100,11 +100,11 @@
 1. 看一下列表。
 2. 点击一个模型。列表会把它显示在 **Now**(当前) 下面，接着是你的 **Starred**(星标) 模型，再往下是按账号分组的已保存模型。点击一个账号即可查看它的模型。在 **Search all models or paste a model ID**(搜索全部模型或粘贴模型 ID) 里输入文字，可以一次搜索所有账号。模型不必事先保存。
 
-窗口顶部的 **If it fails**(失败时) 用来选第二个模型，第一个模型失败时由它来回答。底部的 **Add account** 会打开添加窗口。
+窗口顶部的 **If it fails**(失败时) 用来选第二个模型，第一个模型失败时由它来回答。底部的 **More actions** 里有 **Add account**，点击即可打开添加窗口。
 
 ### 功能需要模型时
 
-缺了某类模型就没法工作的功能，会显示 **Needs an image model**(需要图像模型) 标签（也可能是视频、音频、判定或聊天模型）。这个标签会出现在 **Agents** 面板里的智能体卡片上、**Chat Settings**(聊天设置) 里、智能体编辑器里，以及图像和视频窗口里。点击旁边的 **Set up**(设置)，然后选一个模型，或者点击 **Add account**。这项工作有了模型，标签就会消失。
+缺了某类模型就没法工作的功能，会显示 **Needs an image model**(需要图像模型) 标签（也可能是视频、音频、判定或聊天模型）。这个标签会出现在 **Agents** 面板里的智能体卡片上、**Chat Settings**(聊天设置) 里、智能体编辑器里，以及图像和视频窗口里。点击旁边的 **Set up**(设置)，然后选一个模型，或者打开底部的 **More actions**，点击 **Add account**。这项工作有了模型，标签就会消失。
 
 ## 测试账号
 
@@ -116,14 +116,16 @@
 
 新聊天使用你的 **Main** 模型。要给某一个聊天换个模型，点击聊天输入框里的模型按钮（链接图标，上面标着当前模型），或者用 **Chat Settings → Connection**(聊天设置 → 连接) 里的 **Model**(模型) 字段。两者都会打开 **Model for this chat**(此聊天的模型)：
 
-- **Now** 显示这个聊天正在用的模型。**This chat only**(仅此聊天) 表示这个聊天有自己单独的选择。**follows Main**(跟随主模型) 表示它用的是 Main。
-- **Starred** 列出你加了星标的模型，接着 **Recent**(最近) 列出你在这台设备上最近选过的模型。
-- **Search models or paste an ID…**(搜索模型或粘贴 ID…) 会搜索所有账号。
+- **Now** 显示聊天正在使用的模型。完整名称旁列出它负责的工作（如 **Main**），下方显示所属账号。打开某个账号或 **Starred** 时，这一行依然可见。
+- **Starred** 列出加了星标的模型，**Recent**(最近) 列出你在这台设备上最近选过的模型。用 **Edit order**(编辑顺序) 调整 **Starred** 的顺序，见[星标模型](organizing-connections.md#starred-models)。
+- **Search models or paste an ID…**(搜索模型或粘贴 ID…) 会搜索所有账号。打开某个账号后，只在该账号里搜索。点击 **Search all accounts**(搜索所有账号) 可搜索其他账号。
 - 点击一个账号即可查看它的模型：最前面是 **Starred**，然后是 **Saved**(已保存，即你保存过、各有自己设置的模型)，最后是其余模型。列表较长时会先折叠起来，收在 **Browse all N models**(浏览全部 N 个模型) 后面。点击它即可显示所有模型。
+- 账号列表沿用 **Group by account**(按账号分组) 或 **Group by folder**(按文件夹分组) 的设置。按文件夹分组时，每个账号列在所属文件夹下。
+- 选择器会回到你上次在这台设备上离开时的位置：**Starred**、某个账号或某个文件夹。
 - 列表较长时，**Claude**、**GPT** 和 **DeepSeek** 这类按钮每次只显示一个模型系列。**All**(全部) 会重新显示所有模型。搜索框不受这些按钮影响。
-- **Follow Main**(跟随主模型) 清除这个聊天自己的选择。**Shuffle**(随机轮换) 每次都换一个不同的模型。
+- 底部一行有 **Follow Main**、**Shuffle**(随机轮换) 和 **More actions**。**Follow Main** 会清除聊天自己的选择。聊天跟随 Main 时，该按钮显示为按下状态。**Shuffle** 每次都选一个不同的模型。**More actions** 提供 **Add account**，以及 Connections 面板 **⋯** 菜单里的视图选项：**Show cost badges**(显示费用徽章)、**Prices, plan badges and balances**(价格、套餐徽章和余额)，以及在账号列表可见时提供 **Group by account** 和 **Group by folder**。在这里更改也会影响面板。
 
-选中的模型只改变这个聊天。选完之后的提示消息里有 **Make it my Main model**(设为我的主模型) 和 **Undo**(撤销)。在 Game Mode 里，这个字段的标签是 **Game Master model**(游戏主持人模型)。
+选中的模型只改变这个聊天。选完之后的提示消息里有 **Make it my Main model**(设为我的主模型) 和 **Undo**(撤销)。想关闭这条提示，请打开 **Connections → Jobs**，点击 **Main** 的设置按钮，关掉 **Show model switch notice**(显示模型切换提示)。在 Game Mode 里，这个字段的标签是 **Game Master model**(游戏主持人模型)。
 
 ## 常见错误
 
