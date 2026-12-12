@@ -334,6 +334,8 @@ Ein Beispiel mit eingeschaltetem **Apply preset font** und **Apply preset colors
 
 Nicht gesetzte Variablen folgen den Widget-Einstellungen und dem Preset. Damit diese Variablen über die eingebaute Gestaltung wirken, muss der zugehörige Schalter an sein. Conversation-Nachrichten behalten ihre eigene Form, auch wenn **Apply preset shape** an ist. Eigene Themes können die Klassen auch direkt ansprechen; Fokusumrisse, Menüs und Nachrichteninhalte dürfen dabei nicht von dekorativen Formen abgeschnitten werden.
 
+Sprechblasen in Conversation sind standardmäßig höchstens `32rem` breit. Setz `--mari-conversation-bubble-max-width`, um das mit oder ohne die Schalter **Apply preset** zu ändern, etwa `:root { --mari-conversation-bubble-max-width: 100%; }`. Am Computer hat **Custom bubble width** (Eigene Sprechblasenbreite) unter **Settings → Appearance → Conversation Presentation** Vorrang, solange die Einstellung eingeschaltet ist.
+
 Am Telefon klappt das Drei-Punkte-Menü zu runden Schaltflächen auf. Sein Auslöser ist `[data-chat-tools-menu-button]`, die geöffnete Spalte ist `[data-chat-tools-menu]`, und bei jedem Listeneintrag enthält `data-chat-tools-menu-item` die Fenster-ID. Tool-Schaltflächen nutzen `.mari-window-bubble.mari-chat-tools-button` und `data-chat-tools-menu-tool` mit derselben ID. Die Spalte hat keinen Fensterrahmen. Ihre Schaltflächen folgen den Widget-Farben und der Schaltflächengröße unabhängig von den drei Schaltern für den restlichen Chat und behalten dabei ihre runde Form.
 
 <a id="styling-character-sheets"></a>

@@ -116,6 +116,9 @@ Der Abschnitt **Backgrounds** (Hintergründe) enthält die Auswahl **Chat Backgr
 ## Die Schaltfläche Conversation
 
 - **Chat Layout** (in **Conversation Display**) ändert mit einer Live-Vorschau, wie Conversation-Nachrichten aussehen. **Linear** (der Standard) zeigt Zeilen im Chat-Stil. **Bubbles** zeigt Sprechblasen wie im Messenger.
+- **Custom bubble width** (Eigene Sprechblasenbreite, standardmäßig aus) legt fest, wie breit Sprechblasen im Layout **Bubbles** auf breiten Bildschirmen werden können. Ist die Option aus, bleiben Sprechblasen bei einer Lesebreite von ungefähr 65 bis 75 Zeichen pro Zeile. Schalte sie ein, um **Bubble width** (Sprechblasenbreite) von 40 % bis 100 % des Chatbereichs einzustellen. Der Regler beginnt bei 75 %. Bei 100 % füllen die Sprechblasen die Zeile neben dem Avatar aus. Das gilt für deine Blasen, für die der Charaktere und für Antworten, in denen mehrere Charaktere sprechen. Zeilen unter **Linear** nutzen bereits die volle Breite.
+- **Custom message box width** (Eigene Breite für das Nachrichtenfeld, standardmäßig aus) macht das Nachrichtenfeld unten im Chat schmaler und zentriert es. Schalte die Option ein, um **Message box width** (Breite des Nachrichtenfelds) von 40 % bis 100 % des Chatbereichs einzustellen. Der Regler beginnt bei 75 %.
+- Telefone und Fenster unter 768 Pixeln behalten für beide Optionen die Standardbreite.
 - **Avatar Shape** (Avatar-Form) ist **Circular** oder **Square**. Die Größe der Avatare bleibt gleich.
 - **Always display swipe menu** (Swipe-Menü immer anzeigen) zeigt die Pfeile für Swipes (alternative Antworten) und den Zähler schon ab der ersten Antwort. Schalte die Option aus, damit sie erst nach einer Neugenerierung erscheinen.
 - **Conversation Theme** legt einen zweifarbigen Verlauf hinter jeden Conversation-Chat. Die Tabs **Dark** und **Light** behalten jeweils ihren eigenen Verlauf. Das ist ein geräteweiter Standard, keine Einstellung pro Chat.

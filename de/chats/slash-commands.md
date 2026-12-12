@@ -7,7 +7,7 @@ Ein Slash-Befehl ist eine Abkürzung, die du mit `/` beginnend ins Nachrichtenfe
 1. Tipp den Befehl unten im Chat ins Nachrichtenfeld.
 2. Klick auf **Send** (Senden) oder drück <kbd>Enter</kbd>, wenn **Send on Enter** (mit Enter senden) für deinen Chat-Modus an ist. Siehe [Nachrichten senden und streamen](sending-and-streaming.md#send-on-enter).
 
-Sobald du `/` tippst, erscheint über dem Feld ein Menü mit passenden Befehlen. Jede Zeile zeigt das Befehlsformat und eine kurze Beschreibung. Klick auf eine Zeile, um sie ins Feld einzusetzen, ergänze bei Bedarf weiteren Text und schick ihn ab. Auch der Platzhaltertext des Feldes weist auf die Befehle hin: **Write your response, / for commands** in Roleplay und „Message @Alice, / for commands“ in Conversation.
+Sobald du `/` tippst, erscheint über dem Feld ein Menü mit passenden Befehlen. Jede Zeile zeigt das Befehlsformat und eine kurze Beschreibung. Klick auf eine Zeile, um sie ins Feld einzusetzen, ergänze bei Bedarf weiteren Text und schick ihn ab. Wenn du nach einem Befehlsnamen ein Leerzeichen tippst, bleibt die Zeile sichtbar, damit du das Format weiter lesen kannst. Das erste <kbd>Enter</kbd> schließt dann nur das Menü. Auch der Platzhaltertext des Feldes weist auf die Befehle hin: **Write your response, / for commands** in Roleplay und „Message @Alice, / for commands“ in Conversation. Das Plus-Menü neben dem Feld bietet die häufigsten Befehle als Einträge an. Die meisten öffnen ein Formular, das den Befehl für dich ausfüllt. Siehe [Das Plus-Menü](sending-and-streaming.md#the-plus-menu).
 
 In den Tabellen steht das Format jedes Befehls in seiner Zeile. Ersetze Platzhalter in eckigen Klammern wie `[name]` oder `[range]` durch deine eigenen Werte und tippe die Klammern nicht mit. Mit `(optional)` markierte Angaben kannst du weglassen. Ein `|` trennt Alternativen. Viele Befehle haben kürzere Aliasse, etwa `/cont` für `/continue`. Um alle Befehle in der App zu sehen, tippst du:
 
@@ -17,7 +17,7 @@ In den Tabellen steht das Format jedes Befehls in seiner Zeile. Ersetze Platzhal
 
 Manche Befehle laufen in deinem Browser und kosten nichts. Andere lassen das Modell Text schreiben. Das läuft über dein Konto und verbraucht unter Umständen Tokens (die Einheiten, die Dienste zählen und abrechnen).
 
-Slash-Befehle funktionieren in den Nachrichtenfeldern von Conversation und Roleplay. In Game funktioniert nur ein bloßes `/illustrate` (oder `/ill`) ohne Bereich und ohne Prompt, und auch nur, wenn Game-Illustrationen mit einem Bildkonto eingerichtet sind. Alles andere, was mit einem Schrägstrich beginnt, wird als normaler Text gesendet. In Roleplay und Conversation brauchen die Befehle `/illustrate`, `/selfie` und `/video` den Illustrator-Agenten und erscheinen nur, wenn er installiert ist.
+Slash-Befehle funktionieren in den Nachrichtenfeldern von Conversation und Roleplay. In Game funktioniert nur ein bloßes `/illustrate` (oder `/ill`) ohne Bereich und ohne Prompt, und auch nur, wenn Game-Illustrationen mit einem Bildkonto eingerichtet sind. Alles andere, was mit einem Schrägstrich beginnt, wird als normaler Text gesendet. In Roleplay und Conversation brauchen die Befehle `/photo`, `/illustrate`, `/selfie` und `/video` den Illustrator-Agenten und erscheinen nur, wenn er installiert ist.
 
 Mehrere Befehle arbeiten mit Nachrichtennummern. Marinara zählt ab der ersten Nachricht im Chat als Nummer 1. `/goto`, `/hide` und `/unhide` verwenden diese Nummern. **Show message numbers** (Nachrichtennummern anzeigen) blendet sie ein. Siehe [Aktionen für Nachrichten](messages.md#message-display-toggles).
 
@@ -35,6 +35,7 @@ Diese Befehle funktionieren in Conversation und Roleplay.
 | `/unhide` | Holt global verborgene Nachrichten zurück. Format: `/unhide [range]`. |
 | `/sys` | Fügt eine Systemnachricht ein. Sie erscheint im Chat und lenkt das Modell, aber kein Charakter spricht sie. Auch `/system`. Format: `/sys [message]`. |
 | `/macros` | Listet Prompt-Makros wie `{{user}}` und `{{char}}` auf. Auch `/macro`. |
+| `/photo` | Öffnet **Generate a picture** (Ein Bild generieren), um ein Bild zu erstellen und an deine nächste Nachricht anzuhängen. Der Text nach dem Befehl dient als Beschreibung. Braucht den Illustrator-Agenten. Siehe [Ein Bild generieren](sending-and-streaming.md#generate-a-picture). Format: `/photo [what it shows (optional)]`. |
 | `/remind` | Stellt einen Timer und postet dann eine Erinnerung im Chat. Auch `/reminder`, `/timer`. Format: `/remind [time] [message]`. |
 
 Beispiele:

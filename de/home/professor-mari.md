@@ -80,7 +80,7 @@ Ein vollständiges Objekt bekommt sie nicht schon deshalb, weil du seinen Editor
 
 Bevor du anfängst: Leg ein Konto für Textgenerierung an. Siehe [Verbindung zu einem KI-Anbieter herstellen](../connections/connecting-to-a-provider.md).
 
-1. Klick auf die Verbindungsschaltfläche neben der Büroklammer. Sie zeigt den Namen ihres Kontos oder **Select connection** (Verbindung auswählen), wenn keines gewählt ist.
+1. Klick auf die Verbindungsschaltfläche neben der Plus-Schaltfläche. Sie zeigt den Namen ihres Kontos oder **Select connection** (Verbindung auswählen), wenn keines gewählt ist.
 2. Wähl in der Liste **Connections** ein Konto für Textgenerierung. Hast du das **Built-in model** (eingebautes Modell) heruntergeladen, erscheint es hier ebenfalls.
 3. Klick auf ein Modell in der Liste, um es zu nutzen. Das Modell wird im Konto gespeichert, deshalb wechseln deine anderen Chats mit diesem Konto ebenfalls darauf. Das **Built-in model** hat keine Modellliste.
 
@@ -109,9 +109,9 @@ Eine zurückgehaltene Änderung wartet, statt gespeichert zu werden. Sie zeigt *
 
 Erstellt oder aktualisiert sie einen Charakter, eine Persona, ein Lorebook oder ein Preset, kann das Ergebnis **Open** zeigen. Damit öffnest du genau dieses Objekt. Ein aktualisiertes Ergebnis kann außerdem **Review** (prüfen) zeigen, solange eine Prüfung aussteht.
 
-## Das Büroklammer-Menü
+## Das Plus-Menü
 
-Klick auf die Büroklammer-Schaltfläche mit der Beschriftung **Attach** (anhängen). Das Menü hat drei Abschnitte.
+Klick auf die Plus-Schaltfläche mit der Beschriftung **Attach and more** (Anhängen und mehr). Das Menü hat drei Abschnitte.
 
 | Abschnitt | Einträge |
 | --- | --- |
