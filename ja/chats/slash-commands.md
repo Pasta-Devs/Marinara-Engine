@@ -69,7 +69,7 @@ Roleplayでは、範囲のあとにキャラクター名を付けると、その
 | `/roll` | ダイスを振って結果を投稿します。別名は`/r`、`/dice`です。書式は`/roll [dice (optional)]`です。 |
 | `/random` | 予想外の出来事を加えるよう、モデルに頼みます。別名は`/rand`、`/event`です。 |
 | `/scene` | Conversationから分岐するRoleplayのシーンを始めます。別名は`/rp`です。書式は`/scene [description (optional)]`です。 |
-| `/illustrate` | Roleplay専用です。ギャラリーの画像を生成します。Illustratorエージェントが必要です。別名は`/ill`です。書式は`/illustrate [range=N-M] [template=name] [prompt]`です。 |
+| `/illustrate` | Roleplay専用です。ギャラリーの画像を生成します。Illustratorエージェントが必要です。別名は`/ill`です。書式は`/illustrate [range=N-M] [characters="Name, Name"] [template=name] [prompt]`です。 |
 | `/html` | Roleplay専用です。最新の返信の末尾に、`a spellbook page`のような作中世界のアーティファクトを1つ作ります。書式は`/html [what you want]`です。 |
 | `/video` | Roleplay専用です。最新の返信、または指定した内容の短いクリップを、その返信の下に作ります。Illustratorの**First frame**(開始フレーム)設定に従います。Illustratorが必要です。書式は`/video [description]`です。 |
 | `/impersonate` | ペルソナとして返答を書きます。通常は投稿し、チャット設定の**結果の送り先**が**メッセージの下書き**ならメッセージ欄に下書きを作成します。別名`/imp`。書式：`/impersonate [direction (optional)]`。 |
@@ -127,6 +127,13 @@ Roleplayでは、範囲のあとにキャラクター名を付けると、その
 
 `template=`を付けた場合、入力したテキストで、何を描くかをプロンプトを書くモデルに伝えます。テキストは2,000文字までです。画風は引き続きモードで決まります。**Attach Card Appearance**(カードの外見情報を添付)と**Send Avatar References**(アバターを参照画像として送信)は、Galleryの**Illustrate**(イラストを生成)ボタンの場合と同じように動作します。`range=`と`template=`は、テキストより前に置いてください。順序はどちらが先でもかまいません。どの画風にも一致しない名前を指定すると、使える画風が一覧表示されます。同じ名前の画風が2つある場合は、メッセージに括弧付きで表示されるIDを入力してください。
 
+`characters=`には、画像に写る人物の名前をカンマで区切って指定します。チャットで使われる名前か、名だけを書きます。自分のペルソナには`me`を使います。同名のキャラクターがいると`me`は受け付けられません。そのキャラクターを指定するか、指定から外してください。プロンプトを書くモデルに渡るのは、その人物たちの外見、参照画像、NovelAIの場合はキャラクターの記述だけです。`characters=`を省くと、誰を描くかは場面に応じて決まります。`characters=`と一緒にテキストを指定すると、そのまま使われる代わりに、2,000文字までがプロンプトを書くモデルへの指示として渡ります。名前は12人分まで指定できます。
+
+```text
+/illustrate characters="Raven, Beast Boy"
+/illustrate range=12-18 characters="Raven, me" The two of them on the rooftop
+```
+
 `/html a terminal readout`はエージェントが不要で、**HTML Artifacts**(HTMLアーティファクト)がオンでもオフでも動作します。**Roleplay Commands**(Roleplayコマンド)で**HTML Artifacts**がオンの場合は、ナレーターも`[html: prompt="..."]`で同じものを依頼できます。[オンデマンドのアーティファクト](../roleplay/getting-started.md#artifacts-on-demand)を参照してください。
 
 ### 自分の返信を書く
@@ -140,7 +147,7 @@ Roleplayでは、範囲のあとにキャラクター名を付けると、その
 | コマンド | 動作 |
 | --- | --- |
 | `/games` | インストール済みのゲームの選択画面を開きます。`/game`と`/play`も同じ動作です。 |
-| `/selfie` | Illustratorエージェントで自撮りを生成します。名前を付けると、キャラクターを選べます。書式は`/selfie [name (optional)]`です。 |
+| `/selfie` | Illustratorエージェントを使い、キャラクターの自撮り写真を送ります。自分のペルソナの写真なら`me`を指定します。写真に何を描くかも指定できます。[手動で自撮り写真を頼む](../conversation/selfies.md#ask-for-a-selfie-by-hand)を参照してください。グループの自撮り写真には`with="Name, Name"`を加えます。書式は`/selfie [name or me] [with="Name, Name"] [what it should show]`です。 |
 | `/video` | チャットの**Video messages**(動画メッセージ)の設定を使い、キャラクターに短い動画メッセージを送ってもらいます。[動画メッセージ](../conversation/selfies.md#video-messages)を参照してください。書式は`/video [name (optional)]`です。 |
 | `/uno` | チャットにいるキャラクターとUNOを始めます。 |
 | `/chess` | キャラクターと1対1のチェスを始めます。 |
