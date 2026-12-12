@@ -274,6 +274,9 @@ type GenerateConversationSelfiePayload = {
   persona?: boolean;
   /** What the picture should show, for the prompt writer. */
   context?: string;
+  /** The other people in a group selfie; the sender takes it. */
+  withCharacterIds?: string[];
+  withPersona?: boolean;
   promptOverride?: string;
   negativePromptOverride?: string;
   /** The writer's caption from the preview: a reviewed prompt skips the writer. */
@@ -2170,9 +2173,16 @@ const LocalChatArea = memo(function LocalChatArea({
       if (!request.persona && !targetCharacterId) {
         throw new Error("Add a character to this conversation before generating a selfie.");
       }
+      // A group selfie: the others in it. The sender is never one of them, and only characters of this chat count.
+      const withCharacterIds = (request.withCharacterIds ?? []).filter(
+        (id) => id !== targetCharacterId && chatCharIds.includes(id),
+      );
+      const withPersona = !request.persona && request.withPersona === true;
       const payload: GenerateConversationSelfiePayload = {
         ...(request.persona ? { persona: true } : { characterId: targetCharacterId }),
         ...(request.context?.trim() ? { context: request.context.trim() } : {}),
+        ...(withCharacterIds.length > 0 ? { withCharacterIds } : {}),
+        ...(withPersona ? { withPersona: true } : {}),
         queueImageGenerationRequests: useUIStore.getState().queueImageGenerationRequests,
         debugMode: useUIStore.getState().debugMode,
       };

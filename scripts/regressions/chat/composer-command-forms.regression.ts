@@ -5,6 +5,7 @@ import {
   buildComposerCommandLine,
   composerFormErrors,
   composerFormFields,
+  currentCast,
   currentWho,
   getComposerFormSpec,
   initialComposerFormValues,
@@ -145,32 +146,74 @@ async function runTyped(line: string): Promise<FormRun> {
   return { line, calls, requests, feedback: result.feedback };
 }
 
-// ── Selfie: a quoted whole name, so "Emma" next to "Emma Frost" stays Emma, and "me" is your persona. ──
+// ── Selfie: a quoted whole name, so "Emma" next to "Emma Frost" stays Emma, and "me" is your persona. The first pick
+// takes the selfie; everyone else picked is in it (with="Name, Name"). ──
 {
-  const emma = await runForm("conversation", "selfie", { who: "emma", text: "at the beach" });
+  const emma = await runForm("conversation", "selfie", { cast: ["emma"], text: "at the beach" });
   assert.equal(emma.line, '/selfie "Emma" at the beach');
   assert.deepEqual(emma.calls, [["selfie", { characterId: "emma", context: "at the beach" }]]);
 
-  const frost = await runForm("conversation", "selfie", { who: "emma-frost" });
+  const frost = await runForm("conversation", "selfie", { cast: ["emma-frost"] });
   assert.equal(frost.line, '/selfie "Emma Frost"');
   assert.deepEqual(frost.calls, [["selfie", { characterId: "emma-frost" }]]);
 
-  const darcy = await runForm("conversation", "selfie", { who: "darcy", text: "reading" });
+  const darcy = await runForm("conversation", "selfie", { cast: ["darcy"], text: "reading" });
   assert.deepEqual(darcy.calls, [["selfie", { characterId: "darcy", context: "reading" }]]);
 
-  // A name with a straight quote in it gets the curly pair, which the command also reads.
-  const bob = await runForm("conversation", "selfie", { who: "bob", text: "on site" });
-  assert.equal(bob.line, '/selfie “Bob "Builder" Lee” on site');
-  assert.deepEqual(bob.calls, [["selfie", { characterId: "bob", context: "on site" }]]);
-
   // "me at the beach" typed bare would make "me" the subject too; the form says so outright.
-  const me = await runForm("conversation", "selfie", { who: ME, text: "at the beach" });
+  const me = await runForm("conversation", "selfie", { cast: [ME], text: "at the beach" });
   assert.equal(me.line, "/selfie me at the beach");
   assert.deepEqual(me.calls, [["selfie", { persona: true, context: "at the beach" }]]);
 
+  // Nobody picked: the chat's first character is picked and named, as the single pick did, so the picker and the line
+  // agree on who takes it.
+  const nobody = await runForm("conversation", "selfie", { text: "at the beach" });
+  assert.equal(nobody.line, '/selfie "Emma Frost" at the beach');
+  assert.deepEqual(nobody.calls, [["selfie", { characterId: "emma-frost", context: "at the beach" }]]);
+
   // Text that starts like a name stays what the picture shows when someone is picked.
-  const guidance = await runForm("conversation", "selfie", { who: "emma", text: "Emma Frost waving" });
+  const guidance = await runForm("conversation", "selfie", { cast: ["emma"], text: "Emma Frost waving" });
   assert.deepEqual(guidance.calls, [["selfie", { characterId: "emma", context: "Emma Frost waving" }]]);
+
+  // Several: the first pick sends it, in the order they were picked, and the others follow in with="…".
+  const group = await runForm("conversation", "selfie", {
+    cast: ["emma", "emma-frost", "darcy"],
+    text: "at the beach",
+  });
+  assert.equal(group.line, '/selfie "Emma" with="Emma Frost, D\'Arcy" at the beach');
+  assert.deepEqual(group.calls, [
+    ["selfie", { characterId: "emma", context: "at the beach", withCharacterIds: ["emma-frost", "darcy"] }],
+  ]);
+  // Me can send it, or be one of the others.
+  const meFirst = await runForm("conversation", "selfie", { cast: [ME, "emma-frost"] });
+  assert.equal(meFirst.line, '/selfie me with="Emma Frost"');
+  assert.deepEqual(meFirst.calls, [["selfie", { persona: true, withCharacterIds: ["emma-frost"] }]]);
+  const meLast = await runForm("conversation", "selfie", { cast: ["emma-frost", ME, "emma"], text: "waving" });
+  assert.equal(meLast.line, '/selfie "Emma Frost" with="me, Emma" waving');
+  assert.deepEqual(meLast.calls, [
+    ["selfie", { characterId: "emma-frost", context: "waving", withCharacterIds: ["emma"], withPersona: true }],
+  ]);
+  // A pick of someone who left the chat, or who can't be named, is dropped; Bob's name has quote marks in it.
+  const dropped = await runForm("conversation", "selfie", { cast: ["gone", "bob", "emma"] });
+  assert.equal(dropped.line, '/selfie "Emma"');
+  assert.deepEqual(dropped.calls, [["selfie", { characterId: "emma" }]]);
+  const selfieSpec = getComposerFormSpec("conversation", "selfie")!;
+  assert.deepEqual(
+    [...unreachableCharacters(selfieSpec, { mode: "conversation", characters: cast, persona })],
+    [["bob", "unnamable"]],
+  );
+  // Without a persona there is no Me to pick.
+  assert.deepEqual(
+    currentCast(
+      selfieSpec,
+      {
+        ...initialComposerFormValues(selfieSpec, { mode: "conversation", characters: cast, persona }),
+        cast: [ME, "emma"],
+      },
+      { mode: "conversation", characters: cast, persona: null },
+    ),
+    ["emma"],
+  );
 }
 
 // ── Video message: the bare name, matched whole first, so Emma never becomes Emma Frost. ──
@@ -545,23 +588,22 @@ async function runTyped(line: string): Promise<FormRun> {
 // ── A pick of someone no longer in the chat, or made before the characters loaded, falls back to the first pick, so
 // the line names whom the picker shows. ──
 {
-  const selfie = getComposerFormSpec("conversation", "selfie")!;
+  const video = getComposerFormSpec("conversation", "video")!;
   const context = { mode: "conversation" as const, characters: cast, persona };
-  assert.equal(currentWho(selfie, "gone", context), "emma-frost");
-  assert.equal(currentWho(selfie, null, context), "emma-frost", "a form opened before the characters loaded");
-  assert.equal(currentWho(selfie, ME, context), ME);
-  assert.equal(currentWho(selfie, ME, { ...context, persona: null }), "emma-frost", "no persona, no Me");
-  assert.equal(currentWho(selfie, "emma", context), "emma");
-  const stale = await runForm("conversation", "selfie", { who: "gone", text: "waving" });
-  assert.equal(stale.line, '/selfie "Emma Frost" waving');
-  assert.deepEqual(stale.calls, [["selfie", { characterId: "emma-frost", context: "waving" }]]);
+  assert.equal(currentWho(video, "gone", context), "emma-frost");
+  assert.equal(currentWho(video, null, context), "emma-frost", "a form opened before the characters loaded");
+  assert.equal(currentWho(video, ME, context), "emma-frost", "Video has no Me");
+  assert.equal(currentWho(video, "emma", context), "emma");
+  const stale = await runForm("conversation", "video", { who: "gone" });
+  assert.equal(stale.line, "/video Emma Frost");
+  assert.deepEqual(stale.calls, [["video", "emma-frost"]]);
   // Guide's Anyone stays no one; a guide for someone who left falls back to the first character.
   const guided = getComposerFormSpec("roleplay", "guided")!;
   assert.equal(currentWho(guided, null, { ...context, mode: "roleplay" }), null);
   assert.equal(currentWho(guided, "gone", { ...context, mode: "roleplay" }), null);
   // A shared name is never picked, even when it was saved.
   assert.equal(
-    currentWho(selfie, "kai-1", {
+    currentWho(video, "kai-1", {
       ...context,
       characters: [
         { id: "kai-1", name: "Kai" },
@@ -576,7 +618,7 @@ async function runTyped(line: string): Promise<FormRun> {
 {
   const twins = [...cast, { id: "emma-2", name: "emma " }];
   assert.deepEqual([...sharedNameCharacterIds(twins)].sort(), ["emma", "emma-2"]);
-  const spec = getComposerFormSpec("conversation", "selfie")!;
+  const spec = getComposerFormSpec("conversation", "video")!;
   // The first pick a form offers is the first character a name can reach.
   const twinsFirst = [
     { id: "a", name: "Kai" },
@@ -600,13 +642,19 @@ async function runTyped(line: string): Promise<FormRun> {
   // /selfie "Me" is you, "Fel" is both you and a character, and the selfie reader drops quote marks, so it can't tell
   // 'Ghost' from Ghost.
   assert.deepEqual(Object.fromEntries(unreachableCharacters(selfie, selfieContext)), {
+    bob: "unnamable",
     "me-char": "unnamable",
     "fel-char": "unnamable",
     ghost: "unnamable",
     "plain-ghost": "unnamable",
   });
-  assert.equal(currentWho(selfie, "me-char", selfieContext), "emma-frost");
-  const picked = await runForm("conversation", "selfie", { who: "me-char", text: "waving" }, { characters: odd });
+  // Picking one of them leaves it out of the line.
+  const picked = await runForm(
+    "conversation",
+    "selfie",
+    { cast: ["me-char", "emma-frost"], text: "waving" },
+    { characters: odd },
+  );
   assert.deepEqual(picked.calls, [["selfie", { characterId: "emma-frost", context: "waving" }]]);
   // A bare 'Ghost' loses its quote marks to the guided reader and finds Ghost.
   const guided = getComposerFormSpec("roleplay", "guided")!;
@@ -617,7 +665,6 @@ async function runTyped(line: string): Promise<FormRun> {
     ["conversation", "video"],
     ["conversation", "status"],
     ["roleplay", "guided"],
-    ["conversation", "selfie"],
   ] as const) {
     const spec = getComposerFormSpec(mode, command)!;
     assert.equal(unreachableCharacters(spec, { mode, characters: cast, persona }).size, 0, `${mode} ${command}`);

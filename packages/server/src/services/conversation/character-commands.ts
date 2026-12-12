@@ -76,6 +76,8 @@ export interface SelfieCommand {
   type: "selfie";
   /** Optional context hint from the character about the selfie */
   context?: string;
+  /** Other characters it names to be in the selfie (`with="A, B"`); used only where Character Exchanges is on. */
+  withNames?: string[];
 }
 
 export interface VideoCommand {
@@ -455,7 +457,11 @@ const QUOTED_PARAM_BLOCK = '(?:[^"\\]]|"(?:\\\\.|[^"\\\\])*")*';
 /** Regex patterns for each command type */
 const SCHEDULE_UPDATE_RE = new RegExp(`\\[schedule_update:\\s*(${QUOTED_PARAM_BLOCK})\\]`, "gi");
 const CROSS_POST_RE = /\[cross_post:\s*target="([^"]+)"\]/gi;
-const SELFIE_RE = /\[selfie(?::\s*(?:context="([^"]*)"|"([^"]*)"|([^\]\r\n"]+)))?\]/gi;
+// [selfie], [selfie: context="…"], [selfie: "…"], [selfie: …] and [selfie: with="A, B" context="…"] (either order).
+const SELFIE_RE =
+  /\[selfie(?::\s*(?:with="([^"]*)"(?:\s*,?\s*context="([^"]*)")?|context="([^"]*)"(?:\s*,?\s*with="([^"]*)")?|"([^"]*)"|([^\]\r\n"]+)))?\]/gi;
+/** The most people `with=` adds to the one sending the selfie. */
+const SELFIE_WITH_MAX = 6;
 // Free text may quote dialogue or on-screen text, wrap lines and hold brackets of its own ("[Shot 1]"), so it runs
 // to the "]" that closes the tag. Free text has no length cap: a long description is shortened by the Prompt Model
 // when the clip is made.
@@ -1229,8 +1235,17 @@ export function parseCharacterCommands(content: string): {
 
   // Parse selfie commands
   for (const match of content.matchAll(SELFIE_RE)) {
-    const context = (match[1] ?? match[2] ?? match[3])?.trim();
-    commands.push({ type: "selfie", context: context || undefined });
+    const context = (match[2] ?? match[3] ?? match[5] ?? match[6])?.trim();
+    const withNames = (match[1] ?? match[4] ?? "")
+      .split(",")
+      .map((name) => name.trim())
+      .filter(Boolean)
+      .slice(0, SELFIE_WITH_MAX);
+    commands.push({
+      type: "selfie",
+      context: context || undefined,
+      ...(withNames.length > 0 ? { withNames } : {}),
+    });
   }
 
   // Parse video message commands

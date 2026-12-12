@@ -12,6 +12,8 @@ export type PromptAttachment = {
   description?: string | null;
   /** Character who sent a Conversation selfie; older selfies lack it. */
   characterName?: string | null;
+  /** The other people in a group selfie, by display name; `characterName` is who took it. */
+  withNames?: string[] | null;
   /** What a selfie shows, in the sentence its prompt writer added; a vision caption still comes first. */
   selfieCaption?: string | null;
   imageCaption?: string | null;
@@ -61,6 +63,12 @@ export function isSentSelfieAttachment(attachment: PromptAttachment): boolean {
   return (
     attachment.type === "image" && typeof attachment.filename === "string" && attachment.filename.startsWith("selfie_")
   );
+}
+
+/** Names as a sentence lists them: "A", "A and B", "A, B and C". */
+export function joinNamesNaturally(names: readonly string[]): string {
+  if (names.length <= 1) return names[0] ?? "";
+  return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
 }
 
 export function getAttachmentFilename(attachment: PromptAttachment): string {

@@ -49,6 +49,34 @@ const selfieMeta = { imageGenConnectionId: "image-default" };
   assert.doesNotMatch(parsed.text, /\[selfie/u);
 }
 
+// [selfie: with="…"] names the others in a group selfie, in either order with context; the old forms read as before.
+{
+  const read = (text: string) =>
+    parseConversationReplyCommands(text, {
+      chatId: "chat-1",
+      chatMeta: selfieMeta,
+      charInfo,
+      targetCharId: "char-1",
+      speakerAttribution: false,
+    });
+  assert.deepEqual(read('[selfie: with="Bob" context="at the beach"]').commands, [
+    { type: "selfie", context: "at the beach", withNames: ["Bob"] },
+  ]);
+  assert.deepEqual(read('[selfie: context="at the beach" with="Bob, Cy"]').commands, [
+    { type: "selfie", context: "at the beach", withNames: ["Bob", "Cy"] },
+  ]);
+  assert.deepEqual(read('[selfie: with="Bob"]').commands, [{ type: "selfie", context: undefined, withNames: ["Bob"] }]);
+  assert.deepEqual(read('[selfie: context="at the beach"]').commands, [{ type: "selfie", context: "at the beach" }]);
+  assert.deepEqual(read('[selfie: "at the beach"]').commands, [{ type: "selfie", context: "at the beach" }]);
+  assert.deepEqual(read("[selfie: at the beach]").commands, [{ type: "selfie", context: "at the beach" }]);
+  assert.deepEqual(read("[selfie]").commands, [{ type: "selfie", context: undefined }]);
+  assert.doesNotMatch(
+    read('Hi [selfie: with="Bob" context="beach"]').text,
+    /selfie/u,
+    "the tag is hidden from the reply",
+  );
+}
+
 // Without speaker attribution there is no per-command id list.
 {
   const parsed = parseConversationReplyCommands("Hi [selfie]", {

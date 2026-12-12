@@ -12,7 +12,7 @@ import { startSceneWithPromptPreferences } from "./scene-generation";
 import { isMessageHidden } from "./message-visibility";
 import type { Attachment } from "../components/chat/composer/composer-attachments";
 import { toPersistedAttachments } from "../components/chat/composer/composer-send";
-import { parseSelfieCommandArgs, type ConversationSelfieRequest } from "./selfie-command-args";
+import { parseSelfieCommandArgs, SELFIE_WITH_MAX, type ConversationSelfieRequest } from "./selfie-command-args";
 import { rollWithPersonalExtensionDiceFormats } from "./personal-extension-dice-formats";
 export { isMessageHidden } from "./message-visibility";
 import {
@@ -1614,7 +1614,7 @@ const COMMANDS: SlashCommand[] = [
   {
     name: "selfie",
     description: "Send a selfie of a character or of yourself",
-    usage: "/selfie [name or me] [what it should show]",
+    usage: '/selfie [name or me] [with="Name, Name" (optional)] [what it should show]',
     requiredCapabilityId: "illustrator",
     modes: ["conversation"],
     local: true,
@@ -1630,6 +1630,12 @@ const COMMANDS: SlashCommand[] = [
       const target = parseSelfieCommandArgs(args, ctx.characters ?? [], ctx.persona);
       if (target.kind === "no-persona") {
         return { handled: true, feedback: await translateSlash("ui.chat.slash.selfie.noPersona") };
+      }
+      if (target.kind === "too-many") {
+        return {
+          handled: true,
+          feedback: await translateSlash("ui.chat.slash.selfie.withTooMany", { max: SELFIE_WITH_MAX }),
+        };
       }
       if (target.kind === "ambiguous") {
         return {

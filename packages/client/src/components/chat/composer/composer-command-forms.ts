@@ -61,6 +61,8 @@ export interface ComposerFormSpec {
     onlyWithSeveral?: boolean;
     /** Picks any number of people (and optionally "Me"), none by default, instead of one. */
     multi?: boolean;
+    /** A multi-pick whose first pick leads (sends the selfie): the picks keep the order they were made in. */
+    ordered?: boolean;
   };
   text?: { labelKey: string; placeholderKey: string; required?: boolean; multiline?: boolean };
   dice?: boolean;
@@ -92,7 +94,7 @@ const FORMS: Record<ComposerMenuMode, Partial<Record<ComposerFormCommand, Compos
       command: "selfie",
       titleKey: "chat.input.menu.commands.selfie.label",
       actionKey: `${KEY}.selfie.action`,
-      who: { labelKey: `${KEY}.selfie.who`, me: true },
+      who: { labelKey: `${KEY}.selfie.who`, hintKey: `${KEY}.selfie.whoHint`, me: true, multi: true, ordered: true },
       text: { labelKey: `${KEY}.selfie.text`, placeholderKey: `${KEY}.selfie.placeholder` },
     },
     video: {
@@ -227,6 +229,8 @@ function namedCharacterId(
 ): string | undefined {
   switch (command) {
     case "selfie": {
+      // The others come as with="Name, Name", so a comma or a quote mark in a name can't be named there.
+      if (CAST_NAME_BREAKERS.test(name)) return undefined;
       const target = parseSelfieCommandArgs(selfieName(name), characters, persona);
       return target.kind === "request" ? target.request.characterId : undefined;
     }
@@ -268,6 +272,22 @@ export function currentCast(
 ): string[] {
   if (!spec.who?.multi) return [];
   const unreachable = unreachableCharacters(spec, context);
+  if (spec.who.ordered) {
+    // The first pick leads, so keep the order of the picks.
+    const known = new Set(context.characters.map((character) => character.id));
+    const picked = values.cast.filter((id, index) =>
+      values.cast.indexOf(id) !== index
+        ? false
+        : id === ME
+          ? meIsNamable(spec, context)
+          : known.has(id) && !unreachable.has(id),
+    );
+    // Someone has to take the selfie: with nobody picked (a fresh form, or one opened before the characters loaded),
+    // the chat's first nameable character leads, as the single pick did.
+    if (picked.length > 0) return picked;
+    const first = context.characters.find((character) => !unreachable.has(character.id));
+    return first ? [first.id] : [];
+  }
   return [
     ...(values.cast.includes(ME) && meIsNamable(spec, context) ? [ME] : []),
     ...context.characters
@@ -370,10 +390,20 @@ export function buildComposerCommandLine(
       .join("")}`;
 
   switch (spec.command) {
-    case "selfie":
-      // A leading quoted name must be someone's whole name, so the rest is always what the selfie shows (unquoted,
-      // "me at the beach" would make "me" the subject). `me` is your persona.
-      return line(who === ME ? ME : name ? selfieName(name) : null, text);
+    case "selfie": {
+      // The first pick sends it and the others are in it: with="Name, Name". A leading quoted name must be someone's
+      // whole name, so the rest is always what the selfie shows (unquoted, "me at the beach" would make "me" the
+      // subject). `me` is your persona.
+      const people = (shownFields.includes("who") ? currentCast(spec, values, context) : []).map((id) =>
+        id === ME ? ME : context.characters.find((character) => character.id === id)!.name.trim(),
+      );
+      const [sender, ...others] = people;
+      return line(
+        sender === undefined ? null : sender === ME ? ME : selfieName(sender),
+        others.length > 0 ? `with="${others.join(", ")}"` : null,
+        text,
+      );
+    }
     case "video":
       // Conversation reads the whole argument as one name, as is: quotes would stay part of it. Roleplay reads a
       // description.

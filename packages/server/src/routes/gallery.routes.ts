@@ -87,6 +87,7 @@ import type { ChatMessage } from "../services/llm/base-provider.js";
 import { resolveIllustratorImageConnectionId } from "../services/generation/illustrator-background-generation.js";
 import {
   handleConversationSelfieCommand,
+  SELFIE_COMPANIONS_MAX,
   type SelfiePersonaSubject,
 } from "../services/generation/conversation-selfie-command-runtime.js";
 import { loadCharacterPromptInfo } from "../services/generation/character-prompt-context.js";
@@ -236,6 +237,10 @@ const generateConversationSelfieSchema = z
     characterId: z.string().min(1).optional(),
     /** A selfie of the chat's user (its persona, or the character played as the user), posted as their message. */
     persona: z.boolean().optional().default(false),
+    /** A group selfie: the other chat characters in it. Whoever takes it (above) is not listed. */
+    withCharacterIds: z.array(z.string().min(1)).max(50).optional(),
+    /** A group selfie: the chat's user is in it too (the one taking it is a character). */
+    withPersona: z.boolean().optional().default(false),
     context: z.string().max(2000).optional(),
     promptOverride: z.string().trim().min(1).max(200_000).optional(),
     negativePromptOverride: z.string().max(200_000).optional(),
@@ -2306,6 +2311,27 @@ export async function galleryRoutes(app: FastifyInstance) {
     if (!input.persona && !chatCharacterIds.includes(input.characterId ?? "")) {
       return reply.status(400).send({ error: "Selected character is not in this conversation." });
     }
+    const withCharacterIds = Array.from(new Set(input.withCharacterIds ?? [])).filter((id) => id !== input.characterId);
+    if (withCharacterIds.some((id) => !chatCharacterIds.includes(id))) {
+      return reply.status(400).send({ error: "A person in the selfie is not in this conversation." });
+    }
+    if (input.withPersona && (input.persona || !identity)) {
+      return reply.status(400).send({ error: "This selfie has no persona to put in it." });
+    }
+    // The user, when a character played as them, is a character of the picture; only a persona takes the persona's path.
+    const withUserCharacterId = input.withPersona && identity?.source === "character" ? identity.id : null;
+    if (
+      withUserCharacterId &&
+      withUserCharacterId !== input.characterId &&
+      !withCharacterIds.includes(withUserCharacterId)
+    ) {
+      withCharacterIds.push(withUserCharacterId);
+    }
+    if (withCharacterIds.length + (input.withPersona && !withUserCharacterId ? 1 : 0) > SELFIE_COMPANIONS_MAX) {
+      return reply
+        .status(400)
+        .send({ error: `A selfie takes at most ${SELFIE_COMPANIONS_MAX} people besides the sender.` });
+    }
 
     const meta = parseChatMetadata(chat.metadata);
     const imageConnectionId = readTrimmedString(meta.imageGenConnectionId);
@@ -2332,10 +2358,12 @@ export async function galleryRoutes(app: FastifyInstance) {
     const charInfo = await loadCharacterPromptInfo({
       chars: characters,
       // The user's own group selfie has the user in it too.
-      characterIds:
-        subjectCharacterId && !chatCharacterIds.includes(subjectCharacterId)
-          ? [...chatCharacterIds, subjectCharacterId]
-          : chatCharacterIds,
+      characterIds: [
+        ...chatCharacterIds,
+        ...[subjectCharacterId, ...withCharacterIds].filter(
+          (id, index, ids): id is string => !!id && !chatCharacterIds.includes(id) && ids.indexOf(id) === index,
+        ),
+      ],
       chatMode: "conversation",
       chatId,
     });
@@ -2343,24 +2371,29 @@ export async function galleryRoutes(app: FastifyInstance) {
       ? charInfo.find((character) => character.id === subjectCharacterId)
       : null;
     if (subjectCharacterId && !subjectCharacter) return notFound(reply, "Character not found");
+    const personaReference = (user: NonNullable<typeof identity>): SelfiePersonaSubject["reference"] | null =>
+      user.source === "persona"
+        ? {
+            id: user.id,
+            name: user.name,
+            avatarPath: user.avatarPath,
+            appearance: user.appearance,
+            appearanceOverride: user.imageAppearanceOverride || null,
+            characterSheetImageId: user.characterSheetImageId,
+            useCharacterSheetAsReference: user.useCharacterSheetAsReference,
+            nameAliases: user.nameAliases ?? [],
+            wardrobeImages: user.wardrobeReferenceImages,
+          }
+        : null;
     const personaSubject: SelfiePersonaSubject | null =
       userSubject?.source === "persona"
         ? {
-            reference: {
-              id: userSubject.id,
-              name: userSubject.name,
-              avatarPath: userSubject.avatarPath,
-              appearance: userSubject.appearance,
-              appearanceOverride: userSubject.imageAppearanceOverride || null,
-              characterSheetImageId: userSubject.characterSheetImageId,
-              useCharacterSheetAsReference: userSubject.useCharacterSheetAsReference,
-              nameAliases: userSubject.nameAliases ?? [],
-              wardrobeImages: userSubject.wardrobeReferenceImages,
-            },
+            reference: personaReference(userSubject)!,
             personality: userSubject.personality,
             imageNegativeTags: userSubject.imageNegativeTags,
           }
         : null;
+    const withPersonaReference = input.withPersona && identity ? personaReference(identity) : null;
     const subjectName = subjectCharacter?.name ?? userSubject?.name ?? "";
 
     // A selfie asked for by hand shows the latest moment of the conversation, as much of it as Illustrator reads.
@@ -2395,6 +2428,8 @@ export async function galleryRoutes(app: FastifyInstance) {
       charInfo,
       persona: null,
       personaSubject,
+      withCharacterIds,
+      withPersona: withPersonaReference,
       promptConnection: storedPromptConnectionId ? await connections.getWithKey(storedPromptConnectionId) : null,
       promptConnectionId,
       recentConversation,

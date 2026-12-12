@@ -145,7 +145,7 @@ These work only in a Conversation chat.
 | Command | What it does |
 | --- | --- |
 | `/games` | Opens the installed game picker. `/game` and `/play` do the same. |
-| `/selfie` | Sends a selfie with the Illustrator agent: a character's, or yours with `me`, plus what it should show. See [Ask for a selfie by hand](../conversation/selfies.md#ask-for-a-selfie-by-hand). Format: `/selfie [name or me] [what it should show]`. |
+| `/selfie` | Sends a selfie with the Illustrator agent: a character's, or yours with `me`, plus what it should show. See [Ask for a selfie by hand](../conversation/selfies.md#ask-for-a-selfie-by-hand). Add `with="Name, Name"` for a group selfie. Format: `/selfie [name or me] [with="Name, Name"] [what it should show]`. |
 | `/video` | Has a character send a short video message, using the chat's **Video messages** settings. See [Video messages](../conversation/selfies.md#video-messages). Format: `/video [name (optional)]`. |
 | `/uno` | Starts UNO with the characters in the chat. |
 | `/chess` | Starts a one-on-one chess game with a character. |
