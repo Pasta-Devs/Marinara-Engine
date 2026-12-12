@@ -143,6 +143,33 @@ O editor de temas tem uma seção retrátil chamada **CSS Variable Reference**. 
 
 Um tema pode definir qualquer variável de CSS que Marinara usa, não só estas. Alguns efeitos têm variáveis próprias. Por exemplo, `--marinara-theme-accent-pulse: enabled` pede a animação de pulso do destaque.
 
+## Qual variável pinta qual superfície
+
+Algumas variáveis pintam mais do que o nome delas na tabela sugere, e em Settings duas delas são trocadas por outra. Se uma mudança parece não fazer nada, procure a superfície aqui.
+
+| Superfície | Pintada por |
+| --- | --- |
+| A barra lateral, e um painel aberto ao lado dela ou flutuando em uma janela própria (Settings, Chats, Characters, Personas, Lorebooks, Presets, Connections, Agents) | `--sidebar` |
+| Páginas de editor (editores de personagem, persona, preset, lorebook, conexão e agente) | `--sidebar` no Dark com o estilo visual **Default (Marinara)**; nos outros casos, `--background` |
+| Cards, as caixas dentro dos editores e os painéis e botões dos controles do chat | `--card` |
+| Menus suspensos | `--popover` |
+| Chat Settings e as outras janelas do chat | `--mari-window-bg`. Sem valor, ela recorre à cor própria do estilo dos widgets do chat (os estilos **Prof. Mari** e **Dottore** definem uma) e depois a `--card`. Com esses estilos, só `--card` não repinta as janelas; defina `--mari-window-bg` (veja [Estilizar janelas e gavetas do chat](#styling-chat-windows-and-drawers)) |
+| A página atrás de tudo | `--background` |
+
+**Dentro de Settings**, `--background` e `--secondary` são definidas como `--sidebar`, então mudar `--background` não faz nada ali. Os cards de seção de Settings são desenhados a 55% dessa cor, então um `--sidebar` translúcido transparece duas vezes: com opacidade 0.65, os cards ficam em cerca de 0.36.
+
+**Para um tema translúcido (efeito de vidro)**, mantenha `--background` opaco e deixe translúcidas as superfícies por cima dele. Um painel que flutua sobre outro conteúdo precisa de mais opacidade para continuar legível do que um que fica ao lado. Quando os painéis estiverem difíceis de ler, aumente primeiro a opacidade de `--sidebar`, depois a de `--card` e depois a das cores `--mari-window-*`:
+
+```css
+:root {
+  --background: #0b1220;
+  --sidebar: rgb(16 28 46 / 0.88);
+  --card: rgb(24 40 64 / 0.8);
+}
+```
+
+<a id="styling-chat-windows-and-drawers"></a>
+
 ## Estilizar janelas e gavetas do chat
 
 No computador, **Chat Settings** abre como uma janela móvel. Suas seções recolhíveis são chamadas de **drawers** (gavetas). Uma gaveta pode sair para uma janela própria e depois se minimizar em um pequeno botão móvel, chamado **bubble** (bolha).
@@ -237,6 +264,33 @@ Defina uma variável em `:root` para mudar todas as janelas, ou em um seletor pa
   --mari-drawer-border: transparent;
 }
 ```
+
+## Estilizar painéis flutuantes
+
+No computador, Settings, Chats, Characters, Personas, Lorebooks, Presets, Connections e Agents podem flutuar em uma janela própria (veja [Deixar um painel flutuando ao lado do seu trabalho (computador)](../settings/settings-overview.md#float-a-panel-beside-your-work-computer)). Essas janelas não são janelas de chat, então as classes acima não chegam a elas. Um tema pode usar estas:
+
+| Parte | Classe ou atributo |
+| --- | --- |
+| A camada que contém um painel flutuante | `.mari-snap-float` |
+| A janela do painel | `.mari-snap-float__panel` |
+| A barra de título dela | `.mari-snap-float__header` |
+| Onde a janela fica | `data-snap-float` em `.mari-snap-float`: `"free"` quando posicionada em qualquer lugar, `"left"` ou `"right"` quando encaixada em uma borda da tela, `"max"` quando preenche a tela |
+
+O fundo da janela é `--sidebar`, então um tema que define `--sidebar` já a repinta. Use as classes para bordas, arredondamento, sombras ou um desfoque atrás da janela. As regras do seu tema substituem os padrões sem `!important`:
+
+```css
+.mari-snap-float__panel {
+  backdrop-filter: blur(14px);
+}
+
+.mari-snap-float[data-snap-float="free"] > .mari-snap-float__panel {
+  box-shadow:
+    0 0 0 1px rgb(120 170 255 / 0.3),
+    0 24px 48px -12px rgb(0 0 0 / 0.5);
+}
+```
+
+Estilize só essas janelas. Nunca as use para esconder, cobrir ou mover um controle.
 
 ## Estilizar mensagens, campos de entrada e controles do chat
 

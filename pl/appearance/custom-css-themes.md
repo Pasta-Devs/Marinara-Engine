@@ -143,6 +143,33 @@ Edytor motywu ma rozwijaną sekcję **CSS Variable Reference**. Kliknij ją, aby
 
 Motyw może ustawić dowolną zmienną CSS używaną przez aplikację Marinara Engine, nie tylko te. Niektóre efekty mają własne zmienne. Na przykład `--marinara-theme-accent-pulse: enabled` prosi o animację pulsowania akcentu.
 
+## Która zmienna maluje którą powierzchnię
+
+Niektóre zmienne malują więcej, niż sugeruje ich nazwa w tabeli, a w panelu Settings dwie z nich są podmieniane na inną. Jeśli zmiana wygląda tak, jakby nic nie robiła, sprawdź tutaj daną powierzchnię.
+
+| Powierzchnia | Maluje ją |
+| --- | --- |
+| Pasek boczny oraz panel otwarty obok niego albo pływający we własnym oknie (Settings, Chats, Characters, Personas, Lorebooks, Presets, Connections, Agents) | `--sidebar` |
+| Strony edytorów (edytory postaci, person, presetów, lorebooków, połączeń i agentów) | `--sidebar` w trybie Dark ze stylem wizualnym **Default (Marinara)**, w pozostałych przypadkach `--background` |
+| Karty, ramki wewnątrz edytorów oraz panele i przyciski kontrolek czatu | `--card` |
+| Listy rozwijane | `--popover` |
+| Chat Settings i pozostałe okna czatu | `--mari-window-bg`. Gdy nie jest ustawiona, używa własnego koloru stylu widgetów czatu (style **Prof. Mari** i **Dottore** ustawiają własny), a w dalszej kolejności `--card`. Przy tych stylach samo `--card` nie przemalowuje okien; ustaw `--mari-window-bg` (zobacz [Styl okien i rozwijanych sekcji czatu](#styling-chat-windows-and-drawers)) |
+| Strona za wszystkim | `--background` |
+
+**W panelu Settings** zmienne `--background` i `--secondary` są obie ustawione na `--sidebar`, więc zmiana `--background` niczego tam nie daje. Karty sekcji w Settings są rysowane w 55% tego koloru, więc półprzezroczysty `--sidebar` prześwituje dwa razy: przy nieprzezroczystości 0.65 karty mają w efekcie około 0.36.
+
+**Dla półprzezroczystego motywu (efekt szkła)** zostaw `--background` w pełni nieprzezroczysty, a powierzchnie nad nim zrób półprzezroczyste. Panel pływający nad inną zawartością potrzebuje większej nieprzezroczystości, żeby pozostać czytelny, niż panel obok niej. Gdy panele trudno się czyta, zwiększ najpierw nieprzezroczystość `--sidebar`, potem `--card`, a na końcu kolorów `--mari-window-*`:
+
+```css
+:root {
+  --background: #0b1220;
+  --sidebar: rgb(16 28 46 / 0.88);
+  --card: rgb(24 40 64 / 0.8);
+}
+```
+
+<a id="styling-chat-windows-and-drawers"></a>
+
 ## Styl okien i rozwijanych sekcji czatu
 
 Na komputerze **Chat Settings** (ustawienia czatu) otwiera się jako przesuwane okno. Jego rozwijane sekcje nazywają się po angielsku **drawers**. Sekcję można wydzielić do osobnego okna, a potem zminimalizować do małego, przesuwanego przycisku, nazywanego **bubble**.
@@ -237,6 +264,33 @@ Ustaw zmienną w `:root`, aby zmienić wszystkie okna, albo na wybranym selektor
   --mari-drawer-border: transparent;
 }
 ```
+
+## Stylowanie pływających paneli
+
+Na komputerze panele Settings, Chats, Characters, Personas, Lorebooks, Presets, Connections i Agents mogą pływać we własnym oknie (zobacz [Pływające okno panelu obok twojej pracy (komputer)](../settings/settings-overview.md#float-a-panel-beside-your-work-computer)). Te okna nie są oknami czatu, więc powyższe klasy ich nie obejmują. Motyw może użyć tych:
+
+| Element | Klasa lub atrybut |
+| --- | --- |
+| Warstwa, która zawiera pływający panel | `.mari-snap-float` |
+| Okno panelu | `.mari-snap-float__panel` |
+| Jego pasek tytułu | `.mari-snap-float__header` |
+| Miejsce okna | `data-snap-float` na `.mari-snap-float`: `"free"`, gdy okno jest umieszczone w dowolnym miejscu, `"left"` albo `"right"`, gdy jest zadokowane przy krawędzi ekranu, `"max"`, gdy wypełnia ekran |
+
+Tłem okna jest `--sidebar`, więc motyw, który ustawia `--sidebar`, już je przemalowuje. Klas używaj do obramowań, zaokrągleń, cieni albo rozmycia za oknem. Reguły twojego motywu nadpisują wartości domyślne bez `!important`:
+
+```css
+.mari-snap-float__panel {
+  backdrop-filter: blur(14px);
+}
+
+.mari-snap-float[data-snap-float="free"] > .mari-snap-float__panel {
+  box-shadow:
+    0 0 0 1px rgb(120 170 255 / 0.3),
+    0 24px 48px -12px rgb(0 0 0 / 0.5);
+}
+```
+
+Nadawaj styl tylko tym oknom. Nigdy nie używaj ich do ukrywania, zasłaniania ani przesuwania kontrolki.
 
 ## Stylowanie wiadomości, pól wpisywania i kontrolek czatu
 

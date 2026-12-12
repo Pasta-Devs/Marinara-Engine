@@ -143,6 +143,33 @@ Im Theme-Editor gibt es eine ausklappbare **CSS Variable Reference** (CSS-Variab
 
 Ein Theme kann jede CSS-Variable setzen, die Marinara verwendet, nicht nur diese. Manche Effekte haben eigene Variablen. Zum Beispiel fordert `--marinara-theme-accent-pulse: enabled` die pulsierende Akzent-Animation an.
 
+## Welche Variable welche Fläche färbt
+
+Manche Variablen färben mehr, als ihr Name in der Tabelle vermuten lässt, und in Settings werden zwei davon durch eine andere ersetzt. Wenn eine Änderung scheinbar nichts bewirkt, schlag die Fläche hier nach.
+
+| Fläche | Gefärbt von |
+| --- | --- |
+| Die Seitenleiste und ein Panel, das neben ihr geöffnet ist oder in einem eigenen Fenster schwebt (Settings, Chats, Characters, Personas, Lorebooks, Presets, Connections, Agents) | `--sidebar` |
+| Editor-Seiten (Editoren für Charaktere, Personas, Presets, Lorebooks, Verbindungen und Agenten) | `--sidebar` in Dark mit dem visuellen Stil **Default (Marinara)**, sonst `--background` |
+| Karten, die Kästen in Editoren sowie die Panels und Schaltflächen der Chat-Bedienelemente | `--card` |
+| Dropdown-Menüs | `--popover` |
+| Chat Settings und die übrigen Chat-Fenster | `--mari-window-bg`. Ohne Wert greift es auf die eigene Farbe des Chat-Widget-Stils zurück (die Stile **Prof. Mari** und **Dottore** setzen eine), dann auf `--card`. Mit diesen Stilen färbt `--card` allein die Fenster nicht um; setze `--mari-window-bg` (siehe [Chat-Fenster und aufklappbare Abschnitte gestalten](#styling-chat-windows-and-drawers)) |
+| Die Seite hinter allem | `--background` |
+
+**In Settings** sind `--background` und `--secondary` beide auf `--sidebar` gesetzt, deshalb bewirkt eine Änderung von `--background` dort nichts. Die Abschnittskarten von Settings werden mit 55 % dieser Farbe gezeichnet, ein durchscheinendes `--sidebar` scheint also doppelt durch: Bei einer Deckkraft von 0.65 landen die Karten bei etwa 0.36.
+
+**Für ein durchscheinendes Theme (Glas-Look)** lass `--background` deckend und mach die Flächen darüber durchscheinend. Ein Panel, das über anderen Inhalten schwebt, braucht mehr Deckkraft, um lesbar zu bleiben, als eines, das daneben sitzt. Sind Panels schwer lesbar, erhöhe zuerst die Deckkraft von `--sidebar`, dann von `--card`, dann die der `--mari-window-*`-Farben:
+
+```css
+:root {
+  --background: #0b1220;
+  --sidebar: rgb(16 28 46 / 0.88);
+  --card: rgb(24 40 64 / 0.8);
+}
+```
+
+<a id="styling-chat-windows-and-drawers"></a>
+
 ## Chat-Fenster und aufklappbare Abschnitte gestalten
 
 Am Computer öffnet sich **Chat Settings** als verschiebbares Fenster. Seine aufklappbaren Abschnitte heißen **drawers**. Ein Abschnitt lässt sich in ein eigenes Fenster herauslösen und anschließend zu einer kleinen verschiebbaren Schaltfläche minimieren, einer **bubble**.
@@ -237,6 +264,33 @@ Setze eine Variable in `:root`, um alle Fenster zu ändern, oder an einem Selekt
   --mari-drawer-border: transparent;
 }
 ```
+
+## Schwebende Panels gestalten
+
+Am Computer können Settings, Chats, Characters, Personas, Lorebooks, Presets, Connections und Agents in einem eigenen Fenster schweben (siehe [Ein Panel neben deiner Arbeit schweben lassen (Computer)](../settings/settings-overview.md#float-a-panel-beside-your-work-computer)). Diese Fenster sind keine Chat-Fenster, deshalb erreichen die Klassen oben sie nicht. Ein Theme kann diese nutzen:
+
+| Teil | Klasse oder Attribut |
+| --- | --- |
+| Die Ebene, die ein schwebendes Panel trägt | `.mari-snap-float` |
+| Das Fenster des Panels | `.mari-snap-float__panel` |
+| Seine Titelleiste | `.mari-snap-float__header` |
+| Wo das Fenster sitzt | `data-snap-float` an `.mari-snap-float`: `"free"`, wenn es frei platziert ist, `"left"` oder `"right"`, wenn es an einem Bildschirmrand angedockt ist, `"max"`, wenn es den Bildschirm füllt |
+
+Der Hintergrund des Fensters ist `--sidebar`, ein Theme, das `--sidebar` setzt, färbt es also schon um. Nutze die Klassen für Rahmen, Rundungen, Schatten oder eine Unschärfe hinter dem Fenster. Die Regeln deines Themes überschreiben die Standardwerte ohne `!important`:
+
+```css
+.mari-snap-float__panel {
+  backdrop-filter: blur(14px);
+}
+
+.mari-snap-float[data-snap-float="free"] > .mari-snap-float__panel {
+  box-shadow:
+    0 0 0 1px rgb(120 170 255 / 0.3),
+    0 24px 48px -12px rgb(0 0 0 / 0.5);
+}
+```
+
+Gestalte nur diese Fenster. Verwende sie nie dazu, ein Bedienelement auszublenden, zu verdecken oder zu verschieben.
 
 <a id="styling-messages-input-boxes-and-chat-controls"></a>
 
