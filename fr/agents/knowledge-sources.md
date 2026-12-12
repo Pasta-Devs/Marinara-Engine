@@ -54,7 +54,22 @@ Dans les réglages de **Knowledge Retrieval**, clique sur **Upload file** (tél�
 Les types pris en charge sont `.txt`, `.md`, `.csv`, `.json`, `.xml`, `.html`, `.htm`, `.log`, `.yaml`, `.yml`, `.tsv` et `.pdf`. Le sélecteur de fichiers bloque les autres types. Chaque fichier affiche son nom et sa taille, avec un bouton de suppression.
 
 - Tout fichier autre qu'un PDF est lu comme du texte brut. Un fichier qui n'est pas du texte, par exemple une image renommée en `.txt`, se téléverse mais n'apporte qu'un contenu illisible.
-- Un PDF scanné ou composé uniquement d'images n'a pas de couche de texte. L'agent insère alors un texte de remplacement au lieu du contenu. Utilise un PDF dont le texte est sélectionnable.
+- Un PDF scanné ou composé uniquement d'images n'a pas de couche de texte. L'agent insère alors un texte de remplacement au lieu du contenu. Utilise un PDF dont le texte est sélectionnable, ou active **Rechercher dans les fichiers par page** avec un modèle d'embedding qui lit les images (voir ci-dessous).
+
+## Rechercher dans les fichiers par page
+
+Par défaut, Knowledge Retrieval envoie chaque fichier choisi en entier à chaque tour. Un long fichier remplit alors le contexte de l'agent et coûte plus cher. **Rechercher dans les fichiers par page** envoie uniquement les pages qui correspondent aux derniers messages : jusqu'à 6 pages ou sections, choisies selon leur sens.
+
+Avant de commencer : choisis un modèle dans la tâche **Embeddings** de **Connexions**, ou garde **Aucun (modèle local intégré)**. Voir [Embeddings](../connections/providers-reference.md#embeddings).
+
+1. Dans les réglages de **Knowledge Retrieval** du chat, coche les fichiers sous **Fichiers téléversés**.
+2. Active **Rechercher dans les fichiers par page**.
+
+Chaque fichier affiche alors son état, par exemple **Préparation des pages : 2 sur 10**, puis **10 pages prêtes**. Un PDF est découpé par page. Les autres fichiers sont découpés en sections de quelques paragraphes. Un fichier qui n'est pas encore prêt est envoyé en entier pour ce tour.
+
+Avec un modèle d'embedding qui lit les images, comme le modèle intégré Nemotron-3.5-Embed-1B, chaque page de PDF est aussi retrouvée d'après ce qu'elle montre, et le fichier affiche **pages prêtes, avec images**. Une page qui contient peu ou pas de texte, comme une carte ou une page scannée, parvient à l'agent sous forme d'image : utilise donc pour l'agent un modèle de chat capable de voir les images. Les images prennent plus de temps à préparer : environ 10 à 15 secondes par page sur un processeur.
+
+L'éditeur d'agents propose le même interrupteur pour définir le réglage par défaut des nouveaux chats. Marinara prépare de nouveau les pages quand tu téléverses une nouvelle version d'un fichier ou changes le modèle de la tâche **Embeddings**.
 
 ## Rédiger de bonnes descriptions d'entrée
 

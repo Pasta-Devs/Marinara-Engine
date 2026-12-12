@@ -228,6 +228,20 @@ Les embeddings transforment le texte en listes de nombres pour que Marinara puis
 
 Pour utiliser une même source d'embeddings pour tous les comptes qui n'ont pas leurs propres réglages d'embedding, clique sur **Embeddings** sur la page **Jobs**. L'option **Marinara's own search** (recherche propre à Marinara) garde le modèle d'embedding intégré. Le modèle d'embedding propre à un compte, ou son **Embedding provider**, reste prioritaire. Revectorise tes lorebooks et tes souvenirs après ce changement. Consulte [Recherche sémantique pour les lorebooks](../lorebooks/semantic-search.md).
 
+### Modèle d'embedding intégré
+
+Marinara peut exécuter un modèle d'embedding sur ton propre ordinateur, sans compte. Ouvre **Connexions**, va dans l'onglet **Intégré** et ouvre **Modèle intégré**. Descends jusqu'à **Modèle intégré (embeddings)**, choisis un modèle dans **Modèle** et télécharge-le. **Utiliser pour les embeddings** l'affecte à la tâche **Embeddings**.
+
+| Modèle                                  | Téléchargement | Adapté à                         |
+| -------------------------------------- | -------- | -------------------------------- |
+| Qwen3-Embedding-0.6B (**Recommandé**) | 0,64 Go  | Meilleurs résultats sur le texte, textes longs |
+| EmbeddingGemma-300M                    | 0,33 Go  | Ordinateurs modestes, textes courts |
+| Nemotron-3.5-Embed-1B                  | 2,06 Go  | Texte et images                  |
+
+Nemotron-3.5-Embed-1B lit aussi les images. Quand tu le choisis comme modèle pour **Embeddings**, [Knowledge Retrieval](../agents/knowledge-sources.md#search-files-by-page) retrouve les pages de PDF d'après ce qu'elles montrent, [Rechercher les ressources par le sens](../game/game-assets.md#match-assets-by-meaning) examine les images d'arrière-plan, et la [réutilisation des arrière-plans](../media/illustrator-agent.md#check-pictures-with-a-decision-model) examine les images de ta bibliothèque. Il a besoin de plus de mémoire (environ 3,6 Go pendant son fonctionnement) et lit une image en environ 10 à 15 secondes sur un processeur, plus vite sur une carte graphique. Son téléchargement inclut aussi le programme llama.cpp plus récent qu'utilisent les modèles de décision, si ton ordinateur ne l'a pas encore. Il ne prend pas en charge le polonais.
+
+Tu peux changer de modèle sans risque : Marinara ne mélange jamais les vecteurs de deux modèles, il les recrée avec le nouveau.
+
 <a id="timeouts"></a>
 
 ## Délais d'expiration

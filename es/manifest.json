@@ -64,8 +64,8 @@
     },
     {
       "path": "agents/knowledge-sources.md",
-      "sha256": "e54b452813803a2e08e733388d4bfa07a5bb3e25284223a5ea461fba74f30509",
-      "bytes": 6741
+      "sha256": "931632333f29c7de0f0a7efa9926f6bd5eab35949ff249d5df00654be9e61094",
+      "bytes": 8577
     },
     {
       "path": "agents/memory.md",
@@ -249,8 +249,8 @@
     },
     {
       "path": "connections/providers-reference.md",
-      "sha256": "ded33d1320fc9dacc171bd365b16cc26910ded7451c0dfa7622060aeb28725ca",
-      "bytes": 24339
+      "sha256": "0867fa57315bcd154573715d4a8faa0a595c528e1ab1475b4586ccea07748bf3",
+      "bytes": 26105
     },
     {
       "path": "connections/subscription-clis.md",
@@ -504,8 +504,8 @@
     },
     {
       "path": "game/game-assets.md",
-      "sha256": "40acb8d8e2f33f63b2eee8ca6b5807e8404d9a65c5dea31a1246d6d347131728",
-      "bytes": 16652
+      "sha256": "cad956cb2c2106c68887b21ce2ab30b75156c4b24de8b1fbfe84f89d4e1ede0a",
+      "bytes": 16855
     },
     {
       "path": "game/getting-started.md",
@@ -659,8 +659,8 @@
     },
     {
       "path": "media/illustrator-agent.md",
-      "sha256": "faef0dc131a40e6358bcccb5bad9c5bd1e7a2f663ed279bd21f2c6f60c201f8d",
-      "bytes": 22480
+      "sha256": "cadea9129d160aa4e922b8e298efe1a3f406574a7cf2a695bc074834451be89a",
+      "bytes": 22779
     },
     {
       "path": "media/image-providers.md",

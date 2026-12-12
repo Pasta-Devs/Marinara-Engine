@@ -54,7 +54,22 @@ Nas configurações do **Knowledge Retrieval**, clique em **Upload file** (envia
 Os tipos aceitos são `.txt`, `.md`, `.csv`, `.json`, `.xml`, `.html`, `.htm`, `.log`, `.yaml`, `.yml`, `.tsv` e `.pdf`. O seletor de arquivos bloqueia os outros tipos. Cada arquivo mostra o nome e o tamanho, com um botão de exclusão.
 
 - Todo arquivo, com exceção do PDF, é lido como texto simples. Um arquivo que não é texto, como uma imagem renomeada para `.txt`, é enviado, mas acrescenta conteúdo ilegível.
-- Um PDF digitalizado, feito só de imagem, não tem camada de texto. O agente insere um marcador no lugar do conteúdo. Use um PDF com texto selecionável.
+- Um PDF digitalizado, feito só de imagem, não tem camada de texto. O agente insere um marcador no lugar do conteúdo. Use um PDF com texto selecionável ou ative **Buscar arquivos por página** com um modelo de embedding que lê imagens (abaixo).
+
+## Buscar arquivos por página
+
+Por padrão, o Knowledge Retrieval envia cada arquivo escolhido inteiro a cada turno. Um arquivo longo acaba preenchendo o contexto do agente e aumentando o custo. **Buscar arquivos por página** envia só as páginas que combinam com as mensagens mais recentes: até 6 páginas ou seções, escolhidas pelo significado.
+
+Antes de começar: escolha um modelo na tarefa **Embeddings** em **Conexões** ou mantenha **Nenhuma (modelo local embutido)**. Veja [Embeddings](../connections/providers-reference.md#embeddings).
+
+1. Nas configurações de **Knowledge Retrieval** do chat, marque os arquivos em **Arquivos enviados**.
+2. Ative **Buscar arquivos por página**.
+
+Cada arquivo passa a mostrar seu estado, por exemplo **Preparando páginas: 2 de 10** e depois **10 páginas prontas**. Um PDF é dividido por página. Os outros arquivos são divididos em seções de alguns parágrafos. Um arquivo que ainda não está pronto é enviado inteiro naquele turno.
+
+Com um modelo de embedding que lê imagens, como o Nemotron-3.5-Embed-1B embutido, cada página do PDF também é encontrada pelo que mostra, e o arquivo exibe **páginas prontas, com imagens**. Uma página com pouco ou nenhum texto, como um mapa ou uma página digitalizada, chega ao agente como imagem; por isso, use no agente um modelo de chat que consiga ver imagens. As imagens levam mais tempo para ficar prontas: cerca de 10 a 15 segundos por página em um processador.
+
+O editor de agentes tem o mesmo botão liga/desliga, como padrão para novos chats. Marinara prepara as páginas novamente quando você envia uma nova versão de um arquivo ou troca o modelo de **Embeddings**.
 
 ## Escreva boas descrições de entrada
 

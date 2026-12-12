@@ -231,6 +231,20 @@ Game마다 오디오 생성을 켜거나, Roleplay의 명령 설정에서 **Soun
 
 자체 임베딩 설정이 없는 모든 계정에 임베딩 소스 하나를 쓰려면 **Jobs** 페이지에서 **Embeddings**(임베딩)를 클릭하세요. **Marinara's own search**(없음, 내장 로컬 모델)는 내장 임베딩 모델을 계속 사용합니다. 계정에 직접 설정한 임베딩 모델이나 **Embedding provider**가 여전히 우선합니다. 이 값을 바꾼 뒤에는 로어북과 기억을 다시 벡터화하세요. [로어북 시맨틱 검색](../lorebooks/semantic-search.md)을 참고하세요.
 
+### 내장 임베딩 모델
+
+Marinara는 계정 없이 내 컴퓨터에서 임베딩 모델을 실행할 수 있습니다. **Connections**(연결)를 열고 **Built-in**(내장) 탭으로 이동한 뒤 **Built-in model**을 여세요. **Built-in model (embeddings)**(내장 모델, 임베딩)까지 스크롤하고 **Model**(모델)에서 모델을 골라 다운로드하세요. **Use for Embeddings**(임베딩에 사용)를 누르면 해당 모델이 **Embeddings** 작업에 지정됩니다.
+
+| 모델 | 다운로드 | 적합한 용도 |
+| -------------------------------------- | -------- | -------------------------------- |
+| Qwen3-Embedding-0.6B (**Recommended**(권장)) | 0.64 GB | 가장 좋은 텍스트 검색 결과, 긴 텍스트 |
+| EmbeddingGemma-300M | 0.33 GB | 성능이 낮은 컴퓨터, 짧은 텍스트 |
+| Nemotron-3.5-Embed-1B | 2.06 GB | 텍스트와 이미지 |
+
+Nemotron-3.5-Embed-1B는 이미지도 읽습니다. 이 모델을 **Embeddings** 모델로 쓰면 [Knowledge Retrieval](../agents/knowledge-sources.md#search-files-by-page)은 PDF 페이지에 보이는 내용으로 페이지를 찾고, [의미로 에셋 찾기](../game/game-assets.md#match-assets-by-meaning)는 배경 이미지를 살펴보며, [배경 재사용](../media/illustrator-agent.md#check-pictures-with-a-decision-model)은 라이브러리 이미지를 살펴봅니다. 메모리가 더 많이 필요하며(작동 중 약 3.6 GB), 프로세서에서는 이미지 한 장을 읽는 데 약 10~15초가 걸리고 그래픽 카드에서는 더 빠릅니다. 다운로드할 때 판단 모델이 사용하는 더 새로운 llama.cpp 프로그램이 컴퓨터에 아직 없으면 함께 다운로드합니다. 폴란드어는 지원하지 않습니다.
+
+모델을 바꿔도 안전합니다. Marinara는 두 모델의 벡터를 섞지 않고 새 모델로 다시 만듭니다.
+
 <a id="timeouts"></a>
 
 ## 타임아웃
