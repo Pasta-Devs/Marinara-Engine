@@ -213,6 +213,7 @@ export {
   grantRulesetMovement,
   rulesetFastestSpeed,
   rulesetModeAllowances,
+  rulesetConditionEconomy,
   rulesetMovesOnly,
   spendRulesetMovement,
   rulesetSaveMode,

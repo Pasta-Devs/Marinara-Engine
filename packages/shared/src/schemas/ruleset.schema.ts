@@ -5426,6 +5426,8 @@ const catalogAttackRowsSchema: z.ZodType<RulesetAttackRowsDeclaration, unknown> 
 
 /** How much of its budget one use spends (Capability API 1.856). */
 const rulesetActionPriceSchema = z.number().int().min(1).max(10);
+const PRICED_PERMISSION =
+  'An entry that only lets its holder take standard actions or hide is never taken itself, so it has no "actions" price';
 /** The penalties of the second, third and later attacks of a turn (Capability API 1.856). */
 const rulesetMultipleAttackStepsSchema = z.array(z.number().int().min(-100).max(0)).min(1).max(6);
 
@@ -8979,6 +8981,14 @@ const catalogMechanicsSchema: z.ZodType<
       message: 'Something free spends no budget, so it has no price: write "actions" or "free", not both',
     });
   }
+  // A permission is never taken itself, so nothing would pay its price (1.856).
+  if (
+    mechanics.actions !== undefined &&
+    (mechanics.standard || mechanics.hiding) &&
+    !(mechanics.amount || mechanics.temporary || mechanics.applies || mechanics.gives || mechanics.concentration)
+  ) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["actions"], message: PRICED_PERMISSION });
+  }
   // Naming one twice would offer it twice. (Naming the MAIN budget is refused where the ruleset's
   // own economy is in reach, which is not here.)
   if (mechanics.standard && mechanics.standard.actions.length !== new Set(mechanics.standard.actions).size) {
@@ -10209,6 +10219,14 @@ const creatureActionFullSchema = z
         path: ["actions"],
         message: `An action that is ${action.free ? "free" : action.signature ? "bought with points" : "a lair action"} spends no budget, so it has no "actions" price: write the price or ${action.free ? '"free"' : action.signature ? '"signature"' : '"lair"'}, not both`,
       });
+    }
+    // A permission is never taken itself, so nothing would pay its price (1.856).
+    if (
+      action.actions !== undefined &&
+      action.standard &&
+      !(action.damage || action.heal || action.applies || action.sequence)
+    ) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["actions"], message: PRICED_PERMISSION });
     }
     // A lair action is the lair's, on its own count (1.315): not a reaction, not bought with points.
     if (action.lair && (action.reaction || action.signature)) {

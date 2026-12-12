@@ -5674,6 +5674,8 @@ function lendOptions(
           strikes: base.strikes ?? 1,
           ...(price > 1 ? { price } : {}),
         },
+        // Said on the menu where the attack action is still to be paid for (1.856); a strike in hand is not.
+        ...(price > 1 && (actor.strikesLeft ?? 0) < 1 ? { budget: base.budget, price } : {}),
       };
       if (rulesetOptionTargets(definition, state, actor.id, option).length > 0) out.push(option);
     }

@@ -23,6 +23,7 @@ import {
   type GameDifficulty,
   rulesetActionAvailable,
   rulesetActionPrice,
+  rulesetConditionEconomy,
   rulesetSealedApart,
   parseRulesetCombatDice,
   advanceRulesetTurn,
@@ -4209,6 +4210,7 @@ function rulesetGiftStrikes(
     return best;
   };
   const priced = actor.actions.some((action) => rulesetActionPrice(action) > 1);
+  const economy = definition.combat && rulesetConditionEconomy(definition, definition.combat, actor, encounter);
   let best = 0;
   for (const { budget, count } of gift.gives ?? []) {
     const have = actor.budgets[budget] ?? 0;
@@ -4216,7 +4218,11 @@ function rulesetGiftStrikes(
     if (have > 0 && (!priced || buys(budget, have) > 0)) continue;
     // With the gift's own count, less what taking it spends: a two-action blow is not offered for one given.
     const spends = !gift.free && gift.budget === budget ? rulesetActionPrice(gift) : 0;
-    best = Math.max(best, buys(budget, Math.max(0, have - spends) + Math.max(1, count ?? 1)));
+    // And no more than a budget holds once given: what a turn holds and the gift, as the fight caps it.
+    const given = Math.max(1, count ?? 1);
+    const declared = definition.combat?.economy.budgets.find((one) => one.id === budget)?.count ?? 0;
+    const turn = Math.max(0, declared + (economy?.budgets.get(budget) ?? 0));
+    best = Math.max(best, buys(budget, Math.min(Math.max(0, have - spends), turn) + given));
   }
   return best;
 }

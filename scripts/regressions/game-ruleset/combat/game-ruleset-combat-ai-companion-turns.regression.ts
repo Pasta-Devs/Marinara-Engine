@@ -404,6 +404,17 @@ try {
     assert.notEqual(gift(1, 2), "surge", "two left buy it without the gift");
     assert.notEqual(gift(1, 1, { free: undefined }), "surge", "one left, spent to be given one");
     assert.equal(gift(2, 1, { free: undefined }), "surge", "one left, spent to be given two");
+    // A budget holds no more than a turn's own and the gift: with four left of three, two more make five.
+    const capped = (price: number) => {
+      const made = scene(blast(29, price));
+      const boss = rulesetCombatant(made.encounter, "boss")!;
+      boss.actions = boss.actions.filter((action) => action.id !== "strike");
+      give(made.encounter, "boss", { ...surge, gives: [{ budget: "action", count: 2 }] });
+      boss.budgets.action = 4;
+      return pickRulesetChoice(three, made.state, made.encounter, "boss")?.option.id;
+    };
+    assert.equal(capped(5), "surge", "five are held, and buy it");
+    assert.notEqual(capped(6), "surge", "six never are");
 
     // A dear blast does not set the bar the lean is judged against: an instinctive boss with a weak foe
     // beside it still Strikes, as it does with no lean at all, rather than blasting for the weak one.

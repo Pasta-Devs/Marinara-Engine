@@ -5966,12 +5966,11 @@ function storeInto(
   item: number | undefined,
   level: number,
 ): boolean {
-  const entry = action.entry
-    ? rulesetCatalogEntriesByRef({
-        ...Object.fromEntries((ctx.definition.catalogs ?? []).map((catalog) => [catalog.id, catalog.entries ?? []])),
-        ...(caster.sheet?.catalogs ?? {}),
-      }).get(action.entry)
-    : undefined;
+  const byRef = rulesetCatalogEntriesByRef({
+    ...Object.fromEntries((ctx.definition.catalogs ?? []).map((catalog) => [catalog.id, catalog.entries ?? []])),
+    ...(caster.sheet?.catalogs ?? {}),
+  });
+  const entry = action.entry ? byRef.get(action.entry) : undefined;
   if (!entry || !action.entry) return false;
   const record = {
     entry: action.entry,
@@ -5994,6 +5993,7 @@ function storeInto(
     build,
     evaluated,
     ctx.combat.distance?.perCell,
+    byRef,
   );
   if (!stored) return false;
   holder.storedCount = count;
@@ -16994,9 +16994,11 @@ function resolveActionBodyIn(
         : part.area && at && ctx.state.board?.grid
           ? rulesetAreaTargets(ctx.state, actor.id, part.id, at).flatMap((id) => rulesetCombatant(ctx.state, id) ?? [])
           : targets;
-    // The part it picks is the attack, when the action itself is not one (1.856).
-    if (ctx.combat.attackRoll?.multipleAttack && !rulesetIsAttack(action) && rulesetIsAttack(part)) {
-      countAttack(ctx, actor, part);
+    // The part it picks is the attack (1.856): counted here when the action itself is not one, and at the
+    // place the action was counted at when it is.
+    if (ctx.combat.attackRoll?.multipleAttack && rulesetIsAttack(part)) {
+      if (!rulesetIsAttack(action)) countAttack(ctx, actor, part);
+      else if (ctx.attackPlace !== undefined) ctx.pendingPlace = { actorId: actor.id, place: ctx.attackPlace };
     }
     try {
       resolveAction(ctx, actor, part, caught, payWith);

@@ -909,13 +909,15 @@ try {
       assert.equal(dearFacts.use?.actions, 2);
       assert.equal(rulesetItemFacts(ember, poultice).use?.actions, undefined, "no price, no key");
       assert.match(rulesetItemPromptFacts(dearFacts), /; use \(2 × Action\): heals 1d4 \+ 1, range 0 paces, used up$/);
-      const said = (key: string, values: Record<string, unknown> = {}) =>
-        (key === "ui.game.gameinventory.usePriced"
-          ? "Use (spends {{count}} × {{budget}}): {{does}}"
-          : key === "ui.game.gameinventory.use"
-            ? "Use ({{budget}}): {{does}}"
-            : key.replace(/^.*\./u, "")
-        ).replace(/\{\{(\w+)\}\}/gu, (_all, name: string) => String(values[name] ?? ""));
+      const english = JSON.parse(read("../../../packages/client/src/localization/locales/en.json")) as Record<
+        string,
+        string
+      >;
+      const said = (key: string, values: Record<string, unknown> = {}) => {
+        const text = english[key] ?? english[`${key}_other`];
+        assert.ok(text, `en.json is missing ${key}`);
+        return text.replace(/\{\{(\w+)\}\}/gu, (_all, name: string) => String(values[name] ?? ""));
+      };
       assert.match(rulesetItemUseLine(dearFacts, said as never), /^Use \(spends 2 × Action\): /u);
       assert.match(rulesetItemUseLine(rulesetItemFacts(ember, poultice), said as never), /^Use \(Action\): /u);
     }

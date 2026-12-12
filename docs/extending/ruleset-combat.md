@@ -1078,7 +1078,7 @@ of them is offered rather than dropped:
 
 Two more keys say what an attack or a use costs (Capability API 1.856). They go on any entry that is taken from the menu, and on the `use` of an item:
 
-- `actions`: a whole number from 1 to 10, how much of its budget one use spends. One when left out. The whole price comes out of one budget: the entry's own (its `budget`, or its list's), or one budget a condition's `grants` offers for it. Extra actions a condition adds to the entry's own budget count toward the price. A granted budget is separate and is never added to the entry's own, so two left on one and one on the other do not pay for a use that costs three. A use is offered only while a budget holds the whole price. It cannot be written beside `free`. The entry's own number comes before the list's `actions` column.
+- `actions`: a whole number from 1 to 10, how much of its budget one use spends. One when left out. The whole price comes out of one budget: the entry's own (its `budget`, or its list's), or one budget a condition's `grants` offers for it. Extra actions a condition adds to the entry's own budget count toward the price. A granted budget is separate and is never added to the entry's own, so two left on one and one on the other do not pay for a use that costs three. A use is offered only while a budget holds the whole price. It cannot be written beside `free`, or on an entry that only gives a `standard` or `hiding` permission, because nobody takes one. The entry's own number comes before the list's `actions` column.
 - `lighter: true`: an attack made with this entry takes the `lighter` steps of `combat.attackRoll.multipleAttack` in place of the usual ones. It is refused unless those steps are written. An item's `attack` takes the same key.
 
 See [Later attacks and actions that cost more](#later-attacks-and-actions-that-cost-more).
@@ -1868,7 +1868,7 @@ How a price is paid:
 
 #### A three-action turn
 
-This example uses a budget of three beats a turn, a spell that costs two of them, a light knife and a Ready that costs two. It is written for a sheet whose `gear` list has a yes-or-no `nimble` column and whose `knacks` list has a number column `beats`.
+This example uses a budget of three beats a turn, a spell that costs two of them, a light knife and a Ready that costs two. It shows only the keys these two rules touch; the rest of the block is as in the Ember Roads one above. It is written for a sheet whose `gear` list has the columns named in `attacks` and a yes-or-no `nimble` column, and whose `knacks` list has a number column `beats`.
 
 ```json
 "combat": {
@@ -1888,6 +1888,15 @@ This example uses a budget of three beats a turn, a spell that costs two of them
   "standard": ["dodge", "ready"],
   "standardCosts": { "ready": 2 },
   "readying": { "budget": "answer" },
+  "attacks": [
+    {
+      "list": "gear",
+      "budget": "beats",
+      "name": "name",
+      "toHit": { "ability": { "column": "swing" } },
+      "damage": { "dice": { "column": "damage" }, "ability": { "column": "swing" }, "type": { "column": "harm" } }
+    }
+  ],
   "abilities": [{ "list": "knacks", "budget": "beats", "actions": { "column": "beats" } }]
 }
 ```

@@ -123,7 +123,7 @@ try {
   accepted(
     withPenalty((document) => {
       Object.assign(creatureActions(document)[0], { actions: 2, lighter: true });
-      Object.assign(feat(document), { actions: 2 });
+      Object.assign(feat(document), { actions: 2, gives: [{ budget: "bonus", count: 1 }] });
       document.combat.contests[0].actions = 2;
       document.combat.abilities[0].actions = { column: "level" };
     }),
@@ -248,6 +248,35 @@ try {
       new RegExp(Object.keys(extra)[0]!),
     );
   }
+  // An entry that only lets its holder take standard actions or hide is never taken, so it has no price. One
+  // that does something as well has.
+  const permit = { standard: { actions: ["dash"], budget: "bonus" } };
+  for (const only of [permit, { hiding: { behindLarger: true } }]) {
+    const entry = (extra: Record<string, unknown>) =>
+      withPenalty((document) => {
+        const mechanics = feat(document);
+        for (const key of Object.keys(mechanics)) delete mechanics[key];
+        Object.assign(mechanics, { kind: "utility", ...only, ...extra });
+      });
+    // The example does not hide for real, which is all else that may be wrong with the second.
+    const unpriced = (document: unknown) => !issuesOf(document).some((issue) => /mechanics\.actions/.test(issue));
+    assert.ok(unpriced(entry({})));
+    refused(entry({ actions: 2 }), /mechanics\.actions: An entry that only lets its holder/);
+    assert.ok(unpriced(entry({ actions: 2, gives: [{ budget: "bonus", count: 1 }] })));
+  }
+  const nimble = (extra: Record<string, unknown>) =>
+    withPenalty(
+      (document) =>
+        void creatureActions(document).push({
+          id: "nimble",
+          name: "Nimble",
+          budget: "bonus",
+          standard: { actions: ["dash"] },
+          ...extra,
+        }),
+    );
+  assert.deepEqual(issuesOf(nimble({})), []);
+  refused(nimble({ actions: 2 }), /creature\.actions\.\d+\.actions: An entry that only lets its holder/);
   // An item read by itself, as a saved invented one is, is held to the same.
   {
     const saved = [
@@ -394,7 +423,8 @@ try {
   }
   // In a catalog file as well as inline.
   for (const mechanics of [{ actions: 2 }, { actions: { column: "level" } }, { lighter: true }]) {
-    const files = new Map([["catalogs/spells.json", { entries: spell(mechanics).entries }]]);
+    const file = { schemaVersion: 1, catalog: "spells", entries: spell(mechanics).entries };
+    const files = new Map([["catalogs/spells.json", file]]);
     assert.match(
       gate(855, doc(), files) ?? "",
       /capabilityApi 1\.856/,
@@ -1096,6 +1126,7 @@ try {
   {
     const far = { gob: { x: 8, y: 5 } };
     const fight = heroFight({ foes: far, order: ["hero", "gob"] });
+    who(fight, "gob").defense = 20; // where the penalty is the difference between a 50% and a 25% hit
     let state = hero(fight, "Ray", 12, 12).state;
     const readyOption = rulesetCombatOptions(rules, state, "hero").find(
       (one) => one.ready?.label === "Longsword" && one.ready.on === "comes",
@@ -1131,14 +1162,15 @@ try {
     const wanted = rulesetHitChance(
       rules.combat!,
       struck[0]!.modifier - 5,
-      40,
+      20,
       struck[0]!.mode,
       undefined,
       undefined,
       rules.resolution.outcomes,
     );
+    assert.equal(wanted, 0.25);
     assert.equal(offered.forecast?.hitChance, Math.round(wanted * 1000) / 1000, "the window's odds are the roll's");
-    assert.equal(aimed, Math.round(wanted * 1000) / 1000, "and so are the menu's");
+    assert.equal(aimed, 0.5, "a strike that was not readied takes none off its own turn");
   }
 
   // A readied attack takes the count its user held as they readied it, not the one their turn ended with.
@@ -2253,6 +2285,7 @@ try {
         foeActions?: unknown[];
         foe?: Record<string, unknown>;
         spells?: RulesetCatalogEntry[];
+        items?: unknown[];
       } = {},
     ): RulesetEncounterState => {
       const rule = options.rule ?? prices;
@@ -2279,6 +2312,7 @@ try {
                 hp_max: 200,
                 spellcasting_ability: "int",
                 attacks_per_action: options.strikes ?? 1,
+                ...(options.items ? { slots_max_1: 4 } : {}),
               },
               lists: {
                 attacks: [{ name: "Longsword", ability: "str", proficient: true, bonus: 7, damage: "1d8", reach: 5 }],
@@ -2290,6 +2324,7 @@ try {
             catalogs: { spells: options.spells ?? pricedSpells, knacks: pricedFeatures },
             items: [
               { item: kit.find((entry) => entry.id === "salve")!.item!, quantity: 1, worn: false, name: "Salve" },
+              ...((options.items ?? []) as never[]),
             ],
           },
           {
@@ -2416,16 +2451,22 @@ try {
       assert.deepEqual([salve?.budget, salve?.price], ["quick", 2], "all of it from the grant");
       const used = take(state, "Salve", { targetIds: ["hero"] }).state;
       assert.deepEqual([left(used), left(used, "hero", "quick")], [1, 0]);
-      // A standard action granted on another budget costs one of it, whatever it costs of its own.
-      const granted = menu(state).find((one) => one.id === "standard:dash@quick");
+    }
+    // A standard action granted on another budget costs one of it, whatever it costs of its own.
+    {
+      const rule = costRules((document) => void (document.combat.standardCosts = { ready: 2, dash: 2 }));
+      const state = round(costFight({ rule, conditions: ["hastened"] })).state;
+      assert.equal(left(state, "hero", "quick"), 1);
+      assert.equal(menu(state, "hero", rule).find((one) => one.id === "standard:dash")?.price, 2);
+      const granted = menu(state, "hero", rule).find((one) => one.id === "standard:dash@quick");
       assert.ok(granted && !("price" in granted));
       assert.equal(
         left(
-          play(prices, state, { actorId: "hero", optionId: "standard:dash@quick", targetIds: [] }).state,
+          play(rule, state, { actorId: "hero", optionId: "standard:dash@quick", targetIds: [] }).state,
           "hero",
           "quick",
         ),
-        1,
+        0,
       );
     }
     // An entry's own number, then its row's column, then one.
@@ -2548,6 +2589,34 @@ try {
           ["spells/orb-cold", "quick", 3],
         ],
       );
+    }
+    // One stored in a ring or in a creature is paid for the same way, as it is stored and as a fight starts.
+    {
+      const slot = { cost: [{ pool: "slots_1", amount: 1 }] };
+      const kinds = [
+        { ...priced("orb", "Orb", slot, { level: 1, cost: 2 }), variants: ["orb-fire", "orb-cold"] },
+        { ...priced("orb-fire", "Orb of Fire", slot), variantOf: "orb", rows: undefined },
+        { ...priced("orb-cold", "Orb of Cold", { ...slot, actions: 3 }), variantOf: "orb", rows: undefined },
+      ] as unknown as RulesetCatalogEntry[];
+      const ring = {
+        item: { category: "gear", stores: { catalogs: ["spells"], levels: 5 } },
+        quantity: 1,
+        worn: true,
+        name: "Ring",
+        storedEntries: [{ entry: "spells/orb-fire", label: "Orb of Fire", level: 1, toHit: 6 }],
+      };
+      const state = costFight({ spells: kinds, items: [ring] });
+      assert.equal(called(state, "Ring: Orb of Fire")?.price, 2, "held as the fight starts");
+      for (const [label, price] of [
+        ["Orb of Fire", 2],
+        ["Orb of Cold", 3],
+      ] as const) {
+        const place = called(state, label)!.storesIn![0]!;
+        const kept = take(state, label, { targetIds: [], storesIn: { holderId: place.holderId, item: place.item } });
+        assert.ok(kept.events.some((event) => event.type === "stored"));
+        const added = who(kept.state, "hero").actions.find((one) => one.id.startsWith("stored:1:+"))!;
+        assert.deepEqual([added.label, added.price], [`Ring: ${label}`, price]);
+      }
     }
     // Readying at two with one left is off the menu, while Dodge is still on it.
     {
@@ -2847,6 +2916,9 @@ try {
       const give = (state: RulesetEncounterState) =>
         play(prices, state, { actorId: "hero", optionId: lent(state)!.id, targetIds: ["dummy"] }, 12).state;
       assert.equal(lent(start(1)), undefined, "one action does not pay two");
+      const shown = (state: RulesetEncounterState) => [lent(state)!.budget, lent(state)!.price];
+      assert.deepEqual(shown(start(3)), ["action", 2], "the menu says what it spends");
+      assert.deepEqual(shown(start(1, 1)), [undefined, undefined], "and nothing for a strike in hand");
       refuses(start(1), "lend:pet:claw", "no-budget");
       const given = give(start(3));
       assert.deepEqual(
@@ -2856,6 +2928,32 @@ try {
       );
       const free = give(start(1, 1));
       assert.deepEqual([left(free), who(free, "hero").strikesLeft], [1, undefined], "a strike in hand is free");
+    }
+    // An item's use that rolls to hit and rolls on a table is one attack: its row strikes at the place it took.
+    {
+      const strike = { kind: "attack", budget: "action", range: 60, attackRoll: true, toHit: { bonus: 5 } };
+      const bolt = { ...strike, amount: { dice: "1d4" }, damageType: "fire" };
+      for (const use of [
+        { ...bolt, rollsTable: true },
+        { kind: "utility", targets: "any", budget: "action", range: 60, rollsTable: true },
+      ]) {
+        const rod = {
+          item: { category: "gear", use, useTable: [{ weight: 1, label: "Bolt", use: bolt }] },
+          quantity: 1,
+          worn: false,
+          name: "Rod",
+        };
+        const rule = costRules((document) => void (document.combat.attackRoll.multipleAttack = { steps: [-5, -10] }));
+        let state = costFight({ rule, items: [rod] });
+        const penalties: unknown[] = [];
+        for (let n = 0; n < 3; n++) {
+          const step = play(rule, state, { actorId: "hero", optionId: "use:1", targetIds: ["dummy"] }, 1, 12, 2);
+          penalties.push(...attacksIn(step.events).map((event) => event.bonuses));
+          state = step.state;
+        }
+        assert.deepEqual(penalties, [undefined, [place(2, -5)], [place(3, -10)]], use.kind);
+        assert.equal(who(state, "hero").flags.attacks, 3);
+      }
     }
     // A blow at a net pays what a blow pays.
     {

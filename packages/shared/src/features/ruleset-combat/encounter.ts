@@ -5122,17 +5122,21 @@ export function rulesetStoredAction(
   build: RulesetSheetBuild,
   evaluated: EvaluatedRulesetSheet,
   perCell: number | undefined,
+  byRef: ReturnType<typeof rulesetCatalogEntriesByRef>,
 ): RulesetCombatAction | null {
   if (!entry.mechanics || !definition.combat) return null;
   const catalogId = record.entry.slice(0, record.entry.indexOf("/"));
   const header = definition.catalogs?.find((catalog) => catalog.id === catalogId);
-  const source = definition.combat.abilities?.find((ability) => entry.rows?.some((row) => row.list === ability.list));
+  // A variant that writes no row of its own is paid for as its spell is (1.856).
+  const parent = !entry.rows?.length && entry.variantOf ? byRef.get(`${catalogId}/${entry.variantOf}`) : undefined;
+  const payer = parent ?? entry;
+  const source = definition.combat.abilities?.find((ability) => payer.rows?.some((row) => row.list === ability.list));
   const action = mechanicsAction(definition, entry.mechanics, {
     id,
     kind: "ability",
     label: `${by}: ${entry.label}`,
     budget: entry.mechanics.budget ?? source?.budget ?? definition.combat.economy.budgets[0]!.id,
-    price: entryRowPrice(source, entry),
+    price: entryRowPrice(source, payer),
     toHit: record.toHit ?? 0,
     ...(record.saveDifficulty !== undefined ? { saveDifficulty: record.saveDifficulty } : {}),
     build,
@@ -5176,6 +5180,7 @@ function storedItemActions(
                 build,
                 evaluated,
                 perCell,
+                byRef,
               )
             : null;
           return action ? [action] : [];
@@ -5203,7 +5208,18 @@ function storedBlockActions(
   return stored.slice(0, block.stores.count ?? 20).flatMap((record, n) => {
     const entry = byRef.get(record.entry);
     const action = entry
-      ? rulesetStoredAction(definition, entry, record, undefined, name, `stored:self:${n}`, build, evaluated, perCell)
+      ? rulesetStoredAction(
+          definition,
+          entry,
+          record,
+          undefined,
+          name,
+          `stored:self:${n}`,
+          build,
+          evaluated,
+          perCell,
+          byRef,
+        )
       : null;
     return action ? [action] : [];
   });
