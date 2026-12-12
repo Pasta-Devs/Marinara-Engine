@@ -581,6 +581,24 @@ export function normalizeChatForResponse<T extends { metadata?: unknown; charact
     metadata: maskChatMetadataSecrets(parseChatMetadata(chat.metadata)),
   });
 }
+
+/**
+ * Metadata keys the chat list leaves out (#10579). Each can run to hundreds of KB on a long chat (one chat's
+ * summaries were 609 KB of a 755 KB list), and the client refetches the list after ordinary actions.
+ * `GET /chats/:id` still returns them.
+ */
+export const CHAT_LIST_OMITTED_METADATA_KEYS = [
+  "summaryEntries",
+  "summary",
+  "archivedCharacterSnapshots",
+  "spatialSharedWorldLink",
+] as const;
+
+export function omitChatListMetadata(metadata: Record<string, unknown>): Record<string, unknown> {
+  const listed = { ...metadata };
+  for (const key of CHAT_LIST_OMITTED_METADATA_KEYS) delete listed[key];
+  return listed;
+}
 /** `before` must match the stored `updatedAt` form (ISO, UTC), since pages compare the strings. */
 export function chatListQueryError(query: { limit?: string; before?: string }): string | null {
   if (query.limit !== undefined && !/^[1-9]\d{0,5}$/.test(query.limit)) return "limit must be a whole number from 1";
@@ -1176,7 +1194,8 @@ export async function chatsRoutes(app: FastifyInstance) {
       chats.filter((chat) => !shouldHideProfessorMariChat(chat)),
       req.query,
     ).map((chat) => {
-      // List only public fields; stored embeddings and write counters belong to the database/export.
+      // List only public fields; stored embeddings and write counters belong to the database/export, and heavy
+      // metadata comes with the chat itself.
       const normalized = normalizeChatForResponse(chat);
       return {
         id: normalized.id,
@@ -1194,7 +1213,7 @@ export async function chatsRoutes(app: FastifyInstance) {
         lastMessageAt: normalized.lastMessageAt,
         createdAt: normalized.createdAt,
         updatedAt: normalized.updatedAt,
-        metadata: normalized.metadata,
+        metadata: omitChatListMetadata(normalized.metadata),
       } satisfies Omit<Chat, "metadata"> & { metadata: Record<string, unknown> };
     });
     return prepareJsonResponse(req, reply, response);
