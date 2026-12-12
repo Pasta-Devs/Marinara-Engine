@@ -2,7 +2,7 @@
 // Every metadata writer leaves them alone unless it carries them, reads get them back unchanged, and the startup
 // move takes entries still in a chat row (an older build's, after a downgrade) into the table, merged by entry id.
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -16,7 +16,7 @@ process.env.LOG_LEVEL = "silent";
 const { default: Fastify } = await import("../../../packages/server/node_modules/fastify/fastify.js");
 const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
 const { eq } = await import("../../../packages/server/src/db/file-query.js");
-const { FILE_BACKED_TABLES } = await import("../../../packages/server/src/db/file-backed-store.js");
+const { FILE_BACKED_TABLES, encodeShardKey } = await import("../../../packages/server/src/db/file-backed-store.js");
 const { chats: chatsTable } = await import("../../../packages/server/src/db/schema/index.js");
 const { chatsRoutes } = await import("../../../packages/server/src/routes/chats.routes.js");
 const { chatPresetsRoutes } = await import("../../../packages/server/src/routes/chat-presets.routes.js");
@@ -305,6 +305,70 @@ try {
   );
   assert.deepEqual(await chats.getSummaryEntries(torn.chatId), tornEntries, "nothing is added twice, ids or not");
   await assertRowHoldsNoEntries(torn.chatId, "resumed move");
+
+  // ── The entries and the chat row are written together ──
+  const raced = await createChat();
+  await Promise.all([
+    chats.updateMetadata(raced.chatId, { summaryEntries: [entry("a1", []), entry("a2", [])] }),
+    chats.updateMetadata(raced.chatId, { summaryEntries: [entry("b1", [])] }),
+  ]);
+  const racedIds = (await ids(raced.chatId)).join(",");
+  assert(["a1,a2", "b1"].includes(racedIds), `two writers at once leave one list, not both (got ${racedIds})`);
+
+  await assert.rejects(
+    chats.writeRowWithSummaryEntries(raced.chatId, [entry("lost", [])], false, async () => {
+      throw new Error("row write failed");
+    }),
+    /row write failed/,
+  );
+  assert.equal((await ids(raced.chatId)).join(","), racedIds, "a failed row write puts the old entries back");
+
+  // A move never lands inside a flush: on disk, a chat row without the key has its entries next to it. The flush
+  // first writes 200 other chats' entries, one file at a time; the move starts while it is busy with them.
+  const busyChats: string[] = [];
+  for (let index = 0; index < 200; index++) {
+    const busy = await chats.create({ name: `Busy ${index}`, mode: "roleplay", characterIds: [] });
+    assert(busy);
+    await chats.replaceSummaryEntries(busy.id, [entry(`busy-${index}`, [])]);
+    busyChats.push(busy.id);
+  }
+  const flushed = await createChat();
+  await db
+    .update(chatsTable)
+    .set({ metadata: JSON.stringify({ summaryEntries: [entry("m", [])] }) })
+    .where(eq(chatsTable.id, flushed.chatId));
+  const shardFile = (table: string, chatId: string) =>
+    join(db._fileStore.rootDir, "tables", table, `${encodeShardKey(chatId)}.json`);
+  const onDisk = () => {
+    const file = shardFile("chats", flushed.chatId);
+    const row = existsSync(file)
+      ? (JSON.parse(readFileSync(file, "utf8")) as Array<Record<string, unknown>>).find(
+          (item) => item.id === flushed.chatId,
+        )
+      : undefined;
+    assert(row, "the chat row is on disk");
+    const entries = shardFile("chat_summary_entries", flushed.chatId);
+    return {
+      rowHoldsEntries: Object.hasOwn(JSON.parse(row.metadata as string), "summaryEntries"),
+      entryRows: existsSync(entries) ? (JSON.parse(readFileSync(entries, "utf8")) as unknown[]).length : 0,
+    };
+  };
+  assert.equal(existsSync(shardFile("chat_summary_entries", busyChats[0]!)), false, "control: nothing saved yet");
+  const flushing = db._fileStore.flush();
+  while (!existsSync(shardFile("chat_summary_entries", busyChats[0]!))) {
+    await new Promise((resolve) => setImmediate(resolve));
+  }
+  assert.equal(
+    existsSync(shardFile("chat_summary_entries", busyChats.at(-1)!)),
+    false,
+    "control: the flush is mid-way",
+  );
+  await chats.patchMetadata(flushed.chatId, {});
+  await flushing;
+  const during = onDisk();
+  assert(during.rowHoldsEntries || during.entryRows === 1, "a flush never saves the slim row without its entries");
+  await db._fileStore.flush();
+  assert.deepEqual(onDisk(), { rowHoldsEntries: false, entryRows: 1 }, "the next flush saves the move whole");
 
   // ── Deleting a chat removes its entries ──
   await chats.remove(chatId);

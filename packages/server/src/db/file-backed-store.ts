@@ -425,7 +425,10 @@ type InsertValuesBuilder = Executable<number> & {
 // Format 12 files personas in `characters` (`library: "persona"`) with their versions, gallery and groups
 // in the character tables (#10015). The legacy persona tables are merged once at load and their
 // directories kept as `tables/<name>.pre-v12`; format-11 builds would not see the personas at all.
-export const STORAGE_VERSION = 12;
+// Format 13 keeps chat summary entries in `chat_summary_entries`, one row per entry, instead of the chat row's
+// metadata (#10629). Rows move at startup (summary-entries-migration.ts); a format-12 build would show the compiled
+// summary as one made-up entry, and an entry edited there would come back twice.
+export const STORAGE_VERSION = 13;
 export const STORAGE_WRITER_LEASE_FILENAME = ".writer-lease";
 export const STORAGE_WRITER_OWNER_FILENAME = "owner.json";
 export const STORAGE_WRITER_LIVENESS_FILENAME = "live.sock";

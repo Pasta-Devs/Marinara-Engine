@@ -521,21 +521,26 @@ export function createChatPresetsStorage(db: DB) {
         // A profile without a Model puts the chat on Main by choice; without the flag generation reports a deleted Model.
         if (!options.asFollower) newMetadata[CHAT_FOLLOWS_MAIN_KEY] = !nextConnectionId;
 
-        await chatsStorage.writeSummaryEntries(chatId, hiddenSummaryEntries, leftSummaryEntries);
-        await db
-          .update(chats)
-          .set({
-            ...(!options.asFollower && {
-              connectionId: nextConnectionId,
-              promptPresetId: nextPromptPresetId,
-              ...(!options.keepPersona && preset.settings.personaId
-                ? await profilePlayerFields(preset.settings.personaId, chatRow.mode)
-                : {}),
-              updatedAt: now(),
-            }),
-            metadata: JSON.stringify(newMetadata),
-          })
-          .where(eq(chats.id, chatId));
+        await chatsStorage.writeRowWithSummaryEntries(
+          chatId,
+          hiddenSummaryEntries,
+          !!leftSummaryEntries?.length,
+          async () =>
+            db
+              .update(chats)
+              .set({
+                ...(!options.asFollower && {
+                  connectionId: nextConnectionId,
+                  promptPresetId: nextPromptPresetId,
+                  ...(!options.keepPersona && preset.settings.personaId
+                    ? await profilePlayerFields(preset.settings.personaId, chatRow.mode)
+                    : {}),
+                  updatedAt: now(),
+                }),
+                metadata: JSON.stringify(newMetadata),
+              })
+              .where(eq(chats.id, chatId)),
+        );
 
         const updatedRows = await db.select().from(chats).where(eq(chats.id, chatId));
         return updatedRows[0] ?? null;

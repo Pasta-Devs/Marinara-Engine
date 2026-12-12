@@ -46,16 +46,21 @@ assert.deepEqual(cached("kept")?.metadata.summaryEntries, entries, "a JSON strin
 queryClient.setQueryData(chatKeys.detail("kept"), chat("kept", { summary: null, summaryEntries: [] }));
 assert.deepEqual(cached("kept")?.metadata.summaryEntries, [], "a reply with no entries clears them");
 
-// Nothing cached: a chat with a written summary is fetched whole, so its summary never reads as a made-up entry.
+// Nothing cached: the chat is fetched whole, so its summary never reads as a made-up entry and entries that are all
+// disabled (no compiled summary) still show.
 await settle();
 invalidated.length = 0;
 queryClient.setQueryData(chatKeys.detail("fresh"), chat("fresh", { summary: "Compiled summary." }));
 await settle();
 assert.deepEqual(invalidated, [chatKeys.detail("fresh")], "the chat is refetched once");
 invalidated.length = 0;
-queryClient.setQueryData(chatKeys.detail("empty"), chat("empty", { summary: null }));
+queryClient.setQueryData(chatKeys.detail("disabled"), chat("disabled", { summary: null }));
 await settle();
-assert.deepEqual(invalidated, [], "control: a chat without a summary is not refetched");
+assert.deepEqual(invalidated, [chatKeys.detail("disabled")], "a chat whose entries are all disabled is refetched too");
+invalidated.length = 0;
+queryClient.setQueryData(chatKeys.detail("whole"), chat("whole", { summary: null, summaryEntries: [] }));
+await settle();
+assert.deepEqual(invalidated, [], "control: a reply that carries the entries is not refetched");
 
 // Other data under a chat's detail key is left alone.
 queryClient.setQueryData(chatKeys.lorebookClaims("kept"), ["claim"]);

@@ -121,7 +121,7 @@ async function writeFormat10Profile(rows: Array<Record<string, unknown>>) {
 }
 
 try {
-  assert.equal(STORAGE_VERSION, 12, "format 12 files personas in the character tables");
+  assert.ok(STORAGE_VERSION >= 12, "format 12 files personas in the character tables");
 
   // 1. A format-10 profile (flat persona rows) converts on boot and lands in `characters`: same flat
   //    view, the original table kept byte-for-byte as tables/personas.pre-v12.
@@ -149,7 +149,7 @@ try {
       const kept = join(retiredDir(root), `${encodeShardKey(id)}.json`);
       assert.ok(readFileSync(kept).equals(bytes), `${id}'s original shard is kept byte-identical`);
     }
-    assert.equal(readManifest(root).version, 12, "the manifest moves to format 12");
+    assert.equal(readManifest(root).version, STORAGE_VERSION, "the manifest moves to the current format (12 or later)");
     assert.ok(existsSync(markerPath(root)), "the merge marker records the merged rows");
     const check = await createFileNativeDB();
     const [noticeRow] = await check.select().from(appSettings).where(eq(appSettings.key, "storage-migration-notice"));
@@ -375,7 +375,11 @@ try {
       failed = true;
     }
     assert.equal(failed, true, "the injected write failure stops the first boot");
-    assert.equal(readManifest(root).version, 12, "the manifest already says 12, so older builds refuse the profile");
+    assert.equal(
+      readManifest(root).version,
+      STORAGE_VERSION,
+      "the manifest already says 12 or later, so older builds refuse the profile",
+    );
     assert.ok(existsSync(shardDir(root)), "the persona table is still in place");
     assert.equal(existsSync(markerPath(root)), false, "no marker before the rows are on disk");
     const db = await createFileNativeDB();
@@ -409,8 +413,8 @@ try {
     assert.equal(failed, true, "the injected write failure stops the first boot");
     assert.equal(
       existsSync(join(root, "manifest.json")) ? readManifest(root).version : null,
-      12,
-      "a primary manifest saying 12 exists before any merged row is written",
+      STORAGE_VERSION,
+      "a primary manifest saying 12 or later exists before any merged row is written",
     );
   }
 
@@ -432,7 +436,11 @@ try {
       failed = true;
     }
     assert.equal(failed, true, "the injected write failure stops the first boot");
-    assert.equal(readManifest(root).version, 12, "a manifest saying 12 exists before any merged row is written");
+    assert.equal(
+      readManifest(root).version,
+      STORAGE_VERSION,
+      "a manifest saying 12 or later exists before any merged row is written",
+    );
     const db = await createFileNativeDB();
     const stored = await selectPersonaRow(db, row.id);
     await db._fileStore.close();

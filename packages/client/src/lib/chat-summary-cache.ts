@@ -36,10 +36,9 @@ export function withCachedSummaryEntries(queryClient: QueryClient, previous: unk
   if (previousMetadata && Object.hasOwn(previousMetadata, "summaryEntries")) {
     return { ...next, metadata: { ...nextMetadata, summaryEntries: previousMetadata.summaryEntries } };
   }
-  // Nothing cached to keep. Only a written `summary` can turn into a made-up entry, so only then fetch the full chat.
-  if (typeof nextMetadata.summary === "string" && nextMetadata.summary.trim()) {
-    queueMicrotask(() => void queryClient.invalidateQueries({ queryKey: chatKeys.detail(next.id), exact: true }));
-  }
+  // Nothing cached to keep: fetch the full chat, which always carries the key. Until then an open chat would list no
+  // entries (all disabled ones included), or one made up from its compiled `summary`.
+  queueMicrotask(() => void queryClient.invalidateQueries({ queryKey: chatKeys.detail(next.id), exact: true }));
   return next;
 }
 

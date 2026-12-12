@@ -1933,17 +1933,21 @@ export function createChatsStorage(db: DB) {
         .where(eq(chatSummaryEntries.chatId, chatId));
       rows.sort((a, b) => a.position - b.position);
       if (rows.length === next.length && rows.every((row, index) => row.entry === next[index])) return;
-      await conn.delete(chatSummaryEntries).where(eq(chatSummaryEntries.chatId, chatId));
-      if (next.length > 0) {
-        await conn
-          .insert(chatSummaryEntries)
-          .values(next.map((entry, position) => ({ id: newId(), chatId, position, entry })));
-      }
+      // One transaction: a failed insert puts the old rows back, and two replacements never leave two lists.
+      await conn.transaction(async () => {
+        await conn.delete(chatSummaryEntries).where(eq(chatSummaryEntries.chatId, chatId));
+        if (next.length > 0) {
+          await conn
+            .insert(chatSummaryEntries)
+            .values(next.map((entry, position) => ({ id: newId(), chatId, position, entry })));
+        }
+      });
     },
 
     /**
      * Settle the summary part of a chat row write: `incoming` is what the write carried (see `takeSummaryEntries`),
      * `left` what the stored row still held. A row never keeps the key, so entries left in it move to the rows here.
+     * Run it in the same transaction as the row write (see `writeRowWithSummaryEntries`).
      */
     async writeSummaryEntries(
       chatId: string,
@@ -1953,6 +1957,28 @@ export function createChatsStorage(db: DB) {
       if (incoming !== undefined) return this.replaceSummaryEntries(chatId, incoming ?? []);
       if (left?.length)
         return this.replaceSummaryEntries(chatId, mergeSummaryEntryLists(await this.getSummaryEntries(chatId), left));
+    },
+
+    /**
+     * A chat row write that may settle summary entries (#10629). `incoming` is what the write carried (see
+     * `takeSummaryEntries`); `rowHeldEntries` says the caller's copy of the row still held some. Then the entries and
+     * the row are written in one transaction: a failure rolls both back, a flush never saves one without the other, and
+     * two writers never interleave. Entries left in the row are read again inside it, since another writer may have
+     * moved them meanwhile (a row never gets the key back, so a copy without it stays right). A write that leaves the
+     * entries alone stays a plain row write, so settings saves pay nothing.
+     */
+    async writeRowWithSummaryEntries<T>(
+      chatId: string,
+      incoming: unknown[] | null | undefined,
+      rowHeldEntries: boolean,
+      writeRow: () => PromiseLike<T>,
+    ): Promise<T> {
+      if (incoming === undefined && !rowHeldEntries) return writeRow();
+      return db.transaction(async () => {
+        const [row] = await db.select({ metadata: chats.metadata }).from(chats).where(eq(chats.id, chatId));
+        await this.writeSummaryEntries(chatId, incoming, takeSummaryEntries(parseMetadata(row?.metadata)));
+        return writeRow();
+      });
     },
 
     async create(
@@ -2242,14 +2268,19 @@ export function createChatsStorage(db: DB) {
       }
       const stored = parseMetadata((await this.getById(id))?.metadata);
       const next = { ...metadata };
-      await this.writeSummaryEntries(id, takeSummaryEntries(next), takeSummaryEntries(stored));
-      await db
-        .update(chats)
-        .set({
-          metadata: JSON.stringify(sealChatMetadataSecrets(next, hasChatMetadataSecretMask(metadata) ? stored : null)),
-          updatedAt: now(),
-        })
-        .where(eq(chats.id, id));
+      const incoming = takeSummaryEntries(next);
+      const rowHeldEntries = !!takeSummaryEntries(stored)?.length;
+      await this.writeRowWithSummaryEntries(id, incoming, rowHeldEntries, () =>
+        db
+          .update(chats)
+          .set({
+            metadata: JSON.stringify(
+              sealChatMetadataSecrets(next, hasChatMetadataSecretMask(metadata) ? stored : null),
+            ),
+            updatedAt: now(),
+          })
+          .where(eq(chats.id, id)),
+      );
       return this.getById(id);
     },
 
@@ -2392,15 +2423,16 @@ export function createChatsStorage(db: DB) {
         const stamp = stampMetadataWriteOrdinals(existing.writeOrdinalCounter, current, merged, patch, before);
         applyOrdinalStamp(merged, stamp);
 
-        await this.writeSummaryEntries(id, incomingSummaryEntries, leftSummaryEntries);
-        await db
-          .update(chats)
-          .set({
-            metadata: JSON.stringify(sealChatMetadataSecrets(merged, current)),
-            ...(stamp && { writeOrdinalCounter: stamp.ordinal }),
-            ...(opts.touchUpdatedAt !== false && { updatedAt: now() }),
-          })
-          .where(eq(chats.id, id));
+        await this.writeRowWithSummaryEntries(id, incomingSummaryEntries, !!leftSummaryEntries?.length, () =>
+          db
+            .update(chats)
+            .set({
+              metadata: JSON.stringify(sealChatMetadataSecrets(merged, current)),
+              ...(stamp && { writeOrdinalCounter: stamp.ordinal }),
+              ...(opts.touchUpdatedAt !== false && { updatedAt: now() }),
+            })
+            .where(eq(chats.id, id)),
+        );
         opts.afterWrite?.(current, merged);
         return this.getById(id);
       };
@@ -2451,16 +2483,17 @@ export function createChatsStorage(db: DB) {
         const stamp = stampMetadataWriteOrdinals(existing.writeOrdinalCounter, current, merged, patch, before);
         applyOrdinalStamp(merged, stamp);
 
-        await this.writeSummaryEntries(id, undefined, leftSummaryEntries);
-        await db
-          .update(chats)
-          .set({
-            metadata: JSON.stringify(sealChatMetadataSecrets(merged, current)),
-            characterIds: JSON.stringify(characterIds),
-            ...(stamp && { writeOrdinalCounter: stamp.ordinal }),
-            ...(opts.touchUpdatedAt !== false && { updatedAt: now() }),
-          })
-          .where(eq(chats.id, id));
+        await this.writeRowWithSummaryEntries(id, undefined, !!leftSummaryEntries?.length, () =>
+          db
+            .update(chats)
+            .set({
+              metadata: JSON.stringify(sealChatMetadataSecrets(merged, current)),
+              characterIds: JSON.stringify(characterIds),
+              ...(stamp && { writeOrdinalCounter: stamp.ordinal }),
+              ...(opts.touchUpdatedAt !== false && { updatedAt: now() }),
+            })
+            .where(eq(chats.id, id)),
+        );
         return this.getById(id);
       };
       // The caller may already hold the queue (a checkpoint load takes it before opening the
