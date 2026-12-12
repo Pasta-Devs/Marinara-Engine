@@ -214,7 +214,8 @@ export function CardWardrobe({
             disabled={full}
             onClick={() => add("outfit")}
           >
-            <Plus size="0.875rem" aria-hidden />
+            {/* The negative margin offsets the Plus glyph's own side space, as on Add Alternative Field. */}
+            <Plus size="0.875rem" className="-ms-0.5" aria-hidden />
             {t("ui.cards.wardrobe.addOutfit")}
           </button>
           <button
@@ -223,7 +224,7 @@ export function CardWardrobe({
             disabled={full}
             onClick={() => add("transformation")}
           >
-            <Plus size="0.875rem" aria-hidden />
+            <Plus size="0.875rem" className="-ms-0.5" aria-hidden />
             {t("ui.cards.wardrobe.addTransformation")}
           </button>
         </div>
