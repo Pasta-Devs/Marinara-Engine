@@ -10,15 +10,47 @@ import { showGenerationFallbackHeader, showGenerationFallbackToast } from "./gen
 
 const BASE = "/api";
 const UNSAFE_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
-export const ADMIN_SECRET_STORAGE_KEY = "marinara_admin_secret";
+const LEGACY_ADMIN_SECRET_KEY = "marinara_admin_secret";
+const ADMIN_BROWSER_PATH = "/access/admin-browser";
+let adminAccessMigration: Promise<void> | undefined;
 
-function getAdminSecretHeader(): Record<string, string> {
-  if (typeof window === "undefined") return {};
+async function migrateAdminBrowserAccess() {
   try {
-    const secret = window.localStorage.getItem(ADMIN_SECRET_STORAGE_KEY)?.trim();
-    return secret ? { "X-Admin-Secret": secret } : {};
+    const saved = window.localStorage.getItem(LEGACY_ADMIN_SECRET_KEY);
+    if (!saved?.trim()) return;
+    const response = await fetch(`${BASE}${ADMIN_BROWSER_PATH}`, {
+      method: "PUT",
+      headers: { [CSRF_HEADER]: CSRF_HEADER_VALUE, "X-Admin-Secret": saved.trim() },
+      cache: "no-store",
+      redirect: "error",
+      signal: requestTimeoutSignal(5_000),
+    });
+    const invalid =
+      response.status === 403 &&
+      (await response.json().catch(() => null))?.error === "Invalid or missing X-Admin-Secret header";
+    if ((response.ok || invalid) && window.localStorage.getItem(LEGACY_ADMIN_SECRET_KEY) === saved) {
+      window.localStorage.removeItem(LEGACY_ADMIN_SECRET_KEY);
+    }
   } catch {
-    return {};
+    // A blocked store or unavailable server must not stop ordinary API calls.
+  }
+}
+
+export async function saveAdminBrowserAccess(secret: string) {
+  const trimmed = secret.trim();
+  if (trimmed) {
+    await request<void>(ADMIN_BROWSER_PATH, {
+      method: "PUT",
+      headers: { "X-Admin-Secret": trimmed },
+      redirect: "error",
+    });
+  } else {
+    await request<void>(ADMIN_BROWSER_PATH, { method: "DELETE" });
+  }
+  try {
+    window.localStorage.removeItem(LEGACY_ADMIN_SECRET_KEY);
+  } catch {
+    // A browser that blocks local storage can still use the cookie.
   }
 }
 
@@ -287,13 +319,13 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 async function apiFetch(path: string, init?: RequestInit): Promise<Response> {
-  const headers = new Headers(init?.headers);
-  for (const [name, value] of Object.entries(getAdminSecretHeader())) {
-    headers.set(name, value);
+  if (typeof window !== "undefined") {
+    await (adminAccessMigration ??= migrateAdminBrowserAccess());
   }
+  const headers = new Headers(init?.headers);
+  headers.set(CSRF_HEADER, CSRF_HEADER_VALUE);
   const method = (init?.method ?? "GET").toUpperCase();
   if (UNSAFE_METHODS.has(method)) {
-    headers.set(CSRF_HEADER, CSRF_HEADER_VALUE);
     if (init?.body instanceof FormData) {
       // Check the same unsafe-request gate before a proxy buffers a large upload.
       await request<void>("/csrf/upload-preflight", {

@@ -638,7 +638,45 @@ try {
   );
   assert.equal((await local("GET", "/api/access/status")).json().adminSecretSource, "app");
   const typed = appSecret.toLowerCase().replaceAll("-", " ");
+  const browserGrantCall = (method: "PUT" | "DELETE", headers: Record<string, string> = {}) =>
+    app.inject({
+      method,
+      url: "/api/access/admin-browser",
+      remoteAddress: "203.0.113.71",
+      headers: { ...HOST, ...fromBrowser, "x-marinara-csrf": "1", ...headers },
+    });
+  assert.equal((await browserGrantCall("PUT")).statusCode, 403, "the login alone cannot save admin access");
+  const grant = await browserGrantCall("PUT", { "x-admin-secret": typed });
+  assert.equal(grant.statusCode, 204, grant.body);
+  const cookie = cookieOf(grant);
+  assert.match(cookie, /^marinara_admin_access=/u);
+  assert.match(String(grant.headers["set-cookie"]), /HttpOnly; SameSite=Strict/u);
+  assert.ok(!cookie.includes(appSecret), "the cookie does not store the admin secret");
+  const adminBrowser = { cookie: `${adminSession}; ${cookie}`, "x-marinara-csrf": "1" };
+  assert.equal(
+    (await get("/api/access/status", "203.0.113.71", adminBrowser)).json().needsCurrentPassword,
+    false,
+    "the API recognizes the remembered admin access",
+  );
+  assert.equal(
+    (await get("/api/access/status", "203.0.113.71", { cookie: adminBrowser.cookie })).json().needsCurrentPassword,
+    true,
+    "an API request without the CSRF header cannot use the grant",
+  );
+  assert.equal(
+    (await get("/api/access/status", "203.0.113.71", { ...adminBrowser, "sec-fetch-site": "same-site" })).json()
+      .needsCurrentPassword,
+    true,
+    "a request from a different origin cannot use the grant",
+  );
+  const cleared = await browserGrantCall("DELETE", adminBrowser);
+  assert.match(String(cleared.headers["set-cookie"]), /marinara_admin_access=;.*Max-Age=0/u);
   const rotated = await adminSecretCall("POST", "203.0.113.70", { ...fromBrowser, "x-admin-secret": typed });
+  assert.equal(
+    (await get("/api/access/status", "203.0.113.71", adminBrowser)).json().needsCurrentPassword,
+    true,
+    "rotating the secret revokes existing browser grants",
+  );
   assert.equal(rotated.statusCode, 200, "the current secret, typed loosely, makes a new one from another device");
   assert.equal(
     (await adminSecretCall("DELETE", "203.0.113.70", { ...fromBrowser, "x-admin-secret": appSecret })).statusCode,

@@ -46,6 +46,38 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript((value) => localStorage.setItem("marinara:whats-new:seen-version", value), version);
 });
 
+test("Admin Access migrates the saved secret and keeps manual save and clear in Settings", async ({ page }) => {
+  const saved: { method: string; value?: string }[] = [];
+  await page.addInitScript(() => localStorage.setItem("marinara_admin_secret", "legacy-admin-fixture"));
+  await page.route("**/api/access/admin-browser", (route) => {
+    const request = route.request();
+    saved.push({ method: request.method(), value: request.headers()["x-admin-secret"] });
+    return route.fulfill({ status: 204 });
+  });
+  await seedUIState(page, {
+    hasCompletedOnboarding: true,
+    sidebarOpen: false,
+    rightPanelOpen: true,
+    rightPanel: "settings",
+    settingsTab: "advanced",
+  });
+  await page.goto("/");
+  const pane = page.locator(".mari-settings-panel-chrome");
+  await pane.getByRole("button", { name: "Server & Updates", exact: true }).click();
+  await expect.poll(() => saved[0]).toEqual({ method: "PUT", value: "legacy-admin-fixture" });
+  const secret = pane.getByPlaceholder("ADMIN_SECRET", { exact: true });
+  await expect(secret).toHaveValue("");
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("marinara_admin_secret"))).toBeNull();
+
+  await secret.fill("different-admin-fixture");
+  const save = pane.getByRole("button", { name: "Save", exact: true });
+  await save.click();
+  await expect.poll(() => saved[1]).toEqual({ method: "PUT", value: "different-admin-fixture" });
+  await expect(secret).toHaveValue("");
+  await save.click();
+  await expect.poll(() => saved[2]?.method).toBe("DELETE");
+});
+
 test("Focused sections keep one title and restore section headings in Show all", async ({ page }) => {
   await seedUIState(page, {
     hasCompletedOnboarding: true,

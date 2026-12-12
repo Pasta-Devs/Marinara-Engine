@@ -280,10 +280,10 @@ Installed agents, such as the ones on the Home screen, do not need the admin sec
 ### Make the admin secret in the app
 
 1. On the computer that runs Marinara, open **Settings**, then **Advanced → Server & Updates → Admin Access**.
-2. Click **Make admin secret**. Marinara shows the new secret once and saves it in this browser.
+2. Click **Make admin secret**. Marinara shows the new secret once and remembers admin access in this browser.
 3. On each remote device, open **Settings** → **Advanced** → **Server & Updates** → **Admin Access**, type the secret into the box, then click **Save**. Case, spaces and dashes do not matter.
 
-A device that already has the secret can also make it. A device that is only signed in with the login cannot. This stops a stolen sign-in from taking over the risky actions.
+A browser with saved admin access can also make a secret. A browser signed in with only the login cannot. To clear admin access in a single browser, empty the secret field and click **Save**.
 
 With Docker, your browser reaches Marinara through the Docker network, so Marinara does not treat it as the same computer. Set the first secret in `.env` instead (see below).
 

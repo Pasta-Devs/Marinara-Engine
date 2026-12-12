@@ -225,7 +225,7 @@ function requestSession(request: FastifyRequest, config: CachedConfig): RemoteSe
 }
 
 /** Direct HTTPS, or HTTPS as reported by a local proxy. Only ever adds Secure, so a wrong report cannot widen access. */
-function isHttpsRequest(request: FastifyRequest): boolean {
+export function isHttpsRequest(request: FastifyRequest): boolean {
   if (request.protocol === "https") return true;
   if (!isForwardedLoopbackRequest(request)) return false;
   const proto = request.headers["x-forwarded-proto"];

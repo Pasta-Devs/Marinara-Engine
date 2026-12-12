@@ -52,12 +52,12 @@ import {
 import { cn, copyToClipboard } from "../../lib/utils";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
-  ADMIN_SECRET_STORAGE_KEY,
   ApiError,
   api,
   getPrivilegedActionErrorMessage,
   isRequestTimeoutError,
   requestTimeoutSignal,
+  saveAdminBrowserAccess,
 } from "../../lib/api-client";
 import {
   SERVER_CONSOLE_WINDOW_ID,
@@ -7379,7 +7379,8 @@ function AdvancedSettings() {
   const [backupBeforeExpunge, setBackupBeforeExpunge] = useState(true);
   const [backingUpBeforeExpunge, setBackingUpBeforeExpunge] = useState(false);
   const [refreshingSpa, setRefreshingSpa] = useState(false);
-  const [adminSecret, setAdminSecret] = useState(() => localStorage.getItem(ADMIN_SECRET_STORAGE_KEY) ?? "");
+  const [adminSecret, setAdminSecret] = useState("");
+  const qc = useQueryClient();
   const restartServer = useRestartServer();
   const canRestartServer = useCanRestartServer();
   const { data: extensionPolicy, isLoading: extensionPolicyLoading } = usePersonalExtensionPolicy();
@@ -7570,16 +7571,20 @@ function AdvancedSettings() {
     }
   }, [activeConnection, health.data, health.error, localizeUi, mariStatus.data, mariStatus.isError]);
 
-  const saveAdminSecret = useCallback(() => {
-    const trimmed = adminSecret.trim();
-    if (trimmed) {
-      localStorage.setItem(ADMIN_SECRET_STORAGE_KEY, trimmed);
-      toast.success(localizeUi("ui.panels.advancedsettings.adminSecretSavedForThisBrowser"));
-    } else {
-      localStorage.removeItem(ADMIN_SECRET_STORAGE_KEY);
-      toast.info(localizeUi("ui.panels.advancedsettings.adminSecretCleared"));
-    }
-  }, [adminSecret, localizeUi]);
+  const saveAdminSecret = useMutation({
+    mutationFn: saveAdminBrowserAccess,
+    onSuccess: (_, secret) => {
+      setAdminSecret("");
+      if (secret.trim()) {
+        toast.success(localizeUi("ui.panels.advancedsettings.adminSecretSavedForThisBrowser"));
+      } else {
+        toast.info(localizeUi("ui.panels.advancedsettings.adminSecretCleared"));
+      }
+      void qc.invalidateQueries({ queryKey: ["access-status"] });
+    },
+    onError: (error) =>
+      toast.error(error instanceof Error ? error.message : localizeUi("settings.sections.adminAccess.saveFailed")),
+  });
 
   const handleRestartServer = useCallback(async () => {
     const confirmed = await showConfirmDialog({
@@ -7797,25 +7802,21 @@ function AdvancedSettings() {
             <input
               type="password"
               value={adminSecret}
+              disabled={saveAdminSecret.isPending}
               onChange={(e) => setAdminSecret(e.target.value)}
               placeholder={localizeUi("ui.panels.advancedsettings.adminSecret")}
               className="w-full min-w-0 rounded-lg bg-[var(--background)] px-3 py-2 text-xs outline-none ring-1 ring-[var(--border)] placeholder:text-[var(--muted-foreground)]/50 focus:ring-[var(--primary)]"
             />
             <button
               type="button"
-              onClick={saveAdminSecret}
+              onClick={() => saveAdminSecret.mutate(adminSecret)}
+              disabled={saveAdminSecret.isPending}
               className={cn(SETTINGS_PRIMARY_FULL_BUTTON_CLASS, "whitespace-nowrap")}
             >
               <Save size="0.8125rem" />
               {localizeUi("ui.noodle.noodlehome.save")}
             </button>
-            <AdminSecretMaker
-              onSaved={(secret) => {
-                setAdminSecret(secret);
-                if (secret) localStorage.setItem(ADMIN_SECRET_STORAGE_KEY, secret);
-                else localStorage.removeItem(ADMIN_SECRET_STORAGE_KEY);
-              }}
-            />
+            <AdminSecretMaker onSaved={() => setAdminSecret("")} />
           </div>
           <div className="flex flex-col gap-2">
             <div

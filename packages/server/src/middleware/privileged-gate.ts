@@ -1,15 +1,81 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
-import { getAdminSecretSource } from "../config/login-credential.js";
+import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { CSRF_HEADER, CSRF_HEADER_VALUE } from "@marinara-engine/shared";
+import {
+  getAdminSecretFingerprint,
+  getAdminSecretSource,
+  SESSION_MAX_AGE_SECONDS,
+} from "../config/login-credential.js";
 import { isAdminSecretRequiredOnLoopback } from "../config/runtime-config.js";
-import { hasBrowserSession, isBasicAuthSatisfied, tryAdminSecret, tryAgainIn } from "./basic-auth.js";
+import { logger } from "../lib/logger.js";
+import { deriveServerKey } from "../utils/crypto.js";
+import { cookieValue } from "./android-local-auth.js";
+import { hasBrowserSession, isBasicAuthSatisfied, isHttpsRequest, tryAdminSecret, tryAgainIn } from "./basic-auth.js";
 import { getRequestAccess } from "./ip-allowlist.js";
-import { isRequestHostTrusted } from "./host-validation.js";
+import { firstHeader, isRequestHostTrusted } from "./host-validation.js";
 
-/** The X-Admin-Secret header: right or wrong, null when none was sent, or the seconds to wait after too many wrong ones. */
-function checkAdminSecret(request: FastifyRequest): boolean | number | null {
+const ADMIN_BROWSER_COOKIE = "marinara_admin_access";
+const ADMIN_BROWSER_TOKEN = /^((\d{1,12})\.[\w-]{24})\.([\w-]{43})$/u;
+
+function adminBrowserSignature(grant: string): Buffer | null {
+  const fingerprint = getAdminSecretFingerprint();
+  if (!fingerprint) return null;
+  try {
+    return createHmac("sha256", deriveServerKey("browser admin access")).update(fingerprint).update(grant).digest();
+  } catch (error) {
+    logger.warn(error, "[admin-access] Could not read the browser grant key");
+    return null;
+  }
+}
+
+function setAdminBrowserCookie(request: FastifyRequest, reply: FastifyReply, value: string, age: number) {
+  const secure = isHttpsRequest(request) ? "; Secure" : "";
+  reply.header(
+    "Set-Cookie",
+    `${ADMIN_BROWSER_COOKIE}=${value}; Path=/api; HttpOnly; SameSite=Strict; Max-Age=${age}${secure}`,
+  );
+}
+
+export function rememberAdminBrowser(request: FastifyRequest, reply: FastifyReply): boolean {
+  const expires = Math.floor(Date.now() / 1000) + SESSION_MAX_AGE_SECONDS;
+  const grant = `${expires}.${randomBytes(18).toString("base64url")}`;
+  const signature = adminBrowserSignature(grant);
+  if (!signature) return false;
+  setAdminBrowserCookie(request, reply, `${grant}.${signature.toString("base64url")}`, SESSION_MAX_AGE_SECONDS);
+  return true;
+}
+
+export function forgetAdminBrowser(request: FastifyRequest, reply: FastifyReply) {
+  setAdminBrowserCookie(request, reply, "", 0);
+}
+
+function hasAdminBrowserGrant(request: FastifyRequest): boolean {
+  // Only app API requests can use the cookie, including privileged reads. Cross-origin fetches never can.
+  if (request.headers[CSRF_HEADER] !== CSRF_HEADER_VALUE) return false;
+  const site = firstHeader(request.headers["sec-fetch-site"]);
+  if (site && site !== "same-origin") return false;
+  if (!site) {
+    const source = firstHeader(request.headers.origin) ?? firstHeader(request.headers.referer);
+    if (source) {
+      const protocol = isHttpsRequest(request) ? "https" : "http";
+      const host = firstHeader(request.headers.host);
+      const expected = host && URL.parse(`${protocol}://${host}`);
+      if (!expected || URL.parse(source)?.origin !== expected.origin) return false;
+    }
+  }
+  const match = ADMIN_BROWSER_TOKEN.exec(cookieValue(request, ADMIN_BROWSER_COOKIE) ?? "");
+  if (!match || Number(match[2]) <= Math.floor(Date.now() / 1000)) return false;
+  const actual = Buffer.from(match[3]!, "base64url");
+  const expected = adminBrowserSignature(match[1]!);
+  return expected !== null && actual.length === expected.length && timingSafeEqual(actual, expected);
+}
+
+/** The supplied admin credential: right, wrong, absent, or the lockout duration in seconds. */
+function checkAdminSecret(request: FastifyRequest, headerOnly = false): boolean | number | null {
   const provided = request.headers["x-admin-secret"];
   const value = Array.isArray(provided) ? provided[0] : provided;
-  return typeof value === "string" && value.trim() ? tryAdminSecret(request, value) : null;
+  if (typeof value === "string" && value.trim()) return tryAdminSecret(request, value);
+  return !headerOnly && hasAdminBrowserGrant(request) ? true : null;
 }
 
 export function isAdminAuthorized(request: FastifyRequest): boolean {
@@ -31,6 +97,8 @@ export function requirePrivilegedAccess(
     trustedNetwork?: boolean;
     feature?: string;
     oneTimeCapabilityAuthorized?: boolean;
+    /** Creating a browser grant requires the secret itself, even on this computer. */
+    adminSecretOnly?: boolean;
   } = {},
 ): boolean {
   if (!isRequestHostTrusted(request)) {
@@ -65,7 +133,7 @@ export function requirePrivilegedAccess(
     return false;
   }
 
-  if (localRequest && !isAdminSecretRequiredOnLoopback()) {
+  if (localRequest && !options.adminSecretOnly && !isAdminSecretRequiredOnLoopback()) {
     return true;
   }
 
@@ -88,7 +156,7 @@ export function requirePrivilegedAccess(
     return false;
   }
 
-  const adminSecret = checkAdminSecret(request);
+  const adminSecret = checkAdminSecret(request, options.adminSecretOnly);
   if (typeof adminSecret === "number") {
     reply.header("Retry-After", String(adminSecret));
     reply
