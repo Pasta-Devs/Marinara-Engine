@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { NoodlerManagedPost } from "@marinara-engine/shared";
 import { logger } from "../../lib/logger.js";
@@ -77,16 +77,5 @@ export function unlinkNoodlerMedia(relativePath: string | null): void {
     if (existsSync(`${absolute}${TEASER_SUFFIX}`)) unlinkSync(`${absolute}${TEASER_SUFFIX}`);
   } catch (error) {
     logger.warn(error, "[noodler] Failed to remove NoodleR media file %s", relativePath);
-  }
-}
-
-/** Best-effort removal of a creator's whole owned NoodleR media namespace on account deletion. */
-export function removeNoodlerAccountMedia(accountId: string): void {
-  const dir = resolveNoodlerMediaAbsolutePath(`${NOODLER_MEDIA_PREFIX}${accountId}`);
-  if (!dir) return;
-  try {
-    rmSync(dir, { recursive: true, force: true });
-  } catch (error) {
-    logger.warn(error, "[noodler] Failed to remove NoodleR media dir for account %s", accountId);
   }
 }
