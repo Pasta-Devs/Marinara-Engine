@@ -572,7 +572,7 @@
   background: var(--ov-accent);
   color: var(--primary-foreground, #fff);
 }
-/* Three tools (New tab, AIO, Settings), the search field and Done share a phone's width: the round buttons here are
+/* Two tools (New tab, AIO), the search field and Done share a phone's width: the round buttons here are
    3rem (still past the 44px tap size), so "Search tabs" keeps room on a 390px phone (owner call, Dec 11). */
 .ovm-alltabs__foot .ovm-round {
   width: 3rem;

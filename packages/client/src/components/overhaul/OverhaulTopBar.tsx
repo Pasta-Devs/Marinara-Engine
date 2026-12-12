@@ -1301,16 +1301,15 @@ export const OverhaulTopBar = memo(function OverhaulTopBar({ tabRowSlot }: { tab
         </button>
         <button
           type="button"
-          // Named on screen like Docs, not a bare pancake; the tooltip spells the name out (owner, Dec 11).
-          className={cn("ov-text-btn", current?.kind === "prompt-viewer" && "is-on")}
+          // Just the pancake (owner, Dec 12); the tooltip and the name read by screen readers spell AIO out.
+          className={cn("ov-icon-btn", current?.kind === "prompt-viewer" && "is-on")}
           aria-pressed={current?.kind === "prompt-viewer"}
           onClick={() => openPromptViewerTab()}
           data-tour="prompt-viewer-button"
           title={localize("AIO: All-in-one prompt viewer")}
           aria-label={localize("AIO: All-in-one prompt viewer")}
         >
-          <PancakeIcon size={15} />
-          <span>{localize("AIO")}</span>
+          <PancakeIcon size={15} aria-hidden="true" />
         </button>
         <div className="ov-topbar__right">
           <MariTopbarStatus state={mariEdgeGlow} />
