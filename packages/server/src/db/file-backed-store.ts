@@ -45,7 +45,7 @@ import {
   isStorageYieldingSerializeEnabled,
   isWindowsBootIdCacheEnabled,
 } from "../config/runtime-config.js";
-import { logRateLimited } from "../lib/log-rate-limit.js";
+import { logRateLimited, takeRateLimitedSlot } from "../lib/log-rate-limit.js";
 import { cachedBootId } from "./writer-boot-id-cache.js";
 import * as schema from "./schema/index.js";
 import { inArray, isFileCondition, isFileOrdering, type FileCondition, type FileOrdering } from "./file-query.js";
@@ -685,15 +685,25 @@ const SLOW_STORAGE_STEP_MS = 500;
 /**
  * One line per chat load or shard save, so a slow one shows in the log. A load reads and parses synchronously and
  * blocks every request while it runs, so a slow load logs at warn. A save yields while sliced saves are on, so a slow
- * one logs at info. Under SLOW_STORAGE_STEP_MS both stay at debug; above it, one line per key per minute.
+ * one logs at info. Under SLOW_STORAGE_STEP_MS both stay at debug; above it, one line per key per minute. The level
+ * and the rate limit are checked before fields() runs, because the load fields stat the chat's files.
  */
 function logStorageStep(kind: "load" | "save", key: string, ms: number, fields: () => Record<string, unknown>) {
   const elapsedMs = Math.round(ms);
   if (elapsedMs >= SLOW_STORAGE_STEP_MS) {
-    logRateLimited(
-      kind === "load" ? "warn" : "info",
-      `file-storage.slow-${kind}:${key}`,
-      { event: `storage.${kind}`, key, elapsedMs, ...fields() },
+    const level = kind === "load" ? "warn" : "info";
+    // A line the level hides must not use up the key's slot for the minute.
+    if (!logger.isLevelEnabled(level)) return;
+    const suppressed = takeRateLimitedSlot(`file-storage.slow-${kind}:${key}`);
+    if (suppressed === null) return;
+    logger[level](
+      {
+        event: `storage.${kind}`,
+        key,
+        elapsedMs,
+        ...fields(),
+        ...(suppressed > 0 ? { suppressedRepeats: suppressed } : {}),
+      },
       kind === "load"
         ? "[file-storage] Loading chat %s took %d ms; other requests waited meanwhile"
         : "[file-storage] Saving %s took %d ms",
