@@ -56,7 +56,7 @@ Antes de adjuntar, **Edit** abre la imagen en el visor completo. Allí puedes re
 
 Al cerrar el formulario, cambiar de chat o recargar la página, se borran todas las imágenes que no adjuntaste. Así las pruebas no llenan la galería del chat. La imagen adjunta se conserva en la galería.
 
-Con un modelo de imágenes de NovelAI, cada persona que elijas y que tenga etiquetas de imagen recibe su propia descripción en la imagen. Si **Write the prompt for me** está activado, el Prompt Model redacta esas descripciones también. Aparecen en la revisión y se envían con el prompt que confirmas.
+Con un modelo de imágenes de NovelAI, el prompt de imagen incluye una descripción de personaje para cada persona seleccionada que tenga etiquetas de imagen. Si **Write the prompt for me** está activado, el Prompt Model redacta esas descripciones también. Aparecen en la revisión y se envían con el prompt que confirmas.
 
 El ajuste del chat decide si los avatares se envían al modelo de imágenes como referencia. En Conversation se usa el ajuste de selfies, en Roleplay el de Illustrator y en Game el propio de Game. Si se enviaron, se indica debajo de la imagen.
 
@@ -88,7 +88,7 @@ Además de **Attach files or photos** y **Generate a picture**, el menú más in
   - Antes de ejecutar nada, el formulario indica en el campo qué le falta, como el texto de un recordatorio.
   - Al cerrar un formulario se conserva lo que escribiste para ese chat hasta que lo ejecutes.
   - Si aún está llegando una respuesta, el botón del formulario espera a que termine.
-  - No puedes elegir dos personajes con el mismo nombre porque el comando no los distingue. Lo mismo pasa con un nombre que el comando interpretaría como otra persona, como un personaje llamado Me en **Selfie**.
+  - Si dos personajes tienen el mismo nombre, no puedes elegir a ninguno de los dos porque el comando no los distingue. Lo mismo pasa con un nombre que el comando interpretaría como otra persona, como un personaje llamado Me en **Selfie**.
 - **Link with @** escribe `@` y abre la lista de personajes del chat, igual que si lo escribieras tú.
 
 Una fila solo se muestra si el chat puede usar su comando. **Generate a picture**, **Selfie**, **Video message**, **Illustrate** y **Video clip** necesitan el agente Illustrator.
