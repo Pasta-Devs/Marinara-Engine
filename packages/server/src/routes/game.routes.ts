@@ -673,6 +673,7 @@ import {
   readPreferredPersonaReferenceImage,
 } from "./generate/illustrator-references.js";
 import { notFound } from "../utils/not-found.js";
+import { parseJsonRecord } from "../utils/large-json.js";
 
 // ──────────────────────────────────────────────
 // Helpers
@@ -2438,19 +2439,6 @@ function readTrimmedString(value: unknown): string | null {
   return typeof value === "string" && value.trim().length > 0 ? value.trim() : null;
 }
 
-function parseSettingsRecord(value: unknown): Record<string, unknown> {
-  if (!value) return {};
-  if (typeof value === "string") {
-    try {
-      const parsed = JSON.parse(value);
-      return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : {};
-    } catch {
-      return {};
-    }
-  }
-  return typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
-}
-
 async function resolveGameImageConnectionId(
   meta: Record<string, unknown>,
   agents: ReturnType<typeof createAgentsStorage>,
@@ -2460,7 +2448,7 @@ async function resolveGameImageConnectionId(
 
   try {
     const illustrator = await agents.getByType("illustrator");
-    return readTrimmedString(parseSettingsRecord(illustrator?.settings).imageConnectionId);
+    return readTrimmedString(parseJsonRecord(illustrator?.settings).imageConnectionId);
   } catch (err) {
     logger.warn(err, "[game.routes] Failed to resolve Illustrator image connection fallback");
     return null;

@@ -21,6 +21,7 @@ import {
   getZonedDayBounds,
   isSameZonedLogicalDay,
 } from "./timezone.js";
+import { parseJsonRecord } from "../../utils/large-json.js";
 
 // ── Temporal keyword patterns ──
 // Maps regex patterns in the user's message to time windows to pull from.
@@ -109,21 +110,8 @@ interface MessageRow {
   extra?: unknown;
 }
 
-function parseMessageExtra(extra: unknown): Record<string, unknown> {
-  if (!extra) return {};
-  if (typeof extra === "string") {
-    try {
-      const parsed = JSON.parse(extra) as unknown;
-      return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : {};
-    } catch {
-      return {};
-    }
-  }
-  return typeof extra === "object" && !Array.isArray(extra) ? (extra as Record<string, unknown>) : {};
-}
-
 function isMessageHiddenFromAI(message: { extra?: unknown }): boolean {
-  return parseMessageExtra(message.extra).hiddenFromAI === true;
+  return parseJsonRecord(message.extra).hiddenFromAI === true;
 }
 
 /**

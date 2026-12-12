@@ -722,8 +722,8 @@ for (const file of [...serverSourceFiles, ...sharedSourceFiles, ...clientSourceF
 // hierarchical-maps package's own client — code that lives in the Agents repository, not this one —
 // through the same metadata PATCH route the arm above sweeps, so no write site in this repository
 // names it in any shape, and the Engine reads it back off a `patchMetadata` updater's `current`
-// parameter handed to `hasUsableHierarchicalWorldMap()` (world-map-mode.ts) and off a file-local
-// `parseMetadata()` in the legacy capability chat migration. Both reads are interprocedural, so no
+// parameter handed to `hasUsableHierarchicalWorldMap()` (world-map-mode.ts) and off a
+// `parseJsonRecord()` read in the legacy capability chat migration. Both reads are interprocedural, so no
 // widening of the read arms above would have found it either.
 for (const key of CHAT_PRESET_EXCLUDED_METADATA_KEYS) engineMetadataKeys.add(key);
 

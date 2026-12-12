@@ -7,14 +7,13 @@
 import { connectionBalanceSource, type ModelCatalogPricing } from "@marinara-engine/shared";
 import { logger } from "../../lib/logger.js";
 import { safeFetch } from "../../utils/security.js";
+import { isRecord } from "../../utils/large-json.js";
 
 export const LINKAPI_API_ORIGIN = "https://api.linkapi.ai";
 const MODELS_DEV_URL = "https://models.dev/api.json";
 const DAY_MS = 24 * 60 * 60_000;
 const RETRY_MS = 15 * 60_000;
 
-type Json = Record<string, unknown>;
-const isRecord = (value: unknown): value is Json => !!value && typeof value === "object" && !Array.isArray(value);
 const num = (value: unknown) => (typeof value === "number" && Number.isFinite(value) ? value : undefined);
 const round = (value: number) => Math.round(value * 1e6) / 1e6;
 
