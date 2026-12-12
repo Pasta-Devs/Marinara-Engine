@@ -86,6 +86,21 @@ Du kannst ein Panel auch aus seiner Schaltfläche in der oberen Leiste ziehen: D
 - Klick auf **Dock Settings back into the sidebar** (Settings wieder in die Seitenleiste andocken) – dieselbe Schaltfläche –, um es in die Seitenleiste zurückzubringen. **Reset Appearance** (Darstellung zurücksetzen; unter **Settings → Appearance**) tut das für jedes Panel.
 - Schweben und Andocken bewahren deinen Platz: Die Suche, die geöffneten Ordner und die Scrollposition bleiben, wie sie waren.
 - In einem Fenster, das schmaler als 1.024 Pixel ist, oder wenn die App ihr Handy-Layout nutzt, öffnen sich die Panels in der Seitenleiste. Sie schweben wieder, sobald das Fenster mindestens 1.024 Pixel breit ist und die App nicht mehr im Handy-Layout läuft.
+- Klick auf **Home** (das Logo), um den Bildschirm freizuräumen. Das schließt alle frei schwebenden Fenster und jeden Editor, der als Seite offen ist oder frei schwebt. Fenster, die am Rand angedockt sind oder den Bildschirm ausfüllen, bleiben wie die Seitenleiste offen. Das gilt auch für so angedockte Editoren. Eine Bibliothek, die für den Editor in die Seitenleiste gewechselt ist, kehrt in ihr Fenster zurück. Beim Schließen speichern Editoren für Charaktere, Personas, Lorebooks und Presets deine Änderungen. Bei einer Funktion, einem Regex-Skript oder einem Agenten mit ungespeicherten Änderungen erscheint zuerst eine Rückfrage. **Cancel** (Abbrechen) lässt alles wie es war.
+
+### Einen Editor über dem Chat schweben lassen (Computer)
+
+Die Editoren für Charaktere, Personas, Lorebooks, Presets, Funktionen, Regex-Skripte und Agenten öffnen sich als ganze Seite. Das gilt auch für die Einstellungsseite eines Agenten aus seinem Paket. Eine Paketseite mit eigener Kopfzeile hat keine Schaltfläche **Float** (Schweben lassen). Sie schwebt nur, wenn der zuletzt geöffnete Editor geschwebt hat. Damit du beim Bearbeiten im Chat weiterlesen kannst, klick in der Kopfzeile des Editors auf **Float** (die Bild-in-Bild-Schaltfläche, etwa **Float Character** oder **Float Agent**), oder zieh die Kopfzeile kräftig nach unten. Der Editor löst sich als Fenster über dem Chat. Der Chat bleibt darunter aktiv und deine Eingaben bleiben erhalten.
+
+- Du kannst das Fenster wie ein schwebendes Panel verschieben, in der Größe ändern und an den Bildschirmrändern andocken. Es stapelt sich mit den Panelfenstern. Klick auf ein Fenster, um es nach vorn zu holen. Ein schmales Fenster zeigt das schmale Layout. Wähl in den Abschnittseditoren oben einen Abschnitt aus der Liste aus. Der Agenten-Editor zeigt seine Einstellungen in einer Spalte.
+- In der Kopfzeile steht wie bei einem Panelfenster, welcher Editor geöffnet ist (**Character**, **Persona** und so weiter). Dort findest du **Back to a full page** (Zurück zur ganzen Seite), die Bild-in-Bild-Schaltfläche, und **Close the editor** (Editor schließen). Wenn du das Fenster über **Close the editor** oder mit <kbd>Esc</kbd> im letzten Schritt schließt, schrumpft es wie ein Panelfenster in die zugehörige Schaltfläche in der oberen Leiste.
+- Diese Editoren teilen sich ein Fenster. Öffnest du aus einem Charakter heraus ein Lorebook, erscheint es im selben Fenster. Der Editor merkt sich für den nächsten Editor, dass er schwebt und wo er steht.
+- Wechselst du den Chat, bleibt der schwebende Editor darüber offen. Ist er am Rand angedockt oder füllt er den Bildschirm aus, bleibt er auch offen, wenn du auf **Home** klickst.
+- Zieh das Fenster zum Schließen auf die zugehörige Schaltfläche in der oberen Leiste (**Characters**, **Personas**, **Lorebooks**, **Presets** für Presets, Funktionen und Regex-Skripte oder **Agents** für Agenten). Der nächste Editor öffnet sich wieder als ganze Seite. Eine Funktion, ein Regex-Skript oder einen Agenten mit ungespeicherten Änderungen kannst du dort nicht ablegen. Speichere zuerst oder verwende **Close the editor**.
+- <kbd>Esc</kbd> geht im Fenster wie die Schaltfläche **Back** (Zurück) des Editors einen Schritt zurück.
+- Prof. Mari dockt nicht neben einem schwebenden Editor an. Sie behält ihr eigenes Fenster.
+- Im Handy-Layout öffnen sich die Editoren wie bisher als Einblendung.
+
 
 ## Der Tab General
 
