@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { NoodlerManagedPost } from "@marinara-engine/shared";
 import { logger } from "../../lib/logger.js";
@@ -63,19 +63,5 @@ export function resolveNoodlerMediaAbsolutePath(relativePath: string): string | 
     return resolveInside(GALLERY_DIR, relativePath);
   } catch {
     return null;
-  }
-}
-
-/** Best-effort removal of an owned NoodleR-media file when its post is deleted. */
-export function unlinkNoodlerMedia(relativePath: string | null): void {
-  if (!relativePath) return;
-  const absolute = resolveNoodlerMediaAbsolutePath(relativePath);
-  if (!absolute) return;
-  try {
-    if (existsSync(absolute)) unlinkSync(absolute);
-    // The cached teaser is a derivative of the same bytes and must not outlive them.
-    if (existsSync(`${absolute}${TEASER_SUFFIX}`)) unlinkSync(`${absolute}${TEASER_SUFFIX}`);
-  } catch (error) {
-    logger.warn(error, "[noodler] Failed to remove NoodleR media file %s", relativePath);
   }
 }

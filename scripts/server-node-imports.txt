@@ -212,7 +212,6 @@ packages/server/src/services/storage/connection-accounts.storage.ts
 packages/server/src/services/storage/gallery-recovery.ts
 packages/server/src/services/storage/game-worlds.storage.ts
 packages/server/src/services/storage/message-trash.storage.ts
-packages/server/src/services/storage/noodle.storage.ts
 packages/server/src/services/tools/custom-tool-script.worker.ts
 packages/server/src/services/tools/tool-executor.ts
 packages/server/src/services/utility-sidecar/utility-sidecar.service.ts
