@@ -1205,7 +1205,7 @@ for (const book of books) {
 <a id="capability-api-1853-add-and-change-wardrobe-items"></a>
 ### Capability API 1.853: Garderobeneinträge hinzufügen und ändern
 
-Pakete können einer Charakter- oder Persona-Karte ein Outfit oder eine Gestalt hinzufügen und einen vorhandenen Eintrag ändern. Beides erfordert `character-write`. Die Vorgänge werden nacheinander mit den Speichervorgängen des Editors für dieselbe Karte ausgeführt und legen keine Kartenversion an. Ältere Engines stellen die Methoden nicht bereit. Prüf daher, ob sie vorhanden sind. Einträge lassen sich nicht löschen, da Chats ihre IDs speichern.
+Pakete können einer Charakter- oder Persona-Karte ein Outfit oder eine Gestalt hinzufügen und einen vorhandenen Eintrag ändern. Beides erfordert `character-write`. Die Vorgänge werden nacheinander mit den Speichervorgängen des Editors für dieselbe Karte ausgeführt. Keiner der beiden Aufrufe nimmt eine Kartenversion als Argument an. Ältere Engines stellen die Methoden nicht bereit. Prüf daher, ob sie vorhanden sind. Einträge lassen sich nicht löschen, da Chats ihre IDs speichern.
 
 - `wardrobe.addItem(ownerId, { name, kind, summary?, description?, tags?, triggerTags?, default? })` hängt den Eintrag an und gibt ihn in der Form zurück, die `list` anzeigt, einschließlich der neuen ID. `kind` ist `"outfit"` oder `"form"`.
 - `wardrobe.updateItem(ownerId, itemId, changes)` ändert die angegebenen Felder und gibt den Eintrag zurück. `null` leert `summary`, `description`, `tags` oder `triggerTags`. Die ID bleibt gleich. `itemId` muss eine ID sein, kein Name.

@@ -84,8 +84,8 @@
     },
     {
       "path": "appearance/appearance-settings.md",
-      "sha256": "698e03aaea199103cf0d72397b25c785a8c0278676ba7b792babb9f71ed19d1c",
-      "bytes": 15219
+      "sha256": "f40261b8db00e541cc65369efc48a30cb6c46393be9a024790901bac885b2e6f",
+      "bytes": 15224
     },
     {
       "path": "appearance/card-css-theming.md",
@@ -204,8 +204,8 @@
     },
     {
       "path": "chats/sending-and-streaming.md",
-      "sha256": "90fe6bfece1ee0cc2a937487679792ba96957ccb4c2faec47866546025197383",
-      "bytes": 15446
+      "sha256": "ba80c5ebb6074a3480f19e4f0ebf6f9eeb3589d560cf7a18bb8903a1acb96305",
+      "bytes": 15464
     },
     {
       "path": "chats/settings-profiles.md",
@@ -394,8 +394,8 @@
     },
     {
       "path": "development/optional-agent-packages.md",
-      "sha256": "7470e9708eb49153883ae9e9b0857f9044c2c2f44807a5ca0b4f898638c0fd39",
-      "bytes": 241908
+      "sha256": "f6f23bef448098ceb8f93c93597be912a038e943ce7532922842fc28e3b4921e",
+      "bytes": 241943
     },
     {
       "path": "development/overworld-games.md",

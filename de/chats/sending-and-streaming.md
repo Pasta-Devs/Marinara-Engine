@@ -56,7 +56,7 @@ Vor dem Anhängen öffnet **Edit** (Bearbeiten) das Bild in der vollständigen B
 
 Alle Bilder, die du nicht anhängst, werden beim Schließen des Formulars gelöscht, auch wenn du den Chat wechselst oder die Seite neu lädst. So füllen Versuche die Chat-Galerie nicht. Das angehängte Bild bleibt in der Galerie.
 
-Bei einem NovelAI-Bildmodell bekommt jede ausgewählte Person mit Bild-Tags eine eigene Bildbeschreibung. Wenn **Write the prompt for me** an ist, schreibt das Prompt-Modell auch diese Beschreibungen. In der Vorschau siehst du sie und sie werden mit dem bestätigten Prompt mitgesendet.
+Bei einem NovelAI-Bildmodell bekommt jede ausgewählte Person mit Bild-Tags eine eigene Figurenbeschreibung im Bild-Prompt. Wenn **Write the prompt for me** an ist, schreibt das Prompt-Modell auch diese Beschreibungen. In der Vorschau siehst du sie und sie werden mit dem bestätigten Prompt mitgesendet.
 
 Ob die Avatare der Personen als Referenzbilder an das Bildmodell gehen, richtet sich nach der Einstellung des jeweiligen Chats: nach der Selfie-Einstellung in Conversation, der Einstellung von Illustrator in Roleplay und der eigenen Einstellung in Game. Eine Zeile unter dem Bild zeigt an, wenn Referenzbilder mitgesendet wurden.
 
