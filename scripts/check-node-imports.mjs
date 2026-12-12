@@ -3,28 +3,24 @@
 // packages/client/src and packages/shared/src may import none. Under packages/server/src only the files named in
 // scripts/server-node-imports.txt may, with the node: prefix, and a file that stops importing them leaves the list,
 // so the list names every server file that needs Node and is meant to shrink.
-// ponytail: reads import and export statements, import() and require() as text. Node globals (process, Buffer) and
+// ponytail: covers import and export statements, import() and require(). Node globals (process, Buffer) and
 // createRequire are not covered. Upgrade path: ESLint's no-restricted-imports once the server has an ESLint config.
 import { readdirSync, readFileSync } from "node:fs";
 import { isBuiltin } from "node:module";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import ts from "typescript";
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const LIST_FILE = "scripts/server-node-imports.txt";
 const SERVER = "packages/server/src/";
 const NO_NODE = ["packages/client/src/", "packages/shared/src/"];
 
-// The specifier of `import … from "x"`, `export … from "x"` and `import "x"`. A statement starts its line; the closing
-// `} from "x"` line of a long import is matched by itself, so a comment inside the braces cannot hide it.
-const STATEMENT =
-  /^[ \t]*(?:import\b(?:[\w$\s,*{}]*?\bfrom)?|export\b[\w$\s,*{}]*?\bfrom|\}\s*from)\s*(["'])([^"'\n]+)\1/gmu;
-// The specifier of `import("x")` (also in `typeof import("x")`) and `require("x")`.
-const CALL = /\b(?:import|require)\s*\(\s*(["'])([^"'\n]+)\1/gu;
-
 /** The Node built-ins `text` imports, spelled as written, so "fs" and "node:fs" stay apart. */
 export function nodeImports(text) {
-  const specifiers = [...text.matchAll(STATEMENT), ...text.matchAll(CALL)].map((match) => match[2]);
+  // TypeScript's import scanner reads tokens, so a comment inside an import does not hide it, and a comment or a
+  // string that only mentions one is not an import.
+  const specifiers = ts.preProcessFile(text, true, true).importedFiles.map((file) => file.fileName);
   return [...new Set(specifiers)].filter((specifier) => specifier.startsWith("node:") || isBuiltin(specifier));
 }
 
