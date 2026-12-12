@@ -18311,6 +18311,15 @@ input.ov-edhead__title:not(#ov-x) {
   ):not(.ov-edhead__title, .mari-chat-input-textarea, [style*="font-size"]):not(#ov-ios-floor):not(#ov-ios-floor2) {
   font-size: max(16px, 1em);
 }
+/* The message box keeps its own bigger size, but a theme can draw it smaller (MARI to the Moon sets 14 px), and an
+   unlayered theme rule beats the app's: Safari then zoomed in on the first tap into the box and stayed zoomed after
+   the keyboard closed, with the background and menus off (Dec 12). So on Safari the box stops at 16 px even against a
+   theme. A theme's own bigger size there reads as the surrounding text's size. */
+:root[data-mari-ios-webkit]
+  [data-mari-part="composer"]
+  :is(textarea, input:is([type="text"], [type="search"], :not([type]))):not([style*="font-size"]) {
+  font-size: max(16px, 1em) !important;
+}
 /* Composer icons (attach, model, emoji, send) and "Jump to the latest message" on a touch device in either layout:
    a 44 px hit area without changing their look. The `(hover: none)` pass above misses an iPad with a keyboard or
    trackpad, which reports a fine pointer (QC p7-06: 34x34 in landscape). */

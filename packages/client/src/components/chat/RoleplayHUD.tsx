@@ -5,7 +5,18 @@
 // ──────────────────────────────────────────────
 import { Suspense, lazy, useState, useEffect, useCallback, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { MapPin, Users, Backpack, Scroll, Swords, RefreshCw, BarChart3, SlidersHorizontal } from "lucide-react";
+import {
+  MapPin,
+  Users,
+  Backpack,
+  Scroll,
+  Swords,
+  RefreshCw,
+  BarChart3,
+  SlidersHorizontal,
+  Lock,
+  Unlock,
+} from "lucide-react";
 import { cn } from "../../lib/utils";
 import { api } from "../../lib/api-client";
 import { WorldCalendarIcon } from "../ui/WorldCalendarIcon";
@@ -30,6 +41,7 @@ import {
 } from "../../lib/world-state-helpers";
 import { TrackerLockProvider, useTrackerLockContext } from "../../features/tracker-panel/components/TrackerLockContext";
 import { TrackerStateEditorButton } from "../../features/tracker-panel/components/TrackerStateEditorButton";
+import { TrackerDrawerToolsHost, TrackerLockInWindowHeader } from "./tracker-drawer-tools";
 import { buildInventoryTrackerEditPatch } from "../../features/tracker-panel/lib/inventory-tracker-edit";
 import { useTrackerFieldLockUpdater } from "../../features/tracker-panel/hooks/use-tracker-field-lock-updater";
 import type { GameStateEditorSectionId } from "../../lib/state-editor/game-state-editor-source";
@@ -558,6 +570,7 @@ function MobileTrackerWindow({
   banner,
   width,
   height,
+  toolsInHeader = false,
   children,
 }: {
   id: string;
@@ -571,9 +584,13 @@ function MobileTrackerWindow({
   banner?: ReactNode;
   width: number;
   height: number;
+  /** A one-tracker sheet: the tracker's own buttons (re-run) go into the title bar, as in a Trackers window drawer,
+   *  instead of a row that holds only them. */
+  toolsInHeader?: boolean;
   children: ReactNode;
 }) {
   const { t } = useUiTranslation();
+  const [toolsHost, setToolsHost] = useState<HTMLElement | null>(null);
   // New layout: the tracker strip opens the sheet, so no button floats over the messages.
   const launcherInStrip = useOverhaulMobile();
   useEffect(() => () => useFloatingWindowStore.getState().closeWindow(id), [id]);
@@ -583,7 +600,13 @@ function MobileTrackerWindow({
       title={title}
       titleIcon={icon}
       closeLabel={t("window.controls.close")}
-      headerControls={<TrackerStateEditorButton chatId={chatId} sectionId={stateEditorSection} />}
+      headerControls={
+        <>
+          {toolsInHeader ? <span ref={setToolsHost} className="contents" /> : null}
+          <TrackerStateEditorButton chatId={chatId} sectionId={stateEditorSection} />
+          <TrackerLockModeHeaderButton />
+        </>
+      }
       presentation="sheet"
       sheetClassName={PHONE_SHEET_CLASS}
       minimizable={{ icon, banner, label: title, phoneLauncherElsewhere: launcherInStrip }}
@@ -596,9 +619,42 @@ function MobileTrackerWindow({
       ignoreOutsidePointer={(target) => !!target.closest("[data-chat-floating-panel], [data-macro-modal]")}
     >
       <div className={cn(NEUTRAL_PANEL_SCROLL_AREA, "@container min-h-0 flex-1 overflow-y-auto overscroll-contain")}>
-        {children}
+        <TrackerLockInWindowHeader.Provider value>
+          {toolsInHeader ? (
+            <TrackerDrawerToolsHost.Provider value={toolsHost}>
+              {/* The drawer body's rules hide the tracker's own header row once its buttons moved up. */}
+              <div data-tracker-drawer-body="">{children}</div>
+            </TrackerDrawerToolsHost.Provider>
+          ) : (
+            children
+          )}
+        </TrackerLockInWindowHeader.Provider>
       </div>
     </FloatingWindow>
+  );
+}
+
+/** The sheet's one lock mode button (lock tracker fields so the trackers stop changing them), in its title bar. A
+ *  sheet can't move, so the window's own position lock is not shown there (FloatingWindow). */
+function TrackerLockModeHeaderButton() {
+  const { t } = useUiTranslation();
+  const { lockMode, onSetLockMode } = useTrackerLockContext();
+  if (!onSetLockMode) return null;
+  const label = t(
+    lockMode ? "ui.chat.hudlockmodetoggle.exitHudLockMode" : "ui.chat.hudlockmodetoggle.enterHudLockMode",
+  );
+  return (
+    <button
+      type="button"
+      data-window-control="tracker-lock-mode"
+      aria-pressed={!!lockMode}
+      aria-label={label}
+      title={t(lockMode ? "ui.chat.hudlockmodetoggle.exitLockMode" : "ui.chat.hudlockmodetoggle.enterLockMode")}
+      className="mari-window__control"
+      onClick={() => onSetLockMode(!lockMode)}
+    >
+      {lockMode ? <Lock size="0.875rem" /> : <Unlock size="0.875rem" />}
+    </button>
   );
 }
 
@@ -812,6 +868,7 @@ function CombinedWorldWidget({
       banner={display.hasWorldState && <WorldStateBanner world={world} display={display} />}
       width={288}
       height={400}
+      toolsInHeader
     >
       <Suspense
         fallback={<DeferredHUDPanelFallback label={localizeUi("ui.chat.combinedworldwidget.loadingWorldState")} />}

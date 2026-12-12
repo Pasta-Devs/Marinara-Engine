@@ -33,14 +33,18 @@ export function PersonaChipAvatar({
         style={paint ? { background: paint } : undefined}
         data-persona-chip-avatar="image"
       >
-        <img
-          src={avatarPreviewSrc(avatarPath, "row")}
-          alt=""
-          aria-hidden="true"
-          draggable={false}
-          className="h-full w-full rounded-full object-cover"
-          style={getAvatarCropStyle(avatarCrop)}
-        />
+        {/* A saved crop places the whole picture absolutely, sized to this frame: the frame must be the positioned,
+            clipping box, or the full picture spills out and stretches the composer (Dec 12). */}
+        <span className="relative block h-full w-full overflow-hidden rounded-full">
+          <img
+            src={avatarPreviewSrc(avatarPath, "row")}
+            alt=""
+            aria-hidden="true"
+            draggable={false}
+            className="h-full w-full object-cover"
+            style={getAvatarCropStyle(avatarCrop)}
+          />
+        </span>
       </span>
     );
   }
