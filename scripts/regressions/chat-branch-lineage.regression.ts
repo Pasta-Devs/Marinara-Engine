@@ -446,7 +446,7 @@ try {
   });
   const postGenerationBranchMetadata = JSON.parse((await chatStorage.getById(preparedBranch.id))!.metadata);
   assert.deepEqual(
-    postGenerationBranchMetadata.summaryEntries,
+    await chatStorage.getSummaryEntries(preparedBranch.id),
     [],
     "a deliberately deleted automatic Chat Summary must not be recreated after branching",
   );

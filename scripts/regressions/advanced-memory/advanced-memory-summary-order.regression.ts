@@ -42,7 +42,8 @@ const provider = createServer(async (request, response) => {
 
 const { createFileNativeDB } = await import("../../../packages/server/src/db/file-backed-store.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
-const { createConnectionsStorage } = await import("../../../packages/server/src/services/storage/connections.storage.js");
+const { createConnectionsStorage } =
+  await import("../../../packages/server/src/services/storage/connections.storage.js");
 const { createAdvancedMemoryService } = await import("../../../packages/server/src/services/advanced-memory.js");
 const { createChatSummaryEntry, estimateChatSummaryTokens } = await import("../../../packages/shared/src/index.js");
 const db = await createFileNativeDB();
@@ -108,9 +109,7 @@ try {
     return { chat, messages, entries, stored };
   };
   const readEntries = async (chatId: string) =>
-    JSON.parse((await chats.getById(chatId))!.metadata).summaryEntries as Array<
-      ReturnType<typeof createChatSummaryEntry>
-    >;
+    (await chats.getSummaryEntries(chatId)) as Array<ReturnType<typeof createChatSummaryEntry>>;
   const assertCompacted = async (chatId: string, sourceIds: string[]) => {
     const saved = (await readEntries(chatId)) as Array<ReturnType<typeof createChatSummaryEntry>>;
     const enabled = saved.filter((entry) => entry.enabled);

@@ -518,6 +518,7 @@ const BUILT_IN_FILE_BACKED_TABLES = [
   "message_trash",
   "memory_chunks",
   "advanced_memory_records",
+  "chat_summary_entries",
   "chat_folders",
   "api_connection_folders",
   "custom_themes",
@@ -611,6 +612,7 @@ const SHARD_KEY_COLUMNS: Record<string, string> = {
   message_trash: "chatId",
   memory_chunks: "chatId",
   advanced_memory_records: "chatId",
+  chat_summary_entries: "chatId",
   mari_workspace_context: "chatId",
 };
 // Deliberately mutable, unlike the arrays it mirrors: SHARDED_TABLES aliases
@@ -973,6 +975,7 @@ export const CASCADES: Array<{ parent: FileBackedTable; child: FileBackedTable; 
     { parent: "chats", child: "chat_images", parentKey: "id", childKey: "chatId" },
     { parent: "chats", child: "memory_chunks", parentKey: "id", childKey: "chatId" },
     { parent: "chats", child: "advanced_memory_records", parentKey: "id", childKey: "chatId" },
+    { parent: "chats", child: "chat_summary_entries", parentKey: "id", childKey: "chatId" },
     // #5073: a Mari workspace chat's attached context is scoped to it and must
     // not outlive it (a leaked shard + stale injection into a reused chat id).
     { parent: "chats", child: "mari_workspace_context", parentKey: "id", childKey: "chatId" },
