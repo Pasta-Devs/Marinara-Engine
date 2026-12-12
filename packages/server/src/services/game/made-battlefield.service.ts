@@ -1,4 +1,4 @@
-// Hand-made battlefields (worldgen W9g): the board painted for where a fight starts.
+// Hand-made battlefields: the board painted for where a fight starts.
 import {
   gameStoryFromMetadata,
   lastGamePlace,

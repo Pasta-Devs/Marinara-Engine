@@ -2690,7 +2690,7 @@ function attackActions(
     const dealtWith = columnValue(row, source.damage.ability?.column);
     // A row whose ability its ruleset cannot read (a card made on a later version: 5e's "finesse" in a
     // game pinned before it) is read the same to hit and to damage where both read that one column, so
-    // a rule's better ability adds to both (laptop playtest 2026-10-24: a monk's shortsword +7, 1d6).
+    // a rule's better ability adds to both (a monk's shortsword +7, 1d6).
     const unread =
       ability === undefined &&
       dealtWith !== undefined &&
@@ -3522,7 +3522,7 @@ function itemAttackActions(
   rules: readonly RulesetAttackRowRule[] = [],
 ): RulesetCombatAction[] {
   // A weapon drawn as it is used (1.808) is offered while only carried, where it could be drawn now
-  // (laptop v3 2026-10-26: a carried Longbow was never offered as an attack).
+  // (a carried Longbow was never offered as an attack).
   const ready = (held: RulesetSheetItem, index: number) =>
     held.worn || (held.drawOnUse === true && rulesetHeldReady(definition, items!, index));
   if (!items?.some((held, index) => held.item.attack && ready(held, index))) return [];
@@ -6456,7 +6456,7 @@ function startingUses(actions: readonly RulesetCombatAction[]): Record<string, n
 type RulesetStatBlockLike = NonNullable<RulesetCombatant["block"]>;
 
 /** Full budgets, as a fresh turn and a fresh round hand them out: the declared count, and what the
- *  holder's conditions add or take away (combat C6d), never below none. */
+ *  holder's conditions add or take away, never below none. */
 export function refreshRulesetBudgets(
   combat: RulesetCombat,
   budgets: Record<string, number>,
@@ -6468,7 +6468,7 @@ export function refreshRulesetBudgets(
   }
 }
 
-/** What a combatant's conditions do to their action economy (combat C6d, as Haste and Slow do): turn
+/** What a combatant's conditions do to their action economy (as Haste and Slow do): turn
  *  budgets added or taken away, what other budgets may be spent on, budgets of which a turn may spend
  *  only one, and the fewest attacks a turn any of them allows. */
 export interface RulesetConditionEconomy {
@@ -7349,8 +7349,7 @@ export function createRulesetEncounter(input: RulesetEncounterInput): RulesetEnc
     if (health.value <= 0 && health.max > 0) {
       combatant.down = true;
       combatant.dying = !!combat.dying;
-      // Stable as the story or the last fight left them, they roll no saves until hurt again (cheap-GM
-      // playtest 2026-10-26: a hero stabilised in the story rolled death saves again in the next fight).
+      // Stable as the story or the last fight left them, they roll no saves until hurt again (a hero stabilised in the story rolled death saves again in the next fight).
       if (combat.dying && readStoredLive(entry.live).stable === true) combatant.stable = true;
       if (combat.dying?.condition) {
         writeRulesetSheet(definition, combatant, { op: "condition", condition: combat.dying.condition, active: true });
@@ -7677,7 +7676,7 @@ export function createRulesetEncounter(input: RulesetEncounterInput): RulesetEnc
       if (traits.surprises) for (const id of from) surprise(id);
     }
   }
-  // A turn's budgets as conditions held from before the fight change them (combat C6d): the first
+  // A turn's budgets as conditions held from before the fight change them: the first
   // actor's turn begins now and never passes through the turn's own refill.
   for (const combatant of state.combatants) {
     const economy = rulesetConditionEconomy(definition, combat, combatant, state);
@@ -8408,8 +8407,7 @@ export function rulesetSyncAbilities(
 const HELD_WEAPON_ACTION = /^(?:item|offhand|reload):(\d+)$/;
 
 /**
- * A sheet fighter's weapons read again as what they hold in hand changes on their turn (2026-10-26:
- * the fight screen's In hand row): each item worn as the fight left it (`drawn`), their weapons'
+ * A sheet fighter's weapons read again as what they hold in hand changes on their turn (the fight screen's In hand row): each item worn as the fight left it (`drawn`), their weapons'
  * blows and reloads built afresh from that, so one taken in hand is offered and one put away is not,
  * and their defense read again, as a shield taken up or put down changes it. Everything else they
  * fight with stays as it is, as `rulesetSyncAbilities` leaves it.
@@ -8786,7 +8784,7 @@ function placeRulesetCombatants(
     const span = spans.get(entry)!;
     if (span > 1) {
       entry.combatant.span = span;
-      // A large swimmer asked to begin in water may (laptop 2026-10-30: Large crocodiles set in the
+      // A large swimmer asked to begin in water may (Large crocodiles set in the
       // lake were moved back onto the shore).
       entry.at = rulesetFitCell(grid, entry.at, span, taken, entry.combatant) ?? entry.at;
       for (const cell of rulesetFootprintAt(entry.at, span)) big.add(`${cell.x},${cell.y}`);
@@ -8819,7 +8817,7 @@ function placeRulesetCombatants(
     ...(board.light ? { light: board.light } : {}),
     ...(board.environment ? { environment: board.environment } : {}),
     ...(typeof board.pack === "string" && board.pack.trim() ? { pack: board.pack.trim().slice(0, 80) } : {}),
-    // What a shot gains from higher ground, as the ruleset said at the start (combat C6b).
+    // What a shot gains from higher ground, as the ruleset said at the start.
     ...(combat.elevation?.rangeBonus ? { rangeBonus: combat.elevation.rangeBonus } : {}),
     // What one level is worth in cells, which is what a flier pays to rise one (1.114).
     ...(combat.elevation && combat.distance

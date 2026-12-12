@@ -485,7 +485,7 @@ const reducedAmbientEffectsHookSource = readSourceText(
   new URL("../../packages/client/src/hooks/use-reduced-ambient-effects.ts", import.meta.url),
   "utf8",
 );
-// Slice 82: the send loop and the settle helper moved into components/chat/mari/.
+// The send loop and the settle helper moved into components/chat/mari/.
 const professorMariRunSource = readSourceText(
   new URL("../../packages/client/src/components/chat/mari/use-mari-workspace-run.ts", import.meta.url),
   "utf8",

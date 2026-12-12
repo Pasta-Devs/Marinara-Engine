@@ -127,9 +127,9 @@ export function createTacticalCombat(
     environment?: string;
     formation?: string;
     battlefield?: TacticalBattlefieldBrief;
-    /** A board painted by hand for the fight's place (worldgen W9g): fought on as painted, the brief unused. */
+    /** A board painted by hand for the fight's place: fought on as painted, the brief unused. */
     made?: TacticalMadeBattlefield;
-    /** One unit at a time in a rolled order (combat C6c); by side when absent. */
+    /** One unit at a time in a rolled order; by side when absent. */
     turnOrder?: TacticalTurnOrder;
     /** Columns off a generated small/medium/large board (Classic Marinara: MARINARA_BOARD_NARROWING). */
     narrow?: number;
@@ -167,7 +167,7 @@ export function createTacticalCombat(
   if (!placeSpawns(grid, units, formation, setupRng, generated.protectedTiles)) {
     throw new Error("Battlefield features prevent a connected unit deployment.");
   }
-  // A generated board's foothills, read off the tiles as deployment left them (combat C6b).
+  // A generated board's foothills, read off the tiles as deployment left them.
   if (!opts.made) {
     const elevation = foothillElevation(grid);
     if (elevation) grid.elevation = elevation;
@@ -193,7 +193,7 @@ export function createTacticalCombat(
   return state;
 }
 
-/** The order units take their turns in (combat C6c): a d20 plus a fifth of speed each, as Classic
+/** The order units take their turns in: a d20 plus a fifth of speed each, as Classic
  *  rolls initiative, from the fight's seed on a stream of its own, so the same fight always rolls
  *  the same order. Ties go to the faster unit, then by id. */
 export function rollTacticalInitiative(units: readonly TacticalUnit[], seed: number): string[] {
@@ -296,7 +296,7 @@ export function getMovementRange(state: TacticalCombatState, unitId: string): Ta
       const nx = cx + dx;
       const ny = cy + dy;
       if (!canTraverseTile(state, unit, { x: nx, y: ny })) continue;
-      // A walker climbs a level for one more, comes down for nothing, and never takes a cliff (combat C6b).
+      // A walker climbs a level for one more, comes down for nothing, and never takes a cliff.
       const climb = climbCost(grid, { x: cx, y: cy }, { x: nx, y: ny });
       if (climb === null) continue;
       const enterCost = terrainInfoAt(grid, nx, ny).moveCost + combatWeatherEffects(state.weather).walkingCost + climb;
@@ -964,7 +964,7 @@ export function validateTacticalUnitAction(
         // A unit aiming at itself is where it will stand, not where it stood.
         const at = target.id === unit.id ? fromTile : target;
         const d = manhattan(fromTile, at);
-        // A debuff reaches as far as the unit's attacks (Sonnet panel r6: a Marksman's Mark Prey and Tame
+        // A debuff reaches as far as the unit's attacks (a Marksman's Mark Prey and Tame
         // stopped at 2 tiles while its bow reached 3); help for friends stays at 2.
         const reach = skill.range ?? (wantAlly ? 2 : Math.max(unit.attackRange.max, 2));
         if (d > reach) return { ok: false, error: `${target.name} is out of ${wantAlly ? "support" : "skill"} range.` };

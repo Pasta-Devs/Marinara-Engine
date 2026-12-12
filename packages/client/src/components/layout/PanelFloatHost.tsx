@@ -72,7 +72,7 @@ export function floatFromSidebar(id: FloatPanelId) {
 }
 
 /**
- * Pulled out of its top-bar button, the button resists more than the sidebar does (Ylli: a stronger tug, so a click
+ * Pulled out of its top-bar button, the button resists more than the sidebar does (a stronger tug, so a click
  * never pulls it out by accident): a longer pull and a stiffer give.
  */
 const ICON_TEAR_REM = 6;
@@ -253,14 +253,14 @@ export function PanelFloatHost<L extends string>({
   const sidebarRef = useRef<HTMLElement | null>(null);
   const sidebarPlaceRef = useRef<FloatRect | null>(null);
   // Set by a pull out of its top-bar button (#10047). It lasts while the window it opened stays open, so moving that
-  // window again by its header and then sending it home still puts it back (Ylli: "going back to previous state").
+  // window again by its header and then sending it home still puts it back ("going back to previous state").
   // Cleared by a pull out of the sidebar, by going home, and when the window closes.
   const pullBeforeRef = useRef<PullBefore | null>(null);
   // What the press on its button saw; it becomes the memory only once the window tears off, so a click (or a tug that
   // springs back) leaves the memory as it was.
   const pullCandidateRef = useRef<PullBefore | null>(null);
   // Let go on its top-bar button, or back on it in the pull that brought it out: it is put away there, closed, whatever
-  // it was before (Ylli, #10065: the sidebar coming back open from a state you no longer remember felt random). Torn
+  // it was before (#10065: the sidebar coming back open from a state you no longer remember felt random). Torn
   // out of the sidebar and let go where the pull started, it goes back into the sidebar.
   const goHome = (onButton: boolean) => {
     pullBeforeRef.current = null;

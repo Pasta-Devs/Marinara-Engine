@@ -91,7 +91,7 @@ export interface RulesetCombatMenuProps {
   /** Walking away. The ruleset's menu never carries it, because leaving is not a thing the rules
    *  resolve: it is the director ending the session, exactly as the other two styles end it. */
   onFlee: () => void;
-  /** Giving the party up to opponents who are all honourable (combat AI T6), offered only when the
+  /** Giving the party up to opponents who are all honourable, offered only when the
    *  view says they may. */
   onYield?: () => void;
   /** The half-made choice, when a board is holding it. Without both of these the menu keeps its
@@ -240,7 +240,7 @@ export function RulesetCombatMenu({
   const [sparesPicked, setSparesPicked] = useState<string[]>([]);
   // The kinds ticked in the kinds step (1.753), handed up as it goes on.
   const [kindsPicked, setKindsPicked] = useState<string[]>([]);
-  // What a long list of ways to use it is narrowed to, typed (laptop 2026-10-25: Conjure Animals
+  // What a long list of ways to use it is narrowed to, typed (Conjure Animals
   // offered 291 beasts in a row).
   const [modeQuery, setModeQuery] = useState("");
   const nameKinds = useRulesetKinds();
@@ -806,8 +806,7 @@ export function RulesetCombatMenu({
     if (step && modes.length > 0) {
       const option = step.option;
       const plain = rulesetOptionForecastText(option, t);
-      // One that puts on one of several (1.448) has no "as it is": one of them is picked (playtest
-      // 2026-10-31, Bestow Curse).
+      // One that puts on one of several (1.448) has no "as it is": one of them is picked (Bestow Curse).
       const pickOnly = modes.every((mode) => mode.appliesPick !== undefined);
       // A long list is searched, and the ones that hit hardest come first.
       const searchable = modes.length > RULESET_MODE_SEARCH_FROM;
@@ -1476,7 +1475,7 @@ export function RulesetCombatMenu({
                       ` · ${t("game.combat.ruleset.option.forecastFailSave", {
                         percent: Math.round(option.saveChances[combatant.id]! * 100),
                       })}`}
-                    {/* How far, on a board (laptop 2026-10-25: the list said only the odds). */}
+                    {/* How far, on a board (the list said only the odds). */}
                     {option.distances?.[combatant.id] !== undefined &&
                       ` · ${t("game.combat.ruleset.target.distance", {
                         distance: rulesetDistanceText(
@@ -1676,8 +1675,7 @@ export function RulesetCombatMenu({
           : "";
       // A spell's variants sit under one row (1.769); one of them that can be aimed opens the pick.
       const ways = rulesetMenuVariants(view.options, option);
-      // The row stays open through the steps of the way picked (Polymorph's unwilling target and form,
-      // playtest 2026-10-27), as that way has no row of its own to open under.
+      // The row stays open through the steps of the way picked (Polymorph's unwilling target and form), as that way has no row of its own to open under.
       const open = openId !== undefined && ways.some((way) => way.id === openId);
       const unaimable = ways.every((way) => rulesetOptionUnaimable(way));
       return (
@@ -1929,7 +1927,7 @@ export function RulesetCombatMenu({
             unreachable,
             unreachable
               .map((option) => {
-                // Its nearest one it cannot reach, and why (laptop 2026-10-25: "Nobody in reach" at
+                // Its nearest one it cannot reach, and why ("Nobody in reach" at
                 // 61 ft with a range of 60 said nothing of either).
                 const nearest = [...(option.beyond ?? [])].sort(
                   (a, b) => (a.cells ?? Infinity) - (b.cells ?? Infinity),

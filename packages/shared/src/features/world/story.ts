@@ -1,4 +1,4 @@
-// A world's story script (worldgen W10): the flags, standing directions, events and cutscenes a creator
+// A world's story script: the flags, standing directions, events and cutscenes a creator
 // writes for a world, played by the Engine. No code: data the Engine checks against the world it names
 // and walks, as it does a kit. What the story did is folded from the replies, as the world's ledger is,
 // so a swipe or regeneration takes back what its reply tripped.
@@ -1170,7 +1170,7 @@ export function storyState(story: StoryScript, ledger: readonly StoryLedgerEntry
   };
 }
 
-/** A quest objective the story shows the player (worldgen W10): open until its flag is true, or its
+/** A quest objective the story shows the player: open until its flag is true, or its
  *  number reaches the goal. */
 export interface StoryObjective {
   flag: string;
@@ -1409,7 +1409,7 @@ export function gameStoryFromMetadata(
   return checked.ok ? checked.story : null;
 }
 
-// Playing a story (worldgen W10b): one evaluation a turn, before the Game Master's reply
+// Playing a story: one evaluation a turn, before the Game Master's reply
 
 /** What a fight ended in, read off the combat recap the player's message carries. */
 export function storyFightOutcome(playerMessage: string | null | undefined): StoryFightOutcome | null {
@@ -2695,7 +2695,7 @@ export function applyStoryTags(
   });
 }
 
-/** Every story tag in a reply refused: a game with no story to answer them (worldgen W10), so a tag
+/** Every story tag in a reply refused: a game with no story to answer them, so a tag
  *  that looks answered can never count later. */
 export function refuseStoryTags(content: string): string {
   return content.replace(STORY_TAG, (_whole, body: string) => {

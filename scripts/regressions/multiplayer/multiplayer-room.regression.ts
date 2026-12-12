@@ -894,7 +894,7 @@ try {
   await store.change((stored) => {
     stored.maxGenerations = 10;
   });
-  // The host tries it again (laptop 2026-10-30): the same round, its actions not appended twice.
+  // The host tries it again: the same round, its actions not appended twice.
   const retried = await store.retry();
   assert.ok(retried, "an interrupted round the Game Master wrote nothing of is tried again");
   assert.equal(retried.roundId, completed.claim!.roundId);

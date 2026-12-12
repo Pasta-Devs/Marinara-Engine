@@ -1,5 +1,5 @@
 /**
- * The setup wizard's setting and goal ideas (worldgen W6g): from across the starter settings, a new mix
+ * The setup wizard's setting and goal ideas: from across the starter settings, a new mix
  * at each opening, led by the picked setting kit's own; every idea is an English key.
  */
 import assert from "node:assert/strict";

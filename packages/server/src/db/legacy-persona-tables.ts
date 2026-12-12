@@ -2,7 +2,7 @@
 //
 // Until format 12, personas lived in their own table family. Format 12 files
 // them in `characters` (`library: "persona"`) with their versions, gallery
-// images and groups in the character tables (#10015, D3b). These definitions
+// images and groups in the character tables (#10015). These definitions
 // exist only so the store can still load an older directory through its normal
 // per-file recovery and hand the rows to the format-12 merge
 // (`persona-library-migration.ts`). They are deliberately NOT exported from

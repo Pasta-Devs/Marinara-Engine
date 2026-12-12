@@ -43,7 +43,7 @@ export function closeStreamingMarkers(text: string): string {
   return out;
 }
 
-/** Slice 72: a name in her answer that opens its record (it replaces the reference cards under the answer). */
+/** A name in her answer that opens its record (it replaces the reference cards under the answer). */
 type MariReplyLink = {
   resource: MariReferencedResource;
   term: string;
@@ -207,7 +207,7 @@ export const CompactMarkdown = memo(function CompactMarkdown({
   content: string;
   /** Still being written: a caret leads the words and half-written bold/code shows as it will end up. */
   streaming?: boolean;
-  /** Slice 72: names to turn into links (a finished answer only). */
+  /** Names to turn into links (a finished answer only). */
   links?: readonly MariReplyLink[];
   onOpenLink?: (resource: MariReferencedResource) => void;
   /** Your `@` tokens in a sent message, marked as they were in the composer. */
@@ -333,7 +333,7 @@ export function ProfessorMariAttachedFiles({
   );
 }
 
-/** R11: files ride in the composer's top row as chips (thumbnail or file icon, name, ×), before "Aware of". */
+/** Files ride in the composer's top row as chips (thumbnail or file icon, name, ×), before "Aware of". */
 export function ProfessorMariAttachmentPreviews({
   attachments,
   isReading,
@@ -462,7 +462,7 @@ export function MariReasoningPanel({
   );
 }
 
-/** Slice 72: a record's face beside its name (a step, a phase, a reply link): its avatar, else its initial. */
+/** A record's face beside its name (a step, a phase, a reply link): its avatar, else its initial. */
 export function MariFace({
   type,
   name,

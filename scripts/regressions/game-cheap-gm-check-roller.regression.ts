@@ -1,5 +1,5 @@
 /**
- * Cheap-GM playtest 2026-10-26 (`who=` on checks): a card named `Marigold "Mars" Thimblewick` rolled a
+ * Cheap-GM playtest (`who=` on checks): a card named `Marigold "Mars" Thimblewick` rolled a
  * flat d20 for `who="Mars"`, and a `who=` several members answer to, or a check naming nobody, rolled
  * for somebody with no word to the Game Master.
  * - A `who=` finds its card by the whole name, the name written with its nickname, the name without
@@ -12,7 +12,7 @@
  * - Where nobody is the player's own and several could roll, a check naming nobody is rolled for the
  *   member the narration gives it to, and refused when the narration names nobody.
  * - The one-request branch arm refuses the same checks, keeping neither half.
- * - Alyssa 2026-10-30: `who="party"` (or "everyone", "the whole party") is a group check. Every member
+ * - `who="party"` (or "everyone", "the whole party") is a group check. Every member
  *   rolls on their own sheet, each gets their own record, and the party succeeds when at least half
  *   pass; a branch keeps the party's half.
  */

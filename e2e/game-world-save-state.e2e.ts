@@ -16,7 +16,7 @@ import { seedUIState } from "./ui-state-fixture.js";
 import { prepareViteFixtureDependencies } from "./vite-fixture-dependencies.js";
 
 /**
- * Worlds kept as they were made (worldgen W11), in a new game's setup: a world file another generator made
+ * Worlds kept as they were made, in a new game's setup: a world file another generator made
  * comes in with its snapshot, which its Download keeps; another kit makes a new world with this generator.
  */
 

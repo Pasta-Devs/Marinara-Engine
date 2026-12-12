@@ -18,7 +18,7 @@ export const MARI_STORY_STATES = [
 export type MariStoryState = (typeof MARI_STORY_STATES)[number];
 export type MariWorkAnimation = { id: MariStoryState; src: string };
 
-/** Pixel poses for onboarding, FAQ, the Home profile tab and the chibi (M16). */
+/** Pixel poses for onboarding, FAQ, the Home profile tab and the chibi. */
 export const MARI_POSES = [
   "wave",
   "greet",
@@ -43,7 +43,7 @@ export interface MariAppearancePack {
     blink: string;
     shrug: string;
     drag: string;
-    /** Slice 85 hover: the pointer rests on her (mouse only). Same frame as idle. */
+    /** Hover: the pointer rests on her (mouse only). Same frame as idle. */
     hover: string;
     /** 45b: six 96 px heads for the pull circle: neutral, down, down-left, down-right, peering, delighted. */
     pullHeads: string;
@@ -51,7 +51,7 @@ export interface MariAppearancePack {
   stories: Record<MariStoryState, MariWorkAnimation>;
   /** Every pack ships all nine; the Record type makes a missing pose a compile error, not a broken image. */
   poses: Record<MariPose, string>;
-  /** R12: locked until the Activity overview's play time reaches this many hours. */
+  /** Locked until the Activity overview's play time reaches this many hours. */
   unlock?: { playHours: number };
   /**
    * Dated pack: shown by itself while this seasonal theme is worn for the user (`seasonalThemeFor` in
@@ -193,7 +193,7 @@ export const MARI_APPEARANCE_PACKS: readonly MariAppearancePack[] = [
 ];
 
 /**
- * Loading tier per asset, for the selected pack only (M16). 1: on screen at first paint (the Home
+ * Loading tier per asset, for the selected pack only. 1: on screen at first paint (the Home
  * profile tab and the Home Mari widget's greet pose): started from `main.tsx` with the page at high
  * priority, then `fetchpriority="high"` on the `<img>`. 2: likely next (omnibar, Mari pane, the Home
  * Mari header): prefetched once the app has loaded and is idle. (The top-bar presence line is CSS
@@ -259,7 +259,7 @@ export function playHoursFromMs(totalMs: number | null | undefined): number | nu
 }
 
 /**
- * R12: a pack is usable once it has no rule, was unlocked before (kept even if play time later
+ * A pack is usable once it has no rule, was unlocked before (kept even if play time later
  * drops, e.g. after deleting chats), or play time has reached its rule.
  */
 export function isMariPackUnlocked(

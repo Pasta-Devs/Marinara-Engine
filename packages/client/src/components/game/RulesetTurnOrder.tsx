@@ -121,7 +121,7 @@ export function RulesetTurnOrder({
   selectedId: string | null;
   onSelect: (id: string | null) => void;
   onControl: (id: string, controller: CombatController) => void;
-  /** Every companion at once (Alyssa 2026-10-26: "let this toggle be easy to find"). */
+  /** Every companion at once ("let this toggle be easy to find"). */
   onControlCompanions?: (controller: CombatController) => void;
   /** Whether the player picks their own symbol spends (1.382), in a fight that has them. */
   onSpends?: (choose: boolean) => void;
@@ -140,7 +140,7 @@ export function RulesetTurnOrder({
   // The leader is the character the player plays as their own, as the fight says; else whoever of the
   // party is still standing first, as the old controls said. Theirs is shown and locked.
   const leader = view.lead ?? units.find((unit) => unit.side === "player" && unit.hp > 0)?.id;
-  // In a shared room (2026-10-26) only the viewer's own are theirs to command; the rest say who plays them.
+  // In a shared room only the viewer's own are theirs to command; the rest say who plays them.
   const yours = (id: string) => !view.yours || view.yours.includes(id);
   // The companions, all at once: every party member but the leader, whoever was called aside.
   const companions = view.combatants.filter(
@@ -222,7 +222,7 @@ export function RulesetTurnOrder({
             playedBy,
             combatant.kind ? rulesetKindLine(combatant.kind, text) : "",
             combatant.tier ? t("game.combat.ruleset.status.tier", { label: names.tier(combatant.tier) }) : "",
-            // Its legendary points as they stand, on the board's table too (laptop 2026-10-26: shown
+            // Its legendary points as they stand, on the board's table too (shown
             // only on the classic status list).
             combatant.legendary
               ? t("game.combat.ruleset.status.legendary", {

@@ -714,8 +714,7 @@ export function GameRulesetSheet({
     return !declared || !isRulesetTextHidden(declared, build, definition, evaluated.derived);
   });
   // The catalogs this sheet's rows point at, so its attacks are read with what its features do to
-  // them, as a fight reads them: Martial Arts's Dexterity on a quarterstaff (laptop class builds
-  // 2026-10-24). The same queries the editor and the battle prefetch share.
+  // them, as a fight reads them: Martial Arts's Dexterity on a quarterstaff. The same queries the editor and the battle prefetch share.
   const catalogIds = useMemo(() => rulesetCatalogIdsForBuild(definition, build), [definition, build]);
   const combineCatalogs = useCallback(
     (results: readonly { data: RulesetCatalogPayload | undefined }[]): RulesetCatalogEntriesById => {
@@ -1128,8 +1127,7 @@ export function GameRulesetSheet({
                         title={text(pool.label)}
                       >
                         {text(pool.label)}
-                        {/* What its slots are cast at, where the pool says (laptop builder 2026-10-24:
-                            a warlock's pact slots read no level). */}
+                        {/* What its slots are cast at, where the pool says (a warlock's pact slots read no level). */}
                         {poolLevels[pool.key] !== undefined && (
                           <span className="ml-1 text-[0.6875rem] text-[var(--muted-foreground)]">
                             {localizeUi("game.ruleset.sheet.poolLevel", { level: poolLevels[pool.key]! })}
@@ -1400,7 +1398,7 @@ export function GameRulesetSheet({
               {checkSources.flatMap((source, index) => {
                 const modifiers = source.modifiers?.filter((one) => one.to === "damage");
                 // One with nothing it can say (a critical's extra dice, which only a fight reads) is
-                // left out rather than shown as its name alone (class pass 2026-10-25).
+                // left out rather than shown as its name alone.
                 const said = modifiers?.length
                   ? rulesetItemEffectFacts(definition, { modifiers })
                       .map((fact) => rulesetEffectPhrase(fact, localizeUi))

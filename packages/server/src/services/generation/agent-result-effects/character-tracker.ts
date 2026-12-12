@@ -1,7 +1,7 @@
 // Character Tracker results: the characters present in the scene, saved on the message's game-state snapshot.
 //
 // Until #9508 only normal generation filled avatars, drew NPC portraits and wrote NPC encounters to the journal; the
-// retry route was split out (4d191fcdfd, 2026-04-02) four days before those were added (74e8a26aad), and nothing in
+// retry route was split out (4d191fcdfd) four days before those were added (74e8a26aad), and nothing in
 // the history says a re-run should skip them. Each extra is its own step below, switched per route in
 // CHARACTER_TRACKER_STEPS, so one can be turned off for re-runs again without unpicking the rest.
 import {

@@ -68,7 +68,7 @@ const LEGACY_NOVELAI_STEPS = 28;
 const LEGACY_NOVELAI_PROMPT_GUIDANCE = 6;
 
 /**
- * NovelAI's own defaults for a model, from its web client (checked 2026-11-24): what an automatic Steps or Prompt
+ * NovelAI's own defaults for a model, from its web client: what an automatic Steps or Prompt
  * guidance sends. Every model from V3 on samples with Euler Ancestral, a Karras schedule and no guidance rescale,
  * which DEFAULT_NOVELAI_DEFAULTS already are. 23 steps stays inside Opus's free generations (28 steps or fewer).
  */

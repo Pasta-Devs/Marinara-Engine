@@ -31,7 +31,7 @@ export function useHiddenModelIds(): ReadonlySet<string> {
 type AnchorRow = { id: string; provider?: string | null; createdAt?: string | null; pinnedModels?: unknown };
 
 /**
- * The one Model whose stars a Connection shows (maintainer decision): its oldest chat Model. Every place reads the
+ * The one Model whose stars a Connection shows: its oldest chat Model. Every place reads the
  * stars here and passes it as the star's anchor; the server mirrors a star to the Connection's other Models, and the
  * upgrade step merged older stars onto all of them.
  */

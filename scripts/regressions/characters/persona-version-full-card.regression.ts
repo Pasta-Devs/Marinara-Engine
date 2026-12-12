@@ -1,4 +1,4 @@
-// Restoring a saved persona version (#10015, D4a). Persona versions are stored as whole cards since storage
+// Restoring a saved persona version (#10015). Persona versions are stored as whole cards since storage
 // format 12. A version that holds more than the persona's flat fields restores the whole card, card-only
 // fields included. A version that is exactly the card rebuilt from its flat fields (every version migrated
 // from format 11) keeps the current card's card-only fields, as the format-11 restore did.

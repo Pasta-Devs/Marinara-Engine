@@ -50,7 +50,7 @@ for (const directed of [false, true]) {
       });
       expect(created.ok(), await created.text()).toBeTruthy();
       const chatId = (await created.json()).sessionChat.id;
-      // A game made before MRPG plays Legacy fights (every new game is MRPG, owner 2026-11-06).
+      // A game made before MRPG plays Legacy fights (every new game is MRPG).
       const legacy = await request.patch(`/api/chats/${chatId}/metadata`, {
         data: {
           gameSetupConfig: {

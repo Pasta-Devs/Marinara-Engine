@@ -1,5 +1,5 @@
 /**
- * Classic Marinara's log says the rules it applies (Alyssa 2026-11-02, playtest report): an immunity
+ * Classic Marinara's log says the rules it applies: an immunity
  * says immune, a shield says what it soaked, melee into the back row says it was halved, Slow Time,
  * Hold Fast and Kill Zone show when they act, Steal names what it took, and Grand Strategy's ally acts
  * at once, before the commander's own bonus action.

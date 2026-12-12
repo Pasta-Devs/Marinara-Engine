@@ -97,7 +97,7 @@ const PICK_FOLDER_TIMEOUT_MS = 60_000;
 const MUSIC_STATES = ["exploration", "dialogue", "combat", "travel_rest"] as const;
 const MUSIC_STATE_SET = new Set<string>(MUSIC_STATES);
 const MUSIC_GENRE_SET = new Set<string>(MUSIC_GENRES);
-/** A setting's art family (worldgen W6f), whose music a game of that setting plays, may stand where a
+/** A setting's art family, whose music a game of that setting plays, may stand where a
  *  genre does: `combat/wuxia/intense`. */
 const MUSIC_FAMILY = /^[a-z][a-z0-9_]{0,39}$/;
 const MUSIC_INTENSITY_SET = new Set<string>(MUSIC_INTENSITIES);

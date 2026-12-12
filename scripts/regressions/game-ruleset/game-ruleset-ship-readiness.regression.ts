@@ -1,5 +1,5 @@
 /**
- * The 5e ship-readiness playtest of 2026-10-23, the Engine's part:
+ * The 5e ship-readiness playtest, the Engine's part:
  *
  *   - A pool's maximum follows what the character wears: an Amulet of Health's Constitution raises the
  *     hit points a heal and a rest go up to, on the sheet, from the Game Master and in a fight.

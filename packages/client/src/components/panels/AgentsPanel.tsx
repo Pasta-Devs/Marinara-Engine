@@ -2761,7 +2761,7 @@ function PanelSection({
   );
 }
 
-// Tile packs (worldgen W9a): what each setting family's overworld and towns are drawn with
+// Tile packs: what each setting family's overworld and towns are drawn with
 
 const TILE_PACK_FAMILIES = new Set(["fantasy", "wuxia", "modern", "jazz_age", "scifi", "wasteland"]);
 

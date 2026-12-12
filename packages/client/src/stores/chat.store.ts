@@ -295,7 +295,7 @@ interface ChatState {
   activeConversationCall: ActiveConversationCallSnapshot | null;
   /** When true, show the active Conversation call as the full call surface instead of the micro panel. */
   conversationCallExpanded: boolean;
-  /** F10: a Mari run failed before the server ever saw it (404/network error), so the server's
+  /** A Mari run failed before the server ever saw it (404/network error), so the server's
    * in-memory workspace status has nothing to show — the top-bar edge needs its own signal. */
   mariClientRunFailed: boolean;
 

@@ -8,7 +8,7 @@ import {
 } from "../../packages/server/src/services/game/combat-director.service.js";
 import type { Combatant } from "../../packages/shared/src/types/game.js";
 
-// Losing heart in a Classic or Tactical fight (combat AI E1): the old games' morale rule, driven by
+// Losing heart in a Classic or Tactical fight: the old games' morale rule, driven by
 // the mind and temperament the story gives each opponent.
 const unit = (id: string, side: Combatant["side"], extra: Partial<Combatant> = {}): Combatant => ({
   id,
@@ -163,7 +163,7 @@ const keys = (s: CombatDirectorState) => s.log.flatMap((entry) => (entry.message
   assert.ok(keys(s).includes("game.combat.event.fled"));
 }
 
-// ── Turned by what happens (combat AI T7): bloodied, a proud one fights methodically ──
+// ── Turned by what happens: bloodied, a proud one fights methodically ──
 {
   const s = play(
     fight([

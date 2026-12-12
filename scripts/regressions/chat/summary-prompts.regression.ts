@@ -519,7 +519,7 @@ const cases: RegressionCase[] = [
     },
   },
   {
-    // Mari, 2026-10-14: a section for a character who is not replying is replaced with nothing, not an empty line.
+    // A section for a character who is not replying is replaced with nothing, not an empty line.
     name: "Chat Summary sections for someone who is not replying leave no empty line",
     async run() {
       const ctx = (char: string): MacroContext => ({ user: "Mari", char, characters: [char], variables: {} });

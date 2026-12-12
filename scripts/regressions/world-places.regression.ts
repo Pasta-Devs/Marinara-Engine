@@ -1,5 +1,5 @@
 /**
- * World places (worldgen W1): the compile of a world's ground, places and links.
+ * World places: the compile of a world's ground, places and links.
  *
  *   - Every starter kit, at every scale, compiles to a world that is whole: one tree of places down to
  *     the settlements, every settlement sized on the kit's ladder and reachable from every other, and

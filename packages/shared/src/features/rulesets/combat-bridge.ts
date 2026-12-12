@@ -205,7 +205,7 @@ export function rulesetSheetHealth(
 
 /** What a sheet has left to spend in a fight, by the ruleset's `battle` block: its energy pool (with that
  *  pool's label) and its slots taken together, each as value out of max, or undefined for one it has none
- *  of. What tells a Game Master that a party has spent itself (Alyssa 2026-10-26). */
+ *  of. What tells a Game Master that a party has spent itself. */
 export function rulesetSheetSpendables(
   definition: RulesetDefinition,
   build: RulesetSheetBuild,

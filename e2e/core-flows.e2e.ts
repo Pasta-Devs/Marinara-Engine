@@ -18567,7 +18567,7 @@ test("Professor Mari starter suggestions stay confined to an empty chat", async 
     });
 
     // Home's Professor tab opens her window in the omnibar since #7312. Which thread opens depends on
-    // the screen she opens over (R7), so open the seeded chat from her Chats tab.
+    // the screen she opens over, so open the seeded chat from her Chats tab.
     await page.getByRole("tab", { name: "Professor", exact: true }).click();
     const omnibar = page.locator('[data-component="GlobalOmnibar"]');
     const window = omnibar.locator('[data-component="GlobalOmnibar.Mari"]');
@@ -18729,7 +18729,7 @@ test("Professor Mari shows the latest context budget when token usage is enabled
     await page.getByRole("tab", { name: "Professor", exact: true }).click();
 
     const window = page.locator('[data-component="HomeProfessorMariChat.Window"]');
-    // M7: the trust strip became the "How she works" group of Aware of.
+    // The trust strip became the "How she works" group of Aware of.
     await page.locator('[data-destination="context"]').click();
     const howSheWorks = window.locator('[data-component="HomeProfessorMariChat.WhatMariSees"] [data-group="how"]');
     await expect(howSheWorks).toContainText("Budget connection");
@@ -21317,7 +21317,7 @@ test("home browser hub scales cleanly and opens FAQ as a bookmark window", async
   }
 
   if (!mobile) {
-    // Slice 85: her idle portrait stands inside the card at 192 px tall (the navigator's art, approved), unrotated.
+    // Her idle portrait stands inside the card at 192 px tall (the navigator's art, approved), unrotated.
     const professorSprite = page.locator('.mari-home-widget--professor [data-part="sprite"]');
     const professorSpriteFit = () =>
       professorSprite.evaluate((sprite: HTMLImageElement) => {

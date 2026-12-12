@@ -1,5 +1,5 @@
 /**
- * A world for a game made without one (worldgen W12): only when the player asks, through
+ * A world for a game made without one: only when the player asks, through
  * POST /game/:chatId/world, checked as a new game's world is.
  *
  *   - An older game takes a world: kept as its snapshot, named in its metadata, read back as made, and the

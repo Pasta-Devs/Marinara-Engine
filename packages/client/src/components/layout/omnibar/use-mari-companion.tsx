@@ -104,7 +104,7 @@ export function useMariCompanion(mariSurface: boolean, panelRef: RefObject<HTMLE
   const savedRem = useUIStore((s) => s.mariCompanionWidthRem);
   // Largest panel width the shell can draw; below the minimum the companion does not fit.
   const [maxRem, setMaxRem] = useState(MARI_COMPANION_WIDTH_MAX_REM);
-  // Slice 6: below 1024px the companion is a bottom sheet under the editor instead.
+  // Below 1024px the companion is a bottom sheet under the editor instead.
   const available = mariSurface && root !== null && (!desktop || maxRem >= MARI_COMPANION_WIDTH_MIN_REM);
   const active = available && docked;
   const shape: MariCompanionShape | null = active ? (desktop ? "panel" : "sheet") : null;

@@ -1,5 +1,5 @@
 /**
- * Towns laid out freely and maps of places (map editor Phases 2 and 3; the schema Game Mode builds on).
+ * Towns laid out freely and maps of places (the schema Game Mode builds on).
  *
  *   - A building is placed anywhere free in its town (not only on a lot), its door on the side chosen; a
  *     placement on the street, the square, the town's edge, another building or before another door is

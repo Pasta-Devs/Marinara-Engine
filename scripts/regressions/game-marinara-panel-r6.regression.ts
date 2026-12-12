@@ -1,5 +1,5 @@
 /**
- * Sonnet panel round 6 (2026-11-06): a hand-played Revive can aim at a fallen ally on a Tactical board;
+ * Sonnet panel round 6: a hand-played Revive can aim at a fallen ally on a Tactical board;
  * a Marksman's Mark Prey reaches as far as its bow; a bonus-action skill offered on the extra action a
  * bonus gave says it takes that action; a tamed companion says what it lends as the fight starts; and a
  * dragon, which runs rather than yields, doesn't run while mostly whole.
@@ -101,7 +101,7 @@ const place = (s: CombatDirectorState, from: string, id: string, gap: number) =>
   assert.ok(fallen.hp > 0, "the fallen ally is back up");
 }
 
-// A skill on cooldown sent as a board action is refused, not played as a basic attack (slice s1).
+// A skill on cooldown sent as a board action is refused, not played as a basic attack.
 {
   const hunter = unit("H", "party", "marksman", ["mark-prey"]);
   const foe = unit("F", "enemy", "guard");
@@ -123,7 +123,7 @@ const place = (s: CombatDirectorState, from: string, id: string, gap: number) =>
   assert.equal(tile(s, "F").hp, hp, "nothing landed");
 }
 
-// Tame on a beast still above 30% HP is refused with the reason, not played as a Defend (slice s5).
+// Tame on a beast still above 30% HP is refused with the reason, not played as a Defend.
 {
   const tracker = unit("T", "party", "marksman", ["tame"]);
   const beast = unit("B", "enemy", "blade");
@@ -143,7 +143,7 @@ const place = (s: CombatDirectorState, from: string, id: string, gap: number) =>
   );
 }
 
-// An attack on another foe while a provoker in reach draws the blows is refused with the reason (s8).
+// An attack on another foe while a provoker in reach draws the blows is refused with the reason.
 {
   const blade = unit("B", "party", "blade");
   const bastion = unit("P", "enemy", "guard");
@@ -214,7 +214,7 @@ const place = (s: CombatDirectorState, from: string, id: string, gap: number) =>
   assert.deepEqual(events.find((one) => one.kind === "cleanse")?.notes, ["slow"]);
 }
 
-// Draw Fire counts down on the caster's turns, so an ally who acts first still holds 2 of them (slice s4).
+// Draw Fire counts down on the caster's turns, so an ally who acts first still holds 2 of them.
 {
   const captain = unit("C", "party", "herald", ["draw-fire"]);
   const tank = unit("T", "party", "guard");
@@ -232,7 +232,7 @@ const place = (s: CombatDirectorState, from: string, id: string, gap: number) =>
   assert.equal(tank.provoking, 0, "with the caster down, its own turns count it");
 }
 
-// A counter that drops the attacker ends its flurry: no blow from the fallen (slice tester s8).
+// A counter that drops the attacker ends its flurry: no blow from the fallen.
 {
   const blade = unit("B", "party", "blade", ["flurry"]);
   const guard = unit("G", "enemy", "guard", ["retaliate"]);
@@ -260,7 +260,7 @@ const place = (s: CombatDirectorState, from: string, id: string, gap: number) =>
   assert.ok(fell, "the counter dropped the attacker in some try");
 }
 
-// A cleanse takes debuffs only: a Fortress's lowered damage taken stays, Mark Prey's raised one goes (s11).
+// A cleanse takes debuffs only: a Fortress's lowered damage taken stays, Mark Prey's raised one goes.
 {
   const mender = unit("M", "party", "mender", ["purify"]);
   const tank = unit("T", "party", "guard");
@@ -278,7 +278,7 @@ const place = (s: CombatDirectorState, from: string, id: string, gap: number) =>
   assert.deepEqual(events.find((one) => one.kind === "cleanse")?.notes, ["raised damage taken"]);
 }
 
-// Panel r7: Follow Through on a board gives a bonus action (the board's only extra turns); a foe that
+// Follow Through on a board gives a bonus action (the board's only extra turns); a foe that
 // yielded doesn't strike back.
 {
   const blade = unit("B", "party", "blade", ["follow-through"]);
@@ -306,7 +306,7 @@ const place = (s: CombatDirectorState, from: string, id: string, gap: number) =>
   assert.ok(!seen.some((one) => one.kind === "counter"), "a foe that yielded doesn't counter");
 }
 
-// Once slept, a foe can't be slept again until it has had a turn awake (panel r7: Lull sleeplock).
+// Once slept, a foe can't be slept again until it has had a turn awake (Lull sleeplock).
 {
   const hexer = unit("H", "party", "hexer", ["lull"]);
   const foe = unit("F", "enemy", "blade");
@@ -333,7 +333,7 @@ const place = (s: CombatDirectorState, from: string, id: string, gap: number) =>
 }
 
 // A readied blow lands only if the target is still in reach and the readier wasn't slept or stunned
-// meanwhile (owner 2026-11-06): woken early it still loses the blow; on the board a target that walked
+// meanwhile: woken early it still loses the blow; on the board a target that walked
 // away takes nothing.
 {
   const hexer = unit("H", "party", "hexer", ["lull"]);
@@ -372,7 +372,7 @@ const place = (s: CombatDirectorState, from: string, id: string, gap: number) =>
   assert.ok(near.runner.hp < near.runner.maxHp, "still in reach: it lands");
 
   // A readied area (Quake) goes off at the tile it was aimed at and lands on whoever still stands in
-  // it, not on the one who walked away (playtest r69); with nobody left there it hits nothing.
+  // it, not on the one who walked away; with nobody left there it hits nothing.
   const quake = (inArea: (ids: { mark: string; stayer: string }) => string[]) => {
     const mark = unit("M", "party", "scout");
     const stayer = unit("S", "party", "guard");

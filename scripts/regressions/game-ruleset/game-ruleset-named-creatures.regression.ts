@@ -1,6 +1,5 @@
 /**
- * What the Game Master said a foe is, and the bestiary's own creatures named in the story
- * (laptop 2026-10-26).
+ * What the Game Master said a foe is, and the bestiary's own creatures named in the story.
  *
  *   - A foe said to be undead keeps that type on the board whatever it was built on: a bestiary creature
  *     standing in for it, a type written loosely ("undead (skeleton)"), or a proposed block that said

@@ -1,5 +1,5 @@
 /**
- * The companion-AI and laptop re-tests of 2026-10-23, the Engine's part outside the AI:
+ * The companion-AI and laptop re-tests, the Engine's part outside the AI:
  *
  *   - A fight's summary counts the turns taken, so one left in its first round after somebody acted
  *     is not told as one that never began.

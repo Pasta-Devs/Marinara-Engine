@@ -34,7 +34,7 @@ export type LorebookTestBlockReason =
   | "probability"
   | "recursion_only"
   | "folder_disabled"
-  // F2: the entry matched and would have fired, but the last real generation's token budget left
+  // The entry matched and would have fired, but the last real generation's token budget left
   // it out. Set by the `testscan` handler (mari-db.service.ts), never by the scanner itself.
   | "budget";
 

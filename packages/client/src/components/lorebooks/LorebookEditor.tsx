@@ -1209,7 +1209,7 @@ export function LorebookEditor() {
     initialEntryIdRef.current = null;
     jumpToEntry(entryId);
   }, [entries, isLoading, jumpToEntry]);
-  // F7: a deep link (e.g. the reply checkup's "lorebook budget" row) asked for a specific Overview field.
+  // A deep link (e.g. the reply checkup's "lorebook budget" row) asked for a specific Overview field.
   const initialFieldRef = useRef(useUIStore.getState().lorebookDetailInitialField);
   useEffect(() => {
     const field = initialFieldRef.current;

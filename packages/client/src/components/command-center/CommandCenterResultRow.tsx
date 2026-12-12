@@ -28,7 +28,7 @@ export interface CommandCenterResultRowProps {
   excerptHighlight?: CommandCenterResultHighlight | null;
   tertiaryMetadata?: ReactNode;
   icon: LucideIcon;
-  /** What the row is (Q6): badges a portrait, and names the row's kind for anything without one. */
+  /** What the row is: badges a portrait, and names the row's kind for anything without one. */
   type?: ResultType;
   /** A chat's participants, stacked in the media slot. */
   faces?: readonly ResultTypeFace[];
@@ -61,7 +61,7 @@ export interface CommandCenterResultRowProps {
 
 /**
  * Wraps the matched span in a `<mark>` in the theme's accent colour, no
- * background block (slice 79b). Mixed 70/30 with the foreground so it stays
+ * background block. Mixed 70/30 with the foreground so it stays
  * readable on the card in dark and light and in user themes: the mix moves
  * toward light text on a dark card and toward dark text on a light one.
  */
@@ -194,7 +194,7 @@ export function CommandCenterResultRow({
             also claims row width: a few chopped characters from the left
             edge of a right-aligned, overflow-hidden line read as broken, and
             the title fitting is what matters there. It comes back once
-            there's room (O4 item 1). */}
+            there's room. */}
         <span
           className={cn(
             "min-w-0 items-center justify-end gap-2 truncate text-xs text-[var(--muted-foreground)] sm:flex sm:max-w-48",

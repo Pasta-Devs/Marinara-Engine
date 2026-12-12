@@ -11,7 +11,7 @@ const answer = message("a1", "assistant", "Older answer");
 
 // Saved: Retry reuses it instead of sending your question twice.
 assert.equal(findSavedUserMessage([older, answer, message("u2", "user", "Ask")], "Ask")?.id, "u2");
-// F3: a failed later round leaves her partial reply last; your question is still found behind it.
+// A failed later round leaves her partial reply last; your question is still found behind it.
 const partial = message("a2", "assistant", "Half", { mariRunError: { message: "Timed out" } });
 assert.equal(findSavedUserMessage([older, message("u2", "user", "Ask"), partial], "Ask")?.id, "u2");
 // Never saved (refused before the run, e.g. no admin secret): the composer gets your message back.

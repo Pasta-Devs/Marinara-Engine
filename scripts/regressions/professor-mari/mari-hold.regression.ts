@@ -15,7 +15,7 @@ import {
   wrapMariAngle,
 } from "../../../packages/client/src/lib/mari-hold.js";
 
-// Slice 85: a mouse lifts after 6 px of travel or a 300 ms still hold.
+// A mouse lifts after 6 px of travel or a 300 ms still hold.
 assert.equal(resolveMariPress({ pointerType: "mouse", travelPx: 5, heldMs: 50 }), "pending");
 assert.equal(resolveMariPress({ pointerType: "mouse", travelPx: 6, heldMs: 50 }), "lift");
 assert.equal(resolveMariPress({ pointerType: "mouse", travelPx: 0, heldMs: 300 }), "lift");

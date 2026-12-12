@@ -127,7 +127,7 @@ export function GlobalOmnibar() {
     return () => window.clearTimeout(timer);
   }, [queryClient]);
 
-  // M16 tier 2: once the page has loaded, warm the selected pack's omnibar sprites at idle, so the
+  // Once the page has loaded, warm the selected pack's omnibar sprites at idle, so the
   // first ⌘K, ⌘J or pull shows Mari at once. Only this pack; a switch warms the new one (its tier 1
   // sprites come from the Home <img> tags themselves).
   const pack = useMariAppearancePack();
@@ -159,7 +159,7 @@ export function GlobalOmnibar() {
       const ui = useUIStore.getState();
       if (event.defaultPrevented || event.isComposing || event.keyCode === 229) return;
       if (isOmnibarShortcut(event)) {
-        // L8: ⌘K opens on top of any dialog or the game setup wizard. While the
+        // ⌘K opens on top of any dialog or the game setup wizard. While the
         // omnibar is open, a dialog opened above it (a confirm from Mari, say)
         // keeps the keyboard: ⌘K there does not close the omnibar beneath it.
         const dialog = event.target instanceof Element ? event.target.closest('[aria-modal="true"]') : null;
@@ -168,7 +168,7 @@ export function GlobalOmnibar() {
         if (!ui.omnibarOpen) captureMariFieldDraft();
         setOpen(!ui.omnibarOpen);
       } else if (isAskMariShortcut(event) && !ui.omnibarOpen && !shortcutKeyTypesText(event)) {
-        // M18: ⌘J opens Mari with this screen's context, over any dialog like ⌘K (L8). #9129: not while a
+        // ⌘J opens Mari with this screen's context, over any dialog like ⌘K. #9129: not while a
         // field is being typed in - there Ctrl+J is the IME's own key (SKK's on switch), so the field keeps it.
         event.preventDefault();
         captureMariFieldDraft();
@@ -195,7 +195,7 @@ export function GlobalOmnibar() {
     const openProfessorMari = (event: Event) => {
       const request = (event as CustomEvent<ProfessorMariOpenDetail>).detail;
       if ((request.destination ?? "omnibar") !== "omnibar") return;
-      // M9: a request that brings nothing stays pending for the dialog, which arrives with the
+      // A request that brings nothing stays pending for the dialog, which arrives with the
       // context of the screen it opens over.
       if (request.context || request.draft) consumeProfessorMariOpenRequest("omnibar");
       if (!useUIStore.getState().omnibarOpen) {

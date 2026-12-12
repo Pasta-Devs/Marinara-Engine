@@ -93,8 +93,7 @@ function cosineSimilarity(a: ArrayLike<number>, b: ArrayLike<number>): number {
 
 function parseStoredEmbedding(value: string | Float64Array | null): number[] | Float64Array | null {
   if (!value) return null;
-  // The store holds memory_chunks embeddings as packed Float64Arrays (#5592
-  // Phase 1); projected selects hand the vector back directly, so recall skips
+  // The store holds memory_chunks embeddings as packed Float64Arrays (#5592); projected selects hand the vector back directly, so recall skips
   // the per-chunk JSON.parse entirely. The string branch remains for values
   // the store declined to pack (non-canonical text) and for callers that pass
   // freshly serialized embeddings.

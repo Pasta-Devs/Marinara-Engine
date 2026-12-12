@@ -1,6 +1,5 @@
 /**
- * A foe that got away is named to the Game Master that sets up the next fight (cheap-GM playtest
- * 2026-10-26: one that fled the first fight came back renamed, a tier higher and at full health).
+ * A foe that got away is named to the Game Master that sets up the next fight (one that fled the first fight came back renamed, a tier higher and at full health).
  *
  *   - Only a name written again brings a kept foe back as it left, so the encounter prompt lists the
  *     names the game keeps, each once, and asks for exactly that name.

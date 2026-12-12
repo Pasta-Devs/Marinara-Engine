@@ -640,7 +640,7 @@ for (const invalidExpectedCount of ["1", 1.5]) {
   writeFileSync(yPath, JSON.stringify([messageRow("m-y1", "chat-y", "resident")]));
   const db = await createFileNativeDB();
   try {
-    // Lazy units (#5592 Phase 2) record self-heal marks at first LOAD, not at
+    // Lazy units (#5592) record self-heal marks at first LOAD, not at
     // boot — an unbounded select leases the table, which is that first load.
     await db.select().from(messages);
     await db._fileStore.flush();
@@ -673,7 +673,7 @@ for (const invalidExpectedCount of ["1", 1.5]) {
   );
   const db = await createFileNativeDB();
   try {
-    // First touch loads and heals under lazy units (#5592 Phase 2).
+    // First touch loads and heals under lazy units (#5592).
     await db.select().from(messages);
     await db._fileStore.flush();
     const yRows = JSON.parse(
@@ -1651,7 +1651,7 @@ for (const invalidExpectedCount of ["1", 1.5]) {
   }
 }
 
-// ── #5592 Phase 0: swipe reads are chat-scoped and inArray stays linear ──
+// ── #5592: swipe reads are chat-scoped and inArray stays linear ──
 // The WHERE-less swipe scans existed because inArray membership used to cost
 // O(ids) per scanned row (#3402). The store now resolves membership Sets once
 // per condition, so the scoped form is both correct across chats and linear.
@@ -1714,7 +1714,7 @@ for (const invalidExpectedCount of ["1", 1.5]) {
   }
 }
 
-// ── #5592 Phase 0: an emptied shard's file deletion survives a failed flush ──
+// ── #5592: an emptied shard's file deletion survives a failed flush ──
 // "Dirty key with no rows" may only unlink the shard file on positive evidence
 // (the table's full row set resident). A flush failure between the delete and
 // the write must retry into the same deletion, never strand or double-free.
@@ -1770,7 +1770,7 @@ for (const invalidExpectedCount of ["1", 1.5]) {
   }
 }
 
-// ── #5592 Phase 1: memory_chunks embeddings pack to Float64Array off the V8 heap ──
+// ── #5592: memory_chunks embeddings pack to Float64Array off the V8 heap ──
 // On-disk bytes must stay identical (no STORAGE_VERSION bump): rows serialize
 // back to the exact original text, unprojected selects return the original
 // string, and only projected selects observe the packed vector.

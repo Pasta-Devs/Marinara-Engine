@@ -286,7 +286,7 @@ const shipped = formatCatalogMechanics(lastEmber.mechanics!, labels, t);
 assert.ok(shipped.includes("Grit") && !shipped.includes("{{"), shipped);
 
 // In another language every word the ruleset wrote is read in its translation: the unit, the pool and
-// the damage type, not only the UI's own words around them (Spanish re-test 2026-10-27).
+// the damage type, not only the UI's own words around them.
 const spanish: Record<string, string> = { paces: "pasos", Grit: "Temple", coldfire: "fuego frío" };
 const translated = catalogMechanicsLabels(definition, catalog, (english) => spanish[english] ?? english);
 assert.equal(

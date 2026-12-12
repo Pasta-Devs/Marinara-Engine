@@ -628,7 +628,7 @@ function SheetEditor({ definition, layerOptions, envelope, onChange, live, items
             </div>
           </div>
         )}
-        {/* Its attacks as a fight works them out (laptop class builds 2026-10-24): Unarmed Strike, and
+        {/* Its attacks as a fight works them out: Unarmed Strike, and
             what its features do to them, such as Martial Arts' Dexterity. */}
         {attacks.length > 0 && (
           <div className="space-y-1">

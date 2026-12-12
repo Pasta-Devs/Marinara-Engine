@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import type { TacticalCombatState, TacticalTerrain } from "../packages/shared/src/index.js";
 import { seedUIState } from "./ui-state-fixture.js";
 
-// Individual initiative on the tactical board (combat C6c): a game set to take turns one unit at a time
+// Individual initiative on the tactical board: a game set to take turns one unit at a time
 // shows the order along the top with the current unit marked, names whose turn it is, and lets only that
 // unit be chosen. A game by side shows no order.
 
@@ -110,7 +110,7 @@ for (const turnOrder of ["initiative", "side"] as const) {
         expect(state.initiative).toBeUndefined();
       }
       state.grid.tiles = state.grid.tiles.map((row) => row.map(() => "plains" as TacticalTerrain));
-      // A bare board is level ground too: clear the generated foothills (combat C6b).
+      // A bare board is level ground too: clear the generated foothills.
       delete state.grid.elevation;
       const message = await request.post(`/api/chats/${chatId}/messages`, {
         data: { role: "assistant", content: "The raider waits at the gate. [state: combat]" },

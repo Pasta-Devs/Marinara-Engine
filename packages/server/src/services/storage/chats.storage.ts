@@ -904,7 +904,7 @@ async function invalidateMemoryChunksFrom(db: DB, chatId: string, createdAt: str
  * allocation per scanned row (#3402); the store now resolves membership sets
  * once per condition, so the scoped form is O(totalSwipes + ids) — the store
  * still walks every swipe row, but nonmatching rows are no longer materialized
- * or handed back for JS-side filtering (#5592 Phase 0).
+ * or handed back for JS-side filtering (#5592).
  */
 async function countSwipesByMessageId(db: DB, ids: string[]): Promise<Map<string, number>> {
   const counts = new Map<string, number>();
@@ -1491,7 +1491,7 @@ export function createChatsStorage(db: DB) {
 
   /**
    * `chatIds` scopes every messageId-keyed condition to the owning chats so
-   * the lazy store (#5592 Phase 2) loads only those chat units instead of
+   * the lazy store (#5592) loads only those chat units instead of
    * leasing each game table whole. Callers pass the chatIds of the messages
    * being removed (they read the rows first); omitting it keeps the old
    * unscoped behavior.
@@ -1638,7 +1638,7 @@ export function createChatsStorage(db: DB) {
       }
 
       // Per-chat lookups instead of one global messages sweep: under lazy
-      // chat units (#5592 Phase 2) the sweep would make every chat's messages
+      // chat units (#5592) the sweep would make every chat's messages
       // resident just to backfill the few legacy rows missing lastMessageAt,
       // while eq(chatId) loads only the chats that actually need it.
       for (const chatId of missingChatIds) {
@@ -3609,7 +3609,7 @@ export function createChatsStorage(db: DB) {
         const source = snapshot?.source === "character" ? ("character" as const) : ("persona" as const);
         const name = typeof snapshot?.name === "string" && snapshot.name.trim() ? snapshot.name.trim() : "You";
         const avatarUrl = typeof snapshot?.avatarUrl === "string" ? snapshot.avatarUrl : null;
-        // By card id alone: a card moved to the other library (#10015, D5) is one group, whichever library each
+        // By card id alone: a card moved to the other library (#10015) is one group, whichever library each
         // message was sent from.
         const key = personaId;
 
@@ -3643,7 +3643,7 @@ export function createChatsStorage(db: DB) {
       filter: {
         scope: "unassigned" | "persona" | "all";
         sourcePersonaId?: string;
-        /** Accepted from older clients, unused: a card id names one card in either library (#10015, D5). */
+        /** Accepted from older clients, unused: a card id names one card in either library (#10015). */
         sourcePersonaSource?: "persona" | "character";
       },
       targetSnapshot: Record<string, unknown> | null,
@@ -3665,7 +3665,7 @@ export function createChatsStorage(db: DB) {
         const personaId = typeof snapshot?.personaId === "string" ? snapshot.personaId.trim() : "";
 
         if (filter.scope === "unassigned") return !personaId;
-        // By card id alone, like the summary's groups: a moved card's messages carry both sources (#10015, D5).
+        // By card id alone, like the summary's groups: a moved card's messages carry both sources (#10015).
         if (filter.scope === "persona") return personaId === filter.sourcePersonaId;
         return filter.scope === "all";
       };
@@ -4041,7 +4041,7 @@ export function createChatsStorage(db: DB) {
      * Read swipe rows for a message set. Scoped via `inArray`, which the store
      * now evaluates against a per-condition Set (#3402's cost is gone), so only
      * the matching rows are cloned instead of every swipe in the install
-     * (#5592 Phase 0).
+     * (#5592).
      */
     async listSwipesByMessageIds(messageIds: string[]) {
       if (messageIds.length === 0) return [];
@@ -4463,7 +4463,7 @@ export function createChatsStorage(db: DB) {
     /**
      * Mark an influence as consumed after it's been injected. The
      * targetChatId keeps the write's unit scope resolvable when the row's
-     * unit is not resident (#5592 PR-B) — the caller always has it.
+     * unit is not resident (#5592) — the caller always has it.
      */
     async markInfluenceConsumed(id: string, targetChatId?: string) {
       const condition = targetChatId

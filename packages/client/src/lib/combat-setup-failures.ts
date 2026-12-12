@@ -1,7 +1,7 @@
 /**
  * A fight setup that failed, remembered by chat and turn, so opening the chat again shows the failure
  * and waits for Retry Combat instead of asking the model again on its own: each setup is a model call
- * that may take minutes (playtest B1). Kept in this browser only; unreadable storage remembers nothing.
+ * that may take minutes. Kept in this browser only; unreadable storage remembers nothing.
  */
 export interface CombatSetupFailure {
   message: string;

@@ -1,5 +1,5 @@
 /**
- * A setting's battlefields (worldgen W6d).
+ * A setting's battlefields.
  *
  *   - A game without a kit (or a kit that names none) is asked for exactly the engine's sixteen scenes,
  *     as before; a kit's scenes are asked for by its own words and laid out like the battlefield each

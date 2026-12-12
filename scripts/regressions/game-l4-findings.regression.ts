@@ -1,5 +1,5 @@
 /**
- * Three findings of a level 4 party's laptop playtest on the 5e rules (2026-10-26).
+ * Three findings of a level 4 party's laptop playtest on the 5e rules.
  *
  *   - Coins the Game Master gives an opponent in a purse ("Pouch, gold pieces", "a pouch of 30 gold",
  *     "12 gp") are that many of the ruleset's coin, read off its own currencies: a count where the line

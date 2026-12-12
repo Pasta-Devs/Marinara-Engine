@@ -167,7 +167,7 @@ export function rulesetSheetAttacks(
 
 /** A list's rows as the sheet shows them: its own, then the rows every sheet's fight has as well
  *  (`combat.attacks` `always`, 1.244) where it has none of the same name, so 5e's Unarmed Strike is
- *  on the sheet a fight reads it from (laptop class builds 2026-10-24). */
+ *  on the sheet a fight reads it from. */
 export function rulesetListRowsShown(definition: RulesetDefinition, listId: string, rows: unknown): unknown {
   const own = Array.isArray(rows) ? (rows as Array<Record<string, unknown>>) : [];
   const nameOf = (row: Record<string, unknown>, column: string) =>

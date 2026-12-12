@@ -1,5 +1,5 @@
 /**
- * The owner's class calls of 2026-11-04: the Hexer line's HP drains also take MP or stamina (as the
+ * The Hexer line's HP drains also take MP or stamina (as the
  * user's own class resource), the Herald's Rekindle gives an ally MP or stamina back, Channel Element
  * comes at Channeler class level 5, and the Channeler's first spell Unravel stacks a Resistance cut.
  */

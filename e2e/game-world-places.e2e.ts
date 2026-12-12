@@ -88,7 +88,7 @@ test("the Game Master is told where the party is in its world, and a place it na
   )!.name;
   const model = await fakeModel([
     // The Game Master writes the wrong size: the world's own wins.
-    // It also asks for the past of a place (worldgen W3), answered on its next turn.
+    // It also asks for the past of a place, answered on its next turn.
     [
       "I take the boat to Thornmere.",
       'The boat noses into Thornmere. [place: name="thornmere" size="hamlet"] [history: place="hollin"]',
@@ -321,7 +321,7 @@ test("what the story does to the world is remembered: deeds and places answered,
   const model = await fakeModel([
     [
       "I help the wardens mend the dikes.",
-      // A deed, a place the story brings in, and a deed on a group the world does not have (worldgen W4).
+      // A deed, a place the story brings in, and a deed on a group the world does not have.
       'The wardens cheer. [world: deed="ally" group="the reed wardens" note="mended the dikes"] [world: fact="place" name="The Sunken Shrine" in="hollin"] [world: deed="destroy" group="The Grey Hand"]',
     ],
     // A place a reply brings in is a place the same reply can go.

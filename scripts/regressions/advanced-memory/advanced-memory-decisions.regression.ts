@@ -269,7 +269,7 @@ try {
   const beforeConditional = requests.length;
   const conditional = await memory.prepare(input);
   assert.match(conditional.recalledScenes!, /TARGET_SCENE/);
-  // Mari's rule (#7269): a private recap section no longer withholds the excerpt, because the
+  // #7269: a private recap section no longer withholds the excerpt, because the
   // reader saw these messages in the chat. Messages hidden from the reader still stay out.
   assert.deepEqual(
     conditional.receipt.recalledMessageIds,

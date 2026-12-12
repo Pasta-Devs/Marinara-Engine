@@ -1,5 +1,5 @@
 /**
- * An area whose effect the Engine cannot weigh (K5: Exalted's withering volleys, which take
+ * An area whose effect the Engine cannot weigh (Exalted's withering volleys, which take
  * initiative, not health): each friend it catches takes off what a foe adds, and one over friends
  * and no foe is never thrown as support. Ruleset-neutral: any area whatever it does.
  */
@@ -180,7 +180,7 @@ try {
     assert.notEqual(picked?.option.id, "volley", `over friends alone: ${JSON.stringify(picked?.choice)}`);
   }
   // A foe in the corner beside it: every aim that catches the foe catches the archer too, which
-  // counts as a friend caught (AI pass 2026-10-24: Exalted fire-arrow volleys over their own archer).
+  // counts as a friend caught (Exalted fire-arrow volleys over their own archer).
   {
     const { encounter, state } = scene([], { x: 0, y: 0 });
     const picked = pickRulesetChoice(definition, state, encounter, "archer");

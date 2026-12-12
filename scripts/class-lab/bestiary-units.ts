@@ -192,7 +192,7 @@ function grown(line: string[], level: number, seed: string): MarinaraProgression
 
 /** Standard gear on the party (marinara-items.ts): armour and weight stats, weapon power. LAB_GEAR=0 leaves it off. */
 export const LAB_GEAR = process.env.LAB_GEAR !== "0";
-/** The ammunition the reference parties own (Alyssa 2026-11-01: bought, loaded by hand): by default
+/** The ammunition the reference parties own (bought, loaded by hand): by default
  *  the six martial and elemental types Ammo Pouch used to give; LAB_AMMO=none for none, or a list. */
 export const LAB_AMMO = (
   process.env.LAB_AMMO === "none"

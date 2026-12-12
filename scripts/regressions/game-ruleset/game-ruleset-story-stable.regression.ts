@@ -1,5 +1,5 @@
 /**
- * Dying outside a fight (cheap-GM playtest 2026-10-26: a hero stabilised in the story stayed dying
+ * Dying outside a fight (a hero stabilised in the story stayed dying
  * and rolled death saves again in the next fight, and the Game Master wrote two death save failures
  * with no roll).
  *

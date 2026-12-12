@@ -103,7 +103,7 @@ import { TokenPicture } from "./TokenPicture";
 // Props
 
 interface TacticalCombatUIProps {
-  /** The setting's own words for the kinds of tile it names (worldgen W6d); the rest keep their
+  /** The setting's own words for the kinds of tile it names; the rest keep their
    *  localized names. */
   tileWords?: Partial<Record<TacticalTerrain, string>>;
   directed?: {
@@ -544,7 +544,7 @@ export function TacticalCombatUI({
             value1: localizeUi(battlefieldSizeLabelKey(size)),
           })
         : null,
-      // A board painted for the place (worldgen W9g) is named; a generated one counts its landmarks.
+      // A board painted for the place is named; a generated one counts its landmarks.
       liveBattlefield?.kind === "hand-made"
         ? localizeUi("ui.game.tacticalcombatui.madeMapValue1", { value1: liveBattlefield.name })
         : localizeUi("ui.game.tacticalcombatui.landmarks", {
@@ -577,7 +577,7 @@ export function TacticalCombatUI({
       if (e.side !== "enemy" || e.hp <= 0) continue;
       const reach = [{ x: e.x, y: e.y }, ...getMovementRange(liveState, e.id)];
       for (const tile of reach) {
-        // One cell further for a ranged attack shot down from higher ground (combat C6b).
+        // One cell further for a ranged attack shot down from higher ground.
         const far = e.attackRange.max + 1;
         for (let dy = -far; dy <= far; dy++) {
           for (let dx = -far; dx <= far; dx++) {
@@ -1251,7 +1251,7 @@ export function TacticalCombatUI({
   // stay visible-but-disabled during resolution instead of vanishing — dropped
   // clicks then read as "greyed out", not "the button disappeared".
   const playerPhase = liveState.phase === "player";
-  // By initiative (combat C6c): whose turn it is, and the order the round goes in.
+  // By initiative: whose turn it is, and the order the round goes in.
   const currentActor = currentTacticalActor(liveState);
 
   return (
@@ -1425,7 +1425,7 @@ export function TacticalCombatUI({
       </div>
 
       {/* Battlefield */}
-      {/* A board bigger than the large one keeps squares a finger can pick and scrolls (2026-10-24). */}
+      {/* A board bigger than the large one keeps squares a finger can pick and scrolls. */}
       <div
         className={cn(
           "relative z-10 flex min-h-0 flex-1 overflow-auto p-2 sm:p-4",
@@ -1458,7 +1458,7 @@ export function TacticalCombatUI({
             {liveState.grid.tiles.flatMap((row, y) =>
               row.map((terrain, x) => {
                 const key = `${x},${y}`;
-                // Beyond the board's outline (2026-10-24): nothing is drawn there.
+                // Beyond the board's outline: nothing is drawn there.
                 if (liveState.grid.outside?.[y]?.[x])
                   return <div key={key} aria-hidden="true" className="pointer-events-none" />;
                 const inMove = movementKeys.has(key);
@@ -1540,7 +1540,7 @@ export function TacticalCombatUI({
                     )}
                     {/* Top-light depth gradient */}
                     <span className="pointer-events-none absolute inset-0 bg-gradient-to-b from-white/10 via-transparent to-black/25" />
-                    {/* Raised ground (combat C6b): lighter a level, marked in the corner. */}
+                    {/* Raised ground: lighter a level, marked in the corner. */}
                     {height > 0 && (
                       <span className="pointer-events-none absolute inset-0" style={heightWash(height)}>
                         <span className="absolute right-0.5 top-0 text-[0.5em] font-bold leading-none text-white/75">

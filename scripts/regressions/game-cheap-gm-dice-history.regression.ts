@@ -1,5 +1,5 @@
 /**
- * Cheap-GM playtest 2026-10-26 (dice integrity): Game Masters wrote their own `rolls=`, `total=` and
+ * Cheap-GM playtest (dice integrity): Game Masters wrote their own `rolls=`, `total=` and
  * `result=` on checks, copying the shape of the resolved records they read back in the history.
  * - In a ruleset game a complete record stands only on a die the player or a branch check threw this
  *   turn, never on the dice tool's: the GM is told never to roll a check with it, and could throw it

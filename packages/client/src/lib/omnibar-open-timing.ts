@@ -1,4 +1,4 @@
-// K6: how long the omnibar takes from open (⌘K, the mobile pull gesture, or any
+// How long the omnibar takes from open (⌘K, the mobile pull gesture, or any
 // other trigger that flips `omnibarOpen`) to the first results paint. Debug-mode
 // only - this is a developer measurement, not a user-facing feature.
 const START_MARK = "omnibar-open-start";

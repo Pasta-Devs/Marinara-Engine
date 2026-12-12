@@ -299,7 +299,7 @@ function grantedStandardOptions(
   const declared = new Set<string>(combat.standard ?? []);
   const options: RulesetCombatOption[] = [];
   const seen = new Set<string>();
-  // What a condition lets a budget it grants be spent on (combat C6d, Haste's extra action): the
+  // What a condition lets a budget it grants be spent on (Haste's extra action): the
   // standard actions it names, at no price of its own.
   for (const grant of rulesetConditionEconomy(definition, combat, actor, state).grants) {
     if (!grant.standard || (actor.budgets[grant.budget] ?? 0) < 1) continue;
@@ -683,7 +683,7 @@ function actionOf(actor: RulesetCombatant, optionId: string): RulesetCombatActio
   const own = actor.actions.find((entry) => entry.id === id);
   if (own) return own;
   // A spell a legendary cast offers (1.284) is aimed as the spell itself: without this its sight,
-  // area and target rules went unread (cloud re-test 2026-10-26: a Hold Person bought with points
+  // area and target rules went unread (a Hold Person bought with points
   // picked an invisible halfling four times and was refused each time).
   const cut = id.indexOf(">");
   if (cut < 0 || !actor.actions.find((entry) => entry.id === id.slice(0, cut))?.casting) return undefined;
@@ -795,7 +795,7 @@ export function rulesetTargetRefusal(
   const target = holder && rulesetPositionOf(holder) ? holder : aimed;
   // Height counts where somebody is up in the air (1.114).
   const away = target ? rulesetCombatantDistance(state, rulesetCombatant(state, actorId)!, target) : 0;
-  // A shot carries further down from higher ground when the ruleset says so (combat C6b).
+  // A shot carries further down from higher ground when the ruleset says so.
   const further =
     reach.shot && target && rulesetAbove(state, rulesetCombatant(state, actorId), target)
       ? (state.board?.rangeBonus ?? 0)
@@ -1469,7 +1469,7 @@ function wallCoverBetween(walls: ReadonlyMap<string, number>, from: RulesetComba
   return most;
 }
 
-/** Whether one combatant stands on higher ground than another (combat C6b). Never without a board. */
+/** Whether one combatant stands on higher ground than another. Never without a board. */
 export function rulesetAbove(
   state: RulesetEncounterState,
   actor: RulesetCombatant | undefined,
@@ -1485,7 +1485,7 @@ export function rulesetAbove(
 /**
  * What an attack against this combatant is rolled against: their own defense, plus the cover between
  * them and the one attacking, when the ruleset says cover adds anything, less what striking down from
- * higher ground is worth when the ruleset gives it a number (combat C6b).
+ * higher ground is worth when the ruleset gives it a number.
  *
  * One answer, so a forecast and the roll that follows it can never disagree about the number.
  */
@@ -2522,7 +2522,7 @@ export function rulesetOptionTargets(
   /** `range` is a weapon mode's own (1.190). */
   option: { id: string; targets: RulesetCombatAction["targets"]; range?: { normal: number; long?: number } },
   ignoreRange = false,
-  /** Whom it could be pointed at but for seeing them, for the reason a screen gives (2026-10-25). */
+  /** Whom it could be pointed at but for seeing them, for the reason a screen gives. */
   ignoreSight = false,
 ): string[] {
   const actor = rulesetCombatant(state, actorId);
@@ -2688,7 +2688,7 @@ export function rulesetOptionTargets(
   );
 }
 
-/** Why one it would be pointed at is not offered now (2026-10-25): too far, by how far it is and
+/** Why one it would be pointed at is not offered now: too far, by how far it is and
  *  how far the option reaches, both in cells; no line to them; or not seen, for one that wants it. */
 export interface RulesetTargetBeyond {
   id: string;
@@ -2698,8 +2698,7 @@ export interface RulesetTargetBeyond {
 }
 
 /**
- * Whom an option would be pointed at on a board but cannot be now, and why (laptop playtest
- * 2026-10-25: Hold Person read "Nobody in reach" at 61 feet with a range of 60, and a foe out of
+ * Whom an option would be pointed at on a board but cannot be now, and why (Hold Person read "Nobody in reach" at 61 feet with a range of 60, and a foe out of
  * sight simply dropped off the list). Nobody off a board, and nobody for an area.
  */
 export function rulesetTargetsBeyond(
@@ -3878,7 +3877,7 @@ function optionFrom(
   if (action.afterAttack && !rulesetTookAttackAction(actor, action.afterAttack)) return null;
   // Only on its holder's own turn before they have attacked in it (1.247): Reckless Attack.
   if (action.beforeAttack && (!rulesetOnOwnTurn(state, actor) || (actor.flags.attacks ?? 0) > 0)) return null;
-  // A cap on attacks a turn (combat C6d, as Slow's): one that has made them all makes no more, however
+  // A cap on attacks a turn (as Slow's): one that has made them all makes no more, however
   // many strikes an action would give. It is a cap on the holder's own turn, as Slow's is.
   if (
     rulesetIsAttack(action) &&
@@ -3896,7 +3895,7 @@ function optionFrom(
     : undefined;
   // One that follows paid from a budget of its own (1.546): a lion's bite after its pounce.
   const free = action.free === true || (!!following && !following.budget) || rulesetFreeStrike(actor, action);
-  // Its own budget spent, a condition's grant may pay instead (combat C6d): one weapon attack of a
+  // Its own budget spent, a condition's grant may pay instead: one weapon attack of a
   // single strike, or an item's use, as Haste's extra action allows. A creature's weapon is an
   // attack roll of its stat block at one target: its bite as much as a fighter's sword. Only on the
   // holder's own turn: the extra action is one of its turn, never a reaction's.
@@ -4455,7 +4454,7 @@ export function rulesetAlterOffers(
     if (!alter || !rulesetAlterFits(alter, action) || !rulesetActionAvailable(actor, one, state, definition)) return [];
     if (!rulesetAlterLevelFits(alter, level)) return [];
     // One that moves it to another budget only while that budget is left to spend and may pay for
-    // it (cheap-GM playtest 2026-10-26: Quickened asked about on every spell, the bonus action gone).
+    // it (Quickened asked about on every spell, the bonus action gone).
     if (alter.budget && !budgetLeftFor(definition, state, actor, rulesetAlteredAction(action, [one]), alter.budget.to))
       return [];
     const planned = planRulesetAlterCost(definition, actor, one, action);
@@ -6511,8 +6510,7 @@ function windowOptions(
   const source = "sourceId" in window.trigger ? window.trigger.sourceId : "";
   const trigger = window.trigger;
   const cause = rulesetWindowCause(state, trigger);
-  // A hit an answer before theirs turned into a miss leaves its maker nothing to add to it (cheap-GM
-  // playtest 2026-10-26: Open Hand Technique knocked a captain prone on a hit his Parry had just
+  // A hit an answer before theirs turned into a miss leaves its maker nothing to add to it (Open Hand Technique knocked a captain prone on a hit his Parry had just
   // turned into a miss). The maker is asked last (1.241), so the hit is read as it now stands.
   if (trigger.kind === "hit" && actorId === source && rulesetHeldHitNowMisses(definition, state)) return [];
   // A hit's maker answers it once with each thing they hold (1.241).
@@ -6903,9 +6901,9 @@ export function rulesetReactionsAt(
     if (action.redirects && rulesetRedirectTargets(state, actor, sourceId, cause.attackOption).length === 0)
       return false;
     if (optionFrom(definition, combat, state, actor, action, true) === null) {
-      // Not said for one its holder does not have ready (laptop 2026-10-25: "held Counterspell, but
+      // Not said for one its holder does not have ready ("held Counterspell, but
       // could not pay for it", again and again, for one who had not prepared it).
-      // One whose budget is spent this round says that, not that it could not pay (cloud probe 2026-10-25).
+      // One whose budget is spent this round says that, not that it could not pay.
       if (missed && rulesetActionAvailable(actor, action, state, definition))
         missed(action, (actor.budgets[action.budget] ?? 0) < 1 ? "used" : "cost");
       return false;

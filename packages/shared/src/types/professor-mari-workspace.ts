@@ -107,7 +107,7 @@ export interface ProfessorMariAskContext {
   commandCenterResultId?: string;
   activeChat?: { id: string; label?: string; mode?: string };
   settingsLocation?: { tab?: string; controlId?: string };
-  /** The omnibar aside's answer, carried along when `⌘↵` escalates it into Mari (R25). */
+  /** The omnibar aside's answer, carried along when `⌘↵` escalates it into Mari. */
   asideAnswer?: { query: string; answer: string; tier: "local" | "remote"; sources?: ProfessorMariQuickSource[] };
 }
 
@@ -252,7 +252,7 @@ export type MariWorkspaceActionResourceKind = Extract<
 >;
 
 export interface MariWorkspaceActionResult {
-  /** "failed": an apply that did not save; the card says Not saved, with `error` and Try again (slice 87). */
+  /** "failed": an apply that did not save; the card says Not saved, with `error` and Try again. */
   status: "created" | "updated" | "failed";
   resource: {
     kind: MariWorkspaceActionResourceKind;
@@ -264,13 +264,13 @@ export interface MariWorkspaceActionResult {
   /** The first review; kept for messages saved before `reviewIds`. */
   reviewId?: string;
   summary: string;
-  // Slice 74 receipt: what changed, kept on the message so the card stays full after Keep, Undo or a
+  // Receipt: what changed, kept on the message so the card stays full after Keep, Undo or a
   // reload. All optional: an older message lacks them and falls back to the field names.
   /** Every review merged into this record (one record per run). */
   reviewIds?: string[];
   /** Her one-line why for the change. */
   reason?: string;
-  /** Slice 87: why a failed apply did not save, in plain words (status "failed"). */
+  /** Why a failed apply did not save, in plain words (status "failed"). */
   error?: string;
   /** Per field, short before/after excerpts or list names, in editor order. */
   changes?: MariChangeExcerpt[];
@@ -299,7 +299,7 @@ export type MariChangeExcerpt =
       edited: string[];
       removed: string[];
       count: { added: number; edited: number; removed: number };
-      /** Slice 87: the added and edited entries with their keys and text, for a lorebook. */
+      /** The added and edited entries with their keys and text, for a lorebook. */
       items?: MariChangeListItem[];
     }
   | {
@@ -346,7 +346,7 @@ export type MariChipEntity =
 export type MariChipTone = "default" | "danger" | "caution" | "success";
 
 /**
- * M5b: a next-step card that acts at once on the client, with no Mari round-trip. The first three
+ * A next-step card that acts at once on the client, with no Mari round-trip. The first three
  * kinds are the client's own navigation targets; the prompt stays the fallback for surfaces that
  * only render chips.
  */
@@ -364,13 +364,13 @@ export interface MariSuggestionChip {
   entity?: MariChipEntity;
   icon?: string;
   tone?: MariChipTone;
-  /** M5b: one short fact under the label ("3 messages since your last summary"). */
+  /** One short fact under the label ("3 messages since your last summary"). */
   detail?: string;
   action?: MariSuggestionAction;
 }
 
 /**
- * Slice 71: one mutating command Mari held behind Accept, saved on her turn (`mariHeldChanges`) so the
+ * One mutating command Mari held behind Accept, saved on her turn (`mariHeldChanges`) so the
  * "Needs you" card can say what Accept would do: the app-data action or command name, the record it
  * targets, its name when the command carries one, and the fields it sets (values cut short).
  */
@@ -1256,7 +1256,7 @@ export type MariWorkspacePromptEvent =
   | {
       type: "metadata";
       /**
-       * `narration`: the text just sent belongs to the round whose steps came before it (slice 72).
+       * `narration`: the text just sent belongs to the round whose steps came before it.
        * `nothingChanged`: the reply just sent changed nothing although a claim check flagged its words (#8711); the
        * saved reply carries it as `mariNothingChanged`.
        */

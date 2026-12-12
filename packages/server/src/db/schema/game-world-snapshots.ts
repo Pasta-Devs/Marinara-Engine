@@ -1,4 +1,4 @@
-// Game: a world's snapshot (worldgen W11)
+// Game: a world's snapshot
 //
 // The world a game was made with, kept as data (`WorldSnapshot`, shared/features/world/snapshot.ts) so
 // the game plays on in the same world after the generator changes. One row per chat, its id the chat's:

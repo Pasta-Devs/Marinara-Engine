@@ -4,7 +4,7 @@ import { WORLD_STARTER_KITS, parseWorldKit } from "@marinara-engine/shared";
 import { openGame, savedInventory } from "./game-ruleset-fight-fixture.js";
 
 /**
- * A buy on a rolled turn (laptop playtest 2026-10-25): the Game Master says where the party is, asks for
+ * A buy on a rolled turn: the Game Master says where the party is, asks for
  * a check and buys in the same reply. Rolled in that reply, or narrated again in a second request that
  * leaves the place out, the buys are made at that place, and the one the purse cannot pay for is told
  * to the player, as it is on a turn with no roll.

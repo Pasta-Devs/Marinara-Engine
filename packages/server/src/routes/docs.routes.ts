@@ -240,7 +240,7 @@ interface DocSearchResult extends DocSummary {
 }
 
 /**
- * F8 and UX-07: a title hit outranks a body hit ("Lorebooks Overview" for "lorebooks work"), and a title
+ * A title hit outranks a body hit ("Lorebooks Overview" for "lorebooks work"), and a title
  * that holds more of the query's words outranks one that holds fewer. Then the doc with more matches,
  * then the path.
  */
@@ -596,7 +596,7 @@ export async function docsRoutes(app: FastifyInstance) {
 
     try {
       const language = await resolveRequestLanguage(lang, storage);
-      // F4 (O5): a question-phrased search ("how do lorebooks work?") arrives
+      // A question-phrased search ("how do lorebooks work?") arrives
       // here as its content words ("lorebooks work") — the whole phrase almost
       // never occurs verbatim in prose. Each word must occur somewhere in the
       // doc (AND across words); a single-word query behaves exactly as before.

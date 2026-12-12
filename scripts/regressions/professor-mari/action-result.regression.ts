@@ -85,7 +85,7 @@ const malformedAction = parseAssistantWorkspaceAction('<delete_everything>{"acti
 assert.equal(malformedAction.protocolValid, false, "unknown action tools are rejected");
 assert.equal(malformedAction.commands.length, 0, "rejected action tools cannot reach execution");
 
-// Slice 70: her visible words never carry internal tool, action or apply-flag names; commands stay raw.
+// Her visible words never carry internal tool, action or apply-flag names; commands stay raw.
 const toolNamesAction = parseAssistantWorkspaceAction(
   JSON.stringify({
     say: "I check replies with `chat.diagnose`, search the docs (docs_search / docs_read), and never run an apply:false preview.",
@@ -115,7 +115,7 @@ assert.equal(
   "file names and extension APIs are not action names",
 );
 
-// Slice 70: an answer that ends on a question gets one chips-only round when it carries no chips.
+// An answer that ends on a question gets one chips-only round when it carries no chips.
 assert.equal(
   answerEndsWithQuestion("1. Tone\n2. Backstory\n\nWant me to apply all five, or pick specific ones?"),
   true,

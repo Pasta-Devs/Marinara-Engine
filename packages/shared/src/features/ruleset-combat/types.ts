@@ -962,11 +962,11 @@ export type RulesetCombatantInput =
         health?: number;
         calls?: Array<{ action: string; creature: string }>;
         /** Points a bestiary creature with no legendary actions of its own was made a boss with, and
-         *  what it buys with them (cloud re-test 2026-10-26: a bestiary ogre and young red dragon marked
+         *  what it buys with them (a bestiary ogre and young red dragon marked
          *  boss had none). */
         legendary?: { points: number; actions: RulesetStatBlockAction[] };
         /** What its writer said it is, a type of `combat.creatureTypes`, where the creature only stands in
-         *  for it (laptop 2026-10-26: skeletal husks built on a humanoid fought as humanoids). */
+         *  for it (skeletal husks built on a humanoid fought as humanoids). */
         type?: string;
       };
       /** What it has on it as the fight starts (1.795), each by its item reference. */
@@ -1788,7 +1788,7 @@ export interface RulesetShaped {
   /** Of `was`, what they did not have at all. */
   lacked: Array<(typeof RULESET_SHAPE_KEYS)[number]>;
   /** What the form keeps on through the fight (1.263), put on with the shape and taken off with it:
-   *  a swarm's sharing of spaces (laptop 2026-10-26: a druid as a Swarm of Spiders could never get
+   *  a swarm's sharing of spaces (a druid as a Swarm of Spiders could never get
    *  into a foe's space to bite, and did nothing). */
   keptOn?: string[];
 }
@@ -2142,7 +2142,7 @@ export interface RulesetCombatant {
   id: string;
   name: string;
   side: RulesetCombatSide;
-  /** Its side follows it by the story (combat AI E2), whatever its stat block says: its fall is a
+  /** Its side follows it by the story, whatever its stat block says: its fall is a
    *  leader's, for `leader-down` morale checks. */
   leader?: true;
   /** Not shaken by its own side's losses (a boss): only morale triggers about itself are checked. */
@@ -2241,8 +2241,7 @@ export interface RulesetCombatant {
   /** The action that called them (1.394), whose concentration ending sends them away. */
   calledWith?: string;
   /** How often it threw off by its own save or check what someone put on it, by `<source id>/<action
-   *  id>`: what was cast at it before and did not hold is worth less cast again (laptop pass 5
-   *  2026-10-26: a Hold Person cast four times at one who saved each time). */
+   *  id>`: what was cast at it before and did not hold is worth less cast again (a Hold Person cast four times at one who saved each time). */
   shookOff?: Record<string, number>;
   /** Kept on their caller's sheet (1.798), by the entry's name there: `gone` once their caller
    *  dismissed them, so the sheet drops them as the fight ends, as it does once they are killed. */
@@ -2347,7 +2346,7 @@ export interface RulesetCombatant {
     /** The off-hand weapon (its place in `sheet.items`) this turn's attack was made with, which
      *  another off-hand weapon may follow on the off-hand budget. */
     offHand?: number;
-    /** Attacks made this turn, which a condition's cap on attacks a turn counts (combat C6d). */
+    /** Attacks made this turn, which a condition's cap on attacks a turn counts. */
     attacks?: number;
     /** The items (their places in `sheet.items`) attacked with this turn (1.737). */
     attackedWith?: number[];
@@ -2365,7 +2364,7 @@ export interface RulesetCombatant {
     /** Walked by a condition as they ended this turn (1.472), so ending it again goes on. */
     walkedAfter?: true;
     /** The turn's one free interaction with an object is spent: something dropped picked up for
-     *  nothing (1.266), or something taken in hand (2026-10-26). */
+     *  nothing (1.266), or something taken in hand. */
     pickedUp?: boolean;
     /** Spells cast this turn as the bonus-action spell rule counts them (1.710): one with its budget,
      *  and one cast any way but what it still allows. */
@@ -2504,7 +2503,7 @@ export interface RulesetCombatant {
   /** Items drawn as they are used (Capability API 1.808), by their place in `sheet.items`: true for
    *  one the fight drew as it was used, false for one it put away to make room. Absent until any was. */
   drawn?: Record<string, boolean>;
-  /** The ammunition each weapon shoots first (2026-10-26: the fight screen's ammo picker), by the
+  /** The ammunition each weapon shoots first (the fight screen's ammo picker), by the
    *  weapon's place in `sheet.items` to the stack's. Absent, it shoots in the order the bag keeps. */
   ammoFirst?: Record<string, number>;
   loaded?: Record<string, number>;
@@ -2551,8 +2550,7 @@ export interface RulesetCombatant {
   madeFor?: Record<string, Array<{ rounds: number; count: number }>>;
   /** What has set off a morale check of theirs already (1.762), each checked once. */
   moraleChecked?: RulesetMoraleTrigger[];
-  /** The temperament the Engine plays them with, kept here for the rules' own morale checks (combat
-   *  AI T1, T2): a fanatic never checks, a disciplined one is not shaken by the first of its side to
+  /** The temperament the Engine plays them with, kept here for the rules' own morale checks: a fanatic never checks, a disciplined one is not shaken by the first of its side to
    *  fall. Never read for anything else. */
   temperament?: string;
   /** Broken and running (1.762): out of the fight as a turn of theirs starts at the board's edge. */
@@ -3348,7 +3346,7 @@ export interface RulesetCombatBoard {
   /** The board pack it is drawn with (1.333), by library id. */
   pack?: string;
   battlefield?: TacticalBattlefieldProvenance;
-  /** Cells a shot carries further down from higher ground (combat C6b), as the ruleset said when the
+  /** Cells a shot carries further down from higher ground, as the ruleset said when the
    *  fight began. */
   rangeBonus?: number;
   /** Cells one level of height is worth (1.114), as the ruleset's `elevation.levelHeight` and cell
@@ -3409,7 +3407,7 @@ export type RulesetCombatEvent =
   /** What a contest won took from its target (1.668), now lying at its winner's feet. */
   | { type: "takenAway"; actorId: string; targetId: string; label: string; labels: string[] }
   | { type: "pickedUp"; actorId: string; label: string }
-  /** Something taken in hand on its holder's own turn (2026-10-26: the fight screen's In hand row),
+  /** Something taken in hand on its holder's own turn (the fight screen's In hand row),
    *  and what was put away to make room for it. */
   | { type: "drew"; actorId: string; label: string; stowed: string[] }
   /** One attack given up for one by a creature its maker called (1.488): Pact of the Chain. */
@@ -4106,7 +4104,7 @@ export type RulesetCombatEvent =
     }
   /** Somebody pushed across the board by somebody else. Forced, so it spends nothing of their own
    *  allowance and draws no strike on the way. */
-  /** Somebody shoved off a step of two levels or more (combat C6b), before what the fall does. */
+  /** Somebody shoved off a step of two levels or more, before what the fall does. */
   | { type: "fell"; targetId: string; levels: number }
   /** Killed outright by a blow that slays (1.187). */
   | { type: "slain"; actorId: string; targetId: string; label: string }
@@ -4123,9 +4121,9 @@ export type RulesetCombatEvent =
   | { type: "itemsVanished"; actorId: string; label: string; count: number }
   /** What set off a morale check (1.762), said before its roll or save. */
   | { type: "moraleCheck"; actorId: string; trigger: RulesetMoraleTrigger }
-  /** A creature the Engine plays turning to another temperament (combat AI T7): what set it off. */
+  /** A creature the Engine plays turning to another temperament: what set it off. */
   | { type: "temperamentShift"; actorId: string; to: string; on: string }
-  /** A territorial creature keeping to its ground for the turn (combat AI T4). */
+  /** A territorial creature keeping to its ground for the turn. */
   | { type: "holdsGround"; actorId: string }
   /** A morale check (1.762): what set it off, the roll or save, and whether it held, fled or gave up. */
   | {
@@ -4395,8 +4393,7 @@ export type RulesetCombatEvent =
       successes: number;
       failures: number;
       result: "success" | "failure" | "stable" | "dead" | "revived";
-      /** The failures a blow while down cost, with no roll: said whether or not it kills (laptop
-       *  playtest 2026-10-25: a death at 2 passed and 1 failed with no blow shown). */
+      /** The failures a blow while down cost, with no roll: said whether or not it kills (a death at 2 passed and 1 failed with no blow shown). */
       harmed?: number;
     }
   | { type: "down"; actorId: string; dying: boolean }
@@ -4408,8 +4405,8 @@ export type RulesetCombatEvent =
   | { type: "track"; targetId: string; sourceId: string; track: string; label: string; from: number; to: number }
   /** What only a rest would give back, given back by somebody's action (1.201). */
   | { type: "unsealed"; targetId: string; sourceId: string; amount: number; maxHealth: number }
-  /** How the fight ended; `yielded` when the party gave itself up to honourable foes (combat AI T6),
-   *  `stalled` when it broke off after rounds in which nothing changed (K8). */
+  /** How the fight ended; `yielded` when the party gave itself up to honourable foes,
+   *  `stalled` when it broke off after rounds in which nothing changed. */
   | { type: "outcome"; outcome: RulesetEncounterOutcome; yielded?: true; stalled?: true }
   | { type: "refused"; actorId: string; optionId?: string; reason: RulesetCombatRefusal };
 
@@ -4484,8 +4481,7 @@ export interface RulesetCombatAlterOffer {
 }
 
 export interface RulesetCombatOption {
-  /** The entry that lets a standard action be bought with another budget (laptop class builds
-   *  2026-10-24): a menu names it after that, "Patient Defense (Dodge)", not as a plain Dodge. */
+  /** The entry that lets a standard action be bought with another budget: a menu names it after that, "Patient Defense (Dodge)", not as a plain Dodge. */
   grantedBy?: string;
   /** Allowed, but nothing can come of it now: a Hide with every opponent seeing its user clearly.
    *  Left off a player's menu and never picked by the AI. */
@@ -4647,7 +4643,7 @@ export interface RulesetCombatOption {
   /** One attack of its maker's given up for one by a creature they called (1.488): who, with what,
    *  out of which of its budgets; and the attack action it comes out of, its budget and strikes. */
   lend?: { calledId: string; actionId: string; spends: string; attackBudget: string; strikes: number };
-  /** Paid out of a budget a condition grants for an attack of one strike (combat C6d, Haste's extra
+  /** Paid out of a budget a condition grants for an attack of one strike (Haste's extra
    *  action): the strikes the attack would otherwise put in hand are not given. */
   oneStrike?: true;
   /** Held to the weapon's reach (1.239): paid by a grant for a melee strike only, a thrown weapon is
@@ -4787,7 +4783,7 @@ export interface RulesetCombatStep {
   state: RulesetEncounterState;
   events: RulesetCombatEvent[];
   /** Answers to an opponent using something that were held but could not be given in this step
-   *  (laptop party A 2026-10-25: a Counterspell that silently never came), for the Debug log. */
+   *  (a Counterspell that silently never came), for the Debug log. */
   unanswered?: Array<{ actorId: string; label: string; because: RulesetUnansweredBecause }>;
 }
 

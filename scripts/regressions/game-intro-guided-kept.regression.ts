@@ -1,5 +1,5 @@
 /**
- * A Guided intro chosen in the wizard is kept as guided (cheap-GM playtest 2026-10-26: a "Guided" intro
+ * A Guided intro chosen in the wizard is kept as guided (a "Guided" intro
  * choice was stored as "none").
  *
  *   - A guided or defined intro is sent as chosen; one left blank is never quietly sent as none, but is

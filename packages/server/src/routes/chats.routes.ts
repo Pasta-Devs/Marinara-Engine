@@ -395,7 +395,7 @@ async function isValidCharacterIdentity(db: Parameters<typeof createCharactersSt
 }
 
 /**
- * One player write (#10015, D5). `playerCardId` names the player's card from either library and is filed in the
+ * One player write (#10015). `playerCardId` names the player's card from either library and is filed in the
  * field for its library; `personaId` / `personaCharacterId` still work on their own. Answers the fields to write
  * (none when the request leaves the player alone), or the error to send.
  */
@@ -490,7 +490,7 @@ function normalizeMemoryEmbedding(value: unknown): number[] | null {
 
 function parseMemoryEmbedding(raw: string | Float64Array | null): number[] | null {
   if (!raw) return null;
-  // Projected selects hand back the store's packed vector (#5592 Phase 1); the
+  // Projected selects hand back the store's packed vector (#5592); the
   // export payload keeps its plain-array JSON shape either way.
   if (raw instanceof Float64Array) return normalizeMemoryEmbedding(Array.from(raw));
   try {
@@ -1056,7 +1056,7 @@ function resolveEntryStateOverrides(value: unknown): EntryStateOverrides | undef
   return overrides;
 }
 
-/** Slice 70: Mari's continuity snapshot is prompt-only (her run reads it from storage; the client never does). It was
+/** Mari's continuity snapshot is prompt-only (her run reads it from storage; the client never does). It was
  *  ~30 % of a long Mari thread's bytes on every load, so the message list leaves it out. Storage is unchanged. */
 export function withoutPromptOnlyExtra<T extends { extra?: unknown }>(rows: T[]): T[] {
   return rows.map((row) => {
@@ -1359,7 +1359,7 @@ export async function chatsRoutes(app: FastifyInstance) {
         // chats.lastMessageAt is authoritative for emptiness: createMessage
         // sets it, removeMessage(s) nulls it when the last row goes, and the
         // list() above backfills legacy rows. Counting messages here would
-        // load the chat's whole storage unit on every 30s poll (#5592 PR-B).
+        // load the chat's whole storage unit on every 30s poll (#5592).
         if (!isUsableTimestamp(chat.lastMessageAt)) continue;
       }
       eligible.push({ id: chat.id });
@@ -1434,7 +1434,7 @@ export async function chatsRoutes(app: FastifyInstance) {
   });
 
   app.post<{ Querystring: ProfessorMariRestartQuery }>("/internal/professor-mari/restart", async (req) => {
-    // R7: the screen the new thread is about, so the next door from there continues it.
+    // The screen the new thread is about, so the next door from there continues it.
     const contextKey = typeof req.query.contextKey === "string" ? req.query.contextKey.trim().slice(0, 300) : "";
     // Quick answer hand-off: the new thread is named after the question it starts with.
     const name = typeof req.query.name === "string" ? req.query.name.trim().slice(0, 120) : "";
@@ -1451,7 +1451,7 @@ export async function chatsRoutes(app: FastifyInstance) {
         : (active?.personaId ?? null);
 
     const activeMessageCount = active ? await storage.countMessages(active.id) : 0;
-    // R7: an empty thread about nothing yet (the one opening her made) becomes the new one,
+    // An empty thread about nothing yet (the one opening her made) becomes the new one,
     // instead of leaving an empty "general" thread behind in her Chats list.
     if (active && activeMessageCount === 0 && !parseChatMetadata(active.metadata).mariContextKey) {
       await storage.update(active.id, { connectionId, personaId, ...(name ? { name } : {}) });
@@ -1706,7 +1706,7 @@ export async function chatsRoutes(app: FastifyInstance) {
       }
     }
     // A Game reads its player from `personaId`. A chat turning into one whose played character has moved to
-    // Personas since is refiled there, so that card can play it (#10015, D5).
+    // Personas since is refiled there, so that card can play it (#10015).
     if (
       data.mode === "game" &&
       existing.mode !== "game" &&
@@ -1887,7 +1887,7 @@ export async function chatsRoutes(app: FastifyInstance) {
       }
     }
     // A character joining a game on a ruleset from here joins with their card's sheet, as one the
-    // Game Master recruits does (laptop playtest 2026-10-24).
+    // Game Master recruits does.
     if (updated && existing.mode === "game" && cardVariableCharacterIdsToSeed.length > 0) {
       try {
         if (await addGamePartyCards(app.db, req.params.id, cardVariableCharacterIdsToSeed))
@@ -3568,7 +3568,7 @@ export async function chatsRoutes(app: FastifyInstance) {
     }
 
     const { scope, sourcePersonaId, sourcePersonaSource } = parsed.data;
-    // The chat's player card, from either library (#10015, D5): a persona moved to Characters still counts.
+    // The chat's player card, from either library (#10015): a persona moved to Characters still counts.
     const playerId = chatPlayerCardId(chat);
     if (!playerId) {
       return reply.status(400).send({ error: "Select a persona before updating historical messages." });
@@ -3870,7 +3870,7 @@ export async function chatsRoutes(app: FastifyInstance) {
     let updated: Awaited<ReturnType<typeof gameStateStore.updateLatest>> = null;
     // Live sheet state is the game's, not one telling's, so it goes to the row GET reads, whatever
     // row the screen last loaded. A screen holding an older row wrote its long rest there while the
-    // newer row kept the spent slot, which came back on the next reload (laptop playtest 2026-10-27).
+    // newer row kept the spent slot, which came back on the next reload.
     let liveRow: Awaited<ReturnType<typeof gameStateStore.updateLatest>> = null;
     if (hasExplicitTarget && fields.rulesetLive !== undefined) {
       const visible = resolveVisibleGameStateAnchor(await storage.listMessages(req.params.id));
@@ -5557,7 +5557,7 @@ export async function chatsRoutes(app: FastifyInstance) {
     // One read of the player for the snapshot and the prompt fields, so {{personaOutfit}} reads like generation's.
     const exportIdentity = await resolveChatUserIdentity(createCharactersStorage(app.db), chat);
     const persona = exportIdentity ? personaSnapshotFromIdentity(exportIdentity) : null;
-    // A game's world travels as its snapshot (worldgen W11), so the imported game plays in the same world.
+    // A game's world travels as its snapshot, so the imported game plays in the same world.
     const worldSnapshotText = chat.mode === "game" ? await createGameWorldSnapshotsStorage(app.db).raw(chat.id) : null;
     // A stored snapshot that does not read is left out, so the rest of the chat still exports.
     let worldSnapshot: unknown;
@@ -6045,7 +6045,7 @@ export async function chatsRoutes(app: FastifyInstance) {
         }
       }
     };
-    // A branched game plays in the same world: its snapshot comes with it (worldgen W11). A branch that
+    // A branched game plays in the same world: its snapshot comes with it. A branch that
     // cannot take it is not left behind without its world.
     try {
       await createGameWorldSnapshotsStorage(app.db).copy(sourceChat.id, newChat.id);

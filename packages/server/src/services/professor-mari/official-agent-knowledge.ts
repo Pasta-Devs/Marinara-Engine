@@ -798,10 +798,9 @@ export function resetOfficialAgentCatalogCacheForTests(): void {
 }
 
 /**
- * K4: when an unasked quick-answer query names a capability ("images",
+ * When an unasked quick-answer query names a capability ("images",
  * "music", "maps"...), ground the answer with 2-3 real catalog lines instead
- * of letting the model guess. Uses cached catalog data synchronously (R22 stays
- * true for unasked calls).
+ * of letting the model guess. Uses cached catalog data synchronously (no user data on unasked calls).
  */
 export function formatCapabilityAgentGroundingLines(query: string): string | null {
   const packageIds = matchOmnibarCapabilityAgentPackageIds(query);

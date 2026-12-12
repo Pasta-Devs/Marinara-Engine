@@ -1,6 +1,6 @@
 /**
  * A setup reply's blueprint keeps its campaign plan when a model writes past a cap: an over-long
- * string is cut at a word, never a reason to drop the blueprint (laptop playtest 2026-10-24: an
+ * string is cut at a word, never a reason to drop the blueprint (an
  * encounter principle over 160 characters left the game with only its HUD widgets).
  */
 import assert from "node:assert/strict";

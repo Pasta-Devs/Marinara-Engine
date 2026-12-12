@@ -76,7 +76,7 @@ try {
     output: { data: { description: string } };
   };
   assert.equal(untouched.output.data.description, "Died in 1746.", "the gate's probe is a dry run");
-  // An edit with "apply" left out would only preview, so the gate says that too (T15, round 2)...
+  // An edit with "apply" left out would only preview, so the gate says that too (round 2)...
   await mariDb.executeAction({ action: "preset.create", data: { name: "Gated" } });
   const presetId = (
     (await mariDb.executeAction({ action: "preset.list" })) as { output: { items: Array<{ id: string }> } }

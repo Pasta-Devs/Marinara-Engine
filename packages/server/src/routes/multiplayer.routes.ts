@@ -99,7 +99,7 @@ export async function multiplayerRoutes(app: FastifyInstance, options: { service
   app.post("/host/action", { bodyLimit: 16_384 }, async (request) =>
     service.hostParticipantAction(multiplayerActionSchema.parse(request.body)),
   );
-  // Room for a game's start with a world's snapshot (W11), which can be as large as a world file.
+  // Room for a game's start with a world's snapshot, which can be as large as a world file.
   app.post("/host/actions", { bodyLimit: WORLD_SHARE_FILE_MAX_BYTES + 65_536 }, async (request) =>
     service.hostAction(hostAction.parse(request.body)),
   );

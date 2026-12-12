@@ -76,7 +76,7 @@ export function rulesetCombatRecapLines(definition: RulesetDefinition, summary: 
   // still on the clock, and both outrank plain "down": the ruleset's own dying rule is what put them there.
   const standing = (member: RulesetEncounterSummary["party"][number]) =>
     member.dead ? "dead" : member.stable ? "stable" : member.dying ? "dying" : member.down ? "down" : "";
-  // What was called into the fight is no member of the party (laptop 2026-10-25: Conjure Animals'
+  // What was called into the fight is no member of the party (Conjure Animals'
   // horses joined the story's party, still Squeezing): said apart, for the story to end.
   const members = summary.party.filter((member) => !member.called);
   const called = summary.party.filter((member) => member.called && member.health > 0 && !member.left);

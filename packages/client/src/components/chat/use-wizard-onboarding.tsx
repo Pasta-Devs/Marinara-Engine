@@ -55,7 +55,7 @@ export function useWizardOnboarding<TCharacter extends WizardCharacter>({
   onFinished?: WizardOnboardingFinished;
 }) {
   const { t: localizeUi } = useUiTranslation();
-  // The player card from either library (#10015, D5); only one in Personas reads as this chat's persona.
+  // The player card from either library (#10015); only one in Personas reads as this chat's persona.
   const playerId = chatPlayerCardId(chat);
   const { data: chatPersona } = usePersona(
     playerId && libraryPersonas?.some((persona) => persona.id === playerId) ? playerId : null,
@@ -137,7 +137,7 @@ export function useWizardOnboarding<TCharacter extends WizardCharacter>({
   // while a persona question in the same window resolved — a mismatch the user
   // caught. When a NEW persona is being created the name comes from its answer.
   const knownPlayerName = useMemo(() => {
-    // The player card from either library (#10015, D5): a card moved to Characters keeps its name here.
+    // The player card from either library (#10015): a card moved to Characters keeps its name here.
     const player = findChatPlayerCard(chat, characters, personas);
     const name = !player
       ? ""

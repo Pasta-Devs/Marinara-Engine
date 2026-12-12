@@ -1,5 +1,5 @@
 /**
- * Native loot in the setting's own words (worldgen W6a).
+ * Native loot in the setting's own words.
  *
  *   - Every starter kit names its loot by rarity, and a won fight in a game with that kit drops only
  *     its words: a modern-day game never drops a fantasy item.

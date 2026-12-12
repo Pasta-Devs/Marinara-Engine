@@ -49,7 +49,7 @@ export interface RulesetCombatNames {
   /** A count of cells in the ruleset's own distance: "20 ft", "8 paces". A fight with no board has
    *  no unit to say it in, so the count is printed as it stands. */
   distance: (cells: number) => string;
-  /** A drop of so many levels of the board in the ruleset's own distance (combat C6b): "10 ft". */
+  /** A drop of so many levels of the board in the ruleset's own distance: "10 ft". */
   height: (levels: number) => string;
   /** One of a symbol pool's symbols (1.382), by id. */
   symbol?: (id: string) => string;
@@ -323,7 +323,7 @@ export function rulesetRefusalText(code: string | undefined, serverText: string,
   return translated || serverText;
 }
 
-/** A line of how the fight was built, in the reader's language (2026-10-26): read back into its
+/** A line of how the fight was built, in the reader's language: read back into its
  *  template and shown as that template's translation, the values as they were (each through
  *  `named`, a ruleset's own words in the reader's language). A line that is no template, or one no
  *  translation is given for, is shown as written. */
@@ -1094,7 +1094,7 @@ export function rulesetCombatEventLine(
         label: event.label,
         names: event.ids.map((id) => names.combatant(id)).join(", "),
       });
-      // Those that did not come, and why (cloud summons check 2026-10-25).
+      // Those that did not come, and why.
       if (!event.short) return said;
       const why =
         event.short.why === "seen" && event.short.cells !== undefined
@@ -1262,7 +1262,7 @@ export function rulesetCombatEventLine(
     // Losing heart (1.762), and getting away once broken: what set it off first (re-test 14).
     case "moraleCheck":
       return key(`moraleCheck.${keySegment(event.trigger)}`, { actor: names.combatant(event.actorId) });
-    // A temperament turning (combat AI T7), and a territorial one keeping its ground (T4).
+    // A temperament turning, and a territorial one keeping its ground.
     case "temperamentShift":
       return key("temperamentShift", {
         actor: names.combatant(event.actorId),
@@ -1316,7 +1316,7 @@ export function rulesetCombatEventLine(
             y: event.to.y,
           });
     case "spend": {
-      // "1 1st-level slot", not "1 1st-level slots" (laptop level-4 pass 2026-10-26).
+      // "1 1st-level slot", not "1 1st-level slots".
       const pool = names.poolUnits?.(event.pool, event.amount) ?? event.label;
       return event.on
         ? key("spendOn", { actor: names.combatant(event.actorId), amount: event.amount, pool, on: event.on })
@@ -1546,7 +1546,7 @@ export function rulesetCombatEventLine(
     case "lair":
       return key("lair", { actor: names.combatant(event.actorId), label: event.label });
     case "signature":
-      // Named for what it is (Alyssa 2026-10-26: "is it clear that what they are doing is a legendary
+      // Named for what it is ("is it clear that what they are doing is a legendary
       // action?").
       return key("signature", {
         actor: names.combatant(event.actorId),
@@ -1952,7 +1952,7 @@ function rulesetReasonText(
     case "healing":
     case "support":
       // Untargeted, it is its own (healing) or its side's (support): never "its target". On itself it
-      // is said as its own, not as helping itself by name (laptop playtest 2026-10-25: a Rage read
+      // is said as its own, not as helping itself by name (a Rage read
       // "helps Ulfgar").
       if (reason.targetId && reason.targetId === actorId)
         return say(reason.why === "healing" ? "healingSelf" : "supportSelf");
@@ -2053,7 +2053,7 @@ function poolHarmLines(
  * What no log says. A moment everybody let go by is no moment at all: neither the offer nor the
  * passing is said, so a fight with a dozen unanswered openings does not read as a dozen of each. A
  * pass on its own is said nowhere, since what somebody did not do is the absence of a line, and nor is
- * why a moment was let go (laptop playtest 2026-10-25: "let the moment go by" over and over).
+ * why a moment was let go ("let the moment go by" over and over).
  */
 export function rulesetQuietEvents(
   events: DirectedRulesetView["events"],
@@ -2097,8 +2097,7 @@ export function rulesetCombatLogLines(
 /** Each foe's one fate when a fight ends, which the end card's count and its names both read: gave
  *  itself up (a prisoner, beaten alive), gone from the fight (fled, sent away), felled (down when it
  *  ended counts, since the fight is over for it), or still on its feet. `beaten` is exactly the felled
- *  and surrendered lists, so the tally names nobody the lines file elsewhere (laptop level-4 pass
- *  2026-10-26: a Big Grakka that surrendered was listed as having left the fight). */
+ *  and surrendered lists, so the tally names nobody the lines file elsewhere (a Big Grakka that surrendered was listed as having left the fight). */
 export type RulesetFoeFate = "endDefeated" | "endSurrendered" | "endGone" | "endStanding";
 export function rulesetFoeFates(view: DirectedRulesetView): {
   fates: Array<[RulesetFoeFate, DirectedRulesetView["combatants"]]>;

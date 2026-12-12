@@ -1,6 +1,6 @@
 /**
  * A waiting service worker prompts a refresh only when the page runs a build the server no longer
- * serves: a page loaded after a restart already runs the new build (playtest 2026-10-23).
+ * serves: a page loaded after a restart already runs the new build.
  */
 import assert from "node:assert/strict";
 import { formatRuntimeBuild, runningBuildIsServed } from "../../../packages/client/src/lib/runtime-build.js";

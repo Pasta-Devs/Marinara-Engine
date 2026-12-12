@@ -450,7 +450,7 @@ export function resolveOnboardingGreeting(
 // persona text. A card field can then carry a permanent `{{relationshipToUser}}`
 // that each chat fills in during setup, so the card stays modular and is never
 // modified. The prompt path needs nothing new: a card field already resolves a
-// chat variable (measured 2026-10-11).
+// chat variable.
 
 /** True when the block has any question or field text to work from. */
 function hasQuestion(variables: CharacterOnboardingVariable[] | undefined): boolean {
@@ -1080,8 +1080,7 @@ export function validateOnboarding(onboarding: CharacterOnboarding, card?: Onboa
   const cardNames = new Set((onboarding.cardVariables ?? []).map((variable) => variable.variableName));
   // Every name either list defines is known to the persona's own text: a card
   // answer is saved as a chat variable, and a persona field keeps its `{{name}}`
-  // through persona creation, so the prompt resolves it from the chat (measured
-  // 2026-10-11). A card field is different — it is read from the chat, where
+  // through persona creation, so the prompt resolves it from the chat. A card field is different — it is read from the chat, where
   // only card names exist.
   const personaKnown = new Set([ONBOARDING_PLAYER_VARIABLE, ...seen]);
   const isUnknown = (known: Set<string>, name: string) => !known.has(name) && !isReservedMacroName(name);

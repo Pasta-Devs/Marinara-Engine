@@ -1,5 +1,5 @@
 /**
- * Story scripts (worldgen W10a): the data a creator writes for a world, checked and kept.
+ * Story scripts: the data a creator writes for a world, checked and kept.
  *
  *   - A script (flags, directions, events, cutscenes) is checked against the world it is for: every
  *     flag, cutscene, place, person and group it names is there, values fit their flags, only declared

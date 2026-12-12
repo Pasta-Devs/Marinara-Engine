@@ -1,5 +1,5 @@
 /**
- * List pools that count uses rather than being spent (Capability API 1.801, class pass 2026-10-25:
+ * List pools that count uses rather than being spent (Capability API 1.801:
  * Relentless Rage /20 shown as a pool to spend, though 20 is only how far its save's tally counts).
  *
  *   - A row with the list's `tallyColumn` set is a tally; one without it is spent as always.

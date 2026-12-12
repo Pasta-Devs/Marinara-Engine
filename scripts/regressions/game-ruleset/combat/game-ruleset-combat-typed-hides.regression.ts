@@ -364,7 +364,7 @@ try {
   for (const word of ["bludgeoning (not from magical)", "poison", "fire", "Frightened"])
     assert.ok(prompt.includes(word), word);
   assert.match(rulesetItemPromptFacts(rulesetItemFacts(definition, armor.item)), /bludgeoning except magical/);
-  // Several tags read as words, by the ruleset's labels where it gives them (ship readiness 2026-10-25).
+  // Several tags read as words, by the ruleset's labels where it gives them.
   assert.equal(rulesetTagWords(undefined, ["magic_weapon", "silvered"]), "magic weapon or silvered");
   assert.equal(rulesetTagWords(undefined, ["a", "b", "c"]), "a, b or c");
   const view = directedRulesetView(definition, {
@@ -386,7 +386,7 @@ try {
   const { createElement } = React;
   const { renderToStaticMarkup } = clientRequire("react-dom/server");
   const { I18nextProvider } = await import("../../../../packages/client/node_modules/react-i18next/dist/es/index.js");
-  // The sheet loads the catalogs its rows point at (2026-10-24), so it renders under a query client.
+  // The sheet loads the catalogs its rows point at, so it renders under a query client.
   const { QueryClient, QueryClientProvider } =
     await import("../../../../packages/client/node_modules/@tanstack/react-query/build/modern/index.js");
   const queryClient = new QueryClient();

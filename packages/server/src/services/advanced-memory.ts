@@ -2452,7 +2452,7 @@ export function createAdvancedMemoryService(db: DB, { includeExcerptsInStatus = 
         const characters = ctx.characterIds.filter((id) => id !== ctx.settings.narratorCharacterId);
         // A missing key is a format slip, not "nobody": a one-character chat's character was there.
         // In a group chat every character gets the scene and it is flagged, so the user removes
-        // anyone who wasn't there (maintainer decision on #7184). [] still means a user-only scene.
+        // anyone who wasn't there (#7184). [] still means a user-only scene.
         const audience = raw === "all" || missing ? ctx.characterIds : matches.filter((id): id is string => !!id);
         const audienceIssue = unmatched.length
           ? unmatched.join(", ").slice(0, 200)

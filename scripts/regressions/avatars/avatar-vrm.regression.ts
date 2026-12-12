@@ -870,7 +870,7 @@ const motion = await import("../../../packages/client/src/features/avatars/rende
   assert.deepEqual(motion.frameCamera({ ...body, topY: Number.NaN }, 1, 25), motion.frameCamera(body, 1, 25));
 }
 {
-  // Framing, chosen per avatar in Chat Settings (maintainer request, 2026-10-19): Portrait is the head-and-shoulders
+  // Framing, chosen per avatar in Chat Settings: Portrait is the head-and-shoulders
   // bust above and stays the default, Half body reaches the hips, and Full body fits the whole model, from its
   // measured top (hair, a hat) to its soles with a little floor. Each changes smoothly as the canvas resizes.
   const body = { headY: 1.45, hipsY: 0.95, footY: 0.05 };

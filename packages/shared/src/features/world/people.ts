@@ -1,4 +1,4 @@
-// A world's people (worldgen W2): who lives in each place, drawn by the seed rather than written by the
+// A world's people: who lives in each place, drawn by the seed rather than written by the
 // model, so a game's people are as varied as their cultures' names and never the same few names models
 // reach for. Each has a stable id and a small sheet (role, culture, where they come from, three traits,
 // how they look), so two people who share a name are told apart, and what the Game Master writes back
@@ -141,7 +141,7 @@ export function worldCastSize(place: WorldPlace, settlement: WorldPlace): number
  * settlements (a province, a system) has no people of its own. Names are unique within the place.
  */
 export function worldCast(game: GameWorld, placeId: string): WorldPerson[] {
-  // A world read from its snapshot (W11) keeps its people as they were made.
+  // A world read from its snapshot keeps its people as they were made.
   if (game.frozen) return (game.frozen.casts[placeId] ?? []).map((person) => ({ ...person }));
   const { kit, brief, world, seed, edits } = game;
   const byId = new Map(world.places.map((place) => [place.id, place]));
@@ -213,7 +213,7 @@ export function worldCast(game: GameWorld, placeId: string): WorldPerson[] {
       mark: pick(words.marks, random),
     });
   }
-  // The hand edits (W9c): people renamed, and people added, each drawn the rest of the way from their
+  // The hand edits: people renamed, and people added, each drawn the rest of the way from their
   // own id so they read the same every time.
   for (const rename of edits?.people ?? []) {
     const person = people.find((each) => each.id === rename.id);

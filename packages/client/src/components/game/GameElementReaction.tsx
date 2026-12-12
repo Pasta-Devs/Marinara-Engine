@@ -14,7 +14,7 @@ interface ReactionDisplay {
 
 interface GameElementReactionProps {
   reaction: ReactionDisplay;
-  /** The game's elements (worldgen W6c), whose own colours and signs come first. */
+  /** The game's elements, whose own colours and signs come first. */
   elements?: WorldElementSet;
   onDismiss: () => void;
 }

@@ -149,7 +149,7 @@ assert.equal(
 );
 
 // A plan written with no <think> block and no "Plan:" label still leaves the scene when it names what is hidden
-// (playtest 2026-10-26: Haiku opened with "Location / Stakes / Hidden" and gave the secret away).
+// (Haiku opened with "Location / Stakes / Hidden" and gave the secret away).
 {
   const planned = extractLeadingGmPlanning(
     [

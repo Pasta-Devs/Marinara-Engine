@@ -2,7 +2,7 @@ import type { Dirent } from "node:fs";
 import { lstat, readdir, readFile, realpath } from "node:fs/promises";
 import { join, relative, resolve, sep } from "node:path";
 
-// UX-12: docs/contrib maps contributor PR series; quick answers cited its headings ("A4c. Shutdown") to users.
+// docs/contrib maps contributor PR series; quick answers cited its headings ("A4c. Shutdown") to users.
 const EXCLUDED_DOC_DIRS = new Set(["evidence", "pr-evidence", "screenshots", "examples", "i18n", "contrib"]);
 /** The only docs/development files that are user docs; the docs viewer lists the same set, in this order. */
 export const USER_DEVELOPMENT_DOCS = [
@@ -270,7 +270,7 @@ export function readMarkdownHeading(
   return null;
 }
 
-// UX-07: question words match nearly every page, so they never rank a guide on their own.
+// Question words match nearly every page, so they never rank a guide on their own.
 const QUERY_STOP_WORDS = new Set([
   "a",
   "an",
@@ -522,7 +522,7 @@ export function formatDocumentationSearch(query: string, response: Documentation
 
 const MAX_GROUNDING_EXCERPT_CHARS = 260;
 const MAX_GROUNDING_RESULTS = 3;
-// UX-12: a page that matches one stray word is not grounding for a quick answer (one phrase hit scores 12).
+// A page that matches one stray word is not grounding for a quick answer (one phrase hit scores 12).
 export const MIN_GROUNDING_SCORE = 12;
 
 /**

@@ -1,5 +1,5 @@
 /**
- * A shared room's fight played by every player (laptop room playtest 2026-10-27: no board opened for the
+ * A shared room's fight played by every player (no board opened for the
  * host or a guest, and a guest showed as offline until their tab opened the room).
  *
  * What is pinned here:
@@ -442,15 +442,14 @@ try {
       /for \(const guest of roomHumans\?\.guests \?\? \[\]\) \{\s*const gc = findGameCard\(guest\.name\);/u,
     );
     // Combat asked for opens once ready, without stepping through the narration, and a second press
-    // opens the fight already made instead of making another (laptop room playtest 2026-10-30).
+    // opens the fight already made instead of making another.
     assert.match(hostSurface, /\(!latestNarrationText \|\| narrationDone \|\| !!queuedCombatGeneration\?\.asked\)/u);
     assert.match(
       hostSurface,
       /if \(preparedCombatStateRef\.current && queuedCombatGenerationRef\.current\?\.messageId === messageId\) \{/u,
     );
     assert.match(hostSurface, /setQueuedCombatGeneration\(\{ messageId, notify, asked: true \}\);/u);
-    // The blueprint intro is the opening's alone, and played directions never replay (laptop room
-    // playtest 2026-10-30: black Game screen after Continue story until Skip effects).
+    // The blueprint intro is the opening's alone, and played directions never replay (black Game screen after Continue story until Skip effects).
     assert.match(
       hostSurface,
       /if \(isRestoredRef\.current \|\| messages\.some\(\(message\) => message\.role === "user"\)\) \{/u,
@@ -472,7 +471,7 @@ try {
     );
     const snapshotting = read("../../../packages/server/src/services/multiplayer/service.ts");
     // An Approve refused for a name in use declines the request with that reason, and the host is told
-    // (laptop room playtest 2026-10-30: a silent 400, the guest waiting forever).
+    // (a silent 400, the guest waiting forever).
     assert.match(
       snapshotting,
       /session\.status = "declined";\s+session\.declinedFor = "identity-conflict";\s+this\.wake\(host\);/u,

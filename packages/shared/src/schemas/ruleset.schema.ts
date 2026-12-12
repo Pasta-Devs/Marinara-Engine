@@ -2213,7 +2213,7 @@ const builderStepSchema = z.discriminatedUnion("kind", [
       /** How many of the player's own rows the step wants, read off the sheet (Capability API 1.799):
        *  one hit point roll per level after 1st. The builder starts the step with that many rows, never
        *  above its max and never removing one, and the step waits on that many whole rows, as `min` does
-       *  (the larger of the two when both are given). 5e ship-readiness re-test 2026-10-24. */
+       *  (the larger of the two when both are given). */
       countFrom: (rulesetValueRefSchema as z.ZodType<RulesetValueRef, unknown>).optional(),
       /** Values a new row starts with, in place of the columns' own defaults. */
       defaults: z.record(sheetId, sheetScalar).optional(),
@@ -13940,7 +13940,7 @@ const combatSightSchema: z.ZodType<RulesetCombatSight, unknown> = z
   })
   .strict();
 
-/** What a condition leaves behind when it ends (combat C6d). */
+/** What a condition leaves behind when it ends. */
 export interface RulesetConditionOnEnd {
   applies?: RulesetCatalogApplies[];
   tracks?: Array<{ track: string; by: number }>;
@@ -15267,7 +15267,7 @@ const combatConditionSchema = z
      *  (Capability API 1.650): Cat's Grace. */
     fallsSafely: fallsSafelySchema.optional(),
     /**
-     * The action economy while it holds (Capability API 1.76, combat C6d), as Haste and Slow change it:
+     * The action economy while it holds (Capability API 1.76), as Haste and Slow change it:
      * - `budgets`: how many of a turn budget its holder gets, more or fewer, never below none;
      * - `grants`: what a budget (often one declared with a count of 0, which only this fills) may be
      *   spent on: the standard actions it names, an attack of one strike (`attacks`), an item's use
@@ -16606,7 +16606,7 @@ const combatObjectSchema = z
       .strict()
       .optional(),
     /**
-     * What this system makes of a board's height (Capability API 1.75, combat C6b). Height is always
+     * What this system makes of a board's height (Capability API 1.75). Height is always
      * walked and seen by, whatever this says: climbing a level costs one more cell, nobody walks a step
      * of two levels or more, and ground higher than both ends blocks sight. This says what the system
      * adds: how high one level is in its own distance (`levelHeight`), what striking down from higher

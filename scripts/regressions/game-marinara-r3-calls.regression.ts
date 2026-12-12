@@ -1,5 +1,5 @@
 /**
- * Alyssa's calls on the Sonnet panel round 3 (2026-11-03): Retaliate's bonus is capped at 25% over
+ * Retaliate's bonus is capped at 25% over
  * a basic attack, a carried Channel Element turns a non-caster's weapon hits to the channeled
  * element, a weakness hit at most doubles, Backstab and Serrated ammunition open a Wound, Elemental
  * Lance costs 7 MP and Convergence hits with power 60.
@@ -37,7 +37,7 @@ const unit = (id: string, side: "party" | "enemy", archetype: string, skills: st
   return fighter;
 };
 
-// Panel r4 (2026-11-03): Channel Element carried by a Hexer or Mender turns their staff hits too.
+// Channel Element carried by a Hexer or Mender turns their staff hits too.
 for (const [archetype, own] of [
   ["hexer", "dark"],
   ["mender", "light"],
@@ -56,7 +56,7 @@ for (const [archetype, own] of [
   );
 }
 
-// Pierce strikes with the loaded ammunition like any shot (panel r4 thought it didn't).
+// Pierce strikes with the loaded ammunition like any shot (a test panel thought it didn't).
 {
   const sniper = unit("Sniper", "party", "marksman", ["pierce"], "sharpshooter");
   sniper.ammoOwned = ["fire", "water"];

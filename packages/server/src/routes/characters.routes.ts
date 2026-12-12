@@ -1793,7 +1793,7 @@ export async function charactersRoutes(app: FastifyInstance) {
   // Characters
 
   /**
-   * The card library a list route reads (#10015, D4a): `?library=persona` lists persona cards through the same
+   * The card library a list route reads (#10015): `?library=persona` lists persona cards through the same
    * routes as characters. Missing means "character", so callers from before D4 see no change. Anything else is
    * refused, never silently read as the character library.
    */
@@ -2498,7 +2498,7 @@ export async function charactersRoutes(app: FastifyInstance) {
   });
 
   /**
-   * Move a card to the other library (#10015, D4a). It keeps its id, history, gallery and chats; the
+   * Move a card to the other library (#10015). It keeps its id, history, gallery and chats; the
    * library lists it in the new place. Professor Mari stays a character.
    */
   app.post<{ Params: { id: string }; Body: { library?: unknown } }>("/:id/move", async (req, reply) => {
@@ -3097,7 +3097,7 @@ export async function charactersRoutes(app: FastifyInstance) {
       }
 
       // Written under the card lock, into the folder of the library the card is filed in now, so a Move
-      // can't rename the folder away mid-write (#10015, D4a).
+      // can't rename the folder away mid-write (#10015).
       const entry = await withCardLock(id, () => writeUploadedGalleryVideo(id, data));
       if (entry === "missing") return notFound(reply, door.notFound);
       if (entry === "too-large") {

@@ -140,7 +140,7 @@ export interface CombatStandingEntry {
 export interface CombatPartyMember {
   /** Caught unaware as the fight begins (1.237); a ruleset fight reads it. */
   surprised?: boolean;
-  /** Where the story put them as it begins (2026-10-24), when it did; a ruleset fight reads it. */
+  /** Where the story put them as it begins, when it did; a ruleset fight reads it. */
   start?: CombatStartPlace;
   /** What they set up before the fight, standing as it begins (1.462); a ruleset fight reads it. */
   standing?: CombatStandingEntry[];
@@ -174,7 +174,7 @@ export interface RulesetEncounterBlueprint {
   standing?: CombatStandingEntry[];
   /** Fights in its own lair (1.315): its lair actions are taken. A ruleset fight reads it. */
   inLair?: boolean;
-  /** Where the Game Master starts it on the board (2026-10-24); a ruleset fight reads it. */
+  /** Where the Game Master starts it on the board; a ruleset fight reads it. */
   start?: CombatStartPlace;
   /** What the Game Master gave it to have on it (1.795), the ruleset's items by name, one a line; a
    *  ruleset fight reads it in place of what its bestiary entry rolls for. */

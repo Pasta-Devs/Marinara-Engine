@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { openGame, seedFight, withImports } from "./game-ruleset-fight-fixture.js";
 
 /**
- * A party health widget follows the sheets (laptop playtest 2026-10-25: "Ulfgar HP" stayed at 50 while
+ * A party health widget follows the sheets ("Ulfgar HP" stayed at 50 while
  * the sheet said 48, because the Game Master wrote no widget tag). In an Ember Roads game Juno is down to
  * no Grit while the widget the setup wrote still says she is at full: on opening the game the row reads
  * what her sheet says, and the widget is saved so, for the Game Master's next turn too.

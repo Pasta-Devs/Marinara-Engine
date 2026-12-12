@@ -1,5 +1,5 @@
 /**
- * A ruleset sheet outside a game (playtest of 2026-10-23):
+ * A ruleset sheet outside a game:
  *
  *   - The library's sheet shows what it has to spend at its most (spell slots, ki), from the same
  *     pools a game's sheet starts with.

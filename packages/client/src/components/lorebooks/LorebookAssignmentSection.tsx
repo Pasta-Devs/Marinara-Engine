@@ -56,7 +56,7 @@ function uniqueIds(values: string[]) {
   return Array.from(new Set(values.filter((value) => value.trim().length > 0)));
 }
 
-// A card moved to the other library keeps its book links in the list they were made in (#10015, D5).
+// A card moved to the other library keeps its book links in the list they were made in (#10015).
 function isLorebookAssignedToOwner(lorebook: Lorebook, ownerId: string | null) {
   if (!ownerId) return false;
   return lorebookLinkedToCards(lorebook, [ownerId]);
@@ -81,7 +81,7 @@ function getScopeLabel(scope: LorebookScope, chats: Chat[], ownerType: LorebookO
 
 function matchesOwnerChat(chat: Chat, ownerId: string | null) {
   if (!ownerId) return false;
-  // A book applies to its card as cast or as the player, by either link list (#10015, D5).
+  // A book applies to its card as cast or as the player, by either link list (#10015).
   return chat.characterIds.includes(ownerId) || chatPlayerCardId(chat) === ownerId;
 }
 

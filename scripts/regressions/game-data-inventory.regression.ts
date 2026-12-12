@@ -1,4 +1,4 @@
-// #7743 slice 3 regression: a State Editor edit of a game's inventory becomes the ops
+// #7743 regression: a State Editor edit of a game's inventory becomes the ops
 // POST /api/game/inventory applies (there is no replace-all op), matched by stack id.
 //
 // Two parts:

@@ -172,7 +172,7 @@ export async function chatPresetsRoutes(app: FastifyInstance) {
     const keepPersona = body.keepPersona === true;
     // The profile's persona switches who the user plays the way Chat Settings does. applyToChat skips a card that
     // no longer exists (or, in a Game, one moved to Characters), so only a card it applies is a change. The card is
-    // filed by its library, like applyToChat does (#10015, D5).
+    // filed by its library, like applyToChat does (#10015).
     const personaId = keepPersona ? null : preset.settings.personaId;
     const profileCard = personaId ? await createCharactersStorage(app.db).getById(personaId) : null;
     const announceIdentityChange =

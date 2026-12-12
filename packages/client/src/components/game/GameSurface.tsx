@@ -1198,7 +1198,7 @@ export function generatedPartyMemberToCombatant(
     movementMode,
     // Caught unaware as the scene set it (1.237), read by a ruleset fight only.
     ...(member.surprised === true ? { surprised: true } : {}),
-    // Where the story put them (2026-10-24), read by a ruleset fight only.
+    // Where the story put them, read by a ruleset fight only.
     ...(member.start ? { start: member.start } : {}),
     // What they set up before it (1.462), read by a ruleset fight only.
     ...(Array.isArray(member.standing) && member.standing.length ? { standing: member.standing } : {}),
@@ -1267,7 +1267,7 @@ export function generatedEnemyToCombatant(enemy: CombatEnemy, index: number, fal
     // uses; a fight on any other style never reads them.
     ...(typeof enemy.creature === "string" && enemy.creature.trim() ? { creature: enemy.creature.trim() } : {}),
     ...(typeof enemy.tier === "string" && enemy.tier.trim() ? { tier: enemy.tier.trim() } : {}),
-    // What an invented one is (laptop v3b 2026-10-26: husks written as undead fought as humanoids, and
+    // What an invented one is (husks written as undead fought as humanoids, and
     // Turn Undead did nothing to them).
     ...(typeof enemy.creatureType === "string" && enemy.creatureType.trim()
       ? { creatureType: enemy.creatureType.trim() }
@@ -1771,8 +1771,7 @@ function IntroTypewriter({ text, onComplete }: { text: string; onComplete?: () =
     onCompleteRef.current = onComplete;
   }, [onComplete]);
   // The reveal is read off the clock: a re-render that cleared the next tick, or a hidden tab whose
-  // timers the browser slows to one a second, used to hold the Continue button for minutes (the
-  // 2026-10-23 playtest's 6-minute opening). A long overview types faster, never past 20 seconds.
+  // timers the browser slows to one a second, used to hold the Continue button for minutes (a playtest's 6-minute opening). A long overview types faster, never past 20 seconds.
   const startedAtRef = useRef<number | null>(null);
   useEffect(() => {
     if (visible >= text.length) {
@@ -2128,7 +2127,7 @@ function applyCombatStatusTagsToCombatants(
   return { party: nextParty, enemies: nextEnemies, appliedCount };
 }
 
-/** An element word as the game's own element (worldgen W6c): one of its set by id, label or a classic
+/** An element word as the game's own element: one of its set by id, label or a classic
  *  alias ("pyro" is fire), so the screen and the fight read one element; another word keeps the
  *  older aliases it always had. */
 function normalizeCombatElement(value: string, elements: WorldElementSet): string {
@@ -2433,7 +2432,7 @@ function GameSurfaceComponent({
   avatarStage,
 }: GameSurfaceProps) {
   // A room the host shares plays the host as their room persona and lists every player's character,
-  // each on the card the room made for them (room playtest 2026-10-27: the host's Game screen showed
+  // each on the card the room made for them (the host's Game screen showed
   // "Player" and no guest, so neither sheet could be built).
   const roomHumans = useMemo(() => readHostedRoomHumans(chatMeta.multiplayer), [chatMeta.multiplayer]);
   const personaInfo = useMemo<PersonaInfo | undefined>(() => {
@@ -2449,14 +2448,14 @@ function GameSurfaceComponent({
   const backgroundIllustration = useChatStore((state) => state.backgroundIllustrationChatIds.has(activeChatId));
   const agentsProcessing = useAgentStore((state) => state.processingChatIds.includes(activeChatId));
   const gameSequentialAgents = chatMeta.gameSequentialAgents === true;
-  // The setting kit the game was made with, and the elements its fights use (worldgen W6b, W6c).
+  // The setting kit the game was made with, and the elements its fights use.
   const gameKit = useMemo(
     () => gameWorldKitFromMetadata({ gameWorldKit: chatMeta.gameWorldKit }),
     [chatMeta.gameWorldKit],
   );
   const gameElements = useMemo(() => worldElementSet(gameKit), [gameKit]);
-  // The game's world (worldgen W8), drawn as the overworld, and the real time the overworld has passed.
-  // The server's world, as its snapshot keeps it (W11), read again when its recipe is saved anew.
+  // The game's world, drawn as the overworld, and the real time the overworld has passed.
+  // The server's world, as its snapshot keeps it, read again when its recipe is saved anew.
   const gameWorldRecipe = useMemo(
     () => (chatMeta.gameWorld == null ? null : recipeKey(JSON.stringify(chatMeta.gameWorld))),
     [chatMeta.gameWorld],
@@ -2466,9 +2465,9 @@ function GameSurfaceComponent({
   // A game with a world waits for it rather than showing the scene for a moment first.
   const gameWorldPending = gameWorldRecipe !== null && gameWorldQuery.isPending;
   const overworldClockRef = useRef<WorldOverworldHandle | null>(null);
-  // The setting's art family (worldgen W6f): another family's art, music and sounds are left out.
+  // The setting's art family: another family's art, music and sounds are left out.
   const artFamily = worldKitArtFamily(gameKit);
-  // A game started with an Experience's map pack (worldgen W9e) draws with the pack's tiles while the
+  // A game started with an Experience's map pack draws with the pack's tiles while the
   // Experience is installed; otherwise with its setting family's.
   const mapPackId =
     chatMeta.gameMapPack && typeof (chatMeta.gameMapPack as { packageId?: unknown }).packageId === "string"
@@ -2542,7 +2541,7 @@ function GameSurfaceComponent({
   const experienceOwnsGame =
     (experienceSurfaceActive && experienceDrawsOwnView) ||
     (gameExperienceId !== null && installedCapabilityPackagesPending);
-  // A game made without a world may be given one from the journal (worldgen W12), written for its own
+  // A game made without a world may be given one from the journal, written for its own
   // setting with its own connection; never one an Experience decides, nor one made as Classic Game Mode.
   const canMakeWorld =
     chatMeta.gameWorld == null &&
@@ -2558,7 +2557,7 @@ function GameSurfaceComponent({
       tone: setup?.tone || "Heroic",
       ...(setup?.playerGoals ? { playerGoals: setup.playerGoals } : {}),
       ...(setup?.language ? { language: setup.language } : {}),
-      // Written with the game's own reasoning effort, not the connection's (cheap-GM playtest 2026-10-26).
+      // Written with the game's own reasoning effort, not the connection's.
       ...((chatMeta.chatParameters ?? setup?.generationParameters)
         ? { generationParameters: chatMeta.chatParameters ?? setup?.generationParameters }
         : {}),
@@ -3141,7 +3140,7 @@ function GameSurfaceComponent({
     null,
   );
   /** `asked`: the player (or an Experience) asked for this fight, so it opens the moment it is ready
-   *  instead of waiting for the narration to be stepped through (laptop room playtest 2026-10-30). */
+   *  instead of waiting for the narration to be stepped through. */
   const [queuedCombatGeneration, setQueuedCombatGeneration] = useState<{
     messageId: string;
     notify: boolean;
@@ -3154,7 +3153,7 @@ function GameSurfaceComponent({
   queuedCombatGenerationRef.current = queuedCombatGeneration;
   const [combatGenerationPending, setCombatGenerationPending] = useState(false);
   const [combatGenerationError, setCombatGenerationError] = useState<string | null>(null);
-  /** The last failed setup stopped part way: the model ran out of room to answer (B1). */
+  /** The last failed setup stopped part way: the model ran out of room to answer. */
   const [combatGenerationCutOff, setCombatGenerationCutOff] = useState(false);
   /** Synchronous in-flight flag beside the async combatGenerationPending state: same-frame double
    *  requests all read the stale state, the ref does not. Declared early so the turn-retry handler,
@@ -3266,7 +3265,7 @@ function GameSurfaceComponent({
     () => gameInventoryFightEffects(fightInventoryLines, combatItemEffects),
     [fightInventoryLines, combatItemEffects],
   );
-  // A party health widget follows the sheets (laptop playtest 2026-10-25: "Ulfgar HP" stayed at 50
+  // A party health widget follows the sheets ("Ulfgar HP" stayed at 50
   // while the sheet said 48, as the Game Master wrote no widget tag that turn). Whenever a sheet's
   // health or the widgets change, a row that belongs to a member is brought to what the sheet says.
   const healthDefinition = gameRuleset.status === "ok" ? gameRuleset.definition : null;
@@ -3398,7 +3397,7 @@ function GameSurfaceComponent({
         };
         const forgetCommand = () => processedPartyChangeCommandsRef.current.delete(commandKey);
         if (partyChange.change !== "add") {
-          // The player says whether one leaves for good (laptop playtest 2026-10-25: the Game Master
+          // The player says whether one leaves for good (the Game Master
           // took the player's fallen heroes out of the party as it told them dead).
           void showConfirmDialog({
             title: localizeUi("game.partyLeave.title", { name: characterName }),
@@ -5397,7 +5396,7 @@ function GameSurfaceComponent({
     setPendingInventorySegmentUpdates([]);
     appliedSegmentsRef.current = new Set();
     // A new turn's inventory is announced afresh: a segment told last turn would otherwise keep this
-    // turn's buys and refusals at the same segment silent (laptop playtest 2026-10-25).
+    // turn's buys and refusals at the same segment silent.
     appliedInventorySegmentsRef.current = new Set();
     // Cancel any pending segment persist timer to prevent it from overwriting our reset
     if (segmentPersistTimer.current) {
@@ -7113,8 +7112,7 @@ function GameSurfaceComponent({
     if (introPlayedRef.current || !blueprint?.introSequence?.length) return;
     if (!latestAssistantMsg?.content) return;
     // Skip intro if this is a restored session (user returning to an existing game), or one the player
-    // has already spoken in: the intro belongs to the opening alone (laptop room playtest 2026-10-30:
-    // the host's Game screen, mounted later, played it after a Continue story and stayed black).
+    // has already spoken in: the intro belongs to the opening alone (the host's Game screen, mounted later, played it after a Continue story and stayed black).
     if (isRestoredRef.current || messages.some((message) => message.role === "user")) {
       introPlayedRef.current = true;
       return;
@@ -7452,7 +7450,7 @@ function GameSurfaceComponent({
     localizeUi,
   ]);
 
-  // A shared room this Engine hosts and has not ended (2026-10-27).
+  // A shared room this Engine hosts and has not ended.
   const hostedRoom = (() => {
     const room = chatMeta.multiplayer;
     if (!room || typeof room !== "object") return false;
@@ -7466,7 +7464,7 @@ function GameSurfaceComponent({
       pendingSpatialTransition?: PendingSpatialTransition,
     ) => {
       if ((chatMeta.gameSessionStatus as string) === "concluded") return false;
-      // A room this Engine hosts has its own Game Master (2026-10-27): what a fight played on this screen
+      // A room this Engine hosts has its own Game Master: what a fight played on this screen
       // came to goes to the room as the host's turn, and the round closes on it. Every other turn is
       // written in the room's own action box.
       if (hostedRoom) {
@@ -7683,7 +7681,7 @@ function GameSurfaceComponent({
         toast.info(localizeUi("ui.game.gamesurfacecomponent.chooseAMapTemplateThenReviewItBeforeSaving"));
         return;
       }
-      // The atlas made from the game's world (worldgen W7): reviewed and saved like a drafted map.
+      // The atlas made from the game's world: reviewed and saved like a drafted map.
       if (plan.mode === "world") {
         useGameModeStore.getState().setSetupActive(false);
         useUIStore.getState().openSpatialMapDraftReview({ chatId, result: plan.draft, source: "game_setup" });
@@ -9340,7 +9338,7 @@ function GameSurfaceComponent({
     audioManager.setExperienceMusic({ tag: `experience:${mapPackId}:${experienceTrack}`, url: experienceTrackUrl });
   }, [experienceTrack, experienceTrackUrl, mapPackId, replayActive, useMusicDjPlayerMusic]);
   useEffect(() => () => audioManager.setExperienceMusic(null, { resume: false }), []);
-  // The overworld (worldgen W8): a game with a world opens on it, and the player can switch to the scene
+  // The overworld: a game with a world opens on it, and the player can switch to the scene
   // view and back. A fight, a replay and a package that draws the game itself keep their own screens.
   // A dungeon, cave or station map the Game Master opened with [map:] is shown over everything else,
   // until the player switches to the scene or the party leaves by the way out.
@@ -9360,7 +9358,7 @@ function GameSurfaceComponent({
     !experienceOwnsGame &&
     !combatUiActive &&
     !replayActive;
-  // The town the party is in (worldgen W8b) is the overworld's other side: entered from it, left to it.
+  // The town the party is in is the overworld's other side: entered from it, left to it.
   const townShown = overworldShown && chatMeta.gameWorldView === "town";
   const setWorldView = useCallback(
     (view: "overworld" | "scene" | "town") => updateChatMetadata.mutate({ id: activeChatId, gameWorldView: view }),
@@ -9482,7 +9480,7 @@ function GameSurfaceComponent({
       return build ? [build] : [];
     });
   }, [chatMeta.gameCharacterCards, gameRuleset]);
-  // A game with no ruleset buys and pays in its setting kit's money (worldgen W6b).
+  // A game with no ruleset buys and pays in its setting kit's money.
   // A Classic Marinara game's shops also sell the item tables' wares for the party's tier.
   const inventoryKit = useMemo(
     () =>
@@ -9714,9 +9712,9 @@ function GameSurfaceComponent({
     [chatMeta.gameCharacterCards],
   );
   // A game whose ruleset offers starting gear, with none taken and an empty inventory, says so once,
-  // with the way to it: never taken for the player (laptop pass 5 2026-10-26: a fighter and a cleric
+  // with the way to it: never taken for the player (a fighter and a cleric
   // started at AC 10, the kits never offered). Once someone has taken gear, a party member who can
-  // still take theirs is named once too (playtest 2026-10-26: nothing said a member had gear waiting).
+  // still take theirs is named once too (nothing said a member had gear waiting).
   const startingGearNudged = useRef<string | null>(null);
   const startingGearWaiting = useMemo(
     () =>
@@ -9742,7 +9740,7 @@ function GameSurfaceComponent({
       { action: { label: localizeUi("game.ruleset.startingGear.button"), onClick: () => setInventoryOpen(true) } },
     );
   }, [startingGearOffered, chat.id, startingGearTaken, startingGearWaiting, inventoryItems, localizeUi]);
-  // A Classic game's items show what they do when picked in the inventory (owner 2026-11-06).
+  // A Classic game's items show what they do when picked in the inventory.
   const inventoryMarinaraPlace = useMemo(
     () =>
       (chatMeta.gameSetupConfig as { marinaraClasses?: boolean } | undefined)?.marinaraClasses === true &&
@@ -9945,8 +9943,7 @@ function GameSurfaceComponent({
       const gameCharacterCards = Array.isArray(chatMeta.gameCharacterCards)
         ? (chatMeta.gameCharacterCards as StoredGameCombatCard[])
         : [];
-      // Each member its own id: one matched to a name another already took gets its own (laptop room
-      // playtest 2026-10-30: a rejoined guest's "Guest Hero", not yet on the party list, took the
+      // Each member its own id: one matched to a name another already took gets its own (a rejoined guest's "Guest Hero", not yet on the party list, took the
       // host's "persona:active" and no fight would open). Members named exactly as a unit claim it
       // first, so a name-variant match never takes the unit or its picture from them.
       const party = Array.isArray(combatState.party) ? combatState.party : [];
@@ -10087,7 +10084,7 @@ function GameSurfaceComponent({
         return;
       }
       // A directed fight is kept on the server under the message that started it, and it may already
-      // be over there (laptop playtest 2026-10-26: the party fell, the server restarted before
+      // be over there (the party fell, the server restarted before
       // "Continue story", and the same fight was set up again behind "Combat starting", only to come
       // back to its end). A fight already over goes straight to its end, the fall notice and the
       // recap, and the model is asked for nothing. One this screen already ended is not ended again.
@@ -10367,7 +10364,7 @@ function GameSurfaceComponent({
     if (pendingEncounter || combatUiActive || combatGenerationPending || combatGenerationError) return;
     if (preparedCombatState?.messageId === queuedCombatGeneration.messageId) return;
     // The setup reads the saved reply, not the scene: it starts as soon as the reply is in, while the
-    // scene and its pictures are still being prepared (a 6.5-minute wait in the 2026-10-23 playtest),
+    // scene and its pictures are still being prepared (a 6.5-minute wait in a playtest),
     // and the fight is only shown once they are, below.
     if (isStreaming) return;
     // This turn's setup already failed: it waits for Retry Combat instead of a new model call.
@@ -10574,8 +10571,7 @@ function GameSurfaceComponent({
         if (notify) toast.error(localizeUi("ui.game.gamesurfacecomponent.theGmNeedsToWriteAtLeastOneTurn"));
         return "no-turn";
       }
-      // A fight already made for this turn, waiting to open, is never made twice (laptop room playtest
-      // 2026-10-30: a second Combat press generated a second encounter); asking again opens it now.
+      // A fight already made for this turn, waiting to open, is never made twice (a second Combat press generated a second encounter); asking again opens it now.
       if (preparedCombatStateRef.current && queuedCombatGenerationRef.current?.messageId === messageId) {
         setQueuedCombatGeneration((queued) => (queued ? { ...queued, asked: true } : queued));
         return "pending";
@@ -10923,7 +10919,7 @@ function GameSurfaceComponent({
           side: "player" as const,
           sprite: combatTokenSprite(m),
           skills: combatSkillsFromSheet(gameCard?.abilities),
-          // Their own temperament, the same in every fight (Alyssa 2026-10-31): the card's, or one
+          // Their own temperament, the same in every fight: the card's, or one
           // drawn once for this game until a fight's setup keeps one on the card.
           aiHints: withKeptTemperament(
             undefined,
@@ -12328,12 +12324,12 @@ function GameSurfaceComponent({
 
         const recapLines: string[] = [];
         recapLines.push(`OUTCOME: ${outcome.toUpperCase()} (${roundsPhrase})`);
-        // Given up to honourable opponents (combat AI T6): beaten, but taken alive.
+        // Given up to honourable opponents: beaten, but taken alive.
         if (summary.yielded)
           recapLines.push(
             "The party surrendered to its honourable opponents, who accepted and take them alive as prisoners.",
           );
-        // Called off after rounds in which nothing changed (K8): nobody got away, nobody won.
+        // Called off after rounds in which nothing changed: nobody got away, nobody won.
         if (summary.stalled)
           recapLines.push(
             "Neither side could hurt or reach the other any more, and the fight broke off with both still standing.",
@@ -12377,8 +12373,8 @@ function GameSurfaceComponent({
         // cosmetic italic prefix. State is flipped above via transitionGameState so no
         // [state:] tag is needed here.
         const result = `${prefix}\n\n[combat_result]\n${recap}\n[/combat_result]`;
-        // The whole party fallen (Alyssa 2026-10-26): both ways on offer, a checkpoint or the story, and
-        // the story told only once the player has picked it (laptop pass 8 2026-10-26: the Game Master
+        // The whole party fallen: both ways on offer, a checkpoint or the story, and
+        // the story told only once the player has picked it (the Game Master
         // was already writing on while the checkpoints were open). Closing the notice is playing on; a
         // checkpoint loaded puts it away with nothing sent.
         if (outcome === "defeat" && !summary.yielded) {
@@ -12897,7 +12893,7 @@ function GameSurfaceComponent({
     running?: boolean;
   } | null>(null);
   // Refused because another tab is creating this game's world: this tab reads the game again until
-  // that setup is done, then leaves the wizard for the game it made (laptop playtest 2026-10-24: the
+  // that setup is done, then leaves the wizard for the game it made (the
   // second tab stayed on the GM step).
   const waitingOnOtherSetup = setupFailure?.running === true && setupFailure.chatId === activeChatId;
   useEffect(() => {
@@ -12913,8 +12909,7 @@ function GameSurfaceComponent({
     return () => window.clearInterval(timer);
   }, [activeChatId, queryClient, sessionStatus, waitingOnOtherSetup]);
   // A tab that only sits on the wizard reads the game again now and then, and whenever it is looked
-  // at again, so a setup another tab finished takes it to that game too (laptop re-test 2026-10-24:
-  // a second tab left on the wizard never noticed).
+  // at again, so a setup another tab finished takes it to that game too (a second tab left on the wizard never noticed).
   const unmade = needsCreation || sessionStatus === "setup";
   const onSetupWizard = isSetupActive || (!setupWizardDismissed && unmade);
   const setupBusy = createGame.isPending || gameSetup.isPending;
@@ -15275,7 +15270,7 @@ function GameSurfaceComponent({
               helpTarget="game-controls"
             >
               <div className="flex flex-col gap-1 p-1.5">
-                {/* The overworld and the scene (worldgen W8): a game with a world switches between them. */}
+                {/* The overworld and the scene: a game with a world switches between them. */}
                 {/* A dungeon, cave or station map the Game Master opened, and the scene. */}
                 {dungeonMapOpen && (
                   <button onClick={handleToggleDungeonView} className={GAME_ACTION_MENU_ITEM}>

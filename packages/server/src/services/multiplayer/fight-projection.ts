@@ -18,7 +18,7 @@ const onBoard = (cell: Cell) =>
 const shortName = (value: string) => value.trim().slice(0, 80) || "?";
 
 /** An option's name on a guest's buttons. A ready entry's own label is the bare word "ready", so it
- *  names what is readied and for when (laptop room playtest 2026-10-30: ten buttons all read
+ *  names what is readied and for when (ten buttons all read
  *  "ready"); the standard actions' ids-as-labels ("dash") read as words. */
 function optionText(option: DirectedRulesetOption): string {
   if (option.ready) {
@@ -79,7 +79,7 @@ function logLine(event: DirectedRulesetView["events"][number]["event"], nameOf: 
 }
 
 /**
- * The fight as one room player is shown it (2026-10-27), from the host's view of it for that player:
+ * The fight as one room player is shown it, from the host's view of it for that player:
  * every field copied by name and bounded, never the view itself, so a guest's snapshot carries no
  * art, no reasoning, no sheet and nothing the host's own screen keeps to itself. Null for a fight a
  * room cannot share (one the ruleset does not resolve) or one too big to send.

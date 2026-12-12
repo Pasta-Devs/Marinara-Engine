@@ -25,7 +25,7 @@ import type {
 import type { ElementAura, ReactionResult } from "./element-reactions.service.js";
 import { resolveElementApplication, applyReactionDamage } from "./element-reactions.service.js";
 
-/** A setting kit's element set, when the fight was given one rather than a preset name (worldgen W6c). */
+/** A setting kit's element set, when the fight was given one rather than a preset name. */
 const elementSetOf = (preset: string | WorldElementSet | undefined) =>
   preset && typeof preset === "object" ? preset : undefined;
 

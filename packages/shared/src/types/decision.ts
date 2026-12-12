@@ -71,7 +71,7 @@ export function normalizeDecisionThinking(value: unknown): DecisionThinkingMode 
  * answers best is a property of its training, not a style choice: Open-Jev's own
  * shipped fixtures use task objects (`{"task": ..., "hazard": ...}`) and never plain
  * sentences, and it answers a wrapped question far more confidently than the same
- * sentence sent bare. Measured on 2026-09-22 over eight roleplay turns: the gap
+ * sentence sent bare. Measured over eight roleplay turns: the gap
  * between the least certain "yes" and the most certain "no" went from 3.8x to 10.9x
  * just by wrapping.
  */

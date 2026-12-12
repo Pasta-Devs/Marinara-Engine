@@ -131,7 +131,7 @@ record("Lock", "window lock");
 assert.match(read("packages/client/src/components/ui/Drawer.tsx"), /data-window-control="put-back"[\s\S]*?<Undo2/u);
 record("Undo2", "put back");
 
-// The sections the maintainer named get icons of their own.
+// These sections get icons of their own.
 const owners = (icon: string) => [...(icons.get(icon) ?? [])];
 assert.deepEqual(owners("Gauge"), ["ui.chatSettings.advancedparameterssection.advancedParameters"]);
 assert.deepEqual(owners("ScanText"), ["chat.settings.activeContext"]);

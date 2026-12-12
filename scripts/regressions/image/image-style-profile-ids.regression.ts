@@ -1,4 +1,4 @@
-// Reported to the maintainer: past 21 image style profiles, Clone renamed the last profile (adding "Custom")
+// Past 21 image style profiles, Clone renamed the last profile (adding "Custom")
 // instead of adding one. Each copy's id was its source's id plus "-custom", ids are cut at 80 characters, and
 // two cut ids collided, so the merge by id replaced the older profile. Through the real id helper, normalizer,
 // settings route and server loader: every copy is added and distinct, there is no count cap, and 300 profiles

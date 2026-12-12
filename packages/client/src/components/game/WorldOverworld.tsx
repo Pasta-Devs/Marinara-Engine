@@ -1,4 +1,4 @@
-// Game: the overworld (worldgen W8)
+// Game: the overworld
 // The game's world drawn as a pixel overworld: its ground, ways and settlements, and the party, which
 // walks from settlement to settlement along the world's ways. It runs on the game's clock as Pixelforge's
 // world does: while it is in front and the game waits on the player, a game minute passes every five real
@@ -75,7 +75,7 @@ interface WorldOverworldProps {
   family?: string;
   /** The game's own tiles (an Experience's map pack), drawn before the setting family's. */
   tilePack?: TilePack | null | "loading";
-  /** Opens the town the party is in (worldgen W8b). */
+  /** Opens the town the party is in. */
   onEnterTown?: () => void;
   handleRef?: MutableRefObject<WorldOverworldHandle | null>;
 }

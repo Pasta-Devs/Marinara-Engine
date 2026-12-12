@@ -12,7 +12,7 @@
  *   - The strings route answers the language asked, else the one it is a kind of ("pt" for "pt-BR"),
  *     else nothing, with a validator.
  *   - The fight screen swaps them in as it draws: numbered names and lists too, never an id.
- *   - What the view keeps as written but a player reads (Spanish playtest 2026-10-26): what a creature
+ *   - What the view keeps as written but a player reads: what a creature
  *     is ("Humanoid", "Construct", kept under `kind`/`type`), the budgets' names and letters read off
  *     the ruleset itself, and its own short name for its defense.
  *   - The character sheet (and the party's shared sheet) reads the same translation as the fight
@@ -23,7 +23,7 @@
  *   - A language pack picked with the package file (`<id>-<version>.<lang>.json`, as a catalog publishes
  *     it) is read as the file's own translation in that language, standing over one inside it; one of
  *     another ruleset or version, renamed, or not a pack is refused with why, keeping what was there.
- *   - The card editor's sheet and its guided builder (Spanish playtest 2026-10-27) show the ruleset's
+ *   - The card editor's sheet and its guided builder show the ruleset's
  *     words translated, steps, choices, field options and suggestions alike, writing its own words.
  */
 import assert from "node:assert/strict";
@@ -285,7 +285,7 @@ try {
     assert.equal(plain.statusCode, 200, plain.body);
     assert.equal((await strings("ru")).json().strings[english], "Угольные пути");
     // One carrying translations but none in the page's language (English, the Engine's default) keeps
-    // none of them, and leaves the translation already kept alone (laptop 2026-10-27: French imported
+    // none of them, and leaves the translation already kept alone (French imported
     // while playing in Spanish took the Spanish away).
     const inEnglish = await app.inject({
       method: "POST",
@@ -297,7 +297,7 @@ try {
     assert.equal(inEnglish.json().status, "unchanged");
     assert.equal((await strings("ru")).json().strings[english], "Угольные пути");
 
-    // ── A language pack picked with the file (installed from a file, 2026-10-27): kept as its own ──
+    // ── A language pack picked with the file (installed from a file): kept as its own ──
     const pack = (locale: string, ruleset: Record<string, string>) => ({ _meta: { locale }, ruleset });
     const withPacks = (packs: Array<{ name: string; document: unknown }>, extra: Record<string, unknown> = {}) =>
       app.inject({
@@ -406,7 +406,7 @@ try {
   assert.equal(shown.combatants[0].name, "Гоблин 1");
   assert.equal(shown.combatants[0].id, "Goblin");
   assert.deepEqual(shown.combatants[0].conditions, ["Prone"], "condition ids stay ids");
-  // The fight's HUD names a caster's slots in the player's language (Spanish playtest 2026-10-27).
+  // The fight's HUD names a caster's slots in the player's language.
   assert.deepEqual(shown.combatants[0].pools, [
     { id: "spell_slots_1", label: "Espacios de nivel 1", value: 2, max: 3, unit: "Espacio de nivel 1" },
   ]);
@@ -463,7 +463,7 @@ console.log(
   "Ruleset file translations: read strictly, the page's language kept beside its version, served by language, swapped in as drawn.",
 );
 
-// ── An item's lines read the ruleset's words in the player's language (Spanish re-test 2026-10-27) ──
+// ── An item's lines read the ruleset's words in the player's language ──
 {
   const { rulesetItemEffectLines, rulesetItemStatsLine } =
     await import("../../../packages/client/src/components/game/RulesetItemPicker.js");

@@ -248,7 +248,7 @@ export function parseInventoryTagBody(body: string): InventoryTagRequest | null 
 
   let countText = amount?.[1] ?? values.get("count") ?? values.get("quantity") ?? values.get("qty");
   // A count written into one item's name, with none beside it: "Arrows ×10", "Arrows x10", "10 Arrows"
-  // (cloud re-test 2026-10-25: each a new item at 1).
+  // (each a new item at 1).
   if (countText === undefined && items.length === 1) {
     const counted = inventoryNameCount(items[0]!);
     if (counted) {

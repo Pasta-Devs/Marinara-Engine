@@ -5,7 +5,7 @@ import { useGameRuleset } from "../../hooks/use-game-ruleset";
 import { MULTIPLAYER_BUTTON_CLASS } from "./MultiplayerFields";
 
 /** The party members of a ruleset game whose sheet is still the ruleset's blank default, as a player's
- *  room persona starts: they would fight at the blank sheet's numbers (room playtest 2026-10-27: 1/1 HP,
+ *  room persona starts: they would fight at the blank sheet's numbers (1/1 HP,
  *  AC 10). Named to the host with the Game screen a click away, where the party's sheets are built. */
 export function MultiplayerBlankSheets({
   metadata,

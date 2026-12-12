@@ -88,7 +88,7 @@ const storedDraft = (page: Page, chatId: string) =>
     return new Map(entries).get(id) ?? "";
   }, chatId);
 
-/** The command rows each mode offers, by section, in order (the plan locked with Ylli on 2026-12-11). */
+/** The command rows each mode offers, by section, in order. */
 const ROWS = {
   conversation: {
     attach: ["Attach files or photos", "Generate a picture"],

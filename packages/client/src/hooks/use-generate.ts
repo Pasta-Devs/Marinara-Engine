@@ -176,9 +176,9 @@ function setGenerateReplyError(formattedMessage: string, chatId: string, qc: Que
 }
 
 /**
- * L2: a failed agent run feeds the omnibar's "fix this" row too, pointing at the
+ * A failed agent run feeds the omnibar's "fix this" row too, pointing at the
  * agent editor instead of a connection. Never steps on a live "Generate reply"
- * error (K1) — that failure is the more actionable one to show first.
+ * error — that failure is the more actionable one to show first.
  */
 function setAgentFailureError(failures: AgentFailure[], force = false) {
   if (failures.length === 0) return;
@@ -1467,7 +1467,7 @@ export function useGenerate() {
         const cachedCharacters = qc.getQueryData<
           Array<{ id: string; data: string | Record<string, unknown>; avatarPath?: string | null }>
         >(characterKeys.list());
-        // The chat's player card, stamped as the library it lives in now, like the server's snapshot (#10015, D5).
+        // The chat's player card, stamped as the library it lives in now, like the server's snapshot (#10015).
         // No player, no snapshot.
         const player = findChatPlayerCard(activeChat, cachedCharacters, cachedPersonas);
         const snapshotPersona = player?.library === "persona" ? player.card : null;
@@ -1614,7 +1614,7 @@ export function useGenerate() {
       let receivedThinking = false; // Whether provider-native thinking chunks were received
       let gameTurnLoadedSoundPlayed = false;
       let sawDoneEvent = false;
-      // Split from a single flag (L2 review finding): a reply failure and an agent failure are
+      // Split from a single flag: a reply failure and an agent failure are
       // tracked separately so a successful reply doesn't get masked by - or mask - an agent error.
       let replyErrorSeen = false;
       let agentFailuresThisRun: AgentFailure[] = [];
@@ -3259,7 +3259,7 @@ export function useGenerate() {
               setFailedAgentFailures(mergeAgentFailures(existingFailures, [failure]), params.chatId);
               // An agent failure can still end in a "done" event (the main reply
               // succeeded), so this stream's completion must not wipe the "fix
-              // this" error it just set (L2) — tracked apart from replyErrorSeen so a
+              // this" error it just set — tracked apart from replyErrorSeen so a
               // successful completion can replace a stale "Generate reply" row with this.
               agentFailuresThisRun = mergeAgentFailures(agentFailuresThisRun, [failure]);
               showAgentFailuresError(
@@ -3484,7 +3484,7 @@ export function useGenerate() {
               clearMariPhaseForThisChat();
               replyErrorSeen = true;
               setGenerateReplyError(
-                // N1: conversation/roleplay now carry the failure as a persistent "Failed · Retry"
+                // conversation/roleplay now carry the failure as a persistent "Failed · Retry"
                 // line under the message, so the toast can be brief there. Game mode has no such
                 // line (its own retry UI), so it keeps the long-lived toast.
                 showError(
@@ -4496,7 +4496,7 @@ export function useGenerate() {
         if (!hasError) {
           // Only clear an "open-agent" error for one of the agent types THIS retry just
           // succeeded on - a live "Generate reply" or connection-test error from somewhere
-          // else must survive a successful agent retry (L2/review finding).
+          // else must survive a successful agent retry.
           const current = useUIStore.getState().lastAppError;
           if (current?.retry?.kind === "open-agent" && agentTypes.includes(current.retry.id)) {
             useUIStore.getState().setLastAppError(null);

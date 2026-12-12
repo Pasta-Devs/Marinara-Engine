@@ -223,7 +223,7 @@ function sanitizePresetSettings(input: ChatPresetSettings | undefined | null): C
 
 export function createChatPresetsStorage(db: DB) {
   /**
-   * The chat fields for a profile's persona (#10015, D5): its card from either library, filed by library, so a
+   * The chat fields for a profile's persona (#10015): its card from either library, filed by library, so a
    * persona moved to Characters still applies. A Game takes only a card from Personas; a missing card applies nothing.
    */
   const profilePlayerFields = async (id: string, mode: string) => {

@@ -233,7 +233,7 @@ export function WardrobeSection({
                           label={t("ui.chatSettings.wardrobe.selectLabel", { slot: slotLabel, name: entity.name })}
                           className={SELECT_CLASS}
                         />
-                        {/* The worn item in full, without leaving the chat (Ylli, #10157). */}
+                        {/* The worn item in full, without leaving the chat (#10157). */}
                         {worn && (
                           <button
                             type="button"

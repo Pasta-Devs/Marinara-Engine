@@ -1,5 +1,5 @@
 /**
- * What a creature has on it as a fight begins (Capability API 1.795, Alyssa 2026-10-24).
+ * What a creature has on it as a fight begins (Capability API 1.795).
  *
  *   - A bestiary creature's `inventory` lines, each rolled for once: an item of the ruleset's or a
  *     loot table's picks, `chance` in a hundred and `count` of it.
@@ -159,7 +159,7 @@ try {
       `a name it has no item of is told: ${fight.adjustments.join(" | ")}`,
     );
     assert.equal(rulesetCombatant(fight.encounter, "bare")!.carried, undefined, "an empty list is nothing at all");
-    // Counted after its name, many of it, and in other words (laptop playtest 2026-10-25: "Heavy
+    // Counted after its name, many of it, and in other words ("Heavy
     // Crossbow" given for 5e's "Crossbow, heavy" was no item).
     for (const line of ["Poultices (2)", "poultice x2", "2 Poultices"]) {
       const given = begin([{ id: "jackal", creature: `${bestiaryId}/rust-jackal`, items: [line] }]);
@@ -171,7 +171,7 @@ try {
     }
   }
 
-  // ── Coins the Game Master gives it, with how many (laptop playtest 2026-10-25: a thief's stolen 9 gp,
+  // ── Coins the Game Master gives it, with how many (a thief's stolen 9 gp,
   //    "no item called gold pieces") ──
   {
     const fight = begin([
