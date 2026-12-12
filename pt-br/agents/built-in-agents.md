@@ -215,7 +215,7 @@ Acompanha as barras de status da persona (o personagem que você interpreta), co
 
 - **Fase**: Post-Processing.
 - **Onde funciona**: Roleplay.
-- **Configurações principais**: **Add as Prompt Section** (ativado por padrão). Veja [Cores do personagem e Status de Roleplay](../characters/colors-and-stats.md).
+- **Configurações principais**: **Add as Prompt Section** (ativado por padrão). **Change outfits and forms from the story** (mudar roupas e formas conforme a história, desativado por padrão em **Wardrobe**) troca a roupa ou forma da persona pela opção correspondente no guarda-roupa quando ela muda de roupa ou se transforma na história. Funciona como o Character Tracker para personagens (veja [Vista um personagem com o guarda-roupa](../characters/creating-and-editing-characters.md)). Veja [Cores do personagem e Status de Roleplay](../characters/colors-and-stats.md).
 
 ### Custom Tracker
 
