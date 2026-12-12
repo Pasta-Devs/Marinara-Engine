@@ -336,6 +336,36 @@ try {
     } finally {
       decisionServerRuntimeService.ensureInstalled = install;
     }
+
+    // An install that fails after an Unload leaves no error behind for the unloaded model.
+    rmSync(pinnedDir, { recursive: true });
+    let releaseFailure = () => {};
+    const failureHeld = new Promise<void>((resolve) => (releaseFailure = resolve));
+    let failing = () => {};
+    const failStarted = new Promise<void>((resolve) => (failing = resolve));
+    decisionServerRuntimeService.ensureInstalled = (async () => {
+      failing();
+      await failureHeld;
+      throw new Error("the download was cut off");
+    }) as typeof install;
+    try {
+      const embedding = pictureSource.embed(["Unloaded meanwhile."], undefined, "document").catch(() => null);
+      await failStarted;
+      await builtinEmbeddingService.stop();
+      releaseFailure();
+      await embedding;
+      assert.equal(
+        builtinEmbeddingService.getStatus().error,
+        null,
+        "the failed install of an unloaded start is not shown",
+      );
+    } finally {
+      decisionServerRuntimeService.ensureInstalled = install;
+      mkdirSync(pinnedDir, { recursive: true });
+      writeFileSync(pinnedServer, kept);
+      chmodSync(pinnedServer, 0o755);
+      writeFileSync(join(pinnedDir, ".marinara-runtime.json"), keptMarker);
+    }
   }
 
   // Unload while a port is being found for the process: no process is launched.
