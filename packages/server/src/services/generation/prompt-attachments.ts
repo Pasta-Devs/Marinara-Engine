@@ -6,6 +6,10 @@ export type PromptAttachment = {
   name?: string | null;
   prompt?: string | null;
   galleryId?: string | null;
+  /** Generate a picture: "sent" (the user sent it) or "reference" (not part of the story). Absent: no note. */
+  pictureUse?: string | null;
+  /** What the user typed in Generate a picture. */
+  description?: string | null;
   /** Character who sent a Conversation selfie; older selfies lack it. */
   characterName?: string | null;
   /** What a selfie shows, in the sentence its prompt writer added; a vision caption still comes first. */

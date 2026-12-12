@@ -814,7 +814,7 @@ import {
   conversationPromptHistoryContent,
   formatConversationGroupOutputFormat,
   appendSentMediaNotes,
-  appendSentSelfieNotes,
+  appendUserMediaNotes,
   isSentVideoAttachment,
   resolvePresetModePrompt,
 } from "./generate/conversation-prompt-formatting.js";
@@ -2899,7 +2899,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             updatedAttachments ?? attachments,
             chatMode === "conversation" && attachments?.some(isSentVideoAttachment) ? await getChatSpeakerNames() : [],
           );
-        else if (m.role === "user") content = appendSentSelfieNotes(content, updatedAttachments ?? attachments);
+        else if (m.role === "user") content = appendUserMediaNotes(content, updatedAttachments ?? attachments);
         const hiddenFromAICharacterIds = getMessageHiddenFromAICharacterIds(m);
         const conversationStartForCharacterIds = getMessageConversationStartCharacterIds(m);
 

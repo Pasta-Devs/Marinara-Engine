@@ -1816,6 +1816,18 @@ try {
   };
   const parsedRequest = generateRequestSchema.parse({ chatId: chat.id, attachments: [sentPicture] });
   assert.deepEqual(parsedRequest.attachments, [sentPicture], "/generate keeps the gallery link of a sent picture");
+  const useChoice = { ...sentPicture, pictureUse: "reference", description: "a cat on a sill" };
+  assert.deepEqual(
+    generateRequestSchema.parse({ chatId: chat.id, attachments: [useChoice] }).attachments,
+    [useChoice],
+    "/generate keeps how a generated picture is sent, and its description",
+  );
+  assert.equal(
+    generateRequestSchema.safeParse({ chatId: chat.id, attachments: [{ ...sentPicture, pictureUse: "story" }] })
+      .success,
+    false,
+    "an unknown pictureUse is refused",
+  );
   const plainUpload = { type: "image/png", data: "data:image/png;base64,UExBSU4=", name: "plain.png" };
   const sentPictureMessage = await chats.createMessage({
     chatId: chat.id,

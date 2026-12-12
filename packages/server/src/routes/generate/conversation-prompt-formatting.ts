@@ -331,6 +331,40 @@ export function appendSentSelfieNotes(content: string, attachments: PromptAttach
   return joinMediaNotes(content, formatSentSelfieNotes(attachments));
 }
 
+/**
+ * History notes for pictures the user made with Generate a picture. `{{user}}` stays literal: the history macro pass
+ * turns it into the persona's name. Pictures without `pictureUse` (older ones, plain uploads) get no note.
+ */
+export function formatSentPictureNotes(attachments: PromptAttachment[] | undefined): string {
+  const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
+  return (Array.isArray(attachments) ? attachments : [])
+    .filter(
+      (attachment) =>
+        !!attachment &&
+        typeof attachment === "object" &&
+        typeof attachment.type === "string" &&
+        attachment.type.startsWith("image/") &&
+        !!text(attachment.galleryId) &&
+        (attachment.pictureUse === "sent" || attachment.pictureUse === "reference"),
+    )
+    .map((attachment) => {
+      const description = (text(attachment.description) || (text(attachment.prompt).split(/\n\s*\n/)[0] ?? ""))
+        .replace(/\s+/g, " ")
+        .trim()
+        .slice(0, SENT_SELFIE_DESCRIPTION_MAX_CHARS);
+      const suffix = description ? `: ${description}` : "";
+      return attachment.pictureUse === "sent"
+        ? `\n[{{user}} sent a picture${suffix}]`
+        : `\n[Reference picture from {{user}}, not part of the story${suffix}]`;
+    })
+    .join("");
+}
+
+/** A user message's history text with notes for the selfies and Generate a picture pictures it carries. */
+export function appendUserMediaNotes(content: string, attachments: PromptAttachment[] | undefined): string {
+  return joinMediaNotes(content, formatSentSelfieNotes(attachments) + formatSentPictureNotes(attachments));
+}
+
 /** A media-only message has no text of its own; its notes then start the turn without a blank line. */
 function joinMediaNotes(content: string, notes: string): string {
   return notes ? (content.trim() ? content + notes : notes.trimStart()) : content;

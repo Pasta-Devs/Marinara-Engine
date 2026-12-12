@@ -29,12 +29,13 @@ import { Spinner } from "../../ui/Spinner";
 import { SHEET_BUTTON_PRIMARY, SHEET_BUTTON_QUIET } from "../../ui/neutral-surface-styles";
 import { SettingsSwitch } from "../../panels/settings/SettingControls";
 import { ChatImageLightbox } from "../ChatImageLightbox";
-import type { GalleryLink } from "./composer-attachments";
+import type { GalleryLink, PictureUse } from "./composer-attachments";
 import type { FormCharacter } from "./composer-command-forms";
 import type { ComposerMenuMode } from "./composer-menu-commands";
 
 export type ComposerPictureShape = "wide" | "square" | "tall";
 const SHAPES: readonly ComposerPictureShape[] = ["square", "wide", "tall"];
+const PICTURE_USES: readonly PictureUse[] = ["sent", "reference"];
 
 // ComposerCommandForm's field styles.
 const LABEL = "mb-1.5 block text-xs font-medium text-[var(--foreground)]";
@@ -90,6 +91,7 @@ function ComposerPictureDialog({
   open,
   chatId,
   initialDescription,
+  mode,
   characters = NO_CHARACTERS,
   persona = null,
   onAttach,
@@ -106,6 +108,8 @@ function ComposerPictureDialog({
   const [castIds, setCastIds] = useState<string[]>([]);
   const [includePersona, setIncludePersona] = useState(false);
   const [shape, setShape] = useState<ComposerPictureShape>("square");
+  // Every opening starts at the mode's default: Conversation sends the picture, Roleplay uses it as a reference.
+  const [pictureUse, setPictureUse] = useState<PictureUse>(mode === "roleplay" ? "reference" : "sent");
   const [showErrors, setShowErrors] = useState(false);
   const [generating, setGenerating] = useState(false);
   const [image, setImage] = useState<ChatImage | null>(null);
@@ -286,6 +290,8 @@ function ComposerPictureDialog({
         galleryId: image.id,
         url: image.url,
         prompt: image.prompt,
+        pictureUse,
+        description: description.trim(),
       });
       // The composer already said why it refused the file; the picture stays here, still eligible for cleanup.
       if (!attached) {
@@ -409,6 +415,27 @@ function ComposerPictureDialog({
         alt={t("chat.input.picture.alt", { description: description.trim() })}
         className="mx-auto max-h-[min(24rem,45dvh)] w-auto max-w-full rounded-lg object-contain"
       />
+      <div>
+        <p id={`${formId}-use`} className={LABEL}>
+          {t("chat.input.picture.useLabel")}
+        </p>
+        <div role="radiogroup" aria-labelledby={`${formId}-use`} className="flex flex-wrap gap-1.5">
+          {PICTURE_USES.map((choice) => (
+            <button
+              key={choice}
+              type="button"
+              role="radio"
+              aria-checked={pictureUse === choice}
+              onClick={() => setPictureUse(choice)}
+              disabled={attaching}
+              className={cn(CHIP, pictureUse === choice ? CHIP_ON : CHIP_OFF)}
+            >
+              {t(`chat.input.picture.uses.${choice}`)}
+            </button>
+          ))}
+        </div>
+        <p className={HINT}>{t(`chat.input.picture.useHint.${pictureUse}`)}</p>
+      </div>
       <p className={HINT}>{t("chat.input.picture.resultHint")}</p>
       {image.id === referencesFor && (
         <p className={HINT} data-composer-picture="references">

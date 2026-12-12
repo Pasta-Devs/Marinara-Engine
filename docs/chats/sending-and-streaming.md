@@ -48,7 +48,8 @@ A model can see an image only if it supports vision. For a text-only model, turn
 3. Optional: turn on **Write the prompt for me**. The chat's Prompt Model then turns your description and the looks of the people you picked into the image prompt, instead of sending your words as written. It reads only those, not the chat. The switch is remembered for every chat. If the chat has no Prompt Model, or the model fails, the form shows why and nothing is drawn.
 4. Choose a **Shape**: **Square**, **Wide** or **Tall**. They use the **Portraits**, **Backgrounds** and **Illustrations** sizes in the **Image Generation** settings, kept to that shape.
 5. Choose **Generate**. A picture can take a minute. With **Expose media prompts before sending** on in Settings, you first see the prompt and can edit it.
-6. Choose **Attach**. The picture shows as a chip above the input, like an attached file, and goes with your next message.
+6. Under **How it's sent**, choose how the model reads the picture: **Sent in the chat** (the model reads that you sent it) or **Reference for the narrator** (the model reads it as a reference picture from you, not part of the story). Conversation starts on **Sent in the chat**, Roleplay on **Reference for the narrator**, every time the form opens. Your description is what the model reads about the picture.
+7. Choose **Attach**. The picture shows as a chip above the input, like an attached file, and goes with your next message.
 
 Before attaching, **Edit** opens the picture in the full image viewer, where you can regenerate it with a changed prompt or, if your connection supports it, edit it by painting over an area. The picture the viewer ends on is the one **Attach** uses. **Change description** goes back to the first step.
 

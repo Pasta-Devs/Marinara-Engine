@@ -3,7 +3,13 @@ export interface GalleryLink {
   galleryId: string;
   url: string;
   prompt: string;
+  /** Generate a picture: how the model reads it. Older pictures and plain uploads have none, so no note. */
+  pictureUse?: PictureUse;
+  /** What the user typed in Generate a picture; the text of the model's note. */
+  description?: string;
 }
+
+export type PictureUse = "sent" | "reference";
 
 export interface Attachment extends Partial<GalleryLink> {
   type: string; // MIME type
