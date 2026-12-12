@@ -156,9 +156,9 @@ Algunas variables pintan más de lo que sugiere su nombre en la tabla, y en Sett
 | Chat Settings y las demás ventanas del chat | `--mari-window-bg`. Si no está definida, recurre al color propio del estilo de widgets del chat (los estilos **Prof. Mari** y **Dottore** definen uno) y después a `--card`. Con esos estilos, `--card` por sí sola no repinta las ventanas; define `--mari-window-bg` (consulta [Dar estilo a ventanas y secciones del chat](#styling-chat-windows-and-drawers)) |
 | La página detrás de todo | `--background` |
 
-**En Settings**, `--background` y `--secondary` están definidas ambas como `--sidebar`, así que cambiar `--background` no hace nada allí. Las tarjetas de sección de Settings se dibujan al 55% de ese color, de modo que un `--sidebar` translúcido se ve a través dos veces: con una opacidad de 0.65, las tarjetas quedan en aproximadamente 0.36.
+**En Settings**, `--background` y `--secondary` están definidas ambas como `--sidebar`, así que cambiar `--background` no hace nada allí. Las tarjetas de sección de Settings se dibujan al 55% de ese color, de modo que un `--sidebar` translúcido se transparenta dos veces: con una opacidad de 0.65, las tarjetas quedan en aproximadamente 0.36.
 
-**Para un tema translúcido (efecto de cristal)**, mantén `--background` opaco y haz translúcidas las superficies que van encima. Un panel que flota sobre otro contenido necesita más opacidad para seguir siendo legible que uno que está al lado. Si los paneles cuestan de leer, sube primero la opacidad de `--sidebar`, luego la de `--card` y después la de los colores `--mari-window-*`:
+**Para un tema translúcido (efecto de cristal)**, mantén `--background` opaco y haz translúcidas las superficies que van encima. Un panel que flota sobre otro contenido necesita más opacidad para seguir siendo legible que uno que está al lado. Si los paneles son difíciles de leer, sube primero la opacidad de `--sidebar`, luego la de `--card` y después la de los colores `--mari-window-*`:
 
 ```css
 :root {
