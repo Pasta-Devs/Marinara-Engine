@@ -537,7 +537,7 @@ async function resolveEmbeddingSource(
 function refusesPictures(error: unknown): boolean {
   if (!(error instanceof LLMHttpError)) return false;
   if ([415, 501].includes(error.status)) return true;
-  return [400, 422].includes(error.status) && /not supported|unsupported|mmproj|multimodal/iu.test(error.message);
+  return [400, 422].includes(error.status) && /not supported|unsupported/iu.test(error.message);
 }
 
 export async function isMemoryRecallVectorizerAvailable(

@@ -474,6 +474,9 @@ try {
       [[1, 0]],
       "a 422 without a reason does not stop pictures",
     );
+    pictureAnswers = [{ status: 400, body: { error: { message: "multimodal input exceeds the context size" } } }];
+    assert.equal(await ownServer.embedPictures([{ picture }]), null, "a picture too long for the context goes as text");
+    assert.deepEqual(await ownServer.embedPictures([{ picture }]), [[1, 0]], "and pictures still go after it");
     pictureAnswers = [{ status: 400, body: { error: { message: "image input is not supported" } } }];
     assert.equal(await ownServer.embedPictures([{ picture }]), null);
     assert.equal(await ownServer.embedPictures([{ picture }]), null, "a server without pictures is not asked again");
