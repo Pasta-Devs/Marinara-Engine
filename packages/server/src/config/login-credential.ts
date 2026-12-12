@@ -10,8 +10,7 @@
 // again within RECHECK_MS when they change on disk, so deleting them works like
 // an .env edit.
 
-import { randomBytes, randomInt, scrypt, timingSafeEqual } from "node:crypto";
-import { sha256Bytes, sha256Hex } from "../utils/sha256.js";
+import { createHash, randomBytes, randomInt, scrypt, timingSafeEqual } from "node:crypto";
 import { mkdirSync, readFileSync, statSync, unlinkSync } from "node:fs";
 import { join } from "node:path";
 import { logger } from "../lib/logger.js";
@@ -156,7 +155,8 @@ function readLoginFile(): LoginConfig | null {
 
 /** Constant-time text compare; hashing first hides the length. */
 function sameText(a: string, b: string): boolean {
-  return timingSafeEqual(sha256Bytes(a), sha256Bytes(b));
+  const digest = (value: string) => createHash("sha256").update(value, "utf8").digest();
+  return timingSafeEqual(digest(a), digest(b));
 }
 
 function deriveHash(password: string, salt: Buffer, params: Pick<StoredLogin, "N" | "r" | "p">, bytes = HASH_BYTES) {
@@ -282,6 +282,8 @@ function readSessionsFile(): SessionsFile | null {
   return null;
 }
 
+const hashToken = (token: string) => createHash("sha256").update(token, "utf8").digest();
+
 /** Live sessions of the login `loginKey` names. A new login gets a new key, which ends all older sessions. */
 function liveSessions(loginKey: string, fresh = false): RemoteSession[] {
   // Writers read the file as it is now, so they cannot bring back sessions deleted from outside.
@@ -333,7 +335,7 @@ export function createSession(loginKey: string, userAgent: unknown, method: Sign
   const now = Date.now();
   const session: RemoteSession = {
     id: randomBytes(9).toString("base64url"),
-    hash: sha256Hex(token),
+    hash: hashToken(token).toString("hex"),
     label: deviceLabel(userAgent),
     createdAt: now,
     lastSeenAt: now,
@@ -345,7 +347,7 @@ export function createSession(loginKey: string, userAgent: unknown, method: Sign
 }
 
 export function findSession(loginKey: string, token: string): RemoteSession | null {
-  const hash = sha256Bytes(token);
+  const hash = hashToken(token);
   const sessions = liveSessions(loginKey);
   const session = sessions.find((entry) => timingSafeEqual(Buffer.from(entry.hash, "hex"), hash)) ?? null;
   if (session && Date.now() - session.lastSeenAt >= SESSION_TOUCH_MS) {
@@ -424,7 +426,7 @@ export function hasStoredAdminSecret(): boolean {
 /** A browser grant expires when the active admin secret changes. */
 export function getAdminSecretFingerprint(): Buffer | null {
   const env = getAdminSecret();
-  return env ? sha256Bytes(`env:${env}`) : adminSecretFile.get();
+  return env ? hashToken(`env:${env}`) : adminSecretFile.get();
 }
 
 /** Case, spaces and dashes do not matter for the app secret: it is typed off another screen. */
@@ -432,13 +434,13 @@ export function matchesAdminSecret(value: string): boolean {
   const env = getAdminSecret();
   if (env) return sameText(value, env);
   const stored = adminSecretFile.get();
-  return stored !== null && timingSafeEqual(sha256Bytes(normalizeCode(value)), stored);
+  return stored !== null && timingSafeEqual(hashToken(normalizeCode(value)), stored);
 }
 
 /** Makes a new secret, keeps only its hash and returns it once. Any older secret stops working. */
 export function createStoredAdminSecret(): string {
   const secret = readableCode(ADMIN_SECRET_LENGTH);
-  writePrivateFile(ADMIN_SECRET_FILE, { hash: sha256Hex(normalizeCode(secret)) });
+  writePrivateFile(ADMIN_SECRET_FILE, { hash: hashToken(normalizeCode(secret)).toString("hex") });
   adminSecretFile.forget();
   return secret;
 }

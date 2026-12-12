@@ -1,6 +1,7 @@
 // ──────────────────────────────────────────────
 // Spotify Game Music — deterministic shortlist + playback
 // ──────────────────────────────────────────────
+import { createHash } from "node:crypto";
 import { sha256Hex } from "../../utils/sha256.js";
 import { sleep } from "../../utils/sleep.js";
 import type {
@@ -278,7 +279,7 @@ function selectSpotifyTrackCandidates(args: {
 }
 
 function spotifyTrackCacheKey(credentials: SpotifyCredentialsResult, sourceKey: string): string {
-  const digest = sha256Hex(credentials.accessToken).slice(0, 12);
+  const digest = createHash("sha256").update(credentials.accessToken).digest("hex").slice(0, 12);
   return `${digest}:${sourceKey}`;
 }
 

@@ -6,7 +6,7 @@ import {
 } from "@marinara-engine/shared";
 import { resolveBaseUrl } from "./generation/connection-base-url.js";
 import { decryptCustomHeaders } from "../utils/stored-secrets.js";
-import { sha256Hex } from "../utils/sha256.js";
+import { createHash } from "node:crypto";
 import type { DB } from "../db/connection.js";
 import { logger } from "../lib/logger.js";
 import { isLocalEmbedderAvailable } from "./local-embedder.js";
@@ -147,7 +147,9 @@ export function createMemoryRecallEmbeddingSpaceId(
   ...parts: Array<string | null | undefined>
 ): string {
   const profile = resolveMemoryRecallEmbeddingInputProfile(model);
-  const digest = sha256Hex(JSON.stringify([...parts, model, profile.id].map((part) => part?.trim() ?? "")));
+  const digest = createHash("sha256")
+    .update(JSON.stringify([...parts, model, profile.id].map((part) => part?.trim() ?? "")))
+    .digest("hex");
   return `${kind}:${digest}`;
 }
 
