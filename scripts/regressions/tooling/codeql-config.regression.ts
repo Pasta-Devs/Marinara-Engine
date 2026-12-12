@@ -1,5 +1,5 @@
-// codeql.yml's init step: the CodeQL bundle stays pinned (#9793), pull request and push scans leave exactly one
-// query to the weekly run, which runs the whole suite (#10605), and paths-ignore skips only the test suites.
+// codeql.yml's init step: the CodeQL bundle stays pinned (#9793), pull request and push scans leave exactly two
+// queries to the weekly run, which runs the whole suite (#10605, #10666), and paths-ignore skips only the test suites.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { type RegressionCase, runNamedCases } from "../fixtures/named-cases.js";
@@ -51,14 +51,14 @@ const cases: RegressionCase[] = [
     },
   },
   {
-    name: "pull request and push scans leave out one query, and the weekly scan runs the whole default suite",
+    name: "pull request and push scans leave out two queries, and the weekly scan runs the whole default suite",
     run: () => {
       // The action merges these inputs into the config, so queries or packs here would change the suite too.
       assert.doesNotMatch(init, /^ {10}(?:queries|packs|config-file):/mu);
       const topLevel = config.filter((line) => !line.startsWith(" ") && !line.startsWith("#"));
       assert.deepEqual(topLevel, [
         "paths-ignore:",
-        "${{ env.CODEQL_SCAN != 'weekly' && 'query-filters: [{ exclude: { id: js/prototype-polluting-assignment } }]' || '' }}",
+        "${{ env.CODEQL_SCAN != 'weekly' && 'query-filters: [{ exclude: { id: js/prototype-polluting-assignment } }, { exclude: { id: js/polynomial-redos } }]' || '' }}",
       ]);
       assert.match(
         workflow,
