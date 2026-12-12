@@ -1,6 +1,6 @@
 {
   "language": "ko",
-  "sourceCommit": "b9bbfe5c0c5bfe440d84b5ff074bcf632f1775c5",
+  "sourceCommit": "9197edd77a096d58863703a18e4b60d1a6c1ea35",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -759,8 +759,8 @@
     },
     {
       "path": "settings/settings-overview.md",
-      "sha256": "c35dbc6da5e0d5a36e56a39037d8ba9a9a00aacfd596963321a271980bfa4da3",
-      "bytes": 30270
+      "sha256": "cdbd283166aa11c1dca4b895555d3c64c1dba46cd571e7302508060a8cb304e9",
+      "bytes": 33765
     }
   ]
 }
