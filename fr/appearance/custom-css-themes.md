@@ -153,10 +153,10 @@ Certaines variables peignent plus que ne le laisse penser leur nom dans le table
 | Les pages d'éditeur (éditeurs de personnage, de persona, de preset, de lorebook, de connexion et d'agent) | `--sidebar` en Dark avec le style visuel **Default (Marinara)**, sinon `--background` |
 | Les cartes, les boîtes à l'intérieur des éditeurs, et les panneaux et boutons des contrôles du chat | `--card` |
 | Les menus déroulants | `--popover` |
-| Chat Settings et les autres fenêtres du chat | `--mari-window-bg`. Sans valeur, elle se rabat sur la couleur propre au style de widgets du chat (les styles **Prof. Mari** et **Dottore** en définissent une), puis sur `--card`. Avec ces styles, `--card` seule ne repeint pas les fenêtres ; définis `--mari-window-bg` (voir [Habiller les fenêtres et tiroirs du chat](#styling-chat-windows-and-drawers)) |
+| Chat Settings et les autres fenêtres du chat | `--mari-window-bg`. Sans valeur, elle se rabat sur la couleur propre au style des widgets du chat (les styles **Prof. Mari** et **Dottore** en définissent une), puis sur `--card`. Avec ces styles, `--card` seule ne repeint pas les fenêtres ; définis `--mari-window-bg` (voir [Habiller les fenêtres et tiroirs du chat](#styling-chat-windows-and-drawers)) |
 | La page derrière tout | `--background` |
 
-**Dans Settings**, `--background` et `--secondary` sont toutes deux réglées sur `--sidebar`, donc modifier `--background` n'y change rien. Les cartes de section de Settings sont dessinées à 55 % de cette couleur, si bien qu'un `--sidebar` translucide transparaît deux fois : avec une opacité de 0.65, les cartes finissent à environ 0.36.
+**Dans Settings**, `--background` et `--secondary` sont toutes deux réglées sur `--sidebar`, donc modifier `--background` n'y change rien. Les cartes de section de Settings sont dessinées à 55 % de cette couleur, si bien qu'un `--sidebar` translucide transparaît deux fois : avec une opacité de 0.65, les cartes tombent à environ 0.36.
 
 **Pour un thème translucide (effet de verre)**, garde `--background` opaque et rends translucides les surfaces posées dessus. Un panneau qui flotte au-dessus d'autres contenus a besoin de plus d'opacité pour rester lisible qu'un panneau placé à côté. Quand des panneaux sont difficiles à lire, augmente d'abord l'opacité de `--sidebar`, puis celle de `--card`, puis celle des couleurs `--mari-window-*` :
 
