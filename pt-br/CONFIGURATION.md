@@ -380,13 +380,13 @@ Todas vêm desativadas por padrão. `LOREBOOK_STABLE_GROUP_WINNERS` e `LOREBOOK_
 
 ### Robustez
 
-Todas vêm desligadas por padrão, o que mantém o comportamento antigo. `STORAGE_CACHE_WINDOWS_BOOT_ID`, `SHUTDOWN_WINDOWS_CONSOLE_SIGNALS` e `SHUTDOWN_FORCE_EXIT_ON_REPEAT` exigem reinício. As demais valem depois de uma mudança no `.env`. Quando `PROVIDER_RETRY_TRANSIENT_ERRORS` está definida, ela prevalece sobre a chave **Retry failed provider calls** (repetir chamadas de provedor que falharam) em **Settings → Advanced → Features**. Caso contrário, a chave decide.
+Todas vêm desligadas por padrão, o que mantém o comportamento antigo, exceto `STORAGE_YIELDING_SERIALIZE`, que vem ligada. `STORAGE_CACHE_WINDOWS_BOOT_ID`, `SHUTDOWN_WINDOWS_CONSOLE_SIGNALS` e `SHUTDOWN_FORCE_EXIT_ON_REPEAT` exigem reinício. As demais valem depois de uma mudança no `.env`. Quando `PROVIDER_RETRY_TRANSIENT_ERRORS` está definida, ela prevalece sobre a chave **Retry failed provider calls** (repetir chamadas de provedor que falharam) em **Settings → Advanced → Features**. Caso contrário, a chave decide.
 
 | Variável | Padrão | O que faz |
 | --- | --- | --- |
 | `PROVIDER_RETRY_TRANSIENT_ERRORS` | `false` | Repete uma conexão recusada ou inacessível, ou um erro 502 ou 503, até duas vezes, com espera de no máximo 5 s, e só antes de algum texto chegar até você. Um 504 ou uma conexão interrompida nunca é repetido. Não é usado quando a conta tem um fallback, que é tentado na hora. Um host que falha devagar pode atrasar o erro em cerca de 20 s. |
 | `STORAGE_SKIP_UNCHANGED_WRITES` | `false` | Um salvamento deixa de reescrever um arquivo de chat ou `manifest.json` quando o conteúdo é igual ao último que este servidor gravou e o arquivo no disco não mudou. Um arquivo recém-restaurado do `.bak` é sempre reescrito. |
-| `STORAGE_YIELDING_SERIALIZE` | `false` | Prepara arquivos grandes de chat para salvar em fatias curtas, para que salvar um chat muito longo não pause outras requisições. Os bytes gravados são os mesmos. |
+| `STORAGE_YIELDING_SERIALIZE` | `true` | Prepara e grava arquivos grandes de chat em fatias curtas, para que salvar um chat muito longo não pause outras requisições. Os bytes gravados são os mesmos. `false` salva cada arquivo em uma etapa, como antes de 2026-12. |
 | `STORAGE_CACHE_WINDOWS_BOOT_ID` | `false` | Somente Windows. Memoriza, até a próxima reinicialização do sistema, a verificação do horário de boot que o bloqueio de armazenamento faz a cada início (cerca de 1,5 a 2 s de PowerShell), em `.writer-boot-id.json` dentro de `DATA_DIR`. |
 | `SHUTDOWN_WINDOWS_CONSOLE_SIGNALS` | `false` | Somente Windows. <kbd>Ctrl</kbd>+<kbd>Break</kbd> e fechar o console também param o servidor corretamente e gravam os salvamentos pendentes. O fechamento do console usa prazos menores para caber nos cerca de 5 s que o Windows permite. |
 | `SHUTDOWN_FORCE_EXIT_ON_REPEAT` | `false` | Pressionar <kbd>Ctrl</kbd>+<kbd>C</kbd> ou <kbd>Ctrl</kbd>+<kbd>Break</kbd> de novo mais de 1,5 s depois da primeira vez encerra o servidor na hora. Salvamentos não gravados podem ser perdidos. Sem isso, as repetições são ignoradas e vale o limite de encerramento de 8 s. |
