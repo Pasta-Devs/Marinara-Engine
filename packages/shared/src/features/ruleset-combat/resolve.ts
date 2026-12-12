@@ -436,7 +436,7 @@ interface RulesetCombatContext {
   pendingPlace?: { actorId: string; place: number };
   /** The place of the attack a hold was picked up at, for the attacks of the same action that follow it
    *  off its maker's turn (a readied sequence). */
-  carriedPlace?: number;
+  carriedPlace?: { actorId: string; place: number };
   definition: RulesetDefinition;
   combat: RulesetCombat;
   state: RulesetEncounterState;
@@ -4781,10 +4781,20 @@ function placeAttack(ctx: RulesetCombatContext, combatant: RulesetCombatant, own
   delete ctx.pendingPlace;
   if (!ctx.combat.attackRoll?.multipleAttack || rulesetIsPlaceless()) return;
   if (own) ctx.pendingPlace = { actorId: combatant.id, place: (combatant.flags.attacks ?? 0) + 1 };
-  else if (ctx.carriedPlace !== undefined) {
-    ctx.carriedPlace += 1;
-    ctx.pendingPlace = { actorId: combatant.id, place: ctx.carriedPlace };
+  else if (ctx.carriedPlace?.actorId === combatant.id) {
+    ctx.carriedPlace.place += 1;
+    ctx.pendingPlace = { actorId: combatant.id, place: ctx.carriedPlace.place };
   }
+}
+
+/** How many attacks the actor's turn has counted, for what is paused before it goes on (1.856): kept on
+ *  the resume, so a window that opens first does not lose the place. Nothing off its own turn, in a
+ *  lair or legendary action, or without `multipleAttack`. */
+function pausedPlace(ctx: RulesetCombatContext, actor: RulesetCombatant): number | undefined {
+  if (!ctx.combat.attackRoll?.multipleAttack || rulesetIsPlaceless() || !rulesetOnOwnTurn(ctx.state, actor)) {
+    return undefined;
+  }
+  return actor.flags.attacks ?? 0;
 }
 
 /** An attack made on the attacker's own turn, which is the only place a cap on attacks a turn (as
@@ -8627,6 +8637,7 @@ function applyChoice(
       optionId: action.id,
       targetIds: workingTargets.map((target) => target.id),
       ...(summon.payWith !== undefined ? { payWith: summon.payWith } : {}),
+      ...(pausedPlace(ctx, working) !== undefined ? { place: pausedPlace(ctx, working)! } : {}),
       summon: true,
     });
     noteOutcome(ctx);
@@ -9089,6 +9100,7 @@ function applyChoice(
         }
       : {}),
     ...(ctx.carriesTo ? { carriesTo: { ...ctx.carriesTo } } : {}),
+    ...(pausedPlace(ctx, working) !== undefined ? { place: pausedPlace(ctx, working)! } : {}),
   };
   // A cast taking rounds (1.461): begun now, and landing as its last round is spent.
   if (action.castingRounds) {
@@ -9571,7 +9583,7 @@ function completeDelayed(ctx: RulesetCombatContext, actor: RulesetCombatant): vo
   const delayed = actor.delayed;
   if (!delayed) return;
   delete actor.delayed;
-  const { label, budget, ...resume } = delayed;
+  const { label, budget, place: _begunAt, ...resume } = delayed;
   const found = actor.actions.find((entry) => entry.id === resume.optionId);
   const action = found && rulesetResumedAction(actor, found, resume.alters, resume.spares, resume.heightens);
   const effects = rulesetCombatEffects(ctx.definition, ctx.combat, actor, ctx.state);
@@ -9581,7 +9593,24 @@ function completeDelayed(ctx: RulesetCombatContext, actor: RulesetCombatant): vo
   }
   spendBudget(ctx, actor, budget);
   ctx.events.push({ type: "delay", actorId: actor.id, label, outcome: "completed" });
+  placeLanded(ctx, actor, action, resume);
   reopenAction(ctx, actor, action, resume);
+}
+
+/** A cast that lands on a later turn than it was begun (a delay, a cast taking rounds) is an attack of the
+ *  turn it lands on: counted now, where the ruleset has `multipleAttack`, and given its place for what
+ *  opens before it rolls (1.856). */
+function placeLanded(
+  ctx: RulesetCombatContext,
+  actor: RulesetCombatant,
+  action: RulesetCombatAction,
+  resume: RulesetActionResume,
+): void {
+  if (ctx.combat.attackRoll?.multipleAttack && rulesetIsAttack(action) && !action.sequence) {
+    countAttack(ctx, actor, action);
+  }
+  const place = pausedPlace(ctx, actor);
+  if (place !== undefined) resume.place = place;
 }
 
 /** The concentration a cast taking rounds is held by (1.461), apart from the entry's own. */
@@ -9651,7 +9680,7 @@ function continueCasting(ctx: RulesetCombatContext, actor: RulesetCombatant): vo
     const concentration = ctx.combat.concentration;
     if (concentration) writeRulesetSheet(ctx.definition, actor, { op: "note", field: concentration.text, value: "" });
   }
-  const { label, budget: _budget, left: _left, paid: _paid, ...resume } = casting;
+  const { label, budget: _budget, left: _left, paid: _paid, place: _begunAt, ...resume } = casting;
   const found = actor.actions.find((entry) => entry.id === resume.optionId);
   const action = found && rulesetResumedAction(actor, found, resume.alters, resume.spares, resume.heightens);
   if (!action) {
@@ -9659,6 +9688,7 @@ function continueCasting(ctx: RulesetCombatContext, actor: RulesetCombatant): vo
     return;
   }
   ctx.events.push({ type: "casting", actorId: actor.id, label, outcome: "completed" });
+  placeLanded(ctx, actor, action, resume);
   reopenAction(ctx, actor, action, resume);
 }
 
@@ -11275,6 +11305,8 @@ function takeReaction(
     const at = workingTargets[0];
     if (attacker && attack && at) {
       ctx.events.push({ type: "added", actorId: taking.id, targetId: at.id, label: action.label, to: attack.label });
+      // Its own attack landing elsewhere: at the place the first one took, and not counted again (1.856).
+      if (trigger.place !== undefined) ctx.pendingPlace = { actorId: attacker.id, place: trigger.place };
       resolveAction(ctx, attacker, attack, [at]);
     }
     answered();
@@ -13964,37 +13996,50 @@ function resumeActionFrom(ctx: RulesetCombatContext, resume: RulesetActionResume
             ]
           : [];
       });
-  harmedBy(ctx, actor, action, resume, () => {
-    const from = ctx.events.length;
-    const standing = [...caught.map(({ stand }) => stand), ...walls.map(({ stand }) => stand)];
-    ctx.state.combatants.push(...standing);
-    const hold = resolveAction(
-      ctx,
-      actor,
-      action,
-      [...standing, ...targets],
-      resume.payWith,
-      resume.held,
-      resume.style,
-      resume.spend,
-    );
-    if (standing.length === 0) return hold;
-    // Taken off the board again before anybody is asked about being hurt: a prop is nobody.
-    const stands = new Set(standing);
-    ctx.state.combatants = ctx.state.combatants.filter((one) => !stands.has(one));
-    const worn = walls.map((wall) => ({ wall, damage: dealtByType(ctx, from, wall.stand.id) }));
-    const blows = objectBlows(
-      ctx,
-      from,
-      standing.map((stand) => stand.id),
-    );
-    for (const { prop, stand } of caught) {
-      const { dealt, struck } = blows[stand.id]!;
-      breakProp(ctx, actor, action.label, prop, stand, "area", dealt, struck);
-    }
-    for (const { wall, damage } of worn) wearLayer(ctx, wall.caster, wall.zone, wall.action, { damage }, actor.id);
-    return hold;
-  });
+  // Where its maker's turn stood when it was paused (1.856): the attack goes on at its place, and what
+  // follows it in a sequence after that, even off its maker's turn.
+  const carriedBefore = ctx.carriedPlace;
+  const carriedFrom = resume.held?.place ?? resume.place;
+  if (carriedFrom !== undefined) ctx.carriedPlace = { actorId: actor.id, place: carriedFrom };
+  try {
+    harmedBy(ctx, actor, action, resume, () => {
+      const from = ctx.events.length;
+      if (resume.place !== undefined && !resume.held && rulesetIsAttack(action) && !action.sequence) {
+        ctx.pendingPlace = { actorId: actor.id, place: resume.place };
+      }
+      const standing = [...caught.map(({ stand }) => stand), ...walls.map(({ stand }) => stand)];
+      ctx.state.combatants.push(...standing);
+      const hold = resolveAction(
+        ctx,
+        actor,
+        action,
+        [...standing, ...targets],
+        resume.payWith,
+        resume.held,
+        resume.style,
+        resume.spend,
+      );
+      if (standing.length === 0) return hold;
+      // Taken off the board again before anybody is asked about being hurt: a prop is nobody.
+      const stands = new Set(standing);
+      ctx.state.combatants = ctx.state.combatants.filter((one) => !stands.has(one));
+      const worn = walls.map((wall) => ({ wall, damage: dealtByType(ctx, from, wall.stand.id) }));
+      const blows = objectBlows(
+        ctx,
+        from,
+        standing.map((stand) => stand.id),
+      );
+      for (const { prop, stand } of caught) {
+        const { dealt, struck } = blows[stand.id]!;
+        breakProp(ctx, actor, action.label, prop, stand, "area", dealt, struck);
+      }
+      for (const { wall, damage } of worn) wearLayer(ctx, wall.caster, wall.zone, wall.action, { damage }, actor.id);
+      return hold;
+    });
+  } finally {
+    if (carriedBefore) ctx.carriedPlace = carriedBefore;
+    else delete ctx.carriedPlace;
+  }
   // Growth cleared where it lands (1.318): pruning shears.
   if (grid && at && action.area && action.clears === "growth" && !resume.held) {
     const cleared = rulesetClearGrowth(
@@ -14209,6 +14254,7 @@ function harmedBy(
       ctx,
       {
         kind: "attacked",
+        ...(attacked.place === undefined ? {} : { place: attacked.place }),
         targetIds: attacked.targetIds,
         missedIds: attacked.missedIds,
         blows: attacked.blows,
@@ -16717,7 +16763,6 @@ function resolveActionBody(
   const pending = ctx.pendingPlace?.actorId === actor.id && rulesetIsAttack(action) ? ctx.pendingPlace : undefined;
   if (pending) delete ctx.pendingPlace;
   ctx.attackPlace = held ? held.place : pending?.place;
-  if (held?.place !== undefined) ctx.carriedPlace = held.place;
   let result: RulesetHitHold | null;
   try {
     result = resolveActionBodyIn(ctx, actor, action, targets, payWith, held, styleId, spend);
@@ -17762,7 +17807,12 @@ function resolveActionBodyIn(
     }
     // Attacked, hit or missed (1.422), for the moment asked once the use is over.
     if ((held && target.id === held.targetId) || (action.toHit !== undefined && !action.autoHit)) {
-      const record = (ctx.attacked ??= { targetIds: [], missedIds: [], blows: {} });
+      const record = (ctx.attacked ??= {
+        ...(ctx.attackPlace === undefined ? {} : { place: ctx.attackPlace }),
+        targetIds: [],
+        missedIds: [],
+        blows: {},
+      });
       if (!record.targetIds.includes(target.id)) record.targetIds.push(target.id);
       if (!landed && !record.missedIds.includes(target.id)) record.missedIds.push(target.id);
       record.blows[target.id] = rulesetBlowKind(ctx.state, actor, target, action);

@@ -2871,6 +2871,8 @@ export type RulesetWindowTrigger =
    *  the ones it missed, and `optionId` the attack, for an answer that sends it elsewhere. */
   | {
       kind: "attacked";
+      /** The place in its maker's turn the attack took (1.856). */
+      place?: number;
       targetIds: string[];
       missedIds: string[];
       blows: Record<string, RulesetBlowKind>;
@@ -2936,6 +2938,9 @@ export interface RulesetReactionAlso {
 
 /** Who a use attacked, hit or missed, the ones it missed, and the kind of blow each was (1.422). */
 export interface RulesetAttackedRecord {
+  /** The place in its maker's turn the attack took (1.856): an answer that sends it elsewhere makes the
+   *  same attack, at the same place. */
+  place?: number;
   targetIds: string[];
   missedIds: string[];
   blows: Record<string, RulesetBlowKind>;
@@ -3026,6 +3031,10 @@ export interface RulesetActionResume {
   spend?: number;
   /** An answer stopped it. What it cost is still spent: it was paid for before the asking. */
   cancelled?: true;
+  /** How many attacks its maker's turn had counted when it was paused for a window (1.856), so what
+   *  resumes off that turn goes on from there: the attack itself, or the strikes of a sequence after
+   *  it. Absent off the maker's own turn, for a lair or legendary action, and without `multipleAttack`. */
+  place?: number;
   /** A later strike spends only the summon's budget and never summons again. */
   summon?: true;
   /** The action landed; only its summon awaits the last reaction window. */

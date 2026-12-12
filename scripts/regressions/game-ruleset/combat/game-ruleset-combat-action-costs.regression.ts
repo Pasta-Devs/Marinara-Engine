@@ -344,6 +344,18 @@ try {
       rows: [{ list: "features", values: { name: "Whirlwind" } }],
       mechanics: { kind: "utility", strikesWith: "melee", area: { shape: "burst", size: 5, around: true } },
     },
+    {
+      id: "tide",
+      label: "Tide",
+      rows: [{ list: "features", values: { name: "Tide" } }],
+      mechanics: {
+        kind: "utility",
+        budget: "reaction",
+        targets: "any",
+        reaction: { on: "attacked", missed: true, blow: "melee", at: "chosen" },
+        redirects: true,
+      },
+    },
   ] as unknown as RulesetCatalogEntry[];
   const rulesOf = (withKey: boolean, edit?: (doc: Record<string, any>) => void): RulesetDefinition => {
     const result = parseRulesetDefinition(
@@ -1360,6 +1372,169 @@ try {
         keyed ? [[place(2, -5)]] : [[]],
       );
       assert.equal(who(breath.state, "ogre").flags.attacks, keyed ? 2 : 1);
+    }
+  }
+
+  // Paused before the roll (1.856): the window's resume keeps the attack's place, so what answers, or
+  // passes, does not lose the penalty. The odds quoted before are the roll's.
+  {
+    const flinch = (on: "aimed" | "used") => ({
+      id: "flinch",
+      name: "Flinch",
+      budget: "reaction",
+      self: true,
+      reaction: { on },
+      applies: [{ condition: "parrying", duration: { rounds: 1 }, endsAfter: "attacked" }],
+    });
+    const rolled = (events: RulesetCombatEvent[]) => attacksIn(events).filter((event) => event.actorId === "ogre");
+    const asked = (rule: RulesetDefinition, state: RulesetEncounterState, option: string, ...targetIds: string[]) => {
+      const step = play(rule, state, { actorId: "ogre", optionId: option, targetIds });
+      assert.equal(
+        step.state.window?.kind,
+        "reaction",
+        `${option} waits on the window ${JSON.stringify(step.events.map((e) => e.type))}`,
+      );
+      assert.equal(rolled(step.events).length, 0, "nothing has rolled yet");
+      return step;
+    };
+    const answer = (
+      rule: RulesetDefinition,
+      state: RulesetEncounterState,
+      how: "pass" | "answer",
+      saved: boolean,
+      ...faces: number[]
+    ) => {
+      const start = saved ? (JSON.parse(JSON.stringify(state)) as RulesetEncounterState) : state;
+      return how === "pass"
+        ? play(rule, start, { actorId: "dummy", optionId: "pass", targetIds: [], window: start.window!.id }, ...faces)
+        : answerWith(rule, start, "dummy", "Flinch", ["dummy"], ...faces);
+    };
+    // The window may be asked more than once (aimed after used); each is answered the same way.
+    const settle = (
+      rule: RulesetDefinition,
+      state: RulesetEncounterState,
+      how: "pass" | "answer",
+      saved: boolean,
+      ...faces: number[]
+    ) => {
+      let step = { state, events: [] as RulesetCombatEvent[] };
+      const all: RulesetCombatEvent[] = [];
+      while (step.state.window && step.state.window.waiting[0] === "dummy") {
+        step = answer(rule, step.state, how, saved, ...faces);
+        all.push(...step.events);
+      }
+      return { state: step.state, events: all };
+    };
+    // The turn so far: `made` attacks at the dummy that holds nothing, so only the next one is asked about.
+    const turn = (rule: RulesetDefinition, on: "aimed" | "used", made: number) => {
+      let state = ogreFight(rule, { defense: 15, dummyActions: [flinch(on), swing("claw")] });
+      for (let i = 0; i < made; i++) {
+        state = play(rule, state, { actorId: "ogre", optionId: "sword", targetIds: ["dummy2"] }, 12).state;
+        // A `used` answer is asked of anybody, so the dummy is asked and declines.
+        if (state.window) state = passWindow(rule, state, "dummy").state;
+      }
+      return state;
+    };
+    const odds = (rule: RulesetDefinition, state: RulesetEncounterState, option: string) =>
+      rulesetCombatOptions(rule, state, "ogre").find((o) => o.id === option)?.forecast?.hitChance;
+    for (const on of ["aimed", "used"] as const) {
+      for (const [how, saved] of [
+        ["pass", false],
+        ["answer", true],
+      ] as const) {
+        const label = `${on}, ${how === "pass" ? "declined" : "answered and saved while open"}`;
+        const rule = rules;
+        const go = (made: number, option: string, targets: string[], ...faces: number[]) => {
+          const state = turn(rule, on, made);
+          const quoted = odds(rule, state, option);
+          const done = settle(rule, asked(rule, state, option, ...targets).state, how, saved, ...faces);
+          return { ...done, quoted, made: rolled(done.events) };
+        };
+        // The second attack of the turn.
+        const second = go(1, "sword", ["dummy"], 15);
+        assert.deepEqual(second.made.map(read), [{ total: 19, bonuses: [place(2, -5)] }], `${label}: the second`);
+        assert.equal(second.quoted, chanceAt(second.made[0]!, 15, -5), `${label}: the menu quoted the roll's odds`);
+        assert.equal(who(second.state, "ogre").flags.attacks, 2, `${label}: counted once`);
+        // One use at two targets, the third attack: both at -10, one count.
+        const volley = go(2, "volley", ["dummy", "dummy2"], 14, 16);
+        assert.deepEqual(
+          volley.made.map((event) => read(event).bonuses),
+          [[place(3, -10)], [place(3, -10)]],
+          `${label}: two targets, one place`,
+        );
+        assert.equal(volley.quoted, chanceAt(volley.made[0]!, 15, -10), `${label}: and its odds`);
+        assert.equal(who(volley.state, "ogre").flags.attacks, 3, `${label}: one use is one attack`);
+        // A sequence after one attack: its strikes are the second, third and fourth.
+        const seq = go(1, "multi", ["dummy"], 12, 12, 12);
+        assert.deepEqual(
+          seq.made.map((event) => read(event).bonuses),
+          [[place(2, -5)], [place(3, -10)], [place(4, -10)]],
+          `${label}: a sequence`,
+        );
+        assert.equal(who(seq.state, "ogre").flags.attacks, 4);
+        // Readied after one attack, going off paused, off its maker's turn.
+        for (const readied of ["Sword", "Multi"]) {
+          const before = turn(rule, on, 1);
+          const option = rulesetCombatOptions(rule, before, "ogre").find(
+            (o) => o.ready?.label === readied && o.ready.on === "acts",
+          );
+          assert.ok(option, `${readied} may be readied`);
+          const set = play(rule, before, { actorId: "ogre", optionId: option.id, targetIds: [] }).state;
+          const clawed = play(
+            rule,
+            endTurn(rule, set).state,
+            { actorId: "dummy", optionId: "claw", targetIds: ["ogre"] },
+            1,
+          );
+          assert.equal(clawed.state.window?.trigger.kind, "readied");
+          const fired = play(rule, clawed.state, {
+            actorId: "ogre",
+            optionId: RULESET_READIED_OPTION,
+            targetIds: ["dummy"],
+            window: clawed.state.window!.id,
+          });
+          const gone = settle(rule, fired.state, how, saved, 15, 15, 15);
+          assert.deepEqual(
+            rolled([...fired.events, ...gone.events]).map((event) => read(event).bonuses),
+            readied === "Sword" ? [[place(2, -5)]] : [[place(2, -5)], [place(3, -10)], [place(4, -10)]],
+            `${label}: a readied ${readied}`,
+          );
+        }
+      }
+    }
+    // Without the key the same paused fight rolls plain and counts as before.
+    const again = settle(
+      plainRules,
+      asked(plainRules, turn(plainRules, "aimed", 1), "sword", "dummy").state,
+      "pass",
+      false,
+      15,
+    );
+    assert.deepEqual(rolled(again.events).map(read), [{ total: 24, bonuses: [] }]);
+    assert.equal(who(again.state, "ogre").flags.attacks, 2);
+  }
+
+  // A missed attack sent elsewhere is the same attack: its place, and no second count (1.856).
+  {
+    for (const keyed of [true, false]) {
+      const rule = keyed ? rules : plainRules;
+      const start = heroFight({
+        rule,
+        foes: { foeA: { x: 3, y: 5 }, foeB: { x: 3, y: 6 } },
+        order: ["foeA", "hero", "foeB"],
+      });
+      const swung = play(rule, start, { actorId: "foeA", optionId: "claw", targetIds: ["hero"] }, 12);
+      assert.equal(swung.state.window, undefined, "a hit opens nothing for Tide");
+      const missed = play(rule, swung.state, { actorId: "foeA", optionId: "claw", targetIds: ["hero"] }, 1);
+      assert.equal(missed.state.window?.trigger.kind, "attacked", "the miss is asked about");
+      const sent = answerWith(rule, missed.state, "hero", "Tide", ["foeB"], 15);
+      const there = attacksIn(sent.events).filter((event) => event.actorId === "foeA" && event.targetId === "foeB");
+      assert.deepEqual(
+        there.map((event) => read(event).bonuses),
+        keyed ? [[place(2, -5)]] : [[]],
+        "the redirected attack keeps its place",
+      );
+      assert.equal(who(sent.state, "foeA").flags.attacks, 2, "and is not counted again");
     }
   }
 
