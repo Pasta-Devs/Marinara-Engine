@@ -3,7 +3,6 @@
 // ──────────────────────────────────────────────
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import crypto from "node:crypto";
-import { sha256Base64Url } from "../utils/sha256.js";
 import { createAgentsStorage } from "../services/storage/agents.storage.js";
 import { buildSpotifyRedirectUri } from "../config/runtime-config.js";
 import { logger } from "../lib/logger.js";
@@ -40,6 +39,11 @@ function htmlEscape(str: string): string {
 function generateRandomString(length: number): string {
   const possible = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
   return Array.from({ length }, () => possible[crypto.randomInt(possible.length)]).join("");
+}
+
+async function sha256Base64url(plain: string): Promise<string> {
+  const hash = crypto.createHash("sha256").update(plain).digest();
+  return hash.toString("base64url");
 }
 
 type ExchangeResult = { ok: true } | { ok: false; status: number; reason: string };
@@ -275,7 +279,7 @@ export async function spotifyAuthRoutes(app: FastifyInstance) {
     cleanupPending();
 
     const codeVerifier = generateRandomString(64);
-    const codeChallenge = sha256Base64Url(codeVerifier);
+    const codeChallenge = await sha256Base64url(codeVerifier);
     const state = generateRandomString(32);
 
     const redirectUri = buildSpotifyRedirectUri(req as FastifyRequest);
