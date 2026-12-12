@@ -27,13 +27,73 @@ Roleplay(角色扮演) 默认关闭，因为角色扮演的消息往往很长，
 
 ## 添加图片和文件附件
 
-1. 点一下输入栏里的回形针。
-2. 选一个文件。它会以小标签的形式显示在输入框上方。
-3. 照常发送。
+1. 点输入栏里的加号按钮。电脑上的菜单会在按钮上方打开，手机上则会从屏幕底部滑出面板。
+2. 选择 **Attach files or photos**(附加文件或照片)，然后选一个文件。文件会以一个小标签显示在输入框上方。
+3. 照常发送即可。
+
+也可以直接把图片或文件粘贴或拖放到消息框里，无需打开菜单。
 
 Marinara 接受图片、PDF 文件和纯文本文件（`.txt`、`.md`、`.markdown`、`.json`、`.jsonl`、`.csv`、`.log`、`.xml`、`.yaml`、`.yml`）。每个文件不能超过 20 MB。文件过大或类型不受支持时，Marinara 会拒绝它并给出提示。
 
+想生成一张图片再发出去，见[生成图片](#generate-a-picture)。
+
 只有支持视觉能力的模型才能看到图片。如果模型只能处理文本，就在 **Chat Settings → Advanced Parameters**(聊天设置 → 高级参数) 里开启 **Image captioning**(图像描述)。它默认关闭。开启后，Marinara 会用你选的模型把每张图片描述成文字，再用这段描述代替图片发出去。
+
+<a id="generate-a-picture"></a>
+
+## 生成图片
+
+加号菜单 **Attach**(附加) 区域里的 **Generate a picture**(生成图片) 会用你的图像连接做一张图，并把它附到下一条消息中。输入 `/photo` 也能打开这个功能，命令后输入的文字用作描述。
+
+1. 在 **What it shows**(画面内容) 中描述图片。描述会原样发给图像模型，同时带上聊天的风格方案和绘画风格。
+2. 可选：在 **Who's in it**(画面人物) 下勾选画面中的角色。想画自己的用户角色就勾选 **Me**(我)。这些人的外观会加入描述。
+3. 可选：开启 **Write the prompt for me**(帮我写提示词)。聊天的 Prompt Model 会根据描述和选中人物的外观编写图像提示词，不再原样发送你写的文字。它只读取描述和外观，不读取聊天。该开关的状态会在所有聊天中保留。如果聊天没有 Prompt Model 或模型失败，表单会说明原因，并且不会生成图片。
+4. 选择 **Shape**(形状)：**Square**(方形)、**Wide**(横向) 或 **Tall**(竖向)。各形状分别使用 **Image Generation** 设置里的 **Portraits**、**Backgrounds** 和 **Illustrations** 尺寸，并维持选定的形状。
+5. 选择 **Generate**(生成)。生成可能要花一分钟。在设置里开启 **Expose media prompts before sending**(发送前显示媒体提示词) 后，会先显示提示词，供你查看和编辑。
+6. 选择 **Attach**。图片会像文件附件一样以小标签显示在输入框上方，并随下一条消息发出。
+
+附加前，点 **Edit** 会在完整的图片查看器里打开图片，可以改提示词再生成一次。如果连接支持，也可以涂抹某个区域来编辑。**Attach** 使用关闭查看器时所显示的图片。点 **Change description**(修改描述) 可回到第一步。
+
+关闭表单时，所有未附加的图片都会删除。切换聊天或刷新页面也会关闭表单并清理图片，以免尝试过的图片堆满聊天图库。已附加的图片会留在图库里。
+
+使用 NovelAI 图像模型时，每个选中且有图片标签的人物都会有自己的描述。开启 **Write the prompt for me** 时，这些描述也由 Prompt Model 编写。确认提示词的界面会显示这些描述，确认后随提示词一起发送。
+
+人物头像是否作为参考图发给图像模型，取决于聊天自己的设置：Conversation 用自拍设置，Roleplay 用 Illustrator 设置，Game 则用 Game 自己的设置。发过参考图时，图片下方会有一行提示。
+
+附加的图片会保留与图库的关联。点击已发送消息中的图片可打开查看器，查看提示词或用 **Regenerate**(重新生成)。新版本会替换消息里的图片；在图库中删除图片，消息中的图片也会移除。
+
+Conversation 使用聊天的图像连接，和自拍一样。Roleplay 使用 Illustrator 智能体的图像连接。没有配置连接时，Marinara 会使用默认图像连接。
+
+<a id="the-plus-menu"></a>
+
+## 加号菜单
+
+除了 **Attach files or photos** 和 **Generate a picture**，加号菜单还逐行列出最常用的[斜杠命令](slash-commands.md)，不用记命令名称。
+
+| 区域 | Conversation | Roleplay |
+| --- | --- | --- |
+| **Attach** | **Attach files or photos**、**Generate a picture** | **Attach files or photos**、**Generate a picture** |
+| **Fun**(娱乐) | **Selfie**、**Video message**、**Games**、**Roll dice** | **Illustrate**、**Video clip**、**Roll dice**、**Random event** |
+| **Reference**(引用) | **Link with @** | 无 |
+| **Chat**(聊天) | **Status**、**Remind me**、**Help** | **Guide the reply**、**Help** |
+
+- **Games**、**Random event** 和 **Help** 会立即执行，和输入 `/games`、`/random` 或 `/help` 一样。输入框里的文字原样保留。
+- 其他命令的行带箭头，点击会打开表单：电脑上是窗口，手机上则从屏幕底部滑出面板。表单会询问细节，并在 **Same as typing**(相当于输入) 下显示即将执行的命令。点主按钮执行命令，效果就像直接输入命令。输入框里原有的文字会保留。
+  - **Selfie** 和 **Video message**(视频消息) 会询问人物。**Selfie** 还可以选择 **Me**，也就是你的用户角色，并询问希望在图片中看到什么。
+  - **Guide the reply**(引导回复) 会询问谁来回复，也可以选 **Anyone**(任何人)，还会询问剧情走向。
+  - **Status** 会询问状态，聊天里有多个角色时还会询问要设置哪个角色。
+  - **Roll dice**(掷骰) 初始值为 `1d20`，按钮范围从 d4 到 d100。可以输入任意骰子组合，例如 `2d6+3`。
+  - **Remind me**(提醒我) 会询问等待时间（可用小时和分钟填写，也可以按 **15 min** 之类的按钮），以及提醒内容。
+  - **Illustrate**(绘制插图) 可以指定消息范围（例如第 4 到 9 条）和要画的内容。范围留空就使用最近的消息。
+  - 表单在执行前会在字段旁标出缺失的内容，例如没有写提醒文字。
+  - 关闭表单时，输入的内容会保留在当前聊天中，直到执行命令。
+  - 回复仍在生成时，表单的按钮会等回复结束。
+  - 不能同时选择两个同名角色，因为命令无法区分。角色名会被命令误认成其他人时也不能选，例如 **Selfie** 中名为 Me 的角色。
+- **Link with @**(用 @ 引用) 会输入 `@`，打开聊天中的角色列表，和直接输入 `@` 一样。
+
+每行只会在聊天可以使用相应命令时显示。**Generate a picture**、**Selfie**、**Video message**、**Illustrate** 和 **Video clip** 需要 Illustrator 智能体。
+
+用方向键在菜单里移动，按 <kbd>Enter</kbd> 选择，按 <kbd>Escape</kbd> 关闭。手机上，向下拉面板或点击面板外部即可关闭。
 
 ## 在消息中显示图库图片
 

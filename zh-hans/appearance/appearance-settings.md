@@ -117,7 +117,10 @@
 
 ## Conversation 按钮
 
-- **Chat Layout**(聊天布局)（在 **Conversation Display** 里）改变 Conversation 消息的样子，并带实时预览。**Linear**(默认) 显示聊天记录式的逐行排列。**Bubbles** 显示即时通讯式的气泡。
+- **Chat Layout**(聊天布局)（在 **Conversation Presentation** 里）改变 Conversation 消息的样子，并带实时预览。**Linear**(默认) 显示聊天记录式的逐行排列。**Bubbles** 显示即时通讯式的气泡。
+- **Custom bubble width**(自定义气泡宽度，默认关闭) 设置宽屏上 **Bubbles** 布局中的气泡最大宽度。关闭时，气泡宽度以每行约 65 至 75 个字符为限，便于阅读。开启后显示 **Bubble width**(气泡宽度) 滑块，可在聊天区域宽度的 40% 到 100% 之间调整，初始值为 75%。设为 100% 时，气泡铺满头像旁边的整行。它适用于你的气泡、角色的气泡和多名角色发言的回复。**Linear** 的消息行本来就占满宽度，保持原样。
+- **Custom message box width**(自定义消息框宽度，默认关闭) 会让聊天底部的消息框变窄并居中。开启后显示 **Message box width**(消息框宽度) 滑块，可在聊天区域宽度的 40% 到 100% 之间调整，初始值为 75%。
+- 手机和宽度不足 768 像素的窗口在这两项设置中都沿用默认宽度。
 - **Avatar Shape**(头像形状) 可选 **Circular**(圆形) 或 **Square**(方形)。头像大小不变。
 - **Always display swipe menu**(始终显示备选回复菜单) 从第一条回复起就显示备选回复的切换箭头和计数。关闭它，就只在重新生成之后才显示。
 - **Conversation Theme** 为每个 Conversation 聊天设置背后的双色渐变。**Dark** 和 **Light** 两个选项卡各自保留自己的渐变。这是整台设备的默认设置，不是针对单个聊天的设置。
