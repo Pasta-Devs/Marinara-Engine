@@ -21,7 +21,7 @@ Pelo menu do botão de mais ou pela caixa de entrada, você pode abrir a prévia
 - Digite `/prompt` na caixa de mensagem e envie o comando.
 - Ou digite exatamente este texto e envie: `{{prompt}}`
 
-Marinara limpa a caixa e abre a janela sem enviar uma mensagem. `{{prompt_preview}}` e `{{preview_prompt}}` fazem a mesma coisa que `{{prompt}}`.
+**Peek prompt** no menu do botão de mais mantém o rascunho na caixa. Quando você envia apenas `/prompt`, `{{prompt}}`, `{{prompt_preview}}` ou `{{preview_prompt}}`, Marinara limpa a caixa e abre a janela sem enviar uma mensagem.
 
 ## O que a janela mostra
 
