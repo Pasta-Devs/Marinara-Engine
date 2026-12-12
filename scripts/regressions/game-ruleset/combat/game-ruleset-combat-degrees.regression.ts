@@ -11,7 +11,8 @@
  *   - `critical: "double-total"` parses without the switch.
  *   - A definition without the new keys parses as before.
  *   - A packaged ruleset that uses any of the three declares 1.855; one without them installs as before.
- *   - Only a save object is a basic save: an enum value labelled "basic" parses and installs as before.
+ *   - Only a save object is a basic save: an enum value labelled "basic", value labels or a borrowed
+ *     catalog's value map holding both keys, parse and install as before.
  *
  * And the fight (#10557's worked rolls, dice fixed):
  *   - An attack lands in the band its margin over the defense reads, a natural 20 one band better and
@@ -32,7 +33,7 @@
  *   - A natural already in the best or worst band stays there, on an attack and on a save.
  *   - A basic save parses on a spell's save and a weapon clause's save, and is refused without the switch.
  *   - Bands declared without the switch change nothing: attacks and saves are as before.
- *   - The combat log names the band in place of hit, miss or success, and reads as before without one;
+ *   - The combat log names the band, then the result (": a hit", ": saved"), and reads as before without one;
  *     the board's log colours the band as it colours "a hit".
  */
 import assert from "node:assert/strict";
@@ -229,6 +230,32 @@ try {
     });
   };
   assert.deepEqual(issuesOf(doc(labelled)), [], "a value label reading basic is not a basic save");
+  // Nor is a free-data map that holds both keys: value labels for "save" and "onSuccess", and a
+  // borrowed catalog's value map for a field whose values are "onSuccess" and "save".
+  const labelledBoth = (document: Record<string, any>) => {
+    document.sheet.fields.push({
+      id: "stance",
+      label: "Stance",
+      type: "enum",
+      values: ["save", "onSuccess"],
+      valueLabels: { save: "Save", onSuccess: "basic" },
+      section: "combat",
+    });
+  };
+  assert.deepEqual(issuesOf(doc(labelledBoth)), [], "value labels for save and onSuccess are not a basic save");
+  const borrowedValues = (document: Record<string, any>) => {
+    document.catalogs.push({
+      id: "borrowed",
+      label: "Borrowed",
+      holds: "creatures",
+      from: {
+        ruleset: "5e-2014",
+        catalog: "creatures",
+        sheet: { values: { mode: { onSuccess: "basic", save: "other" }, save: { onSuccess: "basic", save: "x" } } },
+      },
+    });
+  };
+  assert.deepEqual(issuesOf(doc(borrowedValues)), [], "a borrowed catalog's value map is not a basic save");
   // A basic save in a catalog: a spell's own save, and the save on a clause of a weapon's attack.
   {
     const spells = { id: "spells", label: "Spells", feeds: ["spells"], entries: [] } as never;
@@ -330,6 +357,8 @@ try {
   }
   assert.doesNotMatch(gate(854, doc()) ?? "", /1\.855/, "a ruleset without the new keys is not gated");
   assert.doesNotMatch(gate(854, doc(labelled)) ?? "", /1\.855/, "a value label reading basic is not gated");
+  assert.doesNotMatch(gate(854, doc(labelledBoth)) ?? "", /1\.855/, "value labels for both keys are not gated");
+  assert.doesNotMatch(gate(854, doc(borrowedValues)) ?? "", /1\.855/, "a borrowed catalog's value map is not gated");
 
   // ── The fight: #10557's worked rolls ──
   {
@@ -768,13 +797,14 @@ try {
         t,
       );
       const { band: _band, ...plainSave } = save;
-      assert.match(rulesetCombatEventLine(save, names, t), /against 20, Success\.$/);
+      assert.match(rulesetCombatEventLine(save, names, t), /against 20, Success: saved\.$/);
       // The board's log colours the band as it colours "a success": the clause after the last comma.
-      assert.deepEqual(toned(definition, state, save), [["good", "Success"]]);
+      // The result follows the band, so bands sharing a label still read apart without colour.
+      assert.deepEqual(toned(definition, state, save), [["good", "Success: saved"]]);
       assert.match(rulesetCombatEventLine(plainSave, names, t), /against 20, a success\.$/);
       const failed = blast([2]).save;
-      assert.match(rulesetCombatEventLine(failed, names, t), /against 20, Critical failure\.$/);
-      assert.deepEqual(toned(definition, state, failed), [["bad", "Critical failure"]]);
+      assert.match(rulesetCombatEventLine(failed, names, t), /against 20, Critical failure: failed\.$/);
+      assert.deepEqual(toned(definition, state, failed), [["bad", "Critical failure: failed"]]);
     }
 
     // Under the switch, a half save reads the bands too: a natural 20 short of the DC is a success.
@@ -918,14 +948,20 @@ try {
         (sides) => (sides === 20 ? 19 : 4),
       ).events.find((one): one is Extract<RulesetCombatEvent, { type: "attack" }> => one.type === "attack")!;
       assert.equal(attack.band, "Critical success");
-      assert.match(rulesetCombatEventLine(attack, names, t), /against .*, Critical success\.$/);
-      assert.deepEqual(toned(bandedRules, state, attack), [["good", "Critical success"]]);
+      assert.match(rulesetCombatEventLine(attack, names, t), /against .*, Critical success: a hit\.$/);
+      assert.deepEqual(toned(bandedRules, state, attack), [["good", "Critical success: a hit"]]);
       assert.deepEqual(toned(bandedRules, state, { ...attack, outcome: "miss", band: "Failure" }), [
-        ["bad", "Failure"],
+        ["bad", "Failure: a miss"],
       ]);
+      // A hit and a miss whose bands share a label still read apart.
+      assert.match(rulesetCombatEventLine({ ...attack, band: "Hit" }, names, t), /, Hit: a hit\.$/);
+      assert.match(rulesetCombatEventLine({ ...attack, outcome: "miss", band: "Hit" }, names, t), /, Hit: a miss\.$/);
       const { band: _band, ...plain } = attack;
       assert.match(rulesetCombatEventLine(plain, names, t), /, a critical hit\.$/);
-      assert.match(rulesetCombatEventLine({ ...attack, outcome: "miss", band: "Failure" }, names, t), /, Failure\.$/);
+      assert.match(
+        rulesetCombatEventLine({ ...attack, outcome: "miss", band: "Failure" }, names, t),
+        /, Failure: a miss\.$/,
+      );
       // A recheck names its band too: a critical a Parry took away is a Success, not one that "still hits".
       const recheck = {
         type: "recheck",

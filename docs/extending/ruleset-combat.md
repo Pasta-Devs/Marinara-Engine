@@ -679,7 +679,9 @@ A fight with a saving throw uses the same die as the attack (`attackRoll.dice`),
 
 `critical: "double-total"` deals twice what the blow rolled, dice and flat together, for the first amount and every `plus` clause. It doubles the scaled total, where `double-dice` rolls only the dice again and leaves the flat part alone. The attacker's own damage modifiers double with it, plus and minus alike, but the target's damage reductions do not. A clause that exists only on a critical is not doubled again. It works with or without the switch.
 
-An attack event and a save event name the band the result settled in, and the combat log prints that band instead of "hit", "miss" or "critical". When an effect changes the result after the roll, such as Adamantine turning a critical hit into a hit, the event names the ruleset's band for the new result, or no band if none matches it. The event's `outcome` is still `hit`, `miss` or `critical`.
+An attack event names the band the result settled in, and the combat log prints that band instead of "hit", "miss" or "critical". When an effect changes the result after the roll, such as Adamantine turning a critical hit into a hit, the event names the ruleset's band for the new result, or no band if none matches it. The event's `outcome` is still `hit`, `miss` or `critical`.
+
+A save event names the band its roll landed in. When a Legendary Resistance turns a failed save into a success, the save event keeps its rolled band, and a Legendary Resistance line follows it in the log.
 
 This is the 2e Remaster rules' degrees of success, with a natural 20 or a natural 1 moving the result one band:
 

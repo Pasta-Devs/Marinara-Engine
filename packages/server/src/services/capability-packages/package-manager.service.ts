@@ -67,7 +67,7 @@ import {
   RULESET_BUILDER_STEPS_MAX_BEFORE_1715,
   RULESET_BUILDER_CATALOG_PICKS_MAX_BEFORE_1715,
   RULESET_COMBAT_MODIFIER_TARGETS,
-  isRulesetBasicSave,
+  eachRulesetBasicSave,
   type RulesetCatalogItem,
 } from "@marinara-engine/shared";
 import {
@@ -8338,12 +8338,14 @@ function carriesSaveAgainst(value: unknown, depth = 0): boolean {
   return Object.values(record).some((one) => carriesSaveAgainst(one, depth + 1));
 }
 
-/** A save whose success reads the outcome bands (1.855): `onSuccess: "basic"`, wherever a save is written. */
-function carriesBasicSave855(value: unknown, depth = 0): boolean {
-  if (depth > 40 || value === null || typeof value !== "object") return false;
-  if (Array.isArray(value)) return value.some((one) => carriesBasicSave855(one, depth + 1));
-  if (isRulesetBasicSave(value)) return true;
-  return Object.values(value).some((one) => carriesBasicSave855(one, depth + 1));
+/** A save whose success reads the outcome bands (1.855): `onSuccess: "basic"` on a save, read as
+ *  the import check reads it. */
+function carriesBasicSave855(value: unknown): boolean {
+  let found = false;
+  eachRulesetBasicSave(value, () => {
+    found = true;
+  });
+  return found;
 }
 
 /** A save rolled only when its holder takes damage (1.129), wherever an `applies` is written. */

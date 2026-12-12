@@ -187,6 +187,35 @@ const poisoned = (live: unknown) =>
     "a natural 20 five short of the DC fails a basic save: all 9",
   );
   assert.match(rulesetItemUseLine(hard.said), /20 against 25, failed/u);
+
+  // The same with an open-ended die (a low face subtracts another throw): the kept natural still
+  // reads the band, so a natural 20 five short of the DC fails a basic save: all 9.
+  const open = structuredClone(strict);
+  open.resolution.openEnded = { low: 1 };
+  const openParsed = parseRulesetDefinition(open);
+  assert.ok(openParsed.ok, openParsed.ok ? "" : openParsed.issues.join("; "));
+  const openRules = openParsed.definition;
+  const openBook = rulesetItemBook(
+    openRules,
+    Object.fromEntries((openRules.catalogs ?? []).map((catalog) => [catalog.id, catalog.entries ?? []])),
+  );
+  const openBuild = defaultRulesetSheetBuild(openRules);
+  openBuild.fields = { ...openBuild.fields, hp_max: 30 };
+  const openHard = useRulesetItemOutsideFight({
+    definition: openRules,
+    itemOf: openBook.itemOf,
+    stacks: [{ id: "st", name: "Bottle", item: "gear/hard", quantity: 2 }],
+    stackId: "st",
+    user: { name: "Ada", build: openBuild, live: {} },
+    roll: (sides: number) => (sides === 20 ? 20 : 3),
+  });
+  assert.ok(openHard.ok, JSON.stringify(openHard));
+  assert.equal(
+    readRulesetLive(openRules, openBuild, openHard.live).pools.find((one) => one.key === "hp")!.value,
+    21,
+    "an open-ended natural 20 five short of the DC fails a basic save: all 9",
+  );
+  assert.match(rulesetItemUseLine(openHard.said), /20 against 25, failed/u);
 }
 // A drinker with no live state yet who makes the save: still a state, never undefined (2026-10-23 retest:
 // the server read its keys and threw).

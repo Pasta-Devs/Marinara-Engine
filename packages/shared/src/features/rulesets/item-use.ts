@@ -65,7 +65,7 @@ import {
   rollSymbolPoolCheck,
   rollDiceHighestCheck,
   rollDicePoolCheck,
-  rollDiceSumCheck,
+  rollDiceSumCheckKept,
 } from "./sheet-math.js";
 
 /** Why an item could not be used. */
@@ -811,7 +811,8 @@ function throwGateOutsideFight(
     return { total: rolled.total, difficulty, success: rolled.success, rolls: rolled.rolls, critical: false };
   }
   const mode = rulesetCheckRollMode(lean ? { [lean]: true } : {}, effects);
-  const rolled = rollDiceSumCheck(
+  // The single die it kept (1.855), for a basic save to read its band by.
+  const { roll: rolled, natural: face } = rollDiceSumCheckKept(
     definition,
     {
       modifier,
@@ -822,24 +823,6 @@ function throwGateOutsideFight(
     },
     roll,
   );
-  // The single die it kept, by worth as the roll kept it. ponytail: none for an open-ended die, whose
-  // sets' lengths the result does not keep, so a basic save there reads the check's own outcome. The
-  // upgrade: carry the kept natural on RulesetCheckRoll.
-  const sum = resolution.kind === "dice-sum" ? resolution : undefined;
-  const [one, other] = rolled.rolls;
-  const worth = (face: number) => (sum?.dice.faces ? (sum.dice.faces[face - 1] ?? 0) : face);
-  const face =
-    !sum || sum.dice.count !== 1 || sum.openEnded || one === undefined
-      ? undefined
-      : other === undefined
-        ? one
-        : rolled.rollMode === "advantage"
-          ? worth(other) > worth(one)
-            ? other
-            : one
-          : worth(other) < worth(one)
-            ? other
-            : one;
   return {
     total: rolled.total,
     difficulty: ask.difficulty,

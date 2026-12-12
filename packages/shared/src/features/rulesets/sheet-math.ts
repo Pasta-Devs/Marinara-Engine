@@ -1490,7 +1490,14 @@ export const RULESET_OPEN_ENDED_MAX_ROLLS = 20;
  *
  *  A ruleset of another kind has no dice to sum, so it comes back as a failure with no roll rather
  *  than borrowing a die this system does not have. Callers dispatch on `resolution.kind`. */
-export function rollDiceSumCheck(
+export function rollDiceSumCheck(...args: Parameters<typeof rollDiceSumCheckKept>): RulesetCheckRoll {
+  return rollDiceSumCheckKept(...args).roll;
+}
+
+/** `rollDiceSumCheck`, with the single die's natural too: the first face of the set it kept, before
+ *  anything was added or rolled again (an open-ended chain included). A basic save (1.855) reads
+ *  its band by it. Kept off the roll itself, so a check's record is as it was. */
+export function rollDiceSumCheckKept(
   definition: RulesetDefinition,
   input: {
     modifier: number;
@@ -1510,9 +1517,9 @@ export function rollDiceSumCheck(
   },
   /** `beside` marks a die thrown beside the check, which is never one of its own dice. */
   rollDie: (sides: number, beside?: "plot") => number,
-): RulesetCheckRoll {
+): { roll: RulesetCheckRoll; natural?: number } {
   const resolution = definition.resolution;
-  if (resolution.kind !== "dice-sum") return noRoll();
+  if (resolution.kind !== "dice-sum") return { roll: noRoll() };
   const { dice, naturals, advantage: allowsAdvantage } = resolution;
   // A check with no dice (1.825): the sheet's own numbers are the total, read against the difficulty
   // exactly as a summed check is. Nothing is thrown, so nothing claims a face, a natural or a mode.
@@ -1535,7 +1542,9 @@ export function rollDiceSumCheck(
       // it back as the comparison it was instead of as a check nobody rolled.
       dice: `0d${dice.sides}`,
     };
-    return applyRulesetCheckOutcome(resolution.outcomes, roll, { margin: total - input.dc, total, natural: 0, shift });
+    return {
+      roll: applyRulesetCheckOutcome(resolution.outcomes, roll, { margin: total - input.dc, total, natural: 0, shift }),
+    };
   }
   const single = dice.count === 1;
   const preRolled =
@@ -1652,13 +1661,16 @@ export function rollDiceSumCheck(
   };
   // Bands, where the ruleset declares them: a natural the policy makes automatic pins the best or the
   // worst band, and a natural the bands shift on moves one band either way.
-  return applyRulesetCheckOutcome(resolution.outcomes, roll, {
-    margin: total - input.dc,
-    total,
-    natural: single ? (natural === dice.sides ? 1 : natural === 1 ? -1 : 0) : 0,
-    shift,
-    ...(criticalSuccess ? { forced: "best" as const } : criticalFailure ? { forced: "worst" as const } : {}),
-  });
+  return {
+    roll: applyRulesetCheckOutcome(resolution.outcomes, roll, {
+      margin: total - input.dc,
+      total,
+      natural: single ? (natural === dice.sides ? 1 : natural === 1 ? -1 : 0) : 0,
+      shift,
+      ...(criticalSuccess ? { forced: "best" as const } : criticalFailure ? { forced: "worst" as const } : {}),
+    }),
+    ...(single ? { natural } : {}),
+  };
 }
 
 export interface RulesetPoolRoll extends RulesetCheckRoll {

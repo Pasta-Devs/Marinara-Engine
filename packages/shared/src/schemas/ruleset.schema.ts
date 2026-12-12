@@ -25255,34 +25255,48 @@ function shapeFormsIssues(
   }
 }
 
-/** Whether `value` is a basic save (Capability API 1.855): a save object, which always names the save
- *  it rolls, with `onSuccess: "basic"`. A value map or a labels record that only has an `onSuccess`
- *  key reading "basic" is not one. The import check and the package gate both read saves by this. */
-export function isRulesetBasicSave(value: unknown): boolean {
-  if (value === null || typeof value !== "object" || Array.isArray(value)) return false;
-  const record = value as Record<string, unknown>;
-  return record.onSuccess === "basic" && typeof record.save === "string";
+/** Keys under which an author writes free data, never a save: a field's value labels, a value map
+ *  (a sheet row's values, a borrowed catalog's `from.sheet.values`) and a resolution override's
+ *  patch. Their keys are the author's own strings, so a map there may read `{ save, onSuccess }`. */
+const RULESET_FREE_DATA_KEYS = new Set(["valueLabels", "values", "set"]);
+
+/** Every basic save (Capability API 1.855) inside `value`. Each save that can be basic is the
+ *  object under a `save` key (an action's, a creature action's, a clause's, a damage part's), so
+ *  only those are read, and the free-data maps above are skipped. `visit` gets the path of its
+ *  `onSuccess`. The import check and the package gate both read saves by this, so they agree. */
+export function eachRulesetBasicSave(
+  value: unknown,
+  visit: (path: (string | number)[]) => void,
+  path: (string | number)[] = [],
+  depth = 0,
+): void {
+  if (depth > 40 || value === null || typeof value !== "object") return;
+  if (Array.isArray(value)) {
+    value.forEach((one, index) => eachRulesetBasicSave(one, visit, [...path, index], depth + 1));
+    return;
+  }
+  for (const [key, one] of Object.entries(value)) {
+    if (RULESET_FREE_DATA_KEYS.has(key)) continue;
+    if (key === "save" && one !== null && typeof one === "object" && !Array.isArray(one)) {
+      const save = one as Record<string, unknown>;
+      if (save.onSuccess === "basic" && typeof save.save === "string") visit([...path, key, "onSuccess"]);
+    }
+    eachRulesetBasicSave(one, visit, [...path, key], depth + 1);
+  }
 }
 
-/** Every basic save inside `value` (Capability API 1.855), said once each: it needs the ruleset's
+/** Every basic save inside `value`, said once each: it needs the ruleset's
  *  `combat.attackRoll.outcomes` to be "resolution", because the outcome bands are what it reads. */
 function basicSaveIssues(
   value: unknown,
   path: (string | number)[],
   add: (path: (string | number)[], message: string) => void,
-  depth = 0,
 ): void {
-  if (depth > 40 || value === null || typeof value !== "object") return;
-  if (Array.isArray(value)) {
-    value.forEach((one, index) => basicSaveIssues(one, [...path, index], add, depth + 1));
-    return;
-  }
-  const basic = isRulesetBasicSave(value);
-  for (const [key, one] of Object.entries(value)) {
-    if (key === "onSuccess" && basic) {
-      add([...path, key], 'A basic save reads the outcome bands, so it needs combat.attackRoll.outcomes "resolution"');
-    } else basicSaveIssues(one, [...path, key], add, depth + 1);
-  }
+  eachRulesetBasicSave(
+    value,
+    (at) => add(at, 'A basic save reads the outcome bands, so it needs combat.attackRoll.outcomes "resolution"'),
+    path,
+  );
 }
 
 export function rulesetCatalogEntryIssues(
