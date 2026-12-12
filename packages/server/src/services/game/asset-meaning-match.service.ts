@@ -181,7 +181,8 @@ function pictureKey(text: string, entry: AssetEntry, picture: { stamp: string })
 /**
  * Vectors of `entries` by tag, embedding the texts not kept yet. A background whose picture has no kept vector yet
  * goes by its text meanwhile (`picturesPending` says so): pictures are embedded only by the warm, one at a time,
- * since each can take seconds. `prune` drops kept vectors no entry uses.
+ * since each can take seconds. `prune` drops kept vectors no entry uses, while `entries` are still what the library
+ * holds.
  */
 function assetVectors(
   entries: readonly AssetEntry[],
@@ -227,7 +228,9 @@ function assetVectors(
         logger.debug("[game-assets] Vectorized %d asset(s) for matching by meaning", missing.length);
       }
     }
-    if (prune) {
+    // A rescan while this run waited its turn (a warm behind picture embeds, say) may have added assets these entries
+    // do not list: pruning by them would drop the new vectors, so only entries the library still lists prune.
+    if (prune && sameAssets(entries, meaningEntries(getAssetManifest()))) {
       const used = new Set(keyed.map((item) => item.key));
       for (const key of Object.keys(kept.vectors)) {
         if (used.has(key)) continue;
@@ -400,11 +403,24 @@ export async function findLibraryAsset(
   return tag ? (manifest.assets[tag] ?? null) : null;
 }
 
+function meaningEntries(manifest: AssetManifest): AssetEntry[] {
+  return MEANING_CATEGORIES.flatMap((category) => manifest.byCategory[category] ?? []);
+}
+
+/** Two lists of the same assets at the same paths with the same descriptions, in any order. */
+function sameAssets(left: readonly AssetEntry[], right: readonly AssetEntry[]): boolean {
+  const named = (entries: readonly AssetEntry[]) =>
+    entries
+      .map((entry) => JSON.stringify([entry.tag, entry.path, entry.description ?? ""]))
+      .sort()
+      .join("\n");
+  return left.length === right.length && named(left) === named(right);
+}
+
 /** Vectorize the audio and background assets not vectorized yet, and drop vectors of assets that are gone. */
 export async function warmAssetMeaningVectors(db: DB, embeddingSource?: MemoryRecallEmbeddingSource | null) {
   if (!(await isAssetMeaningMatchEnabled(db))) return;
-  const manifest = getAssetManifest();
-  const entries = MEANING_CATEGORIES.flatMap((category) => manifest.byCategory[category] ?? []);
+  const entries = meaningEntries(getAssetManifest());
   const embedder = await resolveEmbedder(db, embeddingSource);
   // Pictures first, so the text pass after them embeds as text only the backgrounds whose pictures were turned down.
   await embedMissingPictures(entries, embedder);

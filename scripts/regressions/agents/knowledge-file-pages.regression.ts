@@ -231,6 +231,37 @@ try {
       },
     },
     {
+      name: "for an agent sent no pictures, wordless pages found first leave room for a page with words",
+      run: async () => {
+        if (picturesUnavailable()) return;
+        const albumPath = join(sourcesDir, "album.pdf");
+        writeFileSync(albumPath, pdfWithPages([...Array<string>(12).fill(""), "A dragon map"]));
+        const album = { id: "album", name: "album.pdf", filePath: albumPath, size: 7, uploadedAt: notes.uploadedAt };
+        const embedder = await pages.resolveFilePageEmbedder(null as never, pictureSource);
+        await pages.indexFilePages(album, embedder);
+        const search = (textOnly: boolean) =>
+          pages.searchFilePages({
+            files: [album],
+            query: "the map",
+            embedder,
+            topK: pages.FILE_PAGES_TO_SEND * 2,
+            textOnly,
+          });
+        const all = await search(false);
+        assert.ok(
+          all.pages.every((page) => !page.text),
+          "the twelve wordless pages fill every place of the search",
+        );
+        const textOnly = await search(true);
+        const chosen = await pages.choosePagesToSend(textOnly.pages, { pictureLimit: 0 });
+        assert.deepEqual(
+          chosen.pages.map((page) => page.page),
+          [13],
+          "the page with words is found and sent",
+        );
+      },
+    },
+    {
       name: "a Knowledge Retrieval model on record as refusing pictures is not sent page pictures again",
       run: async () => {
         const provider = new (class extends BaseLLMProvider {
