@@ -417,6 +417,57 @@ try {
       "the record keeps the captions, so Regenerate sends them again",
     );
 
+    // A person with image tags the writer left uncaptioned keeps their looks: the tags end the written prompt, unless
+    // the writer already put them there.
+    writerOutput = JSON.stringify({ prompt: "WRITTEN_PROMPT alone", negativePrompt: "", characterPrompts: [] });
+    const uncaptioned = await generate(conversation.id, {
+      kind: "picture",
+      prompt: "One figure",
+      writePrompt: true,
+      previewOnly: true,
+      characterIds: [mira.id],
+    });
+    assert.equal(uncaptioned.statusCode, 200, uncaptioned.body);
+    assert.match(uncaptioned.json().items[0].prompt, /^WRITTEN_PROMPT alone\n1girl, MIRA_TAGS(\n|$)/u);
+    writerOutput = JSON.stringify({
+      prompt: "WRITTEN_PROMPT 1girl, MIRA_TAGS",
+      negativePrompt: "",
+      characterPrompts: [],
+    });
+    const alreadyThere = await generate(conversation.id, {
+      kind: "picture",
+      prompt: "One figure",
+      writePrompt: true,
+      previewOnly: true,
+      characterIds: [mira.id],
+    });
+    assert.doesNotMatch(alreadyThere.json().items[0].prompt, /MIRA_TAGS[\s\S]*MIRA_TAGS/u, "tags are not added twice");
+
+    // The preview's captions are clamped to what the confirming request accepts back unchanged.
+    writerOutput = JSON.stringify({
+      prompt: "WRITTEN_PROMPT long",
+      negativePrompt: "",
+      characterPrompts: [{ name: "Mira", prompt: `girl, ${"x".repeat(25_000)}` }],
+    });
+    const longCaption = await generate(conversation.id, {
+      kind: "picture",
+      prompt: "One figure",
+      writePrompt: true,
+      previewOnly: true,
+      characterIds: [mira.id],
+    });
+    assert.equal(longCaption.statusCode, 200, longCaption.body);
+    const longCaptions = longCaption.json().items[0].characterPrompts;
+    assert.ok(longCaptions[0].prompt.length <= 20_000, "a long caption is clamped");
+    const confirmedLong = await generate(conversation.id, {
+      kind: "picture",
+      prompt: "One figure",
+      characterIds: [mira.id],
+      promptOverride: longCaption.json().items[0].prompt,
+      characterPromptsOverride: longCaptions,
+    });
+    assert.equal(confirmedLong.statusCode, 200, confirmedLong.body);
+
     // Switch off: Mira's image tags become her own caption and no longer end the prompt; Pat's prose stays a note.
     const writerCallsBefore = writerRequests.length;
     const naiTagged = await generate(conversation.id, {
@@ -477,6 +528,17 @@ try {
     dnsMock.mock.restore();
   }
   await chats.patchMetadata(conversation.id, { imageGenConnectionId: image.id });
+
+  // Reviewed captions are not dropped silently: a connection that takes none refuses them.
+  const noCaptions = await generate(conversation.id, {
+    kind: "picture",
+    prompt: "Two friends at a cafe",
+    characterIds: [mira.id],
+    promptOverride: "REVIEWED_BASE",
+    characterPromptsOverride: [{ name: "Mira", prompt: "girl, EDITED_CAPTION" }],
+  });
+  assert.equal(noCaptions.statusCode, 400, noCaptions.body);
+  assert.match(noCaptions.json().error, /no longer takes character captions/u);
 
   // Reference pictures follow the chat's avatar setting, are sent with the picture and recorded for Regenerate.
   mkdirSync(join(directory, "avatars"), { recursive: true });
@@ -551,6 +613,28 @@ try {
   });
   assert.equal(regenerated.statusCode, 200, regenerated.body);
   assert.equal(requests.at(-1)!.pictures, 1, "Regenerate sends the recorded pictures again");
+  // The setting is on, but this image model takes no reference pictures: none are sent, reported or recorded.
+  await chats.patchMetadata(referenceChat.id, { imageGenConnectionId: image.id });
+  const requestsBeforeNoRefs = requests.length;
+  const modelWithoutReferences = await generate(referenceChat.id, {
+    kind: "picture",
+    prompt: "Avi waves",
+    characterIds: [avi.id],
+    queueImageGenerationRequests: false,
+  });
+  assert.equal(modelWithoutReferences.statusCode, 200, modelWithoutReferences.body);
+  assert.equal(requests.length, requestsBeforeNoRefs + 1);
+  assert.equal(requests.at(-1)!.pictures, 0, "no pictures go to a model that takes none");
+  assert.equal(modelWithoutReferences.json().usesReferences, false);
+  assert.doesNotMatch(requests.at(-1)!.prompt, /Attached are reference images/u);
+  assert.deepEqual(
+    parseChatImageGenerationRecord(
+      (await createGalleryStorage(db).getById(modelWithoutReferences.json().id, referenceChat.id))!.generation,
+    )?.references?.characterIds ?? [],
+    [],
+    "and none are recorded",
+  );
+  await chats.patchMetadata(referenceChat.id, { imageGenConnectionId: editsImage.id });
   const nobodyPicked = await generate(referenceChat.id, { kind: "picture", prompt: "A quiet lake" });
   assert.equal(nobodyPicked.json().usesReferences, false, "nobody picked, nothing to attach");
 } finally {

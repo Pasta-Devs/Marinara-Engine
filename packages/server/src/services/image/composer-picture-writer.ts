@@ -69,12 +69,12 @@ export async function writeComposerPicturePrompt(args: {
   debugMode?: boolean;
 }): Promise<ComposerPictureWriterResult> {
   const connections = createConnectionsStorage(args.db);
-  let runtime;
+  let defaultConnectionId: string | null;
   let visibleMaxTokens;
   try {
     const illustrator = await createAgentsStorage(args.db).getByType("illustrator");
     visibleMaxTokens = normalizeAgentMaxTokens(parseJsonRecord(illustrator?.settings).maxTokens);
-    const defaultConnectionId =
+    defaultConnectionId =
       args.chat.mode === "conversation"
         ? args.chat.connectionId
         : (readString(illustrator?.connectionId) ??
@@ -84,6 +84,13 @@ export async function writeComposerPicturePrompt(args: {
             rowDefaultConnectionId: (await connections.getDefaultForAgents())?.id ?? null,
           }) ??
           args.chat.connectionId);
+  } catch (error) {
+    // Reading the settings failed: that is not the same as having no Prompt Model.
+    logger.warn(error, "[gallery/generate-image/writer] Prompt Model settings unreadable for chat %s", args.chat.id);
+    throw new ComposerPictureWriterError(502, "Couldn't read the prompt model settings. Try again.");
+  }
+  let runtime;
+  try {
     runtime = await resolveIllustratorPromptRuntime({
       chatMetadata: args.metadata,
       defaultConnection: null,
@@ -179,15 +186,24 @@ export async function writeComposerPicturePrompt(args: {
   if (!parsed) throw fail("The Prompt Model did not return a valid JSON object. Try again.");
   const prompt = readString(parsed.prompt);
   if (!prompt) throw fail("The Prompt Model returned no prompt. Try again.");
+  const characterPrompts = captions
+    ? sanitizeCharacterPrompts(
+        parsed.characterPrompts,
+        args.people.map((person) => person.name),
+        args.captionLimit,
+      )
+    : [];
+  // A person with image tags but no caption (over the limit, or left out) keeps their looks: the tags end the prompt.
+  const captioned = new Set(characterPrompts.map((caption) => caption.name.toLowerCase()));
+  const uncaptionedTags = captions
+    ? args.people
+        .filter((person) => person.hasImageTags && person.looks && !captioned.has(person.name.toLowerCase()))
+        .map((person) => person.looks)
+        .filter((tags) => !prompt.includes(tags))
+    : [];
   return {
-    prompt,
+    prompt: uncaptionedTags.length ? `${prompt}\n${uncaptionedTags.join(", ")}` : prompt,
     negativePrompt: readString(parsed.negativePrompt) ?? "",
-    characterPrompts: captions
-      ? sanitizeCharacterPrompts(
-          parsed.characterPrompts,
-          args.people.map((person) => person.name),
-          args.captionLimit,
-        )
-      : [],
+    characterPrompts,
   };
 }

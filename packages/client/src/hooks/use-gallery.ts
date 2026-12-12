@@ -170,6 +170,7 @@ export function useGenerateChatPicture(chatId: string) {
       /** Has the chat's Prompt Model write the image prompt (and captions) from the description. */
       writePrompt?: boolean;
       queueImageGenerationRequests?: boolean;
+      debugMode?: boolean;
     }) =>
       api.post<ChatImage & { usesReferences?: boolean }>(`/gallery/${chatId}/generate-image`, {
         kind: "picture",

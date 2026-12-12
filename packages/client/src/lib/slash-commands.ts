@@ -10,6 +10,8 @@ import { useGalleryStore } from "../stores/gallery.store";
 import { toast } from "sonner";
 import { startSceneWithPromptPreferences } from "./scene-generation";
 import { isMessageHidden } from "./message-visibility";
+import type { Attachment } from "../components/chat/composer/composer-attachments";
+import { toPersistedAttachments } from "../components/chat/composer/composer-send";
 import { parseSelfieCommandArgs, type ConversationSelfieRequest } from "./selfie-command-args";
 import { rollWithPersonalExtensionDiceFormats } from "./personal-extension-dice-formats";
 export { isMessageHidden } from "./message-visibility";
@@ -134,11 +136,11 @@ export function withComposerReplyAndAttachments(
   ctx: SlashCommandContext,
   composer: {
     replyTo?: MessageReply | null;
-    attachments: ReadonlyArray<{ type: string; data: string; name: string }>;
+    attachments: readonly Attachment[];
   },
 ): SlashCommandContext {
   const { replyTo } = composer;
-  const attachments = composer.attachments.map(({ type, data, name }) => ({ type, data, filename: name, name }));
+  const attachments = toPersistedAttachments(composer.attachments);
   return {
     ...ctx,
     hasComposerAttachments: attachments.length > 0,

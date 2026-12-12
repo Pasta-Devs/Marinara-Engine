@@ -346,6 +346,16 @@ for (const mode of MODES) {
       expect(requests).toHaveLength(1);
     });
 
+    test("the request carries the debug setting", async ({ page }) => {
+      const { requests } = await stubPictures(page, chatId);
+      await openChat(page, chatId, "dark", { debugMode: true });
+      await openForm(page);
+      await description(page).fill("A cat asleep on a sunny windowsill");
+      await generateButton(page).click();
+      await expect(result(page)).toBeVisible();
+      expect(requests[0]).toMatchObject({ debugMode: true });
+    });
+
     test("a picture made with reference pictures says so", async ({ page }) => {
       await stubPictures(page, chatId, { usesReferences: true });
       await openChat(page, chatId);

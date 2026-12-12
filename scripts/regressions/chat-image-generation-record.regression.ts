@@ -5,7 +5,7 @@
 // swaps it into the message attachment that showed the old one.
 import assert from "node:assert/strict";
 import { promises as dns } from "node:dns";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
@@ -1989,6 +1989,51 @@ try {
   assert.equal(choose.statusCode, 200, choose.body);
   assert.equal((await attachmentIds())[0].galleryId, versionSource.id);
   assert.equal((await sentPictureAttachments())[0].data, dataUrlOf(versionSource), "selecting refreshes sent bytes");
+  // A version that can't be read drops the bytes but keeps the picture's type, so a later readable one restores them.
+  const v2File = join(fixtureDir, "gallery", v2.filePath);
+  renameSync(v2File, `${v2File}.moved`);
+  const chooseUnreadable = await app.inject({ method: "POST", url: `/api/gallery/${chat.id}/images/${v2.id}/select` });
+  assert.equal(chooseUnreadable.statusCode, 200, chooseUnreadable.body);
+  const unreadable = (await sentPictureAttachments())[0];
+  assert.equal(unreadable.galleryId, v2.id);
+  assert.equal(unreadable.data, undefined, "an unreadable version leaves no stale bytes");
+  assert.equal(unreadable.type, "image/png");
+  renameSync(`${v2File}.moved`, v2File);
+  const chooseBack = await app.inject({
+    method: "POST",
+    url: `/api/gallery/${chat.id}/images/${versionSource.id}/select`,
+  });
+  assert.equal(chooseBack.statusCode, 200, chooseBack.body);
+  assert.equal(
+    (await sentPictureAttachments())[0].data,
+    dataUrlOf(versionSource),
+    "a readable version restores the bytes",
+  );
+  // A file past the attachment limit is scaled down to fit, not stored whole.
+  const sharpForBig = await getSharp();
+  if (sharpForBig) {
+    const original = readFileSync(v2File);
+    const noise = Buffer.alloc(2600 * 2600 * 3);
+    for (let i = 0; i < noise.length; i += 1) noise[i] = (i * 2654435761 + (i >> 3)) & 255;
+    const big = await sharpForBig(noise, { raw: { width: 2600, height: 2600, channels: 3 } })
+      .png({ compressionLevel: 0 })
+      .toBuffer();
+    assert.ok(big.byteLength > 6 * 1024 * 1024, "the fixture is past the limit");
+    writeFileSync(v2File, big);
+    const chooseBig = await app.inject({ method: "POST", url: `/api/gallery/${chat.id}/images/${v2.id}/select` });
+    assert.equal(chooseBig.statusCode, 200, chooseBig.body);
+    const scaled = (await sentPictureAttachments())[0];
+    assert.match(scaled.data, /^data:image\/webp;base64,/u, "a large picture is stored scaled down");
+    assert.equal(scaled.type, "image/webp");
+    assert.ok(Buffer.byteLength(scaled.data) < 6 * 1024 * 1024, "within the attachment limit");
+    writeFileSync(v2File, original);
+    const chooseSmall = await app.inject({
+      method: "POST",
+      url: `/api/gallery/${chat.id}/images/${versionSource.id}/select`,
+    });
+    assert.equal(chooseSmall.statusCode, 200, chooseSmall.body);
+    assert.equal((await sentPictureAttachments())[0].data, dataUrlOf(versionSource), "a small file stays as it is");
+  }
   assert.equal(parseChatImageGenerationRecord(choose.json().image.generation)?.negativePrompt, "original negative");
   assert.equal(
     parseChatImageGenerationRecord((await gallery.getById(v2.id, chat.id))!.generation)?.prompt,

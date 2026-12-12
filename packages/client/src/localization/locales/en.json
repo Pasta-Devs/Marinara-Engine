@@ -1016,6 +1016,7 @@
   "chat.input.picture.generate": "Generate",
   "chat.input.picture.generating": "Generating… this can take a minute.",
   "chat.input.picture.previewTimedOut": "The prompt preview timed out. Generating with the default prompt.",
+  "chat.input.picture.previewTimedOutWriter": "The prompt preview timed out. Try again.",
   "chat.input.picture.referencesHint": "Avatars were sent as reference pictures, as this chat's settings ask.",
   "chat.input.picture.resultHint": "Change description throws this picture away, and so does closing without attaching. Only Attach keeps it.",
   "chat.input.picture.shape": "Shape",

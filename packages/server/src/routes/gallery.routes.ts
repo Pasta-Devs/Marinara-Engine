@@ -92,6 +92,7 @@ import { loadCharacterPromptInfo } from "../services/generation/character-prompt
 import { appendImagePromptInstructions } from "../services/generation/image-prompt-instructions.js";
 import {
   imageConnectionTakesEntryPictures,
+  imageConnectionTakesReferences,
   imageModelGetsReferencePictures,
 } from "../services/image/writer-reference-pictures.js";
 import { ComposerPictureWriterError, writeComposerPicturePrompt } from "../services/image/composer-picture-writer.js";
@@ -1194,6 +1195,12 @@ export async function galleryRoutes(app: FastifyInstance) {
           (written ? written.characterPrompts : input.writePrompt ? [] : ownCaptions));
     const captionLimitError = galleryCaptionLimitError(captionLimit, characterPrompts.length);
     if (captionLimitError) throw new GalleryImageRequestError(400, captionLimitError);
+    if (captionLimit === 0 && input.characterPromptsOverride?.length) {
+      throw new GalleryImageRequestError(
+        400,
+        "This picture's connection no longer takes character captions. Review the prompt again.",
+      );
+    }
 
     // The writer has already used the looks and the instructions, so the prompt goes through once more only for the
     // style profile.
@@ -1360,9 +1367,14 @@ export async function galleryRoutes(app: FastifyInstance) {
     context: Awaited<ReturnType<typeof resolveGalleryImageGenerationContext>>,
     metadata: Record<string, unknown>,
   ) {
-    if (context.chat.mode === "conversation") return metadata.selfieUseAvatarReferences === true;
+    // Conversation and Game also need an image model that takes reference pictures (Roleplay's check includes it).
+    if (context.chat.mode === "conversation") {
+      return metadata.selfieUseAvatarReferences === true && imageConnectionTakesReferences(context.imageConnection);
+    }
     // Game's own setting, on unless turned off, as its scene pictures read it.
-    if (context.chat.mode === "game") return metadata.gameImageUseAvatarReferences !== false;
+    if (context.chat.mode === "game") {
+      return metadata.gameImageUseAvatarReferences !== false && imageConnectionTakesReferences(context.imageConnection);
+    }
     if (context.chat.mode !== "roleplay") return false;
     const agentSettings = parseJsonRecord((await createAgentsStorage(app.db).getByType("illustrator"))?.settings);
     const on =
@@ -2566,7 +2578,19 @@ export async function galleryRoutes(app: FastifyInstance) {
             ...(compiledPrompt.negativePrompt ? { negativePrompt: compiledPrompt.negativePrompt } : {}),
             width: compiledPrompt.width,
             height: compiledPrompt.height,
-            ...(picture.characterPrompts.length > 0 ? { characterPrompts: picture.characterPrompts } : {}),
+            // Clamped to what the confirming request accepts back unchanged.
+            ...(picture.characterPrompts.length > 0
+              ? {
+                  characterPrompts: picture.characterPrompts.map(
+                    (caption: z.infer<typeof galleryCharacterPromptSchema>) => ({
+                      ...caption,
+                      name: caption.name.slice(0, 200),
+                      prompt: caption.prompt.slice(0, 20_000),
+                      ...(caption.negativePrompt ? { negativePrompt: caption.negativePrompt.slice(0, 20_000) } : {}),
+                    }),
+                  ),
+                }
+              : {}),
             usesReferences: picture.usesReferences,
           },
         ],

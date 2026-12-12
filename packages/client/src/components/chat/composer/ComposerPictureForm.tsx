@@ -99,7 +99,7 @@ function ComposerPictureDialog({
   const { t } = useTranslation();
   const qc = useQueryClient();
   const generatePicture = useGenerateChatPicture(chatId);
-  const writePrompt = useUIStore((state) => state.composerPictureWritesPrompt);
+  const writePrompt = useUIStore((state) => state.composerPictureWritesPrompt === true);
   const setWritePrompt = useUIStore((state) => state.setComposerPictureWritesPrompt);
   const formId = useId();
   const [description, setDescription] = useState(initialDescription);
@@ -111,8 +111,8 @@ function ComposerPictureDialog({
   const [image, setImage] = useState<ChatImage | null>(null);
   const [viewing, setViewing] = useState(false);
   const [review, setReview] = useState<ImagePromptReviewItem | null>(null);
-  // Whether the picture on show was made with the avatars as reference pictures.
-  const [usesReferences, setUsesReferences] = useState(false);
+  // The picture made with the avatars as reference pictures; a version picked or made in the viewer isn't it.
+  const [referencesFor, setReferencesFor] = useState<string | null>(null);
   const [attaching, setAttaching] = useState(false);
   const [phone] = useState(() => window.matchMedia("(max-width: 639px) and (pointer: coarse)").matches);
   // Every picture this opening made, so the ones not attached can be deleted; and whether the form is still open,
@@ -168,6 +168,7 @@ function ComposerPictureDialog({
     includePersona,
     writePrompt,
     queueImageGenerationRequests: useUIStore.getState().queueImageGenerationRequests,
+    debugMode: useUIStore.getState().debugMode,
   });
 
   // Draws the picture; `overrides` is what the prompt review came back with.
@@ -181,7 +182,7 @@ function ComposerPictureDialog({
       const next = await generatePicture.mutateAsync({ ...request(), ...overrides });
       remember(next);
       if (closedRef.current) return;
-      setUsesReferences(next.usesReferences === true);
+      setReferencesFor(next.usesReferences === true ? next.id : null);
       setImage(next);
     } catch (error) {
       if (!closedRef.current) {
@@ -222,6 +223,12 @@ function ComposerPictureDialog({
       if (closedRef.current) return;
       if (!isPromptPreviewTimeout(error)) {
         toast.error(error instanceof Error ? error.message : t("chat.input.picture.failed"));
+        setGenerating(false);
+        return;
+      }
+      // A written prompt is never drawn unreviewed: the picture waits for another try.
+      if (writePrompt) {
+        toast.error(t("chat.input.picture.previewTimedOutWriter"));
         setGenerating(false);
         return;
       }
@@ -403,7 +410,7 @@ function ComposerPictureDialog({
         className="mx-auto max-h-[min(24rem,45dvh)] w-auto max-w-full rounded-lg object-contain"
       />
       <p className={HINT}>{t("chat.input.picture.resultHint")}</p>
-      {usesReferences && (
+      {image.id === referencesFor && (
         <p className={HINT} data-composer-picture="references">
           {t("chat.input.picture.referencesHint")}
         </p>

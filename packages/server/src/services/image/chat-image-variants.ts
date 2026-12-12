@@ -9,7 +9,8 @@ import { createGalleryStorage } from "../storage/gallery.storage.js";
 import { createGameStoryboardsStorage } from "../storage/game-storyboards.storage.js";
 import { prepareChatGalleryImageDeletion } from "./chat-gallery-cascade-deletion.js";
 import { newId } from "../../utils/id-generator.js";
-import { isSentSelfieAttachment } from "../generation/prompt-attachments.js";
+import { IMAGE_ATTACHMENT_PROVIDER_BYTE_LIMIT, isSentSelfieAttachment } from "../generation/prompt-attachments.js";
+import { getSharp } from "../../utils/sharp.js";
 import { resolveGalleryImagePath } from "./gallery-image-path.js";
 
 const PICTURE_MIME_TYPES: Record<string, string> = {
@@ -56,7 +57,20 @@ async function replaceReferences(tx: DB, chatId: string, ids: string[], selected
       const filePath = selected ? resolveGalleryImagePath(selected) : null;
       const type = filePath ? PICTURE_MIME_TYPES[extname(filePath).slice(1).toLowerCase()] : undefined;
       if (!filePath || !type) return null;
-      return { type, data: `data:${type};base64,${(await readFile(filePath)).toString("base64")}` };
+      const bytes = await readFile(filePath);
+      if (bytes.byteLength <= IMAGE_ATTACHMENT_PROVIDER_BYTE_LIMIT) {
+        return { type, data: `data:${type};base64,${bytes.toString("base64")}` };
+      }
+      // Past the size the model reads, the picture is scaled down to fit; without sharp it drops its bytes.
+      const sharp = await getSharp();
+      if (!sharp) return null;
+      const scaled = await sharp(bytes, { animated: false })
+        .rotate()
+        .resize(2048, 2048, { fit: "inside", withoutEnlargement: true })
+        .webp({ quality: 85 })
+        .toBuffer();
+      if (scaled.byteLength > IMAGE_ATTACHMENT_PROVIDER_BYTE_LIMIT) return null;
+      return { type: "image/webp", data: `data:image/webp;base64,${scaled.toString("base64")}` };
     })().catch(() => null);
     return selectedPicture;
   };
@@ -84,7 +98,9 @@ async function replaceReferences(tx: DB, chatId: string, ids: string[], selected
       changed = true;
       if (!patch) continue;
       const next: Record<string, unknown> = { ...attachment, ...patch };
-      if (typeof next.data === "string") {
+      // A composer picture is told by its image MIME type, so a version that can't be read now leaves it ready for the
+      // next readable one (Illustrator and selfie attachments have the type "image" and no bytes).
+      if (typeof next.type === "string" && /^image\//.test(next.type)) {
         const picture = await readSelectedPicture();
         if (picture) Object.assign(next, picture);
         else delete next.data;
