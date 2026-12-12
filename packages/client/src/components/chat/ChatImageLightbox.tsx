@@ -86,6 +86,8 @@ interface ChatImageLightboxProps {
   onSelectVersion?: (image: ChatImage) => Promise<ChatImage>;
   /** Called with the picture the viewer shows, on open and whenever it changes (a regeneration, an edit, another version). */
   onActiveImageChange?: (image: ChatImage) => void;
+  /** Called when Delete removed the last version, just before the viewer closes. */
+  onAllVersionsDeleted?: () => void;
   onClose: () => void;
 }
 
@@ -105,6 +107,7 @@ export function ChatImageLightbox({
   interactionDisabled = false,
   onSelectVersion,
   onActiveImageChange,
+  onAllVersionsDeleted,
   onClose,
 }: ChatImageLightboxProps) {
   const { t: localizeUi } = useUiTranslation();
@@ -403,7 +406,10 @@ export function ChatImageLightbox({
             setDeleting(false);
             const selected = stack?.versions.find((row) => row.id === result.selectedImageId);
             if (selected) setImage(selected);
-            else onClose();
+            else {
+              onAllVersionsDeleted?.();
+              onClose();
+            }
           }}
         />
       )}

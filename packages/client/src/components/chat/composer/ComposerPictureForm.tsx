@@ -407,6 +407,8 @@ function ComposerPictureDialog({
           regenerate={{}}
           pinEnabled={false}
           onActiveImageChange={followViewer}
+          // The picture is gone: back to the description, as Change description does.
+          onAllVersionsDeleted={() => setImage(null)}
           onClose={() => setViewing(false)}
         />
       )}
