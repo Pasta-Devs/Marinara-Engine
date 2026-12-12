@@ -1280,6 +1280,7 @@ export function CharacterScheduleEditorModal({
           links={linksDraft ?? savedLinks}
           onChange={setLinksDraft}
           roster={linkRoster}
+          schedule={draft}
           disabled={generationBusy || saving || !linkRosterReady}
         />
 

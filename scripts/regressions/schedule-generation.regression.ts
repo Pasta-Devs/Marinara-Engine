@@ -502,6 +502,32 @@ try {
       .join("\n"),
     /team training/,
   );
+  // Drafted one per request, the first member was stamped against the second one's old week until /restamp.
+  weekCount = 100;
+  respond = (prompt) => {
+    weekCount += 1;
+    return JSON.stringify({ ...schedule, days: weekOf(`Row ${weekCount}`) });
+  };
+  for (const id of [pairA!.id, pairB!.id]) {
+    response = await app.inject({
+      method: "POST",
+      url: "/api/conversation/schedule/generate",
+      payload: { characterIds: [id], forceRefresh: true, sharedPlans: managerPlans },
+    });
+    assert.equal(response.statusCode, 200, response.body);
+  }
+  const weekOfCard = async (id: string) =>
+    JSON.parse((await chars.getById(id))!.data).extensions.conversationSchedule as WeekSchedule;
+  assert.notEqual((await weekOfCard(pairA!.id)).linkStamps?.[pairB!.id], hashScheduleDays(await weekOfCard(pairB!.id)));
+  response = await app.inject({
+    method: "POST",
+    url: "/api/conversation/schedule/restamp",
+    payload: { characterIds: [pairA!.id, pairB!.id] },
+  });
+  assert.equal(response.statusCode, 200, response.body);
+  assert.deepEqual(response.json().restamped, [pairA!.id]);
+  assert.equal((await weekOfCard(pairA!.id)).linkStamps?.[pairB!.id], hashScheduleDays(await weekOfCard(pairB!.id)));
+  assert.equal((await weekOfCard(pairA!.id)).sharedPlans?.length, 1, "Re-stamping keeps the rest of the week");
   respond = null;
 } finally {
   provider.closeAllConnections();

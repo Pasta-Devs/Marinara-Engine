@@ -684,6 +684,49 @@ export async function conversationRoutes(app: FastifyInstance) {
     return all;
   }
 
+  /**
+   * Stamp every schedule of a run against the run's final schedules of the partners it plans around, and save the
+   * ones that changed. Returns the saved schedules. A failed save keeps the old stamp: that member shows Out of date.
+   */
+  async function restampRunSchedules(
+    run: Map<string, WeekSchedule>,
+    cards: readonly ScheduleLinkCard[],
+    signal: AbortSignal,
+  ): Promise<Map<string, WeekSchedule>> {
+    const saved = new Map<string, WeekSchedule>();
+    for (const [charId, schedule] of run) {
+      if (signal.aborted) break;
+      const stamps = normalizeLinkStamps(schedule.linkStamps);
+      let changed = false;
+      for (const { characterId: partnerId } of getScheduleLinksToPlanAround(resolveScheduleLinks(charId, cards))) {
+        const partner = run.get(partnerId);
+        const hash = partner ? hashScheduleDays(partner) : "";
+        if (hash && hash !== stamps[partnerId]) {
+          stamps[partnerId] = hash;
+          changed = true;
+        }
+      }
+      if (!changed) continue;
+      const restamped: WeekSchedule = { ...schedule, linkStamps: stamps };
+      try {
+        await withCharacterUpdateQueue(charId, () => {
+          signal.throwIfAborted();
+          return chars.update(
+            charId,
+            { extensions: { conversationSchedule: restamped } } as Partial<CharacterData>,
+            undefined,
+            { skipVersionSnapshot: true },
+          );
+        });
+        saved.set(charId, restamped);
+      } catch (error) {
+        if (signal.aborted) break;
+        logger.warn(error instanceof Error ? error : undefined, "[schedule] Re-stamping %s failed", charId);
+      }
+    }
+    return saved;
+  }
+
   function preserveDraftScheduleFields(schedule: WeekSchedule, existing?: WeekSchedule): WeekSchedule {
     if (!existing) return schedule;
     const merged: WeekSchedule = {
@@ -873,6 +916,25 @@ export async function conversationRoutes(app: FastifyInstance) {
       logger.error(error instanceof Error ? error : undefined, "[schedule] Summary generation failed");
       return reply.status(502).send({ error: getScheduleGenerationError(error, "Schedule summary generation failed") });
     }
+  });
+
+  // POST /schedule/restamp: after a client drafted a run one character per request (the Character Schedule
+  // Manager), stamp the run's schedules against each other, as /schedule/generate does at the end of its own run.
+  app.post<{ Body: { characterIds?: unknown } }>("/schedule/restamp", async (req, reply) => {
+    const signal = scheduleRequestSignal(reply);
+    const characterIds = Array.isArray(req.body.characterIds)
+      ? [...new Set(req.body.characterIds.filter((id): id is string => typeof id === "string" && !!id.trim()))]
+      : [];
+    if (characterIds.length === 0) return reply.status(400).send({ error: "characterIds is required" });
+    const run = new Map<string, WeekSchedule>();
+    for (const id of characterIds) {
+      const row = await chars.getById(id);
+      const schedule = row ? readCharacterSchedule(JSON.parse(row.data as string) as CharacterData) : undefined;
+      if (schedule) run.set(id, schedule);
+    }
+    const saved = await restampRunSchedules(run, await loadScheduleLinkCards(characterIds), signal);
+    if (signal.aborted) return;
+    return reply.send({ restamped: [...saved.keys()] });
   });
 
   // POST /schedule/group-plan: the shared plans of the linked groups among `characterIds`, for a client that then
@@ -1156,40 +1218,9 @@ export async function conversationRoutes(app: FastifyInstance) {
 
     // A member drafted before its Together partner was stamped against the partner's old week; the run's final
     // schedules are what they now share, so re-stamp them (no partner of this run shows as out of date).
-    for (const [charId, schedule] of generatedThisRun) {
-      if (signal.aborted) return;
-      const stamps = normalizeLinkStamps(schedule.linkStamps);
-      let changed = false;
-      const plannedAround = getScheduleLinksToPlanAround(resolveScheduleLinks(charId, linkCards));
-      for (const { characterId: partnerId } of plannedAround) {
-        const partner = generatedThisRun.get(partnerId);
-        const hash = partner ? hashScheduleDays(partner) : "";
-        if (hash && hash !== stamps[partnerId]) {
-          stamps[partnerId] = hash;
-          changed = true;
-        }
-      }
-      if (!changed) continue;
-      const restamped: WeekSchedule = { ...schedule, linkStamps: stamps };
-      try {
-        await withCharacterUpdateQueue(charId, () => {
-          signal.throwIfAborted();
-          return chars.update(
-            charId,
-            { extensions: { conversationSchedule: restamped } } as Partial<CharacterData>,
-            undefined,
-            {
-              skipVersionSnapshot: true,
-            },
-          );
-        });
-        generatedThisRun.set(charId, restamped);
-        newSchedules[charId] = restamped;
-        results[charId] = { status: "generated", schedule: restamped };
-      } catch (error) {
-        if (signal.aborted) return;
-        logger.warn(error instanceof Error ? error : undefined, "[schedule] Re-stamping %s failed", charId);
-      }
+    for (const [charId, restamped] of await restampRunSchedules(generatedThisRun, linkCards, signal)) {
+      newSchedules[charId] = restamped;
+      results[charId] = { status: "generated", schedule: restamped };
     }
 
     // Only save if we actually have schedules to persist (avoids overwriting real data with empty object)

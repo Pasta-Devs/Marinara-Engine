@@ -1,9 +1,11 @@
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
 import { useUpdateChatMetadata, chatKeys, conversationStatusKeys } from "../../../hooks/use-chats";
-import { useRef, useEffect, useState, useCallback } from "react";
+import { useRef, useEffect, useState, useCallback, useMemo } from "react";
 import { useUIStore } from "../../../stores/ui.store";
 import { api } from "../../../lib/api-client";
+import { useCharacters, usePersonaCardRows } from "../../../hooks/use-characters";
+import { getLinkedCharacterNames, readScheduleLinkRoster } from "../../../lib/character-schedule-links";
 import { toast } from "sonner";
 import { Bot, RefreshCw } from "lucide-react";
 import { SettingsSwitch } from "../../../components/panels/settings/SettingControls";
@@ -40,6 +42,14 @@ export function AutonomousMessagingSection({
   const { t: localizeUi } = useUiTranslation();
   const qc = useQueryClient();
   const updateMeta = useUpdateChatMetadata();
+  // Who shares time with whom, for the Edit schedules rows (links owned by persona cards count too).
+  const { data: characterRows } = useCharacters(open && isConversation);
+  const { data: personaCardRows } = usePersonaCardRows(open && isConversation);
+  const linkRoster = useMemo(() => {
+    const roster = readScheduleLinkRoster(characterRows);
+    for (const [id, entry] of readScheduleLinkRoster(personaCardRows)) if (!roster.has(id)) roster.set(id, entry);
+    return roster;
+  }, [characterRows, personaCardRows]);
   const scheduleControlsRef = useRef<HTMLDivElement | null>(null);
   // App-wide guidance for every schedule draft; it lives with the schedule controls it steers.
   const schedulePreferences = useUIStore((s) => s.scheduleGenerationPreferences);
@@ -374,6 +384,7 @@ export function AutonomousMessagingSection({
                 const scheduledDayCount = schedule?.days
                   ? Object.values(schedule.days).filter((blocks) => Array.isArray(blocks) && blocks.length > 0).length
                   : 0;
+                const linkedNames = getLinkedCharacterNames(linkRoster, charId);
                 return (
                   <button
                     key={charId}
@@ -381,8 +392,13 @@ export function AutonomousMessagingSection({
                     onClick={() => onOpenScheduleEditor(charId)}
                     className="flex w-full items-center justify-between gap-3 rounded-lg bg-[var(--secondary)] px-3 py-2.5 text-left transition-colors hover:bg-[var(--accent)]/50"
                   >
-                    <span className="min-w-0 flex-1 truncate text-xs font-medium">
-                      {charNameMap.get(charId) ?? "Unknown"}
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-xs font-medium">{charNameMap.get(charId) ?? "Unknown"}</span>
+                      {linkedNames.length > 0 && (
+                        <span className="block truncate text-[0.625rem] text-[var(--muted-foreground)]">
+                          {localizeUi("schedule.links.cardSummary", { names: linkedNames.join(", ") })}
+                        </span>
+                      )}
                     </span>
                     <span className="shrink-0 text-[0.625rem] text-[var(--muted-foreground)]">
                       {schedule
