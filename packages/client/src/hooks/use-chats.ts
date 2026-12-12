@@ -387,7 +387,8 @@ export function useChats(options: { enabled?: boolean; refetchOnMount?: boolean 
   const pendingNames = usePendingChatNames();
   return useQuery({
     queryKey: chatKeys.list(),
-    queryFn: () => api.get<Chat[]>("/chats"),
+    // The list view leaves out heavy metadata such as summaries (#10579); open chats load it from GET /chats/:id.
+    queryFn: () => api.get<Chat[]>("/chats?view=list"),
     select: (chats) => (pendingNames.size ? chats.map((chat) => withPendingName(chat, pendingNames)) : chats),
     enabled: options.enabled ?? true,
     placeholderData: (previousData) => previousData,
