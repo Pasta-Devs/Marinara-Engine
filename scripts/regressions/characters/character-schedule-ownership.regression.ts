@@ -41,7 +41,8 @@ try {
   const { buildApp } = await import("../../../packages/server/src/app.js");
   const { getDB } = await import("../../../packages/server/src/db/connection.js");
   const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
-  const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
+  const { createCharactersStorage } =
+    await import("../../../packages/server/src/services/storage/characters.storage.js");
 
   app = await buildApp();
   const db = await getDB();
@@ -211,6 +212,25 @@ try {
     staleSchedule,
     "a schedule from last week still resolves instead of being cleared",
   );
+
+  // ── 9. The schedule is stored whole: a dropped linkStamps key stays dropped, and null clears it ──
+  const saveSchedule = async (schedule: WeekSchedule | null) => {
+    const current = JSON.parse((await chars.getById(characterId))!.data as string) as {
+      extensions: Record<string, unknown>;
+    };
+    await chars.update(
+      characterId,
+      { extensions: { ...current.extensions, conversationSchedule: schedule } } as never,
+      undefined,
+      { skipVersionSnapshot: true },
+    );
+  };
+  await saveSchedule({ ...makeSchedule("Stamped"), linkStamps: { a: "x", b: "y" } });
+  assert.deepEqual((await readCardSchedule())?.linkStamps, { a: "x", b: "y" }, "link stamps are stored");
+  await saveSchedule({ ...makeSchedule("Stamped"), linkStamps: { a: "x" } });
+  assert.deepEqual((await readCardSchedule())?.linkStamps, { a: "x" }, "a removed link stamp does not come back");
+  await saveSchedule(null);
+  assert.equal(await readCardSchedule(), undefined, "null removes the schedule");
 
   console.log("character-schedule-ownership regression passed");
 } finally {

@@ -4,6 +4,7 @@ import {
   CONVERSATION_SCHEDULE_DAYS,
   type ConversationMessageIntent,
   type ConversationScheduleLink,
+  type ConversationSharedPlan,
   type ConversationPresenceStatus,
   type ScheduleBlock,
   type WeekSchedule,
@@ -68,6 +69,9 @@ type DraftSchedule = {
   routineSummary: string;
   routineSummaryGeneratedAt: string;
   disabledAutonomousIntents: ConversationMessageIntent[];
+  /** Carried through a save untouched; the editor has no controls for them. */
+  sharedPlans?: ConversationSharedPlan[];
+  linkStamps?: Record<string, string>;
 };
 
 type DraftScheduleResponse = { schedule: WeekSchedule };
@@ -163,6 +167,8 @@ function createDraft(schedule?: WeekSchedule): DraftSchedule {
     disabledAutonomousIntents: Array.isArray(schedule?.disabledAutonomousIntents)
       ? schedule.disabledAutonomousIntents
       : [],
+    sharedPlans: schedule?.sharedPlans,
+    linkStamps: schedule?.linkStamps,
   };
 }
 
@@ -186,6 +192,8 @@ function draftToSchedule(draft: DraftSchedule, schedule?: WeekSchedule): WeekSch
   if (idleDelay !== undefined) next.idleResponseDelayMinutes = idleDelay;
   if (dndDelay !== undefined) next.dndResponseDelayMinutes = dndDelay;
   next.autonomousDailyCapOverride = parseOptionalCap(draft.autonomousDailyCapOverride);
+  if (draft.sharedPlans) next.sharedPlans = draft.sharedPlans;
+  if (draft.linkStamps) next.linkStamps = draft.linkStamps;
   return next;
 }
 
@@ -740,6 +748,8 @@ export function CharacterScheduleEditorModal({
         routineSummary: current.routineSummary,
         routineSummaryGeneratedAt: current.routineSummaryGeneratedAt,
         disabledAutonomousIntents: current.disabledAutonomousIntents,
+        sharedPlans: nextSchedule.sharedPlans ?? current.sharedPlans,
+        linkStamps: nextSchedule.linkStamps ?? current.linkStamps,
       }));
     } catch (error) {
       if (controller.signal.aborted) return;

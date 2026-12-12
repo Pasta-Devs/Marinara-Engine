@@ -589,6 +589,9 @@ export async function conversationRoutes(app: FastifyInstance) {
       merged.idleResponseDelayMinutes = existing.idleResponseDelayMinutes;
     if (typeof existing.dndResponseDelayMinutes === "number")
       merged.dndResponseDelayMinutes = existing.dndResponseDelayMinutes;
+    if (!merged.sharedPlans && Array.isArray(existing.sharedPlans) && existing.sharedPlans.length > 0) {
+      merged.sharedPlans = existing.sharedPlans;
+    }
     return preserveAutonomousScheduleControls(merged, existing);
   }
 

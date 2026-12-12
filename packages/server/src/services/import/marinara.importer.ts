@@ -14,6 +14,7 @@ import {
   normalizeGalleryDescription,
   type ChatImageGenerationRecord,
   type GalleryTagKind,
+  withoutScheduleRunState,
 } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
 import { readGalleryTagPayload } from "../image/gallery-tag-payload.js";
@@ -567,6 +568,10 @@ async function importCharacter(data: unknown, db: DB) {
   const useCharacterSheetAsReference = extensions.useCharacterSheetAsReference === true;
   delete extensions.characterSheetImageId;
   extensions.useCharacterSheetAsReference = false;
+  // Shared plans and link stamps name another install's character ids.
+  if (isJsonRecord(extensions.conversationSchedule)) {
+    extensions.conversationSchedule = withoutScheduleRunState(extensions.conversationSchedule);
+  }
   charData.extensions = extensions;
   const existingImportMetadata =
     extensions.importMetadata && typeof extensions.importMetadata === "object"
