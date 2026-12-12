@@ -2,10 +2,10 @@
 // Routes: Custom Emojis (global pool, managed in the emoji picker)
 // ──────────────────────────────────────────────
 import type { FastifyInstance } from "fastify";
-import { existsSync, mkdirSync, unlinkSync, createWriteStream } from "fs";
-import { readFile, writeFile } from "fs/promises";
-import { join, extname } from "path";
-import { pipeline } from "stream/promises";
+import { existsSync, mkdirSync, unlinkSync, createWriteStream } from "node:fs";
+import { readFile, writeFile } from "node:fs/promises";
+import { join, extname } from "node:path";
+import { pipeline } from "node:stream/promises";
 import { createCustomEmojisStorage } from "../services/storage/custom-emojis.storage.js";
 import { newId } from "../utils/id-generator.js";
 import { DATA_DIR } from "../utils/data-dir.js";

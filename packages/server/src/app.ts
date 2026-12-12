@@ -35,9 +35,9 @@ import { migrateGenerativeAudioConnections } from "./services/connections/genera
 import { migrateTripoConnectionsToApiKey } from "./services/avatars/generation/tripo-key.js";
 import { migrateLegacyDefaultAgentPrompts } from "./services/agents/default-prompt-migration.js";
 import { APP_VERSION, resetTurnGameRegistry } from "@marinara-engine/shared";
-import { existsSync } from "fs";
-import { join, resolve, dirname } from "path";
-import { fileURLToPath } from "url";
+import { existsSync } from "node:fs";
+import { join, resolve, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
 import { getBuildCommit, getBuildLabel } from "./config/build-info.js";
 import { buildStorageHealthSection } from "./lib/runtime-diagnostics.js";
 import {

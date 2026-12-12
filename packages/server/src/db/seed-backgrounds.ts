@@ -4,9 +4,9 @@
 // Images sourced from Unsplash (https://unsplash.com/license — free for any use).
 // ──────────────────────────────────────────────
 import { logger } from "../lib/logger.js";
-import { existsSync, mkdirSync, readdirSync, copyFileSync, readFileSync, writeFileSync } from "fs";
-import { join, dirname } from "path";
-import { fileURLToPath } from "url";
+import { existsSync, mkdirSync, readdirSync, copyFileSync, readFileSync, writeFileSync } from "node:fs";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
 import { DATA_DIR } from "../utils/data-dir.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));

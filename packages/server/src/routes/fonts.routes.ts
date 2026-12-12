@@ -3,9 +3,9 @@
 // ──────────────────────────────────────────────
 import type { FastifyInstance } from "fastify";
 import { logger } from "../lib/logger.js";
-import { existsSync, mkdirSync, createReadStream } from "fs";
-import { readdir, readFile, rename, unlink, writeFile } from "fs/promises";
-import { join, extname, basename } from "path";
+import { existsSync, mkdirSync, createReadStream } from "node:fs";
+import { readdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
+import { join, extname, basename } from "node:path";
 import { DATA_DIR } from "../utils/data-dir.js";
 import { requirePrivilegedAccess } from "../middleware/privileged-gate.js";
 import { openFolderInFileManager } from "../lib/open-folder-in-file-manager.js";

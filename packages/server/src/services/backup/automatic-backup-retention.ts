@@ -1,5 +1,5 @@
-import { readdir, rm, stat } from "fs/promises";
-import { join } from "path";
+import { readdir, rm, stat } from "node:fs/promises";
+import { join } from "node:path";
 
 export const AUTOMATIC_BACKUP_FILENAME = "marinara-automatic-backup.zip";
 export const AUTOMATIC_BACKUP_RETENTION_MIN = 1;

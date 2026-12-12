@@ -2,10 +2,19 @@
 // Routes: Chat Backgrounds (upload, list, delete, serve, tags, rename)
 // ──────────────────────────────────────────────
 import type { FastifyInstance, FastifyReply } from "fastify";
-import { existsSync, mkdirSync, readdirSync, unlinkSync, readFileSync, writeFileSync, renameSync, statSync } from "fs";
-import { writeFile } from "fs/promises";
-import { join, extname, basename, parse as parsePath } from "path";
-import { randomUUID } from "crypto";
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  unlinkSync,
+  readFileSync,
+  writeFileSync,
+  renameSync,
+  statSync,
+} from "node:fs";
+import { writeFile } from "node:fs/promises";
+import { join, extname, basename, parse as parsePath } from "node:path";
+import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { DATA_DIR } from "../utils/data-dir.js";
 import { logDebugOverride } from "../lib/logger.js";

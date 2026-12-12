@@ -1,10 +1,10 @@
 // ──────────────────────────────────────────────
 // Routes: Avatar file serving
 // ──────────────────────────────────────────────
-import { randomUUID } from "crypto";
+import { randomUUID } from "node:crypto";
 import type { FastifyInstance } from "fastify";
-import { existsSync, mkdirSync, writeFileSync } from "fs";
-import { basename, join } from "path";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { basename, join } from "node:path";
 import { z } from "zod";
 import { parseAgentSettingsRecord, readImageAppearanceOverride, readImageNegativeTags } from "@marinara-engine/shared";
 import { logger } from "../lib/logger.js";

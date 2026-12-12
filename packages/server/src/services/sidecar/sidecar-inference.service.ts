@@ -5,7 +5,7 @@
 // its OpenAI-compatible localhost HTTP API.
 // ──────────────────────────────────────────────
 
-import { randomUUID } from "crypto";
+import { randomUUID } from "node:crypto";
 import type { SceneAnalysis } from "@marinara-engine/shared";
 import { fitMessagesToContext, llmFetch, sanitizeApiError, type ChatMessage } from "../llm/base-provider.js";
 import { sidecarModelService } from "./sidecar-model.service.js";

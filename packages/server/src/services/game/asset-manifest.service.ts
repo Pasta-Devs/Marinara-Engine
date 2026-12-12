@@ -5,8 +5,8 @@
 // a tag → path manifest. Re-scans on demand or
 // after uploads.
 // ──────────────────────────────────────────────
-import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, renameSync, type Stats } from "fs";
-import { join, extname, relative, basename, dirname } from "path";
+import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, renameSync, type Stats } from "node:fs";
+import { join, extname, relative, basename, dirname } from "node:path";
 import { WORLD_ART_FAMILIES, type MusicGenre, type MusicIntensity } from "@marinara-engine/shared";
 import { logger } from "../../lib/logger.js";
 import { realPathInAppFolder, realPathInRealFolder } from "../../utils/app-folder.js";

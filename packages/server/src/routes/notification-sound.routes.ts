@@ -1,6 +1,6 @@
 import type { FastifyInstance } from "fastify";
-import { mkdir, open, stat, unlink } from "fs/promises";
-import { extname, join } from "path";
+import { mkdir, open, stat, unlink } from "node:fs/promises";
+import { extname, join } from "node:path";
 import { DATA_DIR } from "../utils/data-dir.js";
 import { resolveInside } from "../utils/security.js";
 import { logger } from "../lib/logger.js";

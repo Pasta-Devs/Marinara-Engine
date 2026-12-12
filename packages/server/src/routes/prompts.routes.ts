@@ -3,8 +3,8 @@
 // ──────────────────────────────────────────────
 import { applyChatModelOverride, readChatModelOverride } from "../services/generation/connection-resolution.js";
 import type { FastifyInstance } from "fastify";
-import { mkdir, readFile, unlink, writeFile } from "fs/promises";
-import { extname, join } from "path";
+import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
+import { extname, join } from "node:path";
 import {
   createPromptPresetSchema,
   DEFAULT_GENERATION_PARAMS,

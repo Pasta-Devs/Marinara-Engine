@@ -25,10 +25,10 @@ import {
   type ChatPresetSettings,
   type PresetChoiceRemaps,
 } from "@marinara-engine/shared";
-import { readFileSync } from "fs";
-import { fileURLToPath } from "url";
-import { dirname, join } from "path";
-import { createHash } from "crypto";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { dirname, join } from "node:path";
+import { createHash } from "node:crypto";
 import { eq, inArray } from "./file-query.js";
 import { migrateLegacyDefaultConversationPromptLead } from "./default-conversation-prompt-migration.js";
 

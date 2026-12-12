@@ -3,10 +3,10 @@
 // ──────────────────────────────────────────────
 import type { FastifyInstance, FastifyReply } from "fastify";
 import { and, eq, inArray, like, ne } from "../db/file-query.js";
-import { readFileSync } from "fs";
-import { readdir, rm, unlink, writeFile } from "fs/promises";
-import { join } from "path";
-import { randomUUID } from "crypto";
+import { readFileSync } from "node:fs";
+import { readdir, rm, unlink, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { randomUUID } from "node:crypto";
 import {
   FEATURE_MODEL_CONNECTIONS_SETTINGS_KEY,
   MARINARA_UNIVERSAL_PRESET_SYSTEM_KEY,

@@ -1,6 +1,6 @@
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "fs";
-import { createRequire } from "module";
-import { dirname, join, resolve, sep } from "path";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { dirname, join, resolve, sep } from "node:path";
 import {
   SIDECAR_SPEECH_DEFAULT_MODEL_ID,
   SIDECAR_SPEECH_MODELS,

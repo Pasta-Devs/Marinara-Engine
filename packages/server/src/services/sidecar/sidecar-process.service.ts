@@ -1,10 +1,10 @@
-import { spawn, type ChildProcess } from "child_process";
+import { spawn, type ChildProcess } from "node:child_process";
 import { sleep } from "../../utils/sleep.js";
 import { logger } from "../../lib/logger.js";
 import { runWithRootLogContext } from "../../lib/log-context.js";
-import { createWriteStream, existsSync, readFileSync, writeFileSync, type WriteStream } from "fs";
-import { createServer } from "net";
-import { dirname, join } from "path";
+import { createWriteStream, existsSync, readFileSync, writeFileSync, type WriteStream } from "node:fs";
+import { createServer } from "node:net";
+import { dirname, join } from "node:path";
 import type { SidecarBackend } from "@marinara-engine/shared";
 import { sidecarModelService } from "./sidecar-model.service.js";
 import { isAbortError } from "./sidecar-download.js";

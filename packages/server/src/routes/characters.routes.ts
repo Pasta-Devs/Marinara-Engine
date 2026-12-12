@@ -137,8 +137,8 @@ import {
   uploadConversationCallCharacterVideoClip,
 } from "../services/conversation/call-character-videos.service.js";
 import { removeSavedVideoFromDisk } from "../services/video/video-generation.js";
-import { copyFile, writeFile, mkdir, readFile, readdir, stat, unlink } from "fs/promises";
-import { basename, join, resolve, sep } from "path";
+import { copyFile, writeFile, mkdir, readFile, readdir, stat, unlink } from "node:fs/promises";
+import { basename, join, resolve, sep } from "node:path";
 import { DATA_DIR } from "../utils/data-dir.js";
 import {
   createJsonSlot,
@@ -149,7 +149,7 @@ import {
   toByteStream,
   type JsonSlotPart,
 } from "../utils/export-stream.js";
-import { createWriteStream, existsSync, rmSync } from "fs";
+import { createWriteStream, existsSync, rmSync } from "node:fs";
 import { normalizeTimestampOverrides } from "../services/import/import-timestamps.js";
 import {
   assertInsideDir,
@@ -186,8 +186,8 @@ import {
   getEmbeddedLorebookId,
   syncCharacterBookFromLorebook,
 } from "../services/lorebook/character-book-sync.js";
-import { extname } from "path";
-import { pipeline } from "stream/promises";
+import { extname } from "node:path";
+import { pipeline } from "node:stream/promises";
 import { newId } from "../utils/id-generator.js";
 import { createReplyFallbackNotifier } from "./generate/fallback-notification.js";
 import { AvatarStorageError, removeAvatarOwner } from "../services/avatars/storage.js";

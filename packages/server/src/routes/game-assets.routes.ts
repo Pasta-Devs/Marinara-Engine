@@ -19,13 +19,13 @@ import {
   realpathSync,
   rmSync,
   unlinkSync,
-} from "fs";
-import { open, realpath, stat } from "fs/promises";
-import { join, extname, basename, dirname, relative, resolve, sep } from "path";
-import { execFile } from "child_process";
-import { platform } from "os";
+} from "node:fs";
+import { open, realpath, stat } from "node:fs/promises";
+import { join, extname, basename, dirname, relative, resolve, sep } from "node:path";
+import { execFile } from "node:child_process";
+import { platform } from "node:os";
 import { z } from "zod";
-import { pipeline } from "stream/promises";
+import { pipeline } from "node:stream/promises";
 import { MUSIC_GENRES, MUSIC_INTENSITIES, assetTagNeedsMatch, listMusicDjFolders } from "@marinara-engine/shared";
 import type { DB } from "../db/connection.js";
 import { chats } from "../db/schema/index.js";

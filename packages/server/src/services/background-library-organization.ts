@@ -1,5 +1,5 @@
-import { existsSync, mkdirSync, readFileSync } from "fs";
-import { join } from "path";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { isRecord } from "../utils/large-json.js";
 import { writeFileAtomicSync } from "../utils/atomic-write.js";
 

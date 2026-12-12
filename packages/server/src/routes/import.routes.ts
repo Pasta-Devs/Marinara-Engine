@@ -2,13 +2,13 @@
 // Routes: Import (SillyTavern data)
 // ──────────────────────────────────────────────
 import type { FastifyInstance, FastifyRequest } from "fastify";
-import { execFile } from "child_process";
+import { execFile } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { inflateSync } from "node:zlib";
-import { platform, homedir } from "os";
-import { realpathSync } from "fs";
-import { readdir, stat } from "fs/promises";
-import { resolve as pathResolve } from "path";
+import { platform, homedir } from "node:os";
+import { realpathSync } from "node:fs";
+import { readdir, stat } from "node:fs/promises";
+import { resolve as pathResolve } from "node:path";
 import { containsDecisionStatements, normalizeTextForMatch, type ChatMode } from "@marinara-engine/shared";
 import { importSTChat, stChatFileFingerprint, stChatNameFromFileName } from "../services/import/st-chat.importer.js";
 import {
