@@ -5069,6 +5069,7 @@ class FileTableStore {
         this.pinnedUnits.add(key);
         for (const strayEncoded of strayFiles) {
           const rows = this.loadShardFileSync("messages", strayEncoded);
+          loadedRows += rows.length;
           if (rows.length === 0) continue;
           for (const strayKey of this.mergeLoadedRows("messages", rows, strayEncoded)) {
             if (!this.loadedUnits.has(strayKey)) queue.push(strayKey);

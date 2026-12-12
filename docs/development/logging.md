@@ -57,7 +57,7 @@ Phases do not add `stage` to the log context. Services started during a phase ke
 
 `db/file-backed-store.ts` writes one line each time it loads a chat's files into memory and each time it saves a shard (`logStorageStep`):
 
-- `event: "storage.load"` carries the chat id as `key`, `elapsedMs`, `rows` and `bytes` (the size on disk of the chat's shard files the store knows of; a file whose size cannot be read counts as 0). A load reads and parses synchronously, so every other request waits for it. At 500 ms or more it logs at warn, which the default `LOG_LEVEL=warn` shows.
+- `event: "storage.load"` carries the chat id as `key`, `elapsedMs`, `rows` (misfiled rows read from other chats' files included) and `bytes` (the size on disk of the chat's shard files the store knows of; a file whose size cannot be read counts as 0). A load reads and parses synchronously, so every other request waits for it. At 500 ms or more it logs at warn, which the default `LOG_LEVEL=warn` shows.
 - `event: "storage.save"` carries `table/key`, `elapsedMs` and `chars` (the length of the written JSON). Saves yield between slices while `STORAGE_YIELDING_SERIALIZE` is on, which is the default, so a long save is mostly wall time. Serializing one very large row and joining the finished text still block other requests, about 100 ms on a 16,000-message chat. At 500 ms or more it logs at info.
 - Below 500 ms both are debug lines. Above it, each key logs at most once a minute (`logRateLimited`).
 
