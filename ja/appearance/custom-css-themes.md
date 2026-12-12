@@ -150,10 +150,10 @@ Marinaraには、カスタムCSSを追加する方法が2つあり、両方を�
 | 面 | 塗る変数 |
 | --- | --- |
 | サイドバーと、その横に開いたパネルまたは専用ウィンドウに浮かべたパネル(Settings、Chats、Characters、Personas、Lorebooks、Presets、Connections、Agents) | `--sidebar` |
-| エディターのページ(キャラクター、ペルソナ、プリセット、ロアブック、接続、エージェントの各エディター) | Defaultのビジュアルテーマのダークモードでは`--sidebar`、それ以外では`--background` |
+| エディターのページ(キャラクター、ペルソナ、プリセット、ロアブック、接続、エージェントの各エディター) | 見た目のスタイルがDefaultのダークモードでは`--sidebar`、それ以外では`--background` |
 | カード、エディター内のボックス、チャットの操作部品のパネルとボタン | `--card` |
 | ドロップダウンメニュー | `--popover` |
-| Chat Settingsとその他のチャットウィンドウ | `--mari-window-bg`。未設定の場合は、チャットのスタイル自体の色(MariスタイルとDottoreスタイルは色を持っています)、次に`--card`の順で使われます。これらのスタイルでは`--card`だけではウィンドウの色が変わらないので、`--mari-window-bg`を設定してください([チャットウィンドウとドロワーの外観](#styling-chat-windows-and-drawers)を参照) |
+| Chat Settingsとその他のチャットウィンドウ | `--mari-window-bg`。未設定の場合は、チャットウィジェットのスタイル自体の色(MariスタイルとDottoreスタイルは色を持っています)、次に`--card`の順で使われます。これらのスタイルでは`--card`だけではウィンドウの色が変わらないので、`--mari-window-bg`を設定してください([チャットウィンドウとドロワーの外観](#styling-chat-windows-and-drawers)を参照) |
 | すべての背後にあるページ | `--background` |
 
 **Settingsの中**では、`--background`と`--secondary`の両方が`--sidebar`に設定されるため、`--background`を変えても何も起きません。Settingsのセクションカードはその色の55%で描画されるので、透ける`--sidebar`は二重に透けます。不透明度が0.65なら、カードは約0.36になります。
@@ -274,7 +274,7 @@ Game controls、Session、Volume、Game Assets、接続したチャット、パ�
 | フローティングパネルを保持するレイヤー | `.mari-snap-float` |
 | パネルのウィンドウ | `.mari-snap-float__panel` |
 | そのタイトルバー | `.mari-snap-float__header` |
-| ウィンドウの位置 | `.mari-snap-float`の`data-snap-float`: 自由な位置に置いたときは`"free"`、画面の端に固定したときは`"left"`または`"right"`、画面全体に広げたときは`"max"` |
+| ウィンドウの位置 | `.mari-snap-float`の`data-snap-float`: 自由な位置に置いたときは`"free"`、画面の端にドッキングしたときは`"left"`または`"right"`、画面全体に広げたときは`"max"` |
 
 ウィンドウの背景は`--sidebar`なので、`--sidebar`を設定するテーマはそのウィンドウもすでに塗り替えます。枠線、角丸、影、ウィンドウの背後のぼかしにはクラスを使います。テーマのルールは、`!important`を使わずにデフォルトを上書きします。
 
