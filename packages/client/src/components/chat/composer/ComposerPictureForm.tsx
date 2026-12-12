@@ -15,6 +15,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { api } from "../../../lib/api-client";
 import { cn } from "../../../lib/utils";
 import { galleryKeys, useGenerateChatPicture, type ChatImage } from "../../../hooks/use-gallery";
+import { useChatStore } from "../../../stores/chat.store";
 import { CharacterPickerList } from "../../characters/CharacterPickerList";
 import { Modal } from "../../ui/Modal";
 import { Spinner } from "../../ui/Spinner";
@@ -175,8 +176,12 @@ function ComposerPictureDialog({
       // Through the API client, so the media read gets its auth; it adds the /api prefix image.url already has.
       const blob = await api.blob(image.url.replace(/^\/api(?=\/)/, ""));
       const extension = blob.type.split("/")[1]?.replace("jpeg", "jpg") || "png";
-      // The form closed (or the chat changed) while the picture downloaded: it is not attached anywhere.
-      if (closedRef.current) return;
+      // The form closed, or another chat opened, while the picture downloaded: it is not attached anywhere.
+      // addFiles attaches to whichever chat is open, so the chat must still be this one.
+      if (closedRef.current || useChatStore.getState().activeChatId !== chatId) {
+        setAttaching(false);
+        return;
+      }
       const attached = await onAttach(new File([blob], `picture.${extension}`, { type: blob.type || "image/png" }));
       // The composer already said why it refused the file; the picture stays here, still eligible for cleanup.
       if (!attached) {
