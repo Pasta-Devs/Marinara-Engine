@@ -88,7 +88,7 @@ Oben zeigt **Routine profile** eine Zusammenfassung der Woche in einfacher Sprac
 Verknüpfe Charaktere, die ihren Alltag teilen, etwa Mitbewohner, die Mitglieder einer Einheit oder ein Paar. **Schedule AI** plant dann die Woche dieses Charakters um die Zeitpläne der anderen herum. Eine Verknüpfung ändert den Zeitplan eines anderen Charakters nicht von selbst.
 
 1. Öffne im Zeitplan-Editor **Shared time** (Gemeinsame Zeit).
-2. Klick auf **Link characters** (Charaktere verknüpfen) und wähl einen oder mehrere Charaktere aus. Jeder bekommt eine eigene Zeile.
+2. Klick auf **Link characters** (Charaktere verknüpfen) und wähl einen oder mehrere Charaktere aus. Jeder bekommt eine eigene Zeile. Die Figuren des geöffneten Chats stehen unter **In this chat** (In diesem Chat) zuerst.
 3. Wähl für jede Zeile einen **Link type** (Art der Verknüpfung, siehe Tabelle).
 4. Optional: Beschreib unter **What they share** (Was sie gemeinsam machen), was sie verbindet, etwa `roommates; breakfast together at 7`.
 5. Klick auf **Save schedule** (Zeitplan speichern). Der Zeitplan speichert auch die Verknüpfungen.
