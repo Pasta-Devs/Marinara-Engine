@@ -7650,6 +7650,7 @@
   "schedule.links.hint.follows": "{{name}} fits around {{other}}'s schedule.",
   "schedule.links.hint.leads": "{{other}} fits around {{name}}'s schedule.",
   "schedule.links.hint.together": "{{name}} and {{other}} plan around each other.",
+  "schedule.links.inThisChat": "In this chat",
   "schedule.links.kind.follows": "Follows",
   "schedule.links.kind.leads": "Leads",
   "schedule.links.kind.together": "Together",
