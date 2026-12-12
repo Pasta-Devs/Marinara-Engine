@@ -31,7 +31,7 @@
 | 小组件 | 需要的智能体 | 显示内容 |
 | --- | --- | --- |
 | **World State** | World State | 地点、日期、时间、天气、气温，以及自定义的世界字段 |
-| **Persona Stats** | Persona Stats | 用户角色的状态条和一行状态文字 |
+| **Persona Stats** | Persona Stats | 用户角色的状态条和一行状态文字，开启相应选项后还会显示 RPG 资源、服装及自定义字段 |
 | **Present Characters** | Character Tracker | 场景里有谁，附带心情、外貌和自定义字段 |
 | **Inventory** | Persona Stats | 身上携带的物品及数量 |
 | **Inventory Tracker** | Inventory Tracker | 货币、已装备的装具和随身携带物品的独立清单 |
@@ -52,7 +52,7 @@
 2. 点击值，输入新值。
 
 - **World State**：**Location**、**Date**、**Time**、**Weather**、**Temperature** 和自定义的世界字段。
-- **Persona Stats**：一行 **Status**，以及若干带名字的状态条，每条有当前值和最大值。状态条可以增删。
+- **Persona Stats**：一行 **Status**，以及若干带名字的状态条，每条有当前值和最大值。状态条可以增删。在智能体的 **Persona fields**(用户角色字段) 中开启相应选项后，状态条下面还会显示一行 **Outfit**(服装)、自定义字段，以及 HP 和 MP 等 RPG 资源。编辑和锁定方式与状态条相同。资源来自用户角色，自定义字段名称来自智能体的设置。
 - **Present Characters**：增删角色。修改每个角色的 emoji、名字、**Mood**、**Look**、**Outfit**、**Thinks**(内心想法) 和自定义字段。每个角色都可以上传头像。**Auto** 按钮用来开关“Auto-generate avatars”。
 - **Inventory**：增删物品，修改名称和数量。
 - **Inventory Tracker**：在 **Currencies**、**Equipped** 和 **Inventory** 下增删条目。要把物品挪到另一组，先删掉它，再在那一组里添加。
