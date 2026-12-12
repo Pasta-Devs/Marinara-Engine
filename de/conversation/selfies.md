@@ -50,7 +50,7 @@ Tippe `/selfie` ins Nachrichtenfeld oder klicke in der **Gallery** des Chats auf
    - `/selfie Emma at the beach`: der Charakter Emma. Ein Vorname reicht, wenn nur ein Charakter ihn trägt. Gib sonst den vollständigen Namen ein.
    - `/selfie me in the rain`: deine Persona. `myself` und der Name deiner Persona funktionieren ebenfalls.
    - `/selfie Emma with="James, me" at the beach`: ein Gruppen-Selfie. Emma macht es, und James und du seid darauf zu sehen. `with=` steht nach dem Namen und nimmt bis zu 6 Beteiligte auf. Verwende einen vollständigen Namen, einen eindeutigen Vornamen oder `me`.
-2. Klicke auf **Send** oder drücke <kbd>Enter</kbd>, wenn **Send on Enter** in deinem Chatmodus aktiv ist.
+2. Klicke auf **Send** oder drücke <kbd>Enter</kbd>, wenn **Send on Enter** in deinem Chatmodus aktiv ist. Wenn das Befehlsmenü noch offen ist, drück <kbd>Enter</kbd> erneut zum Senden.
 3. Ist **Expose media prompts before sending** unter **Settings → Generations → Overall Generations** an, prüfe oder bearbeite den Prompt und klicke auf **Generate**. Beim Abbrechen wird keine Anfrage gesendet.
 
 Das Selfie erscheint als neue Nachricht der Person, die es macht, und wird in der Gallery gespeichert. Dein eigenes Selfie erscheint als deine Nachricht und löst keine Antwort aus. Sende eine Nachricht, wenn die Charaktere antworten sollen. Spätere Antworten erhalten wie bei einem automatisch gesendeten Selfie eine kurze Notiz zum Bildinhalt.
@@ -59,7 +59,7 @@ Das Modell, das den Bildprompt schreibt, fügt einen einfachen Satz zum Bildinha
 
 Das Modell für die Bildbeschreibung liest so viele der letzten Nachrichten wie Illustrator für ein Bild (**Agent Budget**). Was du nach dem Namen tippst, steht am Ende und steuert das Bild. Mit `/selfie me group selfie with everyone` bittest du um ein Gruppen-Selfie mit allen Charakteren. Bei deinem eigenen bist du ebenfalls dabei.
 
-Der Eintrag **Selfie** im Plus-Menü öffnet ein Formular für denselben Befehl. Wähle unter **Who's in it** (Wer zu sehen ist) beliebig viele Charaktere und **Me**. Wer zuerst ausgewählt ist, sendet das Selfie. Die anderen sind darauf zu sehen. Das Formular zeigt die ausgeführte Zeile etwa als `/selfie "Emma" with="James, me"`. Ein Charakter mit einem Komma oder Anführungszeichen im Namen kann es senden, wenn du ihn zuerst auswählst. In der Liste `with="..."` kann das Formular den Namen nicht schreiben und weist darauf hin. Wenn der Absender erneut in `with=` steht, kommt niemand dazu.
+Der Eintrag **Selfie** im Plus-Menü öffnet ein Formular für denselben Befehl. Wähle unter **Who's in it** (Wer zu sehen ist) bis zu sieben Personen, einschließlich **Me**, wenn du selbst dabei sein willst. Wer zuerst ausgewählt ist, sendet das Selfie. Die anderen sind darauf zu sehen. Das Formular zeigt die ausgeführte Zeile etwa als `/selfie "Emma" with="James, me"`. Ein Charakter mit einem Komma oder Anführungszeichen im Namen kann es senden, wenn du ihn zuerst auswählst. In der Liste `with="..."` kann das Formular den Namen nicht schreiben und weist darauf hin. Wenn der Absender erneut in `with=` steht, kommt niemand dazu.
 
 Ein Gruppen-Selfie wird von der Person gepostet, die es macht. Das Modell erfährt, wer noch dabei ist. Die weiteren Beteiligten zeichnet es anhand ihres eigenen Aussehens und Referenzbilds gemäß **Send Avatar References** und **Attach Card Appearance**. Die **Negative tags** der weiteren Beteiligten werden weggelassen. Spätere Antworten sehen eine Notiz wie `[Emma sent a selfie with James and Fel: …]`.
 

@@ -84,8 +84,8 @@
     },
     {
       "path": "appearance/appearance-settings.md",
-      "sha256": "f40261b8db00e541cc65369efc48a30cb6c46393be9a024790901bac885b2e6f",
-      "bytes": 15224
+      "sha256": "5ad4aae42707419d905d07447afd554df3cfa0d8a515cab8d0b93366f1c542ac",
+      "bytes": 15229
     },
     {
       "path": "appearance/card-css-theming.md",
@@ -224,8 +224,8 @@
     },
     {
       "path": "connections/connecting-to-a-provider.md",
-      "sha256": "14a050265cc2fa6a5001802376aaf48634a6b1c76de458ad96b48513cfa21f5d",
-      "bytes": 18814
+      "sha256": "7df49e00ca8743ddbae8f6edcde14be8a1948f5d8b9113e42c9a38913e6000cb",
+      "bytes": 18820
     },
     {
       "path": "connections/decision-models.md",
@@ -289,8 +289,8 @@
     },
     {
       "path": "conversation/selfies.md",
-      "sha256": "03813aa518e2ece60df696fc38a2ea4db4f569195cc6dc3a97a11f3ad6f63161",
-      "bytes": 13897
+      "sha256": "e9ee5d7befeeef3c8e16c062de6417b5102609eb22a58d555f42f6b88050eeb5",
+      "bytes": 14022
     },
     {
       "path": "conversation/table-games.md",

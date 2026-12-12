@@ -20,7 +20,7 @@ Die Schaltflächen gruppieren die Einstellungen nach Chat-Modus, und der Tab zei
 | Schaltfläche | Abschnitte |
 | --- | --- |
 | **App** | **App Style**, **Text & Scale**, **Atmosphere**, **Backgrounds** |
-| **Conversation** | **Conversation Display**, **Conversation Theme** |
+| **Conversation** | **Conversation Presentation**, **Conversation Theme** |
 | **Roleplay** | **Tracker Panel**, **Roleplay Presentation** |
 | **Game** | **Game Presentation** |
 
