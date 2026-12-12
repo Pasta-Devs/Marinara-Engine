@@ -1369,6 +1369,18 @@ for (const book of books) {
 }
 ```
 
+<a id="capability-api-1853-add-and-change-wardrobe-items"></a>
+### Capability API 1.853 : ajouter et modifier des éléments de garde-robe
+
+Les paquets peuvent ajouter une tenue ou une forme à une fiche de personnage ou de persona, et modifier un élément existant. Les deux opérations nécessitent `character-write`. Elles s'exécutent à tour de rôle avec les enregistrements de la même fiche par l'éditeur et ne créent pas de version de la fiche. Les anciennes versions du moteur ne proposent pas ces méthodes : vérifie qu'elles existent. La suppression est impossible, car les chats enregistrent les identifiants des éléments.
+
+- `wardrobe.addItem(ownerId, { name, kind, summary?, description?, tags?, triggerTags?, default? })` ajoute l'élément en fin de liste et le renvoie sous la même forme que `list`, avec son nouvel identifiant. `kind` vaut `"outfit"` ou `"form"`.
+- `wardrobe.updateItem(ownerId, itemId, changes)` modifie les champs indiqués et renvoie l'élément. `null` vide `summary`, `description`, `tags` ou `triggerTags`. L'identifiant reste le même. `itemId` doit être un identifiant, pas un nom.
+- `list` expose aussi le nouveau champ `summary`. C'est la description d'une ligne que Character Tracker et Persona Stats lisent quand ils choisissent des tenues. Si elle est vide, ils lisent le début de `description`. Elle est limitée à 120 caractères.
+- `default: true` fait de l'élément la tenue par défaut à la place de l'ancienne, pour les tenues seulement. `false` lui retire ce rôle. Comme avec `setTags`, les valeurs de `triggerTags` absentes de `tags` sont écartées.
+- Les paquets ne peuvent pas écrire d'images ni de dossiers de sprites. Les champs auxquels les paquets n'ont pas accès restent tels qu'ils ont été enregistrés, tout comme les éléments que l'appel ne touche pas.
+- Les deux méthodes lèvent une erreur si le propriétaire ou l'élément est inconnu, si un champ est inconnu ou mal formé, si un nom ou un type manque (`addItem`), si une forme est marquée comme tenue par défaut ou si la garde-robe est pleine. Rien n'est alors enregistré.
+
 ### Capability API 1.845 : Forms et tenue par défaut, mots-clés de Form
 
 - Une Form portée dont le texte remplace Appearance retire la tenue par défaut de la fiche. `wardrobe.active(ownerId, { chatId })` renvoie alors `outfit: null` sans `outfitIsDefault`, sauf si le chat a choisi une tenue à porter par-dessus la Form. Une Form sans texte garde la tenue par défaut. Choisir la tenue par défaut là où elle serait portée de toute façon renvoie `outfitIsDefault: true`.
