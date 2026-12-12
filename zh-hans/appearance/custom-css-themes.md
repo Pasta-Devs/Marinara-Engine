@@ -143,6 +143,33 @@ Marinara 有两种添加自定义 CSS 的方式，两者可以同时生效。
 
 Marinara 用到的任何 CSS 变量，主题都可以设置，不限于这些。有些效果有专属变量。比如 `--marinara-theme-accent-pulse: enabled` 会请求强调色脉冲动画。
 
+## 哪个变量给哪个界面上色
+
+有些变量涂色的范围比表中的名称所暗示的更大，而且 Settings 会把其中两个换成另一个变量。如果某项修改看起来没有任何效果，请在这里查找对应的界面。
+
+| 界面 | 由谁上色 |
+| --- | --- |
+| 侧边栏，以及在它旁边打开或浮在独立窗口里的面板（Settings、Chats、Characters、Personas、Lorebooks、Presets、Connections、Agents） | `--sidebar` |
+| 编辑器页面（角色、用户角色、预设、世界书、连接和智能体编辑器） | 使用 Default 视觉风格的深色模式下是 `--sidebar`，其他情况是 `--background` |
+| 卡片、编辑器里的方框，以及聊天控件的面板和按钮 | `--card` |
+| 下拉菜单 | `--popover` |
+| Chat Settings 和其他聊天窗口 | `--mari-window-bg`。未设置时，依次回退到聊天组件样式自带的颜色（Mari 和 Dottore 样式都自带一个），然后是 `--card`。使用这些样式时，只设置 `--card` 不会给窗口重新上色，需要设置 `--mari-window-bg`（见[设置聊天窗口和抽屉的样式](#styling-chat-windows-and-drawers)） |
+| 所有内容后面的页面 | `--background` |
+
+**在 Settings 内部**，`--background` 和 `--secondary` 都被设为 `--sidebar`，所以修改 `--background` 在那里不起作用。Settings 的分区卡片按该颜色的 55% 绘制，因此半透明的 `--sidebar` 会透出两次：不透明度为 0.65 时，卡片最终约为 0.36。
+
+**对于半透明的“玻璃”主题**，请让 `--background` 保持不透明，再把它上面的各层界面设为半透明。浮在其他内容上方的面板需要比并排放置的面板更高的不透明度才能保持清晰可读。面板难以阅读时，先提高 `--sidebar` 的不透明度，再提高 `--card`，最后提高 `--mari-window-*` 颜色：
+
+```css
+:root {
+  --background: #0b1220;
+  --sidebar: rgb(16 28 46 / 0.88);
+  --card: rgb(24 40 64 / 0.8);
+}
+```
+
+<a id="styling-chat-windows-and-drawers"></a>
+
 ## 设置聊天窗口和抽屉的样式
 
 电脑上的 **Chat Settings**(聊天设置) 是可移动窗口，其中的可折叠区域叫 **drawers**(抽屉)。抽屉可以弹出为独立窗口，再最小化为可移动的小按钮，叫作 **bubble**(气泡)。
@@ -237,6 +264,33 @@ Marinara 用到的任何 CSS 变量，主题都可以设置，不限于这些。
   --mari-drawer-border: transparent;
 }
 ```
+
+## 设置浮动面板的样式
+
+在电脑上，Settings、Chats、Characters、Personas、Lorebooks、Presets、Connections 和 Agents 可以浮在各自独立的窗口里（见[让面板浮在你的工作旁边](../settings/settings-overview.md#float-a-panel-beside-your-work-computer)）。这些窗口不是聊天窗口，所以上面的类名对它们不起作用。主题可以使用下面这些：
+
+| 部分 | 类名或属性 |
+| --- | --- |
+| 承载浮动面板的图层 | `.mari-snap-float` |
+| 面板的窗口 | `.mari-snap-float__panel` |
+| 它的标题栏 | `.mari-snap-float__header` |
+| 窗口所在的位置 | `.mari-snap-float` 上的 `data-snap-float`：放在任意位置时是 `"free"`，停靠在屏幕边缘时是 `"left"` 或 `"right"`，占满屏幕时是 `"max"` |
+
+窗口的背景是 `--sidebar`，所以设置了 `--sidebar` 的主题已经会给它重新上色。边框、圆角、阴影或窗口背后的模糊效果可以用这些类名来设置。主题规则无需 `!important` 就能覆盖默认样式：
+
+```css
+.mari-snap-float__panel {
+  backdrop-filter: blur(14px);
+}
+
+.mari-snap-float[data-snap-float="free"] > .mari-snap-float__panel {
+  box-shadow:
+    0 0 0 1px rgb(120 170 255 / 0.3),
+    0 24px 48px -12px rgb(0 0 0 / 0.5);
+}
+```
+
+只设置这些窗口的样式。千万不要用它们来隐藏、遮盖或移动任何控件。
 
 <a id="styling-messages-input-boxes-and-chat-controls"></a>
 
