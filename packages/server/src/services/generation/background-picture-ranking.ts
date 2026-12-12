@@ -87,7 +87,7 @@ function warm(source: MemoryRecallEmbeddingSource, space: string, filenames: str
         const picture = await embeddingPictureFromFile(file.path);
         // Not prepared (no sharp, too large, not a picture): wait before reading the file again.
         if (!picture) {
-          unreadPictures.failed(unread);
+          unreadPictures.failed(unread, Date.now(), true);
           continue;
         }
         const [vector] = (await source.embedPictures?.([{ picture }])) ?? [];
