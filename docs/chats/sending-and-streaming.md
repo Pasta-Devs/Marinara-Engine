@@ -45,13 +45,20 @@ A model can see an image only if it supports vision. For a text-only model, turn
 
 1. Under **What it shows**, describe the picture. It goes to the image model as written, with the chat's style profile and art style.
 2. Optional: under **Who's in it**, tick the characters in the picture, and **Me** for your persona. Their looks are added to the description.
-3. Choose a **Shape**: **Square**, **Wide** or **Tall**. They use the **Portraits**, **Backgrounds** and **Illustrations** sizes in the **Image Generation** settings, kept to that shape.
-4. Choose **Generate**. A picture can take a minute. With **Expose media prompts before sending** on in Settings, you first see the prompt and can edit it.
-5. Choose **Attach**. The picture shows as a chip above the input, like an attached file, and goes with your next message.
+3. Optional: turn on **Write the prompt for me**. The chat's Prompt Model then turns your description and the looks of the people you picked into the image prompt, instead of sending your words as written. It reads only those, not the chat. The switch is remembered for every chat. If the chat has no Prompt Model, or the model fails, the form shows why and nothing is drawn.
+4. Choose a **Shape**: **Square**, **Wide** or **Tall**. They use the **Portraits**, **Backgrounds** and **Illustrations** sizes in the **Image Generation** settings, kept to that shape.
+5. Choose **Generate**. A picture can take a minute. With **Expose media prompts before sending** on in Settings, you first see the prompt and can edit it.
+6. Choose **Attach**. The picture shows as a chip above the input, like an attached file, and goes with your next message.
 
 Before attaching, **Edit** opens the picture in the full image viewer, where you can regenerate it with a changed prompt or, if your connection supports it, edit it by painting over an area. The picture the viewer ends on is the one **Attach** uses. **Change description** goes back to the first step.
 
 Every picture you don't attach is deleted when the form closes, also when you switch chats or reload the page, so tries don't fill up the chat's gallery. The attached picture stays in the gallery.
+
+With a NovelAI image model, each person you pick who has image tags gets their own caption in the picture. With **Write the prompt for me** on, the Prompt Model writes those captions too. The review shows them, and they go back with the prompt you confirm.
+
+Whether the people's avatars are sent to the image model as reference pictures follows the chat's own setting: in Conversation the selfie setting, in Roleplay the Illustrator's, and in Game Game's own. When they were, a line under the picture says so.
+
+An attached picture keeps its link to the gallery. Click it in the sent message to open it in the image viewer, where **Regenerate** is offered and the prompt is shown. A new version replaces the picture in the message, and deleting it from the gallery removes it from the message.
 
 Conversation uses the chat's image connection, as selfies do. Roleplay uses the Illustrator agent's image connection. Without one, Marinara uses the default image connection.
 

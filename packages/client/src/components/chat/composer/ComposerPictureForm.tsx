@@ -4,8 +4,9 @@
 // The command forms' shell (ComposerCommandForm: a Modal, a bottom sheet on phones), in two steps. Describe: what the
 // picture shows, who is in it and its shape. Then the picture, with Edit (the full image viewer: Regenerate, and Edit image with a painted mask)
 // and Attach, which puts it on your next message. Every picture you don't attach is deleted when the form closes, from
-// the chat's gallery and from disk, so unused generations don't pile up. With "Expose media prompts before sending" on,
-// Generate first shows the prompt for review.
+// the chat's gallery and from disk, so unused generations don't pile up. With "Write the prompt for me" on, the chat's
+// Prompt Model writes the image prompt (and NovelAI captions). With "Expose media prompts before sending" on, Generate
+// first shows the prompt for review.
 // ──────────────────────────────────────────────
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type RefObject } from "react";
 import { UserRound } from "lucide-react";
@@ -18,10 +19,15 @@ import { galleryKeys, useGenerateChatPicture, type ChatImage } from "../../../ho
 import { useChatStore } from "../../../stores/chat.store";
 import { useUIStore } from "../../../stores/ui.store";
 import { CharacterPickerList } from "../../characters/CharacterPickerList";
-import { ImagePromptReviewModal, type ImagePromptReviewItem } from "../../ui/ImagePromptReviewModal";
+import {
+  ImagePromptReviewModal,
+  type ImagePromptReviewCharacterPrompt,
+  type ImagePromptReviewItem,
+} from "../../ui/ImagePromptReviewModal";
 import { Modal } from "../../ui/Modal";
 import { Spinner } from "../../ui/Spinner";
 import { SHEET_BUTTON_PRIMARY, SHEET_BUTTON_QUIET } from "../../ui/neutral-surface-styles";
+import { SettingsSwitch } from "../../panels/settings/SettingControls";
 import { ChatImageLightbox } from "../ChatImageLightbox";
 import type { GalleryLink } from "./composer-attachments";
 import type { FormCharacter } from "./composer-command-forms";
@@ -93,6 +99,8 @@ function ComposerPictureDialog({
   const { t } = useTranslation();
   const qc = useQueryClient();
   const generatePicture = useGenerateChatPicture(chatId);
+  const writePrompt = useUIStore((state) => state.composerPictureWritesPrompt);
+  const setWritePrompt = useUIStore((state) => state.setComposerPictureWritesPrompt);
   const formId = useId();
   const [description, setDescription] = useState(initialDescription);
   const [castIds, setCastIds] = useState<string[]>([]);
@@ -103,6 +111,8 @@ function ComposerPictureDialog({
   const [image, setImage] = useState<ChatImage | null>(null);
   const [viewing, setViewing] = useState(false);
   const [review, setReview] = useState<ImagePromptReviewItem | null>(null);
+  // Whether the picture on show was made with the avatars as reference pictures.
+  const [usesReferences, setUsesReferences] = useState(false);
   const [attaching, setAttaching] = useState(false);
   const [phone] = useState(() => window.matchMedia("(max-width: 639px) and (pointer: coarse)").matches);
   // Every picture this opening made, so the ones not attached can be deleted; and whether the form is still open,
@@ -156,16 +166,22 @@ function ComposerPictureDialog({
     prompt: description.trim(),
     characterIds: castIds,
     includePersona,
+    writePrompt,
     queueImageGenerationRequests: useUIStore.getState().queueImageGenerationRequests,
   });
 
   // Draws the picture; `overrides` is what the prompt review came back with.
-  const draw = async (overrides?: { promptOverride: string; negativePromptOverride?: string }) => {
+  const draw = async (overrides?: {
+    promptOverride: string;
+    negativePromptOverride?: string;
+    characterPromptsOverride?: ImagePromptReviewCharacterPrompt[];
+  }) => {
     setGenerating(true);
     try {
       const next = await generatePicture.mutateAsync({ ...request(), ...overrides });
       remember(next);
       if (closedRef.current) return;
+      setUsesReferences(next.usesReferences === true);
       setImage(next);
     } catch (error) {
       if (!closedRef.current) {
@@ -190,7 +206,7 @@ function ComposerPictureDialog({
     // "Expose media prompts before sending": the server writes the prompt without drawing, and the review shows it.
     setGenerating(true);
     try {
-      const preview = await api.post<{ items: ImagePromptReviewItem[] }>(
+      const preview = await api.post<{ items: Array<ImagePromptReviewItem & { usesReferences?: boolean }> }>(
         `/gallery/${chatId}/generate-image`,
         { kind: "picture", ...request(), previewOnly: true },
         { signal: AbortSignal.timeout(PROMPT_PREVIEW_TIMEOUT_MS) },
@@ -221,6 +237,8 @@ function ComposerPictureDialog({
     void draw({
       promptOverride: reviewed.prompt,
       ...(reviewed.negativePrompt !== undefined ? { negativePromptOverride: reviewed.negativePrompt } : {}),
+      // The captions aren't edited in the review; they go back with the prompt, so the picture is drawn from them.
+      ...(review?.characterPrompts ? { characterPromptsOverride: review.characterPrompts } : {}),
     });
   };
 
@@ -288,7 +306,9 @@ function ComposerPictureDialog({
         <p id={`${formId}-description-note`} className={showErrors && missingDescription ? ERROR : HINT}>
           {showErrors && missingDescription
             ? t("chat.input.picture.descriptionRequired")
-            : t("chat.input.picture.descriptionHint")}
+            : writePrompt
+              ? t("chat.input.picture.descriptionHintWriter")
+              : t("chat.input.picture.descriptionHint")}
         </p>
       </div>
       {(characters.length > 0 || persona) && (
@@ -324,6 +344,16 @@ function ComposerPictureDialog({
           <p className={HINT}>{t("chat.input.picture.castHint")}</p>
         </div>
       )}
+      <SettingsSwitch
+        label={t("chat.input.picture.writePrompt")}
+        description={t("chat.input.picture.writePromptHint")}
+        checked={writePrompt}
+        onChange={setWritePrompt}
+        disabled={generating}
+        labelPosition="start"
+        className="justify-between gap-3 p-1.5 max-sm:min-h-11"
+        labelClassName="text-xs font-medium"
+      />
       <div>
         <p id={`${formId}-shape`} className={LABEL}>
           {t("chat.input.picture.shape")}
@@ -361,6 +391,11 @@ function ComposerPictureDialog({
         className="mx-auto max-h-[min(24rem,45dvh)] w-auto max-w-full rounded-lg object-contain"
       />
       <p className={HINT}>{t("chat.input.picture.resultHint")}</p>
+      {usesReferences && (
+        <p className={HINT} data-composer-picture="references">
+          {t("chat.input.picture.referencesHint")}
+        </p>
+      )}
     </div>
   );
 
