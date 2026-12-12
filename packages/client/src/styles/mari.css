@@ -5349,7 +5349,9 @@ details[open] > .mari-disclosure .mari-disclosure__chevron {
 
 .mari-composer-toolbar {
   display: flex;
-  min-width: 0;
+  /* Never narrower than Attach: when a long Permissions Mode name fills the row, the mode shortens instead of sitting
+     over Attach (ui:check, granite-watch phone). 2.75rem covers the touch-size button. */
+  min-width: max(var(--mari-composer-control, 2rem), 2.75rem);
   flex: 1 1 0;
   align-items: center;
   gap: 0.125rem;
