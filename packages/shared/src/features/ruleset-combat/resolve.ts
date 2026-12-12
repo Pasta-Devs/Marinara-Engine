@@ -4814,6 +4814,14 @@ function countAttack(
     (combatant.flags.attackedWith ??= []).push(item);
 }
 
+/** An attack held over to a later turn is not one of the turn it was begun on (1.856): where the
+ *  ruleset has `multipleAttack` it counts once, when it lands. Without the key it stays counted. */
+function uncountHeldOver(ctx: RulesetCombatContext, actor: RulesetCombatant, action: RulesetCombatAction): void {
+  if (!ctx.combat.attackRoll?.multipleAttack || action.sequence || !rulesetIsAttack(action)) return;
+  if (ctx.pendingPlace?.actorId === actor.id) delete ctx.pendingPlace;
+  if (rulesetOnOwnTurn(ctx.state, actor) && (actor.flags.attacks ?? 0) > 0) actor.flags.attacks! -= 1;
+}
+
 /** A weapon's attacks given back, or less, so much of their bonus to hit and damage (1.737): a
  *  Defender's lent to its wielder's defense. */
 function shiftWeaponBonus(combatant: RulesetCombatant, item: number, by: number): void {
@@ -9104,12 +9112,14 @@ function applyChoice(
   };
   // A cast taking rounds (1.461): begun now, and landing as its last round is spent.
   if (action.castingRounds) {
+    uncountHeldOver(ctx, working, action);
     beginCasting(ctx, working, action, resume, budget);
     noteOutcome(ctx);
     return finish();
   }
   // A condition that slows what its holder uses (1.120) may hold it over to their next turn.
   if (budget && delayRoll(ctx, working, action, budget)) {
+    uncountHeldOver(ctx, working, action);
     working.delayed = { ...resume, label: action.label, budget };
     noteOutcome(ctx);
     return finish();

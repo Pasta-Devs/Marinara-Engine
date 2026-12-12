@@ -336,7 +336,11 @@ try {
         ...extra,
       },
     }) as unknown as RulesetCatalogEntry;
-  const spells = [cantrip("ray", "Ray"), cantrip("dart", "Dart", { lighter: true })];
+  const spells = [
+    cantrip("ray", "Ray"),
+    cantrip("dart", "Dart", { lighter: true }),
+    cantrip("lance", "Lance", { castingRounds: 2 }),
+  ];
   const whirlEntries = [
     {
       id: "whirlwind",
@@ -368,6 +372,11 @@ try {
           };
         }
         document.combat.readying = { budget: "reaction" };
+        document.sheet.live.conditions.push({ id: "slowed", label: "Slowed" });
+        document.combat.conditions.push({
+          condition: "slowed",
+          delays: { catalogs: ["spells"], budget: "action", chance: { sides: 20, atLeast: 11 } },
+        });
         document.combat.contests.push({
           id: "taunt",
           label: "Taunt",
@@ -712,7 +721,12 @@ try {
     return found;
   };
   const heroFight = (
-    options: { foes?: Record<string, { x: number; y: number }>; order?: string[]; rule?: RulesetDefinition } = {},
+    options: {
+      foes?: Record<string, { x: number; y: number }>;
+      order?: string[];
+      rule?: RulesetDefinition;
+      foeActions?: unknown[];
+    } = {},
   ): RulesetEncounterState => {
     const rule = options.rule ?? rules;
     const kit = rule.catalogs?.find((catalog) => catalog.id === "kit")?.entries?.[0]?.item;
@@ -767,7 +781,7 @@ try {
           id,
           name: id,
           side: "enemy",
-          block: stats([swing("claw")]),
+          block: stats(options.foeActions ?? [swing("claw")]),
         })),
       ],
       board: { grid: grid(20, 10), placements: { hero: { x: 2, y: 5 }, ...foes } },
@@ -1536,6 +1550,115 @@ try {
       );
       assert.equal(who(sent.state, "foeA").flags.attacks, 2, "and is not counted again");
     }
+  }
+
+  // An attack held over to a later turn (a delay, a cast taking rounds) counts once, when it lands (1.856).
+  {
+    const slow = (state: RulesetEncounterState) => {
+      who(state, "hero").tracked.push({ condition: "slowed", rounds: null } as never);
+      return state;
+    };
+    const turns = (rule: RulesetDefinition, from: RulesetEncounterState, ...faces: number[]) => {
+      let state = from;
+      const events: RulesetCombatEvent[] = [];
+      for (const id of ["hero", "dummy"]) {
+        const step = play(
+          rule,
+          state,
+          { actorId: id, optionId: "end-turn", targetIds: [] },
+          ...(id === "dummy" ? faces : []),
+        );
+        state = step.state;
+        events.push(...step.events);
+      }
+      return { state, events };
+    };
+    const mine = (events: RulesetCombatEvent[]) => attacksIn(events).filter((event) => event.actorId === "hero");
+    const cast = (rule: RulesetDefinition, state: RulesetEncounterState, label: string, ...faces: number[]) =>
+      play(
+        rule,
+        state,
+        {
+          actorId: "hero",
+          optionId: rulesetCombatOptions(rule, state, "hero").find((o) => o.label === label)!.id,
+          targetIds: ["dummy"],
+        },
+        ...faces,
+      );
+    const sword = (rule: RulesetDefinition, state: RulesetEncounterState) =>
+      play(
+        rule,
+        state,
+        { actorId: "hero", optionId: optionLabelled(state, "Longsword").id, targetIds: ["dummy"] },
+        12,
+        12,
+      );
+    for (const keyed of [true, false]) {
+      const rule = keyed ? rules : plainRules;
+      const begun = (label: string, delayed: boolean) => {
+        const start = heroFight({ rule });
+        const step = cast(rule, delayed ? slow(start) : start, label, 15);
+        assert.equal(mine(step.events).length, 0, `${label}: nothing rolls when it is begun`);
+        assert.equal(
+          who(step.state, "hero").flags.attacks,
+          keyed ? 0 : 1,
+          `${label}: counted once it lands (keyless: now)`,
+        );
+        return step;
+      };
+      for (const [label, delayed] of [
+        ["Ray", true],
+        ["Lance", false],
+      ] as const) {
+        const first = begun(label, delayed);
+        // The same turn's sword takes no penalty.
+        const swung = sword(rule, first.state);
+        assert.deepEqual(
+          mine(swung.events).map(read),
+          [{ total: 21, bonuses: keyed ? [] : [] }],
+          `${label}: the sword`,
+        );
+        // Next turn it lands, as the turn's first attack.
+        const landed = turns(rule, swung.state, 10);
+        const roll = mine(landed.events);
+        assert.equal(roll.length, 1, `${label}: lands once`);
+        assert.equal(roll[0]!.bonuses, undefined, `${label}: with no penalty`);
+        assert.equal(who(landed.state, "hero").flags.attacks ?? 0, keyed ? 1 : 0, `${label}: counted when it lands`);
+        const again = sword(rule, landed.state);
+        assert.deepEqual(
+          mine(again.events).map(read),
+          [{ total: 21 - (keyed ? 5 : 0), bonuses: keyed ? [place(2, -5)] : [] }],
+          `${label}: and the next attack is the second`,
+        );
+      }
+      // A cast lost before it lands never counts.
+      const lost = begun("Lance", false);
+      who(lost.state, "hero").tracked.push({ condition: "incapacitated", rounds: null } as never);
+      const gone = turns(rule, lost.state, 10);
+      assert.equal(mine(gone.events).length, 0, "a lost cast never rolls");
+      assert.equal(who(gone.state, "hero").flags.attacks ?? 0, 0, "and never counts");
+    }
+    // Landing opens a window first: saved while it is open, the cast still counts once, at its place.
+    const flinch = {
+      id: "flinch",
+      name: "Flinch",
+      budget: "reaction",
+      self: true,
+      reaction: { on: "used" },
+      applies: [{ condition: "parrying", duration: { rounds: 1 }, endsAfter: "attacked" }],
+    };
+    const start = heroFight({ foeActions: [flinch, swing("claw")] });
+    let state = cast(rules, start, "Lance", 15).state;
+    if (state.window) state = passWindow(rules, state, "dummy").state;
+    state = play(rules, state, { actorId: "hero", optionId: "end-turn", targetIds: [] }).state;
+    if (state.window) state = passWindow(rules, state, "dummy").state;
+    state = play(rules, state, { actorId: "dummy", optionId: "end-turn", targetIds: [] }).state;
+    assert.equal(state.window?.kind, "reaction", "the landing asks first");
+    const reopened = JSON.parse(JSON.stringify(state)) as RulesetEncounterState;
+    const done = passWindow(rules, reopened, "dummy");
+    assert.equal(mine(done.events).length, 1);
+    assert.equal(mine(done.events)[0]!.bonuses, undefined);
+    assert.equal(who(done.state, "hero").flags.attacks, 1, "counted once");
   }
 
   console.log("combat action costs: parse checks, the 1.856 gate and the attack penalty passed");
