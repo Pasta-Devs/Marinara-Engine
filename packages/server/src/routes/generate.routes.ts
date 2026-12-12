@@ -7824,18 +7824,20 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                   .map((message) => message.content)
                   .join("\n")
                   .slice(-4000);
+                // A model on record as refusing pictures gets none, and so no page that is only a picture: those
+                // are left out of the search, so they take no place from a page with words.
+                const refusesPictures = writerRejectsPictures(
+                  writerVisionKey(knowledgeRetrievalAgent.connectionId, knowledgeRetrievalAgent.model),
+                );
                 // Twice as many as are sent, so a page without text whose picture is not sent leaves room for the next.
                 const found = await searchFilePages({
                   files,
                   query,
                   embedder: await resolveFilePageEmbedder(app.db),
                   topK: FILE_PAGES_TO_SEND * 2,
+                  textOnly: refusesPictures,
                   signal: agentSignal,
                 });
-                // A model on record as refusing pictures gets none, and so no page that is only a picture.
-                const refusesPictures = writerRejectsPictures(
-                  writerVisionKey(knowledgeRetrievalAgent.connectionId, knowledgeRetrievalAgent.model),
-                );
                 const { pages: sentPages, pictures } = await choosePagesToSend(
                   found.pages,
                   refusesPictures ? { pictureLimit: 0 } : {},

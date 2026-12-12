@@ -68,20 +68,25 @@ export interface KnowledgePagesStatus {
 
 /**
  * The server was asked to get these files ready: how many times, and when last. A file that could not be read is
- * asked for again after a wait that doubles (30 s, 1 min, 2 min, 4 min) and then left alone; a file that got ready
+ * asked for again after a wait that doubles (30 s, 1 min, 2 min, 4 min), then once an hour; a file that got ready
  * is forgotten. Counted per embedding space, so a change of Embeddings model starts the count again.
  */
 const pagePrepareTries = new Map<string, { tries: number; at: number }>();
 const PAGE_PREPARE_MAX_TRIES = 5;
 const PAGE_PREPARE_FIRST_WAIT_MS = 30_000;
+/** The server keeps a file whose page pictures failed for an hour before it reads them again (file-pages.ts). */
+const PAGE_PREPARE_LATE_WAIT_MS = 60 * 60_000;
 
 const prepareKey = (space: string, id: string) => `${space}\n${id}`;
 
 function mayAskToPrepare(key: string, now: number) {
   const tried = pagePrepareTries.get(key);
   if (!tried) return true;
-  if (tried.tries >= PAGE_PREPARE_MAX_TRIES) return false;
-  return now - tried.at >= PAGE_PREPARE_FIRST_WAIT_MS * 2 ** (tried.tries - 1);
+  const wait =
+    tried.tries >= PAGE_PREPARE_MAX_TRIES
+      ? PAGE_PREPARE_LATE_WAIT_MS
+      : PAGE_PREPARE_FIRST_WAIT_MS * 2 ** (tried.tries - 1);
+  return now - tried.at >= wait;
 }
 
 /**
@@ -125,11 +130,12 @@ export function useKnowledgePageStatus(ids: string[], enabled: boolean) {
       const files = Object.entries(query.state.data?.files ?? {});
       if (files.some(([, file]) => file.state === "indexing")) return 3_000;
       // A file that could not be got ready is looked at again, to try once more after its wait.
-      const retrying = files.some(
-        ([id, file]) =>
-          file.state === "none" && (pagePrepareTries.get(prepareKey(space, id))?.tries ?? 0) < PAGE_PREPARE_MAX_TRIES,
+      const unready = files.filter(([, file]) => file.state === "none");
+      if (unready.length === 0) return false;
+      const soon = unready.some(
+        ([id]) => (pagePrepareTries.get(prepareKey(space, id))?.tries ?? 0) < PAGE_PREPARE_MAX_TRIES,
       );
-      return retrying ? PAGE_PREPARE_FIRST_WAIT_MS : false;
+      return soon ? PAGE_PREPARE_FIRST_WAIT_MS : PAGE_PREPARE_LATE_WAIT_MS;
     },
   });
 }

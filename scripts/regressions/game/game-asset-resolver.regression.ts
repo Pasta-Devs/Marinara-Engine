@@ -386,6 +386,57 @@ try {
         } finally {
           Date.now = realNow;
         }
+
+        // A warm held behind a picture while the library is rescanned keeps the vectors the newer scan made: for an
+        // asset it added, and for a clip whose description it changed.
+        const addedPath = join(GAME_ASSETS_DIR, "sfx/exploration/wind-howl.ogg");
+        const rescans = [
+          { word: "wind", change: () => writeFileSync(addedPath, Buffer.from([0])) },
+          {
+            word: "whistling",
+            change: () => describeGeneratedGameAsset(`sfx/generated/${generatedHash}.mp3`, "A kettle whistling"),
+          },
+        ];
+        try {
+          for (const [round, rescan] of rescans.entries()) {
+            let releaseStale = () => {};
+            const staleHeld = new Promise<void>((resolve) => (releaseStale = resolve));
+            let staleStarted = () => {};
+            const staleEmbedding = new Promise<void>((resolve) => (staleStarted = resolve));
+            const staleSource = {
+              ...embeddingSource,
+              spaceId: `fixture:pictures-stale-${round}`,
+              async embedPictures(documents: Array<{ picture: string; text?: string }>) {
+                staleStarted();
+                await staleHeld;
+                return documents.map(() => fire);
+              },
+            };
+            const staleWarm = warmAssetMeaningVectors(db, staleSource);
+            await staleEmbedding;
+            rescan.change();
+            const rescanned = buildAssetManifest();
+            const newerMatch = rankAssetsByMeaning(db, rescan.word, "sfx", {
+              embeddingSource: staleSource,
+              manifest: rescanned,
+            });
+            releaseStale();
+            await Promise.all([staleWarm, newerMatch]);
+            embedded.length = 0;
+            await rankAssetsByMeaning(db, rescan.word, "sfx", { embeddingSource: staleSource, manifest: rescanned });
+            assert.ok(
+              !embedded.some((text) => text.includes(rescan.word)),
+              `the older warm kept the vector the rescan made (${rescan.word})`,
+            );
+            embedded.length = 0;
+            await warmAssetMeaningVectors(db, staleSource);
+            assert.equal(embedded.length, 0, "a warm of the current scan still finds every vector kept");
+          }
+        } finally {
+          rmSync(addedPath, { force: true });
+          describeGeneratedGameAsset(`sfx/generated/${generatedHash}.mp3`, "Knuckles knocking on wood");
+          buildAssetManifest();
+        }
         await setAssetMeaningMatchEnabled(db, false);
       },
     },

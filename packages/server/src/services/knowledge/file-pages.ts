@@ -447,6 +447,8 @@ export async function searchFilePages(args: {
   query: string;
   embedder: FilePageEmbedder;
   topK?: number;
+  /** Only pages with words: for an agent that is sent no pictures, so a page that is only a picture takes no place. */
+  textOnly?: boolean;
   signal?: AbortSignal;
 }): Promise<{ pages: FoundFilePage[]; notReady: FilePageSource[] }> {
   const ready: Array<{ file: FilePageSource; index: PageIndex }> = [];
@@ -457,7 +459,9 @@ export async function searchFilePages(args: {
     else notReady.push(file);
     if (!index || pictureRetryDue(index, args.embedder)) prepareInBackground(file, args.embedder);
   }
-  const candidates = ready.flatMap(({ file, index }) => index.pages.map((page) => ({ file, index, page })));
+  const candidates = ready.flatMap(({ file, index }) =>
+    index.pages.flatMap((page) => (args.textOnly && !page.text.trim() ? [] : [{ file, index, page }])),
+  );
   if (candidates.length === 0) return { pages: [], notReady };
   // Nothing to search with: every file goes whole, as with page search off.
   if (!args.query.trim()) return { pages: [], notReady: args.files };
