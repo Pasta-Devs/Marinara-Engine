@@ -200,7 +200,7 @@ for (const mode of MODES) {
       }
     });
 
-    test("More lists every row, and a pin moves a row between the top level and More", async ({ page }) => {
+    test("More lists every row, and a pin moves a row between the top level and More", async ({ page }, testInfo) => {
       await openChat(page, chatId);
       await plusButton(page).click();
       await expect(menu(page)).toHaveAttribute("data-composer-menu-view", "top");
@@ -219,6 +219,10 @@ for (const mode of MODES) {
           "true",
         );
       }
+      // Picture for the PR (test-results is gitignored).
+      await page.waitForTimeout(350);
+      mkdirSync(SHOTS, { recursive: true });
+      await page.screenshot({ path: `${SHOTS}/${mode}-more-${testInfo.project.name}.png` });
 
       // Unpinned: gone from the top level, still in More with its pin off.
       await menu(page).getByRole("button", { name: "Move Roll dice to More" }).click();
@@ -331,7 +335,9 @@ for (const mode of MODES) {
       else await expect(composer(page)).toBeFocused();
     });
 
-    test("Messages opens its three forms, which say what is missing and run the line they show", async ({ page }) => {
+    test("Messages opens its three forms, which say what is missing and run the line they show", async ({
+      page,
+    }, testInfo) => {
       await openChat(page, chatId);
       await plusButton(page).click();
       await row(page, "Messages").click();
@@ -340,6 +346,10 @@ for (const mode of MODES) {
       await expect(row(page, "Messages").first()).toContainText("Back");
       for (const name of ["Hide messages", "Unhide messages", "Go to message"])
         await expect(row(page, name)).toBeVisible();
+      // Picture for the PR (test-results is gitignored).
+      await page.waitForTimeout(350);
+      mkdirSync(SHOTS, { recursive: true });
+      await page.screenshot({ path: `${SHOTS}/${mode}-messages-${testInfo.project.name}.png` });
 
       await row(page, "Go to message").click();
       const goto = form(page, "Go to message");
@@ -393,7 +403,7 @@ for (const mode of MODES) {
     });
 
     if (mode === "roleplay") {
-      test("Impersonate opens its three forms; the prompt one saves and resets", async ({ page }) => {
+      test("Impersonate opens its three forms; the prompt one saves and resets", async ({ page }, testInfo) => {
         await openChat(page, chatId);
         await plusButton(page).click();
         await row(page, "Impersonate").click();
@@ -401,6 +411,10 @@ for (const mode of MODES) {
         for (const name of ["Write it as a draft", "Post it", "Impersonate prompt"]) {
           await expect(row(page, name)).toBeVisible();
         }
+        // Picture for the PR (test-results is gitignored).
+        await page.waitForTimeout(350);
+        mkdirSync(SHOTS, { recursive: true });
+        await page.screenshot({ path: `${SHOTS}/${mode}-impersonate-${testInfo.project.name}.png` });
 
         await row(page, "Write it as a draft").click();
         const draft = form(page, "Write it as a draft");
@@ -449,7 +463,7 @@ for (const mode of MODES) {
         await expect(formLine(page, "New scene")).toHaveText("/scene A rainy night");
       });
 
-      test("Speak as and HTML panel build their lines", async ({ page }) => {
+      test("Speak as and HTML panel build their lines", async ({ page }, testInfo) => {
         await openChat(page, chatId);
         await plusButton(page).click();
         await row(page, "Speak as").click();
@@ -470,6 +484,10 @@ for (const mode of MODES) {
         await expect(html.getByLabel("What it shows")).toHaveValue(/top-down tabletop map/u);
         await expect(formLine(page, "HTML panel")).toContainText("/html A top-down tabletop map");
         await expect(html.getByText(/without scripts/u)).toBeVisible();
+        // Picture for the PR (test-results is gitignored).
+        await page.waitForTimeout(350);
+        mkdirSync(SHOTS, { recursive: true });
+        await page.screenshot({ path: `${SHOTS}/${mode}-html-map-${testInfo.project.name}.png` });
       });
     }
 
