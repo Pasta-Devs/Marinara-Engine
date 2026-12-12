@@ -95,8 +95,7 @@ export function parseSheetCommandTagBody(body: string): ParsedSheetCommandTag {
   const who = whoValue ? whoValue.slice(0, MAX_WHO_LENGTH) : undefined;
   const sheet = values.get("sheet");
   // A `now=` beside a `result=` is an Engine record the model copied into its own tag, not a claim
-  // about this command, so it never marks the command as already paid (cheap-GM playtest 2026-10-26:
-  // models copy the Engine's outcome fields into new tags). The command is read as a fresh request.
+  // about this command, so it never marks the command as already paid (models copy the Engine's outcome fields into new tags). The command is read as a fresh request.
   const claimed = values.has("result") ? undefined : values.get("now")?.trim().slice(0, MAX_ATTRIBUTE_LENGTH);
   const parsed: ParsedSheetCommandTag = {
     op: null,
@@ -126,7 +125,7 @@ export function parseSheetCommandTagBody(body: string): ParsedSheetCommandTag {
     const pool = values.get("pool")?.trim();
     if (amount === null) return parsed;
     // Harm, a heal or a shield that names no pool is health's, which the sheet pass fills in from
-    // the ruleset (laptop 2026-10-25: an injury written as `op="damage" amount="1"` refused). A spend
+    // the ruleset (an injury written as `op="damage" amount="1"` refused). A spend
     // has to say what it spends.
     if (!pool && name === "spend") return parsed;
     return { ...parsed, op: { op: name, pool: pool ?? "", amount } };
@@ -214,7 +213,7 @@ export function parseSheetCommandTagBody(body: string): ParsedSheetCommandTag {
     // `spell=` is the word that goes with `cast=`; both are read as the general `name=`.
     const entry = (values.get("name") ?? values.get("spell"))?.trim();
     const pool = values.get("pool")?.trim();
-    // A use that names only the pool it pays is that pool's spend (cheap-GM playtest 2026-10-26: a
+    // A use that names only the pool it pays is that pool's spend (a
     // slot written as `op="use" pool="spell_slots_2"` was refused, so the spell cost nothing).
     if (!entry) {
       const amount = values.has("amount") ? readInteger(values.get("amount")) : 1;

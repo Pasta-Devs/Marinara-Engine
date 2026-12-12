@@ -1,5 +1,5 @@
 /**
- * Class lab: measures Classic Marinara's classes in simulated fights (Alyssa 2026-10-31).
+ * Class lab: measures Classic Marinara's classes in simulated fights.
  *
  *   node packages/server/node_modules/tsx/dist/cli.mjs scripts/class-lab/class-lab.ts <phase> [out.md] [characters]
  *

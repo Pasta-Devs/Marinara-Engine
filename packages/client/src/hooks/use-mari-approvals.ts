@@ -79,13 +79,13 @@ export function useMariApprovals(options: { onRefresh?: () => Promise<void> | vo
               : localizeUi("ui.chat.homeprofessormarichat.appliedProfessorMariSSensitiveFileChange"),
           );
         } else if (result.history?.status === "kept") {
-          // L6: a reply fix is already the active swipe; refetch its chat so an open chat shows it.
+          // A reply fix is already the active swipe; refetch its chat so an open chat shows it.
           const fixedChatIds = new Set(
             (result.approval && "diffPreview" in result.approval ? result.approval.diffPreview : [])
               .map((change) => replyFixChat(change)?.id)
               .filter((chatId): chatId is string => Boolean(chatId)),
           );
-          // Slice 74: the server wrote "Kept" onto the receipt of the Mari message that made the change.
+          // The server wrote "Kept" onto the receipt of the Mari message that made the change.
           const mariChatId = chatIdForMariSession(result.approval?.sessionId);
           if (mariChatId) fixedChatIds.add(mariChatId);
           await Promise.all(

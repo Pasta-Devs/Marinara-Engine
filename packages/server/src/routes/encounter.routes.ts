@@ -196,8 +196,7 @@ export function parseJSON(raw: string): unknown {
         try {
           return JSON.parse(text);
         } catch (error) {
-          // A model that breaks a line inside a string ("Shape Dru" / "id", laptop playtest
-          // 2026-10-30) wrote JSON that is wrong only there: those breaks are read as escaped.
+          // A model that breaks a line inside a string ("Shape Dru" / "id") wrote JSON that is wrong only there: those breaks are read as escaped.
           const repaired = escapeRawStringBreaks(text);
           if (repaired === text) throw error;
           return JSON.parse(repaired);
@@ -477,8 +476,7 @@ export async function buildGameStateContext(
 // Prompt Builders
 
 /** What an attack does, read leniently: a word for one of the four ("damage", "healing") is that
- *  one, and any other word leaves it unsaid rather than refusing the fight (laptop 2026-10-25:
- *  `kind: "damage"` refused a whole setup). */
+ *  one, and any other word leaves it unsaid rather than refusing the fight (`kind: "damage"` refused a whole setup). */
 const ATTACK_KIND_WORDS: Record<string, "attack" | "heal" | "buff" | "debuff"> = {
   damage: "attack",
   harm: "attack",
@@ -519,7 +517,7 @@ export const encounterBlueprintSchema = z
           aiHints: combatAiHintsSchema.optional(),
           // Caught unaware as the fight begins (1.237); a ruleset fight reads it.
           surprised: z.boolean().optional().catch(undefined),
-          // Where the story put them (2026-10-24); a ruleset fight reads it.
+          // Where the story put them; a ruleset fight reads it.
           start: z.enum(COMBAT_START_PLACES).optional().catch(undefined),
           // What it set up before the fight, standing as it begins (1.462); a ruleset fight reads it.
           standing: z
@@ -588,7 +586,7 @@ export const encounterBlueprintSchema = z
             .catch(undefined),
           // Fights in its own lair (1.315); a ruleset fight reads it.
           inLair: z.boolean().optional().catch(undefined),
-          // Where the Game Master starts it (2026-10-24); a ruleset fight reads it.
+          // Where the Game Master starts it; a ruleset fight reads it.
           start: z.enum(COMBAT_START_PLACES).optional().catch(undefined),
           // What it has on it (1.795), the ruleset's items by name; a ruleset fight reads it.
           carrying: z.array(z.string().min(1).max(200)).max(16).optional().catch(undefined),
@@ -660,12 +658,11 @@ export interface EncounterRulesetBrief {
   tiers: Array<{ id: string; label: string; worth?: number }>;
   /** What a fight may be worth for this party (1.803), when the ruleset has a budget. */
   budget?: RulesetEncounterBudget | null;
-  /** The highest tier one enemy alone fits that budget at, a boss's included (laptop 2026-10-26:
-   *  every invented boss was asked at CR 5 and brought down to CR 3). */
+  /** The highest tier one enemy alone fits that budget at, a boss's included (every invented boss was asked at CR 5 and brought down to CR 3). */
   budgetTop?: { id: string; label: string };
   bestiary: Array<{ label: string; tier: string }>;
   /** Bestiary creatures the latest words of the story name, whether or not the list above reaches them
-   *  (laptop 2026-10-26: a player's Giant Crocodile, past the list's sixty, was made up as another). */
+   *  (a player's Giant Crocodile, past the list's sixty, was made up as another). */
   named?: Array<{ label: string; tier?: string }>;
   budgets: string[];
   saves: string[];
@@ -684,8 +681,7 @@ export interface EncounterRulesetBrief {
 const ENCOUNTER_RETURNING_MAX = 12;
 
 /** The names of the enemies a game keeps to come back (`gameReturningFoes`), each once, the latest
- *  kept last. Only a name the Game Master writes again brings one back as it left (cheap-GM playtest
- *  2026-10-26: a foe that fled the first fight came back renamed, a tier higher and at full health),
+ *  kept last. Only a name the Game Master writes again brings one back as it left (a foe that fled the first fight came back renamed, a tier higher and at full health),
  *  and nothing told it the name. */
 export function encounterReturningNames(stored: unknown): string[] {
   if (!stored || typeof stored !== "object" || Array.isArray(stored)) return [];
@@ -883,7 +879,7 @@ export function buildInitPrompt(
   gameStateCtx: string,
   spellbookCtx: string,
   tactical: boolean,
-  // The board's size is the Game Master's to choose (2026-10-24): a setup's own is no longer pressed on it.
+  // The board's size is the Game Master's to choose: a setup's own is no longer pressed on it.
   _tacticalBattlefield?: TacticalBattlefieldSetup,
   /** Present only for a game whose ruleset resolves its own fights. */
   ruleset?: EncounterRulesetBrief | null,
@@ -891,10 +887,10 @@ export function buildInitPrompt(
    *  turns Game Mode's own items off, and `ruleset` names the ruleset's items, which do what their own
    *  `use` says (#6905) and are never guessed at. */
   items: { guess: boolean; ruleset: readonly string[] } = { guess: true, ruleset: [] },
-  /** The setting's own elements (worldgen W6c), when its kit names them; absent is the classic six,
+  /** The setting's own elements, when its kit names them; absent is the classic six,
    *  which the model is left to choose among freely as before. */
   elements?: WorldElementSet,
-  /** The setting's own scenes and tile words (worldgen W6d), when its kit names them. */
+  /** The setting's own scenes and tile words, when its kit names them. */
   battlefields?: WorldBattlefields,
   ttsEmotionIndicatorsEnabled = false,
   /** Classic Marinara classes (combat overhaul): the setting's bestiary families at the party's level. */
@@ -1045,7 +1041,7 @@ export function buildInitPrompt(
     inst += `- class: pick each combatant's tactical role from how they fight — ranged bow/gun users → archer, spellcasters → mage, dedicated healers → healer, fast skirmishers/assassins → rogue, armored defenders → knight, otherwise fighter.\n`;
     inst += `- movementMode: use fly only when established context says the combatant can sustain battlefield flight, teleport only when established context says they can reliably teleport during combat, otherwise walk. Do not invent movement powers.\n`;
     inst += `- battlefield.terrainBrief: describe at most four important semantic terrain features supported by the scene. A barrier may use only wall, water, or mountain. Do not repeat the same terrain/placement/shape combination. The server generates and validates exact tiles. scatter turns a share of the open ground (0.05 to 0.6) into one terrain spread over the board: 0.5 is every other cell, 0.25 one cell in four, 0.1 a few patches. Pick the share the scene describes (a flooded field or a dense wood is 0.4 to 0.6, a rubble-strewn ruin 0.2 to 0.3); omit it for a place that is not mostly that ground.\n`;
-    // The setting's own words for the tiles (worldgen W6d), so the model knows what each id stands for here.
+    // The setting's own words for the tiles, so the model knows what each id stands for here.
     const tileWords = TACTICAL_TERRAINS.filter(
       (terrain) => battlefields && battlefields.tiles[terrain] !== WORLD_DEFAULT_BATTLEFIELDS.tiles[terrain],
     ).map((terrain) => `${terrain} is ${battlefields!.tiles[terrain]}`);
@@ -1264,7 +1260,7 @@ export async function encounterRoutes(app: FastifyInstance) {
   }
 
   // INIT
-  // One fight setup at a time for a chat (playtest B1): a second request while one is running, from
+  // One fight setup at a time for a chat: a second request while one is running, from
   // the chat opened again or another tab, waits for it and gets the same answer instead of asking the
   // model again, which may take minutes.
   const settingUp = new Map<string, Promise<{ status: number; body: unknown }>>();
@@ -1355,7 +1351,7 @@ export async function encounterRoutes(app: FastifyInstance) {
         chatMeta = (chat.metadata as Record<string, unknown> | null) ?? null;
       }
       // A room this Engine hosts sets its fight up around the players' own characters: the host plays
-      // theirs, and every other player's is in the party (room playtest 2026-10-27: the guest's
+      // theirs, and every other player's is in the party (the guest's
       // character was left out of the fight, so the guest had nobody to place or command).
       const room = roomCharacterNames(chatMeta);
       const { personaName, personaCtx } = room?.host
@@ -1564,7 +1560,7 @@ export async function encounterRoutes(app: FastifyInstance) {
         };
       }
       // The board follows the place the Game Master described, not the open plains it named or a word
-      // that is no scene (cheap-GM playtest 2026-10-26: an iron arena and an underground cistern were
+      // that is no scene (an iron arena and an underground cistern were
       // fought on Plains boards).
       {
         const notes =
@@ -1632,8 +1628,7 @@ export async function encounterRoutes(app: FastifyInstance) {
         const guessed = Array.isArray(combatState.itemEffects) ? (combatState.itemEffects as CombatItemEffect[]) : [];
         combatState = { ...combatState, itemEffects: (await loadGameFightItems(app.db, chatMeta, guessed)).effects };
       }
-      // Each party member fights with their own temperament, kept from fight to fight (Alyssa
-      // 2026-10-31); one whose card has none yet keeps the one this fight read for them from now on.
+      // Each party member fights with their own temperament, kept from fight to fight; one whose card has none yet keeps the one this fight read for them from now on.
       const keptTemperaments = keepPartyTemperaments(
         Array.isArray(combatState.party)
           ? (combatState.party as Array<{ name?: unknown; aiHints?: CombatAiHints }>)

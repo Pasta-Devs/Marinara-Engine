@@ -1,5 +1,5 @@
 /**
- * Classic Marinara classes and growth (2026-10-31): the trees are whole and reachable, a character
+ * Classic Marinara classes and growth: the trees are whole and reachable, a character
  * trains only in their primary and secondary trees, Pure characters open the pure branch, promotion
  * waits on class level, carried skills are capped at four, aptitudes stay in range and add up, and
  * growth keeps its floor and drift guard so a character never falls far behind their expected stats.
@@ -115,7 +115,7 @@ assert.equal(marinaraClassBlock(john, "duelist"), "class-level", "promotion wait
 assert.throws(() => setMarinaraClass(john, "duelist"));
 
 // Switching to the secondary tree's base class starts it at class level 1 and keeps the character
-// level; the body becomes the Mender's own level-1 body (Alyssa 2026-11-02: body stats follow the
+// level; the body becomes the Mender's own level-1 body (body stats follow the
 // active class).
 const asMender = setMarinaraClass(john, "mender");
 assert.equal(asMender.activeClass, "mender");

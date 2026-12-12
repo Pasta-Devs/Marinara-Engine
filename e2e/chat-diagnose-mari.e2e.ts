@@ -17,7 +17,7 @@ test.afterEach(async ({ request }) => {
   releaseMariThreadLock();
 });
 
-// R3 (slice 62): proves the prompt wiring, not just that `chat.diagnose` exists in isolation.
+// Proves the prompt wiring, not just that `chat.diagnose` exists in isolation.
 // A scripted fake model exercises the real workspace loop and real storage: a chat is seeded with
 // a genuinely cut-off reply, Mari is asked why it got worse, and the test checks the SERVER really
 // executed `chat.diagnose` against that seeded data (the real 512-token limit shows up in the tool
@@ -68,7 +68,7 @@ test("Mari calls chat.diagnose first and names the real limit from the findings"
     expect(connection.ok(), await connection.text()).toBeTruthy();
     connectionId = ((await connection.json()) as { id: string }).id;
 
-    // Seed a chat with a genuinely cut-off reply (same shape as slice 61's reply-checkup fixtures).
+    // Seed a chat with a genuinely cut-off reply (same shape as the reply-checkup fixtures).
     const roleplayChat = await (
       await request.post("/api/chats", { data: { name: `Worse reply ${suffix}`, mode: "roleplay", characterIds: [] } })
     ).json();

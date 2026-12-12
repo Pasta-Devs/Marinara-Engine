@@ -315,7 +315,7 @@ try {
     [["sister of Kaito Nakamura"], ["kaito"], [], true, "a description naming a character"],
     [[{ name: "Kaito Nakamura" }], ["kaito"], [], true, "an object is not a name"],
     [{ Kaito: false }, ["kaito"], [], true, "an unreadable answer is not a missing one"],
-    // Mari decided on 2026-10-07 (#7184): a group scene with no listed participants goes to every
+    // #7184: a group scene with no listed participants goes to every
     // character and is flagged, so the user removes anyone who wasn't there. It was narrator-only before.
     [undefined, ["kaito", "tanaka"], ["kaito", "tanaka"], true, "a group's missing audience goes to everyone"],
     [null, ["kaito", "tanaka"], ["kaito", "tanaka"], true, "a group's null audience goes to everyone"],

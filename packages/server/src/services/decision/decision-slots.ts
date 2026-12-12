@@ -403,7 +403,7 @@ export function decisionTiming(model: SidecarDecisionModelInfo): {
     firstAnswerMs: clamp(msPerToken * model.maxLengthTokens * 1.25 + 2_000, DECISION_TIMEOUT_MS.sidecar, 180_000),
     // A model with recurrent layers (JevK5, d1) rewinds its cache to the last saved
     // checkpoint rather than to the exact end of the scene, so each further question
-    // re-reads a few hundred tokens: about 520 on JevK5 4B, measured 2026-11-18.
+    // re-reads a few hundred tokens: about 520 on JevK5 4B.
     perQuestionMs: model.perQuestionMs ?? clamp(msPerToken * 800 + 500, 250, 30_000),
   };
 }

@@ -183,7 +183,7 @@ export function MultiplayerHostControls({
                   action.mutate(
                     { type: "approve", requestId: request.id },
                     {
-                      // Said where the host is looking (laptop room playtest 2026-10-30: a silent 400).
+                      // Said where the host is looking (a silent 400).
                       onError: (error) =>
                         void showAlertDialog({
                           title: t("multiplayer.host.approve"),
@@ -377,7 +377,7 @@ export function MultiplayerPlayersSection({
 }
 
 /** The players a collecting round still waits on who are not here, with Pass and Remove a click away, so a
- *  player whose Engine went away cannot hold the room's round forever (room playtest 2026-10-27). */
+ *  player whose Engine went away cannot hold the room's round forever. */
 export function MultiplayerAwayPlayers({ host }: { host: MultiplayerHostState }) {
   const { t } = useTranslation();
   const action = useMultiplayerMutation<unknown, MultiplayerHostAction>("/multiplayer/host/actions");
@@ -428,7 +428,7 @@ export function MultiplayerAwayPlayers({ host }: { host: MultiplayerHostState })
   );
 }
 
-/** A Game that could not reach its Game Master, said where the host plays (laptop 2026-10-30: a 503
+/** A Game that could not reach its Game Master, said where the host plays (a 503
  *  left the host with Submit and Pass only, and a failed Start game with nothing on screen). An
  *  interrupted round is tried again with its actions as they were. */
 export function MultiplayerGenerationFailed({ host }: { host: MultiplayerHostState }) {

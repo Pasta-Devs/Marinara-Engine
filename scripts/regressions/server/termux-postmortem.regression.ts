@@ -2,7 +2,7 @@
 // Termux server leaves no in-process trace, so the NEXT startup is the
 // witness: a silent file-only heartbeat plus an exit stamp lets startup
 // classify the previous session's fate and surface it in Support
-// Diagnostics. HARD CONSTRAINTS (maintainer calls + adversarial review):
+// Diagnostics. HARD CONSTRAINTS:
 //   1. console-silent at runtime - users read the console for other things;
 //   2. never claim a shutdown nobody observed ("unknown" is a real answer);
 //   3. an ending the server logged itself (crash, update/settings restart) is

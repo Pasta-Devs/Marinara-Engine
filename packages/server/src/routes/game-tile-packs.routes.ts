@@ -1,4 +1,4 @@
-// Routes: tile packs (worldgen W9a)
+// Routes: tile packs
 //
 // The Engine's own packs, one per setting family (read only, shipped in src/assets/overworld-tiles),
 // and the packs made in Pixelforge or imported from a file, filed under `local/<id>` so none can take a

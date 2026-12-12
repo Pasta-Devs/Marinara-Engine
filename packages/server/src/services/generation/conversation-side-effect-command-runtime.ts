@@ -14,7 +14,7 @@ import {
 type CharactersStore = {
   getById(id: string): Promise<{ data: unknown } | null>;
   list(): Promise<Array<{ id: string; data: unknown }>>;
-  /** The chat's own cards from either library (#10015, D4c). Optional for test stores. */
+  /** The chat's own cards from either library (#10015). Optional for test stores. */
   getByIds?(ids: string[]): Promise<Array<{ id: string; data: unknown }>>;
   update(id: string, data: Record<string, unknown>): Promise<unknown>;
 };

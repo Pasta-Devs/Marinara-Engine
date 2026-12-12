@@ -96,7 +96,7 @@ export function ConnectionEditorFloat({
   const sectionRef = useRef<HTMLElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
 
-  // Wide enough, its sections sit in two columns (Q2 of #10124), so a wide window scrolls less. Measured on its body,
+  // Wide enough, its sections sit in two columns (#10124), so a wide window scrolls less. Measured on its body,
   // so it follows a resize or a dock as it happens; another connection packs its own sections afresh.
   const [columns, setColumns] = useState(false);
   useLayoutEffect(() => {

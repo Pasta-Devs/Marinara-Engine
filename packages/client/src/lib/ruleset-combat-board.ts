@@ -35,9 +35,9 @@ export interface RulesetBoardCell {
   /** Nothing walks into it and nothing sees through it. From the Engine's own terrain table, which
    *  is the same table the server's own reachable cells were worked out from. */
   solid: boolean;
-  /** How high the cell stands (combat C6b), 0 on level ground. */
+  /** How high the cell stands, 0 on level ground. */
   height: number;
-  /** Off the map (2026-10-24): beyond the board's outline, drawn as nothing. */
+  /** Off the map: beyond the board's outline, drawn as nothing. */
   outside?: true;
   /** Who is standing here, defeated or not: on every cell they fill (1.194). */
   occupant?: DirectedRulesetCombatant;
@@ -267,7 +267,7 @@ export function rulesetSelfAim(view: DirectedRulesetView, option: DirectedRulese
  *  (Sculpt Spells, Careful Spell) is left out of a shape no aim of which catches anybody of that
  *  side. An option aimed at targets rather than a square keeps them all. One that gives it another
  *  target (Twinned) needs somebody more to aim at, and one that stretches its range (Distant)
- *  somebody beyond its reach (cheap-GM playtest 2026-10-26: every spell asked about Metamagic). */
+ *  somebody beyond its reach (every spell asked about Metamagic). */
 export function rulesetUsefulAlters(
   view: DirectedRulesetView,
   option: DirectedRulesetOption,
@@ -460,7 +460,7 @@ export function rulesetDistanceText(cells: number, distance: RulesetBoardDistanc
   return t("game.combat.ruleset.board.distance", { amount: cells * distance.perCell, unit: distance.label });
 }
 
-/** Why somebody is not offered as a target now (2026-10-25), in words: "Ogre: 61 ft away, reach 60
+/** Why somebody is not offered as a target now, in words: "Ogre: 61 ft away, reach 60
  *  ft", "Ogre: no line to them", "Ogre: out of sight". */
 export function rulesetBeyondText(
   beyond: { why: "out-of-reach" | "no-line-of-sight" | "unseen"; cells?: number; reach?: number },
@@ -532,7 +532,7 @@ export function rulesetCellSentences(cell: RulesetBoardCell, view: DirectedRules
     }),
   ];
   if (cell.height > 0) said.push(t("game.combat.ruleset.board.height", { height: cell.height }));
-  // Water is walked round but seen across; a wall or a mountain is neither (combat C6).
+  // Water is walked round but seen across; a wall or a mountain is neither.
   if (cell.solid)
     said.push(
       t(

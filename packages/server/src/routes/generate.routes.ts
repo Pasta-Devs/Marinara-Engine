@@ -2403,7 +2403,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             : { acceptedTravel: acceptedSpatialTravel },
         chatMeta,
       );
-      // The walk this turn tells (worldgen W8): a regeneration tells its reply's own again, else a new
+      // The walk this turn tells: a regeneration tells its reply's own again, else a new
       // turn tells the walk the game has pending. A continuation and the player's own turn tell none.
       const turnWalkPromise: Promise<WorldWalk | null> =
         chatMode === "game" && !input.impersonate && !input.continueMessageId
@@ -2416,7 +2416,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               return worldWalkFromMetadata(chatMeta);
             })()
           : Promise.resolve(null);
-      // The visit in town this turn tells (worldgen W8b), as the walk is told.
+      // The visit in town this turn tells, as the walk is told.
       const turnVisitPromise: Promise<WorldTownVisit | null> =
         chatMode === "game" && !input.impersonate && !input.continueMessageId
           ? (async () => {
@@ -2465,7 +2465,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               };
             })()
           : Promise.resolve({ walk: null, left: null });
-      // The story's turn (worldgen W10): what its script trips before this reply, read once (when the
+      // The story's turn: what its script trips before this reply, read once (when the
       // prompt is built, the player named by then) for the Game Master's prompt and for the reply, so both
       // tell the same turn. A continuation trips nothing, as it tells no walk.
       // The Game Master's intro message (1.339), on the reply that opens the game: the Experience's when its
@@ -3229,7 +3229,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               name: characterInfoById.get(id)?.name ?? id,
               active: activeCharacterSet.has(id),
             })),
-            // A resolved player, not its name: a persona named "User" is still the player (#10015, D5).
+            // A resolved player, not its name: a persona named "User" is still the player (#10015).
             persona: persona
               ? {
                   name: personaName,
@@ -4839,7 +4839,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               lorebooksStore,
               chats,
               presets,
-              // Rank the name lists by relevance to the current message (#4768 ph3);
+              // Rank the name lists by relevance to the current message (#4768);
               // degrades to the alphabetical list when the embedder is unavailable.
               // Use the effective current input so a regeneration (no input.userMessage)
               // still ranks against the preserved original text.
@@ -5740,7 +5740,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
 
         let addressMode: "party" | "gm" | undefined;
         // The d20 faces the player's own message threw for this turn: the only die the Game Master
-        // may write into a check for them (laptop 2026-10-26).
+        // may write into a check for them.
         let playerD20s: number[] = [];
         if (chatMode === "game") {
           // The lore written after the GM's prompt: the game's standing instructions go in front of
@@ -6001,7 +6001,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                   },
                 ).start
               : normalizeGameInventoryStacks(chatMeta.gameInventory);
-          // A game with no ruleset buys, pays and earns in its setting kit's money (worldgen W6b).
+          // A game with no ruleset buys, pays and earns in its setting kit's money.
           const promptKitItems =
             chatMeta.gameRuleset == null ? worldKitItems(marinaraGameWorldKit(chatMeta)) : undefined;
           // What each ruleset item the party holds is, for the Game Master: read when one is held, or
@@ -6026,15 +6026,14 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           const promptRepliesAll = () =>
             (promptRepliesRead ??= gameRepliesBefore(app.db, input.chatId, input.regenerateMessageId ?? null));
           const promptReplies = async () => (await promptRepliesAll()).scoped;
-          // The place in force: the map's location when the game's atlas puts the party at a world place
-          // (worldgen W7), else the place the replies last named.
+          // The place in force: the map's location when the game's atlas puts the party at a world place, else the place the replies last named.
           const promptPlace = async () => {
             const ladder = (
               pinnedGameRuleset?.status === "ok"
                 ? pinnedGameRuleset.definition.items?.market
                 : promptKitItems?.definition.items?.market
             )?.places;
-            // A walk this turn tells has taken the party where it walked (worldgen W8).
+            // A walk this turn tells has taken the party where it walked.
             const walk = promptWorld ? await turnWalkPromise : null;
             // A visit in town to a named place there, or else a walk, has taken the party where it went; a
             // visit in a town the party has since walked away from does not.
@@ -6059,16 +6058,16 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               ladder,
             );
           };
-          // Where the party is in the game's world (worldgen W1): the place last said, when the world
+          // Where the party is in the game's world: the place last said, when the world
           // lists it, else where the world starts the party until the Game Master says.
           const promptWorld = await loadGameWorld(app.db, input.chatId, chatMeta);
-          // The people the party has already met (worldgen W2), so the block offers only new ones.
+          // The people the party has already met, so the block offers only new ones.
           const promptMet = new Set(
             (Array.isArray(chatMeta.gameNpcs) ? (chatMeta.gameNpcs as GameNpc[]) : []).flatMap((npc) =>
               typeof npc.worldId === "string" ? [npc.worldId] : [],
             ),
           );
-          // What the story says to the Game Master this turn (worldgen W10): its values, the directions in
+          // What the story says to the Game Master this turn: its values, the directions in
           // force, the scene just shown, and what it asks now.
           const promptTurnStory = await turnStory();
           // The Experience's companions (1.347), told with the story.
@@ -6109,7 +6108,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           })();
           const promptWhereYouAre = promptWorld
             ? await (async () => {
-                // The world as the story has left it (worldgen W4): the ledger in all the replies.
+                // The world as the story has left it: the ledger in all the replies.
                 const present = worldPresent(promptWorld, (await promptRepliesAll()).ledger);
                 const before = await promptPlace();
                 const walk = await turnWalkPromise;
@@ -6139,7 +6138,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                 );
               })()
             : undefined;
-          // The past the Game Master asked for in its last reply (worldgen W3).
+          // The past the Game Master asked for in its last reply.
           const promptHistoryAsked = promptWorld
             ? worldHistoryAnswerText(promptWorld, (await promptReplies()).at(-1) ?? "")
             : undefined;
@@ -6360,8 +6359,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               promptCharges,
             ),
             ...(gameStandIn ? { playerBagName: gameStandIn } : {}),
-            // Who has not taken the ruleset's starting gear yet, the player's own bag keyed "" (laptop v3
-            // 2026-10-26: the opening handed out class gear, then the kit doubled it).
+            // Who has not taken the ruleset's starting gear yet, the player's own bag keyed "" (the opening handed out class gear, then the kit doubled it).
             ...(() => {
               if (pinnedGameRuleset?.status !== "ok" || !pinnedGameRuleset.definition.items?.startingGear) return {};
               const taken = readGameStartingGearTaken(chatMeta[GAME_STARTING_GEAR_TAKEN_KEY]);
@@ -8886,7 +8884,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
         // final reply's, so only this may stand in for an empty Game Mode reply.
         let replyThinking = "";
         let allResponses: string[] = [];
-        // The scenes a game reply shows as written (worldgen W10): a rewrite of the reply must keep them.
+        // The scenes a game reply shows as written: a rewrite of the reply must keep them.
         let turnShownScenes: readonly string[] = [];
         // The earlier parts of the last reply, when it was split at scene breaks; its last part is the last response.
         let lastReplyEarlierParts: Array<{ message: any; content: string }> = [];
@@ -10561,7 +10559,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               contentReplaced = true;
             }
           }
-          // A markdown rule between an OOC note and the scene is no story (cheap-GM playtest 2026-10-26: a lone
+          // A markdown rule between an OOC note and the scene is no story (a lone
           // `---` stood where an OOC answer was).
           if (chatMode === "game" && !input.impersonate) {
             const unruled = stripStrayRuleLines(fullResponse);
@@ -11398,13 +11396,13 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           // Where the scene is, for a ruleset with a market or a game with a world: the last place the
           // player's visible messages said (not the telling a regeneration replaces), then the reply's
           // own, each answered in place. The reply's buys are priced at the place it leaves the party
-          // in. A name the world lists takes its size from the world (worldgen W1).
+          // in. A name the world lists takes its size from the world.
           let turnPlace: GamePlace | null = null;
           let turnPlaceBefore: GamePlace | null = null;
           let turnToldWalk: WorldWalk | null = null;
           let turnToldVisit: WorldTownVisit | null = null;
           let turnClockDays = 0;
-          // A game with no ruleset has its setting kit's market (worldgen W6b).
+          // A game with no ruleset has its setting kit's market.
           const turnKitItems =
             chatMode === "game" && !input.impersonate && chatMeta.gameRuleset == null
               ? worldKitItems(marinaraGameWorldKit(chatMeta))
@@ -11428,12 +11426,11 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               turnMarket?.places,
             );
             turnPlaceBefore = turnPlace;
-            // What the reply does to the world (worldgen W4): each world tag answered in place against
+            // What the reply does to the world: each world tag answered in place against
             // the world as the replies before it left it, before its place tags, so a place it adds is
             // a place it can go.
             if (turnWorld) {
-              // The walk this turn tells (worldgen W8), its days and where it ended, then the visit in town
-              // (W8b), answered with the reply, so the world, the place and the map follow: a named place
+              // The walk this turn tells, its days and where it ended, then the visit in town, answered with the reply, so the world, the place and the map follow: a named place
               // visited is where the reply leaves the party unless the Game Master's own place tags say
               // otherwise. Never on a reply with nothing to tell.
               const walk = await turnWalkPromise;
@@ -11454,7 +11451,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               // In the order they happened, so the place the reply leaves the party in is the last one.
               const told =
                 walk && visit && visit.settlementId !== walk.to ? visitTags + walkTags : walkTags + visitTags;
-              // The story (worldgen W10): the Game Master's own story tags answered first, against the story
+              // The story: the Game Master's own story tags answered first, against the story
               // as this turn's trips left it; then what the turn tripped goes before the reply, after the
               // walk and the visit it may have tripped on.
               const storyTurnTold = await turnStory();
@@ -11516,7 +11513,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                 contentReplaced = true;
               }
               if (placed.place) turnPlace = placed.place;
-              // The map follows the story (worldgen W7): a world place the reply names, when the game's
+              // The map follows the story: a world place the reply names, when the game's
               // atlas has it, is the reply's move on the map unless the reply made one of its own.
               // A market game without a world answers place tags too, and has no world places to map.
               const mapped =
@@ -11533,7 +11530,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               }
             }
           }
-          // The past the reply asks for (worldgen W3): answered in place, carried on the next turn.
+          // The past the reply asks for: answered in place, carried on the next turn.
           if (turnWorld && /\[history:/i.test(fullResponse)) {
             const asked = applyWorldHistoryTags(fullResponse, turnWorld);
             if (asked !== fullResponse) {
@@ -11541,7 +11538,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               contentReplaced = true;
             }
           }
-          // People the reply brings in (worldgen W2): one of the people of the place the scene was in,
+          // People the reply brings in: one of the people of the place the scene was in,
           // or moved to, named in full, becomes a tracked NPC with the world's id and sheet, once.
           if (turnWorld) {
             const startPlace = turnWorld.world.places.find((place) => place.id === turnWorld.world.startId);
@@ -11988,14 +11985,14 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             recoveredAlreadyAppliedOwnerTurn = true;
             encryptedReasoningItems = undefined;
           }
-          // The scenes the reply shows as written (worldgen W10) stay with it, so a rewrite later (a retry, or
+          // The scenes the reply shows as written stay with it, so a rewrite later (a retry, or
           // after a continuation) keeps them too.
           if (savedMsg?.id && turnShownScenes.length && !input.continueMessageId) {
             await chats
               .updateMessageExtra(savedMsg.id, { worldShownScenes: [...turnShownScenes] })
               .catch((err: unknown) => logger.warn(err, "[generate/game] Could not keep the story's scenes"));
           }
-          // The walk the reply told (worldgen W8) stays with it, so a regeneration tells it again, and is
+          // The walk the reply told stays with it, so a regeneration tells it again, and is
           // no longer pending; the days the Game Master's telling passed go on the game's clock.
           if (savedMsg?.id && (turnToldWalk || turnToldVisit || turnClockDays > 0)) {
             try {
@@ -12040,7 +12037,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               logger.error(err, "[generate] Overworld walk and clock update failed for chat %s", input.chatId);
             }
           }
-          // The world's people the saved reply named become tracked NPCs (worldgen W2).
+          // The world's people the saved reply named become tracked NPCs.
           if (worldNpcsNamed && savedMsg?.id && !generationSignal.aborted) {
             const { world: namedWorld, people: named } = worldNpcsNamed;
             // An Experience's own people (1.346) come dressed: their portrait and who they are.
@@ -16311,7 +16308,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           }
 
           // ── Text rewrite/editing agents: run after ALL other agents ──
-          // A game reply keeps what the Engine wrote (worldgen W10): every world, place and story tag, and
+          // A game reply keeps what the Engine wrote: every world, place and story tag, and
           // every scene shown as written (a continuation's, kept with the reply it continues).
           const engineScenes =
             requestChatMode === "game"

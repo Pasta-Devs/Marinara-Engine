@@ -1147,7 +1147,7 @@ const spellbook = parsedOrThrow(
   assert.ok(planRulesetCombatCost(spellbook, built, lance, "slots_3"), "and it may still pay out of the bigger slot");
 
   // A reaction the Game Master named that this ruleset has as a spell, not a bestiary reaction
-  // (laptop playtest 2026-10-25: a cult mage's Counterspell never countered): it goes on the sheet as
+  // (a cult mage's Counterspell never countered): it goes on the sheet as
   // that spell, once, and nobody is told the ruleset has no such reaction.
   for (const listed of [false, true]) {
     const counterer = started({
@@ -1186,7 +1186,7 @@ const spellbook = parsedOrThrow(
     );
     assert.ok(!counterer.adjustments.some((line) => /no reaction called/.test(line)), counterer.adjustments.join("; "));
   }
-  // One whose sheet could never pay for it (laptop playtest 2026-10-25: a Cult Mage's sheet with no
+  // One whose sheet could never pay for it (a Cult Mage's sheet with no
   // slots "held Counterspell, but could not pay for it"): cast as its own, once this fight, and not
   // left on its sheet as a spell it can only hold.
   {
@@ -1277,7 +1277,7 @@ const spellbook = parsedOrThrow(
     /Road Brute: Health 13 was pulled into the 3 to 8 of Stray trouble through its Toughness, and is now 8\./,
   );
 
-  // Health that does not move one for one with its field (laptop playtest 2026-10-25: 5e's health is
+  // Health that does not move one for one with its field (5e's health is
   // the typed number where one is typed and its fixed values where none is, so typing 17 over nothing
   // made a 28 into 17): the field is moved until health is in the band.
   {
@@ -1404,7 +1404,7 @@ const spellbook = parsedOrThrow(
       held.adjusted.join("\n"),
       /Health 28 was pulled into the 45 to 82 of CR 3 through its Hit points by hand, and is now 45\./,
     );
-    // Written with the method that never reads the typed number (laptop playtest 2026-10-25: a mage on
+    // Written with the method that never reads the typed number (a mage on
     // 5e's "Average" stayed at 38 below 45): the method goes back to the ruleset's default, and is said.
     const average = rulesetSheetBuildSchema.parse({ fields: { level: 4, hp_mode: "fixed" } });
     const heldAverage = holdRulesetSheetHealth(typedElseFixed, average, tier);
@@ -1433,8 +1433,7 @@ const spellbook = parsedOrThrow(
     assert.equal(capped.sheet.fields.hp_mode, undefined);
     assert.equal(capped.sheet.fields.hp_build, undefined);
     assert.doesNotMatch(capped.adjusted.join("\n"), /set back/);
-    // The Game Master's own number, where it is inside the band, is the one it gets (laptop playtest
-    // 2026-10-25: invented CR 3 foes sent at 45, 45 and 40 came out at 52, 52 and 32).
+    // The Game Master's own number, where it is inside the band, is the one it gets (invented CR 3 foes sent at 45, 45 and 40 came out at 52, 52 and 32).
     const given = holdRulesetSheetHealth(typedElseFixed, fixed, tier, 60);
     assert.equal(max(given.sheet), 60, given.adjusted.join("; "));
     assert.match(
@@ -1664,8 +1663,7 @@ const spellbook = parsedOrThrow(
   assert.ok(!spellsOf(named).includes("Mending Touch"));
   // A spell it names is one it has ready, without being told so.
   assert.equal(rowsOf(named).find((row) => row.name === "Spark Lash")?.prepared, true);
-  // A class the ruleset has never heard of holds it to nothing: what it names, it keeps (laptop
-  // playtest 2026-10-24: an "Orc War-Shaman" lost every spell it was written with).
+  // A class the ruleset has never heard of holds it to nothing: what it names, it keeps (an "Orc War-Shaman" lost every spell it was written with).
   const invented = fightOf(sorcerer({ class: "Orc War-Shaman" }, [{ name: "Mending Touch" }, { name: "Spark Lash" }]));
   assert.ok(spellsOf(invented).includes("Mending Touch") && spellsOf(invented).includes("Spark Lash"));
   assert.doesNotMatch(invented.adjustments.join("\n"), /not open to a sheet/);
@@ -1703,19 +1701,18 @@ const spellbook = parsedOrThrow(
     ["Spark Lash"],
   );
   // One its writer named as an attack beside the sheet rather than in it is on the sheet all the same
-  // (laptop playtest 2026-10-25: a cult priest's Mace and a druid's Quarterstaff, fought without).
+  // (a cult priest's Mace and a druid's Quarterstaff, fought without).
   // A boss, whose sheet is the Game Master's in full, so nothing else fills it in.
   const beside = fightOf(sorcerer(), { attacks: [{ name: "Spark Lash" }, { name: "Rotting Claws" }], boss: true });
   assert.ok(spellsOf(beside).includes("Spark Lash"), `named beside its sheet: ${spellsOf(beside)}`);
   // And an opponent spends its pools as the share of them it is: it has only this fight to spend
-  // them in (laptop playtest 2026-10-25: a druid with four of its smallest pool never spent one).
+  // them in (a druid with four of its smallest pool never spent one).
   const lasher = who(beside.encounter, "caster");
   const onTurn = { ...beside.encounter, turn: beside.encounter.order.indexOf("caster") };
   const lash = priced(spellbook, onTurn, lasher).find((way) => way.option.label === "Spark Lash");
   assert.ok(lash, `Spark Lash is on its menu: ${priced(spellbook, onTurn, lasher).map((way) => way.option.label)}`);
   assert.equal(lash.price, (1 / 4) * (1 + 0.5 / 4), "one of four, the fewer left the dearer");
-  // A level it gives itself sets what choosing that class sets, where the sheet left it out (laptop
-  // playtest 2026-10-25: a cleric 4 written with no spellcasting ability cast only cantrips, at a
+  // A level it gives itself sets what choosing that class sets, where the sheet left it out (a cleric 4 written with no spellcasting ability cast only cantrips, at a
   // save DC of 10). One entry per level: the class taken second does not set a second class.
   {
     const classed = structuredClone(spellbook);
@@ -1862,7 +1859,7 @@ const spellbook = parsedOrThrow(
 // ── Capability API 1.34 ──
 const dataDir = mkdtempSync(join(tmpdir(), "marinara-creature-sheets-"));
 // ── An invented caster casts what its sheet pays for, and keeps a few spells for its one role ──
-// (Alyssa, 2026-10-25: at most 6 leveled spells, "unless it's supposed to be some legendary Elminster
+// (at most 6 leveled spells, "unless it's supposed to be some legendary Elminster
 // or Daurgothoth level entity or literal Deity".)
 {
   const caster = (spells: string[], extra: Record<string, unknown> = {}) => ({
@@ -1905,7 +1902,7 @@ const dataDir = mkdtempSync(join(tmpdir(), "marinara-creature-sheets-"));
     ),
     plain.adjustments.join("; "),
   );
-  // Kept as it was filled in, so one that comes back has the same spells (cloud re-test 2026-10-25).
+  // Kept as it was filled in, so one that comes back has the same spells.
   assert.deepEqual((plain.made!.mage!.proposed as { sheet: unknown }).sheet, who(plain.encounter, "mage").sheet!.build);
   const again = started({
     definition: spellbook,
@@ -1914,8 +1911,7 @@ const dataDir = mkdtempSync(join(tmpdir(), "marinara-creature-sheets-"));
     enemies: [{ id: "mage", name: "Ash Mage", tier: "cr_2", proposed: plain.made!.mage!.proposed }],
   }).rulesetFight!;
   assert.deepEqual(spellsOf(again, "mage"), spellsOf(plain, "mage"), "the same spells again");
-  // Past the most it keeps, the first written of its biggest stays, then its first heal (laptop pass 6
-  // 2026-10-26: a druid's only heal went), and the rest go, said.
+  // Past the most it keeps, the first written of its biggest stays, then its first heal (a druid's only heal went), and the rest go, said.
   const sheet = who(plain.encounter, "mage").sheet!.build;
   const two = capRulesetCasterSheet(spellbook, sheet, fightCatalogs(spellbook), 2);
   assert.deepEqual(
@@ -1925,8 +1921,7 @@ const dataDir = mkdtempSync(join(tmpdir(), "marinara-creature-sheets-"));
   assert.deepEqual(two.adjusted, [
     '"Warding Word", "Binding Glare", "Hex Counter" went: an invented caster keeps 2 of what it pays for out of its pools.',
   ]);
-  // Spread over its slots from the biggest down, not the first ones written (cloud re-test 2026-10-25:
-  // a wizard 5 kept six 1st and 2nd level spells, and Fireball went).
+  // Spread over its slots from the biggest down, not the first ones written (a wizard 5 kept six 1st and 2nd level spells, and Fireball went).
   const higher = started({
     definition: spellbook,
     cards: [card("Brenna", fighterBuild())],
@@ -1955,8 +1950,7 @@ const dataDir = mkdtempSync(join(tmpdir(), "marinara-creature-sheets-"));
     ["Frost Mote", "Ember Lance", "Kindle Heart"],
     "its one 2nd level spell, then its heal",
   );
-  // Written with no scores, the ability it casts with is raised to its tier; written ones stay (laptop
-  // playtest 2026-10-25: a cleric 4 with "abilities": {} cast at DC 10).
+  // Written with no scores, the ability it casts with is raised to its tier; written ones stay (a cleric 4 with "abilities": {} cast at DC 10).
   {
     const tier = spellbook.combat!.threat!.tiers.find((one) => one.id === "cr_2")!;
     const bare = { ...sheet, abilities: {} };
@@ -1966,8 +1960,7 @@ const dataDir = mkdtempSync(join(tmpdir(), "marinara-creature-sheets-"));
     const written = { ...sheet, abilities: { cha: 8 } };
     assert.equal(raiseRulesetSheetAbilities(spellbook, written, tier).sheet, written);
   }
-  // Sent with no slots at all, it is given the pools its spells are paid out of, so they stay (laptop
-  // playtest 2026-10-25: casters with no class level cast Chill Touch for 11 rounds).
+  // Sent with no slots at all, it is given the pools its spells are paid out of, so they stay (casters with no class level cast Chill Touch for 11 rounds).
   {
     const fields = Object.fromEntries(
       Object.entries(caster(many).sheet.fields).filter(([id]) => !id.startsWith("slots_max_")),
@@ -1997,7 +1990,7 @@ const dataDir = mkdtempSync(join(tmpdir(), "marinara-creature-sheets-"));
     // One sent with some slots is its own and untouched.
     assert.equal(raiseRulesetCasterPools(spellbook, sheet, fightCatalogs(spellbook)).sheet, sheet);
     // An entry that sets the field (a class) is taken whole where the sheet names it, its other
-    // fields set where none was written (cloud re-test 2026-10-25: 5e's slots show only with a
+    // fields set where none was written (5e's slots show only with a
     // casting ability, which a class sets).
     const classes = {
       ...fightCatalogs(spellbook),
@@ -2012,7 +2005,7 @@ const dataDir = mkdtempSync(join(tmpdir(), "marinara-creature-sheets-"));
     assert.equal(named.sheet.fields.class, "Sorcerer", "what it wrote stays");
   }
   // Written with no sheet, its spells named beside its attacks, it is given a sheet of them and the
-  // pools they are paid from, and its attacks as written (laptop pass 5 2026-10-26: a Cult Healer and
+  // pools they are paid from, and its attacks as written (a Cult Healer and
   // an Enchanter built from a tier's numbers alone cast nothing).
   {
     const classed = structuredClone(spellbook);
@@ -2060,8 +2053,7 @@ const dataDir = mkdtempSync(join(tmpdir(), "marinara-creature-sheets-"));
     assert.match(said, /Ash Mage: this ruleset has no entry called "Moon Dance", so it was not given\./);
     assert.match(said, /so its spells have the pools they are paid out of\./);
     // Written with numbers and no sheet, its spells beside them, it is given that sheet and keeps
-    // its numbers; a boss's spell priced out of its points is a Cantrip bought with them (laptop pass
-    // 6 2026-10-26: a legendary Archmage with Ray of Frost and Chill Touch at a cost of 1 only swung
+    // its numbers; a boss's spell priced out of its points is a Cantrip bought with them (a legendary Archmage with Ray of Frost and Chill Touch at a cost of 1 only swung
     // its staff).
     const numbered = (boss: boolean, priced = true) =>
       started({
@@ -2126,8 +2118,7 @@ const dataDir = mkdtempSync(join(tmpdir(), "marinara-creature-sheets-"));
     assert.match(lines, /Archmage Veyl: this ruleset has no entry called "Grave Bolt", so it was not given\./);
     assert.equal(veyl.actions.find((one) => one.id.endsWith("legendary_cantrip"))?.signature?.cost, 1);
     assert.equal(rulesetCombatHealth(classed, classed.combat!, veyl).max, 50, "its own health kept");
-    // Its Spark Lash is cast from the entry, not thrown as the attack written beside it (laptop pass 7
-    // 2026-10-26: an Archlich's Cone of Cold rolled to hit).
+    // Its Spark Lash is cast from the entry, not thrown as the attack written beside it (an Archlich's Cone of Cold rolled to hit).
     assert.ok(
       !veyl.actions.some((one) => one.id.includes("spark_written")),
       veyl.actions.map((one) => one.id).join(", "),
@@ -2135,8 +2126,7 @@ const dataDir = mkdtempSync(join(tmpdir(), "marinara-creature-sheets-"));
     assert.doesNotMatch(lines, /no legendary actions/);
     // Not a boss, nothing is bought with points.
     assert.ok(!who(numbered(false).encounter, "veyl").actions.some((one) => one.signature));
-    // A boss given points and nothing priced out of them buys its own with them (laptop level-4 pass
-    // 2026-10-26: a Lich Morrigast, a Pale Master and a Big Grakka each fought with none): a cantrip
+    // A boss given points and nothing priced out of them buys its own with them (a Lich Morrigast, a Pale Master and a Big Grakka each fought with none): a cantrip
     // where it casts, a move, and its one attack at 1.
     const unpriced = numbered(true, false);
     const unpricedLines = unpriced.adjustments.join("; ");
@@ -2144,11 +2134,11 @@ const dataDir = mkdtempSync(join(tmpdir(), "marinara-creature-sheets-"));
       unpricedLines,
       /Archmage Veyl had nothing priced out of its points, so it buys its own actions with them\./,
     );
-    // Said as it is left after the hold (laptop re-test 2026-10-26: Disrupt Life was listed, then taken).
+    // Said as it is left after the hold (Disrupt Life was listed, then taken).
     assert.match(unpricedLines, /Archmage Veyl may spend 2 points between turns on Cantrip, Move, Staff\./);
     assert.doesNotMatch(unpricedLines, /no legendary actions/);
     // Its Staff twice between turns on top of its own turn is past a CR 3's round, so it is scaled down
-    // (laptop 2026-10-26: a CR 3 Archlich's Disrupt Life wiped four rested heroes).
+    // (a CR 3 Archlich's Disrupt Life wiped four rested heroes).
     assert.match(
       unpricedLines,
       /Archmage Veyl: Staff, bought with its points, was scaled down so its turn and its points together stay inside the 13 of CR 3\./,
@@ -2164,7 +2154,7 @@ const dataDir = mkdtempSync(join(tmpdir(), "marinara-creature-sheets-"));
       ],
     );
     // A skill a creature of this ruleset has, priced out of its points, is bought with them and never
-    // called missing (cloud re-test 2026-10-26: "no entry called Frightening Gaze" said beside "may
+    // called missing ("no entry called Frightening Gaze" said beside "may
     // spend points on ... Frightening Gaze").
     const gazer = started({
       definition: classed,
@@ -2190,7 +2180,7 @@ const dataDir = mkdtempSync(join(tmpdir(), "marinara-creature-sheets-"));
     assert.match(gazeSaid, /Archmage Veyl may spend 2 points between turns on Watchful strike\./);
     assert.match(gazeSaid, /Archmage Veyl: Watchful strike, bought with its points, was scaled down/);
     // A spell priced above 1 is still only a Cantrip, never a spell of a slot cast between turns
-    // (laptop Archlich fight 2026-10-26: Finger of Death and upcast Fireballs as legendary actions).
+    // (Finger of Death and upcast Fireballs as legendary actions).
     const dearCaster = started({
       definition: classed,
       cards: [card("Brenna", fighterBuild())],
@@ -2215,7 +2205,7 @@ const dataDir = mkdtempSync(join(tmpdir(), "marinara-creature-sheets-"));
   }
   // A boss named for a creature of the bestiary buys that creature's legendary actions, held to its own
   // tier; one priced its writer's way buys each as itself, a strike its sheet has under another name as
-  // its best attack, and a skill nothing here has is said (laptop level-4 pass 2026-10-26: Varkas the
+  // its best attack, and a skill nothing here has is said (Varkas the
   // Wyvern-Knight's Lance Thrust, Wing Buffet and Terrifying Glare, all priced, bought only a Cantrip).
   {
     const fight = (enemy: RulesetFightOpponent) =>
@@ -2269,7 +2259,7 @@ const dataDir = mkdtempSync(join(tmpdir(), "marinara-creature-sheets-"));
     });
     const varkas = who(knight.encounter, "varkas");
     const knightSaid = knight.adjustments.join("; ");
-    // Held to the most a creature of CR 3 has (Alyssa 2026-10-30: balance is strict).
+    // Held to the most a creature of CR 3 has (balance is strict).
     assert.match(
       knightSaid,
       /Varkas the Wyvern-Knight may have at most 2 legendary points at CR 3, what this ruleset's creatures of that tier have, so it was given 2, not 3\./,
@@ -2306,7 +2296,7 @@ const dataDir = mkdtempSync(join(tmpdir(), "marinara-creature-sheets-"));
     assert.doesNotMatch(grakkaSaid, /no legendary actions/);
 
     // A bestiary creature marked a boss, with points and no legendary actions of its own, buys its own
-    // with them (cloud re-test 2026-10-26: a bestiary ogre marked boss fought with none).
+    // with them (a bestiary ogre marked boss fought with none).
     const ogreFight = fight({ id: "ogre", name: "Toll Ogre", creature: "Toll Sergeant", boss: true, points: 2 });
     const ogreSaid = ogreFight.adjustments.join("; ");
     assert.match(ogreSaid, /Toll Ogre had nothing priced out of its points, so it buys its own actions with them\./);
@@ -2314,8 +2304,7 @@ const dataDir = mkdtempSync(join(tmpdir(), "marinara-creature-sheets-"));
       who(ogreFight.encounter, "ogre").actions.some((one) => one.signature),
       ogreSaid,
     );
-    // Below the lowest tier any creature of this ruleset has legendary actions at, it has none (Alyssa
-    // 2026-10-30: a CR 1/2 elemental fought with legendary actions 3/3; balance is strict).
+    // Below the lowest tier any creature of this ruleset has legendary actions at, it has none (a CR 1/2 elemental fought with legendary actions 3/3; balance is strict).
     const houndFight = fight({ id: "hound", name: "Cinder Hound", tier: "cr_3", boss: true, points: 2 });
     const houndSaid = houndFight.adjustments.join("; ");
     assert.match(
@@ -2326,15 +2315,14 @@ const dataDir = mkdtempSync(join(tmpdir(), "marinara-creature-sheets-"));
     const hound = who(houndFight.encounter, "hound");
     assert.ok(!hound.actions.some((one) => one.signature), houndSaid);
 
-    // A bestiary boss with legendary actions of its own has them said (laptop 2026-10-26).
+    // A bestiary boss with legendary actions of its own has them said.
     const sentinelBoss = fight({ id: "warden", name: "Hollow Sentinel", tier: "cr_3", boss: true, points: 2 });
     assert.match(
       sentinelBoss.adjustments.join("; "),
       /Hollow Sentinel may spend 2 points between turns on Watchful strike\./,
     );
 
-    // A one-word bestiary name fits a word ending in it: an Archlich borrows a Lich's (cloud re-test
-    // 2026-10-26: an "Archlich" found no lich).
+    // A one-word bestiary name fits a word ending in it: an Archlich borrows a Lich's (an "Archlich" found no lich).
     const sentinel5e = creatureEntry(fiveE, "creatures", "hollow-sentinel");
     const lichLike = { lich: [{ ...structuredClone(sentinel5e), id: "lich", label: "Lich" }] } as never;
     const borrowed = rulesetUnpricedLegendary(fiveE, lichLike, {
@@ -2358,8 +2346,7 @@ const dataDir = mkdtempSync(join(tmpdir(), "marinara-creature-sheets-"));
       undefined,
     );
 
-    // A breath that waits on its recharge is never bought again as a second copy with its own (laptop
-    // 2026-10-26: a dragon's legendary Fire Breath ignored the breath's recharge).
+    // A breath that waits on its recharge is never bought again as a second copy with its own (a dragon's legendary Fire Breath ignored the breath's recharge).
     const breather = rulesetUnpricedLegendary(
       fiveE,
       {},
@@ -2388,7 +2375,7 @@ const dataDir = mkdtempSync(join(tmpdir(), "marinara-creature-sheets-"));
     );
 
     // What points buy is held for any invented opponent, however it was built, and a burst around it
-    // counts as reaching two (laptop v3b 2026-10-26: an Archlich from a proposed block, brought down to
+    // counts as reaching two (an Archlich from a proposed block, brought down to
     // CR 3, spent a full Disrupt Life on every hero five times).
     const rot = structuredClone(hound);
     const base = rot.actions.find((one) => one.damage && !one.signature)!;
@@ -2410,7 +2397,7 @@ const dataDir = mkdtempSync(join(tmpdir(), "marinara-creature-sheets-"));
     const disrupt = rot.actions.find((one) => one.id === "legendary_disrupt_life");
     if (disrupt) assert.ok(rulesetAverageAmount(disrupt.damage!) * 2 <= cr3.damagePerRound[1], rotSaid);
   }
-  // What reaches more than one is held as if it hit two (laptop pass 6 2026-10-26: a wizard 11
+  // What reaches more than one is held as if it hit two (a wizard 11
   // brought down to CR 8 kept a Chain Lightning of 45 on each of four heroes, under a cap read for one).
   {
     const burst = structuredClone(spellbook);
@@ -2449,7 +2436,7 @@ const dataDir = mkdtempSync(join(tmpdir(), "marinara-creature-sheets-"));
       fight.adjustments.join("; "),
     );
   }
-  // A spell whose damage alone is more than its tier deals in a round goes (cloud re-test 2026-10-26: a
+  // A spell whose damage alone is more than its tier deals in a round goes (a
   // boss brought down to CR 4 was made a 13th level caster to pay for Finger of Death, and kept it).
   {
     const small = started({

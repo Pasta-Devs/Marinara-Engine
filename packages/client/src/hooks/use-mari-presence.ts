@@ -34,7 +34,7 @@ export interface MariPresence {
 
 export function useMariPresence(): MariPresence {
   const status = useProfessorMariWorkspaceStatus({ intervalMs: PRESENCE_INTERVAL_MS });
-  // F10: a failure before the server ever saw the run (404/network) has no server-side error to read.
+  // A failure before the server ever saw the run (404/network) has no server-side error to read.
   const clientRunFailed = useChatStore((state) => state.mariClientRunFailed);
   return {
     working: status.data?.active === true,

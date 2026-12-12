@@ -38,7 +38,7 @@ export function RulesetCombatStatus({
   // re-render adds only the lines that are new and a reader is told only about those.
   const debugMode = useUIStore((state) => state.debugMode);
   // With Debug on, how the opponents were built goes first: a number held to its tier is why a save
-  // in play is not the one its proposed sheet says (laptop party A 2026-10-25: DC 11, not 15).
+  // in play is not the one its proposed sheet says (DC 11, not 15).
   const lines = [
     ...(debugMode
       ? view.adjustments.map((line, index) => ({
@@ -95,7 +95,7 @@ export function RulesetCombatStatus({
           </span>
           {actor &&
             budgets
-              // A budget of no count (combat C6d) is shown only while a condition gives the actor some.
+              // A budget of no count is shown only while a condition gives the actor some.
               .filter((budget) => budget.count > 0 || (actor.budgets[budget.id] ?? 0) > 0)
               .map((budget) => (
                 <span key={budget.id}>

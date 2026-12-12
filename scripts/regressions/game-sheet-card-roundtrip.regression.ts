@@ -1,4 +1,4 @@
-// A library card's Game Mode sheets survive export and import (owner 2026-11-06): the MRPG picks
+// A library card's Game Mode sheets survive export and import: the MRPG picks
 // (character extensions.classic, persona personaStats.classic) and the Legacy story sheet (rpgStats),
 // through every format a card leaves the library in and comes back from: native JSON, the compatible
 // (V2) JSON, the PNG card, the bulk ZIPs, and the plain persona JSON.

@@ -101,7 +101,7 @@ export function useMariWorkspaceRun({
       console.error("[Professor Mari] Run failed", error);
       void refreshWorkspaceStatus().catch(() => undefined);
       setRecovery({ ...retry, kind: classifyProfessorMariFailure(error), detail: describeProfessorMariError(error) });
-      // F15: the server already saved this failure on the message; without a reload the local copy
+      // The server already saved this failure on the message; without a reload the local copy
       // still lacks mariRunError, so an OLDER failure in the same session loses its quiet line until
       // the next full reload.
       // Returns the reload so the caller can tell whether the server saved the message at all.
@@ -139,7 +139,7 @@ export function useMariWorkspaceRun({
       workspaceTextThrottle.cancel();
       pendingWorkspaceTextRef.current = "";
       setWorkspaceActive(true);
-      // R14 (item 7): the run's clock starts here, once, so steps, rounds and re-renders never restart it.
+      // The run's clock starts here, once, so steps, rounds and re-renders never restart it.
       setWorkspaceRunClock({ startedAt: Date.now(), endedAt: null });
       // The shared status query only refreshes on its own poll or on the
       // end-of-run invalidation below - closing the omnibar within that
@@ -403,7 +403,7 @@ export function useMariWorkspaceRun({
           // keeps running (#5719), also after her first round already spoke.
           // If the status endpoint confirms a live run, this was a passive
           // disconnect: wait it out and let the caller reload what the server
-          // saved (her reply, or the failure it recorded - R14) instead of
+          // saved (her reply, or the failure it recorded) instead of
           // ending the turn as if she had simply stopped.
           received = (await waitForWorkspaceRunToSettle(effectiveConnectionId, controller.signal)) || received;
         }

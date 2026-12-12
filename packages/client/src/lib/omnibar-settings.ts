@@ -16,7 +16,7 @@ export type OmnibarSettingsDestination = {
   titleKey?: string;
   descriptionKey?: string;
   aliases: readonly string[];
-  /** Looser synonyms, scored below the label/alias match (O3). Controls only. */
+  /** Looser synonyms, scored below the label/alias match. Controls only. */
   keywords?: readonly string[];
   tab: SettingsTabId;
   sectionLabel: string;

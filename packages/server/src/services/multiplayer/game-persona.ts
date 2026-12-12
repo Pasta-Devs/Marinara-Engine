@@ -111,7 +111,7 @@ export async function validateNewRoomHumanGameName(db: DB, chatId: string, name:
   const { metadata, cards, state, participants } = current;
   const key = nameKey(name);
   const named = cards.filter((card) => nameKey(card.name) === key);
-  // A removed player's hero (laptop room playtest 2026-10-30: they could never rejoin): its card,
+  // A removed player's hero (they could never rejoin): its card,
   // sheet and bag stay theirs to take back, whenever the host approves the one asking for it.
   if (
     key &&

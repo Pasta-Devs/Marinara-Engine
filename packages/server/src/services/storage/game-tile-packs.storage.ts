@@ -1,4 +1,4 @@
-// Storage: tile packs (worldgen W9a)
+// Storage: tile packs
 //
 // The write side of `game_tile_packs`. A version is never rewritten: saving the SAME bytes again is a
 // no-op, and different bytes under a version already stored are a conflict the maker resolves by

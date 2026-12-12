@@ -1,5 +1,5 @@
 /**
- * Ruleset combat, slice C5g (#6728): the moment after an attack hits, and creatures that react.
+ * Ruleset combat (#6728): the moment after an attack hits, and creatures that react.
  *
  * What is pinned here:
  *   - `on: "hit"`: an attack roll that hits somebody holding an answer for it is HELD before its

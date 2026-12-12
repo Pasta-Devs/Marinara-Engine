@@ -1,5 +1,5 @@
 /**
- * laptop 2026-10-26, cheap-model GM playtests of an SRD 5e game:
+ * Cheap-model GM playtests of an SRD 5e game:
  * - the Game Master picked its own d20 face, by writing a complete record whose sums held up (7 checks,
  *   6 successes) or a sparse `rolls="N"` the Engine adopted as the player's die;
  * - `who="Lethariel"` for the card "Lethariel Moonwhisper" rolled with no modifier and said nothing;
@@ -178,8 +178,7 @@ try {
     assert.equal(rulesetCheckModifierFor(context.ruleset!, "Stealth", "Pip"), 0);
     assert.equal(rulesetCheckModifierFor(context.ruleset!, "Athletics", "the"), 0);
     assert.equal(rulesetCheckModifierFor(context.ruleset!, "Stealth", "Pip Wren"), 2);
-    // A tool the sheet does not name, with no with=, rolls with the roller's best ability (laptop room
-    // playtest 2026-10-30: leatherworking rolled +0); a with= still decides, a stranger has nothing.
+    // A tool the sheet does not name, with no with=, rolls with the roller's best ability (leatherworking rolled +0); a with= still decides, a stranger has nothing.
     const abilityOf = (label: string) => rulesetCheckModifierFor(context.ruleset!, label, "Tam");
     const best = Math.max(...context.ruleset!.definition.sheet.abilities.map((ability) => abilityOf(ability.label)));
     assert.equal(rulesetCheckModifierFor(context.ruleset!, "Leatherworker's tools", "Tam"), best);
@@ -227,7 +226,7 @@ try {
     // Named only after the tag, in the same paragraph.
     const later = await run(`The hall is dark. [skill_check: skill="Stealth" dc="13"] Pip holds her breath.`);
     assert.match(later.content, /who="Pip Tumblewick"/);
-    // Nobody named: nobody is picked (cheap-GM playtest 2026-10-26); the check is refused, and says why.
+    // Nobody named: nobody is picked; the check is refused, and says why.
     const nobody = await run(`The party creeps on. [skill_check: skill="Stealth" dc="13"]`, directed, []);
     assert.match(nobody.content, /reason="unknown-roller"\]$/);
     const reread = parseSkillCheckTagBody(nobody.content.slice(nobody.content.indexOf("[skill_check:") + 13, -1));

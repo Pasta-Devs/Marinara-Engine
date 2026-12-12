@@ -486,7 +486,7 @@ function CombatantSpriteVisual({
 }
 
 interface GameCombatUIProps {
-  /** The game's elements (worldgen W6c), whose own colours mark an aura. */
+  /** The game's elements, whose own colours mark an aura. */
   elements?: WorldElementSet;
   directed?: {
     /** The fight's own identity: a restored or branched fight under the same screen is told afresh. */
@@ -519,7 +519,7 @@ interface GameCombatUIProps {
       onYield?: () => void;
       /** Whether the player picks their own symbol spends (1.382). */
       onSpends?: (choose: boolean) => void;
-      /** A carried item taken in hand, and the stack a weapon shoots first (2026-10-26). */
+      /** A carried item taken in hand, and the stack a weapon shoots first. */
       onDraw?: (unitId: string, item: number) => void;
       onAmmo?: (unitId: string, weapon: number, stack: number) => void;
     };
@@ -2525,7 +2525,7 @@ export function GameCombatUI({
                             disabled={insufficientMp}
                             onClick={() => {
                               // A Classic skill on the user, the whole party or every foe has no one to
-                              // pick (Alyssa 2026-11-02: Fortress asked for a target): it goes at once.
+                              // pick (Fortress asked for a target): it goes at once.
                               if (skill.aims === "self" || skill.aims === "party" || skill.aims === "all-enemies") {
                                 playSfx(COMBAT_SFX.magic);
                                 resolveRound({ type: "skill", skillId: skill.id, targetId: activePlayer.id });
@@ -2936,7 +2936,7 @@ export function GameCombatUI({
         {eastWest ? (
           // Classic Marinara: an east-west stage, foes on the left and the party on the right, each
           // side's front row the column nearer the other side; a row of more than three takes two
-          // columns (Alyssa 2026-11-01).
+          // columns.
           <div
             ref={eastWestStageRef}
             className="relative flex h-full min-h-0 w-full flex-nowrap items-stretch justify-evenly gap-12 overflow-visible px-3 pb-[clamp(0.25rem,1.5svh,0.75rem)] pt-10 sm:px-6"
@@ -3937,7 +3937,7 @@ function CombatantCard({
           </div>
         )}
 
-        {/* A foe who yielded waits on the party's spare-or-finish choice (Alyssa 2026-11-01). */}
+        {/* A foe who yielded waits on the party's spare-or-finish choice. */}
         {combatant.marinara?.yielded && !isKo && (
           <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 rounded-b-[10px] bg-amber-500/85 py-0.5 text-center text-[0.55rem] font-semibold uppercase tracking-wide text-black">
             {localizeUi("game.combat.marinara.yielded")}

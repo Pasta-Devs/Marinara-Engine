@@ -1,5 +1,5 @@
 // A card filed in the persona library must never show up where the character library is listed
-// (#10015, D3b). Lists, pages, name scans and groups filter by `library`; by-id reads don't, so a chat
+// (#10015). Lists, pages, name scans and groups filter by `library`; by-id reads don't, so a chat
 // that references a card keeps resolving it whichever library the card is filed in.
 //
 // The persona card is planted with a raw insert, because nothing writes `library: "persona"` yet; the
@@ -101,7 +101,7 @@ try {
   );
   assert.deepEqual(ids(await get("/api/characters/groups/list")), [characterGroup!.id]);
 
-  // D4a: the same list routes read the persona library when asked, and refuse an unknown library.
+  // The same list routes read the persona library when asked, and refuse an unknown library.
   assert.deepEqual(ids((await get("/api/characters?limit=50&library=persona")).items), [personaCardId]);
   assert.deepEqual(ids((await get("/api/characters?limit=50&library=character")).items).sort(), characterIds);
   assert.deepEqual(ids((await get("/api/characters/catalog?limit=50")).items).sort(), characterIds);

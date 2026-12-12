@@ -78,7 +78,7 @@ export function resolveRoomGenerationPolicy(
   if (!participants.length || participants.filter((participant) => participant.isHost).length !== 1)
     throw new Error("The room's approved roster is invalid.");
   // In a game each player plays the card bound to them, which the Game Master must not voice either
-  // (laptop room playtest 2026-10-30: the GM spoke for a guest's "Guest Hero" in the opening).
+  // (the GM spoke for a guest's "Guest Hero" in the opening).
   const cards = Array.isArray(metadata.gameCharacterCards) ? metadata.gameCharacterCards.map(record) : [];
   for (const [index, participant] of participants.entries()) {
     const bound = cards.find((card) => card.multiplayerParticipantId === participant.id);

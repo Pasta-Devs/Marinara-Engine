@@ -98,7 +98,7 @@ for (const kind of ["character", "persona"] as const) {
       await request.post("/api/lorebooks", { data: { name: "Empty links" }, failOnStatusCode: true })
     ).json();
     try {
-      // Both libraries are card lists in pages (#9114, #10015 D4b); `library=persona` tells them apart.
+      // Both libraries are card lists in pages (#9114, #10015); `library=persona` tells them apart.
       await page.route(
         (url) =>
           (url.pathname === "/api/characters" &&

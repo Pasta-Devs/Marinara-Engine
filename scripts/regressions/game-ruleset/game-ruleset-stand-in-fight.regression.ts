@@ -1,5 +1,5 @@
 /**
- * A persona-less party's fight (2026-10-23 playtest, B2).
+ * A persona-less party's fight.
  *
  *   - With no persona the first character card plays as the player. A battle setup that still names
  *     a sheetless "User" in the party fights that card in its place, and says so, instead of refusing

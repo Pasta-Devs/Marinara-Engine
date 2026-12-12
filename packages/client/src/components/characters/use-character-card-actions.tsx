@@ -1149,7 +1149,7 @@ export function useCharacterCardActions({
       onSelect: () => setExportDialogOpen(true),
     },
     ...cardUpdate.menuItems,
-    // The same card, filed under Personas (#10015, D4c). Professor Mari stays a character.
+    // The same card, filed under Personas (#10015). Professor Mari stays a character.
     ...(characterId && characterId !== PROFESSOR_MARI_ID
       ? [
           {

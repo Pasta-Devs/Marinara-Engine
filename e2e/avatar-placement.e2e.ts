@@ -5,7 +5,7 @@ import { tripoMadeVrm } from "../scripts/regressions/fixtures/avatar-3d-fixtures
 import { chooseOption } from "./select-field.js";
 import { seedUIState } from "./ui-state-fixture.js";
 
-// Maintainer decision (2026-10-19): avatars have no Arrange button, Done button or size control on the chat. Chat
+// Avatars have no Arrange button, Done button or size control on the chat. Chat
 // Settings → Agents → Avatars picks an avatar, sizes it, frames a 3D one (Portrait, Half body, Full body), and turns
 // Arrange on and off; while it is on, 2D and 3D avatars drag with a mouse or a finger and move with the arrow
 // keys. The layout is saved for the chat on this device and comes back after a reload.

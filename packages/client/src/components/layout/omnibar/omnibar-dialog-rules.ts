@@ -19,7 +19,7 @@ export const EDITOR_CATEGORIES = new Set<OmnibarCategory>([
 /** What Professor Mari can change, and so what a "Continue with Prof. Mari" action is offered on. */
 /** Chats the empty omnibar offers to switch back to. */
 export const IDLE_RECENT_CHATS = 4;
-// F3 (O5): the idle frecent group only offers rows that *navigate* somewhere
+// The idle frecent group only offers rows that *navigate* somewhere
 // (open a chat/entity, or run a navigation command) - never a row that writes
 // on Enter, like a settings toggle or a lorebook attach. An empty Ctrl+K must
 // never let a reflexive Enter silently flip something just because it was used
@@ -61,7 +61,7 @@ export const CHAT_RESOURCE_KIND: Partial<Record<OmnibarCategory, ChatResourceDra
 /**
  * Choosing one of these picks it for the active chat and is a complete
  * action, not a step in browsing, so it closes the omnibar like any other row
- * (O4 item 4) instead of leaving the user to press Esc.
+ * instead of leaving the user to press Esc.
  */
 export const CHAT_SCOPED_CHOICE_CONTROL_IDS = new Set([
   "control:chat-connection",

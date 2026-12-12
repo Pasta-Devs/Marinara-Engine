@@ -1196,7 +1196,7 @@ export function matchRulesetCheckTarget(
   }
   const ability = sheet.abilities.find((entry) => names(entry).includes(base));
   // Nothing on the sheet by that name, but rolled with an ability: a tool or a kit, "Leatherworker's
-  // tools" with Dexterity, is that ability's check (laptop room playtest 2026-10-30: it rolled +0).
+  // tools" with Dexterity, is that ability's check (it rolled +0).
   if (!ability) return override ? { type: "ability", id: override, label: requested.trim().slice(0, 100) } : null;
   const resolution = definition.resolution;
   const pairs = resolution.kind === "dice-pool" && resolution.pool.abilityPlusAbility === true;

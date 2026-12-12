@@ -656,8 +656,7 @@ try {
     assert.doesNotMatch(reminder(plain), /\[loot:/);
   }
 
-  // ── What a won fight dropped is not added again by the reply to its recap (laptop playtest
-  //    2026-10-25: "Found: Staff, gold pieces ×15", then the gold earned again and a second Staff) ──
+  // ── What a won fight dropped is not added again by the reply to its recap ("Found: Staff, gold pieces ×15", then the gold earned again and a second Staff) ──
   {
     const recap = `OUTCOME: VICTORY (after 3 rounds)\n${GAME_LOOT_GIVEN_LINE}Staff, Crossbow, heavy, gold pieces ×15\nParty: ...`;
     const reply =

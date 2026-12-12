@@ -258,7 +258,7 @@ export function isRequestCancelled(error: unknown): boolean {
 
 /**
  * World setup. `cancel` stops a setup in flight: the request is dropped, and the server stops the model call when
- * it sees the connection close (playtest 2026-10-26: a setup at maximum reasoning ran 33 minutes with no way out).
+ * it sees the connection close (a setup at maximum reasoning ran 33 minutes with no way out).
  */
 export function useGameSetup() {
   const qc = useQueryClient();
@@ -948,7 +948,7 @@ export function useTacticalCombatStart() {
     }) =>
       api.post<{
         state: TacticalCombatState;
-        /** By initiative, the turns taken before the first one the player commands (combat C6c). */
+        /** By initiative, the turns taken before the first one the player commands. */
         opening?: { before: TacticalCombatState; events: TacticalEvent[] };
       }>("/game/combat/tactical/start", data),
   });
@@ -965,7 +965,7 @@ export function useTacticalCombatAction() {
 export function useAdvanceTime() {
   const qc = useQueryClient();
   return useMutation({
-    // An action's span, or a number of minutes (the overworld's real time, worldgen W8).
+    // An action's span, or a number of minutes (the overworld's real time).
     mutationFn: (data: { chatId: string; action: string } | { chatId: string; minutes: number; keepalive?: boolean }) =>
       api.post<{ time: unknown; formatted: string }>(
         "/game/time/advance",
@@ -1024,7 +1024,7 @@ export function useUpdateReputation() {
   });
 }
 
-// The overworld (worldgen W8)
+// The overworld
 
 /** Where the party is on the overworld, the walk its next turn tells, and the places in ruins. */
 export interface OverworldState {
@@ -1051,7 +1051,7 @@ export function useWorldJournal(chatId: string, turnKey: string | null) {
 }
 
 /** The overworld of a game with a world, read again after each turn (`turnKey`). */
-/** The game's world (worldgen W8, W11) as the server keeps it, never made again here from its recipe.
+/** The game's world as the server keeps it, never made again here from its recipe.
  *  `recipe` names the stored recipe, so a world whose edits were saved is read again. */
 export function useGameWorld(chatId: string, recipe: string | null) {
   return useQuery({
@@ -1097,7 +1097,7 @@ export function useOverworldWalk() {
   });
 }
 
-// The town (worldgen W8b)
+// The town
 
 /** The town the party is in, where in it the party stands, and the visit its next turn tells. */
 export type TownState = WorldTown & { at: string; visit: WorldTownVisit | null };
@@ -1112,7 +1112,7 @@ export function useTown(chatId: string, turnKey: string | null, enabled: boolean
   });
 }
 
-/** The rooms of a building in the town the party is in (worldgen W13). */
+/** The rooms of a building in the town the party is in. */
 export function useTownInterior(chatId: string, buildingId: string | null) {
   return useQuery({
     queryKey: [...gameKeys.town(chatId), "interior", buildingId],

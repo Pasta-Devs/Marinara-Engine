@@ -1,5 +1,5 @@
 /**
- * Foes fight as the Game Master described them (cheap-GM playtest 2026-10-26: spearmen asked for as the
+ * Foes fight as the Game Master described them (spearmen asked for as the
  * SRD Bandit fought with its scimitar and crossbow, and a boss given points "but nothing priced out of
  * them" fought with no legendary actions at all).
  *

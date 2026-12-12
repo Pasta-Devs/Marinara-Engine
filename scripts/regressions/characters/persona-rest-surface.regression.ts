@@ -593,7 +593,7 @@ try {
       },
     },
 
-    // --- Library edges: persona routes answer only for persona-library cards (#10015 D3b keeps this)
+    // --- Library edges: persona routes answer only for persona-library cards (#10015 keeps this)
     {
       name: "persona routes do not answer for character cards; persona delete keeps its chats",
       async run() {

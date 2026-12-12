@@ -1,6 +1,5 @@
 /**
- * What a ruleset's weights are counted in (Capability API 1.791), and the playtest's polish around
- * carrying of 2026-10-23:
+ * What a ruleset's weights are counted in (Capability API 1.791), and the playtest's polish around carrying:
  *
  *   - `items.carry.unit` ("lb") is said after a weight: the inventory's load, the starting gear
  *     picker's weights, and each kit option's own weight.

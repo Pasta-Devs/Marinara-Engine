@@ -8,7 +8,7 @@ import {
 // Game: native loot
 //
 // Weighted random loot, no model needed: the difficulty sets how rare a drop is, and the setting's own
-// loot words say what it is (worldgen W6a: the kit's, its genre's starter kit's, or words that belong
+// loot words say what it is (the kit's, its genre's starter kit's, or words that belong
 // to no setting; `worldLootWords`). Only names reach the bags.
 
 export interface LootDrop {

@@ -135,7 +135,7 @@ try {
     enableAgents: false,
   });
   assert.throws(() => parseRoomGameConfig({ ...config, gameExperienceId: "fixture.experience" }));
-  // A room's new game plays MRPG, never Legacy, whatever the host's client sends (owner 2026-11-06).
+  // A room's new game plays MRPG, never Legacy, whatever the host's client sends.
   assert.equal(config.marinaraClasses, true);
   assert.equal(parseRoomGameConfig({ ...config, marinaraClasses: false }).marinaraClasses, true);
   // Overworld games locked (MARINARA_OVERWORLD_GAMES off): a room game with a setting kit is refused.

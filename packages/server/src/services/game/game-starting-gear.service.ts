@@ -167,7 +167,7 @@ export async function takeGameStartingGear(
       };
     }
     // What the bag already holds of what is worn is not taken twice, unless the gear is taken again on
-    // purpose (laptop 2026-10-26: the Game Master's shield, then the kit's).
+    // purpose (the Game Master's shield, then the kit's).
     const { adds, held } = input.again
       ? { adds: resolution.adds, held: [] as string[] }
       : rulesetStartingGearUnheld(resolution.adds, stacks, holder, book);

@@ -1,4 +1,4 @@
-// A world's history (worldgen W3): the world engine run from the founding to "now", a year at a time,
+// A world's history: the world engine run from the founding to "now", a year at a time,
 // with seeded dice, using only the kinds of change the world allows. It explains the world as the
 // compile laid it out: every settlement is founded and grows to the size it has now, the brief's
 // groups are founded, led, allied and at odds, and, where the world has them, crime, wars and
@@ -66,7 +66,7 @@ export function worldHistory(game: GameWorld): WorldHistory {
   const key = JSON.stringify([game.seed, game.grounding, game.kit, game.brief]);
   const hit = cache.get(key);
   if (hit) return hit;
-  // The past is the compiled world's: hand edits (W9c) change the world from now on, never its history,
+  // The past is the compiled world's: hand edits change the world from now on, never its history,
   // so the history is the same however the world was since edited.
   const history = runHistory(game.edits ? { ...game, world: worldPreEdit(game) } : game);
   cache.set(key, history);

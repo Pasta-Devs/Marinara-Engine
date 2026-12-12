@@ -45,8 +45,7 @@ export function rulesetTextLookup(strings: Readonly<Record<string, string>> | nu
         .map((part) => (part.includes(": ") ? lookup(part) : one(part)))
         .join(", ");
     }
-    // "<Spell> (<way>)": a way the fight named after the spell (True Polymorph (unwilling) (Frog),
-    // Spanish playtest 2026-10-27), each part read on its own; the spell's own name may hold brackets.
+    // "<Spell> (<way>)": a way the fight named after the spell (True Polymorph (unwilling) (Frog)), each part read on its own; the spell's own name may hold brackets.
     const bracketed = /^(.+) \(([^()]+)\)$/u.exec(english);
     if (bracketed && colon < 0) {
       const head = lookup(bracketed[1]!);

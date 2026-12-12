@@ -1466,8 +1466,7 @@ const HISTORY_REPLY_HEADER =
  * A model that refuses a request ending on an assistant message (`finalAssistantAccepted` false) reads the prefill at
  * the start of its last reply in the chat history instead, the turn it last opened: right before the reply's own text
  * (`ownText`, after any timestamp, speaker name or history wrapper), joined as a streamed reply joins it. With no reply
- * in the history there is no turn to show it in, so it is sent as a user message at the end instead (the maintainer's
- * choice, #8692). A reasoning prefill still ends the prompt, as before; the provider turns that into a continuation
+ * in the history there is no turn to show it in, so it is sent as a user message at the end instead (#8692). A reasoning prefill still ends the prompt, as before; the provider turns that into a continuation
  * request.
  *
  * `endsOnPrefill`: the prompt ends on the turn. `opensReply`: the reply starts with the visible prefill.
@@ -2988,8 +2987,7 @@ export function regeneratedSwipeTrackerBase(
 
 /** A turn's live sheet state laid over what the player changed while it was being written. A rest or
  *  a slot pressed back on the sheet during a reply lands on the row the turn started from, and the
- *  turn's own row, built from the state before it, would otherwise put the old numbers back
- *  (laptop playtest 2026-10-27). Per character: one the turn left alone takes the player's edit; one
+ *  turn's own row, built from the state before it, would otherwise put the old numbers back. Per character: one the turn left alone takes the player's edit; one
  *  the turn changed keeps the turn's, which already started from the sheet the Game Master saw. */
 export function rebaseTurnRulesetLive<T>(
   start: Readonly<Record<string, T>>,

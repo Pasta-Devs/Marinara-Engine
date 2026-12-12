@@ -1,4 +1,4 @@
-// Storage: the library of worlds (worldgen W9f)
+// Storage: the library of worlds
 //
 // The write side of `game_worlds`. A change is read, checked and written in one transaction, so two
 // makers saving at once never leave a world that does not hold together.

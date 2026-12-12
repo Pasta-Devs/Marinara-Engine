@@ -243,7 +243,7 @@ const malformed = normalizeCommandRankingState({
 });
 assert.deepEqual(malformed, { recent: [{ id: "home", lastUsedAt: 20, useCount: 3 }] });
 
-// R9: a state object saved before the pin feature was removed still carries a
+// A state object saved before the pin feature was removed still carries a
 // `pinnedIds` array. Normalizing it must not error, and must strip the field
 // rather than carry it forward, so a stale "Pinned" group can never reappear.
 const legacyPinnedState = normalizeCommandRankingState({
@@ -293,7 +293,7 @@ const presentationResults: CommandCenterPresentableResult[] = [
   { id: "characters", category: "navigation" },
   { id: "chat:dup", category: "chat" },
 ];
-// R9: a rankingState saved before pinning was removed still carries `pinnedIds` (cast past
+// A rankingState saved before pinning was removed still carries `pinnedIds` (cast past
 // the type, which no longer has that field). It must be fully ignored: no "pinned" group,
 // and the row it once named ranks exactly like any other recently used row.
 const emptyPresentation = presentCommandCenterResults(presentationResults, {
@@ -314,7 +314,7 @@ assert.deepEqual(
     ["create-navigation", ["characters"]],
   ],
 );
-// Slice 78: the empty list reads Now, Try, Continue, then this screen's work, then Recent. A row
+// The empty list reads Now, Try, Continue, then this screen's work, then Recent. A row
 // marked `now` leads whatever group it came from, so the Mari row keeps its "continue" group
 // (her resume-not-send rules key on it) and still renders first.
 const contextualPresentation = presentCommandCenterResults(
@@ -341,7 +341,7 @@ assert.deepEqual(
 );
 assert.equal(contextualPresentation.results[0]?.id, contextualPresentation.groups[0]?.results[0]?.id);
 
-// UX-07: a question puts Ask Mari above the docs group; a bare search keeps Ask Mari last.
+// A question puts Ask Mari above the docs group; a bare search keeps Ask Mari last.
 const questionPresentation = presentCommandCenterResults(
   [
     { id: "docs:lorebooks", category: "docs", group: "docs" },
@@ -537,7 +537,7 @@ assert.equal(
   "a fuzzy match remains when no literal result exists",
 );
 
-// Slice 68: every typed word starting a word of the title is a literal hit, so a late literal
+// Every typed word starting a word of the title is a literal hit, so a late literal
 // hit elsewhere (docs) cannot drop "Reduced ambient effects" for "reduced effects" as fuzzy noise.
 const wordStartResults = searchOmnibar("reduced effects", {
   commands: [],
@@ -637,7 +637,7 @@ const categorizedCommands = searchOmnibar("command", {
 assert.equal(categorizedCommands.find((result) => result.id === "custom-settings-command")?.category, "settings");
 assert.equal(categorizedCommands.find((result) => result.id === "settings-looking-navigation")?.category, "navigation");
 
-// N2 (slice 43): omnibar commands to start a new chat of each mode. These are
+// Omnibar commands to start a new chat of each mode. These are
 // doors into the same `useStartNewChatMode` flow Home's Conversation/Roleplay/
 // Game buttons use, not a new modal, so they are built directly as rows
 // (action.kind: "start-chat") rather than through the create-* modal pipeline.
@@ -680,7 +680,7 @@ const bareGameRow = buildOmnibarNewChatCommands({ query: "game", t: stubT }).fin
 assert.ok(newGameRow.score > bareGameRow.score);
 assert.ok(bareGameRow.score <= 290);
 
-// A1 (high): these rows must never show for every query — only on a real match — or they drown
+// These rows must never show for every query — only on a real match — or they drown
 // out the typo-fallback for every search (filterOmnibarFuzzyFallback treats any score>=100,
 // matchKind-less row as a literal hit and drops every fuzzy row behind it).
 assert.deepEqual(
@@ -703,7 +703,7 @@ assert.ok(
   "the new-chat rows no longer suppress a typo's fuzzy fallback (A1)",
 );
 
-// A4 (medium): a substring/bare-word alias must never outrank a real entity with that name —
+// A substring/bare-word alias must never outrank a real entity with that name —
 // "harp" must not fuzzy-match "rp" as a substring, and "game" must not beat a character named "Game".
 const harperResults = filterOmnibarFuzzyFallback([
   ...buildOmnibarNewChatCommands({ query: "harp", t: stubT }),
@@ -792,7 +792,7 @@ assert.equal(parseOmnibarIntent("image generation failed")?.kind, "repair");
 assert.equal(parseOmnibarIntent("add Luna to this chat")?.kind, "action");
 assert.equal(parseOmnibarIntent("profile Luna"), null);
 
-// Slice 75: "add X in/to/into Y" names a chat to attach to, not more of the entity name.
+// "add X in/to/into Y" names a chat to attach to, not more of the entity name.
 const slice75Chats = [
   { id: "chat-tavern", name: "Tavern Night" },
   { id: "chat-study", name: "Study Group" },
@@ -1093,14 +1093,14 @@ assert.deepEqual(
     settingsLocation: { tab: "appearance", controlId: "theme-mode" },
   },
 );
-// C1: escalating a live omnibar aside answer into Mari carries it along.
+// Escalating a live omnibar aside answer into Mari carries it along.
 assert.deepEqual(
   buildProfessorMariCommandCenterContext("what does temperature do", undefined, [], undefined, {
     asideAnswer: { query: "what does temperature do", answer: "It controls randomness.", tier: "local" },
   }).asideAnswer,
   { query: "what does temperature do", answer: "It controls randomness.", tier: "local" },
 );
-// C1b: the docs pages the quick answer used travel with it, so Mari's card can name them.
+// The docs pages the quick answer used travel with it, so Mari's card can name them.
 assert.deepEqual(
   buildProfessorMariCommandCenterContext("what does temperature do", undefined, [], undefined, {
     asideAnswer: {
@@ -1112,7 +1112,7 @@ assert.deepEqual(
   }).asideAnswer?.sources,
   [{ path: "docs/a.md", heading: "Temperature" }],
 );
-// C2: the chip lists every facet a context carries, not just the first one found.
+// The chip lists every facet a context carries, not just the first one found.
 assert.deepEqual(
   professorMariContextFacets({
     source: "command-center",
@@ -1125,7 +1125,7 @@ assert.deepEqual(
     asideAnswer: { query: "q", answer: "Answer text", tier: "remote" },
   }),
   [
-    // Q6: each item facet names its kind, so its chip shows that kind's icon (a chat its mode).
+    // Each item facet names its kind, so its chip shows that kind's icon (a chat its mode).
     { kind: "resource", text: "Luna", type: "character" },
     { kind: "chat", text: "Moonlit room", type: "roleplay" },
     { kind: "field", text: "Greeting" },
@@ -1135,7 +1135,7 @@ assert.deepEqual(
   ],
 );
 assert.deepEqual(professorMariContextFacets(null), []);
-// UX-24: the open chat picked as the resource is not shown twice.
+// The open chat picked as the resource is not shown twice.
 assert.deepEqual(
   professorMariContextFacets({
     source: "command-center",
@@ -1144,7 +1144,7 @@ assert.deepEqual(
   }).map((facet) => facet.text),
   ["Moonlit room"],
 );
-// Q6: one type per kind; an unknown chat mode falls back to the plain chat, entries map to their own type.
+// One type per kind; an unknown chat mode falls back to the plain chat, entries map to their own type.
 assert.equal(chatResultType("game"), "game");
 assert.equal(chatResultType(undefined), "chat");
 assert.equal(chatResultType("toString"), "chat");
@@ -1152,13 +1152,13 @@ assert.equal(resourceResultType("lorebookEntry"), "lorebook-entry");
 assert.equal(resourceResultType("setting"), "setting");
 assert.equal(resourceResultType("mystery"), "command");
 assert.equal(RESULT_TYPE_ICONS.persona, COMMAND_ICONS.persona);
-// Q6: Mari's edit-review faces share the same type map, so an edited lorebook entry or agent gets
+// Mari's edit-review faces share the same type map, so an edited lorebook entry or agent gets
 // its own type icon instead of a letter monogram.
 assert.equal(recordFaceResultType("characters"), "character");
 assert.equal(recordFaceResultType("lorebook_entries"), "lorebook-entry");
 assert.equal(recordFaceResultType("agent_configs"), "agent");
 assert.equal(recordFaceResultType("mystery_table"), "command");
-// Q6: a chat row says where it left off (speaker + one line), else names its cast.
+// A chat row says where it left off (speaker + one line), else names its cast.
 assert.equal(
   chatRowContextLine({
     message: { role: "assistant", content: "Through the\n  nebula gate." },
@@ -1189,7 +1189,7 @@ assert.equal(
   chatRowContextLine({ message: { role: "user", content: "  " }, speakerName: null, youLabel: "You", castNames: [] }),
   undefined,
 );
-// M7: the composer's X on one facet keeps the others; removing the last one clears the context.
+// The composer's X on one facet keeps the others; removing the last one clears the context.
 {
   const handoff = {
     source: "command-center" as const,
@@ -1220,7 +1220,7 @@ assert.equal(
     ),
     null,
   );
-  // R22 made visible: chat text, error text and field values only leave on Send.
+  // Chat text, error text and field values only leave on Send.
   assert.deepEqual(
     (["resource", "chat", "field", "settings", "error", "asideAnswer"] as const).filter(
       professorMariFacetSendsContentLater,
@@ -1229,7 +1229,7 @@ assert.equal(
   );
 }
 
-// A5: a typed scope prefix like "faq:" is omnibar search syntax, not message text
+// A typed scope prefix like "faq:" is omnibar search syntax, not message text
 // — every door into Mari (including the Ask-Mari row's own query) must strip it
 // with the same helper before it reaches the composer.
 assert.equal(parseOmnibarScope("faq: import").query, "import");
@@ -1280,7 +1280,7 @@ assert.ok(!("mariDetailId" in mariSession));
   assert.equal(isOmnibarShortcut(key({ ctrlKey: true, key: "л" }), false), true);
   // A Latin layout with a different letter on the K position does not.
   assert.equal(isOmnibarShortcut(key({ ctrlKey: true, key: "t" }), false), false);
-  // M18: ⌘J / Ctrl+J asks Mari, by the same rules; it is not ⌘K.
+  // ⌘J / Ctrl+J asks Mari, by the same rules; it is not ⌘K.
   const j = (overrides: Partial<Parameters<typeof isAskMariShortcut>[0]>) =>
     key({ key: "j", code: "KeyJ", ...overrides });
   assert.equal(isAskMariShortcut(j({ ctrlKey: true }), false), true);
@@ -1484,7 +1484,7 @@ assert.ok(!("mariDetailId" in mariSession));
     [],
     "a name inside a longer word does not count",
   );
-  // Slice 84 rule 3: no word-fragment chips. A name inside a longer Title Case name is a different thing.
+  // No word-fragment chips. A name inside a longer Title Case name is a different thing.
   const sections = [
     { id: "settings-section:advanced", title: "Advanced" },
     { id: "settings-section:parameters", title: "Parameters" },
@@ -1597,13 +1597,13 @@ assert.ok(!("mariDetailId" in mariSession));
   ];
   assert.equal(marisConnectionFor(both, "a")?.id, "a", "the connection her window uses wins");
   assert.equal(marisConnectionFor(both, "gone")?.id, "b", "a deleted choice falls back to the agents default");
-  // G5: the idle delay is a user-facing knob (R23) whose default is one of its choices.
+  // The idle delay is a user-facing knob whose default is one of its choices.
   assert.equal(OMNIBAR_ASIDE_DELAY_MS, 3_000);
   assert.ok((OMNIBAR_ASIDE_DELAY_CHOICES_MS as readonly number[]).includes(OMNIBAR_ASIDE_DELAY_MS));
 }
 
 {
-  // B6: the unasked quick-answer aside grounds its prompt in the real docs corpus
+  // The unasked quick-answer aside grounds its prompt in the real docs corpus
   // and real Settings labels only. formatDocumentationGroundingExcerpts's only
   // input is a docs_search result (path/heading/excerpt from README.md or
   // docs/**.md) - structurally it has no way to see chat, character, or other
@@ -1664,7 +1664,7 @@ assert.ok(!("mariDetailId" in mariSession));
     "",
     "no matches renders an empty block, not a placeholder line",
   );
-  // UX-12: a weak match (one stray word) is not a source for a quick answer.
+  // A weak match (one stray word) is not a source for a quick answer.
   assert.deepEqual(
     formatDocumentationGroundingExcerpts([
       { path: "docs/Writing.md", heading: "Rulesets", excerpt: "A stray word.", startLine: 1, score: 5 },
@@ -1691,7 +1691,7 @@ assert.ok(!("mariDetailId" in mariSession));
 }
 
 {
-  // K4: a capability word in the typed query grounds the unasked aside with
+  // A capability word in the typed query grounds the unasked aside with
   // real catalog lines, and the same shared detector is what the client reads
   // to decide whether to show the Download Agents chip - no extra data sent.
   assert.deepEqual(matchOmnibarCapabilityAgentPackageIds("can Marinara make images?"), ["illustrator"]);
@@ -1714,7 +1714,7 @@ assert.ok(!("mariDetailId" in mariSession));
     "a query with no capability word grounds nothing",
   );
 
-  // Slice 22 fix: every package id a keyword can match must actually exist in
+  // Every package id a keyword can match must actually exist in
   // the catalog, or the grounding line (and the Download Agents chip) would
   // silently point at nothing.
   const knownAgentIds = new Set(OFFICIAL_AGENT_KNOWLEDGE_ENTRIES.map((entry) => entry.id));
@@ -1726,7 +1726,7 @@ assert.ok(!("mariDetailId" in mariSession));
 }
 
 {
-  // Slice 6: the expanded row shows FAQ steps as a short list and no doc fact that
+  // The expanded row shows FAQ steps as a short list and no doc fact that
   // repeats the description.
   const identity = (text: string) => text;
   const results = buildOmnibarSearchResults({
@@ -1777,7 +1777,7 @@ assert.ok(!("mariDetailId" in mariSession));
   );
 }
 
-// UX-06: the tour's search step tells a phone user about the pull-down, and the last step uses the keyed copy
+// The tour's search step tells a phone user about the pull-down, and the last step uses the keyed copy
 // that already names both doors ({{mod}}+K and the phone pull).
 {
   const tourSource = readFileSync(
@@ -1816,7 +1816,7 @@ assert.ok(!("mariDetailId" in mariSession));
   assert.equal(row?.control, undefined, "the way in decides nothing in place");
 }
 
-// UX-28: the live count has a singular form, so one result reads "1 result".
+// The live count has a singular form, so one result reads "1 result".
 {
   const en = JSON.parse(
     readFileSync(new URL("../../packages/client/src/localization/locales/en.json", import.meta.url), "utf8"),
@@ -1825,7 +1825,7 @@ assert.ok(!("mariDetailId" in mariSession));
   assert.equal(en["commandCenter.live.resultCount_other"], "{{count}} results");
 }
 
-// UX-01: typing her name first opens her; the row is the same door as Ctrl+J.
+// Typing her name first opens her; the row is the same door as Ctrl+J.
 {
   const searchInput = (deferredQuery: string) => ({
     chatControls: [],
@@ -1870,7 +1870,7 @@ assert.ok(!("mariDetailId" in mariSession));
   );
 }
 
-// Slice 41 (F1): a direct message/entry hit must outrank the Mari fallback promotion.
+// A direct message/entry hit must outrank the Mari fallback promotion.
 {
   const identity = (text: string) => text;
   const baseSearchInput = {
@@ -1908,7 +1908,7 @@ assert.ok(!("mariDetailId" in mariSession));
   );
 }
 
-// Slice 65 (R6): with no model, a question no longer lifts "Ask Prof. Mari" above docs/FAQ rows; a dead end still does.
+// With no model, a question no longer lifts "Ask Prof. Mari" above docs/FAQ rows; a dead end still does.
 {
   const identity = (text: string) => text;
   const input = {
@@ -1963,7 +1963,7 @@ assert.ok(!("mariDetailId" in mariSession));
   );
 }
 
-// Slice 65 (R6): the empty list drops the chat's own model, preset and persona rows, but keeps a Fix row.
+// The empty list drops the chat's own model, preset and persona rows, but keeps a Fix row.
 {
   const row = (id: string) => ({ id, title: id, category: "chat", score: 0 }) as OmnibarResult;
   const rows = ["chat:c1", "character:a", "persona:p1", "preset:s1", "connection:k1", "chat-tool:search:c1"].map(row);
@@ -1982,7 +1982,7 @@ assert.ok(!("mariDetailId" in mariSession));
   assert.equal(idleOmnibarContextResults(rows, null, null).length, rows.length, "no active chat, nothing dropped");
 }
 
-// Slice 41 (F2): "import" lists import rows, not create rows; "new" stays create-only.
+// "import" lists import rows, not create rows; "new" stays create-only.
 {
   const createCharacter: OmnibarResult = {
     id: "create-character",
@@ -2007,7 +2007,7 @@ assert.ok(!("mariDetailId" in mariSession));
   );
 }
 
-// Slice 41 (F5): the "Fix" row shows the real error text, not the connection's provider name.
+// The "Fix" row shows the real error text, not the connection's provider name.
 {
   const contextBase = {
     activeChat: null,
@@ -2053,7 +2053,7 @@ assert.ok(!("mariDetailId" in mariSession));
   );
 }
 
-// Slice 41 (F10): "Send on Enter" is reachable from the omnibar settings search.
+// "Send on Enter" is reachable from the omnibar settings search.
 {
   assert.ok(
     SETTINGS_SEARCHABLE_CONTROLS.some((control) => control.id === "send-on-enter"),
@@ -2065,7 +2065,7 @@ assert.ok(!("mariDetailId" in mariSession));
   assert.ok(sendOnEnterDestination, "searching settings resolves send-on-enter to a destination row");
 }
 
-// Slice 7b (I4): a finished step reads in the past tense; other titles stay as they are.
+// A finished step reads in the past tense; other titles stay as they are.
 {
   assert.equal(pastTenseStepTitle("Reading character"), "Read character");
   assert.equal(pastTenseStepTitle("Searching lorebooks"), "Searched lorebooks");
@@ -2083,7 +2083,7 @@ assert.ok(!("mariDetailId" in mariSession));
   assert.equal(pastTenseStepTitle("docs_search"), "docs_search");
 }
 
-// Slice 36 (M5a): steps fold into phases by verb class; only the phase she is still in stays open.
+// Steps fold into phases by verb class; only the phase she is still in stays open.
 {
   type Step = { title: string; status: string };
   const step = (id: string, title: string, status = "done"): WorkTimelineItem<Step> => ({
@@ -2205,7 +2205,7 @@ assert.ok(!("mariDetailId" in mariSession));
     ["r1", "n1", "r2"],
     "a run that ended without an answer keeps her last words",
   );
-  // Slice 72: the server sends a round's words after its steps and marks them; they caption that phase.
+  // The server sends a round's words after its steps and marks them; they caption that phase.
   const marked: WorkTimelineItem<Step>[] = [
     step("m1", "Reading character"),
     step("m2", "Reading character", "error"),
@@ -2260,7 +2260,7 @@ assert.ok(!("mariDetailId" in mariSession));
   );
 }
 
-// Slice 36 (M5a): a trailing "Why" list folds into one line; anything else stays in the answer.
+// A trailing "Why" list folds into one line; anything else stays in the answer.
 {
   assert.deepEqual(splitMariAnswerWhy("**Illustrator** fits.\n\nWhy:\n- It draws scenes.\n- It is installed."), {
     answer: "**Illustrator** fits.",
@@ -2279,7 +2279,7 @@ assert.ok(!("mariDetailId" in mariSession));
   );
 }
 
-// Slice 36: agents, chats and lorebook entries she read become cards; settings come from bold labels.
+// Agents, chats and lorebook entries she read become cards; settings come from bold labels.
 {
   const tool = (action: string, input: Record<string, unknown>, output: unknown) => ({
     name: "app_data",
@@ -2327,7 +2327,7 @@ assert.ok(!("mariDetailId" in mariSession));
     ],
     "slice 72: bold names link (a listed one only when bold); a direct read links by its whole name",
   );
-  // Slice 72: the swamp-lore run - plain words never link a listed entry, a first name links a direct read.
+  // The swamp-lore run - plain words never link a listed entry, a first name links a direct read.
   const swamp = [
     { kind: "character", id: "g", name: "Gandalf the Confused", fromList: false },
     { kind: "lorebookEntry", id: "e-swamp", name: "Swamp", fromList: true, parentId: "lb" },
@@ -2360,7 +2360,7 @@ assert.ok(!("mariDetailId" in mariSession));
   assert.equal(mariReferenceTarget(settingRefs[0]!, settings)?.kind, "settings", "a setting card opens Settings");
 }
 
-// Slice 7b (I2): tracked changes keep a small edit word by word, but strike a rewrite whole.
+// Tracked changes keep a small edit word by word, but strike a rewrite whole.
 {
   const greeting = trackProseChange(
     "Zylo waves. Hello, traveler! Want to buy something?",
@@ -2468,7 +2468,7 @@ assert.ok(!("mariDetailId" in mariSession));
   const pinched = pullSheetPath({ ...sheet, pinch: 1 });
   assert.ok(pinched.waistY > 0 && pinched.waistY < 120, "it lets go between the bar and the circle");
 
-  // Slice 33b (M13): at the screen's sides the circle follows the finger and stays whole on screen,
+  // At the screen's sides the circle follows the finger and stays whole on screen,
   // and the sheet keeps its full width and runs off the edge instead of narrowing.
   assert.equal(pullOnScreenX(195, 40, 390), 195, "in the middle it is the finger");
   assert.equal(pullOnScreenX(2, 40, 390), 46, "at the left side it stops 6 px in, not further");
@@ -2492,7 +2492,7 @@ assert.ok(!("mariDetailId" in mariSession));
     /g\.width - cx/u,
     "the hook must not narrow the sheet towards the screen's sides",
   );
-  // R8 (slice 62c): the rim's shimmer takes the top-bar edge's state colour, not the accent.
+  // The rim's shimmer takes the top-bar edge's state colour, not the accent.
   assert.match(
     clientSource("components/layout/OmnibarPullDrop.tsx"),
     /stopColor: "var\(--mari-pull-rim-color\)"/u,
@@ -2501,7 +2501,7 @@ assert.ok(!("mariDetailId" in mariSession));
 }
 
 {
-  // Slice 13: lists, switches and one-word values read as chips; names and prose as tracked text.
+  // Lists, switches and one-word values read as chips; names and prose as tracked text.
   const field = (path: string, before: string, after: string) =>
     ({ path, label: path, before, after, kind: "changed" }) as const;
   assert.equal(fieldChangeStyle(field("keys", "market", "market, bazaar")), "list");
@@ -2575,7 +2575,7 @@ assert.ok(!("mariDetailId" in mariSession));
 }
 
 {
-  // K1: a failed generate reply feeds the same "fix this" context row as a
+  // A failed generate reply feeds the same "fix this" context row as a
   // failed connection test, so ⌘K surfaces it and ⌘↵ can hand it to Mari.
   const t = ((key: string, fallback: string, values?: Record<string, unknown>) =>
     fallback.replace(/\{\{(\w+)\}\}/g, (_, name) => String(values?.[name] ?? ""))) as never;
@@ -2622,7 +2622,7 @@ assert.ok(!("mariDetailId" in mariSession));
 }
 
 {
-  // L2: a failed agent run feeds the same "fix this" context row, but keyed on
+  // A failed agent run feeds the same "fix this" context row, but keyed on
   // "agent:<type>" so Enter opens the agent editor instead of a connection.
   const t = ((key: string, fallback: string, values?: Record<string, unknown>) =>
     fallback.replace(/\{\{(\w+)\}\}/g, (_, name) => String(values?.[name] ?? ""))) as never;
@@ -2696,13 +2696,13 @@ assert.ok(!("mariDetailId" in mariSession));
   });
   const updatedFact = row?.preview().facts.find((fact) => fact.label === "Last updated");
   assert.equal(updatedFact?.value, "5m ago", "relative time, not an absolute date");
-  // Slice 22 fix: the relative time also shows on the collapsed Recent row,
+  // The relative time also shows on the collapsed Recent row,
   // not only in the expanded preview's "Last updated" fact.
   assert.equal(row?.preview().metadataLine, "5m ago", "relative time also shows on the collapsed row's second line");
 }
 
 {
-  // K3: on the chat surface, rows reach the existing Summary, Active lorebook
+  // On the chat surface, rows reach the existing Summary, Active lorebook
   // entries, Peek prompt, Search this chat and Regenerate UI. Continue already
   // reaches the chat through the idle "/continue" slash row, so it gets no new
   // row here.
@@ -2786,7 +2786,7 @@ assert.ok(!("mariDetailId" in mariSession));
     "conversation mode has no Summary feature, so no Summary row",
   );
 
-  // Slice 22 fix: game mode has its own turn-retry reset (GameSurface's
+  // Game mode has its own turn-retry reset (GameSurface's
   // handleRetryTurn) and no listener for CHAT_SEARCH_OPEN_REQUEST_EVENT, so
   // the plain regenerate/search rows must not be offered there.
   const gameChat: Chat = { ...roleplayChat, mode: "game" };
@@ -2801,7 +2801,7 @@ assert.ok(!("mariDetailId" in mariSession));
     "game mode gets only the lorebook tool row, not search or regenerate",
   );
 
-  // R2 (slice 61): a reply finding puts "Fix: Check the last reply" first in the chat's rows; a
+  // A reply finding puts "Fix: Check the last reply" first in the chat's rows; a
   // setup-only finding (a large card) does not, and game mode has no quiet line to open.
   const cutOff = {
     code: "cut_off" as const,
@@ -2841,7 +2841,7 @@ assert.ok(!("mariDetailId" in mariSession));
 }
 
 {
-  // Q2: the omnibar's settings view is the home of every search and Professor Mari setting. Jumps
+  // The omnibar's settings view is the home of every search and Professor Mari setting. Jumps
   // to its section or its controls route there; every control it lists has an anchor in the view.
   const omnibarControls = SETTINGS_SEARCHABLE_CONTROLS.filter(
     (control) => control.sectionId === OMNIBAR_SETTINGS_SECTION_ID,
@@ -2877,7 +2877,7 @@ assert.ok(!("mariDetailId" in mariSession));
 }
 
 {
-  // K5: every `OMNIBAR_SETTINGS_TOGGLE_BINDINGS` id must name a real `Toggle`
+  // Every `OMNIBAR_SETTINGS_TOGGLE_BINDINGS` id must name a real `Toggle`
   // control in the registry — a stale or mistyped id would silently never
   // render (buildOmnibarControlResults only attaches a control when
   // `getOmnibarSettingsDestinations` produces a matching controlId) rather
@@ -2956,8 +2956,7 @@ assert.ok(!("mariDetailId" in mariSession));
   const sectionRow = controlResults.find((row) => row.id === "settings-section-detail:application");
   assert.equal(sectionRow?.control, undefined, "a row with no bound controlId still just navigates");
 
-  // Slice 22 fix: these ids delete, spend money, or change security, so K5's
-  // exclusion rule means they must never be in the binding map — they should
+  // These ids delete, spend money, or change security, so the exclusion rule means they must never be in the binding map — they should
   // keep navigating to Settings instead of flipping in place.
   const deniedIds = [
     "confirm-before-delete",
@@ -2970,7 +2969,7 @@ assert.ok(!("mariDetailId" in mariSession));
     assert.ok(!(id in OMNIBAR_SETTINGS_TOGGLE_BINDINGS), `"${id}" must not be bound (risky per K5)`);
   }
 
-  // F6: Context suggestions must show up as one registry row, not as a hand-built duplicate.
+  // Context suggestions must show up as one registry row, not as a hand-built duplicate.
   assert.ok(
     "omnibar-suggestions" in OMNIBAR_SETTINGS_TOGGLE_BINDINGS,
     "omnibar-suggestions should be bound so its row flips in place",
@@ -2981,19 +2980,19 @@ assert.ok(!("mariDetailId" in mariSession));
   );
 }
 
-// L1: `agent.runs` must be classified read-only so it never arms the mutation gate.
+// `agent.runs` must be classified read-only so it never arms the mutation gate.
 {
   assert.ok(appDataActionLooksReadOnly("agent.runs"), "agent.runs should be read-only");
   assert.ok(!appDataActionLooksReadOnly("agent.create"), "agent.create must stay a write action");
   assert.ok(!appDataActionLooksReadOnly("agent.update"), "agent.update must stay a write action");
 }
 
-// R3: `chat.diagnose` must be classified read-only so it never arms the mutation gate.
+// `chat.diagnose` must be classified read-only so it never arms the mutation gate.
 {
   assert.ok(appDataActionLooksReadOnly("chat.diagnose"), "chat.diagnose should be read-only");
 }
 
-// L4: `lorebook.testScan` must be classified read-only, and `buildProfessorMariCommandCenterContext`
+// `lorebook.testScan` must be classified read-only, and `buildProfessorMariCommandCenterContext`
 // must resolve a lorebook-entry row's id to the lorebookId (not the lorebookId:entryId pair glued
 // together) - the existing lorebook-attachment UI resolves `resource.id` as a lorebookId and shows
 // "no longer available" otherwise. The entry's own name still travels as `resource.label`.
@@ -3013,7 +3012,7 @@ assert.ok(!("mariDetailId" in mariSession));
   );
 }
 
-// L1: the merged agent list surfaces a type from the installed registry that has no
+// The merged agent list surfaces a type from the installed registry that has no
 // agent_configs row (never configured) and keeps a custom agent that has no registry entry.
 {
   const registryOnlyManifest: BuiltInAgentManifest = {
@@ -3057,8 +3056,8 @@ assert.ok(!("mariDetailId" in mariSession));
     ["secretApiKey"],
     "setting keys, not values, are reported for a custom agent",
   );
-  // #L7 review: agent.update requires an id - a merged row with no id breaks the list-then-edit
-  // flow (L3) because there is nothing to call agent.update with.
+  // agent.update requires an id - a merged row with no id breaks the list-then-edit
+  // flow because there is nothing to call agent.update with.
   assert.equal(customRow.id, "cfg-1", "a configured agent's config id must survive into the merged row");
   assert.equal(
     customRow.description,
@@ -3084,7 +3083,7 @@ assert.ok(!("mariDetailId" in mariSession));
   assert.equal(unmodifiedRow.promptOverridden, false, "a prompt matching the package default is not overridden");
 }
 
-// L3: the agent editor is Mari context. The "Editing" row leads the Improve row, so an unpinned
+// The agent editor is Mari context. The "Editing" row leads the Improve row, so an unpinned
 // handoff carries the agent with the field; a custom agent (opened by config id) and a built-in
 // (opened by type) both get the row.
 {
@@ -3149,7 +3148,7 @@ assert.ok(!("mariDetailId" in mariSession));
   );
   assert.equal(fieldChangeStyle(agentFields[0]!), "text", "a one-word prompt is prose, not an enum chip");
 
-  // L6: a reply fix names its chat and shows only the content as a change.
+  // A reply fix names its chat and shows only the content as a change.
   const replyChange = {
     table: "messages",
     id: "msg-1",
@@ -3166,7 +3165,7 @@ assert.ok(!("mariDetailId" in mariSession));
   );
 }
 
-// L5: `chat.updateMessage` must classify as a write (never read-only), and a raw `mari db` write
+// `chat.updateMessage` must classify as a write (never read-only), and a raw `mari db` write
 // to `messages`/`message_swipes` must be refused with a pointer to it. The full apply/Keep/Restore
 // swipe flow (addSwipe reuse, forced review in Accept-edits/Bypass, chat-storage restore) is
 // integration-level and lives in scripts/regressions/mari/chat-update-message.regression.ts, which
@@ -3195,7 +3194,7 @@ assert.ok(!("mariDetailId" in mariSession));
   assert.throws(() => resolveTransformTables("messages"), /chat\.updateMessage/);
 }
 
-// L8 (slice 28b): the omnibar and Mari sit above every app overlay through ONE layer,
+// The omnibar and Mari sit above every app overlay through ONE layer,
 // `--mari-layer-omnibar`. No other numeric z-index in the client may reach it, except a few
 // deliberate, known exceptions above it: user extension windows/menus (they sit near 2^31 and
 // above the sonner toaster too, so outranking them would need the toaster moved as well) and the
@@ -3204,7 +3203,7 @@ assert.ok(!("mariDetailId" in mariSession));
 {
   const clientSource = (relativePath: string) =>
     readFileSync(new URL(`../../packages/client/src/${relativePath}`, import.meta.url), "utf8");
-  // Slice 82: Mari's rules (the layer token and the sprite ghost) moved from globals.css to mari.css.
+  // Mari's rules (the layer token and the sprite ghost) moved from globals.css to mari.css.
   const layer = Number(/--mari-layer-omnibar:\s*(\d+);/u.exec(clientSource("styles/mari.css"))?.[1]);
   assert.ok(layer > 10_050, "the omnibar layer must clear the highest app overlay (the chat help overlay)");
   assert.ok(layer < 999_999_999, "the sonner toaster (999999999) must stay above the omnibar layer");
@@ -3213,7 +3212,7 @@ assert.ok(!("mariDetailId" in mariSession));
     "components/layout/PersonalExtensionInjector.tsx",
     "hooks/use-touch-folder-drag.ts",
   ]);
-  // Slice 82: the end-of-run sprite puff (.mari-sprite-ghost, the one exempt CSS value) had no user
+  // The end-of-run sprite puff (.mari-sprite-ghost, the one exempt CSS value) had no user
   // left and was deleted, so any z-index at or above the layer in a stylesheet now fails this check.
   const files = readdirSync(new URL("../../packages/client/src/", import.meta.url), {
     recursive: true,
@@ -3247,7 +3246,7 @@ assert.ok(!("mariDetailId" in mariSession));
     "only the server console sits above the omnibar",
   );
 
-  // Slice 15's "no pull under a modal" guard was dropped on purpose (L8): the pull and ⌘K now open
+  // The old "no pull under a modal" guard was dropped on purpose: the pull and ⌘K now open
   // ON TOP of a dialog. The guard must not come back.
   const pullSource = clientSource("hooks/use-pull-to-open-omnibar.ts");
   const pullGuard = pullSource.slice(pullSource.indexOf("function pullBlocked"), pullSource.indexOf("const clamp ="));
@@ -3260,7 +3259,7 @@ assert.ok(!("mariDetailId" in mariSession));
   );
   assert.doesNotMatch(shortcutBranch, /isModalOverlayOpen|ui\.modal\b/u, "⌘K must open over a dialog");
 
-  // R22: over the game setup wizard the handoff comes from the game-setup door with the step as a label.
+  // Over the game setup wizard the handoff comes from the game-setup door with the step as a label.
   const wizardContext = buildProfessorMariCommandCenterContext("how do I pick a model here", null, [], undefined, {
     field: "Connection",
     source: "game-setup",
@@ -3271,7 +3270,7 @@ assert.ok(!("mariDetailId" in mariSession));
   assert.equal(wizardContext.resource, undefined);
 }
 
-// M4 (slice 31): the question goes to the top once on send, growth follows only while the reader is
+// The question goes to the top once on send, growth follows only while the reader is
 // at the bottom, completion never moves the scroll position on its own, and a reader who scrolls away
 // from the bottom stops following.
 {
@@ -3323,7 +3322,7 @@ assert.ok(!("mariDetailId" in mariSession));
 }
 
 {
-  // M5b (slice 37): a next-step card's fact line and its at-once action, from the model's suggestion JSON.
+  // A next-step card's fact line and its at-once action, from the model's suggestion JSON.
   const [summary, open, generic, bogus] = sanitizeMariSuggestionChips([
     { label: "Summarize the chat", prompt: "Summarize it.", detail: "  38 messages since\nyour last summary " },
     {
@@ -3364,7 +3363,7 @@ assert.ok(!("mariDetailId" in mariSession));
 }
 
 {
-  // M10: the server always stores a string trace output on disk, but a stored
+  // The server always stores a string trace output on disk, but a stored
   // record with any other `output` must not pass the type guard - a downstream
   // `string.indexOf` call on it would crash the omnibar instead of just
   // dropping the malformed item.
@@ -3393,7 +3392,7 @@ assert.ok(!("mariDetailId" in mariSession));
   );
 }
 
-// M9: Mari's arrival, per surface, built from names/counts/times only. No model call is made to build it,
+// Mari's arrival, per surface, built from names/counts/times only. No model call is made to build it,
 // and it can never carry message text: the data types have no content, and a smuggled one is not read.
 {
   const t: MariArrivalData["t"] = (_key, fallback, options) =>
@@ -3484,12 +3483,11 @@ assert.ok(!("mariDetailId" in mariSession));
   const empty = buildMariArrival(chatContext, chatData({ messageCount: 0, lastReply: null, lorebooks: [] }))!;
   assert.ok(empty.cards.length >= 2 && empty.cards.length <= 4, "an empty chat still gets 2-4 cards");
 
-  // N6/A5 (R22): the arrival may say a reply failed, but the error text reaches Mari only through
+  // The arrival may say a reply failed, but the error text reaches Mari only through
   // a deliberate Fix pick (an explicit `fix` flag at the GlobalOmnibar `buildAskContext` call site)
   // — never merely because the fallback focus happens to land on the same id as the Fix row. A
   // built-in agent's editor row and Fix row share an id ("agent:<type>"), so the old implicit
-  // "focus id equals Fix row id" signal dropped the agent resource from every non-Fix arrival too
-  // (A5); the fallback must keep the row as the resource while still not attaching the error.
+  // "focus id equals Fix row id" signal dropped the agent resource from every non-Fix arrival too; the fallback must keep the row as the resource while still not attaching the error.
   const liveError = {
     message: "SECRET-ERROR 401 invalid key",
     retry: { kind: "open-connection" as const, id: "conn-1" },
@@ -3520,7 +3518,7 @@ assert.ok(!("mariDetailId" in mariSession));
     "nor does any other unpicked door (Ask Mari row, aside) drop the resource",
   );
   assert.equal(mariFallbackFocus(arrivalRows.slice(1))?.id, "chat:chat-1", "without a Fix row the first row stays");
-  // Slice 66: a chat tool row is an action, not a subject - the fallback skips it.
+  // A chat tool row is an action, not a subject - the fallback skips it.
   const checkupRow = {
     id: "chat-tool:reply-checkup:chat-1",
     title: "Fix: Check the last reply",
@@ -3547,7 +3545,7 @@ assert.ok(!("mariDetailId" in mariSession));
   assert.equal(pickedFix.source, "chat-error", "a deliberate Fix pick opens through the chat-error door");
   assert.equal(pickedFix.error?.message, liveError.message, "and only then carries the error text");
 
-  // A5: the exact built-in-agent scenario — the editor row and the Fix row share one id.
+  // The exact built-in-agent scenario — the editor row and the Fix row share one id.
   const agentArrivalRows = [{ id: "agent:illustrator", title: "Illustrator", category: "agent" as const }];
   const agentFallbackFocus = mariFallbackFocus(agentArrivalRows);
   assert.equal(agentFallbackFocus?.id, "agent:illustrator", "the agent resource survives a shared-id fallback");
@@ -3576,7 +3574,7 @@ assert.ok(!("mariDetailId" in mariSession));
     "the arrival itself holds names only, never the error text",
   );
 
-  // N4: a Mari card sends at once; Shift (desktop) or a long press (touch) drafts it; an action card acts.
+  // A Mari card sends at once; Shift (desktop) or a long press (touch) drafts it; an action card acts.
   const sparkCard = failed.cards.find((card) => !card.action)!;
   const actionCard = failed.cards.find((card) => card.action)!;
   assert.equal(mariCardIntent(sparkCard), "send", "a Mari card sends its prompt at once");
@@ -3585,7 +3583,7 @@ assert.ok(!("mariDetailId" in mariSession));
   assert.equal(mariCardIntent(actionCard), "action", "an action card still acts at once");
   assert.equal(mariCardIntent(actionCard, { shiftKey: true }), "action", "Shift never turns an action into a draft");
 
-  // D1: an arrival door should still show the arrival (appended at the transcript's bottom) when her
+  // An arrival door should still show the arrival (appended at the transcript's bottom) when her
   // chat already has messages, not only when it is empty — otherwise ⌘J's "ask Mari about this" on a
   // return visit shows nothing but old history.
   assert.equal(
@@ -3705,7 +3703,7 @@ assert.ok(!("mariDetailId" in mariSession));
   assert.equal(buildMariArrival(createOmnibarContext({ surface: "home" }), { t, now }), null, "Home keeps the welcome");
 }
 
-// M17: the pull circle morphs into the present Mari's sprite box.
+// The pull circle morphs into the present Mari's sprite box.
 {
   const from = { x: 200, y: 120, r: 30 };
   const to = { left: 40, top: 500, width: 48, height: 72 };
@@ -3766,8 +3764,8 @@ assert.ok(!("mariDetailId" in mariSession));
   assert.ok(changes <= 1500 / PULL_GAZE_HOLD_MS, `jitter changed the gaze ${changes} times`);
 }
 
-// 45b: the armed pull's label names what she will look at, from the same arrival as the Mari pane:
-// a name or a fixed phrase, never content (R22).
+// The armed pull's label names what she will look at, from the same arrival as the Mari pane:
+// a name or a fixed phrase, never content.
 {
   const t: MariArrivalData["t"] = (_key, fallback, options) =>
     fallback.replace(/\{\{(\w+)\}\}/g, (_, name: string) => String(options?.[name] ?? ""));
@@ -3853,7 +3851,7 @@ assert.ok(!("mariDetailId" in mariSession));
   });
 }
 
-// O2: local frecency ranking (slice 48) — recency decay, the entry cap, and
+// Local frecency ranking — recency decay, the entry cap, and
 // the hard guarantee that the boost can never outrank an exact name match or
 // touch Mari's row.
 {
@@ -3944,7 +3942,7 @@ assert.ok(!("mariDetailId" in mariSession));
   assert.deepEqual(topIds, ["character:juniper", "chat:9"], "most frecent id leads, scoped to the surface");
 }
 
-// O3: setting and command synonyms (slice 49) — a `keywords` array on
+// Setting and command synonyms — a `keywords` array on
 // settings-registry controls and on command definitions lets a search by a
 // different word than the label still find the row, scored below a real
 // label/alias match (`KEYWORD_MATCH_SCORE` in omnibar-search.ts).
@@ -3998,7 +3996,7 @@ assert.ok(!("mariDetailId" in mariSession));
     assert.equal(top?.id, expectedId, `"${phrase}" should surface ${expectedId} first, got ${top?.id}`);
   }
 
-  // F6 (O5): there is no context-SIZE control in the registry, so "context
+  // There is no context-SIZE control in the registry, so "context
   // length"/"context size" must not resolve to "Show token usage on messages"
   // (a toggle, flipped silently on Enter) nor "context"/"history length" to
   // "Messages per page" (which only pages the transcript).
@@ -4048,7 +4046,7 @@ assert.ok(!("mariDetailId" in mariSession));
   );
 }
 
-// O4 item 1: a lorebook row's plain-name Enter/tap must attach it to the open
+// A lorebook row's plain-name Enter/tap must attach it to the open
 // chat when it is not already active there, and must never be the thing that
 // flips the global Enabled switch — that used to silently disable the
 // lorebook app-wide with no visible Undo. `attachLorebookIfNotActive` in
@@ -4082,8 +4080,8 @@ assert.ok(!("mariDetailId" in mariSession));
   assert.equal((alreadyAttached as { reason?: string })?.reason, "already-active");
 }
 
-// O4 item 7: character and agent rows open on the first tap on a touch
-// pointer, the same as chat and message rows already do (F4, slice 41) —
+// Character and agent rows open on the first tap on a touch
+// pointer, the same as chat and message rows already do —
 // extending `resultOpensDirectlyOnTap` instead of leaving the two-tap
 // expand-then-open behaviour that cost a step in tasks 10 and 15.
 {
@@ -4118,7 +4116,7 @@ assert.ok(!("mariDetailId" in mariSession));
   );
 }
 
-// O4 task 9: a natural-language question searches docs on its real content
+// A natural-language question searches docs on its real content
 // words, not the literal phrase, so a fresh install with no model still gets
 // a deterministic docs answer instead of nothing.
 {
@@ -4139,7 +4137,7 @@ assert.ok(!("mariDetailId" in mariSession));
   );
 }
 
-// P2/P3 (slice 83): the top-bar line and pill are server-backed. Done and Failed stay until the run is seen.
+// The top-bar line and pill are server-backed. Done and Failed stay until the run is seen.
 {
   const run = (outcome: "running" | "finished" | "failed", id = "run-1") => ({
     id,
@@ -4229,7 +4227,7 @@ assert.ok(!("mariDetailId" in mariSession));
   );
 }
 {
-  // R14 (item 7): the run's clock is anchored on the send, never on a later step.
+  // The run's clock is anchored on the send, never on a later step.
   const steps = [{ startedAt: 4_000, updatedAt: 6_000 }];
   assert.equal(resolveRunAnchorMs(1_000, steps), 1_000, "the send anchors the run, not the first step");
   assert.equal(resolveRunAnchorMs(1_000, []), 1_000, "before any step the send still anchors it");
@@ -4258,7 +4256,7 @@ assert.ok(!("mariDetailId" in mariSession));
 }
 
 {
-  // Slice 67: an optional Keep/Undo on an already-applied change reads "Ready to help", not "Needs your answer".
+  // An optional Keep/Undo on an already-applied change reads "Ready to help", not "Needs your answer".
   assert.equal(countBlockingReviews([{ kind: "applied_review" }, { kind: "applied_review" }]), 0);
   assert.equal(
     countBlockingReviews([{ kind: "applied_review" }, { kind: "approval" }, { kind: "sensitive_file" }, {}]),
@@ -4269,7 +4267,7 @@ assert.ok(!("mariDetailId" in mariSession));
     "utf8",
   );
   assert.match(mariSource, /pendingReviewCount: countBlockingReviews\(visiblePendingChangeReviews\)/u);
-  // UX-03: a run that ends while her window is open reloads the thread (an answer saved after a reload shows
+  // A run that ends while her window is open reloads the thread (an answer saved after a reload shows
   // without a reopen), and an arrival door waits for the run instead of landing under the live thread.
   assert.match(
     mariSource,
@@ -4281,8 +4279,8 @@ assert.ok(!("mariDetailId" in mariSession));
     /if \(!appendedArrivalReady \|\| !arrival \|\| workspaceTimelineActive\) return;/u,
     "UX-03: an arrival waits for the run to end",
   );
-  // Slice 71: the header counts the "Needs you" cards (waiting reviews, a turn's deletes as one, a held change).
-  // Slice 82: the header's Mari parts live in their own component.
+  // The header counts the "Needs you" cards (waiting reviews, a turn's deletes as one, a held change).
+  // The header's Mari parts live in their own component.
   const headerChromeSource = readFileSync(
     new URL("../../packages/client/src/components/chat/mari/MariOmnibarHeaderChrome.tsx", import.meta.url),
     "utf8",
@@ -4292,7 +4290,7 @@ assert.ok(!("mariDetailId" in mariSession));
     /const needsYouCount =[\s\S]*?isMariReviewWaiting\(approval\)[\s\S]*?\(heldChangeCard \? 1 : 0\) \+\s*\(questionCardWaiting \? 1 : 0\);/u,
     "the omnibar header asks for an answer only for a real approval, a held change or a question card",
   );
-  // UX-04: the top-bar pill, the Now row, the empty state and the open-with-review flags count only waiting reviews.
+  // The top-bar pill, the Now row, the empty state and the open-with-review flags count only waiting reviews.
   // An applied change (Keep/Undo) is not a question, so it never raises "Needs you".
   const appliedOnly = {
     active: false,
@@ -4323,7 +4321,7 @@ assert.ok(!("mariDetailId" in mariSession));
 }
 
 {
-  // Slice 67: output that grows past the fold while the reader is not following shows the jump arrow.
+  // Output that grows past the fold while the reader is not following shows the jump arrow.
   let grow = () => {};
   const realResizeObserver = globalThis.ResizeObserver;
   globalThis.ResizeObserver = class {
@@ -4393,7 +4391,7 @@ assert.ok(!("mariDetailId" in mariSession));
 }
 
 {
-  // Slice 67b: two rounds' words with no step between start a new paragraph, live and in the saved trace.
+  // Two rounds' words with no step between start a new paragraph, live and in the saved trace.
   const trace: Parameters<typeof emitRoundText>[0] = [];
   const live: string[] = [];
   const onEvent = (event: { data: string }) => live.push(event.data);
@@ -4411,7 +4409,7 @@ assert.ok(!("mariDetailId" in mariSession));
 
 console.info("Command Center regression checks passed.");
 
-// Slice 78: the empty omnibar - one Now row, Try rows until each kind is used, Continue.
+// The empty omnibar - one Now row, Try rows until each kind is used, Continue.
 {
   const row = (id: string, extra: Partial<OmnibarResult> = {}) =>
     ({ id, title: id, category: "chat", score: 0, ...extra }) as OmnibarResult;
@@ -4531,7 +4529,7 @@ console.info("Command Center regression checks passed.");
   );
 }
 
-// Slice 79: every row from the builders carries a visual. A row about a record shows that record's
+// Every row from the builders carries a visual. A row about a record shows that record's
 // picture (its own, or the referenced record's for a derived row); anything else its type icon.
 // Titles are highlighted from the search's own queries, also on rows the search never built.
 {
@@ -4696,7 +4694,7 @@ console.info("Command Center regression checks passed.");
   assert.equal(visualOf({ ...records[0]!, titleMatch: null }, "eliza").titleMatch, null, "the search's null stays");
 }
 
-// Slice 79b: the "Add [Eliza] to [Tavern Night]" line shows only when a verb sentence resolved to one record.
+// The "Add [Eliza] to [Tavern Night]" line shows only when a verb sentence resolved to one record.
 {
   const t = ((_key: string, fallback: string, values?: Record<string, unknown>) =>
     fallback.replace(/{{(\w+)}}/g, (_m, name: string) => String(values?.[name] ?? ""))) as never;
@@ -4770,7 +4768,7 @@ console.info("Command Center regression checks passed.");
 }
 
 {
-  // Slice 83: a lorebook row never carries a global enable/disable toggle or status chip.
+  // A lorebook row never carries a global enable/disable toggle or status chip.
   // The global flag lives in the Lorebooks panel only.
   const t = ((key: string, fallback: string) => fallback) as never;
   const lorebook = {

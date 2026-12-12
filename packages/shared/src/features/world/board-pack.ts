@@ -56,7 +56,7 @@ export const BOARD_ZONE_ART = /^bz_[a-z0-9]+(?:_[a-z0-9]+)*$/;
 export const ART_ICON = /^ic_[a-z0-9]+(?:_[a-z0-9]+)*$/;
 /** A portrait (1.338): `pt_` then lowercase words joined by _, and its expression after @ when it has one. */
 export const ART_PORTRAIT = /^pt_[a-z0-9]+(?:_[a-z0-9]+)*(?:@[a-z]+(?:_[a-z]+)*)?$/;
-/** The expressions a portrait is drawn with, the first five the core set (W5); any other word is allowed. */
+/** The expressions a portrait is drawn with, the first five the core set; any other word is allowed. */
 export const ART_PORTRAIT_EXPRESSIONS = Object.freeze([
   "neutral",
   "happy",

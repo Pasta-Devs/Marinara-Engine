@@ -311,7 +311,7 @@ export function startSessionPostmortem(): PreviousSessionStatus {
       writeJsonAtomic(historyPath(), uncleanExitHistory);
       // The single console surface of this module: one startup line. Runtime
       // stays silent by design - users read the console for other things
-      // (maintainer call on #5506 diagnostics).
+      // (#5506).
       logger.warn(
         "Previous session (pid %d) ended without shutting down: last alive %s after %d min, RSS %d MiB%s. Nothing was logged, so the process was ended from outside - on Android/Termux the usual causes are the phantom process killer or battery management; on desktop, a force-quit or power loss. See Support Diagnostics for the record.",
         record.pid,

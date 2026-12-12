@@ -1276,7 +1276,7 @@ function invalidatePersonaVersions(qc: QueryClient, id: string) {
 }
 
 /**
- * Every persona, read as cards from the persona library (#10015 D4b) and shown as the flat `Persona` the
+ * Every persona, read as cards from the persona library (#10015) and shown as the flat `Persona` the
  * persona routes answer (`personaViewOfCard` is the same projection the server uses). Same order as before:
  * most recently updated first.
  */

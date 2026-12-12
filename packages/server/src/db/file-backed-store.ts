@@ -627,7 +627,7 @@ const SHARD_KEY_COLUMNS: Record<string, string> = {
 const SHARDED_TABLE_SET = new Set<string>(SHARDED_TABLES);
 
 /**
- * Chat-unit lazy tier (#5592 Phase 2). These tables no longer load at boot:
+ * Chat-unit lazy tier (#5592). These tables no longer load at boot:
  * their rows enter memory one CHAT UNIT at a time — every table's shard for a
  * given chatId loads together, on first touch, and stays for the process
  * lifetime (no eviction in this phase). Loading whole units at once is what
@@ -672,7 +672,7 @@ const LAZY_UNIT_TABLES: ReadonlySet<string> =
       ]);
 
 /**
- * Per-unit load order (#5592 Phase 2): Set iteration preserves the declaration
+ * Per-unit load order (#5592): Set iteration preserves the declaration
  * order above, which lists messages before message_swipes for the same reason
  * boot's shardLoadOrder does — a swipe's shard key resolves through its parent
  * message, so within one unit the messages shard must land first.
@@ -1427,7 +1427,7 @@ async function preserveMalformedRowSource(path: string, table: string): Promise<
 
 /**
  * Synchronous twins of the two quarantine helpers above, for the lazy
- * unit-load path (#5592 Phase 2): shard loading happens inside synchronous
+ * unit-load path (#5592): shard loading happens inside synchronous
  * query evaluation (count/select/update/delete are sync up to their builder
  * boundary), so the recovery pipeline it reuses cannot await.
  */
@@ -2240,7 +2240,7 @@ function defaultForColumn(column: ColumnMeta) {
 
 /**
  * Columns whose JSON-array-of-floats string values are held in memory as
- * Float64Array (#5592 Phase 1). Embeddings are the single largest block in a
+ * Float64Array (#5592). Embeddings are the single largest block in a
  * heavy profile's heap: an ~8 KB one-byte string per chunk becomes ~6 KB of
  * off-V8-heap ArrayBuffer, and recall consumes the parsed vector directly
  * instead of JSON.parsing every chunk per query. On disk nothing changes —
@@ -2730,7 +2730,7 @@ function matchesLike(value: unknown, pattern: unknown) {
 }
 
 /**
- * Membership sets resolved once per condition object (#5592 Phase 0). The
+ * Membership sets resolved once per condition object (#5592). The
  * per-row form re-materialized the values array and ran Array.includes for
  * EVERY scanned row — O(rows x values) plus one array allocation per row, the
  * quadratic factor behind the #3402 post-generation stall. Entries that are
@@ -2901,7 +2901,7 @@ function projectRow(ctx: RowContext, projection?: Projection) {
     // Unprojected selects are the compatibility surface (backup export,
     // mari-db raw reads, generic row consumers): they receive the original
     // string form. Projected selects keep the packed Float64Array — the fast
-    // path memory recall reads (#5592 Phase 1).
+    // path memory recall reads (#5592).
     if (ctx.joined) {
       return Object.fromEntries(
         Object.entries(ctx.rows).map(([table, row]) => [table, unpackVectorColumns(table, cloneRow(row))]),
@@ -2954,11 +2954,11 @@ class FileTableStore {
    */
   private staleShardFiles = new Map<string, Set<string>>();
   /**
-   * Tables whose in-memory rows are the complete row set (#5592 Phase 0).
+   * Tables whose in-memory rows are the complete row set (#5592).
    * Today every table is fully resident from boot, so this always contains
    * every table and the flush's "dirty key with no rows means the shard was
    * emptied" inference below stays valid. A future partial-residency mode
-   * (#5592 Phase 2) must remove evicted tables from this set BEFORE dropping
+   * (#5592) must remove evicted tables from this set BEFORE dropping
    * rows — the shard-deletion gate in saveShardedTable refuses to unlink files
    * for tables not in it, because "no resident rows" would no longer prove
    * "emptied by deletes". Any skipped key must then be re-queued as dirty so a
@@ -2966,16 +2966,14 @@ class FileTableStore {
    */
   private fullyResidentTables = new Set<string>(FILE_BACKED_TABLES.filter((table) => !LAZY_UNIT_TABLES.has(table)));
   /**
-   * Chat units whose shards are resident across every lazy table (#5592
-   * Phase 2). A unit loads whole — messages before message_swipes, mirroring
+   * Chat units whose shards are resident across every lazy table (#5592). A unit loads whole — messages before message_swipes, mirroring
    * boot order — and never unloads in this phase. The unassigned pseudo-unit
    * is loaded at boot: orphan-row healing (reindexMovedMessages) requires the
    * orphan swipes resident, and the shard is pathological-tiny by design.
    */
   private loadedUnits = new Set<string>();
   /**
-   * Primary keys whose RESIDENT copy came from a foreign shard file (#5592
-   * Phase 2) — per table. The eager loader's dedup rule is "the canonical
+   * Primary keys whose RESIDENT copy came from a foreign shard file (#5592) — per table. The eager loader's dedup rule is "the canonical
    * file's copy beats a stray copy"; under per-file loading the stray can
    * arrive first, so its ids are marked here and the canonical file's copy
    * replaces them when it loads. Every load operation is synchronous and
@@ -2985,7 +2983,7 @@ class FileTableStore {
    */
   private strayResidentIds = new Map<string, Set<string>>();
   /**
-   * Every shard discovered for a lazy table at boot (#5592 Phase 2),
+   * Every shard discovered for a lazy table at boot (#5592),
    * INCLUDING bak-only leftovers whose primary vanished in a crash — the
    * per-unit load index. Distinct from knownShardFiles, which keeps its
    * "primary physically on disk" meaning for the manifest and the flush
@@ -2994,8 +2992,7 @@ class FileTableStore {
   private lazyDiscoveredShards = new Map<string, Set<string>>();
   /**
    * Physical shard files (encoded names) that hold MESSAGES rows belonging to
-   * a different unit than the file itself, keyed by the OWNING unit (#5592
-   * Phase 2, round-4 review). The eager loader saw misfiled rows because it
+   * a different unit than the file itself, keyed by the OWNING unit (#5592). The eager loader saw misfiled rows because it
    * read every file; per-unit loading must know where a unit's strays
    * physically live, or a chatId/id-scoped query for the owning unit loads
    * only the unit's own file and the misfiled row stays invisible until its
@@ -3012,7 +3009,7 @@ class FileTableStore {
    */
   private loadedShardEncodings = new Map<string, Set<string>>();
   /**
-   * Units excluded from eviction (#5592 PR-B). Seeded with the unassigned
+   * Units excluded from eviction (#5592). Seeded with the unassigned
    * pseudo-unit (orphan healing needs it resident) and extended with any unit
    * involved in a corruption-healing event (strays, duplicates, canonical
    * replacements) — those interact with per-file read-once state in ways
@@ -3020,7 +3017,7 @@ class FileTableStore {
    * corrupt installs, so pinning costs nothing.
    */
   private pinnedUnits = new Set<string>([UNASSIGNED_SHARD_KEY]);
-  /** Monotonic access clock for LRU eviction (#5592 PR-B). */
+  /** Monotonic access clock for LRU eviction (#5592). */
   private unitTouchCounter = 0;
   /** Last time an unbounded query needed a whole lazy table resident (see releaseIdleTableLeases). */
   private lastUnboundedLeaseUse = 0;
@@ -3338,7 +3335,7 @@ class FileTableStore {
   }
 
   async initialize() {
-    // Structural soundness gate for the lazy tier (#5592 Phase 2): per-unit
+    // Structural soundness gate for the lazy tier (#5592): per-unit
     // uniqueness validation is only complete for constraints whose scope is
     // covered by the loaded units — which holds for primary keys (per-row)
     // but NOT for declared uniqueBy constraints, whose scope is the whole
@@ -3986,7 +3983,7 @@ class FileTableStore {
     if (ctx.dirtyTables.has(tableName)) return;
     const currentRows = this.tables.get(tableName);
     // Shallow copy is a full rollback snapshot because row objects are
-    // immutable (#5592 Phase 3): mutations replace rows in NEW arrays, so
+    // immutable (#5592): mutations replace rows in NEW arrays, so
     // the referenced objects cannot change under the snapshot.
     ctx.snapshots.set(tableName, currentRows ? currentRows.slice() : []);
     ctx.dirtyTables.add(tableName);
@@ -4002,7 +3999,7 @@ class FileTableStore {
 
   /**
    * Single-table WHERE evaluation shared by count() and the no-join select path
-   * (#5592 Phase 0). One RowContext is reused across the whole scan: the
+   * (#5592). One RowContext is reused across the whole scan: the
    * evaluator reads it synchronously and never retains the reference, so
    * per-row context allocation — previously two objects for EVERY row of the
    * table before any filtering — only happens for rows that match, in the
@@ -4043,7 +4040,7 @@ class FileTableStore {
             // function-valued column defaults generated exactly once.
             const preparedRows = inputRows.map((input) => prepareInsertRow(meta, input));
             // Load the destination units BEFORE the duplicate/uniqueness scan
-            // (#5592 Phase 2): onConflict matching and assertUniqueRow are
+            // (#5592): onConflict matching and assertUniqueRow are
             // only sound against the unit's full row set. A key with no shard
             // on disk (a brand-new chat) is simply marked loaded.
             if (LAZY_UNIT_TABLES.has(meta.name) && !this.fullyResidentTables.has(meta.name)) {
@@ -4064,7 +4061,7 @@ class FileTableStore {
               this.ensureUnitsLoaded(destinationKeys);
             }
             const target = this.rows(meta.name);
-            // Pointer copy, not per-row clones (#5592 Phase 3): row objects
+            // Pointer copy, not per-row clones (#5592): row objects
             // are immutable once installed — every mutation path REPLACES a
             // row — so sharing them between the old and new arrays is safe,
             // and the old O(rows) object-clone per insert was the largest
@@ -4128,7 +4125,7 @@ class FileTableStore {
                   // Keep lazy tables in canonical order at insert time — an
                   // appended row would re-sort on the next unit reload, and
                   // orderBy-less queries must not change results with
-                  // residency history (#5592 PR-B).
+                  // residency history (#5592).
                   nextRows.splice(upperBoundInRowOrder(nextRows, row), 0, row);
                 } else {
                   nextRows.push(row);
@@ -4145,7 +4142,7 @@ class FileTableStore {
               const shardKeys = this.shardKeysForRows(meta.name, affectedRows);
               // A conflict update can MOVE a row's shard key (profile import
               // rewrites arbitrary columns): the destination unit must be
-              // resident before its key is flushed (#5592 Phase 2).
+              // resident before its key is flushed (#5592).
               if (LAZY_UNIT_TABLES.has(meta.name) && !this.fullyResidentTables.has(meta.name)) {
                 this.ensureUnitsLoaded(shardKeys);
               }
@@ -4200,7 +4197,7 @@ class FileTableStore {
                 }
                 const shardKeys = this.shardKeysForRows(meta.name, affectedRows);
                 // An update that rewrites the shard column moves rows into a
-                // unit that may not be resident yet (#5592 Phase 2).
+                // unit that may not be resident yet (#5592).
                 if (LAZY_UNIT_TABLES.has(meta.name) && !this.fullyResidentTables.has(meta.name)) {
                   this.ensureUnitsLoaded(shardKeys);
                 }
@@ -4277,7 +4274,7 @@ class FileTableStore {
     const dirtyShards = this.dirtyShards;
     this.dirtyShards = new Map();
     // The stale-file marks are captured IN THE SAME swap as the dirty keys
-    // (#5592 Phase 2): every stale mark is created in the same synchronous
+    // (#5592): every stale mark is created in the same synchronous
     // block that dirties the marked file's re-homed row keys, so a flush that
     // sees the mark is guaranteed to also see those keys and write the rows'
     // canonical shards BEFORE the stale file is unlinked. Reading the live
@@ -4832,7 +4829,7 @@ class FileTableStore {
 
   /**
    * Rebuilds the messageId -> chatId index from the current messages rows.
-   * Under lazy units (#5592 Phase 2) the index is COMPLETE — harvested from
+   * Under lazy units (#5592) the index is COMPLETE — harvested from
    * every shard at boot — while the rows are partial, so a full clear would
    * destroy the entries for unloaded chats and misroute their swipes to the
    * unassigned shard. Only the loaded units' entries are rebuilt: every
@@ -4855,7 +4852,7 @@ class FileTableStore {
     }
   }
 
-  // Lazy chat-unit loading (#5592 Phase 2)
+  // Lazy chat-unit loading (#5592)
 
   /** Unit key a shard-column VALUE resolves to — mirrors shardKeyForRow. */
   private unitKeyForShardValue(value: unknown): string {
@@ -5047,7 +5044,7 @@ class FileTableStore {
     const requested = [...new Set(keys)];
     // Touch EVERY requested key — including already-loaded ones — before the
     // residency filter, or the hottest chats would look coldest to the LRU
-    // sweep (#5592 PR-B).
+    // sweep (#5592).
     for (const key of requested) this.unitLastTouch.set(key, ++this.unitTouchCounter);
     const queue = requested.filter((key) => !this.loadedUnits.has(key));
     if (queue.length === 0) return;
@@ -5075,7 +5072,7 @@ class FileTableStore {
       // the transitive stray pull, keeping the no-partial-units invariant.
       const strayFiles = this.messageStrayFilesByUnit.get(key);
       if (strayFiles && !this.fullyResidentTables.has("messages")) {
-        // The entry is deliberately KEPT (#5592 PR-B): it is the only record
+        // The entry is deliberately KEPT (#5592): it is the only record
         // of where this unit's misfiled rows physically live, and a reload
         // after eviction needs it again. Re-reads are deduped by the
         // read-once set, so repeated consumption is idempotent. Units in a
@@ -5355,7 +5352,7 @@ class FileTableStore {
       for (const key of encodedByRawKey.keys()) allKeys.add(key);
       // A merge that saw any corruption-healing event (dropped duplicates,
       // canonical replacements, stray rows) pins every involved unit against
-      // eviction (#5592 PR-B): these states interweave per-file read-once
+      // eviction (#5592): these states interweave per-file read-once
       // bookkeeping across units, and they only occur on corrupt installs.
       // Pin on events observed in THIS merge only: testing the accumulated
       // table-wide stray set here would let a single misfiled row pin every
@@ -5400,7 +5397,7 @@ class FileTableStore {
     return allKeys;
   }
 
-  // Unit eviction (#5592 Phase 2 PR-B)
+  // Unit eviction (#5592)
 
   /**
    * Same safety argument as the flush-tail sweep: it runs right after a successful flush, and the
@@ -5568,7 +5565,7 @@ class FileTableStore {
     // unitsPreloaded: an intra-unit cascade already loaded every unit its
     // parent rows live in, and the child key (messageId/snapshotId/callId) is
     // one the scope extractor cannot resolve — skipping the hook avoids a
-    // pointless whole-table lease on every message delete (#5592 Phase 2).
+    // pointless whole-table lease on every message delete (#5592).
     if (!options?.unitsPreloaded) this.ensureQueryScopeLoaded(meta, condition);
     const target = this.rows(meta.name);
     const kept: Row[] = [];
@@ -5600,7 +5597,7 @@ class FileTableStore {
   }
 
   /**
-   * Chat units the deleted PARENT rows live in (#5592 Phase 2) — the hint
+   * Chat units the deleted PARENT rows live in (#5592) — the hint
    * that lets intra-unit cascades and set-null relations reach a lazy child
    * without leasing its whole table. Sound because every hinted relation is
    * intra-unit by construction: a child row referencing parent P carries P's
@@ -5618,14 +5615,14 @@ class FileTableStore {
       // The scan below only sees resident rows. Every set-null parent
       // (chat_images, game_scene_videos, spatial_context_snapshots) shards by
       // chatId, and its child rows live in the same chat unit — load those
-      // units so the resident scan is complete (#5592 Phase 2).
+      // units so the resident scan is complete (#5592).
       if (LAZY_UNIT_TABLES.has(childMeta.name) && !this.fullyResidentTables.has(childMeta.name)) {
         this.ensureUnitsLoaded(this.unitKeysOfParentRows(parentTable, deletedRows));
       }
       const deletedValues = new Set(deletedRows.map((row) => row[relation.parentKey]));
       const changedRows: Row[] = [];
       // Copy-on-write, never in-place: resident row objects are IMMUTABLE
-      // once installed (#5592 Phase 3) — transaction snapshots and the
+      // once installed (#5592) — transaction snapshots and the
       // flush's captured arrays hold references to them, so mutating one
       // would corrupt the rollback state and any in-flight write. This was
       // the store's last in-place mutator.
@@ -5657,7 +5654,7 @@ class FileTableStore {
 
   /**
    * Cascade child keys that are intra-unit references from a chat-keyed lazy
-   * parent (#5592 Phase 2): the child rows live in the SAME chat units as the
+   * parent (#5592): the child rows live in the SAME chat units as the
    * deleted parent rows, so loading the parents' units and scanning resident
    * rows is complete — where the scope extractor would otherwise lease the
    * child's whole table on every message delete. The remaining lazy-child
@@ -6072,7 +6069,7 @@ class FileTableStore {
     // row quarantine, normalizeRow). Order matters: messages first, so the
     // messageId->chatId shard index exists before message_swipes resolves
     // against it — enforced structurally here rather than by the declaration
-    // order of FILE_BACKED_TABLES (#5592 Phase 0).
+    // order of FILE_BACKED_TABLES (#5592).
     const shardLoadOrder = ["messages", ...SHARDED_TABLES.filter((table) => table !== "messages")];
     for (const table of shardLoadOrder) {
       const meta = getMeta(table);
@@ -6085,7 +6082,7 @@ class FileTableStore {
       }
       const dataFiles = discoverShardPrimaries(entries);
       if (LAZY_UNIT_TABLES.has(table)) {
-        // Lazy tier (#5592 Phase 2): boot DISCOVERS shards without loading
+        // Lazy tier (#5592): boot DISCOVERS shards without loading
         // them. Rows enter memory per chat unit on first touch, through the
         // same per-file recovery pipeline the eager path runs below — which
         // is also when self-heal marks are recorded, since a boot-time dirty
@@ -6341,7 +6338,7 @@ class FileTableStore {
     }
     if (declaredTableCounts) {
       const mismatches = FILE_BACKED_TABLES.flatMap((table) => {
-        // Lazy tables have no boot row count to compare (#5592 Phase 2) —
+        // Lazy tables have no boot row count to compare (#5592) —
         // their manifest entry is either the harvested message-index size or
         // absent, and either way the diagnostic is meaningless here.
         if (LAZY_UNIT_TABLES.has(table)) return [];
@@ -6358,7 +6355,7 @@ class FileTableStore {
         this.dirty = true;
       }
     }
-    // The unassigned pseudo-unit loads eagerly (#5592 Phase 2): orphan-row
+    // The unassigned pseudo-unit loads eagerly (#5592): orphan-row
     // healing needs the orphan swipes resident (the adoption path in
     // reindexMovedMessages), and the shard is pathological-tiny by design.
     // This also transitively pulls in any unit whose rows were mis-filed into
@@ -6445,7 +6442,7 @@ class FileTableStore {
       });
       logStorageStep("save", `${table}/${key}`, performance.now() - saveStartedAt, () => ({ chars: text.length }));
       known.add(encoded);
-      // Register the shard in the lazy discovery index too (#5592 PR-B):
+      // Register the shard in the lazy discovery index too (#5592):
       // discovery was boot-only, which was invisible while units never
       // unloaded — but an EVICTED unit reloads through this index, and a
       // chat created after boot would otherwise reload permanently empty.
@@ -6458,7 +6455,7 @@ class FileTableStore {
     if (stale && stale.size > 0) {
       for (const encoded of stale) {
         if (encodedToKey.has(encoded)) continue; // rewritten canonically above
-        // Residency evidence for the stale unlink (#5592 PR-B), mirroring the
+        // Residency evidence for the stale unlink (#5592), mirroring the
         // zero-row gate below: a stale mark is created by READING the file,
         // so its encoding must still be in the read-once set — if eviction
         // cleared it (or a mark ever arrived without a read), the mark's
@@ -6491,7 +6488,7 @@ class FileTableStore {
       if (rowsByShard.has(key)) continue;
       // A dirty key with no rows in the regroup means the shard was emptied
       // by deletes ONLY when its rows were resident to begin with — full
-      // table residency, or that unit loaded (#5592 Phase 2). Positive
+      // table residency, or that unit loaded (#5592). Positive
       // evidence, not inference from absence: without it, an unloaded unit's
       // shard would be indistinguishable from an emptied one, and unlinking
       // here would destroy its file and backup. A dirty key for an unloaded
@@ -6544,7 +6541,7 @@ class FileTableStore {
     for (const table of FILE_BACKED_TABLES) {
       const rows = this.rows(table);
       if (LAZY_UNIT_TABLES.has(table) && !this.fullyResidentTables.has(table)) {
-        // Partial residency makes rows.length a lie (#5592 Phase 2). The
+        // Partial residency makes rows.length a lie (#5592). The
         // messages count is recoverable from the complete shard index; the
         // other lazy tables' totals are simply unknown and stay out of the
         // manifest — the boot mismatch walk skips lazy tables to match.
@@ -6700,7 +6697,7 @@ class SelectQuery implements SelectQueryBuilder<any> {
   }
 
   async run() {
-    // No-join fast path (#5592 Phase 0): filter raw rows through the shared
+    // No-join fast path (#5592): filter raw rows through the shared
     // scan and build contexts only for matches. Joined queries keep the eager
     // context array below — the join loop needs a context per base row.
     if (this.joins.length === 0) {
@@ -6711,7 +6708,7 @@ class SelectQuery implements SelectQueryBuilder<any> {
       return this.finish(matched);
     }
     // Joined queries scope each lazy table against the combined WHERE + join
-    // conditions (#5592 Phase 2). The AND extractor ignores conjuncts it
+    // conditions (#5592). The AND extractor ignores conjuncts it
     // cannot resolve (column-to-column join predicates, other tables'
     // columns), so each lazy table is bounded by whatever conjuncts name its
     // OWN shard column or primary key — the shipped joins all carry one, e.g.

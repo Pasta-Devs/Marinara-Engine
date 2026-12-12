@@ -16,7 +16,7 @@ try {
     const chats = createChatsStorage(db);
     const mari = new MariDbService(db);
 
-    // L5: a non-game chat with a cut-off assistant reply.
+    // A non-game chat with a cut-off assistant reply.
     const chat = await chats.create({
       name: "Reply fix regression",
       mode: "roleplay",
@@ -131,7 +131,7 @@ try {
     assert.equal(missingApplyRun.mode, "dry-run", "a missing apply must default to dry-run, like every other app_data write");
     assert.equal((await chats.getSwipes(thirdMessageId)).length, 1, "a missing apply must not add a new swipe either");
 
-    // Slice 68: a message-search row id `message:<chatId>:<n>` (post number) resolves to that post.
+    // A message-search row id `message:<chatId>:<n>` (post number) resolves to that post.
     const postNumber = (await chats.listMessages(chat.id)).findIndex((m) => m.id === thirdMessageId) + 1;
     const byPost = await mari.executeAction({
       action: "chat.updateMessage",

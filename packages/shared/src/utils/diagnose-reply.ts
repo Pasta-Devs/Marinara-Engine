@@ -4,7 +4,7 @@ import { estimateCharacterCardTokens } from "./character-token-estimator.js";
 import { describeEmptyModelResponse } from "./empty-response-reason.js";
 
 /**
- * Reply checkup (slice 61, R2): why a reply may have gone wrong, read from the facts the server
+ * Reply checkup: why a reply may have gone wrong, read from the facts the server
  * already saved on the message. Deterministic, no model call. The chat's quiet line, the omnibar
  * Fix row, the Peek header and Professor Mari's `chat.diagnose` read all show this one result.
  */
@@ -158,7 +158,7 @@ export function diagnoseReply({ message, connectionId, character }: ReplyCheckup
         values: { tokens, percent, budget },
         link: { kind: "resource", resource: "character", id: character.id },
       };
-      // F4: when the card crowds out the budget enough to trim history or cut the reply limit, the
+      // When the card crowds out the budget enough to trim history or cut the reply limit, the
       // trim is the card's symptom, not an independent cause — lead with the card so "name one cause"
       // (the Fix row, the panel order, chat.diagnose) points at the real fix, not the visible effect.
       const causesTrim = findings.some((f) => f.code === "history_trimmed" || f.code === "reply_budget_cut");

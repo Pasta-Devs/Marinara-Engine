@@ -1,4 +1,4 @@
-// #5592 Phase 2: chat-scoped tables (messages, swipes, memory chunks, game
+// #5592: chat-scoped tables (messages, swipes, memory chunks, game
 // tables, ...) no longer load at boot — each chat's shards enter memory as one
 // unit on first touch and stay resident. These regressions drive the REAL
 // store through the behaviors that must hold under partial residency:
@@ -595,7 +595,7 @@ for (const strayHost of ["chat-a", "chat-z"]) {
 }
 
 // ── Set-null relations are copy-on-write and roll back cleanly ──
-// (#5592 Phase 3) Resident row objects are immutable once installed:
+// (#5592) Resident row objects are immutable once installed:
 // transaction snapshots are shallow (arrays of references), which is only a
 // valid rollback state if no mutation ever writes INTO a row object. The
 // set-null cascade was the last in-place mutator — a rollback across it must
@@ -682,7 +682,7 @@ for (const strayHost of ["chat-a", "chat-z"]) {
   }
 }
 
-// ═══ Unit eviction (#5592 Phase 2 PR-B) ═══
+// ═══ Unit eviction (#5592) ═══
 // MARINARA_MAX_RESIDENT_CHATS caps resident units; past it, the LRU sweep at
 // the tail of each successful flush drops the least-recently-touched CLEAN
 // unit from memory (never from disk). The unassigned pseudo-unit is pinned.
@@ -733,7 +733,7 @@ const loadedUnitsOf = (db: Awaited<ReturnType<typeof createFileNativeDB>>) => db
 }
 
 // ── A chat CREATED this process survives an evict/reload round trip ──
-// Discovery was boot-only before PR-B: a post-boot shard registered in
+// Discovery used to be boot-only: a post-boot shard registered in
 // knownShardFiles but not in the lazy discovery index, so an evicted
 // fresh chat would have reloaded permanently empty.
 

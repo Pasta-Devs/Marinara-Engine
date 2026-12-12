@@ -330,7 +330,7 @@ try {
   }
 
   // ── A sword readied for the gob acting, with nobody in its reach: nobody is asked, and the log says
-  //    nothing (laptop playtest 2026-10-24: "may take what they readied" on every action) ──
+  //    nothing ("may take what they readied" on every action) ──
   {
     const state = ready(fight(), "fighter", "Sword", "acts").state;
     who(state, "gob").x = 2;

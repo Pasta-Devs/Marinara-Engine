@@ -143,7 +143,7 @@ assert.deepEqual(
   ['Raven has taken the "Wolf" form.', 'Raven is wearing the "Casual" outfit: jeans, hoodie.'],
 );
 
-// An explicit "None" takes the default off too: the card as written (Ylli, 2026-12-03).
+// An explicit "None" takes the default off too: the card as written.
 const off = setChatWardrobePick({}, "character", "raven", "outfit", WARDROBE_OUTFIT_OFF);
 const offPick = readChatWardrobePick(off, "character", "raven");
 assert.deepEqual(offPick, { outfitOff: true }, "an off-only pick is kept");

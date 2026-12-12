@@ -559,7 +559,7 @@ async function writePersonaCardRow(database: DB, row: PersonaCardRow) {
 }
 
 /**
- * The whole card a saved persona version holds, when it holds more than its flat fields (#10015, D4a); null
+ * The whole card a saved persona version holds, when it holds more than its flat fields (#10015); null
  * when it is exactly the card rebuilt from them. Versions migrated from format 11 are such rebuilds, so they
  * carry no card-only data, and a restore must keep the current card's card-only fields instead of blanking them.
  */
@@ -932,7 +932,7 @@ export function createCharactersStorage(db: DB) {
     },
 
     /**
-     * One library's cards plus the named ids from either library (#10015, D4c). A chat's cast keeps a card
+     * One library's cards plus the named ids from either library (#10015). A chat's cast keeps a card
      * that was moved to the other library, so lookups over a chat's cards pass its ids here.
      */
     async listIncluding(ids: readonly string[], options: { library?: CardLibrary } = {}) {
@@ -1622,7 +1622,7 @@ export function createCharactersStorage(db: DB) {
 
     /**
      * One persona. With a chat whose persona this card is, a card moved to the character library still
-     * resolves, so the chat keeps its persona after a Move (#10015, D4a). Without a chat, only personas.
+     * resolves, so the chat keeps its persona after a Move (#10015). Without a chat, only personas.
      */
     async getPersona(id: string, chatId?: string): Promise<PersonaCardRow | null> {
       const chat = await eligibleChat(chatId, "persona", id);
@@ -1934,7 +1934,7 @@ export function createCharactersStorage(db: DB) {
     // Library moves
 
     /**
-     * File a card in the other library (#10015; `POST /api/characters/:id/move` since D4a). The card keeps its
+     * File a card in the other library (#10015; `POST /api/characters/:id/move`). The card keeps its
      * id, versions, gallery and chats; it leaves the old library's groups, and the folders kept per library
      * (avatar models, uploaded gallery videos) move with it. A stop between the folder rename and the library
      * write is repaired at the next start (`reconcileCardLibraryFolders`). Returns the moved row, or null when

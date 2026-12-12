@@ -51,12 +51,12 @@ export function isImpassable(grid: TacticalGrid, x: number, y: number): boolean 
   return !!terrainInfoAt(grid, x, y).impassable || ((grid.walls?.[`${x},${y}`] ?? 0) & 1) === 1;
 }
 
-/** How high a cell stands (combat C6b): 0 to 3, and 0 on a flat board or off it. */
+/** How high a cell stands: 0 to 3, and 0 on a flat board or off it. */
 export function elevationAt(grid: TacticalGrid, x: number, y: number): number {
   return grid.elevation?.[y]?.[x] ?? 0;
 }
 
-/** What one step on foot from a cell into its neighbour adds for height (combat C6b): one to climb a
+/** What one step on foot from a cell into its neighbour adds for height: one to climb a
  *  level, nothing to come down one, and null, no way at all, for a step of two levels or more either way.
  *  Flying and teleporting take no notice of height. */
 export function climbCost(grid: TacticalGrid, from: TacticalCoord, to: TacticalCoord): number | null {
@@ -65,7 +65,7 @@ export function climbCost(grid: TacticalGrid, from: TacticalCoord, to: TacticalC
   return rise > 0 ? 1 : 0;
 }
 
-/** Whether a cell blocks sight (combat C6): a wall or a mountain. Off the board reads as solid; a terrain
+/** Whether a cell blocks sight: a wall or a mountain. Off the board reads as solid; a terrain
  *  word this Engine does not know is seen across. */
 export function blocksSight(grid: TacticalGrid, x: number, y: number): boolean {
   if (!inBounds(grid, x, y)) return true;
@@ -76,7 +76,7 @@ export function blocksSight(grid: TacticalGrid, x: number, y: number): boolean {
 }
 
 /**
- * Whether one cell can see another (combat C6): the straight line of cells between them, the two ends
+ * Whether one cell can see another: the straight line of cells between them, the two ends
  * left out, with nothing on it that blocks sight. One test for every fight, the Engine's own and a
  * ruleset's, so a shot, a counter and an area agree.
  *
@@ -91,7 +91,7 @@ export function hasLineOfSight(grid: TacticalGrid, a: TacticalCoord, b: Tactical
   const dy = end.y - start.y;
   const steps = Math.max(Math.abs(dx), Math.abs(dy));
   if (steps <= 1) return true;
-  // Ground higher than both ends is a ridge between them (combat C6b); both ends, so it stays symmetric.
+  // Ground higher than both ends is a ridge between them; both ends, so it stays symmetric.
   const ridge = Math.max(elevationAt(grid, a.x, a.y), elevationAt(grid, b.x, b.y));
   for (let step = 1; step < steps; step++) {
     const x = start.x + Math.round((dx * step) / steps);
@@ -119,7 +119,7 @@ function lineCover(
   y1: number,
   ends: readonly [TacticalCoord, TacticalCoord],
   screens?: ReadonlySet<string>,
-  /** Ground higher than this between the ends is a ridge, which blocks like a wall (combat C6b). */
+  /** Ground higher than this between the ends is a ridge, which blocks like a wall. */
   ridge = Infinity,
   /** Shooting down from higher ground over low cover, which then hides nothing. */
   fromAbove = false,
@@ -204,7 +204,7 @@ export function coverTier(
 const COVER_AVOID: Record<CoverTier, number> = { none: 0, half: 15, "three-quarters": 30, total: 30 };
 
 /** How far a strike from `from` carries toward `to`: its own range, and one more for a ranged one shot
- *  down from higher ground (combat C6b). */
+ *  down from higher ground. */
 export function reachFrom(grid: TacticalGrid, from: TacticalCoord, to: TacticalCoord, max: number): number {
   return max >= 2 && elevationAt(grid, from.x, from.y) > elevationAt(grid, to.x, to.y) ? max + 1 : max;
 }
@@ -227,7 +227,7 @@ export function deriveMovement(speed: number): number {
 export const DIFFICULTY_DAMAGE_MULT = ENEMY_DAMAGE_MULTIPLIERS;
 
 // Elements
-// Which element beats which comes from the game's element set (worldgen W6c): the classic wheel is
+// Which element beats which comes from the game's element set: the classic wheel is
 // Fire/Ice/Lightning as a rock-paper-scissors trio with Holy and Shadow strong against each other.
 // Strong = 1.5x, weak (the reverse) = 0.5x, otherwise 1.0x.
 export function elementMultiplier(
@@ -282,7 +282,7 @@ export function hitChance(
   traits: CombatAttackTraits = attacker,
 ): number {
   // The ground under the defender and the cover between the two do not add up: the better one counts.
-  // Striking down from higher ground adds 10 (combat C6b).
+  // Striking down from higher ground adds 10.
   const raw =
     80 +
     (effectiveSpeed(attacker) - effectiveSpeed(defender)) * 2 -
@@ -300,7 +300,7 @@ export function critChance(attacker: TacticalUnit, defender: TacticalUnit): numb
 
 export interface DamageInputs {
   weather?: CombatWeather;
-  /** The game's elements (worldgen W6c); the classic six when absent. */
+  /** The game's elements; the classic six when absent. */
   elements?: WorldElementSet;
   grid: TacticalGrid;
   attacker: TacticalUnit;

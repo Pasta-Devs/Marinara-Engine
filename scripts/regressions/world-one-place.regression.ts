@@ -1,5 +1,5 @@
 /**
- * One place, the world's and the map's (worldgen W7).
+ * One place, the world's and the map's.
  *
  *   - The place in force is where the game's map has the party when that is one of the world's places
  *     (an atlas made from the world), else the place the replies last named; read as an answered place

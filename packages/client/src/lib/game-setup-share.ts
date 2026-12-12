@@ -371,7 +371,7 @@ function parseShareConfig(value: unknown): GameSetupConfig {
   // And its world: one without a kit, or one that is not one, refuses the file.
   const world = value.world == null ? undefined : gameWorldSchema.safeParse(value.world);
   if (world && (!world.success || !worldKit?.ok)) throw new Error(translate("game.world.setup.invalidImport"));
-  // A world another generator made comes with its snapshot (W11), checked whole; one without it would be
+  // A world another generator made comes with its snapshot, checked whole; one without it would be
   // made again by this generator as another world, so the file is refused instead.
   const worldSnapshot = value.worldSnapshot == null ? undefined : readWorldSnapshot(value.worldSnapshot);
   if (worldSnapshot && !worldSnapshot.ok) throw new Error(translate("game.world.setup.invalidImport"));
@@ -385,7 +385,7 @@ function parseShareConfig(value: unknown): GameSetupConfig {
   if (world?.success && !worldGeneratorReads(world.data.generatorVersion) && !worldSnapshot?.ok) {
     throw new Error(translate("game.world.setup.otherGeneratorImport"));
   }
-  // And its story (worldgen W10), only ever with its world; whether it fits that world is the wizard's check.
+  // And its story, only ever with its world; whether it fits that world is the wizard's check.
   const story = value.story == null ? undefined : storyScriptSchema.safeParse(value.story);
   if (story && (!story.success || !world?.success)) throw new Error(translate("game.world.setup.invalidImport"));
   const generationParameters = parseGenerationParameters(value.generationParameters);

@@ -83,7 +83,7 @@ export function rulesetCallCreatures(
     ...(grid ? { board: { grid: structuredClone(grid), placements } } : {}),
   });
   // Set down again by the room all of each one needs, the biggest first, clear of everybody already
-  // in the fight (cloud AI fights 2026-10-25: eight Draft Horses called by Conjure Animals were set
+  // in the fight (eight Draft Horses called by Conjure Animals were set
   // down by one cell each, and a Large one stood on the Gladiator it was called to fight).
   if (grid) {
     const taken = new Set(
@@ -98,7 +98,7 @@ export function rulesetCallCreatures(
       const inArea = (at: { x: number; y: number }) => (cells ?? []).some((cell) => cell.x === at.x && cell.y === at.y);
       let at = rulesetFitCell(grid, { x: combatant.x!, y: combatant.y! }, span, taken);
       // Where the nearest room falls outside the area, any room inside it, in the area's own order
-      // (Ruleset 0.435 proof 2026-10-25: of Giant Insect's three Large spiders, one was dropped).
+      // (of Giant Insect's three Large spiders, one was dropped).
       if (only && (!at || !inArea(at)))
         at =
           (cells ?? []).find((cell) => {

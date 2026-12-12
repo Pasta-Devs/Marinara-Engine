@@ -120,7 +120,7 @@ export function useDraggablePanel(scopeId: string, panelId: string) {
 
 /**
  * A panel's open or folded state, kept per chat beside its position so a reload brings it back as
- * the player left it (playtest 2026-10-23: the map re-opened over the fight board after every
+ * the player left it (the map re-opened over the fight board after every
  * reload). `fallback` is what it starts as before the player has chosen.
  */
 export function usePersistedPanelFlag(scopeId: string, flagId: string, fallback: boolean) {

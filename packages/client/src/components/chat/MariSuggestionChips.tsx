@@ -50,7 +50,7 @@ interface ChipFadeState {
   right: boolean;
 }
 
-// N4: how long a touch press on a Mari card waits before it drafts instead of sending.
+// How long a touch press on a Mari card waits before it drafts instead of sending.
 const CARD_LONG_PRESS_MS = 500;
 
 // Pointer travel before a press turns into a scroll drag. Small enough that flicking the row
@@ -64,7 +64,7 @@ const CHIP_ICONS: Record<string, LucideIcon> = {
   UserRound,
   Wand2,
   Dices,
-  // M9 arrival cards.
+  // Arrival cards.
   FileText,
   Link2,
   Pencil,
@@ -72,7 +72,7 @@ const CHIP_ICONS: Record<string, LucideIcon> = {
   Undo2,
 };
 
-// Q6: an entity card shows its kind's icon, the same one the omnibar and the panels use.
+// An entity card shows its kind's icon, the same one the omnibar and the panels use.
 const ENTITY_RESULT_TYPE: Record<MariChipEntity, ResultType> = {
   characters: "character",
   lorebooks: "lorebook",
@@ -291,12 +291,12 @@ export function MariSuggestionChips({ chips, onSelect, disabled = false, compact
   );
 }
 
-/** R10: at most this many next steps; more is a menu, not a suggestion. */
+/** At most this many next steps; more is a menu, not a suggestion. */
 const MAX_NEXT_STEPS = 4;
 
 /**
- * M5b / R10: what next, as rows of one group under the finished turn (type icon, label, one fact). The
- * trailing glyph says what a tap does: › runs the row's `action` at once, a gold ✦ asks Mari. N4: with
+ * What next, as rows of one group under the finished turn (type icon, label, one fact). The
+ * trailing glyph says what a tap does: › runs the row's `action` at once, a gold ✦ asks Mari. With
  * Shift held, or after a long press on touch, `draft` is true and the caller puts the prompt in the
  * composer instead. `bare` returns the rows only, for a group the caller already draws (the arrival).
  */

@@ -249,8 +249,7 @@ try {
     assert.deepEqual(at(moved.state, "dragon"), { x: 10, y: 3 }, "elsewhere it flies on");
   }
 
-  // ── A blow that drops the last of the party: they still roll to live, so the fight goes on (laptop
-  //    pass 8 2026-10-26), and the dragon flies on as it would ──
+  // ── A blow that drops the last of the party: they still roll to live, so the fight goes on, and the dragon flies on as it would ──
   {
     const state = fight({ frail: true });
     who(state, "rogue").defeated = true;

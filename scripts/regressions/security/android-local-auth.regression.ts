@@ -783,7 +783,7 @@ assert.match(
   /public void saveFile\(String token, String base64Data, String mimeType, String filename\)/u,
   "Android file saves must require the authenticated top-frame bridge token",
 );
-// #10015 (D3a): a server that cannot open newer data answers 503 with the reason. The APK shows it
+// #10015: a server that cannot open newer data answers 503 with the reason. The APK shows it
 // instead of "Waiting for Marinara Engine…", and keeps retrying so an updated server is picked up.
 assert.match(
   androidMainActivitySource,

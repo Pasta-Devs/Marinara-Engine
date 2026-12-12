@@ -167,7 +167,7 @@ export interface GameTurnChanceSessionOptions {
   playerD20s?: readonly number[];
 }
 
-/** Absent means on (2026-10-25): a rolled turn is finished in one request unless the chat turned the
+/** Absent means on: a rolled turn is finished in one request unless the chat turned the
  *  switch off. Only a real `false` turns it off. */
 export function isOneRequestDiceEnabled(chatMeta: Record<string, unknown> | null | undefined): boolean {
   return chatMeta?.gameOneRequestDice !== false;
@@ -385,7 +385,7 @@ export async function resolveGameTurnBranches(
     if (plan.check && context) {
       const definition = context.ruleset?.definition;
       let asked = plan.check.request;
-      // laptop 2026-10-26: a `rolls="N"` is the player's die only when the player threw N this turn.
+      // A `rolls="N"` is the player's die only when the player threw N this turn.
       if (
         asked.preRolledD20 !== undefined &&
         session.issuedD20s &&

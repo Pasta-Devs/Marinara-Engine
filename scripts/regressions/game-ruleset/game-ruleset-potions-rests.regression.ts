@@ -1,5 +1,5 @@
 /**
- * Healing items, rest-only pools and rituals on the Game Master's sheet commands (laptop 2026-10-26).
+ * Healing items, rest-only pools and rituals on the Game Master's sheet commands.
  *
  *   - One healing item used in a reply heals once: the Engine's own heal for the use, never again by
  *     a restore of the same character's health written beside it. A restore with no such use, or in

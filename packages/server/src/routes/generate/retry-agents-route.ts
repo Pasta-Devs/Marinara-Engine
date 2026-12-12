@@ -2982,7 +2982,7 @@ async function resolveRetryImagePromptContext(args: {
 }
 
 /** What a retried text rewrite does to `currentText`. The rewrite chain and the apply step must agree.
- *  `engineScenes` is set for a game reply: the scenes it shows as written (worldgen W10). */
+ *  `engineScenes` is set for a game reply: the scenes it shows as written. */
 function readRetryTextRewrite(
   result: AgentResult,
   currentText: string | null | undefined,
@@ -2999,7 +2999,7 @@ function readRetryTextRewrite(
     editNeededValue === false ? false : strictEditNeeded ? explicitlyRequestsTextRewrite(editNeededValue) : true;
   const droppedProtectedMarkup =
     (strictEditNeeded && textRewriteDropsProtectedMarkup(currentText, editedText)) ||
-    // A game reply keeps what the Engine wrote into it (worldgen W10), as a rewrite after a turn does.
+    // A game reply keeps what the Engine wrote into it, as a rewrite after a turn does.
     (engineScenes !== null && textRewriteChangesEngineText(currentText, editedText, engineScenes));
   const changedMessage =
     rewriteAllowed && !droppedProtectedMarkup && editedText.trim().length > 0 && editedText !== currentText;
@@ -3812,7 +3812,7 @@ async function applyRetryResultEffects(args: {
     signal,
     onStatus: onLorebookEffectStatus,
   };
-  // A game reply's scenes shown as written (worldgen W10), which no rewrite may change.
+  // A game reply's scenes shown as written, which no rewrite may change.
   const engineScenes =
     chat?.mode === "game"
       ? storyScenesOf(retryMessageId ? (await chats.getMessage(retryMessageId))?.extra : null)

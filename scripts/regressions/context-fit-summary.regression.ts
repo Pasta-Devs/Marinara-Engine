@@ -1,6 +1,6 @@
 // Guards that fitMessagesForModelAccess surfaces what a context fit cut, so the generate route
 // and the dry-run route can save/report generationInfo.contextFit instead of discarding the fit
-// result (slice 60, R1). Both routes call this one function, so it is the shared root to test.
+// result. Both routes call this one function, so it is the shared root to test.
 import assert from "node:assert/strict";
 import { fitMessagesForModelAccess } from "../../packages/server/src/services/generation/model-access-policy.js";
 import type { ChatMessage } from "../../packages/server/src/services/llm/base-provider.js";

@@ -44,7 +44,7 @@ export const combatInterruptFields = {
 };
 /** A whole number a model writes for an ability, held to its bounds: one out of range (a self
  *  ability's `range: 0`) is pulled to the nearest bound rather than refusing the whole fight's
- *  setup over it (playtest 2026-10-23), and anything that is not a number is left out. */
+ *  setup over it, and anything that is not a number is left out. */
 const boundedAbilityInt = (min: number, max: number) =>
   z
     .preprocess(
@@ -56,7 +56,7 @@ const boundedAbilityInt = (min: number, max: number) =>
     .catch(undefined);
 /** The same fields as a model's fight setup reads them. Only the setup is lenient: a turn or a
  *  replayed save still refuses an ability out of bounds. A word or a flag it cannot read (a
- *  `reaction: "counterattack"` for a duelist's Parry, laptop playtest 2026-10-25) is left out
+ *  `reaction: "counterattack"` for a duelist's Parry) is left out
  *  rather than refusing the whole fight. */
 export const lenientCombatInterruptFields = {
   ...combatInterruptFields,
@@ -123,7 +123,7 @@ export type DirectedCommand =
       heightens?: string;
     }
   | { type: "choose"; candidateId: string }
-  /** A party member the player plays set down before the first turn (2026-10-24), on one of the
+  /** A party member the player plays set down before the first turn, on one of the
    *  view's `deploy.cells`; `deployed` begins the fight. */
   | { type: "deploy"; unitId: string; to: { x: number; y: number } }
   | { type: "deployed" }
@@ -132,8 +132,7 @@ export type DirectedCommand =
   | { type: "control"; unitId: string; controller: "manual" | "ai" }
   /** Every companion at once, all but the one the player plays as their own (a ruleset fight's). */
   | { type: "controlCompanions"; controller: "manual" | "ai" }
-  /** A ruleset fight's party member takes a carried weapon or shield in hand on their own turn
-   *  (2026-10-26), by its place in their items: `DirectedRulesetCombatant.hands.carried`. */
+  /** A ruleset fight's party member takes a carried weapon or shield in hand on their own turn, by its place in their items: `DirectedRulesetCombatant.hands.carried`. */
   | { type: "draw"; unitId: string; item: number }
   /** Which stack a ruleset fight's party member's weapon shoots first, by places in their items:
    *  `DirectedRulesetCombatant.hands.ammo`. */
@@ -143,17 +142,17 @@ export type DirectedCommand =
   /** Whether the player chooses what their own symbol throws buy (1.382) rather than the Engine. */
   | { type: "spends"; choose: boolean }
   | { type: "flee" }
-  /** Classic Marinara (Alyssa 2026-11-01): what becomes of foes who threw down their arms once nobody
+  /** Classic Marinara: what becomes of foes who threw down their arms once nobody
    *  else fights on (the view's `mercy`). Spared, they leave as surrendered; finished, they fall as
    *  beaten. Both pay loot and XP. */
   | { type: "mercy"; choice: "spare" | "finish" }
-  /** Classic Marinara (Alyssa 2026-11-01): a Marksman loads another of the ammunition types the party
+  /** Classic Marinara: a Marksman loads another of the ammunition types the party
    *  owns (the unit's `marinara.ammo.choices`), by hand, at any time; a free action. */
   | { type: "loadAmmo"; unitId: string; ammo: MarinaraDamageType }
   /** Channel Element: a Channeler-tree caster of the party channels an element (the
    *  unit's `marinara.channel.choices`); a bonus action, once between their turns. */
   | { type: "channelElement"; unitId: string; element: MarinaraDamageType }
-  /** The party gives itself up to opponents who are all honourable (combat AI T6): a ruleset fight's. */
+  /** The party gives itself up to opponents who are all honourable: a ruleset fight's. */
   | { type: "yield" };
 export interface CombatDecisionOption {
   id: string;
@@ -215,7 +214,7 @@ export interface DirectedRulesetCombatant {
   /** What an attack is rolled against. Sent for both sides: every option's forecast already carries
    *  the chance it would land against this combatant, so the number is not a secret to keep. */
   defense: number;
-  /** How much of `defense` is the cover it stands in (laptop playtest 2026-10-24: a War-Chief's 21
+  /** How much of `defense` is the cover it stands in (a War-Chief's 21
    *  with nothing to say 2 of it was cover); left out with none. */
   cover?: number;
   /** `trait` marks one only what they are or carry keeps on them for the whole fight (a halfling's
@@ -245,7 +244,7 @@ export interface DirectedRulesetCombatant {
   surprised?: true;
   /** What an opponent still has on it of what it began the fight with (1.795), by name. */
   carrying?: Array<{ name: string; count: number }>;
-  /** A party member's hands (2026-10-26): what they hold, what they carry that could go in them, and
+  /** A party member's hands: what they hold, what they carry that could go in them, and
    *  what each weapon shoots first. Absent for one with no weapon among their items. */
   hands?: RulesetInHand;
   /** The two counts of the ruleset's dying rule, for a member the fight is still rolling for. */
@@ -294,7 +293,7 @@ export type DirectedRulesetEvent =
   /** Why the Engine played a combatant's step the way it did, right after the step: read back from
    *  its own scoring, never from a model. Shown only with Debug on. */
   | { type: "reasoning"; actorId: string; reasons: DirectedRulesetReason[] }
-  /** A companion the Engine plays says what it just set up for its side (Alyssa 2026-10-24): an
+  /** A companion the Engine plays says what it just set up for its side: an
    *  opponent whose every blow from beside it is a critical, or one open to attack. Always shown. */
   | { type: "callout"; actorId: string; targetId: string; way: DirectedRulesetCalloutWay };
 
@@ -349,7 +348,7 @@ export type DirectedRulesetReason =
       why: "damage";
       targetId?: string;
       strength: "heavy" | "solid" | "some";
-      /** Why it is worth more against the target than its forecast says (I1): a damage type it is
+      /** Why it is worth more against the target than its forecast says: a damage type it is
        *  vulnerable to, one that stops it regenerating, or a clause dealt only to what it is. */
       edge?: { way: "vulnerable" | "stops" | "suits"; damageType: string };
     }
@@ -391,11 +390,10 @@ export type DirectedRulesetReason =
         | "letGo";
     }
   | { why: "keptBack"; label: string; targetId?: string }
-  /** An answer it held to an opponent using something, which it could not give (laptop party A
-   *  2026-10-25): a Counterspell out of reach, or with no line to the caster. */
+  /** An answer it held to an opponent using something, which it could not give: a Counterspell out of reach, or with no line to the caster. */
   | { why: "couldNotAnswer"; label: string; because: RulesetUnansweredBecause }
   /** The Game Master's own pick: which of the Engine's suggestions it was, and, when it was not the
-   *  first, what the first was (laptop pass 5 2026-10-26: "choice number 3" told the player nothing). */
+   *  first, what the first was ("choice number 3" told the player nothing). */
   | { why: "gmPick"; rank?: number; over?: { label: string; targetId?: string; ends?: true } };
 /** One option of the legal menu, with the combatants it may be pointed at right now. */
 export interface DirectedRulesetOption extends RulesetCombatOption {
@@ -422,16 +420,16 @@ export interface DirectedRulesetOption extends RulesetCombatOption {
   hitChances?: Record<string, number>;
   /** The chance each target fails the option's save, for one that calls for a save (playtest). */
   saveChances?: Record<string, number>;
-  /** How far each of `targetIds` is, in cells, on a board (2026-10-25). */
+  /** How far each of `targetIds` is, in cells, on a board. */
   distances?: Record<string, number>;
   /** Whom it would be pointed at but cannot be now, and why: too far (how far, and its reach, in
-   *  cells), no line to them, or not seen (laptop 2026-10-25: "Nobody in reach" at 61 ft of 60). */
+   *  cells), no line to them, or not seen ("Nobody in reach" at 61 ft of 60). */
   beyond?: Array<{ id: string; why: "out-of-reach" | "no-line-of-sight" | "unseen"; cells?: number; reach?: number }>;
   /** The level it is paid at as it is, and at each pool `payWith` offers, where a level changes
    *  what it does (Sculpt Spells spares one more a level). */
   levels?: { base: number; pay: Record<string, number> };
 }
-/** The room player a party member of a shared room's fight belongs to (2026-10-26). */
+/** The room player a party member of a shared room's fight belongs to. */
 export interface DirectedRulesetPlayer {
   participantId: string;
   /** The player's display name, for "played by". */
@@ -443,7 +441,7 @@ export interface DirectedRulesetView {
   /** What the fight is resolved by, as the game pinned it. */
   ruleset: { id: string; version: number };
   round: number;
-  /** Every opponent still standing is honourable (combat AI T6): the party may yield to them. */
+  /** Every opponent still standing is honourable: the party may yield to them. */
   canYield?: true;
   /** Why the party may not yield, when honour is in the fight: the standing opponents who are not
    *  honourable now (a captain turned methodical once bloodied). */
@@ -451,7 +449,7 @@ export interface DirectedRulesetView {
   order: string[];
   /** The party member the player plays as their own character; the others may be the Engine's. */
   lead?: string;
-  /** A shared room's fight (2026-10-26): the room player whose own character each party member is,
+  /** A shared room's fight: the room player whose own character each party member is,
    *  by combatant id, and whoever one of them called to the party's side. `name` is the player's
    *  display name. Absent outside a room. */
   players?: Record<string, DirectedRulesetPlayer>;
@@ -466,16 +464,16 @@ export interface DirectedRulesetView {
     width: number;
     height: number;
     tiles: TacticalTerrain[][];
-    /** How high each cell stands (combat C6b), elevation[y][x]; absent on a flat board. */
+    /** How high each cell stands, elevation[y][x]; absent on a flat board. */
     elevation?: number[][];
     /** Cells standing walls close (1.177), by "x,y": 1 movement, 2 sight, 3 both. */
     walls?: Record<string, number>;
     /** Growth and seasons on its cells (1.318), by "x,y". */
     ground?: Record<string, { growth?: true; season?: string }>;
-    /** Cells off the map (2026-10-24), outside[y][x]: drawn as nothing. Absent on a box. */
+    /** Cells off the map, outside[y][x]: drawn as nothing. Absent on a box. */
     outside?: boolean[][];
     distance: { label: string; perCell: number };
-    /** The scene a board painted for the place (worldgen W9g) looks like, drawn instead of the fight's own. */
+    /** The scene a board painted for the place looks like, drawn instead of the fight's own. */
     scene?: TacticalEnvironment;
     /** The board pack it is drawn with (1.333), by library id, and the environment whose pack it falls
      *  back to. */
@@ -486,12 +484,12 @@ export interface DirectedRulesetView {
     /** The cells a fog or haze covers, by "x,y": heavy unless it only lightly obscures. */
     fog?: Record<string, "light" | "heavy">;
   };
-  /** Before the first turn (2026-10-24): whom the player sets down, and the squares they may. */
+  /** Before the first turn: whom the player sets down, and the squares they may. */
   deploy?: { ids: string[]; cells: Array<{ x: number; y: number }> };
   actorId?: string;
   /** Who plays the actor whose turn it is. */
   controller: "manual" | "ai" | "gm";
-  /** The set-ups the party's companions called out that still stand (Alyssa 2026-10-24), for the
+  /** The set-ups the party's companions called out that still stand, for the
    *  player's turn to offer as follow-ups. Absent when there are none. */
   callouts?: DirectedRulesetCallout[];
   combatants: DirectedRulesetCombatant[];
@@ -582,7 +580,7 @@ export interface DirectedCombatView {
   revision: number;
   style: "classic" | "tactical" | "ruleset";
   round: number;
-  /** `deploy`: before a ruleset fight's first turn, while the player sets their party down (2026-10-24). */
+  /** `deploy`: before a ruleset fight's first turn, while the player sets their party down. */
   stage: "select" | "action" | "decision" | "deploy" | "finished";
   actorId?: string;
   party: Combatant[];

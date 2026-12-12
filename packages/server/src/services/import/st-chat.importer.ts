@@ -759,7 +759,7 @@ async function importSTChatInto(
     delete importedMetadata.memoryRecallChunks;
     delete importedMetadata.advancedMemoryState;
     delete importedMetadata.gameWorldSnapshot;
-    // A game's world (worldgen W11): a world this Engine's generator made is made now from its recipe, as
+    // A game's world: a world this Engine's generator made is made now from its recipe, as
     // its edits are saved later; another generator's comes from the snapshot it came with, checked whole,
     // kept before the metadata that names the world.
     if (importedMetadata.gameWorld != null) {
@@ -780,7 +780,7 @@ async function importSTChatInto(
           read.ok ? "" : read.issues[0],
         );
       }
-      // The living world earlier sessions left, folded again from what they carried (W11).
+      // The living world earlier sessions left, folded again from what they carried.
       const carried = worldLedgerCarry(importedMetadata.gameLedgerCarry);
       if (game && carried?.tags) await snapshots.setFold(chat.id, worldFold(game, readWorldLedger([carried.tags])));
     }

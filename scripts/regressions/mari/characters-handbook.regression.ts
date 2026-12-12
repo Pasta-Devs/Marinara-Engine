@@ -139,7 +139,7 @@ await withHandbook("builtin-characters", async ({ commands, mari, run }) => {
   })) as HandbookResult;
   assert.equal(persona.ok, true, `persona.create failed: ${String(persona.error ?? "")}`);
   const readPersona = async () =>
-    // A persona reads as the character shape (#10015 D1): its card in `data`, Public Face under extensions.
+    // A persona reads as the character shape (#10015): its card in `data`, Public Face under extensions.
     ((await mari.executeAction({ action: "persona.get", personaId })) as HandbookResult).output as Card & {
       data: { extensions: Record<string, unknown> };
     };

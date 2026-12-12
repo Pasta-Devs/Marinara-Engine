@@ -54,7 +54,7 @@ const PreparedMultiplayerGameSetup = lazy(() =>
   import("./PreparedMultiplayerGameSetup").then((module) => ({ default: module.PreparedMultiplayerGameSetup })),
 );
 
-/** `renderGame` draws the host's own Game screen, which a shared room's fight is played on (2026-10-27). */
+/** `renderGame` draws the host's own Game screen, which a shared room's fight is played on. */
 export function MultiplayerChat({ chat, renderGame }: { chat: Chat; renderGame?: () => ReactNode }) {
   const metadata = readChatMetadata(chat);
   const role =
@@ -113,7 +113,7 @@ function JoinedMultiplayerChat({ chat }: { chat: Chat }) {
         error: guest.isLoading ? null : "unavailable",
       };
   const leave = async () => {
-    // A misclick must not drop a player out of the room (laptop room playtest 2026-10-30).
+    // A misclick must not drop a player out of the room.
     if (
       enabled &&
       !(await showConfirmDialog({
@@ -240,13 +240,12 @@ function HostedMultiplayerChat({ chat, renderGame }: { chat: Chat; renderGame?: 
   }, [chat.id, chatSettingsRequest, hosting]);
   const [participantOpen, setParticipantOpen] = useState(false);
   // A fight is played on the host's own Game screen, with the board and Begin the fight on it; the room's
-  // view is a button away (2026-10-27). Each fight opens on the board again. A fight the room reads as
+  // view is a button away. Each fight opens on the board again. A fight the room reads as
   // still on counts too, as the game may not say combat yet while the party is set down.
   const gameOpenable = chat.mode === "game" && !!host && host.snapshot.status !== "lobby" && !!renderGame;
   const fighting =
     gameOpenable && (host.snapshot.game?.state === "combat" || (!!host.snapshot.fight && !host.snapshot.fight.over));
-  // Outside a fight the host can open the Game screen too, for the party's sheets (room playtest
-  // 2026-10-27). A fight starting or ending goes back to the screen it belongs on.
+  // Outside a fight the host can open the Game screen too, for the party's sheets. A fight starting or ending goes back to the screen it belongs on.
   const [screen, setScreen] = useState<"auto" | "room" | "game">("auto");
   useEffect(() => {
     setScreen("auto");
@@ -260,7 +259,7 @@ function HostedMultiplayerChat({ chat, renderGame }: { chat: Chat; renderGame?: 
   );
   const [setupSaving, setSetupSaving] = useState(false);
   // A connection the host picks in Chat Settings before the start is the Game Master's from then on
-  // (laptop room playtest 2026-10-30: Start game went back to the one the setup was made with).
+  // (Start game went back to the one the setup was made with).
   const chatConnectionId = chat.connectionId ?? null;
   const seenConnectionId = useRef(chatConnectionId);
   useEffect(() => {
@@ -313,7 +312,7 @@ function HostedMultiplayerChat({ chat, renderGame }: { chat: Chat; renderGame?: 
         multiplayerSetupComplete: true,
         ...(setup
           ? {
-              // A world's snapshot (W11) is kept with the room's setup until the game starts, so a host
+              // A world's snapshot is kept with the room's setup until the game starts, so a host
               // who reloads first still starts it as made; creating the game writes the setup without it.
               gameSetupConfig: setup.config,
               multiplayerGameSetup: {
@@ -471,8 +470,7 @@ function HostedMultiplayerChat({ chat, renderGame }: { chat: Chat; renderGame?: 
           {gameOpenable && !fighting && (
             <MultiplayerBlankSheets metadata={metadata} onOpen={gameShown ? undefined : () => setScreen("game")} />
           )}
-          {/* Kept mounted while the room is shown, so going back finds the board as it was (laptop room
-              playtest 2026-10-27: drawn again at the deploy, it came back without its board). */}
+          {/* Kept mounted while the room is shown, so going back finds the board as it was (drawn again at the deploy, it came back without its board). */}
           {gameMounted && (
             <div className={`relative min-h-0 flex-1 flex-col ${gameShown ? "flex" : "hidden"}`}>{renderGame!()}</div>
           )}

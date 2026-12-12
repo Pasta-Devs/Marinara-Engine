@@ -373,7 +373,7 @@ for (const [size, theme] of [
     expect(usageRequests).toBe(2);
     expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
     // The Jobs box is the same box every connection card is, and the rows sit on the panel's own paint: no blue tint
-    // and no navy app background (the maintainer's, 2026-11-10). Since #9053 that box has no fill of its own, only a
+    // and no navy app background. Since #9053 that box has no fill of its own, only a
     // thin accent edge (the chrome panel border), so the rows still read as one group. Since #10353 the Jobs box is
     // on its own tab, so each tab is read in turn.
     const readPaint = (element: Element) => {

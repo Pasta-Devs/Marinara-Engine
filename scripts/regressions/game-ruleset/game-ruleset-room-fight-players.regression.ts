@@ -1,12 +1,12 @@
 /**
- * A shared room's fight (owner's decision 2026-10-26): every room player plays their own character's
+ * A shared room's fight: every room player plays their own character's
  * turns.
  *
  * What is pinned here:
  *   - The fight knows whose own character each party member is, read from the host's live room: the
  *     host's, each guest's, and nobody's for a companion no player plays.
  *   - Defaults: the host's own character is the host's; a companion nobody plays is the Engine's as in a
- *     solo game; a guest's character is the guest's to play (2026-10-27), the Engine's only while that
+ *     solo game; a guest's character is the guest's to play, the Engine's only while that
  *     guest is not connected as the fight starts, and never covered by what the host chose for their own
  *     companions before.
  *   - A command acting for a party member (ruleset, choose, deploy, control, orders) is accepted only
@@ -16,7 +16,7 @@
  *   - The view tells each viewer which members are theirs, and sends the menu only to the one whose
  *     member is asked. A guest who leaves hands their character back to the host.
  *   - The host's stand-in for a dead or absent character is never another player's.
- *   - Through the room (2026-10-27): the room is told each time the fight moves; a guest is shown the fight
+ *   - Through the room: the room is told each time the fight moves; a guest is shown the fight
  *     on the board now as theirs, and their commands go through the same checks as the host's, a shape
  *     aimed at a square catching whoever the menu says it catches there.
  */
@@ -208,7 +208,7 @@ try {
       undefined,
       "two members by one name are never guessed between",
     );
-    // A room's fight is set up around every player's own character (room playtest 2026-10-27).
+    // A room's fight is set up around every player's own character.
     const { roomCharacterNames } = await import("../../../packages/server/src/services/multiplayer/fight-players.js");
     const { withRoomCharacters } = await import("../../../packages/server/src/routes/encounter.routes.js");
     const named = roomCharacterNames({
@@ -389,7 +389,7 @@ try {
     assert.equal(view.party.find((member) => member.id === "corwin")?.controller, "ai", "a companion, as in solo");
   }
 
-  // ── Through the room (2026-10-27) ──
+  // ── Through the room ──
   {
     assert.ok(bridge, "the routes hand the room its bridge");
     const guest = { host: false, participantId: GUEST.id };
@@ -421,7 +421,7 @@ try {
     };
     let guestView = await shown();
     assert.deepEqual(guestView.ruleset!.yours, ["corwin"]);
-    // Set down first, the guest places their own character and the host keeps theirs (room playtest 2026-10-27).
+    // Set down first, the guest places their own character and the host keeps theirs.
     assert.deepEqual(guestView.ruleset!.deploy?.ids, ["corwin"]);
     assert.deepEqual(hostView.ruleset!.deploy?.ids, ["brenna"]);
     const send = (command: DirectedCommand, at = guestView) =>
@@ -471,7 +471,7 @@ try {
     guestView = await shown();
     assert.notEqual(guestView.ruleset!.actorId, "corwin", "the guest's turn is played");
     // A guest who goes away mid-fight (Leave, or gone quiet) has the Engine play their character, and the
-    // fight does not wait on them (laptop room playtest 2026-10-30).
+    // fight does not wait on them.
     absent = new Set([GUEST.id]);
     hostView = (await app.inject({ url: `/combat/state?chatId=${fresh.chat.id}&anchor=${fresh.anchor.id}` })).json()
       .session;

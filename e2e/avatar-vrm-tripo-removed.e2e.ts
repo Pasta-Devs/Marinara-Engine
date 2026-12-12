@@ -4,7 +4,7 @@ import { tripoMadeVrm } from "../scripts/regressions/fixtures/avatar-3d-fixtures
 import { chooseCharacter, runName } from "./character-picker.js";
 import { seedUIState } from "./ui-state-fixture.js";
 
-// One-click Tripo models were withdrawn (maintainer decision, 2026-10-19): Tripo models have no face rig, so
+// One-click Tripo models were withdrawn: Tripo models have no face rig, so
 // their mouth can't move. This replaces the e2e that drove the Tripo maker. 3D Avatars → Get a 3D model points
 // to VRoid Studio and the VRM import, keeps the guide and Copy prompt, and has no Tripo key field or maker; the
 // page never asks the server about Tripo, whose routes are gone. A model the generator made earlier still

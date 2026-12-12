@@ -113,7 +113,7 @@ export function worldOverworldSpot(
   return worldOverworldHere(game, present, name);
 }
 
-// Story locks (Alyssa, 2026-10-05: sites that matter to the storyline stay closed until the Game
+// Story locks (sites that matter to the storyline stay closed until the Game
 // Master opens them)
 
 /** How a site is closed: shown but sealed (no trip, no going in), or hidden from the overworld. */

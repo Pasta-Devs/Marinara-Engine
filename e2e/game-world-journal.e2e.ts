@@ -4,7 +4,7 @@ import { openGame } from "./game-ruleset-fight-fixture.js";
 import { openChatTool } from "./chat-settings-tools.js";
 
 /**
- * The World tab (worldgen W7), on screen: a world game's journal shows where the party is, its standing
+ * The World tab, on screen: a world game's journal shows where the party is, its standing
  * and its deeds, as the replies have left the world.
  */
 
@@ -107,7 +107,7 @@ test("a game without a world can be given one from its World tab, only when the 
     await request.post(`/api/chats/${chatId}/messages`, { data: { role: "assistant", content: "Rain on the road." } });
     await openGame(page, chatId);
     await openJournal(page);
-    // The World tab offers a world; nothing changes until the player takes it (worldgen W12).
+    // The World tab offers a world; nothing changes until the player takes it.
     await page.getByRole("button", { name: "World", exact: true }).click();
     const open = page.getByRole("button", { name: "Make a world for this game", exact: true });
     await expect(open).toBeVisible();

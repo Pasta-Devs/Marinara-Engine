@@ -5,7 +5,7 @@ import { seedUIState } from "./ui-state-fixture.js";
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 
 /**
- * R8: a mouse pull on the desktop top bar must not drag a text selection across the page, and the block
+ * A mouse pull on the desktop top bar must not drag a text selection across the page, and the block
  * must end with the drag: bar buttons still click, chat text still selects afterwards.
  */
 

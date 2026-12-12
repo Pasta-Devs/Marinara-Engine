@@ -1,5 +1,5 @@
 /**
- * A fight's party is the game's whole party (cheap-GM playtest 2026-10-26: combat:init listed one of
+ * A fight's party is the game's whole party (combat:init listed one of
  * three heroes, the fight was accepted without a word, and he fought alone).
  *
  *   - With the game's party list read (`roster`), every card with a sheet the setup left out joins

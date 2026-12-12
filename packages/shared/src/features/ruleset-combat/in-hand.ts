@@ -1,5 +1,5 @@
 // What a party member holds in hand in a ruleset fight, and what they may take in hand on their own
-// turn (2026-10-26, owner-approved: the fight screen's In hand row), with the ammunition each of their
+// turn (the fight screen's In hand row), with the ammunition each of their
 // weapons shoots first.
 //
 // The hands are the slots the fighter's weapons take ("hands" in Ember Roads). Taking a carried weapon
@@ -219,8 +219,7 @@ export function rulesetDrawInHand(
 
 /**
  * The item at `index`, drawn as it is used (1.808), goes in its user's hands as they use it: taken in
- * hand as `rulesetDrawInHand` takes it, the fewest weapons in its slots put away (playtest 2026-10-26:
- * a Longsword drawn past Shield and Shortsword left all three in hand by the next fight), and the menu
+ * hand as `rulesetDrawInHand` takes it, the fewest weapons in its slots put away (a Longsword drawn past Shield and Shortsword left all three in hand by the next fight), and the menu
  * read again from what they hold now. It is a free swap, so the turn's free interaction stays theirs.
  * The fighter is changed in place; undefined, and nothing changed, for one already in hand, one not
  * drawn as it is used, or one that could not be drawn (which the menu never offers).

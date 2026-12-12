@@ -1,5 +1,5 @@
 /**
- * The world's ledger (worldgen W4): what the story does to the world.
+ * The world's ledger: what the story does to the world.
  *
  *   - A world tag is answered in place: a deed of a kind the world allows, on places and groups it has
  *     (as the world spells them), is ok; an unknown deed, place or group, a kind the world has off, a
@@ -165,7 +165,7 @@ const answer = (game: GameWorld, content: string, before: string[] = []) =>
     ),
   );
   const present = worldPresent(fantasy, readWorldLedger(replies));
-  // A deed pushes as far as the party's renown reaches (worldgen W5): half at first, rising with each.
+  // A deed pushes as far as the party's renown reaches: half at first, rising with each.
   const reach = (renown: number) => 0.5 + 1.5 * Math.min(1, renown / 20);
   assert.equal(present.standing["The Wardens"], Math.round(15 * reach(0)) + Math.round(15 * reach(1)));
   assert.equal(present.renown, 9);

@@ -388,7 +388,7 @@ assert.deepEqual(
   assert.match(namesTurn.prepend, /\[inventory: action="add" item="rope" count="1" source="story"\]/);
 }
 
-// A boss fight with no boss marked: the named leader is the boss (laptop pass 8 2026-10-26).
+// A boss fight with no boss marked: the named leader is the boss.
 {
   const lich = { name: "Lich Seraphon", maxHp: 90, level: 9, aiHints: { named: true, leader: true } };
   const zombie = { name: "Zombie", maxHp: 22, level: 1 };

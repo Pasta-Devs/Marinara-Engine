@@ -5,7 +5,7 @@ import { openGame } from "./game-ruleset-fight-fixture.js";
 import { openChatTool } from "./chat-settings-tools.js";
 
 /**
- * The town (worldgen W8b), on screen: from the overworld the party enters the settlement it is in, walks
+ * The town, on screen: from the overworld the party enters the settlement it is in, walks
  * across town to a place there, the minutes pass on the clock, the next turn tells the Game Master, and
  * the party leaves back to the overworld.
  */

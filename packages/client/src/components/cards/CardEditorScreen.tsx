@@ -114,7 +114,7 @@ export function CardEditorScreen({ library, id }: { library: CardLibrary; id: st
     setEditorDirty(dirty);
   }, [dirty, setEditorDirty]);
   // Reloading or closing the window with unsaved edits asks first, rather than dropping them without a word
-  // (2026-10-24, Alyssa: warn on leave). Leaving through the editor saves as before.
+  // (warn on leave). Leaving through the editor saves as before.
   useEffect(() => {
     if (!dirty) return;
     const warn = (event: BeforeUnloadEvent) => {

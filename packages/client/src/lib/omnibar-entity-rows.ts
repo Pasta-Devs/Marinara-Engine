@@ -61,7 +61,7 @@ export type OmnibarChatRowsInput = {
 };
 
 /**
- * Q6: a chat row's second line. The last speaker and one line of what they said when the Home
+ * A chat row's second line. The last speaker and one line of what they said when the Home
  * feed has it, so a recent chat says where it left off; otherwise its cast.
  */
 export function chatRowContextLine({

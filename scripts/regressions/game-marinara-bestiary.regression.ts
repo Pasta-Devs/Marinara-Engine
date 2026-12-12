@@ -1,5 +1,5 @@
 /**
- * Classic Marinara bestiary (2026-10-31): every family is whole (abilities exist, class lines are real
+ * Classic Marinara bestiary: every family is whole (abilities exist, class lines are real
  * promotion chains, name bands climb), every setting has foes at every level with someone to stand in
  * front and something to be a boss, gated abilities stay off low tiers and levels, the threat table
  * covers every family, the builder only makes fights the checker accepts and that land near their
@@ -266,7 +266,7 @@ for (const setting of MARINARA_BESTIARY_SETTINGS)
       }
 assert.ok(underFilled / built < 0.05, `${underFilled} of ${built} fights under 70% of budget`);
 
-// A boss is never more than MARINARA_LEVEL_GAP.bossBelow under the party (Sonnet panel r3).
+// A boss is never more than MARINARA_LEVEL_GAP.bossBelow under the party.
 {
   const lowBoss = marinaraFitEncounter({
     setting: "high_fantasy",

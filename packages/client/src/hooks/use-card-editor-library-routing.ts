@@ -3,7 +3,7 @@ import { useCharacter } from "./use-characters";
 import { useUIStore } from "../stores/ui.store";
 
 /**
- * Keeps the open card editor on the card's library (#10015, D4c). A card moved to the other library, or an editor
+ * Keeps the open card editor on the card's library (#10015). A card moved to the other library, or an editor
  * id restored after a reload, opens in that library's editor: the persona routes refuse a card filed under
  * Characters, so the persona editor could show it but never save it (and the other way round).
  */

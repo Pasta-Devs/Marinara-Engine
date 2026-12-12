@@ -1,5 +1,5 @@
 /**
- * 5e's ship-readiness asks of 2026-10-23 (Capability API 1.788):
+ * 5e's ship-readiness asks (Capability API 1.788):
  *
  *   - A fields step's `unansweredAtDefault`: its badge waits while a field holds its default (a dragon
  *     ancestor of "none").

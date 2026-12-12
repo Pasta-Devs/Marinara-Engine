@@ -57,7 +57,7 @@ export interface ChatActivityState {
    * Role of the chat's last message ("user"/"assistant"/other), maintained so
    * repeat autonomous checks can answer "did the user speak last?" without
    * reading the transcript — an unconditional read would load the chat's
-   * whole storage unit on every 30s poll (#5592 PR-B). Seeded from the
+   * whole storage unit on every 30s poll (#5592). Seeded from the
    * transcript once, then kept live by the record* calls on the send paths.
    */
   lastMessageRole?: string | null;

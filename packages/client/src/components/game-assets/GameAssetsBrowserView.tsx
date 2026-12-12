@@ -154,7 +154,7 @@ export function GameAssetsBrowserView({
     [activeChatMeta.gameAssetSelection],
   );
   const gameAssetExcludedFolders = optimisticAssetExcludedFolders ?? persistedGameAssetExcludedFolders;
-  // The open game's setting family (worldgen W6f): other families' folders are left out of it.
+  // The open game's setting family: other families' folders are left out of it.
   const gameArtFamilyName = useMemo(() => gameArtFamily(activeChatMeta), [activeChatMeta]);
   const folderSelectionMenuRef = useRef<HTMLDivElement>(null);
 

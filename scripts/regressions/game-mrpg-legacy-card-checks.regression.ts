@@ -1,5 +1,5 @@
 /**
- * A card that brings only a Legacy sheet into an MRPG game (owner 2026-11-06): a check before any fight
+ * A card that brings only a Legacy sheet into an MRPG game: a check before any fight
  * rolls on the MRPG stats its first fight will give it, never on the Legacy numbers, and that first fight
  * makes exactly those stats.
  */

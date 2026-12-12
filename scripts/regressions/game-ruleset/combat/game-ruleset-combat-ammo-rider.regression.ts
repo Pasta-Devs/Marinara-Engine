@@ -222,7 +222,7 @@ try {
     assert.equal(taken["kit/arrow"], -1, "and back as a plain arrow");
   }
 
-  // ── The Engine keeps it for its kind (laptop handoff 2026-10-30: Nyx shot five at humans) ──
+  // ── The Engine keeps it for its kind (Nyx shot five at humans) ──
   {
     const unit = (id: string, side: "player" | "enemy") => ({
       id,

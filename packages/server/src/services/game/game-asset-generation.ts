@@ -918,7 +918,7 @@ export interface BackgroundGenRequest {
   /** The game's genre/setting/tone for style guidance. */
   genre?: string;
   setting?: string;
-  /** The game's art family (worldgen W6f): a game with a setting kit files its backgrounds there. */
+  /** The game's art family: a game with a setting kit files its backgrounds there. */
   family?: string;
   /** Current tracked world-state location, used to keep generic scene prompts grounded. */
   currentLocation?: string | null;

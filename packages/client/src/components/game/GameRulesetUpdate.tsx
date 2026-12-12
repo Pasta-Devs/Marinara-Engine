@@ -24,8 +24,7 @@ export function GameRulesetUpdate({
   chatId: string;
   pin: unknown;
   /** The Journal says something only when a newer version is stored; the setup wizard always names
-   *  the rules a game already plays by, since it offers no picker for them (laptop playtest
-   *  2026-10-24). */
+   *  the rules a game already plays by, since it offers no picker for them. */
   variant?: "journal" | "wizard";
 }) {
   const { t: localizeUi } = useUiTranslation();

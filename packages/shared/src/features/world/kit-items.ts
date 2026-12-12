@@ -1,4 +1,4 @@
-// A setting's money and shop as a game's items (worldgen W6b). A game with no ruleset buys, pays and
+// A setting's money and shop as a game's items. A game with no ruleset buys, pays and
 // earns through the same item book, market and checks a ruleset game does: this builds the part of a
 // ruleset those read (its `items` block and one catalog of things for sale) from the kit's own words,
 // so a modern town sells a first-aid kit for dollars and a wuxia market town buns for copper cash.
