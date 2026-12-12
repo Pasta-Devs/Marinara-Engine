@@ -436,6 +436,7 @@ export function CharacterScheduleEditorModal({
     return writes.get(characterId);
   };
   const savingRef = useRef(false);
+  const [saving, setSaving] = useState(false);
   const commitLinkWritesRef = useRef(commitLinkWrites);
   const linksDraftRef = useRef(linksDraft);
   useEffect(() => {
@@ -621,7 +622,19 @@ export function CharacterScheduleEditorModal({
       draftRef.current = nextDraft;
       setDraft(nextDraft);
       // The saved blocks may come from drafts that used unsaved links; save those links with them.
-      await onSave(characterId, draftToSchedule(nextDraft, schedule), await commitLinkWritesRef.current());
+      let links: ConversationScheduleLink[] | undefined;
+      try {
+        links = await commitLinkWritesRef.current();
+      } catch (linkError) {
+        // The summary stays in the draft; Save schedule retries the link writes with it.
+        toast.error(
+          linkError instanceof Error
+            ? linkError.message
+            : localizeUi("ui.chat.characterscheduleeditormodal.failedToSaveSchedule"),
+        );
+        return;
+      }
+      await onSave(characterId, draftToSchedule(nextDraft, schedule), links);
       setSummaryStale(false);
     } catch (error) {
       if (controller.signal.aborted) return;
@@ -825,9 +838,11 @@ export function CharacterScheduleEditorModal({
     if (!validateDailyCap()) return;
     if (savingRef.current) return;
     savingRef.current = true;
+    setSaving(true);
     void commitLinkWrites()
       .then(async (links) => {
-        await onSave(characterId, currentSchedule, links);
+        // The latest draft: edits made while the link writes ran are kept.
+        await onSave(characterId, draftToSchedule(draftRef.current, schedule), links);
         handleClose();
       })
       .catch((error: unknown) =>
@@ -839,6 +854,7 @@ export function CharacterScheduleEditorModal({
       )
       .finally(() => {
         savingRef.current = false;
+        setSaving(false);
       });
   };
 
@@ -898,7 +914,7 @@ export function CharacterScheduleEditorModal({
       closeButtonClassName="max-sm:hidden"
       footer={
         <>
-          <button type="button" onClick={save} disabled={generationBusy} className={SHEET_BUTTON_PRIMARY}>
+          <button type="button" onClick={save} disabled={generationBusy || saving} className={SHEET_BUTTON_PRIMARY}>
             {localizeUi("ui.chat.characterscheduleeditormodal.saveSchedule")}
           </button>
           <button type="button" onClick={handleClose} className={SHEET_BUTTON_QUIET}>
