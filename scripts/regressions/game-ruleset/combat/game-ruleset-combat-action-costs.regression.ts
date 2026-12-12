@@ -1163,21 +1163,35 @@ try {
     const plainly = release(plainRules, plain, 15);
     assert.deepEqual(plainly.rolls.map(read), [{ total: 24, bonuses: [] }]);
     assert.equal(who(plainly.state, "ogre").flags.attacks, 2);
-    // A cap on attacks a turn reads that count too, so the one strike made since does not bar it.
-    const capped = rulesOf(true, (document) => {
-      document.sheet.live.conditions.push({ id: "steady", label: "Steady" });
-      document.combat.conditions.push({ condition: "steady", attacksPerTurn: 1 });
-    });
-    const steady = start(capped);
-    who(steady, "ogre").tracked.push({ condition: "steady", rounds: null } as never);
-    const one = release(capped, provoked(capped, sword(capped, ready(capped, steady))), 15);
-    assert.deepEqual(
-      one.rolls.map((event) => read(event).bonuses),
-      [[]],
-    );
+    // A cap on attacks a turn reads the turn's own count, with the key or without it: one strike made since
+    // they readied is all it lets them make, on that turn or after it.
+    const retort = swing("retort", { budget: "reaction", reaction: { on: "harmed" } });
+    for (const withKey of [true, false]) {
+      const capped = rulesOf(withKey, (document) => {
+        document.sheet.live.conditions.push({ id: "steady", label: "Steady" });
+        document.combat.conditions.push({ condition: "steady", attacksPerTurn: 1 });
+      });
+      const asked = (strikes: boolean) => {
+        const steady = ogreFight(capped, { defense: 15, dummyActions: [swing("claw"), retort] });
+        who(steady, "ogre").tracked.push({ condition: "steady", rounds: null } as never);
+        const readied = ready(capped, steady);
+        if (!strikes) {
+          const turned = play(capped, readied, { actorId: "ogre", optionId: "end-turn", targetIds: [] }).state;
+          return play(capped, turned, { actorId: "dummy", optionId: "claw", targetIds: ["ogre"] }, 1).state.window;
+        }
+        const hurt = sword(capped, readied);
+        return play(
+          capped,
+          hurt,
+          { actorId: "dummy", optionId: "retort", targetIds: ["ogre"], window: hurt.window!.id },
+          1,
+        ).state.window;
+      };
+      assert.equal(asked(false)?.trigger.kind, "readied", "nothing made yet: they may take it");
+      assert.equal(asked(true), undefined, "the one attack is made: not on that same turn");
+    }
     // Set off on its maker's own turn, by a foe striking back: at the place it was readied at, and one of
     // that turn's attacks for what they do next, as any reaction of theirs is.
-    const retort = swing("retort", { budget: "reaction", reaction: { on: "harmed" } });
     const hurt = sword(rules, ready(rules, ogreFight(rules, { defense: 15, dummyActions: [retort] })));
     const swiped = play(
       rules,
@@ -1193,6 +1207,81 @@ try {
       [[]],
     );
     assert.equal(who(back.state, "ogre").flags.attacks, 2);
+
+    // Three attacks readied before one more, and set off on that turn: 0, -5, -10, whether or not each hit
+    // stops to ask somebody, and the turn's own count has all four.
+    for (const asks of [true, false]) {
+      const fight = ogreFight(rules, { defense: 5, dummyActions: asks ? [retort, parry] : [retort] });
+      who(fight, "dummy").budgets.reaction = 9;
+      let step = play(
+        rules,
+        ready(rules, fight, "Multi"),
+        { actorId: "ogre", optionId: "sword", targetIds: ["dummy"] },
+        12,
+      );
+      const pass = (trigger: string) => {
+        assert.equal(step.state.window?.trigger.kind, trigger);
+        const window = step.state.window!.id;
+        step = play(rules, save(step.state), { actorId: "dummy", optionId: "pass", targetIds: [], window }, 12);
+      };
+      if (asks) pass("hit");
+      step = play(
+        rules,
+        step.state,
+        { actorId: "dummy", optionId: "retort", targetIds: ["ogre"], window: step.state.window!.id },
+        1,
+      );
+      assert.equal(step.state.window?.trigger.kind, "readied");
+      step = play(
+        rules,
+        save(step.state),
+        {
+          actorId: "ogre",
+          optionId: RULESET_READIED_OPTION,
+          targetIds: ["dummy"],
+          window: step.state.window!.id,
+        },
+        12,
+        12,
+        12,
+      );
+      const made = attacksIn(step.events);
+      while (asks && step.state.window?.trigger.kind === "hit") {
+        pass("hit");
+        made.push(...attacksIn(step.events));
+      }
+      assert.deepEqual(
+        made.map((event) => read(event).bonuses),
+        [[], [place(2, -5)], [place(3, -10)]],
+        `a readied sequence, ${asks ? "paused at each hit" : "in one go"}`,
+      );
+      assert.equal(who(step.state, "ogre").flags.attacks, 4);
+    }
+  }
+
+  // An attack turned back at its maker is the same attack, at the place it had, and is counted once.
+  {
+    const mirrored = rulesOf(true, (document) => {
+      document.sheet.live.conditions.push({ id: "mirrored", label: "Mirrored" });
+      document.combat.conditions.push({
+        condition: "mirrored",
+        effects: [],
+        reflects: { sides: 6, backFrom: 4, against: { catalogs: ["spells"], attackRoll: "ranged" } },
+      });
+    });
+    const bolt = { id: "bolt", name: "Bolt", budget: "action", toHit: 9, range: { normal: 60 } };
+    const fight = ogreFight(mirrored, {
+      ogre: { actions: [{ ...bolt, damage: { count: 1, sides: 6, flat: 0 } }] },
+    });
+    who(fight, "ogre").actions.find((one) => one.id === "bolt")!.catalog = "spells";
+    who(fight, "dummy2").tracked.push({ condition: "mirrored", rounds: null } as never);
+    const first = play(mirrored, fight, { actorId: "ogre", optionId: "sword", targetIds: ["dummy"] }, 12).state;
+    const turned = play(mirrored, first, { actorId: "ogre", optionId: "bolt", targetIds: ["dummy2"] }, 12);
+    assert.deepEqual(
+      attacksIn(turned.events).map((event) => [event.targetId, read(event).bonuses]),
+      [["ogre", [place(2, -5)]]],
+    );
+    assert.equal(who(turned.state, "ogre").flags.attacks, 2);
   }
 
   // A lair action and a legendary cast take no place in a turn, and what they count is added to the
@@ -1445,6 +1534,34 @@ try {
       { total: 14 + 9, bonuses: [] },
       { total: 15 + 9, bonuses: [] },
     ]);
+  }
+  // And still none when each hit stops to ask somebody, though the turn it resumes on is its maker's.
+  {
+    const start = lichFight(rules);
+    const block = stats([parry], { defense: 10 });
+    const asked = createRulesetEncounter({
+      definition: rules,
+      seed: 1,
+      roller: () => 10,
+      combatants: [{ id: "page", name: "Page", side: "party", block }],
+    });
+    Object.assign(who(start, "page"), { actions: who(asked, "page").actions, defense: 10 });
+    who(start, "page").budgets.reaction = 9;
+    let state = play(rules, start, { actorId: "lich", optionId: "multi", targetIds: ["knight"] }, 12, 12, 12).state;
+    state = endTurn(rules, state).state;
+    const choice = { actorId: "lich", optionId: "lair>lairmulti", targetIds: ["page"], window: state.window!.id };
+    let step = play(rules, state, choice, 13);
+    const made = attacksIn(step.events);
+    while (step.state.window?.trigger.kind === "hit") {
+      const saved = JSON.parse(JSON.stringify(step.state)) as RulesetEncounterState;
+      step = play(rules, saved, { actorId: "page", optionId: "pass", targetIds: [], window: saved.window!.id }, 13);
+      made.push(...attacksIn(step.events));
+    }
+    assert.deepEqual(
+      made.map(read),
+      [13, 13, 13].map((face) => ({ total: face + 9, bonuses: [] })),
+      "a lair sequence paused at each hit",
+    );
   }
   // I1: a cap on attacks a turn reads the real count in a lair's window, with the key or without it.
   {

@@ -3804,10 +3804,35 @@ export function rulesetIsPlaceless(): boolean {
   return placeless;
 }
 
+let placedFrom: { actorId: string; made: number } | undefined;
+
+/**
+ * Runs `read` with what `actor` readied taking its place after the attacks they had made when they
+ * readied it (1.856), not those their turn has counted since. Only the penalty reads it: a cap on attacks
+ * a turn goes on reading the turn's own count. One saved without that count takes the turn's.
+ */
+export function rulesetPlacedAsReadied<T>(actor: RulesetCombatant, read: () => T): T {
+  const made = actor.readied?.attacks;
+  if (made === undefined) return read();
+  const before = placedFrom;
+  placedFrom = { actorId: actor.id, made };
+  try {
+    return read();
+  } finally {
+    placedFrom = before;
+  }
+}
+
+/** Whose readied attack is being read or made here, and after how many attacks (see `rulesetPlacedAsReadied`). */
+export function rulesetPlacedFrom(): { actorId: string; made: number } | undefined {
+  return placedFrom;
+}
+
 /** The attacks the actor made before the next one it makes, for the odds of that attack: undefined off
  *  its own turn, where nothing is counted and nothing is given up (1.856). */
 export function rulesetAttacksMade(state: RulesetEncounterState, actor: RulesetCombatant): number | undefined {
-  return placeless || !rulesetOnOwnTurn(state, actor) ? undefined : (actor.flags.attacks ?? 0);
+  if (placeless || !rulesetOnOwnTurn(state, actor)) return undefined;
+  return placedFrom?.actorId === actor.id ? placedFrom.made : (actor.flags.attacks ?? 0);
 }
 
 /** The entries of a weapon's `against` this target meets: what it is (1.187), and a condition the
@@ -6248,24 +6273,6 @@ export function rulesetBorrowedTurn(
   };
 }
 
-/** The borrowed turn something readied is taken on: at the attacks its holder had made when they readied
- *  it (1.856), not those their turn ended with. One saved without that count takes the turn's. */
-export function rulesetReadiedTurn(
-  state: RulesetEncounterState,
-  actor: RulesetCombatant,
-  budget: string,
-): RulesetEncounterState {
-  const view = rulesetBorrowedTurn(state, actor.id, budget);
-  const attacks = actor.readied?.attacks;
-  if (attacks === undefined) return view;
-  return {
-    ...view,
-    combatants: view.combatants.map((one) =>
-      one.id === actor.id ? { ...one, flags: { ...one.flags, attacks } } : one,
-    ),
-  };
-}
-
 /**
  * What the Ready action may ready (1.288): each option on the menu taken with the same budget (an
  * attack, a spell, an item's use), and walking, each waiting for an opponent to come where it can
@@ -6356,8 +6363,11 @@ export function rulesetReadiedOption(
   }
   const own = actor.actions.find((entry) => entry.id === readied.optionId);
   if (!own) return undefined;
-  const view = rulesetReadiedTurn(state, actor, own.budget);
-  const find = () => rulesetCombatOptions(definition, view, actor.id).find((option) => option.id === readied.optionId);
+  const view = rulesetBorrowedTurn(state, actor.id, own.budget);
+  const find = () =>
+    rulesetPlacedAsReadied(actor, () =>
+      rulesetCombatOptions(definition, view, actor.id).find((option) => option.id === readied.optionId),
+    );
   const option = readied.paid ? rulesetWithFreeUse(actor.id, own.id, find) : find();
   if (!option) return undefined;
   return { ...option, id: RULESET_READIED_OPTION, budget: readying.budget, readied: true };

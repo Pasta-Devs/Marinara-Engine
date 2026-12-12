@@ -303,6 +303,8 @@ import {
   rulesetToHitAgainst,
   rulesetMultipleAttack,
   rulesetIsPlaceless,
+  rulesetPlacedAsReadied,
+  rulesetPlacedFrom,
   rulesetPlaceless,
   rulesetMarkedBy,
   rulesetFreeStrike,
@@ -344,7 +346,6 @@ import {
   rulesetKeptMode,
   rulesetRepeatsHeld,
   rulesetReadiedOption,
-  rulesetReadiedTurn,
   rulesetUseIsFree,
   rulesetWithFreeUse,
   rulesetAimCells,
@@ -440,8 +441,9 @@ interface RulesetCombatContext {
   /** The place an attack counted for `actorId` takes, from the count to the resolving of that attack. */
   pendingPlace?: { actorId: string; place: number };
   /** The place of the attack a hold was picked up at, for the attacks of the same action that follow it
-   *  off its maker's turn (a readied sequence). */
-  carriedPlace?: { actorId: string; place: number };
+   *  off its maker's turn (a readied sequence). Null where none of them takes a place (a lair action), and
+   *  `apart` where they go on from it on their maker's own turn too (see `RulesetActionResume`). */
+  carriedPlace?: { actorId: string; place: number | null; apart?: true };
   definition: RulesetDefinition;
   combat: RulesetCombat;
   state: RulesetEncounterState;
@@ -565,6 +567,7 @@ function begin(
 ): { ctx: RulesetCombatContext; finish: () => RulesetCombatStep } {
   const next = structuredClone(state);
   rulesetNoteFight(next);
+  const readiedAt = rulesetPlacedFrom();
   let rolls = 0;
   const ctx: RulesetCombatContext = {
     definition,
@@ -581,6 +584,7 @@ function begin(
     blowOverflow: new Map(),
     harmEndings: [],
     ...(borrowedOuter ? { outer: borrowedOuter } : {}),
+    ...(readiedAt ? { carriedPlace: { actorId: readiedAt.actorId, place: readiedAt.made, apart: true as const } } : {}),
   };
   for (const target of next.combatants) {
     endImmuneConditions(ctx, target);
@@ -4791,21 +4795,28 @@ function spendBudget(ctx: RulesetCombatContext, combatant: RulesetCombatant, bud
 function placeAttack(ctx: RulesetCombatContext, combatant: RulesetCombatant, own: boolean): void {
   delete ctx.pendingPlace;
   if (!ctx.combat.attackRoll?.multipleAttack || rulesetIsPlaceless()) return;
-  if (own) ctx.pendingPlace = { actorId: combatant.id, place: (combatant.flags.attacks ?? 0) + 1 };
-  else if (ctx.carriedPlace?.actorId === combatant.id) {
-    ctx.carriedPlace.place += 1;
-    ctx.pendingPlace = { actorId: combatant.id, place: ctx.carriedPlace.place };
+  const carried = ctx.carriedPlace?.actorId === combatant.id ? ctx.carriedPlace : undefined;
+  if (carried?.place === null) return;
+  if (own && !carried?.apart) {
+    ctx.pendingPlace = { actorId: combatant.id, place: (combatant.flags.attacks ?? 0) + 1 };
+  } else if (carried) {
+    carried.place += 1;
+    ctx.pendingPlace = { actorId: combatant.id, place: carried.place };
   }
 }
 
-/** How many attacks the actor's turn has counted, for what is paused before it goes on (1.856): kept on
- *  the resume, so a window that opens first does not lose the place. Nothing off its own turn, in a
- *  lair or legendary action, or without `multipleAttack`. */
-function pausedPlace(ctx: RulesetCombatContext, actor: RulesetCombatant): number | undefined {
-  if (!ctx.combat.attackRoll?.multipleAttack || rulesetIsPlaceless() || !rulesetOnOwnTurn(ctx.state, actor)) {
-    return undefined;
+/** Where the actor's attacks stand, for what is paused before it goes on (1.856): kept on the resume, so a
+ *  window that opens first does not lose the place. What was picked up from a pause keeps the place it
+ *  carried. Nothing off its own turn otherwise, or without `multipleAttack`. */
+function pausedPlace(ctx: RulesetCombatContext, actor: RulesetCombatant): Pick<RulesetActionResume, "place" | "apart"> {
+  if (!ctx.combat.attackRoll?.multipleAttack) return {};
+  const carried = ctx.carriedPlace?.actorId === actor.id ? ctx.carriedPlace : undefined;
+  if (rulesetIsPlaceless() || carried?.place === null) return { place: null };
+  const own = rulesetOnOwnTurn(ctx.state, actor);
+  if (carried && (carried.apart || !own)) {
+    return { place: carried.place, ...(carried.apart ? { apart: true as const } : {}) };
   }
-  return actor.flags.attacks ?? 0;
+  return own ? { place: actor.flags.attacks ?? 0 } : {};
 }
 
 /** An attack made on the attacker's own turn, which is the only place a cap on attacks a turn (as
@@ -8662,7 +8673,7 @@ function applyChoice(
       optionId: action.id,
       targetIds: workingTargets.map((target) => target.id),
       ...(summon.payWith !== undefined ? { payWith: summon.payWith } : {}),
-      ...(pausedPlace(ctx, working) !== undefined ? { place: pausedPlace(ctx, working)! } : {}),
+      ...pausedPlace(ctx, working),
       summon: true,
     });
     noteOutcome(ctx);
@@ -9125,7 +9136,7 @@ function applyChoice(
         }
       : {}),
     ...(ctx.carriesTo ? { carriesTo: { ...ctx.carriesTo } } : {}),
-    ...(pausedPlace(ctx, working) !== undefined ? { place: pausedPlace(ctx, working)! } : {}),
+    ...pausedPlace(ctx, working),
   };
   // A cast taking rounds (1.461): begun now, and landing as its last round is spent.
   if (action.castingRounds) {
@@ -9610,7 +9621,7 @@ function completeDelayed(ctx: RulesetCombatContext, actor: RulesetCombatant): vo
   const delayed = actor.delayed;
   if (!delayed) return;
   delete actor.delayed;
-  const { label, budget, price, place: _begunAt, ...resume } = delayed;
+  const { label, budget, price, place: _begunAt, apart: _apart, ...resume } = delayed;
   const found = actor.actions.find((entry) => entry.id === resume.optionId);
   const action = found && rulesetResumedAction(actor, found, resume.alters, resume.spares, resume.heightens);
   const effects = rulesetCombatEffects(ctx.definition, ctx.combat, actor, ctx.state);
@@ -9636,8 +9647,7 @@ function placeLanded(
   if (ctx.combat.attackRoll?.multipleAttack && rulesetIsAttack(action) && !action.sequence) {
     countAttack(ctx, actor, action);
   }
-  const place = pausedPlace(ctx, actor);
-  if (place !== undefined) resume.place = place;
+  Object.assign(resume, pausedPlace(ctx, actor));
 }
 
 /** The concentration a cast taking rounds is held by (1.461), apart from the entry's own. */
@@ -9715,7 +9725,16 @@ function continueCasting(ctx: RulesetCombatContext, actor: RulesetCombatant): vo
     const concentration = ctx.combat.concentration;
     if (concentration) writeRulesetSheet(ctx.definition, actor, { op: "note", field: concentration.text, value: "" });
   }
-  const { label, budget: _budget, price: _price, left: _left, paid: _paid, place: _begunAt, ...resume } = casting;
+  const {
+    label,
+    budget: _budget,
+    price: _price,
+    left: _left,
+    paid: _paid,
+    place: _begunAt,
+    apart: _apart,
+    ...resume
+  } = casting;
   const found = actor.actions.find((entry) => entry.id === resume.optionId);
   const action = found && rulesetResumedAction(actor, found, resume.alters, resume.spares, resume.heightens);
   if (!action) {
@@ -12977,7 +12996,7 @@ function releaseReadied(
   if (!own) return refusal(state, choice.actorId, "unknown-option", choice.optionId);
   const outer = structuredClone(window);
   outer.waiting.shift();
-  const view = rulesetReadiedTurn(state, actor, own.budget);
+  const view = rulesetBorrowedTurn(state, actor.id, own.budget);
   // A held spell lets go of what held it as it goes off: what it starts it starts afresh.
   if (readied.paid) {
     view.combatants = view.combatants.map((one) => (one.id === actor.id ? { ...one, concentrating: null } : one));
@@ -12987,7 +13006,7 @@ function releaseReadied(
   let step: RulesetCombatStep;
   borrowedOuter = outer;
   try {
-    const run = () => applyRulesetCombatChoice(definition, view, taken, roller);
+    const run = () => rulesetPlacedAsReadied(actor, () => applyRulesetCombatChoice(definition, view, taken, roller));
     step = readied.paid ? rulesetWithFreeUse(actor.id, own.id, run) : run();
   } finally {
     borrowedOuter = undefined;
@@ -13004,11 +13023,9 @@ function releaseReadied(
   const working = rulesetCombatant(ctx.state, actor.id)!;
   working.budgets = { ...actor.budgets };
   // And the attacks that turn made (1.856). One set off on that very turn is one more of them.
-  // ponytail: a readied sequence set off on that very turn and paused partway places its later strikes by
-  // the turn's count, one step too heavy. Keep the place beside the paused sequence if that ever matters.
-  if (readied.attacks !== undefined) {
-    const made = rulesetOnOwnTurn(ctx.state, working) ? (working.flags.attacks ?? 0) - readied.attacks : 0;
-    working.flags.attacks = (actor.flags.attacks ?? 0) + made;
+  if (readied.attacks !== undefined && !rulesetOnOwnTurn(ctx.state, working)) {
+    if (actor.flags.attacks === undefined) delete working.flags.attacks;
+    else working.flags.attacks = actor.flags.attacks;
   }
   spendBudget(ctx, working, budget);
   delete working.readied;
@@ -13047,7 +13064,7 @@ function readiedReaches(ctx: RulesetCombatContext, holder: RulesetCombatant, mov
   if (readied.optionId === RULESET_MOVE_OPTION) return rulesetGap(holder, mover) <= 1;
   const own = holder.actions.find((entry) => entry.id === readied.optionId);
   if (!own) return false;
-  const view = rulesetReadiedTurn(ctx.state, holder, own.budget);
+  const view = rulesetBorrowedTurn(ctx.state, holder.id, own.budget);
   const find = () => rulesetCombatOptions(ctx.definition, view, holder.id).find((one) => one.id === own.id);
   const option = readied.paid ? rulesetWithFreeUse(holder.id, own.id, find) : find();
   if (!option) return false;
@@ -14047,11 +14064,13 @@ function resumeActionFrom(ctx: RulesetCombatContext, resume: RulesetActionResume
   // follows it in a sequence after that, even off its maker's turn.
   const carriedBefore = ctx.carriedPlace;
   const carriedFrom = resume.held?.place ?? resume.place;
-  if (carriedFrom !== undefined) ctx.carriedPlace = { actorId: actor.id, place: carriedFrom };
+  if (carriedFrom !== undefined) {
+    ctx.carriedPlace = { actorId: actor.id, place: carriedFrom, ...(resume.apart ? { apart: true as const } : {}) };
+  }
   try {
     harmedBy(ctx, actor, action, resume, () => {
       const from = ctx.events.length;
-      if (resume.place !== undefined && !resume.held && rulesetIsAttack(action) && !action.sequence) {
+      if (typeof resume.place === "number" && !resume.held && rulesetIsAttack(action) && !action.sequence) {
         ctx.pendingPlace = { actorId: actor.id, place: resume.place };
       }
       const standing = [...caught.map(({ stand }) => stand), ...walls.map(({ stand }) => stand)];
@@ -16751,6 +16770,23 @@ function turnsAction(
   return false;
 }
 
+/** The action resolved on its own maker: the same attack turned around, so at the place it had and not
+ *  counted again (1.856). */
+function turnBack(
+  ctx: RulesetCombatContext,
+  actor: RulesetCombatant,
+  action: RulesetCombatAction,
+  payWith: string | undefined,
+): void {
+  ctx.turning = true;
+  if (ctx.attackPlace !== undefined) ctx.pendingPlace = { actorId: actor.id, place: ctx.attackPlace };
+  try {
+    resolveActionBody(ctx, actor, action, [actor], payWith);
+  } finally {
+    delete ctx.turning;
+  }
+}
+
 /** Whether a foe's entry aimed at `target` is taken by a carapace of theirs (1.723): one of the entries
  *  it names, of an area shape it names, or a ranged attack roll, of a catalog it takes from. Its die
  *  rolled and said: `back` when it is turned at its maker, `untouched` otherwise. A tarrasque's
@@ -17340,12 +17376,7 @@ function resolveActionBodyIn(
     if (!ctx.turning && held?.targetId !== target.id) {
       const reflected = reflectsAction(ctx, actor, action, target);
       if (reflected === "back") {
-        ctx.turning = true;
-        try {
-          resolveActionBody(ctx, actor, action, [actor], payWith);
-        } finally {
-          delete ctx.turning;
-        }
+        turnBack(ctx, actor, action, payWith);
       }
       if (reflected) continue;
     }
@@ -18012,12 +18043,7 @@ function resolveActionBodyIn(
       // Turned back at its user on the save's top face (1.523): a Ring of Spell Turning.
       if (target === only && !ctx.turning && turnsAction(ctx, actor, action, target, payWith)) {
         spendUsed();
-        ctx.turning = true;
-        try {
-          resolveActionBody(ctx, actor, action, [actor], payWith);
-        } finally {
-          delete ctx.turning;
-        }
+        turnBack(ctx, actor, action, payWith);
         continue;
       }
       if (saved) noteSaved(ctx.state, actor, action, target);

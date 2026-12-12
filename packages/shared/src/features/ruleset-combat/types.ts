@@ -3039,8 +3039,12 @@ export interface RulesetActionResume {
   cancelled?: true;
   /** How many attacks its maker's turn had counted when it was paused for a window (1.856), so what
    *  resumes off that turn goes on from there: the attack itself, or the strikes of a sequence after
-   *  it. Absent off the maker's own turn, for a lair or legendary action, and without `multipleAttack`. */
-  place?: number;
+   *  it. Null for a lair or legendary action, whose attacks take no place however late they resume.
+   *  Absent off the maker's own turn and without `multipleAttack`. */
+  place?: number | null;
+  /** Its attacks go on from `place` even on its maker's own turn, never from the turn's count (1.856):
+   *  something readied, made at the count its maker had when they readied it. */
+  apart?: true;
   /** A later strike spends only the summon's budget and never summons again. */
   summon?: true;
   /** The action landed; only its summon awaits the last reaction window. */
