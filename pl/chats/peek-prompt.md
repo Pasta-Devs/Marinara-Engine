@@ -21,7 +21,7 @@ Z menu plusa lub pola wpisywania możesz otworzyć podgląd także przed pierwsz
 - Wpisz `/prompt` w polu wiadomości i wyślij komendę.
 - Możesz też wpisać dokładnie ten tekst i go wysłać: `{{prompt}}`
 
-Marinara czyści pole i otwiera okno bez wysyłania wiadomości. `{{prompt_preview}}` i `{{preview_prompt}}` działają tak samo jak `{{prompt}}`.
+**Peek prompt** w menu plusa zachowuje szkic w polu. Gdy wyślesz samo `/prompt`, `{{prompt}}`, `{{prompt_preview}}` lub `{{preview_prompt}}`, Marinara czyści pole i otwiera okno bez wysyłania wiadomości.
 
 ## Co pokazuje okno
 
