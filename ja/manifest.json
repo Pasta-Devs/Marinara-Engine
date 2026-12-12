@@ -84,8 +84,8 @@
     },
     {
       "path": "appearance/appearance-settings.md",
-      "sha256": "74af858ba0b139cc4d16c494ce11c83b06e1743832a4719c0440ed987dbe825b",
-      "bytes": 18971
+      "sha256": "75fa982ab8c5047c94067b30a14dfd98b70d810e47e0ca70aa8cf48684b01ea2",
+      "bytes": 18976
     },
     {
       "path": "appearance/card-css-theming.md",
@@ -224,8 +224,8 @@
     },
     {
       "path": "connections/connecting-to-a-provider.md",
-      "sha256": "7ed04253bce3601ef2d9031c6efe8e701b00c9edddeb3ae8e7a42cb6b08401f9",
-      "bytes": 24144
+      "sha256": "5fabc85dc54373258cf22a7628418ed32376e0f398c3874ec2f722c2fe1f4dc4",
+      "bytes": 24159
     },
     {
       "path": "connections/decision-models.md",
@@ -289,8 +289,8 @@
     },
     {
       "path": "conversation/selfies.md",
-      "sha256": "cf6c4d54ca4e2c8c214e6157ffd091ea538cbe77896baa2b854a6c09c30fde5a",
-      "bytes": 17679
+      "sha256": "442f235f03dbb023457fdbbba9d49e69db3eb942f92632661085ea482f559b80",
+      "bytes": 17783
     },
     {
       "path": "conversation/table-games.md",
@@ -374,8 +374,8 @@
     },
     {
       "path": "development/logging.md",
-      "sha256": "726c0721c1a64d4a7b1502342cc49c4e56560da107aa32146f9a4ff9941517ac",
-      "bytes": 15299
+      "sha256": "6b0b7f897495cfadd3d65dce8e48efa8fd066eaa06d8c8cf17ac6c8648be5ded",
+      "bytes": 15328
     },
     {
       "path": "development/ltx-director-storyboard.md",

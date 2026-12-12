@@ -61,7 +61,7 @@ const db = await startup.phase("storage.open", () => getDB());
 
 フェーズはログコンテキストに`stage`を加えません。フェーズ中に始まるサービスはタイマーを保持するため、加えるとプロセス終了までその段階名が残ってしまいます。
 
-<a id="one-line-per-failure"></a>
+<a id="storage-timing"></a>
 
 ## ストレージ処理時間
 
@@ -72,6 +72,8 @@ const db = await startup.phase("storage.open", () => getDB());
 - どちらも500 ms未満ならdebugです。500 ms以上なら、ログレベルで表示されるときだけ数え、キーごとに1分あたり最大1回記録します(`takeRateLimitedSlot`)。
 
 長いチャットで遅延が報告されたら、`storage.load`のwarn行はそのまま送ってもらえます。保存については`LOG_LEVEL=info`を案内してください。
+
+<a id="one-line-per-failure"></a>
 
 ## 失敗1件につき1行
 

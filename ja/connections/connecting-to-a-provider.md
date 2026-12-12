@@ -123,7 +123,7 @@
 - アカウントは**Group by account**(アカウント別)または**Group by folder**(フォルダー別)の設定に従って並びます。フォルダー別では、各アカウントが所属フォルダーの下に表示されます。
 - ピッカーを開くと、このデバイスで最後に開いていた**Starred**、アカウント、またはフォルダーが表示されます。
 - 長い一覧では、**Claude**、**GPT**、**DeepSeek**などのボタンで、1つのモデルファミリーだけを表示できます。**All**(すべて)をクリックすると、もう一度すべてのモデルが表示されます。検索欄は、これらのボタンの影響を受けません。
-- 下部の行には**Follow Main**、**Shuffle**(シャッフル)、**More actions**があります。**Follow Main**はチャット独自の選択を解除します。チャットがMainに従っている間は押された状態で表示されます。**Shuffle**は毎回違うモデルを選びます。**More actions**には**Add account**のほか、Connectionsパネルの**⋯**メニューにある表示設定が並びます。**Show cost badges**(コストバッジを表示)、**Prices, plan badges and balances**(料金、プランバッジ、残高)に加え、アカウント一覧を表示中は**Group by account**と**Group by folder**もあります。ここで変更するとパネルの設定も変わります。
+- 下部の行には**Follow Main**、**Shuffle**(シャッフル)、**More actions**があります。**Follow Main**はチャット独自の選択を解除します。チャットがMainに従っている間は押された状態で表示されます。**Shuffle**は対象のモデルからランダムに選びます。**More actions**には**Add account**のほか、Connectionsパネルの**⋯**メニューにある表示設定が並びます。**Show cost badges**(コストバッジを表示)、**Prices, plan badges and balances**(料金、プランバッジ、残高)に加え、アカウント一覧を表示中は**Group by account**と**Group by folder**もあります。ここで変更するとパネルの設定も変わります。
 
 選んだモデルが変わるのは、そのチャットだけです。選んだあとに表示されるメッセージには、**Make it my Main model**(これをメインのモデルにする)と**Undo**(元に戻す)があります。通知を止めるには**Connections → Jobs**を開き、**Main**の設定ボタンをクリックして**Show model switch notice**(モデル切り替えの通知を表示)をオフにします。Game Modeでは、この欄に**Game Master model**(ゲームマスターのモデル)というラベルが付きます。
 
