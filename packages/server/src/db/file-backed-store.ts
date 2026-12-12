@@ -2256,15 +2256,18 @@ function packVectorValue(value: unknown): unknown {
   try {
     const parsed: unknown = JSON.parse(value);
     if (!Array.isArray(parsed) || parsed.length === 0) return value;
+    // Pack only when re-serialization is byte-identical, so a flush can never
+    // rewrite a stored value — non-canonical text (e.g. "1.0") stays a string.
+    // The parsed array is checked, not the packed vector: a number copies into
+    // a Float64Array exactly, so both serialize to the same text, and this
+    // skips copying every vector back out into an array just to stringify it.
+    if (JSON.stringify(parsed) !== value) return value;
     const vector = new Float64Array(parsed.length);
     for (let index = 0; index < parsed.length; index += 1) {
       const entry: unknown = parsed[index];
       if (typeof entry !== "number") return value;
       vector[index] = entry;
     }
-    // Pack only when re-serialization is byte-identical, so a flush can never
-    // rewrite a stored value — non-canonical text (e.g. "1.0") stays a string.
-    if (JSON.stringify(Array.from(vector)) !== value) return value;
     return vector;
   } catch {
     return value;
