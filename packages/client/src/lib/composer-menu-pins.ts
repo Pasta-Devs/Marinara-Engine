@@ -66,7 +66,14 @@ function spellOutOrder(pins: ComposerMenuModePins, available: readonly string[])
     available.map((id) => ({ id })),
     pins,
   );
-  return [...pins.order.filter((id) => !available.includes(id)), ...pinned.map((row) => row.id)];
+  // Rows this chat doesn't offer keep their slots; the slots of offered rows take this chat's pinned order.
+  const queue = pinned.map((row) => row.id);
+  const spelled: string[] = [];
+  for (const id of pins.order) {
+    if (!available.includes(id)) spelled.push(id);
+    else if (queue.length > 0) spelled.push(queue.shift()!);
+  }
+  return [...spelled, ...queue];
 }
 
 /** Pins a row at the end of the pinned rows, or moves it to More. `available` is every row this chat offers, in default order. */
