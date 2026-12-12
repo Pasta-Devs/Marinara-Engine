@@ -8,8 +8,13 @@
 // ──────────────────────────────────────────────
 import type { ComposerMenuMode } from "./composer-menu-commands";
 import { quoteSlashArgument, type ConversationStatusChoice } from "./conversation-slash-completions";
-import { findSceneCharacter, parseCommandTokens, resolveGuidedCharacterTarget } from "../../../lib/slash-commands";
-import { parseSelfieCommandArgs } from "../../../lib/selfie-command-args";
+import {
+  findSceneCharacter,
+  ILLUSTRATE_CHARACTER_NAMES_MAX,
+  parseCommandTokens,
+  resolveGuidedCharacterTarget,
+} from "../../../lib/slash-commands";
+import { parseSelfieCommandArgs, SELFIE_WITH_MAX } from "../../../lib/selfie-command-args";
 
 export type ComposerFormCommand = "selfie" | "video" | "roll" | "remind" | "status" | "illustrate" | "guided";
 
@@ -215,9 +220,13 @@ export function unreachableCharacters(
 /** The line writes people as `characters="Name, Name"`: a comma would split a name, a quote mark would end the list. */
 const CAST_NAME_BREAKERS = /[,"\u201c\u201d]/u;
 
-/** Whether the form offers "Me": the spec asks for it, and the persona's name survives the comma list. */
+/**
+ * Whether the form offers "Me": the spec asks for it, and the line can name the persona. Selfie writes the persona as
+ * the `me` alias, so any name works there; Illustrate writes the persona's real name into the comma list.
+ */
 export function meIsNamable(spec: ComposerFormSpec, context: ComposerFormContext): boolean {
-  return !!spec.who?.me && !!context.persona && !CAST_NAME_BREAKERS.test(context.persona.name.trim());
+  if (!spec.who?.me || !context.persona) return false;
+  return spec.command === "selfie" || !CAST_NAME_BREAKERS.test(context.persona.name.trim());
 }
 
 /** Whom the command's own reader finds for the name as the form writes it. */
@@ -354,6 +363,19 @@ export function composerFormErrors(
     const who = currentWho(spec, values.who, context);
     if (context.requiresGuideTarget && !who) errors.push({ field: "who", key: `${KEY}.errors.guidedWho` });
     else if (!who && !text) errors.push({ field: "text", key: `${KEY}.errors.guidedText` });
+  }
+  if (spec.who?.multi && composerFormFields(spec, context).includes("who")) {
+    // Counted as the line names them: the selfie's sender is not one of its companions.
+    const picked = currentCast(spec, values, context).length;
+    if (spec.command === "selfie" && picked - 1 > SELFIE_WITH_MAX) {
+      errors.push({ field: "who", key: `${KEY}.errors.selfieTooMany`, params: { max: SELFIE_WITH_MAX } });
+    } else if (spec.command === "illustrate" && picked > ILLUSTRATE_CHARACTER_NAMES_MAX) {
+      errors.push({
+        field: "who",
+        key: `${KEY}.errors.illustrateTooMany`,
+        params: { max: ILLUSTRATE_CHARACTER_NAMES_MAX },
+      });
+    }
   }
   if (spec.range) {
     const range = messageRange(values);

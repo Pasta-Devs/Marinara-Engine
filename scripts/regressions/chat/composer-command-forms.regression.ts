@@ -525,6 +525,58 @@ async function runTyped(line: string): Promise<FormRun> {
   assert.equal(meIsNamable(spec, commaContext), false);
 }
 
+// ── A persona whose name has a comma or quote mark is still pickable in Selfie (written as `me`), not in Illustrate. ──
+{
+  const odd = { name: 'Fel, "Shadow"' };
+  const selfie = getComposerFormSpec("conversation", "selfie")!;
+  const selfieContext = { mode: "conversation" as const, characters: cast, persona: odd };
+  assert.equal(meIsNamable(selfie, selfieContext), true);
+  assert.deepEqual(
+    currentCast(selfie, { ...initialComposerFormValues(selfie, selfieContext), cast: [ME] }, selfieContext),
+    [ME],
+  );
+  const line = buildComposerCommandLine(
+    selfie,
+    { ...initialComposerFormValues(selfie, selfieContext), cast: ["emma", ME] },
+    selfieContext,
+  );
+  assert.equal(line, '/selfie "Emma" with="me"');
+  const illustrate = getComposerFormSpec("roleplay", "illustrate")!;
+  assert.equal(meIsNamable(illustrate, { mode: "roleplay", characters: cast, persona: odd }), false);
+}
+
+// ── Too many picks are an error at the Who field, with the values kept. ──
+{
+  const many = Array.from({ length: 14 }, (_, index) => ({ id: `c${index}`, name: `Person${index} Name` }));
+  const selfie = getComposerFormSpec("conversation", "selfie")!;
+  const selfieContext = { mode: "conversation" as const, characters: many, persona };
+  const pick = (spec: typeof selfie, ids: string[], context: ComposerFormContext) => ({
+    ...initialComposerFormValues(spec, context),
+    cast: ids,
+  });
+  const ids = (count: number) => many.slice(0, count).map((character) => character.id);
+  assert.deepEqual(
+    composerFormErrors(selfie, pick(selfie, ids(7), selfieContext), selfieContext),
+    [],
+    "a sender and 6",
+  );
+  assert.deepEqual(composerFormErrors(selfie, pick(selfie, [...ids(6), ME], selfieContext), selfieContext), []);
+  assert.deepEqual(composerFormErrors(selfie, pick(selfie, [...ids(7), ME], selfieContext), selfieContext), [
+    { field: "who", key: "chat.input.forms.errors.selfieTooMany", params: { max: 6 } },
+  ]);
+  const illustrate = getComposerFormSpec("roleplay", "illustrate")!;
+  const illustrateContext = { mode: "roleplay" as const, characters: many, persona };
+  assert.deepEqual(composerFormErrors(illustrate, pick(illustrate, ids(12), illustrateContext), illustrateContext), []);
+  assert.deepEqual(
+    composerFormErrors(illustrate, pick(illustrate, [...ids(12), ME], illustrateContext), illustrateContext),
+    [{ field: "who", key: "chat.input.forms.errors.illustrateTooMany", params: { max: 12 } }],
+  );
+  assert.equal(
+    i18n.t("chat.input.forms.errors.selfieTooMany", { max: 6 }),
+    "Pick at most 6 people besides whoever takes the selfie.",
+  );
+}
+
 // ── Guide the reply: respond as a quoted whole name, or a direction for whoever replies. ──
 {
   const emma = await runForm("roleplay", "guided", { who: "emma", text: "She finally tells the truth" });

@@ -2173,9 +2173,10 @@ const LocalChatArea = memo(function LocalChatArea({
       if (!request.persona && !targetCharacterId) {
         throw new Error("Add a character to this conversation before generating a selfie.");
       }
-      // A group selfie: the others in it. The sender is never one of them, and only characters of this chat count.
+      // A group selfie: the others in it. A character sending is never one of them (your own selfie has no character
+      // sender, so the fallback target stays a companion), and only characters of this chat count.
       const withCharacterIds = (request.withCharacterIds ?? []).filter(
-        (id) => id !== targetCharacterId && chatCharIds.includes(id),
+        (id) => (request.persona || id !== targetCharacterId) && chatCharIds.includes(id),
       );
       const withPersona = !request.persona && request.withPersona === true;
       const payload: GenerateConversationSelfiePayload = {

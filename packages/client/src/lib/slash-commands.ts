@@ -380,7 +380,7 @@ async function buildMacroHelpText(): Promise<string> {
 const ILLUSTRATE_SLASH_TIMEOUT_MS = 1_800_000;
 
 /** The most names /illustrate characters="…" takes: what the server accepts. */
-const ILLUSTRATE_CHARACTER_NAMES_MAX = 12;
+export const ILLUSTRATE_CHARACTER_NAMES_MAX = 12;
 
 /**
  * The names in /illustrate characters="Raven, Beast Boy", de-duplicated, with "me" turned into your persona's name.
