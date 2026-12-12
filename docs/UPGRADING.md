@@ -17,8 +17,8 @@ Update Marinara Engine to a newer version, check for updates in the app, and go 
 Make a backup before any large jump, and always before you might go back to an older version.
 
 1. Open **Settings**.
-2. Go to the **Advanced** tab.
-3. Find the **Backup & Export** section.
+2. Go to the **Data** tab.
+3. Find the **Backup & Restore** section.
 4. Click **Download Backup**.
 5. Save the `.zip` file somewhere safe.
 
@@ -126,7 +126,7 @@ Marinara can check GitHub for a newer version. Some installs can also apply the 
 
 1. Open **Settings**.
 2. Go to the **Advanced** tab.
-3. Find the **Updates** section.
+3. Find the **Server & Updates** topic.
 
 ### Pick a release channel
 
@@ -169,7 +169,7 @@ Applying from another device is off by default. It needs all three of these:
 
 - `UPDATES_ALLOW_REMOTE_APPLY=true` in the server `.env`.
 - `ADMIN_SECRET` set in the server `.env`. This is a second password for risky actions.
-- The same secret saved on your device in **Settings → Advanced → Admin Access**.
+- The same secret saved on your device in **Settings → Advanced → Server & Updates → Admin Access**.
 
 Click **Apply Update**. The button shows **Updating…** while the server fetches the code, reinstalls, rebuilds and shuts down. Then you see "Update applied successfully. Please relaunch the app to use the new version." Start Marinara again to finish.
 
@@ -181,7 +181,7 @@ If it did not work: when **Apply Update** is missing, Marinara shows why.
 
 ## Refresh the app in your browser
 
-**Refresh App** is in the same **Updates** section. It does not update the server. It removes the service worker (a small script your browser uses to load the app fast) and clears the browser caches, then reloads the page. Your chats and settings stay.
+**Refresh App** is in the same **Server & Updates** topic. It does not update the server. It removes the service worker (a small script your browser uses to load the app fast) and clears the browser caches, then reloads the page. Your chats and settings stay.
 
 Use it when the app looks old or blank after the server already updated. The button shows **Refreshing…** while it works.
 

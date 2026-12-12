@@ -61,7 +61,7 @@ Each agent runs at one point around your reply, called its **pipeline phase**. E
 - Tracker agents write into the HUD and tracker panels. If the time, location, mood or stats changed, a tracker ran.
 - **Agent activity** in **Chat Settings** lists short notes from agents. Its icon spins while they work and shows a dot when one fails. See [Agent activity](../roleplay/getting-started.md#agent-activity).
 - **Prose Guardian** and **Continuity Checker** change the reply text. A cleaned-up or corrected reply means they ran.
-- For a full trace, turn on **Debug mode** in **Settings → Advanced → Message Tools**. It logs each agent's prompt and response to the server console, and agent debug entries also appear in the browser console. Cached prompt injections show in the **Injections** tab of **Agent activity**.
+- For a full trace, turn on **Debug mode** in **Settings → Advanced → Debug & Support**. It logs each agent's prompt and response to the server console, and agent debug entries also appear in the browser console. Cached prompt injections show in the **Injections** tab of **Agent activity**.
 
 ## See which model each agent uses
 

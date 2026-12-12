@@ -5,7 +5,7 @@
 // swaps it into the message attachment that showed the old one.
 import assert from "node:assert/strict";
 import { promises as dns } from "node:dns";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
@@ -1803,6 +1803,30 @@ try {
     content: "Versions",
     extra: { attachments: [{ type: "image", galleryId: versionSource.id, url: "original", caption: "keep caption" }] },
   } as never);
+  // A picture the user sent from the composer: a plain image MIME type, its bytes kept in `data`, plus the gallery link.
+  const { generateRequestSchema } = await import("../../packages/shared/src/schemas/chat.schema.js");
+  const sentPicture = {
+    type: "image/png",
+    data: "data:image/png;base64,c3RhbGU=",
+    filename: "picture.png",
+    name: "picture.png",
+    galleryId: versionSource.id,
+    url: "original",
+    prompt: "original version",
+  };
+  const parsedRequest = generateRequestSchema.parse({ chatId: chat.id, attachments: [sentPicture] });
+  assert.deepEqual(parsedRequest.attachments, [sentPicture], "/generate keeps the gallery link of a sent picture");
+  const plainUpload = { type: "image/png", data: "data:image/png;base64,UExBSU4=", name: "plain.png" };
+  const sentPictureMessage = await chats.createMessage({
+    chatId: chat.id,
+    role: "user",
+    content: "Look",
+    // An ordinary upload next to the sent picture: no gallery id, so version changes never touch it.
+    extra: { attachments: [...parsedRequest.attachments, plainUpload] },
+  } as never);
+  const sentPictureAttachments = async () =>
+    JSON.parse((await chats.getMessage(sentPictureMessage!.id))!.extra).attachments;
+  assert.equal((await sentPictureAttachments())[0].galleryId, versionSource.id, "the saved message keeps the link");
   const v2Response = await regenerateVersion("second version");
   assert.equal(v2Response.statusCode, 200, v2Response.body);
   const v2 = v2Response.json().image;
@@ -1817,6 +1841,13 @@ try {
   const attachmentIds = async () => JSON.parse((await chats.getMessage(versionMessage!.id))!.extra).attachments;
   assert.equal((await attachmentIds())[0].galleryId, v3.id, "editing an older version selects its result in chat");
   assert.equal((await attachmentIds())[0].caption, "keep caption");
+  const dataUrlOf = (row: { filePath: string }) =>
+    `data:image/png;base64,${readFileSync(join(fixtureDir, "gallery", row.filePath)).toString("base64")}`;
+  const sentAfterV3 = (await sentPictureAttachments())[0];
+  assert.equal(sentAfterV3.galleryId, v3.id, "a sent picture follows the version shown");
+  assert.equal(sentAfterV3.data, dataUrlOf(v3), "a sent picture's bytes follow the version shown");
+  assert.notEqual(sentAfterV3.data, sentPicture.data);
+  assert.deepEqual((await sentPictureAttachments())[1], plainUpload, "an ordinary upload beside it is left as it is");
   // Empty generation references still inherit actual gallery membership, using the same files.
   const sourceIds = new Set([versionSource.id, v2.id, v3.id]);
   const entityStackRows = (rows: Awaited<ReturnType<typeof characterImages.listByCharacterId>>) =>
@@ -1960,6 +1991,74 @@ try {
   const choose = await app.inject({ method: "POST", url: `/api/gallery/${chat.id}/images/${versionSource.id}/select` });
   assert.equal(choose.statusCode, 200, choose.body);
   assert.equal((await attachmentIds())[0].galleryId, versionSource.id);
+  assert.equal((await sentPictureAttachments())[0].data, dataUrlOf(versionSource), "selecting refreshes sent bytes");
+  // A version that can't be read drops the bytes but keeps the picture's type, so a later readable one restores them.
+  const v2File = join(fixtureDir, "gallery", v2.filePath);
+  renameSync(v2File, `${v2File}.moved`);
+  const chooseUnreadable = await app.inject({ method: "POST", url: `/api/gallery/${chat.id}/images/${v2.id}/select` });
+  assert.equal(chooseUnreadable.statusCode, 200, chooseUnreadable.body);
+  const unreadable = (await sentPictureAttachments())[0];
+  assert.equal(unreadable.galleryId, v2.id);
+  assert.equal(unreadable.data, undefined, "an unreadable version leaves no stale bytes");
+  assert.equal(unreadable.type, "image/png");
+  renameSync(`${v2File}.moved`, v2File);
+  const chooseBack = await app.inject({
+    method: "POST",
+    url: `/api/gallery/${chat.id}/images/${versionSource.id}/select`,
+  });
+  assert.equal(chooseBack.statusCode, 200, chooseBack.body);
+  assert.equal(
+    (await sentPictureAttachments())[0].data,
+    dataUrlOf(versionSource),
+    "a readable version restores the bytes",
+  );
+  // A file past the attachment limit is scaled down to fit, not stored whole.
+  const sharpForBig = await getSharp();
+  if (sharpForBig) {
+    const original = readFileSync(v2File);
+    const noise = Buffer.alloc(2600 * 2600 * 3);
+    for (let i = 0; i < noise.length; i += 1) noise[i] = (i * 2654435761 + (i >> 3)) & 255;
+    const big = await sharpForBig(noise, { raw: { width: 2600, height: 2600, channels: 3 } })
+      .png({ compressionLevel: 0 })
+      .toBuffer();
+    assert.ok(big.byteLength > 6 * 1024 * 1024, "the fixture is past the limit");
+    writeFileSync(v2File, big);
+    const chooseBig = await app.inject({ method: "POST", url: `/api/gallery/${chat.id}/images/${v2.id}/select` });
+    assert.equal(chooseBig.statusCode, 200, chooseBig.body);
+    const scaled = (await sentPictureAttachments())[0];
+    assert.match(scaled.data, /^data:image\/webp;base64,/u, "a large picture is stored scaled down");
+    assert.equal(scaled.type, "image/webp");
+    assert.ok(Buffer.byteLength(scaled.data) < 6 * 1024 * 1024, "within the attachment limit");
+    writeFileSync(v2File, original);
+    const chooseSmall = await app.inject({
+      method: "POST",
+      url: `/api/gallery/${chat.id}/images/${versionSource.id}/select`,
+    });
+    assert.equal(chooseSmall.statusCode, 200, chooseSmall.body);
+    assert.equal((await sentPictureAttachments())[0].data, dataUrlOf(versionSource), "a small file stays as it is");
+    // An AVIF version goes out as WebP: Claude and other chat providers reject AVIF, small or not.
+    const { chatImages: chatImagesTable } = await import("../../packages/server/src/db/schema/index.js");
+    const { eq: eqColumn } = await import("../../packages/server/src/db/file-query.js");
+    const avifPath = v2.filePath.replace(/\.png$/u, ".avif");
+    writeFileSync(
+      join(fixtureDir, "gallery", avifPath),
+      await sharpForBig({ create: { width: 32, height: 32, channels: 3, background: "#44aa88" } })
+        .avif()
+        .toBuffer(),
+    );
+    await db.update(chatImagesTable).set({ filePath: avifPath }).where(eqColumn(chatImagesTable.id, v2.id));
+    const chooseAvif = await app.inject({ method: "POST", url: `/api/gallery/${chat.id}/images/${v2.id}/select` });
+    assert.equal(chooseAvif.statusCode, 200, chooseAvif.body);
+    const fromAvif = (await sentPictureAttachments())[0];
+    assert.equal(fromAvif.type, "image/webp", "an AVIF version is sent as WebP");
+    assert.match(fromAvif.data, /^data:image\/webp;base64,/u);
+    await db.update(chatImagesTable).set({ filePath: v2.filePath }).where(eqColumn(chatImagesTable.id, v2.id));
+    const chooseBackFromAvif = await app.inject({
+      method: "POST",
+      url: `/api/gallery/${chat.id}/images/${versionSource.id}/select`,
+    });
+    assert.equal(chooseBackFromAvif.statusCode, 200, chooseBackFromAvif.body);
+  }
   assert.equal(parseChatImageGenerationRecord(choose.json().image.generation)?.negativePrompt, "original negative");
   assert.equal(
     parseChatImageGenerationRecord((await gallery.getById(v2.id, chat.id))!.generation)?.prompt,
@@ -2080,6 +2179,11 @@ try {
   });
   assert.equal(removeStack.statusCode, 200, removeStack.body);
   assert.deepEqual(await attachmentIds(), []);
+  assert.deepEqual(
+    await sentPictureAttachments(),
+    [plainUpload],
+    "deleting the stack removes a sent picture too, and only it",
+  );
   const importedProfile = await app.inject({
     method: "POST",
     url: "/api/backup/import-profile",

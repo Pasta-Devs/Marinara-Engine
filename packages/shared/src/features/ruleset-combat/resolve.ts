@@ -39,7 +39,14 @@ import {
   type RulesetLiveState,
   type RulesetSheetOp,
 } from "../rulesets/live-state.js";
-import { resolveRulesetValueRef, rulesetAbilityModifier } from "../rulesets/sheet-math.js";
+import {
+  resolveRulesetValueRef,
+  rulesetAbilityModifier,
+  rulesetBasicSaveShare,
+  rulesetOutcomeBand,
+  rulesetOutcomeBandFor,
+  type RulesetOutcomeBand,
+} from "../rulesets/sheet-math.js";
 import { rulesetMaterialFor } from "../rulesets/material.js";
 import {
   RULESET_PICK_UP_OPTION_PREFIX,
@@ -351,6 +358,7 @@ import type {
   RulesetCombatHealAdd,
   RulesetAttackedRecord,
   RulesetCombatCharge,
+  RulesetCombatClauseSave,
   RulesetCombatMove,
   RulesetCombatDamageClause,
   RulesetCombatModeLine,
@@ -451,7 +459,10 @@ interface RulesetCombatContext {
   aimedAt?: RulesetCombatCell;
   /** Each target's one save against the rays striking them (1.468), read by every ray after the
    *  first. */
-  raySaves?: Map<string, boolean>;
+  raySaves?: Map<string, { saved: boolean; band?: RulesetOutcomeBand }>;
+  /** The band the last save thrown landed in, where saves read the outcome bands (1.855): read
+   *  straight after it by `rollSaveBanded`, so `rollSave` stays a yes or no for every other caller. */
+  saveBand?: RulesetOutcomeBand;
   /** An entry turned back at its user (1.523), being resolved on them: it turns no further. */
   turning?: true;
   /** Where further copies of the area were set down (1.178). */
@@ -975,16 +986,19 @@ function throwHarm(
   };
 }
 
-/** What a critical hit adds, by the rule the ruleset declared: the same dice thrown again, or their
- *  highest faces added once. */
+/** What a critical hit adds, by the rule the ruleset declared: the same dice thrown again, their
+ *  highest faces added once, or (`double-total`, 1.855) the part's own normal total, dice and flat
+ *  together, added once more. `normal` is that total: 0 for a part that exists only on a critical. */
 function criticalExtra(
   ctx: RulesetCombatContext,
   amount: RulesetCombatAmount,
   extra?: { amount: RulesetCombatAmount; times: number },
   /** As `rollAmount`'s: the amount's own dice thrown again for the critical are rerolled the same way. */
   rerollUpTo?: number,
+  normal = 0,
 ): { rolls: number[]; flat: number } {
   const rule = ctx.combat.attackRoll?.critical ?? "none";
+  if (rule === "double-total") return { rolls: [], flat: normal };
   const dice: Array<{ count: number; sides: number }> = [{ count: amount.count, sides: amount.sides }];
   if (extra && extra.times > 0) {
     dice.push({ count: extra.amount.count * extra.times, sides: extra.amount.sides });
@@ -2851,6 +2865,44 @@ function rayRows(
   return struck;
 }
 
+/** A save as `rollSave` makes it, with the band its roll landed in where the fight reads the outcome
+ *  bands (1.855), for a basic save's damage. No band where nothing was rolled or no band was read. */
+function rollSaveBanded(...args: Parameters<typeof rollSave>): { saved: boolean; band?: RulesetOutcomeBand } {
+  const ctx = args[0];
+  delete ctx.saveBand;
+  const saved = rollSave(...args);
+  const band = ctx.saveBand;
+  delete ctx.saveBand;
+  return { saved, ...(band ? { band } : {}) };
+}
+
+/** What a basic save (1.855) leaves of the damage, by its band's flags: nothing on a critical success,
+ *  half on a success, all of it on a failure, twice on a critical failure. A save made or failed
+ *  some other way than its band says (a Legendary Resistance, a rescue, a contest) or without a roll
+ *  is a plain success or failure. */
+function basicSaveShare(saved: boolean, band?: RulesetOutcomeBand): number {
+  return rulesetBasicSaveShare(saved, !!band && band.success === saved && band.critical);
+}
+
+/** What a clause's own save leaves of it (1.855 adds basic): half on a made save, a basic save's share
+ *  by its band, and with no save of its own whatever the action's save left of the blow. */
+function clauseSaveShare(
+  save: RulesetCombatClauseSave | undefined,
+  saved: boolean,
+  band: RulesetOutcomeBand | undefined,
+  blowShare: number,
+): number {
+  if (!save) return blowShare;
+  if (save.onSuccess === "basic") return basicSaveShare(saved, band);
+  return saved ? 0.5 : 1;
+}
+
+/** An amount as a save leaves it: half rounded down as a save for half always took it, and a basic
+ *  save's share rounded down too. A whole share leaves the amount exactly as it was. */
+function saveShareOf(total: number, share: number): number {
+  return share === 1 ? total : Math.floor(total * share);
+}
+
 function rollSave(
   ctx: RulesetCombatContext,
   combatant: RulesetCombatant,
@@ -2885,6 +2937,7 @@ function throwSave(
   /** Already rolled again once (1.249): the new roll stands. */
   rerolled = false,
 ): boolean {
+  delete ctx.saveBand;
   const own = combatant.saves[save] ?? 0;
   // A save against a condition is against those it counts as too (1.585): Enthrall's, against charm.
   if (against?.conditions?.length) {
@@ -3019,7 +3072,18 @@ function throwSave(
     ),
   );
   const total = kept + modifier + bonusTotal(bonuses);
-  const success = total >= difficulty;
+  // Read off the ruleset's own outcome bands (1.855), as an attack under the same switch is: by the
+  // margin over the difficulty and the kept die's natural.
+  const band =
+    ctx.combat.attackRoll!.outcomes === "resolution" && ctx.definition.resolution.outcomes
+      ? rulesetOutcomeBand(ctx.definition.resolution.outcomes, {
+          face: kept,
+          sides: dice.sides,
+          total,
+          against: difficulty,
+        })
+      : undefined;
+  const success = band ? band.success : total >= difficulty;
   ctx.events.push({
     type: "save",
     actorId: combatant.id,
@@ -3033,8 +3097,10 @@ function throwSave(
     total,
     difficulty,
     success,
+    ...(band ? { band: band.label } : {}),
   });
   spendConditions(ctx, combatant, "own-save");
+  if (band) ctx.saveBand = band;
   // Failed, what its holder spends to roll again or succeed all the same (1.249): Indomitable.
   if (!success && !rerolled) {
     const rescue = rescueEntry(ctx, combatant, "saves", undefined, undefined, save, against);
@@ -16647,6 +16713,25 @@ function chargeThen(
   ];
 }
 
+/** What an outcome band makes of an attack (1.855): a critical success is a critical hit, any other
+ *  success a hit, and everything else a miss. */
+function attackOutcomeOf(band: RulesetOutcomeBand): "hit" | "miss" | "critical" {
+  return band.success ? (band.critical ? "critical" : "hit") : "miss";
+}
+
+/** The band an attack is said to land in: the one it was read in, unless what came after the roll
+ *  (Adamantine, Stroke of Luck, a blow from beside one held still) made it another result, when it is
+ *  the ruleset's own band for that result. None where the ruleset has no band for it (a critical
+ *  success with no plain success below): the event then names no band and the log a plain hit. */
+function bandMatching(
+  bands: NonNullable<RulesetDefinition["resolution"]["outcomes"]>,
+  read: RulesetOutcomeBand,
+  outcome: "hit" | "miss" | "critical",
+): RulesetOutcomeBand | undefined {
+  if (attackOutcomeOf(read) === outcome) return read;
+  return rulesetOutcomeBandFor(bands, { success: outcome !== "miss", critical: outcome === "critical" });
+}
+
 function resolveActionBodyIn(
   ctx: RulesetCombatContext,
   actor: RulesetCombatant,
@@ -17161,10 +17246,33 @@ function resolveActionBodyIn(
       // A pool's successes meet what the defense now asks, never fewer than one. A symbol throw's
       // difficulty dice were thrown with it, so what it landed with stands.
       const needed = symbolic ? roll.defense : pooled ? Math.max(1, guarded.defense) : guarded.defense;
-      const outcome =
-        roll.natural || (symbolic ? roll.total >= rulesetSymbolNeeded(ctx.definition) : roll.total >= needed)
+      // Read off the bands (1.855), the band is read again against the defense as it now is. A critical
+      // the band gave needs the band still to give it; one something else gave (a blow from beside one
+      // held still) stands while it lands, as one Adamantine took stays taken.
+      const bands = roll.band ? ctx.definition.resolution.outcomes : undefined;
+      const reread =
+        bands && roll.band
+          ? rulesetOutcomeBand(bands, {
+              face: roll.band.face,
+              sides: ctx.combat.attackRoll!.dice.sides,
+              total: roll.total,
+              against: needed,
+            })
+          : undefined;
+      // ponytail: a recheck down to a plain success drops a critical that an adjacent-critical or "always a
+      // critical" condition (Assassinate) would have kept anyway. The ceiling: it needs a held hit, a raised
+      // defense and such a condition in a banded ruleset together. Upgrade: record `band.critical` only when no
+      // condition would have made the blow a critical on its own.
+      const outcome = reread
+        ? !reread.success
+          ? "miss"
+          : roll.critical && (reread.critical || !roll.band!.critical)
+            ? "critical"
+            : "hit"
+        : roll.natural || (symbolic ? roll.total >= rulesetSymbolNeeded(ctx.definition) : roll.total >= needed)
           ? landsAt
           : "miss";
+      const band = bands && reread ? bandMatching(bands, reread, outcome) : undefined;
       if (pooled && outcome !== "miss") extraDice = roll.total - needed;
       // Picked up after its maker chose their spends (1.382), it was checked already.
       if ((needed !== roll.defense || roll.lowered) && !roll.spends) {
@@ -17179,6 +17287,7 @@ function resolveActionBodyIn(
           ...(guarded.guards.length > 0 ? { guards: guarded.guards } : {}),
           ...(guarded.guards.length > 0 && needed === guarded.defense ? { unguarded: guarded.unguarded } : {}),
           outcome,
+          ...(band ? { band: band.label } : {}),
         });
       }
       mode = roll.mode;
@@ -17460,7 +17569,17 @@ function resolveActionBodyIn(
           );
         }
         const total = kept + toHit + bonusTotal(bonuses);
-        let outcome: "hit" | "miss" | "critical" = total >= guarded.defense ? "hit" : "miss";
+        // Read off the ruleset's own outcome bands (1.855), by the margin over the defense and the kept
+        // die's natural: a critical success is a critical hit, a success a hit, anything else a miss.
+        const bands = ctx.combat.attackRoll!.outcomes === "resolution" ? ctx.definition.resolution.outcomes : undefined;
+        const rolledBand = bands
+          ? rulesetOutcomeBand(bands, { face: kept, sides: dice.sides, total, against: guarded.defense })
+          : undefined;
+        let outcome: "hit" | "miss" | "critical" = rolledBand
+          ? attackOutcomeOf(rolledBand)
+          : total >= guarded.defense
+            ? "hit"
+            : "miss";
         // A critical range the attacker's sheet reads (1.81) widens a critical face down to it.
         const criticalFrom =
           naturals.max === "critical"
@@ -17496,6 +17615,8 @@ function resolveActionBodyIn(
           rulesetCombatEffects(ctx.definition, ctx.combat, target, ctx.state).has("criticals-against-normal")
         )
           outcome = "hit";
+        // The band named is the one the outcome settled in, where something above moved it.
+        const band = bands && rolledBand ? bandMatching(bands, rolledBand, outcome) : undefined;
         ctx.events.push({
           type: "attack",
           actorId: actor.id,
@@ -17512,6 +17633,7 @@ function resolveActionBodyIn(
           defense: guarded.defense,
           ...(guarded.guards.length > 0 ? { guards: guarded.guards, unguarded: guarded.unguarded } : {}),
           outcome,
+          ...(band ? { band: band.label } : {}),
         });
         // Help is spent by the attack it was given for, landed or not.
         spendHelp(actor, target);
@@ -17545,6 +17667,7 @@ function resolveActionBodyIn(
               defense: guarded.defense,
               critical,
               natural: single && kept >= criticalFrom && naturals.max !== "none",
+              ...(rolledBand ? { band: { face: kept, critical: attackOutcomeOf(rolledBand) === "critical" } } : {}),
             },
             mine: used.mine.map((entry) => entry.condition),
             hurt: [],
@@ -17651,6 +17774,8 @@ function resolveActionBodyIn(
       ...(action.filters ? { filters: action.filters } : {}),
     };
     let saved = false;
+    // The band the target's save landed in, where the fight reads the outcome bands (1.855).
+    let saveBand: RulesetOutcomeBand | undefined;
     if (action.save && (careful.has(target.id) || savesOutright(ctx, target, action.save))) {
       // Nothing to roll (1.181): immune to what it is, or not the kind of creature it works on.
       ctx.events.push({
@@ -17685,9 +17810,9 @@ function resolveActionBodyIn(
       });
     } else if (action.save) {
       // One save against every ray striking them (1.468).
-      saved =
+      const thrown =
         ctx.raySaves?.get(target.id) ??
-        rollSave(
+        rollSaveBanded(
           ctx,
           target,
           // The target's choice of two (1.724): the better of them.
@@ -17705,7 +17830,8 @@ function resolveActionBodyIn(
             return target.id === heightened ? leanWith(lean, "disadvantage") : lean;
           })(),
         );
-      ctx.raySaves?.set(target.id, saved);
+      ({ saved, band: saveBand } = thrown);
+      ctx.raySaves?.set(target.id, thrown);
       // Turned back at its user on the save's top face (1.523): a Ring of Spell Turning.
       if (target === only && !ctx.turning && turnsAction(ctx, actor, action, target, payWith)) {
         spendUsed();
@@ -17754,20 +17880,31 @@ function resolveActionBodyIn(
     // and nothing put on, pushed, pulled or sent away; its damage lands all the same.
     const riderless = !!action.ridersIs && !rulesetTargetIs(ctx.definition, target, action.ridersIs);
     if (action.contested?.riders && !saved && !riderless && !wonContest(ctx, actor, action, target)) saved = true;
-    // A save its holder evades with (1.250): nothing on a success, half on a failure.
+    // A save for some of it: half, or what a basic save's band leaves (1.855).
+    const partial = action.save?.onSuccess === "half" || action.save?.onSuccess === "basic";
+    // A save its holder evades with (1.250): nothing on a success, half on a failure, whatever band a
+    // basic save landed in.
     const evades =
-      action.save?.onSuccess === "half" &&
+      partial &&
       rulesetActiveConditions(ctx.definition, ctx.combat, target, ctx.state).some((entry) =>
         entry.evasion?.includes(action.save!.save),
       );
     // Spared whole (1.414): Sculpt Spells' allies take nothing where a success leaves half.
-    const sculpted = careful.has(target.id) && !!action.altered?.sparesWhole && action.save?.onSuccess === "half";
+    const sculpted = careful.has(target.id) && !!action.altered?.sparesWhole && partial;
     if ((evades || sculpted) && saved) {
       ctx.events.push({ type: "evaded", targetId: target.id, label: action.label });
       spendUsed();
       continue;
     }
-    const halved = (saved || evades) && action.save?.onSuccess === "half";
+    // What of each amount the save leaves: half for a save for half (and a failure under evasion),
+    // and a basic save's share by its band. `halved` marks an amount the save halved.
+    const share =
+      action.save?.onSuccess === "basic" && !evades
+        ? basicSaveShare(saved, saveBand)
+        : (saved || evades) && partial
+          ? 0.5
+          : 1;
+    const halved = share === 0.5;
 
     // Everything this blow is made of: the first amount, and every clause beside it. Rolled and
     // typed one at a time, taken off one at a time, and finished ONCE at the end: the health the
@@ -17946,7 +18083,7 @@ function resolveActionBodyIn(
         ...(action.damage.type ? { damageType: action.damage.type } : {}),
         rolls: thrown.rolls,
         flat: 0,
-        amount: halved ? Math.floor(thrown.total / 2) : thrown.total,
+        amount: saveShareOf(thrown.total, share),
         ...(halved ? { saved: true } : {}),
         pool: thrown.pool,
       });
@@ -17963,7 +18100,7 @@ function resolveActionBodyIn(
         ...(action.damage.type ? { damageType: action.damage.type } : {}),
         rolls: first.rolls,
         flat: first.flat,
-        amount: halved ? Math.floor(firstTotal / 2) : firstTotal,
+        amount: saveShareOf(firstTotal, share),
         ...(firstTotal > first.total ? { floor: firstTotal } : {}),
         ...(halved ? { saved: true } : {}),
         pool: first.pool,
@@ -17973,12 +18110,20 @@ function resolveActionBodyIn(
         // critical one (1.169).
         if (!clauseReaches(ctx, actor, target, action, clause) || clause.onCritical) return;
         if (clause.whileOn !== undefined && !rulesetItemOn(actor, clause.whileOn)) return;
-        const own = clause.save
-          ? rollSave(ctx, target, clause.save.save, clause.save.difficulty, actor.id, saveFromFor(target), against)
-          : false;
+        const { saved: own, band } = clause.save
+          ? rollSaveBanded(
+              ctx,
+              target,
+              clause.save.save,
+              clause.save.difficulty,
+              actor.id,
+              saveFromFor(target),
+              against,
+            )
+          : { saved: false, band: undefined };
         if (own && clause.save?.onSuccess === "none") return;
         spendShot(actor, action, clause);
-        const clauseHalved = clause.save ? own : halved;
+        const clauseShare = clauseSaveShare(clause.save, own, band, share);
         const type = clause.type ?? action.damage?.type;
         const thrown = throwHarm(ctx, target, clause, type, 0, undefined, true, { qualities: attack?.qualities });
         land({
@@ -17987,8 +18132,8 @@ function resolveActionBodyIn(
           ...(type ? { damageType: type } : {}),
           rolls: thrown.rolls,
           flat: thrown.flat,
-          amount: clauseHalved ? Math.floor(thrown.total / 2) : thrown.total,
-          ...(clauseHalved ? { saved: true } : {}),
+          amount: saveShareOf(thrown.total, clauseShare),
+          ...(clauseShare === 0.5 ? { saved: true } : {}),
           pool: thrown.pool,
           ...(clause.tempHp ? { drains: true as const } : {}),
         });
@@ -18008,7 +18153,7 @@ function resolveActionBodyIn(
             ? rollAmount(ctx, action.amountAgainst.amount, extra, action.damage.reroll)
             : damage();
       const bonus = critical
-        ? empowerCritical(criticalExtra(ctx, action.damage, extra, action.damage.reroll), action.damage)
+        ? empowerCritical(criticalExtra(ctx, action.damage, extra, action.damage.reroll, rolled.total), action.damage)
         : { rolls: [], flat: 0 };
       // A symbol fight's hit adds what its successes and spends bought, and the target soaks it as a
       // number off the whole blow (1.382), never below none.
@@ -18022,7 +18167,7 @@ function resolveActionBodyIn(
         ...(action.damage.type ? { damageType: action.damage.type } : {}),
         rolls: [...rolled.rolls, ...bonus.rolls],
         flat: rolled.flat + bonus.flat + symbolHarm - soaked,
-        amount: halved ? Math.floor(total / 2) : total,
+        amount: saveShareOf(total, share),
         ...(total > thrown ? { floor: total } : {}),
         ...(halved ? { saved: true } : {}),
         ...(critical ? { critical: true } : {}),
@@ -18034,15 +18179,28 @@ function resolveActionBodyIn(
         if (clause.onCritical && !critical) return;
         if (clause.whileOn !== undefined && !rulesetItemOn(actor, clause.whileOn)) return;
         // A clause with a save of its own asks the TARGET for it, whatever the action already asked.
-        const own = clause.save
-          ? rollSave(ctx, target, clause.save.save, clause.save.difficulty, actor.id, saveFromFor(target), against)
-          : false;
+        const { saved: own, band } = clause.save
+          ? rollSaveBanded(
+              ctx,
+              target,
+              clause.save.save,
+              clause.save.difficulty,
+              actor.id,
+              saveFromFor(target),
+              against,
+            )
+          : { saved: false, band: undefined };
         if (own && clause.save?.onSuccess === "none") return;
         spendShot(actor, action, clause);
-        // Halved by its own save when it has one, and by the action's save-for-half when it does not.
-        const clauseHalved = clause.save ? own : halved;
+        // Cut by its own save when it has one, and by the action's save when it does not.
+        const clauseShare = clauseSaveShare(clause.save, own, band, share);
         const rolledClause = clauses[index]!();
-        const clauseBonus = critical ? empowerCritical(criticalExtra(ctx, clause), clause) : { rolls: [], flat: 0 };
+        const clauseBonus = critical
+          ? empowerCritical(
+              criticalExtra(ctx, clause, undefined, undefined, clause.onCritical ? 0 : rolledClause.total),
+              clause,
+            )
+          : { rolls: [], flat: 0 };
         const clauseTotal = rolledClause.total + sumOf(clauseBonus.rolls) + clauseBonus.flat;
         land({
           sourceId: actor.id,
@@ -18051,8 +18209,8 @@ function resolveActionBodyIn(
           ...((clause.type ?? action.damage?.type) ? { damageType: clause.type ?? action.damage?.type } : {}),
           rolls: [...rolledClause.rolls, ...clauseBonus.rolls],
           flat: rolledClause.flat + clauseBonus.flat,
-          amount: clauseHalved ? Math.floor(clauseTotal / 2) : clauseTotal,
-          ...(clauseHalved ? { saved: true } : {}),
+          amount: saveShareOf(clauseTotal, clauseShare),
+          ...(clauseShare === 0.5 ? { saved: true } : {}),
           ...(critical ? { critical: true } : {}),
           ...(clause.tempHp ? { drains: true as const } : {}),
         });
@@ -18068,7 +18226,9 @@ function resolveActionBodyIn(
       const rolled: { rolls: number[]; flat: number; total: number; pool?: RulesetDamageInput["pool"] } = pooled
         ? throwHarm(ctx, target, rider.amount, type, 0, undefined, true, { qualities: attack?.qualities })
         : rollAmount(ctx, rider.amount);
-      const bonus = critical ? criticalExtra(ctx, rider.amount) : { rolls: [], flat: 0 };
+      const bonus = critical
+        ? criticalExtra(ctx, rider.amount, undefined, undefined, rolled.total)
+        : { rolls: [], flat: 0 };
       const total = rolled.total + sumOf(bonus.rolls) + bonus.flat;
       land({
         sourceId: actor.id,
@@ -18076,7 +18236,7 @@ function resolveActionBodyIn(
         ...((rider.type ?? action.damage?.type) ? { damageType: rider.type ?? action.damage?.type } : {}),
         rolls: [...rolled.rolls, ...bonus.rolls],
         flat: rolled.flat + bonus.flat,
-        amount: halved ? Math.floor(total / 2) : total,
+        amount: saveShareOf(total, share),
         ...(halved ? { saved: true } : {}),
         ...(critical ? { critical: true } : {}),
         ...(rolled.pool ? { pool: rolled.pool } : {}),
@@ -18099,14 +18259,21 @@ function resolveActionBodyIn(
               (!clause.onCritical || critical) &&
               (clause.whileOn === undefined || rulesetItemOn(actor, clause.whileOn)),
           )
-          .map((clause) => ({ amount: clause as RulesetCombatAmount, type: clause.type ?? addDamage.type })),
+          .map((clause) => ({
+            amount: clause as RulesetCombatAmount,
+            type: clause.type ?? addDamage.type,
+            // Dealt only on a critical, so there is no normal total of it to double.
+            onCritical: !!clause.onCritical,
+          })),
       ];
       for (const one of amounts) {
         const extraOf = "extra" in one ? one.extra : undefined;
         const rolled: { rolls: number[]; flat: number; total: number; pool?: RulesetDamageInput["pool"] } = pooled
           ? throwHarm(ctx, target, one.amount, one.type, 0, extraOf)
           : rollAmount(ctx, one.amount, extraOf);
-        const bonus = critical ? criticalExtra(ctx, one.amount, extraOf) : { rolls: [], flat: 0 };
+        const bonus = critical
+          ? criticalExtra(ctx, one.amount, extraOf, undefined, "onCritical" in one && one.onCritical ? 0 : rolled.total)
+          : { rolls: [], flat: 0 };
         const total = rolled.total + sumOf(bonus.rolls) + bonus.flat;
         land({
           sourceId: actor.id,
@@ -18114,7 +18281,7 @@ function resolveActionBodyIn(
           ...(one.type ? { damageType: one.type } : {}),
           rolls: [...rolled.rolls, ...bonus.rolls],
           flat: rolled.flat + bonus.flat,
-          amount: halved ? Math.floor(total / 2) : total,
+          amount: saveShareOf(total, share),
           ...(halved ? { saved: true } : {}),
           ...(critical ? { critical: true } : {}),
           ...(rolled.pool ? { pool: rolled.pool } : {}),
@@ -18156,12 +18323,23 @@ function resolveActionBodyIn(
           spentOnUse.push({ holder: takenModifiers.includes(one) ? target : actor, condition: one.condition });
         const amount = dice ?? { count: 0, sides: 0, flat: 0 };
         const rolled = rollAmount(ctx, amount);
-        const bonus = critical && !onCritical ? criticalExtra(ctx, amount) : { rolls: [], flat: 0 };
         const sign = modifier.minus ? -1 : 1;
         // A value off its holder's sheet (1.413): Deflect Missiles' Dexterity modifier + monk level.
         const added = modifier.add
           ? (rulesetHolderValue(ctx.definition, takenModifiers.includes(one) ? target : actor, modifier.add) ?? 0)
           : 0;
+        // Under `double-total` the attacker's whole addition doubles (the sign is applied below, so it is undone
+        // here); the target's own reduction does not, a critical doubling the blow and not the guard against it.
+        const bonus =
+          critical && !onCritical
+            ? criticalExtra(
+                ctx,
+                amount,
+                undefined,
+                undefined,
+                takenModifiers.includes(one) ? 0 : sign * (modifier.flat ?? 0) + rolled.total + added,
+              )
+            : { rolls: [], flat: 0 };
         const flat = (modifier.flat ?? 0) + sign * (rolled.flat + bonus.flat + added);
         const addition = (modifier.flat ?? 0) + sign * (rolled.total + sumOf(bonus.rolls) + bonus.flat + added);
         const damageType = modifier.damageType ?? action.damage?.type;

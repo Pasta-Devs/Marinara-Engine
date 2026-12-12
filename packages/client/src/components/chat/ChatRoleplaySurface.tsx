@@ -2385,6 +2385,7 @@ export function ChatRoleplaySurface({
                 )}
                 <ChatInput
                   key={activeChatId}
+                  personaName={personaInfo?.name ?? null}
                   mode={isRoleplay ? "roleplay" : "conversation"}
                   combatAgentEnabled={combatAgentEnabled}
                   onStartEncounter={onStartEncounter}

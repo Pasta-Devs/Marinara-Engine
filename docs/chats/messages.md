@@ -12,7 +12,22 @@ Most used:
 - **Regenerate** asks the model for a new version of an AI reply. Each version is called a swipe.
 - **Delete** removes the message.
 
-The buttons are icons. Their labels are below. Some appear only in certain situations.
+The toolbar shows a few pinned buttons and **More actions** (⋯). More lists every action for the message with its name, so you don't have to guess what an icon means. Some actions appear only in certain situations.
+
+Pinned by default:
+
+- **Roleplay**: Copy, Edit, Regenerate, Peek prompt, View model thoughts, Branch from here, Delete.
+- **Conversation**: Reply, Add reaction, Copy, Edit, Regenerate, Peek prompt, View model thoughts, Branch from here.
+
+### Choose what stays on the toolbar
+
+1. Open **More actions** on any message.
+2. Tap the pin beside an action to keep it on the toolbar, or tap a filled pin to move it back into More.
+3. Drag the grip beside a pinned action to change its place, or focus the grip and press <kbd>Alt</kbd>+<kbd>Up</kbd> or <kbd>Alt</kbd>+<kbd>Down</kbd>.
+
+Roleplay and Conversation keep their own choice. It applies to every chat in that mode and on every device. A pinned action that doesn't fit a message (no reasoning, no rewrite, Text to Speech off) is skipped on that message.
+
+### What each action does
 
 | Button | What it does |
 | --- | --- |
@@ -31,6 +46,8 @@ The buttons are icons. Their labels are below. Some appear only in certain situa
 | **View model thoughts** | Opens the model's hidden reasoning. Only if the model returned reasoning. |
 | **Show original before rewrite** / **Show rewritten version** | Switches between the original and rewritten text when an agent (a helper that runs alongside replies) rewrote the message. |
 | **Mark as new start** | Roleplay only. Starts the model's memory of the chat at this message, when Advanced Memory (Marinara's long-term memory feature) is on. See [Advanced Memory](../agents/memory.md). |
+| **Speak** / **Stop speaking** | Reads the message aloud when Text to Speech is on. |
+| **Voice controls** | Roleplay only. Opens speak, pause, clear cached audio and volume for this message. |
 | **Pause speaking** / **Resume speaking** / **Restart speaking** | Controls spoken audio when Text to Speech (a voice reads messages aloud) is on and speaking. |
 
 More: [Peek Prompt](peek-prompt.md), [Chat Branches](branches.md), [Scenes](../roleplay/scenes.md) (a scene chat is a short Roleplay branched off a chat), [Message Translation](../integrations/message-translation.md), [Text to Speech (TTS) Setup](../media/tts-setup.md), [Guided Generation and Impersonate](guided-and-impersonate.md), [private notes](../roleplay/getting-started.md#your-private-notes).

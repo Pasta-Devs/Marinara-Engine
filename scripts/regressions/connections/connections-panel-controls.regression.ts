@@ -69,15 +69,13 @@ assert.match(
     "Connection save must persist the latest image defaults snapshot",
   );
 
-  // #10254: the Advanced section's "More" toggle and agent-job grid render only when they have fields to show.
+  // #10254: the agent-job grid renders only when it has fields to show. #10528: the Advanced section has no inner
+  // "More" toggle; OpenRouter's Preferred provider shows in the grid, right after Max requests per minute.
+  assert.doesNotMatch(connectionEditorSource, /connections\.editor\.more"/u, "No inner More toggle hides fields");
   assert.match(
     connectionEditorSource,
-    /const hasMoreFields =\s*\(canTreatAsLocalEndpoint && !accountLinked\) \|\| localProvider === "openrouter";/u,
-  );
-  assert.match(
-    connectionEditorSource,
-    /\{hasMoreFields && \([\s\S]{0,700}t\("connections\.editor\.more"\)/u,
-    "The More toggle must not render when it has nothing to open",
+    /connectioneditor\.maxRequestsPerMinute[\s\S]{0,2500}\{localProvider === "openrouter" && \([\s\S]{0,120}connectioneditor\.preferredProvider/u,
+    "Preferred provider must follow Max requests per minute",
   );
   assert.match(
     connectionEditorSource,

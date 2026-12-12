@@ -7,7 +7,7 @@ A slash command is a shortcut you type in the message box, starting with `/`, to
 1. Type the command in the message box at the bottom of a chat.
 2. Click **Send**, or press <kbd>Enter</kbd> if **Send on Enter** is on for your chat mode. See [Sending and Streaming](sending-and-streaming.md#send-on-enter).
 
-As soon as you type `/`, a menu of matching commands appears above the box. Each row shows the command format and a short description. Click a row to fill it into the box, add any extra text, and send. The box hint also mentions commands: **Write your response, / for commands** in Roleplay, and "Message @Alice, / for commands" in Conversation.
+As soon as you type `/`, a menu of matching commands appears above the box. Each row shows the command format and a short description. Click a row to fill it into the box, add any extra text, and send. The row stays while you type the space after a command's name, so you can still read its format. The first <kbd>Enter</kbd> then only closes the menu. The box hint also mentions commands: **Write your response, / for commands** in Roleplay, and "Message @Alice, / for commands" in Conversation. The plus menu next to the box offers the most-used commands as rows, and most of them open a form that fills in the command for you: see [The plus menu](sending-and-streaming.md#the-plus-menu).
 
 In the tables, the format of each command is in its row. Replace bracketed labels such as `[name]` or `[range]` with your own values and do not type the brackets. Inputs marked `(optional)` can be left out. A `|` separates alternatives. Many commands have shorter aliases, such as `/cont` for `/continue`. To see every command in the app, type:
 
@@ -17,7 +17,7 @@ In the tables, the format of each command is in its row. Replace bracketed label
 
 Some commands run in your browser and cost nothing. Others ask the model to write text, which uses your account and may use tokens (the units that services count and bill).
 
-Slash commands work in the Conversation and Roleplay message boxes. In Game, only a bare `/illustrate` (or `/ill`) with no range or prompt works, and only when Game illustrations are set up with an image account. Anything else that starts with a slash is sent as normal text. In Roleplay and Conversation, the commands `/illustrate`, `/selfie` and `/video` need the Illustrator agent and appear only when it is installed.
+Slash commands work in the Conversation and Roleplay message boxes. In Game, only a bare `/illustrate` (or `/ill`) with no range or prompt works, and only when Game illustrations are set up with an image account. Anything else that starts with a slash is sent as normal text. In Roleplay and Conversation, the commands `/photo`, `/illustrate`, `/selfie` and `/video` need the Illustrator agent and appear only when it is installed.
 
 Several commands use message numbers. Marinara counts from the first message in the chat as number 1. `/goto`, `/hide` and `/unhide` use these numbers. **Show message numbers** displays them. See [Message Actions](messages.md#message-display-toggles).
 
@@ -35,6 +35,7 @@ These work in Conversation and Roleplay.
 | `/unhide` | Puts globally hidden messages back. Format: `/unhide [range]`. |
 | `/sys` | Adds a system message. It shows in the chat and steers the model, but no character speaks it. Also `/system`. Format: `/sys [message]`. |
 | `/macros` | Lists prompt macros such as `{{user}}` and `{{char}}`. Also `/macro`. |
+| `/photo` | Opens **Generate a picture**, to make a picture and attach it to your next message. What you type after the command becomes its description. Needs the Illustrator agent. See [Generate a picture](sending-and-streaming.md#generate-a-picture). Format: `/photo [what it shows (optional)]`. |
 | `/remind` | Sets a timer, then posts a reminder in the chat. Also `/reminder`, `/timer`. Format: `/remind [time] [message]`. |
 
 Examples:
@@ -137,7 +138,7 @@ These work only in a Conversation chat.
 | Command | What it does |
 | --- | --- |
 | `/games` | Opens the installed game picker. `/game` and `/play` do the same. |
-| `/selfie` | Generates a selfie with the Illustrator agent. Add a name to choose a character. Format: `/selfie [name (optional)]`. |
+| `/selfie` | Sends a selfie with the Illustrator agent: a character's, or yours with `me`, plus what it should show. See [Ask for a selfie by hand](../conversation/selfies.md#ask-for-a-selfie-by-hand). Format: `/selfie [name or me] [what it should show]`. |
 | `/video` | Has a character send a short video message, using the chat's **Video messages** settings. See [Video messages](../conversation/selfies.md#video-messages). Format: `/video [name (optional)]`. |
 | `/uno` | Starts UNO with the characters in the chat. |
 | `/chess` | Starts a one-on-one chess game with a character. |

@@ -46,6 +46,8 @@ async function prepareClient(page: Page, chatId?: string) {
 }
 
 async function copyReport(page: Page) {
+  await page.getByRole("tab", { name: "Advanced", exact: true }).click();
+  await page.locator("#settings-topic-support-diagnostics").click();
   await page.getByRole("button", { name: "Copy Support Diagnostics", exact: true }).click();
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain("Client runtime:");
   const report = await page.evaluate(() => navigator.clipboard.readText());
@@ -67,6 +69,8 @@ test("support diagnostics persists private-safe client errors and marks the exis
     error.stack = "TypeError: PRIVATE_CHAT_TEXT\n at https://private-host.test/assets/ChatArea-probe.js:1:42";
     window.dispatchEvent(new ErrorEvent("error", { error }));
   });
+  await page.getByRole("button", { name: "Back to topics", exact: true }).click();
+  await page.locator("#settings-topic-updates").click();
   await page.getByRole("button", { name: "Refresh App", exact: true }).click();
   await expect(page).toHaveURL(/spa_refresh=/);
   const { report, runtime } = await copyReport(page);

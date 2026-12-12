@@ -44,7 +44,6 @@ export function UILanguageSetting({ anchorId }: { anchorId: string }) {
         disabled={status.isLoading || download.isPending}
         options={APP_LANGUAGE_OPTIONS.map((option) => ({ code: option.id, label: option.label }))}
       />
-      <p className="text-[0.625rem] text-[var(--muted-foreground)]">{t("settings.application.language.fallback")}</p>
       {(language !== "en" || download.isPending) && (
         <button
           type="button"

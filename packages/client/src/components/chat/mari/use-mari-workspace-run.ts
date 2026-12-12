@@ -1,8 +1,7 @@
 import {
   ProfessorMariAskContext,
   MariWorkspaceActionResult,
-  MessageExtra,
-  MessageRole,
+  Message,
   MariWorkspaceStatus,
   MariSuggestionChip,
   Chat,
@@ -41,6 +40,8 @@ import {
   outputValue,
   markNarrationTimeline,
   isMariWorkspaceActionResult,
+  getMessageWorkspaceTrace,
+  timelineItemsFromTrace,
 } from "./mari-tool-presentation";
 
 /** Her run: send one message to the workspace agent, stream its timeline, and refresh what it changed after. */
@@ -54,21 +55,7 @@ type MariWorkspaceRunInput = {
   loadMessages: (
     id: string,
     options?: { restoreFocus?: boolean | (() => boolean); shouldApply?: () => boolean },
-  ) => Promise<
-    | {
-        extra: MessageExtra;
-        id: string;
-        chatId: string;
-        role: MessageRole;
-        characterId: string | null;
-        content: string;
-        activeSwipeIndex: number;
-        swipeCount?: number;
-        rowid?: number;
-        createdAt: string;
-      }[]
-    | undefined
-  >;
+  ) => Promise<Message[] | undefined>;
   pendingWorkspaceTextRef: RefObject<string>;
   refreshWorkspaceStatus: (shouldApply?: () => boolean) => Promise<MariWorkspaceStatus>;
   setCancelledChatId: Dispatch<SetStateAction<string | null>>;
@@ -473,21 +460,23 @@ export function useMariWorkspaceRun({
 
   const refreshAfterWorkspaceRun = useCallback(
     async (completedChatId: string, runId: number) => {
-      let messagesReloaded = false;
+      if (workspaceRunIdRef.current !== runId || activeChatIdRef.current !== completedChatId) return;
+      let savedMessages: Message[] | undefined;
       try {
-        if (workspaceRunIdRef.current !== runId || activeChatIdRef.current !== completedChatId) return;
-        // M3: workspaceTimeline is left as the frozen record of this run - the active turn's
-        // MariWorkTimeline call site keeps reading it (now with active=false) instead of swapping to a
-        // second, freshly-mounted instance. The next send (or a chat switch) resets it for the next run.
-        await loadMessages(completedChatId, {
+        savedMessages = await loadMessages(completedChatId, {
           shouldApply: () => workspaceRunIdRef.current === runId && activeChatIdRef.current === completedChatId,
         });
-        messagesReloaded = true;
       } catch (error) {
         console.error("[Professor Mari] Failed to reload messages after completed workspace run", error);
       }
       if (workspaceRunIdRef.current !== runId || activeChatIdRef.current !== completedChatId) return;
-      if (messagesReloaded) {
+      if (savedMessages) {
+        const reply = savedMessages.at(-1);
+        if (reply?.role === "assistant") {
+          // The mounted timeline renders the reply, so it needs the saved text even if the stream missed it.
+          const trace = getMessageWorkspaceTrace(reply);
+          setWorkspaceTimeline(trace ? timelineItemsFromTrace(trace, reply) : []);
+        }
         useChatStore.getState().clearStreamBuffer(completedChatId);
         useChatStore.getState().clearThinkingBuffer(completedChatId);
         // The saved row carries her list now; dropping the live one in the same tick leaves no flicker.
@@ -500,7 +489,14 @@ export function useMariWorkspaceRun({
         invalidateWorkspaceData(),
       ]);
     },
-    [activeChatIdRef, invalidateWorkspaceData, loadMessages, refreshWorkspaceStatus, workspaceRunIdRef],
+    [
+      activeChatIdRef,
+      invalidateWorkspaceData,
+      loadMessages,
+      refreshWorkspaceStatus,
+      setWorkspaceTimeline,
+      workspaceRunIdRef,
+    ],
   );
 
   return { failRun, sendWorkspaceMessage, refreshAfterWorkspaceRun };

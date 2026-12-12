@@ -40,6 +40,7 @@ export function MultiplayerSettings() {
       anchorId="settings-section-multiplayer"
     >
       <div className="space-y-3">
+        <p className="text-xs text-[var(--muted-foreground)]">{t("multiplayer.settingsExperimental")}</p>
         <button
           type="button"
           className={SETTINGS_BUTTON_CLASS}
@@ -224,7 +225,14 @@ function MultiplayerJoin() {
             disabled={join.isPending || !consent || !password || !displayName.trim() || !persona.name.trim()}
             onClick={() =>
               join.mutate(
-                { inviteCode, password, displayName, persona, consent },
+                {
+                  inviteCode,
+                  password,
+                  displayName,
+                  persona:
+                    preview.data.mode === "game" ? persona : { name: persona.name, description: persona.description },
+                  consent,
+                },
                 {
                   onSuccess: (session) => {
                     setPassword("");

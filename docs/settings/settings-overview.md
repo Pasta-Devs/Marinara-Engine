@@ -4,62 +4,31 @@ Find which part of **Settings** holds a control, set up the **General** tab, and
 
 ## The Settings panel and its six tabs
 
-Open **Settings** with the gear icon in the top bar. The **Search settings** box at the top finds a setting by name. Type a word such as `delete`, `streaming` or `quotes`, and Marinara jumps to the matching section. It matches names in your interface language and in English.
+Open **Settings** with the gear icon in the top bar. The **Search all settings** box at the top finds a setting by name. Type a word such as `delete`, `streaming` or `quotes`, then choose a result to open its topic. It matches names in your interface language and in English.
 
-The panel has six tabs. Each tab has its own sections.
+The panel has six tabs. Choose a topic within a tab, or select **All settings** to browse every section.
 
 ### I want to…
 
-| I want to… | Go to |
-| --- | --- |
-| Change the language | **Settings → General → App Behavior → Language** |
-| Make text bigger | **Settings → Appearance → App → Text & Scale** |
-| Change the theme or colors | **Settings → Appearance → App → App Style** |
-| Set a notification sound | **Settings → General → Notifications** |
-| Stop the delete confirmation | **Settings → General → App Behavior** |
-| Add quick replies | **Settings → General → Input & Editing** |
-| Make a backup | **Settings → Advanced → Backup & Export** |
-| Delete my data | **Settings → Advanced → Danger Zone** |
-| Update Marinara | **Settings → Advanced → Updates** |
+| I want to…                 | Go to                                            |
+| -------------------------- | ------------------------------------------------ |
+| Change the language        | **Settings → General → App Behavior → Language** |
+| Make text bigger           | **Settings → Appearance → Text & Scale**         |
+| Change the theme or colors | **Settings → Appearance → App Style**            |
+| Set a notification sound   | **Settings → General → Notifications**           |
+| Add quick replies          | **Settings → General → Input & Editing**         |
+| Make a backup              | **Settings → Data → Backup & Restore**            |
+| Delete my data             | **Settings → Advanced → Danger Zone**            |
+| Update Marinara            | **Settings → Advanced → Server & Updates**                |
 
 ### What each tab holds
 
-**General** (this guide)
-
-- **App Behavior** (with a **Search and Professor Mari settings** row)
-- **Notifications**
-- **Responses**
-- **Input & Editing**
-- **Text Rules**
-- **Game Playback**
-
-**Appearance** has four buttons. See [Appearance Settings](../appearance/appearance-settings.md).
-
-- **App**: **App Style**, **Text & Scale**, **Atmosphere**, **Backgrounds**
-- **Conversation**: **Conversation Display**, **Conversation Theme**
-- **Roleplay**: **Tracker Panel**, **Roleplay Presentation**
-- **Game**: **Game Presentation**
-
-**Generations** has **Overall Generations**, **Image Generation**, **Video Generation** and **Prompt Overrides**. Until you install the Illustrator agent, this tab only shows a prompt to download it. See [Style Profiles](../media/style-profiles.md) and [Scene Video](../media/scene-video.md).
-
-**Addons** has the extension revision history, **Personal Extensions**, **External Extensions** (only when you have unlocked them) and **Theme Library**. See [Personal Extensions](../extending/personal-extensions.md) and [Custom CSS Themes](../appearance/custom-css-themes.md).
-
-**Imports** has **Profile & Marinara**, **SillyTavern Import** and **Game Assets**. See [Backing Up and Restoring Marinara](../data/backup-and-restore.md) and [Importing from SillyTavern](../data/importing-from-sillytavern.md).
-
-**Advanced** has these sections, in this order. See [The Advanced tab](#the-advanced-tab).
-
-- **Multiplayer WIP**
-- **Access**
-- **Admin Access**
-- **Features**
-- **Updates**
-- **Support Diagnostics**
-- **Request timeouts**
-- **Parameters**
-- **Message Tools**
-- **Backup & Export**
-- **Storage Optimization**
-- **Danger Zone**
+- **General**: **App Behavior**, **Search and Professor Mari**, **Notifications**, **Responses** and **Input & Editing**.
+- **Appearance**: nine topics covering app style, themes, text, each chat mode and backgrounds. See [Appearance Settings](../appearance/appearance-settings.md).
+- **Images & Video**: **Overall Generations**, **Image Generation**, **Video Generation** and **Prompt Overrides**. These controls are available without Illustrator installed.
+- **Addons**: **Revision history** and **Personal Extensions**, with **External Extensions** when unlocked. See [Personal Extensions](../extending/personal-extensions.md).
+- **Data**: **Backup & Restore**, **Game Assets**, **SillyTavern Import**, and **Storage Optimization**. See [Backup and Restore](../data/backup-and-restore.md).
+- **Advanced**: access, updates, diagnostics, timeouts, parameters, message tools and data deletion. See [The Advanced tab](#the-advanced-tab).
 
 ### Float a panel beside your work (computer)
 
@@ -74,7 +43,7 @@ You can also pull a panel out of its button in the top bar: press the button and
 - Drag its header to move it. Drag an edge or a corner to resize it. A floating window moves over docked panels, like over the sidebar.
 - While you drag a panel, its own button in the top bar glows. Bring the pointer near that button and it glows brighter and wiggles (with reduced motion on, it only glows brighter): let go there, and the panel is put away on its button, closed. The sidebar keeps showing what it showed. Click the button to open the panel in the sidebar again. If you start dragging right beside that button, move away from it first.
 - Drop it at the left or right edge of the screen to dock it there: the app makes room for it. Drag its inner edge to change how wide it is. Drop it at the top edge to fill the screen below the top bar, up to the sidebar while the sidebar is open. Drag its edge over the sidebar if you want it bigger. An outline shows where it will land. The edges are the screen's edges, also with panels docked there. With [Prof. Mari](../home/professor-mari.md#float-her-beside-your-work-computer) docked on the same side, she keeps the edge and Settings docks next to her.
-- A wide window shows the six tabs in one row and the sections in two columns. The lists in Characters, Personas, Lorebooks and Presets show their rows in two columns, and three in a very wide window. Agents shows its cards in columns too. Connections opens wide enough to show what you open (the **Jobs** page, a device or another model list) next to its list. Chats keeps one column.
+- A wide window shows the six tabs in one row. Choose **All settings** to see the sections in two columns. The lists in Characters, Personas, Lorebooks and Presets show their rows in two columns, and three in a very wide window. Agents shows its cards in columns too. Connections opens wide enough to show what you open (the **Jobs** page, a device or another model list) next to its list. Chats keeps one column.
 - Chats floats the same way: drag the header of the chat list, or pull it out of its **Chats** button. While it floats, the **Chats** button opens and closes its window, and a chat you pick in the window opens behind it while the window stays open. Put away on its button, it closes; the **Chats** button then opens it in the sidebar again.
 - Open a character, persona, lorebook, preset, model or agent (or a regex or function in **Presets**, or **Browse agents** in **Agents**) from its floating window, or create a character, persona or preset there, and the window steps aside while you edit: it flies into the sidebar, so the editor isn't hidden under it, and the list stays in view to switch items. Close the editor and the list flies back into its window, open where you had it, and the sidebar shows what it showed before. If you opened something else in the sidebar while editing, that stays, and the window stays closed until you click its button. A docked window, or a panel in the sidebar, stays where it is.
 - Several panels can float at once. Click a window to bring it to the front. Docked panels stay below the floating windows. Prof. Mari is the exception: docked, she still stays above them.
@@ -103,29 +72,27 @@ The character, persona, lorebook, preset, function, regex and agent editors open
 
 Each section of the **General** tab is at **Settings → General**.
 
-| Section | What it controls |
-| --- | --- |
-| **App Behavior** | Language, delete safety, show and hide switches, and the **Search and Professor Mari settings** row. See [App Behavior](#app-behavior). |
-| **Notifications** | Notification sounds, browser and Android notifications, and push notifications through ntfy. See [Notifications](#notifications). |
-| **Responses** | Streaming, trimming and **Messages per page**. See [Sending and Streaming Messages](../chats/sending-and-streaming.md). |
-| **Input & Editing** | **Send on Enter**, **Quick replies**, swipe and edit shortcuts. See [Input and Editing](#input-and-editing). |
-| **Text Rules** | How chat text is formatted. See [Text Rules](#text-rules). |
-| **Game Playback** | Game Mode reading and navigation. See [Game Mode: Getting Started](../game/getting-started.md). |
+| Section                       | What it controls                                                                                                                  |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| **App Behavior**              | Language, delete safety, show and hide switches. See [App Behavior](#app-behavior).                                               |
+| **Notifications**             | Notification sounds, browser and Android notifications, and push notifications through ntfy. See [Notifications](#notifications). |
+| **Responses**                 | Streaming, trimming and **Messages per page**. See [Sending and Streaming Messages](../chats/sending-and-streaming.md).           |
+| **Input & Editing**           | **Send on Enter**, **Quick replies**, swipe and edit shortcuts. See [Input and Editing](#input-and-editing).                      |
+| **Search and Professor Mari** | Search, quick answers and Mari settings, also available directly from Search and Mari.                                            |
 
 ### App Behavior
 
-| Setting | What it does |
-| --- | --- |
-| **Language** | Sets the interface language. It does not change model prompts or chat content. Text not yet translated shows in English. Arabic uses a right-to-left layout. Default: English. |
-| **Documentation Language** | Sets the language of the built-in guides. See below. Default: English. |
-| **Confirm before deleting** | Asks before Marinara permanently deletes a chat, a character or another item. Default: on. |
-| **Hide chat Help button** | Hides the **Help** button in Conversation, Roleplay and Game chats. Default: off. |
-| **Show Android status bar** | Keeps the time, battery and notification icons visible above Marinara. Works only in the Android app. Default: off. |
-| **Achievements** | Tracks achievements, shows unlock notices and the Home bookmark and widget. See [Achievements](../home/achievements.md). Default: on. |
-| **Disable seasonal ME themes** | Turns off Marinara's seasonal themes. Default: off. |
-| **Music Player** | Shows the compact Music Player. It needs the **Music DJ** agent from **Agents → Agent Organizer**, and stays greyed out until you install it. See [Music](../media/music.md). Default: on. |
+| Setting                     | What it does                                                                                                                                                                               |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Language**                | Sets the interface language. It does not change model prompts or chat content. Text not yet translated shows in English. Arabic uses a right-to-left layout. Default: English.             |
+| **Documentation Language**  | Sets the language of the built-in guides. See below. Default: English.                                                                                                                     |
+| **Confirm before deleting** | Asks before Marinara permanently deletes a chat, a character or another item. Default: on.                                                                                                 |
+| **Hide chat Help button**   | Hides the **Help** button in Conversation, Roleplay and Game chats. Default: off.                                                                                                          |
+| **Show Android status bar** | Keeps the time, battery and notification icons visible above Marinara. Works only in the Android app. Default: off.                                                                        |
+| **Achievements**            | Tracks achievements, shows unlock notices and the Home bookmark and widget. See [Achievements](../home/achievements.md). Default: on.                                                      |
+| **Music Player**            | Shows the compact Music Player. It needs the **Music DJ** agent from **Agents → Agent Organizer**, and stays greyed out until you install it. See [Music](../media/music.md). Default: on. |
 
-**Search and Professor Mari settings** is a row at the bottom of **App Behavior**. Select **Open** to go to the settings page for Search, quick answers and Professor Mari. See [Professor Mari](../home/professor-mari.md).
+Open **General → Search and Professor Mari** to edit these controls inline. The settings buttons in Search and Mari open the same controls in their own windows. See [Professor Mari](../home/professor-mari.md).
 
 The interface languages are Arabic, Simplified Chinese, English, French, German, Hindi, Japanese, Korean, Polish, Brazilian Portuguese, Russian and Spanish. To improve a translation or add a language, see [UI Localization](../development/localization.md).
 
@@ -136,11 +103,11 @@ For **Documentation Language**, English is built in. Choose another language and
 Marinara plays a built-in tone for notifications. To use your own sound:
 
 1. Open **Settings → General → Notifications**.
-2. Upload a **Custom sound**: MP3, WAV, OGG, M4A, MP4 or WebM, up to 10 MB.
+2. Upload a **Reply sound** file (MP3, WAV, OGG, M4A, MP4 or WebM, up to 10 MB).
 
 The sound plays on every device connected to this server. You can preview, replace or remove it. If the file cannot be read, Marinara plays the built-in tone. The file is part of backups and profile exports.
 
-**Background Notifications** cover Conversation messages that characters send on their own. **Generation Completion Notifications** cover replies you start yourself in Conversation, Roleplay and Game Mode. Both work while Marinara is open but not in focus. They never show message contents.
+Under **System Notifications**, choose **Browser** or **Android** for **Automatic Conversation replies** and **Generation completions**. Turn on **Show notifications when Marinara is focused** if you want either kind to appear while you use Marinara. Browser and Android alerts omit message text.
 
 #### Get notifications on your phone while Marinara is closed
 
@@ -157,7 +124,7 @@ Two switches choose what notifies you:
 - **Messages characters send on their own**: Conversation messages characters write without you. The server also writes these while no device has Marinara open.
 - **Replies you started, when you closed Marinara before they finished**: a reply notifies only if you closed Marinara or left the page before it was saved. While Marinara is open, its own notifications cover it.
 
-A notification says who wrote and "Open Marinara to read it." Turn on **Show a message preview** to send the start of the reply instead, up to 200 characters. Tapping a notification opens the chat at **Address to open**, which is the address you used when you turned the notifications on. Change it if your phone reaches Marinara at another address.
+A notification says who wrote and "Open Marinara to read it." Turn on **Show a message preview** to send the start of the reply instead, up to 200 characters. Tapping a notification opens the chat at **Marinara address**, which is the address you used when you turned the notifications on. Change it if your phone reaches Marinara at another address.
 
 > **Note:** With `ntfy.sh`, notification titles and previews pass through a public server, and anyone who knows the topic can read them. Click **New topic** if the topic leaked. To keep everything on your own machines, run your own ntfy server and enter its address in **ntfy server**. A server on your local network works.
 
@@ -167,30 +134,30 @@ If the test fails, Marinara shows a message that says why. The most common cause
 
 Settings in **Settings → General → Input & Editing**:
 
-| Setting | What it does |
-| --- | --- |
-| **Send on Enter** | Picks which modes send when you press Enter. |
-| **Keep guidance after regenerating** | Leaves your direction in the message box after a guided regenerate. On by default. |
-| **Add CYOA choices to the message box instead of sending them** | Puts a clicked choice in your message box so you can edit it first. |
-| **Quick replies** | Adds draft actions beside the Send button. See [Guided Generation and Impersonate](../chats/guided-and-impersonate.md). |
-| **Speech-to-text microphone** | Shows a microphone button in chat inputs. |
-| **Intuitive swipe navigation** | Moves between swipes (several answers kept on one message) with arrow keys or a touch swipe. |
-| **Reroll past the newest swipe** | Makes a new reply when you swipe past the newest one. |
-| **Up Arrow edits last message** | Press Up Arrow on an empty input to edit your last message. |
-| **Double-click edits messages** | Double-click a Roleplay message to edit it. |
+| Setting                              | What it does                                                                                                            |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| **Send on Enter**                    | Picks which modes send when you press Enter.                                                                            |
+| **Use drafts to guide replies** | Uses your draft as direction when you regenerate or request a character reply. |
+| **Keep guidance after regenerating** | Leaves your direction in the message box after a guided regenerate. On by default.                                      |
+| **Add CYOA choices to draft**        | Puts a clicked choice in your message box so you can edit it first.                                                     |
+| **Quick replies**                    | Adds draft actions beside the Send button. See [Guided Generation and Impersonate](../chats/guided-and-impersonate.md). |
+| **Speech-to-text**                   | Shows a microphone button in chat inputs.                                                                               |
+| **Intuitive swipe navigation**       | Moves between swipes (several answers kept on one message) with arrow keys or a touch swipe.                            |
+| **Reroll past the newest swipe**     | Makes a new reply when you swipe past the newest one.                                                                   |
+| **Up arrow edits last message**      | Press Up Arrow on an empty input to edit your last message.                                                             |
+| **Double-click edits messages**      | Double-click a Roleplay message to edit it.                                                                             |
 
 The **Responses** section has **Enable streaming**, **Streaming speed**, **Trim incomplete sentences from the response**, **Add a new line before /continue text** (on by default) and **Messages per page**. See [Sending and Streaming Messages](../chats/sending-and-streaming.md). For message actions, see [Message Actions](../chats/messages.md).
 
 ### Text Rules
 
-These rules change how chat text is handled in **Settings → General → Text Rules**. **Bold dialogue in quotes** and **Convert LaTeX symbols** only change how text looks, so your saved messages stay the same. **Quote style** rewrites the quotation marks in text you type and save.
+These rules change how chat text is handled in **Settings → Appearance → Text & Scale**. **Bold dialogue in quotes** and **Convert LaTeX symbols** only change how text looks, so your saved messages stay the same. **Quote style** rewrites the quotation marks in text you type and save.
 
-| Setting | What it does |
-| --- | --- |
-| **Bold dialogue in quotes** | Shows text inside quotation marks in bold. On by default. |
-| **Convert LaTeX symbols** | Shows LaTeX math commands as symbols. Code is left alone. On by default. |
-| **Quote style** | **Straight** keeps plain marks (default). **Typographic** rewrites them as curved quotation marks and apostrophes. |
-| **Load images from other websites in messages** | Controls images hosted on other websites. Off by default. |
+| Setting                                         | What it does                                                                                                       |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| **Bold dialogue in quotes**                     | Shows text inside quotation marks in bold. On by default.                                                          |
+| **Convert LaTeX symbols**                       | Shows LaTeX math commands as symbols. Code is left alone. On by default.                                           |
+| **Quote style**                                 | **Straight** keeps plain marks (default). **Typographic** rewrites them as curved quotation marks and apostrophes. |
 
 #### Bold dialogue in quotes
 
@@ -200,41 +167,43 @@ With this on, the words inside the quotation marks in `"I missed you," she said.
 
 Some models write math as LaTeX commands. With this on, `\rightarrow`, `\neq`, `\times` and `\alpha` show as `→`, `≠`, `×` and `α`.
 
-#### Load images from other websites in messages
+### Automatically load external images
 
-With this off, an image from another website in a message, greeting or card preview shows the website's name and a **Load image** button. This stops a message from contacting other sites on its own. Select **Load image** to show that image. Marinara remembers your choice on all your devices. Turn the setting on to show every image right away. Images stored in Marinara, such as gallery pictures, avatars and sprites, always show.
+Find this switch in **Settings → General → App Behavior**. With it off, an image from another website in a message, greeting or card preview shows the website's name and a **Load image** button. This stops a message from contacting other sites on its own. Select **Load image** to show that image. Marinara remembers your choice on all your devices. Turn the setting on to show every image right away. Images stored in Marinara, such as gallery pictures, avatars and sprites, always show.
 
 ## The Advanced tab
 
-| Section | Read more |
-| --- | --- |
-| **Admin Access** | [Remote Access](../REMOTE_ACCESS.md) |
-| **Features** | [Feature Switches](../configuration/features.md) |
-| **Updates** | [Upgrading Marinara Engine](../UPGRADING.md) |
-| **Message Tools** | [Message Tools](#message-tools) |
-| **Backup & Export** | [Backing Up and Restoring Marinara](../data/backup-and-restore.md) |
-| **Danger Zone** | [Clearing or Resetting Your Data](../data/clearing-data.md) |
+| Section             | Read more                                                          |
+| ------------------- | ------------------------------------------------------------------ |
+| **Server & Updates** | [Remote Access](../REMOTE_ACCESS.md) and [Upgrading Marinara Engine](../UPGRADING.md) |
+| **Features**        | [Feature Switches](../configuration/features.md)                   |
+| **Debug & Support** | [Debug and support](#debug-and-support) |
+| **Message Tools**   | [Message Tools](#message-tools)                                    |
+| **Danger Zone**     | [Clearing or Resetting Your Data](../data/clearing-data.md)        |
 
 ### Message Tools
 
 These switches are in **Settings → Advanced → Message Tools**. All are off by default, except **Show context usage** and **Show "older messages not sent" note**.
 
-| Switch | What it does |
-| --- | --- |
-| **Show message timestamps** | Shows the date and time on each message. |
-| **Show characters in Persona pickers** | Lists your characters in persona pickers so you can play as one. |
-| **Show model name on messages** | Shows which model wrote each reply. |
-| **Show token usage on messages** | Shows prompt and reply token counts per message. |
-| **Show context usage** | Shows how full the context window was on the last measured request, in the connection switchers and Game chat settings. |
-| **Show message numbers** | Shows a number on each message. |
-| **Show "older messages not sent" note** | Shows a note under the newest reply when older messages did not fit the prompt. A cut-off or empty reply still shows its own note. |
-| **Guide swipes/regens with chat input** | Uses your draft as direction when you regenerate. |
-| **Include reasoning in exports** | Adds the model's hidden thinking to chat exports. |
-| **Include private notes in exports** | Adds your private message notes to JSONL and text exports. Keep it off when you share a transcript. |
-| **Debug mode** | Logs model payloads in the server console for support. |
-| **Open Console** | Opens the server's recent log lines in a movable window, read-only. Works from any device on this computer, or with the admin secret saved in **Admin Access**. Turn on **Debug mode** inside it to see your prompts and responses, or set `LOG_LEVEL=debug` in `.env` for everything. On a computer, its pop-out button moves it into a separate browser window, to keep it beside Marinara or on another screen; press it again to put it back. |
+| Switch                                  | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Show message timestamps**             | Shows message times in Conversation and Classic Roleplay. Grouped messages share a time.                                                                                                                                                                                                                                                                                                                                                                                                          |
+| **Show characters in Persona pickers**  | Lists your characters in persona pickers so you can play as one.                                                                                                                                                                                                                                                                                                                                                                                  |
+| **Show model name on messages**         | Shows which model wrote each reply.                                                                                                                                                                                                                                                                                                                                                                                                               |
+| **Show token usage on messages**        | Shows prompt and reply token counts per message.                                                                                                                                                                                                                                                                                                                                                                                                  |
+| **Show context usage**                  | Shows how full the context window was on the last measured request, in the connection switchers and Game chat settings.                                                                                                                                                                                                                                                                                                                           |
+| **Show message numbers**                | Shows a number on each message.                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| **Show "older messages not sent" note** | Shows a note under the newest reply when older messages did not fit the prompt. A cut-off or empty reply still shows its own note.                                                                                                                                                                                                                                                                                                                |
+| **Include reasoning in exports**        | Adds the model's hidden thinking to chat exports.                                                                                                                                                                                                                                                                                                                                                                                                 |
+| **Include private notes in exports**    | Adds your private message notes to JSONL and text exports. Keep it off when you share a transcript.                                                                                                                                                                                                                                                                                                                                               |
 
 For more, see [Message Actions](../chats/messages.md), [Personas](../characters/personas.md), [Choosing a model for one chat](../connections/connecting-to-a-provider.md#choosing-a-model-for-one-chat), [Peek Prompt](../chats/peek-prompt.md), [Guided Generation and Impersonate](../chats/guided-and-impersonate.md), [Exporting and Importing Chats](../chats/export-import.md) and [Troubleshooting](../TROUBLESHOOTING.md).
+
+### Debug and support
+
+Open **Settings → Advanced → Debug & Support**. **Copy Support Diagnostics** copies details for a support request. **Debug mode** logs model requests and replies. **Show tap timings** measures how quickly this device responds to taps and clicks.
+
+**Open Console** shows recent server logs in a movable, read-only window. Use it on the server computer or save the admin secret under **Server & Updates → Admin Access**. On a computer, use the pop-out button to open the console in a separate window.
 
 ## How settings sync across devices
 
@@ -249,7 +218,7 @@ The newest change wins. If you open Marinara on a second device soon after a cha
 Some Appearance settings never sync because they depend on screen size. Set them again on each device:
 
 - **Display Size** and **Chat Font Size**, at **Settings → Appearance → Text & Scale**
-- **Roleplay Avatars** and **Message avatar scale**, at **Settings → Appearance → Roleplay**
+- **Roleplay Avatars** and **Message avatar scale**, at **Settings → Appearance → Roleplay Presentation**
 
 See [Appearance Settings](../appearance/appearance-settings.md). If the server cannot be reached, the app keeps working from your local settings and tries again at your next change.
 

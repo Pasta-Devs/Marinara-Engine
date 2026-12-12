@@ -206,6 +206,7 @@ export const ConversationMessage = memo(function ConversationMessage({
   const chatFontSize = useUIStore((s) => s.chatFontSize);
   const chatFontColor = useUIStore((s) => s.chatFontColor);
   const showMessageNumbers = useUIStore((s) => s.showMessageNumbers);
+  const showTimestamps = useUIStore((s) => s.showTimestamps);
   const quoteFormat = useUIStore((s) => s.quoteFormat);
   const conversationAvatarShape = useUIStore((s) => s.conversationAvatarShape);
   const activeChatMetadata = useChatStore((s) => s.activeChat?.metadata);
@@ -963,7 +964,7 @@ export const ConversationMessage = memo(function ConversationMessage({
     forceShowActions,
     hideActions,
     noHoverGroup,
-    hideTimestamp,
+    hideTimestamp: hideTimestamp || !showTimestamps,
     hideUserAvatar,
     showMessageNumbers,
     messageIndex,

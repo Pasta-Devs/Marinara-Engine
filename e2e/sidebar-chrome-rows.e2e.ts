@@ -4,11 +4,13 @@
 // - Hovering Chats lights it like the other icons; only the open Chats wears the logo gradient.
 // - The Presets tabs carry icons like Download | Open Library, and every label still fits in the narrowest sidebar.
 // - The Chats mode tabs put the icon before the label, so the row keeps the other panels' row height.
-// - Every sidebar's action row says Add, Import and Select beside its icons, each word whole inside its button even in
-//   the narrowest sidebar, and Chats' Add is written in white like the other sidebars' create buttons.
+// - Every sidebar's action row says Add and Import / Export beside its icons, each word whole inside its button even in
+//   the narrowest sidebar (Select moved into the More actions menu in #10442), and Chats' Add is written in white like
+//   the other sidebars' create buttons.
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { seedUIState } from "./ui-state-fixture.js";
+import { openMoreActions } from "./library-toolbar.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 
@@ -153,7 +155,7 @@ test.describe("the sidebars' action rows", () => {
   const actionRow = (page: Page, scope: string) =>
     page.locator(scope).evaluate((root) => {
       const labels = Array.from(root.querySelectorAll("button > [data-fit-label]")).filter(
-        (label) => label.getClientRects().length > 0 && ["Add", "Import", "Select"].includes(label.textContent ?? ""),
+        (label) => label.getClientRects().length > 0 && ["Add", "Import / Export"].includes(label.textContent ?? ""),
       );
       const row = labels[0]?.closest("button")?.parentElement;
       if (!row) return null;
@@ -171,7 +173,7 @@ test.describe("the sidebars' action rows", () => {
     });
 
   for (const width of [280, 320]) {
-    test(`every sidebar labels Add, Import and Select, whole, at ${width}px`, async ({ page }) => {
+    test(`every sidebar labels Add and Import / Export, whole, at ${width}px`, async ({ page }) => {
       await openHome(page, { sidebarWidth: width, rightPanelWidth: width, sidebarOpen: true });
       const sidebars: [string, string | null][] = [
         ["chats", null],
@@ -196,10 +198,15 @@ test.describe("the sidebars' action rows", () => {
         await expect
           .poll(() => actionRow(page, scope), where)
           .toMatchObject({
-            words: ["Add", "Import", "Select"],
+            words: ["Add", "Import / Export"],
             whole: true,
             fits: true,
           });
+        // Select is still one tap away, in the More actions menu.
+        const menu = await openMoreActions(page.locator(scope));
+        await expect(menu.getByRole("menuitem", { name: /^Select /u }), where).toHaveCount(1);
+        await page.keyboard.press("Escape");
+        await expect(menu).toHaveCount(0);
       }
     });
   }

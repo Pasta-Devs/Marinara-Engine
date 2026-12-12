@@ -470,10 +470,11 @@ const TARGET_KEYS: Readonly<Record<"self" | "ally" | "enemy" | "any", string>> =
   any: "game.ruleset.catalog.targets.any",
 });
 
-const SAVE_KEYS: Readonly<Record<"none" | "half" | "negates", string>> = Object.freeze({
+const SAVE_KEYS: Readonly<Record<"none" | "half" | "negates" | "basic", string>> = Object.freeze({
   none: "game.ruleset.catalog.mechanics.saveNone",
   half: "game.ruleset.catalog.mechanics.saveHalf",
   negates: "game.ruleset.catalog.mechanics.saveNegates",
+  basic: "game.ruleset.catalog.mechanics.saveBasic",
 });
 
 export type CatalogMechanicsLabels = {

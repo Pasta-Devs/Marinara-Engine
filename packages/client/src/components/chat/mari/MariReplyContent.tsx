@@ -23,6 +23,7 @@ import { useTranslation as useUiTranslation } from "react-i18next";
 import { ProfessorMariAttachment, isProfessorMariImageAttachment } from "./mari-chat-helpers";
 import { WorkspaceToolCall } from "./mari-tool-presentation";
 import { Spinner } from "../../ui/Spinner";
+import { ComposerAttachmentViewer, type ComposerAttachmentViewing } from "../composer/ComposerAttachmentChips";
 
 /**
  * Text cut off mid-write: a bold or code span she has opened but not closed yet is closed for her, so it shows
@@ -343,16 +344,29 @@ export function ProfessorMariAttachmentPreviews({
   onRemove: (index: number) => void;
 }) {
   const { t: localizeUi } = useUiTranslation();
+  // #10545: a picture chip opens the chat composers' picture viewer; her chips keep their pill look.
+  const [viewing, setViewing] = useState<ComposerAttachmentViewing | null>(null);
   return (
     <>
       {attachments.map((attachment, index) => (
         <span key={`${attachment.name}-${index}`} className="mari-composer-chip" title={attachment.name}>
           {isProfessorMariImageAttachment(attachment) ? (
-            <img src={attachment.data} alt="" className="mari-composer-chip__thumb" draggable={false} />
+            <button
+              type="button"
+              onClick={() => setViewing({ index, openedAt: new Date().toISOString() })}
+              className="mari-composer-chip__open"
+              aria-label={localizeUi("chat.input.viewAttachment", { name: attachment.name })}
+              title={localizeUi("chat.input.viewAttachment", { name: attachment.name })}
+            >
+              <img src={attachment.data} alt="" className="mari-composer-chip__thumb" draggable={false} />
+              <span className="mari-composer-chip__text">{attachment.name}</span>
+            </button>
           ) : (
-            <FileText aria-hidden="true" />
+            <>
+              <FileText aria-hidden="true" />
+              <span className="mari-composer-chip__text">{attachment.name}</span>
+            </>
           )}
-          <span className="mari-composer-chip__text">{attachment.name}</span>
           <button
             type="button"
             onClick={() => onRemove(index)}
@@ -370,6 +384,7 @@ export function ProfessorMariAttachmentPreviews({
           <span className="mari-composer-chip__text">{localizeUi("ui.chat.chatinput.readingFile")}</span>
         </span>
       ) : null}
+      <ComposerAttachmentViewer attachments={attachments} viewing={viewing} onClose={() => setViewing(null)} overMari />
     </>
   );
 }

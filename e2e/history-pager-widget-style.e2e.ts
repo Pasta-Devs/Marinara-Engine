@@ -89,6 +89,10 @@ async function appearance(target: Locator) {
 // The keyboard focus ring's colour (#7572). The pagers sit on the open chat, so a faint ring would vanish there.
 // Call it after the font step reads the composer: on a phone, focus in the chat folds that composer away.
 async function focusRing(page: Page, target: Locator) {
+  // Start with nothing focused. In Linux WebKit, clicking Load More focuses it and leaves Tab's starting point on the
+  // text the click hit, so focus() does nothing and Shift+Tab stays on the button (WebKit bug 316027). Tab then moved
+  // on to Show older whenever the page loaded before WebKit dropped focus from the disabled button.
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   await target.focus();
   await page.keyboard.press("Shift+Tab");
   await page.keyboard.press("Tab");

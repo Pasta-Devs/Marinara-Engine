@@ -6,6 +6,7 @@
 // typing, the caret, selection and the line numbers behave exactly as before.
 // ──────────────────────────────────────────────
 import { useMemo, useRef, type RefObject } from "react";
+import { AlertTriangle } from "lucide-react";
 import { cn } from "../../../lib/utils";
 import { tokenizeStateJson, type StateJsonTokenKind } from "../../../lib/state-editor/state-editor-json";
 
@@ -35,6 +36,22 @@ const TOKEN_CLASS: Record<StateJsonTokenKind, string> = {
   literal: "text-[var(--color-rgb-orange)]",
   punctuation: "text-[var(--foreground)]/70",
 };
+
+/** The error above a JSON field whose text can't be used: a localized message, then the parser's own detail. */
+export function StateJsonError({ message, detail }: { message: string; detail?: string }) {
+  return (
+    <div
+      role="alert"
+      className="flex items-center gap-2 rounded-lg bg-[var(--marinara-app-accent-static)]/10 px-3 py-2 text-xs text-[var(--marinara-app-accent-static)] ring-1 ring-[var(--marinara-app-accent-static)]/30"
+    >
+      <AlertTriangle size="0.875rem" className="shrink-0" />
+      <span className="min-w-0 break-words">
+        {message}
+        {detail ? <span className="opacity-80"> {detail}</span> : null}
+      </span>
+    </div>
+  );
+}
 
 export function StateJsonField({
   value,

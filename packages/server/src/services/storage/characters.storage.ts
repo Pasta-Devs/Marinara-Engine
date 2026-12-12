@@ -42,6 +42,7 @@ import {
   readChatWardrobePick,
   cardEntityBelongsToChat,
   unassignCardFieldAlternatives,
+  withoutScheduleRunState,
   referencedBakedGreetingImages,
   characterBookSchema,
   characterExtensionsSchema,
@@ -88,6 +89,7 @@ function characterVersionedContent(data: CharacterData) {
     // every week and presence changes by the minute, so counting these would
     // bump the card version and snapshot a revision for nothing.
     conversationSchedule: _schedule,
+    conversationScheduleLinks: _scheduleLinks,
     conversationStatusOverride: _override,
     conversationStatus: _status,
     conversationActivity: _activity,
@@ -169,6 +171,7 @@ export const WHOLE_VALUE_CARD_EXTENSIONS = [
   "classic",
   "combatIcon",
   "avatarCrop",
+  "conversationSchedule",
 ] as const;
 
 /** A saved version whose stored JSON can't be read (the format-12 migration kept such rows as they were). */
@@ -1567,6 +1570,10 @@ export function createCharactersStorage(db: DB) {
         sourceExtensions.cardFieldAlternatives = unassignCardFieldAlternatives(sourceExtensions.cardFieldAlternatives);
         delete sourceExtensions.characterSheetImageId;
         sourceExtensions.useCharacterSheetAsReference = false;
+        // Shared plans and link stamps name the source's partners; the copy plans its own.
+        if (isRecord(sourceExtensions.conversationSchedule)) {
+          sourceExtensions.conversationSchedule = withoutScheduleRunState(sourceExtensions.conversationSchedule);
+        }
         sourceData.extensions = sourceExtensions;
         await db.insert(characters).values({
           id: newCharId,
@@ -1729,6 +1736,12 @@ export function createCharactersStorage(db: DB) {
             },
           }),
         );
+        // Shared plans and link stamps name the source's partners; the copy plans its own.
+        if (isRecord(data.extensions?.conversationSchedule)) {
+          data.extensions.conversationSchedule = withoutScheduleRunState(
+            data.extensions.conversationSchedule,
+          ) as typeof data.extensions.conversationSchedule;
+        }
         await insertPersonaCard(db, {
           id: newPId,
           data,

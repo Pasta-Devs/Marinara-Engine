@@ -93,8 +93,9 @@ test("settings search focuses the compact header preference and can enable it", 
   await seedUIState(page, { settingsTab: "general", compactAppHeader: false }, "merge");
   await page.goto("/");
   await clickTopbarPanel(page, "settings");
-  await page.getByPlaceholder("Search settings").fill("Compact app header");
-  await page.getByRole("button", { name: /^Compact app header/ }).click();
+  const settingsSearch = page.getByRole("searchbox", { name: "Search all settings", exact: true });
+  await settingsSearch.fill("Compact app header");
+  await settingsSearch.press("Enter");
   const preference = page.getByRole("switch", { name: "Compact app header", exact: true });
   const row = page.locator("#settings-control-compact-app-header");
   await expect(row).toBeInViewport();
@@ -463,8 +464,9 @@ test("regular header uses its original group overflow and recovers after switchi
   await page.setViewportSize({ width: 1920, height: 1000 });
   await expect(row.tablist.getByRole("tab")).toHaveCount(EXPERIENCES.length + 1);
   await clickTopbarPanel(page, "settings");
-  await page.getByPlaceholder("Search settings").fill("Compact app header");
-  await page.getByRole("button", { name: /^Compact app header/ }).click();
+  const settingsSearch = page.getByRole("searchbox", { name: "Search all settings", exact: true });
+  await settingsSearch.fill("Compact app header");
+  await settingsSearch.press("Enter");
   const toggle = page.getByRole("switch", { name: "Compact app header", exact: true });
   await toggle.click();
   await expect(page.locator('[data-component="TopBar"] img[src="/logo-splash.gif"]')).toBeVisible();

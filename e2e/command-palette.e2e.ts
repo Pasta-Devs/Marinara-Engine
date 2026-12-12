@@ -447,6 +447,6 @@ test("Professor Mari consolidates privileged bootstrap failures", async ({ page 
     hasText: "Some of Professor Mari's tools are unavailable.",
   });
   await expect(toolsNote).toHaveCount(1);
-  await expect(toolsNote).toContainText("Settings → Advanced → Admin Access");
+  await expect(toolsNote).toContainText("Settings → Advanced → Server & Updates → Admin Access");
   await expect(page.locator("[data-sonner-toast]").filter({ hasText: "workspace tools" })).toHaveCount(0);
 });

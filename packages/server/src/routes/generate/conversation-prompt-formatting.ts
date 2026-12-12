@@ -280,15 +280,22 @@ export function formatSentVideoNotes(
  * otherwise the image prompt's first paragraph (later ones are appearance and reference notes).
  */
 export function formatSentSelfieNotes(attachments: PromptAttachment[] | undefined): string {
-  return (attachments ?? [])
-    .filter(isSentSelfieAttachment)
+  // Stored extra is not schema-checked: read each field only when it is a string.
+  const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
+  return (Array.isArray(attachments) ? attachments : [])
+    .filter((attachment) => !!attachment && typeof attachment === "object" && isSentSelfieAttachment(attachment))
     .map((attachment) => {
-      const description = (attachment.imageCaption?.trim() || (attachment.prompt ?? "").split(/\n\s*\n/)[0]!)
+      // What it shows: a vision caption (it saw the picture), else the writer's caption, else the prompt.
+      const description = (
+        text(attachment.imageCaption) ||
+        text(attachment.selfieCaption) ||
+        (typeof attachment.prompt === "string" ? attachment.prompt : "").split(/\n\s*\n/)[0]!
+      )
         .replace(/\s+/g, " ")
         .trim()
         .slice(0, SENT_SELFIE_DESCRIPTION_MAX_CHARS);
       // Selfies saved before the sender was recorded have no name; their note stays unattributed.
-      const sender = attachment.characterName?.trim();
+      const sender = text(attachment.characterName);
       return `\n[${sender ? `${sender} sent` : "Sent"} a selfie${description ? `: ${description}` : ""}]`;
     })
     .join("");
@@ -310,8 +317,21 @@ export function appendSentMediaNotes(
     const photoName = userUploadedImages[0]!.filename ?? userUploadedImages[0]!.name;
     content += `\n[Sent a photo${photoName ? `: ${photoName}` : ""}]`;
   }
-  content += formatSentSelfieNotes(selfieAttachments);
-  const videoNotes = formatSentVideoNotes(attachments, speakerNames);
-  // A video-only message has no text of its own; its note then starts the turn without a blank line.
-  return videoNotes ? (content.trim() ? content + videoNotes : videoNotes.trimStart()) : content;
+  return joinMediaNotes(
+    content,
+    formatSentSelfieNotes(selfieAttachments) + formatSentVideoNotes(attachments, speakerNames),
+  );
+}
+
+/**
+ * A user message's history text with notes for the selfies the user's persona sent (#10507). Uploaded photos have
+ * their own path (vision or captions), so only `selfie_*` pictures get a note here.
+ */
+export function appendSentSelfieNotes(content: string, attachments: PromptAttachment[] | undefined): string {
+  return joinMediaNotes(content, formatSentSelfieNotes(attachments));
+}
+
+/** A media-only message has no text of its own; its notes then start the turn without a blank line. */
+function joinMediaNotes(content: string, notes: string): string {
+  return notes ? (content.trim() ? content + notes : notes.trimStart()) : content;
 }

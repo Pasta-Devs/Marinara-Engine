@@ -52,6 +52,7 @@ import { ChatWindowWelcomeModal } from "../modals/ChatWindowWelcomeModal";
 import { useGameModeStore } from "../../stores/game-mode.store";
 import { useGenerate } from "../../hooks/use-generate";
 import { useGenerateGallerySelfie, type ChatImage } from "../../hooks/use-gallery";
+import { reviewedSelfieCaption, type ConversationSelfieRequest } from "../../lib/selfie-command-args";
 import {
   characterKeys,
   spriteKeys,
@@ -97,6 +98,7 @@ import {
   normalizeManualTrackerAgentTypes,
   type GeneratedSceneVideo,
   type SpritePlacement,
+  type ConversationScheduleLink,
   type SpriteSide,
   type WeekSchedule,
 } from "@marinara-engine/shared";
@@ -267,9 +269,15 @@ type ConversationVideoPromptPreview = Omit<RoleplaySceneVideoPromptPreview, "gal
 };
 
 type GenerateConversationSelfiePayload = {
-  characterId: string;
+  /** A chat character's selfie; `persona` asks for the user's own instead. */
+  characterId?: string;
+  persona?: boolean;
+  /** What the picture should show, for the prompt writer. */
+  context?: string;
   promptOverride?: string;
   negativePromptOverride?: string;
+  /** The writer's caption from the preview: a reviewed prompt skips the writer. */
+  captionOverride?: string;
   previewOnly?: boolean;
   queueImageGenerationRequests: boolean;
   debugMode: boolean;
@@ -1724,11 +1732,14 @@ const LocalChatArea = memo(function LocalChatArea({
   // The character owns its schedule; the chat's `characterSchedules` map is only
   // a cache, so write the card and let the server re-resolve the chat copy.
   const handleSaveCharacterSchedule = useCallback(
-    (savedCharacterId: string, updated: WeekSchedule) => {
-      updateCharacter.mutate(
+    (savedCharacterId: string, updated: WeekSchedule, links?: ConversationScheduleLink[]) =>
+      // The editor waits for this and shows a failure itself.
+      updateCharacter.mutateAsync(
         {
           id: savedCharacterId,
-          data: { extensions: { conversationSchedule: updated } },
+          data: {
+            extensions: { conversationSchedule: updated, ...(links ? { conversationScheduleLinks: links } : {}) },
+          },
           skipVersionSnapshot: true,
         },
         {
@@ -1738,16 +1749,9 @@ const LocalChatArea = memo(function LocalChatArea({
             void queryClient.invalidateQueries({ queryKey: characterKeys.detail(savedCharacterId) });
             if (chat?.id) void queryClient.invalidateQueries({ queryKey: chatKeys.detail(chat.id) });
           },
-          onError: (error) =>
-            toast.error(
-              error instanceof Error
-                ? error.message
-                : localizeUi("ui.chat.characterscheduleeditormodal.failedToSaveSchedule"),
-            ),
         },
-      );
-    },
-    [chat?.id, localizeUi, queryClient, updateCharacter],
+      ),
+    [chat?.id, queryClient, updateCharacter],
   );
   const summaryContextSize: number = (chatMeta.summaryContextSize as number) ?? 50;
   const [roleplayVideoReviewItems, setRoleplayVideoReviewItems] = useState<ImagePromptReviewItem[]>([]);
@@ -2152,17 +2156,19 @@ const LocalChatArea = memo(function LocalChatArea({
   );
 
   const handleGenerateConversationSelfie = useCallback(
-    async (characterId?: string) => {
+    async (request: ConversationSelfieRequest = {}) => {
       if (!activeChatId || chatMode !== "conversation") return;
+      // The user's own selfie, or a character's: the one asked for, else the conversation's first.
       const targetCharacterId =
-        characterId && chatCharIds.includes(characterId)
-          ? characterId
+        request.characterId && chatCharIds.includes(request.characterId)
+          ? request.characterId
           : (chatCharIds.find((id) => characterMap.has(id)) ?? chatCharIds[0]);
-      if (!targetCharacterId) {
+      if (!request.persona && !targetCharacterId) {
         throw new Error("Add a character to this conversation before generating a selfie.");
       }
       const payload: GenerateConversationSelfiePayload = {
-        characterId: targetCharacterId,
+        ...(request.persona ? { persona: true } : { characterId: targetCharacterId }),
+        ...(request.context?.trim() ? { context: request.context.trim() } : {}),
         queueImageGenerationRequests: useUIStore.getState().queueImageGenerationRequests,
         debugMode: useUIStore.getState().debugMode,
       };
@@ -2189,9 +2195,13 @@ const LocalChatArea = memo(function LocalChatArea({
             if (!override?.prompt.trim()) return;
             payload.promptOverride = override.prompt;
             if (override.negativePrompt !== undefined) payload.negativePromptOverride = override.negativePrompt;
+            const caption = reviewedSelfieCaption(preview.items[0], override.prompt);
+            if (caption) payload.captionOverride = caption;
           }
         }
-        await generateGallerySelfie.mutateAsync(payload);
+        const result = await generateGallerySelfie.mutateAsync(payload);
+        // The picture is kept even when it can't be posted in the chat.
+        if (!result?.messageId) toast(localizeUi("ui.chat.chatarea.selfieSavedToGalleryOnly"));
       } finally {
         closeConversationSelfiePromptReview(null);
       }
@@ -4269,6 +4279,11 @@ const LocalChatArea = memo(function LocalChatArea({
         schedule={(chatMeta.characterSchedules as Record<string, WeekSchedule> | undefined)?.[scheduleModalCharacterId]}
         initialDay={scheduleModalInitialDay}
         onClose={handleCloseScheduleEditor}
+        canOpenCharacter={(id) => chatCharIds.includes(id)}
+        onOpenCharacter={(id) => {
+          setScheduleModalInitialDay(null);
+          setScheduleModalCharacterId(id);
+        }}
         onSave={handleSaveCharacterSchedule}
       />
     </Suspense>

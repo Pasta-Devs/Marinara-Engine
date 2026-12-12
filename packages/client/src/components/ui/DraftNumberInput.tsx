@@ -10,6 +10,8 @@ interface DraftNumberInputOptions {
   disabled?: boolean;
   ariaLabel?: string;
   ariaDescribedBy?: string;
+  /** Marks the field invalid for assistive tech, alongside the error that `ariaDescribedBy` names. */
+  ariaInvalid?: boolean;
   placeholder?: string;
   title?: string;
   id?: string;
@@ -35,6 +37,7 @@ export function DraftNumberInput({
   disabled = false,
   ariaLabel,
   ariaDescribedBy,
+  ariaInvalid = false,
   placeholder,
   title,
   id,
@@ -140,6 +143,7 @@ export function DraftNumberInput({
       value={draft}
       aria-label={ariaLabel}
       aria-describedby={ariaDescribedBy}
+      aria-invalid={ariaInvalid || undefined}
       placeholder={placeholder}
       title={title}
       disabled={disabled}

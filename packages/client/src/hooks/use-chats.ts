@@ -45,6 +45,7 @@ import {
   agentLorebookAttachmentPatchesSchema,
   mergeAgentLorebookAttachments,
   normalizeAdvancedMemorySettings,
+  normalizeChatSummaryEntries,
   type ChatModelPick,
 } from "@marinara-engine/shared";
 import type {
@@ -387,7 +388,8 @@ export function useChats(options: { enabled?: boolean; refetchOnMount?: boolean 
   const pendingNames = usePendingChatNames();
   return useQuery({
     queryKey: chatKeys.list(),
-    queryFn: () => api.get<Chat[]>("/chats"),
+    // The list view leaves out heavy metadata such as summaries (#10579); open chats load it from GET /chats/:id.
+    queryFn: () => api.get<Chat[]>("/chats?view=list"),
     select: (chats) => (pendingNames.size ? chats.map((chat) => withPendingName(chat, pendingNames)) : chats),
     enabled: options.enabled ?? true,
     placeholderData: (previousData) => previousData,
@@ -1272,6 +1274,9 @@ export function useUpdateChatMetadata(options?: { serialize?: boolean }) {
           updatedAt: context.viewOnly ? current.updatedAt : context.previous.updatedAt,
         });
       }
+      // Before the full chat loads, the optimistic copy, and even the "previous" one restored above, can be the chat
+      // list's copy, which leaves summaries and other heavy metadata out (#10579). Load the full chat again.
+      qc.invalidateQueries({ queryKey: chatKeys.detail(variables.id) });
       if (context?.enablesBasicRecall) {
         if (
           context.optimisticAdvancedStatus &&
@@ -1479,22 +1484,38 @@ export function useRollingSummaryBackfill() {
 
   const startBackfill = useCallback(
     async (input: RollingSummaryBackfillInput) => {
-      const { chatId, summaryEntries, batchSize, maxMessagesPerBatch, promptTemplateId } = input;
+      const { chatId, batchSize, maxMessagesPerBatch, promptTemplateId } = input;
 
       const store = useRollingBackfillStore.getState();
       if (store.status === "running") return;
 
       // Flip to "running" synchronously before any await
       store.startBackfill(chatId);
+      // A stop, and even a new start, can land while this run still loads, before any abort controller exists.
+      // Only the current run may go on or clean up.
+      const runId = useRollingBackfillStore.getState().runId;
+      const isCurrentRun = () => {
+        const state = useRollingBackfillStore.getState();
+        return state.status === "running" && state.runId === runId;
+      };
 
       let allMessages: Array<{ id: string; role: string; extra?: unknown }>;
+      let summaryEntries: ChatSummaryEntry[];
       try {
         allMessages = await api.get(`/chats/${chatId}/messages`);
+        // Until the full chat loads, the panel and even the detail cache can hold the chat list's copy, which leaves
+        // summaries out (#10579), so count from the server's full chat too. Only message ids are read below, so more
+        // entries only skip more.
+        const chat = await api.get<Chat>(`/chats/${chatId}`);
+        const stored = normalizeChatSummaryEntries(normalizeChatMetadataValue(chat.metadata).summaryEntries);
+        summaryEntries = [...input.summaryEntries, ...stored];
       } catch {
+        if (!isCurrentRun()) return;
         useRollingBackfillStore.getState().stopBackfill();
         toast.error("Could not start backfill: failed to load messages.");
         return;
       }
+      if (!isCurrentRun()) return;
       if (!Array.isArray(allMessages) || allMessages.length === 0) {
         useRollingBackfillStore.getState().stopBackfill();
         return;

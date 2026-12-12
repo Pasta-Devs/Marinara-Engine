@@ -4,19 +4,19 @@ Save a copy of your Marinara Engine data, and put it back later. Do this before 
 
 ## Which one to use
 
-| Option | What it makes | Use it for |
-| --- | --- | --- |
-| **Download Backup** | A `.zip` with all your data and files. | One complete copy of everything. |
-| **Export Profile** | A smaller file with your account data (characters, chats, lorebooks and more). | A copy without secrets, or files for other tools. |
+| Option              | What it makes                                                                  | Use it for                                        |
+| ------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------- |
+| **Download Backup** | A `.zip` with all your data and files.                                         | One complete copy of everything.                  |
+| **Export Profile**  | A smaller file with your account data (characters, chats, lorebooks and more). | A copy without secrets, or files for other tools. |
 
-A `.zip` is one file that holds many files. Both options are in **Settings → Advanced → Backup & Export**. Restoring is in **Settings → Imports → Profile & Marinara**.
+A `.zip` is one file that holds many files. You can download, export, and restore in **Settings → Data → Backup & Restore**.
 
-**Before you start:** on the computer that runs Marinara, these tools work right away. From a phone, a tablet or any other device, set the admin secret on the server and enter the same value in **Settings → Advanced → Admin Access**. The admin secret is a password in the server's `.env` file, as the setting `ADMIN_SECRET`. See the "Privileged APIs (ADMIN_SECRET)" section of the [Server Configuration Reference](../CONFIGURATION.md) and [Remote Access](../REMOTE_ACCESS.md).
+**Before you start:** on the computer that runs Marinara, these tools work right away. From a phone, a tablet or any other device, set the admin secret on the server and enter the same value in **Settings → Advanced → Server & Updates → Admin Access**. The admin secret is a password in the server's `.env` file, as the setting `ADMIN_SECRET`. See the "Privileged APIs (ADMIN_SECRET)" section of the [Server Configuration Reference](../CONFIGURATION.md) and [Remote Access](../REMOTE_ACCESS.md).
 
 ## Download Backup
 
-1. Open **Settings → Advanced**.
-2. In **Backup & Export**, click **Download Backup**. The button shows **Creating backup…**.
+1. Open **Settings → Data → Backup & Restore**.
+2. Click **Download Backup**. The button shows **Creating backup…**.
 3. Save the file when your browser asks, or find it in your Downloads folder.
 
 The `.zip` holds:
@@ -38,7 +38,7 @@ If it did not work: if you see "Backup preparation timed out after one hour.", t
 
 Marinara can make a full backup on a schedule, on the computer that runs it.
 
-1. Open **Settings → Advanced → Backup & Export**.
+1. Open **Settings → Data → Backup & Restore**.
 2. Turn on **Automatic backups**.
 3. Choose **Daily**, **Weekly** or **Monthly**.
 4. Set **Automatic backups kept** from 1 to 9999.
@@ -53,7 +53,7 @@ Each run needs free space for one more full archive, because the old one stays u
 
 ## Export a profile
 
-1. Open **Settings → Advanced → Backup & Export**.
+1. Open **Settings → Data → Backup & Restore**.
 2. Click **Export Profile**. A dialog with the same title opens.
 3. Pick a format.
 4. Your browser downloads the file.
@@ -71,8 +71,8 @@ A native profile keeps Personal Extension code, but not whether it is turned on 
 
 **Import Profile** loads a profile file or a **Download Backup** `.zip`.
 
-1. Open **Settings → Imports**.
-2. In **Profile & Marinara**, click **Import Profile (JSON/ZIP)**.
+1. Open **Settings → Data**.
+2. In **Backup & Restore**, click **Import Profile (JSON/ZIP)**.
 3. Choose `marinara-profile.json`, `marinara-profile.zip` or a backup `.zip`. The button shows **Scanning Profile...**.
 4. Read the **Import Profile** dialog. It lists what Marinara found. Items already in Marinara are replaced by the file's versions, unless you [only add what's missing](#only-add-whats-missing).
 5. Click **Import**, or **Cancel** to stop. The button shows **Importing Profile...**. Marinara first saves a safety copy of your data, then a progress bar follows. When it finishes, a message says the profile was imported.
@@ -87,7 +87,7 @@ If you import the same profile twice, Marinara updates your items and does not c
 
 ### Only add what's missing
 
-To get back something you deleted without losing changes you made since, turn on **Keep my current versions, only add what's missing** above **Import Profile (JSON/ZIP)**, then import as above. Every item and file already in Marinara stays as it is, and only what Marinara doesn't have is added. That includes everything you deleted since the file was saved, such as single messages or lorebook entries, not only the item you wanted back. Long-term memory counts as one item: if Marinara already has some, the file's is not added.
+To get back something you deleted without losing changes you made since, turn on **Keep my current versions** above **Import Profile (JSON/ZIP)**, then import as above. Every item and file already in Marinara stays as it is, and only what Marinara doesn't have is added. That includes everything you deleted since the file was saved, such as single messages or lorebook entries, not only the item you wanted back. Long-term memory counts as one item: if Marinara already has some, the file's is not added.
 
 Nothing is replaced, so Marinara saves no safety copy, and **Undo Last Import** still undoes the import before this one.
 
@@ -97,8 +97,8 @@ Profiles from much older versions can't do this: they always add their items nex
 
 Before each import that replaces items, Marinara saves a full copy of your data in the `backups/` folder of the data folder, as a file whose name starts with `marinara-before-import-` followed by the date and time. When the import finishes, the copy from the import before it is deleted, so only the latest one is kept.
 
-1. Open **Settings → Imports**.
-2. In **Profile & Marinara**, click **Undo Last Import**. The line under it shows when the safety copy was saved.
+1. Open **Settings → Data → Backup & Restore**.
+2. Click **Undo Last Import**. The line under it shows when the safety copy was saved.
 3. Click **Undo Last Import** in the dialog to confirm.
 
 Undo puts back your versions of the items and files the last import replaced. If you changed one of those items after the import, that change is lost. Everything else stays as it is, including items the import added. You can undo an import once, and then the safety copy is deleted.
@@ -116,7 +116,7 @@ Branch chats the import replaced stay unlinked from the chat they branched from.
 
 Profiles from much older versions only add items, so Marinara saves no safety copy for them and there is nothing to undo.
 
-The safety copy takes as much space as a full backup. To free that space without undoing the import, click **Delete Safety Copy** in **Profile & Marinara**, then confirm. Your data stays as it is, but you can no longer undo that import. If an import was interrupted, **Delete Safety Copy** can appear on its own; the copy can't be used for Undo then, but you can still delete it.
+The safety copy takes as much space as a full backup. To free that space without undoing the import, click **Delete Safety Copy** in **Backup & Restore**, then confirm. Your data stays as it is, but you can no longer undo that import. If an import was interrupted, **Delete Safety Copy** can appear on its own; the copy can't be used for Undo then, but you can still delete it.
 
 ## Enter your keys again
 
@@ -140,7 +140,7 @@ Importing never blanks keys you already set on the same install.
 ## Move to a new computer
 
 1. Install Marinara on the new computer and start it. See [Installation](../INSTALLATION.md).
-2. Open **Settings → Imports → Profile & Marinara** and click **Import Profile (JSON/ZIP)**.
+2. Open **Settings → Data → Backup & Restore** and click **Import Profile (JSON/ZIP)**.
 3. Choose your **Download Backup** `.zip` or your profile file, then click **Import**.
 4. Enter your API keys again, as described above.
 
@@ -157,7 +157,7 @@ Use this only if **Import Profile** cannot be used. The `.zip` has one folder in
 
 Keep the `.encryption-key` file with the `storage` folder, or the saved API keys cannot be read.
 
-The **Existing backups** list in **Backup & Export** is normally empty. You do not need it.
+The **Existing backups** list in **Backup & Restore** is normally empty. You do not need it.
 
 ## Related guides
 

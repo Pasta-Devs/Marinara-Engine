@@ -34,6 +34,7 @@ import { useUIStore } from "../../stores/ui.store";
 import { playConfiguredNotificationPing } from "../../lib/notification-sound";
 import { rememberBoundedSetValue } from "../../lib/bounded-set";
 import { useRenderTimer } from "../../lib/perf-diagnostics";
+import type { ConversationSelfieRequest } from "../../lib/selfie-command-args";
 import { messageHasPendingPostProcessing } from "../../lib/chat-message-extra";
 import {
   getTranscriptRenderWindow,
@@ -102,7 +103,7 @@ interface ConversationViewProps {
   onToggleHiddenFromAI: (messageId: string, current: boolean) => void;
   onPeekPrompt: (messageId?: string) => void;
   onIllustrate?: (prompt?: string, messageRange?: [string, string]) => void | Promise<void>;
-  onGenerateSelfie?: (characterId?: string) => void | Promise<void>;
+  onGenerateSelfie?: (request?: ConversationSelfieRequest) => void | Promise<void>;
   onGenerateVideo?: (characterId?: string) => void | Promise<void>;
   lastAssistantMessageId: string | null;
   onOpenSettings: (event?: ReactMouseEvent<HTMLElement>, options?: { initialSection?: "autonomous" | null }) => void;
@@ -522,6 +523,8 @@ export function ConversationView({
   const chatBackground = useUIStore((s) => s.chatBackground);
   const chatBackgroundBlur = useUIStore((s) => s.chatBackgroundBlur);
   const conversationBackgroundImageOpacity = useUIStore((s) => s.conversationBackgroundImageOpacity);
+  const conversationBubbleWidthPercent = useUIStore((s) => s.conversationBubbleWidthPercent);
+  const conversationMessageBoxWidthPercent = useUIStore((s) => s.conversationMessageBoxWidthPercent);
   const reduceAmbientEffects = useReducedAmbientEffects();
   const gradientStyle = useMemo(() => {
     const g = convoGradient[theme];
@@ -1276,7 +1279,21 @@ export function ConversationView({
     <div
       className="mari-chat-area mari-card-css relative flex flex-1 flex-col overflow-hidden"
       data-chat-mode="conversation"
-      style={{ ...gradientStyle, isolation: "isolate" }}
+      data-conversation-custom-bubble-width={conversationBubbleWidthPercent !== null || undefined}
+      data-conversation-custom-message-box-width={conversationMessageBoxWidthPercent !== null || undefined}
+      style={
+        {
+          ...gradientStyle,
+          isolation: "isolate",
+          // globals.css applies them on wide screens only. 100cqw is the chat pane (AppShell's mari-main container).
+          ...(conversationBubbleWidthPercent !== null && {
+            "--mari-conversation-custom-bubble-width": `${conversationBubbleWidthPercent}cqw`,
+          }),
+          ...(conversationMessageBoxWidthPercent !== null && {
+            "--mari-conversation-custom-message-box-width": `${conversationMessageBoxWidthPercent}%`,
+          }),
+        } as CSSProperties
+      }
     >
       {chatBackground ? (
         <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden" aria-hidden="true">
@@ -1651,6 +1668,7 @@ export function ConversationView({
         onIllustrate={onIllustrate}
         onGenerateSelfie={onGenerateSelfie}
         onGenerateVideo={onGenerateVideo}
+        personaName={personaInfo?.name ?? null}
       />
     </div>
   );

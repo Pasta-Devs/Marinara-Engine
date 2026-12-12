@@ -456,6 +456,8 @@ test("Roleplay interruptions trim the latest message and restore its original sa
 
 async function openChat(page: Page, chatId: string, state = {}) {
   page.setDefaultTimeout(10_000);
+  // The first load on a cold dev server compiles the app and can take longer than an action may.
+  page.setDefaultNavigationTimeout(30_000);
   await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
   await seedUIState(page, {
     hasCompletedOnboarding: true,

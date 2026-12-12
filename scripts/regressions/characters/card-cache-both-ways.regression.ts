@@ -47,6 +47,15 @@ assert.deepEqual(characterKeys.detail("a"), cardDetailKey("a"));
   qc.clear();
 }
 
+// A persona write refreshes the persona card rows that Shared time reads link owners and names from.
+{
+  const qc = newClient();
+  qc.setQueryData(personaCacheKeys.cardRows, [card("p1", "persona", "Old")]);
+  await syncCachedPersona(qc, { id: "p1", name: "New" } as Persona);
+  assert.equal(invalidated(qc, personaCacheKeys.cardRows), true, "the persona card rows refetch");
+  qc.clear();
+}
+
 // A card write of a persona reaches the persona list, detail and the chat's read, as the persona route's answer did.
 {
   const qc = newClient();

@@ -32,7 +32,7 @@
     "react-dom": "^19.3.1",
     "react-i18next": "^17.1.13",
     "sonner": "^2.0.8",
-    "tailwind-merge": "^3.7.0",
+    "tailwind-merge": "^3.7.3",
     "three": "0.187.0",
     "workbox-window": "^7.4.1",
     "zod": "^4.6.7",

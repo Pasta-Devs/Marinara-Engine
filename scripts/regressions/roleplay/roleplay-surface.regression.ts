@@ -4,6 +4,7 @@
 // opening Chat Settings. Reads component source until a test can drive these; most need browser tests.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { roleplayAvatarCropStyle } from "../../../packages/client/src/lib/utils.js";
 
 const roleplaySurfaceSource = readFileSync(
   new URL("../../../packages/client/src/components/chat/ChatRoleplaySurface.tsx", import.meta.url),
@@ -136,11 +137,37 @@ assert.match(
   /mergedNameColors\.length === 0 \? \([\s\S]{0,180}<NameColorText color=\{msgNameColor\}>\{localizeUi\("ui\.chat\.chatmessage\.narrator"\)\}/u,
   "Merged messages must retain a Narrator label when no active character avatar resolves",
 );
-assert.match(
-  chatMessageSource,
-  /useCompactRectangleAvatar \|\| !cycleMergedNarratorAvatars[\s\S]{0,180}rectangleSafeCropStyle/u,
-  "Static compact Narrator avatars must not receive positioned crop dimensions that break their flex layout",
-);
+// Message avatar crops in each frame. Static Narrator avatars sit side by side as flex slices, so a positioned crop
+// would break their row; a single or cycling avatar gets the crop, fitted to the frame's shape outside a circle.
+const sourceCrop = { srcX: 0.25, srcY: 0.05, srcWidth: 0.5, srcHeight: 0.25 };
+const legacyCrop = { zoom: 2, offsetX: -10, offsetY: 5 };
+const frameAspects = { circle: 1, rectangle: 2.75 / 3.5, panel: 6 / 11, phonePanel: 5.5 / 11 } as const;
+for (const [frame, aspect] of Object.entries(frameAspects) as [keyof typeof frameAspects, number][]) {
+  assert.deepEqual(
+    roleplayAvatarCropStyle(sourceCrop, frame, true),
+    {},
+    `${frame}: static Narrator avatars must not receive positioned crop dimensions that break their flex layout`,
+  );
+  assert.deepEqual(
+    roleplayAvatarCropStyle(legacyCrop, frame, true),
+    { transform: "scale(2) translate(-10%, 5%)" },
+    `${frame}: a legacy crop is a transform and still applies to static avatars`,
+  );
+  const style = roleplayAvatarCropStyle(sourceCrop, frame);
+  assert.equal(style.position, "absolute", `${frame}: a single or cycling avatar gets the crop`);
+  assert.equal(style.width, "200%", `${frame}: the frame is as wide as the crop`);
+  assert.equal(
+    style.height,
+    `${(100 * aspect) / sourceCrop.srcHeight}%`,
+    `${frame}: the crop grows downward to the frame's shape (a circle keeps it square)`,
+  );
+  assert.equal(
+    style.top,
+    `${(-sourceCrop.srcY / (sourceCrop.srcHeight / aspect)) * 100}%`,
+    `${frame}: the crop stays at the top`,
+  );
+}
+assert.deepEqual(roleplayAvatarCropStyle(null, "panel"), {}, "no crop shows the whole picture");
 assert.match(
   chatMessageSource,
   /cycleMergedNarratorAvatars \? "absolute inset-0 w-full" : "relative w-0 min-w-0 flex-1"/u,

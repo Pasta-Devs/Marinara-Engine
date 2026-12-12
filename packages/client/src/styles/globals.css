@@ -994,6 +994,19 @@
     white-space: nowrap;
   }
 
+  /* The same pill docked in the phone top bar (TopBarDock): it never outgrows its slot, so its summary
+     shrinks and the temperature truncates. The banner clips, not the pill, so the border paint stays. */
+  .mari-window-bubble--docked {
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .mari-window-bubble--docked .mari-window-bubble__banner {
+    flex-shrink: 1;
+    min-width: 0;
+    overflow: hidden;
+  }
+
   /* Touch gets a 44px tap area around every bubble, centred on it, without changing its look. */
   @media (pointer: coarse) {
     .mari-window-bubble::before {
@@ -1262,18 +1275,20 @@
      columns, each about the sidebar's width; anything else on the page (its intro, notices, wide tools) spans both.
      Cards keep their order, left to right, so a card that grows only pushes the row below it. The page roots are
      `flex flex-col`, and the utilities layer would win over this one, hence the !important on display. */
-  [data-settings-layout="medium"] [role="tabpanel"] > div:has(> [data-settings-section]) {
+  [data-settings-layout="medium"]:not([data-settings-view="topic"])
+    [role="tabpanel"]
+    > div:has(> [data-settings-section]) {
     display: grid !important;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: start;
   }
   /* Packed (components/ui/card-packing.ts): 1px rows, each card spans its own height plus the gap, so a short card sits
      right under the one above it in its column. */
-  [data-settings-layout="medium"] [role="tabpanel"] > div[data-settings-packed] {
+  [data-settings-layout="medium"]:not([data-settings-view="topic"]) [role="tabpanel"] > div[data-settings-packed] {
     grid-auto-rows: 1px;
     row-gap: 0 !important;
   }
-  [data-settings-layout="medium"]
+  [data-settings-layout="medium"]:not([data-settings-view="topic"])
     [role="tabpanel"]
     > div:has(> [data-settings-section])
     > :not([data-settings-section]) {
@@ -2822,6 +2837,11 @@
   --secondary: var(--sidebar);
 }
 
+.mari-settings-panel-chrome,
+.omnibar-settings-sheet {
+  --mari-group-bg: var(--sidebar);
+}
+
 .mari-chrome-text-accent-scope {
   --marinara-chat-chrome-accent: var(--marinara-chat-chrome-text);
 }
@@ -3154,6 +3174,8 @@ html[data-marinara-accent-animation] *::after {
 }
 
 .mari-settings-search-header {
+  justify-content: center;
+  padding-block: 0.5rem;
   height: auto;
   min-height: 3.8125rem;
   flex: 0 0 auto;
@@ -3161,6 +3183,29 @@ html[data-marinara-accent-animation] *::after {
   flex-wrap: nowrap;
   align-items: stretch;
   background: transparent;
+}
+
+/* The floating window can grow to the workspace. Keep Settings controls within reach at that size. */
+.mari-settings-panel-chrome[data-settings-layout="medium"] {
+  --mari-settings-navigation-width: 60rem;
+  --mari-settings-content-width: 41rem;
+}
+
+.mari-settings-panel-chrome[data-settings-layout="medium"][data-settings-view="all"] {
+  --mari-settings-content-width: var(--mari-settings-navigation-width);
+}
+
+.mari-settings-panel-chrome[data-settings-layout="medium"] .mari-settings-search-header > label {
+  max-width: var(--mari-settings-navigation-width);
+  margin-inline: auto;
+}
+
+.mari-settings-panel-chrome[data-settings-layout="medium"] .mari-settings-category-bar {
+  padding-inline: max(0.625rem, calc((100% - var(--mari-settings-navigation-width)) / 2));
+}
+
+.mari-settings-panel-chrome[data-settings-layout="medium"] :is(.mari-settings-view-bar, .mari-settings-content) {
+  padding-inline: max(0.75rem, calc((100% - var(--mari-settings-content-width)) / 2));
 }
 
 .mari-quick-preset-editor {
@@ -5030,6 +5075,29 @@ strong {
 .mari-message-bubble {
   min-width: 0;
   max-width: 100%;
+}
+
+/* Conversation's bubble cap, shared by the Bubbles layout's bubbles and its multi-speaker replies (#10554): 32rem,
+   or the row minus the avatar column when that is narrower. Themes and custom CSS can set
+   --mari-conversation-bubble-max-width; Custom bubble width sets it on wide screens. The mode selector outranks
+   `.mari-message-body { max-width: 100% }` above without !important, so both overrides still work. */
+[data-chat-mode="conversation"] .mari-conversation-bubble-cap {
+  max-width: var(--mari-conversation-bubble-max-width, min(32rem, 100% - 2.5rem));
+}
+
+/* Conversation's Custom bubble width and Custom message box width (ConversationView sets the percentages). Phones and
+   narrow windows keep the default widths. */
+@media (min-width: 768px) {
+  [data-chat-mode="conversation"][data-conversation-custom-bubble-width="true"] {
+    --mari-conversation-bubble-max-width: min(var(--mari-conversation-custom-bubble-width), 100% - 2.5rem);
+  }
+
+  /* Never under 30rem (the full width when the chat is narrower), so the text field keeps room beside its buttons. */
+  [data-chat-mode="conversation"][data-conversation-custom-message-box-width="true"] > .mari-chat-input {
+    width: clamp(min(100%, 30rem), var(--mari-conversation-custom-message-box-width), 100%);
+    /* Centered. flex-start or flex-end would put it on the left or the right. */
+    align-self: center;
+  }
 }
 
 .mari-message-content {
@@ -7974,6 +8042,70 @@ strong {
     order: 1;
   }
 
+  /* Docked chat buttons (TopBarDock). World State's pill: on the smallest phones it takes the room between
+     Home and Chat Settings, so a long temperature keeps a few words. */
+  [data-component="TopBar.Dock.center"] {
+    order: 1;
+    flex: 1 1 0;
+    min-width: 0;
+    padding-inline: 0.25rem;
+  }
+
+  /* From 360px it sits in the bar's true middle instead. The slot spans the bar minus the widest side's
+     buttons on both sides (the compact header's 44px logo and Professor, or Chat Settings and the menu),
+     so the pill centres on the screen and never runs under them. Below 360px that would leave the
+     temperature no room at all. From 640px the panel buttons show again (they hide only below 640px
+     without the compact header), so the pill goes back into the bar's flow beside them. */
+  @media (min-width: 360px) and (max-width: 639px) {
+    [data-component="TopBar.Dock.center"] {
+      position: absolute;
+      inset-block: 0;
+      inset-inline: max(6rem, 100px);
+      justify-content: center;
+      padding-inline: 0;
+      pointer-events: none;
+    }
+
+    [data-component="TopBar.Dock.center"] > * {
+      pointer-events: auto;
+    }
+  }
+
+  [data-component="TopBar.Dock.actions"] {
+    order: 10;
+    min-width: 0;
+    margin-inline-start: auto;
+  }
+
+  /* A mirrored bar (sidebar on the left) has the menu on the left, so Chat Settings hugs it from there. */
+  .mari-topbar[data-sidebar-side="left"] [data-component="TopBar.Dock.actions"] {
+    margin-inline-start: 0;
+    margin-inline-end: auto;
+  }
+
+  /* The menu button keeps itself at the bar's end with an auto margin; next to docked Chat Settings that
+     margin moves to the slot, or the two would split the free space and Chat Settings would float mid-bar. */
+  [data-component="TopBar.Dock.actions"]:not(:empty) + [data-topbar-more] {
+    margin-inline: 0 !important;
+  }
+
+  /* The compact header makes the panel group a real flex box that the mirrored bar does not reverse, so
+     Chat Settings moves after the menu there to stay on its inner side. */
+  .mari-topbar[data-compact-app-header][data-sidebar-side="left"] [data-component="TopBar.Dock.actions"] {
+    order: 11;
+  }
+
+  /* With a docked button, the bar's buttons drop from 3.5rem to the 44 px touch minimum (UX-16) and the
+     gap narrows, so Chat Settings sits close to the menu and World State gets the room in between. */
+  .mari-topbar:has([data-component^="TopBar.Dock."]:not(:empty)) {
+    column-gap: 0.125rem;
+  }
+
+  .mari-topbar:has([data-component^="TopBar.Dock."]:not(:empty)) .mari-topbar-action {
+    flex: 0 0 auto;
+    width: 2.6rem !important;
+  }
+
   .mari-topbar-action[data-topbar-hover-key="chats"] {
     order: 2;
   }
@@ -9701,6 +9833,46 @@ html[data-marinara-reduced-effects="true"] .mari-window {
 }
 [data-drag-source="true"] {
   opacity: 0.5;
+}
+
+/* Keep the destination visible after opening a search result. */
+:is(.mari-settings-panel-chrome, .omnibar-settings-sheet) [data-settings-search-target] {
+  outline: 2px solid color-mix(in srgb, var(--primary) 55%, transparent);
+  outline-offset: 3px;
+  border-radius: 0.5rem;
+}
+
+/* The settings field supplies its own accessible clear button. */
+.mari-settings-search-header input[type="search"]::-webkit-search-cancel-button {
+  appearance: none;
+}
+
+/* Settings use the same grouped surfaces and row dividers as Mari's preferences. */
+.mari-settings-section__content > .flex-col {
+  row-gap: 0;
+}
+
+.mari-settings-section__content
+  > :where(div, label, fieldset)
+  + :where(div, label, fieldset:not([data-chat-widget-style-controls])),
+.mari-settings-section__content
+  > .flex-col
+  > :where(div, label, fieldset)
+  ~ :where(div, label, fieldset:not([data-chat-widget-style-controls])) {
+  margin-top: 0.625rem;
+  border-top: 1px solid var(--mari-divider);
+  padding-top: 0.625rem;
+}
+
+.mari-settings-section__content > .flex-col > p {
+  margin-top: 0.25rem;
+  border-top: 0;
+  padding-top: 0;
+}
+
+.mari-settings-section--danger > .mari-edit {
+  border-color: color-mix(in srgb, var(--destructive) 30%, transparent);
+  background: color-mix(in srgb, var(--destructive) 5%, var(--mari-group-bg));
 }
 /* Rows keep their resting colour while a sprite folder drags. Plain CSS on purpose: Tailwind's group-has-*
    puts :has() inside :is(), and Chromium then restyled the whole app on every DOM insertion. */

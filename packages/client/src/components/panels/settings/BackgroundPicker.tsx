@@ -1,10 +1,12 @@
 import { useLibraryFolderDrag } from "../../../hooks/use-library-folder-drag";
 import { useLibraryOrder } from "../../../hooks/use-library-order";
-import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useId, type DragEvent, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowUpDown,
   Check,
+  ChevronRight,
+  RotateCcw,
   Folder,
   FolderInput,
   FolderPlus,
@@ -23,11 +25,7 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
-import {
-  BACKGROUND_CHOICE_NOTE_KEY,
-  BACKGROUND_THUMBNAIL_WIDTH,
-  CHAT_IMAGE_PREVIEW_WIDTH,
-} from "@marinara-engine/shared";
+import { BACKGROUND_CHOICE_NOTE_KEY, BACKGROUND_THUMBNAIL_WIDTH } from "@marinara-engine/shared";
 import { api } from "../../../lib/api-client";
 import { chatBackgroundMetadataToUrl } from "../../../lib/backgrounds";
 import { saveExportUrl } from "../../../lib/file-download";
@@ -44,9 +42,9 @@ import {
   type BackgroundLibrarySort,
 } from "../../../lib/background-library";
 import {
+  showConfirmDialog,
   confirmNonEmptyFolderDelete,
   showChoiceDialog,
-  showConfirmDialog,
   showPromptDialog,
 } from "../../../lib/app-dialogs";
 import { DEFAULT_ROLEPLAY_BACKGROUND_URL, useUIStore } from "../../../stores/ui.store";
@@ -70,11 +68,7 @@ import { clearActiveChatResourceDrag, writeChatResourceDragPayload } from "../..
 import { ChatResourceActionButton } from "../../chat/ChatResourceActionButton";
 import { ContextMenu, type ContextMenuItem } from "../../ui/ContextMenu";
 import { Select } from "../../ui/Select";
-import {
-  SETTINGS_BUTTON_CLASS,
-  SETTINGS_ICON_BUTTON_CLASS,
-  SETTINGS_PRIMARY_FULL_BUTTON_CLASS,
-} from "./SettingControls";
+import { SETTINGS_BUTTON_CLASS, SETTINGS_ICON_BUTTON_CLASS } from "./SettingControls";
 
 type BackgroundLibraryItem = {
   id: string;
@@ -342,6 +336,7 @@ export function BackgroundPicker({
   const folderDrag = useLibraryFolderDrag("background");
   const { t: localizeUi } = useUiTranslation();
   const [open, setOpen] = useState(false);
+  const selectionId = useId();
   const [pendingSelection, setPendingSelection] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [editingTags, setEditingTags] = useState<string | null>(null);
@@ -1332,44 +1327,53 @@ export function BackgroundPicker({
       {trigger ? (
         trigger(() => setOpen(true))
       ) : (
-        /* Big preview of the current value, the last picks one tap away, then the full library. */
+        /* Current background and shortcuts to other picks. */
         <div className="flex flex-col gap-3">
-          <div className="relative">
+          <div className="flex min-w-0 items-center gap-1.5">
             <button
               type="button"
               onClick={() => setOpen(true)}
-              aria-label={localizeUi("ui.panels.backgroundpicker.browseLibrary")}
-              className="relative block h-28 w-full overflow-hidden rounded-xl bg-[var(--secondary)] text-left shadow-lg ring-1 ring-[var(--border)] transition-shadow hover:ring-[var(--primary)]/45"
+              aria-label={localizeUi("settings.backgroundPicker.chooseFromLibrary")}
+              aria-describedby={selectionId}
+              aria-haspopup="dialog"
+              className="group flex min-w-0 flex-1 items-center gap-2.5 rounded-lg p-1.5 text-left ring-1 ring-[var(--border)] transition-colors hover:bg-[var(--accent)]/55 hover:ring-[var(--primary)]/45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
             >
-              {previewUrl ? (
-                <img
-                  src={`${previewUrl}?w=${CHAT_IMAGE_PREVIEW_WIDTH}`}
-                  alt=""
-                  className="h-full w-full object-cover"
-                  decoding="async"
-                />
-              ) : (
-                <span className="flex h-full items-center justify-center text-[var(--muted-foreground)]/45">
-                  <Image size="2rem" />
-                </span>
-              )}
-              <span className="absolute inset-x-0 bottom-0 truncate bg-gradient-to-t from-black/85 to-transparent px-3 pb-2.5 pt-7 text-sm font-semibold text-white">
-                {selectedBackground
-                  ? getBackgroundLibraryTitle(selectedBackground)
-                  : selectedOwnerBackground
-                    ? selectedOwnerBackground.title
-                    : localizeUi("ui.panels.backgroundpicker.defaultBackground")}
+              <span className="relative aspect-video w-20 shrink-0 overflow-hidden rounded-md bg-[var(--secondary)] ring-1 ring-[var(--border)]">
+                {previewUrl ? (
+                  <img
+                    src={`${previewUrl}?w=${BACKGROUND_THUMBNAIL_WIDTH}`}
+                    alt=""
+                    className="h-full w-full object-cover"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                ) : (
+                  <div className="flex h-full items-center justify-center text-[var(--muted-foreground)]/45">
+                    <Image size="1.25rem" />
+                  </div>
+                )}
               </span>
+              <span className="min-w-0 flex-1 basis-24">
+                <div id={selectionId} className="truncate text-xs font-semibold text-[var(--foreground)]">
+                  {selectedBackground
+                    ? getBackgroundLibraryTitle(selectedBackground)
+                    : (selectedOwnerBackground?.title ?? localizeUi("ui.panels.backgroundpicker.defaultBackground"))}
+                </div>
+                <div className="mt-0.5 truncate text-[0.6875rem] text-[var(--primary)]">
+                  {localizeUi("settings.backgroundPicker.chooseFromLibrary")}
+                </div>
+              </span>
+              <ChevronRight size="0.875rem" className="shrink-0 text-[var(--muted-foreground)]" aria-hidden="true" />
             </button>
             {selected && (
               <button
                 type="button"
                 onClick={() => onSelect(null)}
-                aria-label={localizeUi("ui.panels.backgroundpicker.clearSelection")}
-                title={localizeUi("ui.panels.backgroundpicker.clearSelection")}
-                className="absolute right-2 top-2 flex h-8 w-8 max-sm:h-11 max-sm:w-11 items-center justify-center rounded-full bg-black/60 text-white ring-1 ring-white/15 transition-transform active:scale-90"
+                className={cn(SETTINGS_ICON_BUTTON_CLASS, "!min-h-11 !min-w-11 shrink-0")}
+                aria-label={localizeUi("settings.backgroundPicker.resetToDefault")}
+                title={localizeUi("settings.backgroundPicker.resetToDefault")}
               >
-                <X size="0.875rem" />
+                <RotateCcw size="0.875rem" aria-hidden="true" />
               </button>
             )}
           </div>
@@ -1459,11 +1463,6 @@ export function BackgroundPicker({
               </div>
             </div>
           )}
-          <button type="button" onClick={() => setOpen(true)} className={SETTINGS_PRIMARY_FULL_BUTTON_CLASS}>
-            <Image size="0.8125rem" />
-            {localizeUi("ui.panels.backgroundpicker.browseLibrary")}
-            <span className="opacity-70">· {backgrounds.length}</span>
-          </button>
         </div>
       )}
 

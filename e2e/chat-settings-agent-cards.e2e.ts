@@ -590,24 +590,30 @@ test("Conversation's Illustrator card saves video messages, their first frame an
   }
 });
 
-test("Conversation's schedule preferences in Agents save as the global preference and show as active", async ({
+test("Conversation's schedule preferences in Autonomous Messaging save as the global preference and show as active", async ({
   page,
   request,
-}) => {
+}, info) => {
   const chatId = await createConversationChat(request);
   try {
     await openApp(page, chatId, { mode: "conversation" });
     const settings = await openChatSettings(page);
-    const agents = settings.locator('[data-drawer="conversation-agents"]');
-    const toggle = agents.locator(":scope > .mari-drawer__header [data-drawer-toggle]");
+    const autonomous = settings.locator('[data-drawer="conversation-autonomous-messaging"]');
+    const toggle = autonomous.locator(":scope > .mari-drawer__header [data-drawer-toggle]");
     await toggle.scrollIntoViewIfNeeded();
     if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
-    const preferences = agents
+    const preferences = autonomous
       .locator("label")
       .filter({ hasText: /^Schedule Generation Preferences/iu })
       .locator("textarea");
     await preferences.fill("Everyone sleeps before midnight.");
-    await expect(agents.getByText('"Everyone sleeps before midnight."', { exact: true })).toBeVisible();
+    await expect(autonomous.getByText('"Everyone sleeps before midnight."', { exact: true })).toBeVisible();
+    await preferences.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: info.outputPath("schedule-preferences-autonomous.png"), animations: "disabled" });
+    // It left the Agents section.
+    await expect(
+      settings.locator('[data-drawer="conversation-agents"]').getByText(/^Schedule Generation Preferences/iu),
+    ).toHaveCount(0);
     // It's an app-wide setting, kept in the UI store rather than the chat.
     await expect
       .poll(() =>

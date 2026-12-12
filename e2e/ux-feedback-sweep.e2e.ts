@@ -334,64 +334,47 @@ test("UX sweep: Character Voice names a same-name card's voice and keeps typing 
   }
 });
 
-test("UX sweep: Appearance groups, quick access, width and hidden-panel state", async ({ page }, testInfo) => {
+test("UX sweep: Appearance topics, groups, width and hidden-panel state", async ({ page }, testInfo) => {
   await page.goto("/");
   await clickTopbarPanel(page, "settings");
   await page.getByRole("tab", { name: "Appearance", exact: true }).click();
-  const modes = page.getByRole("group", { name: "Appearance by chat mode" });
-  await expect(modes.locator("button")).toHaveCount(4);
-  expect(
-    await modes
-      .locator("button")
-      .evaluateAll((buttons) =>
-        buttons.every(
-          (button) => button.scrollWidth <= button.clientWidth && getComputedStyle(button).whiteSpace === "nowrap",
-        ),
-      ),
-  ).toBe(true);
-  await expect(modes.getByRole("button", { name: "App", exact: true })).toHaveAttribute("aria-pressed", "true");
-  await expect(
-    page.getByRole("tabpanel", { name: "Appearance", exact: true }).locator('[id^="settings-section-"]'),
-  ).toHaveCount(4);
-  await modes.getByRole("button", { name: "Roleplay", exact: true }).click();
+  await expect(page.getByRole("group", { name: "Appearance by chat mode" })).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: "Settings topics" }).getByRole("button")).toHaveCount(9);
+  await page.locator("#settings-topic-roleplay-tracker").click();
   const panel = page.getByRole("tabpanel", { name: "Appearance", exact: true });
   await expect(panel.locator("#settings-section-roleplay-tracker")).toBeVisible();
-  await expect(panel.locator("#settings-section-chat-display")).toHaveCount(0);
+  await expect(panel.locator("#settings-section-chat-display")).toBeHidden();
   await expect(panel.locator("#settings-section-roleplay-tracker fieldset")).toBeVisible();
-  await page.getByPlaceholder("Search settings").fill("Backgrounds");
-  await page.getByRole("button", { name: /Backgrounds Section/ }).click();
-  await expect(modes.getByRole("button", { name: "App", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("searchbox", { name: "Search all settings", exact: true }).fill("Backgrounds");
+  await page.getByRole("button", { name: /Appearance › Backgrounds Backgrounds/ }).click();
   await expect(panel.locator("#settings-section-chat-backgrounds")).toBeInViewport();
-  await expect(modes).not.toBeInViewport();
-  for (const mode of ["Conversation", "Game"]) {
-    await modes.getByRole("button", { name: mode, exact: true }).click();
-    await expect(panel.locator("#settings-section-roleplay-tracker")).toHaveCount(0);
-    await expect(panel.getByRole("heading", { name: mode, exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "All settings", exact: true }).click();
+  await expect(panel.locator("#settings-section-roleplay-tracker")).toBeVisible();
+  for (const topic of ["Conversation Presentation", "Roleplay Presentation", "Game Presentation"]) {
+    await expect(panel.getByText(topic, { exact: true })).toBeVisible();
   }
-  await modes.getByRole("button", { name: "App", exact: true }).click();
   const slider = panel.getByLabel("Desktop sidebar width", { exact: true });
   await slider.fill("280");
-  await modes.scrollIntoViewIfNeeded();
-  expect(
-    await modes
-      .locator("button")
-      .evaluateAll((buttons) => buttons.every((button) => button.scrollWidth <= button.clientWidth)),
-  ).toBe(true);
+  expect(await panel.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
   await page.screenshot({ path: testInfo.outputPath("appearance-narrow.png") });
   await slider.fill("480");
   await expect(slider).toHaveValue("480");
   await page.screenshot({ path: testInfo.outputPath("appearance-groups.png") });
   await page.getByRole("tab", { name: "General", exact: true }).click();
-  await page.getByPlaceholder("Search settings").fill("width draft preserved");
+  await page.getByRole("searchbox", { name: "Search all settings", exact: true }).fill("width draft preserved");
   await clickTopbarPanel(page, "personas");
   await clickTopbarPanel(page, "settings");
-  await expect(page.getByPlaceholder("Search settings")).toHaveValue("width draft preserved");
+  await expect(page.getByRole("searchbox", { name: "Search all settings", exact: true })).toHaveValue(
+    "width draft preserved",
+  );
   await page.reload();
   await page.evaluate(async () => {
     const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
     useUIStore.getState().openRightPanel("settings");
   });
   await page.getByRole("tab", { name: "Appearance", exact: true }).click();
+  await page.getByRole("button", { name: "Topics", exact: true }).click();
+  await page.locator("#settings-topic-app-style").click();
   await expect(page.getByLabel("Desktop sidebar width", { exact: true })).toHaveValue("480");
 });
 
@@ -399,9 +382,9 @@ test("UX sweep: Background library mobile toolbar, accent marker and settled mod
   await page.goto("/");
   await clickTopbarPanel(page, "settings");
   await page.getByRole("tab", { name: "Appearance", exact: true }).click();
-  await page.getByPlaceholder("Search settings").fill("Backgrounds");
-  await page.getByRole("button", { name: /Backgrounds Section/ }).click();
-  await page.getByRole("button", { name: "Browse library", exact: true }).click();
+  await page.getByRole("searchbox", { name: "Search all settings", exact: true }).fill("Backgrounds");
+  await page.getByRole("button", { name: /Appearance › Backgrounds Backgrounds/ }).click();
+  await page.getByRole("button", { name: "Choose from library", exact: true }).click();
   const library = page.getByRole("dialog", { name: "Background Library" });
   await expect(library).toBeVisible();
   await expect(library.locator(".mari-modal-panel")).toHaveCSS("transform", "none");
@@ -421,8 +404,8 @@ test("UX sweep: Background library mobile toolbar, accent marker and settled mod
   const useButton = card.getByRole("button", { name: /Use .* for this chat/ });
   await useButton.click();
   await expect(library).toBeHidden();
-  await expectClearOverPreview(page);
-  await page.getByRole("button", { name: "Browse library", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Reset to default", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Choose from library", exact: true }).click();
   await expect(library).toHaveCSS("opacity", "1");
   await expect(library.locator(".mari-modal-panel")).toHaveCSS("transform", "none");
   const marker = card.locator("[data-background-selection-indicator]");
@@ -710,7 +693,7 @@ for (const mode of ["roleplay", "game", "conversation"] as const) {
         await wizard.getByRole("button", { name: "Next", exact: true }).click();
         await expect(wizard.getByRole("heading", { name: "Pick a background", exact: true })).toBeVisible();
         await expect(wizard.locator('img[src*="/api/backgrounds/file/"]')).toBeVisible();
-        await wizard.getByRole("button", { name: "Browse library", exact: true }).click();
+        await wizard.getByRole("button", { name: "Choose from library", exact: true }).click();
         await expect(page.getByRole("dialog", { name: "Background Library" })).toBeVisible();
         await page.getByRole("button", { name: "Close Background Library" }).click();
         await page.screenshot({ path: testInfo.outputPath("roleplay-setup-background.png") });
@@ -749,7 +732,7 @@ for (const mode of ["roleplay", "game", "conversation"] as const) {
       await expect(header).toHaveAttribute("aria-expanded", wasExpanded!);
       await headerRow.getByRole("button", { name: "Show help", exact: true }).click();
       if ((await header.getAttribute("aria-expanded")) !== "true") await header.click();
-      await section.getByRole("button", { name: "Browse library", exact: true }).click();
+      await section.getByRole("button", { name: "Choose from library", exact: true }).click();
       const library = page.getByRole("dialog", { name: "Background Library" });
       if (mode === "game") await expect(library.locator("[data-background-default-toggle]")).toHaveCount(0);
       else if (testInfo.project.name.includes("mobile")) {
@@ -763,7 +746,7 @@ for (const mode of ["roleplay", "game", "conversation"] as const) {
       await choice.getByRole("button", { name: /Use .* for this chat/ }).click();
       await expect(library).toBeHidden();
       await expect(section.locator('img[src*="ancient_library.jpg"]')).toBeVisible();
-      await expectClearOverPreview(section);
+      await expect(section.getByRole("button", { name: "Reset to default", exact: true })).toBeVisible();
       await expect
         .poll(async () => {
           const data = await (await request.get(`/api/chats/${chat.id}`)).json();

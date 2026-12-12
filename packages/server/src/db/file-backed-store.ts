@@ -45,7 +45,7 @@ import {
   isStorageYieldingSerializeEnabled,
   isWindowsBootIdCacheEnabled,
 } from "../config/runtime-config.js";
-import { logRateLimited } from "../lib/log-rate-limit.js";
+import { logRateLimited, takeRateLimitedSlot } from "../lib/log-rate-limit.js";
 import { cachedBootId } from "./writer-boot-id-cache.js";
 import * as schema from "./schema/index.js";
 import { inArray, isFileCondition, isFileOrdering, type FileCondition, type FileOrdering } from "./file-query.js";
@@ -679,6 +679,47 @@ const TABLE_LEASE_IDLE_RELEASE_MS = 5 * 60_000;
 const LAZY_SCAN_BATCH_UNITS = 16;
 /** Delay before a read that pushed residency past the cap gets its eviction sweep. */
 const RESIDENCY_TRIM_DELAY_MS = 2_000;
+/** A chat load or shard save at least this long is logged above debug (#10574). */
+const SLOW_STORAGE_STEP_MS = 500;
+
+/**
+ * One line per chat load or shard save, so a slow one shows in the log. A load reads and parses synchronously and
+ * blocks every request while it runs, so a slow load logs at warn. A save yields while sliced saves are on, so a slow
+ * one logs at info. Under SLOW_STORAGE_STEP_MS both stay at debug; above it, one line per key per minute. The level
+ * and the rate limit are checked before fields() runs, because the load fields stat the chat's files.
+ */
+function logStorageStep(kind: "load" | "save", key: string, ms: number, fields: () => Record<string, unknown>) {
+  const elapsedMs = Math.round(ms);
+  if (elapsedMs >= SLOW_STORAGE_STEP_MS) {
+    const level = kind === "load" ? "warn" : "info";
+    // A line the level hides must not use up the key's slot for the minute.
+    if (!logger.isLevelEnabled(level)) return;
+    const suppressed = takeRateLimitedSlot(`file-storage.slow-${kind}:${key}`);
+    if (suppressed === null) return;
+    logger[level](
+      {
+        event: `storage.${kind}`,
+        key,
+        elapsedMs,
+        ...fields(),
+        ...(suppressed > 0 ? { suppressedRepeats: suppressed } : {}),
+      },
+      kind === "load"
+        ? "[file-storage] Loading chat %s took %d ms; other requests waited meanwhile"
+        : "[file-storage] Saving %s took %d ms",
+      key,
+      elapsedMs,
+    );
+  } else if (logger.isLevelEnabled("debug")) {
+    logger.debug(
+      { event: `storage.${kind}`, key, elapsedMs, ...fields() },
+      "[file-storage] %s %s in %d ms",
+      kind === "load" ? "Loaded chat" : "Saved",
+      key,
+      elapsedMs,
+    );
+  }
+}
 
 /**
  * Whether a table is in the lazy per-chat residency TIER in this process
@@ -1184,6 +1225,29 @@ function looksNulFilled(path: string): boolean {
   }
 }
 
+/**
+ * UTF-16 code units per write when sliced saves are on. Encoding a whole large shard in one writeFile call blocked
+ * the event loop for about 240 ms on a 100 MB chat (#10574); a slice this size encodes in a few milliseconds.
+ */
+const WRITE_SLICE_CHARS = 2 * 1024 * 1024;
+
+/**
+ * Cuts text into slices of at most `sliceChars` code units (one more when a cut would split a surrogate pair, so
+ * an emoji never turns into two replacement characters). Joined, the slices are exactly `content`.
+ * ponytail: the first cut still flattens the serializer's concatenated string in one step (about 100 ms for a
+ * 100 MB shard). Serializing straight into slice-sized chunks would remove that; worth it only for bigger chats.
+ */
+function* textWriteSlices(content: string, sliceChars = WRITE_SLICE_CHARS): Generator<string> {
+  let start = 0;
+  while (start < content.length) {
+    let end = Math.min(content.length, start + sliceChars);
+    const last = content.charCodeAt(end - 1);
+    if (end < content.length && last >= 0xd800 && last <= 0xdbff) end += 1;
+    yield content.slice(start, end);
+    start = end;
+  }
+}
+
 async function atomicWriteFile(path: string, content: string, options: { refreshBackup?: boolean } = {}) {
   mkdirSync(dirname(path), { recursive: true, mode: PRIVATE_DIRECTORY_MODE });
   const tmpPath = `${path}.tmp-${process.pid}-${Date.now()}`;
@@ -1221,7 +1285,10 @@ async function atomicWriteFile(path: string, content: string, options: { refresh
         );
       }
     }
-    await writeFile(tmpPath, content, { mode: PRIVATE_FILE_MODE });
+    // Sliced: writeFile encodes and writes one slice at a time and awaits each write, so other requests run between.
+    const data =
+      isStorageYieldingSerializeEnabled() && content.length > WRITE_SLICE_CHARS ? textWriteSlices(content) : content;
+    await writeFile(tmpPath, data, { mode: PRIVATE_FILE_MODE });
     await flushFile(tmpPath);
     await rename(tmpPath, path);
     await flushDirectory(dirname(path));
@@ -2285,7 +2352,7 @@ async function serializeTableRowsYielding(
 }
 
 /** Serializer internals, exported only so regressions can compare them byte for byte. */
-export const storageSerializationForTests = { serializeTableRows, serializeTableRowsYielding };
+export const storageSerializationForTests = { serializeTableRows, serializeTableRowsYielding, textWriteSlices };
 
 /** Same fingerprint format as serializeTableRowsYielding, for small payloads. */
 function contentFingerprint(content: string): string {
@@ -4949,6 +5016,20 @@ class FileTableStore {
     if (scope.size > 0) this.ensureUnitsLoaded(scope);
   }
 
+  /** Bytes on disk of a chat unit's shard files, for the load timing line only. */
+  private unitShardBytes(encoded: string): number {
+    let bytes = 0;
+    for (const table of LAZY_UNIT_LOAD_ORDER) {
+      if (!this.lazyDiscoveredShards.get(table)?.has(encoded)) continue;
+      try {
+        bytes += statSync(shardFilePath(this.rootDir, table, encoded)).size;
+      } catch {
+        // A shard gone since discovery adds nothing.
+      }
+    }
+    return bytes;
+  }
+
   /**
    * Loads whole chat units: for each key, every lazy table's shard for that
    * key enters memory together, messages first. A key with no shard files is
@@ -4972,10 +5053,13 @@ class FileTableStore {
       // Mark first: strays pointing back at this unit must not re-enqueue it.
       this.loadedUnits.add(key);
       const encoded = encodeShardKey(key);
+      const loadStartedAt = performance.now();
+      let loadedRows = 0;
       for (const table of LAZY_UNIT_LOAD_ORDER) {
         if (this.fullyResidentTables.has(table)) continue;
         if (!this.lazyDiscoveredShards.get(table)?.has(encoded)) continue;
         const rows = this.loadShardFileSync(table, encoded);
+        loadedRows += rows.length;
         if (rows.length === 0) continue;
         for (const strayKey of this.mergeLoadedRows(table, rows, encoded)) {
           if (!this.loadedUnits.has(strayKey)) queue.push(strayKey);
@@ -4995,12 +5079,17 @@ class FileTableStore {
         this.pinnedUnits.add(key);
         for (const strayEncoded of strayFiles) {
           const rows = this.loadShardFileSync("messages", strayEncoded);
+          loadedRows += rows.length;
           if (rows.length === 0) continue;
           for (const strayKey of this.mergeLoadedRows("messages", rows, strayEncoded)) {
             if (!this.loadedUnits.has(strayKey)) queue.push(strayKey);
           }
         }
       }
+      logStorageStep("load", key, performance.now() - loadStartedAt, () => ({
+        rows: loadedRows,
+        bytes: this.unitShardBytes(encoded),
+      }));
     }
     // Eviction only runs at the tail of a flush, and a read-only sweep (row previews, a chat list
     // with message glimpses) never flushes, so it could leave every chat it touched resident.
@@ -5201,9 +5290,19 @@ class FileTableStore {
       let strayFoundThisMerge = false;
       let replacedThisMerge = 0;
       let duplicateCount = 0;
+      // Every row's raw shard key is collected in this one pass and encoded once per distinct key: rows in one
+      // file nearly all share their chat's key, and encodeShardKey costs about 2.5 µs per call (64 ms for a
+      // 25,000-row chat, #10577).
+      const encodedByRawKey = new Map<string, string>();
       for (const row of incoming) {
         const id = primaryKey && typeof row[primaryKey] === "string" ? (row[primaryKey] as string) : null;
-        const isCanonical = encodeShardKey(this.shardKeyForRow(table, row)) === sourceEncoded;
+        const rawKey = this.shardKeyForRow(table, row);
+        let encoded = encodedByRawKey.get(rawKey);
+        if (encoded === undefined) {
+          encoded = encodeShardKey(rawKey);
+          encodedByRawKey.set(rawKey, encoded);
+        }
+        const isCanonical = encoded === sourceEncoded;
         if (id && residentIds) {
           if (residentIds.has(id)) {
             if (isCanonical && strayIds?.has(id)) {
@@ -5249,8 +5348,7 @@ class FileTableStore {
       if (replacedThisMerge > 0 && duplicateCount === 0) {
         this.tableWriteGenerations.set(table, (this.tableWriteGenerations.get(table) ?? 0) + 1);
       }
-      const keys = this.shardKeysForRows(table, incoming);
-      for (const key of keys) allKeys.add(key);
+      for (const key of encodedByRawKey.keys()) allKeys.add(key);
       // A merge that saw any corruption-healing event (dropped duplicates,
       // canonical replacements, stray rows) pins every involved unit against
       // eviction (#5592 PR-B): these states interweave per-file read-once
@@ -5260,7 +5358,7 @@ class FileTableStore {
       // unit loaded afterwards, silently disabling the eviction cap on the
       // corrupt installs it most needs to protect.
       if (duplicateCount > 0 || replacedThisMerge > 0 || strayFoundThisMerge) {
-        for (const key of keys) {
+        for (const key of encodedByRawKey.keys()) {
           if (!this.pinnedUnits.has(key)) {
             this.pinnedUnits.add(key);
             logger.warn(
@@ -6319,8 +6417,9 @@ class FileTableStore {
     for (const [key, shardRows] of rowsByShard) {
       const encoded = encodeShardKey(key);
       if (!effectiveDirty.has(key) && known.has(encoded)) continue;
-      // Both are opt-in; with both off this is the plain serializeTableRows +
-      // atomicWriteFile it always was.
+      // With skip-unchanged off and yielding set to false this is the plain
+      // serializeTableRows + atomicWriteFile it always was.
+      const saveStartedAt = performance.now();
       const skipUnchanged = isStorageSkipUnchangedWritesEnabled();
       let text: string;
       let fingerprint: (() => string) | null = null;
@@ -6340,6 +6439,7 @@ class FileTableStore {
         hookLabel: `${table}/${encoded}`,
         skipUnchanged,
       });
+      logStorageStep("save", `${table}/${key}`, performance.now() - saveStartedAt, () => ({ chars: text.length }));
       known.add(encoded);
       // Register the shard in the lazy discovery index too (#5592 PR-B):
       // discovery was boot-only, which was invisible while units never

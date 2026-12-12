@@ -152,13 +152,13 @@ When you save a 4K image from the native Gemini API to the gallery, Marinara wri
 
 ## Privileged APIs (ADMIN_SECRET)
 
-Destructive or risky actions, such as backups, clearing data, applying updates and installing themes, need an extra secret on top of the normal access checks. You can make one in **Settings → Advanced → Admin Access** on the server's own computer (see [Admin Access](REMOTE_ACCESS.md#admin-access-and-privileged-actions)), or set a long random value on the server:
+Destructive or risky actions, such as backups, clearing data, applying updates and installing themes, need an extra secret on top of the normal access checks. You can make one in **Settings → Advanced → Server & Updates → Admin Access** on the server's own computer (see [Admin Access](REMOTE_ACCESS.md#admin-access-and-privileged-actions)), or set a long random value on the server:
 
 ```text
 ADMIN_SECRET=replace-this-with-a-long-random-secret
 ```
 
-On the server's own computer, these actions usually work without the secret. A request forwarded by a proxy or tunnel on that computer counts as remote unless `REQUIRE_AUTH_FOR_LOOPBACK_PROXY=false`. Direct requests from another device need the secret. Paste the same value into **Settings → Advanced → Admin Access**, and the app sends it for you. `ADMIN_SECRET` in `.env` wins over a secret made in the app. With no admin secret, privileged actions fail from every device except the server's own computer, and the error tells you to set one. Installed agents work from any device that signed in with the login; installing, updating and removing them need the secret.
+On the server's own computer, these actions usually work without the secret. A request forwarded by a proxy or tunnel on that computer counts as remote unless `REQUIRE_AUTH_FOR_LOOPBACK_PROXY=false`. Direct requests from another device need the secret. Save that value in **Settings → Advanced → Server & Updates → Admin Access** to remember admin access in your browser. `ADMIN_SECRET` in `.env` wins over a secret made in the app. With no admin secret, privileged actions fail from every device except the server's own computer, and the error tells you to set one. Installed agents work from any device that signed in with the login; installing, updating and removing them need the secret.
 
 | Variable | Default | What it does |
 | --- | --- | --- |
@@ -358,13 +358,13 @@ All are off by default. `LOREBOOK_STABLE_GROUP_WINNERS` and `LOREBOOK_COMPACT_ST
 
 ### Robustness
 
-All are off by default, which keeps the old behavior. `STORAGE_CACHE_WINDOWS_BOOT_ID`, `SHUTDOWN_WINDOWS_CONSOLE_SIGNALS` and `SHUTDOWN_FORCE_EXIT_ON_REPEAT` need a restart. The rest apply after a `.env` change. When `PROVIDER_RETRY_TRANSIENT_ERRORS` is set, it wins over the **Retry failed provider calls** switch in **Settings → Advanced → Features**. Otherwise the switch decides.
+All are off by default, which keeps the old behavior, except `STORAGE_YIELDING_SERIALIZE`, which is on. `STORAGE_CACHE_WINDOWS_BOOT_ID`, `SHUTDOWN_WINDOWS_CONSOLE_SIGNALS` and `SHUTDOWN_FORCE_EXIT_ON_REPEAT` need a restart. The rest apply after a `.env` change. When `PROVIDER_RETRY_TRANSIENT_ERRORS` is set, it wins over the **Retry failed provider calls** switch in **Settings → Advanced → Features**. Otherwise the switch decides.
 
 | Variable | Default | What it does |
 | --- | --- | --- |
 | `PROVIDER_RETRY_TRANSIENT_ERRORS` | `false` | Retries a refused or unreachable connection, or a 502 or 503, up to twice with a wait of at most 5 s, and only before any text reached you. A 504 or dropped connection is never retried. Not used when the account has a fallback, which is tried at once. A slow-failing host can delay the error by about 20 s. |
 | `STORAGE_SKIP_UNCHANGED_WRITES` | `false` | A save skips rewriting a chat file or `manifest.json` when its content matches what this server last wrote and the file on disk is unchanged. A file just restored from its `.bak` is always rewritten. |
-| `STORAGE_YIELDING_SERIALIZE` | `false` | Prepares large chat files for saving in short slices, so saving a very long chat does not pause other requests. The bytes written are the same. |
+| `STORAGE_YIELDING_SERIALIZE` | `true` | Prepares and writes large chat files in short slices, so saving a very long chat does not pause other requests. The bytes written are the same. `false` saves each file in one step, as before 2026-12. |
 | `STORAGE_CACHE_WINDOWS_BOOT_ID` | `false` | Windows only. Remembers the boot-time check the storage lock runs at every start (about 1.5 to 2 s of PowerShell) in `.writer-boot-id.json` in `DATA_DIR`, until the next reboot. |
 | `SHUTDOWN_WINDOWS_CONSOLE_SIGNALS` | `false` | Windows only. <kbd>Ctrl</kbd>+<kbd>Break</kbd> and closing the console also stop the server cleanly and write pending saves. A console close gets shorter deadlines to fit the roughly 5 s Windows allows. |
 | `SHUTDOWN_FORCE_EXIT_ON_REPEAT` | `false` | Pressing <kbd>Ctrl</kbd>+<kbd>C</kbd> or <kbd>Ctrl</kbd>+<kbd>Break</kbd> again more than 1.5 s after the first ends the server at once. Unwritten saves may be lost. Without it, repeats are ignored and the 8 s shutdown limit applies. |

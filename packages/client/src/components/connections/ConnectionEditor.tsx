@@ -430,7 +430,6 @@ export function ConnectionEditor({
   const floats = floatAvailable && !openedOverMari && !part && !connectionId;
 
   const { data: conn, isLoading } = useConnection(connectionDetailId);
-  const [moreOpen, setMoreOpen] = useState(false);
   const [useForMenu, setUseForMenu] = useState<MenuAt | null>(null);
   const modelStar = useModelStar();
   const contentRef = useRef<HTMLDivElement>(null);
@@ -2060,7 +2059,6 @@ export function ConnectionEditor({
     </>
   );
   const canTreatAsLocalEndpoint = canProviderTreatAsLocalEndpoint(localProvider);
-  const hasMoreFields = (canTreatAsLocalEndpoint && !accountLinked) || localProvider === "openrouter";
   // The Default model sends no model id; its server answers with the model it has loaded.
   const usesLoadedModel = !!linkedAccount?.loadedModel && isChatProvider(localProvider) && !localModel.trim();
   const canSendTestMessage = isGrokSubscriptionProvider || usesLoadedModel || Boolean(localModel.trim());
@@ -4410,55 +4408,34 @@ export function ConnectionEditor({
                   </div>
                 </FieldGroup>
               )}
+
+              {/* ── OpenRouter Provider Preference ── */}
+              {localProvider === "openrouter" && (
+                <FieldGroup label={localizeUi("ui.connections.connectioneditor.preferredProvider")}>
+                  <input
+                    value={localOpenrouterProvider}
+                    onChange={(e) => {
+                      setLocalOpenrouterProvider(e.target.value);
+                      markDirty();
+                    }}
+                    className="mari-chrome-field h-11 w-full px-3 text-xs md:h-9"
+                    placeholder={localizeUi("ui.connections.connectioneditor.eGAnthropicGoogleAmazonBedrock")}
+                  />
+                </FieldGroup>
+              )}
             </div>
           )}
-          {hasMoreFields && (
-            <>
-              <button
-                type="button"
-                onClick={() => setMoreOpen((open) => !open)}
-                aria-expanded={moreOpen}
-                className="mari-chrome-control mari-chrome-control--small text-xs self-start"
-              >
-                <ChevronDown
-                  size="0.75rem"
-                  aria-hidden
-                  className={cn("transition-transform", moreOpen && "rotate-180")}
-                />
-                {t("connections.editor.more")}
-              </button>
-              {moreOpen && (
-                <div className="space-y-6">
-                  {canTreatAsLocalEndpoint && !accountLinked && (
-                    <FieldGroup label={localizeUi("ui.connections.connectioneditor.localCustomEndpoint")}>
-                      <SettingsSwitch
-                        label={localizeUi("ui.connections.connectioneditor.treatAsLocalCustomEndpoint")}
-                        checked={localTreatAsLocalEndpoint}
-                        onChange={(checked) => {
-                          setLocalTreatAsLocalEndpoint(checked);
-                          markDirty();
-                        }}
-                      />
-                    </FieldGroup>
-                  )}
-
-                  {/* ── OpenRouter Provider Preference ── */}
-                  {localProvider === "openrouter" && (
-                    <FieldGroup label={localizeUi("ui.connections.connectioneditor.preferredProvider")}>
-                      <input
-                        value={localOpenrouterProvider}
-                        onChange={(e) => {
-                          setLocalOpenrouterProvider(e.target.value);
-                          markDirty();
-                        }}
-                        className="mari-chrome-field h-11 w-full px-3 text-xs md:h-9"
-                        placeholder={localizeUi("ui.connections.connectioneditor.eGAnthropicGoogleAmazonBedrock")}
-                      />
-                    </FieldGroup>
-                  )}
-                </div>
-              )}
-            </>
+          {canTreatAsLocalEndpoint && !accountLinked && (
+            <FieldGroup label={localizeUi("ui.connections.connectioneditor.localCustomEndpoint")}>
+              <SettingsSwitch
+                label={localizeUi("ui.connections.connectioneditor.treatAsLocalCustomEndpoint")}
+                checked={localTreatAsLocalEndpoint}
+                onChange={(checked) => {
+                  setLocalTreatAsLocalEndpoint(checked);
+                  markDirty();
+                }}
+              />
+            </FieldGroup>
           )}
           {isChatProvider(localProvider) && captioningFields}
           {embeddingFields}

@@ -174,7 +174,7 @@ export interface RulesetItemUseFact {
   toHit?: string;
   /** A pool fight's per-die target for its roll to hit, as a weapon's. */
   target?: number;
-  save?: { save: string; difficulty?: number; onSuccess: "none" | "half" | "negates" };
+  save?: { save: string; difficulty?: number; onSuccess: "none" | "half" | "negates" | "basic" };
   applies?: string[];
   temporary?: string;
   range?: number;
@@ -278,7 +278,7 @@ export interface RulesetItemAttackFact {
     critical?: true;
     /** Dealt only while the item's switch is on (1.170): the switch's label. */
     toggled?: string;
-    save?: { save: string; difficulty: number; onSuccess: "none" | "half" };
+    save?: { save: string; difficulty: number; onSuccess: "none" | "half" | "basic" };
   }>;
 }
 
@@ -1756,7 +1756,13 @@ export function rulesetItemUseDoes(use: RulesetItemUseFact): string[] {
     use.toHit ? `${use.toHit} to hit${use.target !== undefined ? ` at ${use.target}` : ""}` : "",
     use.save
       ? `${use.save.save}${use.save.difficulty !== undefined ? ` ${use.save.difficulty}` : ""} save${
-          use.save.onSuccess === "half" ? " for half" : use.save.onSuccess === "negates" ? " negates it" : ""
+          use.save.onSuccess === "half"
+            ? " for half"
+            : use.save.onSuccess === "negates"
+              ? " negates it"
+              : use.save.onSuccess === "basic"
+                ? " (basic)"
+                : ""
         }`
       : "",
     ...(use.applies ?? []),
@@ -1796,7 +1802,7 @@ export function rulesetItemAttackText(attack: RulesetItemAttackFact): string {
           clause.against ? ` against ${clause.against.join(" or ")}` : ""
         }${clause.critical ? " on a critical hit" : ""}${clause.toggled ? ` while ${clause.toggled} is on` : ""}${
           clause.save
-            ? ` (${clause.save.save} ${clause.save.difficulty} ${clause.save.onSuccess === "half" ? "for half" : "negates"})`
+            ? ` (${clause.save.save} ${clause.save.difficulty} ${clause.save.onSuccess === "half" ? "for half" : clause.save.onSuccess === "basic" ? "basic save" : "negates"})`
             : ""
         }`,
     ),

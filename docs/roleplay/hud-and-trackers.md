@@ -17,7 +17,7 @@ If it did not work: with no tracker agents on, the HUD shows no widgets. Check t
 
 ## Where the HUD appears
 
-On a phone, the trackers are the movable **World State** and **Player & Tracker** buttons. Tap one to open its panel, and **X** to close it. Once World State has details, its button shows a small banner with the location, day, time, weather and temperature. Drag the buttons anywhere. Your chat remembers where you put them. They follow your **Chat widget style** in **Settings → Appearance → App**.
+On a phone, the trackers are the movable **World State** and **Player & Tracker** buttons. Tap one to open its panel, and **X** to close it. Once World State has details, its button shows a small banner with the location, day, time, weather and temperature. Drag a floating button anywhere, and your chat remembers where you put it. They follow your **Chat widget style** in **Settings → Appearance → App Style**. To keep World State off the chat, turn on **World State in the top bar** under **Settings → Appearance → Tracker Panel**: its button then sits in the top bar and can't be dragged.
 
 On a computer, the same trackers appear in one of two places:
 
@@ -28,15 +28,15 @@ You use only one of the two at a time. See [The Tracker Panel](#the-tracker-pane
 
 ## The HUD widgets
 
-| Widget | Needs this agent | Shows |
-| --- | --- | --- |
-| **World State** | World State | Location, date, time, weather, temperature and your custom world fields |
-| **Persona Stats** | Persona Stats | Your persona's status bars and a status line, plus RPG pools, an outfit and custom fields when switched on |
-| **Present Characters** | Character Tracker | Who is in the scene, with mood, look and custom fields |
-| **Inventory** | Persona Stats | Items you carry, with quantities |
-| **Inventory Tracker** | Inventory Tracker | Separate lists for currencies, equipped gear and carried items |
-| **Active Quests** | Quest Tracker | Your current objective |
-| **Custom Tracker** | Custom Tracker | Your own named fields, such as counters or currency |
+| Widget                 | Needs this agent  | Shows                                                                                                      |
+| ---------------------- | ----------------- | ---------------------------------------------------------------------------------------------------------- |
+| **World State**        | World State       | Location, date, time, weather, temperature and your custom world fields                                    |
+| **Persona Stats**      | Persona Stats     | Your persona's status bars and a status line, plus RPG pools, an outfit and custom fields when switched on |
+| **Present Characters** | Character Tracker | Who is in the scene, with mood, look and custom fields                                                     |
+| **Inventory**          | Persona Stats     | Items you carry, with quantities                                                                           |
+| **Inventory Tracker**  | Inventory Tracker | Separate lists for currencies, equipped gear and carried items                                             |
+| **Active Quests**      | Quest Tracker     | Your current objective                                                                                     |
+| **Custom Tracker**     | Custom Tracker    | Your own named fields, such as counters or currency                                                        |
 
 The **Inventory** widget comes from the **Persona Stats** agent, so turn that on to get both. The **Inventory Tracker** is separate. It keeps entries in three groups, **Currencies**, **Equipped** and **Inventory**, and never lists equipped gear twice.
 
@@ -130,19 +130,19 @@ Turn on **Rewrite portrait prompts with AI** in the Character Tracker agent sett
 
 ### Tracker Panel settings
 
-Open **Settings → Appearance**, open the **Roleplay** group, and find the **Tracker Panel** section.
+Open **Settings → Appearance → Tracker Panel**.
 
-| Setting | What it does |
-| --- | --- |
-| **Tracker Panel** | The on/off switch, the same one the die turns. On by default. When on, the label reads "Shown in the Roleplay HUD". |
-| **Dock Tracker Panel to edge** | Places the panel against the screen edge and keeps nearby chat controls clear of it. |
+| Setting                                          | What it does                                                                                                                                  |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Tracker Panel**                                | The on/off switch, the same one the die turns. On by default. When on, the label reads "Shown in the Roleplay HUD".                           |
+| **Dock Tracker Panel to edge**                   | Places the panel against the screen edge and keeps nearby chat controls clear of it.                                                          |
 | **Use expression sprites for tracker portraits** | Uses a character's current expression sprite instead of the plain avatar, when one exists. See [Character Sprites](../characters/sprites.md). |
-| **Panel background** | A color or gradient for the panel. |
-| **Desktop size** | Panel width: **Compact**, **Standard** or **Expanded**. |
-| **Thought display mode** | **Docked** opens thoughts inside the character card. **Floating** opens them as a bubble beside the portrait. |
-| **Always show Docked thoughts** | With **Docked**, keeps every featured character's thought visible instead of behind a button. |
-| **Stat display mode** | Shows stats as bars or as circular gauges. |
-| **Temperature unit** | **°C** (default) or **°F**. This changes only the display, not the saved value. |
+| **Panel background**                             | A color or gradient for the panel.                                                                                                            |
+| **Desktop size**                                 | Panel width: **Compact**, **Standard** or **Expanded**.                                                                                       |
+| **Thought display mode**                         | **Docked** opens thoughts inside the character card. **Floating** opens them as a bubble beside the portrait.                                 |
+| **Always show Docked thoughts**                  | With **Docked**, keeps every featured character's thought visible instead of behind a button.                                                 |
+| **Stat display mode**                            | Shows stats as bars or as circular gauges.                                                                                                    |
+| **Temperature unit**                             | **°C** (default) or **°F**. This changes only the display, not the saved value.                                                               |
 
 ## The State Editor
 

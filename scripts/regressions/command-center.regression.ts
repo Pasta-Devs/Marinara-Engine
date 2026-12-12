@@ -1,3 +1,4 @@
+import { readOmnibarLanguageConnections } from "../../packages/client/src/lib/omnibar-entity-rows.js";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import {
@@ -94,6 +95,8 @@ import {
   visibleOmnibarTryKinds,
 } from "../../packages/client/src/lib/omnibar-empty-state.js";
 import { OMNIBAR_SETTINGS_TOGGLE_BINDINGS } from "../../packages/client/src/lib/omnibar-settings-toggle-bindings.js";
+import { useUIStore } from "../../packages/client/src/stores/ui.store.js";
+import { shouldPlayNotificationPing } from "../../packages/client/src/lib/notification-sound.js";
 import {
   OMNIBAR_SETTINGS_SECTION_ID,
   SETTINGS_SEARCHABLE_CONTROLS,
@@ -1616,7 +1619,7 @@ assert.ok(!("mariDetailId" in mariSession));
     {
       path: "docs/FAQ.md",
       heading: "Export a chat",
-      excerpt: "Use Settings > Backup & Export.",
+      excerpt: "Use Settings > Backup & Restore.",
       startLine: 4,
       score: 80,
     },
@@ -1676,7 +1679,7 @@ assert.ok(!("mariDetailId" in mariSession));
   // labels and lists real section labels - no ids, no descriptions, no aliases -
   // so it stays small and only ever names things the user can actually see.
   assert.ok(QUICK_ANSWER_SETTINGS_LABELS.includes("General:"), "a real tab label heads its group");
-  assert.ok(QUICK_ANSWER_SETTINGS_LABELS.includes("Backup & Export"), "a real section label is present");
+  assert.ok(QUICK_ANSWER_SETTINGS_LABELS.includes("Backup & Restore"), "a real section label is present");
   assert.ok(
     !QUICK_ANSWER_SETTINGS_LABELS.includes("backup-export"),
     "the internal section id does not leak into the prompt",
@@ -2900,29 +2903,40 @@ assert.ok(!("mariDetailId" in mariSession));
   for (const id of Object.keys(OMNIBAR_SETTINGS_TOGGLE_BINDINGS)) settingsToggleValues[id] = id === boundId;
   const controlResults = buildOmnibarControlResults({
     localize: (text) => text,
-    musicPlayerEnabled: false,
-    notificationSoundsOnlyWhenUnfocused: false,
-    reduceAmbientEffects: false,
     settingsToggleValues,
     setters: {
       setTheme: () => {},
       setUserStatusManual: () => {},
-      setReduceAmbientEffects: () => {},
-      setMusicPlayerEnabled: () => {},
-      setSpeechToTextEnabled: () => {},
-      setNotificationSoundsOnlyWhenUnfocused: () => {},
-      setShowTimestamps: () => {},
-      setShowModelName: () => {},
-      setShowTokenUsage: () => {},
     },
-    showModelName: false,
-    showTimestamps: false,
-    showTokenUsage: false,
-    speechToTextEnabled: false,
     t,
     theme: "dark",
     userStatus: "active",
   });
+  for (const id of [
+    "reduce-ambient-effects",
+    "music-player",
+    "speech-to-text",
+    "notification-unfocused-only",
+    "show-message-timestamps",
+    "show-model-name",
+    "show-token-usage",
+  ]) {
+    const rows = controlResults.filter((row) => row.target?.kind === "settings" && row.target.controlId === id);
+    assert.equal(rows.length, 1, id + " has one result for both navigation and inline toggling");
+    assert.equal(rows[0]?.control?.type, "toggle");
+    assert.equal(rows[0]?.control?.value, false);
+  }
+  assert.ok(!controlResults.some((row) => row.id.startsWith("control:") && row.control?.type === "toggle"));
+
+  const voiceResults = searchOmnibar("text to speech", {
+    commands: systemCommands,
+    chats: [],
+    resources: [],
+    connections: [],
+    controls: controlResults,
+  });
+  assert.equal(voiceResults.filter((row) => row.id === "settings-control:text-to-speech").length, 1);
+  assert.ok(!voiceResults.some((row) => row.id === "tts-settings"));
   const boundRow = controlResults.find((row) => row.id === "settings-control:achievements");
   assert.ok(boundRow, "achievements settings-control row should exist");
   assert.equal(boundRow?.control?.type, "toggle", "a bound registry id gets a toggle control, not navigation only");
@@ -4810,4 +4824,51 @@ console.info("Command Center regression checks passed.");
   assert.equal(opened.results.length, 12);
   assert.equal(opened.results[COMMAND_CENTER_GROUP_LIMIT]!.id, "chat:8");
   assert.equal(presentCommandCenterResults(rows, { query: "moon" }).results.length, 12, "no row builder, no cap");
+}
+
+assert.deepEqual(
+  readOmnibarLanguageConnections([
+    null,
+    [],
+    {},
+    { id: "image", name: "Images", provider: "image_generation" },
+    {
+      id: "chat",
+      name: "Language",
+      provider: "openai",
+      model: "fixture",
+      isDefault: "false",
+      defaultForAgents: "true",
+    },
+  ]),
+  [{ id: "chat", name: "Language", model: "fixture", isDefault: false, defaultForAgents: true }],
+);
+
+// The positive UI preserves the stored inverse flag and still allows sounds in the background.
+{
+  const binding = OMNIBAR_SETTINGS_TOGGLE_BINDINGS["notification-unfocused-only"]!;
+  const documentDescriptor = Object.getOwnPropertyDescriptor(globalThis, "document");
+  let focused = true;
+  const documentStub = { visibilityState: "visible", hasFocus: () => focused };
+  Object.defineProperty(globalThis, "document", { configurable: true, value: documentStub });
+  try {
+    for (const onlyWhenUnfocused of [false, true]) {
+      const allowFocused = binding.get({
+        ...useUIStore.getState(),
+        notificationSoundsOnlyWhenUnfocused: onlyWhenUnfocused,
+      });
+      assert.equal(allowFocused, !onlyWhenUnfocused);
+      focused = true;
+      documentStub.visibilityState = "visible";
+      assert.equal(shouldPlayNotificationPing({ onlyWhenUnfocused }), allowFocused);
+      focused = false;
+      assert.equal(shouldPlayNotificationPing({ onlyWhenUnfocused }), true);
+      focused = true;
+      documentStub.visibilityState = "hidden";
+      assert.equal(shouldPlayNotificationPing({ onlyWhenUnfocused }), true);
+    }
+  } finally {
+    if (documentDescriptor) Object.defineProperty(globalThis, "document", documentDescriptor);
+    else Reflect.deleteProperty(globalThis, "document");
+  }
 }

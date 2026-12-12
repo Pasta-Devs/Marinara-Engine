@@ -19,6 +19,7 @@ import { logger, logDebugOverride } from "../../lib/logger.js";
 import {
   suppressesReferencePromptLine,
   resolveIllustratorCharacterReferences,
+  type IllustratorPersonaReference,
 } from "../image/illustrator-references.js";
 import {
   compileImagePrompt,
@@ -92,6 +93,74 @@ type PersonaReference = {
   appearanceOverride?: string | null;
 } | null;
 
+/**
+ * The chat's persona as a selfie's subject, for a selfie of the user asked for by hand. A character played as the
+ * user is a character subject instead (`characterId`): its pictures and gallery are a character's.
+ */
+export type SelfiePersonaSubject = {
+  reference: IllustratorPersonaReference & { id: string };
+  personality: string;
+  /** Joins the negative when the persona is the only one in the picture, as a character's tags do. */
+  imageNegativeTags: string;
+};
+
+/** How much of the recent conversation the prompt writer gets, as for a video message's selfie. */
+const SELFIE_CONVERSATION_MAX_CHARS = 2_000;
+const SELFIE_CAPTION_MAX_CHARS = 300;
+
+/**
+ * Asks the selfie's prompt writer for a caption after the prompt. It sits after the (editable) template, so a
+ * custom template still gets it; a writer that leaves it out gives no caption.
+ */
+export const SELFIE_CAPTION_INSTRUCTION =
+  "After the image prompt, add one last line that starts with `Caption:` and says in one short, plain sentence what the photo shows (who, doing what, where), the way someone would describe a photo they were sent. No tags, weights or style words in it. The caption is not part of the image prompt.";
+
+/** A caption as the chat keeps it: one plain line, no emphasis or quotes, at most ${SELFIE_CAPTION_MAX_CHARS} characters. */
+export function cleanSelfieCaption(text: string | null | undefined): string | null {
+  const caption = (text ?? "")
+    .replace(/[*_]{2}/gu, "")
+    .replace(/\s+/gu, " ")
+    .trim()
+    .replace(/^["“']+|["”']+$/gu, "")
+    .trim()
+    .slice(0, SELFIE_CAPTION_MAX_CHARS)
+    .trim();
+  return caption || null;
+}
+
+const SELFIE_CAPTION_LINE = /^[ \t]*[*_]{0,2}caption[*_]{0,2}[ \t]*:[*_]{0,2}[ \t]*(.*)$/iu;
+
+/**
+ * Cuts the writer's `Caption:` line out of its answer, wherever the writer put it: the caption is for the chat
+ * (history notes and the picture's description), never for the image model. A caption on the line after a bare
+ * `Caption:` counts too.
+ */
+export function splitSelfieCaption(answer: string): { prompt: string; caption: string | null } {
+  const lines = answer.split("\n");
+  for (let index = lines.length - 1; index >= 0; index -= 1) {
+    const match = SELFIE_CAPTION_LINE.exec(lines[index]!);
+    if (!match) continue;
+    let text = match[1]!;
+    let removed = 1;
+    if (!text.trim() && index + 1 < lines.length) {
+      text = lines[index + 1]!;
+      removed = 2;
+    }
+    lines.splice(index, removed);
+    return { prompt: lines.join("\n").trim(), caption: cleanSelfieCaption(text) };
+  }
+  return { prompt: answer.trim(), caption: null };
+}
+
+/** A selfie prompt as the review shows it, with the writer's caption to carry back on Generate. */
+export type SelfiePreview = {
+  prompt: string;
+  negativePrompt: string;
+  width: number;
+  height: number;
+  caption?: string | null;
+};
+
 const GROUP_SELFIE_REQUEST_RE =
   /\bgroup\s+(?:selfie|photo|picture|video|clip)\b|\b(?:selfie|photo|picture|video|clip)\b[^\n.!?]{0,80}\b(?:together|everyone|everybody|all (?:of us|participants|characters))\b/iu;
 
@@ -130,9 +199,17 @@ export async function handleConversationSelfieCommand(args: {
   chatMeta: Record<string, unknown>;
   charInfo: PromptCharacter[];
   persona: PersonaReference;
-  promptConnection: IllustratorPromptConnection;
+  /** The persona takes the selfie instead of a character; `characterId` is then null. */
+  personaSubject?: SelfiePersonaSubject | null;
+  /** The chat's own connection; null when it has none stored, and the Prompt Model setting or Main writes instead. */
+  promptConnection: IllustratorPromptConnection | null;
   promptConnectionId: string;
   generationGuide?: string | null;
+  /**
+   * The end of the conversation, for a selfie someone asks for by hand. Only the prompt writer reads it: words in it
+   * never make the selfie a group shot.
+   */
+  recentConversation?: string | null;
   debugMode?: boolean;
   serviceTier: "flex" | "priority" | null;
   db: DB;
@@ -149,9 +226,11 @@ export async function handleConversationSelfieCommand(args: {
   queue?: boolean;
   /** Stop once the prompt is ready and report it through `onPreview`, without drawing anything. */
   previewOnly?: boolean;
-  onPreview?: (preview: { prompt: string; negativePrompt: string; width: number; height: number }) => void;
+  onPreview?: (preview: SelfiePreview) => void;
   /** A reviewed prompt: it replaces the written one and is sent as is. */
   promptOverride?: string | null;
+  /** The caption the writer gave the reviewed prompt, since a reviewed prompt skips the writer. */
+  captionOverride?: string | null;
   negativePromptOverride?: string | null;
   /** The reply's activated lorebook entries with pictures; only a character's own [selfie] has them. */
   lorebookImageEntries?: readonly LorebookImageEntry[];
@@ -172,9 +251,12 @@ export async function handleConversationSelfieCommand(args: {
     return true;
   }
 
-  const charRow = args.characterId ? await args.chars.getById(args.characterId, args.chatId) : null;
+  const personaSubject = args.personaSubject ?? null;
+  const charRow = !personaSubject && args.characterId ? await args.chars.getById(args.characterId, args.chatId) : null;
   const charData = parseRecord(charRow?.data);
-  const charName = typeof charData?.name === "string" && charData.name.trim() ? charData.name : "character";
+  const charName =
+    personaSubject?.reference.name.trim() ||
+    (typeof charData?.name === "string" && charData.name.trim() ? charData.name : "character");
   args.sendEvent({ type: "typing", characters: [charName] });
 
   try {
@@ -204,16 +286,24 @@ async function generateSelfie(
   const imgConnFull = await args.connections.getWithKey(args.imgConnId);
   if (!imgConnFull) throw new Error("Cannot decrypt image generation connection");
 
+  const personaSubject = args.personaSubject ?? null;
   const extensions = parseRecord(args.charData?.extensions);
-  const cardAppearance =
-    (typeof extensions?.appearance === "string" && extensions.appearance) ||
-    (typeof args.charData?.description === "string" ? args.charData.description : "");
+  const cardAppearance = personaSubject
+    ? (personaSubject.reference.appearance ?? "")
+    : (typeof extensions?.appearance === "string" && extensions.appearance) ||
+      (typeof args.charData?.description === "string" ? args.charData.description : "");
   // #7243: resolve the override separately instead of folding it into `appearance`.
   // Letting it replace the card text left the prompt-builder with a bare override
   // — for a LoRA user, one unexplained token — and no visual context, so it
   // discarded the token and invented a look.
-  const imageAppearance = readImageAppearanceOverride(extensions, null);
-  const personality = typeof args.charData?.personality === "string" ? args.charData.personality : "";
+  const imageAppearance = personaSubject
+    ? personaSubject.reference.appearanceOverride?.trim() || null
+    : readImageAppearanceOverride(extensions, null);
+  const personality = personaSubject
+    ? personaSubject.personality
+    : typeof args.charData?.personality === "string"
+      ? args.charData.personality
+      : "";
   const characterImageInstructions =
     typeof extensions?.conversationImageInstructions === "string" ? extensions.conversationImageInstructions : "";
 
@@ -268,13 +358,20 @@ async function generateSelfie(
   const selfieSystemPrompt = styleGuidance
     ? `${baseSelfieSystemPrompt}${formatImageStylePromptGuidance(styleGuidance)}`
     : baseSelfieSystemPrompt;
-  const selfieSystemPromptWithImageInstructions = appendImagePromptInstructions(
+  const selfieSystemPromptWithImageInstructions = `${appendImagePromptInstructions(
     selfieSystemPrompt,
     imgConnFull.imagePromptInstructions,
-  );
-  const userPrompt = args.command.context
-    ? `Context for the selfie: ${args.command.context}`
-    : `Generate a casual selfie of ${args.charName} based on the current conversation context.`;
+  )}\n\n${SELFIE_CAPTION_INSTRUCTION}`;
+  const recentConversation = args.recentConversation?.trim().slice(-SELFIE_CONVERSATION_MAX_CHARS);
+  // The request comes last, so it steers the moment the conversation sets.
+  const userPrompt = [
+    recentConversation ? `The latest moment of this conversation:\n${recentConversation}` : "",
+    args.command.context
+      ? `Context for the selfie: ${args.command.context}`
+      : `Generate a casual selfie of ${args.charName} based on the current conversation context.`,
+  ]
+    .filter(Boolean)
+    .join("\n\n");
   const debugOverrideEnabled = args.debugMode === true || isDebugAgentsEnabled();
   if (debugOverrideEnabled || logger.isLevelEnabled("debug")) {
     // Log the system prompt as sent, with the image connection's instructions (#7357).
@@ -286,6 +383,7 @@ async function generateSelfie(
     logDebugOverride(debugOverrideEnabled, "[debug/commands/selfie] prompt-builder user:\n%s", userPrompt);
   }
   let imagePrompt = args.promptOverride?.trim() ?? "";
+  let selfieCaption = imagePrompt ? cleanSelfieCaption(args.captionOverride) : null;
   if (!imagePrompt) {
     const promptResult = await promptRuntime.provider.chatComplete(
       [
@@ -312,12 +410,14 @@ async function generateSelfie(
 
     // Some local models put their reasoning inline; an unclosed block means it never got to the answer.
     const answer = extractLeadingThinkingBlocks(promptResult.content ?? "").content.trim();
+    const written = splitSelfieCaption(answer);
+    selfieCaption = written.caption;
     // The writer follows the style, the connection's instructions and the card's image habits; a
     // sentence of them it copied word for word is not image-model text (#7357).
     imagePrompt = /^<(?:think|thinking|reasoning)\b/iu.test(answer)
       ? ""
       : removeCopiedPromptGuidance(
-          answer,
+          written.prompt,
           [styleGuidance, imgConnFull.imagePromptInstructions, characterImageInstructions],
           { promptMode: findImageStyleProfile(imageSettings.styleProfiles, styleProfileId).promptMode },
         );
@@ -344,19 +444,25 @@ async function generateSelfie(
   let finalSelfiePrompt = selfiePositivePrompt ? `${imagePrompt}, ${selfiePositivePrompt}` : imagePrompt;
   let selfieReferenceImages: string[] | undefined;
   let selfieReferenceCharacterIds: string[] = [];
+  let selfieReferencePersonaId: string | null = null;
   let selfieCastPictures: ReferencePicture[] = [];
   let selfieResolvedCharacterIds = args.characterId ? [args.characterId] : [];
+  // A persona's selfie goes to the persona's gallery, as a character's goes to theirs.
+  const selfieResolvedPersonaIds = personaSubject ? [personaSubject.reference.id] : [];
   let selfieNegativeWithTags = selfieNegativePrompt;
   const selfieUseAvatarReferences = args.chatMeta.selfieUseAvatarReferences === true;
   const selfieIncludeCharacterAppearance = args.chatMeta.selfieIncludeCharacterAppearance === true;
   if (selfieUseAvatarReferences || selfieIncludeCharacterAppearance) {
-    const requestedNames = resolveConversationSelfieRequestedNames({
+    const castNames = resolveConversationSelfieRequestedNames({
       speakerName: args.charName,
       chatCharacters: args.charInfo,
       generationGuide: args.generationGuide,
       commandContext: args.command.context,
-      imagePrompt,
+      // A writer that read the chat can echo "group selfie" from it: then only the request itself asks for a group.
+      imagePrompt: recentConversation ? null : imagePrompt,
     });
+    // The persona isn't one of the chat's characters, so the persona's own group selfie adds them to the cast.
+    const requestedNames = personaSubject ? Array.from(new Set([...castNames, args.charName])) : castNames;
     const referenceResolution = await resolveIllustratorCharacterReferences({
       charactersStore: args.chars,
       chatProjection: { chatId: args.chatId, getById: args.chars.getById },
@@ -372,19 +478,30 @@ async function generateSelfie(
         // would reach the image model on the same request.
         appearanceOverride: character.imageAppearanceOverride ?? null,
       })),
-      persona: null,
+      // A character's selfie leaves the user out, a group shot of everyone too.
+      persona: personaSubject?.reference ?? null,
       requestedNames,
       promptText: [args.charName, args.command.context ?? "", imagePrompt].join("\n"),
       fallbackToChatCharacters: false,
       maxReferences: 6,
       includeWardrobeExtras: imageConnectionTakesEntryPictures(imgConnFull),
+      personaGallery: createPersonaGalleryStorage(args.db),
     });
     selfieResolvedCharacterIds = Array.from(
       new Set([...selfieResolvedCharacterIds, ...referenceResolution.characterIds]),
     );
-    // One subject: that card's negative tags join the negative. Several: a shared negative would hit everyone.
+    // One subject: that card's negative tags join the negative. Several: a shared negative would hit everyone. The
+    // persona counts as a subject too.
     if (selfieIncludeCharacterAppearance) {
-      const loneTags = loneSubjectNegativeTags(referenceResolution.characterIds, args.charInfo);
+      const loneTags = loneSubjectNegativeTags(
+        [
+          ...referenceResolution.characterIds,
+          ...(referenceResolution.personaId ? [referenceResolution.personaId] : []),
+        ],
+        personaSubject
+          ? [...args.charInfo, { id: personaSubject.reference.id, imageNegativeTags: personaSubject.imageNegativeTags }]
+          : args.charInfo,
+      );
       if (loneTags) selfieNegativeWithTags = mergeNegativePrompt(selfieNegativePrompt, loneTags);
     }
     if (selfieIncludeCharacterAppearance && referenceResolution.appearanceBlock) {
@@ -394,6 +511,13 @@ async function generateSelfie(
     if (selfieUseAvatarReferences && referenceResolution.referenceImages.length > 0) {
       selfieCastPictures = referenceResolution.referencePictures;
       selfieReferenceCharacterIds = referenceResolution.characterIds;
+      // Recorded only when the persona's picture went with the request, so Regenerate never adds one it lacked.
+      const personaPictureSent = referenceResolution.referencePictures.some(
+        (picture) =>
+          picture.kind === "persona" ||
+          (!!referenceResolution.personaId && picture.replacesId === referenceResolution.personaId),
+      );
+      selfieReferencePersonaId = personaPictureSent ? referenceResolution.personaId : null;
     }
   }
   // Activated entries' pictures fill what the cap leaves, when the connection takes them (#9698); a NovelAI
@@ -456,7 +580,15 @@ async function generateSelfie(
     negativePromptOverride: args.negativePromptOverride ?? undefined,
   });
   if (args.previewOnly) {
-    return reportSelfiePreview(args, imgConnFull, imageDefaults, selfieSubmission, selfieWidth, selfieHeight);
+    return reportSelfiePreview(
+      args,
+      imgConnFull,
+      imageDefaults,
+      selfieSubmission,
+      selfieWidth,
+      selfieHeight,
+      selfieCaption,
+    );
   }
   logDebugOverride(debugOverrideEnabled, "[debug/commands/selfie] final image prompt:\n%s", selfieSubmission.prompt);
   const galleryImages = createPendingGalleryImages(args.chatId);
@@ -483,7 +615,12 @@ async function generateSelfie(
     const pictureCheckMode = normalizePictureCheckMode(args.chatMeta.pictureCheck);
     const pictureCheckBackend =
       pictureCheckMode === "off" ? null : await resolvePictureDecisionBackend(args.db, args.signal);
-    const selfieReference = sniffedPictureDataUrl(selfieReferenceImages?.[0]);
+    // The subject's own picture: a persona's comes after the cast's, and without one there is nothing to compare.
+    const selfieReference = sniffedPictureDataUrl(
+      personaSubject
+        ? references.cast.find((picture) => picture.kind === "persona")?.image
+        : selfieReferenceImages?.[0],
+    );
     const selfieCheckLines: PictureCheckLine[] = [
       ...(selfieReference ? [{ statement: `The second picture shows the same character as the first picture.` }] : []),
       {
@@ -525,6 +662,11 @@ async function generateSelfie(
         logger.warn(error, "[commands] Selfie variant %d failed for %s", index + 1, args.charName),
     });
 
+    const recordedReferences = recordedReferenceIds(
+      references,
+      { characterIds: selfieReferenceCharacterIds, personaId: selfieReferencePersonaId },
+      selfieReferenceRoom,
+    );
     for (const [variantIndex, imageResult] of imageResults.entries()) {
       const { filePath } = imageResult;
       const effectiveImageProvider =
@@ -534,6 +676,7 @@ async function generateSelfie(
         chatId: args.chatId,
         filePath,
         prompt: selfieSubmission.prompt,
+        description: selfieCaption,
         provider: effectiveImageProvider,
         model: effectiveImageModel,
         width: imageResult.width,
@@ -542,11 +685,8 @@ async function generateSelfie(
           prompt: selfieSubmission.prompt,
           connectionId: imageResult.effectiveConnection?.connectionId ?? imgConnFull.id,
           negativePrompt: selfieSubmission.negativePrompt,
-          referenceCharacterIds: recordedReferenceIds(
-            references,
-            { characterIds: selfieReferenceCharacterIds, personaId: null },
-            selfieReferenceRoom,
-          ).referenceCharacterIds,
+          referenceCharacterIds: recordedReferences.referenceCharacterIds,
+          referencePersonaId: recordedReferences.referencePersonaId,
           lorebookImagePaths: references.lorebookLine
             ? references.lorebook.map((picture) => picture.lorebookPath!)
             : undefined,
@@ -564,6 +704,7 @@ async function generateSelfie(
         sourceChatImageId: galleryEntry?.id,
         generation: galleryEntry?.generation,
         characterIds: selfieResolvedCharacterIds,
+        personaIds: selfieResolvedPersonaIds,
         characterGallery: createCharacterGalleryStorage(args.db),
         personaGallery: createPersonaGalleryStorage(args.db),
         prompt: selfieSubmission.prompt,
@@ -575,17 +716,18 @@ async function generateSelfie(
 
       const filename = filePath.split("/").pop()!;
       const imageUrl = `/api/gallery/file/${args.chatId}/${encodeURIComponent(filename)}`;
+      const attachment = {
+        type: "image",
+        url: imageUrl,
+        filename: `selfie_${args.charName.toLowerCase().replace(/\s+/g, "_")}_${variantIndex + 1}.${imageResult.ext}`,
+        prompt: selfieSubmission.prompt,
+        galleryId: galleryEntry?.id,
+        // Names the sender in later prompt history; a merged group reply can hold several speakers.
+        characterName: args.charName,
+        ...(selfieCaption ? { selfieCaption } : {}),
+      };
       if (args.messageId) {
         const generationSwipeIndex = Number.isInteger(args.swipeIndex) ? args.swipeIndex! : 0;
-        const attachment = {
-          type: "image",
-          url: imageUrl,
-          filename: `selfie_${args.charName.toLowerCase().replace(/\s+/g, "_")}_${variantIndex + 1}.${imageResult.ext}`,
-          prompt: selfieSubmission.prompt,
-          galleryId: galleryEntry?.id,
-          // Names the sender in later prompt history; a merged group reply can hold several speakers.
-          characterName: args.charName,
-        };
         await args.chats.appendSwipeAttachment(args.messageId, generationSwipeIndex, attachment);
 
         const currentMsgRow = await args.chats.getMessage(args.messageId);
@@ -603,6 +745,8 @@ async function generateSelfie(
           imageUrl,
           prompt: selfieSubmission.prompt,
           galleryId: galleryEntry?.id,
+          // The message attachment, for a caller that posts the selfie in a message of its own.
+          attachment,
         },
       });
       logger.debug("[commands] Selfie generated for %s", args.charName);
@@ -614,15 +758,16 @@ async function generateSelfie(
 
 /** A selfie preview: the prompt as it would be sent and the size it would be drawn at, for the prompt review. */
 function reportSelfiePreview(
-  args: { onPreview?: (preview: { prompt: string; negativePrompt: string; width: number; height: number }) => void },
+  args: { onPreview?: (preview: SelfiePreview) => void },
   connection: Parameters<typeof resolveImagePromptReviewSize>[0]["connection"],
   imageDefaults: Parameters<typeof resolveImagePromptReviewSize>[0]["imageDefaults"],
   submission: { prompt: string; negativePrompt: string },
   width: number,
   height: number,
+  caption: string | null,
 ): void {
   const size = resolveImagePromptReviewSize({ connection, prompt: submission.prompt, width, height, imageDefaults });
-  args.onPreview?.({ ...submission, width: size.width, height: size.height });
+  args.onPreview?.({ ...submission, width: size.width, height: size.height, ...(caption ? { caption } : {}) });
 }
 
 function readNestedString(value: unknown, key: string): string | null {

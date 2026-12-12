@@ -652,7 +652,7 @@ test.describe("Pop-out drawers on desktop", () => {
     try {
       // Since #8910 a listed chat shows from its list row while its details load, so leave this one out of the
       // list to keep a real loading gap.
-      await page.route("**/api/chats", async (route) => {
+      await page.route(/\/api\/chats(\?[^/]*)?$/, async (route) => {
         if (route.request().method() !== "GET") return route.fallback();
         const response = await route.fetch();
         const chats = (await response.json()) as Array<{ id: string }>;

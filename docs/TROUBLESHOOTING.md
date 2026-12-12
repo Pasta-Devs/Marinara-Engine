@@ -38,7 +38,7 @@ More causes:
 - **Untrusted request host.** For a public or reverse-proxy domain, add its exact hostname to `TRUSTED_HOSTS` in `.env`. Direct IP addresses stay accepted.
 - **Asked to sign in on a local name.** A device in `IP_ALLOWLIST`, on Tailscale or let in by a [private-network bypass](REMOTE_ACCESS.md#private-network-bypass-reference) flag skips the password only when it opens Marinara by an IP address, this computer's own name or a name in `TRUSTED_HOSTS`. Other `.local`, `.home.arpa` and single-label names need the login. Open Marinara by its IP address, or add the name to `TRUSTED_HOSTS` in `.env`. In Docker, add the LAN name you use. The server log names the device and the name.
 - **Too many wrong admin secrets.** After 10 different wrong admin secrets in 15 minutes, risky actions from that device fail with **429 Too Many Requests**. Wait 15 minutes, or restart the server, then enter the right secret in **Admin Access**.
-- **Risky actions blocked** (backups, clearing data, updates) from that device. On the server's own computer, open **Settings → Advanced → Admin Access** and click **Make admin secret**, or set `ADMIN_SECRET` in the server `.env`. Type the secret into **Admin Access** on the other device and click **Save**.
+- **Risky actions blocked** (backups, clearing data, updates) from that device. On the server's own computer, open **Settings → Advanced → Server & Updates → Admin Access** and click **Make admin secret**, or set `ADMIN_SECRET` in the server `.env`. Type the secret into **Admin Access** on the other device and click **Save**.
 
 See [Remote Access](REMOTE_ACCESS.md) and the [FAQ](FAQ.md). If you were locked out after an update, see [Locked out after updating](REMOTE_ACCESS.md#locked-out-after-updating).
 
@@ -81,7 +81,7 @@ Problems right after an update, in plain words first:
 The server runs but the browser shows a blank page, or the app looks old after an update. The browser holds a cached copy of the web app.
 
 1. Hard refresh.
-2. If that does not help, open **Settings → Advanced → Updates** and click **Refresh App**.
+2. If that does not help, open **Settings → Advanced → Server & Updates** and click **Refresh App**.
 
 **Refresh App** clears the browser's service worker (a background script that caches the app) and cache, then reloads. It does not change your data or update the server. To update the app itself, see [Upgrading Marinara Engine](UPGRADING.md).
 
@@ -215,7 +215,7 @@ pnpm --config.trustPolicy=off --config.confirmModulesPurge=false install --froze
 
 The **Built-in model** runs on your computer with no API key. Some error messages call it the sidecar. For setup, see [Built-in model setup](connections/local-model.md).
 
-- **Sidecar runtime install is disabled.** On your own computer, set `SIDECAR_RUNTIME_INSTALL_ENABLED=true` in `.env`. From another device, save your admin secret in **Settings → Advanced → Admin Access** first.
+- **Sidecar runtime install is disabled.** On your own computer, set `SIDECAR_RUNTIME_INSTALL_ENABLED=true` in `.env`. From another device, save your admin secret in **Settings → Advanced → Server & Updates → Admin Access** first.
 - **Model download or setup fails from another device** (a network address or Docker). It may need the admin secret too. On your own computer it does not.
 - **Size or SHA-256 mismatch** from a bundled llama.cpp, MLX or uv file. Marinara rejected the file before using it. Update or reinstall Marinara and retry. Do not unpack, edit or bypass the file.
 
@@ -354,7 +354,7 @@ Marinara keeps your data only in its data folder, and a SillyTavern folder impor
 
 ### Backup or Export returns 403
 
-Same-computer sessions can back up without an admin secret. Requests from another device, a network address, Docker, or a proxy or tunnel on the same computer need one. Make it in **Settings → Advanced → Admin Access** on the server's own computer, or set `ADMIN_SECRET` on the server, then save the same value in **Admin Access** on the other device. To make loopback require it too, set `MARINARA_REQUIRE_ADMIN_SECRET_ON_LOOPBACK=true`. If `REQUIRE_AUTH_FOR_LOOPBACK_PROXY=false`, forwarded visitors get the local bypass. Keep it on for a public proxy or tunnel.
+Same-computer sessions can back up without an admin secret. Requests from another device, a network address, Docker, or a proxy or tunnel on the same computer need one. Make it in **Settings → Advanced → Server & Updates → Admin Access** on the server's own computer, or set `ADMIN_SECRET` on the server, then save the same value in **Admin Access** on the other device. To make loopback require it too, set `MARINARA_REQUIRE_ADMIN_SECRET_ON_LOOPBACK=true`. If `REQUIRE_AUTH_FOR_LOOPBACK_PROXY=false`, forwarded visitors get the local bypass. Keep it on for a public proxy or tunnel.
 
 ### Import says the file is not a readable ZIP archive
 
@@ -519,7 +519,7 @@ Use an HTTPS address, sign in, and reload after updating Marinara. The app reque
 
 ## Get more help
 
-1. Open **Settings → Advanced → Message Tools** and turn on **Debug mode**. It logs the prompt and response to the server console.
+1. Open **Settings → Advanced → Debug & Support** and turn on **Debug mode**. It logs the prompt and response to the server console.
 2. Note your operating system, Node.js version and the full error text from the console.
 3. Remove API keys, access tokens, admin secrets and private chat content before you share anything.
 

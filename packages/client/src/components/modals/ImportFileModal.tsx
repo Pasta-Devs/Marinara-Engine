@@ -188,15 +188,12 @@ export function ImportFileModal({
             <div
               className={`flex items-center gap-2 rounded-lg border p-3 text-xs ${
                 anySuccess
-                  ? "border-[var(--border)] bg-[var(--secondary)]/70 text-[var(--foreground)]"
+                  ? "border-[var(--primary)]/35 bg-[var(--primary)]/10 text-[var(--primary)]"
                   : "border-[var(--warning)]/35 bg-[var(--warning)]/10 text-[var(--warning)]"
               }`}
             >
               {anySuccess ? (
-                <CheckCircle
-                  size="0.875rem"
-                  className="shrink-0 text-[var(--marinara-chat-chrome-accent,var(--primary))]"
-                />
+                <CheckCircle size="0.875rem" className="shrink-0 text-[var(--primary)]" />
               ) : (
                 <XCircle size="0.875rem" className="shrink-0 text-[var(--warning)]" />
               )}
@@ -211,10 +208,7 @@ export function ImportFileModal({
                   className="flex items-start gap-2 border-b border-[var(--border)] px-3 py-2 text-xs last:border-b-0"
                 >
                   {result.success ? (
-                    <CheckCircle
-                      size="0.8125rem"
-                      className="mt-0.5 shrink-0 text-[var(--marinara-chat-chrome-accent,var(--primary))]"
-                    />
+                    <CheckCircle size="0.8125rem" className="mt-0.5 shrink-0 text-[var(--primary)]" />
                   ) : (
                     <XCircle size="0.8125rem" className="mt-0.5 shrink-0 text-[var(--warning)]" />
                   )}

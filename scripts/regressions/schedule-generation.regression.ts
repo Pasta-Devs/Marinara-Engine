@@ -4,7 +4,7 @@ import { createServer } from "node:http";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { CONVERSATION_SCHEDULE_DAYS, type WeekSchedule } from "../../packages/shared/src/index.js";
+import { CONVERSATION_SCHEDULE_DAYS, hashScheduleDays, type WeekSchedule } from "../../packages/shared/src/index.js";
 
 const dir = mkdtempSync(join(tmpdir(), "marinara-schedule-generation-"));
 process.env.DATA_DIR = dir;
@@ -21,6 +21,8 @@ const { createChatsStorage } = await import("../../packages/server/src/services/
 const { createConnectionsStorage } = await import("../../packages/server/src/services/storage/connections.storage.js");
 const requests: Array<{ model: string; messages: Array<{ content: string }> }> = [];
 let content = "";
+/** When set, answers by prompt (the group plan gets its own reply); otherwise every request gets `content`. */
+let respond: ((prompt: string) => string) | null = null;
 let pausedStarted: (() => void) | null = null;
 let pausedClosed: (() => void) | null = null;
 const provider = createServer(async (req, res) => {
@@ -33,7 +35,9 @@ const provider = createServer(async (req, res) => {
     return;
   }
   res.writeHead(200, { "content-type": "application/json" });
-  res.end(JSON.stringify({ choices: [{ message: { role: "assistant", content }, finish_reason: "stop" }] }));
+  const body = requests.at(-1)!;
+  const reply = respond ? respond(body.messages.map((message) => message.content).join("\n")) : content;
+  res.end(JSON.stringify({ choices: [{ message: { role: "assistant", content: reply }, finish_reason: "stop" }] }));
 });
 const db = await getDB();
 const connections = createConnectionsStorage(db);
@@ -309,6 +313,293 @@ try {
     JSON.parse((await chars.getById(alternativeOwner.id, otherChat.id))!.data).extensions.appearance,
     "BASE ROUTINE APPEARANCE",
   );
+  // Linked schedules (#10508): a bulk run drafts the leader first, and the follower plans around the leader's new
+  // week from this run, not the old one on its card. The order the ids arrive in does not matter.
+  const weekOf = (activity: string): WeekSchedule["days"] =>
+    Object.fromEntries(
+      CONVERSATION_SCHEDULE_DAYS.map((day) => [day, [{ time: "00:00-00:00", activity, status: "dnd" as const }]]),
+    );
+  const leader = await chars.create({
+    name: "Link leader",
+    extensions: { conversationSchedule: { ...schedule, days: weekOf("Old leader shift") } },
+  } as never);
+  const follower = await chars.create({
+    name: "Link follower",
+    extensions: { conversationScheduleLinks: [{ characterId: leader.id, kind: "follows", note: "Same squad" }] },
+  } as never);
+  content = JSON.stringify({ ...schedule, days: weekOf("New leader patrol") });
+  const linkedStart = requests.length;
+  response = await app.inject({
+    method: "POST",
+    url: "/api/conversation/schedule/generate",
+    payload: { characterIds: [follower.id, leader.id], forceRefresh: true },
+  });
+  assert.equal(response.statusCode, 200, response.body);
+  assert.equal(response.json().results[leader.id].status, "generated");
+  assert.equal(response.json().results[follower.id].status, "generated");
+  const linkedPrompts = requests
+    .slice(linkedStart)
+    .map((request) => request.messages.map((message) => message.content).join("\n"));
+  const followerAt = linkedPrompts.findIndex((prompt) => prompt.includes("Shared time with linked characters"));
+  const leaderAt = linkedPrompts.findIndex(
+    (prompt) => prompt.includes("Link leader") && !prompt.includes("Shared time with linked characters"),
+  );
+  assert.ok(leaderAt >= 0 && followerAt >= 0, "Both linked characters are drafted");
+  assert.ok(leaderAt < followerAt, "The leader is drafted before the follower that plans around it");
+  assert.match(linkedPrompts[followerAt]!, /Same squad/);
+  assert.match(
+    linkedPrompts[followerAt]!,
+    /New leader patrol/,
+    "The follower sees the leader's schedule from this run",
+  );
+  assert.doesNotMatch(linkedPrompts[followerAt]!, /Old leader shift/);
+
+  // The editor's draft links replace the saved ones for its request: none sent, none used; a new one, used.
+  const draftFor = (links: unknown) =>
+    app.inject({
+      method: "POST",
+      url: "/api/conversation/schedule/draft",
+      payload: { characterId: follower.id, mode: "week", schedule, links },
+    });
+  response = await draftFor([]);
+  assert.equal(response.statusCode, 200, response.body);
+  assert.doesNotMatch(
+    requests
+      .at(-1)!
+      .messages.map((message) => message.content)
+      .join("\n"),
+    /Shared time with/,
+  );
+  response = await draftFor([{ characterId: character.id, kind: "together", note: "Library partners" }]);
+  assert.equal(response.statusCode, 200, response.body);
+  const draftPrompt = requests
+    .at(-1)!
+    .messages.map((message) => message.content)
+    .join("\n");
+  assert.match(draftPrompt, /Shared time with linked characters/);
+  assert.match(draftPrompt, /Schedule fixture: they plan their days together/);
+  assert.match(draftPrompt, /Library partners/);
+  assert.doesNotMatch(draftPrompt, /Link leader/, "An unsaved removal already leaves the draft");
+
+  // A partner whose stored schedule has no days map counts as unscheduled instead of failing the draft.
+  const broken = await chars.create({ name: "Broken partner", extensions: { conversationSchedule: {} } } as never);
+  response = await draftFor([{ characterId: broken!.id, kind: "follows", note: "Gym buddies" }]);
+  assert.equal(response.statusCode, 200, response.body);
+  const brokenPrompt = requests
+    .at(-1)!
+    .messages.map((message) => message.content)
+    .join("\n");
+  assert.match(brokenPrompt, /Broken partner[\s\S]*No schedule yet\./);
+  assert.match(brokenPrompt, /Gym buddies/);
+
+  // A link stored on a persona-library card still reaches the character it points at.
+  const personaOwner = await chars.create(
+    {
+      name: "Persona roommate",
+      extensions: { conversationScheduleLinks: [{ characterId: leader!.id, kind: "together", note: "Shared flat" }] },
+    } as never,
+    undefined,
+    null,
+    null,
+    "persona",
+  );
+  assert.ok(personaOwner);
+  response = await app.inject({
+    method: "POST",
+    url: "/api/conversation/schedule/draft",
+    payload: { characterId: leader!.id, mode: "week", schedule },
+  });
+  assert.equal(response.statusCode, 200, response.body);
+  assert.match(
+    requests
+      .at(-1)!
+      .messages.map((message) => message.content)
+      .join("\n"),
+    /Persona roommate[\s\S]*Shared flat/,
+  );
+  // Group plans (#10584): a run with a linked group settles the group's shared plans in one request first; every
+  // member's week then gets them as fixed plans, keeps the ones it is in, and is stamped against the run's final weeks.
+  const pairA = await chars.create({ name: "Pair A" } as never);
+  const pairB = await chars.create({
+    name: "Pair B",
+    extensions: { conversationScheduleLinks: [{ characterId: pairA!.id, kind: "together", note: "Train at dawn" }] },
+  } as never);
+  const groupPlanReply = JSON.stringify({
+    sharedPlans: [
+      { days: ["Monday", "Friday"], time: "07:00-08:00", activity: "team training", members: ["Pair A", "Pair B"] },
+      { days: ["Monday"], time: "09:00-10:00", activity: "solo nap", members: ["Pair A"] },
+    ],
+  });
+  let weekCount = 0;
+  respond = (prompt) => {
+    if (prompt.includes("You plan the shared week")) return groupPlanReply;
+    weekCount += 1;
+    return JSON.stringify({ ...schedule, days: weekOf(`Week ${weekCount}`) });
+  };
+  const groupStart = requests.length;
+  response = await app.inject({
+    method: "POST",
+    url: "/api/conversation/schedule/generate",
+    payload: { characterIds: [pairA!.id, pairB!.id], forceRefresh: true },
+  });
+  assert.equal(response.statusCode, 200, response.body);
+  const groupPrompts = requests
+    .slice(groupStart)
+    .map((request) => request.messages.map((message) => message.content).join("\n"));
+  assert.equal(groupPrompts.length, 3, "One group plan, then one week per member");
+  assert.match(groupPrompts[0]!, /You plan the shared week/);
+  assert.match(groupPrompts[0]!, /Train at dawn/);
+  for (const prompt of groupPrompts.slice(1)) {
+    assert.match(prompt, /Plans already settled with the group/);
+    assert.match(prompt, /Monday, Friday 07:00-08:00: team training \(with Pair A, Pair B\)/);
+    assert.doesNotMatch(prompt, /solo nap/, "A plan with one member is no shared plan");
+  }
+  const savedA = JSON.parse((await chars.getById(pairA!.id))!.data).extensions.conversationSchedule as WeekSchedule;
+  const savedB = JSON.parse((await chars.getById(pairB!.id))!.data).extensions.conversationSchedule as WeekSchedule;
+  assert.deepEqual(
+    savedA.sharedPlans?.map((plan) => plan.memberIds),
+    [[pairA!.id, pairB!.id]],
+  );
+  assert.equal(savedA.linkStamps?.[pairB!.id], hashScheduleDays(savedB), "The first-drafted member is re-stamped");
+  assert.equal(savedB.linkStamps?.[pairA!.id], hashScheduleDays(savedA));
+
+  // A failed group plan never fails the run: the members are drafted one by one and keep the plans they saved. A
+  // reply that parses but has no sharedPlans list counts as failed too.
+  for (const badReply of ["not json at all", "{}"]) {
+    respond = (prompt) =>
+      prompt.includes("You plan the shared week") ? badReply : JSON.stringify({ ...schedule, days: weekOf("Solo") });
+    response = await app.inject({
+      method: "POST",
+      url: "/api/conversation/schedule/generate",
+      payload: { characterIds: [pairA!.id, pairB!.id], forceRefresh: true },
+    });
+    assert.equal(response.statusCode, 200, response.body);
+    assert.equal(response.json().results[pairA!.id].status, "generated");
+    assert.deepEqual(
+      response.json().results[pairB!.id].schedule.sharedPlans?.map((plan: { activity: string }) => plan.activity),
+      ["team training"],
+      `A group whose plan failed keeps its saved plans (${badReply})`,
+    );
+  }
+
+  // Plans passed in for other characters never crowd this run's plans out of the 24-plan cap.
+  const otherPlans = Array.from({ length: 30 }, (_, index) => ({
+    activity: `other plan ${index}`,
+    days: ["monday"],
+    time: "10:00-11:00",
+    memberIds: ["someone-else", "another-one"],
+  }));
+  respond = () => JSON.stringify({ ...schedule, days: weekOf("Crowded") });
+  response = await app.inject({
+    method: "POST",
+    url: "/api/conversation/schedule/generate",
+    payload: {
+      characterIds: [pairB!.id],
+      forceRefresh: true,
+      sharedPlans: [
+        ...otherPlans,
+        { activity: "late plan", days: ["tuesday"], time: "18:00-19:00", memberIds: [pairA!.id, pairB!.id] },
+      ],
+    },
+  });
+  assert.equal(response.statusCode, 200, response.body);
+  assert.deepEqual(
+    response.json().results[pairB!.id].schedule.sharedPlans?.map((plan: { activity: string }) => plan.activity),
+    ["late plan"],
+  );
+
+  // The Manager settles plans once, then drafts one character per request with those plans: no second plan call.
+  respond = (prompt) => (prompt.includes("You plan the shared week") ? groupPlanReply : JSON.stringify(schedule));
+  response = await app.inject({
+    method: "POST",
+    url: "/api/conversation/schedule/group-plan",
+    payload: { characterIds: [pairA!.id, pairB!.id] },
+  });
+  assert.equal(response.statusCode, 200, response.body);
+  const managerPlans = response.json().sharedPlans as WeekSchedule["sharedPlans"];
+  assert.equal(managerPlans?.length, 1);
+  const managerStart = requests.length;
+  response = await app.inject({
+    method: "POST",
+    url: "/api/conversation/schedule/generate",
+    payload: { characterIds: [pairB!.id], forceRefresh: true, sharedPlans: managerPlans },
+  });
+  assert.equal(response.statusCode, 200, response.body);
+  assert.equal(requests.length - managerStart, 1, "Plans passed in are used as they are");
+  assert.match(
+    requests
+      .at(-1)!
+      .messages.map((message) => message.content)
+      .join("\n"),
+    /team training/,
+  );
+  // Drafted one per request, the first member was stamped against the second one's old week until /restamp.
+  weekCount = 100;
+  respond = (prompt) => {
+    weekCount += 1;
+    return JSON.stringify({ ...schedule, days: weekOf(`Row ${weekCount}`) });
+  };
+  for (const id of [pairA!.id, pairB!.id]) {
+    response = await app.inject({
+      method: "POST",
+      url: "/api/conversation/schedule/generate",
+      payload: { characterIds: [id], forceRefresh: true, sharedPlans: managerPlans },
+    });
+    assert.equal(response.statusCode, 200, response.body);
+  }
+  const weekOfCard = async (id: string) =>
+    JSON.parse((await chars.getById(id))!.data).extensions.conversationSchedule as WeekSchedule;
+  assert.notEqual((await weekOfCard(pairA!.id)).linkStamps?.[pairB!.id], hashScheduleDays(await weekOfCard(pairB!.id)));
+  response = await app.inject({
+    method: "POST",
+    url: "/api/conversation/schedule/restamp",
+    payload: { characterIds: [pairA!.id, pairB!.id] },
+  });
+  assert.equal(response.statusCode, 200, response.body);
+  assert.deepEqual(response.json().restamped, [pairA!.id]);
+  assert.equal((await weekOfCard(pairA!.id)).linkStamps?.[pairB!.id], hashScheduleDays(await weekOfCard(pairB!.id)));
+  assert.equal((await weekOfCard(pairA!.id)).sharedPlans?.length, 1, "Re-stamping keeps the rest of the week");
+  // Redrafting one member alone keeps the plans it settled with its group, with every member named.
+  response = await app.inject({
+    method: "POST",
+    url: "/api/conversation/schedule/generate",
+    payload: { characterIds: [pairB!.id], forceRefresh: true },
+  });
+  assert.equal(response.statusCode, 200, response.body);
+  assert.match(
+    requests
+      .at(-1)!
+      .messages.map((message) => message.content)
+      .join("\n"),
+    /team training \(with Pair A, Pair B\)/,
+  );
+  assert.equal((await weekOfCard(pairB!.id)).sharedPlans?.length, 1);
+  // Two members named Alex: each link names the right one (by id), even though the names match.
+  const alexOne = await chars.create({ name: "Alex" } as never);
+  const alexTwo = await chars.create({ name: "Alex" } as never);
+  const sam = await chars.create({
+    name: "Sam",
+    extensions: {
+      conversationScheduleLinks: [
+        { characterId: alexOne!.id, kind: "together", note: "first-alex-note" },
+        { characterId: alexTwo!.id, kind: "together", note: "second-alex-note" },
+      ],
+    },
+  } as never);
+  let groupPrompt = "";
+  respond = (prompt) => {
+    groupPrompt = prompt;
+    return JSON.stringify({ sharedPlans: [] });
+  };
+  response = await app.inject({
+    method: "POST",
+    url: "/api/conversation/schedule/group-plan",
+    payload: { characterIds: [alexOne!.id, alexTwo!.id, sam!.id] },
+  });
+  assert.equal(response.statusCode, 200, response.body);
+  assert.match(groupPrompt, /Sam plans together with Alex\. What they share: first-alex-note/);
+  assert.match(groupPrompt, /Sam plans together with Alex \(2\)\. What they share: second-alex-note/);
+  respond = null;
 } finally {
   provider.closeAllConnections();
   await new Promise<void>((done) => provider.close(() => done()));

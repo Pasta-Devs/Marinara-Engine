@@ -276,6 +276,19 @@ export function splitGroupedSegmentDisplayLines(segment: GroupedSegment): string
 }
 
 /**
+ * How many different speakers a grouped reply gives a reaction target: segments
+ * with a speaker and some text, counted by name. With one, a per-speaker picker
+ * adds nothing over the whole-message one, so the client keeps React on the bar.
+ */
+export function countReactableSpeakers(segments: readonly GroupedSegment[] | null | undefined): number {
+  const speakers = new Set<string>();
+  for (const segment of segments ?? []) {
+    if (segment.speaker && segment.lines.join("\n").trim()) speakers.add(normalizeTextForMatch(segment.speaker));
+  }
+  return speakers.size;
+}
+
+/**
  * The full grouped-segment derivation for a message's content: complete speaker
  * tags win; the `Name: ` prefix format is only consulted when no tag exists;
  * null when the content has no recognizable speaker structure. This is the

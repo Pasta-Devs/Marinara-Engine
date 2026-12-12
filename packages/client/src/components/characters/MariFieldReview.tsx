@@ -63,8 +63,11 @@ export function useMariFieldReview({
   beforeKeep,
   keepDropped,
   memberIds,
+  readOnlyFields,
 }: {
   entityId: string | null;
+  /** Fields this editor shows read-only: a held change to one is left to her chat's Accept and Decline. */
+  readOnlyFields?: ReadonlySet<string>;
   /** Records shown inside this editor whose fields it reviews too (a lorebook's entries). */
   memberIds?: ReadonlySet<string>;
   current: (fieldId: string) => string;
@@ -118,6 +121,7 @@ export function useMariFieldReview({
       .filter(
         (field) =>
           (field.entityId === entityId || !!memberIds?.has(field.entityId)) &&
+          !readOnlyFields?.has(field.fieldId) &&
           !editedIds.includes(field.fieldId) &&
           !declinedFields.some((item) => item.entityId === field.entityId && item.fieldId === field.fieldId),
       )

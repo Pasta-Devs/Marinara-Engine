@@ -10,16 +10,77 @@ import { showGenerationFallbackHeader, showGenerationFallbackToast } from "./gen
 
 const BASE = "/api";
 const UNSAFE_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
-export const ADMIN_SECRET_STORAGE_KEY = "marinara_admin_secret";
+const LEGACY_ADMIN_SECRET_KEY = "marinara_admin_secret";
+const ADMIN_BROWSER_PATH = "/access/admin-browser";
+let adminAccessMigration: Promise<void> | undefined;
+let migrationFinished = false;
+let migrationAttempts = 0;
+let migrationRetryAt = 0;
 
-function getAdminSecretHeader(): Record<string, string> {
-  if (typeof window === "undefined") return {};
+export async function isAdminBrowserAccessSaved(signal = requestTimeoutSignal(5_000)): Promise<boolean> {
+  const response = await fetch(`${BASE}${ADMIN_BROWSER_PATH}`, {
+    headers: { [CSRF_HEADER]: CSRF_HEADER_VALUE },
+    cache: "no-store",
+    redirect: "error",
+    signal,
+  });
+  const state = response.ok ? await response.json().catch(() => null) : null;
+  if (typeof state?.saved !== "boolean") throw new Error(i18n.t("settings.sections.adminAccess.saveFailed"));
+  return state.saved;
+}
+
+async function migrateAdminBrowserAccess(): Promise<boolean> {
   try {
-    const secret = window.localStorage.getItem(ADMIN_SECRET_STORAGE_KEY)?.trim();
-    return secret ? { "X-Admin-Secret": secret } : {};
+    const saved = window.localStorage.getItem(LEGACY_ADMIN_SECRET_KEY);
+    if (!saved?.trim()) return true;
+    const signal = requestTimeoutSignal(5_000);
+    const response = await fetch(`${BASE}${ADMIN_BROWSER_PATH}`, {
+      method: "PUT",
+      headers: { [CSRF_HEADER]: CSRF_HEADER_VALUE, "X-Admin-Secret": saved.trim() },
+      cache: "no-store",
+      redirect: "error",
+      signal,
+    });
+    const invalid =
+      response.status === 403 &&
+      (await response.json().catch(() => null))?.error === "Invalid or missing X-Admin-Secret header";
+    if (!invalid && (!response.ok || !(await isAdminBrowserAccessSaved(signal)))) return false;
+    if (window.localStorage.getItem(LEGACY_ADMIN_SECRET_KEY) === saved) {
+      window.localStorage.removeItem(LEGACY_ADMIN_SECRET_KEY);
+    }
+    return true;
   } catch {
-    return {};
+    // A blocked store or unavailable server must not stop ordinary API calls.
+    return false;
   }
+}
+
+function removeLegacyAdminSecret() {
+  migrationFinished = true;
+  try {
+    window.localStorage.removeItem(LEGACY_ADMIN_SECRET_KEY);
+  } catch {
+    // A browser that blocks local storage can still use the cookie.
+  }
+}
+
+export async function saveAdminBrowserAccess(secret: string) {
+  const trimmed = secret.trim();
+  if (trimmed) {
+    await request<void>(ADMIN_BROWSER_PATH, {
+      method: "PUT",
+      headers: { "X-Admin-Secret": trimmed },
+      redirect: "error",
+    });
+  } else {
+    // Clearing access also cancels future migration, even if verification fails.
+    removeLegacyAdminSecret();
+    await request<void>(ADMIN_BROWSER_PATH, { method: "DELETE" });
+  }
+  if ((await isAdminBrowserAccessSaved()) !== Boolean(trimmed)) {
+    throw new Error(i18n.t("settings.sections.adminAccess.saveFailed"));
+  }
+  if (trimmed) removeLegacyAdminSecret();
 }
 
 export class ApiError extends Error {
@@ -105,9 +166,6 @@ export function isRequestTimeoutError(error: unknown): boolean {
   return error instanceof DOMException && error.name === "TimeoutError";
 }
 
-export const PRIVILEGED_ACCESS_HINT =
-  "This action needs loopback access or admin access. Open the app through localhost, or make the admin secret in Settings → Advanced → Admin Access on the server's own computer (or set ADMIN_SECRET=<secret> in the server .env), then paste it in Admin Access on this device. Marinara sends it as the X-Admin-Secret header.";
-
 /**
  * Build a user-facing message for a privileged-gated action (theme install,
  * Professor Mari workspace mutation, etc.). The privileged gate replies 403 with a
@@ -116,7 +174,8 @@ export const PRIVILEGED_ACCESS_HINT =
  */
 export function getPrivilegedActionErrorMessage(error: unknown, fallback: string): string {
   if (error instanceof ApiError && error.status === 403) {
-    return error.message ? `${PRIVILEGED_ACCESS_HINT} (${error.message})` : PRIVILEGED_ACCESS_HINT;
+    const hint = i18n.t("settings.access.privilegedActionHint");
+    return error.message ? `${hint} (${error.message})` : hint;
   }
   if (error instanceof Error && error.message) return error.message;
   return fallback;
@@ -289,13 +348,21 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 async function apiFetch(path: string, init?: RequestInit): Promise<Response> {
-  const headers = new Headers(init?.headers);
-  for (const [name, value] of Object.entries(getAdminSecretHeader())) {
-    headers.set(name, value);
+  if (typeof window !== "undefined") {
+    if (!migrationFinished && !adminAccessMigration && migrationAttempts < 3 && Date.now() >= migrationRetryAt) {
+      migrationAttempts += 1;
+      adminAccessMigration = migrateAdminBrowserAccess().then((complete) => {
+        if (complete) migrationFinished = true;
+        else migrationRetryAt = Date.now() + 2_000;
+        adminAccessMigration = undefined;
+      });
+    }
+    await adminAccessMigration;
   }
+  const headers = new Headers(init?.headers);
+  headers.set(CSRF_HEADER, CSRF_HEADER_VALUE);
   const method = (init?.method ?? "GET").toUpperCase();
   if (UNSAFE_METHODS.has(method)) {
-    headers.set(CSRF_HEADER, CSRF_HEADER_VALUE);
     if (init?.body instanceof FormData) {
       // Check the same unsafe-request gate before a proxy buffers a large upload.
       await request<void>("/csrf/upload-preflight", {
@@ -386,8 +453,8 @@ export const api = {
       body: body !== undefined ? JSON.stringify(body) : undefined,
     }),
 
-  delete: <T>(path: string, body?: unknown) =>
-    request<T>(path, { method: "DELETE", body: body !== undefined ? JSON.stringify(body) : undefined }),
+  delete: <T>(path: string, body?: unknown, init?: RequestInit) =>
+    request<T>(path, { ...init, method: "DELETE", body: body !== undefined ? JSON.stringify(body) : undefined }),
 
   /** Download a JSON endpoint as a file (triggers browser save-as). */
   download: (path: string, fallbackFilename = "export.json", init?: RequestInit) =>

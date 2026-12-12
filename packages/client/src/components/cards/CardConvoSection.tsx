@@ -1,6 +1,5 @@
 import { useMemo, useRef, useState } from "react";
 import { useTranslation as useUiTranslation } from "react-i18next";
-import { toast } from "sonner";
 import {
   characterOnboardingSchema,
   getCardVariableChipNames,
@@ -9,7 +8,18 @@ import {
   type ConvoBehaviorConfig,
   type WeekSchedule,
 } from "@marinara-engine/shared";
-import { useCharacter, useGenerateCharacterConvoProfile, useUpdateCharacter } from "../../hooks/use-characters";
+import {
+  useCharacter,
+  useCharacters,
+  usePersonaCardRows,
+  useGenerateCharacterConvoProfile,
+  useUpdateCharacter,
+} from "../../hooks/use-characters";
+import {
+  getLinkedCharacterNames,
+  getOutOfDateLinkPartners,
+  readScheduleLinkRoster,
+} from "../../lib/character-schedule-links";
 import { CharacterScheduleEditorModal } from "../chat/CharacterScheduleEditorModal";
 import { ConvoProfileFields, WeeklySchedulePanel } from "../characters/ConvoProfileFields";
 import { extensionsOf } from "./card-editor-fields";
@@ -85,6 +95,17 @@ export function CardConvoSection({
   const schedule =
     (savedExtensions?.conversationSchedule as WeekSchedule | undefined) ??
     (ext.conversationSchedule as WeekSchedule | undefined);
+  const { data: characterRows } = useCharacters(!!characterId);
+  const { data: personaCardRows } = usePersonaCardRows(!!characterId);
+  const { sharedTimeNames, outOfDateNames } = useMemo(() => {
+    if (!characterId) return { sharedTimeNames: [], outOfDateNames: [] };
+    const roster = readScheduleLinkRoster(characterRows);
+    for (const [id, entry] of readScheduleLinkRoster(personaCardRows)) if (!roster.has(id)) roster.set(id, entry);
+    return {
+      sharedTimeNames: getLinkedCharacterNames(roster, characterId),
+      outOfDateNames: getOutOfDateLinkPartners(roster, characterId, schedule).map((partner) => partner.name),
+    };
+  }, [characterId, characterRows, personaCardRows, schedule]);
   const fields = (
     // Key by the edited card so transient edit state resets on switch.
     <ConvoProfileFields
@@ -145,7 +166,14 @@ export function CardConvoSection({
     <div className="mari-editor-grid">
       {fields}
       <div className="mari-editor-stack">
-        {characterId && <WeeklySchedulePanel schedule={schedule} onEdit={() => setScheduleOpen(true)} />}
+        {characterId && (
+          <WeeklySchedulePanel
+            schedule={schedule}
+            onEdit={() => setScheduleOpen(true)}
+            sharedWith={sharedTimeNames}
+            outOfDateWith={outOfDateNames}
+          />
+        )}
       </div>
       {/* No chatId: the schedule belongs to the character, so the editor works
         without a chat open. The draft routes fall back to the default connection. */}
@@ -155,22 +183,15 @@ export function CardConvoSection({
         characterName={data.name}
         schedule={schedule}
         onClose={() => setScheduleOpen(false)}
-        onSave={(savedCharacterId, updated) =>
-          updateCharacter.mutate(
-            {
-              id: savedCharacterId,
-              data: { extensions: { conversationSchedule: updated } },
-              skipVersionSnapshot: true,
+        onSave={(savedCharacterId, updated, links) =>
+          // The editor waits for this and shows a failure itself.
+          updateCharacter.mutateAsync({
+            id: savedCharacterId,
+            data: {
+              extensions: { conversationSchedule: updated, ...(links ? { conversationScheduleLinks: links } : {}) },
             },
-            {
-              onError: (error) =>
-                toast.error(
-                  error instanceof Error
-                    ? error.message
-                    : localizeUi("ui.chat.characterscheduleeditormodal.failedToSaveSchedule"),
-                ),
-            },
-          )
+            skipVersionSnapshot: true,
+          })
         }
       />
     </div>

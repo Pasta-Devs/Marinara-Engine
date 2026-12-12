@@ -1,6 +1,7 @@
 // The UI store's saved settings: old and current tracker settings migrate to the same clean values, Send on Enter
 // stays on the device while other settings sync, and every synced setting is also kept in browser storage. Also two
-// store defaults: Narrator avatar cycling starts on, and opening a preset remembers which tab was asked for.
+// store defaults: Narrator avatar cycling starts on, and opening a preset remembers which tab was asked for. Conversation
+// bubble and message box widths are clamped wherever they are saved or loaded.
 import assert from "node:assert/strict";
 import type { ChatMode } from "../../../packages/shared/src/types/chat.js";
 
@@ -16,7 +17,9 @@ Object.defineProperty(globalThis, "localStorage", {
     removeItem: (key: string) => uiStorage.delete(key),
   },
 });
-const { pickSyncedSettings, useUIStore } = await import("../../../packages/client/src/stores/ui.store.js");
+const { normalizeConversationWidthPercent, pickSyncedSettings, useUIStore } =
+  await import("../../../packages/client/src/stores/ui.store.js");
+const { omitLocalOnlySettings } = await import("../../../packages/client/src/hooks/use-settings-sync.js");
 assert.equal(useUIStore.getState().compactAppHeader, false, "Compact navigation must be opt-in");
 assert.equal(useUIStore.getState().fullWidthTopBar, false, "The full-width top bar must be opt-in");
 useUIStore.getState().setFullWidthTopBar(true);
@@ -33,6 +36,16 @@ assert.equal(
 );
 useUIStore.getState().resetAppearanceSettings();
 assert.equal(useUIStore.getState().compactAppHeader, false, "Reset appearance restores the two-row header");
+// The phone top-bar docks sync and survive a reload; Reset appearance puts both buttons back over the chat.
+useUIStore.getState().setChatSettingsInTopBar(true);
+useUIStore.getState().setWorldStateInTopBar(true);
+assert.equal(pickSyncedSettings(useUIStore.getState()).chatSettingsInTopBar, true);
+assert.equal(pickSyncedSettings(useUIStore.getState()).worldStateInTopBar, true);
+assert.equal(useUIStore.persist.getOptions().partialize(useUIStore.getState()).chatSettingsInTopBar, true);
+assert.equal(useUIStore.persist.getOptions().partialize(useUIStore.getState()).worldStateInTopBar, true);
+useUIStore.getState().resetAppearanceSettings();
+assert.equal(useUIStore.getState().chatSettingsInTopBar, false, "Reset appearance floats Chat Settings again");
+assert.equal(useUIStore.getState().worldStateInTopBar, false, "Reset appearance puts World State back over the chat");
 useUIStore.getState().toggleHomeTabPin("story-writer");
 assert.deepEqual(pickSyncedSettings(useUIStore.getState()).hiddenHomeTabIds, ["story-writer"]);
 assert.deepEqual(useUIStore.persist.getOptions().partialize(useUIStore.getState()).hiddenHomeTabIds, ["story-writer"]);
@@ -56,6 +69,60 @@ assert.deepEqual(
   ["story-writer", "noodle"],
   "Appearance reset preserves app order",
 );
+// Conversation's Custom bubble width and Custom message box width (#10554) start off (null = the 32rem bubble cap and
+// the full-width message box), keep Roleplay's 40–100% whole-number range, sync and survive a reload like Roleplay's
+// Custom chat width, and come back from a saved or synced copy clamped. Reset appearance turns both off.
+for (const [input, expected] of [
+  [null, null],
+  [undefined, null],
+  ["75", null],
+  [Number.NaN, null],
+  [12, 40],
+  [140, 100],
+  [66.6, 67],
+] as const) {
+  assert.equal(normalizeConversationWidthPercent(input), expected, `width ${String(input)} normalizes to ${expected}`);
+}
+assert.equal(useUIStore.getState().conversationBubbleWidthPercent, null, "Custom bubble width starts off");
+assert.equal(useUIStore.getState().conversationMessageBoxWidthPercent, null, "Custom message box width starts off");
+useUIStore.getState().setConversationBubbleWidthPercent(12);
+useUIStore.getState().setConversationMessageBoxWidthPercent(83.4);
+for (const saved of [
+  pickSyncedSettings(useUIStore.getState()),
+  useUIStore.persist.getOptions().partialize(useUIStore.getState()),
+]) {
+  assert.equal(saved.conversationBubbleWidthPercent, 40, "A bubble width under 40% is saved as 40%");
+  assert.equal(saved.conversationMessageBoxWidthPercent, 83, "The message box width is saved as a whole percent");
+}
+assert.deepEqual(
+  pick(omitLocalOnlySettings({ conversationBubbleWidthPercent: 250, conversationMessageBoxWidthPercent: "wide" })),
+  { conversationBubbleWidthPercent: 100, conversationMessageBoxWidthPercent: null },
+  "A synced copy from another device is clamped, and a broken value turns the setting off",
+);
+assert.deepEqual(
+  pick(
+    useUIStore.persist.getOptions().merge!(
+      { conversationBubbleWidthPercent: 250, conversationMessageBoxWidthPercent: 55 },
+      useUIStore.getState(),
+    ),
+  ),
+  { conversationBubbleWidthPercent: 100, conversationMessageBoxWidthPercent: 55 },
+  "A saved browser copy is clamped on load",
+);
+useUIStore.getState().resetAppearanceSettings();
+assert.deepEqual(
+  pick(useUIStore.getState()),
+  { conversationBubbleWidthPercent: null, conversationMessageBoxWidthPercent: null },
+  "Reset appearance turns both Conversation widths off",
+);
+function pick(
+  settings: Partial<Record<"conversationBubbleWidthPercent" | "conversationMessageBoxWidthPercent", unknown>>,
+) {
+  return {
+    conversationBubbleWidthPercent: settings.conversationBubbleWidthPercent,
+    conversationMessageBoxWidthPercent: settings.conversationMessageBoxWidthPercent,
+  };
+}
 const migrateUiSettings = useUIStore.persist.getOptions().migrate;
 assert.ok(migrateUiSettings, "The UI store must retain its persisted-state migration");
 const representativeTrackerSettings = {

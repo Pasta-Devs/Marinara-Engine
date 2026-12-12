@@ -11,12 +11,14 @@ import type { CharacterData } from "@marinara-engine/shared";
 import { MARI_EDITOR_KINDS, mariPatchFieldId } from "../../../packages/shared/src/utils/mari-editor-fields.js";
 import { formFieldValue } from "../../../packages/client/src/lib/mari-editor-fields.js";
 import {
+  parsePersonaBarsJson,
   personaFieldCardPath,
   personaFieldText,
   personaFormFromPersona,
   personaOfCard,
   withPersonaField,
 } from "../../../packages/client/src/components/personas/persona-card-view.js";
+import { layoutStateJson } from "../../../packages/client/src/lib/state-editor/state-editor-json.js";
 import {
   cardFieldValue,
   changedCardFields,
@@ -241,5 +243,40 @@ assert.deepEqual(
   assert.equal(personaFieldText(card, "comment"), "AU");
   assert.equal(personaFieldText(null, "name"), "");
   assert.equal(personaFieldCardPath("nope"), null);
+}
+
+// ── Status Bars as JSON (#10514): a pasted list saves like bars set in Fields; anything else saves nothing ──
+{
+  // What the JSON view shows pastes back as the same bars.
+  assert.deepEqual(parsePersonaBarsJson(layoutStateJson(defaultPersonaBars()).text), {
+    ok: true,
+    bars: defaultPersonaBars(),
+  });
+  assert.deepEqual(parsePersonaBarsJson("[]"), { ok: true, bars: [] }, "an empty list removes every bar");
+
+  const pasted = parsePersonaBarsJson(
+    JSON.stringify([
+      { color: "#22c55e", name: "Battery", value: 80, max: 120 },
+      { name: "Mana", value: 0, max: 1, color: "red", glow: true },
+    ]),
+  );
+  assert.ok(pasted.ok, "rows with a name, value, max and color are taken");
+  const saved = withPersonaField(base, "personaStats", { enabled: true, bars: pasted.bars });
+  assert.deepEqual(formOf(saved).personaStats?.bars, pasted.bars, "the persona keeps every pasted bar as it was taken");
+  assert.deepEqual(changedCardFields(draft(saved), draft(base)), ["ext.personaStats"], "through the bars' own field");
+
+  const refusal = (text: string) => {
+    const parsed = parsePersonaBarsJson(text);
+    if (parsed.ok) return "taken";
+    return parsed.error === "bar" ? `bar ${parsed.row}` : parsed.error;
+  };
+  const energy = '{"name": "Energy", "value": 50, "max": 100, "color": "#22c55e"}';
+  assert.equal(refusal(`[${energy}`), "json", "half-typed JSON");
+  assert.equal(refusal(energy), "notList", "one bar without the list around it");
+  assert.equal(refusal(`[${energy}, {"name": "Mood", "value": "50", "max": 100, "color": "#eab308"}]`), "bar 2");
+  assert.equal(refusal(`[${energy}, {"name": "Mood", "value": 50, "color": "#eab308"}]`), "bar 2", "a missing max");
+  assert.equal(refusal('[{"name": "Mood", "value": 0, "max": 0, "color": "#eab308"}]'), "bar 1", "max below 1");
+  assert.equal(refusal('[{"name": 7, "value": 1, "max": 1, "color": "#eab308"}]'), "bar 1", "a number for a name");
+  assert.equal(refusal("[null]"), "bar 1", "a row that isn't a bar");
 }
 console.log("persona-card-view: ok");

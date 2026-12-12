@@ -193,7 +193,7 @@ export type ImageConnectionLike = Pick<AvatarConnection, "model" | "baseUrl" | "
 type ImageConnectionFields = Partial<Record<keyof ImageConnectionLike, string | null>>;
 
 /** Whether the image connection sends reference pictures to its model at all. */
-function imageConnectionTakesReferences(imageConnection: ImageConnectionFields): boolean {
+export function imageConnectionTakesReferences(imageConnection: ImageConnectionFields): boolean {
   return imageConnectionTakesReferencePicture(avatarImageService(imageConnection as AvatarConnection));
 }
 

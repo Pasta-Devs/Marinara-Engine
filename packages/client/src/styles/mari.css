@@ -4883,8 +4883,19 @@ details[open] > .mari-disclosure .mari-disclosure__chevron {
   white-space: nowrap;
 }
 
-.mari-composer-chip:has(> .mari-composer-chip__thumb) {
+.mari-composer-chip:has(.mari-composer-chip__thumb) {
   padding-inline-start: 0.1875rem;
+}
+
+/* #10545: a picture chip's thumbnail and name are one button that opens the picture viewer. */
+.mari-composer-chip__open {
+  position: relative;
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.3rem;
+  border-radius: 999px;
+  color: inherit;
 }
 
 .mari-composer-chip__thumb {
@@ -5122,7 +5133,8 @@ details[open] > .mari-disclosure .mari-disclosure__chevron {
 .mari-composer-icon:focus-visible,
 .mari-composer-menu__trigger:focus-visible,
 .mari-workspace-composer__send:focus-visible,
-.mari-workspace-composer .mari-workspace-context-chip__remove:focus-visible {
+.mari-workspace-composer .mari-workspace-context-chip__remove:focus-visible,
+.mari-composer-chip__open:focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
 }
@@ -5382,6 +5394,19 @@ html[data-marinara-accent-animation] .mari-message-action {
     position: absolute;
     inset: -0.875rem -0.125rem -0.875rem -1.625rem;
     content: "";
+  }
+
+  /* The picture chip's viewer button, 44px high like the X; across, only its own width. */
+  .mari-composer-chip__open::after {
+    position: absolute;
+    inset: -0.875rem 0;
+    content: "";
+  }
+
+  /* On a picture chip the name opens the viewer, so the X grows left only into the gap before it: a tap at the
+     end of the name opens the picture instead of removing it. */
+  .mari-composer-chip:has(.mari-composer-chip__open) .mari-workspace-context-chip__remove::after {
+    left: -0.3rem;
   }
 
   /* UX-16: the 22px copy / edit / delete icons under a message, hit 44px high; across, only half the

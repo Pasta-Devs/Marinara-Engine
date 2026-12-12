@@ -2,7 +2,7 @@
 // Grouped multi-speaker message layout (merged group chat / Name: text format)
 // ──────────────────────────────────────────────
 import { Fragment, type ReactNode, type RefObject } from "react";
-import { normalizeTextForMatch } from "@marinara-engine/shared";
+import { countReactableSpeakers, normalizeTextForMatch } from "@marinara-engine/shared";
 import { cn, getAvatarCropStyle } from "../../lib/utils";
 import {
   HiddenFromAIConversationSummary,
@@ -94,6 +94,7 @@ export function ConversationMessageGrouped({
     onShowThinking,
     segmentReactions,
     resolveReactorName,
+    onPickReaction,
     onPickSegmentReaction,
     onToggleReactionEntry,
     onRemoveCharacterReaction,
@@ -104,6 +105,9 @@ export function ConversationMessageGrouped({
   // Per-segment add-reaction affordance: always visible on compact/mobile
   // layouts, while desktop retains the existing hover/focus behavior.
   const segActionsVisible = showActions || forceShowActions;
+  // One speaker (often the character's own name before their reply) needs no per-speaker picker: React stays on the
+  // bar, as on a plain reply. Two or more get one picker each, so a tap can't react to the wrong speaker.
+  const perSpeakerReactions = countReactableSpeakers(groupedSegments) > 1;
   const segAddButtonClass = cn(
     "shrink-0 self-center -my-0.5 transition-opacity",
     segActionsVisible
@@ -202,7 +206,7 @@ export function ConversationMessageGrouped({
           const segHasText = combinedText.trim().length > 0;
           const segReactions = segmentReactions?.[i] ?? [];
           const segAddButton =
-            !hideActions && onPickSegmentReaction && grp.speaker && segHasText ? (
+            perSpeakerReactions && !hideActions && onPickSegmentReaction && grp.speaker && segHasText ? (
               <ReactionAddButton
                 onPick={(emoji, imageUrl) =>
                   onPickSegmentReaction({ segment: i, speaker: grp.speaker }, emoji, imageUrl)
@@ -269,7 +273,7 @@ export function ConversationMessageGrouped({
                         </div>
                       )}
                     </div>
-                    <div className="min-w-0 max-w-[min(32rem,calc(100%-2.5rem))]">
+                    <div className="mari-conversation-bubble-cap min-w-0">
                       <div className="mb-0.5 flex items-baseline gap-2">
                         <span className="truncate text-[0.75rem] font-semibold" style={nameColorStyle(segColor)}>
                           {segName}
@@ -299,7 +303,7 @@ export function ConversationMessageGrouped({
                   </div>
                 </div>
                 {segReactionRow && (
-                  <div className="mari-message-reactions-row ml-10 mt-1 max-w-[min(32rem,calc(100%-2.5rem))]">
+                  <div className="mari-message-reactions-row mari-conversation-bubble-cap ml-10 mt-1">
                     {segReactionRow}
                   </div>
                 )}
@@ -474,10 +478,8 @@ export function ConversationMessageGrouped({
           onDelete={onDelete ? () => onDelete(message.id) : undefined}
           onShowGenerationReplay={onShowGenerationReplay}
           onShowThinking={onShowThinking}
-          // A grouped block has one precise reaction affordance per speaker.
-          // Omitting the ambiguous whole-block picker prevents mobile taps from
-          // reacting to the final segment instead of the intended speaker.
-          onPickReaction={undefined}
+          // With several speakers each gets its own picker; the whole-block one would be ambiguous on a tap.
+          onPickReaction={perSpeakerReactions ? undefined : onPickReaction}
           speech={speech}
         />
       )}

@@ -212,6 +212,7 @@ import {
 import { buildGenerationPromptPresetCandidates, type PromptPresetCandidateSource } from "./prompt-preset-selection.js";
 import {
   appendSentMediaNotes,
+  appendSentSelfieNotes,
   isSentVideoAttachment,
   CONVERSATION_NO_REPEAT_INSTRUCTION,
   conversationPromptHistoryContent,
@@ -961,7 +962,11 @@ export async function registerDryRunRoute(app: FastifyInstance) {
         id: typeof m.id === "string" ? m.id : null,
         role: m.role === "narrator" ? ("system" as const) : (m.role as "user" | "assistant" | "system"),
         content: withLatestMessageReply(
-          m.role === "assistant" ? appendSentMediaNotes(content, attachments, attachments, chatSpeakerNames) : content,
+          m.role === "assistant"
+            ? appendSentMediaNotes(content, attachments, attachments, chatSpeakerNames)
+            : m.role === "user"
+              ? appendSentSelfieNotes(content, attachments)
+              : content,
           extra.replyTo,
           m.role === "user" && m.id === latestReplyUserMessageId,
         ),

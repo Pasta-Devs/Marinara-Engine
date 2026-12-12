@@ -10,25 +10,21 @@ Before you start: Prompt Overrides only matter for features that generate images
 
 ## Find the editors
 
-1. Open **Settings**.
-2. Click the **Generations** tab.
-3. Scroll to **Prompt Overrides** ("Reusable image and video prompt templates").
-
-Two editors are there. Click a title to expand it.
+Go to **Settings → Images & Video → Prompt Overrides**. Click an editor title to expand it.
 
 | Editor | Templates it covers |
 | --- | --- |
-| **Video Generation Prompt Overrides** | Game and Gallery scene videos, Conversation video messages, Conversation Call character clips, animated Expression portraits. |
-| **Image Generation Prompt Overrides** | Conversation selfies, Game NPC portraits, scene art, storyboard prompts, the **Noodle Post Image** template, and other image builders. |
+| **Video prompt templates** | Game and Gallery scene videos, Conversation video messages, Conversation Call character clips, animated Expression portraits. |
+| **Image prompt templates** | Conversation selfies, Game NPC portraits, scene art, storyboard prompts, the **Noodle Post Image** template, and other image builders. |
 
 ## Editing a template
 
 1. Open an editor.
-2. Pick a template from **Registered prompt**. The list depends on the editor.
+2. Pick a template from **Prompt to customize**. The list depends on the editor.
 3. Check the status pill beside it, and read the short description under the dropdown.
 4. Under **Available variables**, click a variable chip to insert it. Variables look like `${charName}`.
 5. Edit the text in the **Template** box.
-6. Check **Rendered preview**. It fills your template with example values.
+6. Check **Preview with example values** to see how Marinara fills in the template.
 7. Fix any **Unknown variables** warning. A name that is not on the **Available variables** list is not filled in.
 8. Click **Save**.
 
@@ -42,7 +38,7 @@ You see "Prompt override saved", and the pill changes to **Custom active**.
 
 ## Keep a template without using it
 
-Turn off **Apply this override**, below the preview. Its help says "Turn this off to keep the template saved without using it." Marinara keeps using the built-in template, and the pill reads **Custom paused**.
+Turn off **Use custom template** below the preview, then click **Save**. Marinara uses the built-in template, keeps your edits, and shows **Custom paused**.
 
 ## Go back to the built-in template
 

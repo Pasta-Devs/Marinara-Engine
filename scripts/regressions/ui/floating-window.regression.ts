@@ -1163,14 +1163,15 @@ assert.match(windowBubbleSource, /data-minimized="true"/u);
 // A banner registers as movable, so placement moves it rather than a neighbour it grew into.
 assert.match(windowBubbleSource, /automatic: hasBanner \|\| point\.automatic \? true : undefined/u);
 assert.match(windowBubbleSource, /const origin = hasBanner \? getBannerPoint\(point, renderedSize\) : point;/u);
-// World State's popped-out window (computer) and its button (phone) show the banner once there is world state.
+// World State's popped-out window (computer) and its button (phone) show the banner once there is world state;
+// docked in the phone top bar (#10505) it always shows the full row.
 assert.match(
   read("packages/client/src/components/chat/RoleplayTrackerWindow.tsx"),
   /banner=\{worldDisplay\.hasWorldState && <WorldStateBanner world=\{world\} display=\{worldDisplay\} \/>\}/u,
 );
 assert.match(
   read("packages/client/src/components/chat/RoleplayHUD.tsx"),
-  /banner=\{display\.hasWorldState && <WorldStateBanner world=\{world\} display=\{display\} \/>\}/u,
+  /banner=\{\s*\(display\.hasWorldState \|\| dockHost\) && <WorldStateBanner world=\{world\} display=\{display\} full=\{!!dockHost\} \/>\s*\}/u,
 );
 // A tap is never read as a drag: touch needs a longer move before the bubble follows it.
 assert.match(windowBubbleSource, /DRAG_START_PX = \{ mouse: 4, touch: 10 \}/u);

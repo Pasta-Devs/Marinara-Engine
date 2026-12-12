@@ -8,7 +8,8 @@ import {
   copyToClipboard,
   getAvatarCropStyle,
   getMergedAvatarBorderStyle,
-  isLegacyAvatarCrop,
+  roleplayAvatarCropStyle,
+  type RoleplayAvatarFrame,
 } from "../../lib/utils";
 import {
   normalizeAvatarCrop,
@@ -47,6 +48,7 @@ import {
 } from "../../lib/card-asset-links";
 import { useCharacterSummaries, useChatGalleryFilenameIndex } from "../../hooks/use-characters";
 import { useReducedAmbientEffects } from "../../hooks/use-reduced-ambient-effects";
+import { useMatchMedia } from "../../hooks/use-match-media";
 import { PendingTypingDots } from "./PendingTypingDots";
 import { ChatImagePreview } from "./ChatImagePreview";
 import { resolveMergedAvatarRoster } from "./merged-avatar-roster";
@@ -183,7 +185,8 @@ import { ChatImageLightbox } from "./ChatImageLightbox";
 import { SwipeJumpControl } from "./SwipeJumpControl";
 import { toast } from "sonner";
 import { MessageThinkingModal } from "./MessageThinkingModal";
-import { MESSAGE_ACTION_ICON_SIZE, MessageActionButton } from "./MessageActionButton";
+import { MESSAGE_ACTION_ICON_SIZE, MessageActionButton, MessageActionRowContext } from "./MessageActionButton";
+import { MessageActionBar, type MessageActionItem } from "./MessageActionBar";
 import { MessageMarkIndicators, MessageMarksAction, type MessageNoteSharing } from "./MessageMarks";
 import { RoleplayStoryboardMessageMedia } from "./RoleplayStoryboardMessageMedia";
 import { RoleplayRulesetCheckCard } from "./RoleplayRulesetCheckCard";
@@ -499,6 +502,7 @@ function HideFromAIAction({
       <ActionBtn
         buttonRef={buttonRef}
         icon={hasRestriction ? <Eye size={MESSAGE_ACTION_ICON_SIZE} /> : <EyeOff size={MESSAGE_ACTION_ICON_SIZE} />}
+        hasPopup={isGroupChat}
         onClick={() => {
           if (isGroupChat) {
             setOpen((value) => !value);
@@ -618,6 +622,7 @@ function ConversationStartAction({
       <ActionBtn
         buttonRef={buttonRef}
         icon={<Flag size={MESSAGE_ACTION_ICON_SIZE} />}
+        hasPopup={isGroupChat}
         onClick={() => {
           if (isGroupChat) setOpen((value) => !value);
           else onToggle(messageId, !sharedStart, characterIds);
@@ -2066,6 +2071,7 @@ export const ChatMessage = memo(function ChatMessage({
     showModelName,
     showTokenUsage,
     showMessageNumbers,
+    showTimestamps,
     boldDialogue,
     legacyColorInlineNames,
     disableInlineNameGradients,
@@ -2092,6 +2098,7 @@ export const ChatMessage = memo(function ChatMessage({
       showModelName: s.showModelName,
       showTokenUsage: s.showTokenUsage,
       showMessageNumbers: s.showMessageNumbers,
+      showTimestamps: s.showTimestamps,
       boldDialogue: s.boldDialogue ?? true,
       legacyColorInlineNames: s.colorInlineNames,
       disableInlineNameGradients: s.disableInlineNameGradients,
@@ -2126,6 +2133,8 @@ export const ChatMessage = memo(function ChatMessage({
     () => ({ "--roleplay-avatar-scale": roleplayAvatarScale }) as React.CSSProperties,
     [roleplayAvatarScale],
   );
+  // The Glued Side Panel's rail is narrower on phones, which changes the shape a crop is fitted to.
+  const phoneAvatarPanel = useMatchMedia("(max-width: 767px)");
 
   // Keep the top of the slider near the Chat Settings popover surface:
   // solid enough to read, but still faintly translucent through the panel token.
@@ -2351,6 +2360,27 @@ export const ChatMessage = memo(function ChatMessage({
   const showInlineThinking = isRoleplay && showRoleplayThinkingInMessages && hasReasoning;
   const showThinkingAction = hasReasoning && !showInlineThinking;
   const showStreamingThinkingAction = !!isStreaming && showThinkingAction;
+
+  // A tap on the hidden action bar only reveals it; the button under the finger waits for the next tap.
+  const revealActionsOnTap = useCallback(
+    (e: React.MouseEvent) => {
+      if (!matchMedia("(pointer: coarse)").matches) return;
+      // e.detail is 0 for a keyboard or assistive-tech click, which has no finger to wait for.
+      // React bubbles a portaled menu's click through the bar, so only cancel taps on the bar's own DOM.
+      if (
+        e.detail &&
+        !showActions &&
+        !editing &&
+        !showStreamingThinkingAction &&
+        e.currentTarget.contains(e.target as Node)
+      ) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+      setShowActions(true);
+    },
+    [showActions, editing, showStreamingThinkingAction],
+  );
   const reasoningDurationMs = readPositiveNumber(extra.generationInfo?.reasoningDurationMs);
   const generationReplay = hasGenerationReplayDetails(extra.generationReplay) ? extra.generationReplay : null;
   const diceRollResult = isDiceRollResult(extra.diceRollResult) ? extra.diceRollResult : null;
@@ -3795,41 +3825,22 @@ export const ChatMessage = memo(function ChatMessage({
   const compactAvatarFrameClass = useCompactRectangleAvatar
     ? "h-[calc(3.5rem*var(--roleplay-avatar-scale))] w-[calc(2.75rem*var(--roleplay-avatar-scale))] rounded-xl"
     : "h-[calc(2.5rem*var(--roleplay-avatar-scale))] w-[calc(2.5rem*var(--roleplay-avatar-scale))] rounded-full";
-  // RP rectangle avatars (compact "rectangles" style and the larger glued
-  // panel) can't apply the new source-rectangle crop format directly — that
-  // format renders the <img> with position: absolute and non-aspect-preserving
-  // width/height, which stretches when forced into a rectangle whose aspect
-  // ratio differs from the (square) crop. Bypass the crop entirely for new
-  // format so the <img>'s className (object-cover [object-top]) governs.
-  // A previous attempt mapped the crop center to `object-position`, but on a
-  // short message the glued panel becomes a wide rectangle — `object-cover`
-  // against a tall source then crops the top off and 50%/50% (or any centered
-  // focal point on a top-of-source face) lands on chin/chest instead of face.
-  // Legacy {zoom, offsetX, offsetY} crops compose fine with object-cover
-  // (they're a CSS transform) so they pass through unchanged.
-  const rectangleSafeCropStyle = (
-    crop: AvatarCrop | null | undefined,
-    fallback: React.CSSProperties,
-  ): React.CSSProperties => {
-    if (!crop) return fallback;
-    if (isLegacyAvatarCrop(crop)) return fallback;
-    return {};
-  };
-  const compactAvatarCrop: AvatarCrop | null = isUser
-    ? (personaAvatarCrop ?? null)
-    : expressionAvatarUrl
-      ? null
+  // roleplayAvatarCropStyle fits a crop to the frame's shape; its frame sizes match the classes here.
+  const compactAvatarFrame: RoleplayAvatarFrame = useCompactRectangleAvatar ? "rectangle" : "circle";
+  const panelAvatarFrame: RoleplayAvatarFrame = phoneAvatarPanel ? "phonePanel" : "panel";
+  const compactAvatarCrop: AvatarCrop | null = expressionAvatarUrl
+    ? null
+    : isUser
+      ? (personaAvatarCrop ?? null)
       : (resolvedCharacterInfo?.avatarCrop ?? null);
   const compactAvatarCropStyle: React.CSSProperties = useCompactRectangleAvatar
-    ? rectangleSafeCropStyle(compactAvatarCrop, avatarCropStyle)
+    ? roleplayAvatarCropStyle(compactAvatarCrop, "rectangle")
     : avatarCropStyle;
   const compactMergedAvatarCropStyle = (avatar: { crop?: AvatarCrop | null }): React.CSSProperties =>
-    useCompactRectangleAvatar || !cycleMergedNarratorAvatars
-      ? rectangleSafeCropStyle(avatar.crop, getAvatarCropStyle(avatar.crop))
-      : getAvatarCropStyle(avatar.crop);
-  const panelAvatarCropStyle: React.CSSProperties = rectangleSafeCropStyle(compactAvatarCrop, avatarCropStyle);
+    roleplayAvatarCropStyle(avatar.crop, compactAvatarFrame, !cycleMergedNarratorAvatars);
+  const panelAvatarCropStyle: React.CSSProperties = roleplayAvatarCropStyle(compactAvatarCrop, panelAvatarFrame);
   const panelMergedAvatarCropStyle = (avatar: { crop?: AvatarCrop | null }): React.CSSProperties =>
-    rectangleSafeCropStyle(avatar.crop, getAvatarCropStyle(avatar.crop));
+    roleplayAvatarCropStyle(avatar.crop, panelAvatarFrame, !cycleMergedNarratorAvatars);
   const compactAvatarSpacerClass = useCompactRectangleAvatar
     ? "w-[calc(2.75rem*var(--roleplay-avatar-scale))]"
     : "w-[calc(2.5rem*var(--roleplay-avatar-scale))]";
@@ -4154,6 +4165,183 @@ export const ChatMessage = memo(function ChatMessage({
       <TTSLineVolumeSlider volume={ttsLineVolume} onVolumeChange={handleTTSLineVolumeChange} dark />
     </MessageAudioMenu>
   );
+
+  // Every action that applies to this message, under its id (lib/message-action-pins.ts). The bar shows the pinned
+  // ones and lists the rest under More, so the order here doesn't matter.
+  const messageActionMode = isRoleplay || chatMode !== "conversation" ? "roleplay" : "conversation";
+  const messageActionAlign = isUser ? "right" : "left";
+  const buildMessageActionItems = (voiceControls: ReactNode): MessageActionItem[] => {
+    const items: MessageActionItem[] = [
+      {
+        id: "copy",
+        node: (
+          <ActionBtn
+            icon={copied ? <Check size={MESSAGE_ACTION_ICON_SIZE} /> : <Copy size={MESSAGE_ACTION_ICON_SIZE} />}
+            onClick={handleCopy}
+            title={localizeUi("lorebook.editor.batch.copy")}
+          />
+        ),
+      },
+      {
+        id: "translate",
+        node: (
+          <ActionBtn
+            icon={<Languages size={MESSAGE_ACTION_ICON_SIZE} />}
+            onClick={() => translate(message.id, message.content, message.chatId)}
+            title={
+              translatedText
+                ? localizeUi("ui.chat.chatmessage.hideTranslation")
+                : localizeUi("ui.chat.chatmessage.translate")
+            }
+          />
+        ),
+      },
+      {
+        id: "edit",
+        node: (
+          <ActionBtn
+            icon={<Pencil size={MESSAGE_ACTION_ICON_SIZE} />}
+            onClick={startEditing}
+            title={localizeUi("ui.noodle.noodlepostcard.edit")}
+          />
+        ),
+      },
+      { id: "regenerate", node: <GuidedRegenerateActionBtn onClick={() => onRegenerate?.(message.id)} /> },
+      {
+        id: "marks",
+        node: <MessageMarksAction message={message} align={messageActionAlign} noteSharing={noteSharing} />,
+      },
+      {
+        id: "delete",
+        node: (
+          <ActionBtn
+            icon={<Trash2 size={MESSAGE_ACTION_ICON_SIZE} />}
+            onClick={() => onDelete?.(message.id)}
+            title={localizeUi("lorebook.editor.batch.delete")}
+          />
+        ),
+      },
+    ];
+    if (chatMode === "conversation" && !isStreaming) {
+      items.push({ id: "reply", node: <ReplyToMessageButton message={message} name={displayName} /> });
+    }
+    if (hasRewriteVersions) {
+      items.push({
+        id: "rewrite",
+        node: (
+          <ActionBtn
+            icon={switchingRewriteVersion ? <Spinner size="md" /> : <Shield size={MESSAGE_ACTION_ICON_SIZE} />}
+            onClick={handleToggleProseGuardianVersion}
+            title={
+              showingProseGuardianOriginal
+                ? localizeUi("ui.chat.chatmessage.showRewrittenVersion")
+                : localizeUi("ui.chat.chatmessage.showOriginalBeforeRewrite")
+            }
+            className={showingProseGuardianOriginal ? MESSAGE_CHROME_ACTIVE_ICON_CLASS : undefined}
+            disabled={switchingRewriteVersion}
+          />
+        ),
+      });
+    }
+    if (speakAction) items.push({ id: "speak", node: speakAction });
+    if (voiceControls) items.push({ id: "voice", node: voiceControls });
+    if (onToggleConversationStart) {
+      items.push({
+        id: "conversationStart",
+        node: (
+          <ConversationStartAction
+            messageId={message.id}
+            sharedStart={isConversationStart}
+            characterIds={conversationStartForCharacterIds}
+            characters={aiVisibilityCharacters}
+            onToggle={onToggleConversationStart}
+            align={messageActionAlign}
+          />
+        ),
+      });
+    }
+    if (onToggleHiddenFromAI) {
+      items.push({
+        id: "hideFromAi",
+        node: (
+          <HideFromAIAction
+            messageId={message.id}
+            hiddenFromAll={isHiddenFromAllAI}
+            hiddenCharacterIds={hiddenFromAICharacterIds}
+            characters={isRoleplay ? aiVisibilityCharacters : []}
+            onToggle={onToggleHiddenFromAI}
+            align={messageActionAlign}
+          />
+        ),
+      });
+    }
+    if (isLastAssistantMessage && !isUser) {
+      items.push({
+        id: "peekPrompt",
+        node: (
+          <ActionBtn
+            icon={<Search size={MESSAGE_ACTION_ICON_SIZE} />}
+            onClick={() => onPeekPrompt?.()}
+            title={localizeUi("ui.chat.chatmessage.peekPrompt")}
+          />
+        ),
+      });
+    }
+    if (generationReplay) {
+      items.push({
+        id: "storedGuidance",
+        node: (
+          <ActionBtn
+            icon={<ScrollText size={MESSAGE_ACTION_ICON_SIZE} />}
+            onClick={() => setShowGenerationReplay(true)}
+            title={localizeUi("ui.chat.chatmessage.storedGuidance")}
+          />
+        ),
+      });
+    }
+    if (showThinkingAction) {
+      items.push({
+        id: "reasoning",
+        node: (
+          <ActionBtn
+            icon={<Brain size={MESSAGE_ACTION_ICON_SIZE} />}
+            onClick={() => setShowThinking(true)}
+            title={t(
+              reasoningSummaryUnavailable ? "chat.message.thoughts.unavailable.view" : "chat.message.thoughts.view",
+            )}
+            thinkingAction
+            buttonRef={thinkingButtonRef}
+          />
+        ),
+      });
+    }
+    if (onBranch) {
+      items.push({
+        id: "branch",
+        node: (
+          <ActionBtn
+            icon={<GitBranch size={MESSAGE_ACTION_ICON_SIZE} />}
+            onClick={() => onBranch(message.id)}
+            title={localizeUi("ui.chat.chatmessage.branchFromHere")}
+          />
+        ),
+      });
+    }
+    if (onCloneSceneFromHere) {
+      items.push({
+        id: "cloneScene",
+        node: (
+          <ActionBtn
+            icon={<GitBranch size={MESSAGE_ACTION_ICON_SIZE} />}
+            onClick={() => onCloneSceneFromHere(message.id)}
+            title={localizeUi("ui.chat.chatmessage.cloneFromHere")}
+            disabled={isCloneSceneFromHereDisabled}
+          />
+        ),
+      });
+    }
+    return items;
+  };
 
   const ttsScriptModal =
     ttsScriptModalMounted && ttsConfig ? (
@@ -4573,7 +4761,11 @@ export const ChatMessage = memo(function ChatMessage({
                     <NameColorText color={msgNameColor}>{displayName}</NameColorText>
                   )}
                 </span>
-                <span className="text-[0.625rem] text-white/30">{formatTime(message.createdAt)}</span>
+                {showTimestamps && (
+                  <span className="mari-message-timestamp text-[0.625rem] text-white/30">
+                    {formatTime(message.createdAt)}
+                  </span>
+                )}
                 {genLabel && (
                   <span className="text-[0.5625rem] text-white/25 italic truncate max-w-[15.625rem]" title={genLabel}>
                     {genLabel}
@@ -4796,9 +4988,7 @@ export const ChatMessage = memo(function ChatMessage({
 
             {/* Hover actions (tap to toggle on mobile) */}
             <div
-              onClickCapture={() => {
-                if (matchMedia("(pointer: coarse)").matches) setShowActions(true);
-              }}
+              onClickCapture={revealActionsOnTap}
               className={cn(
                 "mari-message-actions flex w-full min-w-0 flex-wrap items-center justify-between gap-1 px-1 opacity-0 transition-all [@media(pointer:fine)]:focus-within:opacity-100 group-hover:opacity-100 md:justify-start md:gap-x-2",
                 (showActions || editing) && "opacity-100",
@@ -4806,109 +4996,12 @@ export const ChatMessage = memo(function ChatMessage({
                   "opacity-100 [&>button:not([data-message-thinking-action])]:invisible [&>div]:invisible",
               )}
             >
-              <ActionBtn
-                icon={copied ? <Check size={MESSAGE_ACTION_ICON_SIZE} /> : <Copy size={MESSAGE_ACTION_ICON_SIZE} />}
-                onClick={handleCopy}
-                title={localizeUi("lorebook.editor.batch.copy")}
+              <MessageActionBar
+                mode={messageActionMode}
+                items={buildMessageActionItems(roleplayTtsControls)}
+                align={messageActionAlign}
+                alwaysOnBar={showStreamingThinkingAction ? "reasoning" : null}
               />
-              <ActionBtn
-                icon={<Languages size={MESSAGE_ACTION_ICON_SIZE} />}
-                onClick={() => translate(message.id, message.content, message.chatId)}
-                title={
-                  translatedText
-                    ? localizeUi("ui.chat.chatmessage.hideTranslation")
-                    : localizeUi("ui.chat.chatmessage.translate")
-                }
-              />
-              <ActionBtn
-                icon={<Pencil size={MESSAGE_ACTION_ICON_SIZE} />}
-                onClick={startEditing}
-                title={localizeUi("ui.noodle.noodlepostcard.edit")}
-              />
-              {hasRewriteVersions && (
-                <ActionBtn
-                  icon={switchingRewriteVersion ? <Spinner size="md" /> : <Shield size={MESSAGE_ACTION_ICON_SIZE} />}
-                  onClick={handleToggleProseGuardianVersion}
-                  title={
-                    showingProseGuardianOriginal
-                      ? localizeUi("ui.chat.chatmessage.showRewrittenVersion")
-                      : localizeUi("ui.chat.chatmessage.showOriginalBeforeRewrite")
-                  }
-                  className={showingProseGuardianOriginal ? MESSAGE_CHROME_ACTIVE_ICON_CLASS : undefined}
-                  disabled={switchingRewriteVersion}
-                />
-              )}
-              {speakAction}
-              <GuidedRegenerateActionBtn onClick={() => onRegenerate?.(message.id)} />
-              <MessageMarksAction message={message} align={isUser ? "right" : "left"} noteSharing={noteSharing} />
-              {onToggleConversationStart && (
-                <ConversationStartAction
-                  messageId={message.id}
-                  sharedStart={isConversationStart}
-                  characterIds={conversationStartForCharacterIds}
-                  characters={aiVisibilityCharacters}
-                  onToggle={onToggleConversationStart}
-                  align={isUser ? "right" : "left"}
-                />
-              )}
-              {onToggleHiddenFromAI && (
-                <HideFromAIAction
-                  messageId={message.id}
-                  hiddenFromAll={isHiddenFromAllAI}
-                  hiddenCharacterIds={hiddenFromAICharacterIds}
-                  characters={isRoleplay ? aiVisibilityCharacters : []}
-                  onToggle={onToggleHiddenFromAI}
-                  align={isUser ? "right" : "left"}
-                />
-              )}
-              {isLastAssistantMessage && !isUser && (
-                <ActionBtn
-                  icon={<Search size={MESSAGE_ACTION_ICON_SIZE} />}
-                  onClick={() => onPeekPrompt?.()}
-                  title={localizeUi("ui.chat.chatmessage.peekPrompt")}
-                />
-              )}
-              {generationReplay && (
-                <ActionBtn
-                  icon={<ScrollText size={MESSAGE_ACTION_ICON_SIZE} />}
-                  onClick={() => setShowGenerationReplay(true)}
-                  title={localizeUi("ui.chat.chatmessage.storedGuidance")}
-                />
-              )}
-              {showThinkingAction && (
-                <ActionBtn
-                  icon={<Brain size={MESSAGE_ACTION_ICON_SIZE} />}
-                  onClick={() => setShowThinking(true)}
-                  title={t(
-                    reasoningSummaryUnavailable
-                      ? "chat.message.thoughts.unavailable.view"
-                      : "chat.message.thoughts.view",
-                  )}
-                  thinkingAction
-                  buttonRef={thinkingButtonRef}
-                />
-              )}
-              {onBranch && (
-                <ActionBtn
-                  icon={<GitBranch size={MESSAGE_ACTION_ICON_SIZE} />}
-                  onClick={() => onBranch(message.id)}
-                  title={localizeUi("ui.chat.chatmessage.branchFromHere")}
-                />
-              )}
-              {onCloneSceneFromHere && (
-                <ActionBtn
-                  icon={<GitBranch size={MESSAGE_ACTION_ICON_SIZE} />}
-                  onClick={() => onCloneSceneFromHere(message.id)}
-                  title={localizeUi("ui.chat.chatmessage.cloneFromHere")}
-                  disabled={isCloneSceneFromHereDisabled}
-                />
-              )}
-              <ActionBtn
-                icon={<Trash2 size={MESSAGE_ACTION_ICON_SIZE} />}
-                onClick={() => onDelete?.(message.id)}
-                title={localizeUi("lorebook.editor.batch.delete")}
-              />
-              {roleplayTtsControls}
             </div>
           </div>
         </div>
@@ -5199,9 +5292,11 @@ export const ChatMessage = memo(function ChatMessage({
           {/* Timestamp + model — only for last in a group or standalone */}
           {!isGrouped && (
             <div className={cn("mari-message-meta flex items-center gap-2 px-3", isUser && "flex-row-reverse")}>
-              <span className="mari-message-timestamp text-[0.625rem] text-[var(--muted-foreground)]/50">
-                {formatTime(message.createdAt)}
-              </span>
+              {showTimestamps && (
+                <span className="mari-message-timestamp text-[0.625rem] text-[var(--muted-foreground)]/50">
+                  {formatTime(message.createdAt)}
+                </span>
+              )}
               {genLabel && (
                 <span
                   className="text-[0.5625rem] text-[var(--muted-foreground)]/40 italic truncate max-w-[15.625rem]"
@@ -5262,9 +5357,7 @@ export const ChatMessage = memo(function ChatMessage({
 
           {/* Hover actions (tap to toggle on mobile) */}
           <div
-            onClickCapture={() => {
-              if (matchMedia("(pointer: coarse)").matches) setShowActions(true);
-            }}
+            onClickCapture={revealActionsOnTap}
             className={cn(
               "mari-message-actions flex w-full min-w-0 flex-wrap items-center justify-between gap-1 px-1 opacity-0 transition-all [@media(pointer:fine)]:focus-within:opacity-100 group-hover:opacity-100 md:justify-start md:gap-x-2",
               (showActions || editing) && "opacity-100",
@@ -5272,172 +5365,76 @@ export const ChatMessage = memo(function ChatMessage({
                 "opacity-100 [&>button:not([data-message-thinking-action])]:invisible [&>div]:invisible",
             )}
           >
-            <ActionBtn
-              icon={copied ? <Check size={MESSAGE_ACTION_ICON_SIZE} /> : <Copy size={MESSAGE_ACTION_ICON_SIZE} />}
-              onClick={handleCopy}
-              title={localizeUi("lorebook.editor.batch.copy")}
-            />
-            {chatMode === "conversation" && !isStreaming && (
-              <ReplyToMessageButton message={message} name={displayName} />
-            )}
-            <ActionBtn
-              icon={<Languages size={MESSAGE_ACTION_ICON_SIZE} />}
-              onClick={() => translate(message.id, message.content, message.chatId)}
-              title={
-                translatedText
-                  ? localizeUi("ui.chat.chatmessage.hideTranslation")
-                  : localizeUi("ui.chat.chatmessage.translate")
-              }
-            />
-            <ActionBtn
-              icon={<Pencil size={MESSAGE_ACTION_ICON_SIZE} />}
-              onClick={startEditing}
-              title={localizeUi("ui.noodle.noodlepostcard.edit")}
-            />
-            {hasRewriteVersions && (
-              <ActionBtn
-                icon={switchingRewriteVersion ? <Spinner size="md" /> : <Shield size={MESSAGE_ACTION_ICON_SIZE} />}
-                onClick={handleToggleProseGuardianVersion}
-                title={
-                  showingProseGuardianOriginal
-                    ? localizeUi("ui.chat.chatmessage.showRewrittenVersion")
-                    : localizeUi("ui.chat.chatmessage.showOriginalBeforeRewrite")
-                }
-                className={showingProseGuardianOriginal ? MESSAGE_CHROME_ACTIVE_ICON_CLASS : undefined}
-                disabled={switchingRewriteVersion}
-              />
-            )}
-            {speakAction}
-            <GuidedRegenerateActionBtn onClick={() => onRegenerate?.(message.id)} />
-            <MessageMarksAction message={message} align={isUser ? "right" : "left"} noteSharing={noteSharing} />
-            {onToggleConversationStart && (
-              <ConversationStartAction
-                messageId={message.id}
-                sharedStart={isConversationStart}
-                characterIds={conversationStartForCharacterIds}
-                characters={aiVisibilityCharacters}
-                onToggle={onToggleConversationStart}
-                align={isUser ? "right" : "left"}
-              />
-            )}
-            {isLastAssistantMessage && !isUser && (
-              <ActionBtn
-                icon={<Search size={MESSAGE_ACTION_ICON_SIZE} />}
-                onClick={() => onPeekPrompt?.()}
-                title={localizeUi("ui.chat.chatmessage.peekPrompt")}
-              />
-            )}
-            {generationReplay && (
-              <ActionBtn
-                icon={<ScrollText size={MESSAGE_ACTION_ICON_SIZE} />}
-                onClick={() => setShowGenerationReplay(true)}
-                title={localizeUi("ui.chat.chatmessage.storedGuidance")}
-              />
-            )}
-            {showThinkingAction && (
-              <ActionBtn
-                icon={<Brain size={MESSAGE_ACTION_ICON_SIZE} />}
-                onClick={() => setShowThinking(true)}
-                title={t(
-                  reasoningSummaryUnavailable ? "chat.message.thoughts.unavailable.view" : "chat.message.thoughts.view",
-                )}
-                thinkingAction
-                buttonRef={thinkingButtonRef}
-              />
-            )}
-            {onBranch && (
-              <ActionBtn
-                icon={<GitBranch size={MESSAGE_ACTION_ICON_SIZE} />}
-                onClick={() => onBranch(message.id)}
-                title={localizeUi("ui.chat.chatmessage.branchFromHere")}
-              />
-            )}
-            {onCloneSceneFromHere && (
-              <ActionBtn
-                icon={<GitBranch size={MESSAGE_ACTION_ICON_SIZE} />}
-                onClick={() => onCloneSceneFromHere(message.id)}
-                title={localizeUi("ui.chat.chatmessage.cloneFromHere")}
-                disabled={isCloneSceneFromHereDisabled}
-              />
-            )}
-            {onToggleHiddenFromAI && (
-              <HideFromAIAction
-                messageId={message.id}
-                hiddenFromAll={isHiddenFromAllAI}
-                hiddenCharacterIds={hiddenFromAICharacterIds}
-                characters={isRoleplay ? aiVisibilityCharacters : []}
-                onToggle={onToggleHiddenFromAI}
-                align={isUser ? "right" : "left"}
-              />
-            )}
-            <ActionBtn
-              icon={<Trash2 size={MESSAGE_ACTION_ICON_SIZE} />}
-              onClick={() => onDelete?.(message.id)}
-              title={localizeUi("lorebook.editor.batch.delete")}
-            />
-            {ttsEnabled && (
-              <MessageAudioMenu align={isUser ? "right" : "left"}>
-                {isSpeakingThis && !isLoadingThis && (
-                  <>
+            <MessageActionBar
+              mode={messageActionMode}
+              items={buildMessageActionItems(
+                ttsEnabled ? (
+                  <MessageAudioMenu align={isUser ? "right" : "left"}>
+                    {isSpeakingThis && !isLoadingThis && (
+                      <>
+                        <ActionBtn
+                          icon={
+                            isPausedThis ? (
+                              <Play size={MESSAGE_ACTION_ICON_SIZE} />
+                            ) : (
+                              <Pause size={MESSAGE_ACTION_ICON_SIZE} />
+                            )
+                          }
+                          onClick={handlePauseResumeTTS}
+                          title={
+                            isPausedThis
+                              ? localizeUi("ui.chat.chatmessage.resumeSpeaking")
+                              : localizeUi("ui.chat.chatmessage.pauseSpeaking")
+                          }
+                        />
+                        <ActionBtn
+                          icon={<RefreshCw size={MESSAGE_ACTION_ICON_SIZE} />}
+                          onClick={handleRestartTTS}
+                          title={localizeUi("ui.chat.chatmessage.restartSpeaking")}
+                        />
+                      </>
+                    )}
                     <ActionBtn
                       icon={
-                        isPausedThis ? (
-                          <Play size={MESSAGE_ACTION_ICON_SIZE} />
+                        isLoadingThis ? (
+                          <Spinner size="md" />
+                        ) : isSpeakingThis ? (
+                          <VolumeX size={MESSAGE_ACTION_ICON_SIZE} />
                         ) : (
-                          <Pause size={MESSAGE_ACTION_ICON_SIZE} />
+                          <Volume2 size={MESSAGE_ACTION_ICON_SIZE} />
                         )
                       }
-                      onClick={handlePauseResumeTTS}
+                      onClick={handleSpeak}
                       title={
-                        isPausedThis
-                          ? localizeUi("ui.chat.chatmessage.resumeSpeaking")
-                          : localizeUi("ui.chat.chatmessage.pauseSpeaking")
+                        !hasTTSContent
+                          ? localizeUi("ui.chat.chatmessage.noDialogueToSpeak")
+                          : isLoadingThis
+                            ? localizeUi("ui.panels.ttsconfigcard.loading")
+                            : isSpeakingThis
+                              ? localizeUi("ui.chat.chatmessage.stopSpeaking")
+                              : localizeUi("ui.chat.chatmessage.speak")
                       }
+                      disabled={!hasTTSContent || clearingTTS || (ttsBusy && !isSpeakingThis)}
                     />
                     <ActionBtn
-                      icon={<RefreshCw size={MESSAGE_ACTION_ICON_SIZE} />}
-                      onClick={handleRestartTTS}
-                      title={localizeUi("ui.chat.chatmessage.restartSpeaking")}
+                      icon={clearingTTS ? <Spinner size="md" /> : <Eraser size={MESSAGE_ACTION_ICON_SIZE} />}
+                      onClick={handleClearCachedVoice}
+                      title={localizeUi("ui.chat.chatmessage.clearCachedVoice")}
+                      disabled={!hasTTSContent || clearingTTS || (ttsBusy && !isSpeakingThis)}
                     />
-                  </>
-                )}
-                <ActionBtn
-                  icon={
-                    isLoadingThis ? (
-                      <Spinner size="md" />
-                    ) : isSpeakingThis ? (
-                      <VolumeX size={MESSAGE_ACTION_ICON_SIZE} />
-                    ) : (
-                      <Volume2 size={MESSAGE_ACTION_ICON_SIZE} />
-                    )
-                  }
-                  onClick={handleSpeak}
-                  title={
-                    !hasTTSContent
-                      ? localizeUi("ui.chat.chatmessage.noDialogueToSpeak")
-                      : isLoadingThis
-                        ? localizeUi("ui.panels.ttsconfigcard.loading")
-                        : isSpeakingThis
-                          ? localizeUi("ui.chat.chatmessage.stopSpeaking")
-                          : localizeUi("ui.chat.chatmessage.speak")
-                  }
-                  disabled={!hasTTSContent || clearingTTS || (ttsBusy && !isSpeakingThis)}
-                />
-                <ActionBtn
-                  icon={clearingTTS ? <Spinner size="md" /> : <Eraser size={MESSAGE_ACTION_ICON_SIZE} />}
-                  onClick={handleClearCachedVoice}
-                  title={localizeUi("ui.chat.chatmessage.clearCachedVoice")}
-                  disabled={!hasTTSContent || clearingTTS || (ttsBusy && !isSpeakingThis)}
-                />
-                <ActionBtn
-                  icon={<AudioLines size={MESSAGE_ACTION_ICON_SIZE} />}
-                  onClick={openTTSScriptModal}
-                  title={localizeUi("ui.chat.chatmessage.ttsScriptAndTakes")}
-                  disabled={!hasTTSContent || clearingTTS}
-                />
-                <TTSLineVolumeSlider volume={ttsLineVolume} onVolumeChange={handleTTSLineVolumeChange} />
-              </MessageAudioMenu>
-            )}
+                    <ActionBtn
+                      icon={<AudioLines size={MESSAGE_ACTION_ICON_SIZE} />}
+                      onClick={openTTSScriptModal}
+                      title={localizeUi("ui.chat.chatmessage.ttsScriptAndTakes")}
+                      disabled={!hasTTSContent || clearingTTS}
+                    />
+                    <TTSLineVolumeSlider volume={ttsLineVolume} onVolumeChange={handleTTSLineVolumeChange} />
+                  </MessageAudioMenu>
+                ) : null,
+              )}
+              align={messageActionAlign}
+              alwaysOnBar={showStreamingThinkingAction ? "reasoning" : null}
+            />
           </div>
         </div>
       </div>
@@ -5505,6 +5502,7 @@ function MessageAudioMenu({
         onClick={() => setOpen((value) => !value)}
         title={label}
         ariaPressed={open}
+        hasPopup
         className={
           open ? (dark ? MESSAGE_CHROME_ACTIVE_ICON_CLASS : "bg-[var(--accent)] text-[var(--foreground)]") : undefined
         }
@@ -5526,7 +5524,7 @@ function MessageAudioMenu({
         )}
       >
         <div ref={contentRef} className="flex flex-row flex-wrap items-center gap-1">
-          {children}
+          <MessageActionRowContext.Provider value={null}>{children}</MessageActionRowContext.Provider>
         </div>
       </Popover>
     </>
@@ -5616,6 +5614,7 @@ function ActionBtn({
   ariaPressed,
   thinkingAction,
   buttonRef,
+  hasPopup,
 }: {
   icon: React.ReactNode;
   onClick: () => void;
@@ -5625,9 +5624,11 @@ function ActionBtn({
   ariaPressed?: boolean;
   thinkingAction?: boolean;
   buttonRef?: React.Ref<HTMLButtonElement>;
+  hasPopup?: boolean;
 }) {
   return (
     <MessageActionButton
+      hasPopup={hasPopup}
       buttonRef={buttonRef}
       icon={icon}
       onClick={onClick}

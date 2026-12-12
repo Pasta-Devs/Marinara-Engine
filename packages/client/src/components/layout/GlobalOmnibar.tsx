@@ -48,14 +48,13 @@ import { useProfessorMariWorkspaceStatus } from "../../hooks/use-professor-mari-
 import { useOmnibarAside } from "../../hooks/use-omnibar-aside";
 import { expandChoiceRows, readChoiceOptionId } from "../../lib/omnibar-choice-rows";
 import {
-  clearOmnibarFrecencyHistory,
   readOmnibarFrecencyEntries,
   recordOmnibarFrecencyUse,
   type OmnibarFrecencyEntry,
 } from "../../lib/omnibar-frecency";
 import { isOmnibarCommandPick } from "../../lib/omnibar-empty-state";
 import { completeInline } from "../../lib/inline-completion";
-import { isLanguageGenerationConnection } from "../../lib/connection-filters";
+import { readOmnibarLanguageConnections } from "../../lib/omnibar-entity-rows";
 import {
   COMMAND_CENTER_CATEGORY_FILTERS,
   presentCommandCenterResults,
@@ -141,7 +140,6 @@ import { OmnibarSettingsButton, OmnibarSettingsSheet } from "./omnibar/OmnibarSe
 import {
   getOmnibarResourceId,
   isRichResult,
-  readNamedRow,
   type OmnibarPane,
   type RankedOmnibarResult,
 } from "./omnibar/omnibar-result-view";
@@ -209,6 +207,8 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
   // Opened by the pull-to-open gesture, whose circle pops the panel open: skip the
   // pop-in and hand the panel over before the first paint, so it can be clipped.
   const [fromPull] = useState(isPullHandoffPending);
+  // Direct Settings opens skip the Search intro without replaying it when returning to Search.
+  const [openedWithSettings] = useState(() => useUIStore.getState().omnibarSettings !== null);
   // L8: opened over the game setup wizard, the surface is the game setup. The
   // omnibar covers the wizard, so its step cannot change while this is open.
   const [gameSetupStep] = useState(
@@ -340,31 +340,7 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
   const presets = usePresets();
   const connections = useConnections();
   const startNewChatMode = useStartNewChatMode();
-  const languageConnections = useMemo(
-    () =>
-      (connections.data ?? []).flatMap((value) => {
-        if (!value || typeof value !== "object" || Array.isArray(value)) return [];
-        const record = value as Record<string, unknown>;
-        const row = readNamedRow(record);
-        if (
-          !row ||
-          !isLanguageGenerationConnection({ provider: typeof record.provider === "string" ? record.provider : null })
-        ) {
-          return [];
-        }
-        return [
-          {
-            id: row.id,
-            name: row.name,
-            model: typeof record.model === "string" ? record.model : "",
-            // `/connections` sends these as "true"/"false" strings.
-            isDefault: String(record.isDefault) === "true",
-            defaultForAgents: String(record.defaultForAgents) === "true",
-          },
-        ];
-      }),
-    [connections.data],
-  );
+  const languageConnections = useMemo(() => readOmnibarLanguageConnections(connections.data ?? []), [connections.data]);
   const agents = useAgentConfigs();
   const setDefaultPreset = useSetDefaultPreset();
   // `useMutation` hands back a new result object on every render, so using
@@ -1231,7 +1207,8 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
     setSession((current) => (current.activeResultId === next ? current : { ...current, activeResultId: next }));
   }, [activeChatId, activeResultId, deferredQuery, presentation.groups, resultIdsKey, results]);
 
-  useEffect(() => {
+  // Capture the opener before a child sheet moves focus.
+  useLayoutEffect(() => {
     restoreRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     requestAnimationFrame(() => {
       // The settings sheet owns focus when it opens the omnibar directly
@@ -1693,7 +1670,9 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
   const escapeFromPage = useEffectEvent((event: globalThis.KeyboardEvent) => {
     if (event.key !== "Escape" || event.defaultPrevented || event.isComposing || event.keyCode === 229) return;
     // Companion and float: Escape closes her only from inside her panel (closeCompanionOnEscape).
-    if (document.activeElement !== document.body || pane !== "mari" || nonModal) return;
+    // #10545: where the key was pressed, not where focus is now. A picture viewer over her window closes on this same
+    // Escape and drops focus to the page before this listener runs; that Escape was the viewer's alone.
+    if (event.target !== document.body || pane !== "mari" || nonModal) return;
     event.preventDefault();
     leaveDetail();
   });
@@ -2160,8 +2139,8 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
       }
       // An empty bar sits lower, near the middle, so the hint field below it has
       // room; it rides back up as soon as results need the space.
-      style={{ "--omnibar-top": idle && !mariSurface ? "26vh" : "10vh" } as React.CSSProperties}
-      initial={{ opacity: 0 }}
+      style={{ "--omnibar-top": idle && !mariSurface && !settingsOpen ? "26vh" : "10vh" } as React.CSSProperties}
+      initial={openedWithSettings ? false : { opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={reduceMotion ? { duration: 0 } : { duration: 0.12, ease: "easeOut" }}
       onMouseDown={(event) => event.target === event.currentTarget && closeByHand()}
@@ -2199,7 +2178,7 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
             ? "mari-companion-panel mari-workspace-shell isolate flex flex-col overflow-hidden bg-[var(--card)]"
             : float.active
               ? "mari-float-panel mari-workspace-shell isolate flex flex-col overflow-hidden bg-[var(--card)]"
-              : `relative isolate flex h-[100dvh] w-full flex-col overflow-hidden bg-[var(--card)] shadow-2xl ${fromPull ? "" : "motion-safe:animate-omnibar-in"} ${pane === "mari" ? "sm:max-w-[44rem]" : "sm:max-w-[max(44rem,min(var(--omnibar-window-width),92vw))]"} sm:rounded-2xl sm:shadow-[0_24px_60px_-12px_rgba(0,0,0,0.55)] sm:ring-1 sm:ring-[var(--border)]/60 sm:motion-safe:transition-[height,max-height,max-width] sm:motion-safe:duration-300 sm:motion-safe:ease-out motion-reduce:transition-none ${
+              : `relative isolate flex h-[100dvh] w-full flex-col overflow-hidden bg-[var(--card)] shadow-2xl ${fromPull || openedWithSettings ? "" : "motion-safe:animate-omnibar-in"} ${pane === "mari" ? "sm:max-w-[44rem]" : "sm:max-w-[max(44rem,min(var(--omnibar-window-width),92vw))]"} sm:rounded-2xl sm:shadow-[0_24px_60px_-12px_rgba(0,0,0,0.55)] sm:ring-1 sm:ring-[var(--border)]/60 sm:motion-safe:transition-[height,max-height,max-width] sm:motion-safe:duration-300 sm:motion-safe:ease-out motion-reduce:transition-none ${
                   pane === "mari"
                     ? "mari-workspace-shell sm:h-[min(48rem,87dvh)] sm:max-h-[min(48rem,87dvh)]"
                     : omnibarWindowHeightRem !== null
@@ -2524,14 +2503,8 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
             onClose={closeSettings}
             marisConnectionName={asideConnectionOffer?.name ?? null}
             onClearSearchHistory={() => {
-              clearOmnibarFrecencyHistory();
               setFrecencyEntries([]);
-              // F7 (O5): the older ranking store (recency/frequency boost + the
-              // "Recent" group) is separate from the frecency store above - both
-              // record the same uses, so "forgets it all" must clear both.
-              const clearedRanking = { ...ranking, recent: [] };
-              setRanking(clearedRanking);
-              writeCommandRankingState(clearedRanking);
+              setRanking((current) => ({ ...current, recent: [] }));
             }}
             onSetUpLocalModel={
               import.meta.env.VITE_MARINARA_LITE === "true"

@@ -3223,12 +3223,7 @@ export function useGenerate() {
             case "illustration": {
               recordClientRuntimeEvent("image-arrived");
               illustrationSettled = true;
-              const illData = event.data as {
-                messageId: string;
-                imageUrl: string;
-                reason?: string;
-              };
-              toast(illData.reason ? `🎨 ${illData.reason}` : "🎨 Scene illustration generated");
+              // #10595: no toast. The image appears on the message, and a large popup covered the reply on phones.
               // Roleplay can already have handed off to the durable row while other
               // agents still own this stream. Show its saved image immediately;
               // only defer when the live message presentation still owns the row.
@@ -3945,21 +3940,23 @@ export function useGenerate() {
               fallbackCharacterId,
             );
             const characterName = notifiedCharacterId ? getCachedCharacterName(qc, notifiedCharacterId) : null;
-            const uiState = useUIStore.getState();
             const notification = {
               characterName,
               title: replyNotificationTitle(chat?.mode ?? chatModeForGeneration, characterName),
               tag: `marinara-chat-${params.chatId}`,
             };
             notifyWhenReady(() => {
+              const uiState = useUIStore.getState();
               void showLocalMessageNotification({
                 ...notification,
+                allowWhenFocused: uiState.notificationsWhenFocused,
                 enabled: params.autonomous
                   ? uiState.conversationBrowserNotifications
                   : uiState.generationBrowserNotifications,
               });
               showNativeMessageNotification({
                 ...notification,
+                allowWhenFocused: uiState.notificationsWhenFocused,
                 enabled: params.autonomous
                   ? uiState.conversationMobileNotifications
                   : uiState.generationMobileNotifications,
@@ -4404,14 +4401,9 @@ export function useGenerate() {
             }
             case "illustration": {
               recordClientRuntimeEvent("image-arrived");
-              const illData = event.data as {
-                messageId: string;
-                imageUrl: string;
-                reason?: string;
-                galleryId?: unknown;
-              };
+              const illData = event.data as { galleryId?: unknown };
               if (typeof illData.galleryId === "string") options?.onIllustration?.(illData.galleryId);
-              toast(illData.reason ? `🎨 ${illData.reason}` : "🎨 Scene illustration generated");
+              // #10595: no toast, as in a chat's own generation.
               // Refresh messages so the illustration attachment appears
               if (isActiveChat()) {
                 qc.invalidateQueries({ queryKey: chatKeys.messages(chatId) });

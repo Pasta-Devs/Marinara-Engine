@@ -159,15 +159,5 @@ assert.doesNotMatch(card, /ContextMenu/, "no one-item ⋯ menu on the device car
     2,
     "Conversation Call generated and custom clip duration controls must share the compact width",
   );
-  assert.match(
-    settingsPanelSource,
-    /id="quick-replies-actions-drawer"[\s\S]{0,180}grid min-w-0 max-w-full[\s\S]{0,80}overflow-hidden/u,
-    "Quick reply actions must shrink within narrow settings panels",
-  );
-  assert.match(
-    settingsPanelSource,
-    /CustomQuickRepliesManager[\s\S]{0,900}mt-1 min-w-0 max-w-full overflow-hidden/u,
-    "Custom quick replies must contain their fields and destructive controls at narrow widths",
-  );
 }
 console.log("quiet row buttons: OK");

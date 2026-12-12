@@ -1,5 +1,5 @@
-import { useEffect, useId, useRef, useState, type ChangeEvent, type ReactNode } from "react";
-import { Bell, BellRing, Play, Trash2, Upload, Volume2 } from "lucide-react";
+import { createContext, useContext, useEffect, useId, useRef, useState, type ChangeEvent, type ReactNode } from "react";
+import { Bell, Play, Trash2, Upload, Volume2 } from "lucide-react";
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { useUIStore } from "../../../stores/ui.store";
@@ -41,19 +41,39 @@ export const SETTINGS_ICON_BUTTON_CLASS = "mari-chrome-control mari-chrome-contr
 /** One-of-N choice card (title, description, optional preview); selected look comes from aria-pressed. */
 export const SETTINGS_CHOICE_CARD_CLASS = "mari-chrome-control mari-chrome-control--card text-xs";
 
-export function SettingsIntro({ children }: { children: ReactNode }) {
-  const localize = useLocalizedUiText();
+/** Focus changes visibility only: existing controls and their draft state stay mounted. */
+export const SettingsFocusContext = createContext<string | null>(null);
+
+export function useSettingsTopicHidden(anchorId?: string) {
+  const focused = useContext(SettingsFocusContext);
+  if (!anchorId?.startsWith("settings-section-")) return false;
+  const section = anchorId.replace("settings-section-", "");
+  // External extensions share the existing Personal Extensions destination.
+  const topic = section === "external-extensions" ? "personal-extensions" : section;
+  return !!(focused && topic && topic !== focused);
+}
+
+export function SettingsTopic({
+  sectionId,
+  className,
+  children,
+}: {
+  sectionId: string;
+  className?: string;
+  children: ReactNode;
+}) {
+  const id = `settings-section-${sectionId}`;
+  const hidden = useSettingsTopicHidden(id);
   return (
-    <p className="text-xs leading-relaxed text-[var(--marinara-chat-chrome-panel-muted)]">
-      {localizeStringNode(children, localize)}
-    </p>
+    <div id={id} hidden={hidden} className={className}>
+      {children}
+    </div>
   );
 }
 
 export function SettingsSection({
   title,
   description,
-  help,
   icon,
   headerAction,
   anchorId,
@@ -64,7 +84,6 @@ export function SettingsSection({
 }: {
   title: string;
   description?: ReactNode;
-  help?: string;
   icon?: ReactNode;
   headerAction?: ReactNode;
   anchorId?: string;
@@ -75,49 +94,59 @@ export function SettingsSection({
 }) {
   const localize = useLocalizedUiText();
   const localizedDescription = localizeStringNode(description, localize);
+  const hidden = useSettingsTopicHidden(anchorId);
+  const focused = useContext(SettingsFocusContext);
+  const repeatedTitle = !!focused && anchorId === `settings-section-${focused}`;
+  const showHeader = !repeatedTitle || !!(localizedDescription || headerAction);
 
   return (
     <section
       id={anchorId}
+      hidden={hidden}
       data-settings-section
-      className={cn(
-        "overflow-hidden rounded-lg border bg-[var(--background)]/35 shadow-[inset_0_1px_0_color-mix(in_srgb,var(--foreground)_8%,transparent)]",
-        tone === "danger" ? "border-[var(--destructive)]/30 bg-[var(--destructive)]/5" : "border-[var(--border)]/70",
-        className,
-      )}
+      aria-label={repeatedTitle ? localize(title) : undefined}
+      className={cn("mari-settings-section", tone === "danger" && "mari-settings-section--danger", className)}
     >
-      <div className="flex items-start gap-2 px-3 py-2.5">
-        {icon && (
-          <span
-            className={cn(
-              "mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md ring-1",
-              tone === "danger"
-                ? "bg-[var(--destructive)]/10 text-[var(--destructive)] ring-[var(--destructive)]/25"
-                : "bg-[var(--secondary)]/70 text-[var(--marinara-chat-chrome-button-text-active)] ring-[var(--border)]",
-            )}
-          >
-            {icon}
-          </span>
-        )}
-        <div className="min-w-0 flex-1">
-          <div
-            className={cn(
-              "inline-flex items-center gap-1 text-xs font-semibold",
-              tone === "danger" ? "text-[var(--destructive)]" : "text-[var(--marinara-chat-chrome-panel-title)]",
-            )}
-          >
-            {localize(title)}
-            {help && <HelpTooltip text={localize(help)} />}
-          </div>
-          {localizedDescription && (
-            <div className="mt-1 text-[0.625rem] leading-relaxed text-[var(--marinara-chat-chrome-panel-muted)]">
-              {localizedDescription}
-            </div>
+      {showHeader && (
+        <div className="flex items-start gap-2 px-3 py-2.5">
+          {!repeatedTitle && icon && (
+            <span
+              className={cn(
+                "mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md ring-1",
+                tone === "danger"
+                  ? "bg-[var(--destructive)]/10 text-[var(--destructive)] ring-[var(--destructive)]/25"
+                  : "bg-[var(--secondary)]/70 text-[var(--marinara-chat-chrome-button-text-active)] ring-[var(--border)]",
+              )}
+            >
+              {icon}
+            </span>
           )}
+          <div className="min-w-0 flex-1">
+            {!repeatedTitle && (
+              <div
+                className={cn(
+                  "inline-flex items-center gap-1 text-[0.6875rem] font-semibold uppercase tracking-wide",
+                  tone === "danger" ? "text-[var(--destructive)]" : "text-[var(--marinara-chat-chrome-panel-title)]",
+                )}
+              >
+                {localize(title)}
+              </div>
+            )}
+            {localizedDescription && (
+              <div
+                className={cn(
+                  "text-[0.625rem] leading-relaxed text-[var(--marinara-chat-chrome-panel-muted)]",
+                  !repeatedTitle && "mt-1",
+                )}
+              >
+                {localizedDescription}
+              </div>
+            )}
+          </div>
+          {headerAction && <div className="shrink-0">{headerAction}</div>}
         </div>
-        {headerAction && <div className="shrink-0">{headerAction}</div>}
-      </div>
-      <div className={cn("border-t border-[var(--border)]/60 px-3 pb-3 pt-2.5", contentClassName)}>{children}</div>
+      )}
+      <div className={cn("mari-edit mari-settings-section__content px-3 py-2.5", contentClassName)}>{children}</div>
     </section>
   );
 }
@@ -141,6 +170,8 @@ export function ConversationSoundSetting() {
   const setGenerationBrowserNotifications = useUIStore((s) => s.setGenerationBrowserNotifications);
   const generationMobileNotifications = useUIStore((s) => s.generationMobileNotifications);
   const setGenerationMobileNotifications = useUIStore((s) => s.setGenerationMobileNotifications);
+  const notificationsWhenFocused = useUIStore((s) => s.notificationsWhenFocused);
+  const setNotificationsWhenFocused = useUIStore((s) => s.setNotificationsWhenFocused);
   const [browserPermission, setBrowserPermission] = useState<LocalNotificationPermission>("default");
   const [nativeNotificationsAvailable, setNativeNotificationsAvailable] = useState(hasNativeNotificationBridge);
   const [nativePermission, setNativePermission] = useState<NativeNotificationPermission>(() =>
@@ -153,7 +184,7 @@ export function ConversationSoundSetting() {
         ? "Browser notifications are blocked. Reset this site's notification permission, then try again."
         : browserPermission === "unsupported"
           ? "Browser notifications are not available in this environment."
-          : "Uses your browser's notification permission.";
+          : undefined;
 
   useEffect(() => {
     let cancelled = false;
@@ -251,128 +282,179 @@ export function ConversationSoundSetting() {
   };
 
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex items-center gap-1.5">
-        <Volume2 size="0.75rem" className="text-[var(--muted-foreground)]" />
-        <span className="text-xs font-medium">{localize("Notification Sounds")}</span>
-        <HelpTooltip
-          text={localize("Play a notification ping when you receive a new message while on a different chat.")}
-        />
+    <div className="divide-y divide-[var(--mari-divider)]">
+      <div role="group" aria-labelledby="settings-reply-sounds-title" className="pb-3">
+        <div className="mb-2 flex items-center gap-1.5">
+          <Volume2 size="0.75rem" className="text-[var(--muted-foreground)]" />
+          <span id="settings-reply-sounds-title" className="text-xs font-medium">
+            {localizeUi("settings.notifications.sounds.title")}
+          </span>
+          <HelpTooltip text={localizeUi("settings.notifications.sounds.description")} />
+        </div>
+        <div className="divide-y divide-[var(--mari-divider)] [&>div]:py-2">
+          <ToggleSetting
+            anchorId="settings-control-notification-unfocused-only"
+            label={localizeUi("settings.notifications.whenFocused")}
+            checked={!notificationSoundsOnlyWhenUnfocused}
+            onChange={(enabled) => setNotificationSoundsOnlyWhenUnfocused(!enabled)}
+            help={localizeUi("settings.notifications.whenFocused.help")}
+          />
+          <ToggleSetting
+            anchorId="settings-control-notification-conversation-sound"
+            label={localizeUi("settings.notifications.conversationMode")}
+            checked={convoNotificationSound}
+            onChange={(v) => {
+              setConvoNotificationSound(v);
+              if (v) playNotificationPing();
+            }}
+          />
+          <ToggleSetting
+            anchorId="settings-control-notification-roleplay-sound"
+            label={localizeUi("settings.notifications.roleplayMode")}
+            checked={rpNotificationSound}
+            onChange={(v) => {
+              setRpNotificationSound(v);
+              if (v) playNotificationPing();
+            }}
+          />
+          <ToggleSetting
+            anchorId="settings-control-notification-game-sound"
+            label={localizeUi("settings.notifications.gameMode")}
+            checked={gameNotificationSound}
+            onChange={(v) => {
+              setGameNotificationSound(v);
+              if (v) playNotificationPing();
+            }}
+          />
+          <CustomNotificationSoundSetting />
+        </div>
       </div>
-      <ToggleSetting
-        anchorId="settings-control-notification-conversation-sound"
-        label={localizeUi("settings.notifications.conversationMode")}
-        checked={convoNotificationSound}
-        onChange={(v) => {
-          setConvoNotificationSound(v);
-          if (v) playNotificationPing();
-        }}
-      />
-      <ToggleSetting
-        anchorId="settings-control-notification-roleplay-sound"
-        label={localizeUi("settings.notifications.roleplayMode")}
-        checked={rpNotificationSound}
-        onChange={(v) => {
-          setRpNotificationSound(v);
-          if (v) playNotificationPing();
-        }}
-      />
-      <ToggleSetting
-        anchorId="settings-control-notification-game-sound"
-        label={localizeUi("settings.notifications.gameMode")}
-        checked={gameNotificationSound}
-        onChange={(v) => {
-          setGameNotificationSound(v);
-          if (v) playNotificationPing();
-        }}
-      />
-      <ToggleSetting
-        anchorId="settings-control-notification-unfocused-only"
-        label={localizeUi("settings.notifications.unfocusedOnly")}
-        checked={notificationSoundsOnlyWhenUnfocused}
-        onChange={setNotificationSoundsOnlyWhenUnfocused}
-      />
-      <CustomNotificationSoundSetting />
-      <div className="mt-1 flex items-center gap-1.5">
-        <Bell size="0.75rem" className="text-[var(--muted-foreground)]" />
-        <span className="text-xs font-medium">{localize("Background Notifications")}</span>
-        <HelpTooltip
-          text={localize(
-            "Show a private operating-system notification when an autonomous Conversation message arrives while Marinara is not focused. Message content is hidden.",
-          )}
+      <div role="group" aria-labelledby="settings-system-notifications-title" className="pt-3">
+        <div className="mb-2 flex items-center gap-1.5">
+          <Bell size="0.75rem" className="text-[var(--muted-foreground)]" />
+          <span id="settings-system-notifications-title" className="text-xs font-medium">
+            {localizeUi("settings.notifications.system.title")}
+          </span>
+        </div>
+        <SettingsSwitch
+          anchorId="settings-control-notifications-when-focused"
+          label={localizeUi("settings.notifications.showWhenFocused")}
+          checked={notificationsWhenFocused}
+          onChange={setNotificationsWhenFocused}
+          help={localizeUi("settings.notifications.showWhenFocused.help")}
+          labelPosition="start"
+          labelClassName="text-xs"
+          className="justify-between px-0 py-1.5"
         />
+        <table className="mt-3 w-full table-fixed text-xs">
+          <caption className="sr-only">{localizeUi("settings.notifications.system.title")}</caption>
+          <thead>
+            <tr>
+              <th scope="col" className="pb-2 text-left font-medium">
+                {localizeUi("settings.notifications.events.label")}
+              </th>
+              <th scope="col" className="w-16 pb-2 text-center font-medium">
+                <span className="inline-flex flex-wrap items-center justify-center gap-1">
+                  <span>{localizeUi("settings.notifications.browser")}</span>
+                  {browserNotificationHelp && <HelpTooltip text={localize(browserNotificationHelp)} />}
+                </span>
+              </th>
+              <th scope="col" className="w-16 pb-2 text-center font-medium">
+                <span className="inline-flex flex-wrap items-center justify-center gap-1">
+                  <span>{localizeUi("settings.notifications.android")}</span>
+                  {!nativeNotificationsAvailable && (
+                    <HelpTooltip text={localizeUi("settings.notifications.android.help")} />
+                  )}
+                </span>
+              </th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-[var(--mari-divider)]">
+            <tr>
+              <th scope="row" className="py-2 text-left font-normal">
+                <span className="flex items-center gap-1">
+                  <span className="min-w-0 break-words">{localizeUi("settings.notifications.events.automatic")}</span>
+                  <HelpTooltip text={localizeUi("settings.notifications.automaticReplies.help")} />
+                </span>
+              </th>
+              <td>
+                <SettingsSwitch
+                  anchorId="settings-control-browser-background-notifications"
+                  ariaLabel={localizeUi("settings.search.browserBackgroundNotifications.label")}
+                  checked={conversationBrowserNotifications && browserPermission === "granted"}
+                  onChange={(enabled) =>
+                    handleBrowserNotificationToggle(
+                      enabled,
+                      setConversationBrowserNotifications,
+                      "Browser notifications enabled for autonomous messages.",
+                    )
+                  }
+                  className="min-h-11 justify-center p-0"
+                  switchClassName="relative after:absolute after:-inset-x-1 after:-inset-y-3 after:content-['']"
+                />
+              </td>
+              <td>
+                <SettingsSwitch
+                  anchorId="settings-control-mobile-background-notifications"
+                  ariaLabel={localizeUi("settings.search.mobileBackgroundNotifications.label")}
+                  checked={conversationMobileNotifications && nativePermission === "granted"}
+                  onChange={(enabled) =>
+                    handleMobileNotificationToggle(
+                      enabled,
+                      setConversationMobileNotifications,
+                      localizeUi("settings.notifications.androidAutonomousEnabled"),
+                    )
+                  }
+                  disabled={!nativeNotificationsAvailable}
+                  className="min-h-11 justify-center p-0"
+                  switchClassName="relative after:absolute after:-inset-x-1 after:-inset-y-3 after:content-['']"
+                />
+              </td>
+            </tr>
+            <tr>
+              <th scope="row" className="py-2 text-left font-normal">
+                <span className="flex items-center gap-1">
+                  <span className="min-w-0 break-words">{localizeUi("settings.notifications.events.requested")}</span>
+                  <HelpTooltip text={localizeUi("settings.help.generationCompletionNotifications")} />
+                </span>
+              </th>
+              <td>
+                <SettingsSwitch
+                  anchorId="settings-control-browser-generation-notifications"
+                  ariaLabel={localizeUi("settings.search.browserGenerationNotifications.label")}
+                  checked={generationBrowserNotifications && browserPermission === "granted"}
+                  onChange={(enabled) =>
+                    handleBrowserNotificationToggle(
+                      enabled,
+                      setGenerationBrowserNotifications,
+                      "Browser notifications enabled for generation completions.",
+                    )
+                  }
+                  className="min-h-11 justify-center p-0"
+                  switchClassName="relative after:absolute after:-inset-x-1 after:-inset-y-3 after:content-['']"
+                />
+              </td>
+              <td>
+                <SettingsSwitch
+                  anchorId="settings-control-mobile-generation-notifications"
+                  ariaLabel={localizeUi("settings.search.mobileGenerationNotifications.label")}
+                  checked={generationMobileNotifications && nativePermission === "granted"}
+                  onChange={(enabled) =>
+                    handleMobileNotificationToggle(
+                      enabled,
+                      setGenerationMobileNotifications,
+                      localizeUi("settings.notifications.androidGenerationEnabled"),
+                    )
+                  }
+                  disabled={!nativeNotificationsAvailable}
+                  className="min-h-11 justify-center p-0"
+                  switchClassName="relative after:absolute after:-inset-x-1 after:-inset-y-3 after:content-['']"
+                />
+              </td>
+            </tr>
+          </tbody>
+        </table>
       </div>
-      <ToggleSetting
-        anchorId="settings-control-browser-background-notifications"
-        label={localizeUi("settings.notifications.browser")}
-        checked={conversationBrowserNotifications && browserPermission === "granted"}
-        onChange={(enabled) =>
-          handleBrowserNotificationToggle(
-            enabled,
-            setConversationBrowserNotifications,
-            "Browser notifications enabled for autonomous messages.",
-          )
-        }
-        help={browserNotificationHelp}
-      />
-      <ToggleSetting
-        anchorId="settings-control-mobile-background-notifications"
-        label={localizeUi("settings.notifications.mobileApp")}
-        checked={conversationMobileNotifications && nativePermission === "granted"}
-        onChange={(enabled) =>
-          handleMobileNotificationToggle(
-            enabled,
-            setConversationMobileNotifications,
-            "Mobile notifications enabled for autonomous messages.",
-          )
-        }
-        disabled={!nativeNotificationsAvailable}
-        help={
-          nativeNotificationsAvailable
-            ? localizeUi("ui.panels.conversationsoundsetting.usesNativeAndroidNotificationsFromTheInstalledMarinaraApp")
-            : localizeUi("ui.panels.conversationsoundsetting.availableInTheUpdatedMarinaraAndroidApkBrowserAnd")
-        }
-      />
-      <div className="mt-1 flex items-center gap-1.5">
-        <BellRing size="0.75rem" className="text-[var(--muted-foreground)]" />
-        <span className="text-xs font-medium">{localize("Generation Completion Notifications")}</span>
-        <HelpTooltip
-          text={localize(
-            "Show a private operating-system notification when a reply you started manually finishes in Conversation, Roleplay, or Game mode while Marinara is not focused. Message content is hidden.",
-          )}
-        />
-      </div>
-      <ToggleSetting
-        anchorId="settings-control-browser-generation-notifications"
-        label={localizeUi("settings.notifications.browser")}
-        checked={generationBrowserNotifications && browserPermission === "granted"}
-        onChange={(enabled) =>
-          handleBrowserNotificationToggle(
-            enabled,
-            setGenerationBrowserNotifications,
-            "Browser notifications enabled for generation completions.",
-          )
-        }
-        help={browserNotificationHelp}
-      />
-      <ToggleSetting
-        anchorId="settings-control-mobile-generation-notifications"
-        label={localizeUi("settings.notifications.mobileApp")}
-        checked={generationMobileNotifications && nativePermission === "granted"}
-        onChange={(enabled) =>
-          handleMobileNotificationToggle(
-            enabled,
-            setGenerationMobileNotifications,
-            "Mobile notifications enabled for generation completions.",
-          )
-        }
-        disabled={!nativeNotificationsAvailable}
-        help={
-          nativeNotificationsAvailable
-            ? localizeUi("ui.panels.conversationsoundsetting.usesNativeAndroidNotificationsFromTheInstalledMarinaraApp")
-            : localizeUi("ui.panels.conversationsoundsetting.availableInTheUpdatedMarinaraAndroidApkBrowserAnd")
-        }
-      />
     </div>
   );
 }
@@ -430,7 +512,10 @@ function CustomNotificationSoundSetting() {
       <div>
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[0.6875rem] font-medium">{t("settings.notifications.customSound.label")}</span>
+            <span className="inline-flex min-w-0 items-center gap-1.5 text-[0.6875rem] font-medium">
+              <span className="min-w-0">{t("settings.notifications.customSound.label")}</span>
+              <HelpTooltip text={t("settings.notifications.customSound.help")} />
+            </span>
             <span className="rounded-full bg-[var(--background)] px-1.5 py-0.5 text-[0.5625rem] text-[var(--muted-foreground)] ring-1 ring-[var(--border)]">
               {isLoading
                 ? t("settings.notifications.customSound.status.loading")
@@ -439,9 +524,6 @@ function CustomNotificationSoundSetting() {
                   : t("settings.notifications.customSound.status.default")}
             </span>
           </div>
-          <p className="mt-1 text-[0.625rem] leading-relaxed text-[var(--muted-foreground)]">
-            {t("settings.notifications.customSound.description")}
-          </p>
           <p className="mt-0.5 text-[0.5625rem] text-[var(--muted-foreground)]/80">
             {t("settings.notifications.customSound.formats")}
           </p>
@@ -489,6 +571,7 @@ export function ToggleSetting({
   checked,
   onChange,
   help,
+  description,
   endAction,
   disabled = false,
   anchorId,
@@ -497,7 +580,8 @@ export function ToggleSetting({
   label: ReactNode;
   checked: boolean;
   onChange: (v: boolean) => void;
-  help?: string;
+  help?: ReactNode;
+  description?: ReactNode;
   endAction?: ReactNode;
   disabled?: boolean;
   anchorId?: string;
@@ -510,6 +594,7 @@ export function ToggleSetting({
       checked={checked}
       onChange={onChange}
       help={help}
+      description={description}
       disabled={disabled}
       labelPosition="start"
       className="justify-between gap-3 p-1.5"
@@ -642,7 +727,7 @@ type SettingsSwitchProps = SettingsSwitchAccessibleLabel & {
   onChange: (v: boolean) => void;
   title?: string;
   description?: ReactNode;
-  help?: string;
+  help?: ReactNode;
   helpPosition?: "control" | "label";
   endAction?: ReactNode;
   disabled?: boolean;
@@ -689,7 +774,7 @@ export function SettingsSwitch({
   );
   const switchCluster = (
     <span className="inline-flex shrink-0 items-center gap-1.5">
-      {help && helpPosition === "control" && <HelpTooltip text={localize(help)} />}
+      {help && helpPosition === "control" && <HelpTooltip text={localizeStringNode(help, localize)} />}
       {switchControl}
       {endAction}
     </span>
@@ -700,7 +785,7 @@ export function SettingsSwitch({
         <label htmlFor={inputId} className={cn("min-w-0", disabled ? "cursor-not-allowed" : "cursor-pointer")}>
           {localizedLabel}
         </label>
-        {help && helpPosition === "label" && <HelpTooltip text={localize(help)} />}
+        {help && helpPosition === "label" && <HelpTooltip text={localizeStringNode(help, localize)} />}
       </span>
       {localizedDescription && (
         <label

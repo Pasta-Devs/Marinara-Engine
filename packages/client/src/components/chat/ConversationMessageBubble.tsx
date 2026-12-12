@@ -74,6 +74,9 @@ export function ConversationMessageBubble({ ctx }: { ctx: MessageRenderContext }
     bubbleCornerClass,
     shouldHideUserAvatar,
   } = ctx;
+  // A message that is only media (a selfie or video sent without text) shows the media without an empty bubble.
+  const mediaOnly =
+    !isStreaming && !renderedContent.trim() && !extra.diceRollResult && (extra.attachments?.length ?? 0) > 0;
 
   return (
     <>
@@ -170,10 +173,11 @@ export function ConversationMessageBubble({ ctx }: { ctx: MessageRenderContext }
           )}
         </div>
 
-        {/* Body column — header + bubble + attachments (no swipes) */}
+        {/* Body column — header + bubble + attachments (no swipes). Both sides share the grouped reply's cap
+            (ConversationMessageGrouped), set by `.mari-conversation-bubble-cap` in globals.css. */}
         <div
           className={cn(
-            "mari-message-body min-w-0 flex max-w-[72%] flex-initial flex-col",
+            "mari-message-body mari-conversation-bubble-cap min-w-0 flex flex-initial flex-col",
             isUser ? "items-end" : "items-start",
           )}
         >
@@ -270,7 +274,7 @@ export function ConversationMessageBubble({ ctx }: { ctx: MessageRenderContext }
                 ));
               })}
             </div>
-          ) : (
+          ) : mediaOnly ? null : (
             <div
               className={cn(
                 "mari-message-content mari-chat-style-text text-[0.9375rem] leading-relaxed break-words whitespace-pre-wrap",

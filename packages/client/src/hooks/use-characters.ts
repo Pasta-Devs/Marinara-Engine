@@ -1330,6 +1330,17 @@ export function usePersonas(enabled = true) {
   return useQuery({ ...personaListQuery, enabled });
 }
 
+/** Persona-library cards as full rows, extensions included (the flat `Persona` drops them). Under the persona list
+ *  key, so its invalidations reach it. */
+export function usePersonaCardRows(enabled = true) {
+  return useQuery({
+    queryKey: personaCacheKeys.cardRows,
+    queryFn: () => fetchAllCharacterPages<Character>({ library: "persona" }),
+    enabled,
+    staleTime: 5 * 60_000,
+  });
+}
+
 /**
  * Waits for the character and persona lists while they are still loading (right after the page
  * opens), so a sent message fills {{char}} and {{user}} with real names, not "Character" and "User".

@@ -180,6 +180,7 @@ import {
   worldTownForEditor,
   worldInteriorForEditor,
 } from "../services/game/world-editor.service.js";
+import { GenerationTimeoutError } from "../lib/app-error.js";
 import { debugJson, logger, logDebugOverride } from "../lib/logger.js";
 import { narrateCombatBeats, NoCombatNarratorError } from "../services/game/combat-narration.service.js";
 import {
@@ -1944,6 +1945,7 @@ async function readNpcStoryProfiles(args: {
       ),
       "Game NPC story profile",
       getGameDynamicImagePromptTimeoutMs(),
+      "imagePrompt",
     );
     const raw = extractLeadingThinkingBlocks(result.content || "", parameters?.customThinkingTags).content.trim();
     args.debugLog?.("[debug/game/npc-story-profile] raw response:\n%s", raw);
@@ -2062,6 +2064,7 @@ async function createDynamicGameImagePromptGenerator(args: {
         ),
         `Game dynamic ${request.kind} image prompt`,
         getGameDynamicImagePromptTimeoutMs(),
+        "imagePrompt",
       );
       const extraction = extractLeadingThinkingBlocks(result.content || "", parameters?.customThinkingTags);
       const raw = extraction.content.trim();
@@ -3769,16 +3772,24 @@ const GAME_STORYBOARD_STALE_RENDER_ERROR =
   "Storyboard rendering was interrupted before completion. Generate it again to retry.";
 const gameAssetGenerationLocks = new Map<string, Promise<void>>();
 
-class GameGenerationTimeoutError extends Error {
-  constructor(label: string, timeoutMs: number) {
-    super(`${label} timed out after ${Math.round(timeoutMs / 1000)} seconds`);
+/** Which Request timeouts row limits a Game model call: Text generation, or Game image prompts. */
+type GameGenerationTimeoutSetting = "chat" | "imagePrompt";
+
+class GameGenerationTimeoutError extends GenerationTimeoutError {
+  constructor(label: string, timeoutMs: number, setting: GameGenerationTimeoutSetting) {
+    super(label, timeoutMs, { task: setting === "imagePrompt" ? "imagePrompt" : "text", setting });
     this.name = "GameGenerationTimeoutError";
   }
 }
 
-function createGameGenerationWatchdog(controller: AbortController, label: string, timeoutMs: number) {
+function createGameGenerationWatchdog(
+  controller: AbortController,
+  label: string,
+  timeoutMs: number,
+  setting: GameGenerationTimeoutSetting,
+) {
   let timeout: ReturnType<typeof setTimeout> | undefined;
-  const timeoutError = new GameGenerationTimeoutError(label, timeoutMs);
+  const timeoutError = new GameGenerationTimeoutError(label, timeoutMs, setting);
   let rejectTimeout: (error: GameGenerationTimeoutError) => void = () => {};
   const promise = new Promise<never>((_, reject) => {
     rejectTimeout = reject;
@@ -3808,6 +3819,7 @@ export async function runGameChatComplete(
   options: ChatOptions,
   label: string,
   timeoutMs = getChatGenerationTimeoutMs(),
+  timeoutSetting: GameGenerationTimeoutSetting = "chat",
 ): Promise<ChatCompletionResult> {
   const controller = new AbortController();
   const parentSignal = options.signal;
@@ -3818,7 +3830,7 @@ export async function runGameChatComplete(
     parentSignal?.addEventListener("abort", abortFromParent, { once: true });
   }
 
-  const watchdog = createGameGenerationWatchdog(controller, label, timeoutMs);
+  const watchdog = createGameGenerationWatchdog(controller, label, timeoutMs, timeoutSetting);
   const { onToken, onThinking } = options;
   const watchedOptions: ChatOptions = {
     ...options,
@@ -3856,6 +3868,7 @@ export async function runGameChatStream(
   options: ChatOptions,
   label: string,
   timeoutMs = getChatGenerationTimeoutMs(),
+  timeoutSetting: GameGenerationTimeoutSetting = "chat",
 ): Promise<string> {
   const controller = new AbortController();
   const parentSignal = options.signal;
@@ -3866,7 +3879,7 @@ export async function runGameChatStream(
     parentSignal?.addEventListener("abort", abortFromParent, { once: true });
   }
 
-  const watchdog = createGameGenerationWatchdog(controller, label, timeoutMs);
+  const watchdog = createGameGenerationWatchdog(controller, label, timeoutMs, timeoutSetting);
   const onThinking = options.onThinking;
   const streamOptions: ChatOptions = {
     ...options,

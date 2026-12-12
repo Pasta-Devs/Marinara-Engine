@@ -138,7 +138,11 @@ import { createMessageTrashStorage, MessageTrashPinnedLimitError } from "../serv
 import { createAppSettingsStorage } from "../services/storage/app-settings.storage.js";
 import { createChatPresetsStorage } from "../services/storage/chat-presets.storage.js";
 import { createCharactersStorage } from "../services/storage/characters.storage.js";
-import { type ChatUserIdentity, personaPromptFields, resolveChatUserIdentity } from "../services/chat-user-identity.js";
+import {
+  personaPromptFields,
+  personaSnapshotFromIdentity,
+  resolveChatUserIdentity,
+} from "../services/chat-user-identity.js";
 import { withAvatarFileLifecycleLock } from "../services/image/avatar-file-lifecycle.js";
 import { isFeatureEnabled } from "../services/features/feature-settings.js";
 import { createConnectionsStorage } from "../services/storage/connections.storage.js";
@@ -198,6 +202,8 @@ import { insertMemoryChunks, rebuildMemoryChunks } from "../services/memory-reca
 import { createAdvancedMemoryService } from "../services/advanced-memory.js";
 import { copyAdvancedMemoryRecords, remapAdvancedMemoryMetadata } from "../services/advanced-memory-transfer.js";
 import { forwardPromptPreview } from "./generate/prompt-preview.js";
+import { appendSentSelfieNotes } from "./generate/conversation-prompt-formatting.js";
+import { normalizePromptAttachments } from "../services/generation/image-captioning-runtime.js";
 import { wrapContent } from "../services/prompt/format-engine.js";
 import { chatSummaryFingerprintMatches, fingerprintChatSummary } from "../services/prompt/chat-summary-fingerprint.js";
 import { newId } from "../utils/id-generator.js";
@@ -575,9 +581,28 @@ export function normalizeChatForResponse<T extends { metadata?: unknown; charact
     metadata: maskChatMetadataSecrets(parseChatMetadata(chat.metadata)),
   });
 }
+
+/**
+ * Metadata keys the app's chat list (`GET /chats?view=list`) leaves out (#10579). Each can run to hundreds of KB on
+ * a long chat (one chat's summaries were 609 KB of a 755 KB list), and the app refetches its list after ordinary
+ * actions. Plain `GET /chats` keeps complete metadata (#8486), and `GET /chats/:id` returns them too.
+ */
+export const CHAT_LIST_OMITTED_METADATA_KEYS = [
+  "summaryEntries",
+  "summary",
+  "archivedCharacterSnapshots",
+  "spatialSharedWorldLink",
+] as const;
+
+export function omitChatListMetadata(metadata: Record<string, unknown>): Record<string, unknown> {
+  const listed = { ...metadata };
+  for (const key of CHAT_LIST_OMITTED_METADATA_KEYS) delete listed[key];
+  return listed;
+}
 /** `before` must match the stored `updatedAt` form (ISO, UTC), since pages compare the strings. */
-export function chatListQueryError(query: { limit?: string; before?: string }): string | null {
+export function chatListQueryError(query: { limit?: string; before?: string; view?: string }): string | null {
   if (query.limit !== undefined && !/^[1-9]\d{0,5}$/.test(query.limit)) return "limit must be a whole number from 1";
+  if (query.view !== undefined && query.view !== "list") return "view must be list";
   const { before } = query;
   if (before !== undefined && (Number.isNaN(Date.parse(before)) || new Date(before).toISOString() !== before)) {
     return "before must be an ISO timestamp";
@@ -676,24 +701,6 @@ async function buildPersonaSnapshotForChat(
   if (!chat) return null;
   const identity = await resolveChatUserIdentity(charactersStore, chat);
   return identity ? personaSnapshotFromIdentity(identity) : null;
-}
-
-function personaSnapshotFromIdentity(identity: ChatUserIdentity) {
-  return {
-    personaId: identity.id,
-    source: identity.source,
-    name: identity.name,
-    description: identity.description,
-    personality: identity.personality,
-    scenario: identity.scenario,
-    backstory: identity.backstory,
-    appearance: identity.appearance,
-    avatarUrl: identity.avatarPath,
-    avatarCrop: identity.avatarCrop ? JSON.stringify(identity.avatarCrop) : null,
-    nameColor: identity.nameColor,
-    dialogueColor: identity.dialogueColor,
-    boxColor: identity.boxColor,
-  };
 }
 
 type ChatIdentityFields = { personaId?: string | null; personaCharacterId?: string | null; mode?: string | null };
@@ -1178,8 +1185,9 @@ export async function chatsRoutes(app: FastifyInstance) {
   };
 
   // List all chats
-  // No query: the whole list (what the app loads). `?limit=N&before=<updatedAt>` pages it.
-  app.get<{ Querystring: { limit?: string; before?: string } }>("/", async (req, reply) => {
+  // No query: the whole list with complete metadata. `?limit=N&before=<updatedAt>` pages it, and `?view=list`
+  // (what the app loads) leaves out the heavy metadata in CHAT_LIST_OMITTED_METADATA_KEYS.
+  app.get<{ Querystring: { limit?: string; before?: string; view?: string } }>("/", async (req, reply) => {
     const queryError = chatListQueryError(req.query);
     if (queryError) return reply.status(400).send({ error: queryError });
     await cleanupEmptyRoleplayDmChats();
@@ -1206,7 +1214,7 @@ export async function chatsRoutes(app: FastifyInstance) {
         lastMessageAt: normalized.lastMessageAt,
         createdAt: normalized.createdAt,
         updatedAt: normalized.updatedAt,
-        metadata: normalized.metadata,
+        metadata: req.query.view === "list" ? omitChatListMetadata(normalized.metadata) : normalized.metadata,
       } satisfies Omit<Chat, "metadata"> & { metadata: Record<string, unknown> };
     });
     return prepareJsonResponse(req, reply, response);
@@ -4175,7 +4183,11 @@ export async function chatsRoutes(app: FastifyInstance) {
           const mappedMessages = filteredMessages.map((m: any) => ({
             id: typeof m.id === "string" ? m.id : null,
             role: m.role === "narrator" ? "system" : m.role,
-            content: m.content as string,
+            // A selfie you posted is a user message with no text: its note says what it shows, as in generation.
+            content:
+              m.role === "user"
+                ? appendSentSelfieNotes((m.content as string) ?? "", normalizePromptAttachments(m.extra))
+                : (m.content as string),
             characterId: typeof m.characterId === "string" && m.characterId ? m.characterId : null,
           }));
 

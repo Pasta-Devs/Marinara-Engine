@@ -18,6 +18,7 @@ import {
   createFolderEntry,
   isStockMarinaraUniversalPreset,
   normalizeAdvancedMemorySettings,
+  withoutPresetTokenLimits,
   type LorebookEntryTimingState,
 } from "@marinara-engine/shared";
 import type { ExportEnvelope } from "@marinara-engine/shared";
@@ -25,6 +26,7 @@ import { createPromptsStorage } from "../services/storage/prompts.storage.js";
 import type { DB } from "../db/connection.js";
 import { assemblePrompt, normalizeChatMacroVariables, type AssemblerInput } from "../services/prompt/index.js";
 import { parsePresetParameters } from "../services/prompt/assembler.js";
+import { parseStoredGenerationParameters } from "./generate/generate-route-utils.js";
 import { resolveReasoningMacroValue } from "../services/generation/provider-generation-runtime.js";
 import { cardPromptText, sendsPersonaPublicFace } from "../services/prompt/card-text.js";
 import { resolveLorebookScopeExclusions } from "../services/lorebook/game-lorebook-scope.js";
@@ -117,8 +119,10 @@ async function buildPresetExportEnvelope(storage: ReturnType<typeof createPrompt
   const preset = await storage.getById(id);
   if (!preset) return null;
   const exportedPreset = { ...preset } as Record<string, unknown>;
-  delete exportedPreset.parameters;
   delete exportedPreset.systemKey;
+  // The built-in preset has no generation parameters; other presets carry theirs without token limits.
+  if (isStockMarinaraUniversalPreset(preset)) delete exportedPreset.parameters;
+  else exportedPreset.parameters = withoutPresetTokenLimits(parseStoredGenerationParameters(preset.parameters) ?? {});
   const [sections, groups, choiceBlocks] = await Promise.all([
     storage.listSections(id),
     storage.listGroups(id),

@@ -284,8 +284,15 @@ test.describe("Roleplay trackers on desktop", () => {
       const stretched = await box(trackerWindow);
       expect(stretched.x + stretched.width).toBeLessThanOrEqual((await box(input)).x);
       const composer = page.locator("textarea[data-chat-composer]").first();
-      await composer.fill("/");
+      // #10513: the `/` list floats above the box without growing it, so a long draft grows the box.
+      await composer.fill(Array.from({ length: 12 }, (_, line) => `draft line ${line + 1}`).join("\n"));
       await expect.poll(async () => (await box(input)).y).toBeLessThan(bottomOf(stretched) - 100);
+      expect(await box(trackerWindow)).toEqual(stretched);
+      // The `/` list opens over the chat beside the window, never over it.
+      await composer.fill("/");
+      const commands = page.locator('[data-chat-input-popup="commands"]');
+      await expect(commands).toBeVisible();
+      expect((await box(commands)).x).toBeGreaterThanOrEqual(stretched.x + stretched.width);
       expect(await box(trackerWindow)).toEqual(stretched);
       await composer.fill("");
 

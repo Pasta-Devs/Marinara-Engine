@@ -222,9 +222,9 @@ for (const mode of ["roleplay", "conversation"] as const) {
 
       // With Keep guidance after regenerating off, guided regeneration consumes its guidance (#6815).
       await clickTopbarPanel(page, "settings");
-      await page.getByPlaceholder("Search settings").fill("keep guidance");
+      await page.getByRole("searchbox", { name: "Search all settings", exact: true }).fill("keep guidance");
       await page
-        .locator(".mari-settings-search-header button")
+        .locator("#settings-search-results button")
         .filter({ hasText: "Keep guidance after regenerating" })
         .first()
         .click();

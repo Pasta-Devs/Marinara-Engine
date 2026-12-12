@@ -40,24 +40,24 @@ import {
   SETTINGS_SEARCHABLE_CONTROLS,
   SETTINGS_SECTION_BY_ID,
   SETTINGS_SECTIONS,
-  isOmnibarSettingsTarget,
   searchSettings,
   settingsControlDescription,
+  settingsSectionDescription,
+  settingsLocationPath,
   settingsControlLabel,
   type SettingsSearchResult,
   type SettingsSectionId,
-  type SettingsSectionMeta,
   type SettingsTabId,
 } from "../../lib/settings-registry";
 import { cn, copyToClipboard } from "../../lib/utils";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
-  ADMIN_SECRET_STORAGE_KEY,
   ApiError,
   api,
   getPrivilegedActionErrorMessage,
   isRequestTimeoutError,
   requestTimeoutSignal,
+  saveAdminBrowserAccess,
 } from "../../lib/api-client";
 import {
   SERVER_CONSOLE_WINDOW_ID,
@@ -137,6 +137,8 @@ import {
   Trash2,
   Check,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Search,
   Palette,
   Puzzle,
@@ -147,7 +149,6 @@ import {
   Paintbrush,
   AlertTriangle,
   ShieldAlert,
-  Tag,
   Code,
   Plus,
   Save,
@@ -206,7 +207,8 @@ import {
   SETTINGS_ICON_BUTTON_CLASS,
   SETTINGS_PRIMARY_BUTTON_CLASS,
   SETTINGS_PRIMARY_FULL_BUTTON_CLASS,
-  SettingsIntro,
+  SettingsFocusContext,
+  SettingsTopic,
   SettingsSection,
   SettingsSwitch,
   ToggleSetting,
@@ -220,11 +222,7 @@ import { AccessStatusSettings, AdminSecretMaker } from "./settings/AccessStatusS
 import { RequestTimeoutSettings } from "./settings/RequestTimeoutSettings";
 import { FEATURE_SWITCHES_CONTROL_ID, FeatureSwitchesSettings } from "./settings/FeatureSwitchesSettings";
 import { CustomGenerationParametersSettings } from "./settings/CustomGenerationParametersSettings";
-import {
-  ExternalExtensionsSettings,
-  ExtensionRevisionHistorySettings,
-  PersonalExtensionsSettings,
-} from "./settings/PersonalExtensionsSettings";
+import { ExtensionRevisionHistorySettings, PersonalExtensionsSettings } from "./settings/PersonalExtensionsSettings";
 import { usePersonalExtensionPolicy, useSetExternalExtensionsEnabled } from "../../hooks/use-personal-extensions";
 import { useAgentImportPolicy, useSetAgentImportsEnabled } from "../../hooks/use-agents";
 import { useCanRestartServer, useRestartServer } from "../../hooks/use-server-restart";
@@ -536,70 +534,59 @@ function formatStorageBytes(bytes: number): string {
 const ROLEPLAY_CHAT_POSITIONS: RoleplayChatPosition[] = ["left", "center", "right"];
 const SIDEBAR_SIDES: SidebarSide[] = ["left", "right"];
 
-const ROLEPLAY_AVATAR_STYLE_OPTIONS: Array<{ id: RoleplayAvatarStyle; label: string; desc: string }> = [
+const ROLEPLAY_AVATAR_STYLE_OPTIONS: Array<{ id: RoleplayAvatarStyle; label: string }> = [
   {
     id: "none",
     label: "None",
-    desc: "Hide message avatars and let roleplay bubbles use the full row.",
   },
   {
     id: "circles",
     label: "Small Circles",
-    desc: "Compact portrait bubbles beside each roleplay message.",
   },
   {
     id: "rectangles",
     label: "Small Rectangles",
-    desc: "Compact side portraits with a taller frame for less top-edge cutoff.",
   },
   {
     id: "panel",
     label: "Glued Side Panel",
-    desc: "A taller portrait strip fused into the message bubble.",
   },
 ];
 
-const CHAT_LIST_BACKGROUND_OPTIONS: Array<{ id: ChatListBackgroundMode; label: string; desc: string }> = [
+const CHAT_LIST_BACKGROUND_OPTIONS: Array<{ id: ChatListBackgroundMode; label: string }> = [
   {
     id: "hover",
     label: "Active & Hovered",
-    desc: "Banner on the chat you are in and the one under the pointer. On touch devices, the active chat only.",
   },
   {
     id: "always",
     label: "Every Row",
-    desc: "Banner behind every chat in the list. Loads one downscaled image per chat.",
   },
-  { id: "off", label: "Off", desc: "No banners. Chat rows keep the plain sidebar background." },
+  { id: "off", label: "Off" },
 ];
 
-const GAME_DIALOGUE_DISPLAY_OPTIONS: Array<{ id: GameDialogueDisplayMode; label: string; desc: string }> = [
+const GAME_DIALOGUE_DISPLAY_OPTIONS: Array<{ id: GameDialogueDisplayMode; label: string }> = [
   {
     id: "classic",
     label: "Classic Dialogue Box",
-    desc: "One active segment in the dialogue box, with logs available from the Logs button.",
   },
   {
     id: "stacked",
     label: "History Above Dialogue Box",
-    desc: "Shows prior segments above the dialogue box and keeps the full session scrollable there.",
   },
 ];
 
 const TRACKER_THOUGHT_BUBBLE_DISPLAY_OPTIONS: Array<{
   id: TrackerThoughtBubbleDisplay;
   label: string;
-  desc: string;
 }> = [
   {
     id: "inline",
     label: "Docked",
-    desc: "Thoughts open inside the character card for a stable panel shape.",
   },
   {
     id: "floating",
     label: "Floating",
-    desc: "Thoughts open as a bubble beside the portrait.",
   },
 ];
 
@@ -608,22 +595,18 @@ const TRACKER_STAT_DISPLAY_OPTIONS: TrackerStatDisplayMode[] = ["bars", "gauges"
 const TRACKER_PANEL_SIZE_PROFILE_OPTIONS: Array<{
   id: TrackerPanelSizeProfile;
   label: string;
-  desc: string;
 }> = [
   {
     id: "compact",
     label: "Compact",
-    desc: "A narrow reference rail for quick stats and one-column cards.",
   },
   {
     id: "standard",
     label: "Standard",
-    desc: "Balanced tracker cards with room for editing and thoughts.",
   },
   {
     id: "expanded",
     label: "Expanded",
-    desc: "A roomier board for featured cards, portraits, and full thoughts.",
   },
 ];
 
@@ -665,30 +648,35 @@ const GAME_ASSET_CATEGORIES = [
     label: "Music",
     defaultFolder: "exploration/fantasy/calm",
     accept: "audio/*,.mp3,.ogg,.wav,.flac,.m4a,.aac,.webm",
+    formatsKey: "settings.gameAssets.formats.audio",
   },
   {
     id: "ambient",
     label: "Ambient",
     defaultFolder: "nature",
     accept: "audio/*,.mp3,.ogg,.wav,.flac,.m4a,.aac,.webm",
+    formatsKey: "settings.gameAssets.formats.audio",
   },
   {
     id: "sfx",
     label: "Sound Effects",
     defaultFolder: "exploration",
     accept: "audio/*,.mp3,.ogg,.wav,.flac,.m4a,.aac,.webm",
+    formatsKey: "settings.gameAssets.formats.audio",
   },
   {
     id: "sprites",
     label: "Sprites",
     defaultFolder: "generic-fantasy",
     accept: "image/*,.svg",
+    formatsKey: "settings.gameAssets.formats.sprites",
   },
   {
     id: "backgrounds",
     label: "Backgrounds",
     defaultFolder: "custom",
     accept: "image/*",
+    formatsKey: "settings.gameAssets.formats.backgrounds",
   },
 ] as const;
 
@@ -743,7 +731,7 @@ function ImageDimensionRow({
   controlId,
 }: {
   label: string;
-  help: string;
+  help?: string;
   width: number;
   height: number;
   onCommit: (width: number, height: number) => void;
@@ -758,7 +746,7 @@ function ImageDimensionRow({
       <div className="min-w-0">
         <div className="inline-flex items-center gap-1 text-xs font-medium text-[var(--foreground)]">
           {label}
-          <HelpTooltip text={help} />
+          {help && <HelpTooltip text={help} />}
         </div>
         <div className="mt-1 text-[0.625rem] text-[var(--muted-foreground)]">
           {localizeUi("ui.panels.imagedimensionrow.pixelsClampedFrom64To4096")}
@@ -948,8 +936,9 @@ function ImageStyleProfilesEditor({
           />
         </label>
         <div className="min-w-0">
-          <span className="mb-1 block text-[0.6875rem] font-medium text-[var(--muted-foreground)]">
+          <span className="mb-1 inline-flex items-center gap-1.5 text-[0.6875rem] font-medium text-[var(--muted-foreground)]">
             {localizeUi("ui.panels.imagestyleprofileseditor.promptGrammar")}
+            <HelpTooltip text={localizeUi("ui.panels.imagestyleprofileseditor.promptGrammarOffHelp")} />
           </span>
           <Select
             value={selected.promptMode}
@@ -961,11 +950,6 @@ function ImageStyleProfilesEditor({
             label={localizeUi("ui.panels.imagestyleprofileseditor.promptGrammar")}
             className="h-9 w-full rounded-md border border-[var(--border)] bg-[var(--secondary)] px-2.5 text-xs"
           />
-          {selected.promptMode === "off" && (
-            <p className="mt-1 text-xs text-[var(--muted-foreground)]">
-              {localizeUi("ui.panels.imagestyleprofileseditor.promptGrammarOffHelp")}
-            </p>
-          )}
         </div>
       </div>
 
@@ -1207,11 +1191,14 @@ function TrackerPanelCardOrderSetting() {
 
 function TrackerPanelAppearanceDrawer() {
   const { t: localizeUi } = useUiTranslation();
+  const focused = useContext(SettingsFocusContext);
   const trackerPanelEnabled = useUIStore((state) => state.trackerPanelEnabled);
   const setTrackerPanelEnabled = useUIStore((state) => state.setTrackerPanelEnabled);
   const trackerPanelHideHudWidgets = useUIStore((state) => state.trackerPanelHideHudWidgets);
   const setTrackerPanelHideHudWidgets = useUIStore((state) => state.setTrackerPanelHideHudWidgets);
   const trackerPanelUseExpressionSprites = useUIStore((state) => state.trackerPanelUseExpressionSprites);
+  const worldStateInTopBar = useUIStore((state) => state.worldStateInTopBar);
+  const setWorldStateInTopBar = useUIStore((state) => state.setWorldStateInTopBar);
   const setTrackerPanelUseExpressionSprites = useUIStore((state) => state.setTrackerPanelUseExpressionSprites);
   const trackerPanelThoughtBubbleDisplay = useUIStore((state) => state.trackerPanelThoughtBubbleDisplay);
   const setTrackerPanelThoughtBubbleDisplay = useUIStore((state) => state.setTrackerPanelThoughtBubbleDisplay);
@@ -1232,16 +1219,17 @@ function TrackerPanelAppearanceDrawer() {
     <section className="overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--background)]/34 shadow-[inset_0_1px_0_color-mix(in_srgb,var(--foreground)_8%,transparent)]">
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-3 py-2.5">
         <div className="flex min-w-0 items-center gap-2">
-          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[var(--secondary)]/70 text-[var(--primary)] ring-1 ring-[var(--border)]">
-            <TrackerPanelIcon size="0.9rem" />
-          </span>
-          <span className="min-w-0">
-            <span className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--foreground)]">
-              {localizeUi("ui.panels.trackerpanelappearancedrawer.trackerPanel")}
-              <HelpTooltip
-                text={localizeUi("ui.panels.trackerpanelappearancedrawer.controlsTheRoleplayHudSidePanelForTheFixed")}
-              />
+          {focused !== "roleplay-tracker" && (
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[var(--secondary)]/70 text-[var(--primary)] ring-1 ring-[var(--border)]">
+              <TrackerPanelIcon size="0.9rem" />
             </span>
+          )}
+          <span className="min-w-0">
+            {focused !== "roleplay-tracker" && (
+              <span className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--foreground)]">
+                {localizeUi("ui.panels.trackerpanelappearancedrawer.trackerPanel")}
+              </span>
+            )}
             <span className="block truncate text-[0.625rem] text-[var(--muted-foreground)]">
               {trackerPanelEnabled
                 ? localizeUi("ui.panels.trackerpanelappearancedrawer.shownInTheRoleplayHud")
@@ -1256,6 +1244,17 @@ function TrackerPanelAppearanceDrawer() {
           onChange={setTrackerPanelEnabled}
           ariaLabel={trackerPanelEnabled ? "Disable Tracker Panel" : "Enable Tracker Panel"}
           className="p-0 hover:bg-transparent"
+        />
+      </div>
+
+      {/* Phones only, where the Tracker Panel never shows, so it stays outside the fieldset the switch disables. */}
+      <div className="border-t border-[var(--border)] px-3 py-1">
+        <ToggleSetting
+          anchorId={getSettingsControlAnchorId("world-state-in-top-bar")}
+          label={localizeUi("settings.appearance.worldStateInTopBar")}
+          help={localizeUi("settings.appearance.worldStateInTopBarHelp")}
+          checked={worldStateInTopBar}
+          onChange={setWorldStateInTopBar}
         />
       </div>
 
@@ -1287,7 +1286,7 @@ function TrackerPanelAppearanceDrawer() {
             gradient
             compact
             label={localizeUi("settings.controls.panelBackground.label")}
-            helpText="Pick the Tracker panel and tracker section background. CSS colors and gradients are accepted."
+            helpText={localizeUi("settings.help.panelBackground")}
             emptyText={localizeUi("ui.panels.trackerpanelappearancedrawer.defaultValue1", {
               value1: TRACKER_PANEL_DEFAULT_BACKGROUND_COLOR,
             })}
@@ -1312,10 +1311,8 @@ function TrackerPanelAppearanceDrawer() {
                   type="button"
                   onClick={() => setTrackerPanelSizeProfile(opt.id)}
                   aria-pressed={selected}
-                  title={localizeUi("ui.panels.trackerpanelappearancedrawer.value1Value2PxValue3", {
-                    value1: opt.label,
-                    value2: getTrackerPanelWidthForProfile(opt.id),
-                    value3: opt.desc,
+                  title={localizeUi("ui.panels.appearancesettings.value1Px", {
+                    value1: getTrackerPanelWidthForProfile(opt.id),
                   })}
                   className={cn(SETTINGS_BUTTON_CLASS, "flex-auto")}
                 >
@@ -1349,7 +1346,6 @@ function TrackerPanelAppearanceDrawer() {
                   type="button"
                   onClick={() => setTrackerPanelThoughtBubbleDisplay(opt.id)}
                   aria-pressed={selected}
-                  title={opt.desc}
                   className={SETTINGS_BUTTON_CLASS}
                 >
                   <span className="inline-flex items-center gap-1.5">
@@ -1364,9 +1360,6 @@ function TrackerPanelAppearanceDrawer() {
         <div id={getSettingsControlAnchorId("tracker-stat-display-mode")} className="mt-2 grid scroll-mt-3 gap-1.5">
           <span className="inline-flex items-center gap-1 text-[0.6875rem] font-medium">
             {localizeUi("ui.panels.trackerpanelappearancedrawer.statDisplayMode")}
-            <HelpTooltip
-              text={localizeUi("ui.panels.trackerpanelappearancedrawer.chooseBarsOrGaugesForTrackerStats")}
-            />
           </span>
           <div className="grid grid-cols-2 gap-1">
             {TRACKER_STAT_DISPLAY_OPTIONS.map((option) => {
@@ -1458,22 +1451,11 @@ function TrackerPanelAppearanceDrawer() {
   );
 }
 
-type AppearanceGroup = "app" | "conversation" | "roleplay" | "game";
-
-function appearanceGroupForSection(id: SettingsSectionId): AppearanceGroup {
-  if (id === "chat-display" || id === "conversation-theme") return "conversation";
-  if (id === "roleplay-tracker" || id === "roleplay-messages") return "roleplay";
-  if (id === "game-presentation") return "game";
-  return "app";
-}
-
 export function SettingsPanel() {
   // #10004: the floating window says how much room there is; the sidebar is always narrow.
   const settingsLayout = useContext(SettingsLayoutContext);
   const settingsRootRef = useRef<HTMLDivElement>(null);
-  useCardPacking(settingsRootRef, settingsLayout === "medium");
   const [mountedSettingsTabs] = useState(() => new Set<string>());
-  const { t: localizeUi } = useUiTranslation();
   const { t } = useTranslation();
   const localize = useLocalizedUiText();
   const rawSettingsTab = useUIStore((s) => s.settingsTab);
@@ -1484,173 +1466,210 @@ export function SettingsPanel() {
   const setSettingsTargetSectionId = useUIStore((s) => s.setSettingsTargetSectionId);
   const settingsTab = normalizeSettingsTab(rawSettingsTab);
   const [settingsSearch, setSettingsSearch] = useState("");
-  const [quickAccessOpen, setQuickAccessOpen] = useState(false);
-  const [appearanceGroup, setAppearanceGroup] = useState<AppearanceGroup>("app");
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchJump, setSearchJump] = useState<SettingsSearchResult | null>(null);
+  const [returnToResults, setReturnToResults] = useState(false);
+  const [focusedSectionId, setFocusedSectionId] = useState<SettingsSectionId | null>(null);
+  const settingsShowAll = useUIStore((s) => s.settingsShowAll);
+  const setShowAll = useUIStore((s) => s.setSettingsShowAll);
   const activePanelRef = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    if (rawSettingsTab !== settingsTab) {
-      setSettingsTab(settingsTab);
-    }
-  }, [rawSettingsTab, setSettingsTab, settingsTab]);
-
-  mountedSettingsTabs.add(settingsTab);
-
+  const searchResultsRef = useRef<HTMLDivElement | null>(null);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const activeSection = focusedSectionId ? SETTINGS_SECTION_BY_ID.get(focusedSectionId) : undefined;
+  const focusedSection = activeSection?.tab === settingsTab ? activeSection : undefined;
+  const showAll = settingsShowAll && !focusedSection;
+  const backToResults = !!focusedSection && returnToResults && !!settingsSearch.trim();
+  const activeTab = TABS.find((tab) => tab.id === settingsTab)!;
   const activeSections = SETTINGS_SECTIONS.filter((section) => section.tab === settingsTab);
   const searchResults = searchSettings(settingsSearch, localize, t);
+  const searching = searchOpen && !!settingsSearch.trim();
+  const browsing = !focusedSection && !showAll;
+  useCardPacking(settingsRootRef, settingsLayout === "medium" && showAll && !searching);
 
-  const jumpToSection = useCallback(
-    (section: SettingsSectionMeta) => {
-      if (isOmnibarSettingsTarget({ sectionId: section.id })) {
-        useUIStore.getState().openOmnibarSettings();
-        return;
-      }
-      setSettingsTab(section.tab);
-      if (section.tab === "appearance") setAppearanceGroup(appearanceGroupForSection(section.id));
-      mountedSettingsTabs.add(section.tab);
-      window.requestAnimationFrame(() => {
-        const panel = activePanelRef.current;
-        const target = document.getElementById(getSettingsSectionAnchorId(section.id));
-        if (!panel || !target) return;
-        panel.scrollTo({ top: Math.max(0, target.offsetTop - 12), behavior: "smooth" });
-      });
-    },
-    [setSettingsTab, mountedSettingsTabs],
-  );
+  useEffect(() => {
+    if (rawSettingsTab !== settingsTab) setSettingsTab(settingsTab);
+  }, [rawSettingsTab, setSettingsTab, settingsTab]);
+  mountedSettingsTabs.add(settingsTab);
+
+  const browseCategory = (tab: SettingsTabId) => {
+    setSettingsTab(tab);
+    setFocusedSectionId(null);
+    setSearchOpen(false);
+  };
 
   const jumpToSearchResult = useCallback(
-    (result: SettingsSearchResult) => {
-      setSettingsSearch("");
+    (result: SettingsSearchResult, fromSearch = false) => {
       const section = result.section;
-      // Q2: the omnibar's settings live in the omnibar; open them there, at the control.
-      if (isOmnibarSettingsTarget({ sectionId: section.id })) {
-        useUIStore.getState().openOmnibarSettings(result.type === "control" ? result.control.id : null);
+      if (section.id === "omnibar") {
+        useUIStore.getState().openOmnibarSettings(result.type === "control" ? result.control.id : null, true);
         return;
       }
-      if (section.tab === "appearance") setAppearanceGroup(appearanceGroupForSection(section.id));
-      const targetId =
-        result.type === "control"
-          ? getSettingsControlAnchorId(result.control.id)
-          : getSettingsSectionAnchorId(section.id);
+      if (result.type === "control" && result.control.home) {
+        setFocusedSectionId(null);
+        setReturnToResults(false);
+        useUIStore.getState().openModal("job-settings", { job: "voice" });
+        return;
+      }
+      setSearchOpen(false);
       setSettingsTab(section.tab);
-      mountedSettingsTabs.add(section.tab);
-      window.requestAnimationFrame(() => {
-        window.requestAnimationFrame(() => {
-          const panel = activePanelRef.current;
-          const target =
-            document.getElementById(targetId) ?? document.getElementById(getSettingsSectionAnchorId(section.id));
-          if (!panel || !target) return;
-          panel.scrollTo({ top: Math.max(0, target.offsetTop - 12), behavior: "smooth" });
-          const focusTarget =
-            result.type === "control"
-              ? target.querySelector<HTMLElement>(
-                  'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
-                )
-              : target;
-          if (focusTarget === target) target.tabIndex = -1;
-          focusTarget?.focus({ preventScroll: true });
-        });
-      });
+      setFocusedSectionId(section.id);
+      setReturnToResults(fromSearch);
+      setSearchJump(result);
     },
-    [setSettingsTab, mountedSettingsTabs],
+    [setSettingsTab],
   );
 
   useEffect(() => {
-    if (!settingsTargetControlId) return;
+    if (!searchJump || searchJump.section.id !== focusedSection?.id || searching) return;
+    let observer: MutationObserver | undefined;
+    const stopWatching = () => {
+      observer?.disconnect();
+      document.removeEventListener("focusin", cancelOutsideFocus);
+    };
+    const cancelOutsideFocus = (event: FocusEvent) => {
+      if (!(event.target instanceof Node) || settingsRootRef.current?.contains(event.target)) return;
+      stopWatching();
+      setSearchJump(null);
+    };
+    let frame = window.requestAnimationFrame(() => {
+      frame = window.requestAnimationFrame(() => {
+        const panel = activePanelRef.current;
+        if (!panel) return;
+        const section = panel.querySelector<HTMLElement>(`#${getSettingsSectionAnchorId(searchJump.section.id)}`);
+        const focus = () => {
+          const control =
+            searchJump.type === "control"
+              ? panel.querySelector<HTMLElement>(`#${getSettingsControlAnchorId(searchJump.control.id)}`)
+              : null;
+          if (searchJump.type === "control" && !control && section?.querySelector('[aria-busy="true"]')) return;
+          stopWatching();
+          const target = control ?? section;
+          if (!target) return;
+          panel
+            .querySelectorAll("[data-settings-search-target]")
+            .forEach((previous) => previous.removeAttribute("data-settings-search-target"));
+          if (control) control.setAttribute("data-settings-search-target", "true");
+          const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+          const top = target.getBoundingClientRect().top - panel.getBoundingClientRect().top + panel.scrollTop;
+          panel.scrollTo({ top: Math.max(0, top - 12), behavior: reducedMotion ? "instant" : "smooth" });
+          const fieldSelector =
+            'input:not(:disabled):not([type="hidden"]), select:not(:disabled), textarea:not(:disabled)';
+          const focusableSelector =
+            fieldSelector + ', button:not(:disabled):not(.cursor-help), a[href], [tabindex]:not([tabindex="-1"])';
+          const focusTarget = control
+            ? ((target.matches(focusableSelector) ? target : null) ??
+              target.querySelector<HTMLElement>("[data-settings-focus]") ??
+              target.querySelector<HTMLElement>(fieldSelector) ??
+              target.querySelector<HTMLElement>(focusableSelector) ??
+              target)
+            : target;
+          if (focusTarget === target && !target.matches(focusableSelector)) target.tabIndex = -1;
+          focusTarget.focus({ preventScroll: true });
+          setSearchJump(null);
+        };
+        if (searchJump.type === "control" && section?.querySelector('[aria-busy="true"]')) {
+          const active = document.activeElement;
+          if (active?.closest('[aria-modal="true"]') && !settingsRootRef.current?.contains(active)) {
+            setSearchJump(null);
+            return;
+          }
+          document.addEventListener("focusin", cancelOutsideFocus);
+          observer = new MutationObserver(focus);
+          observer.observe(section, { childList: true, subtree: true, attributeFilter: ["aria-busy"] });
+        }
+        focus();
+      });
+    });
+    return () => {
+      window.cancelAnimationFrame(frame);
+      stopWatching();
+    };
+  }, [focusedSection, searchJump, searching]);
+
+  useEffect(() => {
+    if (!settingsTargetControlId && !settingsTargetSectionId) return;
     const control = SETTINGS_SEARCHABLE_CONTROLS.find((entry) => entry.id === settingsTargetControlId);
-    const section = control ? SETTINGS_SECTION_BY_ID.get(control.sectionId) : null;
-    if (control && section) {
-      jumpToSearchResult({ type: "control", control, section });
+    const controlSection = control && SETTINGS_SECTION_BY_ID.get(control.sectionId);
+    if (control && controlSection) {
+      jumpToSearchResult({ type: "control", control, section: controlSection });
+    } else if (settingsTargetSectionId) {
+      const section = SETTINGS_SECTION_BY_ID.get(settingsTargetSectionId);
+      if (section) jumpToSearchResult({ type: "section", section });
     }
     setSettingsTargetControlId(null);
-  }, [jumpToSearchResult, setSettingsTargetControlId, settingsTargetControlId]);
-
-  // A jump that names a section rather than one control, which is what the
-  // omnibar's section rows ask for. It goes through `jumpToSearchResult` rather
-  // than `jumpToSection` because it can arrive from another tab with the panel
-  // freshly mounted: that path waits two frames and falls back to the section
-  // anchor, where `jumpToSection`'s single frame can still see the old panel.
-  useEffect(() => {
-    if (!settingsTargetSectionId) return;
-    const section = SETTINGS_SECTION_BY_ID.get(settingsTargetSectionId);
-    if (section) jumpToSearchResult({ type: "section", section });
     setSettingsTargetSectionId(null);
-  }, [jumpToSearchResult, setSettingsTargetSectionId, settingsTargetSectionId]);
+  }, [
+    jumpToSearchResult,
+    setSettingsTargetControlId,
+    setSettingsTargetSectionId,
+    settingsTargetControlId,
+    settingsTargetSectionId,
+  ]);
 
   return (
     <div
       ref={settingsRootRef}
       data-settings-layout={settingsLayout}
+      data-settings-view={showAll ? "all" : "topic"}
       className="mari-settings-panel-chrome flex h-full flex-col overflow-hidden"
     >
       <div className="mari-editor-header mari-settings-search-header">
-        <div className="flex w-full items-center gap-2">
-          <label className="relative min-w-0 flex-1">
-            <Search
-              size="0.875rem"
-              className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--muted-foreground)]"
-            />
-            <input
-              value={settingsSearch}
-              onChange={(event) => setSettingsSearch(event.target.value)}
-              placeholder={localize("Search settings")}
-              className="mari-chrome-field h-9 w-full rounded-lg pl-8 pr-8 text-xs"
-            />
-            {settingsSearch && (
-              <button
-                type="button"
-                onClick={() => setSettingsSearch("")}
-                aria-label={localize("Clear settings search")}
-                className={cn(SETTINGS_ICON_BUTTON_CLASS, "absolute right-1 top-1/2 -translate-y-1/2")}
-              >
-                <X size="0.75rem" />
-              </button>
-            )}
-          </label>
-        </div>
-        {settingsSearch.trim() && (
-          <div className="mt-2 max-h-40 overflow-y-auto rounded-lg border border-[var(--border)]/70 bg-[var(--background)]/40 p-1.5">
-            {searchResults.length ? (
-              <div className="grid gap-1">
-                {searchResults.map((result) => {
-                  const section = result.section;
-                  const tab = TABS.find((entry) => entry.id === section.tab);
-                  const label =
-                    result.type === "control" ? settingsControlLabel(result.control, t) : localize(section.label);
-                  const description =
-                    result.type === "control"
-                      ? settingsControlDescription(result.control, t)
-                      : localize(section.description);
-                  return (
-                    <button
-                      key={`${result.type}-${result.type === "control" ? result.control.id : section.id}`}
-                      type="button"
-                      onClick={() => jumpToSearchResult(result)}
-                      className="grid min-w-0 gap-0.5 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-[var(--accent)]/70"
-                    >
-                      <span className="flex min-w-0 items-center gap-1.5">
-                        <span className="truncate text-xs font-semibold text-[var(--foreground)]">{label}</span>
-                        <span className="shrink-0 rounded-full border border-[var(--border)]/70 px-1.5 py-px text-[0.5625rem] font-medium text-[var(--muted-foreground)]">
-                          {localize(result.type === "control" ? result.control.kind : "Section")}
-                        </span>
-                      </span>
-                      <span className="truncate text-[0.625rem] text-[var(--muted-foreground)]">
-                        {tab ? t(tab.labelKey) : localize("Settings")} / {localize(section.label)} / {description}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            ) : (
-              <div className="px-2 py-2 text-[0.625rem] text-[var(--muted-foreground)]">
-                {localize("No matching settings.")}
-              </div>
-            )}
-          </div>
-        )}
+        <label className="relative block w-full">
+          <Search
+            size="0.875rem"
+            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted-foreground)]"
+          />
+          <input
+            ref={searchInputRef}
+            type="search"
+            value={settingsSearch}
+            onChange={(event) => {
+              setSettingsSearch(event.target.value);
+              setSearchJump(null);
+              setSearchOpen(true);
+            }}
+            onFocus={() => {
+              setSearchJump(null);
+              setSearchOpen(true);
+            }}
+            onKeyDown={(event) => {
+              if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+              if (event.key === "Escape") {
+                event.preventDefault();
+                setSearchOpen(false);
+              }
+              if (searching && event.key === "Enter" && searchResults[0]) {
+                event.preventDefault();
+                jumpToSearchResult(searchResults[0], true);
+              }
+              if (searching && event.key === "ArrowDown") {
+                event.preventDefault();
+                searchResultsRef.current?.querySelector<HTMLButtonElement>("button")?.focus();
+              }
+            }}
+            aria-label={t("settings.navigation.searchAll")}
+            aria-controls={searching ? "settings-search-results" : undefined}
+            placeholder={t("settings.navigation.searchAll")}
+            className="mari-chrome-field h-10 w-full rounded-lg pl-9 pr-9 text-xs"
+          />
+          {settingsSearch && (
+            <button
+              type="button"
+              onClick={() => {
+                setSettingsSearch("");
+                searchInputRef.current?.focus();
+                setSearchOpen(false);
+              }}
+              aria-label={localize("Clear settings search")}
+              className={cn(SETTINGS_ICON_BUTTON_CLASS, "absolute right-1 top-1/2 -translate-y-1/2")}
+            >
+              <X size="0.75rem" />
+            </button>
+          )}
+        </label>
       </div>
 
-      <div className="flex shrink-0 flex-col gap-1.5 border-b border-[var(--border)]/70 px-2.5 py-1.5">
+      <div className="mari-settings-category-bar flex shrink-0 flex-col gap-1.5 border-b border-[var(--border)]/70 px-2.5 py-1.5">
         <Tabs
           items={TABS.map((tab) => ({
             id: tab.id,
@@ -1659,101 +1678,212 @@ export function SettingsPanel() {
             icon: <tab.icon size="0.875rem" />,
           }))}
           value={settingsTab}
-          onChange={setSettingsTab}
+          onChange={browseCategory}
           variant="pill"
           columns={settingsLayout === "medium" ? TABS.length : 3}
           idPrefix="settings"
           label={localize("Settings categories")}
         />
-
-        {activeSections.length > 1 && (
-          <div className="min-w-0 rounded-xl border border-[var(--border)]/60 bg-[var(--background)]/24 p-0.5 shadow-[inset_0_1px_0_color-mix(in_srgb,var(--foreground)_6%,transparent)]">
-            <div className="flex max-w-full flex-wrap items-center gap-1">
-              <button
-                type="button"
-                onClick={() => setQuickAccessOpen((open) => !open)}
-                aria-expanded={quickAccessOpen}
-                className={cn(SETTINGS_BUTTON_CLASS, "max-w-full")}
-                title={localize(quickAccessOpen ? "Collapse Quick Access" : "Expand Quick Access")}
-              >
-                <Tag size="0.75rem" className="shrink-0" />
-                <span>
-                  {localize("Quick Access")} ({activeSections.length})
-                </span>
-                <ChevronDown
-                  size="0.75rem"
-                  className={cn("shrink-0 transition-transform", quickAccessOpen ? "rotate-180" : "")}
-                />
-              </button>
-              {quickAccessOpen &&
-                activeSections.map((section) => (
-                  <button
-                    key={section.id}
-                    type="button"
-                    onClick={() => jumpToSection(section)}
-                    className={cn(SETTINGS_BUTTON_CLASS, "max-w-full")}
-                    title={localizeUi("ui.panels.settingspanel.value1Value2", {
-                      value1: localize(section.label),
-                      value2: localize(section.description),
-                    })}
-                  >
-                    <span>{localize(section.label)}</span>
-                  </button>
-                ))}
-            </div>
-          </div>
-        )}
       </div>
 
-      <div className="relative min-h-0 flex-1">
+      {searching ? (
+        <div
+          ref={searchResultsRef}
+          id="settings-search-results"
+          className="mari-settings-content min-h-0 flex-1 overflow-y-auto p-3"
+          onKeyDown={(event) => {
+            if (event.key === "Escape") {
+              event.preventDefault();
+              searchInputRef.current?.focus();
+              setSearchOpen(false);
+            }
+          }}
+        >
+          <p role="status" className="mb-3 text-xs text-[var(--muted-foreground)]">
+            {t("settings.navigation.results", { count: searchResults.length })}
+          </p>
+          {searchResults.length ? (
+            <div className="divide-y divide-[var(--border)]/60">
+              {searchResults.map((result) => {
+                const label =
+                  result.type === "control" ? settingsControlLabel(result.control, t) : localize(result.section.label);
+                const description =
+                  result.type === "control"
+                    ? settingsControlDescription(result.control, t)
+                    : settingsSectionDescription(result.section, localize, t);
+                return (
+                  <button
+                    key={`${result.type}-${result.type === "control" ? result.control.id : result.section.id}`}
+                    type="button"
+                    onClick={() => jumpToSearchResult(result, true)}
+                    className="group flex w-full items-center gap-2 rounded-md px-2 py-3 text-left hover:bg-[var(--accent)]/60 focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
+                  >
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[0.6875rem] text-[var(--muted-foreground)]">
+                        {settingsLocationPath(
+                          result.section.id,
+                          localize,
+                          result.type === "control" ? result.control.id : undefined,
+                        )}
+                      </span>
+                      <span className="mt-1 block text-sm font-semibold text-[var(--foreground)]">
+                        <SettingsSearchHighlight text={label} query={settingsSearch} />
+                      </span>
+                      <span className="mt-1 block text-xs leading-relaxed text-[var(--muted-foreground)]">
+                        {description}
+                      </span>
+                    </span>
+                    <ChevronRight size="0.875rem" className="shrink-0 text-[var(--muted-foreground)]" />
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="py-6 text-center">
+              <Search size="1.25rem" className="mx-auto mb-3 text-[var(--muted-foreground)]" />
+              <p className="text-sm font-semibold">{localize("No matching settings.")}</p>
+              <p className="mt-2 text-xs text-[var(--muted-foreground)]">{t("settings.navigation.searchHint")}</p>
+            </div>
+          )}
+        </div>
+      ) : (
+        <>
+          <div className="mari-settings-view-bar flex shrink-0 items-center gap-2 border-b border-[var(--border)]/60 px-3 py-2">
+            {focusedSection && (
+              <button
+                type="button"
+                aria-label={t(
+                  backToResults
+                    ? "settings.navigation.backToResults"
+                    : settingsShowAll
+                      ? "settings.navigation.backToAll"
+                      : "settings.navigation.backToTopics",
+                )}
+                onClick={() => {
+                  if (backToResults) setSearchOpen(true);
+                  else setFocusedSectionId(null);
+                  window.requestAnimationFrame(() => {
+                    const target = backToResults
+                      ? searchInputRef.current
+                      : document.getElementById(
+                          settingsShowAll ? `settings-tab-${settingsTab}` : `settings-topic-${focusedSection.id}`,
+                        );
+                    target?.focus();
+                  });
+                }}
+                className={cn(SETTINGS_ICON_BUTTON_CLASS, "min-h-9 min-w-9")}
+              >
+                <ChevronLeft size="0.875rem" />
+              </button>
+            )}
+            <div className="min-w-0 flex-1">
+              <span className="block text-[0.6875rem] text-[var(--muted-foreground)]">{t(activeTab.labelKey)}</span>
+              <h2 className="text-sm font-semibold text-[var(--foreground)]">
+                {focusedSection
+                  ? localize(focusedSection.label)
+                  : t(showAll ? "settings.navigation.allInView" : "settings.navigation.topics")}
+              </h2>
+            </div>
+            <div
+              role="group"
+              aria-label={t("settings.navigation.view")}
+              className="mari-chrome-segmented mari-chrome-segmented--two !min-h-0 w-20 max-sm:w-[5.625rem]"
+            >
+              {[
+                { all: false, label: t("settings.navigation.topics") },
+                { all: true, label: t("settings.navigation.allInView") },
+              ].map(({ all, label }) => (
+                <button
+                  key={label}
+                  type="button"
+                  aria-label={label}
+                  aria-pressed={showAll === all}
+                  title={label}
+                  className="mari-chrome-segmented__button !min-h-[2.125rem] focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--ring)] max-sm:!min-h-11"
+                  onClick={() => {
+                    setFocusedSectionId(null);
+                    setShowAll(all);
+                  }}
+                >
+                  <svg width="0.875rem" height="0.875rem" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    {all ? (
+                      <path
+                        d="M3 5h18M3 12h18M3 19h18"
+                        stroke="currentColor"
+                        strokeWidth="1.65"
+                        strokeLinecap="round"
+                      />
+                    ) : (
+                      <>
+                        <path
+                          d="M3 4v8h5.5v8M7.5 4h14M12.75 12h8.75M12.75 20h8.75"
+                          stroke="currentColor"
+                          strokeWidth="1.65"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                        <circle cx="3" cy="4" r="1.85" fill="currentColor" />
+                        <circle cx="8.5" cy="12" r="1.85" fill="currentColor" />
+                        <circle cx="8.5" cy="20" r="1.85" fill="currentColor" />
+                      </>
+                    )}
+                  </svg>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {browsing && (
+            <div
+              id={`settings-panel-${settingsTab}`}
+              role="tabpanel"
+              aria-labelledby={`settings-tab-${settingsTab}`}
+              className="mari-settings-content min-h-0 flex-1 overflow-y-auto p-3"
+            >
+              <nav
+                aria-label={t("settings.navigation.topicNavigation")}
+                className="mari-edit divide-y divide-[var(--mari-divider)]"
+              >
+                {activeSections.map((section) => (
+                  <button
+                    key={section.id}
+                    id={`settings-topic-${section.id}`}
+                    type="button"
+                    onClick={() => jumpToSearchResult({ type: "section", section })}
+                    className="flex w-full items-center gap-3 px-3 py-3 text-left hover:bg-[var(--mari-hover)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--primary)]"
+                  >
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-semibold text-[var(--foreground)]">
+                        {localize(section.label)}
+                      </span>
+                    </span>
+                    <ChevronRight size="0.875rem" className="shrink-0 text-[var(--muted-foreground)]" />
+                  </button>
+                ))}
+              </nav>
+            </div>
+          )}
+        </>
+      )}
+
+      <div className={cn("relative min-h-0 flex-1", (searching || browsing) && "hidden")}>
         {TABS.map((tab) => {
           if (!mountedSettingsTabs.has(tab.id)) return null;
           const Comp = SETTINGS_COMPONENTS[tab.id];
-          const active = settingsTab === tab.id;
+          const active = settingsTab === tab.id && !searching && !browsing;
           return (
             <Activity key={tab.id} mode={active ? "visible" : "hidden"}>
               <div
-                id={`settings-panel-${tab.id}`}
+                id={browsing && settingsTab === tab.id ? undefined : `settings-panel-${tab.id}`}
                 role="tabpanel"
                 aria-labelledby={`settings-tab-${tab.id}`}
                 hidden={!active}
                 ref={active ? activePanelRef : undefined}
-                className="absolute inset-0 overflow-y-auto p-3"
-                style={active ? undefined : { clipPath: "inset(100%)", pointerEvents: "none" }}
+                className="mari-settings-content absolute inset-0 overflow-y-auto p-3"
               >
-                {tab.id === "appearance" ? (
-                  <>
-                    <div
-                      role="group"
-                      aria-label={localizeUi("settings.appearance.modeNavigation")}
-                      className="@container mb-3 grid grid-cols-4 divide-x divide-[var(--border)] overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--secondary)]/40"
-                    >
-                      {(["app", "conversation", "roleplay", "game"] as const).map((mode) => (
-                        <button
-                          key={mode}
-                          type="button"
-                          aria-pressed={appearanceGroup === mode}
-                          onClick={() => {
-                            setAppearanceGroup(mode);
-                            activePanelRef.current?.scrollTo({ top: 0 });
-                          }}
-                          className={cn(
-                            "min-h-11 min-w-0 whitespace-nowrap px-0.5 py-2 font-semibold transition-colors",
-                            appearanceGroup === mode
-                              ? "bg-[var(--primary)]/15 text-[var(--primary)]"
-                              : "text-[var(--muted-foreground)] hover:bg-[var(--accent)]",
-                          )}
-                          style={{ fontSize: "clamp(0.5rem, 3.5cqi, 0.625rem)" }}
-                        >
-                          {localizeUi(`settings.appearance.modes.${mode}`)}
-                        </button>
-                      ))}
-                    </div>
-                    <AppearanceSettings group={appearanceGroup} />
-                  </>
-                ) : (
+                <SettingsFocusContext value={focusedSection?.id ?? null}>
                   <Comp />
-                )}
+                </SettingsFocusContext>
               </div>
             </Activity>
           );
@@ -1763,8 +1893,26 @@ export function SettingsPanel() {
   );
 }
 
+function SettingsSearchHighlight({ text, query }: { text: string; query: string }) {
+  const tokens = query
+    .trim()
+    .split(/\s+/u)
+    .filter(Boolean)
+    .map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  if (!tokens.length) return text;
+  return text.split(new RegExp(`(${tokens.join("|")})`, "giu")).map((part, index) =>
+    index % 2 ? (
+      <mark key={index} className="rounded-sm bg-[var(--primary)]/20 text-inherit">
+        {part}
+      </mark>
+    ) : (
+      part
+    ),
+  );
+}
+
 function QuickRepliesSetting() {
-  const localize = useLocalizedUiText();
+  const { t: localizeUi } = useUiTranslation();
   const showQuickRepliesMenu = useUIStore((s) => s.showQuickRepliesMenu);
   const setShowQuickRepliesMenu = useUIStore((s) => s.setShowQuickRepliesMenu);
   const showQuickReplyPostOnly = useUIStore((s) => s.showQuickReplyPostOnly);
@@ -1773,146 +1921,38 @@ function QuickRepliesSetting() {
   const setShowQuickReplyGuide = useUIStore((s) => s.setShowQuickReplyGuide);
   const showQuickReplyImpersonate = useUIStore((s) => s.showQuickReplyImpersonate);
   const setShowQuickReplyImpersonate = useUIStore((s) => s.setShowQuickReplyImpersonate);
-  const [drawerOpen, setDrawerOpen] = useState(true);
-
-  const handleEnabledChange = (enabled: boolean) => {
-    setShowQuickRepliesMenu(enabled);
-    if (enabled) setDrawerOpen(true);
-  };
 
   return (
-    <div
-      id={getSettingsControlAnchorId(QUICK_REPLIES_SETTINGS_CONTROL_ID)}
-      className={cn(
-        "scroll-mt-3 overflow-hidden rounded-xl border transition-colors",
-        showQuickRepliesMenu
-          ? "border-[var(--primary)]/30 bg-[var(--secondary)]/15"
-          : "border-transparent bg-transparent hover:bg-[var(--accent)]/30",
-      )}
-    >
-      <div className="flex min-h-9 items-stretch">
-        <div className="flex min-w-0 items-center gap-1.5 py-2 pl-1.5 pr-2">
-          <label className="flex min-w-0 cursor-pointer items-center gap-2.5">
-            <Checkbox
-              checked={showQuickRepliesMenu}
-              onChange={(event) => handleEnabledChange(event.target.checked)}
-              className="h-3.5 w-3.5 shrink-0 rounded border-[var(--border)] accent-[var(--primary)]"
+    <div className="min-w-0 divide-y divide-[var(--mari-divider)]">
+      <ToggleSetting
+        anchorId={getSettingsControlAnchorId(QUICK_REPLIES_SETTINGS_CONTROL_ID)}
+        label={localizeUi("settings.quickReplies.label")}
+        checked={showQuickRepliesMenu}
+        onChange={setShowQuickRepliesMenu}
+        help={localizeUi("settings.help.quickReplies")}
+      />
+      {showQuickRepliesMenu && (
+        <div className="min-w-0" role="group" aria-label={localizeUi("settings.quickReplies.roleGroup")}>
+          <div className="divide-y divide-[var(--mari-divider)]">
+            <ToggleSetting
+              label={localizeUi("settings.quickReplies.postOnly.label")}
+              checked={showQuickReplyPostOnly}
+              onChange={setShowQuickReplyPostOnly}
+              help={localizeUi("settings.quickReplies.postOnly.description")}
             />
-            <span className="min-w-0 text-xs">{localize("Quick replies")}</span>
-          </label>
-          <span className="shrink-0" onClick={(event) => event.preventDefault()}>
-            <HelpTooltip
-              text={localize(
-                "Adds alternate draft actions beside Send. One action appears directly; multiple actions open from the ellipsis.",
-              )}
+            <ToggleSetting
+              label={localizeUi("settings.quickReplies.guide.label")}
+              checked={showQuickReplyGuide}
+              onChange={setShowQuickReplyGuide}
+              help={localizeUi("settings.quickReplies.guide.description")}
             />
-          </span>
-        </div>
-        <button
-          type="button"
-          onMouseDown={(event) => event.stopPropagation()}
-          onClick={(event) => {
-            event.stopPropagation();
-            if (!showQuickRepliesMenu) return;
-            setDrawerOpen((open) => !open);
-          }}
-          aria-disabled={!showQuickRepliesMenu}
-          aria-controls="quick-replies-actions-drawer"
-          aria-expanded={showQuickRepliesMenu && drawerOpen}
-          aria-label={localize(
-            !showQuickRepliesMenu
-              ? "Quick replies options disabled"
-              : drawerOpen
-                ? "Collapse Quick replies options"
-                : "Expand Quick replies options",
-          )}
-          title={localize(
-            !showQuickRepliesMenu
-              ? "Enable Quick replies to configure options"
-              : drawerOpen
-                ? "Collapse options"
-                : "Expand options",
-          )}
-          className={cn(
-            "flex min-w-10 flex-1 items-center justify-end py-2 pl-2 pr-2 text-[var(--muted-foreground)] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]",
-            showQuickRepliesMenu && drawerOpen ? "rounded-tr-xl" : "rounded-r-xl",
-            showQuickRepliesMenu
-              ? "cursor-pointer hover:bg-[var(--accent)]/35 hover:text-[var(--foreground)] active:scale-[0.99]"
-              : "cursor-not-allowed opacity-35",
-          )}
-          tabIndex={showQuickRepliesMenu ? 0 : -1}
-        >
-          <span className="flex h-7 w-7 items-center justify-center rounded-lg">
-            <ChevronDown
-              size="0.875rem"
-              aria-hidden="true"
-              className={cn("transition-transform", showQuickRepliesMenu && drawerOpen ? "" : "-rotate-90")}
+            <ToggleSetting
+              label={localizeUi("settings.quickReplies.impersonate.label")}
+              checked={showQuickReplyImpersonate}
+              onChange={setShowQuickReplyImpersonate}
+              help={localizeUi("settings.quickReplies.impersonate.description")}
             />
-          </span>
-        </button>
-      </div>
-      {showQuickRepliesMenu && drawerOpen && (
-        <div
-          id="quick-replies-actions-drawer"
-          className="grid min-w-0 max-w-full gap-1 overflow-hidden border-t border-[var(--border)]/60 bg-[var(--background)]/25 p-1"
-          role="group"
-          aria-label={localize("Quick replies actions to include")}
-        >
-          {[
-            {
-              label: "Post only",
-              checked: showQuickReplyPostOnly,
-              onChange: setShowQuickReplyPostOnly,
-              description: "Add persona message without triggering a reply.",
-              icon: FileText,
-            },
-            {
-              label: "Guide reply",
-              checked: showQuickReplyGuide,
-              onChange: setShowQuickReplyGuide,
-              description: "Use draft as /guided direction.",
-              icon: WandSparkles,
-            },
-            {
-              label: "Impersonate",
-              checked: showQuickReplyImpersonate,
-              onChange: setShowQuickReplyImpersonate,
-              description: "Generate a persona-side user reply.",
-              icon: UserCheck,
-            },
-          ].map((option) => {
-            const Icon = option.icon;
-            return (
-              <button
-                type="button"
-                key={option.label}
-                aria-pressed={option.checked}
-                onClick={() => option.onChange(!option.checked)}
-                className={SETTINGS_CHOICE_CARD_CLASS}
-              >
-                <div className="flex min-w-0 items-center gap-2.5">
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[var(--secondary)]/35 ring-1 ring-[var(--border)]/60">
-                    <Icon size="0.8125rem" aria-hidden="true" />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-xs font-semibold">{localize(option.label)}</span>
-                    <span className="block text-[0.65rem] leading-tight text-[var(--muted-foreground)]">
-                      {localize(option.description)}
-                    </span>
-                  </span>
-                  <span
-                    className={cn(
-                      "flex h-4 w-4 shrink-0 items-center justify-center rounded-full ring-1 ring-[var(--border)]/70",
-                      !option.checked && "text-transparent",
-                    )}
-                    aria-hidden="true"
-                  >
-                    <Check size="0.625rem" strokeWidth={3} />
-                  </span>
-                </div>
-              </button>
-            );
-          })}
+          </div>
           <CustomQuickRepliesManager />
         </div>
       )}
@@ -1980,13 +2020,7 @@ function CustomQuickRepliesManager() {
           {localize("Add")}
         </button>
       </div>
-      {customQuickReplies.length === 0 ? (
-        <p className="px-1 pb-1 text-[0.65rem] leading-tight text-[var(--muted-foreground)]">
-          {localize(
-            "Add buttons that send a fixed message, macro, or slash command from the quick replies menu beside Send.",
-          )}
-        </p>
-      ) : (
+      {customQuickReplies.length > 0 && (
         <div className="grid min-w-0 max-w-full gap-1.5">
           {customQuickReplies.map((entry) => (
             <div
@@ -2095,7 +2129,10 @@ function DocsLanguageSetting() {
     <div id={getSettingsControlAnchorId("docs-language")} className="flex scroll-mt-3 flex-col gap-1">
       <div className="inline-flex items-center gap-1 text-xs font-medium">
         <label htmlFor="settings-docs-language-select">{localizeUi("settings.application.docsLanguage.label")}</label>
-        <HelpTooltip text={localizeUi("settings.application.docsLanguage.help")} />
+        <HelpTooltip
+          text={localizeUi("settings.application.docsLanguage.help")}
+          ariaLabel={localizeUi("settings.application.docsLanguage.helpLabel")}
+        />
       </div>
       <LanguagePicker
         id="settings-docs-language-select"
@@ -2114,11 +2151,11 @@ function DocsLanguageSetting() {
           })}
         </p>
       ) : null}
-      {(pendingSwitch && selection !== "en") || active !== "en" ? (
+      {((pendingSwitch && selection !== "en") || active !== "en") && (
         <p className="text-[0.625rem] text-[var(--muted-foreground)]">
           {localizeUi("settings.application.docsLanguage.fallbackNote")}
         </p>
-      ) : null}
+      )}
       {needsDownload ? (
         <p className="text-[0.625rem] text-[var(--muted-foreground)]">
           {localizeUi("settings.application.docsLanguage.downloadNote")}
@@ -2185,9 +2222,29 @@ function DocsLanguageSetting() {
   );
 }
 
+function SearchAndMariSettingsTopic() {
+  const { t } = useTranslation();
+  const localize = useLocalizedUiText();
+  return (
+    <SettingsSection
+      title={localize(SETTINGS_SECTION_BY_ID.get("omnibar")!.label)}
+      anchorId={getSettingsSectionAnchorId("omnibar")}
+    >
+      <button
+        type="button"
+        onClick={() => useUIStore.getState().openOmnibarSettings(null, true)}
+        className={SETTINGS_PRIMARY_FULL_BUTTON_CLASS}
+      >
+        {t("settings.navigation.openSearchAndMari")}
+        <ChevronRight size="0.875rem" />
+      </button>
+    </SettingsSection>
+  );
+}
+
 function GeneralSettings() {
   const { t: localizeUi } = useUiTranslation();
-  const { t, i18n: localization } = useTranslation();
+  const { t } = useTranslation();
   const localize = useLocalizedUiText();
   const { data: installedCapabilities = [] } = useInstalledCapabilityPackages();
   const musicDjInstalled = installedCapabilities.some(
@@ -2199,20 +2256,18 @@ function GeneralSettings() {
   const setEnableStreaming = useUIStore((s) => s.setEnableStreaming);
   const streamingSpeed = useUIStore((s) => s.streamingSpeed);
   const setStreamingSpeed = useUIStore((s) => s.setStreamingSpeed);
-  const gameInstantTextReveal = useUIStore((s) => s.gameInstantTextReveal);
-  const setGameInstantTextReveal = useUIStore((s) => s.setGameInstantTextReveal);
+
   const gameMiddleMouseNav = useUIStore((s) => s.gameMiddleMouseNav);
   const setGameMiddleMouseNav = useUIStore((s) => s.setGameMiddleMouseNav);
-  const gameTextSpeed = useUIStore((s) => s.gameTextSpeed);
-  const setGameTextSpeed = useUIStore((s) => s.setGameTextSpeed);
-  const gameAutoPlayDelay = useUIStore((s) => s.gameAutoPlayDelay);
-  const setGameAutoPlayDelay = useUIStore((s) => s.setGameAutoPlayDelay);
+
   const enterToSendRP = useUIStore((s) => s.enterToSendRP);
   const setEnterToSendRP = useUIStore((s) => s.setEnterToSendRP);
   const enterToSendConvo = useUIStore((s) => s.enterToSendConvo);
   const setEnterToSendConvo = useUIStore((s) => s.setEnterToSendConvo);
   const enterToSendGame = useUIStore((s) => s.enterToSendGame);
   const setEnterToSendGame = useUIStore((s) => s.setEnterToSendGame);
+  const guideGenerations = useUIStore((s) => s.guideGenerations);
+  const setGuideGenerations = useUIStore((s) => s.setGuideGenerations);
   const keepGuidanceAfterRegenerate = useUIStore((s) => s.keepGuidanceAfterRegenerate);
   const setKeepGuidanceAfterRegenerate = useUIStore((s) => s.setKeepGuidanceAfterRegenerate);
   const addCyoaChoicesToMessage = useUIStore((s) => s.addCyoaChoicesToMessage);
@@ -2223,18 +2278,9 @@ function GeneralSettings() {
   const setChatHelpButtonHidden = useUIStore((s) => s.setChatHelpButtonHidden);
   const achievementsEnabled = useUIStore((s) => s.achievementsEnabled);
   const setAchievementsEnabled = useUIStore((s) => s.setAchievementsEnabled);
-  const seasonalThemesDisabled = useUIStore((s) => s.seasonalThemesDisabled);
-  const setSeasonalThemesDisabled = useUIStore((s) => s.setSeasonalThemesDisabled);
   const messagesPerPage = useUIStore((s) => s.messagesPerPage);
   const setMessagesPerPage = useUIStore((s) => s.setMessagesPerPage);
-  const boldDialogue = useUIStore((s) => s.boldDialogue);
-  const setBoldDialogue = useUIStore((s) => s.setBoldDialogue);
-  const disableInlineNameGradients = useUIStore((s) => s.disableInlineNameGradients);
-  const setDisableInlineNameGradients = useUIStore((s) => s.setDisableInlineNameGradients);
-  const quoteFormat = useUIStore((s) => s.quoteFormat);
-  const setQuoteFormat = useUIStore((s) => s.setQuoteFormat);
-  const convertLatexSymbols = useUIStore((s) => s.convertLatexSymbols);
-  const setConvertLatexSymbols = useUIStore((s) => s.setConvertLatexSymbols);
+
   const loadRemoteMessageImages = useUIStore((s) => s.loadRemoteMessageImages);
   const setLoadRemoteMessageImages = useUIStore((s) => s.setLoadRemoteMessageImages);
   const trimIncompleteModelOutput = useUIStore((s) => s.trimIncompleteModelOutput);
@@ -2256,18 +2302,17 @@ function GeneralSettings() {
 
   return (
     <div className="flex flex-col gap-3">
-      <SettingsIntro>{t("settings.application.intro")}</SettingsIntro>
-
       <SettingsSection
         title={t("settings.application.title")}
-        description={t("settings.application.description")}
+
         icon={<Power size="0.875rem" />}
         {...getSettingsSectionAnchorProps("application")}
       >
         <div className="flex flex-col gap-2.5">
-          <UILanguageSetting anchorId={getSettingsControlAnchorId("language")} />
-
-          <DocsLanguageSetting />
+          <div className="flex flex-col gap-2.5">
+            <UILanguageSetting anchorId={getSettingsControlAnchorId("language")} />
+            <DocsLanguageSetting />
+          </div>
 
           <ToggleSetting
             anchorId={getSettingsControlAnchorId("confirm-before-delete")}
@@ -2292,13 +2337,6 @@ function GeneralSettings() {
             help={localizeUi("settings.controls.achievements.help")}
           />
           <ToggleSetting
-            anchorId={getSettingsControlAnchorId("disable-seasonal-themes")}
-            label={localizeUi("settings.controls.disableSeasonalThemes.label")}
-            checked={seasonalThemesDisabled}
-            onChange={setSeasonalThemesDisabled}
-            help={localizeUi("settings.controls.disableSeasonalThemes.help")}
-          />
-          <ToggleSetting
             anchorId={getSettingsControlAnchorId("music-player")}
             label={localizeUi("settings.controls.musicPlayer.label")}
             checked={musicDjInstalled && musicPlayerEnabled}
@@ -2308,31 +2346,21 @@ function GeneralSettings() {
             )}
             disabled={!musicDjInstalled}
           />
-          {/* Q2: every omnibar and Professor Mari setting lives in the omnibar; this row opens it. */}
-          <div
-            id={getSettingsSectionAnchorId("omnibar")}
-            className="flex scroll-mt-3 items-center justify-between gap-3 p-1.5"
-          >
-            <span className="flex min-w-0 items-center gap-1.5 text-xs">
-              <span id="settings-omnibar-row-label">{localizeUi("settings.controls.omnibarSettings.label")}</span>
-              <HelpTooltip text={localizeUi("settings.controls.omnibarSettings.help")} />
-            </span>
-            <button
-              type="button"
-              id="settings-omnibar-row-open"
-              aria-labelledby="settings-omnibar-row-open settings-omnibar-row-label"
-              className={SETTINGS_BUTTON_CLASS}
-              onClick={() => useUIStore.getState().openOmnibarSettings()}
-            >
-              {localizeUi("settings.controls.omnibarSettings.open")}
-            </button>
-          </div>
         </div>
+
+        <ToggleSetting
+          anchorId={getSettingsControlAnchorId("load-remote-message-images")}
+          label={localizeUi("settings.controls.loadRemoteMessageImages.label")}
+          checked={loadRemoteMessageImages}
+          onChange={setLoadRemoteMessageImages}
+          help={localizeUi("settings.controls.loadRemoteMessageImages.help")}
+        />
       </SettingsSection>
 
+      <SearchAndMariSettingsTopic />
       <SettingsSection
         title={localizeUi("settings.sections.notifications.title")}
-        description={localizeUi("settings.sections.notifications.description")}
+
         icon={<Bell size="0.875rem" />}
         {...getSettingsSectionAnchorProps("notifications")}
       >
@@ -2341,7 +2369,10 @@ function GeneralSettings() {
           id={getSettingsControlAnchorId("notification-position")}
           className="mb-3 flex scroll-mt-3 flex-col gap-1.5 text-xs"
         >
-          <span>{localizeUi("settings.notifications.position.label")}</span>
+          <div className="flex items-center gap-1.5">
+            <span>{localizeUi("settings.notifications.position.label")}</span>
+            <HelpTooltip text={localizeUi("settings.notifications.position.help")} />
+          </div>
           <Select
             value={notificationPosition}
             options={[
@@ -2352,7 +2383,6 @@ function GeneralSettings() {
             label={localizeUi("settings.notifications.position.label")}
             className="w-full rounded-lg bg-[var(--secondary)] px-3 py-2 ring-1 ring-[var(--border)]"
           />
-          <span className="text-[var(--muted-foreground)]">{localizeUi("settings.notifications.position.help")}</span>
         </div>
         <ConversationSoundSetting />
         <PushNotificationSettings />
@@ -2360,7 +2390,7 @@ function GeneralSettings() {
 
       <SettingsSection
         title={localizeUi("settings.sections.responses.title")}
-        description={localizeUi("settings.sections.responses.description")}
+
         icon={<MessageCircle size="0.875rem" />}
         {...getSettingsSectionAnchorProps("responses")}
       >
@@ -2383,11 +2413,7 @@ function GeneralSettings() {
             <div className="flex items-center gap-2">
               <span className="text-xs">{localize("Streaming speed")}</span>
               <span className="text-xs tabular-nums text-[var(--muted-foreground)]">{streamingSpeed}</span>
-              <HelpTooltip
-                text={localize(
-                  "How fast streaming tokens appear on screen. Lower values give a slower typewriter effect so you can read along. Higher values show text almost instantly.",
-                )}
-              />
+              <HelpTooltip text={localizeUi("settings.help.streamingSpeed")} />
             </div>
             <input
               type="range"
@@ -2425,11 +2451,7 @@ function GeneralSettings() {
             className="flex scroll-mt-3 flex-wrap items-center gap-2.5 rounded-lg p-1 transition-colors hover:bg-[var(--accent)]/50"
           >
             <span className="text-xs">{localize("Messages per page")}</span>
-            <HelpTooltip
-              text={localize(
-                "How many messages to load at a time. Click 'Load More' in the chat to see older messages. Set to 0 to load all messages at once.",
-              )}
-            />
+            <HelpTooltip text={localizeUi("settings.help.messagesPerPage")} />
             <DraftNumberInput
               value={messagesPerPage}
               min={0}
@@ -2443,7 +2465,7 @@ function GeneralSettings() {
 
       <SettingsSection
         title={localizeUi("settings.sections.inputEditing.title")}
-        description={localizeUi("settings.sections.inputEditing.description")}
+
         icon={<UserCheck size="0.875rem" />}
         {...getSettingsSectionAnchorProps("input-editing")}
       >
@@ -2485,6 +2507,13 @@ function GeneralSettings() {
           </div>
 
           <ToggleSetting
+            anchorId={getSettingsControlAnchorId("guide-generations")}
+            label={localizeUi("settings.controls.guideGenerations.label")}
+            checked={guideGenerations}
+            onChange={setGuideGenerations}
+            help={localizeUi("settings.controls.guideGenerations.help")}
+          />
+          <ToggleSetting
             anchorId={getSettingsControlAnchorId("keep-guidance-after-regenerating")}
             label={localizeUi("settings.controls.keepGuidanceAfterRegenerate.label")}
             checked={keepGuidanceAfterRegenerate}
@@ -2497,6 +2526,7 @@ function GeneralSettings() {
             label={localizeUi("settings.controls.addCyoaChoicesToMessage.label")}
             checked={addCyoaChoicesToMessage}
             onChange={setAddCyoaChoicesToMessage}
+            help={localizeUi("settings.search.addCyoaChoicesToMessage.description")}
           />
 
           <QuickRepliesSetting />
@@ -2538,163 +2568,14 @@ function GeneralSettings() {
             help={localizeUi("settings.controls.doubleClickEdit.help")}
           />
         </div>
-      </SettingsSection>
 
-      <SettingsSection
-        title={localizeUi("settings.sections.textRules.title")}
-        description={localizeUi("settings.sections.textRules.description")}
-        icon={<FileText size="0.875rem" />}
-        {...getSettingsSectionAnchorProps("text-rules")}
-      >
-        <div className="flex flex-col gap-2.5">
-          <ToggleSetting
-            anchorId={getSettingsControlAnchorId("bold-dialogue")}
-            label={localizeUi("settings.controls.boldDialogue.label")}
-            checked={boldDialogue ?? true}
-            onChange={setBoldDialogue}
-            help={localizeUi("settings.controls.boldDialogue.help")}
-          />
-          <ToggleSetting
-            anchorId={getSettingsControlAnchorId("convert-latex-symbols")}
-            label={localizeUi("settings.controls.convertLatex.label")}
-            checked={convertLatexSymbols}
-            onChange={setConvertLatexSymbols}
-            help={localizeUi("ui.panels.generalsettings.turnsCommonModelWrittenLatexCommandsLikeRightarrowNeq")}
-          />
-          <ToggleSetting
-            anchorId={getSettingsControlAnchorId("load-remote-message-images")}
-            label={localizeUi("settings.controls.loadRemoteMessageImages.label")}
-            checked={loadRemoteMessageImages}
-            onChange={setLoadRemoteMessageImages}
-            help={localizeUi("settings.controls.loadRemoteMessageImages.help")}
-          />
-          <ToggleSetting
-            anchorId={getSettingsControlAnchorId("disable-inline-name-gradients")}
-            label={localizeUi("settings.controls.disableInlineNameGradients.label")}
-            checked={disableInlineNameGradients ?? false}
-            onChange={setDisableInlineNameGradients}
-            help={localizeUi("settings.controls.disableInlineNameGradients.help")}
-          />
-          <div
-            id={getSettingsControlAnchorId("quote-style")}
-            className="flex scroll-mt-3 flex-col gap-1.5 rounded-lg p-1 transition-colors hover:bg-[var(--accent)]/50"
-          >
-            <div className="flex items-center gap-2">
-              <span className="text-xs">{localize("Quote style")}</span>
-              <HelpTooltip
-                text={localize(
-                  "Choose how straight and smart quotation marks are unified in chat inputs and displayed AI output.",
-                )}
-              />
-            </div>
-            <div className="grid grid-cols-2 gap-1.5">
-              {QUOTE_FORMAT_OPTIONS.map((option) => {
-                const active = quoteFormat === option.id;
-                return (
-                  <button
-                    key={option.id}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => setQuoteFormat(option.id)}
-                    className={SETTINGS_CHOICE_CARD_CLASS}
-                  >
-                    <span className="font-semibold">{localize(option.label)}</span>
-                    <span className="text-[0.625rem] opacity-80">{option.sample}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-      </SettingsSection>
-
-      <SettingsSection
-        title={localizeUi("settings.sections.gamePlayback.title")}
-        description={localizeUi("settings.sections.gamePlayback.description")}
-        icon={<ScrollText size="0.875rem" />}
-        {...getSettingsSectionAnchorProps("game-playback")}
-      >
-        <div className="flex flex-col gap-2.5">
-          <ToggleSetting
-            anchorId={getSettingsControlAnchorId("game-instant-text-reveal")}
-            label={localizeUi("settings.controls.gameInstantText.label")}
-            checked={gameInstantTextReveal}
-            onChange={setGameInstantTextReveal}
-            help={localizeUi("settings.controls.gameInstantText.help")}
-          />
-          <ToggleSetting
-            anchorId={getSettingsControlAnchorId("game-middle-mouse-navigation")}
-            label={localizeUi("settings.controls.gameMouseNavigation.label")}
-            checked={gameMiddleMouseNav}
-            onChange={setGameMiddleMouseNav}
-            help={localizeUi("settings.controls.gameMouseNavigation.help")}
-          />
-
-          {!gameInstantTextReveal && (
-            <label
-              id={getSettingsControlAnchorId("game-narration-speed")}
-              className="flex scroll-mt-3 flex-col gap-1.5 rounded-lg p-1 transition-colors hover:bg-[var(--accent)]/50"
-            >
-              <div className="flex items-center gap-2">
-                <span className="text-xs">{localize("Game narration speed")}</span>
-                <span className="text-xs tabular-nums text-[var(--muted-foreground)]">{gameTextSpeed}</span>
-                <HelpTooltip
-                  text={localize(
-                    "How fast the typewriter effect displays narration text in Game mode. Lower values give a slower cinematic reveal. Higher values show text almost instantly.",
-                  )}
-                />
-              </div>
-              <input
-                type="range"
-                min={1}
-                max={100}
-                step={1}
-                value={gameTextSpeed}
-                onChange={(e) => setGameTextSpeed(Number(e.target.value))}
-                className="w-full accent-[var(--primary)]"
-              />
-              <div className="flex justify-between text-[0.625rem] text-[var(--muted-foreground)]">
-                <span>{localize("Slow")}</span>
-                <span>{localize("Fast")}</span>
-              </div>
-            </label>
-          )}
-
-          <label
-            id={getSettingsControlAnchorId("game-auto-play-delay")}
-            className="flex scroll-mt-3 flex-col gap-1.5 rounded-lg p-1 transition-colors hover:bg-[var(--accent)]/50"
-          >
-            <div className="flex items-center gap-2">
-              <span className="text-xs">{localize("Game auto-play segment delay")}</span>
-              <span className="text-xs tabular-nums text-[var(--muted-foreground)]">
-                {t("settings.units.secondsShort", {
-                  value: new Intl.NumberFormat(localization.resolvedLanguage ?? localization.language, {
-                    minimumFractionDigits: 1,
-                    maximumFractionDigits: 1,
-                  }).format(gameAutoPlayDelay / 1000),
-                })}
-              </span>
-              <HelpTooltip
-                text={localize(
-                  "Pause between each narration segment when auto-play is enabled in Game mode. Enable auto-play via the ▶ button next to Next.",
-                )}
-              />
-            </div>
-            <input
-              type="range"
-              min={200}
-              max={5000}
-              step={100}
-              value={gameAutoPlayDelay}
-              onChange={(e) => setGameAutoPlayDelay(Number(e.target.value))}
-              className="w-full accent-[var(--primary)]"
-            />
-            <div className="flex justify-between text-[0.625rem] text-[var(--muted-foreground)]">
-              <span>{t("settings.common.short")}</span>
-              <span>{t("settings.common.long")}</span>
-            </div>
-          </label>
-        </div>
+        <ToggleSetting
+          anchorId={getSettingsControlAnchorId("game-middle-mouse-navigation")}
+          label={localizeUi("settings.controls.gameMouseNavigation.label")}
+          checked={gameMiddleMouseNav}
+          onChange={setGameMiddleMouseNav}
+          help={localizeUi("settings.controls.gameMouseNavigation.help")}
+        />
       </SettingsSection>
     </div>
   );
@@ -2714,7 +2595,6 @@ function OverallGenerationSettings() {
   return (
     <SettingsSection
       title={localizeUi("settings.sections.overallGenerations.title")}
-      description={localizeUi("settings.sections.overallGenerations.componentDescription")}
       icon={<WandSparkles size="0.875rem" />}
       {...getSettingsSectionAnchorProps("overall-generations")}
     >
@@ -2769,6 +2649,16 @@ function OverallGenerationSettings() {
 
 function ImageGenerationSettings() {
   const { t: localizeUi } = useUiTranslation();
+  const { data: installedCapabilities = [], isLoading } = useInstalledCapabilityPackages();
+  const openRightPanel = useUIStore((state) => state.openRightPanel);
+  const openAgentCatalog = useUIStore((state) => state.openAgentCatalog);
+  const illustratorInstalled = installedCapabilities.some(
+    (capability) => capability.id === "illustrator" && capability.status === "active",
+  );
+  const openDownloadAgents = useCallback(() => {
+    openRightPanel("agents");
+    openAgentCatalog("illustrator");
+  }, [openAgentCatalog, openRightPanel]);
   const autoSaveToGalleries = useUIStore((s) => s.autoSaveGeneratedImagesToGalleries);
   const setAutoSaveToGalleries = useUIStore((s) => s.setAutoSaveGeneratedImagesToGalleries);
   const imageBackgroundWidth = useUIStore((s) => s.imageBackgroundWidth);
@@ -2795,17 +2685,35 @@ function ImageGenerationSettings() {
   return (
     <SettingsSection
       title={localizeUi("settings.sections.imageGeneration.title")}
-      description={localizeUi("settings.sections.imageGeneration.componentDescription")}
+
       icon={<Image size="0.875rem" />}
       {...getSettingsSectionAnchorProps("image-generation")}
     >
       <div className="flex flex-col gap-2.5">
+        {!isLoading && !illustratorInstalled && (
+          <button type="button" onClick={openDownloadAgents} className={SETTINGS_BUTTON_CLASS}>
+            <Download size="0.75rem" />
+            {localizeUi("ui.panels.generationssettings.downloadIllustratorAgent")}
+          </button>
+        )}
         <ToggleSetting
           label={localizeUi("settings.controls.autoSaveGeneratedImagesToGalleries.label")}
           help={localizeUi("settings.controls.autoSaveGeneratedImagesToGalleries.help")}
           checked={autoSaveToGalleries}
           onChange={setAutoSaveToGalleries}
         />
+        <div id={getSettingsControlAnchorId("image-style-profiles")} className="mt-1 scroll-mt-3">
+          <div className="mb-2 flex items-center gap-1 text-xs font-medium text-[var(--foreground)]">
+            {localizeUi("ui.panels.imagegenerationsettings.styleProfiles")}
+            <HelpTooltip
+              text={localizeUi(
+                "ui.panels.imagegenerationsettings.definesWhatAnimeDanbooruRealisticAndCustomStylesMean",
+              )}
+            />
+          </div>
+          <ImageStyleProfilesEditor value={imageStyleProfiles} onChange={setImageStyleProfiles} />
+        </div>
+
         <ImageDimensionRow
           controlId="image-background-size"
           label={localizeUi("settings.controls.backgroundGeneration.label")}
@@ -2854,18 +2762,6 @@ function ImageGenerationSettings() {
           height={imageSelfieHeight}
           onCommit={setImageSelfieDimensions}
         />
-
-        <div id={getSettingsControlAnchorId("image-style-profiles")} className="mt-1 scroll-mt-3">
-          <div className="mb-2 flex items-center gap-1 text-xs font-medium text-[var(--foreground)]">
-            {localizeUi("ui.panels.imagegenerationsettings.styleProfiles")}
-            <HelpTooltip
-              text={localizeUi(
-                "ui.panels.imagegenerationsettings.definesWhatAnimeDanbooruRealisticAndCustomStylesMean",
-              )}
-            />
-          </div>
-          <ImageStyleProfilesEditor value={imageStyleProfiles} onChange={setImageStyleProfiles} />
-        </div>
       </div>
     </SettingsSection>
   );
@@ -2947,12 +2843,15 @@ function VideoGenerationSettings() {
   return (
     <SettingsSection
       title={localizeUi("settings.sections.videoGeneration.title")}
-      description={localizeUi("settings.sections.videoGeneration.componentDescription")}
+
       icon={<Film size="0.875rem" />}
       {...getSettingsSectionAnchorProps("video-generation")}
     >
       {videoSettingsQuery.isLoading ? (
-        <div className="flex items-center gap-2 rounded-lg bg-[var(--background)]/55 px-3 py-2 text-xs text-[var(--muted-foreground)] ring-1 ring-[var(--border)]">
+        <div
+          aria-busy="true"
+          className="flex items-center gap-2 rounded-lg bg-[var(--background)]/55 px-3 py-2 text-xs text-[var(--muted-foreground)] ring-1 ring-[var(--border)]"
+        >
           <Spinner size="sm" />
           {localizeUi("ui.panels.videogenerationsettings.loadingVideoSettings")}
         </div>
@@ -2975,8 +2874,10 @@ function VideoGenerationSettings() {
                 />
               </div>
               <div className="mt-1 text-[0.625rem] text-[var(--muted-foreground)]">
-                {localizeUi("ui.panels.videogenerationsettings.secondsClampedFrom")} {VIDEO_SCENE_DURATION_MIN}{" "}
-                {localizeUi("ui.noodle.wizardfooter.to")} {VIDEO_SCENE_DURATION_MAX}.
+                {localizeUi("ui.panels.videogenerationsettings.durationRange", {
+                  min: VIDEO_SCENE_DURATION_MIN,
+                  max: VIDEO_SCENE_DURATION_MAX,
+                })}
               </div>
             </div>
             <div className="grid grid-cols-[minmax(0,4rem)_auto] items-center gap-1.5 sm:w-28">
@@ -2986,7 +2887,7 @@ function VideoGenerationSettings() {
                 max={VIDEO_SCENE_DURATION_MAX}
                 onCommit={handleSceneDurationChange}
                 className="min-w-0 rounded-md border border-[var(--border)] bg-[var(--secondary)] px-2 py-1 text-xs"
-                ariaLabel="Scene video fallback length in seconds"
+                ariaLabel={localizeUi("ui.panels.videogenerationsettings.sceneVideoLengthLabel")}
               />
               <span className="text-[0.625rem] text-[var(--muted-foreground)]">
                 {localizeUi("ui.noodle.stageprofileview.s")}
@@ -2994,7 +2895,10 @@ function VideoGenerationSettings() {
             </div>
           </div>
 
-          <div className="rounded-lg bg-[var(--background)]/55 p-3 ring-1 ring-[var(--border)]">
+          <div
+            id={getSettingsControlAnchorId("video-call-clips")}
+            className="rounded-lg bg-[var(--background)]/55 p-3 ring-1 ring-[var(--border)]"
+          >
             <div className="mb-2 flex items-center gap-1 text-xs font-medium text-[var(--foreground)]">
               {localizeUi("ui.panels.videogenerationsettings.conversationCallClips")}
               <HelpTooltip
@@ -3052,10 +2956,11 @@ function VideoGenerationSettings() {
               </span>
             </label>
             <div className="mt-2 text-[0.625rem] text-[var(--muted-foreground)]">
-              {localizeUi("ui.panels.videogenerationsettings.callClipsAreClampedFrom")} {VIDEO_CALL_CLIP_DURATION_MIN}{" "}
-              {localizeUi("ui.noodle.wizardfooter.to")} {VIDEO_CALL_CLIP_DURATION_MAX}{" "}
-              {localizeUi("ui.panels.videogenerationsettings.seconds")}
-              {saveVideoSettings.isPending ? localizeUi("chat.settings.inlineEditor.saving") : ""}
+              {localizeUi("ui.panels.videogenerationsettings.durationRange", {
+                min: VIDEO_CALL_CLIP_DURATION_MIN,
+                max: VIDEO_CALL_CLIP_DURATION_MAX,
+              })}
+              {saveVideoSettings.isPending && <> · {localizeUi("chat.settings.inlineEditor.saving")}</>}
             </div>
           </div>
 
@@ -3073,9 +2978,10 @@ function VideoGenerationSettings() {
                 />
               </div>
               <div className="mt-1 text-[0.625rem] text-[var(--muted-foreground)]">
-                {localizeUi("ui.panels.videogenerationsettings.secondsClampedFrom")}{" "}
-                {VIDEO_ANIMATED_EXPRESSION_CLIP_DURATION_MIN} {localizeUi("ui.noodle.wizardfooter.to")}{" "}
-                {VIDEO_ANIMATED_EXPRESSION_CLIP_DURATION_MAX}.
+                {localizeUi("ui.panels.videogenerationsettings.durationRange", {
+                  min: VIDEO_ANIMATED_EXPRESSION_CLIP_DURATION_MIN,
+                  max: VIDEO_ANIMATED_EXPRESSION_CLIP_DURATION_MAX,
+                })}
               </div>
             </div>
             <div className="grid grid-cols-[minmax(0,4rem)_auto] items-center gap-1.5 sm:w-28">
@@ -3133,6 +3039,8 @@ function GameAssetsSettings() {
   const openGameAssetsBrowser = useUIStore((s) => s.openGameAssetsBrowser);
   const meaningMatch = useAssetMeaningMatch();
   const assetFileRef = useRef<HTMLInputElement>(null);
+  const folderId = React.useId();
+  const formatsId = React.useId();
   const [assetCategory, setAssetCategory] = useState<GameAssetCategoryId>("backgrounds");
   const [assetSubcategory, setAssetSubcategory] = useState<string>(
     GAME_ASSET_CATEGORY_BY_ID.get("backgrounds")?.defaultFolder ?? "custom",
@@ -3225,7 +3133,7 @@ function GameAssetsSettings() {
   return (
     <SettingsSection
       title={localizeUi("settings.sections.gameAssets.title")}
-      description={localizeUi("settings.sections.gameAssets.componentDescription")}
+
       icon={<FolderOpen size="0.875rem" />}
       {...getSettingsSectionAnchorProps("game-assets")}
     >
@@ -3258,7 +3166,7 @@ function GameAssetsSettings() {
         <SettingsSwitch
           anchorId={getSettingsControlAnchorId("game-assets-meaning-match")}
           label={localizeUi("settings.gameAssets.meaningMatch.label")}
-          description={localizeUi("settings.gameAssets.meaningMatch.description")}
+          help={localizeUi("settings.gameAssets.meaningMatch.description")}
           checked={meaningMatch.enabled}
           disabled={!meaningMatch.loaded || meaningMatch.save.isPending}
           onChange={(enabled) =>
@@ -3295,20 +3203,31 @@ function GameAssetsSettings() {
               options={GAME_ASSET_CATEGORIES.map((category) => ({ value: category.id, label: category.label }))}
               onChange={handleAssetCategoryChange}
               label={localizeUi("ui.panels.gameassetssettings.type")}
+              aria-describedby={formatsId}
               className="w-full rounded-lg bg-[var(--background)] px-3 py-2 text-xs text-[var(--foreground)] outline-none ring-1 ring-[var(--border)] focus:ring-[var(--primary)]"
             />
+            <p id={formatsId} className="text-[0.625rem] text-[var(--muted-foreground)]">
+              {localizeUi(assetCategoryMeta.formatsKey)}
+            </p>
           </div>
-          <label className="flex min-w-0 flex-col gap-1">
-            <span className="text-[0.625rem] font-medium text-[var(--muted-foreground)]">
+          <div className="flex min-w-0 flex-col gap-1">
+            <label htmlFor={folderId} className="text-[0.625rem] font-medium text-[var(--muted-foreground)]">
               {localizeUi("ui.panels.gameassetssettings.folder")}
-            </span>
+            </label>
             <input
+              id={folderId}
+              aria-describedby={assetCategory === "music" ? folderId + "-hint" : undefined}
               value={assetSubcategory}
               onChange={(e) => setAssetSubcategory(e.target.value)}
               placeholder={assetCategoryMeta.defaultFolder}
               className="w-full rounded-lg bg-[var(--background)] px-3 py-2 text-xs text-[var(--foreground)] outline-none ring-1 ring-[var(--border)] focus:ring-[var(--primary)]"
             />
-          </label>
+            {assetCategory === "music" && (
+              <p id={folderId + "-hint"} className="text-[0.625rem] text-[var(--muted-foreground)]">
+                {localizeUi("settings.gameAssets.musicFolderExample", { example: assetCategoryMeta.defaultFolder })}
+              </p>
+            )}
+          </div>
         </div>
 
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
@@ -3341,10 +3260,6 @@ function GameAssetsSettings() {
             </span>
           )}
         </div>
-
-        <p className="text-[0.625rem] leading-relaxed text-[var(--muted-foreground)]">
-          {localizeUi("ui.panels.gameassetssettings.audioSupportsMp3OggWavFlacM4aAacAnd")}
-        </p>
       </div>
     </SettingsSection>
   );
@@ -3416,12 +3331,15 @@ function ChatWidgetStylePreview({
   );
 }
 
-function AppearanceSettings({ group = "app" }: { group?: AppearanceGroup }) {
-  const { t: localizeUi } = useUiTranslation();
+function AppearanceSettings() {
+  const { t: localizeUi, i18n: localization } = useUiTranslation();
+  const localize = useLocalizedUiText();
   const compactAppHeader = useUIStore((s) => s.compactAppHeader);
   const setCompactAppHeader = useUIStore((s) => s.setCompactAppHeader);
   const fullWidthTopBar = useUIStore((s) => s.fullWidthTopBar);
   const setFullWidthTopBar = useUIStore((s) => s.setFullWidthTopBar);
+  const chatSettingsInTopBar = useUIStore((s) => s.chatSettingsInTopBar);
+  const setChatSettingsInTopBar = useUIStore((s) => s.setChatSettingsInTopBar);
   const theme = useUIStore((s) => s.theme);
   const setTheme = useUIStore((s) => s.setTheme);
   const sharedSidebarWidth = useUIStore(selectSharedSidebarWidth);
@@ -3519,11 +3437,6 @@ function AppearanceSettings({ group = "app" }: { group?: AppearanceGroup }) {
     },
     [appAccentRgbMode, setAppAccentPulseMode, setAppAccentRgbMode],
   );
-  // Persist background changes to the active chat's metadata immediately so
-  // a clear (or pick) survives chat switches and page reloads. The effect-based
-  // persist in ChatArea covers other sources (agents/scene/slash commands), but
-  // for the Settings UI we wire the mutation directly to the click to remove
-  // any timing ambiguity around clearing.
   const setChatBackground = useCallback(
     (url: string | null) => {
       setChatBackgroundRaw(url);
@@ -3549,7 +3462,6 @@ function AppearanceSettings({ group = "app" }: { group?: AppearanceGroup }) {
     value: string;
   } | null>(null);
   const pendingGradientFrameRef = useRef<number | null>(null);
-
   const flushPendingGradientChange = useCallback(() => {
     if (pendingGradientFrameRef.current !== null) {
       window.cancelAnimationFrame(pendingGradientFrameRef.current);
@@ -3562,7 +3474,6 @@ function AppearanceSettings({ group = "app" }: { group?: AppearanceGroup }) {
       setConvoGradientField(pending.scheme, pending.field, pending.value);
     }
   }, [setConvoGradientField]);
-
   const cancelPendingGradientChange = useCallback(() => {
     if (pendingGradientFrameRef.current !== null) {
       window.cancelAnimationFrame(pendingGradientFrameRef.current);
@@ -3570,14 +3481,12 @@ function AppearanceSettings({ group = "app" }: { group?: AppearanceGroup }) {
     }
     pendingGradientChangeRef.current = null;
   }, []);
-
   useEffect(
     () => () => {
       flushPendingGradientChange();
     },
     [flushPendingGradientChange],
   );
-
   const commitConvoGradientField = useCallback(
     (scheme: "dark" | "light", field: "from" | "to", value: string, defer = false) => {
       if (!defer) {
@@ -3599,14 +3508,12 @@ function AppearanceSettings({ group = "app" }: { group?: AppearanceGroup }) {
     },
     [cancelPendingGradientChange, setConvoGradientField],
   );
-
   const handleGradientColorInput = useCallback(
     (field: "from" | "to", value: string) => {
       commitConvoGradientField(activeGradientScheme, field, value, true);
     },
     [activeGradientScheme, commitConvoGradientField],
   );
-
   const handleResetAppearance = useCallback(() => {
     resetAppearanceSettings();
     setActiveGradientScheme("dark");
@@ -3640,9 +3547,12 @@ function AppearanceSettings({ group = "app" }: { group?: AppearanceGroup }) {
   const setAlwaysDisplayRoleplaySwipeMenu = useUIStore((s) => s.setAlwaysDisplayRoleplaySwipeMenu);
   const conversationAvatarShape = useUIStore((s) => s.conversationAvatarShape);
   const setConversationAvatarShape = useUIStore((s) => s.setConversationAvatarShape);
+  const conversationBubbleWidthPercent = useUIStore((s) => s.conversationBubbleWidthPercent);
+  const setConversationBubbleWidthPercent = useUIStore((s) => s.setConversationBubbleWidthPercent);
+  const conversationMessageBoxWidthPercent = useUIStore((s) => s.conversationMessageBoxWidthPercent);
+  const setConversationMessageBoxWidthPercent = useUIStore((s) => s.setConversationMessageBoxWidthPercent);
   const weatherEffects = useUIStore((s) => s.weatherEffects);
   const setWeatherEffects = useUIStore((s) => s.setWeatherEffects);
-  // Text appearance
   const chatFontColor = useUIStore((s) => s.chatFontColor);
   const setChatFontColor = useUIStore((s) => s.setChatFontColor);
   const defaultDialogueColor = useUIStore((s) => s.defaultDialogueColor);
@@ -3701,8 +3611,6 @@ function AppearanceSettings({ group = "app" }: { group?: AppearanceGroup }) {
   const setTextStrokeWidth = useUIStore((s) => s.setTextStrokeWidth);
   const textStrokeColor = useUIStore((s) => s.textStrokeColor);
   const setTextStrokeColor = useUIStore((s) => s.setTextStrokeColor);
-
-  // Custom fonts — query is pre-warmed in App.tsx, no fetch here
   const { data: customFonts } = useQuery<CustomFontFace[]>({
     queryKey: ["custom-fonts"],
     queryFn: () => api.get("/fonts"),
@@ -3722,8 +3630,6 @@ function AppearanceSettings({ group = "app" }: { group?: AppearanceGroup }) {
     !customFontOptions.some((font) => `custom:${font.family}` === chatWidgetFont)
       ? chatWidgetFont.slice("custom:".length)
       : null;
-
-  // Google Fonts download
   const [googleFontName, setGoogleFontName] = useState("");
   const queryClient = useQueryClient();
   const googleFontMutation = useMutation({
@@ -3740,7 +3646,6 @@ function AppearanceSettings({ group = "app" }: { group?: AppearanceGroup }) {
       toast.error(err.message || localizeUi("ui.panels.appearancesettings.failedToDownloadFont"));
     },
   });
-
   const roleplayAvatarPreviewBase: SettingsArtPreviewSize =
     roleplayAvatarStyle === "none"
       ? { width: 5, height: 2.5 }
@@ -3774,1664 +3679,1725 @@ function AppearanceSettings({ group = "app" }: { group?: AppearanceGroup }) {
   ]);
   const gameAvatarPreview = gameAvatarPreviewSize ?? gameAvatarPreviewBase;
   const gameFullBodyPreview = gameFullBodyPreviewSize ?? gameFullBodyPreviewBase;
-
+  const setGameAutoPlayDelay = useUIStore((s) => s.setGameAutoPlayDelay);
+  const gameAutoPlayDelay = useUIStore((s) => s.gameAutoPlayDelay);
+  const setGameTextSpeed = useUIStore((s) => s.setGameTextSpeed);
+  const gameTextSpeed = useUIStore((s) => s.gameTextSpeed);
+  const setGameInstantTextReveal = useUIStore((s) => s.setGameInstantTextReveal);
+  const gameInstantTextReveal = useUIStore((s) => s.gameInstantTextReveal);
+  const setConvertLatexSymbols = useUIStore((s) => s.setConvertLatexSymbols);
+  const convertLatexSymbols = useUIStore((s) => s.convertLatexSymbols);
+  const setQuoteFormat = useUIStore((s) => s.setQuoteFormat);
+  const quoteFormat = useUIStore((s) => s.quoteFormat);
+  const setDisableInlineNameGradients = useUIStore((s) => s.setDisableInlineNameGradients);
+  const disableInlineNameGradients = useUIStore((s) => s.disableInlineNameGradients);
+  const setBoldDialogue = useUIStore((s) => s.setBoldDialogue);
+  const boldDialogue = useUIStore((s) => s.boldDialogue);
+  const seasonalThemesDisabled = useUIStore((s) => s.seasonalThemesDisabled);
+  const setSeasonalThemesDisabled = useUIStore((s) => s.setSeasonalThemesDisabled);
   return (
     <div className="flex flex-col gap-3">
-      <SettingsIntro>
-        {localizeUi("ui.panels.appearancesettings.visualPreferencesGroupedByGlobalChromeTextConversationRoleplay")}
-      </SettingsIntro>
-
-      {group === "app" && (
-        <>
-          <h2 className="text-sm font-semibold" data-appearance-group="general">
-            {localizeUi("settings.appearance.groups.general")}
-          </h2>
-          <SettingsSection
-            title={localizeUi("settings.sections.appStyle.title")}
-            description={localizeUi("settings.sections.appStyle.componentDescription")}
-            icon={<Paintbrush size="0.875rem" />}
-            {...getSettingsSectionAnchorProps("app-style")}
-          >
-            <div className="flex flex-col gap-3">
-              <div className="flex justify-start">
+      <SettingsSection
+        title={localizeUi("settings.sections.appStyle.title")}
+        icon={<Paintbrush size="0.875rem" />}
+        {...getSettingsSectionAnchorProps("app-style")}
+      >
+        <div className="flex flex-col gap-3">
+          <div className="flex justify-start">
+            <button
+              type="button"
+              onClick={handleResetAppearance}
+              disabled={setActiveSyncedTheme.isPending}
+              className={SETTINGS_BUTTON_CLASS}
+              title={localizeUi("settings.actions.resetAppearance")}
+            >
+              {setActiveSyncedTheme.isPending ? <Spinner size="sm" /> : <RotateCcw size="0.75rem" />}
+              {localizeUi("ui.panels.appearancesettings.resetAppearance")}
+            </button>
+          </div>
+          {/* ── Visual Style ── */}
+          <div className="flex min-w-0 flex-col gap-2" id={getSettingsControlAnchorId("desktop-sidebar-width")}>
+            <span className="inline-flex items-center gap-1.5 text-xs font-medium">
+              <label htmlFor="desktop-sidebar-width">{localizeUi("settings.appearance.sidebarWidth")}</label>
+              <HelpTooltip text={localizeUi("settings.appearance.oneSidebarWidthHelp")} />
+            </span>
+            <span className="flex min-w-0 items-center gap-2">
+              <input
+                id="desktop-sidebar-width"
+                type="range"
+                min={SHARED_SIDEBAR_WIDTH_MIN}
+                max={SHARED_SIDEBAR_WIDTH_MAX}
+                step={8}
+                value={sharedSidebarWidth}
+                onChange={(event) => {
+                  const width = Number(event.target.value);
+                  setSidebarWidth(width);
+                  setRightPanelWidth(width);
+                }}
+                className="min-w-0 flex-1 accent-[var(--primary)]"
+              />
+              <output className="shrink-0 text-xs tabular-nums">
+                {localizeUi("ui.panels.appearancesettings.value1Px", { value1: sharedSidebarWidth })}
+              </output>
+              <button
+                type="button"
+                className={SETTINGS_BUTTON_CLASS}
+                onClick={() => {
+                  setSidebarWidth(320);
+                  setRightPanelWidth(320);
+                }}
+              >
+                {localizeUi("settings.appearance.resetSidebarWidth")}
+              </button>
+            </span>
+          </div>
+          <div className="flex min-w-0 flex-col gap-2" id={getSettingsControlAnchorId("desktop-sidebar-side")}>
+            <span className="inline-flex items-center gap-1.5 text-xs font-medium">
+              {localizeUi("settings.appearance.sidebarSide")}
+              <HelpTooltip text={localizeUi("settings.appearance.sidebarSideHelp")} />
+            </span>
+            <div
+              role="group"
+              aria-label={localizeUi("settings.appearance.sidebarSide")}
+              className="grid grid-cols-2 gap-1"
+            >
+              {SIDEBAR_SIDES.map((side) => (
                 <button
+                  key={side}
                   type="button"
-                  onClick={handleResetAppearance}
-                  disabled={setActiveSyncedTheme.isPending}
+                  onClick={() => setSidebarSide(side)}
+                  // An unknown synced value shows as Right, which is how the shell treats it.
+                  aria-pressed={normalizeSidebarSide(sidebarSide) === side}
                   className={SETTINGS_BUTTON_CLASS}
-                  title={localizeUi("settings.actions.resetAppearance")}
                 >
-                  {setActiveSyncedTheme.isPending ? <Spinner size="sm" /> : <RotateCcw size="0.75rem" />}
-                  {localizeUi("ui.panels.appearancesettings.resetAppearance")}
-                </button>
-              </div>
-              {/* ── Visual Style ── */}
-              <div className="flex min-w-0 flex-col gap-2" id={getSettingsControlAnchorId("desktop-sidebar-width")}>
-                <label htmlFor="desktop-sidebar-width" className="text-xs font-medium">
-                  {localizeUi("settings.appearance.sidebarWidth")}
-                </label>
-                <span className="text-[0.625rem] text-[var(--muted-foreground)]">
-                  {localizeUi("settings.appearance.oneSidebarWidthHelp")}
-                </span>
-                <span className="flex min-w-0 items-center gap-2">
-                  <input
-                    id="desktop-sidebar-width"
-                    type="range"
-                    min={SHARED_SIDEBAR_WIDTH_MIN}
-                    max={SHARED_SIDEBAR_WIDTH_MAX}
-                    step={8}
-                    value={sharedSidebarWidth}
-                    onChange={(event) => {
-                      const width = Number(event.target.value);
-                      setSidebarWidth(width);
-                      setRightPanelWidth(width);
-                    }}
-                    className="min-w-0 flex-1 accent-[var(--primary)]"
-                  />
-                  <output className="shrink-0 text-xs tabular-nums">
-                    {localizeUi("ui.panels.appearancesettings.value1Px", { value1: sharedSidebarWidth })}
-                  </output>
-                  <button
-                    type="button"
-                    className={SETTINGS_BUTTON_CLASS}
-                    onClick={() => {
-                      setSidebarWidth(320);
-                      setRightPanelWidth(320);
-                    }}
-                  >
-                    {localizeUi("settings.appearance.resetSidebarWidth")}
-                  </button>
-                </span>
-              </div>
-              <div className="flex min-w-0 flex-col gap-2" id={getSettingsControlAnchorId("desktop-sidebar-side")}>
-                <span className="text-xs font-medium">{localizeUi("settings.appearance.sidebarSide")}</span>
-                <span className="text-[0.625rem] text-[var(--muted-foreground)]">
-                  {localizeUi("settings.appearance.sidebarSideHelp")}
-                </span>
-                <div
-                  role="group"
-                  aria-label={localizeUi("settings.appearance.sidebarSide")}
-                  className="grid grid-cols-2 gap-1"
-                >
-                  {SIDEBAR_SIDES.map((side) => (
-                    <button
-                      key={side}
-                      type="button"
-                      onClick={() => setSidebarSide(side)}
-                      // An unknown synced value shows as Right, which is how the shell treats it.
-                      aria-pressed={normalizeSidebarSide(sidebarSide) === side}
-                      className={SETTINGS_BUTTON_CLASS}
-                    >
-                      {localizeUi(
-                        side === "left"
-                          ? "settings.appearance.sidebarSideLeft"
-                          : "settings.appearance.sidebarSideRight",
-                      )}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <ToggleSetting
-                anchorId={getSettingsControlAnchorId("compact-app-header")}
-                label={localizeUi("settings.appearance.compactAppHeader")}
-                help={localizeUi("settings.appearance.compactAppHeaderHelp")}
-                checked={compactAppHeader}
-                onChange={setCompactAppHeader}
-              />
-              <ToggleSetting
-                anchorId={getSettingsControlAnchorId("full-width-top-bar")}
-                label={localizeUi("settings.appearance.fullWidthTopBar")}
-                help={localizeUi("settings.appearance.fullWidthTopBarHelp")}
-                checked={fullWidthTopBar}
-                onChange={setFullWidthTopBar}
-              />
-              <div id={getSettingsControlAnchorId("visual-theme")} className="flex scroll-mt-3 flex-col gap-2">
-                <div className="flex items-center gap-1.5">
-                  <Paintbrush size="0.75rem" className="text-[var(--marinara-chat-chrome-button-text-active)]" />
-                  <span className="text-xs font-medium">{localizeUi("ui.panels.appearancesettings.visualStyle")}</span>
-                  <HelpTooltip
-                    text={localizeUi("ui.panels.appearancesettings.chooseHowTheEntireAppLooksMarinaraUsesA")}
-                  />
-                </div>
-                <div className="grid grid-cols-2 gap-2">
-                  {(
-                    [
-                      {
-                        id: "default" as VisualTheme,
-                        label: "Default (Marinara)",
-                        desc: "Y2K / retro aesthetic with glow effects",
-                      },
-                      {
-                        id: "sillytavern" as VisualTheme,
-                        label: "SillyTavern",
-                        desc: "Classic SillyTavern look — clean & minimal",
-                      },
-                    ] as const
-                  ).map((opt) => (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      aria-pressed={visualTheme === opt.id}
-                      onClick={() => setVisualTheme(opt.id)}
-                      className={SETTINGS_CHOICE_CARD_CLASS}
-                    >
-                      <span className="font-semibold">{opt.label}</span>
-                      <span className="text-[0.625rem] text-[var(--muted-foreground)] leading-tight">{opt.desc}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div id={getSettingsControlAnchorId("theme-mode")} className="flex scroll-mt-3 flex-col gap-1">
-                <span className="text-xs font-medium inline-flex items-center gap-1">
-                  {localizeUi("ui.panels.appearancesettings.colorScheme")}{" "}
-                  <HelpTooltip
-                    text={localizeUi("ui.panels.appearancesettings.switchBetweenDarkAndLightModeDarkModeIs")}
-                  />
-                </span>
-                <Select
-                  value={theme}
-                  options={[
-                    { value: "dark", label: localizeUi("ui.panels.appearancesettings.dark") },
-                    { value: "light", label: localizeUi("ui.panels.appearancesettings.light") },
-                  ]}
-                  onChange={setTheme}
-                  label={localizeUi("ui.panels.appearancesettings.colorScheme")}
-                  className="rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs outline-none ring-1 ring-transparent transition-shadow focus:ring-[var(--primary)]"
-                />
-              </div>
-
-              <ToggleSetting
-                anchorId={getSettingsControlAnchorId("custom-cursor")}
-                label={localizeUi("settings.controls.customPointer.label")}
-                checked={customCursorEnabled}
-                onChange={setCustomCursorEnabled}
-                help={localizeUi("settings.controls.customPointer.help")}
-              />
-
-              <ToggleSetting
-                anchorId={getSettingsControlAnchorId("reduce-ambient-effects")}
-                label={localizeUi("settings.controls.reduceAmbientEffects.label")}
-                checked={reduceAmbientEffects}
-                onChange={setReduceAmbientEffects}
-                help={localizeUi("settings.controls.reduceAmbientEffects.help")}
-              />
-
-              <ToggleSetting
-                anchorId={getSettingsControlAnchorId("dice-rolls-as-text")}
-                label={localizeUi("settings.controls.diceRollsAsText.label")}
-                checked={diceRollsAsText}
-                onChange={setDiceRollsAsText}
-                help={localizeUi("settings.controls.diceRollsAsText.help")}
-              />
-
-              <SearchableSettingTarget controlId="ui-element-styles">
-                <UiStyleSettings />
-              </SearchableSettingTarget>
-
-              <SearchableSettingTarget controlId="app-accent-color">
-                <ColorPicker
-                  opacity={false}
-                  value={displayedAppAccentColor}
-                  onChange={handleAppAccentColorChange}
-                  gradient
-                  compact
-                  label={localizeUi("settings.controls.accentColor.label")}
-                  helpText={localizeUi("settings.controls.accentColor.help")}
-                  emptyText={localizeUi("ui.panels.trackerpanelappearancedrawer.defaultValue1", {
-                    value1: localizeUi("ui.ui.colorpicker.marinaraGradient"),
-                  })}
-                  emptyPreviewValue={defaultAppAccentColor}
-                  clearLabel="Reset to default"
-                />
-              </SearchableSettingTarget>
-
-              <ToggleSetting
-                anchorId={getSettingsControlAnchorId("accent-pulse")}
-                label={localizeUi("settings.controls.accentPulse.label")}
-                checked={appAccentPulseMode}
-                onChange={handleAppAccentPulseModeChange}
-                help={localizeUi("settings.controls.accentPulse.help")}
-              />
-
-              <ToggleSetting
-                anchorId={getSettingsControlAnchorId("rgb-mode")}
-                label={
-                  <span className={cn(appAccentRgbMode && "mari-logo-gradient-text mari-logo-gradient-text--active")}>
-                    {localizeUi("ui.panels.appearancesettings.rgbMode")}
-                  </span>
-                }
-                checked={appAccentRgbMode}
-                onChange={handleAppAccentRgbModeChange}
-                switchClassName={appAccentRgbMode ? "mari-rgb-toggle-track" : undefined}
-                help={localizeUi("settings.controls.rainbowAccent.help")}
-              />
-
-              <fieldset
-                id={getSettingsControlAnchorId("chat-widget-style")}
-                data-chat-widget-style-controls
-                className="@container min-w-0 scroll-mt-3 pt-4"
-              >
-                <legend className="px-0 text-xs font-medium">
-                  {localizeUi("settings.controls.chatWidgetStyle.label")}
-                </legend>
-                <p className="mb-3 text-xs leading-relaxed text-[var(--muted-foreground)]">
-                  {localizeUi("settings.controls.chatWidgetStyle.help")}
-                </p>
-                <div className="grid grid-cols-1 gap-2 @min-[34rem]:grid-cols-3">
-                  {(
-                    [
-                      {
-                        id: "default",
-                        labelKey: "settings.controls.chatWidgetStyle.default",
-                        descriptionKey: "settings.controls.chatWidgetStyle.defaultDescription",
-                      },
-                      {
-                        id: "dottore",
-                        labelKey: "settings.controls.chatWidgetStyle.dottore",
-                        descriptionKey: "settings.controls.chatWidgetStyle.dottoreDescription",
-                      },
-                      {
-                        id: "mari",
-                        labelKey: "settings.controls.chatWidgetStyle.mari",
-                        descriptionKey: "settings.controls.chatWidgetStyle.mariDescription",
-                      },
-                    ] as const
-                  ).map((preset) => {
-                    const selected = chatWidgetPreset === preset.id;
-                    const descriptionId = `chat-widget-preset-${preset.id}-description`;
-                    return (
-                      <button
-                        key={preset.id}
-                        type="button"
-                        data-chat-widget-preset-option={preset.id}
-                        aria-label={localizeUi(preset.labelKey)}
-                        aria-describedby={descriptionId}
-                        aria-pressed={selected}
-                        onClick={() => setChatWidgetPreset(preset.id)}
-                        className={SETTINGS_CHOICE_CARD_CLASS}
-                      >
-                        <span className="font-semibold">{localizeUi(preset.labelKey)}</span>
-                        <ChatWidgetStylePreview
-                          preset={preset.id}
-                          font={selected ? chatWidgetFont : ""}
-                          shape={selected ? chatWidgetShape : "preset"}
-                          colors={
-                            selected
-                              ? {
-                                  border: chatWidgetBorderColor,
-                                  background: chatWidgetBackgroundColor,
-                                  text: chatWidgetTextColor,
-                                }
-                              : undefined
-                          }
-                        />
-                        <span
-                          id={descriptionId}
-                          className="text-[0.6875rem] leading-relaxed text-[var(--muted-foreground)]"
-                        >
-                          {localizeUi(preset.descriptionKey)}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <div
-                    id={getSettingsControlAnchorId("chat-widget-font")}
-                    className="flex min-w-0 scroll-mt-3 flex-col gap-1"
-                  >
-                    <span className="text-xs font-medium">{localizeUi("settings.controls.chatWidgetFont.label")}</span>
-                    <Select
-                      id="chat-widget-font"
-                      value={chatWidgetFont}
-                      options={[
-                        { value: "", label: localizeUi("settings.controls.chatWidgetFont.preset") },
-                        { value: "@app", label: localizeUi("settings.controls.chatWidgetFont.app") },
-                        { value: "@sans", label: localizeUi("settings.controls.chatWidgetFont.sans") },
-                        { value: "@serif", label: localizeUi("settings.controls.chatWidgetFont.serif") },
-                        { value: "@mono", label: localizeUi("settings.controls.chatWidgetFont.mono") },
-                        ...customFontOptions.map((font) => ({
-                          value: `custom:${font.family}`,
-                          label: font.family,
-                        })),
-                        ...(unavailableWidgetFont
-                          ? [
-                              {
-                                value: chatWidgetFont,
-                                label: localizeUi("settings.controls.chatWidgetFont.unavailable", {
-                                  font: unavailableWidgetFont,
-                                }),
-                              },
-                            ]
-                          : []),
-                      ]}
-                      onChange={setChatWidgetFont}
-                      label={localizeUi("settings.controls.chatWidgetFont.label")}
-                      className="min-w-0 rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs outline-none ring-1 ring-transparent transition-shadow focus:ring-[var(--primary)]"
-                    />
-                  </div>
-                  <div
-                    id={getSettingsControlAnchorId("chat-widget-shape")}
-                    className="flex min-w-0 scroll-mt-3 flex-col gap-1"
-                  >
-                    <span className="text-xs font-medium">{localizeUi("settings.controls.chatWidgetShape.label")}</span>
-                    <Select
-                      id="chat-widget-shape"
-                      value={chatWidgetShape}
-                      options={[
-                        { value: "preset", label: localizeUi("settings.controls.chatWidgetShape.preset") },
-                        { value: "rounded", label: localizeUi("settings.controls.chatWidgetShape.rounded") },
-                        { value: "square", label: localizeUi("settings.controls.chatWidgetShape.square") },
-                        { value: "cut-corner", label: localizeUi("settings.controls.chatWidgetShape.cutCorner") },
-                        { value: "arched", label: localizeUi("settings.controls.chatWidgetShape.arched") },
-                      ]}
-                      onChange={setChatWidgetShape}
-                      label={localizeUi("settings.controls.chatWidgetShape.label")}
-                      className="min-w-0 rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs outline-none ring-1 ring-transparent transition-shadow focus:ring-[var(--primary)]"
-                    />
-                  </div>
-                </div>
-                <div id={getSettingsControlAnchorId("chat-widget-button-size")} className="mt-4 scroll-mt-3">
-                  <label
-                    htmlFor="chat-widget-button-size"
-                    className="inline-flex items-center gap-1 text-xs font-medium"
-                  >
-                    {localizeUi("settings.controls.chatWidgetButtonSize.label")}
-                    <HelpTooltip text={localizeUi("settings.controls.chatWidgetButtonSize.help")} />
-                  </label>
-                  <div className="mt-1 flex items-center gap-2">
-                    <DraftNumberInput
-                      id="chat-widget-button-size"
-                      allowEmpty
-                      value={chatWidgetButtonSize}
-                      min={32}
-                      max={96}
-                      onCommit={setChatWidgetButtonSize}
-                      placeholder={localizeUi("settings.controls.chatWidgetButtonSize.default")}
-                      className="min-w-0 flex-1 rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs outline-none ring-1 ring-transparent focus:ring-[var(--primary)]"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setChatWidgetButtonSize(null)}
-                      aria-label={localizeUi("settings.controls.chatWidgetButtonSize.reset")}
-                      title={localizeUi("settings.controls.chatWidgetButtonSize.reset")}
-                      className={SETTINGS_ICON_BUTTON_CLASS}
-                    >
-                      <RotateCcw size="0.75rem" />
-                    </button>
-                  </div>
-                </div>
-                <div className="mt-4 flex flex-col gap-4">
-                  <p className="text-[0.6875rem] leading-relaxed text-[var(--muted-foreground)]">
-                    {localizeUi("settings.controls.chatWidgetColors.help")}
-                  </p>
-                  <SearchableSettingTarget controlId="chat-widget-border-color">
-                    <div data-chat-widget-color="border">
-                      <ColorPicker
-                        value={chatWidgetBorderColor}
-                        onChange={setChatWidgetBorderColor}
-                        gradient
-                        compact
-                        label={localizeUi("settings.controls.chatWidgetBorderColor.label")}
-                        helpText={localizeUi("settings.controls.chatWidgetBorderColor.help")}
-                        emptyText={localizeUi("settings.controls.chatWidgetColors.preset")}
-                        emptyPreviewValue="var(--mari-widget-accent, var(--marinara-chat-chrome-button-text))"
-                        clearLabel={localizeUi("settings.controls.chatWidgetColors.reset")}
-                      />
-                    </div>
-                  </SearchableSettingTarget>
-                  <SearchableSettingTarget controlId="chat-widget-background-color">
-                    <div data-chat-widget-color="background">
-                      <ColorPicker
-                        value={chatWidgetBackgroundColor}
-                        onChange={setChatWidgetBackgroundColor}
-                        gradient
-                        compact
-                        label={localizeUi("settings.controls.chatWidgetBackgroundColor.label")}
-                        helpText={localizeUi("settings.controls.chatWidgetBackgroundColor.help")}
-                        emptyText={localizeUi("settings.controls.chatWidgetColors.preset")}
-                        emptyPreviewValue="var(--mari-widget-bg, var(--marinara-chat-chrome-panel-bg))"
-                        clearLabel={localizeUi("settings.controls.chatWidgetColors.reset")}
-                      />
-                    </div>
-                  </SearchableSettingTarget>
-                  <SearchableSettingTarget controlId="chat-widget-text-color">
-                    <div data-chat-widget-color="text">
-                      <ColorPicker
-                        value={chatWidgetTextColor}
-                        onChange={setChatWidgetTextColor}
-                        gradient
-                        compact
-                        label={localizeUi("settings.controls.chatWidgetTextColor.label")}
-                        helpText={localizeUi("settings.controls.chatWidgetTextColor.help")}
-                        emptyText={localizeUi("settings.controls.chatWidgetColors.preset")}
-                        emptyPreviewValue="var(--mari-widget-text, var(--marinara-chat-chrome-panel-text))"
-                        clearLabel={localizeUi("settings.controls.chatWidgetColors.reset")}
-                      />
-                    </div>
-                  </SearchableSettingTarget>
-                  <ToggleSetting
-                    anchorId={getSettingsControlAnchorId("chat-widget-apply-font")}
-                    label={localizeUi("settings.controls.chatWidgetApplyFont.label")}
-                    checked={chatWidgetApplyFont}
-                    onChange={setChatWidgetApplyFont}
-                    help={localizeUi("settings.controls.chatWidgetApplyFont.help")}
-                  />
-                  <ToggleSetting
-                    anchorId={getSettingsControlAnchorId("chat-widget-apply-shape")}
-                    label={localizeUi("settings.controls.chatWidgetApplyShape.label")}
-                    checked={chatWidgetApplyShape}
-                    onChange={setChatWidgetApplyShape}
-                    help={localizeUi("settings.controls.chatWidgetApplyShape.help")}
-                  />
-                  <ToggleSetting
-                    anchorId={getSettingsControlAnchorId("chat-widget-apply-colors")}
-                    label={localizeUi("settings.controls.chatWidgetApplyColors.label")}
-                    checked={chatWidgetApplyColors}
-                    onChange={setChatWidgetApplyColors}
-                    help={localizeUi("settings.controls.chatWidgetApplyColors.help")}
-                  />
-                </div>
-              </fieldset>
-            </div>
-          </SettingsSection>
-
-          <SettingsSection
-            title={localizeUi("settings.sections.textScale.title")}
-            description={localizeUi("settings.sections.textScale.description")}
-            icon={<FileText size="0.875rem" />}
-            {...getSettingsSectionAnchorProps("text-scale")}
-          >
-            <div className="flex flex-col gap-3">
-              <div id={getSettingsControlAnchorId("font-family")} className="flex scroll-mt-3 flex-col gap-1">
-                <span className="text-xs font-medium inline-flex items-center gap-1">
-                  {localizeUi("ui.panels.appearancesettings.font")}{" "}
-                  <HelpTooltip
-                    text={localizeUi("ui.panels.appearancesettings.chooseTheFontUsedAcrossTheAppDefaultInter")}
-                  />
-                </span>
-                <Select
-                  value={fontFamily}
-                  options={[
-                    { value: "", label: localizeUi("ui.panels.appearancesettings.defaultInter") },
-                    ...customFontOptions.map((f) => ({ value: f.family, label: f.family })),
-                  ]}
-                  onChange={setFontFamily}
-                  label={localizeUi("ui.panels.appearancesettings.font")}
-                  className="rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs outline-none ring-1 ring-transparent transition-shadow focus:ring-[var(--primary)]"
-                />
-                {(!customFonts || customFonts.length === 0) && (
-                  <p className="text-[0.625rem] text-[var(--muted-foreground)]">
-                    {localizeUi("ui.panels.appearancesettings.dropFontFilesTtfOtfWoffWoff2IntoThe")}{" "}
-                    <span className="font-medium">{localizeUi("ui.panels.appearancesettings.dataFonts")}</span>{" "}
-                    {localizeUi("ui.panels.appearancesettings.folderToAddCustomFonts")}
-                  </p>
-                )}
-                <button
-                  type="button"
-                  onClick={handleOpenFontsFolder}
-                  className={cn(SETTINGS_BUTTON_CLASS, "mt-1 self-start")}
-                >
-                  <FolderOpen size="0.75rem" />
-                  {localizeUi("ui.panels.appearancesettings.openFontsFolder")}
-                </button>
-              </div>
-
-              <div className="flex flex-col gap-1.5">
-                <span className="text-xs font-medium inline-flex items-center gap-1">
-                  {localizeUi("ui.panels.appearancesettings.googleFonts")}{" "}
-                  <HelpTooltip
-                    text={localizeUi("ui.panels.appearancesettings.downloadAFontDirectlyFromGoogleFontsByName")}
-                  />
-                </span>
-                <div className="flex gap-1.5">
-                  <input
-                    type="text"
-                    value={googleFontName}
-                    onChange={(e) => setGoogleFontName(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" && googleFontName.trim() && !googleFontMutation.isPending) {
-                        googleFontMutation.mutate(googleFontName.trim());
-                      }
-                    }}
-                    placeholder={localizeUi("settings.placeholders.fontFamily")}
-                    className="flex-1 rounded-lg bg-[var(--secondary)] px-3 py-1.5 text-xs outline-none ring-1 ring-transparent transition-shadow placeholder:text-[var(--muted-foreground)]/50 focus:ring-[var(--primary)]"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => googleFontMutation.mutate(googleFontName.trim())}
-                    disabled={!googleFontName.trim() || googleFontMutation.isPending}
-                    className={SETTINGS_BUTTON_CLASS}
-                  >
-                    {googleFontMutation.isPending ? <Spinner size="sm" /> : <Download size="0.75rem" />}
-                    {googleFontMutation.isPending
-                      ? localizeUi("ui.panels.appearancesettings.downloading")
-                      : localizeUi("ui.panels.appearancesettings.add")}
-                  </button>
-                </div>
-                <a
-                  href="https://fonts.google.com"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-[0.625rem] text-[var(--muted-foreground)] hover:text-[var(--primary)] transition-colors inline-flex items-center gap-1"
-                >
-                  {localizeUi("ui.panels.appearancesettings.browseFontsAtFontsGoogleCom")}
-                </a>
-              </div>
-
-              <div id={getSettingsControlAnchorId("display-size")} className="flex scroll-mt-3 flex-col gap-1">
-                <span className="text-xs font-medium inline-flex items-center gap-1">
-                  {localizeUi("ui.panels.appearancesettings.displaySize")}{" "}
-                  <HelpTooltip
-                    text={localizeUi("ui.panels.appearancesettings.adjustsTheBaseFontSizeAcrossTheWholeApp")}
-                  />
-                </span>
-                <Select
-                  value={String(fontSize)}
-                  options={[
-                    { value: "12", label: localizeUi("ui.panels.appearancesettings.tiny") },
-                    { value: "14", label: localizeUi("ui.panels.appearancesettings.small") },
-                    { value: "16", label: localizeUi("ui.panels.appearancesettings.medium") },
-                    { value: "17", label: localizeUi("ui.noodle.noodlehome.default") },
-                    { value: "19", label: localizeUi("ui.panels.appearancesettings.large") },
-                    { value: "22", label: localizeUi("ui.panels.appearancesettings.huge") },
-                    { value: "26", label: localizeUi("settings.appearance.displaySize.extraLarge") },
-                    { value: "30", label: localizeUi("settings.appearance.displaySize.extraExtraLarge") },
-                    { value: "34", label: localizeUi("settings.appearance.displaySize.maximum") },
-                  ]}
-                  onChange={(value) => setFontSize(Number(value) as Parameters<typeof setFontSize>[0])}
-                  label={localizeUi("ui.panels.appearancesettings.displaySize")}
-                  className="rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs outline-none ring-1 ring-transparent transition-shadow focus:ring-[var(--primary)]"
-                />
-              </div>
-
-              <label id={getSettingsControlAnchorId("chat-font-size")} className="flex scroll-mt-3 flex-col gap-1">
-                <span className="text-xs font-medium inline-flex items-center gap-1">
-                  {localizeUi("ui.panels.appearancesettings.chatFontSize")}{" "}
-                  <HelpTooltip
-                    text={localizeUi("ui.panels.appearancesettings.adjustsTheFontSizeOfChatMessagesOnThis")}
-                  />
-                </span>
-                <div className="flex items-center gap-3">
-                  <input
-                    type="range"
-                    min={12}
-                    max={72}
-                    step={1}
-                    value={chatFontSize}
-                    onChange={(e) => setChatFontSize(Number(e.target.value))}
-                    className="min-w-0 flex-1 accent-[var(--primary)]"
-                  />
-                  <span className="text-xs tabular-nums text-[var(--muted-foreground)] w-8 text-right">
-                    {chatFontSize}
-                    {localizeUi("ui.panels.appearancesettings.px")}
-                  </span>
-                </div>
-              </label>
-
-              <SearchableSettingTarget controlId="chat-text-color">
-                <ColorPicker
-                  value={chatFontColor}
-                  onChange={setChatFontColor}
-                  gradient
-                  compact
-                  label={localizeUi("settings.colors.chatText")}
-                  helpText="Controls the main chat message text color. Leave it on the scheme default to keep dark and light mode readable. Gradients are accepted for layouts that support them."
-                  emptyText={localizeUi("ui.panels.appearancesettings.schemeDefaultValue1", {
-                    value1: getDefaultChatTextColor(theme),
-                  })}
-                  emptyPreviewValue={getDefaultChatTextColor(theme)}
-                  clearLabel="Reset to default"
-                />
-              </SearchableSettingTarget>
-
-              <SearchableSettingTarget controlId="default-dialogue-color">
-                <ColorPicker
-                  value={defaultDialogueColor}
-                  onChange={setDefaultDialogueColor}
-                  compact
-                  label={localizeUi("settings.colors.defaultDialogue")}
-                  helpText="Colors dialogue for character and persona cards that do not have their own Dialogue Highlight Color. A card's own dialogue color always overrides it."
-                  emptyText={localizeUi("ui.panels.appearancesettings.schemeDefaultValue1", {
-                    value1: getDefaultChatTextColor(theme),
-                  })}
-                  emptyPreviewValue={getDefaultChatTextColor(theme)}
-                  clearLabel="Reset to scheme default"
-                />
-              </SearchableSettingTarget>
-
-              <SearchableSettingTarget controlId="chat-chrome-text-color">
-                <ColorPicker
-                  value={chatChromeTextColor}
-                  onChange={setChatChromeTextColor}
-                  gradient
-                  compact
-                  label={localizeUi("settings.colors.chatChrome")}
-                  helpText="Controls ordinary chrome copy in tracker widgets, folder labels, settings descriptors, and windows opened from chat buttons. Accent-colored button text and active icons follow Accent Color instead. Gradients use a compatible fallback where plain CSS color is required."
-                  emptyText={localizeUi("ui.panels.appearancesettings.schemeDefaultValue1", {
-                    value1: getDefaultChatChromeTextColor(theme),
-                  })}
-                  emptyPreviewValue={getDefaultChatChromeTextColor(theme)}
-                  clearLabel="Reset to default"
-                />
-              </SearchableSettingTarget>
-
-              <div id={getSettingsControlAnchorId("text-outline-width")} className="flex scroll-mt-3 flex-col gap-1.5">
-                <span className="text-[0.6875rem] font-medium inline-flex items-center gap-1">
-                  {localizeUi("ui.panels.appearancesettings.textOutlineStroke")}
-                  <HelpTooltip
-                    text={localizeUi("ui.panels.appearancesettings.addsAnOutlineAroundChatTextForBetterReadability")}
-                  />
-                </span>
-                <ColorPicker
-                  value={textStrokeColor || "#000000"}
-                  onChange={(value) => setTextStrokeColor(value || "#000000")}
-                  compact
-                  label={localizeUi("settings.colors.textOutline")}
-                  helpText="Controls the outline color used when text stroke width is above 0."
-                  clearLabel="Reset to default"
-                  clearValue="#000000"
-                />
-                <label className="flex flex-col gap-1">
-                  <span className="text-[0.625rem] text-[var(--muted-foreground)]">
-                    {localizeUi("ui.panels.appearancesettings.width")}
-                  </span>
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="range"
-                      min={0}
-                      max={5}
-                      step={0.5}
-                      value={textStrokeWidth}
-                      onChange={(e) => setTextStrokeWidth(Number(e.target.value))}
-                      className="flex-1 accent-[var(--primary)]"
-                    />
-                    <span className="w-10 text-right text-xs tabular-nums text-[var(--muted-foreground)]">
-                      {textStrokeWidth}
-                      {localizeUi("ui.panels.appearancesettings.px")}
-                    </span>
-                  </div>
-                </label>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setTextStrokeWidth(0.5);
-                    setTextStrokeColor("#000000");
-                  }}
-                  className={cn(SETTINGS_BUTTON_CLASS, "self-start")}
-                >
-                  {localizeUi("ui.panels.appearancesettings.resetToDefault")}
-                </button>
-              </div>
-            </div>
-          </SettingsSection>
-
-          <SettingsSection
-            title={localizeUi("settings.sections.atmosphere.title")}
-            description={localizeUi("settings.sections.atmosphere.description")}
-            icon={<CloudRain size="0.875rem" />}
-            {...getSettingsSectionAnchorProps("motion-backgrounds")}
-          >
-            <div className="flex flex-col gap-2">
-              <div className="flex flex-col gap-2">
-                <div className="flex items-center gap-1.5">
-                  <CloudRain size="0.75rem" className="text-[var(--muted-foreground)]" />
-                  <span className="text-xs font-medium">{localizeUi("ui.panels.appearancesettings.effects")}</span>
-                  <HelpTooltip
-                    text={localizeUi(
-                      "ui.panels.appearancesettings.visualEffectsThatEnhanceTheRoleplayAtmosphereWeatherParticles",
-                    )}
-                  />
-                </div>
-                <ToggleSetting
-                  anchorId={getSettingsControlAnchorId("weather-effects")}
-                  label={localizeUi("settings.controls.weatherEffects.label")}
-                  checked={weatherEffects}
-                  onChange={setWeatherEffects}
-                />
-                <p className="text-[0.625rem] text-[var(--muted-foreground)] pl-6">
-                  {localizeUi("ui.panels.appearancesettings.showsAnimatedWeatherParticlesBasedOnInStoryWeather")}{" "}
-                  <span className="font-medium">{localizeUi("ui.panels.appearancesettings.worldState")}</span>{" "}
-                  {localizeUi("ui.panels.appearancesettings.agentToBeEnabledSoWeatherDataIsExtracted")}
-                </p>
-              </div>
-            </div>
-          </SettingsSection>
-
-          <SettingsSection
-            title={localizeUi("settings.controls.backgroundGeneration.label")}
-            description={localizeUi("settings.sections.backgrounds.componentDescription")}
-            icon={<Image size="0.875rem" />}
-            {...getSettingsSectionAnchorProps("chat-backgrounds")}
-          >
-            <div className="flex flex-col gap-3">
-              <div className="flex flex-col gap-2">
-                <span className="text-xs font-medium inline-flex items-center gap-1">
-                  {localizeUi("ui.panels.appearancesettings.chatBackground")}{" "}
-                  <HelpTooltip
-                    text={localizeUi("ui.panels.appearancesettings.importOneOrMoreCustomImagesOrChooseFrom")}
-                  />
-                </span>
-                <label className="flex flex-col gap-1 rounded-lg bg-[var(--secondary)]/45 p-3 ring-1 ring-[var(--border)]/70">
-                  <span className="inline-flex items-center gap-1 text-[0.6875rem] font-medium">
-                    {localizeUi("ui.panels.appearancesettings.backgroundBlur")}
-                    <HelpTooltip
-                      text={localizeUi(
-                        "ui.panels.appearancesettings.softensSelectedRoleplayAndGameModeBackgroundImagesBehind",
-                      )}
-                    />
-                  </span>
-                  <div className="flex items-center gap-3">
-                    <input
-                      type="range"
-                      min={0}
-                      max={24}
-                      step={1}
-                      value={chatBackgroundBlur}
-                      onChange={(e) => setChatBackgroundBlur(Number(e.target.value))}
-                      className="min-w-0 flex-1 accent-[var(--primary)]"
-                    />
-                    <span className="w-12 text-right text-xs tabular-nums text-[var(--muted-foreground)]">
-                      {chatBackgroundBlur === 0
-                        ? localizeUi("ui.panels.appearancesettings.off")
-                        : localizeUi("ui.panels.appearancesettings.value1Px", { value1: chatBackgroundBlur })}
-                    </span>
-                  </div>
-                </label>
-                <label className="flex flex-col gap-1 rounded-lg bg-[var(--secondary)]/45 p-3 ring-1 ring-[var(--border)]/70">
-                  <span className="inline-flex items-center gap-1 text-[0.6875rem] font-medium">
-                    {localizeUi("settings.controls.conversationBackgroundImageOpacity.label")}
-                    <HelpTooltip text={localizeUi("settings.controls.conversationBackgroundImageOpacity.help")} />
-                  </span>
-                  <div className="flex items-center gap-3">
-                    <input
-                      type="range"
-                      aria-label={localizeUi("settings.controls.conversationBackgroundImageOpacity.label")}
-                      min={0}
-                      max={100}
-                      step={5}
-                      value={conversationBackgroundImageOpacity}
-                      onChange={(event) => setConversationBackgroundImageOpacity(Number(event.target.value))}
-                      className="min-w-0 flex-1 accent-[var(--primary)]"
-                    />
-                    <span className="w-12 text-right text-xs tabular-nums text-[var(--muted-foreground)]">
-                      {conversationBackgroundImageOpacity}%
-                    </span>
-                  </div>
-                </label>
-                <div className="flex items-center gap-2">
-                  <span className="inline-flex shrink-0 items-center gap-1 text-[0.6875rem] font-medium">
-                    {localizeUi("ui.panels.appearancesettings.chatListBackgrounds")}
-                    <HelpTooltip
-                      text={localizeUi("ui.panels.appearancesettings.showsEachChatsOwnBackgroundAsAMutedBanner")}
-                    />
-                  </span>
-                  <Select
-                    id={getSettingsControlAnchorId("chat-list-backgrounds")}
-                    value={chatListBackgrounds}
-                    options={CHAT_LIST_BACKGROUND_OPTIONS.map((opt) => ({ value: opt.id, label: opt.label }))}
-                    onChange={setChatListBackgrounds}
-                    label={localizeUi("ui.panels.appearancesettings.chatListBackgrounds")}
-                    className="h-7 min-w-0 flex-1 scroll-mt-3 rounded-md border border-[var(--border)] bg-[var(--secondary)] px-2 text-xs"
-                  />
-                </div>
-                <BackgroundPicker
-                  selected={chatBackground}
-                  onSelect={setChatBackground}
-                  defaultRoleplayBackground={defaultRoleplayBackground}
-                  onDefaultChange={setDefaultRoleplayBackground}
-                />
-              </div>
-            </div>
-          </SettingsSection>
-        </>
-      )}
-
-      {group === "conversation" && (
-        <>
-          <h2 className="text-sm font-semibold" data-appearance-group="conversation">
-            {localizeUi("settings.appearance.groups.conversation")}
-          </h2>
-          <SettingsSection
-            title={localizeUi("settings.sections.conversationDisplay.title")}
-            description={localizeUi("settings.sections.conversationDisplay.componentDescription")}
-            icon={<MessageCircle size="0.875rem" />}
-            {...getSettingsSectionAnchorProps("chat-display")}
-          >
-            <div className="flex flex-col gap-3">
-              <ToggleSetting
-                anchorId={getSettingsControlAnchorId("conversation-always-display-swipe-menu")}
-                label={localizeUi("settings.controls.alwaysDisplaySwipeMenu.label")}
-                checked={alwaysDisplayConversationSwipeMenu}
-                onChange={setAlwaysDisplayConversationSwipeMenu}
-                help={localizeUi("settings.controls.alwaysDisplaySwipeMenu.help")}
-              />
-              <div
-                id={getSettingsControlAnchorId("conversation-layout")}
-                className="flex scroll-mt-3 flex-col gap-2 rounded-lg border border-[var(--border)]/70 bg-[var(--secondary)]/25 p-3"
-              >
-                <div className="flex items-center gap-1.5">
-                  <MessageCircle size="0.75rem" className="text-[var(--muted-foreground)]" />
-                  <span className="text-xs font-medium">{localizeUi("ui.panels.appearancesettings.chatLayout")}</span>
-                </div>
-                <div className="grid grid-cols-2 gap-2">
-                  {(
-                    [
-                      { id: "classic" as ConversationMessageStyle, label: "Linear", desc: "Chat-style rows" },
-                      { id: "bubble" as ConversationMessageStyle, label: "Bubbles", desc: "Messenger-style bubbles" },
-                    ] as const
-                  ).map((opt) => (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      onClick={() => setConversationMessageStyle(opt.id)}
-                      className={SETTINGS_CHOICE_CARD_CLASS}
-                      aria-pressed={conversationMessageStyle === opt.id}
-                    >
-                      <span className="font-semibold">{opt.label}</span>
-                      <span className="text-[0.625rem] leading-tight text-[var(--muted-foreground)]">{opt.desc}</span>
-                    </button>
-                  ))}
-                </div>
-                <div className="rounded-lg border border-[var(--border)]/60 bg-[var(--background)]/35 p-2.5 text-[0.6875rem]">
-                  {conversationMessageStyle === "bubble" ? (
-                    <div className="space-y-1.5">
-                      <div className="flex justify-end">
-                        <div className="mari-message-bubble texting-bubble texting-bubble-user max-w-[78%] rounded-2xl px-3 py-1.5 text-xs shadow-sm">
-                          {localizeUi("ui.panels.appearancesettings.heyHowSItGoing")}
-                        </div>
-                      </div>
-                      <div className="flex items-end gap-1.5 justify-start">
-                        <div
-                          className={cn(
-                            "h-5 w-5 shrink-0 bg-[var(--accent)]",
-                            conversationAvatarShape === "square" ? "rounded-[0.2rem]" : "rounded-full",
-                          )}
-                        />
-                        <div className="mari-message-bubble texting-bubble texting-bubble-other max-w-[78%] rounded-2xl px-3 py-1.5 text-xs shadow-sm">
-                          {localizeUi("ui.panels.appearancesettings.prettyGoodThanks")}
-                        </div>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="flex gap-2 text-xs">
-                      <div
-                        className={cn(
-                          "h-6 w-6 shrink-0 bg-[var(--accent)]",
-                          conversationAvatarShape === "square" ? "rounded-[0.2rem]" : "rounded-full",
-                        )}
-                      />
-                      <div className="min-w-0 flex-1">
-                        <div className="mb-0.5 flex items-baseline gap-2">
-                          <span className="font-semibold">{localizeUi("ui.panels.appearancesettings.character")}</span>
-                          <span className="text-[0.625rem] text-[var(--muted-foreground)]">12:45</span>
-                        </div>
-                        <div className="space-y-0.5 text-[var(--foreground)]/90">
-                          <div>{localizeUi("ui.panels.appearancesettings.messagesAppearAsRows")}</div>
-                          <div>{localizeUi("ui.panels.appearancesettings.groupedBySender")}</div>
-                        </div>
-                      </div>
-                    </div>
+                  {localizeUi(
+                    side === "left" ? "settings.appearance.sidebarSideLeft" : "settings.appearance.sidebarSideRight",
                   )}
-                </div>
-              </div>
-              <div
-                id={getSettingsControlAnchorId("conversation-avatar-shape")}
-                className="flex scroll-mt-3 flex-col gap-2 rounded-lg border border-[var(--border)]/70 bg-[var(--secondary)]/25 p-3"
-              >
-                <div>
-                  <div className="text-xs font-medium">
-                    {localizeUi("ui.panels.appearancesettings.conversationAvatarShape")}
-                  </div>
-                  <p className="mt-0.5 text-[0.625rem] text-[var(--muted-foreground)]">
-                    {localizeUi("ui.panels.appearancesettings.conversationAvatarShapeDescription")}
-                  </p>
-                </div>
-                <div className="grid grid-cols-2 gap-2">
-                  {(
-                    [
-                      {
-                        id: "circle" as ConversationAvatarShape,
-                        label: localizeUi("ui.panels.appearancesettings.circularAvatars"),
-                        cornerClass: "rounded-full",
-                      },
-                      {
-                        id: "square" as ConversationAvatarShape,
-                        label: localizeUi("ui.panels.appearancesettings.squareAvatars"),
-                        cornerClass: "rounded-[0.2rem]",
-                      },
-                    ] as const
-                  ).map((option) => (
-                    <button
-                      key={option.id}
-                      type="button"
-                      onClick={() => setConversationAvatarShape(option.id)}
-                      className={SETTINGS_BUTTON_CLASS}
-                      aria-pressed={conversationAvatarShape === option.id}
-                    >
-                      <span
-                        className={cn("h-5 w-5 shrink-0 border border-current bg-[var(--accent)]", option.cornerClass)}
-                        data-avatar-shape-preview={option.id}
-                      />
-                      {option.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </SettingsSection>
-
-          <SettingsSection
-            title={localizeUi("settings.sections.conversationTheme.title")}
-            description={localizeUi("settings.sections.conversationTheme.description")}
-            icon={<Palette size="0.875rem" />}
-            {...getSettingsSectionAnchorProps("conversation-theme")}
-          >
-            <div className="flex flex-col gap-3">
-              <div className="flex flex-col gap-2">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-1.5">
-                    <Palette size="0.75rem" className="text-[var(--muted-foreground)]" />
-                    <span className="text-xs font-medium">
-                      {localizeUi("settings.sections.conversationTheme.title")}
-                    </span>
-                    <HelpTooltip
-                      text={localizeUi(
-                        "ui.panels.appearancesettings.setABackgroundGradientForAllConversationModeChats",
-                      )}
-                    />
-                  </div>
-                  {/* Scheme tabs */}
-                  <div className="flex gap-1">
-                    <button
-                      type="button"
-                      onClick={() => setActiveGradientScheme("dark")}
-                      aria-pressed={activeGradientScheme === "dark"}
-                      className={SETTINGS_BUTTON_CLASS}
-                    >
-                      {localizeUi("ui.panels.appearancesettings.dark")}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setActiveGradientScheme("light")}
-                      aria-pressed={activeGradientScheme === "light"}
-                      className={SETTINGS_BUTTON_CLASS}
-                    >
-                      {localizeUi("ui.panels.appearancesettings.light")}
-                    </button>
-                  </div>
-                </div>
-                {/* Preview */}
-                <div
-                  className="h-16 rounded-lg ring-1 ring-[var(--border)]"
-                  style={{ background: `linear-gradient(135deg, ${currentGradient.from}, ${currentGradient.to})` }}
-                />
-                <div className="grid grid-cols-2 gap-3">
-                  <ColorField
-                    value={currentGradient.from}
-                    onChange={(color) => handleGradientColorInput("from", color)}
-                    label={localizeUi("ui.ui.colorpicker.editColorStop", { index: 1 })}
-                  />
-                  <ColorField
-                    value={currentGradient.to}
-                    onChange={(color) => handleGradientColorInput("to", color)}
-                    label={localizeUi("ui.ui.colorpicker.editColorStop", { index: 2 })}
-                  />
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const defaults =
-                      activeGradientScheme === "dark"
-                        ? { from: "#0a0a0e", to: "#1c2133" }
-                        : { from: "#f2eff7", to: "#eae6f0" };
-                    commitConvoGradientField(activeGradientScheme, "from", defaults.from);
-                    commitConvoGradientField(activeGradientScheme, "to", defaults.to);
-                  }}
-                  className={cn(SETTINGS_BUTTON_CLASS, "self-start")}
-                >
-                  {localizeUi("ui.panels.imagestyleprofileseditor.reset")}{" "}
-                  {activeGradientScheme === "dark"
-                    ? localizeUi("ui.panels.appearancesettings.dark")
-                    : localizeUi("ui.panels.appearancesettings.light")}{" "}
-                  {localizeUi("ui.panels.appearancesettings.toDefault")}
                 </button>
-              </div>
+              ))}
             </div>
-          </SettingsSection>
-        </>
-      )}
-
-      {group === "roleplay" && (
-        <>
-          <h2 className="text-sm font-semibold" data-appearance-group="roleplay">
-            {localizeUi("settings.appearance.groups.roleplay")}
-          </h2>
-          <div id={getSettingsSectionAnchorId("roleplay-tracker")} className="flex scroll-mt-3 flex-col gap-3">
-            <TrackerPanelAppearanceDrawer />
+          </div>
+          <ToggleSetting
+            anchorId={getSettingsControlAnchorId("compact-app-header")}
+            label={localizeUi("settings.appearance.compactAppHeader")}
+            help={localizeUi("settings.appearance.compactAppHeaderHelp")}
+            checked={compactAppHeader}
+            onChange={setCompactAppHeader}
+          />
+          <ToggleSetting
+            anchorId={getSettingsControlAnchorId("full-width-top-bar")}
+            label={localizeUi("settings.appearance.fullWidthTopBar")}
+            help={localizeUi("settings.appearance.fullWidthTopBarHelp")}
+            checked={fullWidthTopBar}
+            onChange={setFullWidthTopBar}
+          />
+          <ToggleSetting
+            anchorId={getSettingsControlAnchorId("chat-settings-in-top-bar")}
+            label={localizeUi("settings.appearance.chatSettingsInTopBar")}
+            help={localizeUi("settings.appearance.chatSettingsInTopBarHelp")}
+            checked={chatSettingsInTopBar}
+            onChange={setChatSettingsInTopBar}
+          />
+          <div id={getSettingsControlAnchorId("visual-theme")} className="flex scroll-mt-3 flex-col gap-2">
+            <div className="flex items-center gap-1.5">
+              <Paintbrush size="0.75rem" className="text-[var(--marinara-chat-chrome-button-text-active)]" />
+              <span className="text-xs font-medium">{localizeUi("ui.panels.appearancesettings.visualStyle")}</span>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              {(
+                [
+                  {
+                    id: "default" as VisualTheme,
+                    label: "Default (Marinara)",
+                    descriptionKey: "settings.appearance.visualStyle.marinaraDescription",
+                  },
+                  {
+                    id: "sillytavern" as VisualTheme,
+                    label: "SillyTavern",
+                    descriptionKey: "settings.appearance.visualStyle.sillyTavernDescription",
+                  },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  aria-pressed={visualTheme === opt.id}
+                  onClick={() => setVisualTheme(opt.id)}
+                  className={SETTINGS_CHOICE_CARD_CLASS}
+                >
+                  <span className="font-semibold">{opt.label}</span>
+                  <span className="text-[0.625rem] text-[var(--muted-foreground)] leading-tight">
+                    {localizeUi(opt.descriptionKey)}
+                  </span>
+                </button>
+              ))}
+            </div>
           </div>
 
-          <SettingsSection
-            title={localizeUi("settings.sections.roleplayMessages.title")}
-            description={localizeUi("settings.sections.roleplayMessages.description")}
-            icon={<Image size="0.875rem" />}
-            {...getSettingsSectionAnchorProps("roleplay-messages")}
+          <div id={getSettingsControlAnchorId("theme-mode")} className="flex scroll-mt-3 flex-col gap-1">
+            <span className="text-xs font-medium inline-flex items-center gap-1">
+              {localizeUi("ui.panels.appearancesettings.colorScheme")}{" "}
+              <HelpTooltip text={localizeUi("ui.panels.appearancesettings.switchBetweenDarkAndLightModeDarkModeIs")} />
+            </span>
+            <Select
+              value={theme}
+              options={[
+                { value: "dark", label: localizeUi("ui.panels.appearancesettings.dark") },
+                { value: "light", label: localizeUi("ui.panels.appearancesettings.light") },
+              ]}
+              onChange={setTheme}
+              label={localizeUi("ui.panels.appearancesettings.colorScheme")}
+              className="rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs outline-none ring-1 ring-transparent transition-shadow focus:ring-[var(--primary)]"
+            />
+          </div>
+
+          <ToggleSetting
+            anchorId={getSettingsControlAnchorId("disable-seasonal-themes")}
+            label={localizeUi("settings.controls.disableSeasonalThemes.label")}
+            checked={seasonalThemesDisabled}
+            onChange={setSeasonalThemesDisabled}
+            help={localizeUi("settings.controls.disableSeasonalThemes.help")}
+          />
+          <ToggleSetting
+            anchorId={getSettingsControlAnchorId("custom-cursor")}
+            label={localizeUi("settings.controls.customPointer.label")}
+            checked={customCursorEnabled}
+            onChange={setCustomCursorEnabled}
+            help={localizeUi("settings.controls.customPointer.help")}
+          />
+
+          <ToggleSetting
+            anchorId={getSettingsControlAnchorId("reduce-ambient-effects")}
+            label={localizeUi("settings.controls.reduceAmbientEffects.label")}
+            checked={reduceAmbientEffects}
+            onChange={setReduceAmbientEffects}
+            help={localizeUi("settings.controls.reduceAmbientEffects.help")}
+          />
+
+          <ToggleSetting
+            anchorId={getSettingsControlAnchorId("dice-rolls-as-text")}
+            label={localizeUi("settings.controls.diceRollsAsText.label")}
+            checked={diceRollsAsText}
+            onChange={setDiceRollsAsText}
+            help={localizeUi("settings.controls.diceRollsAsText.help")}
+          />
+
+          <SearchableSettingTarget controlId="ui-element-styles">
+            <UiStyleSettings />
+          </SearchableSettingTarget>
+
+          <SearchableSettingTarget controlId="app-accent-color">
+            <ColorPicker
+              opacity={false}
+              value={displayedAppAccentColor}
+              onChange={handleAppAccentColorChange}
+              gradient
+              compact
+              label={localizeUi("settings.controls.accentColor.label")}
+              helpText={localizeUi("settings.controls.accentColor.help")}
+              emptyText={localizeUi("ui.panels.trackerpanelappearancedrawer.defaultValue1", {
+                value1: localizeUi("ui.ui.colorpicker.marinaraGradient"),
+              })}
+              emptyPreviewValue={defaultAppAccentColor}
+              clearLabel="Reset to default"
+            />
+          </SearchableSettingTarget>
+
+          <ToggleSetting
+            anchorId={getSettingsControlAnchorId("accent-pulse")}
+            label={localizeUi("settings.controls.accentPulse.label")}
+            checked={appAccentPulseMode}
+            onChange={handleAppAccentPulseModeChange}
+            help={localizeUi("settings.controls.accentPulse.help")}
+          />
+
+          <ToggleSetting
+            anchorId={getSettingsControlAnchorId("rgb-mode")}
+            label={
+              <span className={cn(appAccentRgbMode && "mari-logo-gradient-text mari-logo-gradient-text--active")}>
+                {localizeUi("ui.panels.appearancesettings.rgbMode")}
+              </span>
+            }
+            checked={appAccentRgbMode}
+            onChange={handleAppAccentRgbModeChange}
+            switchClassName={appAccentRgbMode ? "mari-rgb-toggle-track" : undefined}
+            help={localizeUi("settings.controls.rainbowAccent.help")}
+          />
+
+          <fieldset
+            id={getSettingsControlAnchorId("chat-widget-style")}
+            data-chat-widget-style-controls
+            className="@container min-w-0 scroll-mt-3 pt-4"
           >
-            <div className="flex flex-col gap-3">
-              <div id={getSettingsControlAnchorId("roleplay-chat-position")} className="grid scroll-mt-3 gap-1.5">
-                <span className="inline-flex items-center gap-1 text-xs font-medium">
-                  {localizeUi("settings.controls.roleplayChatPosition.label")}
-                  <HelpTooltip text={localizeUi("settings.controls.roleplayChatPosition.help")} />
-                </span>
-                <div
-                  role="group"
-                  aria-label={localizeUi("settings.controls.roleplayChatPosition.label")}
-                  className="grid grid-cols-3 gap-1"
-                >
-                  {ROLEPLAY_CHAT_POSITIONS.map((position) => {
-                    // An unknown synced value shows as Center, which is how the chat treats it.
-                    const selected =
-                      position ===
-                      (ROLEPLAY_CHAT_POSITIONS.includes(roleplayChatPosition) ? roleplayChatPosition : "center");
-                    return (
-                      <button
-                        key={position}
-                        type="button"
-                        onClick={() => setRoleplayChatPosition(position)}
-                        aria-pressed={selected}
-                        className={SETTINGS_BUTTON_CLASS}
-                      >
-                        {localizeUi(`settings.controls.roleplayChatPosition.${position}`)}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-              <div id={getSettingsControlAnchorId("roleplay-chat-width")} className="grid scroll-mt-3 gap-2">
-                <ToggleSetting
-                  label={localizeUi("settings.controls.roleplayChatWidth.enabled")}
-                  help={localizeUi("settings.controls.roleplayChatWidth.help")}
-                  checked={roleplayChatWidthPercent !== null}
-                  onChange={(enabled) => setRoleplayChatWidthPercent(enabled ? 75 : null)}
-                />
-                {roleplayChatWidthPercent !== null && (
-                  <div className="grid gap-1 text-xs">
-                    <label htmlFor="roleplay-chat-width-percent">
-                      {localizeUi("settings.controls.roleplayChatWidth.label")}
-                    </label>
-                    <div className="flex items-center gap-2">
-                      <input
-                        id="roleplay-chat-width-percent"
-                        type="range"
-                        min={40}
-                        max={100}
-                        step={1}
-                        value={roleplayChatWidthPercent}
-                        onChange={(event) => setRoleplayChatWidthPercent(Number(event.target.value))}
-                        className="min-w-0 flex-1 accent-[var(--primary)]"
-                      />
-                      <output
-                        htmlFor="roleplay-chat-width-percent"
-                        className="w-12 text-right tabular-nums text-[var(--muted-foreground)]"
-                      >
-                        {roleplayChatWidthPercent}%
-                      </output>
-                    </div>
-                  </div>
-                )}
-              </div>
-              <ToggleSetting
-                anchorId={getSettingsControlAnchorId("roleplay-vn-display")}
-                label={localizeUi("settings.roleplayVn.enabled")}
-                help={localizeUi("settings.roleplayVn.help")}
-                checked={activeRoleplayStyle === "visual-novel"}
-                onChange={(enabled) => {
-                  const style = enabled ? "visual-novel" : "classic";
-                  setRoleplayDisplayStyle(style);
-                  if (appearanceChat?.mode === "roleplay")
-                    updateMeta.mutate({ id: appearanceChat.id, roleplayDisplayStyle: style });
-                }}
-              />
-              <p className="text-xs text-[var(--muted-foreground)]">{localizeUi("settings.roleplayVn.scope")}</p>
-              <ToggleSetting
-                anchorId={getSettingsControlAnchorId("roleplay-vn-autoplay")}
-                label={localizeUi("settings.roleplayVn.autoPlay")}
-                help={localizeUi("settings.roleplayVn.autoPlayHelp")}
-                checked={roleplayVnAutoPlay}
-                onChange={setRoleplayVnAutoPlay}
-              />
-              <label
-                id={getSettingsControlAnchorId("roleplay-vn-autoplay-delay")}
-                className="flex scroll-mt-3 flex-col gap-2 text-xs"
+            <legend className="px-0 text-xs font-medium">
+              {localizeUi("settings.controls.chatWidgetStyle.label")}
+            </legend>
+            <p className="mb-3 text-xs leading-relaxed text-[var(--muted-foreground)]">
+              {localizeUi("settings.controls.chatWidgetStyle.help")}
+            </p>
+            <div className="grid grid-cols-1 gap-2 @min-[34rem]:grid-cols-3">
+              {(
+                [
+                  {
+                    id: "default",
+                    labelKey: "settings.controls.chatWidgetStyle.default",
+                    descriptionKey: "settings.controls.chatWidgetStyle.defaultDescription",
+                  },
+                  {
+                    id: "dottore",
+                    labelKey: "settings.controls.chatWidgetStyle.dottore",
+                    descriptionKey: "settings.controls.chatWidgetStyle.dottoreDescription",
+                  },
+                  {
+                    id: "mari",
+                    labelKey: "settings.controls.chatWidgetStyle.mari",
+                    descriptionKey: "settings.controls.chatWidgetStyle.mariDescription",
+                  },
+                ] as const
+              ).map((preset) => {
+                const selected = chatWidgetPreset === preset.id;
+                const descriptionId = `chat-widget-preset-${preset.id}-description`;
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    data-chat-widget-preset-option={preset.id}
+                    aria-label={localizeUi(preset.labelKey)}
+                    aria-describedby={descriptionId}
+                    aria-pressed={selected}
+                    onClick={() => setChatWidgetPreset(preset.id)}
+                    className={SETTINGS_CHOICE_CARD_CLASS}
+                  >
+                    <span className="font-semibold">{localizeUi(preset.labelKey)}</span>
+                    <ChatWidgetStylePreview
+                      preset={preset.id}
+                      font={selected ? chatWidgetFont : ""}
+                      shape={selected ? chatWidgetShape : "preset"}
+                      colors={
+                        selected
+                          ? {
+                              border: chatWidgetBorderColor,
+                              background: chatWidgetBackgroundColor,
+                              text: chatWidgetTextColor,
+                            }
+                          : undefined
+                      }
+                    />
+                    <span
+                      id={descriptionId}
+                      className="text-[0.6875rem] leading-relaxed text-[var(--muted-foreground)]"
+                    >
+                      {localizeUi(preset.descriptionKey)}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div
+                id={getSettingsControlAnchorId("chat-widget-font")}
+                className="flex min-w-0 scroll-mt-3 flex-col gap-1"
               >
-                <span>
-                  {localizeUi("settings.roleplayVn.autoPlayDelay")}{" "}
-                  {localizeUi("settings.units.secondsShort", { value: roleplayVnAutoPlayDelay / 1000 })}
-                </span>
-                <input
-                  type="range"
-                  min={200}
-                  max={10000}
-                  step={100}
-                  value={roleplayVnAutoPlayDelay}
-                  disabled={!roleplayVnAutoPlay}
-                  onChange={(event) => setRoleplayVnAutoPlayDelay(Number(event.target.value))}
-                  className="w-full accent-[var(--primary)] disabled:cursor-not-allowed disabled:opacity-50"
+                <span className="text-xs font-medium">{localizeUi("settings.controls.chatWidgetFont.label")}</span>
+                <Select
+                  id="chat-widget-font"
+                  value={chatWidgetFont}
+                  options={[
+                    { value: "", label: localizeUi("settings.controls.chatWidgetFont.preset") },
+                    { value: "@app", label: localizeUi("settings.controls.chatWidgetFont.app") },
+                    { value: "@sans", label: localizeUi("settings.controls.chatWidgetFont.sans") },
+                    { value: "@serif", label: localizeUi("settings.controls.chatWidgetFont.serif") },
+                    { value: "@mono", label: localizeUi("settings.controls.chatWidgetFont.mono") },
+                    ...customFontOptions.map((font) => ({
+                      value: `custom:${font.family}`,
+                      label: font.family,
+                    })),
+                    ...(unavailableWidgetFont
+                      ? [
+                          {
+                            value: chatWidgetFont,
+                            label: localizeUi("settings.controls.chatWidgetFont.unavailable", {
+                              font: unavailableWidgetFont,
+                            }),
+                          },
+                        ]
+                      : []),
+                  ]}
+                  onChange={setChatWidgetFont}
+                  label={localizeUi("settings.controls.chatWidgetFont.label")}
+                  className="min-w-0 rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs outline-none ring-1 ring-transparent transition-shadow focus:ring-[var(--primary)]"
                 />
+              </div>
+              <div
+                id={getSettingsControlAnchorId("chat-widget-shape")}
+                className="flex min-w-0 scroll-mt-3 flex-col gap-1"
+              >
+                <span className="text-xs font-medium">{localizeUi("settings.controls.chatWidgetShape.label")}</span>
+                <Select
+                  id="chat-widget-shape"
+                  value={chatWidgetShape}
+                  options={[
+                    { value: "preset", label: localizeUi("settings.controls.chatWidgetShape.preset") },
+                    { value: "rounded", label: localizeUi("settings.controls.chatWidgetShape.rounded") },
+                    { value: "square", label: localizeUi("settings.controls.chatWidgetShape.square") },
+                    { value: "cut-corner", label: localizeUi("settings.controls.chatWidgetShape.cutCorner") },
+                    { value: "arched", label: localizeUi("settings.controls.chatWidgetShape.arched") },
+                  ]}
+                  onChange={setChatWidgetShape}
+                  label={localizeUi("settings.controls.chatWidgetShape.label")}
+                  className="min-w-0 rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs outline-none ring-1 ring-transparent transition-shadow focus:ring-[var(--primary)]"
+                />
+              </div>
+            </div>
+            <div id={getSettingsControlAnchorId("chat-widget-button-size")} className="mt-4 scroll-mt-3">
+              <label htmlFor="chat-widget-button-size" className="inline-flex items-center gap-1 text-xs font-medium">
+                {localizeUi("settings.controls.chatWidgetButtonSize.label")}
+                <HelpTooltip text={localizeUi("settings.controls.chatWidgetButtonSize.help")} />
               </label>
-              <div className="grid gap-3 rounded-lg border border-[var(--border)] p-3 sm:grid-cols-2">
-                <label
-                  id={getSettingsControlAnchorId("roleplay-vn-portrait-scale")}
-                  className="flex scroll-mt-3 min-w-0 flex-col gap-2 text-xs"
-                >
-                  <span>{localizeUi("ui.panels.appearancesettings.dialoguePortraitScale")}</span>
-                  <div className="flex min-h-11 items-center gap-2">
-                    <input
-                      type="range"
-                      min={0.75}
-                      max={1.75}
-                      step={0.05}
-                      value={roleplayVnPortraitScale}
-                      onChange={(event) => setRoleplayVnPortraitScale(Number(event.target.value))}
-                      className="min-w-0 flex-1 accent-[var(--primary)]"
-                    />
-                    <span className="w-10 text-right tabular-nums">{Math.round(roleplayVnPortraitScale * 100)}%</span>
-                  </div>
-                </label>
-                <label
-                  id={getSettingsControlAnchorId("roleplay-vn-sprite-scale")}
-                  className="flex scroll-mt-3 min-w-0 flex-col gap-2 text-xs"
-                >
-                  <span>{localizeUi("ui.panels.appearancesettings.fullBodySpriteScale")}</span>
-                  <div className="flex min-h-11 items-center gap-2">
-                    <input
-                      type="range"
-                      min={0.75}
-                      max={2.75}
-                      step={0.05}
-                      value={roleplayVnSpriteScale}
-                      onChange={(event) => setRoleplayVnSpriteScale(Number(event.target.value))}
-                      className="min-w-0 flex-1 accent-[var(--primary)]"
-                    />
-                    <span className="w-10 text-right tabular-nums">{Math.round(roleplayVnSpriteScale * 100)}%</span>
-                  </div>
-                </label>
-              </div>
-              <label
-                id={getSettingsControlAnchorId("roleplay-message-opacity")}
-                className="flex scroll-mt-3 flex-col gap-1"
-              >
-                <span className="text-[0.6875rem] font-medium">
-                  {localizeUi("ui.panels.appearancesettings.roleplayMessagesBackgroundOpacity")}
-                </span>
-                <div className="flex items-center gap-3">
-                  <input
-                    type="range"
-                    min={0}
-                    max={100}
-                    step={5}
-                    value={chatFontOpacity}
-                    onChange={(e) => setChatFontOpacity(Number(e.target.value))}
-                    className="flex-1 accent-[var(--primary)]"
-                  />
-                  <span className="text-xs tabular-nums text-[var(--muted-foreground)] w-8 text-right">
-                    {chatFontOpacity}%
-                  </span>
-                </div>
+              <div className="mt-1 flex items-center gap-2">
+                <DraftNumberInput
+                  id="chat-widget-button-size"
+                  allowEmpty
+                  value={chatWidgetButtonSize}
+                  min={32}
+                  max={96}
+                  onCommit={setChatWidgetButtonSize}
+                  placeholder={localizeUi("settings.controls.chatWidgetButtonSize.default")}
+                  className="min-w-0 flex-1 rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs outline-none ring-1 ring-transparent focus:ring-[var(--primary)]"
+                />
                 <button
                   type="button"
-                  onClick={() => setChatFontOpacity(90)}
-                  disabled={chatFontOpacity === 90}
-                  className={cn(SETTINGS_BUTTON_CLASS, "self-start")}
+                  onClick={() => setChatWidgetButtonSize(null)}
+                  aria-label={localizeUi("settings.controls.chatWidgetButtonSize.reset")}
+                  title={localizeUi("settings.controls.chatWidgetButtonSize.reset")}
+                  className={SETTINGS_ICON_BUTTON_CLASS}
                 >
-                  {localizeUi("ui.panels.appearancesettings.resetOpacityToDefault")}
+                  <RotateCcw size="0.75rem" />
                 </button>
-                <span className="text-xs text-[var(--muted-foreground)]">
-                  {localizeUi("settings.controls.roleplayMessageOpacity.help")}
-                </span>
-              </label>
-
-              <ToggleSetting
-                anchorId={getSettingsControlAnchorId("roleplay-always-display-swipe-menu")}
-                label={localizeUi("settings.controls.alwaysDisplaySwipeMenu.label")}
-                checked={alwaysDisplayRoleplaySwipeMenu}
-                onChange={setAlwaysDisplayRoleplaySwipeMenu}
-                help={localizeUi("settings.controls.alwaysDisplaySwipeMenu.help")}
-              />
-              <ToggleSetting
-                anchorId={getSettingsControlAnchorId("roleplay-reduced-paint-effects")}
-                label={localizeUi("settings.controls.reducedPaintEffects.label")}
-                checked={roleplayReducedPaintEffects}
-                onChange={setRoleplayReducedPaintEffects}
-                help={localizeUi("settings.controls.reducedPaintEffects.help")}
-              />
-
-              <ToggleSetting
-                anchorId={getSettingsControlAnchorId("show-roleplay-thinking-in-messages")}
-                label={localizeUi("settings.controls.showRoleplayThinkingInMessages.label")}
-                checked={showRoleplayThinkingInMessages}
-                onChange={setShowRoleplayThinkingInMessages}
-                help={localizeUi("settings.controls.showRoleplayThinkingInMessages.help")}
-              />
-              <ToggleSetting
-                anchorId={getSettingsControlAnchorId("keep-roleplay-thinking-expanded")}
-                label={localizeUi("settings.controls.keepRoleplayThinkingExpanded.label")}
-                checked={keepRoleplayThinkingExpanded}
-                onChange={setKeepRoleplayThinkingExpanded}
-                disabled={!showRoleplayThinkingInMessages}
-                help={localizeUi("settings.controls.keepRoleplayThinkingExpanded.help")}
-              />
-
-              <div className="flex flex-col gap-2">
-                <div className="flex items-center gap-1.5">
-                  <Image size="0.75rem" className="text-[var(--muted-foreground)]" />
-                  <span className="text-xs font-medium">
-                    {localizeUi("ui.panels.appearancesettings.roleplayAvatars")}
-                  </span>
-                  <HelpTooltip
-                    text={localizeUi("ui.panels.appearancesettings.chooseHowAvatarsSitNextToRoleplayMessagesNone")}
+              </div>
+            </div>
+            <div className="mt-4 flex flex-col gap-4">
+              <SearchableSettingTarget controlId="chat-widget-border-color">
+                <div data-chat-widget-color="border">
+                  <ColorPicker
+                    value={chatWidgetBorderColor}
+                    onChange={setChatWidgetBorderColor}
+                    gradient
+                    compact
+                    label={localizeUi("settings.controls.chatWidgetBorderColor.label")}
+                    helpText={localizeUi("settings.controls.chatWidgetBorderColor.help")}
+                    emptyText={localizeUi("settings.controls.chatWidgetColors.preset")}
+                    emptyPreviewValue="var(--mari-widget-accent, var(--marinara-chat-chrome-button-text))"
+                    clearLabel={localizeUi("settings.controls.chatWidgetColors.reset")}
                   />
                 </div>
-                <ToggleSetting
-                  anchorId={getSettingsControlAnchorId("scrollable-avatars")}
-                  label={localizeUi("settings.controls.scrollableAvatars.label")}
-                  checked={roleplayAvatarsScrollable}
-                  onChange={setRoleplayAvatarsScrollable}
-                  help={localizeUi("settings.controls.scrollableAvatars.help")}
-                />
-                <ToggleSetting
-                  anchorId={getSettingsControlAnchorId("narrator-cycling-avatars")}
-                  label={localizeUi("settings.controls.narratorCyclingAvatars.label")}
-                  checked={roleplayNarratorAvatarCycling}
-                  onChange={setRoleplayNarratorAvatarCycling}
-                  help={localizeUi("settings.controls.narratorCyclingAvatars.help")}
-                />
-                <ToggleSetting
-                  anchorId={getSettingsControlAnchorId("narrator-avatar-borders")}
-                  label={localizeUi("settings.controls.narratorAvatarBorders.label")}
-                  checked={roleplayNarratorAvatarBorders}
-                  onChange={setRoleplayNarratorAvatarBorders}
-                  help={localizeUi("settings.controls.narratorAvatarBorders.help")}
-                />
-                <div
-                  id={getSettingsControlAnchorId("roleplay-avatar-style")}
-                  className="grid scroll-mt-3 grid-cols-1 gap-2 sm:grid-cols-2"
-                >
-                  {ROLEPLAY_AVATAR_STYLE_OPTIONS.map((opt) => (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      aria-pressed={roleplayAvatarStyle === opt.id}
-                      onClick={() => setRoleplayAvatarStyle(opt.id)}
-                      className={SETTINGS_CHOICE_CARD_CLASS}
-                    >
-                      <div className="w-full overflow-hidden rounded-md bg-[var(--secondary)]/80 ring-1 ring-[var(--border)]/70">
-                        {opt.id === "none" ? (
-                          <div className="flex h-14 items-center px-3">
-                            <div className="flex-1 rounded-2xl bg-black/25 px-3 py-2">
-                              <div className="h-1.5 w-16 rounded-full bg-white/20" />
-                              <div className="mt-1.5 h-1.5 w-24 rounded-full bg-white/12" />
-                            </div>
-                          </div>
-                        ) : opt.id === "circles" ? (
-                          <div className="flex h-14 items-center px-3">
-                            <div className="relative flex-1 rounded-2xl rounded-tl-sm bg-black/25 px-3 py-2">
-                              <div className="mari-settings-accent-dot absolute left-2 top-2 h-2.5 w-2.5 rounded-full shadow-[0_0_0_2px_rgba(255,255,255,0.16)]" />
-                              <div className="ml-4 h-1.5 w-14 rounded-full bg-white/20" />
-                              <div className="mt-1.5 ml-4 h-1.5 w-20 rounded-full bg-white/12" />
-                            </div>
-                          </div>
-                        ) : opt.id === "rectangles" ? (
-                          <div className="flex h-14 items-center px-3">
-                            <div className="relative flex-1 rounded-2xl rounded-tl-sm bg-black/25 py-2 pl-8 pr-3">
-                              <div className="mari-settings-portrait-preview absolute left-2 top-2 h-4 w-4 overflow-hidden rounded ring-1 ring-white/20">
-                                <div className="h-full w-full bg-[radial-gradient(circle_at_top,rgba(255,255,255,0.24),transparent_58%)]" />
-                              </div>
-                              <div className="h-1.5 w-14 rounded-full bg-white/20" />
-                              <div className="mt-1.5 h-1.5 w-20 rounded-full bg-white/12" />
-                            </div>
-                          </div>
-                        ) : (
-                          <div className="flex h-14 items-stretch overflow-hidden bg-black/25">
-                            <div className="mari-settings-scene-preview relative flex w-[42%] shrink-0 items-end justify-center overflow-hidden">
-                              <div className="absolute left-1/2 top-2 h-4 w-4 -translate-x-1/2 rounded-full bg-orange-50/45 shadow-[0_0_12px_rgba(255,237,213,0.35)]" />
-                              <div className="h-8 w-8 rounded-t-full bg-zinc-950/35" />
-                              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[32%] backdrop-blur-[4px] [mask-image:linear-gradient(to_bottom,transparent_0%,rgba(0,0,0,0.25)_28%,rgba(0,0,0,0.8)_100%)] [-webkit-mask-image:linear-gradient(to_bottom,transparent_0%,rgba(0,0,0,0.25)_28%,rgba(0,0,0,0.8)_100%)]" />
-                              <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_bottom,rgba(255,255,255,0)_0%,rgba(255,255,255,0)_72%,rgba(113,113,122,0.84)_92%,rgba(113,113,122,1)_100%)]" />
-                            </div>
-                            <div className="flex-1 px-3 py-2">
-                              <div className="h-1.5 w-14 rounded-full bg-white/20" />
-                              <div className="mt-1.5 h-1.5 w-20 rounded-full bg-white/12" />
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                      <span className="font-semibold">{opt.label}</span>
-                      <span className="text-[0.625rem] leading-tight text-[var(--muted-foreground)]">{opt.desc}</span>
-                    </button>
-                  ))}
+              </SearchableSettingTarget>
+              <SearchableSettingTarget controlId="chat-widget-background-color">
+                <div data-chat-widget-color="background">
+                  <ColorPicker
+                    value={chatWidgetBackgroundColor}
+                    onChange={setChatWidgetBackgroundColor}
+                    gradient
+                    compact
+                    label={localizeUi("settings.controls.chatWidgetBackgroundColor.label")}
+                    helpText={localizeUi("settings.controls.chatWidgetBackgroundColor.help")}
+                    emptyText={localizeUi("settings.controls.chatWidgetColors.preset")}
+                    emptyPreviewValue="var(--mari-widget-bg, var(--marinara-chat-chrome-panel-bg))"
+                    clearLabel={localizeUi("settings.controls.chatWidgetColors.reset")}
+                  />
                 </div>
-                <div className="rounded-lg border border-[var(--border)] bg-[var(--secondary)]/45 p-3">
-                  <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-                    <div className="flex h-20 w-full shrink-0 items-end justify-center gap-3 overflow-hidden rounded-md bg-black/30 p-2 ring-1 ring-[var(--border)]/70 sm:w-28">
-                      {roleplayAvatarStyle === "none" ? (
-                        <div
-                          className="flex shrink-0 items-center justify-center rounded-md border border-dashed border-white/20 px-2 text-[0.625rem] font-medium text-white/35"
-                          style={{
-                            width: toPreviewRem(roleplayAvatarPreview.width),
-                            height: toPreviewRem(roleplayAvatarPreview.height),
-                          }}
-                        >
-                          {localizeUi("ui.panels.appearancesettings.noAvatars")}
-                        </div>
-                      ) : (
-                        <div
-                          className={cn(
-                            "mari-settings-portrait-preview shrink-0 border border-white/20 shadow-lg transition-all",
-                            roleplayAvatarStyle === "circles"
-                              ? "rounded-full"
-                              : roleplayAvatarStyle === "rectangles"
-                                ? "rounded-xl"
-                                : "rounded-md",
-                          )}
-                          style={{
-                            width: toPreviewRem(roleplayAvatarPreview.width),
-                            height: toPreviewRem(roleplayAvatarPreview.height),
-                          }}
-                        />
-                      )}
-                      <div
-                        className="mari-settings-scene-preview shrink-0 rounded-full border border-white/20 shadow-lg transition-all"
-                        style={{
-                          width: toPreviewRem(roleplaySpritePreview.width),
-                          height: toPreviewRem(roleplaySpritePreview.height),
-                        }}
-                      />
+              </SearchableSettingTarget>
+              <SearchableSettingTarget controlId="chat-widget-text-color">
+                <div data-chat-widget-color="text">
+                  <ColorPicker
+                    value={chatWidgetTextColor}
+                    onChange={setChatWidgetTextColor}
+                    gradient
+                    compact
+                    label={localizeUi("settings.controls.chatWidgetTextColor.label")}
+                    helpText={localizeUi("settings.controls.chatWidgetTextColor.help")}
+                    emptyText={localizeUi("settings.controls.chatWidgetColors.preset")}
+                    emptyPreviewValue="var(--mari-widget-text, var(--marinara-chat-chrome-panel-text))"
+                    clearLabel={localizeUi("settings.controls.chatWidgetColors.reset")}
+                  />
+                </div>
+              </SearchableSettingTarget>
+              <ToggleSetting
+                anchorId={getSettingsControlAnchorId("chat-widget-apply-font")}
+                label={localizeUi("settings.controls.chatWidgetApplyFont.label")}
+                checked={chatWidgetApplyFont}
+                onChange={setChatWidgetApplyFont}
+                help={localizeUi("settings.controls.chatWidgetApplyFont.help")}
+              />
+              <ToggleSetting
+                anchorId={getSettingsControlAnchorId("chat-widget-apply-shape")}
+                label={localizeUi("settings.controls.chatWidgetApplyShape.label")}
+                checked={chatWidgetApplyShape}
+                onChange={setChatWidgetApplyShape}
+                help={localizeUi("settings.controls.chatWidgetApplyShape.help")}
+              />
+              <ToggleSetting
+                anchorId={getSettingsControlAnchorId("chat-widget-apply-colors")}
+                label={localizeUi("settings.controls.chatWidgetApplyColors.label")}
+                checked={chatWidgetApplyColors}
+                onChange={setChatWidgetApplyColors}
+                help={localizeUi("settings.controls.chatWidgetApplyColors.help")}
+              />
+            </div>
+          </fieldset>
+        </div>
+      </SettingsSection>
+      <ThemesSettings />
+      <SettingsSection
+        title={localizeUi("settings.sections.textScale.title")}
+        icon={<FileText size="0.875rem" />}
+        {...getSettingsSectionAnchorProps("text-scale")}
+      >
+        <div className="flex flex-col gap-3">
+          <div id={getSettingsControlAnchorId("font-family")} className="flex scroll-mt-3 flex-col gap-1">
+            <span className="text-xs font-medium inline-flex items-center gap-1">
+              {localizeUi("ui.panels.appearancesettings.font")}{" "}
+              <HelpTooltip
+                text={localizeUi("ui.panels.appearancesettings.chooseTheFontUsedAcrossTheAppDefaultInter")}
+              />
+            </span>
+            <Select
+              value={fontFamily}
+              options={[
+                { value: "", label: localizeUi("ui.panels.appearancesettings.defaultInter") },
+                ...customFontOptions.map((f) => ({ value: f.family, label: f.family })),
+              ]}
+              onChange={setFontFamily}
+              label={localizeUi("ui.panels.appearancesettings.font")}
+              className="rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs outline-none ring-1 ring-transparent transition-shadow focus:ring-[var(--primary)]"
+            />
+            <button
+              type="button"
+              onClick={handleOpenFontsFolder}
+              className={cn(SETTINGS_BUTTON_CLASS, "mt-1 self-start")}
+            >
+              <FolderOpen size="0.75rem" />
+              {localizeUi("ui.panels.appearancesettings.openFontsFolder")}
+            </button>
+          </div>
+
+          <div id={getSettingsControlAnchorId("google-fonts")} className="flex scroll-mt-3 flex-col gap-1.5">
+            <span className="text-xs font-medium inline-flex items-center gap-1">
+              {localizeUi("ui.panels.appearancesettings.googleFonts")}{" "}
+              <HelpTooltip
+                text={localizeUi("ui.panels.appearancesettings.downloadAFontDirectlyFromGoogleFontsByName")}
+              />
+            </span>
+            <div className="flex gap-1.5">
+              <input
+                type="text"
+                value={googleFontName}
+                onChange={(e) => setGoogleFontName(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && googleFontName.trim() && !googleFontMutation.isPending) {
+                    googleFontMutation.mutate(googleFontName.trim());
+                  }
+                }}
+                placeholder={localizeUi("settings.placeholders.fontFamily")}
+                className="flex-1 rounded-lg bg-[var(--secondary)] px-3 py-1.5 text-xs outline-none ring-1 ring-transparent transition-shadow placeholder:text-[var(--muted-foreground)]/50 focus:ring-[var(--primary)]"
+              />
+              <button
+                type="button"
+                onClick={() => googleFontMutation.mutate(googleFontName.trim())}
+                disabled={!googleFontName.trim() || googleFontMutation.isPending}
+                className={SETTINGS_BUTTON_CLASS}
+              >
+                {googleFontMutation.isPending ? <Spinner size="sm" /> : <Download size="0.75rem" />}
+                {googleFontMutation.isPending
+                  ? localizeUi("ui.panels.appearancesettings.downloading")
+                  : localizeUi("ui.panels.appearancesettings.add")}
+              </button>
+            </div>
+            <a
+              href="https://fonts.google.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-[0.625rem] text-[var(--muted-foreground)] hover:text-[var(--primary)] transition-colors inline-flex items-center gap-1"
+            >
+              {localizeUi("ui.panels.appearancesettings.browseFontsAtFontsGoogleCom")}
+            </a>
+          </div>
+
+          <div id={getSettingsControlAnchorId("display-size")} className="flex scroll-mt-3 flex-col gap-1">
+            <span className="text-xs font-medium inline-flex items-center gap-1">
+              {localizeUi("ui.panels.appearancesettings.displaySize")}{" "}
+              <HelpTooltip text={localizeUi("ui.panels.appearancesettings.adjustsTheBaseFontSizeAcrossTheWholeApp")} />
+            </span>
+            <Select
+              value={String(fontSize)}
+              options={[
+                { value: "12", label: localizeUi("ui.panels.appearancesettings.tiny") },
+                { value: "14", label: localizeUi("ui.panels.appearancesettings.small") },
+                { value: "16", label: localizeUi("ui.panels.appearancesettings.medium") },
+                { value: "17", label: localizeUi("ui.noodle.noodlehome.default") },
+                { value: "19", label: localizeUi("ui.panels.appearancesettings.large") },
+                { value: "22", label: localizeUi("ui.panels.appearancesettings.huge") },
+                { value: "26", label: localizeUi("settings.appearance.displaySize.extraLarge") },
+                { value: "30", label: localizeUi("settings.appearance.displaySize.extraExtraLarge") },
+                { value: "34", label: localizeUi("settings.appearance.displaySize.maximum") },
+              ]}
+              onChange={(value) => setFontSize(Number(value) as Parameters<typeof setFontSize>[0])}
+              label={localizeUi("ui.panels.appearancesettings.displaySize")}
+              className="rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs outline-none ring-1 ring-transparent transition-shadow focus:ring-[var(--primary)]"
+            />
+          </div>
+
+          <label id={getSettingsControlAnchorId("chat-font-size")} className="flex scroll-mt-3 flex-col gap-1">
+            <span className="text-xs font-medium inline-flex items-center gap-1">
+              {localizeUi("ui.panels.appearancesettings.chatFontSize")}{" "}
+              <HelpTooltip text={localizeUi("ui.panels.appearancesettings.adjustsTheFontSizeOfChatMessagesOnThis")} />
+            </span>
+            <div className="flex items-center gap-3">
+              <input
+                type="range"
+                min={12}
+                max={72}
+                step={1}
+                value={chatFontSize}
+                onChange={(e) => setChatFontSize(Number(e.target.value))}
+                className="min-w-0 flex-1 accent-[var(--primary)]"
+              />
+              <span className="text-xs tabular-nums text-[var(--muted-foreground)] w-8 text-right">
+                {chatFontSize}
+                {localizeUi("ui.panels.appearancesettings.px")}
+              </span>
+            </div>
+          </label>
+
+          <SearchableSettingTarget controlId="chat-text-color">
+            <ColorPicker
+              value={chatFontColor}
+              onChange={setChatFontColor}
+              gradient
+              compact
+              label={localizeUi("settings.colors.chatText")}
+              helpText={localizeUi("settings.colors.chatTextHelp")}
+              emptyText={localizeUi("ui.panels.appearancesettings.schemeDefaultValue1", {
+                value1: getDefaultChatTextColor(theme),
+              })}
+              emptyPreviewValue={getDefaultChatTextColor(theme)}
+              clearLabel="Reset to default"
+            />
+          </SearchableSettingTarget>
+
+          <SearchableSettingTarget controlId="default-dialogue-color">
+            <ColorPicker
+              value={defaultDialogueColor}
+              onChange={setDefaultDialogueColor}
+              compact
+              label={localizeUi("settings.colors.defaultDialogue")}
+              helpText={localizeUi("settings.colors.defaultDialogueHelp")}
+              emptyText={localizeUi("ui.panels.appearancesettings.schemeDefaultValue1", {
+                value1: getDefaultChatTextColor(theme),
+              })}
+              emptyPreviewValue={getDefaultChatTextColor(theme)}
+              clearLabel="Reset to scheme default"
+            />
+          </SearchableSettingTarget>
+
+          <SearchableSettingTarget controlId="chat-chrome-text-color">
+            <ColorPicker
+              value={chatChromeTextColor}
+              onChange={setChatChromeTextColor}
+              gradient
+              compact
+              label={localizeUi("settings.colors.chatChrome")}
+              helpText={localizeUi("settings.colors.chatChromeHelp")}
+              emptyText={localizeUi("ui.panels.appearancesettings.schemeDefaultValue1", {
+                value1: getDefaultChatChromeTextColor(theme),
+              })}
+              emptyPreviewValue={getDefaultChatChromeTextColor(theme)}
+              clearLabel="Reset to default"
+            />
+          </SearchableSettingTarget>
+
+          <div id={getSettingsControlAnchorId("text-outline-width")} className="flex scroll-mt-3 flex-col gap-1.5">
+            <span className="text-[0.6875rem] font-medium inline-flex items-center gap-1">
+              {localizeUi("ui.panels.appearancesettings.textOutlineStroke")}
+              <HelpTooltip
+                text={localizeUi("ui.panels.appearancesettings.addsAnOutlineAroundChatTextForBetterReadability")}
+              />
+            </span>
+            <ColorPicker
+              value={textStrokeColor || "#000000"}
+              onChange={(value) => setTextStrokeColor(value || "#000000")}
+              compact
+              label={localizeUi("settings.colors.textOutline")}
+              helpText={localizeUi("settings.colors.textStrokeHelp")}
+              clearLabel="Reset to default"
+              clearValue="#000000"
+            />
+            <label className="flex flex-col gap-1">
+              <span className="text-[0.625rem] text-[var(--muted-foreground)]">
+                {localizeUi("ui.panels.appearancesettings.width")}
+              </span>
+              <div className="flex items-center gap-2">
+                <input
+                  type="range"
+                  min={0}
+                  max={5}
+                  step={0.5}
+                  value={textStrokeWidth}
+                  onChange={(e) => setTextStrokeWidth(Number(e.target.value))}
+                  className="flex-1 accent-[var(--primary)]"
+                />
+                <span className="w-10 text-right text-xs tabular-nums text-[var(--muted-foreground)]">
+                  {textStrokeWidth}
+                  {localizeUi("ui.panels.appearancesettings.px")}
+                </span>
+              </div>
+            </label>
+            <button
+              type="button"
+              onClick={() => {
+                setTextStrokeWidth(0.5);
+                setTextStrokeColor("#000000");
+              }}
+              className={cn(SETTINGS_BUTTON_CLASS, "self-start")}
+            >
+              {localizeUi("ui.panels.appearancesettings.resetToDefault")}
+            </button>
+          </div>
+          <ToggleSetting
+            anchorId={getSettingsControlAnchorId("bold-dialogue")}
+            label={localizeUi("settings.controls.boldDialogue.label")}
+            checked={boldDialogue ?? true}
+            onChange={setBoldDialogue}
+            help={localizeUi("settings.controls.boldDialogue.help")}
+          />
+          <ToggleSetting
+            anchorId={getSettingsControlAnchorId("convert-latex-symbols")}
+            label={localizeUi("settings.controls.convertLatex.label")}
+            checked={convertLatexSymbols}
+            onChange={setConvertLatexSymbols}
+            help={localizeUi("ui.panels.generalsettings.turnsCommonModelWrittenLatexCommandsLikeRightarrowNeq")}
+          />
+          <ToggleSetting
+            anchorId={getSettingsControlAnchorId("disable-inline-name-gradients")}
+            label={localizeUi("settings.controls.disableInlineNameGradients.label")}
+            checked={disableInlineNameGradients ?? false}
+            onChange={setDisableInlineNameGradients}
+            help={localizeUi("settings.controls.disableInlineNameGradients.help")}
+          />
+          <div
+            id={getSettingsControlAnchorId("quote-style")}
+            className="flex scroll-mt-3 flex-col gap-1.5 rounded-lg p-1 transition-colors hover:bg-[var(--accent)]/50"
+          >
+            <div className="flex items-center gap-2">
+              <span className="text-xs">{localize("Quote style")}</span>
+              <HelpTooltip text={localizeUi("settings.help.quoteStyle")} />
+            </div>
+            <div className="grid grid-cols-2 gap-1.5">
+              {QUOTE_FORMAT_OPTIONS.map((option) => {
+                const active = quoteFormat === option.id;
+                return (
+                  <button
+                    key={option.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setQuoteFormat(option.id)}
+                    className={SETTINGS_CHOICE_CARD_CLASS}
+                  >
+                    <span className="font-semibold">{localize(option.label)}</span>
+                    <span className="text-[0.625rem] opacity-80">{option.sample}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </SettingsSection>
+      <SettingsSection
+        title={localizeUi("settings.sections.atmosphere.title")}
+
+        icon={<CloudRain size="0.875rem" />}
+        {...getSettingsSectionAnchorProps("motion-backgrounds")}
+      >
+        <ToggleSetting
+          anchorId={getSettingsControlAnchorId("weather-effects")}
+          label={localizeUi("settings.controls.weatherEffects.label")}
+          help={localizeUi("settings.controls.weatherEffects.help")}
+          checked={weatherEffects}
+          onChange={setWeatherEffects}
+        />
+      </SettingsSection>
+      <SettingsSection
+        title={localizeUi("settings.controls.backgroundGeneration.label")}
+        icon={<Image size="0.875rem" />}
+        {...getSettingsSectionAnchorProps("chat-backgrounds")}
+      >
+        <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-2">
+            <label
+              id={getSettingsControlAnchorId("background-blur")}
+              className="flex flex-col gap-1 rounded-lg bg-[var(--secondary)]/45 p-3 ring-1 ring-[var(--border)]/70 scroll-mt-3"
+            >
+              <span className="inline-flex items-center gap-1 text-[0.6875rem] font-medium">
+                {localizeUi("ui.panels.appearancesettings.backgroundBlur")}
+                <HelpTooltip
+                  text={localizeUi(
+                    "ui.panels.appearancesettings.softensSelectedRoleplayAndGameModeBackgroundImagesBehind",
+                  )}
+                />
+              </span>
+              <div className="flex items-center gap-3">
+                <input
+                  type="range"
+                  min={0}
+                  max={24}
+                  step={1}
+                  value={chatBackgroundBlur}
+                  onChange={(e) => setChatBackgroundBlur(Number(e.target.value))}
+                  className="min-w-0 flex-1 accent-[var(--primary)]"
+                />
+                <span className="w-12 text-right text-xs tabular-nums text-[var(--muted-foreground)]">
+                  {chatBackgroundBlur === 0
+                    ? localizeUi("ui.panels.appearancesettings.off")
+                    : localizeUi("ui.panels.appearancesettings.value1Px", { value1: chatBackgroundBlur })}
+                </span>
+              </div>
+            </label>
+            <div className="flex items-center gap-2">
+              <span className="inline-flex shrink-0 items-center gap-1 text-[0.6875rem] font-medium">
+                {localizeUi("ui.panels.appearancesettings.chatListBackgrounds")}
+                <HelpTooltip
+                  text={localizeUi("ui.panels.appearancesettings.showsEachChatsOwnBackgroundAsAMutedBanner")}
+                />
+              </span>
+              <Select
+                id={getSettingsControlAnchorId("chat-list-backgrounds")}
+                value={chatListBackgrounds}
+                options={CHAT_LIST_BACKGROUND_OPTIONS.map((opt) => ({ value: opt.id, label: opt.label }))}
+                onChange={setChatListBackgrounds}
+                label={localizeUi("ui.panels.appearancesettings.chatListBackgrounds")}
+                className="h-7 min-w-0 flex-1 scroll-mt-3 rounded-md border border-[var(--border)] bg-[var(--secondary)] px-2 text-xs"
+              />
+            </div>
+            <SearchableSettingTarget controlId="chat-background-picker">
+              <BackgroundPicker
+                selected={chatBackground}
+                onSelect={setChatBackground}
+                defaultRoleplayBackground={defaultRoleplayBackground}
+                onDefaultChange={setDefaultRoleplayBackground}
+              />
+            </SearchableSettingTarget>
+          </div>
+        </div>
+      </SettingsSection>
+      <SettingsTopic sectionId="roleplay-tracker" className="flex scroll-mt-3 flex-col gap-3">
+        <TrackerPanelAppearanceDrawer />
+      </SettingsTopic>
+      <SettingsSection
+        title={localizeUi("settings.sections.conversationDisplay.title")}
+        icon={<MessageCircle size="0.875rem" />}
+        {...getSettingsSectionAnchorProps("chat-display")}
+      >
+        <div className="flex flex-col gap-3">
+          <ToggleSetting
+            anchorId={getSettingsControlAnchorId("conversation-always-display-swipe-menu")}
+            label={localizeUi("settings.controls.alwaysDisplaySwipeMenu.label")}
+            checked={alwaysDisplayConversationSwipeMenu}
+            onChange={setAlwaysDisplayConversationSwipeMenu}
+            help={localizeUi("settings.controls.alwaysDisplaySwipeMenu.help")}
+          />
+          <div
+            id={getSettingsControlAnchorId("conversation-layout")}
+            className="flex scroll-mt-3 flex-col gap-2 rounded-lg border border-[var(--border)]/70 bg-[var(--secondary)]/25 p-3"
+          >
+            <div className="flex items-center gap-1.5">
+              <MessageCircle size="0.75rem" className="text-[var(--muted-foreground)]" />
+              <span className="text-xs font-medium">{localizeUi("ui.panels.appearancesettings.chatLayout")}</span>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              {(
+                [
+                  { id: "classic" as ConversationMessageStyle, label: "Linear", desc: "Chat-style rows" },
+                  { id: "bubble" as ConversationMessageStyle, label: "Bubbles", desc: "Messenger-style bubbles" },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setConversationMessageStyle(opt.id)}
+                  className={SETTINGS_CHOICE_CARD_CLASS}
+                  aria-pressed={conversationMessageStyle === opt.id}
+                >
+                  <span className="font-semibold">{opt.label}</span>
+                  <span className="text-[0.625rem] leading-tight text-[var(--muted-foreground)]">{opt.desc}</span>
+                </button>
+              ))}
+            </div>
+            <div className="rounded-lg border border-[var(--border)]/60 bg-[var(--background)]/35 p-2.5 text-[0.6875rem]">
+              {conversationMessageStyle === "bubble" ? (
+                <div className="space-y-1.5">
+                  <div className="flex justify-end">
+                    <div className="mari-message-bubble texting-bubble texting-bubble-user max-w-[78%] rounded-2xl px-3 py-1.5 text-xs shadow-sm">
+                      {localizeUi("ui.panels.appearancesettings.heyHowSItGoing")}
                     </div>
-                    <div className="grid min-w-0 flex-1 gap-3 sm:min-w-[9rem]">
-                      <label
-                        id={getSettingsControlAnchorId("roleplay-avatar-scale")}
-                        className="flex scroll-mt-3 min-w-0 flex-col gap-1"
-                      >
-                        <span className="text-[0.6875rem] font-medium text-[var(--foreground)]">
-                          {localizeUi("ui.panels.appearancesettings.messageAvatarScale")}
-                        </span>
-                        <div className="flex items-center gap-2">
-                          <input
-                            type="range"
-                            min={0.75}
-                            max={2.5}
-                            step={0.05}
-                            value={roleplayAvatarScale}
-                            onChange={(e) => setRoleplayAvatarScale(Number(e.target.value))}
-                            className="min-w-0 flex-1 accent-[var(--primary)]"
-                          />
-                          <span className="w-12 text-right text-xs tabular-nums text-[var(--muted-foreground)]">
-                            {Math.round(roleplayAvatarScale * 100)}%
-                          </span>
-                        </div>
-                      </label>
-                      <label
-                        id={getSettingsControlAnchorId("roleplay-sprite-scale")}
-                        className="flex scroll-mt-3 min-w-0 flex-col gap-1"
-                      >
-                        <span className="text-[0.6875rem] font-medium text-[var(--foreground)]">
-                          {localizeUi("ui.panels.appearancesettings.defaultSpriteScale")}
-                        </span>
-                        <div className="flex items-center gap-2">
-                          <input
-                            type="range"
-                            min={0.5}
-                            max={1.75}
-                            step={0.05}
-                            value={roleplaySpriteScale}
-                            onChange={(e) => setRoleplaySpriteScale(Number(e.target.value))}
-                            className="min-w-0 flex-1 accent-[var(--primary)]"
-                          />
-                          <span className="w-12 text-right text-xs tabular-nums text-[var(--muted-foreground)]">
-                            {Math.round(roleplaySpriteScale * 100)}%
-                          </span>
-                        </div>
-                      </label>
+                  </div>
+                  <div className="flex items-end gap-1.5 justify-start">
+                    <div
+                      className={cn(
+                        "h-5 w-5 shrink-0 bg-[var(--accent)]",
+                        conversationAvatarShape === "square" ? "rounded-[0.2rem]" : "rounded-full",
+                      )}
+                    />
+                    <div className="mari-message-bubble texting-bubble texting-bubble-other max-w-[78%] rounded-2xl px-3 py-1.5 text-xs shadow-sm">
+                      {localizeUi("ui.panels.appearancesettings.prettyGoodThanks")}
                     </div>
                   </div>
                 </div>
-                <p className="text-[0.625rem] text-[var(--muted-foreground)]">
-                  {localizeUi("ui.panels.appearancesettings.rectanglesKeepTheCompactSideSlotButGivePortraits")}
-                </p>
-              </div>
-            </div>
-          </SettingsSection>
-        </>
-      )}
-
-      {group === "game" && (
-        <>
-          <h2 className="text-sm font-semibold" data-appearance-group="game">
-            {localizeUi("settings.appearance.groups.game")}
-          </h2>
-          <SettingsSection
-            title={localizeUi("settings.sections.gamePresentation.title")}
-            description={localizeUi("settings.sections.gamePresentation.description")}
-            icon={<ScrollText size="0.875rem" />}
-            {...getSettingsSectionAnchorProps("game-presentation")}
-          >
-            <div className="flex flex-col gap-3">
-              <div className="flex flex-col gap-2">
-                <div className="flex items-center gap-1.5">
-                  <Image size="0.75rem" className="text-[var(--muted-foreground)]" />
-                  <span className="text-xs font-medium">{localizeUi("ui.panels.appearancesettings.gameVnArt")}</span>
-                  <HelpTooltip
-                    text={localizeUi(
-                      "ui.panels.appearancesettings.scalesGameModeDialoguePortraitsSeparatelyFromTheCenter",
+              ) : (
+                <div className="flex gap-2 text-xs">
+                  <div
+                    className={cn(
+                      "h-6 w-6 shrink-0 bg-[var(--accent)]",
+                      conversationAvatarShape === "square" ? "rounded-[0.2rem]" : "rounded-full",
                     )}
                   />
-                </div>
-                <div className="rounded-lg border border-[var(--border)] bg-[var(--secondary)]/45 p-3">
-                  <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-                    <div className="flex h-20 w-full shrink-0 items-end justify-center gap-3 overflow-hidden rounded-md bg-black/30 p-2 ring-1 ring-[var(--border)]/70 sm:w-28">
-                      <div
-                        className="shrink-0 rounded-lg border border-white/20 bg-gradient-to-b from-sky-300/80 via-cyan-200/65 to-slate-800/90 shadow-lg transition-all"
-                        style={{
-                          width: toPreviewRem(gameAvatarPreview.width),
-                          height: toPreviewRem(gameAvatarPreview.height),
-                        }}
-                      />
-                      <div
-                        className="mari-settings-portrait-preview shrink-0 rounded-full border border-white/20 shadow-lg transition-all"
-                        style={{
-                          width: toPreviewRem(gameFullBodyPreview.width),
-                          height: toPreviewRem(gameFullBodyPreview.height),
-                        }}
-                      />
+                  <div className="min-w-0 flex-1">
+                    <div className="mb-0.5 flex items-baseline gap-2">
+                      <span className="font-semibold">{localizeUi("ui.panels.appearancesettings.character")}</span>
+                      <span className="text-[0.625rem] text-[var(--muted-foreground)]">12:45</span>
                     </div>
-                    <div className="grid min-w-0 flex-1 gap-3 sm:min-w-[9rem]">
-                      <label
-                        id={getSettingsControlAnchorId("game-dialogue-portrait-scale")}
-                        className="flex scroll-mt-3 min-w-0 flex-col gap-1"
-                      >
-                        <span className="text-[0.6875rem] font-medium text-[var(--foreground)]">
-                          {localizeUi("ui.panels.appearancesettings.dialoguePortraitScale")}
-                        </span>
-                        <div className="flex items-center gap-2">
-                          <input
-                            type="range"
-                            min={0.75}
-                            max={1.75}
-                            step={0.05}
-                            value={gameAvatarScale}
-                            onChange={(e) => setGameAvatarScale(Number(e.target.value))}
-                            className="min-w-0 flex-1 accent-[var(--primary)]"
-                          />
-                          <span className="w-12 text-right text-xs tabular-nums text-[var(--muted-foreground)]">
-                            {Math.round(gameAvatarScale * 100)}%
-                          </span>
+                    <div className="space-y-0.5 text-[var(--foreground)]/90">
+                      <div>{localizeUi("ui.panels.appearancesettings.messagesAppearAsRows")}</div>
+                      <div>{localizeUi("ui.panels.appearancesettings.groupedBySender")}</div>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className="grid gap-2">
+            <ToggleSetting
+              anchorId={getSettingsControlAnchorId("conversation-bubble-width")}
+              label={localizeUi("settings.controls.conversationBubbleWidth.enabled")}
+              help={localizeUi("settings.controls.conversationBubbleWidth.help")}
+              checked={conversationBubbleWidthPercent !== null}
+              onChange={(enabled) => setConversationBubbleWidthPercent(enabled ? 75 : null)}
+            />
+            {conversationBubbleWidthPercent !== null && (
+              <div className="grid gap-1 text-xs">
+                <label htmlFor="conversation-bubble-width-percent">
+                  {localizeUi("settings.controls.conversationBubbleWidth.label")}
+                </label>
+                <div className="flex items-center gap-2">
+                  <input
+                    id="conversation-bubble-width-percent"
+                    type="range"
+                    min={40}
+                    max={100}
+                    step={1}
+                    value={conversationBubbleWidthPercent}
+                    onChange={(event) => setConversationBubbleWidthPercent(Number(event.target.value))}
+                    className="min-w-0 flex-1 accent-[var(--primary)]"
+                  />
+                  <output
+                    htmlFor="conversation-bubble-width-percent"
+                    className="w-12 text-right tabular-nums text-[var(--muted-foreground)]"
+                  >
+                    {conversationBubbleWidthPercent}%
+                  </output>
+                </div>
+              </div>
+            )}
+          </div>
+          <div className="grid gap-2">
+            <ToggleSetting
+              anchorId={getSettingsControlAnchorId("conversation-message-box-width")}
+              label={localizeUi("settings.controls.conversationMessageBoxWidth.enabled")}
+              help={localizeUi("settings.controls.conversationMessageBoxWidth.help")}
+              checked={conversationMessageBoxWidthPercent !== null}
+              onChange={(enabled) => setConversationMessageBoxWidthPercent(enabled ? 75 : null)}
+            />
+            {conversationMessageBoxWidthPercent !== null && (
+              <div className="grid gap-1 text-xs">
+                <label htmlFor="conversation-message-box-width-percent">
+                  {localizeUi("settings.controls.conversationMessageBoxWidth.label")}
+                </label>
+                <div className="flex items-center gap-2">
+                  <input
+                    id="conversation-message-box-width-percent"
+                    type="range"
+                    min={40}
+                    max={100}
+                    step={1}
+                    value={conversationMessageBoxWidthPercent}
+                    onChange={(event) => setConversationMessageBoxWidthPercent(Number(event.target.value))}
+                    className="min-w-0 flex-1 accent-[var(--primary)]"
+                  />
+                  <output
+                    htmlFor="conversation-message-box-width-percent"
+                    className="w-12 text-right tabular-nums text-[var(--muted-foreground)]"
+                  >
+                    {conversationMessageBoxWidthPercent}%
+                  </output>
+                </div>
+              </div>
+            )}
+          </div>
+          <div
+            id={getSettingsControlAnchorId("conversation-avatar-shape")}
+            className="flex scroll-mt-3 flex-col gap-2 rounded-lg border border-[var(--border)]/70 bg-[var(--secondary)]/25 p-3"
+          >
+            <div className="text-xs font-medium">
+              {localizeUi("ui.panels.appearancesettings.conversationAvatarShape")}
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              {(
+                [
+                  {
+                    id: "circle" as ConversationAvatarShape,
+                    label: localizeUi("ui.panels.appearancesettings.circularAvatars"),
+                    cornerClass: "rounded-full",
+                  },
+                  {
+                    id: "square" as ConversationAvatarShape,
+                    label: localizeUi("ui.panels.appearancesettings.squareAvatars"),
+                    cornerClass: "rounded-[0.2rem]",
+                  },
+                ] as const
+              ).map((option) => (
+                <button
+                  key={option.id}
+                  type="button"
+                  onClick={() => setConversationAvatarShape(option.id)}
+                  className={SETTINGS_BUTTON_CLASS}
+                  aria-pressed={conversationAvatarShape === option.id}
+                >
+                  <span
+                    className={cn("h-5 w-5 shrink-0 border border-current bg-[var(--accent)]", option.cornerClass)}
+                    data-avatar-shape-preview={option.id}
+                  />
+                  {option.label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <label
+            id={getSettingsControlAnchorId("conversation-background-image-opacity")}
+            className="flex flex-col gap-1 rounded-lg bg-[var(--secondary)]/45 p-3 ring-1 ring-[var(--border)]/70 scroll-mt-3"
+          >
+            <span className="inline-flex items-center gap-1 text-[0.6875rem] font-medium">
+              {localizeUi("settings.controls.conversationBackgroundImageOpacity.label")}
+              <HelpTooltip text={localizeUi("settings.controls.conversationBackgroundImageOpacity.help")} />
+            </span>
+            <div className="flex items-center gap-3">
+              <input
+                type="range"
+                aria-label={localizeUi("settings.controls.conversationBackgroundImageOpacity.label")}
+                min={0}
+                max={100}
+                step={5}
+                value={conversationBackgroundImageOpacity}
+                onChange={(event) => setConversationBackgroundImageOpacity(Number(event.target.value))}
+                className="min-w-0 flex-1 accent-[var(--primary)]"
+              />
+              <span className="w-12 text-right text-xs tabular-nums text-[var(--muted-foreground)]">
+                {conversationBackgroundImageOpacity}%
+              </span>
+            </div>
+          </label>
+          <SearchableSettingTarget
+            controlId="conversation-gradient"
+            className="flex flex-col gap-2 rounded-lg bg-[var(--secondary)]/45 p-3 ring-1 ring-[var(--border)]/70"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5">
+                <span className="text-xs font-medium">
+                  {localizeUi("settings.controls.conversationGradient.label")}
+                </span>
+                <HelpTooltip text={localizeUi("settings.controls.conversationGradient.help")} />
+              </div>
+              {/* Scheme tabs */}
+              <div className="flex gap-1">
+                <button
+                  type="button"
+                  onClick={() => setActiveGradientScheme("dark")}
+                  aria-pressed={activeGradientScheme === "dark"}
+                  className={SETTINGS_BUTTON_CLASS}
+                >
+                  {localizeUi("ui.panels.appearancesettings.dark")}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveGradientScheme("light")}
+                  aria-pressed={activeGradientScheme === "light"}
+                  className={SETTINGS_BUTTON_CLASS}
+                >
+                  {localizeUi("ui.panels.appearancesettings.light")}
+                </button>
+              </div>
+            </div>
+            {/* Preview */}
+            <div
+              className="h-16 rounded-lg ring-1 ring-[var(--border)]"
+              style={{ background: `linear-gradient(135deg, ${currentGradient.from}, ${currentGradient.to})` }}
+            />
+            <div className="grid grid-cols-2 gap-3">
+              <ColorField
+                value={currentGradient.from}
+                onChange={(color) => handleGradientColorInput("from", color)}
+                label={localizeUi("ui.ui.colorpicker.editColorStop", { index: 1 })}
+              />
+              <ColorField
+                value={currentGradient.to}
+                onChange={(color) => handleGradientColorInput("to", color)}
+                label={localizeUi("ui.ui.colorpicker.editColorStop", { index: 2 })}
+              />
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                const defaults =
+                  activeGradientScheme === "dark"
+                    ? { from: "#0a0a0e", to: "#1c2133" }
+                    : { from: "#f2eff7", to: "#eae6f0" };
+                commitConvoGradientField(activeGradientScheme, "from", defaults.from);
+                commitConvoGradientField(activeGradientScheme, "to", defaults.to);
+              }}
+              className={cn(SETTINGS_BUTTON_CLASS, "self-start")}
+            >
+              {localizeUi("ui.panels.imagestyleprofileseditor.reset")}{" "}
+              {activeGradientScheme === "dark"
+                ? localizeUi("ui.panels.appearancesettings.dark")
+                : localizeUi("ui.panels.appearancesettings.light")}{" "}
+              {localizeUi("ui.panels.appearancesettings.toDefault")}
+            </button>
+          </SearchableSettingTarget>
+        </div>
+      </SettingsSection>
+      <SettingsSection
+        title={localizeUi("settings.sections.roleplayMessages.title")}
+        icon={<Image size="0.875rem" />}
+        {...getSettingsSectionAnchorProps("roleplay-messages")}
+      >
+        <div className="flex flex-col gap-3">
+          <div id={getSettingsControlAnchorId("roleplay-chat-position")} className="grid scroll-mt-3 gap-1.5">
+            <span className="inline-flex items-center gap-1 text-xs font-medium">
+              {localizeUi("settings.controls.roleplayChatPosition.label")}
+              <HelpTooltip text={localizeUi("settings.controls.roleplayChatPosition.help")} />
+            </span>
+            <div
+              role="group"
+              aria-label={localizeUi("settings.controls.roleplayChatPosition.label")}
+              className="grid grid-cols-3 gap-1"
+            >
+              {ROLEPLAY_CHAT_POSITIONS.map((position) => {
+                // An unknown synced value shows as Center, which is how the chat treats it.
+                const selected =
+                  position ===
+                  (ROLEPLAY_CHAT_POSITIONS.includes(roleplayChatPosition) ? roleplayChatPosition : "center");
+                return (
+                  <button
+                    key={position}
+                    type="button"
+                    onClick={() => setRoleplayChatPosition(position)}
+                    aria-pressed={selected}
+                    className={SETTINGS_BUTTON_CLASS}
+                  >
+                    {localizeUi(`settings.controls.roleplayChatPosition.${position}`)}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          <div id={getSettingsControlAnchorId("roleplay-chat-width")} className="grid scroll-mt-3 gap-2">
+            <ToggleSetting
+              label={localizeUi("settings.controls.roleplayChatWidth.enabled")}
+              help={localizeUi("settings.controls.roleplayChatWidth.help")}
+              checked={roleplayChatWidthPercent !== null}
+              onChange={(enabled) => setRoleplayChatWidthPercent(enabled ? 75 : null)}
+            />
+            {roleplayChatWidthPercent !== null && (
+              <div className="grid gap-1 text-xs">
+                <label htmlFor="roleplay-chat-width-percent">
+                  {localizeUi("settings.controls.roleplayChatWidth.label")}
+                </label>
+                <div className="flex items-center gap-2">
+                  <input
+                    id="roleplay-chat-width-percent"
+                    type="range"
+                    min={40}
+                    max={100}
+                    step={1}
+                    value={roleplayChatWidthPercent}
+                    onChange={(event) => setRoleplayChatWidthPercent(Number(event.target.value))}
+                    className="min-w-0 flex-1 accent-[var(--primary)]"
+                  />
+                  <output
+                    htmlFor="roleplay-chat-width-percent"
+                    className="w-12 text-right tabular-nums text-[var(--muted-foreground)]"
+                  >
+                    {roleplayChatWidthPercent}%
+                  </output>
+                </div>
+              </div>
+            )}
+          </div>
+          <ToggleSetting
+            anchorId={getSettingsControlAnchorId("roleplay-vn-display")}
+            label={localizeUi("settings.roleplayVn.enabled")}
+            help={localizeUi("settings.roleplayVn.help")}
+            checked={activeRoleplayStyle === "visual-novel"}
+            onChange={(enabled) => {
+              const style = enabled ? "visual-novel" : "classic";
+              setRoleplayDisplayStyle(style);
+              if (appearanceChat?.mode === "roleplay")
+                updateMeta.mutate({ id: appearanceChat.id, roleplayDisplayStyle: style });
+            }}
+          />
+          {activeRoleplayStyle !== "visual-novel" && (
+            <p className="text-[0.625rem] text-[var(--muted-foreground)]">
+              {localizeUi("settings.inert.needsVisualNovel")}
+            </p>
+          )}
+          <ToggleSetting
+            anchorId={getSettingsControlAnchorId("roleplay-vn-autoplay")}
+            label={localizeUi("settings.roleplayVn.autoPlay")}
+            help={localizeUi("settings.roleplayVn.autoPlayHelp")}
+            checked={roleplayVnAutoPlay}
+            onChange={setRoleplayVnAutoPlay}
+          />
+          <label
+            id={getSettingsControlAnchorId("roleplay-vn-autoplay-delay")}
+            className="flex scroll-mt-3 flex-col gap-2 text-xs"
+          >
+            <span>
+              {localizeUi("settings.roleplayVn.autoPlayDelay")}{" "}
+              {localizeUi("settings.units.secondsShort", { value: roleplayVnAutoPlayDelay / 1000 })}
+            </span>
+            <input
+              type="range"
+              min={200}
+              max={10000}
+              step={100}
+              value={roleplayVnAutoPlayDelay}
+              disabled={!roleplayVnAutoPlay}
+              onChange={(event) => setRoleplayVnAutoPlayDelay(Number(event.target.value))}
+              className="w-full accent-[var(--primary)] disabled:cursor-not-allowed disabled:opacity-50"
+            />
+          </label>
+          <div className="grid gap-3 rounded-lg border border-[var(--border)] p-3 sm:grid-cols-2">
+            <label
+              id={getSettingsControlAnchorId("roleplay-vn-portrait-scale")}
+              className="flex scroll-mt-3 min-w-0 flex-col gap-2 text-xs"
+            >
+              <span>{localizeUi("ui.panels.appearancesettings.dialoguePortraitScale")}</span>
+              <div className="flex min-h-11 items-center gap-2">
+                <input
+                  type="range"
+                  min={0.75}
+                  max={1.75}
+                  step={0.05}
+                  value={roleplayVnPortraitScale}
+                  onChange={(event) => setRoleplayVnPortraitScale(Number(event.target.value))}
+                  className="min-w-0 flex-1 accent-[var(--primary)]"
+                />
+                <span className="w-10 text-right tabular-nums">{Math.round(roleplayVnPortraitScale * 100)}%</span>
+              </div>
+            </label>
+            <label
+              id={getSettingsControlAnchorId("roleplay-vn-sprite-scale")}
+              className="flex scroll-mt-3 min-w-0 flex-col gap-2 text-xs"
+            >
+              <span>{localizeUi("ui.panels.appearancesettings.fullBodySpriteScale")}</span>
+              <div className="flex min-h-11 items-center gap-2">
+                <input
+                  type="range"
+                  min={0.75}
+                  max={2.75}
+                  step={0.05}
+                  value={roleplayVnSpriteScale}
+                  onChange={(event) => setRoleplayVnSpriteScale(Number(event.target.value))}
+                  className="min-w-0 flex-1 accent-[var(--primary)]"
+                />
+                <span className="w-10 text-right tabular-nums">{Math.round(roleplayVnSpriteScale * 100)}%</span>
+              </div>
+            </label>
+          </div>
+          <label
+            id={getSettingsControlAnchorId("roleplay-message-opacity")}
+            className="flex scroll-mt-3 flex-col gap-1"
+          >
+            <span className="text-[0.6875rem] font-medium">
+              {localizeUi("ui.panels.appearancesettings.roleplayMessagesBackgroundOpacity")}
+            </span>
+            <div className="flex items-center gap-3">
+              <input
+                type="range"
+                min={0}
+                max={100}
+                step={5}
+                value={chatFontOpacity}
+                onChange={(e) => setChatFontOpacity(Number(e.target.value))}
+                className="flex-1 accent-[var(--primary)]"
+              />
+              <span className="text-xs tabular-nums text-[var(--muted-foreground)] w-8 text-right">
+                {chatFontOpacity}%
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setChatFontOpacity(90)}
+              disabled={chatFontOpacity === 90}
+              className={cn(SETTINGS_BUTTON_CLASS, "self-start")}
+            >
+              {localizeUi("ui.panels.appearancesettings.resetOpacityToDefault")}
+            </button>
+            <span className="text-xs text-[var(--muted-foreground)]">
+              {localizeUi("settings.controls.roleplayMessageOpacity.help")}
+            </span>
+          </label>
+
+          <ToggleSetting
+            anchorId={getSettingsControlAnchorId("roleplay-always-display-swipe-menu")}
+            label={localizeUi("settings.controls.alwaysDisplaySwipeMenu.label")}
+            checked={alwaysDisplayRoleplaySwipeMenu}
+            onChange={setAlwaysDisplayRoleplaySwipeMenu}
+            help={localizeUi("settings.controls.alwaysDisplaySwipeMenu.help")}
+          />
+          <ToggleSetting
+            anchorId={getSettingsControlAnchorId("roleplay-reduced-paint-effects")}
+            label={localizeUi("settings.controls.reducedPaintEffects.label")}
+            checked={roleplayReducedPaintEffects}
+            onChange={setRoleplayReducedPaintEffects}
+            help={localizeUi("settings.controls.reducedPaintEffects.help")}
+          />
+
+          <ToggleSetting
+            anchorId={getSettingsControlAnchorId("show-roleplay-thinking-in-messages")}
+            label={localizeUi("settings.controls.showRoleplayThinkingInMessages.label")}
+            checked={showRoleplayThinkingInMessages}
+            onChange={setShowRoleplayThinkingInMessages}
+            help={localizeUi("settings.controls.showRoleplayThinkingInMessages.help")}
+          />
+          <ToggleSetting
+            anchorId={getSettingsControlAnchorId("keep-roleplay-thinking-expanded")}
+            label={localizeUi("settings.controls.keepRoleplayThinkingExpanded.label")}
+            checked={keepRoleplayThinkingExpanded}
+            onChange={setKeepRoleplayThinkingExpanded}
+            disabled={!showRoleplayThinkingInMessages}
+            help={localizeUi("settings.controls.keepRoleplayThinkingExpanded.help")}
+          />
+
+          <div className="flex flex-col gap-2">
+            <div className="flex items-center gap-1.5">
+              <Image size="0.75rem" className="text-[var(--muted-foreground)]" />
+              <span className="text-xs font-medium">{localizeUi("ui.panels.appearancesettings.roleplayAvatars")}</span>
+              <HelpTooltip
+                text={localizeUi("ui.panels.appearancesettings.chooseHowAvatarsSitNextToRoleplayMessagesNone")}
+              />
+            </div>
+            <ToggleSetting
+              anchorId={getSettingsControlAnchorId("scrollable-avatars")}
+              label={localizeUi("settings.controls.scrollableAvatars.label")}
+              checked={roleplayAvatarsScrollable}
+              onChange={setRoleplayAvatarsScrollable}
+              help={localizeUi("settings.controls.scrollableAvatars.help")}
+            />
+            <ToggleSetting
+              anchorId={getSettingsControlAnchorId("narrator-cycling-avatars")}
+              label={localizeUi("settings.controls.narratorCyclingAvatars.label")}
+              checked={roleplayNarratorAvatarCycling}
+              onChange={setRoleplayNarratorAvatarCycling}
+              help={localizeUi("settings.controls.narratorCyclingAvatars.help")}
+            />
+            <ToggleSetting
+              anchorId={getSettingsControlAnchorId("narrator-avatar-borders")}
+              label={localizeUi("settings.controls.narratorAvatarBorders.label")}
+              checked={roleplayNarratorAvatarBorders}
+              onChange={setRoleplayNarratorAvatarBorders}
+              help={localizeUi("settings.controls.narratorAvatarBorders.help")}
+            />
+            <div
+              id={getSettingsControlAnchorId("roleplay-avatar-style")}
+              className="grid scroll-mt-3 grid-cols-1 gap-2 sm:grid-cols-2"
+            >
+              {ROLEPLAY_AVATAR_STYLE_OPTIONS.map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  aria-pressed={roleplayAvatarStyle === opt.id}
+                  onClick={() => setRoleplayAvatarStyle(opt.id)}
+                  className={SETTINGS_CHOICE_CARD_CLASS}
+                >
+                  <div className="w-full overflow-hidden rounded-md bg-[var(--secondary)]/80 ring-1 ring-[var(--border)]/70">
+                    {opt.id === "none" ? (
+                      <div className="flex h-14 items-center px-3">
+                        <div className="flex-1 rounded-2xl bg-black/25 px-3 py-2">
+                          <div className="h-1.5 w-16 rounded-full bg-white/20" />
+                          <div className="mt-1.5 h-1.5 w-24 rounded-full bg-white/12" />
                         </div>
-                      </label>
-                      <label
-                        id={getSettingsControlAnchorId("game-full-body-sprite-scale")}
-                        className="flex scroll-mt-3 min-w-0 flex-col gap-1"
-                      >
-                        <span className="text-[0.6875rem] font-medium text-[var(--foreground)]">
-                          {localizeUi("ui.panels.appearancesettings.fullBodySpriteScale")}
-                        </span>
-                        <div className="flex items-center gap-2">
-                          <input
-                            type="range"
-                            min={0.75}
-                            max={2.75}
-                            step={0.05}
-                            value={gameFullBodySpriteScale}
-                            onChange={(e) => setGameFullBodySpriteScale(Number(e.target.value))}
-                            className="min-w-0 flex-1 accent-[var(--primary)]"
-                          />
-                          <span className="w-12 text-right text-xs tabular-nums text-[var(--muted-foreground)]">
-                            {Math.round(gameFullBodySpriteScale * 100)}%
-                          </span>
+                      </div>
+                    ) : opt.id === "circles" ? (
+                      <div className="flex h-14 items-center px-3">
+                        <div className="relative flex-1 rounded-2xl rounded-tl-sm bg-black/25 px-3 py-2">
+                          <div className="mari-settings-accent-dot absolute left-2 top-2 h-2.5 w-2.5 rounded-full shadow-[0_0_0_2px_rgba(255,255,255,0.16)]" />
+                          <div className="ml-4 h-1.5 w-14 rounded-full bg-white/20" />
+                          <div className="mt-1.5 ml-4 h-1.5 w-20 rounded-full bg-white/12" />
                         </div>
+                      </div>
+                    ) : opt.id === "rectangles" ? (
+                      <div className="flex h-14 items-center px-3">
+                        <div className="relative flex-1 rounded-2xl rounded-tl-sm bg-black/25 py-2 pl-8 pr-3">
+                          <div className="mari-settings-portrait-preview absolute left-2 top-2 h-4 w-4 overflow-hidden rounded ring-1 ring-white/20">
+                            <div className="h-full w-full bg-[radial-gradient(circle_at_top,rgba(255,255,255,0.24),transparent_58%)]" />
+                          </div>
+                          <div className="h-1.5 w-14 rounded-full bg-white/20" />
+                          <div className="mt-1.5 h-1.5 w-20 rounded-full bg-white/12" />
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="flex h-14 items-stretch overflow-hidden bg-black/25">
+                        <div className="mari-settings-scene-preview relative flex w-[42%] shrink-0 items-end justify-center overflow-hidden">
+                          <div className="absolute left-1/2 top-2 h-4 w-4 -translate-x-1/2 rounded-full bg-[var(--foreground)]/45 shadow-[0_0_12px_var(--foreground)]" />
+                          <div className="h-8 w-8 rounded-t-full bg-[var(--background)]/35" />
+                          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[32%] backdrop-blur-[4px] [mask-image:linear-gradient(to_bottom,transparent_0%,rgba(0,0,0,0.25)_28%,rgba(0,0,0,0.8)_100%)] [-webkit-mask-image:linear-gradient(to_bottom,transparent_0%,rgba(0,0,0,0.25)_28%,rgba(0,0,0,0.8)_100%)]" />
+                          <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_bottom,transparent_72%,var(--background)_100%)]" />
+                        </div>
+                        <div className="flex-1 px-3 py-2">
+                          <div className="h-1.5 w-14 rounded-full bg-white/20" />
+                          <div className="mt-1.5 h-1.5 w-20 rounded-full bg-white/12" />
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                  <span className="font-semibold">{opt.label}</span>
+                </button>
+              ))}
+            </div>
+            <div className="rounded-lg border border-[var(--border)] bg-[var(--secondary)]/45 p-3">
+              <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+                <div className="flex h-20 w-full shrink-0 items-end justify-center gap-3 overflow-hidden rounded-md bg-black/30 p-2 ring-1 ring-[var(--border)]/70 sm:w-28">
+                  {roleplayAvatarStyle === "none" ? (
+                    <div
+                      className="flex shrink-0 items-center justify-center rounded-md border border-dashed border-white/20 px-2 text-[0.625rem] font-medium text-white/35"
+                      style={{
+                        width: toPreviewRem(roleplayAvatarPreview.width),
+                        height: toPreviewRem(roleplayAvatarPreview.height),
+                      }}
+                    >
+                      {localizeUi("ui.panels.appearancesettings.noAvatars")}
+                    </div>
+                  ) : (
+                    <div
+                      className={cn(
+                        "mari-settings-portrait-preview shrink-0 border border-white/20 shadow-lg transition-all",
+                        roleplayAvatarStyle === "circles"
+                          ? "rounded-full"
+                          : roleplayAvatarStyle === "rectangles"
+                            ? "rounded-xl"
+                            : "rounded-md",
+                      )}
+                      style={{
+                        width: toPreviewRem(roleplayAvatarPreview.width),
+                        height: toPreviewRem(roleplayAvatarPreview.height),
+                      }}
+                    />
+                  )}
+                  <div
+                    className="mari-settings-scene-preview shrink-0 rounded-full border border-white/20 shadow-lg transition-all"
+                    style={{
+                      width: toPreviewRem(roleplaySpritePreview.width),
+                      height: toPreviewRem(roleplaySpritePreview.height),
+                    }}
+                  />
+                </div>
+                <div className="grid min-w-0 flex-1 gap-3 sm:min-w-[9rem]">
+                  <label
+                    id={getSettingsControlAnchorId("roleplay-avatar-scale")}
+                    className="flex scroll-mt-3 min-w-0 flex-col gap-1"
+                  >
+                    <span className="text-[0.6875rem] font-medium text-[var(--foreground)]">
+                      {localizeUi("ui.panels.appearancesettings.messageAvatarScale")}
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="range"
+                        min={0.75}
+                        max={2.5}
+                        step={0.05}
+                        value={roleplayAvatarScale}
+                        onChange={(e) => setRoleplayAvatarScale(Number(e.target.value))}
+                        className="min-w-0 flex-1 accent-[var(--primary)]"
+                      />
+                      <span className="w-12 text-right text-xs tabular-nums text-[var(--muted-foreground)]">
+                        {Math.round(roleplayAvatarScale * 100)}%
+                      </span>
+                    </div>
+                  </label>
+                  <div
+                    id={getSettingsControlAnchorId("roleplay-sprite-scale")}
+                    className="flex scroll-mt-3 min-w-0 flex-col gap-1"
+                  >
+                    <span className="inline-flex items-center gap-1.5 text-[0.6875rem] font-medium text-[var(--foreground)]">
+                      <label htmlFor="roleplay-sprite-scale">
+                        {localizeUi("ui.panels.appearancesettings.defaultSpriteScale")}
                       </label>
+                      <HelpTooltip text={localizeUi("settings.controls.defaultSpriteScale.help")} />
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <input
+                        id="roleplay-sprite-scale"
+                        type="range"
+                        min={0.5}
+                        max={1.75}
+                        step={0.05}
+                        value={roleplaySpriteScale}
+                        onChange={(e) => setRoleplaySpriteScale(Number(e.target.value))}
+                        className="min-w-0 flex-1 accent-[var(--primary)]"
+                      />
+                      <span className="w-12 text-right text-xs tabular-nums text-[var(--muted-foreground)]">
+                        {Math.round(roleplaySpriteScale * 100)}%
+                      </span>
                     </div>
                   </div>
                 </div>
               </div>
-
-              <div className="flex flex-col gap-2">
-                <div className="flex items-center gap-1.5">
-                  <ScrollText size="0.75rem" className="text-[var(--muted-foreground)]" />
-                  <span className="text-xs font-medium">
-                    {localizeUi("ui.panels.appearancesettings.gameDialogueDisplay")}
-                  </span>
-                  <HelpTooltip
-                    text={localizeUi("ui.panels.appearancesettings.chooseWhetherGameModeUsesAClassicDialogueBox")}
-                  />
-                </div>
-                <div
-                  id={getSettingsControlAnchorId("game-dialogue-display")}
-                  className="grid scroll-mt-3 grid-cols-1 gap-2 sm:grid-cols-2"
-                >
-                  {GAME_DIALOGUE_DISPLAY_OPTIONS.map((opt) => (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      aria-pressed={gameDialogueDisplayMode === opt.id}
-                      onClick={() => setGameDialogueDisplayMode(opt.id)}
-                      className={SETTINGS_CHOICE_CARD_CLASS}
-                    >
-                      <span className="font-semibold">{opt.label}</span>
-                      <span className="text-[0.625rem] leading-tight text-[var(--muted-foreground)]">{opt.desc}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <ToggleSetting
-                anchorId={getSettingsControlAnchorId("game-text-effects")}
-                label={localizeUi("settings.controls.gameTextEffects.label")}
-                checked={gameTextEffectsEnabled}
-                onChange={setGameTextEffectsEnabled}
-                help={localizeUi("settings.controls.gameTextEffects.help")}
+            </div>
+          </div>
+        </div>
+      </SettingsSection>
+      <SettingsSection
+        title={localizeUi("settings.sections.gamePresentation.title")}
+        icon={<ScrollText size="0.875rem" />}
+        {...getSettingsSectionAnchorProps("game-presentation")}
+      >
+        <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-2">
+            <div className="flex items-center gap-1.5">
+              <Image size="0.75rem" className="text-[var(--muted-foreground)]" />
+              <span className="text-xs font-medium">{localizeUi("ui.panels.appearancesettings.gameVnArt")}</span>
+              <HelpTooltip
+                text={localizeUi("ui.panels.appearancesettings.scalesGameModeDialoguePortraitsSeparatelyFromTheCenter")}
               />
             </div>
-          </SettingsSection>
-        </>
-      )}
+            <div className="rounded-lg border border-[var(--border)] bg-[var(--secondary)]/45 p-3">
+              <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+                <div className="flex h-20 w-full shrink-0 items-end justify-center gap-3 overflow-hidden rounded-md bg-black/30 p-2 ring-1 ring-[var(--border)]/70 sm:w-28">
+                  <div
+                    className="mari-settings-scene-preview shrink-0 rounded-lg border border-[var(--border)] shadow-lg transition-all"
+                    style={{
+                      width: toPreviewRem(gameAvatarPreview.width),
+                      height: toPreviewRem(gameAvatarPreview.height),
+                    }}
+                  />
+                  <div
+                    className="mari-settings-portrait-preview shrink-0 rounded-full border border-white/20 shadow-lg transition-all"
+                    style={{
+                      width: toPreviewRem(gameFullBodyPreview.width),
+                      height: toPreviewRem(gameFullBodyPreview.height),
+                    }}
+                  />
+                </div>
+                <div className="grid min-w-0 flex-1 gap-3 sm:min-w-[9rem]">
+                  <label
+                    id={getSettingsControlAnchorId("game-dialogue-portrait-scale")}
+                    className="flex scroll-mt-3 min-w-0 flex-col gap-1"
+                  >
+                    <span className="text-[0.6875rem] font-medium text-[var(--foreground)]">
+                      {localizeUi("ui.panels.appearancesettings.dialoguePortraitScale")}
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="range"
+                        min={0.75}
+                        max={1.75}
+                        step={0.05}
+                        value={gameAvatarScale}
+                        onChange={(e) => setGameAvatarScale(Number(e.target.value))}
+                        className="min-w-0 flex-1 accent-[var(--primary)]"
+                      />
+                      <span className="w-12 text-right text-xs tabular-nums text-[var(--muted-foreground)]">
+                        {Math.round(gameAvatarScale * 100)}%
+                      </span>
+                    </div>
+                  </label>
+                  <label
+                    id={getSettingsControlAnchorId("game-full-body-sprite-scale")}
+                    className="flex scroll-mt-3 min-w-0 flex-col gap-1"
+                  >
+                    <span className="text-[0.6875rem] font-medium text-[var(--foreground)]">
+                      {localizeUi("ui.panels.appearancesettings.fullBodySpriteScale")}
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="range"
+                        min={0.75}
+                        max={2.75}
+                        step={0.05}
+                        value={gameFullBodySpriteScale}
+                        onChange={(e) => setGameFullBodySpriteScale(Number(e.target.value))}
+                        className="min-w-0 flex-1 accent-[var(--primary)]"
+                      />
+                      <span className="w-12 text-right text-xs tabular-nums text-[var(--muted-foreground)]">
+                        {Math.round(gameFullBodySpriteScale * 100)}%
+                      </span>
+                    </div>
+                  </label>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <div className="flex items-center gap-1.5">
+              <ScrollText size="0.75rem" className="text-[var(--muted-foreground)]" />
+              <span className="text-xs font-medium">
+                {localizeUi("ui.panels.appearancesettings.gameDialogueDisplay")}
+              </span>
+              <HelpTooltip
+                text={localizeUi("ui.panels.appearancesettings.chooseWhetherGameModeUsesAClassicDialogueBox")}
+              />
+            </div>
+            <div
+              id={getSettingsControlAnchorId("game-dialogue-display")}
+              className="grid scroll-mt-3 grid-cols-1 gap-2 sm:grid-cols-2"
+            >
+              {GAME_DIALOGUE_DISPLAY_OPTIONS.map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  aria-pressed={gameDialogueDisplayMode === opt.id}
+                  onClick={() => setGameDialogueDisplayMode(opt.id)}
+                  className={SETTINGS_CHOICE_CARD_CLASS}
+                >
+                  <span className="font-semibold">{opt.label}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <ToggleSetting
+            anchorId={getSettingsControlAnchorId("game-text-effects")}
+            label={localizeUi("settings.controls.gameTextEffects.label")}
+            checked={gameTextEffectsEnabled}
+            onChange={setGameTextEffectsEnabled}
+            help={localizeUi("settings.controls.gameTextEffects.help")}
+          />
+          <ToggleSetting
+            anchorId={getSettingsControlAnchorId("game-instant-text-reveal")}
+            label={localizeUi("settings.controls.gameInstantText.label")}
+            checked={gameInstantTextReveal}
+            onChange={setGameInstantTextReveal}
+            help={localizeUi("settings.controls.gameInstantText.help")}
+          />
+
+          {!gameInstantTextReveal && (
+            <label
+              id={getSettingsControlAnchorId("game-narration-speed")}
+              className="flex scroll-mt-3 flex-col gap-1.5 rounded-lg p-1 transition-colors hover:bg-[var(--accent)]/50"
+            >
+              <div className="flex items-center gap-2">
+                <span className="text-xs">{localize("Game narration speed")}</span>
+                <span className="text-xs tabular-nums text-[var(--muted-foreground)]">{gameTextSpeed}</span>
+                <HelpTooltip text={localizeUi("settings.help.gameNarrationSpeed")} />
+              </div>
+              <input
+                type="range"
+                min={1}
+                max={100}
+                step={1}
+                value={gameTextSpeed}
+                onChange={(e) => setGameTextSpeed(Number(e.target.value))}
+                className="w-full accent-[var(--primary)]"
+              />
+              <div className="flex justify-between text-[0.625rem] text-[var(--muted-foreground)]">
+                <span>{localize("Slow")}</span>
+                <span>{localize("Fast")}</span>
+              </div>
+            </label>
+          )}
+
+          <label
+            id={getSettingsControlAnchorId("game-auto-play-delay")}
+            className="flex scroll-mt-3 flex-col gap-1.5 rounded-lg p-1 transition-colors hover:bg-[var(--accent)]/50"
+          >
+            <div className="flex items-center gap-2">
+              <span className="text-xs">{localize("Game auto-play segment delay")}</span>
+              <span className="text-xs tabular-nums text-[var(--muted-foreground)]">
+                {localizeUi("settings.units.secondsShort", {
+                  value: new Intl.NumberFormat(localization.resolvedLanguage ?? localization.language, {
+                    minimumFractionDigits: 1,
+                    maximumFractionDigits: 1,
+                  }).format(gameAutoPlayDelay / 1000),
+                })}
+              </span>
+              <HelpTooltip text={localizeUi("settings.help.gameAutoPlaySegmentDelay")} />
+            </div>
+            <input
+              type="range"
+              min={200}
+              max={5000}
+              step={100}
+              value={gameAutoPlayDelay}
+              onChange={(e) => setGameAutoPlayDelay(Number(e.target.value))}
+              className="w-full accent-[var(--primary)]"
+            />
+            <div className="flex justify-between text-[0.625rem] text-[var(--muted-foreground)]">
+              <span>{localizeUi("settings.common.short")}</span>
+              <span>{localizeUi("settings.common.long")}</span>
+            </div>
+          </label>
+        </div>
+      </SettingsSection>
     </div>
   );
 }
 
 function GenerationsSettings() {
   const { t: localizeUi } = useUiTranslation();
-  const { data: installedCapabilities = [], isLoading } = useInstalledCapabilityPackages();
-  const openRightPanel = useUIStore((state) => state.openRightPanel);
-  const openAgentCatalog = useUIStore((state) => state.openAgentCatalog);
-  const illustratorInstalled = installedCapabilities.some(
-    (capability) => capability.id === "illustrator" && capability.status === "active",
-  );
-  const openDownloadAgents = useCallback(() => {
-    openRightPanel("agents");
-    openAgentCatalog("illustrator");
-  }, [openAgentCatalog, openRightPanel]);
-
   return (
     <div className="flex flex-col gap-3">
-      <SettingsIntro>
-        {localizeUi("ui.panels.generationssettings.globalDefaultsForGeneratedImagesVideosAndReusablePrompt")}
-      </SettingsIntro>
-
-      {isLoading ? (
-        <div className="flex items-center justify-center gap-2 rounded-xl border border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--marinara-chat-chrome-highlight-bg)] px-4 py-8 text-xs text-[var(--marinara-chat-chrome-panel-muted)]">
-          <Spinner size="md" />
-          {localizeUi("ui.panels.generationssettings.checkingInstalledAgents")}
-        </div>
-      ) : !illustratorInstalled ? (
-        <div className="flex flex-col items-center gap-3 rounded-xl border border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--marinara-chat-chrome-highlight-bg)] px-5 py-8 text-center">
-          <WandSparkles size="1.5rem" className="text-[var(--marinara-chat-chrome-highlight-text)]" />
-          <p className="max-w-md text-xs leading-relaxed text-[var(--marinara-chat-chrome-panel-text)]">
-            {localizeUi("ui.panels.generationssettings.downloadIllustratorAgentFirstFromAgentsTabToEnable")}
-          </p>
-          <button type="button" onClick={openDownloadAgents} className={SETTINGS_PRIMARY_FULL_BUTTON_CLASS}>
-            <Download size="0.8125rem" />
-            {localizeUi("ui.panels.generationssettings.downloadIllustratorAgent")}
-          </button>
-        </div>
-      ) : (
-        <>
-          <OverallGenerationSettings />
-          <ImageGenerationSettings />
-          <VideoGenerationSettings />
-          <div id={getSettingsSectionAnchorId("prompt-overrides")} className="flex flex-col gap-3">
-            <div className="flex items-center justify-between gap-2 rounded-lg border border-[var(--border)]/70 bg-[var(--background)]/35 px-3 py-2">
-              <div className="min-w-0">
-                <div className="text-xs font-semibold text-[var(--foreground)]">
-                  {localizeUi("settings.sections.promptOverrides.title")}
-                </div>
-                <div className="mt-0.5 text-[0.625rem] text-[var(--muted-foreground)]">
-                  {localizeUi("settings.sections.promptOverrides.description")}
-                </div>
-              </div>
-            </div>
-            <PromptOverridesEditor
-              title={localizeUi("settings.prompts.video.title")}
-              description={localizeUi("settings.prompts.video.description")}
-              help={localizeUi("settings.prompts.video.help")}
-              keys={VIDEO_PROMPT_TEMPLATE_KEYS}
-              preferredKey="game.video"
-            />
-            <PromptOverridesEditor
-              title={localizeUi("settings.prompts.image.title")}
-              description={localizeUi("settings.prompts.image.description")}
-              help={localizeUi("settings.prompts.image.help")}
-              preferredKey="game.npcPortrait"
-            />
-          </div>
-        </>
-      )}
+      <OverallGenerationSettings />
+      <ImageGenerationSettings />
+      <VideoGenerationSettings />
+      <SettingsSection
+        title={localizeUi("settings.sections.promptOverrides.title")}
+        icon={<ScrollText size="0.875rem" />}
+        {...getSettingsSectionAnchorProps("prompt-overrides")}
+      >
+        <PromptOverridesEditor
+          title={localizeUi("settings.prompts.video.title")}
+          help={localizeUi("settings.prompts.video.help")}
+          keys={VIDEO_PROMPT_TEMPLATE_KEYS}
+          preferredKey="game.video"
+        />
+        <PromptOverridesEditor
+          title={localizeUi("settings.prompts.image.title")}
+          help={localizeUi("settings.prompts.image.help")}
+          excludeKeys={VIDEO_PROMPT_TEMPLATE_KEYS}
+          preferredKey="game.npcPortrait"
+        />
+      </SettingsSection>
     </div>
   );
 }
 
 function AddonsSettings() {
-  const { t: localizeUi } = useUiTranslation();
   const { data: extensionPolicy } = usePersonalExtensionPolicy();
   return (
     <div className="flex flex-col gap-3">
-      <SettingsIntro>
-        {localizeUi("ui.panels.addonssettings.privateCustomBehaviorAndAppearanceSyncedByThisMarinara")}
-      </SettingsIntro>
-      <ExtensionRevisionHistorySettings />
-      <PersonalExtensionsSettings showIntro={false} />
-      {extensionPolicy?.externalExtensionsEnabled && <ExternalExtensionsSettings />}
-      <ThemesSettings showIntro={false} />
+      <ExtensionRevisionHistorySettings {...getSettingsSectionAnchorProps("extension-history")} />
+      <PersonalExtensionsSettings showExternal={extensionPolicy?.externalExtensionsEnabled === true} />
     </div>
   );
 }
 
 const THEME_PREVIEW_DEBOUNCE_MS = 300;
 
-function ThemesSettings({ showIntro = true }: { showIntro?: boolean } = {}) {
+function ThemesSettings() {
   const { t: localizeUi } = useUiTranslation();
+  const focusedSection = useContext(SettingsFocusContext);
   const { data: syncedThemes = [], isLoading } = useThemes();
   const createTheme = useCreateTheme();
   const updateTheme = useUpdateTheme();
@@ -5454,7 +5420,7 @@ function ThemesSettings({ showIntro = true }: { showIntro?: boolean } = {}) {
     const previewStyleId = "marinara-css-editor-preview";
     const existingStyle = document.getElementById(previewStyleId) as HTMLStyleElement | null;
 
-    if (!editorOpen || !livePreview) {
+    if (!editorOpen || !livePreview || (focusedSection && focusedSection !== "theme-library")) {
       existingStyle?.remove();
       return;
     }
@@ -5472,7 +5438,7 @@ function ThemesSettings({ showIntro = true }: { showIntro?: boolean } = {}) {
     }, THEME_PREVIEW_DEBOUNCE_MS);
 
     return () => window.clearTimeout(previewTimeout);
-  }, [editorOpen, livePreview, themeCss]);
+  }, [editorOpen, focusedSection, livePreview, themeCss]);
 
   useEffect(
     () => () => {
@@ -5623,7 +5589,7 @@ function ThemesSettings({ showIntro = true }: { showIntro?: boolean } = {}) {
   // ── CSS Editor View ──
   if (editorOpen) {
     return (
-      <div className="flex flex-col gap-3">
+      <SettingsTopic sectionId="theme-library" className="flex flex-col gap-3">
         {/* Header */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -5695,6 +5661,19 @@ function ThemesSettings({ showIntro = true }: { showIntro?: boolean } = {}) {
             {localizeUi("ui.panels.themessettings.cssVariableReference")}
           </summary>
           <div className="border-t border-[var(--border)] px-3 py-2 font-mono text-[0.625rem] leading-relaxed text-[var(--muted-foreground)]">
+            <p className="mb-2">
+              {localizeUi("ui.panels.themessettings.cssThemesCanOverrideAnyCssVariableEG")}{" "}
+              <code className="rounded bg-[var(--secondary)] px-1">{"--background"}</code>,{" "}
+              <code className="rounded bg-[var(--secondary)] px-1">{"--primary"}</code>,{" "}
+              <code className="rounded bg-[var(--secondary)] px-1">{"--marinara-app-accent-solid"}</code>,{" "}
+              <code className="rounded bg-[var(--secondary)] px-1">{"--marinara-theme-accent-pulse"}</code>,{" "}
+              <code className="rounded bg-[var(--secondary)] px-1">{"--marinara-chat-chrome-accent"}</code>,{" "}
+              <code className="rounded bg-[var(--secondary)] px-1">{"--marinara-chat-chrome-accent-gradient"}</code>,{" "}
+              <code className="rounded bg-[var(--secondary)] px-1">{"--marinara-chat-chrome-surface-bg"}</code>
+              {localizeUi("ui.panels.themessettings.orAddCustomStylesJsonThemesShouldHave")}{" "}
+              <code className="rounded bg-[var(--secondary)] px-1">{'{ "name": "...", "css": "..." }'}</code>{" "}
+              {localizeUi("settings.themes.jsonFormat")}
+            </p>
             <div className="grid grid-cols-2 gap-x-4 gap-y-0.5">
               <span>{localizeUi("ui.panels.themessettings.background")}</span>
               <span className="text-white/40">{localizeUi("ui.panels.themessettings.pageBackground")}</span>
@@ -5727,202 +5706,183 @@ function ThemesSettings({ showIntro = true }: { showIntro?: boolean } = {}) {
             </div>
           </div>
         </details>
-      </div>
+      </SettingsTopic>
     );
   }
 
   // ── Theme List View ──
   return (
-    <div className="flex flex-col gap-3">
-      {showIntro && (
-        <SettingsIntro>
-          {localizeUi("ui.panels.themessettings.createOrImportCustomCssThemesThemesSyncAcross")}
-        </SettingsIntro>
-      )}
+    <SettingsSection
+      title={localizeUi("settings.sections.themeLibrary.title")}
+      icon={<Palette size="0.875rem" />}
+      {...getSettingsSectionAnchorProps("theme-library")}
+    >
+      <div className="flex flex-col gap-3">
+        <div className="flex items-center gap-2">
+          <button type="button" onClick={openNewTheme} className={cn(SETTINGS_BUTTON_CLASS, "flex-1")}>
+            <Plus size="0.75rem" />
+            {localizeUi("ui.panels.themessettings.createTheme")}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              triggerFilePicker({
+                accept: ".css,.json",
+                onSelect: (files) => {
+                  const file = files[0];
+                  if (file) void handleImportThemeFile(file);
+                },
+              });
+            }}
+            className={cn(SETTINGS_BUTTON_CLASS, "flex-1")}
+          >
+            <Download size="0.75rem" />
+            {localizeUi("ui.panels.themessettings.importFile")}
+          </button>
+        </div>
 
-      <SettingsSection
-        title={localizeUi("settings.sections.themeLibrary.title")}
-        description={localizeUi("settings.sections.themeLibrary.componentDescription")}
-        icon={<Palette size="0.875rem" />}
-        {...getSettingsSectionAnchorProps("theme-library")}
-      >
-        <div className="flex flex-col gap-3">
-          {/* Action buttons */}
-          <div className="flex gap-2">
-            <button type="button" onClick={openNewTheme} className={cn(SETTINGS_BUTTON_CLASS, "flex-1")}>
-              <Plus size="0.75rem" />
-              {localizeUi("ui.panels.themessettings.createTheme")}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                triggerFilePicker({
-                  accept: ".css,.json",
-                  onSelect: (files) => {
-                    const file = files[0];
-                    if (file) void handleImportThemeFile(file);
-                  },
-                });
-              }}
-              className={cn(SETTINGS_BUTTON_CLASS, "flex-1")}
-            >
-              <Download size="0.75rem" />
-              {localizeUi("ui.panels.themessettings.importFile")}
-            </button>
-          </div>
-
-          {/* Active theme: None option */}
-          <div className="flex flex-col gap-1.5">
+        {/* Active theme: None option */}
+        <div className="flex flex-col gap-1.5">
+          <div className="flex items-center gap-1.5">
             <span className="text-xs font-medium">{localizeUi("ui.panels.themessettings.installedThemes")}</span>
-            <button
-              onClick={() =>
-                setActiveTheme.mutate(null, {
-                  onError: (err) => {
-                    console.error("[ThemesSettings] Failed to reset active theme:", err);
-                    toast.error(localizeUi("ui.panels.themessettings.failedToResetTheActiveTheme"));
-                  },
-                })
-              }
+            <HelpTooltip text={localizeUi("ui.panels.themessettings.createOrImportCustomCssThemesThemesSyncAcross")} />
+          </div>
+          <button
+            onClick={() =>
+              setActiveTheme.mutate(null, {
+                onError: (err) => {
+                  console.error("[ThemesSettings] Failed to reset active theme:", err);
+                  toast.error(localizeUi("ui.panels.themessettings.failedToResetTheActiveTheme"));
+                },
+              })
+            }
+            className={cn(
+              "flex items-center gap-2 rounded-md px-3 py-2 text-xs transition-all",
+              activeCustomTheme === null
+                ? "bg-[var(--primary)]/15 text-[var(--primary)] ring-1 ring-[var(--primary)]/30"
+                : "bg-[var(--secondary)] text-[var(--muted-foreground)] hover:bg-[var(--accent)]",
+            )}
+          >
+            <Palette size="0.75rem" className="mari-chrome-accent-icon" />
+            {localizeUi("ui.panels.themessettings.defaultTheme")}
+            {activeCustomTheme === null && <Check size="0.75rem" className="mari-chrome-accent-icon ml-auto" />}
+          </button>
+
+          {/* Custom theme list */}
+          {syncedThemes.map((t) => (
+            <div
+              key={t.id}
               className={cn(
-                "flex items-center gap-2 rounded-md px-3 py-2 text-xs transition-all",
-                activeCustomTheme === null
+                "flex items-center gap-2 rounded-lg px-3 py-2 text-xs transition-all",
+                activeCustomTheme?.id === t.id
                   ? "bg-[var(--primary)]/15 text-[var(--primary)] ring-1 ring-[var(--primary)]/30"
-                  : "bg-[var(--secondary)] text-[var(--muted-foreground)] hover:bg-[var(--accent)]",
+                  : "bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:bg-[var(--accent)]",
               )}
             >
-              <Palette size="0.75rem" className="mari-chrome-accent-icon" />
-              {localizeUi("ui.panels.themessettings.defaultTheme")}
-              {activeCustomTheme === null && <Check size="0.75rem" className="mari-chrome-accent-icon ml-auto" />}
-            </button>
-
-            {/* Custom theme list */}
-            {syncedThemes.map((t) => (
-              <div
-                key={t.id}
-                className={cn(
-                  "flex items-center gap-2 rounded-lg px-3 py-2 text-xs transition-all",
-                  activeCustomTheme?.id === t.id
-                    ? "bg-[var(--primary)]/15 text-[var(--primary)] ring-1 ring-[var(--primary)]/30"
-                    : "bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:bg-[var(--accent)]",
-                )}
+              <button
+                onClick={() =>
+                  setActiveTheme.mutate(t.id, {
+                    onError: (err) => {
+                      console.error("[ThemesSettings] Failed to activate theme:", err);
+                      toast.error(localizeUi("ui.panels.themessettings.failedToActivateTheme"));
+                    },
+                  })
+                }
+                className="flex flex-1 items-center gap-2 min-w-0"
               >
-                <button
-                  onClick={() =>
-                    setActiveTheme.mutate(t.id, {
-                      onError: (err) => {
-                        console.error("[ThemesSettings] Failed to activate theme:", err);
-                        toast.error(localizeUi("ui.panels.themessettings.failedToActivateTheme"));
-                      },
-                    })
-                  }
-                  className="flex flex-1 items-center gap-2 min-w-0"
-                >
-                  <FileCode2 size="0.75rem" className="mari-chrome-accent-icon shrink-0" />
-                  <span className="mari-chrome-text truncate">{t.name}</span>
-                  {activeCustomTheme?.id === t.id && (
-                    <Check size="0.75rem" className="mari-chrome-accent-icon shrink-0" />
-                  )}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => openEditTheme(t)}
-                  className={SETTINGS_ICON_BUTTON_CLASS}
-                  title={localizeUi("settings.actions.editThemeCss")}
-                  aria-label={localizeUi("settings.actions.editThemeCss")}
-                >
-                  <Code size="0.75rem" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    downloadJsonFile(
-                      {
-                        kind: "marinara.theme-folder",
-                        version: 1,
-                        exportedAt: new Date().toISOString(),
-                        folderName: "Themes",
-                        themes: [
-                          createFolderEntry({
-                            folderName: "Themes",
-                            itemName: t.name,
-                            itemKind: "marinara.theme",
-                            config: { name: t.name, css: t.css },
-                            fallbackName: "theme",
-                          }),
-                        ],
-                      },
-                      `${sanitizeExportFilenamePart(t.name, "theme")}.json`,
-                    );
-                  }}
-                  className={SETTINGS_ICON_BUTTON_CLASS}
-                  title={localizeUi("settings.actions.exportTheme")}
-                  aria-label={localizeUi("settings.actions.exportTheme")}
-                >
-                  <Upload size="0.75rem" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    void (async () => {
-                      const confirmed = await showConfirmDialog({
-                        title: localizeUi("ui.panels.themessettings.deleteTheme"),
-                        message: localizeUi(
-                          "ui.panels.themessettings.deleteValue1ThisPermanentlyRemovesTheSavedThemeCss",
-                          { value1: t.name },
-                        ),
-                        confirmLabel: localizeUi("lorebook.editor.batch.delete"),
-                        tone: "destructive",
-                      });
-                      if (!confirmed) return;
-                      try {
-                        await deleteTheme.mutateAsync(t.id);
-                        toast.success(localizeUi("ui.panels.themessettings.themeValue1Removed", { value1: t.name }));
-                      } catch (err) {
-                        console.error("[ThemesSettings] Failed to remove theme:", err);
-                        toast.error(localizeUi("ui.panels.themessettings.failedToRemoveTheme"));
-                      }
-                    })();
-                  }}
-                  className={cn(SETTINGS_ICON_BUTTON_CLASS, "mari-chrome-control--danger")}
-                  title={localizeUi("settings.actions.removeTheme")}
-                  aria-label={localizeUi("settings.actions.removeTheme")}
-                >
-                  <Trash2 size="0.75rem" />
-                </button>
-              </div>
-            ))}
+                <FileCode2 size="0.75rem" className="mari-chrome-accent-icon shrink-0" />
+                <span className="mari-chrome-text truncate">{t.name}</span>
+                {activeCustomTheme?.id === t.id && (
+                  <Check size="0.75rem" className="mari-chrome-accent-icon shrink-0" />
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={() => openEditTheme(t)}
+                className={SETTINGS_ICON_BUTTON_CLASS}
+                title={localizeUi("settings.actions.editThemeCss")}
+                aria-label={localizeUi("settings.actions.editThemeCss")}
+              >
+                <Code size="0.75rem" />
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  downloadJsonFile(
+                    {
+                      kind: "marinara.theme-folder",
+                      version: 1,
+                      exportedAt: new Date().toISOString(),
+                      folderName: "Themes",
+                      themes: [
+                        createFolderEntry({
+                          folderName: "Themes",
+                          itemName: t.name,
+                          itemKind: "marinara.theme",
+                          config: { name: t.name, css: t.css },
+                          fallbackName: "theme",
+                        }),
+                      ],
+                    },
+                    `${sanitizeExportFilenamePart(t.name, "theme")}.json`,
+                  );
+                }}
+                className={SETTINGS_ICON_BUTTON_CLASS}
+                title={localizeUi("settings.actions.exportTheme")}
+                aria-label={localizeUi("settings.actions.exportTheme")}
+              >
+                <Upload size="0.75rem" />
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  void (async () => {
+                    const confirmed = await showConfirmDialog({
+                      title: localizeUi("ui.panels.themessettings.deleteTheme"),
+                      message: localizeUi(
+                        "ui.panels.themessettings.deleteValue1ThisPermanentlyRemovesTheSavedThemeCss",
+                        { value1: t.name },
+                      ),
+                      confirmLabel: localizeUi("lorebook.editor.batch.delete"),
+                      tone: "destructive",
+                    });
+                    if (!confirmed) return;
+                    try {
+                      await deleteTheme.mutateAsync(t.id);
+                      toast.success(localizeUi("ui.panels.themessettings.themeValue1Removed", { value1: t.name }));
+                    } catch (err) {
+                      console.error("[ThemesSettings] Failed to remove theme:", err);
+                      toast.error(localizeUi("ui.panels.themessettings.failedToRemoveTheme"));
+                    }
+                  })();
+                }}
+                className={cn(SETTINGS_ICON_BUTTON_CLASS, "mari-chrome-control--danger")}
+                title={localizeUi("settings.actions.removeTheme")}
+                aria-label={localizeUi("settings.actions.removeTheme")}
+              >
+                <Trash2 size="0.75rem" />
+              </button>
+            </div>
+          ))}
 
-            {isLoading && syncedThemes.length === 0 && (
-              <p className="mari-chrome-text-muted py-2 text-center text-[0.625rem]">
-                {localizeUi("ui.panels.themessettings.loadingSyncedThemes")}
-              </p>
-            )}
+          {isLoading && syncedThemes.length === 0 && (
+            <p className="mari-chrome-text-muted py-2 text-center text-[0.625rem]">
+              {localizeUi("ui.panels.themessettings.loadingSyncedThemes")}
+            </p>
+          )}
 
-            {!isLoading && syncedThemes.length === 0 && (
-              <p className="mari-chrome-text-muted py-2 text-center text-[0.625rem]">
-                {localizeUi("ui.panels.themessettings.noSyncedCustomThemesYetCreateOneOrImport")}
-              </p>
-            )}
-          </div>
-
-          {/* Info box */}
-          <div className="rounded-lg bg-[var(--secondary)]/50 p-2.5 text-[0.625rem] text-[var(--muted-foreground)] ring-1 ring-[var(--border)]">
-            <strong>{localizeUi("ui.panels.themessettings.tip")}</strong>{" "}
-            {localizeUi("ui.panels.themessettings.cssThemesCanOverrideAnyCssVariableEG")}{" "}
-            <code className="rounded bg-[var(--secondary)] px-1">{"--background"}</code>,{" "}
-            <code className="rounded bg-[var(--secondary)] px-1">{"--primary"}</code>,{" "}
-            <code className="rounded bg-[var(--secondary)] px-1">{"--marinara-app-accent-solid"}</code>,{" "}
-            <code className="rounded bg-[var(--secondary)] px-1">{"--marinara-theme-accent-pulse"}</code>,{" "}
-            <code className="rounded bg-[var(--secondary)] px-1">{"--marinara-chat-chrome-accent"}</code>,{" "}
-            <code className="rounded bg-[var(--secondary)] px-1">{"--marinara-chat-chrome-accent-gradient"}</code>,{" "}
-            <code className="rounded bg-[var(--secondary)] px-1">{"--marinara-chat-chrome-surface-bg"}</code>
-            {localizeUi("ui.panels.themessettings.orAddCustomStylesJsonThemesShouldHave")}{" "}
-            <code className="rounded bg-[var(--secondary)] px-1">{'{ "name": "...", "css": "..." }'}</code>{" "}
-            {localizeUi("ui.panels.themessettings.formatImportedThemeFilesSyncToThisMarinaraServer")}
-          </div>
+          {!isLoading && syncedThemes.length === 0 && (
+            <p className="mari-chrome-text-muted py-2 text-center text-[0.625rem]">
+              {localizeUi("ui.panels.themessettings.noSyncedCustomThemesYetCreateOneOrImport")}
+            </p>
+          )}
         </div>
-      </SettingsSection>
-    </div>
+
+        <p className="text-[0.625rem] text-[var(--muted-foreground)]">
+          {localizeUi("settings.themes.importedInactive")}
+        </p>
+      </div>
+    </SettingsSection>
   );
 }
 
@@ -6301,12 +6261,10 @@ async function* readProfileImportStream(res: Response): AsyncGenerator<ProfileIm
   }
 }
 
-function ImportSettings() {
+function ProfileImportSettings() {
   const { t: localizeUi } = useUiTranslation();
   const profileImportWarningCopy = getProfileImportWarningCopy(localizeUi);
-  const openModal = useUIStore((s) => s.openModal);
   const qc = useQueryClient();
-  const setActiveChatId = useChatStore((s) => s.setActiveChatId);
   const [profileImportProgress, setProfileImportProgress] = useState<ProfileImportProgressState | null>(null);
   const [profileUndoRunning, setProfileUndoRunning] = useState(false);
   const [profileKeepExisting, setProfileKeepExisting] = useState(false);
@@ -6429,7 +6387,7 @@ function ImportSettings() {
         title: localizeUi("ui.panels.importsettings.importProfile"),
         message: formatProfileImportConfirmationMessage(preview, localizeUi),
         confirmLabel: localizeUi("ui.chat.chatbranchselector.import"),
-        cancelLabel: "Cancel",
+        cancelLabel: localizeUi("ui.dialogs.cancel"),
         tone: "destructive",
       });
       if (!confirmed) {
@@ -6676,174 +6634,165 @@ function ImportSettings() {
   };
 
   return (
-    <div className="flex flex-col gap-3">
-      <SettingsIntro>
-        {localizeUi("ui.panels.importsettings.importDataFromMarinaraExportsSillytavernOrAssetFolders")}
-      </SettingsIntro>
-
-      <SettingsSection
-        title={localizeUi("settings.sections.profileMarinara.title")}
-        description={localizeUi("settings.sections.profileMarinara.description")}
-        icon={<Download size="0.875rem" />}
-        {...getSettingsSectionAnchorProps("profile-marinara")}
+    <div className="flex flex-col gap-2.5">
+      <ToggleSetting
+        label={localizeUi("ui.panels.importsettings.keepCurrentVersions")}
+        checked={profileKeepExisting}
+        onChange={setProfileKeepExisting}
+        help={localizeUi("ui.panels.importsettings.keepCurrentVersionsHelp")}
+        disabled={profileImportBusy}
+      />
+      <button
+        type="button"
+        onClick={() => profileImportInputRef.current?.click()}
+        disabled={profileImportBusy}
+        className={SETTINGS_PRIMARY_FULL_BUTTON_CLASS}
       >
-        <div className="flex flex-col gap-2.5">
-          <ToggleSetting
-            label={localizeUi("ui.panels.importsettings.keepCurrentVersions")}
-            checked={profileKeepExisting}
-            onChange={setProfileKeepExisting}
-            help={localizeUi("ui.panels.importsettings.keepCurrentVersionsHelp")}
-            disabled={profileImportBusy}
-          />
+        {profileImportBusy && !profileUndoRunning ? <Spinner size="sm" /> : <Download size="0.8125rem" />}
+        {profileImportBusy && !profileUndoRunning
+          ? profileImportProgress?.status === "reading" || profileImportProgress?.status === "preview"
+            ? localizeUi("ui.panels.importsettings.scanningProfile")
+            : localizeUi("ui.panels.importsettings.importingProfile")
+          : localizeUi("ui.panels.importsettings.importProfileJsonZip")}
+      </button>
+      <input
+        ref={profileImportInputRef}
+        type="file"
+        accept=".json,.zip,application/json,application/zip"
+        onChange={handleProfileImport}
+        disabled={profileImportBusy}
+        className="hidden"
+        tabIndex={-1}
+        aria-hidden="true"
+      />
+      {safetyCopySavedAt && (
+        <div className="flex flex-col gap-1">
+          {undoSavedAt && (
+            <button
+              type="button"
+              onClick={() => void handleUndoProfileImport()}
+              disabled={profileImportBusy}
+              className={cn(SETTINGS_BUTTON_CLASS, "w-full")}
+            >
+              {profileUndoRunning ? <Spinner size="sm" /> : <RotateCcw size="0.8125rem" />}
+              {profileUndoRunning
+                ? localizeUi("ui.panels.importsettings.undoingLastImport")
+                : localizeUi("ui.panels.importsettings.undoLastImport")}
+            </button>
+          )}
           <button
             type="button"
-            onClick={() => profileImportInputRef.current?.click()}
+            onClick={() => void handleDeleteSafetyCopy()}
             disabled={profileImportBusy}
-            className={SETTINGS_PRIMARY_FULL_BUTTON_CLASS}
+            className={cn(SETTINGS_BUTTON_CLASS, "mari-chrome-control--danger w-full")}
           >
-            {profileImportBusy && !profileUndoRunning ? <Spinner size="sm" /> : <Download size="0.8125rem" />}
-            {profileImportBusy && !profileUndoRunning
-              ? profileImportProgress?.status === "reading" || profileImportProgress?.status === "preview"
-                ? localizeUi("ui.panels.importsettings.scanningProfile")
-                : localizeUi("ui.panels.importsettings.importingProfile")
-              : localizeUi("ui.panels.importsettings.importProfileJsonZip")}
+            <Trash2 size="0.8125rem" />
+            {localizeUi("ui.panels.importsettings.deleteSafetyCopy")}
           </button>
-          <input
-            ref={profileImportInputRef}
-            type="file"
-            accept=".json,.zip,application/json,application/zip"
-            onChange={handleProfileImport}
-            disabled={profileImportBusy}
-            className="hidden"
-            tabIndex={-1}
-            aria-hidden="true"
-          />
-          {safetyCopySavedAt && (
-            <div className="flex flex-col gap-1">
-              {undoSavedAt && (
-                <button
-                  type="button"
-                  onClick={() => void handleUndoProfileImport()}
-                  disabled={profileImportBusy}
-                  className={cn(SETTINGS_BUTTON_CLASS, "w-full")}
-                >
-                  {profileUndoRunning ? <Spinner size="sm" /> : <RotateCcw size="0.8125rem" />}
-                  {profileUndoRunning
-                    ? localizeUi("ui.panels.importsettings.undoingLastImport")
-                    : localizeUi("ui.panels.importsettings.undoLastImport")}
-                </button>
+          <span className="text-[0.6875rem] text-[var(--muted-foreground)]">
+            {localizeUi("ui.panels.importsettings.undoLastImportSavedAt", {
+              savedAt: new Date(safetyCopySavedAt).toLocaleString(),
+            })}
+          </span>
+        </div>
+      )}
+
+      {profileImportProgress && (
+        <div
+          role="status"
+          aria-live="polite"
+          className={cn(
+            "flex flex-col gap-2 rounded-lg border px-3 py-2 text-xs",
+            profileImportProgress.status === "error" ||
+              (profileImportProgress.status === "success" && profileImportProgress.warnings?.length)
+              ? "border-[var(--marinara-app-accent-solid)]/30 bg-[var(--marinara-app-accent-solid)]/10 text-[var(--marinara-app-accent-solid)]"
+              : "border-[var(--border)] bg-[var(--secondary)] text-[var(--foreground)]",
+          )}
+        >
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-2">
+              {profileImportProgress.status === "success" && profileImportProgress.warnings?.length ? (
+                <AlertTriangle size="0.875rem" className="shrink-0" />
+              ) : profileImportProgress.status === "success" ? (
+                <Check size="0.875rem" className="shrink-0" />
+              ) : profileImportProgress.status === "error" ? (
+                <AlertTriangle size="0.875rem" className="shrink-0" />
+              ) : (
+                <Spinner size="sm" className="shrink-0 text-[var(--primary)]" />
               )}
-              <button
-                type="button"
-                onClick={() => void handleDeleteSafetyCopy()}
-                disabled={profileImportBusy}
-                className={cn(SETTINGS_BUTTON_CLASS, "mari-chrome-control--danger w-full")}
-              >
-                <Trash2 size="0.8125rem" />
-                {localizeUi("ui.panels.importsettings.deleteSafetyCopy")}
-              </button>
-              <span className="text-[0.6875rem] text-[var(--muted-foreground)]">
-                {localizeUi("ui.panels.importsettings.undoLastImportSavedAt", {
-                  savedAt: new Date(safetyCopySavedAt).toLocaleString(),
-                })}
-              </span>
+              <span className="truncate font-medium">{profileImportProgress.label}</span>
             </div>
+            <span className="shrink-0 text-[0.6875rem] text-[var(--muted-foreground)]">
+              {formatProfileImportDuration(profileImportProgress.elapsedSeconds)}
+            </span>
+          </div>
+
+          {profileImportProgress.status !== "error" && (
+            <>
+              <div className="h-1.5 overflow-hidden rounded-full bg-[var(--border)]">
+                <div
+                  className="h-full rounded-full bg-[var(--marinara-app-accent-solid)] transition-all duration-300"
+                  style={{ width: `${getProfileImportPercent(profileImportProgress)}%` }}
+                />
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[0.6875rem] text-[var(--muted-foreground)]">
+                <span>
+                  {profileImportProgress.completedItems}/{profileImportProgress.totalItems}{" "}
+                  {localizeUi("ui.panels.importsettings.items")}
+                </span>
+                {estimateProfileImportRemainingSeconds(profileImportProgress) !== null && (
+                  <span>
+                    {localizeUi("ui.panels.importsettings.eta")}{" "}
+                    {formatProfileImportDuration(estimateProfileImportRemainingSeconds(profileImportProgress) ?? 0)}
+                  </span>
+                )}
+              </div>
+              {formatProfileImportStats(profileImportProgress.imported, localizeUi) && (
+                <div className="text-[0.6875rem] text-[var(--muted-foreground)]">
+                  {profileImportProgress.status === "preview"
+                    ? localizeUi("ui.panels.importsettings.found")
+                    : localizeUi("ui.panels.importsettings.importedSoFar")}
+                  : {formatProfileImportStats(profileImportProgress.imported, localizeUi)}
+                </div>
+              )}
+              {profileImportProgress.warnings?.length ? (
+                <div className="rounded-md border border-[var(--marinara-app-accent-solid)]/30 bg-[var(--marinara-app-accent-solid)]/10 px-2 py-1.5 text-[0.6875rem] text-[var(--marinara-app-accent-solid)]">
+                  <div className="font-medium">
+                    {formatProfileImportWarningSummary(profileImportProgress.warnings, profileImportWarningCopy)}
+                  </div>
+                  {formatProfileImportWarningDetails(profileImportProgress.warnings, profileImportWarningCopy) && (
+                    <div className="mt-0.5 break-words">
+                      {formatProfileImportWarningDetails(profileImportProgress.warnings, profileImportWarningCopy)}
+                    </div>
+                  )}
+                </div>
+              ) : null}
+            </>
           )}
 
-          {profileImportProgress && (
-            <div
-              role="status"
-              aria-live="polite"
-              className={cn(
-                "flex flex-col gap-2 rounded-lg border px-3 py-2 text-xs",
-                profileImportProgress.status === "error"
-                  ? "border-[var(--destructive)]/40 bg-[var(--destructive)]/10 text-[var(--destructive)]"
-                  : profileImportProgress.status === "success" && profileImportProgress.warnings?.length
-                    ? "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-200"
-                    : profileImportProgress.status === "success"
-                      ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-300"
-                      : "border-emerald-500/30 bg-emerald-500/10 text-[var(--foreground)]",
-              )}
-            >
-              <div className="flex items-center justify-between gap-3">
-                <div className="flex min-w-0 items-center gap-2">
-                  {profileImportProgress.status === "success" && profileImportProgress.warnings?.length ? (
-                    <AlertTriangle size="0.875rem" className="shrink-0" />
-                  ) : profileImportProgress.status === "success" ? (
-                    <Check size="0.875rem" className="shrink-0" />
-                  ) : profileImportProgress.status === "error" ? (
-                    <AlertTriangle size="0.875rem" className="shrink-0" />
-                  ) : (
-                    <Spinner size="sm" className="shrink-0 text-emerald-500" />
-                  )}
-                  <span className="truncate font-medium">{profileImportProgress.label}</span>
-                </div>
-                <span className="shrink-0 text-[0.6875rem] text-[var(--muted-foreground)]">
-                  {formatProfileImportDuration(profileImportProgress.elapsedSeconds)}
-                </span>
-              </div>
-
-              {profileImportProgress.status !== "error" && (
-                <>
-                  <div className="h-1.5 overflow-hidden rounded-full bg-[var(--border)]">
-                    <div
-                      className={cn(
-                        "h-full rounded-full transition-all duration-300",
-                        profileImportProgress.status === "success" && profileImportProgress.warnings?.length
-                          ? "bg-amber-500"
-                          : profileImportProgress.status === "success"
-                            ? "bg-emerald-500"
-                            : "bg-emerald-400",
-                      )}
-                      style={{ width: `${getProfileImportPercent(profileImportProgress)}%` }}
-                    />
-                  </div>
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-[0.6875rem] text-[var(--muted-foreground)]">
-                    <span>
-                      {profileImportProgress.completedItems}/{profileImportProgress.totalItems}{" "}
-                      {localizeUi("ui.panels.importsettings.items")}
-                    </span>
-                    {estimateProfileImportRemainingSeconds(profileImportProgress) !== null && (
-                      <span>
-                        {localizeUi("ui.panels.importsettings.eta")}{" "}
-                        {formatProfileImportDuration(estimateProfileImportRemainingSeconds(profileImportProgress) ?? 0)}
-                      </span>
-                    )}
-                  </div>
-                  {formatProfileImportStats(profileImportProgress.imported, localizeUi) && (
-                    <div className="text-[0.6875rem] text-[var(--muted-foreground)]">
-                      {profileImportProgress.status === "preview"
-                        ? localizeUi("ui.panels.importsettings.found")
-                        : localizeUi("ui.panels.importsettings.importedSoFar")}
-                      : {formatProfileImportStats(profileImportProgress.imported, localizeUi)}
-                    </div>
-                  )}
-                  {profileImportProgress.warnings?.length ? (
-                    <div className="rounded-md border border-amber-500/30 bg-amber-500/10 px-2 py-1.5 text-[0.6875rem] text-amber-700 dark:text-amber-200">
-                      <div className="font-medium">
-                        {formatProfileImportWarningSummary(profileImportProgress.warnings, profileImportWarningCopy)}
-                      </div>
-                      {formatProfileImportWarningDetails(profileImportProgress.warnings, profileImportWarningCopy) && (
-                        <div className="mt-0.5 break-words text-amber-700/80 dark:text-amber-100/80">
-                          {formatProfileImportWarningDetails(profileImportProgress.warnings, profileImportWarningCopy)}
-                        </div>
-                      )}
-                    </div>
-                  ) : null}
-                </>
-              )}
-
-              {profileImportProgress.status === "error" && profileImportProgress.error && (
-                <div className="text-[0.6875rem]">{profileImportProgress.error}</div>
-              )}
-            </div>
+          {profileImportProgress.status === "error" && profileImportProgress.error && (
+            <div className="text-[0.6875rem]">{profileImportProgress.error}</div>
           )}
         </div>
-      </SettingsSection>
+      )}
+    </div>
+  );
+}
+
+function ImportSettings() {
+  const { t: localizeUi } = useUiTranslation();
+  const openModal = useUIStore((s) => s.openModal);
+  const qc = useQueryClient();
+  const setActiveChatId = useChatStore((s) => s.setActiveChatId);
+
+  return (
+    <div className="flex flex-col gap-3">
+      <BackupRestoreSettings />
+      <GameAssetsSettings />
 
       <SettingsSection
         title={localizeUi("settings.sections.sillyTavernImport.title")}
-        description={localizeUi("settings.sections.sillyTavernImport.componentDescription")}
+
         icon={<FolderOpen size="0.875rem" />}
         {...getSettingsSectionAnchorProps("sillytavern-import")}
       >
@@ -6889,7 +6838,7 @@ function ImportSettings() {
         </div>
       </SettingsSection>
 
-      <GameAssetsSettings />
+      <StorageOptimizationSettings />
     </div>
   );
 }
@@ -6981,52 +6930,327 @@ function ManualUpdateCommand({ command }: { command: string }) {
   );
 }
 
-function AdvancedSettings() {
+function BackupRestoreSettings() {
   const { t: localizeUi } = useUiTranslation();
-  const { t } = useTranslation();
-  const activeChatId = useChatStore((state) => state.activeChatId);
-  const { data: activeChat, isLoading: isActiveChatLoading } = useChat(activeChatId);
-  const { data: rawConnections, isLoading: isConnectionsLoading } = useConnections();
-  const showTimestamps = useUIStore((s) => s.showTimestamps);
-  const setShowTimestamps = useUIStore((s) => s.setShowTimestamps);
-  const showModelName = useUIStore((s) => s.showModelName);
-  const setShowModelName = useUIStore((s) => s.setShowModelName);
-  const showTokenUsage = useUIStore((s) => s.showTokenUsage);
-  const setShowTokenUsage = useUIStore((s) => s.setShowTokenUsage);
-  const showContextUsage = useUIStore((s) => s.showContextUsage);
-  const setShowContextUsage = useUIStore((s) => s.setShowContextUsage);
-  const showMessageNumbers = useUIStore((s) => s.showMessageNumbers);
-  const setShowMessageNumbers = useUIStore((s) => s.setShowMessageNumbers);
-  const showHistoryTrimNotice = useUIStore((s) => s.showHistoryTrimNotice);
-  const setShowHistoryTrimNotice = useUIStore((s) => s.setShowHistoryTrimNotice);
-  const showCharactersInPersonaPickers = useUIStore((s) => s.showCharactersInPersonaPickers);
-  const setShowCharactersInPersonaPickers = useUIStore((s) => s.setShowCharactersInPersonaPickers);
-  const guideGenerations = useUIStore((s) => s.guideGenerations);
-  const setGuideGenerations = useUIStore((s) => s.setGuideGenerations);
-  const includeReasoningInExports = useUIStore((s) => s.includeReasoningInExports);
-  const setIncludeReasoningInExports = useUIStore((s) => s.setIncludeReasoningInExports);
-  const includePrivateNotesInExports = useUIStore((s) => s.includePrivateNotesInExports);
-  const setIncludePrivateNotesInExports = useUIStore((s) => s.setIncludePrivateNotesInExports);
-  const debugMode = useUIStore((s) => s.debugMode);
-  const tapTimings = useTapTimingsEnabled();
-  const setDebugMode = useUIStore((s) => s.setDebugMode);
-  const clearAllData = useClearAllData();
-  const expungeData = useExpungeData();
-  const expungeStatus = useExpungeStatus();
-  const [selectedScopes, setSelectedScopes] = useState<ExpungeScope[]>([]);
-  const [confirmAction, setConfirmAction] = useState<"selected" | "all" | null>(null);
-  const [backupBeforeExpunge, setBackupBeforeExpunge] = useState(true);
-  const [backingUpBeforeExpunge, setBackingUpBeforeExpunge] = useState(false);
   const [exportingProfile, setExportingProfile] = useState(false);
   const [exportProfileDialogOpen, setExportProfileDialogOpen] = useState(false);
-  const [refreshingSpa, setRefreshingSpa] = useState(false);
-  const [adminSecret, setAdminSecret] = useState(() => localStorage.getItem(ADMIN_SECRET_STORAGE_KEY) ?? "");
-  const restartServer = useRestartServer();
-  const canRestartServer = useCanRestartServer();
-  const { data: extensionPolicy, isLoading: extensionPolicyLoading } = usePersonalExtensionPolicy();
-  const setExternalExtensionsEnabled = useSetExternalExtensionsEnabled();
-  const { data: agentImportPolicy, isLoading: agentImportPolicyLoading } = useAgentImportPolicy();
-  const setAgentImportsEnabled = useSetAgentImportsEnabled();
+  type ProfileExportFormat = "native" | "compatible" | "zip";
+  const profileExportFallbackNames: Record<ProfileExportFormat, string> = {
+    native: "marinara-profile.json",
+    compatible: "marinara-compatible-export.zip",
+    zip: "marinara-profile.zip",
+  };
+  const profileExportSuccessKeys = {
+    native: "settings.transfer.exportProfile.savedNative",
+    compatible: "settings.transfer.exportProfile.savedCompatible",
+    zip: "settings.transfer.exportProfile.savedZip",
+  } satisfies Record<ProfileExportFormat, string>;
+  const handleExportProfile = async (format: ProfileExportFormat) => {
+    setExportingProfile(true);
+    setExportProfileDialogOpen(false);
+    try {
+      const res = await api.raw(`/backup/export-profile?format=${format}`);
+      if (!res.ok) {
+        const failure = await readProfileExportFailure(
+          res,
+          localizeUi("ui.panels.advancedsettings.failedToExportProfile"),
+        );
+        if (
+          format === "native" &&
+          failure.code === "PROFILE_EXPORT_JSON_TOO_LARGE" &&
+          failure.fallbackFormat === "zip"
+        ) {
+          const confirmed = await showConfirmDialog({
+            title: localizeUi("ui.panels.advancedsettings.exportProfileAsZip"),
+            message: failure.message,
+            confirmLabel: localizeUi("ui.panels.advancedsettings.exportZip"),
+            cancelLabel: localizeUi("ui.dialogs.cancel"),
+          });
+          if (confirmed) {
+            await handleExportProfile("zip");
+          }
+          return;
+        }
+        throw new Error(failure.message);
+      }
+      const saveStatus = await saveExportFile(
+        await res.blob(),
+        getDownloadFilename(res, profileExportFallbackNames[format]),
+      );
+      if (saveStatus === "saved") toast.success(localizeUi(profileExportSuccessKeys[format]));
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : localizeUi("ui.panels.advancedsettings.failedToExportProfile"));
+    } finally {
+      setExportingProfile(false);
+    }
+  };
+  const handleExportProfileChoice = (format: ExportFormatChoice) => {
+    if (format === "compatible-png") return;
+    void handleExportProfile(format);
+  };
+  const qc = useQueryClient();
+  const [creatingBackup, setCreatingBackup] = useState(false);
+  /**
+   * Prepare a full backup, then hand its finished stream directly to the browser.
+   * Keeping the archive out of a page-held Blob lets Safari and memory-limited
+   * mobile browsers save large backups through their normal download handling.
+   */
+  const handleCreateBackup = async () => {
+    setCreatingBackup(true);
+    try {
+      const started = await api.post<{ jobId: string; status: "preparing" }>("/backup/download/start");
+      const deadline = Date.now() + 60 * 60 * 1_000;
+      let status: {
+        status: "preparing" | "ready" | "failed";
+        error?: string;
+        downloadUrl?: string;
+      } = { status: started.status };
+      while (status.status === "preparing") {
+        if (Date.now() >= deadline) {
+          throw new Error(localizeUi("ui.panels.advancedsettings.backupPreparationTimedOut"));
+        }
+        await new Promise((resolve) => window.setTimeout(resolve, 2_000));
+        status = await api.get(`/backup/download/status/${encodeURIComponent(started.jobId)}`);
+      }
+      if (status.status === "failed") {
+        throw new Error(status.error || localizeUi("ui.panels.advancedsettings.failedToCreateBackup"));
+      }
+      if (!status.downloadUrl) {
+        throw new Error(localizeUi("ui.panels.advancedsettings.failedToCreateBackup"));
+      }
+      window.location.assign(status.downloadUrl);
+      toast.success(localizeUi("ui.panels.advancedsettings.backupDownloadStarted"));
+      qc.invalidateQueries({ queryKey: ["backups"] });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : localizeUi("ui.panels.advancedsettings.failedToCreateBackup"));
+    } finally {
+      setCreatingBackup(false);
+    }
+  };
+  const { data: backups } = useQuery<{ name: string; createdAt: string; path: string }[]>({
+    queryKey: ["backups"],
+    queryFn: () => api.get("/backup"),
+  });
+  type AutomaticBackupFrequency = "daily" | "weekly" | "monthly";
+  type AutomaticBackupSettings = {
+    enabled: boolean;
+    frequency: AutomaticBackupFrequency;
+    retentionCount: number;
+    lastBackupAt: string | null;
+    lastError: string | null;
+    nextBackupAt: string | null;
+    backupExists: boolean;
+  };
+  const automaticBackupQuery = useQuery<AutomaticBackupSettings>({
+    queryKey: ["backups", "automatic"],
+    queryFn: () => api.get("/backup/automatic"),
+    refetchInterval: (query) => (query.state.data?.enabled ? 30_000 : false),
+  });
+  const automaticBackupMutation = useMutation({
+    mutationFn: (settings: Pick<AutomaticBackupSettings, "enabled" | "frequency" | "retentionCount">) =>
+      api.put<AutomaticBackupSettings>("/backup/automatic", settings),
+    onSuccess: (settings) => {
+      qc.setQueryData(["backups", "automatic"], settings);
+      toast.success(localizeUi("ui.panels.advancedsettings.automaticBackupSettingsSaved"));
+    },
+    onError: (error) => {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : localizeUi("ui.panels.advancedsettings.failedToSaveAutomaticBackupSettings"),
+      );
+    },
+  });
+  const updateAutomaticBackup = (
+    patch: Partial<Pick<AutomaticBackupSettings, "enabled" | "frequency" | "retentionCount">>,
+  ) => {
+    const current = automaticBackupQuery.data;
+    if (!current) return;
+    automaticBackupMutation.mutate({
+      enabled: patch.enabled ?? current.enabled,
+      frequency: patch.frequency ?? current.frequency,
+      retentionCount: patch.retentionCount ?? current.retentionCount,
+    });
+  };
+  const deleteBackupMutation = useMutation({
+    mutationFn: (name: string) => api.delete(`/backup/${name}`),
+    onSuccess: () => {
+      toast.success(localizeUi("ui.panels.advancedsettings.backupDeleted"));
+      qc.invalidateQueries({ queryKey: ["backups"] });
+    },
+  });
+  return (
+    <>
+      <ExportFormatDialog
+        open={exportProfileDialogOpen}
+        title={localizeUi("settings.transfer.exportProfile.title")}
+        description={localizeUi("settings.transfer.exportProfile.description")}
+        nativeDescription="Keeps Marinara fields, lorebook folders, character/persona metadata, presets, agents, themes, and inline assets for re-import."
+        compatibleDescription="Exports direct character JSON, simple persona JSON, and folderless lorebooks for other roleplay tools."
+        onClose={() => setExportProfileDialogOpen(false)}
+        onSelect={handleExportProfileChoice}
+      />
+      <SettingsSection
+        title={localizeUi("settings.sections.backupExport.title")}
+        icon={<Download size="0.875rem" />}
+        {...getSettingsSectionAnchorProps("backup-export")}
+      >
+        <div className="flex flex-col gap-2">
+          <button
+            type="button"
+            onClick={handleCreateBackup}
+            disabled={creatingBackup}
+            className={SETTINGS_PRIMARY_FULL_BUTTON_CLASS}
+          >
+            {creatingBackup ? (
+              <>
+                <Spinner size="sm" />
+                {localizeUi("ui.panels.advancedsettings.creatingBackup")}
+              </>
+            ) : (
+              <>
+                <Download size="0.8125rem" />
+                {localizeUi("ui.panels.advancedsettings.downloadBackup")}
+              </>
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={() => setExportProfileDialogOpen(true)}
+            disabled={exportingProfile}
+            className={SETTINGS_PRIMARY_FULL_BUTTON_CLASS}
+          >
+            {exportingProfile ? (
+              <>
+                <Spinner size="sm" />
+                {localizeUi("ui.panels.advancedsettings.exporting")}
+              </>
+            ) : (
+              <>
+                <Upload size="0.8125rem" />
+                {localizeUi("settings.transfer.exportProfile.title")}
+              </>
+            )}
+          </button>
+          <ProfileImportSettings />
+          {automaticBackupQuery.data && (
+            <div className="rounded-lg border border-[var(--border)]/70 bg-[var(--secondary)]/35 p-2.5">
+              <ToggleSetting
+                anchorId={getSettingsControlAnchorId("automatic-backups")}
+                label={localizeUi("ui.panels.advancedsettings.automaticBackups")}
+                checked={automaticBackupQuery.data.enabled}
+                onChange={(enabled) => updateAutomaticBackup({ enabled })}
+                disabled={automaticBackupMutation.isPending}
+              />
+              <div className="mt-2 grid grid-cols-3 gap-1">
+                {(["daily", "weekly", "monthly"] as const).map((frequency) => (
+                  <button
+                    key={frequency}
+                    type="button"
+                    onClick={() => updateAutomaticBackup({ frequency })}
+                    disabled={automaticBackupMutation.isPending}
+                    aria-pressed={automaticBackupQuery.data.frequency === frequency}
+                    className={SETTINGS_BUTTON_CLASS}
+                  >
+                    {localizeUi(`ui.panels.advancedsettings.automaticBackupFrequency.${frequency}`)}
+                  </button>
+                ))}
+              </div>
+              <div
+                id={getSettingsControlAnchorId("automatic-backups-kept")}
+                className="mt-2 grid scroll-mt-3 gap-2 border-t border-[var(--border)]/60 pt-2 sm:grid-cols-[minmax(0,1fr)_5.5rem] sm:items-center"
+              >
+                <div className="flex min-w-0 items-center gap-1">
+                  <label
+                    htmlFor="automatic-backup-retention-count"
+                    className="text-[0.6875rem] font-medium text-[var(--foreground)]"
+                  >
+                    {localizeUi("ui.panels.advancedsettings.automaticBackupsKept")}
+                  </label>
+                  <HelpTooltip text={localizeUi("ui.panels.advancedsettings.automaticBackupsKeptDescription")} />
+                </div>
+                <DraftNumberInput
+                  id="automatic-backup-retention-count"
+                  value={automaticBackupQuery.data.retentionCount}
+                  min={1}
+                  max={9999}
+                  selectOnFocus
+                  disabled={automaticBackupMutation.isPending}
+                  onCommit={(retentionCount) => updateAutomaticBackup({ retentionCount })}
+                  ariaLabel={localizeUi("ui.panels.advancedsettings.automaticBackupsKeptAriaLabel")}
+                  className="mari-chrome-field h-9 w-full px-2 text-right text-xs tabular-nums"
+                />
+              </div>
+              {(automaticBackupQuery.data.lastError ||
+                automaticBackupQuery.data.lastBackupAt ||
+                automaticBackupQuery.data.enabled) && (
+                <p className="mt-2 text-[0.625rem] leading-relaxed text-[var(--muted-foreground)]">
+                  {automaticBackupQuery.data.lastError
+                    ? localizeUi("ui.panels.advancedsettings.automaticBackupErrorValue1", {
+                        value1: automaticBackupQuery.data.lastError,
+                      })
+                    : automaticBackupQuery.data.lastBackupAt
+                      ? localizeUi("ui.panels.advancedsettings.lastAutomaticBackupValue1", {
+                          value1: new Date(automaticBackupQuery.data.lastBackupAt).toLocaleString(),
+                        })
+                      : localizeUi("ui.panels.advancedsettings.automaticBackupWillBeCreatedShortly")}
+                </p>
+              )}
+              <div className="mt-2 flex items-start gap-1.5 rounded-md bg-[var(--background)]/45 px-2 py-1.5 text-[0.625rem] leading-relaxed text-[var(--muted-foreground)] ring-1 ring-[var(--border)]/60">
+                <FolderOpen size="0.75rem" className="mt-0.5 shrink-0 text-[var(--primary)]" aria-hidden="true" />
+                <p>{localizeUi("settings.transfer.automaticBackup.location")}</p>
+              </div>
+            </div>
+          )}
+          {backups && backups.length > 0 && (
+            <div className="flex flex-col gap-1 mt-1">
+              <span className="text-[0.625rem] font-medium text-[var(--muted-foreground)]">
+                {localizeUi("ui.panels.advancedsettings.existingBackups")}
+              </span>
+              {backups.map((b) => (
+                <div
+                  key={b.name}
+                  className="flex items-center justify-between rounded-lg bg-[var(--secondary)] px-2.5 py-1.5 ring-1 ring-[var(--border)]"
+                >
+                  <div className="flex flex-col min-w-0">
+                    <span className="text-[0.6875rem] font-medium truncate">{b.name}</span>
+                    <span className="text-[0.5625rem] text-[var(--muted-foreground)]">
+                      {new Date(b.createdAt).toLocaleString()}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={deleteBackupMutation.isPending}
+                    onClick={async () => {
+                      if (
+                        await showConfirmDialog({
+                          title: localizeUi("settings.actions.deleteBackup"),
+                          message: localizeUi("settings.actions.deleteBackupConfirm", { name: b.name }),
+                          confirmLabel: localizeUi("lorebook.editor.batch.delete"),
+                          tone: "destructive",
+                        })
+                      ) {
+                        deleteBackupMutation.mutate(b.name);
+                      }
+                    }}
+                    aria-label={localizeUi("settings.actions.deleteBackup")}
+                    title={localizeUi("settings.actions.deleteBackup")}
+                    className={cn(SETTINGS_ICON_BUTTON_CLASS, "mari-chrome-control--danger ml-2")}
+                  >
+                    <Trash2 size="0.75rem" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </SettingsSection>
+    </>
+  );
+}
+
+function StorageOptimizationSettings() {
+  const { t: localizeUi } = useUiTranslation();
   type AvatarStorageSummary = { files: number; bytes: number; minimumAgeMinutes: number };
   const [avatarStorageSummary, setAvatarStorageSummary] = useState<AvatarStorageSummary | null>(null);
   const scanAvatarStorage = useMutation({
@@ -7051,6 +7275,118 @@ function AdvancedSettings() {
       toast.error(getPrivilegedActionErrorMessage(error, localizeUi("settings.storageOptimization.error")));
     },
   });
+  const handleDeleteAbandonedAvatars = useCallback(async () => {
+    if (!avatarStorageSummary || avatarStorageSummary.files < 1) return;
+    const confirmed = await showConfirmDialog({
+      title: localizeUi("settings.storageOptimization.confirm.title", {
+        count: avatarStorageSummary.files,
+      }),
+      message: localizeUi("settings.storageOptimization.confirm.message", {
+        count: avatarStorageSummary.files,
+        minutes: avatarStorageSummary.minimumAgeMinutes,
+        size: formatStorageBytes(avatarStorageSummary.bytes),
+      }),
+      confirmLabel: localizeUi("settings.storageOptimization.action.delete"),
+      cancelLabel: localizeUi("chat.delete.dialog.cancel"),
+      tone: "destructive",
+    });
+    if (confirmed) cleanAvatarStorage.mutate();
+  }, [avatarStorageSummary, cleanAvatarStorage, localizeUi]);
+  return (
+    <>
+      <SettingsSection
+        title={localizeUi("settings.sections.storageOptimization.title")}
+        icon={<HardDrive size="0.875rem" />}
+        {...getSettingsSectionAnchorProps("storage-optimization")}
+      >
+        <SearchableSettingTarget controlId="avatar-storage-optimization" className="flex flex-col gap-2">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => scanAvatarStorage.mutate()}
+              disabled={scanAvatarStorage.isPending || cleanAvatarStorage.isPending}
+              className={cn(SETTINGS_PRIMARY_BUTTON_CLASS, "min-w-0 flex-1")}
+            >
+              {scanAvatarStorage.isPending ? <Spinner size="sm" /> : <Search size="0.8125rem" />}
+              {scanAvatarStorage.isPending
+                ? localizeUi("settings.storageOptimization.scanning")
+                : localizeUi("settings.storageOptimization.action.check")}
+            </button>
+            <HelpTooltip text={localizeUi("settings.storageOptimization.description")} />
+          </div>
+          {avatarStorageSummary && (
+            <div className="rounded-lg bg-[var(--background)]/55 p-2.5 text-[0.6875rem] leading-relaxed text-[var(--muted-foreground)] ring-1 ring-[var(--border)]">
+              {avatarStorageSummary.files > 0
+                ? localizeUi("settings.storageOptimization.found", {
+                    count: avatarStorageSummary.files,
+                    minutes: avatarStorageSummary.minimumAgeMinutes,
+                    size: formatStorageBytes(avatarStorageSummary.bytes),
+                  })
+                : localizeUi("settings.storageOptimization.clean")}
+            </div>
+          )}
+          {avatarStorageSummary && avatarStorageSummary.files > 0 && (
+            <button
+              type="button"
+              onClick={() => void handleDeleteAbandonedAvatars()}
+              disabled={cleanAvatarStorage.isPending || scanAvatarStorage.isPending}
+              className={cn(SETTINGS_PRIMARY_FULL_BUTTON_CLASS, "mari-chrome-control--danger")}
+            >
+              {cleanAvatarStorage.isPending ? <Spinner size="sm" /> : <Trash2 size="0.8125rem" />}
+              {cleanAvatarStorage.isPending
+                ? localizeUi("settings.storageOptimization.deleting")
+                : localizeUi("settings.storageOptimization.action.delete")}
+            </button>
+          )}
+        </SearchableSettingTarget>
+      </SettingsSection>
+    </>
+  );
+}
+
+function AdvancedSettings() {
+  const { t: localizeUi } = useUiTranslation();
+  const { t } = useTranslation();
+  const activeChatId = useChatStore((state) => state.activeChatId);
+  const { data: activeChat, isLoading: isActiveChatLoading } = useChat(activeChatId);
+  const { data: rawConnections, isLoading: isConnectionsLoading } = useConnections();
+  const showTimestamps = useUIStore((s) => s.showTimestamps);
+  const setShowTimestamps = useUIStore((s) => s.setShowTimestamps);
+  const showModelName = useUIStore((s) => s.showModelName);
+  const setShowModelName = useUIStore((s) => s.setShowModelName);
+  const showTokenUsage = useUIStore((s) => s.showTokenUsage);
+  const setShowTokenUsage = useUIStore((s) => s.setShowTokenUsage);
+  const showContextUsage = useUIStore((s) => s.showContextUsage);
+  const setShowContextUsage = useUIStore((s) => s.setShowContextUsage);
+  const showMessageNumbers = useUIStore((s) => s.showMessageNumbers);
+  const setShowMessageNumbers = useUIStore((s) => s.setShowMessageNumbers);
+  const showHistoryTrimNotice = useUIStore((s) => s.showHistoryTrimNotice);
+  const setShowHistoryTrimNotice = useUIStore((s) => s.setShowHistoryTrimNotice);
+  const showCharactersInPersonaPickers = useUIStore((s) => s.showCharactersInPersonaPickers);
+  const setShowCharactersInPersonaPickers = useUIStore((s) => s.setShowCharactersInPersonaPickers);
+  const includeReasoningInExports = useUIStore((s) => s.includeReasoningInExports);
+  const setIncludeReasoningInExports = useUIStore((s) => s.setIncludeReasoningInExports);
+  const includePrivateNotesInExports = useUIStore((s) => s.includePrivateNotesInExports);
+  const setIncludePrivateNotesInExports = useUIStore((s) => s.setIncludePrivateNotesInExports);
+  const debugMode = useUIStore((s) => s.debugMode);
+  const tapTimings = useTapTimingsEnabled();
+  const setDebugMode = useUIStore((s) => s.setDebugMode);
+  const clearAllData = useClearAllData();
+  const expungeData = useExpungeData();
+  const expungeStatus = useExpungeStatus();
+  const [selectedScopes, setSelectedScopes] = useState<ExpungeScope[]>([]);
+  const [confirmAction, setConfirmAction] = useState<"selected" | "all" | null>(null);
+  const [backupBeforeExpunge, setBackupBeforeExpunge] = useState(true);
+  const [backingUpBeforeExpunge, setBackingUpBeforeExpunge] = useState(false);
+  const [refreshingSpa, setRefreshingSpa] = useState(false);
+  const [adminSecret, setAdminSecret] = useState("");
+  const qc = useQueryClient();
+  const restartServer = useRestartServer();
+  const canRestartServer = useCanRestartServer();
+  const { data: extensionPolicy, isLoading: extensionPolicyLoading } = usePersonalExtensionPolicy();
+  const setExternalExtensionsEnabled = useSetExternalExtensionsEnabled();
+  const { data: agentImportPolicy, isLoading: agentImportPolicyLoading } = useAgentImportPolicy();
+  const setAgentImportsEnabled = useSetAgentImportsEnabled();
   const consoleHelp = localizeUi("serverConsole.settingsHelp");
 
   const handleOpenConsole = useCallback((event: React.MouseEvent<HTMLButtonElement>) => {
@@ -7103,78 +7439,6 @@ function AdvancedSettings() {
     [setAgentImportsEnabled, t],
   );
 
-  const handleDeleteAbandonedAvatars = useCallback(async () => {
-    if (!avatarStorageSummary || avatarStorageSummary.files < 1) return;
-    const confirmed = await showConfirmDialog({
-      title: localizeUi("settings.storageOptimization.confirm.title", {
-        count: avatarStorageSummary.files,
-      }),
-      message: localizeUi("settings.storageOptimization.confirm.message", {
-        count: avatarStorageSummary.files,
-        minutes: avatarStorageSummary.minimumAgeMinutes,
-        size: formatStorageBytes(avatarStorageSummary.bytes),
-      }),
-      confirmLabel: localizeUi("settings.storageOptimization.action.delete"),
-      cancelLabel: localizeUi("chat.delete.dialog.cancel"),
-      tone: "destructive",
-    });
-    if (confirmed) cleanAvatarStorage.mutate();
-  }, [avatarStorageSummary, cleanAvatarStorage, localizeUi]);
-
-  type ProfileExportFormat = "native" | "compatible" | "zip";
-  const profileExportFallbackNames: Record<ProfileExportFormat, string> = {
-    native: "marinara-profile.json",
-    compatible: "marinara-compatible-export.zip",
-    zip: "marinara-profile.zip",
-  };
-  const profileExportSuccessMessages: Record<ProfileExportFormat, string> = {
-    native: "Profile exported!",
-    compatible: "Compatible export created!",
-    zip: "Profile ZIP exported!",
-  };
-
-  const handleExportProfile = async (format: ProfileExportFormat) => {
-    setExportingProfile(true);
-    setExportProfileDialogOpen(false);
-    try {
-      const res = await api.raw(`/backup/export-profile?format=${format}`);
-      if (!res.ok) {
-        const failure = await readProfileExportFailure(res, "Export failed");
-        if (
-          format === "native" &&
-          failure.code === "PROFILE_EXPORT_JSON_TOO_LARGE" &&
-          failure.fallbackFormat === "zip"
-        ) {
-          const confirmed = await showConfirmDialog({
-            title: localizeUi("ui.panels.advancedsettings.exportProfileAsZip"),
-            message: failure.message,
-            confirmLabel: localizeUi("ui.panels.advancedsettings.exportZip"),
-            cancelLabel: "Cancel",
-          });
-          if (confirmed) {
-            await handleExportProfile("zip");
-          }
-          return;
-        }
-        throw new Error(failure.message);
-      }
-      const saveStatus = await saveExportFile(
-        await res.blob(),
-        getDownloadFilename(res, profileExportFallbackNames[format]),
-      );
-      if (saveStatus === "saved") toast.success(profileExportSuccessMessages[format]);
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : localizeUi("ui.panels.advancedsettings.failedToExportProfile"));
-    } finally {
-      setExportingProfile(false);
-    }
-  };
-
-  const handleExportProfileChoice = (format: ExportFormatChoice) => {
-    if (format === "compatible-png") return;
-    void handleExportProfile(format);
-  };
-
   const handleForceRefreshSpa = async () => {
     if (refreshingSpa) {
       return;
@@ -7191,93 +7455,11 @@ function AdvancedSettings() {
     }
   };
 
-  const qc = useQueryClient();
-  const [creatingBackup, setCreatingBackup] = useState(false);
-
   /**
    * Prepare a full backup, then hand its finished stream directly to the browser.
    * Keeping the archive out of a page-held Blob lets Safari and memory-limited
    * mobile browsers save large backups through their normal download handling.
    */
-  const handleCreateBackup = async () => {
-    setCreatingBackup(true);
-    try {
-      const started = await api.post<{ jobId: string; status: "preparing" }>("/backup/download/start");
-      const deadline = Date.now() + 60 * 60 * 1_000;
-      let status: {
-        status: "preparing" | "ready" | "failed";
-        error?: string;
-        downloadUrl?: string;
-      } = { status: started.status };
-      while (status.status === "preparing") {
-        if (Date.now() >= deadline) {
-          throw new Error(localizeUi("ui.panels.advancedsettings.backupPreparationTimedOut"));
-        }
-        await new Promise((resolve) => window.setTimeout(resolve, 2_000));
-        status = await api.get(`/backup/download/status/${encodeURIComponent(started.jobId)}`);
-      }
-      if (status.status === "failed") {
-        throw new Error(status.error || localizeUi("ui.panels.advancedsettings.failedToCreateBackup"));
-      }
-      if (!status.downloadUrl) {
-        throw new Error(localizeUi("ui.panels.advancedsettings.failedToCreateBackup"));
-      }
-
-      window.location.assign(status.downloadUrl);
-      toast.success(localizeUi("ui.panels.advancedsettings.backupDownloadStarted"));
-      qc.invalidateQueries({ queryKey: ["backups"] });
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : localizeUi("ui.panels.advancedsettings.failedToCreateBackup"));
-    } finally {
-      setCreatingBackup(false);
-    }
-  };
-
-  const { data: backups } = useQuery<{ name: string; createdAt: string; path: string }[]>({
-    queryKey: ["backups"],
-    queryFn: () => api.get("/backup"),
-  });
-  type AutomaticBackupFrequency = "daily" | "weekly" | "monthly";
-  type AutomaticBackupSettings = {
-    enabled: boolean;
-    frequency: AutomaticBackupFrequency;
-    retentionCount: number;
-    lastBackupAt: string | null;
-    lastError: string | null;
-    nextBackupAt: string | null;
-    backupExists: boolean;
-  };
-  const automaticBackupQuery = useQuery<AutomaticBackupSettings>({
-    queryKey: ["backups", "automatic"],
-    queryFn: () => api.get("/backup/automatic"),
-    refetchInterval: (query) => (query.state.data?.enabled ? 30_000 : false),
-  });
-  const automaticBackupMutation = useMutation({
-    mutationFn: (settings: Pick<AutomaticBackupSettings, "enabled" | "frequency" | "retentionCount">) =>
-      api.put<AutomaticBackupSettings>("/backup/automatic", settings),
-    onSuccess: (settings) => {
-      qc.setQueryData(["backups", "automatic"], settings);
-      toast.success(localizeUi("ui.panels.advancedsettings.automaticBackupSettingsSaved"));
-    },
-    onError: (error) => {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : localizeUi("ui.panels.advancedsettings.failedToSaveAutomaticBackupSettings"),
-      );
-    },
-  });
-  const updateAutomaticBackup = (
-    patch: Partial<Pick<AutomaticBackupSettings, "enabled" | "frequency" | "retentionCount">>,
-  ) => {
-    const current = automaticBackupQuery.data;
-    if (!current) return;
-    automaticBackupMutation.mutate({
-      enabled: patch.enabled ?? current.enabled,
-      frequency: patch.frequency ?? current.frequency,
-      retentionCount: patch.retentionCount ?? current.retentionCount,
-    });
-  };
 
   const health = useQuery<{
     status: string;
@@ -7389,24 +7571,18 @@ function AdvancedSettings() {
     }
   }, [activeConnection, health.data, health.error, localizeUi, mariStatus.data, mariStatus.isError]);
 
-  const deleteBackupMutation = useMutation({
-    mutationFn: (name: string) => api.delete(`/backup/${name}`),
-    onSuccess: () => {
-      toast.success(localizeUi("ui.panels.advancedsettings.backupDeleted"));
-      qc.invalidateQueries({ queryKey: ["backups"] });
+  const saveAdminSecret = useMutation({
+    mutationFn: saveAdminBrowserAccess,
+    onSuccess: (_, secret) => {
+      setAdminSecret("");
+      if (secret.trim()) {
+        toast.success(localizeUi("ui.panels.advancedsettings.adminSecretSavedForThisBrowser"));
+      } else {
+        toast.info(localizeUi("ui.panels.advancedsettings.adminSecretCleared"));
+      }
+      void qc.invalidateQueries({ queryKey: ["access-status"] });
     },
   });
-
-  const saveAdminSecret = useCallback(() => {
-    const trimmed = adminSecret.trim();
-    if (trimmed) {
-      localStorage.setItem(ADMIN_SECRET_STORAGE_KEY, trimmed);
-      toast.success(localizeUi("ui.panels.advancedsettings.adminSecretSavedForThisBrowser"));
-    } else {
-      localStorage.removeItem(ADMIN_SECRET_STORAGE_KEY);
-      toast.info(localizeUi("ui.panels.advancedsettings.adminSecretCleared"));
-    }
-  }, [adminSecret, localizeUi]);
 
   const handleRestartServer = useCallback(async () => {
     const confirmed = await showConfirmDialog({
@@ -7526,14 +7702,14 @@ function AdvancedSettings() {
   const manualUpdateHint = updateCheck.data?.manualUpdateHint ?? null;
   const applyUnavailableCopy =
     applyUnavailableReason === "container-install"
-      ? "Container installs cannot replace themselves from inside the browser. Pull the release image tag or latest image on the host, then restart the container."
+      ? localizeUi("settings.updates.containerHelp")
       : applyUnavailableReason === "hard-disabled"
-        ? "Applying updates from the browser is blocked for this server instance (UPDATES_APPLY_DISABLED). The dev and e2e launchers set this so a browser tab cannot rewrite a development checkout."
+        ? localizeUi("settings.updates.blockedHelp")
         : applyUnavailableReason === "dev-branch"
-          ? "This checkout is on a development branch, so applying updates from the browser is blocked to protect work in progress. Update the checkout manually if you really intend to."
+          ? localizeUi("settings.updates.branchHelp")
           : applyUnavailableReason === "disabled"
-            ? "This install can check for updates, but applying them from the browser is disabled. Update manually with the command below. Advanced git installs can enable server-side apply with UPDATES_APPLY_ENABLED=true."
-            : "This install can check for updates, but it cannot apply them from the browser. Relaunch the app if you use the launcher, or update manually for your install type.";
+            ? localizeUi("settings.updates.manualGitHelp")
+            : localizeUi("settings.updates.manualHelp");
   const expungeJob = expungeStatus.job;
   const expungeRunning = expungeJob?.state === "running";
   const isClearing = clearAllData.isPending || expungeData.isPending || backingUpBeforeExpunge || expungeRunning;
@@ -7600,76 +7776,12 @@ function AdvancedSettings() {
 
   return (
     <div className="flex flex-col gap-3">
-      <ExportFormatDialog
-        open={exportProfileDialogOpen}
-        title={localizeUi("settings.transfer.exportProfile.title")}
-        description={localizeUi("settings.transfer.exportProfile.description")}
-        nativeDescription="Keeps Marinara fields, lorebook folders, character/persona metadata, presets, agents, themes, and inline assets for re-import."
-        compatibleDescription="Exports direct character JSON, simple persona JSON, and folderless lorebooks for other roleplay tools."
-        onClose={() => setExportProfileDialogOpen(false)}
-        onSelect={handleExportProfileChoice}
-      />
-
-      <SettingsIntro>
-        {localizeUi("ui.panels.advancedsettings.serverMaintenanceMessageUtilitiesBackupsAndDataRemoval")}
-      </SettingsIntro>
       <MultiplayerSettings />
 
       <AccessStatusSettings {...getSettingsSectionAnchorProps("access-status")} />
 
       <SettingsSection
-        title={localizeUi("settings.sections.adminAccess.title")}
-        description={localizeUi("settings.sections.adminAccess.componentDescription")}
-        icon={<Power size="0.875rem" />}
-        {...getSettingsSectionAnchorProps("admin-access")}
-      >
-        <div className="flex min-w-0 flex-col gap-2">
-          <input
-            type="password"
-            value={adminSecret}
-            onChange={(e) => setAdminSecret(e.target.value)}
-            placeholder={localizeUi("ui.panels.advancedsettings.adminSecret")}
-            className="w-full min-w-0 rounded-lg bg-[var(--background)] px-3 py-2 text-xs outline-none ring-1 ring-[var(--border)] placeholder:text-[var(--muted-foreground)]/50 focus:ring-[var(--primary)]"
-          />
-          <button
-            type="button"
-            onClick={saveAdminSecret}
-            className={cn(SETTINGS_PRIMARY_FULL_BUTTON_CLASS, "whitespace-nowrap")}
-          >
-            <Save size="0.8125rem" />
-            {localizeUi("ui.noodle.noodlehome.save")}
-          </button>
-          <AdminSecretMaker
-            onSaved={(secret) => {
-              setAdminSecret(secret);
-              if (secret) localStorage.setItem(ADMIN_SECRET_STORAGE_KEY, secret);
-              else localStorage.removeItem(ADMIN_SECRET_STORAGE_KEY);
-            }}
-          />
-          <SearchableSettingTarget controlId="restart-server" className="flex flex-col gap-1.5">
-            <button
-              type="button"
-              onClick={() => void handleRestartServer()}
-              disabled={restartServer.isPending || !canRestartServer}
-              className={SETTINGS_PRIMARY_FULL_BUTTON_CLASS}
-            >
-              {restartServer.isPending ? <Spinner size="sm" /> : <Power size="0.8125rem" />}
-              {restartServer.isPending
-                ? localizeUi("settings.serverRestart.restarting")
-                : localizeUi("settings.serverRestart.action")}
-            </button>
-            <p className="text-[0.625rem] leading-relaxed text-[var(--muted-foreground)]">
-              {localizeUi(
-                canRestartServer ? "settings.serverRestart.description" : "settings.serverRestart.unavailable",
-              )}
-            </p>
-          </SearchableSettingTarget>
-        </div>
-      </SettingsSection>
-
-      <SettingsSection
         title={localizeUi("settings.sections.features.title")}
-        description={localizeUi("settings.sections.features.description")}
         icon={<ToggleRight size="0.875rem" />}
         {...getSettingsSectionAnchorProps("features")}
       >
@@ -7678,11 +7790,47 @@ function AdvancedSettings() {
 
       <SettingsSection
         title={localizeUi("settings.sections.updates.title")}
-        description={localizeUi("settings.sections.updates.componentDescription")}
+
         icon={<RefreshCw size="0.875rem" />}
         {...getSettingsSectionAnchorProps("updates")}
       >
         <div className="flex flex-col gap-2">
+          <div className="flex min-w-0 flex-col gap-2">
+            <div className="text-xs font-semibold">{localizeUi("settings.sections.adminAccess.title")}</div>
+            <input
+              type="password"
+              value={adminSecret}
+              disabled={saveAdminSecret.isPending}
+              onChange={(e) => {
+                if (saveAdminSecret.isError) saveAdminSecret.reset();
+                setAdminSecret(e.target.value);
+              }}
+              placeholder={localizeUi("ui.panels.advancedsettings.adminSecret")}
+              className="w-full min-w-0 rounded-lg bg-[var(--background)] px-3 py-2 text-xs outline-none ring-1 ring-[var(--border)] placeholder:text-[var(--muted-foreground)]/50 focus:ring-[var(--primary)]"
+            />
+            <button
+              type="button"
+              onClick={() => saveAdminSecret.mutate(adminSecret)}
+              disabled={saveAdminSecret.isPending}
+              className={cn(SETTINGS_PRIMARY_FULL_BUTTON_CLASS, "whitespace-nowrap")}
+            >
+              <Save size="0.8125rem" />
+              {localizeUi("ui.noodle.noodlehome.save")}
+            </button>
+            {saveAdminSecret.isError && (
+              <p role="alert" className="text-[0.625rem] leading-relaxed text-[var(--marinara-chat-chrome-accent)]">
+                {saveAdminSecret.error instanceof ApiError
+                  ? saveAdminSecret.error.message
+                  : localizeUi("settings.sections.adminAccess.saveFailed")}
+              </p>
+            )}
+            <AdminSecretMaker
+              onSaved={() => {
+                if (saveAdminSecret.isError) saveAdminSecret.reset();
+                setAdminSecret("");
+              }}
+            />
+          </div>
           <div className="flex flex-col gap-2">
             <div
               id={getSettingsControlAnchorId("release-channel")}
@@ -7901,26 +8049,79 @@ function AdvancedSettings() {
               text={localizeUi("ui.panels.advancedsettings.manualRefreshUnregistersTheActiveServiceWorkerAndClears")}
             />
           </div>
+          <SearchableSettingTarget controlId="restart-server" className="flex flex-col gap-1.5">
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => void handleRestartServer()}
+                disabled={restartServer.isPending || !canRestartServer}
+                className={cn(SETTINGS_PRIMARY_BUTTON_CLASS, "min-w-0 flex-1")}
+              >
+                {restartServer.isPending ? <Spinner size="sm" /> : <Power size="0.8125rem" />}
+                {restartServer.isPending
+                  ? localizeUi("settings.serverRestart.restarting")
+                  : localizeUi("settings.serverRestart.action")}
+              </button>
+              {canRestartServer && <HelpTooltip text={localizeUi("settings.serverRestart.description")} />}
+            </div>
+            {!canRestartServer && (
+              <p className="text-[0.625rem] text-[var(--muted-foreground)]">
+                {localizeUi("settings.serverRestart.unavailable")}
+              </p>
+            )}
+          </SearchableSettingTarget>
         </div>
       </SettingsSection>
 
       <SettingsSection
         title={localizeUi("ui.panels.advancedsettings.supportDiagnostics")}
-        description={localizeUi("ui.panels.advancedsettings.supportDiagnosticsDescription")}
         icon={<LifeBuoy size="0.875rem" />}
         {...getSettingsSectionAnchorProps("support-diagnostics")}
       >
-        <SearchableSettingTarget controlId="copy-support-diagnostics">
-          <button
-            type="button"
-            onClick={() => void handleCopySupportDiagnostics()}
-            disabled={supportDiagnosticsPending}
-            className={SETTINGS_PRIMARY_FULL_BUTTON_CLASS}
-          >
-            <Copy size="0.8125rem" />
-            {localizeUi("ui.panels.advancedsettings.copySupportDiagnostics")}
-          </button>
-        </SearchableSettingTarget>
+        <div className="flex flex-col gap-2.5">
+          <SearchableSettingTarget controlId="copy-support-diagnostics" className="flex items-center gap-2">
+            <div className="min-w-0 flex-1">
+              <button
+                type="button"
+                onClick={() => void handleCopySupportDiagnostics()}
+                disabled={supportDiagnosticsPending}
+                className={SETTINGS_PRIMARY_FULL_BUTTON_CLASS}
+              >
+                <Copy size="0.8125rem" />
+                {localizeUi("ui.panels.advancedsettings.copySupportDiagnostics")}
+              </button>
+            </div>
+            <HelpTooltip text={localizeUi("ui.panels.advancedsettings.supportDiagnosticsDescription")} />
+          </SearchableSettingTarget>
+          <ToggleSetting
+            anchorId={getSettingsControlAnchorId("debug-mode")}
+            label={localizeUi("settings.controls.debugMode.label")}
+            checked={debugMode}
+            onChange={setDebugMode}
+            help={localizeUi("settings.controls.debugMode.help")}
+          />
+          <ToggleSetting
+            anchorId={getSettingsControlAnchorId("tap-timings")}
+            label={localizeUi("settings.controls.tapTimings.label")}
+            checked={tapTimings}
+            onChange={setTapTimingsEnabled}
+            help={localizeUi("settings.controls.tapTimings.help")}
+          />
+          <div className="flex items-center gap-2">
+            <div className="min-w-0 flex-1">
+              <button
+                type="button"
+                data-window-opener={SERVER_CONSOLE_WINDOW_ID}
+                onClick={handleOpenConsole}
+                className={SETTINGS_PRIMARY_FULL_BUTTON_CLASS}
+              >
+                <Terminal size="0.8125rem" className="shrink-0" />
+                <span>{localizeUi("ui.panels.advancedsettings.openConsole")}</span>
+              </button>
+            </div>
+            <HelpTooltip side="bottom" text={consoleHelp} />
+          </div>
+        </div>
       </SettingsSection>
 
       <SettingsSection
@@ -7933,8 +8134,7 @@ function AdvancedSettings() {
 
       <SettingsSection
         title={localizeUi("settings.customGenerationParameters.title")}
-        description={localizeUi("settings.customGenerationParameters.sectionDescription")}
-        help={localizeUi("settings.customGenerationParameters.help")}
+
         icon={<SlidersHorizontal size="0.875rem" />}
         {...getSettingsSectionAnchorProps("parameters")}
       >
@@ -7945,7 +8145,7 @@ function AdvancedSettings() {
 
       <SettingsSection
         title={localizeUi("settings.sections.messageTools.title")}
-        description={localizeUi("settings.sections.messageTools.componentDescription")}
+
         icon={<MessageCircle size="0.875rem" />}
         {...getSettingsSectionAnchorProps("message-tools")}
       >
@@ -7969,7 +8169,6 @@ function AdvancedSettings() {
             label={localizeUi("settings.controls.showModelName.label")}
             checked={showModelName}
             onChange={setShowModelName}
-            help={localizeUi("settings.controls.showModelName.help")}
           />
           <ToggleSetting
             anchorId={getSettingsControlAnchorId("show-token-usage")}
@@ -8000,13 +8199,6 @@ function AdvancedSettings() {
             help={localizeUi("settings.controls.showHistoryTrimNotice.help")}
           />
           <ToggleSetting
-            anchorId={getSettingsControlAnchorId("guide-generations")}
-            label={localizeUi("settings.controls.guideGenerations.label")}
-            checked={guideGenerations}
-            onChange={setGuideGenerations}
-            help={localizeUi("settings.controls.guideGenerations.help")}
-          />
-          <ToggleSetting
             anchorId={getSettingsControlAnchorId("include-reasoning-in-exports")}
             label={localizeUi("settings.controls.includeReasoning.label")}
             checked={includeReasoningInExports}
@@ -8020,229 +8212,7 @@ function AdvancedSettings() {
             onChange={setIncludePrivateNotesInExports}
             help={localizeUi("settings.controls.includePrivateNotes.help")}
           />
-          <ToggleSetting
-            anchorId={getSettingsControlAnchorId("debug-mode")}
-            label={localizeUi("settings.controls.debugMode.label")}
-            checked={debugMode}
-            onChange={setDebugMode}
-            help={localizeUi("settings.controls.debugMode.help")}
-          />
-          <ToggleSetting
-            anchorId={getSettingsControlAnchorId("tap-timings")}
-            label={localizeUi("settings.controls.tapTimings.label")}
-            checked={tapTimings}
-            onChange={setTapTimingsEnabled}
-            help={localizeUi("settings.controls.tapTimings.help")}
-          />
-          <div className="flex items-center gap-2">
-            <div className="min-w-0 flex-1" title={consoleHelp}>
-              <button
-                type="button"
-                data-window-opener={SERVER_CONSOLE_WINDOW_ID}
-                onClick={handleOpenConsole}
-                className={SETTINGS_PRIMARY_FULL_BUTTON_CLASS}
-              >
-                <Terminal size="0.8125rem" className="shrink-0" />
-                <span>{localizeUi("ui.panels.advancedsettings.openConsole")}</span>
-              </button>
-            </div>
-            <HelpTooltip side="bottom" text={consoleHelp} />
-          </div>
         </div>
-      </SettingsSection>
-
-      <SettingsSection
-        title={localizeUi("settings.sections.backupExport.title")}
-        description={localizeUi("settings.sections.backupExport.componentDescription")}
-        help={localizeUi("settings.transfer.fullBackup.help")}
-        icon={<Download size="0.875rem" />}
-        {...getSettingsSectionAnchorProps("backup-export")}
-      >
-        <div className="flex flex-col gap-2">
-          {automaticBackupQuery.data && (
-            <div className="rounded-lg border border-[var(--border)]/70 bg-[var(--secondary)]/35 p-2.5">
-              <ToggleSetting
-                anchorId={getSettingsControlAnchorId("automatic-backups")}
-                label={localizeUi("ui.panels.advancedsettings.automaticBackups")}
-                help={localizeUi("ui.panels.advancedsettings.automaticBackupsDescription")}
-                checked={automaticBackupQuery.data.enabled}
-                onChange={(enabled) => updateAutomaticBackup({ enabled })}
-                disabled={automaticBackupMutation.isPending}
-              />
-              <div className="mt-2 grid grid-cols-3 gap-1">
-                {(["daily", "weekly", "monthly"] as const).map((frequency) => (
-                  <button
-                    key={frequency}
-                    type="button"
-                    onClick={() => updateAutomaticBackup({ frequency })}
-                    disabled={automaticBackupMutation.isPending}
-                    aria-pressed={automaticBackupQuery.data.frequency === frequency}
-                    className={SETTINGS_BUTTON_CLASS}
-                  >
-                    {localizeUi(`ui.panels.advancedsettings.automaticBackupFrequency.${frequency}`)}
-                  </button>
-                ))}
-              </div>
-              <div
-                id={getSettingsControlAnchorId("automatic-backups-kept")}
-                className="mt-2 grid scroll-mt-3 gap-2 border-t border-[var(--border)]/60 pt-2 sm:grid-cols-[minmax(0,1fr)_5.5rem] sm:items-center"
-              >
-                <div className="min-w-0">
-                  <label
-                    htmlFor="automatic-backup-retention-count"
-                    className="text-[0.6875rem] font-medium text-[var(--foreground)]"
-                  >
-                    {localizeUi("ui.panels.advancedsettings.automaticBackupsKept")}
-                  </label>
-                  <p className="mt-0.5 text-[0.625rem] leading-relaxed text-[var(--muted-foreground)]">
-                    {localizeUi("ui.panels.advancedsettings.automaticBackupsKeptDescription")}
-                  </p>
-                </div>
-                <DraftNumberInput
-                  id="automatic-backup-retention-count"
-                  value={automaticBackupQuery.data.retentionCount}
-                  min={1}
-                  max={9999}
-                  selectOnFocus
-                  disabled={automaticBackupMutation.isPending}
-                  onCommit={(retentionCount) => updateAutomaticBackup({ retentionCount })}
-                  ariaLabel={localizeUi("ui.panels.advancedsettings.automaticBackupsKeptAriaLabel")}
-                  className="mari-chrome-field h-9 w-full px-2 text-right text-xs tabular-nums"
-                />
-              </div>
-              <p className="mt-2 text-[0.625rem] leading-relaxed text-[var(--muted-foreground)]">
-                {automaticBackupQuery.data.lastError
-                  ? localizeUi("ui.panels.advancedsettings.automaticBackupErrorValue1", {
-                      value1: automaticBackupQuery.data.lastError,
-                    })
-                  : automaticBackupQuery.data.lastBackupAt
-                    ? localizeUi("ui.panels.advancedsettings.lastAutomaticBackupValue1", {
-                        value1: new Date(automaticBackupQuery.data.lastBackupAt).toLocaleString(),
-                      })
-                    : automaticBackupQuery.data.enabled
-                      ? localizeUi("ui.panels.advancedsettings.automaticBackupWillBeCreatedShortly")
-                      : localizeUi("ui.panels.advancedsettings.automaticBackupsAreOff")}
-              </p>
-              <div className="mt-2 flex items-start gap-1.5 rounded-md bg-[var(--background)]/45 px-2 py-1.5 text-[0.625rem] leading-relaxed text-[var(--muted-foreground)] ring-1 ring-[var(--border)]/60">
-                <FolderOpen size="0.75rem" className="mt-0.5 shrink-0 text-[var(--primary)]" aria-hidden="true" />
-                <p>{localizeUi("settings.transfer.automaticBackup.location")}</p>
-              </div>
-            </div>
-          )}
-          <button
-            type="button"
-            onClick={handleCreateBackup}
-            disabled={creatingBackup}
-            className={SETTINGS_PRIMARY_FULL_BUTTON_CLASS}
-          >
-            {creatingBackup ? (
-              <>
-                <Spinner size="sm" />
-                {localizeUi("ui.panels.advancedsettings.creatingBackup")}
-              </>
-            ) : (
-              <>
-                <Download size="0.8125rem" />
-                {localizeUi("ui.panels.advancedsettings.downloadBackup")}
-              </>
-            )}
-          </button>
-          <button
-            type="button"
-            onClick={() => setExportProfileDialogOpen(true)}
-            disabled={exportingProfile}
-            className={SETTINGS_PRIMARY_FULL_BUTTON_CLASS}
-          >
-            {exportingProfile ? (
-              <>
-                <Spinner size="sm" />
-                {localizeUi("ui.panels.advancedsettings.exporting")}
-              </>
-            ) : (
-              <>
-                <Upload size="0.8125rem" />
-                {localizeUi("settings.transfer.exportProfile.title")}
-              </>
-            )}
-          </button>
-          {backups && backups.length > 0 && (
-            <div className="flex flex-col gap-1 mt-1">
-              <span className="text-[0.625rem] font-medium text-[var(--muted-foreground)]">
-                {localizeUi("ui.panels.advancedsettings.existingBackups")}
-              </span>
-              {backups.map((b) => (
-                <div
-                  key={b.name}
-                  className="flex items-center justify-between rounded-lg bg-[var(--secondary)] px-2.5 py-1.5 ring-1 ring-[var(--border)]"
-                >
-                  <div className="flex flex-col min-w-0">
-                    <span className="text-[0.6875rem] font-medium truncate">{b.name}</span>
-                    <span className="text-[0.5625rem] text-[var(--muted-foreground)]">
-                      {new Date(b.createdAt).toLocaleString()}
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => deleteBackupMutation.mutate(b.name)}
-                    aria-label={localizeUi("settings.actions.deleteBackup")}
-                    title={localizeUi("settings.actions.deleteBackup")}
-                    className={cn(SETTINGS_ICON_BUTTON_CLASS, "mari-chrome-control--danger ml-2")}
-                  >
-                    <Trash2 size="0.75rem" />
-                  </button>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      </SettingsSection>
-
-      <SettingsSection
-        title={localizeUi("settings.sections.storageOptimization.title")}
-        description={localizeUi("settings.sections.storageOptimization.componentDescription")}
-        icon={<HardDrive size="0.875rem" />}
-        {...getSettingsSectionAnchorProps("storage-optimization")}
-      >
-        <SearchableSettingTarget controlId="avatar-storage-optimization" className="flex flex-col gap-2">
-          <p className="text-[0.6875rem] leading-relaxed text-[var(--muted-foreground)]">
-            {localizeUi("settings.storageOptimization.description")}
-          </p>
-          <button
-            type="button"
-            onClick={() => scanAvatarStorage.mutate()}
-            disabled={scanAvatarStorage.isPending || cleanAvatarStorage.isPending}
-            className={SETTINGS_PRIMARY_FULL_BUTTON_CLASS}
-          >
-            {scanAvatarStorage.isPending ? <Spinner size="sm" /> : <Search size="0.8125rem" />}
-            {scanAvatarStorage.isPending
-              ? localizeUi("settings.storageOptimization.scanning")
-              : localizeUi("settings.storageOptimization.action.check")}
-          </button>
-          {avatarStorageSummary && (
-            <div className="rounded-lg bg-[var(--background)]/55 p-2.5 text-[0.6875rem] leading-relaxed text-[var(--muted-foreground)] ring-1 ring-[var(--border)]">
-              {avatarStorageSummary.files > 0
-                ? localizeUi("settings.storageOptimization.found", {
-                    count: avatarStorageSummary.files,
-                    minutes: avatarStorageSummary.minimumAgeMinutes,
-                    size: formatStorageBytes(avatarStorageSummary.bytes),
-                  })
-                : localizeUi("settings.storageOptimization.clean")}
-            </div>
-          )}
-          {avatarStorageSummary && avatarStorageSummary.files > 0 && (
-            <button
-              type="button"
-              onClick={() => void handleDeleteAbandonedAvatars()}
-              disabled={cleanAvatarStorage.isPending || scanAvatarStorage.isPending}
-              className={cn(SETTINGS_PRIMARY_FULL_BUTTON_CLASS, "mari-chrome-control--danger")}
-            >
-              {cleanAvatarStorage.isPending ? <Spinner size="sm" /> : <Trash2 size="0.8125rem" />}
-              {cleanAvatarStorage.isPending
-                ? localizeUi("settings.storageOptimization.deleting")
-                : localizeUi("settings.storageOptimization.action.delete")}
-            </button>
-          )}
-        </SearchableSettingTarget>
       </SettingsSection>
 
       <SettingsSection

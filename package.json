@@ -69,10 +69,10 @@
   },
   "devDependencies": {
     "@playwright/test": "1.65.1",
-    "@types/node": "^24.19.2",
+    "@types/node": "^24.19.4",
     "adm-zip": "^0.6.1",
     "esbuild": "^0.28.1",
-    "prettier": "^3.9.10",
+    "prettier": "^3.10.2",
     "typescript": "~6.0.3"
   }
 }

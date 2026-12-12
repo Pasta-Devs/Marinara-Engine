@@ -55,6 +55,24 @@ export interface WeekSchedule {
   disabledAutonomousIntents?: ConversationMessageIntent[];
   /** How chatty the character is — affects autonomous messaging frequency (0-100) */
   talkativeness: number;
+  /** Group activities settled with linked characters; kept so a later Rewrite keeps them in place. */
+  sharedPlans?: ConversationSharedPlan[];
+  /**
+   * For each linked character this week was planned around, a hash of that character's days at the time
+   * (`hashScheduleDays`). A different hash now means this schedule is out of date.
+   */
+  linkStamps?: Record<string, string>;
+}
+
+/** One activity a linked group does together, settled before each member's week is drafted. */
+export interface ConversationSharedPlan {
+  /** Day names from `CONVERSATION_SCHEDULE_DAYS`. */
+  days: string[];
+  /** Hour range, e.g. "07:00-08:00" */
+  time: string;
+  activity: string;
+  /** Character ids taking part, this schedule's own character included. */
+  memberIds: string[];
 }
 
 /** All character schedules stored in chat metadata */

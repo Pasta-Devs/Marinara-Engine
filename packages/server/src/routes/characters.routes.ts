@@ -49,6 +49,7 @@ import {
   resolveDefaultAgentPromptTemplateId,
   mergeNegativePrompt,
   chatPlayerCardId,
+  withoutScheduleRunState,
 } from "@marinara-engine/shared";
 import type {
   CardLibrary,
@@ -1330,6 +1331,14 @@ function cardFieldAlternativesForExport(value: unknown) {
   }
 }
 
+/** Shared plans and link stamps name this install's character ids, so a card leaves without them. */
+function stripScheduleRunState(extensions: Record<string, unknown>) {
+  const schedule = extensions.conversationSchedule;
+  if (schedule && typeof schedule === "object" && !Array.isArray(schedule)) {
+    extensions.conversationSchedule = withoutScheduleRunState(schedule);
+  }
+}
+
 async function buildNativeCharacterExport(
   db: DB,
   char: { id: string; createdAt: string; updatedAt: string; comment?: string | null; avatarPath?: string | null },
@@ -1344,6 +1353,7 @@ async function buildNativeCharacterExport(
     cardFieldAlternatives: cardFieldAlternativesForExport(extensions.cardFieldAlternatives),
   };
   delete portableExtensions.characterSheetImageId;
+  stripScheduleRunState(portableExtensions);
   const portableData = { ...data, extensions: portableExtensions };
   const gallery = await galleryStorage.listByCharacterId(char.id);
   const slot = createJsonSlot();
@@ -1400,6 +1410,7 @@ export function buildCompatibleCharacterExport(
     delete extensions[key];
   }
   delete extensions.characterSheetImageId;
+  stripScheduleRunState(extensions);
   if (!keepOnboarding) delete extensions.onboarding;
   extensions.useCharacterSheetAsReference = false;
   if (sprites.length > 0 || spriteCatalog !== undefined) {

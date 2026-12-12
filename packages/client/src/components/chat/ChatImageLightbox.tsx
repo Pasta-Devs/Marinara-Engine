@@ -84,6 +84,10 @@ interface ChatImageLightboxProps {
   editActions?: (image: ChatImage, busy: boolean) => ReactNode;
   interactionDisabled?: boolean;
   onSelectVersion?: (image: ChatImage) => Promise<ChatImage>;
+  /** Called with the picture the viewer shows, on open and whenever it changes (a regeneration, an edit, another version). */
+  onActiveImageChange?: (image: ChatImage) => void;
+  /** Called when Delete removed the last version, just before the viewer closes. */
+  onAllVersionsDeleted?: () => void;
   onClose: () => void;
 }
 
@@ -102,6 +106,8 @@ export function ChatImageLightbox({
   editActions,
   interactionDisabled = false,
   onSelectVersion,
+  onActiveImageChange,
+  onAllVersionsDeleted,
   onClose,
 }: ChatImageLightboxProps) {
   const { t: localizeUi } = useUiTranslation();
@@ -121,6 +127,13 @@ export function ChatImageLightbox({
   const selectingVersion = useRef(false);
   const [selectionPending, setSelectionPending] = useState(false);
   const selectVersion = useSelectChatImageVersion(activeImage.chatId);
+  const activeImageChangeRef = useRef(onActiveImageChange);
+  useEffect(() => {
+    activeImageChangeRef.current = onActiveImageChange;
+  });
+  useEffect(() => {
+    activeImageChangeRef.current?.(activeImage);
+  }, [activeImage]);
 
   const resetMask = useCallback((options?: { resetToolAndBrush?: boolean }) => {
     setMaskDataUrl(null);
@@ -368,6 +381,12 @@ export function ChatImageLightbox({
                 {localizeUi("ui.chat.chatimagelightbox.retryPrompt")}
               </button>
             )}
+            {/* What the picture shows: a selfie's caption, or a description written in the Gallery. */}
+            {image.description?.trim() && (
+              <p className="w-full rounded-xl border border-[var(--border)] bg-[var(--sidebar)] px-4 py-3 text-sm text-[var(--foreground)]">
+                {image.description.trim()}
+              </p>
+            )}
             <ImagePromptPanel
               prompt={prompt}
               negativePrompt={record?.negativePrompt}
@@ -387,7 +406,10 @@ export function ChatImageLightbox({
             setDeleting(false);
             const selected = stack?.versions.find((row) => row.id === result.selectedImageId);
             if (selected) setImage(selected);
-            else onClose();
+            else {
+              onAllVersionsDeleted?.();
+              onClose();
+            }
           }}
         />
       )}

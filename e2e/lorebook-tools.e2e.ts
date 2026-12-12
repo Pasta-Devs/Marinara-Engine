@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { seedUIState } from "./ui-state-fixture.js";
 import { clickTopbarPanel } from "./topbar-navigation.js";
 import { openEditorSection } from "./editor-sections.js";
+import { chooseMoreAction } from "./library-toolbar.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 
@@ -38,7 +39,7 @@ test("lorebook tools lint, preview scans, and bulk-enable selected books", async
     await page.goto("/");
     await clickTopbarPanel(page, "lorebooks");
 
-    await page.getByRole("button", { name: "Select lorebooks", exact: true }).click();
+    await chooseMoreAction(page, "Select lorebooks");
     // Earlier specs leave their lorebooks on the shared server, so select this test's two by their rows.
     for (const { id } of [book, visibleBook])
       await page
@@ -77,7 +78,7 @@ test("lorebook tools lint, preview scans, and bulk-enable selected books", async
     await expect.poll(async () => (await (await request.get(`/api/lorebooks/${book.id}`)).json()).enabled).toBe(true);
 
     await search.fill("");
-    await page.getByRole("button", { name: "Exit lorebook selection", exact: true }).click();
+    await chooseMoreAction(page, "Exit lorebook selection");
     await page.getByText(book.name, { exact: true }).click();
     await openEditorSection(page, "Entries");
     await page.getByRole("button", { name: "Check lorebook", exact: true }).click();

@@ -242,7 +242,9 @@ export function supportsXhighReasoningEffort(model: string): boolean {
     normalized.startsWith("gpt-5.3-codex") ||
     /^grok-4\.[67](?:$|-)/.test(normalized.replace(/^x-ai\//, "")) ||
     normalized === "grok-4.20-multi-agent" ||
-    isClaudeAdaptiveOnlyNoSamplingModel(normalized)
+    isClaudeAdaptiveOnlyNoSamplingModel(normalized) ||
+    // OpenRouter and NanoGPT list xhigh for google/gemini-4-hydrogen and -neon too.
+    isGeminiHydrogenOrNeonModel(normalized)
   );
 }
 
@@ -313,7 +315,7 @@ export function isOpenAIGpt56OrLaterModel(model: string): boolean {
 }
 
 export function isOpenAIGpt6Model(model: string): boolean {
-  return /^(?:openai\/)?gpt-6(?:-(?:astra|sol|luna)|\.1-sol|\.2-(?:sol|astra))(?:$|[-:])/u.test(
+  return /^(?:openai\/)?gpt-6(?:-(?:astra|sol|luna)|\.1-sol|\.2-(?:sol|astra)|\.3-astra)(?:$|[-:])/u.test(
     capabilityModelId(model),
   );
 }
@@ -323,11 +325,13 @@ export function isOpenAIGpt6Model(model: string): boolean {
  * so these never take it at all. https://developers.openai.com/api/docs/models/gpt-6.1-sol
  * GPT-6.2 Sol and Astra: "The API rejects requests that set reasoning effort to `none`."
  * https://developers.openai.com/api/docs/models/gpt-6.2-sol and /gpt-6.2-astra
+ * GPT-6.3 Astra lists effort low through max, with no "none" or "minimal".
+ * https://developers.openai.com/api/docs/models/gpt-6.3-astra
  */
 export function isOpenAIGpt6AlwaysReasoningModel(model: string): boolean {
   return (
     isOpenAIGpt6AstraModel(model) ||
-    /^(?:openai\/)?gpt-6\.(?:1-sol|2-(?:sol|astra))(?:$|[-:])/u.test(capabilityModelId(model))
+    /^(?:openai\/)?gpt-6\.(?:1-sol|2-(?:sol|astra)|3-astra)(?:$|[-:])/u.test(capabilityModelId(model))
   );
 }
 
@@ -563,6 +567,7 @@ export const OPENAI_MODELS: KnownModel[] = [
   { id: "gpt-5.6-terra", name: "gpt-5.6-terra", context: 1050000, maxOutput: 128000 },
   { id: "gpt-5.6-luna", name: "gpt-5.6-luna", context: 1050000, maxOutput: 128000 },
   // GPT-6
+  { id: "gpt-6.3-astra", name: "gpt-6.3-astra", context: 1050000, maxOutput: 128000 },
   { id: "gpt-6.2-sol", name: "gpt-6.2-sol", context: 1050000, maxOutput: 128000 },
   { id: "gpt-6.2-astra", name: "gpt-6.2-astra", context: 1050000, maxOutput: 128000 },
   { id: "gpt-6.1-sol", name: "gpt-6.1-sol", context: 1050000, maxOutput: 128000 },

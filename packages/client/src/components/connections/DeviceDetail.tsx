@@ -885,7 +885,13 @@ export function JobSettingsWindow({ job, onClose }: { job: "voice" | "stt"; onCl
       title={t("connections.defaults.settingsFor", { role: t(jobLabelKey(JOB[job])) })}
       width="max-w-xl"
     >
-      <div className="flex flex-col gap-3">{job === "voice" ? <VoiceJobSettings /> : <DictationSettings />}</div>
+      <div className="flex flex-col gap-3">
+        {job === "voice" ? (
+          <VoiceJobSettings onChooseModel={() => useUIStore.getState().openModal("job-picker", { job })} />
+        ) : (
+          <DictationSettings />
+        )}
+      </div>
     </Modal>
   );
 }

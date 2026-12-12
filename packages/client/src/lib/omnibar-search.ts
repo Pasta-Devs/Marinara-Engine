@@ -682,6 +682,12 @@ export function searchOmnibar(query: string, data: OmnibarSearchData): OmnibarRe
       results.push(finishResult({ ...control, score, matchKind: score < 100 ? "fuzzy" : "literal" }, intent, data));
   }
   for (const command of data.commands) {
+    // Keep the legacy command available when no precise Settings row is supplied.
+    if (
+      command.id === "tts-settings" &&
+      data.controls?.some((control) => control.id === "settings-control:text-to-speech")
+    )
+      continue;
     const score = Math.max(
       scoreText(searchQuery, [command.title, ...(command.aliases ?? [])]),
       scoreText(fullQuery, [command.title, ...(command.aliases ?? [])]),

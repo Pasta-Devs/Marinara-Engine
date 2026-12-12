@@ -25,6 +25,7 @@ import { api } from "../lib/api-client";
 import { translate } from "../localization/i18n";
 import { normalizeConversationTimeZone } from "../lib/conversation-time-zone";
 import { normalizeApprovedRemoteImageUrls } from "../lib/remote-images";
+import { normalizeMessageActionPins } from "../lib/message-action-pins";
 import { foldAppBackgroundColor, normalizeUiStyleOverrides, normalizeUiStylePresets } from "../lib/ui-style-overrides";
 import { normalizeChatWidgetFont } from "../lib/font-family";
 import {
@@ -42,6 +43,7 @@ import {
   normalizeConversationBackgroundImageOpacity,
   normalizeMariCompanionWidthRem,
   normalizeRoleplayChatWidthPercent,
+  normalizeConversationWidthPercent,
   normalizeSidebarSide,
   normalizeOmnibarWindowWidthRem,
   normalizeOmnibarWindowHeightRem,
@@ -97,6 +99,9 @@ export function omitLocalOnlySettings(settings: ParsedSettings): ParsedSettings 
   if ("roleplayChatWidthPercent" in sanitized) {
     sanitized.roleplayChatWidthPercent = normalizeRoleplayChatWidthPercent(sanitized.roleplayChatWidthPercent);
   }
+  for (const key of ["conversationBubbleWidthPercent", "conversationMessageBoxWidthPercent"] as const) {
+    if (key in sanitized) sanitized[key] = normalizeConversationWidthPercent(sanitized[key]);
+  }
   // #9818 retired her window sliders; a copy saved before that must not come back as a stray setting.
   delete sanitized.mariWindowHeightRem;
   delete sanitized.mariWindowWidthRem;
@@ -114,6 +119,9 @@ export function omitLocalOnlySettings(settings: ParsedSettings): ParsedSettings 
   }
   if ("uiStylePresets" in sanitized) {
     sanitized.uiStylePresets = normalizeUiStylePresets(sanitized.uiStylePresets);
+  }
+  if ("messageActionPins" in sanitized) {
+    sanitized.messageActionPins = normalizeMessageActionPins(sanitized.messageActionPins);
   }
   if ("chatSettingsQuickAccess" in sanitized) {
     const pinned = sanitized.chatSettingsQuickAccess;

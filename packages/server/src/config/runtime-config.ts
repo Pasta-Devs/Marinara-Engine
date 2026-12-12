@@ -577,9 +577,12 @@ export function isStorageSkipUnchangedWritesEnabled() {
   return isEnabledFlag(process.env.STORAGE_SKIP_UNCHANGED_WRITES);
 }
 
-/** Opt-in: large shards serialize in short slices that yield the event loop instead of one blocking call. */
+/**
+ * On unless set to 0/false/no/off: large shards serialize and write in short slices that yield the event loop
+ * instead of blocking it for the whole save (#10574).
+ */
 export function isStorageYieldingSerializeEnabled() {
-  return isEnabledFlag(process.env.STORAGE_YIELDING_SERIALIZE);
+  return !isDisabledFlag(process.env.STORAGE_YIELDING_SERIALIZE);
 }
 
 /**

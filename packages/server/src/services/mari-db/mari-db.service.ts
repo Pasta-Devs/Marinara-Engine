@@ -135,6 +135,7 @@ import {
   lorebookDecisionModeSchema,
   parseLorebookDecisionActivation,
   BUILT_IN_AGENT_MANIFESTS,
+  DEFAULT_AGENT_AUTHOR,
   BUILT_IN_AGENTS,
   LOCAL_SIDECAR_CONNECTION_ID,
   type AgentModelSummary,
@@ -3347,7 +3348,11 @@ export function summarizeMergedAgentRow(manifest: BuiltInAgentManifest | undefin
     id: configRow?.id ?? null,
     type: manifest?.id ?? String(configRow?.type ?? ""),
     name: (typeof configRow?.name === "string" && configRow.name) || manifest?.name || "",
-    description: typeof configRow?.description === "string" ? truncateStr(configRow.description, 120) : "",
+    // A built-in's description is its manifest's (#10500), whatever an older row stored.
+    description: truncateStr(
+      manifest?.description ?? (typeof configRow?.description === "string" ? configRow.description : ""),
+      120,
+    ),
     packageId: manifest?.packageId ?? null,
     phase: typeof configRow?.phase === "string" ? configRow.phase : (manifest?.phase ?? null),
     category: manifest?.category ?? null,
@@ -6535,7 +6540,12 @@ export class MariDbService {
       case "search": {
         const query = requiredString(args, ["query", "search"], "agent search query").toLowerCase();
         const limit = normalizeLimit(firstNumber(args, ["limit"]), 50, 1000);
+        // Overlay a built-in's manifest description first, so the search matches what it shows.
         const rows = (await this.rawRows("agent_configs"))
+          .map((row) => {
+            const manifest = BUILT_IN_AGENT_MANIFESTS.find((agent) => agent.id === row.type);
+            return manifest ? { ...row, description: manifest.description } : row;
+          })
           .filter((row) => matchesSearchQuery(row, query))
           .slice(0, limit)
           .map(summarizeAgentConfigRow);
@@ -6616,29 +6626,49 @@ export class MariDbService {
       case "update": {
         const id = requiredString(args, ["id", "agentId", "agentConfigId"], "agent id");
         const existing = await this.requireRawById(getMeta("agent_configs"), id);
-        const data = normalizeAgentActionData(
-          actionDataWithTopLevel(
-            args,
-            ["patch", "data", "agent"],
-            [
-              "type",
-              "agentType",
-              "name",
-              "description",
-              "phase",
-              "enabled",
-              "connectionId",
-              "imagePath",
-              "promptTemplate",
-              "prompt",
-              "prompt_template",
-              "settings",
-              "resultType",
-            ],
-          ),
-          parseRow("agent_configs", existing),
+        const requested = actionDataWithTopLevel(
+          args,
+          ["patch", "data", "agent"],
+          [
+            "type",
+            "agentType",
+            "name",
+            "description",
+            "phase",
+            "enabled",
+            "connectionId",
+            "imagePath",
+            "promptTemplate",
+            "prompt",
+            "prompt_template",
+            "settings",
+            "resultType",
+          ],
         );
+        const data = normalizeAgentActionData(requested, parseRow("agent_configs", existing));
         delete data.id;
+        // A built-in's description and author come from its package (#10500): propose neither.
+        // The type the row ends up with decides: a built-in turned into a custom type keeps what Mari wrote.
+        const builtInManifest = BUILT_IN_AGENT_MANIFESTS.find((agent) => agent.id === data.type);
+        if (builtInManifest) {
+          const requestedKeys = Object.keys(requested);
+          const onlyDescription = requestedKeys.length > 0 && requestedKeys.every((key) => key === "description");
+          delete data.description;
+          // normalizeAgentActionData hands settings back serialized.
+          data.settings = JSON.stringify({
+            ...parseJsonRecord(data.settings),
+            author: builtInManifest.author ?? DEFAULT_AGENT_AUTHOR,
+          });
+          if (onlyDescription) {
+            return {
+              ok: false,
+              mode: "read",
+              command: context.command,
+              error:
+                "A built-in agent's description comes from its package and cannot be changed. Copy the agent to write your own.",
+            };
+          }
+        }
         const request: ParsedMutationRequest = {
           kind: "patch",
           table: "agent_configs",

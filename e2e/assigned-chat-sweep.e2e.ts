@@ -964,11 +964,17 @@ test("Roleplay recipient actions share the tray and keep their menus visible", a
     ).toBeTruthy();
     await open(page, data.chat.id);
     const row = page.locator(`[data-message-id="${data.message.id}"]`).first();
-    if (isMobile) await row.getByText(/A quiet laboratory/).tap();
-    else await row.hover();
     const actions = row.locator(".mari-message-actions");
     const hide = actions.getByRole("button", { name: "Choose who to hide this from", exact: true });
     const start = actions.getByRole("button", { name: "Mark as new start", exact: true });
+    const menu = page.getByRole("menu", { name: "Choose which characters cannot see this message" });
+    if (isMobile) {
+      // A tap on the hidden bar only reveals it; the button under the finger must not run.
+      await expect(actions).toHaveCSS("opacity", "0");
+      await hide.tap();
+      await expect(actions).toHaveCSS("opacity", "1");
+      await expect(menu).toHaveCount(0);
+    } else await row.hover();
     for (const button of [hide, start]) {
       expect(
         await button.evaluate((element) => element.parentElement?.classList.contains("mari-message-actions")),
@@ -976,7 +982,6 @@ test("Roleplay recipient actions share the tray and keep their menus visible", a
     }
     if (isMobile) await hide.tap();
     else await hide.click();
-    const menu = page.getByRole("menu", { name: "Choose which characters cannot see this message" });
     await expect(menu).toBeVisible();
     await menu.getByRole("menuitemcheckbox", { name: "Hide from Narrator", exact: true }).click();
     await expect(menu.getByRole("menuitemcheckbox", { name: "Hide from Narrator", exact: true })).toBeChecked();

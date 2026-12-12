@@ -1,12 +1,4 @@
-// The omnibar's own settings, in the omnibar, and since Q2 the home of every omnibar and
-// Professor Mari setting. The app's Settings panel keeps one row that opens this view, and
-// `settings-registry.ts` lists these controls under the `omnibar` section so search, the Settings
-// panel's own search and Mari's links all land here, at the control (`omnibar-setting-<id>`).
-//
-// A view inside the omnibar card, like Mari's: it covers the list with its own back arrow, and
-// Escape or the arrow returns to where you were. It is not a separate `Modal`, so the omnibar's
-// dialog, focus and Escape handling stay in one place. Open/closed lives in `ui.store`
-// (`omnibarSettings`) so the Settings panel and navigation targets can open it too.
+// Canonical Search and Professor Mari settings, reached from Settings, Search and Mari.
 
 import { useEffect, useId, useRef, useState, type FocusEvent, type KeyboardEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -37,7 +29,10 @@ import {
   useUIStore,
 } from "../../../stores/ui.store";
 import { api } from "../../../lib/api-client";
-import { enqueueMariPermissionsModeWrite } from "../../../lib/mari-permissions-write-chain";
+import {
+  awaitMariPermissionsModeWrites,
+  enqueueMariPermissionsModeWrite,
+} from "../../../lib/mari-permissions-write-chain";
 import {
   isMariPackUnlocked,
   MARI_APPEARANCE_PACKS,
@@ -48,12 +43,14 @@ import {
 import { seasonalThemeFor } from "../../../lib/seasonal-themes";
 import { useActivityOverview } from "../../../hooks/use-chat-insights";
 import { useFeatureModels, useSetFeatureModels } from "../../../hooks/use-connection-accounts";
+import { ConnectionSelect } from "../../connections/ConnectionSelect";
 import { MARI_QUICK_CONNECTION, OMNIBAR_ASIDE_DELAY_CHOICES_MS } from "../../../lib/omnibar-aside-text";
 import { useLocalizedUiText } from "../../../localization/use-localized-ui-text";
 import { cn } from "../../../lib/utils";
-import { ConnectionSelect } from "../../connections/ConnectionSelect";
 import { Switch } from "../../ui/Switch";
 import { Select } from "../../ui/Select";
+import { clearOmnibarFrecencyHistory } from "../../../lib/omnibar-frecency";
+import { readCommandRankingState, writeCommandRankingState } from "../../../lib/command-center";
 
 /** The anchor a search row, the Settings panel or one of Mari's links scrolls to. */
 function anchorId(controlId: string) {
@@ -175,14 +172,13 @@ function PermissionsModeRow() {
   const selectId = useId();
   const [mode, setMode] = useState<MariPermissionsMode | null>(null);
   // Sequence local writes so a stale GET (or a stale failure rollback) can never clobber a newer
-  // selection. Mari's composer writes the same server setting, but this view mounts fresh on every
-  // open, so the one read on mount is current.
+  // selection. Reads wait for writes from the other entry point before showing its saved value.
   const writeSeqRef = useRef(0);
   useEffect(() => {
     let cancelled = false;
     const seqAtStart = writeSeqRef.current;
-    api
-      .get<{ mode: MariPermissionsMode }>("/professor-mari/workspace/permissions-mode")
+    awaitMariPermissionsModeWrites()
+      .then(() => api.get<{ mode: MariPermissionsMode }>("/professor-mari/workspace/permissions-mode"))
       .then((response) => {
         if (!cancelled && writeSeqRef.current === seqAtStart) setMode(response.mode);
       })
@@ -253,8 +249,8 @@ function SkillGateRow() {
   useEffect(() => {
     let cancelled = false;
     const seqAtStart = writeSeqRef.current;
-    api
-      .get<{ enabled: boolean }>("/professor-mari/workspace/skill-gate")
+    awaitMariPermissionsModeWrites()
+      .then(() => api.get<{ enabled: boolean }>("/professor-mari/workspace/skill-gate"))
       .then((response) => {
         if (!cancelled && writeSeqRef.current === seqAtStart) setEnabled(response.enabled);
       })
@@ -377,8 +373,8 @@ function RuntimeRow() {
   useEffect(() => {
     let cancelled = false;
     const seqAtStart = writeSeqRef.current;
-    api
-      .get<MariWorkspaceStatus>(statusPath)
+    awaitMariPermissionsModeWrites()
+      .then(() => api.get<MariWorkspaceStatus>(statusPath))
       .then((response) => {
         if (!cancelled && writeSeqRef.current === seqAtStart) setStatus(response);
       })
@@ -460,7 +456,7 @@ function AppearancePacks() {
     const observer = new IntersectionObserver(
       (entries) => entries.some((entry) => entry.isIntersecting) && setNear(true),
       {
-        root: grid.closest(".omnibar-settings-sheet__card"),
+        root: grid.closest(".omnibar-settings-sheet__card, [role=tabpanel]"),
         rootMargin: "200px 0px",
       },
     );
@@ -566,19 +562,19 @@ export function OmnibarSettingsButton({ open, onOpen }: { open: boolean; onOpen:
 }
 
 export function OmnibarSettingsSheet({
-  onClose,
-  focusControlId,
+  onClose = () => {},
+  focusControlId = null,
   marisConnectionName,
   onClearSearchHistory,
   onSetUpLocalModel,
 }: {
-  onClose: () => void;
+  onClose?: () => void;
   /** Scrolls to and focuses this setting on open (a search row, the Settings panel, Mari's link). */
-  focusControlId: string | null;
+  focusControlId?: string | null;
   /** The connection Mari uses, which "Same as Mari" follows. Absent when she has none. */
   marisConnectionName?: string | null;
   /** O2: forgets the local frecency history (which results you run most, per surface). */
-  onClearSearchHistory: () => void;
+  onClearSearchHistory?: () => void;
   /** Opens the local model setup. Absent where no local model can run. */
   onSetUpLocalModel?: () => void;
 }) {
@@ -626,6 +622,8 @@ export function OmnibarSettingsSheet({
 
   // Focus moves in on open and back to whatever opened the sheet on close; Escape and Tab stay here.
   const onKeyDown = useInDialogFocusScope(cardRef, onClose);
+  const returnToSettings = useUIStore((state) => state.omnibarSettings?.returnToSettings);
+  const backLabel = t(returnToSettings ? "omnibar.settings.backToSettings" : "omnibar.settings.back");
 
   // A jump to one setting lands on it: scrolled into view, its control focused. Runs after the
   // focus scope's own effect (declared above), so it wins over the default first-control focus.
@@ -633,10 +631,16 @@ export function OmnibarSettingsSheet({
     if (!focusControlId) return;
     const target = cardRef.current?.querySelector<HTMLElement>(`#${anchorId(focusControlId)}`);
     if (!target) return;
+    cardRef.current
+      ?.querySelectorAll("[data-settings-search-target]")
+      .forEach((row) => row.removeAttribute("data-settings-search-target"));
+    target.setAttribute("data-settings-search-target", "true");
     target.scrollIntoView({ block: "center" });
-    target
-      .querySelector<HTMLElement>("input:checked, input:not([type='radio']), select, button:not([disabled])")
-      ?.focus({ preventScroll: true });
+    const field = target.querySelector<HTMLElement>(
+      "input:checked:not(:disabled), input:not([type='radio']):not(:disabled), select:not(:disabled), button:not(:disabled)",
+    );
+    if (!field) target.tabIndex = -1;
+    (field ?? target).focus({ preventScroll: true });
   }, [focusControlId]);
 
   return (
@@ -656,7 +660,12 @@ export function OmnibarSettingsSheet({
           <button
             type="button"
             onClick={onClose}
-            aria-label={t("omnibar.settings.back", "Back")}
+            onPointerDown={(event) => {
+              // Keep the resize preview from moving Back before the click completes.
+              if (sizingGroup) event.preventDefault();
+            }}
+            aria-label={backLabel}
+            title={backLabel}
             className="omnibar-settings-menu__trigger"
           >
             <ChevronLeft size={16} />
@@ -670,7 +679,7 @@ export function OmnibarSettingsSheet({
             label={t("omnibar.settings.suggestions.label", "Offer to improve a field")}
             description={t(
               "omnibar.settings.suggestions.description",
-              "While you edit a field, Search offers to have Professor Mari improve it.",
+              "Offers Professor Mari's help while you edit a field.",
             )}
             checked={suggestionsEnabled}
             onChange={setSuggestionsEnabled}
@@ -680,14 +689,19 @@ export function OmnibarSettingsSheet({
               label={t("omnibar.settings.history.clear.label", "Search history")}
               description={t(
                 "omnibar.settings.history.clear.description",
-                "Search lists the results you pick most first. Kept on this device only.",
+                "This device remembers which results you choose and shows frequent picks first.",
               )}
             />
             <button
               type="button"
               className="mari-chrome-control mari-chrome-control--compact"
               aria-label={t("omnibar.settings.history.clear.action", "Clear search history")}
-              onClick={onClearSearchHistory}
+              onClick={() => {
+                clearOmnibarFrecencyHistory();
+                // Search keeps two ranking stores; clear both from either entry point.
+                writeCommandRankingState({ ...readCommandRankingState(), recent: [] });
+                onClearSearchHistory?.();
+              }}
             >
               {t("omnibar.settings.history.clear.button", "Clear")}
             </button>
@@ -700,7 +714,7 @@ export function OmnibarSettingsSheet({
             label={t("omnibar.settings.aside.label", "Quick answers in Search")}
             description={t(
               "omnibar.settings.aside.description",
-              "When you type a question, Professor Mari answers in up to three sentences from the docs. She sees only what you typed and changes nothing.",
+              "Answers search questions from the docs in up to three sentences.",
             )}
             checked={asideEnabled}
             onChange={setAsideEnabled}
@@ -714,10 +728,7 @@ export function OmnibarSettingsSheet({
                 {t("omnibar.settings.aside.connection.label", "Answer with")}
               </span>
               <span className="omnibar-settings-menu__description">
-                {t(
-                  "omnibar.settings.aside.connection.description",
-                  "Gets only your search text, never your chats, memories or the field you edit.",
-                )}
+                {t("omnibar.settings.aside.connection.description", "Receives your search text only.")}
               </span>
             </label>
             <ConnectionSelect
@@ -744,7 +755,7 @@ export function OmnibarSettingsSheet({
               <p className="omnibar-settings-sheet__note">
                 {t(
                   "omnibar.settings.aside.localMissingNote",
-                  "No local model is downloaded, so quick answers are off. Download one or choose a connection.",
+                  "Download a local model or choose a connection to enable quick answers.",
                 )}
                 {onSetUpLocalModel ? (
                   <button
@@ -759,20 +770,14 @@ export function OmnibarSettingsSheet({
             ) : null}
             {asideEnabled && !usesLocalModel ? (
               <p className="omnibar-settings-sheet__note">
-                {t(
-                  "omnibar.settings.aside.remoteNote",
-                  "Each quick answer is one request to this connection and may cost money.",
-                )}
+                {t("omnibar.settings.aside.remoteNote", "One request per quick answer; provider charges may apply.")}
               </p>
             ) : null}
           </div>
           <div id={anchorId("quick-answer-delay")} className="omnibar-settings-menu__row">
             <SettingText
               label={t("omnibar.settings.aside.delay.label", "Wait after typing")}
-              description={t(
-                "omnibar.settings.aside.delay.description",
-                "How long Search waits before Professor Mari writes a quick answer.",
-              )}
+              description={t("omnibar.settings.aside.delay.description", "Wait before requesting a quick answer.")}
             />
             <span className="omnibar-settings-menu__segmented">
               {OMNIBAR_ASIDE_DELAY_CHOICES_MS.map((delayMs) => (
@@ -861,7 +866,7 @@ export function OmnibarSettingsSheet({
             label={t("omnibar.settings.sendOnEnter.label", "Enter sends to Professor Mari")}
             description={t(
               "omnibar.settings.sendOnEnter.description",
-              "When off, Enter adds a new line and Ctrl/Command+Enter sends. Saved on this device only.",
+              "Turn off to add a new line with Enter and send with Ctrl/Command+Enter. Each device remembers its own choice.",
             )}
             checked={enterToSendMari}
             onChange={setEnterToSendMari}
@@ -883,7 +888,7 @@ export function OmnibarSettingsSheet({
           title={t("omnibar.settings.appearance.heading", "Appearance")}
           description={t(
             "omnibar.settings.appearance.description",
-            "How Professor Mari looks in her chat, Search, Home and the top bar.",
+            "Applies to her chat, Search, Home and the top bar.",
           )}
         >
           <AppearancePacks />

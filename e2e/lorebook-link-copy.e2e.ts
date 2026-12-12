@@ -152,7 +152,7 @@ test("the close button leaves every open surface for the chat without covering a
     // Hold the chat list until both editors are open: when it landed then, a first chat's help opened over them (#9997).
     let releaseChatList = () => {};
     const chatListHeld = new Promise<void>((resolve) => (releaseChatList = resolve));
-    await page.route("**/api/chats", async (route) => {
+    await page.route(/\/api\/chats(\?[^/]*)?$/, async (route) => {
       await chatListHeld;
       await route.continue();
     });

@@ -7,7 +7,8 @@ for (const theme of ["light", "dark"] as const) {
     page,
     request,
   }, testInfo) => {
-    let syncedUi = JSON.stringify({ theme, chibiProfessorMariEnabled: false });
+    const convoGradient = { dark: { from: "#102030", to: "#405060" }, light: { from: "#d0e0f0", to: "#7980b0" } };
+    let syncedUi = JSON.stringify({ theme, convoGradient, chibiProfessorMariEnabled: false });
     // This test is about the background, so keep the first-visit Help overlay (600 ms after opening) from racing its clicks.
     await seedUIState(
       page,
@@ -56,7 +57,39 @@ for (const theme of ["light", "dark"] as const) {
 
       await clickTopbarPanel(page, "settings");
       await page.getByRole("tab", { name: "Appearance", exact: true }).click();
-      const opacitySlider = page.getByLabel("Conversation background image opacity", { exact: true });
+      await expect(page.locator("#settings-topic-conversation-theme")).toHaveCount(0);
+      await page.locator("#settings-topic-chat-backgrounds").click();
+      const backgrounds = page.locator("#settings-section-chat-backgrounds");
+      for (const id of ["background-blur", "chat-list-backgrounds", "chat-background-picker"]) {
+        await expect(backgrounds.locator("#settings-control-" + id)).toBeVisible();
+      }
+      await expect(
+        backgrounds.locator(
+          "#settings-control-conversation-gradient, #settings-control-conversation-background-image-opacity",
+        ),
+      ).toHaveCount(0);
+      await page.getByRole("button", { name: "Back to topics", exact: true }).click();
+      await page.getByRole("button", { name: "Conversation Presentation", exact: true }).click();
+      const presentation = page.locator("#settings-section-chat-display");
+      const gradient = presentation.locator("#settings-control-conversation-gradient");
+      const veil = page.locator("[data-conversation-background-gradient-veil]");
+      await expect(gradient.getByRole("button", { name: "Edit color stop 1" })).toBeVisible();
+      await expect(gradient.getByRole("button", { name: "Edit color stop 2" })).toBeVisible();
+      const scheme = theme === "dark" ? "Dark" : "Light";
+      const otherScheme = theme === "dark" ? "Light" : "Dark";
+      await gradient.getByRole("button", { name: otherScheme, exact: true }).click();
+      await expect(gradient.getByRole("button", { name: otherScheme, exact: true })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+      await gradient.getByRole("button", { name: scheme, exact: true }).click();
+      await expect(veil).toHaveCSS("background-image", theme === "dark" ? /rgb\(16, 32, 48\)/ : /rgb\(208, 224, 240\)/);
+      await gradient.getByRole("button", { name: "Reset " + scheme + " to default" }).click();
+      await expect(veil).toHaveAttribute("style", /var\(--marinara-conversation-gradient-from/);
+      await expect
+        .poll(() => JSON.parse(syncedUi).convoGradient?.[theme === "dark" ? "light" : "dark"])
+        .toEqual(convoGradient[theme === "dark" ? "light" : "dark"]);
+      const opacitySlider = presentation.getByLabel("Conversation background image opacity", { exact: true });
       for (const opacity of [0, 100]) {
         await opacitySlider.fill(String(opacity));
         await expect(activeBackground).toHaveCSS("opacity", String(opacity / 100));

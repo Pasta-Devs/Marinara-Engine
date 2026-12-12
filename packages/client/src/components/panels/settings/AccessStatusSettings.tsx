@@ -2,7 +2,7 @@ import { Fragment, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Shield, ShieldAlert, ShieldCheck } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { api, ApiError, getPrivilegedActionErrorMessage } from "../../../lib/api-client";
+import { api, ApiError, getPrivilegedActionErrorMessage, isAdminBrowserAccessSaved } from "../../../lib/api-client";
 import { showConfirmDialog } from "../../../lib/app-dialogs";
 import { toast } from "sonner";
 import { useUIStore } from "../../../stores/ui.store";
@@ -138,22 +138,27 @@ export function AccessStatusSettings({ anchorId }: { anchorId: string }) {
 /**
  * Settings > Advanced > Admin Access: make or remove the admin secret in the
  * app. The server only lets this computer or a holder of the current secret do
- * it; `onSaved` keeps this browser's copy in step.
+ * it. The server remembers admin access in this browser when it makes a secret.
  */
-export function AdminSecretMaker({ onSaved }: { onSaved: (secret: string) => void }) {
+export function AdminSecretMaker({ onSaved }: { onSaved: () => void }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const { data } = useAccessStatus();
   const [shown, setShown] = useState<string | null>(null);
   const envWins = data?.adminSecretSource === "env";
   const done = (secret: string) => {
-    onSaved(secret);
+    onSaved();
     setShown(secret || null);
     void qc.invalidateQueries({ queryKey: ["access-status"] });
   };
   const make = useMutation({
-    mutationFn: () => api.post<{ secret: string }>("/access/admin-secret"),
-    onSuccess: ({ secret }) => done(secret),
+    mutationFn: () => api.post<{ secret: string; remembered: boolean }>("/access/admin-secret"),
+    onSuccess: async ({ secret, remembered }) => {
+      done(secret);
+      if (!remembered || !(await isAdminBrowserAccessSaved().catch(() => false))) {
+        toast.error(t("settings.sections.adminAccess.saveFailed"));
+      }
+    },
     onError: (error) =>
       toast.error(getPrivilegedActionErrorMessage(error, t("settings.sections.adminAccess.makeFailed"))),
   });

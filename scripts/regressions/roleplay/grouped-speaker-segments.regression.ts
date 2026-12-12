@@ -1,6 +1,7 @@
 // Merged group replies: leading message timestamps are stripped, and a reply splits into each speaker's lines.
 import assert from "node:assert/strict";
 import {
+  countReactableSpeakers,
   parseGroupedSpeakerSegments,
   splitGroupedSegmentDisplayLines,
   stripLeadingMessageTimestamps,
@@ -25,6 +26,12 @@ const inheritedGroupConversationSegments = parseGroupedSpeakerSegments(
   inheritedGroupConversationReply,
   new Set(["char1", "char2"]),
 );
+// React stays on the bar for one speaker (a reply that starts with its own name) and splits per speaker for two.
+assert.equal(countReactableSpeakers(parsedWithAuthor), 1);
+assert.equal(countReactableSpeakers(parseGroupedSpeakerSegments("Raven: hi\nRaven: again", new Set(["raven"]))), 1);
+assert.equal(countReactableSpeakers(inheritedGroupConversationSegments), 2);
+assert.equal(countReactableSpeakers(parsedWithoutAuthor), 1);
+assert.equal(countReactableSpeakers(null), 0);
 assert.deepEqual(inheritedGroupConversationSegments, [
   { speaker: "Char1", lines: ["so anyway\ni was thinking about that"], start: 0, end: 42 },
   { speaker: "Char2", lines: ["yeah?"], start: 43, end: 55 },

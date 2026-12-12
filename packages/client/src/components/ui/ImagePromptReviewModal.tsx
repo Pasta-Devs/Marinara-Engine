@@ -26,6 +26,8 @@ export type ImagePromptReviewItem = {
   maxLength?: number;
   /** Native per-character captions (NovelAI). Shown read-only; they ride along with the review result. */
   characterPrompts?: ImagePromptReviewCharacterPrompt[];
+  /** A selfie's caption from its prompt writer. Not shown; the caller sends it back with the reviewed prompt. */
+  caption?: string;
 };
 
 export type ImagePromptOverride = {

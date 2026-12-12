@@ -8,6 +8,8 @@ export interface RollingBackfillState {
   currentRangeStart: number | null;
   currentRangeEnd: number | null;
   abortController: AbortController | null;
+  /** Counts started runs, so a run that was stopped while it loaded can tell a newer run from its own. */
+  runId: number;
   startBackfill: (chatId: string) => void;
   updateProgress: (completed: number, rangeStart?: number, rangeEnd?: number) => void;
   setTotalBatches: (total: number) => void;
@@ -23,7 +25,9 @@ export const useRollingBackfillStore = create<RollingBackfillState>((set, get) =
   currentRangeStart: null,
   currentRangeEnd: null,
   abortController: null,
-  startBackfill: (chatId) => set({ chatId, status: "running", completedBatches: 0 }),
+  runId: 0,
+  startBackfill: (chatId) =>
+    set((state) => ({ chatId, status: "running", completedBatches: 0, runId: state.runId + 1 })),
   updateProgress: (completed, rangeStart, rangeEnd) =>
     set({
       completedBatches: completed,

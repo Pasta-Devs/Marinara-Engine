@@ -99,6 +99,28 @@ export function personaPromptFields(identity: ChatUserIdentity, options: { inclu
   };
 }
 
+/**
+ * Who sent a user message, saved on it (`extra.personaSnapshot`) so it keeps its sender after the chat's persona
+ * changes. Every route that posts a user message uses it.
+ */
+export function personaSnapshotFromIdentity(identity: ChatUserIdentity) {
+  return {
+    personaId: identity.id,
+    source: identity.source,
+    name: identity.name,
+    description: identity.description,
+    personality: identity.personality,
+    scenario: identity.scenario,
+    backstory: identity.backstory,
+    appearance: identity.appearance,
+    avatarUrl: identity.avatarPath,
+    avatarCrop: identity.avatarCrop ? JSON.stringify(identity.avatarCrop) : null,
+    nameColor: identity.nameColor,
+    dialogueColor: identity.dialogueColor,
+    boxColor: identity.boxColor,
+  };
+}
+
 function stringValue(value: unknown): string {
   return typeof value === "string" ? value : "";
 }

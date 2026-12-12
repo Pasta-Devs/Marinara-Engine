@@ -115,7 +115,9 @@ export function MultiplayerPersonaFields({
           <p className="text-xs leading-relaxed text-[var(--muted-foreground)]">{t("multiplayer.persona.gmDecides")}</p>
         </>
       )}
-      <p className="text-xs leading-relaxed text-[var(--muted-foreground)]">{t("multiplayer.persona.disclosure")}</p>
+      <p className="text-xs leading-relaxed text-[var(--muted-foreground)]">
+        {t(game ? "multiplayer.persona.disclosureGame" : "multiplayer.persona.disclosure")}
+      </p>
     </div>
   );
 }

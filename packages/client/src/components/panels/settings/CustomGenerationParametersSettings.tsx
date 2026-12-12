@@ -12,12 +12,13 @@ import {
 } from "../../../hooks/use-custom-generation-parameters";
 import { parseGenerationParameterDraft } from "../../../lib/generation-parameter-draft";
 import { showConfirmDialog } from "../../../lib/app-dialogs";
+import { HelpTooltip } from "../../ui/HelpTooltip";
 import { cn } from "../../../lib/utils";
 import {
   SETTINGS_BUTTON_CLASS,
   SETTINGS_COMPACT_PRIMARY_BUTTON_CLASS,
   SETTINGS_ICON_BUTTON_CLASS,
-  SETTINGS_PRIMARY_FULL_BUTTON_CLASS,
+  SETTINGS_PRIMARY_BUTTON_CLASS,
 } from "./SettingControls";
 
 type DefinitionDraft = {
@@ -144,10 +145,6 @@ export function CustomGenerationParametersSettings() {
 
   return (
     <div className="space-y-3">
-      <p className="text-xs leading-relaxed text-[var(--muted-foreground)]">
-        {t("settings.customGenerationParameters.description")}
-      </p>
-
       {definitions.length > 0 ? (
         <div className="space-y-2">
           {definitions.map((definition) => (
@@ -161,6 +158,9 @@ export function CustomGenerationParametersSettings() {
                   <code className="text-[0.625rem] text-[var(--marinara-chat-chrome-button-text-active)]">
                     {definition.requestKey}
                   </code>
+                  {definition.requestKey === "min_p" && (
+                    <HelpTooltip text={t("settings.customGenerationParameters.minPBuiltIn")} />
+                  )}
                 </div>
                 <p className="mt-0.5 text-[0.625rem] text-[var(--muted-foreground)]">
                   {t("settings.customGenerationParameters.range", {
@@ -169,13 +169,8 @@ export function CustomGenerationParametersSettings() {
                   })}
                 </p>
                 {definition.tooltip && (
-                  <p className="mt-1 text-[0.625rem] leading-relaxed text-[var(--muted-foreground)]">
+                  <p className="mt-1 whitespace-pre-wrap break-words text-[0.625rem] text-[var(--muted-foreground)]">
                     {definition.tooltip}
-                  </p>
-                )}
-                {definition.requestKey === "min_p" && (
-                  <p className="mt-1 text-[0.625rem] leading-relaxed text-[var(--muted-foreground)]">
-                    {t("settings.customGenerationParameters.minPBuiltIn")}
                   </p>
                 )}
               </div>
@@ -287,17 +282,20 @@ export function CustomGenerationParametersSettings() {
           </div>
         </div>
       ) : (
-        <button
-          type="button"
-          onClick={() => {
-            setDraft(EMPTY_DRAFT);
-            setFormOpen(true);
-          }}
-          className={SETTINGS_PRIMARY_FULL_BUTTON_CLASS}
-        >
-          <Plus size="0.8125rem" />
-          {t("settings.customGenerationParameters.add")}
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setDraft(EMPTY_DRAFT);
+              setFormOpen(true);
+            }}
+            className={cn(SETTINGS_PRIMARY_BUTTON_CLASS, "min-w-0 flex-1")}
+          >
+            <Plus size="0.8125rem" />
+            {t("settings.customGenerationParameters.add")}
+          </button>
+          <HelpTooltip text={t("settings.customGenerationParameters.description")} />
+        </div>
       )}
     </div>
   );

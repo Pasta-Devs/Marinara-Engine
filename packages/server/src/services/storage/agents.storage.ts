@@ -46,11 +46,28 @@ function keepLatestConfigPerType<T extends { type: string }>(rows: T[]): T[] {
   return latestRows;
 }
 
+/**
+ * A built-in Agent's description and author belong to its package manifest, not to the saved row (#10500).
+ * Reads show the manifest's values, so a package update reaches installs that already saved the Agent.
+ */
 function normalizeAgentConfigRow<T extends AgentConfigRow | null>(row: T): T {
   if (!row) return row;
   const phase = normalizeAgentPhaseForType(row.type, row.phase);
-  if (phase === row.phase) return row;
-  return { ...row, phase } as T;
+  const builtIn = BUILT_IN_AGENTS.find((agent) => agent.id === row.type);
+  const description = builtIn?.description ?? row.description;
+  let settings = row.settings;
+  if (builtIn) {
+    const parsed = parseAgentSettingsRecord(row.settings);
+    if (parsed.author !== builtIn.author) settings = JSON.stringify({ ...parsed, author: builtIn.author });
+  }
+  if (phase === row.phase && description === row.description && settings === row.settings) return row;
+  return { ...row, phase, description, settings } as T;
+}
+
+/** A built-in's saved author is always its manifest's. */
+function withManifestAuthor(type: string, settings: Record<string, unknown>): Record<string, unknown> {
+  const builtIn = BUILT_IN_AGENTS.find((agent) => agent.id === type);
+  return builtIn ? { ...settings, author: builtIn.author } : settings;
 }
 
 function isRemovedBuiltInAgentType(type: string): boolean {
@@ -257,13 +274,13 @@ export function createAgentsStorage(db: DB) {
       const timestamp = now();
       const requestedCustomType = isRemovedBuiltInAgentType(input.type) ? `${input.type}-custom` : input.type;
       const type = builtInType ? input.type : await getUniqueCustomType(requestedCustomType, id);
-      const settings = { ...(input.settings ?? {}) };
+      const settings = withManifestAuthor(type, { ...(input.settings ?? {}) });
       if (input.resultType) settings.resultType = input.resultType;
       await db.insert(agentConfigs).values({
         id,
         type,
         name: input.name,
-        description: input.description ?? "",
+        description: BUILT_IN_AGENTS.find((agent) => agent.id === type)?.description ?? input.description ?? "",
         phase: normalizeAgentPhaseForType(type, input.phase),
         enabled: "true",
         connectionId: input.connectionId ?? null,
@@ -278,11 +295,12 @@ export function createAgentsStorage(db: DB) {
 
     async update(id: string, data: Partial<CreateAgentConfigInput>) {
       const updateFields: Record<string, unknown> = { updatedAt: now() };
-      const previous = data.settings !== undefined ? await getById(id) : null;
+      const current = await getById(id);
+      const builtIn = current ? isBuiltInAgentType(current.type) : false;
+      const previous = data.settings !== undefined ? current : null;
       if (data.name !== undefined) updateFields.name = data.name;
-      if (data.description !== undefined) updateFields.description = data.description;
+      if (data.description !== undefined && !builtIn) updateFields.description = data.description;
       if (data.phase !== undefined) {
-        const current = await getById(id);
         updateFields.phase = normalizeAgentPhaseForType(current?.type ?? "", data.phase);
       }
       if (data.connectionId !== undefined) updateFields.connectionId = data.connectionId;
@@ -290,11 +308,10 @@ export function createAgentsStorage(db: DB) {
       if (data.promptTemplate !== undefined) updateFields.promptTemplate = data.promptTemplate;
       if (data.settings !== undefined || data.resultType !== undefined) {
         if (data.settings !== undefined) {
-          const settings = { ...data.settings };
+          const settings = withManifestAuthor(current?.type ?? "", { ...data.settings });
           if (data.resultType !== undefined) settings.resultType = data.resultType;
           updateFields.settings = JSON.stringify(settings);
         } else {
-          const current = await getById(id);
           const currentSettings = parseAgentSettingsRecord(current?.settings);
           updateFields.settings = JSON.stringify({ ...currentSettings, resultType: data.resultType });
         }
