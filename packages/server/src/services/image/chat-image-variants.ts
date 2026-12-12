@@ -242,6 +242,8 @@ export async function copyChatImageVersionsForBranch(
       const mentioned = new Set(attachments.map((attachment) => attachment.galleryId));
       const rows = await createGalleryStorage(tx).listByChatId(sourceChatId);
       const copied = new Map<string, ImageRow>();
+      // Each source version's own copy, so a description typed for a version that isn't shown still finds it.
+      const versionCopies = new Map<string, string>();
       for (const stack of groupChatImageVariants(rows)) {
         if (!stack.versions.some((row) => mentioned.has(row.id))) continue;
         const groupId = stack.versions.length > 1 || stack.selected.variantGroupId ? newId() : null;
@@ -258,6 +260,7 @@ export async function copyChatImageVersionsForBranch(
             variantSelected: source.id === capturedId ? 1 : 0,
           };
           await tx.insert(chatImages).values(image);
+          versionCopies.set(source.id, image.id);
           if (source.id === capturedId) selectedCopy = image;
         }
         for (const source of stack.versions) copied.set(source.id, selectedCopy!);
@@ -265,10 +268,10 @@ export async function copyChatImageVersionsForBranch(
       for (const attachment of attachments) {
         const image = copied.get(String(attachment.galleryId));
         if (image) {
-          // A typed description follows its picture into the branch's copy.
-          const describesShown = attachment.descriptionGalleryId === attachment.galleryId;
+          // A typed description follows the version it was written for into the branch's copy.
+          const describedCopy = versionCopies.get(String(attachment.descriptionGalleryId));
           Object.assign(attachment, { galleryId: image.id, url: chatImageVariantUrl(image), prompt: image.prompt });
-          if (describesShown) attachment.descriptionGalleryId = image.id;
+          if (describedCopy) attachment.descriptionGalleryId = describedCopy;
         }
       }
     }),

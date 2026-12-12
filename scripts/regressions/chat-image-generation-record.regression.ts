@@ -2124,6 +2124,33 @@ try {
     branchExtra.attachments[0]!.galleryId,
     "a typed description follows its picture into the branch's copy",
   );
+  // A → B → branch: the description typed for A follows A's own copy, so selecting A there restores it.
+  const describedElsewhereChat = await chats.create({
+    name: "Described elsewhere",
+    mode: "roleplay",
+    characterIds: [],
+  });
+  const describedElsewhereExtra = {
+    attachments: [
+      {
+        type: "image",
+        galleryId: v2.id,
+        url: "v2 URL",
+        prompt: "v2 prompt",
+        description: "typed for the first version",
+        descriptionGalleryId: versionSource.id,
+      },
+    ],
+  };
+  await copyChatImageVersionsForBranch(db, chat.id, describedElsewhereChat!.id, [describedElsewhereExtra]);
+  const describedElsewhereRows = await gallery.listByChatId(describedElsewhereChat!.id);
+  const copiedSource = describedElsewhereRows.find((row) => row.filePath === versionSource.filePath)!;
+  assert.ok(copiedSource);
+  assert.equal(
+    describedElsewhereExtra.attachments[0]!.descriptionGalleryId,
+    copiedSource.id,
+    "a description typed for a version that isn't shown follows that version's copy",
+  );
   const branchV2 = branchRows.find((row) => row.filePath === v2.filePath)!;
   assert.ok(branchV2);
   await selectChatImageVersion(db, otherVersionChat!.id, branchV2.id);
