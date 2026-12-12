@@ -152,7 +152,7 @@ Wszystkie zmiany są sterowane domyślnie wyłączonymi zmiennymi (z wyjątkiem 
 
 **Jak sprawdzić.** `node scripts/run-regressions.mjs --filter robustness-storage-write`
 
-**Jak wyłączyć / wycofać.** Nie ustawiaj `STORAGE_SKIP_UNCHANGED_WRITES) i ustaw `STORAGE_YIELDING_SERIALIZE=false`.
+**Jak wyłączyć / wycofać.** Nie ustawiaj `STORAGE_SKIP_UNCHANGED_WRITES` i ustaw `STORAGE_YIELDING_SERIALIZE=false`.
 
 <a id="a4b-windows-boot"></a>
 
