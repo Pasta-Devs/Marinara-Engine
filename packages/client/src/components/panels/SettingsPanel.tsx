@@ -87,6 +87,7 @@ import { useCardPacking } from "../ui/card-packing";
 import type { TFunction } from "i18next";
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import {
   APP_VERSION,
   CONVERSATION_CALL_CHARACTER_VIDEO_CLIP_KINDS,
@@ -6980,7 +6981,7 @@ function BackupRestoreSettings() {
       );
       if (saveStatus === "saved") toast.success(localizeUi(profileExportSuccessKeys[format]));
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : localizeUi("ui.panels.advancedsettings.failedToExportProfile"));
+      toastError(err, localizeUi("ui.panels.advancedsettings.failedToExportProfile"));
     } finally {
       setExportingProfile(false);
     }
@@ -7023,7 +7024,7 @@ function BackupRestoreSettings() {
       toast.success(localizeUi("ui.panels.advancedsettings.backupDownloadStarted"));
       qc.invalidateQueries({ queryKey: ["backups"] });
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : localizeUi("ui.panels.advancedsettings.failedToCreateBackup"));
+      toastError(err, localizeUi("ui.panels.advancedsettings.failedToCreateBackup"));
     } finally {
       setCreatingBackup(false);
     }
@@ -7055,11 +7056,7 @@ function BackupRestoreSettings() {
       toast.success(localizeUi("ui.panels.advancedsettings.automaticBackupSettingsSaved"));
     },
     onError: (error) => {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : localizeUi("ui.panels.advancedsettings.failedToSaveAutomaticBackupSettings"),
-      );
+      toastError(error, localizeUi("ui.panels.advancedsettings.failedToSaveAutomaticBackupSettings"));
     },
   });
   const updateAutomaticBackup = (
@@ -7452,7 +7449,7 @@ function AdvancedSettings() {
       await forceRefreshSpa();
     } catch (err) {
       setRefreshingSpa(false);
-      toast.error(err instanceof Error ? err.message : localizeUi("ui.panels.advancedsettings.failedToRefreshTheApp"));
+      toastError(err, localizeUi("ui.panels.advancedsettings.failedToRefreshTheApp"));
     }
   };
 

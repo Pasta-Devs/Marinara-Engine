@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import { Modal } from "../ui/Modal";
 import { Spinner } from "../ui/Spinner";
 import { generateClientId } from "../../lib/utils";
@@ -338,9 +339,7 @@ export function TTSScriptModal({
     } catch (err) {
       console.warn("[TTS] Extracting speaker script failed:", err);
       if (activeSpeakersCacheKeyRef.current === targetKey) {
-        toast.error(
-          err instanceof Error && err.message ? err.message : localizeUi("ui.chat.ttsscriptmodal.extractFailed"),
-        );
+        toastError(err, localizeUi("ui.chat.ttsscriptmodal.extractFailed"));
       }
       return null;
     } finally {
@@ -423,9 +422,7 @@ export function TTSScriptModal({
       } catch (err) {
         if (!isAbortError(err)) {
           console.warn("[TTS] Line audition failed:", err);
-          toast.error(
-            err instanceof Error && err.message ? err.message : localizeUi("ui.chat.ttsscriptmodal.playLineFailed"),
-          );
+          toastError(err, localizeUi("ui.chat.ttsscriptmodal.playLineFailed"));
         }
       }
     },
@@ -447,9 +444,7 @@ export function TTSScriptModal({
       } catch (err) {
         if (!isAbortError(err)) {
           console.warn("[TTS] Generating new line take failed:", err);
-          toast.error(
-            err instanceof Error && err.message ? err.message : localizeUi("ui.chat.ttsscriptmodal.newTakeFailed"),
-          );
+          toastError(err, localizeUi("ui.chat.ttsscriptmodal.newTakeFailed"));
         }
       } finally {
         const cached = await ttsService.hasCachedAudio(nextReq);
@@ -524,9 +519,7 @@ export function TTSScriptModal({
     } catch (err) {
       if (!isAbortError(err)) {
         console.warn("[TTS] Generating new takes for all lines failed:", err);
-        toast.error(
-          err instanceof Error && err.message ? err.message : localizeUi("ui.chat.ttsscriptmodal.newTakeFailed"),
-        );
+        toastError(err, localizeUi("ui.chat.ttsscriptmodal.newTakeFailed"));
       }
     } finally {
       let evictedCount = 0;

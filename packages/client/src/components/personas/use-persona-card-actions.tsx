@@ -29,6 +29,7 @@ import { CardStorySection } from "../cards/CardStorySection";
 import { CardStatsSection } from "../cards/CardStatsSection";
 import { useState, useEffect, useLayoutEffect, useRef, useCallback, useEffectEvent, useMemo } from "react";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import {
   useCreateCharacter,
   useUpdateCharacter,
@@ -224,7 +225,7 @@ export function usePersonaCardActions({
       setAvatarEditImage({ ownerId: editingOwnerId, image });
     } catch (error) {
       if (!isCurrentEditorSession(editingSession)) return;
-      toast.error(error instanceof Error ? error.message : localizeUi("images.entity.openFailed"));
+      toastError(error, localizeUi("images.entity.openFailed"));
     }
   };
 
@@ -495,7 +496,7 @@ export function usePersonaCardActions({
       toast.success(localizeUi("persona.avatar.removed"));
     } catch (error) {
       if (isCurrentEditorSession(sessionToken)) {
-        toast.error(error instanceof Error ? error.message : localizeUi("persona.avatar.removeFailed"));
+        toastError(error, localizeUi("persona.avatar.removeFailed"));
       }
     } finally {
       finishWrite(token);
@@ -749,9 +750,7 @@ export function usePersonaCardActions({
       toast.success(localizeUi("ui.personas.personaeditor.addedValue1AsACharacter", { value1: characterName }));
     } catch (error) {
       console.error("[PersonaEditor] Failed to add persona as character:", error);
-      toast.error(
-        error instanceof Error ? error.message : localizeUi("ui.personas.personaeditor.failedToAddPersonaAsCharacter"),
-      );
+      toastError(error, localizeUi("ui.personas.personaeditor.failedToAddPersonaAsCharacter"));
     }
   }, [avatarPreview, createCharacter, personaForm, getAvatarDataUrl, uploadCharacterAvatar, localizeUi]);
 

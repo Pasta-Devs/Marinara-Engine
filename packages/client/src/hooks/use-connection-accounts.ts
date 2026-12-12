@@ -3,7 +3,7 @@
 // ──────────────────────────────────────────────
 import { useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
+import { toastError } from "../lib/error-text";
 import {
   FEATURE_MODEL_CONNECTIONS_SETTINGS_KEY,
   LOCAL_SIDECAR_CONNECTION_ID,
@@ -203,8 +203,7 @@ export function useSetFeatureModels() {
     mutationFn: (input: Partial<FeatureModelConnections>) =>
       api.put<FeatureModelConnections>(FEATURE_MODELS_PATH, input),
     onSuccess: (saved) => qc.setQueryData(connectionAccountKeys.featureModels(), saved),
-    onError: (error) =>
-      toast.error(error instanceof Error ? error.message : translate("connections.defaults.saveFailed")),
+    onError: (error) => toastError(error, translate("connections.defaults.saveFailed")),
   });
 }
 

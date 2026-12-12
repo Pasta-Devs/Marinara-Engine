@@ -30,6 +30,7 @@ import {
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import {
   useLorebook,
   useLorebooks,
@@ -1046,7 +1047,7 @@ export function LorebookEditor() {
       setEntryTransferOperation(null);
       exitEntrySelectionMode();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : t(`lorebook.editor.batch.transfer.${operation}Failure`));
+      toastError(error, t(`lorebook.editor.batch.transfer.${operation}Failure`));
     }
   }, [
     entryTransferOperation,
@@ -1086,7 +1087,7 @@ export function LorebookEditor() {
       try {
         await Promise.all(tasks);
       } catch (error) {
-        toast.error(error instanceof Error ? error.message : t("lorebook.editor.batch.updateFailure"));
+        toastError(error, t("lorebook.editor.batch.updateFailure"));
         throw error;
       }
     },
@@ -1808,9 +1809,7 @@ export function LorebookEditor() {
         return true;
       } catch (error) {
         saveFailedRef.current = true;
-        toast.error(
-          error instanceof Error ? error.message : localizeUi("ui.lorebooks.lorebookeditor.failedToSaveLorebook"),
-        );
+        toastError(error, localizeUi("ui.lorebooks.lorebookeditor.failedToSaveLorebook"));
         return false;
       } finally {
         setSaving(false);
@@ -1877,12 +1876,7 @@ export function LorebookEditor() {
         }
         saveLorebookImage(image).then(
           () => toast.success(localizeUi("ui.panels.lorebookspanel.lorebookPictureUpdated")),
-          (error: unknown) =>
-            toast.error(
-              error instanceof Error
-                ? error.message
-                : localizeUi("ui.panels.lorebookspanel.failedToUploadLorebookPicture"),
-            ),
+          (error: unknown) => toastError(error, localizeUi("ui.panels.lorebookspanel.failedToUploadLorebookPicture")),
         );
       };
       reader.onerror = () => toast.error(localizeUi("ui.panels.agentspanel.couldNotReadThatImage"));
@@ -1918,7 +1912,7 @@ export function LorebookEditor() {
       }
       toast.success(localizeUi("lorebook.editor.image.removed"));
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : localizeUi("lorebook.editor.image.removeFailed"));
+      toastError(error, localizeUi("lorebook.editor.image.removeFailed"));
     } finally {
       setImageRemoving(false);
     }
@@ -2005,7 +1999,7 @@ export function LorebookEditor() {
       if (draft?.entryId === target.entryId) draft.update({ [target.key]: text });
       else
         void handleEntryUpdate(target.entryId, { [target.key]: text }, { [target.key]: text }).catch((error) =>
-          toast.error(error instanceof Error ? error.message : t("lorebook.editor.batch.updateFailure")),
+          toastError(error, t("lorebook.editor.batch.updateFailure")),
         );
       return;
     }

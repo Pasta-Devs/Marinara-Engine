@@ -7,6 +7,7 @@ import { useState } from "react";
 import { HardDriveDownload, Power, PowerOff, Trash2, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import {
   BUILTIN_EMBEDDING_CONNECTION_ID,
   type BuiltinEmbeddingModelId,
@@ -96,8 +97,7 @@ export function BuiltinEmbeddingDetail() {
       <Spinner size="sm" />
     );
   }
-  const report = (error: unknown) =>
-    toast.error(error instanceof Error ? error.message : t("connections.builtinEmbedding.failed"));
+  const report = (error: unknown) => toastError(error, t("connections.builtinEmbedding.failed"));
 
   const active = data.models.find((model) => model.id === data.activeModelId) ?? null;
   const downloading = data.download?.status === "downloading" ? data.download : null;

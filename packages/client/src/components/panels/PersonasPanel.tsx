@@ -9,6 +9,7 @@ import { matchesTagFilter, type TagMatchMode } from "../../lib/tag-filter";
 import { useState, useRef, useCallback, useEffect, useMemo, type ReactNode } from "react";
 import { AvatarImage } from "../characters/AvatarImage";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import {
   fetchAllPersonaPages,
   flattenPersonaPages,
@@ -615,7 +616,7 @@ export function PersonasPanel() {
           exitSelectionMode();
         }
       } catch (error) {
-        toast.error(error instanceof Error ? error.message : localizeUi("ui.folders.moveFailed"));
+        toastError(error, localizeUi("ui.folders.moveFailed"));
       }
     } finally {
       setMovingSelected(false);

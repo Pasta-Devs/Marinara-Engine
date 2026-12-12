@@ -11,6 +11,7 @@ import { CardStorySection } from "../cards/CardStorySection";
 import { CardStatsSection } from "../cards/CardStatsSection";
 import { useState, useRef, useCallback, useMemo, useLayoutEffect } from "react";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import {
   useUpdateCharacter,
   useUploadAvatar,
@@ -318,7 +319,7 @@ export function useCharacterCardActions({
       setAvatarEditImage({ ownerId: editingOwnerId, image });
     } catch (error) {
       if (avatarEditSessionRef.current !== editingSession) return;
-      toast.error(error instanceof Error ? error.message : localizeUi("images.entity.openFailed"));
+      toastError(error, localizeUi("images.entity.openFailed"));
     }
   };
 
@@ -869,9 +870,7 @@ export function useCharacterCardActions({
       if (fileInputRef.current) fileInputRef.current.value = "";
       toast.success(localizeUi("ui.characters.charactereditor.avatarRemoved"));
     } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : localizeUi("ui.characters.charactereditor.failedToRemoveAvatar"),
-      );
+      toastError(error, localizeUi("ui.characters.charactereditor.failedToRemoveAvatar"));
     } finally {
       finishWrite(writeToken);
     }
@@ -982,11 +981,7 @@ export function useCharacterCardActions({
       toast.success(localizeUi("ui.characters.charactereditor.importedValue1AsAPersona", { value1: personaName }));
     } catch (error) {
       console.error("[CharacterEditor] Failed to import character as persona:", error);
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : localizeUi("ui.characters.charactereditor.failedToImportCharacterAsPersona"),
-      );
+      toastError(error, localizeUi("ui.characters.charactereditor.failedToImportCharacterAsPersona"));
     }
   }, [avatarPreview, createPersona, formData, getAvatarDataUrl, uploadPersonaAvatar, localizeUi]);
 
