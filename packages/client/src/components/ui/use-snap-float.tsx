@@ -41,6 +41,7 @@ import {
 import { zapInto, zapReducedMotion } from "../../lib/zap-home";
 import { floatDockSpace, writeFloatZonePreview } from "./FloatZonePreview";
 import { WindowResizeGrip, isWindowResizeCorner } from "./WindowResizeGrip";
+import { REDUCED_MOTION_QUERY } from "../../hooks/use-match-media";
 
 /** Presses on these inside a header are clicks, not the start of a move. */
 const HEADER_CONTROLS = "button, a, input, textarea, select, label, [role='tab'], [role='slider'], [contenteditable]";
@@ -75,7 +76,7 @@ const FLICK_EXTRA = 0.5;
 const FLICK_MEMORY_MS = 100;
 
 const prefersReducedMotion = () =>
-  typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  typeof window.matchMedia === "function" && window.matchMedia(REDUCED_MOTION_QUERY).matches;
 
 /** Each pulled panel's running spring, so a new press stops it instead of fighting it. */
 const springs = new WeakMap<HTMLElement, Animation>();
@@ -904,7 +905,7 @@ export function useSnapFloat({
     const squeeze = (ids: string[], side: DockSide | null) => {
       const key = side ? `${side}:${ids.join(",")}` : "";
       if (key === squeezed.key) return;
-      const glide = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const glide = !window.matchMedia(REDUCED_MOTION_QUERY).matches;
       for (const host of squeezed.hosts) host.style.removeProperty("translate");
       const hosts = side ? ids.map(dockHost).filter((host): host is HTMLElement => host !== null) : [];
       const by = SQUEEZE_NUDGE_REM * remPx * (side === "left" ? 1 : -1);

@@ -1,5 +1,5 @@
 // Professor Mari's chat: constants, stored connection, attachments, message extras and failure kinds.
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Sparkles, ClipboardList, FastForward, Hand, ShieldOff, type LucideIcon } from "lucide-react";
 import {
@@ -15,6 +15,7 @@ import { type LorebookPreviewModel } from "../../../lib/lorebook-preview";
 import { api, ApiError, getPrivilegedActionErrorMessage } from "../../../lib/api-client";
 import { isPersistentProfessorMariContext } from "../../../lib/professor-mari-presentation";
 import { type MariComposerReference, type MariPermissionsMode } from "@marinara-engine/shared";
+import { NARROW_PHONE_QUERY, useMatchMedia } from "../../../hooks/use-match-media";
 
 export const PROFESSOR_MARI_DRAFT_KEY = "__home_professor_mari__";
 export const PROFESSOR_MARI_ERROR_TOAST_DURATION_MS = 120_000;
@@ -162,20 +163,8 @@ export type ProfessorMariChatSummary = Chat & {
 // ponytail: page-session memory only; a reload asks once more. Persist it on the thread if that annoys.
 export const continuedThereByContext = new Map<string, string>();
 
-function isProfessorMariDesktopViewport() {
-  return typeof window !== "undefined" && window.matchMedia("(min-width: 640px)").matches;
-}
-
 export function ProfessorMariMobilePortal({ children, disabled = false }: { children: ReactNode; disabled?: boolean }) {
-  const [mobile, setMobile] = useState(() => !isProfessorMariDesktopViewport());
-
-  useEffect(() => {
-    const query = window.matchMedia("(max-width: 639px)");
-    const sync = () => setMobile(query.matches);
-    sync();
-    query.addEventListener("change", sync);
-    return () => query.removeEventListener("change", sync);
-  }, []);
+  const mobile = useMatchMedia(NARROW_PHONE_QUERY);
 
   if (disabled) return children;
   return mobile ? createPortal(children, document.body) : children;

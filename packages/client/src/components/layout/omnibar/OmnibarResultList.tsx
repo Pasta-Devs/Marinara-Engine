@@ -15,6 +15,7 @@ import { readChoiceOptionId } from "../../../lib/omnibar-choice-rows";
 import type { CommandCenterPresentation, CommandCenterResultGroupId } from "../../../lib/command-center";
 import { formatShortcutKey } from "../../../lib/keyboard-shortcuts";
 import { Spinner } from "../../ui/Spinner";
+import { SM_UP_QUERY } from "../../../hooks/use-match-media";
 
 type OmnibarResultListProps = {
   /** Kept in place but invisible while the suggestions' lists are still arriving (no rows popping in). */
@@ -309,7 +310,7 @@ export function OmnibarResultList({
           <p className="flex items-start gap-2 px-3.5 pb-2 pt-3 text-xs leading-relaxed text-[var(--muted-foreground)]">
             <Search size={14} aria-hidden="true" className="mt-0.5 shrink-0" />
             <span>
-              {window.matchMedia("(min-width: 640px)").matches
+              {window.matchMedia(SM_UP_QUERY).matches
                 ? t(
                     "commandCenter.empty.hintDesktop",
                     "Type a name, a setting or a question. Enter opens the top row; {{mod}}+Enter asks Professor Mari.",

@@ -85,6 +85,7 @@ import {
   type Persona,
 } from "@marinara-engine/shared";
 import { avatarPreviewSrc } from "../../lib/avatar-preview";
+import { COARSE_POINTER_QUERY, PHONE_LAYOUT_QUERY, useMatchMedia } from "../../hooks/use-match-media";
 
 type PersonaGroupRow = {
   id: string;
@@ -117,31 +118,6 @@ function getPersonaPreviewMetadata(p: Persona): string | null {
   if (version) parts.push(`v${version}`);
 
   return parts.length > 0 ? parts.join(", ") : null;
-}
-
-function useTouchSafePersonaDragMode() {
-  const readTouchSafeMode = useCallback(() => {
-    if (typeof window === "undefined") return false;
-    return window.matchMedia("(pointer: coarse)").matches || window.matchMedia("(max-width: 767px)").matches;
-  }, []);
-  const [touchSafeMode, setTouchSafeMode] = useState(readTouchSafeMode);
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const coarsePointerQuery = window.matchMedia("(pointer: coarse)");
-    const mobileViewportQuery = window.matchMedia("(max-width: 767px)");
-    const update = () => setTouchSafeMode(readTouchSafeMode());
-
-    update();
-    coarsePointerQuery.addEventListener("change", update);
-    mobileViewportQuery.addEventListener("change", update);
-    return () => {
-      coarsePointerQuery.removeEventListener("change", update);
-      mobileViewportQuery.removeEventListener("change", update);
-    };
-  }, [readTouchSafeMode]);
-
-  return touchSafeMode;
 }
 
 export function PersonasPanel() {
@@ -204,7 +180,9 @@ export function PersonasPanel() {
   const [draggedPersonaId, setDraggedPersonaId] = useState<string | null>(null);
   const suppressPersonaClickRef = useRef(false);
   const handleFolderRenameGesture = useFolderRenameGesture();
-  const touchSafePersonaDragMode = useTouchSafePersonaDragMode();
+  const coarsePointer = useMatchMedia(COARSE_POINTER_QUERY);
+  const phoneLayout = useMatchMedia(PHONE_LAYOUT_QUERY);
+  const touchSafePersonaDragMode = coarsePointer || phoneLayout;
   const nativePersonaDragEnabled = !touchSafePersonaDragMode;
 
   useEffect(() => {

@@ -39,7 +39,7 @@ import {
   partitionTrackerCapabilityPackages,
   useInstalledCapabilityPackages,
 } from "../../hooks/use-capability-packages";
-import { useMatchMedia } from "../../hooks/use-match-media";
+import { PHONE_LAYOUT_QUERY, useMatchMedia } from "../../hooks/use-match-media";
 import { useAgentStore } from "../../stores/agent.store";
 import { useGameStateStore } from "../../stores/game-state.store";
 import { TRACKER_WINDOW_ID, useFloatingWindowStore } from "../../stores/floating-window.store";
@@ -138,7 +138,7 @@ export function RoleplayTrackerWindow({
   beholderPhoneSlot,
   ...props
 }: RoleplayTrackerWindowProps & { beholderSlot: number; beholderPhoneSlot: number }) {
-  const phoneLayout = useMatchMedia("(max-width: 767px)");
+  const phoneLayout = useMatchMedia(PHONE_LAYOUT_QUERY);
   // Closing the selected panel keeps its launcher; switching it off restores this window.
   const trackerPanelSelected = useUIStore((s) => s.trackerPanelEnabled && s.trackerPanelOpen);
   const { data: installedCapabilities = [] } = useInstalledCapabilityPackages();

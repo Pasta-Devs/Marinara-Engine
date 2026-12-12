@@ -19,6 +19,7 @@ import { playbackErrorMessage } from "../../lib/local-music-playback";
 import { useAgentStore } from "../../stores/agent.store";
 import { useUIStore } from "../../stores/ui.store";
 import { useTranslation as useUiTranslation } from "react-i18next";
+import { MD_UP_QUERY, PHONE_LAYOUT_QUERY, useMatchMedia } from "../../hooks/use-match-media";
 
 const MUSIC_NEUTRAL_SHELL_BORDER_CLASS = "border-[var(--marinara-music-player-shell-border)]";
 const MUSIC_NEUTRAL_SHELL_BG_CLASS = "bg-[var(--marinara-music-player-shell-bg)]";
@@ -135,7 +136,7 @@ export function LocalMusicPlayer({ mobile = false }: { mobile?: boolean } = {}) 
   const setCollapsed = useUIStore((s) => s.setSpotifyMobileWidgetCollapsed);
   const mobilePosition = useUIStore((s) => s.spotifyMobileWidgetPosition);
   const setMobilePosition = useUIStore((s) => s.setSpotifyMobileWidgetPosition);
-  const desktopViewport = useMediaQuery("(min-width: 768px)");
+  const desktopViewport = useMatchMedia(MD_UP_QUERY);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const objectUrlRef = useRef<string | null>(null);
@@ -650,26 +651,9 @@ function MoodDisclosure({ text }: { text: string }) {
 
 export function LocalMusicMobileWidget() {
   const enabled = useUIStore((s) => s.musicPlayerEnabled && s.musicPlayerSource === "custom");
-  const isMobileViewport = useMediaQuery("(max-width: 767px)");
+  const isMobileViewport = useMatchMedia(PHONE_LAYOUT_QUERY);
 
   if (!enabled || !isMobileViewport) return null;
 
   return <LocalMusicPlayer mobile />;
-}
-
-function useMediaQuery(query: string) {
-  const [matches, setMatches] = useState(() =>
-    typeof window === "undefined" ? false : window.matchMedia(query).matches,
-  );
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const media = window.matchMedia(query);
-    const update = () => setMatches(media.matches);
-    update();
-    media.addEventListener("change", update);
-    return () => media.removeEventListener("change", update);
-  }, [query]);
-
-  return matches;
 }

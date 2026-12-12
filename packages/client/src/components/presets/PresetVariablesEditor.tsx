@@ -31,13 +31,14 @@ import { useTouchFolderDrag } from "../../hooks/use-touch-folder-drag";
 import { getTouchReorderDropIndex } from "../../lib/touch-reorder";
 import { handleTextareaTab } from "../../lib/textarea-editing";
 import { SettingsSwitch } from "../panels/settings/SettingControls";
+import { COARSE_POINTER_QUERY } from "../../hooks/use-match-media";
 
 // ── Input caret helpers ──
 type TextSelection = { start: number; end: number };
 
 function shouldSelectTextOnFocus() {
   if (typeof window === "undefined" || typeof window.matchMedia !== "function") return true;
-  return !window.matchMedia("(pointer: coarse)").matches;
+  return !window.matchMedia(COARSE_POINTER_QUERY).matches;
 }
 
 function useRestoreTextSelection<T extends HTMLInputElement | HTMLTextAreaElement>(

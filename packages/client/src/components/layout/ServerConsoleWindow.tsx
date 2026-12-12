@@ -14,7 +14,7 @@ import { NEUTRAL_PANEL_SCROLL_AREA, NEUTRAL_SURFACE_VARIABLES } from "../ui/neut
 import { ToggleSetting } from "../panels/settings/SettingControls";
 import { readCssPixels } from "../chat/chat-settings-window";
 import { useServerConsoleLogs } from "../../hooks/use-server-console-logs";
-import { useMatchMedia } from "../../hooks/use-match-media";
+import { PHONE_LAYOUT_QUERY, useMatchMedia } from "../../hooks/use-match-media";
 import { getPrivilegedActionErrorMessage } from "../../lib/api-client";
 import {
   ANDROID_BRIDGE_READY_EVENT,
@@ -31,11 +31,7 @@ import {
   type LevelFilter,
 } from "../../lib/server-console";
 import { copyToClipboard, cn } from "../../lib/utils";
-import {
-  PHONE_LAYOUT_QUERY,
-  SERVER_CONSOLE_WINDOW_ID,
-  useFloatingWindowStore,
-} from "../../stores/floating-window.store";
+import { SERVER_CONSOLE_WINDOW_ID, useFloatingWindowStore } from "../../stores/floating-window.store";
 import { useUIStore } from "../../stores/ui.store";
 import { SearchInput } from "../ui/SearchInput";
 

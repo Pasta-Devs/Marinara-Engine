@@ -16,7 +16,7 @@ import {
 } from "../ui/neutral-surface-styles";
 import { type ChatToolbarFloatingPanelAnchor } from "./ChatToolbarControls";
 import { FloatingWindow } from "../ui/FloatingWindow";
-import { useMatchMedia } from "../../hooks/use-match-media";
+import { PHONE_LAYOUT_QUERY, useMatchMedia } from "../../hooks/use-match-media";
 import {
   CHAT_SETTINGS_WINDOW_ID,
   isPhoneWindowLayout,
@@ -336,7 +336,7 @@ function ChatSettingsLoadingFallback({
   onClose: (options?: { force?: boolean }) => void;
 }) {
   const { t: localizeUi } = useUiTranslation();
-  const phoneLayout = useMatchMedia("(max-width: 767px)");
+  const phoneLayout = useMatchMedia(PHONE_LAYOUT_QUERY);
   useLayoutEffect(markChatSettingsEnterStart, []);
 
   return (

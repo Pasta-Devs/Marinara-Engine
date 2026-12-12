@@ -35,7 +35,7 @@ import { useTrackerFieldLockUpdater } from "../../features/tracker-panel/hooks/u
 import type { GameStateEditorSectionId } from "../../lib/state-editor/game-state-editor-source";
 import { NEUTRAL_PANEL_SCROLL_AREA, NEUTRAL_SURFACE_VARIABLES } from "../ui/neutral-surface-styles";
 import { FloatingWindow, PHONE_SHEET_CLASS } from "../ui/FloatingWindow";
-import { useMatchMedia } from "../../hooks/use-match-media";
+import { PHONE_LAYOUT_QUERY, useMatchMedia } from "../../hooks/use-match-media";
 import { useFloatingWindowStore } from "../../stores/floating-window.store";
 import { getChatControlDefaultLayout } from "./ChatControlWindow";
 import {
@@ -230,7 +230,7 @@ export function RoleplayHUD({
   const trackerTemperatureUnit = useUIStore((s) => s.trackerTemperatureUnit);
 
   const isTrackerBusy = isAgentProcessing || isStreaming || gameStateRefreshing;
-  const phoneLayout = useMatchMedia("(max-width: 767px)");
+  const phoneLayout = useMatchMedia(PHONE_LAYOUT_QUERY);
   // Phones only: on a computer, trackers live in the Tracker Panel or the Tracker window.
   const showHudTrackerWidgets = !(trackerPanelEnabled && trackerPanelOpen);
 

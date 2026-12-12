@@ -174,6 +174,7 @@ import { createOmnibarResultActions } from "./omnibar/omnibar-result-actions";
 import { useOmnibarLocalResults } from "./omnibar/use-omnibar-local-results";
 import { formatShortcutKey } from "../../lib/keyboard-shortcuts";
 import { preloadedLazy } from "../../lib/preloaded-lazy";
+import { COARSE_POINTER_QUERY, SM_UP_QUERY } from "../../hooks/use-match-media";
 // Each pane only renders once the user opens it, so they stay out of the
 // initial AppShell chunk.
 const OmnibarDetailPane = lazy(() =>
@@ -1094,7 +1095,7 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
     if (mariSurface) return;
     const dialog = dialogRef.current;
     const input = inputRef.current;
-    if (!dialog || !input || reduceMotion || !window.matchMedia("(min-width: 640px)").matches) {
+    if (!dialog || !input || reduceMotion || !window.matchMedia(SM_UP_QUERY).matches) {
       setInputTravel(0);
       return;
     }
@@ -1570,7 +1571,7 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
       !resultOpensDirectlyOnTap(result) &&
       expandedPreviewId !== result.id &&
       isRichResult(result) &&
-      window.matchMedia("(pointer: coarse)").matches
+      window.matchMedia(COARSE_POINTER_QUERY).matches
     ) {
       showResultDetail(result);
       return;
@@ -2309,12 +2310,12 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
                     placeholder={
                       idle
                         ? // Slice 78: the greeting is cut off at 390 px ("Type to search,"), so a phone gets the short form.
-                          window.matchMedia("(min-width: 640px)").matches
+                          window.matchMedia(SM_UP_QUERY).matches
                           ? idleGreeting
                           : t("commandCenter.placeholderIdleShort", "Search or ask Prof. Mari")
                         : // ponytail: read once per open (the dialog remounts each time); a resize
                           // while open keeps the old text. Use a shared media hook if one lands.
-                          window.matchMedia("(min-width: 640px)").matches
+                          window.matchMedia(SM_UP_QUERY).matches
                           ? t("commandCenter.placeholder", "Search everything, or narrow with faq:, docs:, msg:, char:")
                           : t("commandCenter.placeholderShort", "Search everything")
                     }

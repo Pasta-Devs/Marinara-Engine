@@ -247,6 +247,7 @@ import {
 import { setTapTimingsEnabled, useTapTimingsEnabled } from "../layout/TapTimings";
 import { Spinner } from "@/components/ui/Spinner";
 import { Checkbox } from "@/components/ui/Checkbox";
+import { REDUCED_MOTION_QUERY } from "../../hooks/use-match-media";
 
 type CustomFontFace = {
   filename: string;
@@ -1549,7 +1550,7 @@ export function SettingsPanel() {
             .querySelectorAll("[data-settings-search-target]")
             .forEach((previous) => previous.removeAttribute("data-settings-search-target"));
           if (control) control.setAttribute("data-settings-search-target", "true");
-          const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+          const reducedMotion = window.matchMedia(REDUCED_MOTION_QUERY).matches;
           const top = target.getBoundingClientRect().top - panel.getBoundingClientRect().top + panel.scrollTop;
           panel.scrollTo({ top: Math.max(0, top - 12), behavior: reducedMotion ? "instant" : "smooth" });
           const fieldSelector =
