@@ -41,6 +41,7 @@ import {
   readNovelAiPngSeed,
   removeSavedImageFromDisk,
 } from "../services/image/image-generation.js";
+import { runImageGenerationRequest } from "../services/image/image-generation-queue.js";
 import { resolveGalleryImagePath } from "../services/image/gallery-image-path.js";
 import { parseThumbnailWidth, resolveThumbPath } from "../services/image/image-thumbnail.js";
 import {
@@ -300,6 +301,10 @@ const generateGalleryImageSchema = z.object({
   mapsArtworkContext: mapsArtworkContextSchema.optional(),
   promptOverride: z.string().trim().min(1).max(200_000).optional(),
   negativePromptOverride: z.string().max(200_000).optional(),
+  /** `picture` only: return the compiled prompt and size for review, and generate nothing. */
+  previewOnly: z.boolean().optional().default(false),
+  /** `picture` only: run the request through the per-connection queue, as the selfie does. */
+  queueImageGenerationRequests: z.boolean().optional().default(true),
   debugMode: z.boolean().optional().default(false),
 });
 
@@ -2342,6 +2347,23 @@ export async function galleryRoutes(app: FastifyInstance) {
       return reply.status(500).send({ error: "Gallery image prompt compilation failed" });
     }
 
+    // The composer's prompt review: what would be sent, with nothing generated or saved.
+    if (input.kind === "picture" && input.previewOnly) {
+      return {
+        items: [
+          {
+            id: "composer-picture",
+            kind: "illustration" as const,
+            title: input.title ?? "Picture",
+            prompt: compiledPrompt.prompt,
+            ...(compiledPrompt.negativePrompt ? { negativePrompt: compiledPrompt.negativePrompt } : {}),
+            width: compiledPrompt.width,
+            height: compiledPrompt.height,
+          },
+        ],
+      };
+    }
+
     const signal = createResponseAbortSignal(reply, SCENE_VIDEO_GENERATION_TIMEOUT_MS, "Gallery image generation");
 
     context.debugLog("[debug/gallery/generate-image] prompt:\n%s", compiledPrompt.prompt);
@@ -2352,29 +2374,44 @@ export async function galleryRoutes(app: FastifyInstance) {
     let savedFilePath: string | null = null;
     let metadataSaved = false;
     try {
-      const generated = await generateAndSaveGalleryImage(
-        chatId,
-        context.imageSource,
-        context.imageBaseUrl,
-        context.imageConnection.apiKey || "",
-        context.imageServiceHint,
-        {
-          prompt: compiledPrompt.prompt,
-          negativePrompt: compiledPrompt.negativePrompt || undefined,
-          model: context.imageModel,
-          width: compiledPrompt.width,
-          height: compiledPrompt.height,
-          imageEndpointId: context.imageConnection.imageEndpointId || undefined,
-          comfyWorkflow: context.imageConnection.comfyuiWorkflow || undefined,
-          imageDefaults: context.imageDefaults,
-          quality: resolveConnectionImageQuality(context.imageConnection),
-          signal,
-          sceneBackground: input.kind === "background",
-          // A picked shape stays that shape, also on NovelAI with size-by-subject-count on.
-          keepRequestedSize: input.kind === "picture",
-          fallback: context.imageFallback,
-        },
-      );
+      const drawImage = () =>
+        generateAndSaveGalleryImage(
+          chatId,
+          context.imageSource,
+          context.imageBaseUrl,
+          context.imageConnection.apiKey || "",
+          context.imageServiceHint,
+          {
+            prompt: compiledPrompt.prompt,
+            negativePrompt: compiledPrompt.negativePrompt || undefined,
+            model: context.imageModel,
+            width: compiledPrompt.width,
+            height: compiledPrompt.height,
+            imageEndpointId: context.imageConnection.imageEndpointId || undefined,
+            comfyWorkflow: context.imageConnection.comfyuiWorkflow || undefined,
+            imageDefaults: context.imageDefaults,
+            quality: resolveConnectionImageQuality(context.imageConnection),
+            signal,
+            sceneBackground: input.kind === "background",
+            // A picked shape stays that shape, also on NovelAI with size-by-subject-count on.
+            keepRequestedSize: input.kind === "picture",
+            fallback: context.imageFallback,
+          },
+        );
+      // The composer's picture honours "Queue media generation requests" like the selfie: one at a time per connection.
+      const generated =
+        input.kind === "picture"
+          ? await runImageGenerationRequest({
+              connectionKey:
+                context.imageConnection.id?.trim() ||
+                `${context.imageServiceHint || context.imageSource}:${context.imageBaseUrl}:${context.imageModel}`,
+              queue: input.queueImageGenerationRequests,
+              signal,
+              // generateImage waits for its shared GPU turn before taking its own permit.
+              taskTakesPermit: true,
+              task: drawImage,
+            })
+          : await drawImage();
       const { filePath } = generated;
       savedFilePath = filePath;
       const image = await storage.create({

@@ -162,6 +162,10 @@ export function useGenerateChatPicture(chatId: string) {
       prompt: string;
       characterIds: string[];
       includePersona: boolean;
+      /** What the prompt review came back with. */
+      promptOverride?: string;
+      negativePromptOverride?: string;
+      queueImageGenerationRequests?: boolean;
     }) => api.post<ChatImage>(`/gallery/${chatId}/generate-image`, { kind: "picture", ...input }),
     onSettled: () => qc.invalidateQueries({ queryKey: galleryKeys.chat(chatId) }),
   });

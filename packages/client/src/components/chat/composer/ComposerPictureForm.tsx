@@ -2,25 +2,27 @@
 // Chat: Generate a picture (the plus menu row and /photo; shared by ChatInput and ConversationInput)
 //
 // The command forms' shell (ComposerCommandForm: a Modal, a bottom sheet on phones), in two steps. Describe: what the
-// picture shows, who is in it and its shape. Then the picture, with Try again (the image viewer's regenerate panel)
-// and Attach, which puts it on your next message. Every try you don't attach is deleted when the form closes, from
-// the chat's gallery and from disk, so unused generations don't pile up.
+// picture shows, who is in it and its shape. Then the picture, with Edit (the full image viewer: Regenerate, and Edit image with a painted mask)
+// and Attach, which puts it on your next message. Every picture you don't attach is deleted when the form closes, from
+// the chat's gallery and from disk, so unused generations don't pile up. With "Expose media prompts before sending" on,
+// Generate first shows the prompt for review.
 // ──────────────────────────────────────────────
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type RefObject } from "react";
 import { UserRound } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { parseChatImageGenerationRecord } from "@marinara-engine/shared";
 import { useQueryClient } from "@tanstack/react-query";
 import { api } from "../../../lib/api-client";
 import { cn } from "../../../lib/utils";
 import { galleryKeys, useGenerateChatPicture, type ChatImage } from "../../../hooks/use-gallery";
 import { useChatStore } from "../../../stores/chat.store";
+import { useUIStore } from "../../../stores/ui.store";
 import { CharacterPickerList } from "../../characters/CharacterPickerList";
+import { ImagePromptReviewModal, type ImagePromptReviewItem } from "../../ui/ImagePromptReviewModal";
 import { Modal } from "../../ui/Modal";
 import { Spinner } from "../../ui/Spinner";
 import { SHEET_BUTTON_PRIMARY, SHEET_BUTTON_QUIET } from "../../ui/neutral-surface-styles";
-import { ImageRegeneratePanel } from "../ImageRegeneratePanel";
+import { ChatImageLightbox } from "../ChatImageLightbox";
 import type { FormCharacter } from "./composer-command-forms";
 import type { ComposerMenuMode } from "./composer-menu-commands";
 
@@ -39,6 +41,10 @@ const CHIP_OFF =
   "bg-[var(--background)] text-[var(--muted-foreground)] hover:bg-[var(--accent)] hover:text-[var(--foreground)]";
 
 const NO_CHARACTERS: readonly FormCharacter[] = [];
+
+// As ChatArea's media prompt previews: a preview that takes this long falls back to generating without a review.
+const PROMPT_PREVIEW_TIMEOUT_MS = 180_000;
+const isPromptPreviewTimeout = (error: unknown) => error instanceof DOMException && error.name === "TimeoutError";
 
 interface ComposerPictureFormProps {
   /** Whether the form is open; it opens with `description` (what `/photo …` typed, or empty from the menu). */
@@ -91,8 +97,8 @@ function ComposerPictureDialog({
   const [showErrors, setShowErrors] = useState(false);
   const [generating, setGenerating] = useState(false);
   const [image, setImage] = useState<ChatImage | null>(null);
-  const [retrying, setRetrying] = useState(false);
-  const [panelBusy, setPanelBusy] = useState(false);
+  const [viewing, setViewing] = useState(false);
+  const [review, setReview] = useState<ImagePromptReviewItem | null>(null);
   const [attaching, setAttaching] = useState(false);
   const [phone] = useState(() => window.matchMedia("(max-width: 639px) and (pointer: coarse)").matches);
   // Every picture this opening made, so the ones not attached can be deleted; and whether the form is still open,
@@ -141,25 +147,22 @@ function ComposerPictureDialog({
   };
 
   const missingDescription = description.trim().length === 0;
-  const generate = async (event?: FormEvent) => {
-    event?.preventDefault();
-    if (generating) return;
-    if (missingDescription) {
-      setShowErrors(true);
-      return;
-    }
+  const request = () => ({
+    shape,
+    prompt: description.trim(),
+    characterIds: castIds,
+    includePersona,
+    queueImageGenerationRequests: useUIStore.getState().queueImageGenerationRequests,
+  });
+
+  // Draws the picture; `overrides` is what the prompt review came back with.
+  const draw = async (overrides?: { promptOverride: string; negativePromptOverride?: string }) => {
     setGenerating(true);
     try {
-      const next = await generatePicture.mutateAsync({
-        shape,
-        prompt: description.trim(),
-        characterIds: castIds,
-        includePersona,
-      });
+      const next = await generatePicture.mutateAsync({ ...request(), ...overrides });
       remember(next);
       if (closedRef.current) return;
       setImage(next);
-      setRetrying(false);
     } catch (error) {
       if (!closedRef.current) {
         toast.error(error instanceof Error ? error.message : t("chat.input.picture.failed"));
@@ -167,6 +170,61 @@ function ComposerPictureDialog({
     } finally {
       if (!closedRef.current) setGenerating(false);
     }
+  };
+
+  const generate = async (event?: FormEvent) => {
+    event?.preventDefault();
+    if (generating) return;
+    if (missingDescription) {
+      setShowErrors(true);
+      return;
+    }
+    if (!useUIStore.getState().reviewImagePromptsBeforeSend) {
+      await draw();
+      return;
+    }
+    // "Expose media prompts before sending": the server writes the prompt without drawing, and the review shows it.
+    setGenerating(true);
+    try {
+      const preview = await api.post<{ items: ImagePromptReviewItem[] }>(
+        `/gallery/${chatId}/generate-image`,
+        { kind: "picture", ...request(), previewOnly: true },
+        { signal: AbortSignal.timeout(PROMPT_PREVIEW_TIMEOUT_MS) },
+      );
+      const item = preview.items[0];
+      if (closedRef.current) return;
+      if (item) {
+        setReview({ ...item, title: t("chat.input.picture.title"), details: `${item.width}×${item.height}` });
+        setGenerating(false);
+        return;
+      }
+    } catch (error) {
+      if (closedRef.current) return;
+      if (!isPromptPreviewTimeout(error)) {
+        toast.error(error instanceof Error ? error.message : t("chat.input.picture.failed"));
+        setGenerating(false);
+        return;
+      }
+      toast.error(t("chat.input.picture.previewTimedOut"));
+    }
+    await draw();
+  };
+
+  const confirmReview = (overrides: Array<{ prompt: string; negativePrompt?: string }>) => {
+    const reviewed = overrides[0];
+    setReview(null);
+    if (!reviewed?.prompt.trim()) return;
+    void draw({
+      promptOverride: reviewed.prompt,
+      ...(reviewed.negativePrompt !== undefined ? { negativePromptOverride: reviewed.negativePrompt } : {}),
+    });
+  };
+
+  // The viewer regenerates and edits: every picture it makes is a try of this form (deleted unless attached), and the
+  // form follows the viewer, so Attach takes the newest one.
+  const followViewer = (active: ChatImage) => {
+    if (!triesRef.current.includes(active.id)) remember(active);
+    setImage((current) => (current?.id === active.id ? current : active));
   };
 
   const attach = async () => {
@@ -199,8 +257,7 @@ function ComposerPictureDialog({
   const toggleCharacter = (id: string) =>
     setCastIds((current) => (current.includes(id) ? current.filter((other) => other !== id) : [...current, id]));
 
-  const record = image ? parseChatImageGenerationRecord(image.generation) : null;
-  const busy = generating || panelBusy || attaching;
+  const busy = generating || attaching;
 
   const describeStep = (
     <form id={formId} onSubmit={generate} noValidate className="flex flex-col gap-4" data-composer-picture="describe">
@@ -295,60 +352,63 @@ function ComposerPictureDialog({
         alt={t("chat.input.picture.alt", { description: description.trim() })}
         className="mx-auto max-h-[min(24rem,45dvh)] w-auto max-w-full rounded-lg object-contain"
       />
-      {retrying && (
-        <ImageRegeneratePanel
-          image={image}
-          record={record}
-          onBusyChange={setPanelBusy}
-          onCancel={() => setRetrying(false)}
-          onRegenerated={(next) => {
-            remember(next);
-            setImage(next);
-            setRetrying(false);
-          }}
-        />
-      )}
     </div>
   );
 
   return (
-    <Modal
-      open={open}
-      onClose={busy ? () => undefined : close}
-      title={t("chat.input.picture.title")}
-      width="max-w-md"
-      chatFloatingPanel
-      closeButtonClassName="max-sm:hidden"
-      dataComponent="ComposerPictureForm"
-      restoreFocusRef={phone ? undefined : restoreFocusRef}
-      footer={
-        image ? (
-          <>
-            <button type="button" onClick={() => void attach()} disabled={busy} className={SHEET_BUTTON_PRIMARY}>
-              {t("chat.input.picture.attach")}
-            </button>
-            {!retrying && (
-              <button type="button" onClick={() => setRetrying(true)} disabled={busy} className={SHEET_BUTTON_QUIET}>
-                {t("chat.input.picture.tryAgain")}
+    <>
+      <Modal
+        open={open}
+        onClose={busy ? () => undefined : close}
+        title={t("chat.input.picture.title")}
+        width="max-w-md"
+        chatFloatingPanel
+        closeButtonClassName="max-sm:hidden"
+        dataComponent="ComposerPictureForm"
+        restoreFocusRef={phone ? undefined : restoreFocusRef}
+        footer={
+          image ? (
+            <>
+              <button type="button" onClick={() => void attach()} disabled={busy} className={SHEET_BUTTON_PRIMARY}>
+                {t("chat.input.picture.attach")}
               </button>
-            )}
-            <button type="button" onClick={() => setImage(null)} disabled={busy} className={SHEET_BUTTON_QUIET}>
-              {t("chat.input.picture.back")}
-            </button>
-          </>
-        ) : (
-          <>
-            <button type="submit" form={formId} disabled={generating} className={SHEET_BUTTON_PRIMARY}>
-              {t("chat.input.picture.generate")}
-            </button>
-            <button type="button" onClick={close} disabled={generating} className={SHEET_BUTTON_QUIET}>
-              {t("chat.input.forms.cancel")}
-            </button>
-          </>
-        )
-      }
-    >
-      {image ? resultStep : describeStep}
-    </Modal>
+              <button type="button" onClick={() => setViewing(true)} disabled={busy} className={SHEET_BUTTON_QUIET}>
+                {t("chat.input.picture.edit")}
+              </button>
+              <button type="button" onClick={() => setImage(null)} disabled={busy} className={SHEET_BUTTON_QUIET}>
+                {t("chat.input.picture.back")}
+              </button>
+            </>
+          ) : (
+            <>
+              <button type="submit" form={formId} disabled={generating} className={SHEET_BUTTON_PRIMARY}>
+                {t("chat.input.picture.generate")}
+              </button>
+              <button type="button" onClick={close} disabled={generating} className={SHEET_BUTTON_QUIET}>
+                {t("chat.input.forms.cancel")}
+              </button>
+            </>
+          )
+        }
+      >
+        {image ? resultStep : describeStep}
+      </Modal>
+      <ImagePromptReviewModal
+        open={review !== null}
+        items={review ? [review] : []}
+        onCancel={() => setReview(null)}
+        onConfirm={confirmReview}
+      />
+      {viewing && image && (
+        <ChatImageLightbox
+          image={image}
+          alt={t("chat.input.picture.alt", { description: description.trim() })}
+          regenerate={{}}
+          pinEnabled={false}
+          onActiveImageChange={followViewer}
+          onClose={() => setViewing(false)}
+        />
+      )}
+    </>
   );
 }

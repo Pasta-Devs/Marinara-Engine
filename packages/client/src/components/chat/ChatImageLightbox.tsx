@@ -84,6 +84,8 @@ interface ChatImageLightboxProps {
   editActions?: (image: ChatImage, busy: boolean) => ReactNode;
   interactionDisabled?: boolean;
   onSelectVersion?: (image: ChatImage) => Promise<ChatImage>;
+  /** Called with the picture the viewer shows, on open and whenever it changes (a regeneration, an edit, another version). */
+  onActiveImageChange?: (image: ChatImage) => void;
   onClose: () => void;
 }
 
@@ -102,6 +104,7 @@ export function ChatImageLightbox({
   editActions,
   interactionDisabled = false,
   onSelectVersion,
+  onActiveImageChange,
   onClose,
 }: ChatImageLightboxProps) {
   const { t: localizeUi } = useUiTranslation();
@@ -121,6 +124,13 @@ export function ChatImageLightbox({
   const selectingVersion = useRef(false);
   const [selectionPending, setSelectionPending] = useState(false);
   const selectVersion = useSelectChatImageVersion(activeImage.chatId);
+  const activeImageChangeRef = useRef(onActiveImageChange);
+  useEffect(() => {
+    activeImageChangeRef.current = onActiveImageChange;
+  });
+  useEffect(() => {
+    activeImageChangeRef.current?.(activeImage);
+  }, [activeImage]);
 
   const resetMask = useCallback((options?: { resetToolAndBrush?: boolean }) => {
     setMaskDataUrl(null);

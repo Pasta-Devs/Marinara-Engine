@@ -46,10 +46,10 @@ A model can see an image only if it supports vision. For a text-only model, turn
 1. Under **What it shows**, describe the picture. It goes to the image model as written, with the chat's style profile and art style.
 2. Optional: under **Who's in it**, tick the characters in the picture, and **Me** for your persona. Their looks are added to the description.
 3. Choose a **Shape**: **Square**, **Wide** or **Tall**. They use the **Portraits**, **Backgrounds** and **Illustrations** sizes in the **Image Generation** settings, kept to that shape.
-4. Choose **Generate**. A picture can take a minute.
+4. Choose **Generate**. A picture can take a minute. With **Expose media prompts before sending** on in Settings, you first see the prompt and can edit it.
 5. Choose **Attach**. The picture shows as a chip above the input, like an attached file, and goes with your next message.
 
-Before attaching, **Try again** opens the regenerate panel from the gallery, where you can change the prompt or, if your connection supports it, edit the picture. **Change description** goes back to the first step.
+Before attaching, **Edit** opens the picture in the full image viewer, where you can regenerate it with a changed prompt or, if your connection supports it, edit it by painting over an area. The picture the viewer ends on is the one **Attach** uses. **Change description** goes back to the first step.
 
 Every picture you don't attach is deleted when the form closes, also when you switch chats or reload the page, so tries don't fill up the chat's gallery. The attached picture stays in the gallery.
 

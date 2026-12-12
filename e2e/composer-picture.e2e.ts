@@ -203,16 +203,21 @@ for (const mode of MODES) {
       await form(page).getByRole("radio", { name: "Wide", exact: true }).click();
       await generateButton(page).click();
       await expect(result(page)).toBeVisible();
-      expect(requests).toEqual([
-        {
-          kind: "picture",
-          shape: "wide",
-          prompt: "A cat asleep on a sunny windowsill",
-          characterIds: [characterId],
-          includePersona: true,
-        },
-      ]);
-      await expect(form(page).getByRole("button", { name: "Try again", exact: true })).toBeVisible();
+      expect(requests).toHaveLength(1);
+      expect(requests[0]).toMatchObject({
+        kind: "picture",
+        shape: "wide",
+        prompt: "A cat asleep on a sunny windowsill",
+        characterIds: [characterId],
+        includePersona: true,
+      });
+      // Edit opens the full image viewer over the form.
+      await form(page).getByRole("button", { name: "Edit", exact: true }).click();
+      const viewer = page.getByRole("dialog", { name: "Image preview", exact: true });
+      await expect(viewer).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(viewer).toHaveCount(0);
+      await expect(form(page)).toBeVisible();
 
       await form(page).getByRole("button", { name: "Attach", exact: true }).click();
       await expect(form(page)).toHaveCount(0);

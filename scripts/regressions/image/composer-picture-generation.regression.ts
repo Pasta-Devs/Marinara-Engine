@@ -123,6 +123,48 @@ try {
   assert.ok(existsSync(join(directory, "gallery", picture.json().filePath)));
   assert.equal((await chats.listMessages(conversation.id)).length, 0, "no message is posted");
 
+  // The prompt review: previewOnly answers with the compiled prompt and size, and draws and saves nothing.
+  const galleryBefore = (await createGalleryStorage(db).listByChatId(conversation.id)).length;
+  const requestsBefore = requests.length;
+  const preview = await generate(conversation.id, {
+    kind: "picture",
+    shape: "square",
+    prompt: "A fox in the snow",
+    characterIds: [mira.id],
+    previewOnly: true,
+  });
+  assert.equal(preview.statusCode, 200, preview.body);
+  const [reviewItem] = preview.json().items;
+  assert.match(reviewItem.prompt, /A fox in the snow/u, "the preview carries the compiled prompt");
+  assert.match(reviewItem.prompt, /MIRA_LOOK/u);
+  assert.deepEqual([reviewItem.width, reviewItem.height], [1024, 1024], "and the size");
+  assert.equal(requests.length, requestsBefore, "a preview asks the image server for nothing");
+  assert.equal(
+    (await createGalleryStorage(db).listByChatId(conversation.id)).length,
+    galleryBefore,
+    "and saves nothing",
+  );
+
+  // What the review came back with is what the image server gets, at the computed size.
+  const reviewed = await generate(conversation.id, {
+    kind: "picture",
+    shape: "square",
+    prompt: "A fox in the snow",
+    promptOverride: "REVIEWED_PROMPT_TEXT",
+    queueImageGenerationRequests: false,
+  });
+  assert.equal(reviewed.statusCode, 200, reviewed.body);
+  assert.ok(requests.at(-1)!.prompt.startsWith("REVIEWED_PROMPT_TEXT"), "the reviewed prompt reaches the image server");
+  assert.doesNotMatch(requests.at(-1)!.prompt, /A fox in the snow/u, "instead of the compiled one");
+  assert.equal(requests.at(-1)!.size, "1024x1024");
+  const queued = await generate(conversation.id, {
+    kind: "picture",
+    shape: "square",
+    prompt: "A fox in the snow",
+    queueImageGenerationRequests: true,
+  });
+  assert.equal(queued.statusCode, 200, queued.body);
+
   // Wide and Tall read the background and illustration sizes; nobody picked adds no looks.
   const wide = await generate(conversation.id, { kind: "picture", shape: "wide", prompt: "A harbour at dawn" });
   assert.equal(wide.statusCode, 200, wide.body);
