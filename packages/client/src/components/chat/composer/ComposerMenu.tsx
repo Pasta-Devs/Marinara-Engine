@@ -123,9 +123,11 @@ export function ComposerMenu({
       const parent = parentId
         ? list?.querySelector<HTMLButtonElement>(`button[data-menu-item-id="${CSS.escape(parentId)}"]`)
         : null;
-      (
-        parent ?? list?.querySelector<HTMLButtonElement>(`button:not(:disabled):not([data-menu-item-id="${BACK_ID}"])`)
-      )?.focus({ preventScroll: true });
+      const target =
+        parent ?? list?.querySelector<HTMLButtonElement>(`button:not(:disabled):not([data-menu-item-id="${BACK_ID}"])`);
+      target?.focus({ preventScroll: true });
+      // Back from a submenu: the longer list was redrawn at the top, so bring the row you came from into view.
+      if (parent) parent.scrollIntoView({ block: "nearest" });
     });
     return () => cancelAnimationFrame(frame);
   }, [open, path]);

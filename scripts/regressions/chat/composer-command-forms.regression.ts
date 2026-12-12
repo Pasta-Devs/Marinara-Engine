@@ -974,6 +974,12 @@ async function runTyped(line: string): Promise<FormRun> {
 
 // ── Messages: Hide, Unhide and Go to message. ──
 {
+  // A huge range is refused instead of expanded, so a typo can't freeze the page.
+  const huge = await runForm("conversation", "unhide", { rangeFrom: 1, rangeTo: 9007199254740992 });
+  assert.deepEqual(
+    huge.requests.filter((request) => request.method === "PATCH"),
+    [],
+  );
   const hide = await runForm("conversation", "hide", { rangeFrom: 3, rangeTo: 5 });
   assert.equal(hide.line, "/hide 3-5");
   assert.deepEqual(

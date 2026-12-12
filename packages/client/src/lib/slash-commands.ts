@@ -714,6 +714,9 @@ function isConversationStatusValue(value: string): value is ConversationStatusVa
  * 1-indexed positions. Supports: `5`, `3-8`, `2,5,9`, `2-5,8,12-14`.
  * Returns null if the expression is empty or contains invalid tokens.
  */
+// No chat comes near this many messages; a larger number is a typo, and expanding it would freeze the page.
+const MAX_MESSAGE_INDEX = 100_000;
+
 function parseMessageIndices(input: string): number[] | null {
   const trimmed = input.trim();
   if (!trimmed) return null;
@@ -732,6 +735,7 @@ function parseMessageIndices(input: string): number[] | null {
       const start = Number.parseInt(range[1]!, 10);
       const end = Number.parseInt(range[2]!, 10);
       if (!Number.isFinite(start) || !Number.isFinite(end) || start < 1 || end < 1) return null;
+      if (start > MAX_MESSAGE_INDEX || end > MAX_MESSAGE_INDEX) return null;
       const lo = Math.min(start, end);
       const hi = Math.max(start, end);
       for (let i = lo; i <= hi; i++) indices.add(i);
@@ -739,7 +743,7 @@ function parseMessageIndices(input: string): number[] | null {
       // Single number
       if (!/^\d+$/u.test(segment)) return null;
       const n = Number.parseInt(segment, 10);
-      if (!Number.isFinite(n) || n < 1) return null;
+      if (!Number.isFinite(n) || n < 1 || n > MAX_MESSAGE_INDEX) return null;
       indices.add(n);
     }
   }
