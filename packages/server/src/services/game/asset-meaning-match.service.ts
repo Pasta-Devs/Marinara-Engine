@@ -289,7 +289,11 @@ async function embedMissingPictures(entries: readonly AssetEntry[], embedder: Em
         const state = unreadPictures.state(unread);
         if (pass === "fresh" ? state !== "fresh" : state === "waiting") return true;
         const dataUrl = await embeddingPictureFromFile(picture.path);
-        if (!dataUrl) return true;
+        // Not prepared (no sharp, too large, not a picture): wait before reading the file again.
+        if (!dataUrl) {
+          unreadPictures.failed(unread);
+          return true;
+        }
         const [vector] = (await embedder.source!.embedPictures!([{ picture: dataUrl, text }])) ?? [];
         // Stop for this turn; the next one tries this picture after the rest.
         if (!vector) {
