@@ -86,7 +86,7 @@ Make everyone go to sleep before midnight. I work 9-5 on weekdays.
 ルームメイト、同じ部隊、カップルなど、一緒に過ごすキャラクターをリンクします。**Schedule AI**は、相手の予定に合わせて、このキャラクターの1週間を計画します。リンクによって相手のスケジュールが変わることはありません。
 
 1. スケジュールエディターで**Shared time**を開きます。
-2. **Link characters**をクリックして、1人以上のキャラクターを選びます。キャラクターごとに行が追加されます。
+2. **Link characters**をクリックして、1人以上のキャラクターを選びます。キャラクターごとに行が追加されます。開いているチャットのキャラクターは、**In this chat**(このチャット内)に先に表示されます。
 3. 各行で**Link type**を選びます(下の表を参照)。
 4. 任意: **What they share**に何を一緒にするかを書きます。例: `roommates; breakfast together at 7`。
 5. **Save schedule**をクリックします。リンクはスケジュールと一緒に保存されます。
