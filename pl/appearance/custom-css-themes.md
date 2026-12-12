@@ -156,7 +156,7 @@ Niektóre zmienne malują więcej, niż sugeruje ich nazwa w tabeli, a w panelu 
 | Chat Settings i pozostałe okna czatu | `--mari-window-bg`. Gdy nie jest ustawiona, używa własnego koloru stylu widgetów czatu (style **Prof. Mari** i **Dottore** ustawiają własny), a w dalszej kolejności `--card`. Przy tych stylach samo `--card` nie przemalowuje okien; ustaw `--mari-window-bg` (zobacz [Styl okien i rozwijanych sekcji czatu](#styling-chat-windows-and-drawers)) |
 | Strona za wszystkim | `--background` |
 
-**W panelu Settings** zmienne `--background` i `--secondary` są obie ustawione na `--sidebar`, więc zmiana `--background` niczego tam nie daje. Karty sekcji w Settings są rysowane w 55% tego koloru, więc półprzezroczysty `--sidebar` prześwituje dwa razy: przy nieprzezroczystości 0.65 karty kończą z wartością około 0.36.
+**W panelu Settings** zmienne `--background` i `--secondary` są obie ustawione na `--sidebar`, więc zmiana `--background` niczego tam nie daje. Karty sekcji w Settings są rysowane w 55% tego koloru, więc półprzezroczysty `--sidebar` prześwituje dwa razy: przy nieprzezroczystości 0.65 karty mają w efekcie około 0.36.
 
 **Dla półprzezroczystego motywu (efekt szkła)** zostaw `--background` w pełni nieprzezroczysty, a powierzchnie nad nim zrób półprzezroczyste. Panel pływający nad inną zawartością potrzebuje większej nieprzezroczystości, żeby pozostać czytelny, niż panel obok niej. Gdy panele trudno się czyta, zwiększ najpierw nieprzezroczystość `--sidebar`, potem `--card`, a na końcu kolorów `--mari-window-*`:
 
@@ -271,10 +271,10 @@ Na komputerze panele Settings, Chats, Characters, Personas, Lorebooks, Presets, 
 
 | Element | Klasa lub atrybut |
 | --- | --- |
-| Warstwa, która trzyma pływający panel | `.mari-snap-float` |
+| Warstwa, która zawiera pływający panel | `.mari-snap-float` |
 | Okno panelu | `.mari-snap-float__panel` |
 | Jego pasek tytułu | `.mari-snap-float__header` |
-| Miejsce okna | `data-snap-float` na `.mari-snap-float`: `"free"`, gdy okno stoi w dowolnym miejscu, `"left"` albo `"right"`, gdy jest zadokowane przy krawędzi ekranu, `"max"`, gdy wypełnia ekran |
+| Miejsce okna | `data-snap-float` na `.mari-snap-float`: `"free"`, gdy okno jest umieszczone w dowolnym miejscu, `"left"` albo `"right"`, gdy jest zadokowane przy krawędzi ekranu, `"max"`, gdy wypełnia ekran |
 
 Tłem okna jest `--sidebar`, więc motyw, który ustawia `--sidebar`, już je przemalowuje. Klas używaj do obramowań, zaokrągleń, cieni albo rozmycia za oknem. Reguły twojego motywu nadpisują wartości domyślne bez `!important`:
 
