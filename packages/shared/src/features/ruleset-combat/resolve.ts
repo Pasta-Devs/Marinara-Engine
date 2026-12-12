@@ -11615,6 +11615,8 @@ function windowClosed(
     const first = currentRulesetActor(ctx.state);
     if (first) {
       if (!ctx.state.acted?.includes(first.id)) (ctx.state.acted ??= []).push(first.id);
+      // A lair action of its own made just now is none of this turn's attacks (1.856).
+      if (ctx.combat.attackRoll?.multipleAttack) delete first.flags.attacks;
       openMoment(ctx, { kind: "turn-start", sourceId: first.id, label: first.name }, ctx.state.combatants);
       if (!ctx.state.window && !openTurnStartSignature(ctx, first)) {
         completeDelayed(ctx, first);

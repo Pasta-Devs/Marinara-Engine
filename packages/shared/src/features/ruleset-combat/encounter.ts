@@ -5052,6 +5052,9 @@ function innateActions(
         entry.rows?.some((row) => row.list === ability.list),
       );
       const resolve = (value: RulesetValueRef) => resolveRulesetValueRef(definition, build, value, evaluated);
+      // A variant that writes no row of its own is paid for as its spell is, as on a sheet (1.856).
+      const rowless = "variantOf" in way && !entry.rows?.length;
+      const payer = rowless ? parentSource : source;
       // A spell's own numbers before its trait's (1.642).
       const difficulty =
         spell.saveDifficulty ??
@@ -5061,12 +5064,8 @@ function innateActions(
         id: ref,
         kind: "ability",
         label: entry.label,
-        budget: entry.mechanics.budget ?? source?.budget ?? definition.combat!.economy.budgets[0]!.id,
-        // A variant that writes no row of its own costs what its spell does, as on a sheet (1.856).
-        price:
-          "variantOf" in way && !entry.rows?.length
-            ? entryRowPrice(parentSource, parent)
-            : entryRowPrice(source, entry),
+        budget: entry.mechanics.budget ?? payer?.budget ?? definition.combat!.economy.budgets[0]!.id,
+        price: entryRowPrice(payer, rowless ? parent : entry),
         toHit:
           spell.toHit ??
           casting.toHit ??

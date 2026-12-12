@@ -37,6 +37,7 @@ import {
   parseRulesetCatalogFile,
   defaultRulesetSheetBuild,
   parseRulesetDefinition,
+  rulesetOpenLairWindow,
   readRulesetInventedItems,
   rowsFromCatalogEntry,
   rulesetCombatant,
@@ -1633,6 +1634,18 @@ try {
       { total: 15 + 9, bonuses: [] },
     ]);
   }
+  // Taken before the first turn of all, by the one whose turn it is: that turn's first attack is its first.
+  {
+    // First in the order, and below the count its lair acts on.
+    const low = lichFight(rules);
+    for (const one of low.combatants) one.initiative! -= 5;
+    let state = rulesetOpenLairWindow(rules, low);
+    const choice = { actorId: "lich", optionId: "lair>lairmulti", targetIds: ["page"], window: state.window!.id };
+    state = play(rules, state, choice, 13, 13, 13).state;
+    assert.equal(state.window, undefined);
+    const own = play(rules, state, { actorId: "lich", optionId: "touch", targetIds: ["knight"] }, 12);
+    assert.deepEqual(attacksIn(own.events).map(read), [{ total: 12 + 9, bonuses: [] }]);
+  }
   // And still none when each hit stops to ask somebody, though the turn it resumes on is its maker's.
   {
     const start = lichFight(rules);
@@ -2504,8 +2517,11 @@ try {
         { ...priced("orb-fire", "Orb of Fire", {}), variantOf: "orb", rows: undefined },
         { ...priced("orb-cold", "Orb of Cold", { actions: 3 }), variantOf: "orb", rows: undefined },
       ] as unknown as RulesetCatalogEntry[];
+      const onQuick = costRules(
+        (document) => void (document.combat.abilities.find((one: any) => one.list === "spells").budget = "quick"),
+      );
       const state = createRulesetEncounter({
-        definition: prices,
+        definition: onQuick,
         seed: 1,
         roller: () => 10,
         bestiary: { spells: kinds },
@@ -2521,12 +2537,15 @@ try {
       });
       state.order = ["mage", "knight"];
       state.turn = 0;
+      who(state, "mage").budgets.quick = 3;
       assert.deepEqual(
-        menu(state, "mage").flatMap((one) => (one.id.startsWith("spells/") ? [[one.id, one.price]] : [])),
+        menu(state, "mage", onQuick).flatMap((one) =>
+          one.id.startsWith("spells/") ? [[one.id, one.budget, one.price]] : [],
+        ),
         [
-          ["spells/orb", 2],
-          ["spells/orb-fire", 2],
-          ["spells/orb-cold", 3],
+          ["spells/orb", "quick", 2],
+          ["spells/orb-fire", "quick", 2],
+          ["spells/orb-cold", "quick", 3],
         ],
       );
     }
