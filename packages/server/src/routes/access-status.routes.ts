@@ -41,6 +41,7 @@ import {
 } from "../middleware/ip-allowlist.js";
 import {
   forgetAdminBrowser,
+  hasAdminBrowserGrant,
   isOwnerWithoutLogin,
   rememberAdminBrowser,
   requirePrivilegedAccess,
@@ -161,6 +162,10 @@ export async function accessStatusRoutes(app: FastifyInstance) {
       logger.info("[login] Remote login removed");
       return reply.status(204).send();
     },
+  );
+
+  app.get("/admin-browser", async (request, reply) =>
+    reply.header("Cache-Control", "no-store").send({ saved: hasAdminBrowserGrant(request) }),
   );
 
   // Exchange the secret for a browser grant. A normal login or existing grant cannot mint one.

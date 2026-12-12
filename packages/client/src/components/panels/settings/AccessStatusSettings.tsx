@@ -2,7 +2,7 @@ import { Fragment, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Shield, ShieldAlert, ShieldCheck } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { api, ApiError, getPrivilegedActionErrorMessage } from "../../../lib/api-client";
+import { api, ApiError, getPrivilegedActionErrorMessage, isAdminBrowserAccessSaved } from "../../../lib/api-client";
 import { showConfirmDialog } from "../../../lib/app-dialogs";
 import { toast } from "sonner";
 import { useUIStore } from "../../../stores/ui.store";
@@ -153,9 +153,11 @@ export function AdminSecretMaker({ onSaved }: { onSaved: () => void }) {
   };
   const make = useMutation({
     mutationFn: () => api.post<{ secret: string; remembered: boolean }>("/access/admin-secret"),
-    onSuccess: ({ secret, remembered }) => {
+    onSuccess: async ({ secret, remembered }) => {
       done(secret);
-      if (!remembered) toast.error(t("settings.sections.adminAccess.saveFailed"));
+      if (!remembered || !(await isAdminBrowserAccessSaved().catch(() => false))) {
+        toast.error(t("settings.sections.adminAccess.saveFailed"));
+      }
     },
     onError: (error) =>
       toast.error(getPrivilegedActionErrorMessage(error, t("settings.sections.adminAccess.makeFailed"))),

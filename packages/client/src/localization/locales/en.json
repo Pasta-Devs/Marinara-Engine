@@ -8651,7 +8651,7 @@
   "settings.sections.adminAccess.replace": "Replace admin secret",
   "settings.sections.adminAccess.replaceConfirm.message": "The current secret stops working on every device. Type the new one on your other devices.",
   "settings.sections.adminAccess.replaceConfirm.title": "Replace the admin secret?",
-  "settings.sections.adminAccess.saveFailed": "Could not save admin access for this browser",
+  "settings.sections.adminAccess.saveFailed": "Could not verify admin access for this browser",
   "settings.sections.adminAccess.storedUnused": "Remove the old saved secret if you want to prevent Marinara from using it again when you remove ADMIN_SECRET from .env.",
   "settings.sections.adminAccess.title": "Admin Access",
   "settings.sections.appStyle.componentDescription": "Theme family, color scheme, fonts, and reading scale.",

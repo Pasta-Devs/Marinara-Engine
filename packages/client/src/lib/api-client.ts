@@ -13,26 +13,44 @@ const UNSAFE_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 const LEGACY_ADMIN_SECRET_KEY = "marinara_admin_secret";
 const ADMIN_BROWSER_PATH = "/access/admin-browser";
 let adminAccessMigration: Promise<void> | undefined;
+let migrationAttempts = 0;
+let migrationRetryAt = 0;
 
-async function migrateAdminBrowserAccess() {
+export async function isAdminBrowserAccessSaved(signal = requestTimeoutSignal(5_000)): Promise<boolean> {
+  const response = await fetch(`${BASE}${ADMIN_BROWSER_PATH}`, {
+    headers: { [CSRF_HEADER]: CSRF_HEADER_VALUE },
+    cache: "no-store",
+    redirect: "error",
+    signal,
+  });
+  const state = response.ok ? await response.json().catch(() => null) : null;
+  if (typeof state?.saved !== "boolean") throw new Error(i18n.t("settings.sections.adminAccess.saveFailed"));
+  return state.saved;
+}
+
+async function migrateAdminBrowserAccess(): Promise<boolean> {
   try {
     const saved = window.localStorage.getItem(LEGACY_ADMIN_SECRET_KEY);
-    if (!saved?.trim()) return;
+    if (!saved?.trim()) return true;
+    const signal = requestTimeoutSignal(5_000);
     const response = await fetch(`${BASE}${ADMIN_BROWSER_PATH}`, {
       method: "PUT",
       headers: { [CSRF_HEADER]: CSRF_HEADER_VALUE, "X-Admin-Secret": saved.trim() },
       cache: "no-store",
       redirect: "error",
-      signal: requestTimeoutSignal(5_000),
+      signal,
     });
     const invalid =
       response.status === 403 &&
       (await response.json().catch(() => null))?.error === "Invalid or missing X-Admin-Secret header";
-    if ((response.ok || invalid) && window.localStorage.getItem(LEGACY_ADMIN_SECRET_KEY) === saved) {
+    if (!invalid && (!response.ok || !(await isAdminBrowserAccessSaved(signal)))) return false;
+    if (window.localStorage.getItem(LEGACY_ADMIN_SECRET_KEY) === saved) {
       window.localStorage.removeItem(LEGACY_ADMIN_SECRET_KEY);
     }
+    return true;
   } catch {
     // A blocked store or unavailable server must not stop ordinary API calls.
+    return false;
   }
 }
 
@@ -46,6 +64,9 @@ export async function saveAdminBrowserAccess(secret: string) {
     });
   } else {
     await request<void>(ADMIN_BROWSER_PATH, { method: "DELETE" });
+  }
+  if ((await isAdminBrowserAccessSaved()) !== Boolean(trimmed)) {
+    throw new Error(i18n.t("settings.sections.adminAccess.saveFailed"));
   }
   try {
     window.localStorage.removeItem(LEGACY_ADMIN_SECRET_KEY);
@@ -320,7 +341,16 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 async function apiFetch(path: string, init?: RequestInit): Promise<Response> {
   if (typeof window !== "undefined") {
-    await (adminAccessMigration ??= migrateAdminBrowserAccess());
+    if (!adminAccessMigration && migrationAttempts < 3 && Date.now() >= migrationRetryAt) {
+      migrationAttempts += 1;
+      adminAccessMigration = migrateAdminBrowserAccess().then((complete) => {
+        if (!complete) {
+          migrationRetryAt = Date.now() + 2_000;
+          adminAccessMigration = undefined;
+        }
+      });
+    }
+    await adminAccessMigration;
   }
   const headers = new Headers(init?.headers);
   headers.set(CSRF_HEADER, CSRF_HEADER_VALUE);

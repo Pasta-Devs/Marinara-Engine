@@ -48,10 +48,15 @@ test.beforeEach(async ({ page }) => {
 
 test("Admin Access migrates the saved secret and keeps manual save and clear in Settings", async ({ page }) => {
   const saved: { method: string; value?: string }[] = [];
+  let acceptsCookie = true;
+  let browserSaved = false;
   await page.addInitScript(() => localStorage.setItem("marinara_admin_secret", "legacy-admin-fixture"));
   await page.route("**/api/access/admin-browser", (route) => {
     const request = route.request();
-    saved.push({ method: request.method(), value: request.headers()["x-admin-secret"] });
+    const method = request.method();
+    if (method === "GET") return route.fulfill({ json: { saved: browserSaved } });
+    saved.push({ method, value: request.headers()["x-admin-secret"] });
+    browserSaved = method === "PUT" && acceptsCookie;
     return route.fulfill({ status: 204 });
   });
   await seedUIState(page, {
@@ -69,13 +74,59 @@ test("Admin Access migrates the saved secret and keeps manual save and clear in 
   await expect(secret).toHaveValue("");
   await expect.poll(() => page.evaluate(() => localStorage.getItem("marinara_admin_secret"))).toBeNull();
 
+  acceptsCookie = false;
   await secret.fill("different-admin-fixture");
   const save = pane.getByRole("button", { name: "Save", exact: true });
   await save.click();
-  await expect.poll(() => saved[1]).toEqual({ method: "PUT", value: "different-admin-fixture" });
+  await expect(page.getByText("Could not verify admin access for this browser", { exact: true })).toBeVisible();
+  await expect(secret).toHaveValue("different-admin-fixture");
+  acceptsCookie = true;
+  await save.click();
+  await expect.poll(() => saved[2]).toEqual({ method: "PUT", value: "different-admin-fixture" });
   await expect(secret).toHaveValue("");
   await save.click();
-  await expect.poll(() => saved[2]?.method).toBe("DELETE");
+  await expect.poll(() => saved[3]?.method).toBe("DELETE");
+});
+
+test("Admin Access retries migration and keeps the legacy secret until the grant works", async ({ page }) => {
+  const now = Date.now();
+  await page.clock.setFixedTime(now);
+  await page.addInitScript(() => localStorage.setItem("marinara_admin_secret", "existing-admin-fixture"));
+  let attempts = 0;
+  let checks = 0;
+  await page.route("**/api/access/admin-browser", (route) => {
+    if (route.request().method() === "GET") {
+      checks += 1;
+      return route.fulfill({ json: { saved: attempts >= 3 } });
+    }
+    attempts += 1;
+    return route.fulfill({ status: attempts === 1 ? 503 : 204 });
+  });
+  await page.route("**/api/updates/check*", (route) => route.fulfill({ json: { updateAvailable: false } }));
+  await seedUIState(page, {
+    hasCompletedOnboarding: true,
+    sidebarOpen: false,
+    rightPanelOpen: true,
+    rightPanel: "settings",
+    settingsTab: "advanced",
+  });
+  await page.goto("/");
+  const pane = page.locator(".mari-settings-panel-chrome");
+  await pane.getByRole("button", { name: "Server & Updates", exact: true }).click();
+  await expect.poll(() => attempts).toBe(1);
+  const checkForUpdates = pane.getByRole("button", { name: "Check for Updates", exact: true });
+  const localSecret = () => page.evaluate(() => localStorage.getItem("marinara_admin_secret"));
+  expect(await localSecret()).toBe("existing-admin-fixture");
+
+  await page.clock.setFixedTime(now + 3_000);
+  await checkForUpdates.click();
+  await expect.poll(() => checks).toBe(1);
+  expect(await localSecret()).toBe("existing-admin-fixture");
+
+  await page.clock.setFixedTime(now + 6_000);
+  await checkForUpdates.click();
+  await expect.poll(localSecret).toBeNull();
+  expect(attempts).toBe(3);
 });
 
 test("Focused sections keep one title and restore section headings in Show all", async ({ page }) => {

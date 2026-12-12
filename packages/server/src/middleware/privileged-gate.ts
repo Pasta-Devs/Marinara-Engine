@@ -10,8 +10,14 @@ import { isAdminSecretRequiredOnLoopback } from "../config/runtime-config.js";
 import { logger } from "../lib/logger.js";
 import { deriveServerKey } from "../utils/crypto.js";
 import { cookieValue } from "./android-local-auth.js";
-import { hasBrowserSession, isBasicAuthSatisfied, isHttpsRequest, tryAdminSecret, tryAgainIn } from "./basic-auth.js";
-import { getRequestAccess } from "./ip-allowlist.js";
+import {
+  hasBrowserSession,
+  isBasicAuthSatisfied,
+  shouldUseSecureCookies,
+  tryAdminSecret,
+  tryAgainIn,
+} from "./basic-auth.js";
+import { getRequestAccess, isForwardedLoopbackRequest } from "./ip-allowlist.js";
 import { firstHeader, isRequestHostTrusted } from "./host-validation.js";
 
 const ADMIN_BROWSER_COOKIE = "marinara_admin_access";
@@ -29,7 +35,7 @@ function adminBrowserSignature(grant: string): Buffer | null {
 }
 
 function setAdminBrowserCookie(request: FastifyRequest, reply: FastifyReply, value: string, age: number) {
-  const secure = isHttpsRequest(request) ? "; Secure" : "";
+  const secure = shouldUseSecureCookies(request) ? "; Secure" : "";
   reply.header(
     "Set-Cookie",
     `${ADMIN_BROWSER_COOKIE}=${value}; Path=/api; HttpOnly; SameSite=Strict; Max-Age=${age}${secure}`,
@@ -49,7 +55,7 @@ export function forgetAdminBrowser(request: FastifyRequest, reply: FastifyReply)
   setAdminBrowserCookie(request, reply, "", 0);
 }
 
-function hasAdminBrowserGrant(request: FastifyRequest): boolean {
+export function hasAdminBrowserGrant(request: FastifyRequest): boolean {
   // Only app API requests can use the cookie, including privileged reads. Cross-origin fetches never can.
   if (request.headers[CSRF_HEADER] !== CSRF_HEADER_VALUE) return false;
   const site = firstHeader(request.headers["sec-fetch-site"]);
@@ -57,7 +63,8 @@ function hasAdminBrowserGrant(request: FastifyRequest): boolean {
   if (!site) {
     const source = firstHeader(request.headers.origin) ?? firstHeader(request.headers.referer);
     if (source) {
-      const protocol = isHttpsRequest(request) ? "https" : "http";
+      const localHttpsProxy = isForwardedLoopbackRequest(request) && shouldUseSecureCookies(request);
+      const protocol = localHttpsProxy ? "https" : request.protocol;
       const host = firstHeader(request.headers.host);
       const expected = host && URL.parse(`${protocol}://${host}`);
       if (!expected || URL.parse(source)?.origin !== expected.origin) return false;
