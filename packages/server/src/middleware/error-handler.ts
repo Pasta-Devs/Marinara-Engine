@@ -4,6 +4,7 @@
 import type { FastifyError, FastifyReply, FastifyRequest } from "fastify";
 import { ZodError } from "zod";
 import { ZodError as LegacyZodError } from "zod-v3";
+import { AppError, appErrorFields } from "../lib/app-error.js";
 import { failureLevel } from "../lib/log-context.js";
 
 const MAX_VALIDATION_DETAILS = 50;
@@ -53,6 +54,13 @@ export function errorHandler(error: FastifyError, _request: FastifyRequest, repl
     return reply.status(413).send({
       error: "The request body is larger than this endpoint accepts.",
     });
+  }
+
+  // Failures the client can explain (#10587): plain message plus a code and params it localizes. A 5xx one
+  // still gets its log line, at warn: the user can act on it, so it is not a server bug.
+  if (error instanceof AppError) {
+    if (error.statusCode >= 500) reply.log[failureLevel(error, "warn")](error);
+    return reply.status(error.statusCode).send({ error: error.message, ...appErrorFields(error) });
   }
 
   if (error.statusCode) {

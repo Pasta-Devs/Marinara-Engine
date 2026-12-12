@@ -140,6 +140,11 @@ try {
 
   assert.equal(shorter.error?.name, "GameGenerationTimeoutError", "a 10 s setting ends a 12 s silence");
   assert.match(shorter.error.message, /^Game setup timed out after 10 seconds$/);
+  assert.deepEqual(
+    { status: shorter.error.statusCode, code: shorter.error.code, params: shorter.error.params },
+    { status: 504, code: "generation_timeout", params: { seconds: 10, task: "text", setting: "chat" } },
+    "the timeout carries the code and the Request timeouts row the client explains (#10587)",
+  );
   assert.ok(shorter.seconds < QUIET_MS / 1000, `it ends at the setting, not later (${shorter.seconds}s)`);
 
   assert.equal(longer.error, null, "a 20 s setting waits through the same 12 s silence");

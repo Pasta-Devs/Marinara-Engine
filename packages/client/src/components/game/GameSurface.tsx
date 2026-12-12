@@ -184,6 +184,7 @@ import { createInputMacroResolverForChat, expandMessageIncludes, VARIABLE_WRITE_
 import { parseChatMetadata } from "../../lib/chat-display";
 import { lorebookKeys } from "../../hooks/use-lorebooks";
 import { api, ApiError, getJsonRepairRequest, type JsonRepairRequest } from "../../lib/api-client";
+import { describeError, toastError, type DescribedError } from "../../lib/error-text";
 import {
   forgetCombatSetupFailure,
   isDroppedRequest,
@@ -2198,6 +2199,7 @@ import {
   RefreshCw,
   RotateCcw,
   ScrollText,
+  Settings2,
   Square,
   Volume2,
   VolumeX,
@@ -3504,6 +3506,8 @@ function GameSurfaceComponent({
   const [pendingAssetGeneration, setPendingAssetGeneration] = useState<GameAssetGenerationPayload | null>(null);
   const [assetGenerationBlocksScene, setAssetGenerationBlocksScene] = useState(false);
   const [assetGenerationFailed, setAssetGenerationFailed] = useState(false);
+  // Why the last asset generation failed, for the Retry banner (#10587). Set wherever the failure is.
+  const [assetGenerationFailure, setAssetGenerationFailure] = useState<DescribedError | null>(null);
   const [manualBackgroundGenerating, setManualBackgroundGenerating] = useState(false);
   const [sceneVideoGenerating, setSceneVideoGenerating] = useState(false);
   const [sceneVideoFailed, setSceneVideoFailed] = useState(false);
@@ -6372,7 +6376,10 @@ function GameSurfaceComponent({
             setAssetGenerationBlocksScene(false);
             if (blocksScene) markSceneReady();
           })
-          .catch(() => {
+          .catch((error: unknown) => {
+            setAssetGenerationFailure(
+              describeError(error, localizeUi("ui.game.gamesurfacecomponent.imageGenerationFailed")),
+            );
             setAssetGenerationFailed(true);
             setAssetGenerationBlocksScene(false);
             // Keep pendingAssetGeneration so retry UI/button remain visible
@@ -6445,11 +6452,14 @@ function GameSurfaceComponent({
         }
 
         return res;
-      } catch {
+      } catch (error) {
         // #5094: don't surface a superseded request's failure on the current chat's asset state.
         if (options?.isCurrent && !options.isCurrent()) {
           return null;
         }
+        setAssetGenerationFailure(
+          describeError(error, localizeUi("ui.game.gamesurfacecomponent.imageGenerationFailed")),
+        );
         setAssetGenerationFailed(true);
         setAssetGenerationBlocksScene(false);
         return null;
@@ -6526,10 +6536,10 @@ function GameSurfaceComponent({
       await applyGeneratedAssets(result);
       toast.success(localizeUi("ui.game.gamesurfacecomponent.backgroundGenerated"), { duration: 1800 });
     } catch (error) {
-      setAssetGenerationFailed(true);
-      toast.error(
-        error instanceof Error ? error.message : localizeUi("ui.game.gamesurfacecomponent.backgroundGenerationFailed"),
+      setAssetGenerationFailure(
+        toastError(error, localizeUi("ui.game.gamesurfacecomponent.backgroundGenerationFailed")),
       );
+      setAssetGenerationFailed(true);
     } finally {
       setManualBackgroundGenerating(false);
       setAssetGenerationBlocksScene(false);
@@ -6622,10 +6632,8 @@ function GameSurfaceComponent({
         toast.error(localizeUi("ui.game.gamesurfacecomponent.illustratorDidNotReturnAnImageForThisScene"));
       }
     } catch (error) {
+      setAssetGenerationFailure(toastError(error, localizeUi("ui.game.gamesurfacecomponent.sceneIllustrationFailed")));
       setAssetGenerationFailed(true);
-      toast.error(
-        error instanceof Error ? error.message : localizeUi("ui.game.gamesurfacecomponent.sceneIllustrationFailed"),
-      );
     } finally {
       setAssetGenerationBlocksScene(false);
     }
@@ -8108,10 +8116,9 @@ function GameSurfaceComponent({
           );
         }
       } catch (error) {
-        toast.error(
-          error instanceof Error
-            ? error.message
-            : localizeUi("ui.game.gamesurfacecomponent.failedToGenerateValue1Portrait", { value1: displayName }),
+        toastError(
+          error,
+          localizeUi("ui.game.gamesurfacecomponent.failedToGenerateValue1Portrait", { value1: displayName }),
         );
       } finally {
         setGeneratingNpcPortraitNames((current) => {
@@ -14252,18 +14259,28 @@ function GameSurfaceComponent({
 
                   {/* Image generation failed — retry banner */}
                   {!replayActive && assetGenerationFailed && pendingAssetGeneration && (
-                    <div className="pointer-events-auto absolute bottom-32 left-1/2 z-30 -translate-x-1/2">
+                    <div className="pointer-events-auto absolute bottom-32 left-1/2 z-30 w-max max-w-[calc(100%-2rem)] -translate-x-1/2">
                       <div
                         data-game-section="scene-retry"
                         className={cn(
                           GAME_SECTION_CLASS,
-                          "flex items-center gap-3 rounded-xl bg-black/80 px-4 py-2.5 shadow-lg backdrop-blur-sm",
+                          "flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-black/80 px-4 py-2.5 shadow-lg backdrop-blur-sm",
                         )}
                       >
                         <AlertTriangle size={14} className="shrink-0 text-amber-400" />
-                        <span className="text-xs text-white/70">
-                          {localizeUi("ui.game.gamesurfacecomponent.imageGenerationFailed")}
+                        <span className="min-w-[12rem] max-w-xs flex-1 text-xs text-white/70">
+                          {assetGenerationFailure?.message ??
+                            localizeUi("ui.game.gamesurfacecomponent.imageGenerationFailed")}
                         </span>
+                        {assetGenerationFailure?.openSetting && (
+                          <button
+                            onClick={assetGenerationFailure.openSetting}
+                            className="flex shrink-0 items-center gap-1.5 rounded-lg bg-white/10 px-3 py-1.5 text-xs text-white/80 transition-colors hover:bg-white/20 hover:text-white"
+                          >
+                            <Settings2 size={12} />
+                            {localizeUi("errors.openSetting")}
+                          </button>
+                        )}
                         <button
                           onClick={() => retryAssetGeneration()}
                           className="flex items-center gap-1.5 rounded-lg bg-white/10 px-3 py-1.5 text-xs text-white/80 transition-colors hover:bg-white/20 hover:text-white"

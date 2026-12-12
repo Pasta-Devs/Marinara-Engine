@@ -3,6 +3,7 @@ import { join } from "path";
 import { isDebugAgentsEnabled } from "../../config/runtime-config.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
 import { newId } from "../../utils/id-generator.js";
+import { GenerationTimeoutError } from "../../lib/app-error.js";
 import { debugJson, logger, logDebugOverride } from "../../lib/logger.js";
 import { assertInsideDir, resolveInside, safeFetch } from "../../utils/security.js";
 import { notifyGenerationFallback } from "../generation/fallback-notification.js";
@@ -77,9 +78,9 @@ type GoogleVeoImageEncoding = "inlineData" | "bytesBase64Encoded";
 type GoogleVeoResolution = "720p" | "1080p";
 type GoogleVeoDuration = 4 | 6 | 8;
 
-class VideoGenerationDeadlineError extends Error {
+class VideoGenerationDeadlineError extends GenerationTimeoutError {
   constructor(timeoutMs: number) {
-    super(`Video generation timed out after ${Math.round(timeoutMs / 1000)} seconds`);
+    super("Video generation", timeoutMs, { task: "video", setting: "video" });
     this.name = "VideoGenerationDeadlineError";
   }
 }
