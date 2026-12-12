@@ -69,7 +69,7 @@ Komenda `/remind` przyjmuje czas z jednostką `h` (godziny), `m` (minuty) lub `s
 | `/roll` | Rzuca kośćmi i wysyła wynik. Także `/r`, `/dice`. Format: `/roll [dice (optional)]`. |
 | `/random` | Prosi model o dodanie niespodziewanego wydarzenia. Także `/rand`, `/event`. |
 | `/scene` | Zaczyna scenę Roleplay, która odgałęzia się od rozmowy. Także `/rp`. Format: `/scene [description (optional)]`. |
-| `/illustrate` | Tylko Roleplay. Generuje obraz do galerii. Wymaga agenta Illustrator. Także `/ill`. Format: `/illustrate [range=N-M] [template=name] [prompt]`. |
+| `/illustrate` | Tylko Roleplay. Generuje obraz do galerii. Wymaga agenta Illustrator. Także `/ill`. Format: `/illustrate [range=N-M] [characters="Name, Name"] [template=name] [prompt]`. |
 | `/html` | Tylko Roleplay. Tworzy jeden artefakt ze świata opowieści, na przykład `a spellbook page`, na końcu najnowszej odpowiedzi. Format: `/html [what you want]`. |
 | `/video` | Tylko Roleplay. Tworzy krótki klip z najnowszej odpowiedzi lub na podstawie twojego opisu i umieszcza go pod tą odpowiedzią. Korzysta z ustawienia **First frame** (pierwsza klatka) agenta Illustrator. Wymaga agenta Illustrator. Format: `/video [description]`. |
 | `/impersonate` | Pisze odpowiedź jako twoja persona. Publikuje ją albo wpisuje szkic do pola wiadomości, jeśli **Cel wyniku** w ustawieniach czatu ma wartość **Szkic wiadomości**. Także `/imp`. Format: `/impersonate [direction (optional)]`. |
@@ -116,7 +116,7 @@ Z imieniem, ale bez wyrazu twarzy, komenda wypisuje wyrazy twarzy tej postaci. W
 
 ### Ilustracje i artefakty
 
-Komenda `/illustrate range=12` ilustruje wiadomość 12. `/illustrate range=12-18` wysyła do agenta Illustrator wiadomości od 12 do 18. Używaj tych samych numerów wiadomości co w `/goto`, w kolejności rosnącej, maksymalnie 200 wiadomości. Ukryte wiadomości są pomijane. Obraz zostaje dołączony do ostatniej widocznej wiadomości w zakresie. Wcześniejsze wiadomości pozostają dostępne przy włączonej funkcji Advanced Memory. Bez `range=` komenda działa na bieżącej scenie. Bez `template=` wpisany prompt jest używany dosłownie.
+Komenda `/illustrate range=12` ilustruje wiadomość 12. `/illustrate range=12-18` wysyła do agenta Illustrator wiadomości od 12 do 18. Używaj tych samych numerów wiadomości co w `/goto`, w kolejności rosnącej, maksymalnie 200 wiadomości. Ukryte wiadomości są pomijane. Obraz zostaje dołączony do ostatniej widocznej wiadomości w zakresie. Wcześniejsze wiadomości pozostają dostępne przy włączonej funkcji Advanced Memory. Bez `range=` komenda działa na bieżącej scenie.
 
 `template=` rysuje jeden obraz w innym stylu z listy **Prompt Mode** (tryb promptu) agenta Illustrator. Czat zachowuje własne ustawienie **Prompt Mode**. Wpisz nazwę stylu tak, jak pokazuje ją lista, przy czym wielkość liter nie ma znaczenia. Spacje, `-` i `_` są traktowane jednakowo, a nazwę ze spacjami ujmij w cudzysłów. `template=default` oznacza styl **Illustration**.
 
@@ -126,6 +126,13 @@ Komenda `/illustrate range=12` ilustruje wiadomość 12. `/illustrate range=12-1
 ```
 
 Przy `template=` wpisany tekst (do 2 000 znaków) mówi modelowi piszącemu prompt, co pokazać, a styl nadal pochodzi z trybu. **Attach Card Appearance** (dołączenie wyglądu z karty) i **Send Avatar References** (wysyłanie awatarów jako referencji) działają tak samo jak przy przycisku **Illustrate** (zilustruj) w galerii. Umieść `range=` i `template=` przed swoim tekstem, w dowolnej kolejności. Gdy nazwa nie pasuje do żadnego stylu, komenda wypisuje te, których możesz użyć. Jeśli dwa style mają tę samą nazwę, wpisz identyfikator, który komunikat pokazuje w nawiasie.
+
+W `characters=` podaj osoby na obrazie, rozdzielając je przecinkami. Użyj nazwy znanej w czacie albo samego imienia, a dla swojej persony wpisz `me`. Jeśli postać ma imię twojej persony, komenda odrzuci `me`. Wpisz imię postaci albo pomiń tę pozycję. Model piszący prompt otrzyma tylko wygląd i obrazy referencyjne wskazanych osób, a w NovelAI także ich opisy postaci. Bez `characters=` o doborze postaci decyduje scena. Jeśli podasz tekst z `characters=`, do 2 000 znaków trafi do twórcy promptu jako wskazówka. Bez `template=` i `characters=` wpisany tekst jest używany dosłownie. Możesz podać najwyżej 12 imion.
+
+```text
+/illustrate characters="Raven, Beast Boy"
+/illustrate range=12-18 characters="Raven, me" The two of them on the rooftop
+```
 
 `/html a terminal readout` nie wymaga agenta i działa niezależnie od tego, czy opcja **HTML Artifacts** (artefakty HTML) jest włączona. Narrator może poprosić o to samo znacznikiem `[html: prompt="..."]`, gdy opcja **HTML Artifacts** jest włączona w sekcji **Roleplay Commands** (komendy Roleplay). Zobacz [Artefakty na żądanie](../roleplay/getting-started.md#artifacts-on-demand).
 
@@ -140,7 +147,7 @@ Te komendy działają wyłącznie w czacie Conversation.
 | Komenda | Co robi |
 | --- | --- |
 | `/games` | Otwiera wybór zainstalowanych gier. `/game` i `/play` robią to samo. |
-| `/selfie` | Generuje selfie za pomocą agenta Illustrator. Dopisz imię, aby wybrać postać. Format: `/selfie [name (optional)]`. |
+| `/selfie` | Wysyła selfie za pomocą agenta Illustrator. Podaj postać, która je zrobi, albo wpisz `me` dla swojego selfie, a potem opisz obraz. Zobacz [Poproś o selfie ręcznie](../conversation/selfies.md#ask-for-a-selfie-by-hand). Dodaj `with="Name, Name"` dla selfie grupowego. Format: `/selfie [name or me] [with="Name, Name"] [what it should show]`. |
 | `/video` | Sprawia, że postać wysyła krótką wiadomość wideo, zgodnie z ustawieniami **Video messages** (wiadomości wideo) czatu. Zobacz [Wiadomości wideo](../conversation/selfies.md#video-messages). Format: `/video [name (optional)]`. |
 | `/uno` | Zaczyna partię UNO z postaciami z czatu. |
 | `/chess` | Zaczyna partię szachów jeden na jednego z postacią. |
