@@ -135,7 +135,7 @@ Ambas opciones están desactivadas de forma predeterminada; así, prompts y dato
 
 ## A4. Robustez
 
-Todos estos cambios dependen de variables desactivadas de forma predeterminada, documentadas en Robustez de `docs/CONFIGURATION.md` y en `.env.example`. Afectan a archivos separados y pueden revisarse, dividirse o revertirse individualmente. Parámetros y campos nuevos son opcionales; `isRateLimitError` y `base-provider.ts` no cambian en este commit.
+Todos estos cambios dependen de variables desactivadas de forma predeterminada, salvo `STORAGE_YIELDING_SERIALIZE`, activada desde #10574. Las variables están documentadas en Robustez de `docs/CONFIGURATION.md` y en `.env.example`. Afectan a archivos separados y pueden revisarse, dividirse o revertirse individualmente. Parámetros y campos nuevos son opcionales; `isRateLimitError` y `base-provider.ts` no cambian en este commit.
 
 <a id="a4a-storage-writes"></a>
 
@@ -146,13 +146,13 @@ Todos estos cambios dependen de variables desactivadas de forma predeterminada, 
 **Qué se añade.**
 
 - `STORAGE_SKIP_UNCHANGED_WRITES` omite escribir si el contenido coincide con la última escritura duradera del proceso y el archivo conserva tamaño y mtime. Un archivo recuperado de `.bak` siempre se reescribe.
-- `STORAGE_YIELDING_SERIALIZE` serializa fragmentos grandes en intervalos de 12 ms que ceden al bucle de eventos. Guardar chats largos no bloquea otras solicitudes; salida idéntica byte a byte a `serializeTableRows`.
+- `STORAGE_YIELDING_SERIALIZE` serializa los fragmentos grandes en intervalos de 12 ms que ceden al bucle de eventos. Así, guardar un chat muy largo no detiene otras solicitudes. La salida es idéntica byte a byte a la de `serializeTableRows`. Está activada de forma predeterminada desde #10574. Ese cambio también escribe el texto de más de 2 millones de caracteres en fragmentos (`textWriteSlices`, sin dividir pares sustitutos). Codificar un fragmento de 100 MB en una sola llamada a `writeFile` bloqueaba unos 240 ms. `STORAGE_YIELDING_SERIALIZE=false` restaura la serialización y la escritura de una sola llamada.
 
-**Qué no cambia.** Ambas desactivadas: `serializeTableRows`, `beforeTableWrite`, `atomicWriteFile` como antes. Toda escritura real usa `atomicWriteFile`.
+**Qué no cambia.** Con `STORAGE_SKIP_UNCHANGED_WRITES` desactivada y `STORAGE_YIELDING_SERIALIZE=false`, se usan `serializeTableRows`, `beforeTableWrite` y `atomicWriteFile` como antes. Toda escritura real usa `atomicWriteFile`.
 
 **Cómo comprobarlo.** `node scripts/run-regressions.mjs --filter robustness-storage-write`
 
-**Cómo desactivarlo o revertirlo.** Deja ambas opciones sin definir.
+**Cómo desactivarlo o revertirlo.** Deja `STORAGE_SKIP_UNCHANGED_WRITES` sin definir y establece `STORAGE_YIELDING_SERIALIZE=false`.
 
 <a id="a4b-windows-boot"></a>
 
