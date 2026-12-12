@@ -739,6 +739,23 @@ async function runTyped(line: string): Promise<FormRun> {
     }),
     null,
   );
+  // The same on Selfie: a saved pick with a shared name drops out, and with only the twins no one is left to send it.
+  const selfieTwins = getComposerFormSpec("conversation", "selfie")!;
+  const twinsContext = {
+    ...context,
+    characters: [
+      { id: "kai-1", name: "Kai" },
+      { id: "kai-2", name: "Kai" },
+    ],
+  };
+  assert.deepEqual(
+    currentCast(
+      selfieTwins,
+      { ...initialComposerFormValues(selfieTwins, twinsContext), cast: ["kai-1"] },
+      twinsContext,
+    ),
+    [],
+  );
 }
 
 // ── Shared names: a name two characters share picks no one, so the picker greys both. ──
@@ -788,6 +805,7 @@ async function runTyped(line: string): Promise<FormRun> {
   assert.deepEqual(Object.fromEntries(unreachableCharacters(guided, guidedContext)), { ghost: "unnamable" });
   // Every other name in the cast reaches its own character, in every form that picks one.
   for (const [mode, command] of [
+    ["conversation", "selfie"],
     ["conversation", "video"],
     ["conversation", "status"],
     ["roleplay", "guided"],

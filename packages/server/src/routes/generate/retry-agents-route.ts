@@ -4122,6 +4122,7 @@ async function applyRetryResultEffects(args: {
                 pickedCast ?? illCharacters,
                 prompt,
                 clipOnlyFrame !== "none",
+                !!pickedCast,
               );
               const video = await generateRoleplayClip(app.db, {
                 chatId,
@@ -4712,7 +4713,14 @@ async function applyRetryResultEffects(args: {
                         avatar:
                           videoFirstFrame === "none"
                             ? null
-                            : (await clipTools.resolveClipCast(pickedCast ?? illCharacters, imagePrompt, true)).avatar,
+                            : (
+                                await clipTools.resolveClipCast(
+                                  pickedCast ?? illCharacters,
+                                  imagePrompt,
+                                  true,
+                                  !!pickedCast,
+                                )
+                              ).avatar,
                         characterIds: referenceResolution.personaId
                           ? [...referenceResolution.characterIds, referenceResolution.personaId]
                           : referenceResolution.characterIds,
