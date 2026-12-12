@@ -47,9 +47,15 @@ export function getCachedTTSConfig(qc: QueryClient): TTSConfigResponse | undefin
 }
 
 function invalidateTTSSettings(qc: QueryClient) {
-  qc.invalidateQueries({ queryKey: KEYS.config });
-  qc.invalidateQueries({ queryKey: ["tts", "voices"] });
-  qc.invalidateQueries({ queryKey: ["tts", "models"] });
+  // Catalogs with no Audio connection use the source from the saved config.
+  void qc.invalidateQueries({ queryKey: KEYS.config, exact: true }, { throwOnError: true }).then(
+    () => {
+      if (qc.isMutating({ mutationKey: KEYS.config, exact: true })) return;
+      void qc.invalidateQueries({ queryKey: ["tts", "voices"] });
+      void qc.invalidateQueries({ queryKey: ["tts", "models"] });
+    },
+    () => undefined,
+  );
 }
 
 export function useUpdateTTSConfig() {
@@ -163,11 +169,15 @@ export function useUpdateTTSVoiceMode() {
 
 // ── Voices ───────────────────────────────────────
 
+function ttsCatalogPath(catalog: "voices" | "models", connectionId: string) {
+  return `/tts/${catalog}${connectionId ? `?connectionId=${encodeURIComponent(connectionId)}` : ""}`;
+}
+
 /** The voices of the card's saved choice: its source settings, or its Audio connection when `connectionId` is set. */
 export function useTTSVoices(source: TTSSource, baseUrl: string, enabled: boolean, connectionId = "") {
   return useQuery({
     queryKey: KEYS.voices(source, baseUrl, connectionId),
-    queryFn: () => api.get<TTSVoicesResponse>("/tts/voices"),
+    queryFn: ({ signal }) => api.get<TTSVoicesResponse>(ttsCatalogPath("voices", connectionId), { signal }),
     enabled: enabled && Boolean(baseUrl),
     staleTime: 5 * 60_000,
     retry: 1,
@@ -188,7 +198,7 @@ export function useTTSSourceVoices(connectionId: string, enabled: boolean) {
 export function useTTSModels(source: TTSSource, baseUrl: string, enabled: boolean, connectionId = "") {
   return useQuery({
     queryKey: KEYS.models(source, baseUrl, connectionId),
-    queryFn: () => api.get<TTSModelsResponse>("/tts/models"),
+    queryFn: ({ signal }) => api.get<TTSModelsResponse>(ttsCatalogPath("models", connectionId), { signal }),
     enabled: enabled && source === "elevenlabs" && Boolean(baseUrl),
     staleTime: 5 * 60_000,
     retry: 1,
