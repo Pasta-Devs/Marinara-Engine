@@ -101,8 +101,6 @@ CSS는 Cascading Style Sheets의 줄임말로, 색, 테두리, 여백을 정하�
 | --- | --- |
 | **Apply preset font**(프리셋 폰트 적용) | 위젯 글꼴. 메시지, 입력란, 채팅 컨트롤에 적용됩니다. |
 | **Apply preset shape**(프리셋 모양 적용) | 프레임 모양. Roleplay 메시지(클래식 및 비주얼 노벨), Game 대화 상자, 입력란, 컨트롤에 적용됩니다. Conversation 메시지는 원래 모양을 유지합니다. |
-
-Conversation 말풍선의 기본 최대 너비는 `32rem`입니다. **Apply preset** 스위치와 관계없이 `--mari-conversation-bubble-max-width`로 바꿀 수 있습니다. 예: `:root { --mari-conversation-bubble-max-width: 100%; }`. 컴퓨터에서는 **Settings → Appearance → Conversation Presentation**의 **Custom bubble width**가 켜져 있을 때 해당 설정이 우선합니다.
 | **Apply preset colors**(프리셋 색상 적용) | 해당 영역의 테두리, 배경, 글자 색상. Conversation 메시지도 포함합니다. 사용자 지정 색상과 그라데이션도 적용됩니다. 따옴표 안의 대사는 각 캐릭터나 페르소나에 지정된 Dialogue Highlight Color를 그대로 유지합니다. 에이전트의 스타일 카드처럼 HTML로 된 메시지는 자체적으로 지정한 글자 색상을 유지합니다. |
 
 기록 버튼인 **Load More**(더 불러오기)와 **Show older**(이전 보기)도 다른 채팅 컨트롤처럼 이 스위치를 따릅니다. Game Mode에서는 스위치가 부가 발언, HUD 위젯, 지도 패널, 캐릭터 시트, 로그, 인벤토리, 전투 패널과 팝업 창에도 적용됩니다. Professor Mari가 이 영역의 사용자 지정 테마를 만들어 줄 수도 있습니다.
@@ -335,6 +333,8 @@ Game controls, Session, Volume, Game Assets, 연결된 채팅과 패키지 컨�
 ```
 
 설정하지 않은 변수는 위젯 설정과 프리셋을 따릅니다. 내장 스타일을 통해 이 변수를 적용하려면 해당 스위치가 켜져 있어야 합니다. **Apply preset shape**가 켜져 있어도 Conversation 메시지는 원래 모양을 유지합니다. 사용자 지정 테마에서 클래스를 직접 지정할 수도 있습니다. 장식 때문에 영역을 잘라 내더라도 포커스 윤곽선, 메뉴와 메시지 내용은 잘리지 않게 하세요.
+
+Conversation 말풍선의 기본 최대 너비는 `32rem`입니다. **Apply preset** 스위치와 관계없이 `--mari-conversation-bubble-max-width`로 바꿀 수 있습니다. 예: `:root { --mari-conversation-bubble-max-width: 100%; }`. 컴퓨터에서는 **Settings → Appearance → Conversation Presentation**의 **Custom bubble width**가 켜져 있을 때 해당 설정이 우선합니다.
 
 휴대폰에서 점 세 개 메뉴를 열면 둥근 버튼들이 펼쳐집니다. 여닫는 버튼은 `[data-chat-tools-menu-button]`, 펼쳐진 버튼 열은 `[data-chat-tools-menu]`이며, 각 목록 항목의 `data-chat-tools-menu-item`에는 해당 창 ID가 설정됩니다. 도구 버튼은 `.mari-window-bubble.mari-chat-tools-button`을 사용하며 `data-chat-tools-menu-tool`에도 같은 ID가 설정됩니다. 버튼 열에는 창 프레임이 없습니다. 버튼은 둥근 모양을 유지하면서 위젯 색상과 버튼 크기를 따르며, 채팅의 나머지 영역에 적용하는 세 스위치와는 독립적으로 동작합니다.
 
