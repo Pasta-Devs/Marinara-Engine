@@ -463,7 +463,7 @@ try {
   assert.equal(savedA.linkStamps?.[pairB!.id], hashScheduleDays(savedB), "The first-drafted member is re-stamped");
   assert.equal(savedB.linkStamps?.[pairA!.id], hashScheduleDays(savedA));
 
-  // A failed group plan never fails the run: the members are drafted one by one, without shared plans.
+  // A failed group plan never fails the run: the members are drafted one by one and keep the plans they saved.
   respond = (prompt) =>
     prompt.includes("You plan the shared week")
       ? "not json at all"
@@ -475,7 +475,11 @@ try {
   });
   assert.equal(response.statusCode, 200, response.body);
   assert.equal(response.json().results[pairA!.id].status, "generated");
-  assert.equal(response.json().results[pairB!.id].schedule.sharedPlans, undefined);
+  assert.deepEqual(
+    response.json().results[pairB!.id].schedule.sharedPlans?.map((plan: { activity: string }) => plan.activity),
+    ["team training"],
+    "A group whose plan failed keeps its saved plans",
+  );
 
   // The Manager settles plans once, then drafts one character per request with those plans: no second plan call.
   respond = (prompt) => (prompt.includes("You plan the shared week") ? groupPlanReply : JSON.stringify(schedule));
@@ -543,6 +547,31 @@ try {
     /team training \(with Pair A, Pair B\)/,
   );
   assert.equal((await weekOfCard(pairB!.id)).sharedPlans?.length, 1);
+  // Two members named Alex: each link names the right one (by id), even though the names match.
+  const alexOne = await chars.create({ name: "Alex" } as never);
+  const alexTwo = await chars.create({ name: "Alex" } as never);
+  const sam = await chars.create({
+    name: "Sam",
+    extensions: {
+      conversationScheduleLinks: [
+        { characterId: alexOne!.id, kind: "together", note: "first-alex-note" },
+        { characterId: alexTwo!.id, kind: "together", note: "second-alex-note" },
+      ],
+    },
+  } as never);
+  let groupPrompt = "";
+  respond = (prompt) => {
+    groupPrompt = prompt;
+    return JSON.stringify({ sharedPlans: [] });
+  };
+  response = await app.inject({
+    method: "POST",
+    url: "/api/conversation/schedule/group-plan",
+    payload: { characterIds: [alexOne!.id, alexTwo!.id, sam!.id] },
+  });
+  assert.equal(response.statusCode, 200, response.body);
+  assert.match(groupPrompt, /Sam plans together with Alex\. What they share: first-alex-note/);
+  assert.match(groupPrompt, /Sam plans together with Alex \(2\)\. What they share: second-alex-note/);
   respond = null;
 } finally {
   provider.closeAllConnections();

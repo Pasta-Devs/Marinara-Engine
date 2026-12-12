@@ -468,18 +468,13 @@ export async function importSTCharacter(raw: Record<string, unknown>, db: DB, op
   let character: unknown;
   try {
     // Shared plans and link stamps name other characters' ids; a new card plans its own. An update keeps its own.
-    const createData = isJsonRecord(data.extensions?.conversationSchedule)
-      ? {
-          ...data,
-          extensions: {
-            ...data.extensions,
-            conversationSchedule: withoutScheduleRunState(
-              data.extensions.conversationSchedule,
-            ) as typeof data.extensions.conversationSchedule,
-          },
-        }
-      : data;
-    character = await storage.create(createData, avatarPath, normalizedTimestamps, null, options?.library);
+    // Stripped on `data` itself, since later writes (the embedded lorebook's beforeCommit) spread its extensions.
+    if (isJsonRecord(data.extensions?.conversationSchedule)) {
+      data.extensions.conversationSchedule = withoutScheduleRunState(
+        data.extensions.conversationSchedule,
+      ) as typeof data.extensions.conversationSchedule;
+    }
+    character = await storage.create(data, avatarPath, normalizedTimestamps, null, options?.library);
   } catch (err) {
     // The picture was saved first; without a character it would stay behind as an orphan file.
     await removeUnusedImportedAvatar(db, avatarPath);

@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useTranslation as useUiTranslation } from "react-i18next";
-import { findScheduleLinkGroups, orderScheduleGeneration } from "@marinara-engine/shared";
+import { orderScheduleGeneration } from "@marinara-engine/shared";
 import { api } from "../lib/api-client";
 import { useUIStore } from "../stores/ui.store";
 import { rosterScheduleLinkCards, type ScheduleLinkRosterEntry } from "../lib/character-schedule-links";
@@ -64,11 +64,12 @@ export function useScheduleRun({ roster, chatId, timeZone }: Options) {
       try {
         // Linked groups settle their shared plans once, so every row drafts against the same ones.
         let sharedPlans: unknown[] | undefined;
-        const grouped = new Set(findScheduleLinkGroups(ids, rosterScheduleLinkCards(currentRoster)).flat());
+        // Members of the groups the server planned; a group whose plan failed keeps its saved plans.
+        let plannedIds = new Set<string>();
         if (ids.length >= 2) {
           setStates(Object.fromEntries(ids.map((id) => [id, "planning" as const])));
           try {
-            const planned = await api.post<{ sharedPlans?: unknown[] }>(
+            const planned = await api.post<{ sharedPlans?: unknown[]; plannedIds?: string[] }>(
               "/conversation/schedule/group-plan",
               {
                 ...(runChatId ? { chatId: runChatId } : {}),
@@ -79,6 +80,7 @@ export function useScheduleRun({ roster, chatId, timeZone }: Options) {
               { signal: controller.signal },
             );
             if (Array.isArray(planned.sharedPlans)) sharedPlans = planned.sharedPlans;
+            if (Array.isArray(planned.plannedIds)) plannedIds = new Set(planned.plannedIds);
           } catch {
             // A failed group plan falls back to drafting each row without shared plans.
           }
@@ -98,7 +100,7 @@ export function useScheduleRun({ roster, chatId, timeZone }: Options) {
                 forceRefresh: !!currentRoster.get(id)?.schedule,
                 timeZone: runTimeZone,
                 ...guidance,
-                ...(sharedPlans && grouped.has(id) ? { sharedPlans } : {}),
+                ...(sharedPlans && plannedIds.has(id) ? { sharedPlans } : {}),
               },
               { signal: controller.signal },
             );

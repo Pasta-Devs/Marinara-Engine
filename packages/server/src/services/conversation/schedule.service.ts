@@ -86,7 +86,8 @@ export type ScheduleGroupMember = {
   name: string;
   /** What the member's days look like: routine summary, card summary or a description excerpt. */
   summary: string;
-  links: Array<{ name: string; relation: "together" | "follows" | "leads"; notes: string[] }>;
+  /** Links to other group members; `id` is the partner's character id. */
+  links: Array<{ id: string; name: string; relation: "together" | "follows" | "leads"; notes: string[] }>;
 };
 
 /** A linked character outside the group, whose saved week the plans have to fit around. */
@@ -538,7 +539,7 @@ const generatedBlocksSchema = z
 /**
  * The first call of a group run: settle the activities a linked group shares (training, meals, patrols)
  * before any member's week is drafted, so the group's times don't depend on who is drafted first.
- * Returns valid plans only; a reply that doesn't parse gives none, and the run goes on without them.
+ * Returns valid plans only. A reply that doesn't parse throws, so the caller treats the group as not planned.
  */
 export async function generateScheduleGroupPlan(
   provider: BaseLLMProvider,
@@ -561,7 +562,6 @@ export async function generateScheduleGroupPlan(
   // Labels are unique even when two members share a name, so each plan maps back to the right ids.
   // A suffixed label is bumped until free, so a member literally named "Alex (2)" never collides with it.
   const labelOf = new Map<string, string>();
-  const labelByName = new Map<string, string>();
   const takenLabels = new Set<string>();
   for (const member of members) {
     const name = member.name.trim();
@@ -569,15 +569,14 @@ export async function generateScheduleGroupPlan(
     for (let count = 2; takenLabels.has(label.toLowerCase()); count += 1) label = `${name} (${count})`;
     takenLabels.add(label.toLowerCase());
     labelOf.set(member.id, label);
-    if (!labelByName.has(name.toLowerCase())) labelByName.set(name.toLowerCase(), label);
   }
   for (const member of members) {
     const memberLabel = labelOf.get(member.id)!;
     lines.push(``, `- ${memberLabel}`);
     if (member.summary.trim()) lines.push(`About: ${member.summary.trim()}`);
     for (const link of member.links) {
-      // Links carry names; a partner inside the group goes by its label.
-      const partner = labelByName.get(link.name.trim().toLowerCase()) ?? link.name;
+      // A partner goes by its label, found by id, so two members with one name stay apart.
+      const partner = labelOf.get(link.id) ?? link.name;
       const relation =
         link.relation === "follows"
           ? `follows ${partner} (fits around ${partner})`
@@ -635,7 +634,8 @@ export async function generateScheduleGroupPlan(
     });
     return { sharedPlans: normalizeSharedPlans(withIds, new Set(members.map((member) => member.id))), raw: content };
   } catch {
-    return { sharedPlans: [], raw: content };
+    // Unreadable is a failed plan, not an empty one: the caller keeps the group's saved plans.
+    throw new Error("The group plan reply was not valid JSON");
   }
 }
 

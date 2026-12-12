@@ -628,10 +628,12 @@ export async function conversationRoutes(app: FastifyInstance) {
     cards: readonly ScheduleLinkCard[],
     plan: (members: ScheduleGroupMember[], outsiders: ScheduleGroupOutsider[]) => Promise<ConversationSharedPlan[]>,
     signal: AbortSignal,
-  ): Promise<ConversationSharedPlan[]> {
+  ): Promise<{ plans: ConversationSharedPlan[]; plannedIds: string[] }> {
     const all: ConversationSharedPlan[] = [];
+    // Members of the groups whose plan request succeeded; a failed group keeps its saved plans.
+    const plannedIds: string[] = [];
     for (const group of findScheduleLinkGroups(runIds, cards)) {
-      if (signal.aborted) return all;
+      if (signal.aborted) return { plans: all, plannedIds };
       try {
         const inGroup = new Set(group);
         const dataById = new Map<string, CharacterData>();
@@ -654,7 +656,8 @@ export async function conversationRoutes(app: FastifyInstance) {
               continue;
             }
             const partner = await load(link.characterId);
-            if (partner) links.push({ name: partner.name, relation: link.relation, notes: link.notes });
+            if (partner)
+              links.push({ id: link.characterId, name: partner.name, relation: link.relation, notes: link.notes });
           }
           const schedule = readCharacterSchedule(data);
           members.push({
@@ -672,8 +675,9 @@ export async function conversationRoutes(app: FastifyInstance) {
         }
         if (members.length < 2) continue;
         all.push(...(await plan(members, outsiders)));
+        plannedIds.push(...members.map((member) => member.id));
       } catch (error) {
-        if (signal.aborted) return all;
+        if (signal.aborted) return { plans: all, plannedIds };
         logger.warn(
           error instanceof Error ? error : undefined,
           "[schedule] Group plan failed for %s; drafting them one by one",
@@ -681,7 +685,7 @@ export async function conversationRoutes(app: FastifyInstance) {
         );
       }
     }
-    return all;
+    return { plans: all, plannedIds };
   }
 
   /**
@@ -992,7 +996,7 @@ export async function conversationRoutes(app: FastifyInstance) {
     const scheduleTimeZone = requestedTimeZone ?? resolveConversationTimeZone(contextMeta);
     const { provider, model } = context;
     const linkCards = await loadScheduleLinkCards(characterIds);
-    const sharedPlans = await planScheduleGroups(
+    const { plans: sharedPlans, plannedIds } = await planScheduleGroups(
       characterIds,
       linkCards,
       async (members, outsiders) =>
@@ -1007,7 +1011,7 @@ export async function conversationRoutes(app: FastifyInstance) {
       signal,
     );
     if (signal.aborted) return;
-    return reply.send({ sharedPlans });
+    return reply.send({ sharedPlans, plannedIds });
   });
 
   // ─────────────────────────────────────────────
@@ -1140,25 +1144,27 @@ export async function conversationRoutes(app: FastifyInstance) {
     // Settle each linked group's shared plans first, so a group's times don't depend on who is drafted first.
     const runIds = queue.map((entry) => entry.charId);
     const suppliedPlans = req.body.sharedPlans === undefined ? null : normalizeSharedPlans(req.body.sharedPlans);
-    const groupPlans =
-      suppliedPlans ??
-      (await planScheduleGroups(
-        runIds,
-        linkCards,
-        async (members, outsiders) =>
-          (
-            await generateScheduleGroupPlan(provider, model, members, outsiders, {
-              timeZone: scheduleTimeZone,
-              debugMode,
-              signal,
-              userSchedulePreferences,
-            })
-          ).sharedPlans,
-        signal,
-      ));
+    const planned = suppliedPlans
+      ? { plans: suppliedPlans, plannedIds: runIds }
+      : await planScheduleGroups(
+          runIds,
+          linkCards,
+          async (members, outsiders) =>
+            (
+              await generateScheduleGroupPlan(provider, model, members, outsiders, {
+                timeZone: scheduleTimeZone,
+                debugMode,
+                signal,
+                userSchedulePreferences,
+              })
+            ).sharedPlans,
+          signal,
+        );
     if (signal.aborted) return;
-    // A character whose linked group isn't part of this run (a lone redraft) keeps the plans it saved with them.
-    const plannedHere = new Set(suppliedPlans ? runIds : findScheduleLinkGroups(runIds, linkCards).flat());
+    const groupPlans = planned.plans;
+    // A character whose linked group isn't part of this run (a lone redraft), or whose group's plan failed, keeps
+    // the plans it saved with them.
+    const plannedHere = new Set(planned.plannedIds);
     const savedPlansOf = new Map(queue.map((entry) => [entry.charId, entry.existing?.sharedPlans]));
     const plansOf = (id: string) =>
       plannedHere.has(id)
