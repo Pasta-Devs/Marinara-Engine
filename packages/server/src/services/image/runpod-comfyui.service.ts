@@ -25,6 +25,7 @@ import {
   type ComfyUiDefaults,
   type ImageGenerationDefaultsProfile,
 } from "@marinara-engine/shared";
+import { GenerationTimeoutError } from "../../lib/app-error.js";
 import { logger } from "../../lib/logger.js";
 import { parseImageDataUrl, safeFetch } from "../../utils/security.js";
 import {
@@ -210,7 +211,10 @@ export async function generateRunPodComfyUI(
     }
   }
 
-  throw new Error(`RunPod generation timed out after ${COMFYUI_GEN_TIMEOUT_SECONDS} seconds`);
+  throw new GenerationTimeoutError("RunPod generation", COMFYUI_GEN_TIMEOUT_SECONDS * 1000, {
+    task: "image",
+    setting: "comfyui",
+  });
 }
 
 function collectRunPodReferenceImages(request: ImageGenRequest, defaults: ComfyUiDefaults): string[] {

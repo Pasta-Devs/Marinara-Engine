@@ -54,6 +54,7 @@ import {
 } from "./image-generation-queue.js";
 import { runSharedGpuTurn } from "../generation/shared-gpu-turns.js";
 import { generateRunPodComfyUI } from "./runpod-comfyui.service.js";
+import { GenerationTimeoutError } from "../../lib/app-error.js";
 import { debugJson, logger, logDebugOverride } from "../../lib/logger.js";
 import {
   normalizeLoopbackUrl,
@@ -427,10 +428,9 @@ async function generateImageResult(
     !(resolvedSource === "novelai" && supportsNovelAiCharacterPrompts({ baseUrl, model: request.model }))
       ? [request.prompt, ...request.characterPrompts.map((entry) => `${entry.name}: ${entry.prompt}`)].join("\n\n")
       : undefined;
-  const generationTimeoutMs =
-    resolvedSource === "comfyui" || resolvedSource === "swarmui" || resolvedSource === "runpod_comfyui"
-      ? resolveComfyUiImageGenerationTimeoutMs()
-      : IMAGE_GEN_TIMEOUT;
+  const comfyUiTimeout =
+    resolvedSource === "comfyui" || resolvedSource === "swarmui" || resolvedSource === "runpod_comfyui";
+  const generationTimeoutMs = comfyUiTimeout ? resolveComfyUiImageGenerationTimeoutMs() : IMAGE_GEN_TIMEOUT;
   // Primary plus fallback is one logical attempt, booked once here and reported once below with
   // the outcome of the whole chain. Only the outermost call owns this: the recursive fallback
   // call receives a mode that takes a slot without booking anything.
@@ -463,7 +463,11 @@ async function generateImageResult(
           });
         }
       : undefined;
-    const deadlineOptions = { signal: request.signal, waitForWorker: Boolean(streamTarget) };
+    const deadlineOptions = {
+      signal: request.signal,
+      waitForWorker: Boolean(streamTarget),
+      timeoutSetting: comfyUiTimeout ? ("comfyui" as const) : ("images" as const),
+    };
     const physicalRequest = () =>
       withImageGenerationDeadline(deadlineOptions, generationTimeoutMs, async (signal) => {
         const allowLocalUrls =
@@ -802,15 +806,15 @@ const LOCAL_IMAGE_BACKENDS = new Set(["comfyui", "swarmui", "automatic1111"]);
 const NANOGPT_REFERENCE_IMAGE_LIMIT = 3;
 const NANOGPT_MAX_REQUEST_BYTES = 4 * 1024 * 1024;
 
-class ImageGenerationDeadlineError extends Error {
-  constructor(timeoutMs: number) {
-    super(`Image generation timed out after ${Math.round(timeoutMs / 1000)} seconds`);
+class ImageGenerationDeadlineError extends GenerationTimeoutError {
+  constructor(timeoutMs: number, setting: "images" | "comfyui") {
+    super("Image generation", timeoutMs, { task: "image", setting });
     this.name = "ImageGenerationDeadlineError";
   }
 }
 
 function withImageGenerationDeadline<T>(
-  request: { signal?: AbortSignal; waitForWorker: boolean },
+  request: { signal?: AbortSignal; waitForWorker: boolean; timeoutSetting: "images" | "comfyui" },
   timeoutMs: number,
   run: (signal: AbortSignal) => Promise<T>,
 ): Promise<T> {
@@ -825,7 +829,7 @@ function withImageGenerationDeadline<T>(
   let timeout: ReturnType<typeof setTimeout> | null = null;
   const deadline = new Promise<never>((_, reject) => {
     timeout = setTimeout(() => {
-      const error = new ImageGenerationDeadlineError(timeoutMs);
+      const error = new ImageGenerationDeadlineError(timeoutMs, request.timeoutSetting);
       controller.abort(error);
       if (!request.waitForWorker) reject(error);
     }, timeoutMs);
@@ -5209,7 +5213,7 @@ async function generateComfyUI(baseUrl: string, request: ImageGenRequest, apiKey
     }
   }
 
-  throw new Error(`ComfyUI generation timed out after ${Math.round(pollTimeoutMs / 1000)} seconds`);
+  throw new GenerationTimeoutError("ComfyUI generation", pollTimeoutMs, { task: "image", setting: "comfyui" });
 }
 
 // ── SwarmUI ──

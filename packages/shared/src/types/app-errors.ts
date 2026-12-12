@@ -7,7 +7,7 @@ import type { RequestTimeoutKey } from "../constants/request-timeouts.js";
 import { REQUEST_TIMEOUTS } from "../constants/request-timeouts.js";
 
 /** What was being generated when the time limit ran out; picks the sentence the user reads. */
-export const GENERATION_TIMEOUT_TASKS = ["imagePrompt", "image", "sprite", "video", "storyboard"] as const;
+export const GENERATION_TIMEOUT_TASKS = ["text", "imagePrompt", "image", "sprite", "video"] as const;
 export type GenerationTimeoutTask = (typeof GENERATION_TIMEOUT_TASKS)[number];
 
 export interface AppErrorParamsByCode {

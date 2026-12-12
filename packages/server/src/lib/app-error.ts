@@ -25,6 +25,12 @@ export class AppError<C extends AppErrorCode = AppErrorCode> extends Error {
   }
 }
 
+/** The `{ code, params }` an AppError adds to a reply body; empty for any other error. For routes that send
+ *  their own error reply instead of throwing to the handler. */
+export function appErrorFields(error: unknown): { code?: AppErrorCode; params?: AppErrorParamsByCode[AppErrorCode] } {
+  return error instanceof AppError ? { code: error.code, params: error.params } : {};
+}
+
 /**
  * A generation that ran past its time limit. Answers 504 with `generation_timeout`, so the toast can say what
  * took too long and offer the Request timeouts row that raises the limit.
