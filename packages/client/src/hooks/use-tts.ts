@@ -47,12 +47,16 @@ export function getCachedTTSConfig(qc: QueryClient): TTSConfigResponse | undefin
 }
 
 function invalidateTTSSettings(qc: QueryClient) {
+  const catalogKeys = [
+    ["tts", "voices"],
+    ["tts", "models"],
+  ] as const;
+  for (const queryKey of catalogKeys) void qc.invalidateQueries({ queryKey, refetchType: "none" });
   // Catalogs with no Audio connection use the source from the saved config.
   void qc.invalidateQueries({ queryKey: KEYS.config, exact: true }, { throwOnError: true }).then(
     () => {
       if (qc.isMutating({ mutationKey: KEYS.config, exact: true })) return;
-      void qc.invalidateQueries({ queryKey: ["tts", "voices"] });
-      void qc.invalidateQueries({ queryKey: ["tts", "models"] });
+      for (const queryKey of catalogKeys) void qc.refetchQueries({ queryKey, type: "active" });
     },
     () => undefined,
   );
