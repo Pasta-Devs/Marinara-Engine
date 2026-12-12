@@ -11,7 +11,7 @@ import { toggleChatSettings as toggleChatSettingsWindow } from "../../lib/chat-s
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { ArrowUp, Check, Home, Layers, MessageCircle, Plus, Search, Settings2, X } from "lucide-react";
+import { ArrowUp, Check, Home, Layers, Plus, Search, Settings2, X } from "lucide-react";
 import { PancakeIcon } from "../../lib/pancake-icon";
 import type { Chat } from "@marinara-engine/shared";
 import { useUIStore } from "../../stores/ui.store";
@@ -501,9 +501,8 @@ export function OverhaulMobileTopBar() {
 export function MobileLibraryButton({ tour = true }: { tour?: boolean }) {
   const localize = useLocalizedUiText();
   const open = useOverhaulStore((s) => s.mobileSidePageOpen);
-  // On while the page shows, on Chats too, and named for the view it shows; pressed, it closes the page (Dec 11).
-  const chatsShown = useOverhaulStore((s) => s.mobileSidePageOpen && s.sidePane === "chats");
-  const name = localize(chatsShown ? "Chats" : "Library");
+  // On while the page shows, on Chats too; pressed, it closes the page. It always reads "Library" (owner, Dec 12).
+  const name = localize("Library");
   const wide = useWideEnoughForLabel();
   return (
     <button
@@ -515,7 +514,7 @@ export function MobileLibraryButton({ tour = true }: { tour?: boolean }) {
       onClick={pressMobileLibraryButton}
       data-tour={tour ? "panel-buttons" : undefined}
     >
-      {chatsShown ? <MessageCircle size={22} aria-hidden="true" /> : <Layers size={22} aria-hidden="true" />}
+      <Layers size={22} aria-hidden="true" />
       {wide ? <span>{name}</span> : null}
     </button>
   );
