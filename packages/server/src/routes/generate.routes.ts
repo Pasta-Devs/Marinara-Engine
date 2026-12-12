@@ -726,7 +726,9 @@ import { countConversationMessagesAfterSummaryAnchor } from "../services/convers
 import { shouldAttachSummariesToAgents } from "../services/generation/roleplay-summary-retrieval.js";
 import { executeKnowledgeRetrieval } from "../services/agents/knowledge-retrieval.js";
 import { executeKnowledgeRouter } from "../services/agents/knowledge-router.js";
-import { extractFileText, getSourceFilePath } from "./knowledge-sources.routes.js";
+import { extractFileText, getFilePageSource, getSourceFilePath } from "./knowledge-sources.routes.js";
+import { resolveFilePageEmbedder, searchFilePages, thinPagePictures } from "../services/knowledge/file-pages.js";
+import { KNOWLEDGE_PAGE_PICTURES_MEMORY_KEY } from "../services/image/writer-reference-pictures.js";
 import { messageReplySchema, PROFESSOR_MARI_ID, type GenerationParameterSendMap } from "@marinara-engine/shared";
 import { chunkAndEmbedMessages } from "../services/memory-recall.js";
 import {
@@ -7796,8 +7798,56 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           // Load uploaded file sources
           try {
             const sourceFileIds = (knowledgeRetrievalAgent.settings.sourceFileIds as string[]) ?? [];
-            if (sourceFileIds.length > 0) {
-              for (const fileId of sourceFileIds) {
+            // "Search files by page": only the pages closest to the latest messages, not every file whole. A file
+            // still getting ready goes whole this once.
+            let wholeFileIds = sourceFileIds;
+            if (sourceFileIds.length > 0 && knowledgeRetrievalAgent.settings.searchFilesByPage === true) {
+              // A search that fails (embedding model gone, say) leaves every file to go whole, as with the switch off.
+              try {
+                const files = sourceFileIds.flatMap((fileId) => {
+                  const file = getFilePageSource(fileId);
+                  return file ? [file] : [];
+                });
+                const query = agentContext.recentMessages
+                  .slice(-4)
+                  .map((message) => message.content)
+                  .join("\n")
+                  .slice(-4000);
+                const found = await searchFilePages({
+                  files,
+                  query,
+                  embedder: await resolveFilePageEmbedder(app.db),
+                  signal: agentSignal,
+                });
+                for (const page of found.pages) {
+                  const where = page.kind === "page" ? `page ${page.page}` : `section ${page.page}`;
+                  materialParts.push(
+                    `## File: ${page.name}, ${where}\n${page.text || "(This page has no text; see its picture.)"}`,
+                  );
+                }
+                const pictures = await thinPagePictures(found.pages);
+                if (pictures.length > 0) {
+                  agentContext.memory[KNOWLEDGE_PAGE_PICTURES_MEMORY_KEY] = {
+                    instruction:
+                      "These are pages from the source files whose text is missing or incomplete. Read them as source material.",
+                    pictures,
+                  };
+                }
+                wholeFileIds = found.notReady.map((file) => file.id);
+                logger.debug(
+                  "[knowledge-pages] Sent %d page(s) (%d as pictures); %d file(s) not searchable yet",
+                  found.pages.length,
+                  pictures.length,
+                  wholeFileIds.length,
+                );
+              } catch (error) {
+                if (agentSignal?.aborted) throw error;
+                logger.warn(error, "[knowledge-pages] Page search failed; sending the files whole");
+                wholeFileIds = sourceFileIds;
+              }
+            }
+            if (wholeFileIds.length > 0) {
+              for (const fileId of wholeFileIds) {
                 try {
                   const sourceInfo = await getSourceFilePath(fileId);
                   if (!sourceInfo) continue;

@@ -1204,6 +1204,7 @@ export function useChatAgents({
       };
       if (agentType === "knowledge-router") {
         delete nextEntry.sourceFileIds;
+        delete nextEntry.searchFilesByPage;
       }
       updateMeta.mutate({
         id: chat.id,

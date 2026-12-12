@@ -5,6 +5,7 @@
  * document prefixes, texts longer than the model's context cut through /tokenize, Unload stopping the process.
  * The Embeddings default takes it only once a model is downloaded, and removing the last model hands Embeddings
  * back to Marinara's own search. Switching models changes the embedding space, so old vectors are made again.
+ * Nemotron-3.5-Embed runs on the pinned newer llama.cpp build with its vision file, and embeds pictures.
  */
 import assert from "node:assert/strict";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -28,7 +29,7 @@ import { appendFileSync, existsSync } from "node:fs";
 import { createServer } from "node:http";
 const args = process.argv.slice(2);
 const port = Number(args[args.indexOf("--port") + 1]);
-appendFileSync(${JSON.stringify(requestLog)}, JSON.stringify({ args }) + "\\n");
+appendFileSync(${JSON.stringify(requestLog)}, JSON.stringify({ args, bin: process.argv[1] }) + "\\n");
 // A graphics-card plan fails the way llama-server does without a usable GPU; a marker file fails every start.
 if (args[args.indexOf("-ngl") + 1] !== "0" || existsSync(${JSON.stringify(join(dir, "fail-start"))})) {
   console.error("ggml: no usable device for this backend");
@@ -45,7 +46,8 @@ createServer((req, res) => {
     if (req.url === "/tokenize") return res.end(JSON.stringify({ tokens: json.content.split(" ").map((_, i) => i) }));
     if (req.url === "/detokenize") return res.end(JSON.stringify({ content: "cut:" + json.tokens.length }));
     if (req.url === "/v1/embeddings") {
-      return res.end(JSON.stringify({ data: json.input.map((text, index) => ({ index, embedding: [text.length, 1, 0, 0] })) }));
+      // A picture document (content parts) embeds as [parts, 2, 0, 0].
+      return res.end(JSON.stringify({ data: json.input.map((text, index) => ({ index, embedding: typeof text === "string" ? [text.length, 1, 0, 0] : [text.content.length, 2, 0, 0] })) }));
     }
     res.statusCode = 404;
     res.end("{}");
@@ -62,8 +64,12 @@ const { sidecarRuntimeService } =
   await import("../../../packages/server/src/services/sidecar/sidecar-runtime.service.js");
 const { builtinEmbeddingService } =
   await import("../../../packages/server/src/services/sidecar/builtin-embedding.service.js");
-const { resolvePseudoEmbeddingSource, resolveMemoryRecallEmbeddingSource, resolveMemoryRecallEmbeddingInputProfile } =
-  await import("../../../packages/server/src/services/memory-recall-embedding.js");
+const {
+  embeddingModelReadsPictures,
+  resolvePseudoEmbeddingSource,
+  resolveMemoryRecallEmbeddingSource,
+  resolveMemoryRecallEmbeddingInputProfile,
+} = await import("../../../packages/server/src/services/memory-recall-embedding.js");
 const { builtinEmbeddingRoutes } = await import("../../../packages/server/src/routes/builtin-embedding.routes.js");
 const { appSettingsRoutes } = await import("../../../packages/server/src/routes/app-settings.routes.js");
 const { BUILTIN_EMBEDDING_CONNECTION_ID, BUILTIN_EMBEDDING_MODELS } =
@@ -74,14 +80,34 @@ const { DEFAULT_EMBEDDING_CONNECTION_SETTINGS_KEY } = await import("../../../pac
 Object.assign(sidecarRuntimeService, {
   getCurrentInstall: () => ({ serverPath: fakeServer, variant: "cpu", build: "test", backend: "llama_cpp" }),
   isGpuVariant: () => false,
+  getDiagnostics: () => ({ preferVulkan: false }),
 });
+// The pinned newer build (the decision models' llama.cpp), installed as a finished install leaves it: a stand-in too.
+const { decisionServerAsset } =
+  await import("../../../packages/server/src/services/sidecar/decision-server-runtimes.js");
+const pinnedAsset = decisionServerAsset("llama_systemone");
+const pinnedServer = pinnedAsset
+  ? join(dir, "sidecar-runtime", "decision-servers", `llama-b12503-${pinnedAsset.variant}`, pinnedAsset.executable)
+  : null;
+if (pinnedAsset && pinnedServer) {
+  mkdirSync(join(pinnedServer, ".."), { recursive: true });
+  writeFileSync(pinnedServer, readFileSync(fakeServer));
+  chmodSync(pinnedServer, 0o755);
+  writeFileSync(
+    join(pinnedServer, "..", ".marinara-runtime.json"),
+    JSON.stringify({ sha256: pinnedAsset.sha256, executable: pinnedAsset.executable }),
+  );
+}
 
 const requests = () =>
   existsSync(requestLog)
     ? readFileSync(requestLog, "utf8")
         .trim()
         .split("\n")
-        .map((line) => JSON.parse(line) as { args?: string[]; path?: string; json?: Record<string, unknown> })
+        .map(
+          (line) =>
+            JSON.parse(line) as { args?: string[]; bin?: string; path?: string; json?: Record<string, unknown> },
+        )
     : [];
 
 const db = await getDB();
@@ -110,12 +136,21 @@ try {
   });
   assert.equal(refused.statusCode, 400);
 
-  // Both models "downloaded" (files in place, as a finished download leaves them).
+  // Nemotron: NVIDIA's model card prefixes, on both sides.
+  const nemotron = resolveMemoryRecallEmbeddingInputProfile("maternion/nemotron-3.5-embed:1b");
+  assert.equal(nemotron.queryPrefix, "query: ");
+  assert.equal(nemotron.documentPrefix, "passage: ");
+  assert.equal(embeddingModelReadsPictures("Nemotron-3.5-Embed-1B-Q8_0"), true);
+  assert.equal(embeddingModelReadsPictures("Qwen3-Embedding-0.6B"), false);
+
+  // Every model "downloaded" (files in place, as a finished download leaves them; Nemotron with its vision file).
   const models = Object.fromEntries(BUILTIN_EMBEDDING_MODELS.map((model) => [model.id, model]));
   const installed: Record<string, unknown> = {};
   for (const model of BUILTIN_EMBEDDING_MODELS) {
     mkdirSync(join(dir, "models", "builtin-embedding", model.id), { recursive: true });
     writeFileSync(join(dir, "models", "builtin-embedding", model.id, model.file), "gguf");
+    if (model.projector)
+      writeFileSync(join(dir, "models", "builtin-embedding", model.id, model.projector.file), "gguf");
     installed[model.id] = { file: model.file, bytes: 4, downloadedAt: new Date().toISOString() };
   }
   writeFileSync(
@@ -226,6 +261,57 @@ try {
   assert.equal(await gemmaSource.embed(["Old space."], undefined, "document"), null);
   await assert.rejects(builtinEmbeddingService.embed(["Old space."], undefined, "embeddinggemma-300m"), /switched/u);
   await builtinEmbeddingService.stop();
+
+  // Nemotron runs on the pinned build with its vision file, and a picture goes as content parts after "passage:".
+  assert.equal(gemmaSource.embedPictures, undefined, "a model without a vision file reads no pictures");
+  await app.inject({
+    method: "POST",
+    url: "/api/builtin-embedding/use",
+    payload: { modelId: "nemotron-3.5-embed-1b" },
+  });
+  const pictureSource = await resolveMemoryRecallEmbeddingSource(db, {});
+  assert.ok(pictureSource?.embedPictures);
+  assert.equal(builtinEmbeddingService.getStatus().readsPictures, true);
+  const [[queryLength]] = (await pictureSource.embed(["Where is the map?"], undefined, "query"))!;
+  assert.equal(queryLength, "query: Where is the map?".length);
+  if (pinnedServer) {
+    const nemotronStart = requests()
+      .filter((entry) => entry.args)
+      .at(-1)!;
+    assert.equal(nemotronStart.bin, pinnedServer, "the pinned newer llama.cpp, not the chat model's");
+    const nemotronArgs = nemotronStart.args!;
+    assert.equal(
+      nemotronArgs[nemotronArgs.indexOf("--mmproj") + 1],
+      join(
+        dir,
+        "models",
+        "builtin-embedding",
+        "nemotron-3.5-embed-1b",
+        models["nemotron-3.5-embed-1b"]!.projector!.file,
+      ),
+    );
+    assert.equal(nemotronArgs[nemotronArgs.indexOf("--pooling") + 1], "mean");
+  }
+  const picture = "data:image/jpeg;base64,/9j/4AAQ";
+  assert.deepEqual(await pictureSource.embedPictures([{ picture, text: "A harbor map." }]), [[3, 2, 0, 0]]);
+  const pictureRequest = requests()
+    .filter((entry) => entry.path === "/v1/embeddings")
+    .at(-1)!.json!.input as Array<{ content: unknown[] }>;
+  assert.deepEqual(pictureRequest[0]!.content, [
+    { type: "text", text: "passage:" },
+    { type: "image_url", image_url: { url: picture } },
+    { type: "text", text: "A harbor map." },
+  ]);
+  assert.deepEqual(await pictureSource.embedPictures([{ picture }]), [[2, 2, 0, 0]], "a picture alone");
+  await builtinEmbeddingService.stop();
+  // Its own removal: the other downloaded model takes over.
+  await app.inject({
+    method: "POST",
+    url: "/api/builtin-embedding/remove",
+    payload: { modelId: "nemotron-3.5-embed-1b" },
+  });
+  assert.equal(builtinEmbeddingService.getStatus().readsPictures, false);
+  await app.inject({ method: "POST", url: "/api/builtin-embedding/use", payload: { modelId: "qwen3-embedding-0.6b" } });
 
   // Removing a model hands over to the other one; removing the last clears the Embeddings default.
   const removedOne = await app.inject({

@@ -9,6 +9,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import {
   BUILTIN_EMBEDDING_CONNECTION_ID,
+  builtinEmbeddingDownloadBytes,
   UI_LANGUAGE_CODES,
   type BuiltinEmbeddingModelId,
   type BuiltinEmbeddingModelInfo,
@@ -102,6 +103,7 @@ export function BuiltinEmbeddingDetail() {
   const setDevice = useSetBuiltinEmbeddingDevice();
   const engine = useBuiltinEmbeddingState();
   const [picked, setPicked] = useState<BuiltinEmbeddingModelId | null>(null);
+  const languageName = useLanguageName();
 
   const data = status.data;
   if (!data) {
@@ -128,6 +130,10 @@ export function BuiltinEmbeddingDetail() {
     remove.isPending ||
     setDevice.isPending;
 
+  const shown = active ?? choice;
+  // A model on the newer pinned llama.cpp build brings it with its download; the others borrow the built-in model's.
+  const runtimeReady = shown.runtime === "pinned" || data.runtimeInstalled;
+
   const describe = (model: BuiltinEmbeddingModelInfo) =>
     [
       // Status and size are in the header, the dropdown and the Download button.
@@ -135,14 +141,15 @@ export function BuiltinEmbeddingDetail() {
       t(
         model.id === "qwen3-embedding-0.6b"
           ? "connections.builtinEmbedding.aboutQwen"
-          : "connections.builtinEmbedding.aboutGemma",
+          : model.id === "nemotron-3.5-embed-1b"
+            ? "connections.builtinEmbedding.aboutNemotron"
+            : "connections.builtinEmbedding.aboutGemma",
         { dimensions: model.dimensions, license: model.license },
       ),
     ]
       .filter(Boolean)
       .join(" ");
 
-  const languageName = useLanguageName();
   const languagesLine = (model: BuiltinEmbeddingModelInfo) => {
     if (!model.engineLanguages) return t("connections.builtinEmbedding.languagesUnnamed");
     const list = (codes: readonly string[]) => {
@@ -165,11 +172,16 @@ export function BuiltinEmbeddingDetail() {
   const startDownload = async (model: BuiltinEmbeddingModelInfo) => {
     const confirmed = await showConfirmDialog({
       title: t("connections.builtinEmbedding.downloadTitle", { model: model.label }),
-      message: t("connections.builtinEmbedding.downloadBody", {
-        size: formatBytes(model.downloadSizeBytes),
-        memory: formatBytes(model.ramBytes),
-        license: model.license,
-      }),
+      message: t(
+        model.projector
+          ? "connections.builtinEmbedding.downloadBodyPictures"
+          : "connections.builtinEmbedding.downloadBody",
+        {
+          size: formatBytes(builtinEmbeddingDownloadBytes(model)),
+          memory: formatBytes(model.ramBytes),
+          license: model.license,
+        },
+      ),
       confirmLabel: t("connections.device.download"),
     });
     if (!confirmed) return;
@@ -226,7 +238,7 @@ export function BuiltinEmbeddingDetail() {
           <button
             type="button"
             onClick={toggleLoad}
-            disabled={busy || data.starting || !data.runtimeInstalled}
+            disabled={busy || data.starting || !runtimeReady}
             className={SMALL_ACTION}
           >
             {load.isPending || unload.isPending || data.starting ? (
@@ -260,7 +272,7 @@ export function BuiltinEmbeddingDetail() {
         </div>
       )}
 
-      {!data.runtimeInstalled && (
+      {!runtimeReady && (
         <div className="mari-device-warn rounded-lg border border-[var(--warning)]/30 bg-[var(--warning)]/10 p-2.5 text-[0.6875rem]">
           <p className="text-[var(--foreground)]">{t("connections.builtinEmbedding.needsRuntime")}</p>
           <button
@@ -305,7 +317,7 @@ export function BuiltinEmbeddingDetail() {
                 ? model.label
                 : t("connections.builtinEmbedding.optionToDownload", {
                     model: model.label,
-                    size: formatBytes(model.downloadSizeBytes),
+                    size: formatBytes(builtinEmbeddingDownloadBytes(model)),
                   }),
             }))}
           />
@@ -315,6 +327,11 @@ export function BuiltinEmbeddingDetail() {
         </FactRow>
         {/* Its own row, like the voice page's (Nov 19): every Engine language it covers by name, and any it leaves out. */}
         <FactRow label={t("connections.builtinTts.languages")}>{languagesLine(active ?? choice)}</FactRow>
+        <FactRow label={t("connections.builtinEmbedding.reads")}>
+          {shown.projector
+            ? t("connections.builtinEmbedding.readsTextAndPictures")
+            : t("connections.builtinEmbedding.readsText")}
+        </FactRow>
         <FactRow label={t("connections.device.fact.memory")}>
           {data.running && data.memoryBytes
             ? t("connections.builtinEmbedding.memoryNow", {
@@ -386,7 +403,7 @@ export function BuiltinEmbeddingDetail() {
           <HardDriveDownload size="0.8125rem" />
           {t("connections.builtinEmbedding.downloadModel", {
             model: choice.label,
-            size: formatBytes(choice.downloadSizeBytes),
+            size: formatBytes(builtinEmbeddingDownloadBytes(choice)),
           })}
         </button>
       ) : null}

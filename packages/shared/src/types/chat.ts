@@ -50,6 +50,11 @@ export interface KnowledgeAgentSourceSettings {
   sourceLorebookIds?: string[];
   /** Uploaded file source IDs. Used by Knowledge Retrieval only. */
   sourceFileIds?: string[];
+  /**
+   * Knowledge Retrieval only: send the pages of the files closest to the latest messages instead of every file
+   * whole. Pages are found by text, and by picture when the Embeddings model reads pictures.
+   */
+  searchFilesByPage?: boolean;
 }
 
 /**
