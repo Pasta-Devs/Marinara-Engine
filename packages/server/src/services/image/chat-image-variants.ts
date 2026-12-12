@@ -59,10 +59,12 @@ async function replaceReferences(tx: DB, chatId: string, ids: string[], selected
       const type = filePath ? PICTURE_MIME_TYPES[extname(filePath).slice(1).toLowerCase()] : undefined;
       if (!filePath || !type) return null;
       const bytes = await readFile(filePath);
-      if (bytes.byteLength <= IMAGE_ATTACHMENT_PROVIDER_BYTE_LIMIT) {
+      // Chat providers read PNG, JPEG, WebP and GIF (Claude rejects AVIF), so an AVIF version is converted below.
+      if (type !== "image/avif" && bytes.byteLength <= IMAGE_ATTACHMENT_PROVIDER_BYTE_LIMIT) {
         return { type, data: `data:${type};base64,${bytes.toString("base64")}` };
       }
-      // Past the size the model reads, the picture is scaled down to fit; without sharp it drops its bytes.
+      // Past the size the model reads, or in a format it doesn't take, the picture goes out as a WebP that fits;
+      // without sharp it drops its bytes.
       const sharp = await getSharp();
       if (!sharp) return null;
       const scaled = await sharp(bytes, { animated: false })

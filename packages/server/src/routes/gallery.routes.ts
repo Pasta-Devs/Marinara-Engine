@@ -176,7 +176,7 @@ import { tryParseJsonRecord } from "../lib/json-repair.js";
 import { notFound } from "../utils/not-found.js";
 import { parseJsonRecord, isRecord } from "../utils/large-json.js";
 import { GALLERY_IMAGE_REGENERATE_RATE_LIMIT } from "../middleware/rate-limit.js";
-import { readPersonaFields } from "@marinara-engine/shared";
+import { isNativeNovelAiHost, readPersonaFields } from "@marinara-engine/shared";
 
 /** A persona card row read as its fields (null when missing). */
 const personaFieldsOrNull = <T extends Parameters<typeof readPersonaFields>[0]>(row: T | null) =>
@@ -2651,14 +2651,19 @@ export async function galleryRoutes(app: FastifyInstance) {
       const { filePath } = generated;
       savedFilePath = filePath;
       // A fallback connection that made the picture got the references only if it takes them, judged by the same
-      // source and service hint its request used, and has room for one (a NovelAI reference budget of 0 sends none).
+      // source and service hint its request used. Native NovelAI also needs room in its reference budget (0 sends none);
+      // a NovelAI proxy sends them all through chat completions.
       const fallbackMade = generated.effectiveConnection ? context.imageFallback : null;
+      const nativeNovelAiFallback =
+        !!fallbackMade &&
+        URL.canParse(fallbackMade.baseUrl) &&
+        isNativeNovelAiHost(new URL(fallbackMade.baseUrl).hostname);
       const referencesReached =
         picture?.usesReferences === true &&
         (!generated.effectiveConnection ||
           (!!fallbackMade &&
             imageConnectionTakesReferencePicture(fallbackMade) &&
-            referencePictureRoom(fallbackMade.imageDefaults) !== 0));
+            (!nativeNovelAiFallback || referencePictureRoom(fallbackMade.imageDefaults) !== 0)));
       const image = await storage.create({
         chatId,
         filePath,

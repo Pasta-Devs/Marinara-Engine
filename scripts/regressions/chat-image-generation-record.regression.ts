@@ -2036,6 +2036,28 @@ try {
     });
     assert.equal(chooseSmall.statusCode, 200, chooseSmall.body);
     assert.equal((await sentPictureAttachments())[0].data, dataUrlOf(versionSource), "a small file stays as it is");
+    // An AVIF version goes out as WebP: Claude and other chat providers reject AVIF, small or not.
+    const { chatImages: chatImagesTable } = await import("../../packages/server/src/db/schema/index.js");
+    const { eq: eqColumn } = await import("../../packages/server/src/db/file-query.js");
+    const avifPath = v2.filePath.replace(/\.png$/u, ".avif");
+    writeFileSync(
+      join(fixtureDir, "gallery", avifPath),
+      await sharpForBig({ create: { width: 32, height: 32, channels: 3, background: "#44aa88" } })
+        .avif()
+        .toBuffer(),
+    );
+    await db.update(chatImagesTable).set({ filePath: avifPath }).where(eqColumn(chatImagesTable.id, v2.id));
+    const chooseAvif = await app.inject({ method: "POST", url: `/api/gallery/${chat.id}/images/${v2.id}/select` });
+    assert.equal(chooseAvif.statusCode, 200, chooseAvif.body);
+    const fromAvif = (await sentPictureAttachments())[0];
+    assert.equal(fromAvif.type, "image/webp", "an AVIF version is sent as WebP");
+    assert.match(fromAvif.data, /^data:image\/webp;base64,/u);
+    await db.update(chatImagesTable).set({ filePath: v2.filePath }).where(eqColumn(chatImagesTable.id, v2.id));
+    const chooseBackFromAvif = await app.inject({
+      method: "POST",
+      url: `/api/gallery/${chat.id}/images/${versionSource.id}/select`,
+    });
+    assert.equal(chooseBackFromAvif.statusCode, 200, chooseBackFromAvif.body);
   }
   assert.equal(parseChatImageGenerationRecord(choose.json().image.generation)?.negativePrompt, "original negative");
   assert.equal(
