@@ -113,6 +113,14 @@ assert.equal(speakerTagColor(speakerMap, " gon "), "#00aa00", "case and spacing 
 assert.equal(speakerTagColor(speakerMap, "Kil"), "#aaaaff", "the conversation display name matches");
 assert.equal(speakerTagColor(speakerMap, "Leorio"), undefined);
 assert.equal(buildSpeakerColorMap([{ name: "Leorio" }]), undefined, "no dialogue colors, no map");
+// A character without a dialogue color still keeps its names from the persona's other names.
+const plainGon = buildSpeakerColorMap([{ name: "Gon" }, killua], {
+  name: "Mari",
+  nameAliases: ["Gon"],
+  dialogueColor: "#ff00ff",
+});
+assert.equal(speakerTagColor(plainGon, "Gon"), undefined);
+assert.equal(speakerTagColor(plainGon, "Mari"), "#ff00ff");
 
 // The persona switch: its own value when set, otherwise whatever the character switch resolved to.
 assert.equal(resolvePersonaInlineNames(undefined, true), true);

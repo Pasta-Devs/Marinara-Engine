@@ -85,3 +85,5 @@ assert.equal(
   "an opener while a tag is open closes that tag first",
 );
 assert.equal(balanceSpeakerTags('He nods.</speaker> "Fine."'), 'He nods. "Fine."', "a stray closer is dropped");
+const inCode = 'Use `<speaker="Gon">` here, or:\n```\n<speaker="Gon">"Hi."\n```';
+assert.equal(balanceSpeakerTags(inCode), inCode, "a tag inside Markdown code is text");

@@ -81,13 +81,14 @@ export function decodeEncodedSpeakerTags(value: string): string {
 /**
  * Close the `<speaker="Name">` tags a Roleplay reply left open, for display (#10593): an opener while another tag is
  * open closes that tag first, an opener left open at the end closes there, and a stray `</speaker>` with nothing open
- * is dropped. Well-formed text comes back unchanged. Conversation segments keep parseSpeakerTags, whose offsets the
- * server shares.
+ * is dropped. A tag written inside Markdown code (backticks or a fence) is text and is left alone. Well-formed text
+ * comes back unchanged. Conversation segments keep parseSpeakerTags, whose offsets the server shares.
  */
 export function balanceSpeakerTags(text: string): string {
   if (!text.includes("<speaker=") && !text.includes("</speaker>")) return text;
   let open = false;
-  const balanced = text.replace(/<speaker="[^"]*">|<\/speaker>/g, (tag) => {
+  const balanced = text.replace(/```[\s\S]*?```|`[^`\n]*`|<speaker="[^"]*">|<\/speaker>/g, (tag) => {
+    if (tag.startsWith("`")) return tag;
     if (tag === "</speaker>") {
       if (!open) return "";
       open = false;
