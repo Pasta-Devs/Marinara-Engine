@@ -332,6 +332,8 @@ Par exemple, avec **Apply preset font** et **Apply preset colors** activés :
 
 Les variables non définies suivent les réglages et le preset des widgets. L'interrupteur correspondant doit être activé pour que ces variables s'appliquent via le style intégré. Les messages Conversation gardent leur propre forme même quand **Apply preset shape** est activé. Les thèmes personnalisés peuvent aussi cibler directement les classes ; garde les contours de focus, les menus et le contenu des messages hors de tout découpage décoratif.
 
+Par défaut, les bulles de Conversation ne dépassent pas `32rem`. Définis `--mari-conversation-bubble-max-width` pour modifier cette limite, que les interrupteurs **Apply preset** soient activés ou non. Par exemple : `:root { --mari-conversation-bubble-max-width: 100%; }`. Sur ordinateur, **Custom bubble width** (largeur personnalisée des bulles) dans **Settings → Appearance → Conversation Presentation** a la priorité tant que le réglage est activé.
+
 Sur téléphone, le menu à trois points se déploie en boutons ronds. Son déclencheur est `[data-chat-tools-menu-button]`, la pile ouverte est `[data-chat-tools-menu]`, et chaque élément de liste porte `data-chat-tools-menu-item` avec l'ID de sa fenêtre. Les boutons d'outils utilisent `.mari-window-bubble.mari-chat-tools-button` et `data-chat-tools-menu-tool` avec ce même ID. La pile n'a pas de cadre de fenêtre ; ses boutons suivent les couleurs des widgets et la taille des boutons, indépendamment des trois interrupteurs pour le reste du chat, tout en gardant leur forme ronde.
 
 ## Habiller les fiches de personnage

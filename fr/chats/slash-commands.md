@@ -7,7 +7,7 @@ Une commande slash est un raccourci que tu tapes dans la zone de message, en com
 1. Tape la commande dans la zone de message, en bas d'un chat.
 2. Clique sur **Send** (envoyer), ou appuie sur <kbd>Enter</kbd> si **Send on Enter** (envoyer avec Enter) est activé pour ton mode de chat. Voir [Envoyer des messages et le streaming](sending-and-streaming.md#send-on-enter).
 
-Dès que tu tapes `/`, un menu des commandes correspondantes apparaît au-dessus de la zone. Chaque ligne indique le format de la commande et une courte description. Clique sur une ligne pour la placer dans la zone, ajoute le texte voulu, puis envoie. Le texte indicatif de la zone mentionne aussi les commandes : **Write your response, / for commands** en Roleplay, et "Message @Alice, / for commands" en Conversation.
+Dès que tu tapes `/`, un menu des commandes correspondantes apparaît au-dessus de la zone. Chaque ligne indique le format de la commande et une courte description. Clique sur une ligne pour la placer dans la zone, ajoute le texte voulu, puis envoie. La ligne reste visible si tu tapes une espace après le nom d'une commande, ce qui te laisse lire son format. Le premier <kbd>Enter</kbd> ferme alors seulement le menu. Le texte indicatif de la zone mentionne aussi les commandes : **Write your response, / for commands** en Roleplay, et "Message @Alice, / for commands" en Conversation. Le menu plus à côté de la zone propose les commandes les plus utilisées. La plupart ouvrent un formulaire qui remplit la commande à ta place. Voir [Le menu plus](sending-and-streaming.md#the-plus-menu).
 
 Dans les tableaux, le format de chaque commande figure dans sa ligne. Remplace les libellés entre crochets, comme `[name]` ou `[range]`, par tes propres valeurs, et ne tape pas les crochets. Les éléments marqués `(optional)` peuvent être omis. Un `|` sépare les alternatives. Beaucoup de commandes ont des alias plus courts, comme `/cont` pour `/continue`. Pour voir toutes les commandes dans l'application, tape :
 
@@ -17,7 +17,7 @@ Dans les tableaux, le format de chaque commande figure dans sa ligne. Remplace l
 
 Certaines commandes s'exécutent dans ton navigateur et ne coûtent rien. D'autres demandent au modèle d'écrire du texte, ce qui utilise ton compte et peut consommer des tokens (les unités que les services comptent et facturent).
 
-Les commandes slash fonctionnent dans les zones de message Conversation et Roleplay. En Game, seule `/illustrate` (ou `/ill`) employée seule, sans plage ni prompt, fonctionne, et uniquement quand les illustrations de Game sont configurées avec un compte d'images. Tout autre texte qui commence par une barre oblique est envoyé comme du texte normal. En Roleplay et en Conversation, les commandes `/illustrate`, `/selfie` et `/video` ont besoin de l'agent Illustrator et n'apparaissent que s'il est installé.
+Les commandes slash fonctionnent dans les zones de message Conversation et Roleplay. En Game, seule `/illustrate` (ou `/ill`) employée seule, sans plage ni prompt, fonctionne, et uniquement quand les illustrations de Game sont configurées avec un compte d'images. Tout autre texte qui commence par une barre oblique est envoyé comme du texte normal. En Roleplay et en Conversation, les commandes `/photo`, `/illustrate`, `/selfie` et `/video` ont besoin de l'agent Illustrator et n'apparaissent que s'il est installé.
 
 Plusieurs commandes utilisent des numéros de message. Marinara compte à partir du premier message du chat, qui porte le numéro 1. `/goto`, `/hide` et `/unhide` utilisent ces numéros. **Show message numbers** (afficher les numéros des messages) les affiche. Voir [Actions sur les messages](messages.md#message-display-toggles).
 
@@ -35,6 +35,7 @@ Elles fonctionnent en Conversation et en Roleplay.
 | `/unhide` | Rétablit les messages masqués globalement. Format : `/unhide [range]`. |
 | `/sys` | Ajoute un message système. Il apparaît dans le chat et oriente le modèle, mais aucun personnage ne le prononce. Alias : `/system`. Format : `/sys [message]`. |
 | `/macros` | Liste les macros de prompt comme `{{user}}` et `{{char}}`. Alias : `/macro`. |
+| `/photo` | Ouvre **Generate a picture** (générer une image) pour créer une image et la joindre à ton prochain message. Le texte après la commande sert de description. Nécessite l'agent Illustrator. Voir [Générer une image](sending-and-streaming.md#generate-a-picture). Format : `/photo [what it shows (optional)]`. |
 | `/remind` | Lance un minuteur, puis publie un rappel dans le chat. Alias : `/reminder`, `/timer`. Format : `/remind [time] [message]`. |
 
 Exemples :
