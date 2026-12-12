@@ -7,7 +7,6 @@
 // This provider deliberately runs Grok in one-shot, no-tool mode: Marinara owns
 // the prompt pipeline, command parsing, and tool execution.
 import { spawn } from "node:child_process";
-import { randomUUID } from "node:crypto";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -423,7 +422,7 @@ export class GrokSubscriptionProvider extends BaseLLMProvider {
     // transcript by listing the CLI workspace.
     await mkdir(GROK_PROMPT_DIR, { recursive: true, mode: 0o700 });
     const grokScratchDir = await getGrokScratchDir();
-    const promptFile = join(GROK_PROMPT_DIR, `prompt-${randomUUID()}.txt`);
+    const promptFile = join(GROK_PROMPT_DIR, `prompt-${crypto.randomUUID()}.txt`);
     await writeFile(promptFile, prompt, { encoding: "utf8", mode: 0o600 });
     const args = [
       "--no-auto-update",

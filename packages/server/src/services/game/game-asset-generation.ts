@@ -26,7 +26,7 @@ import {
   statSync,
   unlinkSync,
 } from "node:fs";
-import { createHash } from "node:crypto";
+import { sha256Hex } from "../../utils/sha256.js";
 import { logger } from "../../lib/logger.js";
 import { basename, extname, join } from "node:path";
 import { DATA_DIR } from "../../utils/data-dir.js";
@@ -422,7 +422,7 @@ function safeName(name: string): string {
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/(^-|-$)/g, "");
   if (slug || !trimmed) return slug;
-  return `asset-${createHash("sha256").update(trimmed).digest("hex").slice(0, 8)}`;
+  return `asset-${sha256Hex(trimmed).slice(0, 8)}`;
 }
 
 function truncateSlugByBytes(slug: string, maxBytes: number): string {
@@ -440,7 +440,7 @@ export function safeGeneratedAssetSlug(name: string, opts: { maxBytes?: number; 
   const candidate = suffix ? `${slug}-${suffix}` : slug;
   if (Buffer.byteLength(candidate, "utf8") <= maxBytes) return candidate;
 
-  const hash = createHash("sha256").update(slug).digest("hex").slice(0, 8);
+  const hash = sha256Hex(slug).slice(0, 8);
   const tail = [hash, suffix].filter(Boolean).join("-");
   const prefixBudget = Math.max(1, maxBytes - Buffer.byteLength(tail, "utf8") - 1);
   const prefix = truncateSlugByBytes(slug, prefixBudget) || "asset";
@@ -448,10 +448,10 @@ export function safeGeneratedAssetSlug(name: string, opts: { maxBytes?: number; 
 }
 
 function npcPortraitSlug(req: NpcPortraitRequest): string {
-  const identityHash = createHash("sha256")
-    .update([req.npcName, req.appearance, req.gender ?? "", req.pronouns ?? ""].join("\n"))
-    .digest("hex")
-    .slice(0, 8);
+  const identityHash = sha256Hex([req.npcName, req.appearance, req.gender ?? "", req.pronouns ?? ""].join("\n")).slice(
+    0,
+    8,
+  );
   return safeGeneratedAssetSlug(req.npcName, {
     maxBytes: 160,
     suffix: identityHash,
@@ -1588,7 +1588,7 @@ function galleryBackground(value: string | null | undefined): GalleryBackground 
   if (!isUsableGeneratedImagePath(path)) return null;
   // Named after the decoded file, so two spellings of one address (room.png, %72oom.png) share versions.
   const identity = `${folder}/${match[2]}/${file}`;
-  const stem = `gallery-${createHash("sha256").update(identity).digest("hex").slice(0, 12)}`;
+  const stem = `gallery-${sha256Hex(identity).slice(0, 12)}`;
   return { url, path, stem, ext };
 }
 
@@ -2131,7 +2131,7 @@ async function makeChatBackgroundWindowMask(
     // One snapshot of the picture for the request and the comparison, so a picture replaced under the
     // same name meanwhile can't get a stencil of another window layout.
     const sourceBytes = readFileSync(basePath);
-    const sourceHash = createHash("sha256").update(sourceBytes).digest("hex");
+    const sourceHash = sha256Hex(sourceBytes);
     const meta = (await sharp(sourceBytes, { limitInputPixels: GENERATED_BACKGROUND_MAX_INPUT_PIXELS }).metadata()) as {
       width?: number;
       height?: number;
@@ -2177,7 +2177,7 @@ async function makeChatBackgroundWindowMask(
       logger.info('[background-weather] The stencil of "%s" changed meanwhile; keeping that one', baseFilename);
       return maskNow ?? null;
     }
-    const sourceNow = existsSync(basePath) ? createHash("sha256").update(readFileSync(basePath)).digest("hex") : "";
+    const sourceNow = existsSync(basePath) ? sha256Hex(readFileSync(basePath)) : "";
     if (sourceNow !== sourceHash) {
       logger.info('[background-weather] "%s" was replaced while its stencil was made; dropping it', baseFilename);
       return null;
@@ -2192,7 +2192,7 @@ async function makeChatBackgroundWindowMask(
     // long name stays within file name limits.
     const maskName = source.gallery
       ? `${source.stem}.png`
-      : `${source.stem.slice(0, 80)}-${createHash("sha256").update(basename(source.path)).digest("hex").slice(0, 10)}.png`;
+      : `${source.stem.slice(0, 80)}-${sha256Hex(basename(source.path)).slice(0, 10)}.png`;
     writeFileAtomicSync(join(CHAT_BACKGROUND_MASK_DIR, maskName), png);
     if (!rememberChatBackgroundMask(baseFilename, maskName)) return null;
     logger.info(

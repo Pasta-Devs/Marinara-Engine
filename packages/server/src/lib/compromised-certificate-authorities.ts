@@ -4,7 +4,8 @@
 // ponytail: stopgap for the eMudhra intermediate CA compromise (#7900,
 // https://emudhra.we-have-a-problem.com/). Node.js blocks these keys itself from the release
 // that ships nodejs/node#66871; delete this file and its import in index.ts once ours has it.
-import { X509Certificate, createHash } from "node:crypto";
+import { X509Certificate } from "node:crypto";
+import { sha256Hex } from "../utils/sha256.js";
 import { createRequire } from "node:module";
 import type { DetailedPeerCertificate, PeerCertificate } from "node:tls";
 import { logger } from "./logger.js";
@@ -27,7 +28,7 @@ function compromisedAuthorityIn(cert: PeerCertificate): string | undefined {
   while (current?.raw && !seen.has(current)) {
     seen.add(current);
     const spki = new X509Certificate(current.raw).publicKey.export({ type: "spki", format: "der" });
-    const name = COMPROMISED_KEYS.get(createHash("sha256").update(spki).digest("hex").toUpperCase());
+    const name = COMPROMISED_KEYS.get(sha256Hex(spki).toUpperCase());
     if (name) return name;
     current = (current as DetailedPeerCertificate).issuerCertificate;
   }

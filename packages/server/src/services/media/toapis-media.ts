@@ -1,7 +1,6 @@
 // ToAPIs asynchronous media for the existing OpenAI-image and Seedance connections.
 // Contract reference: https://docs.toapis.com/docs/cn/api-reference/tasks/video-status
 // Adapted from ToAPIs-2025/lower-cost-marinara-media-toapis (AGPL-3.0).
-import { randomUUID } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
@@ -157,7 +156,7 @@ async function runTask(
   signal?: AbortSignal,
   onSubmissionStart?: () => void,
 ): Promise<string> {
-  const localId = randomUUID();
+  const localId = crypto.randomUUID();
   const dir = join(DATA_DIR, "toapis-tasks");
   await mkdir(dir, { recursive: true, mode: 0o700 });
   // Keep the receipt across UI timeouts. Never automatically repeat a task POST.

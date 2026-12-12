@@ -115,3 +115,16 @@ try {
 } finally {
   await bodyApp.close();
 }
+
+const { sha256Base64Url, sha256Bytes, sha256Hex } = await import("../../../packages/server/src/utils/sha256.js");
+
+// SHA-256 known answers (FIPS 180-4). Text is hashed as its UTF-8 bytes, so text and bytes give one digest.
+const EMPTY_SHA256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
+const ABC_SHA256 = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+assert.equal(sha256Hex(""), EMPTY_SHA256);
+assert.equal(sha256Hex(new Uint8Array(0)), EMPTY_SHA256);
+assert.equal(sha256Hex("abc"), ABC_SHA256);
+assert.equal(sha256Hex(new TextEncoder().encode("abc")), ABC_SHA256);
+assert.equal(sha256Hex("zażółć"), sha256Hex(new TextEncoder().encode("zażółć")));
+assert.equal(sha256Bytes("abc").toString("hex"), ABC_SHA256);
+assert.equal(sha256Base64Url("abc"), "ungWv48Bz-pBQUDeXa4iI7ADYaOWF3qctBD_YfIAFa0");

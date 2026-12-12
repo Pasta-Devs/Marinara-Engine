@@ -15,7 +15,6 @@
 // so placeholder substitution (%prompt%, %seed%, etc.) must happen BEFORE sending.
 
 import type { ImageGenRequest, ImageGenResult } from "./image-generation.js";
-import { randomUUID } from "node:crypto";
 import {
   COMFYUI_PLACEHOLDER_REFERENCE_BASE64,
   buildComfyUiLoraWorkflowReplacements,
@@ -133,7 +132,7 @@ export async function generateRunPodComfyUI(
     const namePlaceholder = numberedComfyReferencePlaceholder("reference_image_name", i);
     if (wfStr.includes(namePlaceholder) || (i === 0 && wfStr.includes("%reference_image_name%"))) {
       const extension = imageExtensionFromMimeType(detectKnownImageMimeType(referenceImageBase64) ?? "image/png");
-      const name = `marinara-reference-${randomUUID()}.${extension}`;
+      const name = `marinara-reference-${crypto.randomUUID()}.${extension}`;
       images.push({ name, image: referenceImageBase64 });
       wfStr = wfStr.replaceAll(namePlaceholder, name);
       if (i === 0) wfStr = wfStr.replaceAll("%reference_image_name%", name);

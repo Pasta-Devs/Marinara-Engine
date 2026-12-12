@@ -5,7 +5,6 @@
 // its OpenAI-compatible localhost HTTP API.
 // ──────────────────────────────────────────────
 
-import { randomUUID } from "node:crypto";
 import type { SceneAnalysis } from "@marinara-engine/shared";
 import { fitMessagesToContext, llmFetch, sanitizeApiError, type ChatMessage } from "../llm/base-provider.js";
 import { sidecarModelService } from "./sidecar-model.service.js";
@@ -421,7 +420,7 @@ async function runTestMessageNow(): Promise<SidecarTestMessageOutput> {
     const shouldKeepRunning = config.useForTrackers || config.useForGameScene;
     const baseUrl = await sidecarProcessService.ensureReady({ forceStart: true });
     const backend = sidecarModelService.getResolvedBackend();
-    const nonce = `marinara-${randomUUID().slice(0, 8)}`;
+    const nonce = `marinara-${crypto.randomUUID().slice(0, 8)}`;
 
     try {
       const body: Record<string, unknown> = {

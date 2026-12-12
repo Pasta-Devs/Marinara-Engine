@@ -6,7 +6,7 @@ import type { Stats } from "node:fs";
 import { basename, delimiter, dirname, join, relative, resolve, sep } from "node:path";
 import { homedir, tmpdir } from "node:os";
 import { promisify } from "node:util";
-import { createHash } from "node:crypto";
+import { sha256Hex } from "../../utils/sha256.js";
 import { readFile } from "node:fs/promises";
 import {
   MARI_WRITABLE_DATA_FOLDERS,
@@ -435,7 +435,7 @@ async function fingerprintSensitiveFile(path: string, stats: Stats): Promise<Sen
     const raw = await readFile(path);
     return {
       kind: "file",
-      hash: createHash("sha256").update(raw).digest("hex"),
+      hash: sha256Hex(raw),
       content: raw.byteLength <= MAX_REVIEW_FILE_BYTES ? raw : null,
     };
   } catch (err) {

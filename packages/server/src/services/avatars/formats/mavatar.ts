@@ -8,7 +8,7 @@
 // validateRig, and its mesh must stay playable), and every PNG it names must be present and a real PNG no
 // larger than the rig's image. The stored copy is repacked with only the files the player reads, as stored
 // (uncompressed) entries, which is what the runtime opens.
-import { createHash } from "node:crypto";
+import { sha256Hex } from "../../../utils/sha256.js";
 import AdmZip from "adm-zip";
 import { z } from "zod";
 import {
@@ -493,7 +493,7 @@ function readCheckedArchive(
   if (files.size > RUNTIME_MAX_ENTRIES || [...files.values()].some((file) => file.length > RUNTIME_MAX_ENTRY_BYTES)) {
     warnings.push("This avatar may be too large for the mesh avatar player to open.");
   }
-  return { files, sprites, hash: createHash("sha256").update(upload).digest("hex").slice(0, 10), warnings };
+  return { files, sprites, hash: sha256Hex(upload).slice(0, 10), warnings };
 }
 
 /** A `.mavatar` the runtime opens: stored (uncompressed) entries, `avatar.json` first. The generation lane

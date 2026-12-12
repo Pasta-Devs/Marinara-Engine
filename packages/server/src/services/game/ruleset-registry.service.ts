@@ -28,7 +28,7 @@ import {
   type RulesetDefinition,
   type RulesetRef,
 } from "@marinara-engine/shared";
-import { createHash } from "node:crypto";
+import { sha256Bytes } from "../../utils/sha256.js";
 import { getDB, type DB } from "../../db/connection.js";
 import { logger } from "../../lib/logger.js";
 import { createGameRulesetsStorage } from "../storage/game-rulesets.storage.js";
@@ -128,7 +128,7 @@ const freezesShared =
   (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.MARINARA_MEMO_FREEZE === "1";
 
 function parsedRuleset(text: string) {
-  const key = createHash("sha256").update(text).digest("base64");
+  const key = sha256Bytes(text).toString("base64");
   const kept = parsedByBytes.get(key);
   if (kept) {
     parsedByBytes.delete(key);

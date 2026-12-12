@@ -1,5 +1,6 @@
 import { promises as dns } from "node:dns";
-import { createHash, timingSafeEqual } from "node:crypto";
+import { timingSafeEqual } from "node:crypto";
+import { sha256Base64Url } from "./sha256.js";
 import { basename, extname, join, relative, resolve, sep, win32 } from "node:path";
 import { brotliDecompressSync, gunzipSync, zstdDecompressSync } from "node:zlib";
 import { Agent, Dispatcher1Wrapper, EnvHttpProxyAgent, type Dispatcher } from "undici";
@@ -190,7 +191,7 @@ export function extensionFromImageMime(mimeType: string): string {
 }
 
 export function tokenForPath(pathValue: string): string {
-  return createHash("sha256").update(resolve(pathValue)).digest("base64url").slice(0, 32);
+  return sha256Base64Url(resolve(pathValue)).slice(0, 32);
 }
 
 export function safeCompareString(left: string, right: string): boolean {

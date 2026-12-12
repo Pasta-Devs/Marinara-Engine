@@ -6,7 +6,6 @@ import { and, eq, inArray, like, ne } from "../db/file-query.js";
 import { readFileSync } from "node:fs";
 import { readdir, rm, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { randomUUID } from "node:crypto";
 import {
   FEATURE_MODEL_CONNECTIONS_SETTINGS_KEY,
   MARINARA_UNIVERSAL_PRESET_SYSTEM_KEY,
@@ -568,7 +567,7 @@ export async function adminRoutes(app: FastifyInstance) {
     }
     const scopes = ALL_EXPUNGE_SCOPES.filter((scope) => requestedScopes.includes(scope));
     const job: ExpungeJobStatus = {
-      id: randomUUID(),
+      id: crypto.randomUUID(),
       scopes,
       state: "running",
       step: scopes[0]!,

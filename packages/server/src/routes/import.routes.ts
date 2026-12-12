@@ -3,7 +3,6 @@
 // ──────────────────────────────────────────────
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { execFile } from "node:child_process";
-import { randomUUID } from "node:crypto";
 import { inflateSync } from "node:zlib";
 import { platform, homedir } from "node:os";
 import { realpathSync } from "node:fs";
@@ -1348,7 +1347,7 @@ export async function importRoutes(app: FastifyInstance) {
       });
     }
     const job: STBulkImportJob = {
-      id: randomUUID(),
+      id: crypto.randomUUID(),
       running: true,
       startedAt: new Date().toISOString(),
       progress: null,

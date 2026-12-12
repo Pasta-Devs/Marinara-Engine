@@ -2,7 +2,6 @@
 // It calls Marinara's own provider layer for the model, runs every tool through WorkspaceCommands, and applies
 // the same Permissions Mode, claim audit and repeated-failure rules as the classic loop. The sandbox is closed
 // on purpose: no pi built-in tools, no resources read from disk, no pi auth/model files, in-memory session.
-import { randomUUID } from "node:crypto";
 import type {
   AssistantMessage,
   ToolResultMessage,
@@ -368,7 +367,7 @@ export function outputLimitRepairPrompt(cut: CutReply, attempt: number, maxOutpu
 /** A provider's tool call as a workspace call; unparsable arguments arrive as {}. */
 function asCall(call: ChatCompletionResult["toolCalls"][number]): WorkspaceCommandCall {
   return {
-    id: call.id || randomUUID(),
+    id: call.id || crypto.randomUUID(),
     name: call.function.name as WorkspaceCommandCall["name"],
     arguments: parseArguments(call.function.arguments),
   };
@@ -662,7 +661,7 @@ export async function runPiLoop(input: PiRunInput & { commands: WorkspaceCommand
           tools.some((tool) => tool.name === "suggestions")
         ) {
           parsedCalls.push({
-            id: `suggestions_${randomUUID()}`,
+            id: `suggestions_${crypto.randomUUID()}`,
             type: "function",
             function: { name: "suggestions", arguments: JSON.stringify({ chips: recovered.chips }) },
           });

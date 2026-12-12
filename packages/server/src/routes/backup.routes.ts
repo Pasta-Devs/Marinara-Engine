@@ -34,7 +34,7 @@ import type { FileHandle } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { pipeline } from "node:stream/promises";
 import { StringDecoder } from "node:string_decoder";
-import { randomBytes, randomUUID } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import { createInflateRaw, inflateRawSync } from "node:zlib";
 import AdmZip from "adm-zip";
 import { FILE_BACKED_TABLES, STORAGE_WRITER_LEASE_FILENAME, isLazyUnitTable } from "../db/file-backed-store.js";
@@ -4048,7 +4048,7 @@ async function writeAutomaticBackup(app: FastifyInstance, retentionCount: number
         const previousStat = await stat(finalPath);
         archivedPreviousPath = join(
           backupsRoot,
-          automaticBackupArchiveFilename(previousStat.mtime, randomUUID().slice(0, 8)),
+          automaticBackupArchiveFilename(previousStat.mtime, crypto.randomUUID().slice(0, 8)),
         );
         await rename(finalPath, archivedPreviousPath);
       }
@@ -4359,7 +4359,7 @@ export async function backupRoutes(app: FastifyInstance) {
       }
       return reply.status(409).send({ error: "A backup download is already being prepared" });
     }
-    const jobId = randomUUID();
+    const jobId = crypto.randomUUID();
     activeBackupDownloadJobId = jobId;
     const timestamp = new Date().toISOString().replace(/[:.]/g, "-").replace("T", "_").slice(0, 19);
     const backupName = `marinara-backup-${timestamp}`;
@@ -4633,7 +4633,7 @@ export async function backupRoutes(app: FastifyInstance) {
 
       if (previewOnly) {
         const imported = profileStoragePreviewStats ?? previewLegacyProfileImportStats(data, warnings);
-        const previewToken = randomUUID();
+        const previewToken = crypto.randomUUID();
         profileImportPreviews.set(previewToken, importInput);
         retainInputForPreview = true;
         return {

@@ -1,5 +1,4 @@
 // Character Tracker portraits: the automatic one for a new NPC and the manual redo from a portrait.
-import { randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
@@ -154,7 +153,7 @@ export async function generateTrackerPortrait(args: {
   const npcRoot = join(DATA_DIR, "avatars", "npc");
   const npcDir = resolveInside(npcRoot, args.chatId);
   const lockKey = `${npcDir}:${safeName}`;
-  const filename = args.uniqueFilename ? `scene-${safeName}-${randomUUID().slice(0, 8)}.png` : `${safeName}.png`;
+  const filename = args.uniqueFilename ? `scene-${safeName}-${crypto.randomUUID().slice(0, 8)}.png` : `${safeName}.png`;
   const portraitFile = resolveInside(npcDir, filename);
   if (portraitsInProgress.has(lockKey)) {
     throw new TrackerPortraitConflictError("A portrait for this character is already being made.");

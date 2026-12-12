@@ -7,7 +7,7 @@
 // semantic search and Memory Recall use them. They are kept in game-assets/.meaning-vectors.json by the hash of the
 // text they were made from, so a rescan only embeds new or changed assets.
 // ──────────────────────────────────────────────
-import { createHash } from "node:crypto";
+import { sha256Hex } from "../../utils/sha256.js";
 import { lstatSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
@@ -156,7 +156,7 @@ function loadVectors(space: string): VectorStore {
 }
 
 function textKey(text: string): string {
-  return createHash("sha256").update(text).digest("hex").slice(0, 32);
+  return sha256Hex(text).slice(0, 32);
 }
 
 // One vectorizing run at a time, so a match that arrives while the library is being vectorized waits for it and

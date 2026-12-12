@@ -19,7 +19,7 @@
 // again in another language replaces it.
 // ──────────────────────────────────────────────
 
-import { createHash } from "node:crypto";
+import { sha256Hex } from "../../utils/sha256.js";
 import {
   communityRulesetId,
   isCommunityRulesetId,
@@ -257,12 +257,10 @@ function assertStorableRuleset(input: PutGameRulesetInput): void {
   }
 }
 
-const sha256Of = (text: string) => createHash("sha256").update(text, "utf8").digest("hex");
-
 /** A version's catalog files as its row names them: `{ <id>: <sha256> }` in id order, as JSON, or null. */
 function catalogMap(catalogs: Record<string, string> | undefined): string | null {
   const ids = Object.keys(catalogs ?? {}).sort();
-  return ids.length ? JSON.stringify(Object.fromEntries(ids.map((id) => [id, sha256Of(catalogs![id]!)]))) : null;
+  return ids.length ? JSON.stringify(Object.fromEntries(ids.map((id) => [id, sha256Hex(catalogs![id]!)]))) : null;
 }
 
 /** The sha256 values a row's catalogs and translations name. */
@@ -313,13 +311,13 @@ export function createGameRulesetsStorage(db: DB) {
      *  refuses it because that version already means something else. */
     async put(input: PutGameRulesetInput): Promise<PutGameRulesetResult> {
       assertStorableRuleset(input);
-      const sha256 = sha256Of(input.definition);
+      const sha256 = sha256Hex(input.definition);
       const catalogs = catalogMap(input.catalogs);
       const locales = catalogMap(input.locales);
       // Each text once, by its content: a new version that keeps a catalog or translation adds nothing.
       const keep = async (tx: Pick<DB, "select" | "insert">, texts: Record<string, string> | undefined) => {
         for (const text of Object.values(texts ?? {})) {
-          const id = sha256Of(text);
+          const id = sha256Hex(text);
           const kept = await tx.select().from(gameRulesetCatalogs).where(eq(gameRulesetCatalogs.id, id));
           if (!kept.length) await tx.insert(gameRulesetCatalogs).values({ id, text, createdAt: now() });
         }
@@ -410,7 +408,7 @@ export function createGameRulesetsStorage(db: DB) {
         text: string;
       }>;
       const text = files[0]?.text;
-      return text !== undefined && sha256Of(text) === sha256 ? { sha256, text } : null;
+      return text !== undefined && sha256Hex(text) === sha256 ? { sha256, text } : null;
     },
 
     /** A stored version's translation into one language (1.811), checked against the sha256 its row
@@ -434,7 +432,7 @@ export function createGameRulesetsStorage(db: DB) {
         text: string;
       }>;
       const text = files[0]?.text;
-      return text !== undefined && sha256Of(text) === sha256 ? { sha256, text } : null;
+      return text !== undefined && sha256Hex(text) === sha256 ? { sha256, text } : null;
     },
 
     /** Forget every stored version of one ruleset, and say how many went. Whether a game still

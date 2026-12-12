@@ -3,7 +3,6 @@
 // (Aggregator that surfaces JanitorAI characters via datacat.run REST API,
 // using JanitorAI's bot-avatar CDN for images.)
 // ──────────────────────────────────────────────
-import { randomUUID } from "node:crypto";
 import type { FastifyInstance } from "fastify";
 import { logger } from "../lib/logger.js";
 import { resolveValidatedImage, safeFetch, type OutboundUrlPolicy } from "../utils/security.js";
@@ -38,7 +37,7 @@ async function mintSessionToken(): Promise<string> {
         Origin: DATACAT_API_BASE,
         Referer: `${DATACAT_API_BASE}/`,
       },
-      body: JSON.stringify({ deviceToken: randomUUID() }),
+      body: JSON.stringify({ deviceToken: crypto.randomUUID() }),
       signal: controller.signal,
       policy: DATACAT_API_POLICY,
     });

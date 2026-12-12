@@ -14,7 +14,6 @@ import {
 } from "node:fs";
 import { writeFile } from "node:fs/promises";
 import { join, extname, basename, parse as parsePath } from "node:path";
-import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { DATA_DIR } from "../utils/data-dir.js";
 import { logDebugOverride } from "../lib/logger.js";
@@ -326,7 +325,7 @@ export async function backgroundsRoutes(app: FastifyInstance) {
       return reply.status(400).send({ error: "Folder name is required and must be 80 characters or fewer" });
     const organization = readOrganization();
     const now = new Date().toISOString();
-    const folder = { id: randomUUID(), name: parsed.data.name, createdAt: now, updatedAt: now };
+    const folder = { id: crypto.randomUUID(), name: parsed.data.name, createdAt: now, updatedAt: now };
     organization.folders.push(folder);
     writeOrganization(organization);
     return folder;

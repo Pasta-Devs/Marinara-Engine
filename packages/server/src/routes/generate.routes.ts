@@ -167,7 +167,7 @@ import type { FastifyInstance } from "fastify";
 import type { input as SchemaInput } from "zod";
 import { readChatMetadataSecret } from "../utils/stored-secrets.js";
 import { translateGeneratedMessage } from "../services/translation.service.js";
-import { randomInt, randomUUID } from "node:crypto";
+import { randomInt } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { extname } from "node:path";
 import {
@@ -1668,7 +1668,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
       : abortController.signal;
     const agentAbortController = new AbortController();
     const agentSignal = AbortSignal.any([generationSignal, agentAbortController.signal]);
-    const generationId = randomUUID();
+    const generationId = crypto.randomUUID();
     const customLorebookReadBehindRunKeys = new Set<string>();
     const presenceSkips = new ConversationPresenceSkips();
     const activeGenerationRecord: ActiveGeneration = {
@@ -12102,7 +12102,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                     const set = dungeonSetFor(last.kind, family, last.set);
                     const map = generateDungeonMap(set.id, gameDungeonSeed(input.chatId, last.name), "medium");
                     Object.assign(patch, {
-                      gameDungeonMap: gameDungeonMapFromDungeon(map, last.name, randomUUID()),
+                      gameDungeonMap: gameDungeonMapFromDungeon(map, last.name, crypto.randomUUID()),
                       gameDungeonWalk: null,
                       gameDungeonView: "map",
                     });
