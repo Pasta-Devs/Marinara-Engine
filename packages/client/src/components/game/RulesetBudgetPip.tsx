@@ -61,10 +61,11 @@ export function RulesetBudgetPip({
   size?: "sm" | "md";
   /** What a screen reader and a pointer are told; the budget's own name when nothing more is said. */
   title?: string;
-  /** What taking the option spends of this budget, shown in place of the letter when above one (1.856). */
+  /** What taking the option spends of this budget, shown after the letter when above one (1.856): "A2". */
   price?: number;
 }) {
   const priced = price !== undefined && price > 1;
+  const shown = priced ? mark.short + String(price) : mark.short;
   return (
     <span
       role="img"
@@ -72,12 +73,13 @@ export function RulesetBudgetPip({
       title={title ?? mark.label}
       className={cn(
         "inline-grid shrink-0 place-items-center rounded-full font-extrabold leading-none tabular-nums",
+        priced && "tracking-tighter",
         size === "sm" ? "h-4 w-4 text-[0.5rem]" : "h-5 w-5 text-[0.625rem]",
         spent ? "text-[var(--muted-foreground)] ring-[1.5px] ring-inset ring-[var(--border)]" : "text-[#140e1c]",
       )}
       style={spent ? undefined : { backgroundColor: mark.fill }}
     >
-      {priced ? price : mark.short}
+      {shown}
     </span>
   );
 }

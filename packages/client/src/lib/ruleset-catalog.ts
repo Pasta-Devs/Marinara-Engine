@@ -487,6 +487,9 @@ export type CatalogMechanicsLabels = {
   /** Action-economy budget id to the name the ruleset gives it, for the entries that hand a budget
    *  back or buy a standard action with one. Empty for a ruleset that resolves no combat. */
   budgets: Readonly<Record<string, string>>;
+  /** The budget an entry spends when it names none: that of the abilities list the catalog feeds,
+   *  else the ruleset's first. Its label, for the price line (1.856). */
+  defaultBudget?: string;
   /** A sheet value by the ruleset's own name, for an amount that adds one (1.83). */
   value?: (ref: RulesetValueRef) => string;
   /** Condition id to the name the sheet shows, for a cure that ends some (1.176). */
@@ -499,7 +502,7 @@ export type CatalogMechanicsLabels = {
  *  of its own, so its id is read as words, exactly as the in-game sheet heads its group with. */
 export function catalogMechanicsLabels(
   definition: RulesetDefinition,
-  catalog: Pick<RulesetCatalogHeader, "units">,
+  catalog: Pick<RulesetCatalogHeader, "units" | "feeds">,
   /** The ruleset's translation of its own words, when the player reads another language. */
   text: (english: string) => string = (english) => english,
 ): CatalogMechanicsLabels {
@@ -519,7 +522,9 @@ export function catalogMechanicsLabels(
   const units = distance?.label
     ? { ...catalog.units, distance: { ...distance, label: text(distance.label) } }
     : catalog.units;
-  return { units, saves, pools, budgets, value, conditions, text };
+  const fed = (definition.combat?.abilities ?? []).find((source) => catalog.feeds?.includes(source.list));
+  const defaultBudget = budgets[fed?.budget ?? definition.combat?.economy.budgets[0]?.id ?? ""];
+  return { units, saves, pools, budgets, ...(defaultBudget ? { defaultBudget } : {}), value, conditions, text };
 }
 
 /** Dice and a flat adjustment read as one die expression (`1d8+3`), which every system writes the
@@ -617,6 +622,11 @@ export function formatCatalogMechanics(
   // reaches the menu as its own row: an ability that costs no action, or hands one back, or lets
   // its holder Dash with a bonus action, would otherwise read as nothing but its kind.
   if (mechanics.free) parts.push(t("game.ruleset.catalog.mechanics.free"));
+  // What one use spends where it is more than one (1.856). A price read off a list's column is not here.
+  if (mechanics.actions !== undefined && mechanics.actions > 1) {
+    const budget = (mechanics.budget && labels.budgets[mechanics.budget]) || labels.defaultBudget;
+    if (budget) parts.push(t("game.ruleset.catalog.mechanics.spendsMany", { count: mechanics.actions, budget }));
+  }
   for (const given of mechanics.gives ?? []) {
     parts.push(
       t("game.ruleset.catalog.mechanics.gives", {

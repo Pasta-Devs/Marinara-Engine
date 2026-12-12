@@ -284,7 +284,7 @@ same keys for a d20 system:
   `dodge` (attacks against the dodger are rolled twice and the worse kept) and `help` (the helped
   ally's next attack is rolled twice and the better kept) are always resolved. `dash` (the same
   movement allowance again) and `disengage` (nobody strikes at you for walking away this turn) are
-  resolved on a board and recorded off one. `hide` is accepted and does nothing yet. `ready` needs `combat.readying`, which [Ready](ruleset-mechanics.md) describes.
+  resolved on a board and recorded off one. `hide` only marks its user hidden unless `combat.hiding` makes it a real roll (Capability API 1.287). `ready` only marks its user as having readied, and holds nothing, unless `combat.readying` makes it real (Capability API 1.288); [Ready](ruleset-mechanics.md) describes both.
 - `standardCosts`: optional (Capability API 1.856). What a standard action spends of the first budget when that is more than one: `{ "ready": 2 }` makes Ready cost two. Each price is a whole number from 1 to 10, and each action named has to be in your `standard` list. A standard action an entry grants on another budget still costs one of that budget.
 - `standardEffects`: optional, for the part of a standard action its flag does not carry. Only
   `dodge` has one today: `{ "dodge": { "saves": ["dex_save"] } }` says which of your saves a dodger
@@ -1078,7 +1078,7 @@ of them is offered rather than dropped:
 
 Two more keys say what an attack or a use costs (Capability API 1.856). They go on any entry that is taken from the menu, and on the `use` of an item:
 
-- `actions`: a whole number from 1 to 10, how much of its budget one use spends. One when left out. The whole price comes out of one budget, either the entry's own (its `budget`, or its list's) or one budget a condition or an ability granted for it. Budgets are never added together: two left on one and one on another do not pay for a use that costs three. A use is offered only while its budget holds the whole price. It cannot be written beside `free`. The entry's own number comes before the list's `actions` column.
+- `actions`: a whole number from 1 to 10, how much of its budget one use spends. One when left out. The whole price comes out of one budget: the entry's own (its `budget`, or its list's), or one budget a condition's `grants` offers for it. Extra actions a condition adds to the entry's own budget count toward the price. A granted budget is separate and is never added to the entry's own, so two left on one and one on the other do not pay for a use that costs three. A use is offered only while a budget holds the whole price. It cannot be written beside `free`. The entry's own number comes before the list's `actions` column.
 - `lighter: true`: an attack made with this entry takes the `lighter` steps of `combat.attackRoll.multipleAttack` in place of the usual ones. It is refused unless those steps are written. An item's `attack` takes the same key.
 
 See [Later attacks and actions that cost more](#later-attacks-and-actions-that-cost-more).
@@ -1858,7 +1858,7 @@ Give an action a price with `actions`, a whole number from 1 to 10. Where a pric
 
 How a price is paid:
 
-- **All from one budget.** An action is offered only while its budget holds the whole price. Budgets are never added together, so an extra action from a condition cannot help pay for a two-action use unless it holds both on its own.
+- **All from one budget.** An action is offered only while one budget holds the whole price. Extra actions a condition adds to the action's own budget count, because they are in that budget. A budget a condition grants is separate: it is never added to the actor's own, so it pays for the action only when it holds the whole price on its own.
 - **Several strikes from one spend.** Where an attack list buys several strikes with one spend (`strikes`), the price is for the spend, and the strikes left in hand stay free.
 - **Standard actions.** `standardCosts` prices them by name: `"standardCosts": { "ready": 2 }`. One that an entry grants on another budget still costs one of that budget.
 - **Ready.** Only an action that costs one can be readied, and readying costs `standardCosts.ready`. The reaction that sets the readied action off costs one.

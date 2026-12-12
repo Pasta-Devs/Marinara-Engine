@@ -166,6 +166,8 @@ export interface RulesetItemFacts {
  *  its temporary points, how far it reaches, and what using it spends of it. */
 export interface RulesetItemUseFact {
   budget?: string;
+  /** How much of that budget one use spends (1.856), set only above one. */
+  actions?: number;
   kind: "attack" | "heal" | "buff" | "debuff" | "utility";
   amount?: string;
   type?: string;
@@ -355,6 +357,7 @@ function rulesetItemUseFacts(
   const temporary = amount(use.temporary);
   return {
     ...(!use.free && use.budget ? { budget: labelOf(definition.combat?.economy.budgets ?? [], use.budget) } : {}),
+    ...(!use.free && use.actions !== undefined && use.actions > 1 ? { actions: use.actions } : {}),
     kind: use.kind,
     ...(dealt ? { amount: dealt } : {}),
     ...(use.damageType ? { type: use.damageType } : {}),
@@ -1695,7 +1698,8 @@ function rulesetItemModeText(mode: NonNullable<RulesetItemAttackFact["modes"]>[n
 
 /** An item's use for the Game Master: what it spends, what it does, and what using it costs of it. */
 export function rulesetItemUseText(use: RulesetItemUseFact): string {
-  return `use (${use.budget ?? "free"}): ${[
+  const spends = use.budget && use.actions ? `${use.actions} × ${use.budget}` : (use.budget ?? "free");
+  return `use (${spends}): ${[
     ...rulesetItemUseDoes(use),
     use.consumes ? "used up" : "",
     use.concentration ? "concentration" : "",

@@ -336,6 +336,17 @@ export function rulesetOptionSpendsText(
     : undefined;
 }
 
+/** What a budget pip beside an option is told: the price and the name that says it (1.856). Both are
+ *  absent for an option with no price, so its pip reads as it always did. */
+export function rulesetOptionPipProps(
+  option: Pick<DirectedRulesetOption, "budget" | "price">,
+  budgetLabel: (id: string) => string,
+  t: TFunction,
+): { price?: number; title?: string } {
+  const title = rulesetOptionSpendsText(option, budgetLabel, t);
+  return title ? { price: option.price, title } : {};
+}
+
 /** What one option spends, in the ruleset's own words: its budget, the pools it draws on, and how
  *  many times it is left. Every name comes off the option the server built. */
 export function rulesetOptionCostText(

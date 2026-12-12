@@ -280,6 +280,13 @@ assert.equal(
   formatCatalogMechanics(lastEmber.mechanics!, labels, keyed),
   "kind.heal · mechanics.selfOrTouch · targets.ally · 3 · mechanics.cost(count=1,pool=Grit)",
 );
+// An entry that costs more than one says what of, by its own budget, else the one its list spends (1.856).
+assert.match(
+  formatCatalogMechanics({ kind: "attack", actions: 2 } as never, labels, keyed),
+  /mechanics\.spendsMany\(budget=Action,count=2\)/u,
+);
+assert.doesNotMatch(formatCatalogMechanics({ kind: "attack", actions: 1 } as never, labels, keyed), /spendsMany/u);
+assert.doesNotMatch(formatCatalogMechanics(lastEmber.mechanics!, labels, keyed), /spendsMany/u);
 // One line through the shipped English, to prove the keys render as a sentence at all. Its wording
 // is free to change: only the ruleset's own words are looked for.
 const shipped = formatCatalogMechanics(lastEmber.mechanics!, labels, t);

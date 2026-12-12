@@ -85,6 +85,7 @@ import {
   rulesetOptionForecastText,
   rulesetOptionLabel,
   rulesetOptionNeedsTargets,
+  rulesetOptionPipProps,
   rulesetOptionSpendsText,
   rulesetPickTarget,
   rulesetSendsOnPick,
@@ -3222,14 +3223,49 @@ function drawn(...rows: string[]): TacticalGrid {
         ...(title ? { title } : {}),
       }),
     );
-  assert.match(pip(2, "Spends 2 × Action"), /aria-label="Spends 2 × Action"[^>]*>2<\/span>/u);
-  assert.match(pip(3), />3<\/span>/u);
+  assert.match(pip(2, "Spends 2 × Action"), /aria-label="Spends 2 × Action"[^>]*>A2<\/span>/u);
+  assert.match(pip(3), />A3<\/span>/u);
   assert.match(pip(), /aria-label="Action"[^>]*>A<\/span>/u);
   assert.match(pip(1), />A<\/span>/u, "a price of one is no price");
 
+  // The menu's own wiring, from an option of a real priced ruleset: Dodge at two of three actions.
+  const priced = parsed(fiveEText, (doc) => {
+    doc.combat.economy.budgets[0].count = 3;
+    doc.combat.standardCosts = { dodge: 2 };
+  });
+  const pricedState = createRulesetEncounter({
+    definition: priced,
+    seed: 7,
+    combatants: [brenna, corwin, lurker()],
+    roller: dice(10, 8, 3),
+  });
+  const pricedMenu = menuOf(priced, pricedState, "brenna");
+  const dodge = pricedMenu.find((option) => option.kind === "standard" && option.label === "dodge")!;
+  assert.equal(dodge.price, 2, "the ruleset prices Dodge at two");
+  const pricedLabel = (id: string) => priced.combat!.economy.budgets.find((budget) => budget.id === id)?.label ?? id;
+  const wired = rulesetOptionPipProps(dodge, pricedLabel, t);
+  assert.deepEqual(wired, { price: 2, title: "Spends 2 × Action" });
+  assert.match(
+    renderToStaticMarkup(createElement(RulesetBudgetPip, { mark, size: "sm", ...wired })),
+    /aria-label="Spends 2 × Action"[^>]*>A2<\/span>/u,
+  );
+  assert.deepEqual(
+    rulesetOptionPipProps(
+      pricedMenu.find((option) => option.label === "Longsword")!,
+      pricedLabel,
+      t,
+    ),
+    {},
+  );
+
   // Being short of a budget is refused in words that cover being short as well as empty.
+  const serverSaid = readSource("packages/server/src/services/game/ruleset-combat-director.service.ts");
+  assert.ok(
+    serverSaid.includes('"no-budget": "They do not have enough left to spend on it this turn."'),
+    "the server's own sentence covers being short",
+  );
   assert.equal(
-    messages["game.combat.ruleset.refusal.noBudget"],
+    rulesetRefusalText("ruleset_combat_no-budget", "x", t),
     "They do not have enough left to spend on it this turn.",
   );
 }
