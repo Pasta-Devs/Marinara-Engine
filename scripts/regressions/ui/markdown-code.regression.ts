@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
-import { protectMarkdownCode } from "../../../packages/client/src/lib/markdown-code";
+import { createRequire } from "node:module";
+import { createSpeakerPartSplitter, protectMarkdownCode } from "../../../packages/client/src/lib/markdown-code";
+import { renderMarkdownBlocks } from "../../../packages/client/src/lib/markdown.js";
 
 for (const source of [
   '7. Dialogue uses `<font color="#HEX">` per NPC.\n\n# Following heading',
@@ -26,7 +28,7 @@ for (const source of ['x < y and `"red"` > z', 'x <y and `"red"` > z']) {
   assert.equal(protectedCode.restoreSource(protectedCode.text), source);
   assert.match(protectedCode.restoreHtml(protectedCode.text), /<code class="mari-md-inline-code">"red"<\/code>/);
 }
-const bracketedFence = protectMarkdownCode('<strong>HTML</strong>\nx < y\n```\n  first\n\nsecond\n```\n> z');
+const bracketedFence = protectMarkdownCode("<strong>HTML</strong>\nx < y\n```\n  first\n\nsecond\n```\n> z");
 assert.doesNotMatch(bracketedFence.text, /```/);
 assert.match(bracketedFence.restoreHtml(bracketedFence.text), /<code>  first\n\nsecond<\/code>/);
 const fenced = protectMarkdownCode(
@@ -45,4 +47,27 @@ assert.equal(
   protectMarkdownCode('<a title="A `literal attribute`">Link</a>').text,
   '<a title="A `literal attribute`">Link</a>',
 );
+
+// #10593: a speaker tag written inside Markdown code is text, and an escaped backtick does not start code.
+assert.deepEqual(createSpeakerPartSplitter()('Use `<speaker="Gon">` here. <speaker="Killua">"Yo."</speaker>'), [
+  { speaker: null, text: 'Use `<speaker="Gon">` here. ' },
+  { speaker: "Killua", text: '"Yo."' },
+]);
+assert.deepEqual(createSpeakerPartSplitter()('Use \\`<speaker="Gon">"Hi."</speaker>\\` here.'), [
+  { speaker: null, text: "Use \\`" },
+  { speaker: "Gon", text: '"Hi."' },
+  { speaker: null, text: "\\` here." },
+]);
+// A tag left open at the end of one Markdown block colors the blocks after it until it closes.
+// tsx compiles the client's JSX to React.createElement here.
+(globalThis as { React?: unknown }).React = createRequire(
+  new URL("../../../packages/client/package.json", import.meta.url),
+)("react");
+const splitBlock = createSpeakerPartSplitter();
+const drawnSpeakers: Array<string | null> = [];
+renderMarkdownBlocks('<speaker="Gon">"Hi."\n\n---\n\n"Still Gon."</speaker>\n\n---\n\nThe wind rises.', (block) => {
+  for (const part of splitBlock(block)) if (part.text.trim()) drawnSpeakers.push(part.speaker);
+  return [block];
+});
+assert.deepEqual(drawnSpeakers, ["Gon", "Gon", null]);
 console.log("Markdown literal-code protection regression passed");

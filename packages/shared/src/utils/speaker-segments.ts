@@ -78,51 +78,40 @@ export function decodeEncodedSpeakerTags(value: string): string {
   return result + value.slice(outputCursor);
 }
 
-/**
- * Close the `<speaker="Name">` tags a Roleplay reply left open, for display (#10593): an opener while another tag is
- * open closes that tag first, an opener left open at the end closes there, and a stray `</speaker>` with nothing open
- * is dropped. A tag written inside Markdown code (backticks or a fence) is text and is left alone. Well-formed text
- * comes back unchanged. Conversation segments keep parseSpeakerTags, whose offsets the server shares.
- */
-export function balanceSpeakerTags(text: string): string {
-  if (!text.includes("<speaker=") && !text.includes("</speaker>")) return text;
-  let open = false;
-  const balanced = text.replace(/```[\s\S]*?```|`[^`\n]*`|<speaker="[^"]*">|<\/speaker>/g, (tag) => {
-    if (tag.startsWith("`")) return tag;
-    if (tag === "</speaker>") {
-      if (!open) return "";
-      open = false;
-      return tag;
-    }
-    const closePrevious = open ? "</speaker>" : "";
-    open = true;
-    return closePrevious + tag;
-  });
-  return open ? `${balanced}</speaker>` : balanced;
-}
-
 /** One part of a Roleplay reply as it is drawn: a speaker's tagged dialogue, or the narration around it (null). */
 export interface RoleplaySpeakerPart {
   speaker: string | null;
   text: string;
 }
 
+const ROLEPLAY_SPEAKER_TAG_RE = /<speaker="([^"]*)">|<\/speaker>/g;
+
 /**
- * Split a Roleplay reply into its `<speaker="Name">` parts for display, after balanceSpeakerTags (#10593). A tag inside
- * Markdown code stays text in the narration around it, so it never pairs with a later tag's closer.
+ * Split a Roleplay reply into its `<speaker="Name">` parts for display, closing the tags it left open (#10593): an
+ * opener while another tag is open closes that tag first, and a stray `</speaker>` with nothing open is dropped.
+ * `openSpeaker` continues a tag left open by the text before this piece, as when Markdown splits a reply into blocks;
+ * `openAtEnd` names the tag still open after it. Protect Markdown code first, since a tag inside code is text.
  */
-export function splitRoleplaySpeakerParts(text: string): RoleplaySpeakerPart[] {
-  const balanced = balanceSpeakerTags(text);
+export function splitRoleplaySpeakerParts(
+  text: string,
+  openSpeaker: string | null = null,
+): { parts: RoleplaySpeakerPart[]; openAtEnd: string | null } {
   const parts: RoleplaySpeakerPart[] = [];
+  let speaker = openSpeaker;
   let last = 0;
-  for (const match of balanced.matchAll(/```[\s\S]*?```|`[^`\n]*`|<speaker="([^"]*)">([\s\S]*?)<\/speaker>/g)) {
-    if (match[0].startsWith("`")) continue;
-    if (match.index > last) parts.push({ speaker: null, text: balanced.slice(last, match.index) });
-    parts.push({ speaker: match[1]!, text: match[2]! });
+  const push = (end: number) => {
+    if (end <= last) return;
+    const previous = parts[parts.length - 1];
+    if (previous && previous.speaker === speaker) previous.text += text.slice(last, end);
+    else parts.push({ speaker, text: text.slice(last, end) });
+  };
+  for (const match of text.matchAll(ROLEPLAY_SPEAKER_TAG_RE)) {
+    push(match.index);
     last = match.index + match[0].length;
+    speaker = match[1] ?? null;
   }
-  if (last < balanced.length) parts.push({ speaker: null, text: balanced.slice(last) });
-  return parts;
+  push(text.length);
+  return { parts, openAtEnd: speaker };
 }
 
 /**

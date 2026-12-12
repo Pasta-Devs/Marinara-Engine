@@ -1,7 +1,6 @@
 // Merged group replies: leading message timestamps are stripped, and a reply splits into each speaker's lines.
 import assert from "node:assert/strict";
 import {
-  balanceSpeakerTags,
   splitRoleplaySpeakerParts,
   countReactableSpeakers,
   parseGroupedSpeakerSegments,
@@ -71,31 +70,57 @@ const annotatedPartiallyPrefixedReply = annotateContentWithReactions(
 );
 assert.equal(annotatedPartiallyPrefixedReply, `${partiallyPrefixedConversationReply}\n[Mari reacted with 🔥]`);
 
-// #10593: a Roleplay reply's speaker tags are closed for display, so no part of the reply is left unparsed.
-const wellFormed = '<speaker="Gon">"Hi."</speaker> He waves. <speaker="Killua">"Yo."</speaker>';
-assert.equal(balanceSpeakerTags(wellFormed), wellFormed, "well-formed tags stay as they are");
-assert.equal(balanceSpeakerTags("No tags here."), "No tags here.");
-assert.equal(
-  balanceSpeakerTags('<speaker="Gon">"Hi."</speaker> <speaker="Killua">"Yo," he says.'),
-  '<speaker="Gon">"Hi."</speaker> <speaker="Killua">"Yo," he says.</speaker>',
-  "a tag left open at the end closes there",
+// #10593: a Roleplay reply splits into the parts that are drawn, with the tags it left open closed.
+assert.deepEqual(
+  splitRoleplaySpeakerParts('<speaker="Gon">"Hi."</speaker> He waves. <speaker="Killua">"Yo."</speaker>'),
+  {
+    parts: [
+      { speaker: "Gon", text: '"Hi."' },
+      { speaker: null, text: " He waves. " },
+      { speaker: "Killua", text: '"Yo."' },
+    ],
+    openAtEnd: null,
+  },
 );
-assert.equal(
-  balanceSpeakerTags('<speaker="Gon">"Hi." <speaker="Killua">"Yo."</speaker>'),
-  '<speaker="Gon">"Hi." </speaker><speaker="Killua">"Yo."</speaker>',
+assert.deepEqual(splitRoleplaySpeakerParts("No tags here."), {
+  parts: [{ speaker: null, text: "No tags here." }],
+  openAtEnd: null,
+});
+assert.deepEqual(
+  splitRoleplaySpeakerParts('He waves. <speaker="Gon">"Hi," he says.'),
+  {
+    parts: [
+      { speaker: null, text: "He waves. " },
+      { speaker: "Gon", text: '"Hi," he says.' },
+    ],
+    openAtEnd: "Gon",
+  },
+  "a tag left open runs to the end and is reported as still open",
+);
+assert.deepEqual(
+  splitRoleplaySpeakerParts('<speaker="Gon">"Hi." <speaker="Killua">"Yo."</speaker>'),
+  {
+    parts: [
+      { speaker: "Gon", text: '"Hi." ' },
+      { speaker: "Killua", text: '"Yo."' },
+    ],
+    openAtEnd: null,
+  },
   "an opener while a tag is open closes that tag first",
 );
-assert.equal(balanceSpeakerTags('He nods.</speaker> "Fine."'), 'He nods. "Fine."', "a stray closer is dropped");
-const inCode = 'Use `<speaker="Gon">` here, or:\n```\n<speaker="Gon">"Hi."\n```';
-assert.equal(balanceSpeakerTags(inCode), inCode, "a tag inside Markdown code is text");
-
-// A Roleplay reply splits into what is drawn: a tag inside code stays narration and never pairs with a later closer.
-assert.deepEqual(splitRoleplaySpeakerParts('Use `<speaker="Gon">` here. <speaker="Killua">"Yo."</speaker>'), [
-  { speaker: null, text: 'Use `<speaker="Gon">` here. ' },
-  { speaker: "Killua", text: '"Yo."' },
-]);
-assert.deepEqual(splitRoleplaySpeakerParts('He waves. <speaker="Gon">"Hi," he says.'), [
-  { speaker: null, text: "He waves. " },
-  { speaker: "Gon", text: '"Hi," he says.' },
-]);
-assert.deepEqual(splitRoleplaySpeakerParts("No tags here."), [{ speaker: null, text: "No tags here." }]);
+assert.deepEqual(
+  splitRoleplaySpeakerParts('He nods.</speaker> "Fine."'),
+  { parts: [{ speaker: null, text: 'He nods. "Fine."' }], openAtEnd: null },
+  "a stray closer is dropped",
+);
+assert.deepEqual(
+  splitRoleplaySpeakerParts('"Still Gon."</speaker> He leaves.', "Gon"),
+  {
+    parts: [
+      { speaker: "Gon", text: '"Still Gon."' },
+      { speaker: null, text: " He leaves." },
+    ],
+    openAtEnd: null,
+  },
+  "a tag carried in from an earlier block goes on until it closes",
+);

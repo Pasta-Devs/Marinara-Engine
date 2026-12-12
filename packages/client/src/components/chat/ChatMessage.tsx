@@ -22,7 +22,7 @@ import {
 } from "@marinara-engine/shared";
 import { applyInlineMarkdown, renderMarkdownBlocks, applyInlineMarkdownHTML } from "../../lib/markdown";
 import { SystemMessage } from "./SystemMessage";
-import { protectMarkdownCode } from "../../lib/markdown-code";
+import { createSpeakerPartSplitter, protectMarkdownCode } from "../../lib/markdown-code";
 import { MessageReplyPreview, ReplyToMessageButton } from "./MessageReplyPreview";
 import {
   RoleplayCommandResults,
@@ -93,9 +93,9 @@ import {
   Shield,
 } from "lucide-react";
 import {
-  balanceSpeakerTags,
   decodeEncodedSpeakerTags,
   splitRoleplaySpeakerParts,
+  type RoleplaySpeakerPart,
   formatTextQuotes,
   type Message,
   type QuoteFormat,
@@ -1072,8 +1072,6 @@ interface ChatMessageProps {
 /** Regex to match a plain image URL as the entire content. */
 const IMAGE_URL_RE = /^https?:\/\/\S+\.(?:gif|png|jpe?g|webp)(?:\?[^\s]*)?$/i;
 
-/** Regex to match <speaker="name">dialogue</speaker> tags. */
-const SPEAKER_TAG_RE = /<speaker="([^"]*)">([\s\S]*?)<\/speaker>/g;
 const INLINE_MARKDOWN_CONTAINER_RE =
   /\*\*\*[\s\S]+?\*\*\*|\*\*[\s\S]+?\*\*|__[\s\S]+?__|(?<!\*)\*(?!\*)[\s\S]+?(?<!\*)\*(?!\*)|==[\s\S]+?==|~~[\s\S]+?~~|(?<![_\w])_[^_]+?_(?![_\w])/g;
 
@@ -1196,10 +1194,11 @@ function RoleplayThinkingDisclosure({
 
 /**
  * Process speaker tags into ReactNodes with per-character dialogue coloring.
- * Non-speaker text gets the default dialogueColor.
+ * Non-speaker text gets the default dialogueColor. `splitParts` comes from createSpeakerPartSplitter, one per reply.
  */
 function renderWithSpeakerTags(
   text: string,
+  splitParts: (text: string) => RoleplaySpeakerPart[],
   defaultDialogueColor: string | undefined,
   speakerColorMap: Map<string, string> | undefined,
   boldDialogue = true,
@@ -1208,9 +1207,8 @@ function renderWithSpeakerTags(
   const renderLine = (line: string, color = defaultDialogueColor, own = ownDialogueColor) =>
     highlightDialogue(line, color, boldDialogue, own);
 
-  if (!text.includes("speaker")) return renderLine(text, defaultDialogueColor);
-  // #10593: a tag the reply left open runs to the end of this segment, and a tag inside code stays text.
-  const parts = splitRoleplaySpeakerParts(text);
+  // #10593: a tag the reply left open runs on into later blocks, and a tag inside code stays text.
+  const parts = splitParts(text);
   if (!parts.some((part) => part.speaker !== null)) return renderLine(parts[0]?.text ?? "", defaultDialogueColor);
 
   // Keep each narration chunk's Markdown keys local to that chunk.
@@ -1739,8 +1737,9 @@ function renderContent(
   // Name coloring runs AFTER on the React tree so injected spans don't
   // interfere with paragraph splitting or trigger the HTML path.
   if (!isHtmlPath) {
+    const splitSpeakerParts = createSpeakerPartSplitter();
     const markdownResult = renderMarkdownBlocks(code.restoreSource(normalized), (seg, _kp) =>
-      renderWithSpeakerTags(seg, dialogueColor, speakerColorMap, boldDialogue, ownDialogueColor),
+      renderWithSpeakerTags(seg, splitSpeakerParts, dialogueColor, speakerColorMap, boldDialogue, ownDialogueColor),
     );
     if (nameColorMap && nameColorMap.size > 0) {
       return colorNamesInNodes(markdownResult, nameColorMap, textShadow);
@@ -1751,14 +1750,14 @@ function renderContent(
   const withNameColors =
     nameColorMap && nameColorMap.size > 0 ? colorNamesSkippingQuotes(normalized, nameColorMap, textShadow) : normalized;
 
-  // For HTML content, replace speaker tags with color-annotated spans (preserves per-character colors)
-  const balancedSpeakers = balanceSpeakerTags(withNameColors);
-  const stripped = speakerColorMap
-    ? balancedSpeakers.replace(SPEAKER_TAG_RE, (_, name, dialogue) => {
-        const color = speakerTagColor(speakerColorMap, name as string);
-        return color ? `<span data-spk="${color}">${dialogue as string}</span>` : (dialogue as string);
-      })
-    : balancedSpeakers.replace(SPEAKER_TAG_RE, "$2");
+  // For HTML content, replace speaker tags with color-annotated spans (preserves per-character colors).
+  // Code is still protected here, so a tag inside it stays text (#10593).
+  const stripped = splitRoleplaySpeakerParts(withNameColors)
+    .parts.map(({ speaker, text: part }) => {
+      const color = speaker === null ? undefined : speakerTagColor(speakerColorMap, speaker);
+      return color ? `<span data-spk="${color}">${part}</span>` : part;
+    })
+    .join("");
 
   const { html: strippedWithoutStyleBlocks, css: rawStyleBlocks } = extractChatStyleBlocks(stripped);
 
