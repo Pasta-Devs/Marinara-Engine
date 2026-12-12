@@ -21,7 +21,7 @@ Peek Prompt(查看提示词) 会原样显示 Marinara Engine 为一条回复发�
 - 在消息框输入 `/prompt` 并发送。
 - 也可以原样输入这段文字并发送：`{{prompt}}`
 
-Marinara 不会发出消息，而是清空输入框并打开窗口。`{{prompt_preview}}` 和 `{{preview_prompt}}` 与 `{{prompt}}` 的效果相同。
+加号菜单中的 **Peek prompt** 会保留输入框里的草稿。单独发送 `/prompt`、`{{prompt}}`、`{{prompt_preview}}` 或 `{{preview_prompt}}` 时，Marinara 会清空输入框并打开窗口，无需发送聊天消息。
 
 ## 窗口里显示什么
 
