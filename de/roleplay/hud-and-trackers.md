@@ -17,7 +17,7 @@ Wenn es nicht funktioniert hat: Ist kein Tracker-Agent eingeschaltet, zeigt das 
 
 ## Wo das HUD erscheint
 
-Am Telefon sind die Tracker die verschiebbaren Schaltflächen **World State** und **Player & Tracker**. Tippe auf eine, um ihr Panel zu öffnen, und auf **X**, um es zu schließen. Sobald World State Angaben hat, zeigt seine Schaltfläche ein kleines Banner mit Ort, Tag, Uhrzeit, Wetter und Temperatur. Zieh die Schaltflächen an eine beliebige Stelle. Dein Chat merkt sich, wo du sie abgelegt hast. Sie folgen deinem **Chat widget style** (Chat-Widget-Stil) unter **Settings → Appearance → App** (Einstellungen → Darstellung → App).
+Am Telefon sind die Tracker die verschiebbaren Schaltflächen **World State** und **Player & Tracker**. Tippe auf eine, um ihr Panel zu öffnen, und auf **X**, um es zu schließen. Sobald World State Angaben hat, zeigt seine Schaltfläche ein kleines Banner mit Ort, Tag, Uhrzeit, Wetter und Temperatur. Zieh eine schwebende Schaltfläche an eine beliebige Stelle. Dein Chat merkt sich, wo du sie abgelegt hast. Sie folgen deinem **Chat widget style** (Chat-Widget-Stil) unter **Settings → Appearance → App Style** (Einstellungen → Darstellung → App-Stil). Damit World State nicht über dem Chat schwebt, schalte **World State in the top bar** (World State in der oberen Leiste) unter **Settings → Appearance → Tracker Panel** ein. Die Schaltfläche steht dann in der oberen Leiste und lässt sich nicht ziehen.
 
 Am Computer erscheinen dieselben Tracker an einer von zwei Stellen:
 
