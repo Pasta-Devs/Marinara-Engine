@@ -2651,11 +2651,14 @@ export async function galleryRoutes(app: FastifyInstance) {
       const { filePath } = generated;
       savedFilePath = filePath;
       // A fallback connection that made the picture got the references only if it takes them, judged by the same
-      // source and service hint its request used.
+      // source and service hint its request used, and has room for one (a NovelAI reference budget of 0 sends none).
       const fallbackMade = generated.effectiveConnection ? context.imageFallback : null;
       const referencesReached =
         picture?.usesReferences === true &&
-        (!generated.effectiveConnection || (!!fallbackMade && imageConnectionTakesReferencePicture(fallbackMade)));
+        (!generated.effectiveConnection ||
+          (!!fallbackMade &&
+            imageConnectionTakesReferencePicture(fallbackMade) &&
+            referencePictureRoom(fallbackMade.imageDefaults) !== 0));
       const image = await storage.create({
         chatId,
         filePath,
