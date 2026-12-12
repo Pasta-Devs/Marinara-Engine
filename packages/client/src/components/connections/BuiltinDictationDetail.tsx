@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { HardDriveDownload, Settings2, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import { SIDECAR_SPEECH_MODELS, type SidecarSpeechModelId } from "@marinara-engine/shared";
 import { showConfirmDialog } from "../../lib/app-dialogs";
 import { cn } from "../../lib/utils";
@@ -73,7 +74,7 @@ export function BuiltinDictationDetail({ engine }: { engine?: DeviceEngine }) {
       await deleteSpeechModel();
       toast.success(t("connections.device.whisper.deleted"));
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : t("connections.device.whisper.deleteFailed"));
+      toastError(error, t("connections.device.whisper.deleteFailed"));
     } finally {
       setRemoving(false);
     }

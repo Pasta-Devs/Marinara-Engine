@@ -39,7 +39,7 @@ export function sceneWeatherCategory(weather: string | null | undefined): SceneW
   if (w.includes("wind") || w.includes("breez") || w.includes("gust")) return "wind";
   if (w.includes("cherry") || w.includes("blossom") || w.includes("petal")) return "blossom";
   if (w.includes("aurora") || w.includes("northern light") || w.includes("polar light")) return "aurora";
-  if (w.includes("rain") || w.includes("storm") || w.includes("downpour")) {
+  if (w.includes("rain") || w.includes("drizzl") || w.includes("storm") || w.includes("downpour")) {
     return /storm|downpour/.test(w) ? "storm" : "rain";
   }
   if (/cloud|overcast|grey|gray/.test(w)) return "cloudy";

@@ -6,6 +6,7 @@
 
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import {
   AlertTriangle,
   Check,
@@ -499,7 +500,7 @@ export function ModelDownloadModal({ open, onClose, embedded }: Props) {
       toast.success(localizeUi("ui.modals.modeldownloadmodal.localGgufSelected"));
       return true;
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : localizeUi("ui.modals.modeldownloadmodal.localGgufFailed"));
+      toastError(error, localizeUi("ui.modals.modeldownloadmodal.localGgufFailed"));
       return false;
     } finally {
       setSelectingLocalModel(false);

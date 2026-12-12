@@ -18,8 +18,16 @@ try {
   await app.close();
 }
 
-const { parseJsonArray, parseJsonOrNull, parseJsonRecord } =
+const { parseJsonArray, parseJsonOrNull, parseJsonRecord, trimmedStringOrEmpty, trimmedStringOrNull } =
   await import("../../../packages/server/src/utils/large-json.js");
+
+// Trimmed-string readers: text is trimmed; whitespace-only text and anything that is not a string fall back.
+assert.equal(trimmedStringOrNull("  id-1\n"), "id-1");
+assert.equal(trimmedStringOrEmpty("  id-1\n"), "id-1");
+for (const value of ["", " \t\n ", 4, null, undefined, { trim: () => "x" }, ["x"]]) {
+  assert.equal(trimmedStringOrNull(value), null, `trimmedStringOrNull(${JSON.stringify(value)})`);
+  assert.equal(trimmedStringOrEmpty(value), "", `trimmedStringOrEmpty(${JSON.stringify(value)})`);
+}
 
 // Stored JSON columns: text is parsed, an already-parsed value passes through, anything else falls back.
 const record = { a: 1 };

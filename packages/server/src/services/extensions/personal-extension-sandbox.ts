@@ -26,11 +26,6 @@ export type SandboxedPersonalExtensionProcess = {
 const MACOS_SANDBOX_EXEC = "/usr/bin/sandbox-exec";
 const RUNNER_SOURCE = fileURLToPath(new URL("../../assets/personal-extension-runner.mjs", import.meta.url));
 
-function findBubblewrap() {
-  const status = getBubblewrapRuntimeStatus();
-  return status.available ? status.executable : null;
-}
-
 export function getPersonalExtensionSandboxStatus(): PersonalExtensionSandboxStatus {
   if (process.platform === "darwin" && existsSync(MACOS_SANDBOX_EXEC)) {
     return { available: true, backend: "macos-seatbelt" };
@@ -188,12 +183,16 @@ export async function spawnSandboxedPersonalExtension(): Promise<SandboxedPerson
         },
       );
     } else {
-      child = spawn(findBubblewrap()!, linuxArgs(sandboxDir, nodeExecutable, { outputPath, heartbeatPath }), {
-        cwd: resolve(sandboxDir),
-        env: environment,
-        windowsHide: true,
-        stdio: ["ignore", "ignore", errorFd],
-      });
+      child = spawn(
+        getBubblewrapRuntimeStatus().executable!,
+        linuxArgs(sandboxDir, nodeExecutable, { outputPath, heartbeatPath }),
+        {
+          cwd: resolve(sandboxDir),
+          env: environment,
+          windowsHide: true,
+          stdio: ["ignore", "ignore", errorFd],
+        },
+      );
     }
   } catch (error) {
     closeSync(errorFd);

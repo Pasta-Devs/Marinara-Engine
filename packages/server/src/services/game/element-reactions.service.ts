@@ -4,17 +4,15 @@
 // "default" preset defines elements, auras, and
 // reaction rules.
 
-import { WORLD_DEFAULT_ELEMENTS, worldElementId, type WorldElementSet } from "@marinara-engine/shared";
-import type { StatusEffect } from "./combat.service.js";
+import {
+  WORLD_DEFAULT_ELEMENTS,
+  worldElementId,
+  type CombatStatusEffect,
+  type ElementInfo,
+  type WorldElementSet,
+} from "@marinara-engine/shared";
 
 // Core types
-
-export interface ElementDefinition {
-  id: string;
-  name: string;
-  emoji: string;
-  color: string;
-}
 
 export interface ReactionRule {
   /** Element already applied (aura) */
@@ -26,14 +24,14 @@ export interface ReactionRule {
   /** Damage multiplier applied to the triggering hit */
   damageMultiplier: number;
   /** Status effects inflicted on the target */
-  effects: StatusEffect[];
+  effects: CombatStatusEffect[];
   /** Short description for narration */
   description: string;
 }
 
 export interface ElementPreset {
   name: string;
-  elements: ElementDefinition[];
+  elements: ElementInfo[];
   reactions: ReactionRule[];
 }
 
@@ -50,7 +48,7 @@ export interface ReactionResult {
   reaction: string;
   description: string;
   damageMultiplier: number;
-  appliedEffects: StatusEffect[];
+  appliedEffects: CombatStatusEffect[];
   consumedAura: boolean;
 }
 

@@ -6,7 +6,7 @@
 
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import { chatKeys } from "../../hooks/use-chats";
 import { Phone, PhoneIncoming, PhoneOff, X, MessageCircle } from "lucide-react";
 import { useChatStore } from "../../stores/chat.store";
@@ -73,9 +73,7 @@ export function ChatNotificationBubbles() {
       navigateToChat(notif.chatId);
       setMobileExpanded(false);
     } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : localizeUi("ui.chat.chatnotificationbubbles.couldNotAnswerTheCall"),
-      );
+      toastError(error, localizeUi("ui.chat.chatnotificationbubbles.couldNotAnswerTheCall"));
     } finally {
       setPendingCallAction(null);
     }
@@ -90,9 +88,7 @@ export function ChatNotificationBubbles() {
       refreshCallState(notif.chatId);
       setMobileExpanded(false);
     } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : localizeUi("ui.chat.chatnotificationbubbles.couldNotDeclineTheCall"),
-      );
+      toastError(error, localizeUi("ui.chat.chatnotificationbubbles.couldNotDeclineTheCall"));
     } finally {
       setPendingCallAction(null);
     }

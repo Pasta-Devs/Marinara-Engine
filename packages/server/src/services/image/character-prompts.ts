@@ -7,6 +7,7 @@ import {
 } from "@marinara-engine/shared";
 import { normalizeAvatarLookupName } from "../game/npc-avatar-utils.js";
 import { normalizeIllustratorAppearance, type IllustratorReferenceResolution } from "./illustrator-references.js";
+import { trimmedStringOrEmpty } from "../../utils/large-json.js";
 
 /**
  * Native NovelAI per-character captions shared by the Storyboard planner and the
@@ -19,10 +20,6 @@ export const NOVELAI_V5_MAX_CHARACTER_PROMPTS = 22;
 const NOVELAI_CHARACTER_PROMPT_MODEL =
   /^nai-diffusion-(?:4(?:-(?:curated-preview|curated|full))?|4-5(?:-(?:curated|full))?|5(?:-(?:curated|full))?)(?:-inpainting)?$/i;
 const NOVELAI_V5_MODEL = /^nai-diffusion-5(?:-(?:curated|full))?(?:-inpainting)?$/i;
-
-function readString(value: unknown): string {
-  return typeof value === "string" ? value.trim() : "";
-}
 
 function asRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
@@ -50,11 +47,11 @@ export { isNativeNovelAiHost };
  */
 export function supportsNovelAiCharacterPrompts(connection: { model?: unknown; baseUrl?: unknown }): boolean {
   try {
-    const url = new URL(readString(connection.baseUrl));
+    const url = new URL(trimmedStringOrEmpty(connection.baseUrl));
     return (
       url.protocol === "https:" &&
       isNativeNovelAiHost(url.hostname) &&
-      isNovelAiCharacterPromptModel(readString(connection.model))
+      isNovelAiCharacterPromptModel(trimmedStringOrEmpty(connection.model))
     );
   } catch {
     return false;
@@ -68,7 +65,7 @@ export function normalizeCharacterPromptCoordinate(value: unknown, fallback: num
 }
 
 function matchCharacterPromptName(value: unknown, characters: string[]): string | null {
-  const exact = readString(value);
+  const exact = trimmedStringOrEmpty(value);
   if (characters.includes(exact)) return exact;
   const requested = normalizeAvatarLookupName(exact);
   if (!requested) return null;

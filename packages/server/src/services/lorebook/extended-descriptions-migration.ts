@@ -12,7 +12,7 @@ import type { DB } from "../../db/connection.js";
 import { logger } from "../../lib/logger.js";
 import { createCharactersStorage } from "../storage/characters.storage.js";
 import { createLorebooksStorage } from "../storage/lorebooks.storage.js";
-import { isRecord } from "../../utils/large-json.js";
+import { isRecord, trimmedStringOrEmpty } from "../../utils/large-json.js";
 
 const SOURCE_AGENT_ID = "extended-descriptions-migration";
 const MIGRATION_METADATA_KEY = "extendedDescriptionsLorebook";
@@ -60,10 +60,6 @@ function parseJsonIfString(value: unknown): unknown {
   }
 }
 
-function asString(value: unknown): string {
-  return typeof value === "string" ? value.trim() : "";
-}
-
 function readEnabled(entry: Record<string, unknown>): boolean {
   if (typeof entry.active === "boolean") return entry.active;
   if (typeof entry.enabled === "boolean") return entry.enabled;
@@ -88,23 +84,23 @@ function normalizeDescriptionEntry(raw: unknown, sourceKey: string, fallbackLabe
   if (!isRecord(parsed)) return null;
 
   const content =
-    asString(parsed.content) ||
-    asString(parsed.text) ||
-    asString(parsed.value) ||
-    asString(parsed.description) ||
-    asString(parsed.prompt);
+    trimmedStringOrEmpty(parsed.content) ||
+    trimmedStringOrEmpty(parsed.text) ||
+    trimmedStringOrEmpty(parsed.value) ||
+    trimmedStringOrEmpty(parsed.description) ||
+    trimmedStringOrEmpty(parsed.prompt);
   if (!content) return null;
 
   const label =
-    asString(parsed.label) ||
-    asString(parsed.name) ||
-    asString(parsed.title) ||
-    asString(parsed.key) ||
-    asString(parsed.id) ||
+    trimmedStringOrEmpty(parsed.label) ||
+    trimmedStringOrEmpty(parsed.name) ||
+    trimmedStringOrEmpty(parsed.title) ||
+    trimmedStringOrEmpty(parsed.key) ||
+    trimmedStringOrEmpty(parsed.id) ||
     fallbackLabel;
 
   return {
-    legacyId: asString(parsed.id) || null,
+    legacyId: trimmedStringOrEmpty(parsed.id) || null,
     label,
     content,
     enabled: readEnabled(parsed),

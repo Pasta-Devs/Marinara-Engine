@@ -16,6 +16,7 @@ import { isBasicAuthSatisfied } from "../middleware/basic-auth.js";
 import { compareVersions } from "./updates.routes.js";
 import { MARINARA_NOTICES_RATE_LIMIT } from "../middleware/rate-limit.js";
 import { createDispatcher } from "../utils/security.js";
+import { sleep } from "../utils/sleep.js";
 
 const DEFAULT_NOTICES_URL = "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Engine/notices/notices.json";
 const REFRESH_MS = 60 * 60_000;
@@ -151,7 +152,7 @@ async function resolveNoticesHost(resolver: Resolver, hostname: string, family: 
   }
   // Some routers drop AAAA queries, and c-ares retries a dropped query for up to ~30 s, past the fetch timeout. Once
   // one family has answered, the other gets a short grace, as in Happy Eyeballs (RFC 8305).
-  await Promise.race([Promise.allSettled(queries), new Promise((done) => setTimeout(done, RESOLVE_GRACE_MS))]);
+  await Promise.race([Promise.allSettled(queries), sleep(RESOLVE_GRACE_MS)]);
   if (!addresses.length) throw new Error(`${name} has no addresses`);
   return [...addresses].sort((a, b) => a.family - b.family);
 }

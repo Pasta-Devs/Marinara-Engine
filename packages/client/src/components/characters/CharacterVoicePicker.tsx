@@ -3,6 +3,7 @@
 // and a pick saves right away instead of waiting for the editor's Save.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import { Play, RefreshCw, Settings2, Square, Volume2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { setCharacterVoiceAssignment } from "@marinara-engine/shared";
@@ -130,7 +131,7 @@ export function CharacterVoicePicker({
         audioConnectionId: "",
       })
       .catch((error: unknown) => {
-        toast.error(error instanceof Error && error.message ? error.message : t("ui.characters.voice.previewFailed"));
+        toastError(error, t("ui.characters.voice.previewFailed"));
       });
   };
 

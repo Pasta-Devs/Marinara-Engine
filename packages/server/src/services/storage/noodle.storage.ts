@@ -14,6 +14,7 @@ import {
 } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
 import { noodleAccounts, noodleActivityDigests, noodleInteractions, noodlePosts } from "../../db/schema/index.js";
+import { parseJsonRecord } from "../../utils/large-json.js";
 
 /**
  * Rewrite the linked-source ID inside a stored reserve fingerprint. Profile import can rename a
@@ -40,27 +41,14 @@ export function remapNoodlerReservePolicyFingerprint(
 
 type AccountRow = typeof noodleAccounts.$inferSelect;
 
-function parseRecord(value: unknown): Record<string, unknown> {
-  if (!value) return {};
-  if (typeof value === "string") {
-    try {
-      const parsed = JSON.parse(value);
-      return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : {};
-    } catch {
-      return {};
-    }
-  }
-  return typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
-}
-
 function defaultAutoPostingSettings(): NonNullable<NoodleAccountSchedulerSettings["autoPosting"]> {
   return { enabled: false, imagesEnabled: false };
 }
 
 export function normalizeScheduler(value: unknown): NoodleAccountSchedulerSettings {
   const defaults = defaultAutoPostingSettings();
-  const scheduler = parseRecord(value);
-  const raw = parseRecord(scheduler.autoPosting);
+  const scheduler = parseJsonRecord(value);
+  const raw = parseJsonRecord(scheduler.autoPosting);
   const fanActivity = noodlerFanActivitySettingsSchema.safeParse(scheduler.fanActivity);
   return {
     autoPosting: {
@@ -106,11 +94,11 @@ function validPrivacyField(key: string, value: unknown): NoodleAccountSettings["
 }
 
 export function normalizeNoodleAccountSettings(value: unknown): NoodleAccountSettings {
-  const raw = parseRecord(value);
-  const rawProfile = parseRecord(raw.profile);
-  const rawSocial = parseRecord(raw.social);
-  const rawPrivacy = parseRecord(raw.privacy);
-  const rawWallet = parseRecord(raw.wallet);
+  const raw = parseJsonRecord(value);
+  const rawProfile = parseJsonRecord(raw.profile);
+  const rawSocial = parseJsonRecord(raw.social);
+  const rawPrivacy = parseJsonRecord(raw.privacy);
+  const rawWallet = parseJsonRecord(raw.wallet);
   const rawAvatarCrop = nestedOrLegacy(rawProfile, raw, "avatarCrop");
   const rawBannerUrl = nestedOrLegacy(rawProfile, raw, "bannerUrl");
   const rawLocation = nestedOrLegacy(rawProfile, raw, "location");
@@ -125,7 +113,7 @@ export function normalizeNoodleAccountSettings(value: unknown): NoodleAccountSet
   const rawNoodleFeedSeenAt = nestedOrLegacy(rawSocial, raw, "noodleFeedSeenAt");
   const rawIdentityDisclosure = nestedOrLegacy(rawPrivacy, raw, "identityDisclosure");
   const rawStagePersonality = nestedOrLegacy(rawPrivacy, raw, "stagePersonality");
-  const rawAccess = parseRecord(rawPrivacy.access);
+  const rawAccess = parseJsonRecord(rawPrivacy.access);
   const normalizedAvatarCrop = rawAvatarCrop === null ? null : normalizeAvatarCrop(rawAvatarCrop);
   const profile = {
     ...(rawAvatarCrop !== undefined &&
@@ -141,7 +129,7 @@ export function normalizeNoodleAccountSettings(value: unknown): NoodleAccountSet
     ...(rawNoodlerSourceSnapshot !== undefined && validProfileField("noodlerSourceSnapshot", rawNoodlerSourceSnapshot)),
   };
   const followingAccountTimestamps = Object.fromEntries(
-    Object.entries(parseRecord(rawFollowingAccountTimestamps)).filter(
+    Object.entries(parseJsonRecord(rawFollowingAccountTimestamps)).filter(
       ([accountId, timestamp]) =>
         noodleAccountSocialSettingsSchema.safeParse({ followingAccountTimestamps: { [accountId]: timestamp } }).success,
     ),

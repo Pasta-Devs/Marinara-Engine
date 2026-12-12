@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Copy, Download, Plus, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import {
   normalizeTextForMatch,
   type HudWidget,
@@ -374,9 +375,7 @@ export function GameWidgetFileControls({
           }),
       );
     } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : localizeUi("ui.game.gamewidgetfilecontrols.failedToImportGameWidgets"),
-      );
+      toastError(error, localizeUi("ui.game.gamewidgetfilecontrols.failedToImportGameWidgets"));
     } finally {
       if (inputRef.current) inputRef.current.value = "";
     }

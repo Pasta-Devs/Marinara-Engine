@@ -1,4 +1,4 @@
-import { toast } from "sonner";
+import { toastError } from "./error-text";
 import { saveBlobToDevice } from "./file-download";
 
 export type DownloadableSprite = {
@@ -17,6 +17,6 @@ export async function downloadSpriteFile(sprite: DownloadableSprite): Promise<vo
 
     await saveBlobToDevice(await response.blob(), sprite.filename || `${sprite.expression}.png`);
   } catch (error) {
-    toast.error(error instanceof Error ? error.message : "Failed to download sprite.");
+    toastError(error, "Failed to download sprite.");
   }
 }

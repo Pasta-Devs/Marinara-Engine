@@ -6,6 +6,7 @@ import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import {
   MARINARA_ARCHETYPE_ROWS,
   MARINARA_ACCESSORY_SLOTS,
@@ -110,7 +111,7 @@ export function MarinaraClassSheet({ chatId, name, stored }: Props) {
       if (result?.dropped?.length)
         toast.warning(t("game.combat.marinara.sheet.dropped", { skills: result.dropped.join(", ") }));
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : t("game.combat.marinara.sheet.failed"));
+      toastError(error, t("game.combat.marinara.sheet.failed"));
     } finally {
       setBusy(false);
     }

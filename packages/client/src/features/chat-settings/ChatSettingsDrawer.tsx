@@ -5,6 +5,7 @@ import { lazy, Suspense, useState, useRef, useEffect, useMemo, useCallback, type
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import { ChatBranchesPanel } from "./ChatBranchesPanel";
 import { ChatMessageSearch } from "./ChatMessageSearch";
 import { ChatSettingsFind } from "./ChatSettingsFind";
@@ -37,6 +38,7 @@ import { changedId } from "../../components/characters/CharacterSelect";
 import { ChatSettingsSection as Section } from "./ChatSettingsSection";
 import { ActiveChatBackgroundPicker } from "../../components/panels/settings/BackgroundPicker";
 import { LocationBackgroundPins } from "./LocationBackgroundPins";
+import { ChatWeatherEffect } from "./ChatWeatherEffect";
 import { MakeBackgroundVersion } from "./MakeBackgroundVersion";
 import { AdvancedParametersSection } from "./sections/AdvancedParametersSection";
 import { CardFieldAlternativesSection } from "./sections/CardFieldAlternativesSection";
@@ -903,9 +905,7 @@ export function ChatSettingsDrawer({
       });
       messageId = msg?.id ?? null;
     } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : localizeUi("ui.chat.chatsettingsdrawer.failedToAddSelectedGreeting"),
-      );
+      toastError(error, localizeUi("ui.chat.chatsettingsdrawer.failedToAddSelectedGreeting"));
       return;
     }
 
@@ -917,16 +917,12 @@ export function ChatSettingsDrawer({
         await addSilentGreetingSwipes(chat.id, messageId, remainingGreetings);
       }
     } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : localizeUi("ui.chat.chatsettingsdrawer.failedToAddSelectedGreeting"),
-      );
+      toastError(error, localizeUi("ui.chat.chatsettingsdrawer.failedToAddSelectedGreeting"));
     }
     try {
       await qc.invalidateQueries({ queryKey: chatKeys.messages(chat.id) });
     } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : localizeUi("ui.chat.chatsettingsdrawer.failedToAddSelectedGreeting"),
-      );
+      toastError(error, localizeUi("ui.chat.chatsettingsdrawer.failedToAddSelectedGreeting"));
     }
     setFirstMesConfirm((current) => (current === confirmation ? null : current));
   }, [firstMesConfirm, createMessage, chat.id, qc, localizeUi]);
@@ -2231,6 +2227,7 @@ export function ChatSettingsDrawer({
               help={localizeUi("chat.settings.backgroundHelp")}
             >
               <ActiveChatBackgroundPicker game={isGame} />
+              {isRoleplayMode && <ChatWeatherEffect chatId={chat.id} />}
               {isRoleplayMode && typeof metadata.background === "string" && metadata.background.trim() && (
                 <MakeBackgroundVersion chatId={chat.id} background={metadata.background.trim()} />
               )}

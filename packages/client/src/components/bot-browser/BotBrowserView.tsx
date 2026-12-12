@@ -46,6 +46,7 @@ import { regexKeys } from "../../hooks/use-regex-scripts";
 import { parsePngCharacterCard } from "../../lib/png-parser";
 import { useUIStore } from "../../stores/ui.store";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import { cn } from "../../lib/utils";
 import { scopeChatMessageCss } from "../../lib/chat-message-css";
 import { handleRemoteImageClick, useRemoteImagePolicy } from "../../lib/remote-image-policy";
@@ -2407,7 +2408,7 @@ export function BotBrowserView() {
       toast.success(localizeUi("ui.botBrowser.botbrowserview.importedValue1Successfully", { value1: card.name }));
       void qc.invalidateQueries({ queryKey: lorebookKeys.all });
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : localizeUi("ui.botBrowser.botbrowserview.importFailed"));
+      toastError(error, localizeUi("ui.botBrowser.botbrowserview.importFailed"));
     } finally {
       setImporting(false);
     }
@@ -2532,8 +2533,7 @@ export function BotBrowserView() {
     } catch (error) {
       setPendingImport({ card });
       if (error instanceof PygmalionSessionExpiredError) expirePygmalionSession();
-      else
-        toast.error(error instanceof Error ? error.message : localizeUi("ui.botBrowser.botbrowserview.importFailed"));
+      else toastError(error, localizeUi("ui.botBrowser.botbrowserview.importFailed"));
     } finally {
       setImporting(false);
     }
@@ -2566,8 +2566,7 @@ export function BotBrowserView() {
       setPendingImport(null);
     } catch (error) {
       if (error instanceof PygmalionSessionExpiredError) expirePygmalionSession();
-      else
-        toast.error(error instanceof Error ? error.message : localizeUi("ui.botBrowser.botbrowserview.importFailed"));
+      else toastError(error, localizeUi("ui.botBrowser.botbrowserview.importFailed"));
     } finally {
       setImporting(false);
     }
@@ -2674,9 +2673,7 @@ export function BotBrowserView() {
       setPage(1);
       toast.success(localizeUi("ui.botBrowser.botbrowserview.loggedInToPygmalionNsfwContentEnabled"));
     } catch (err) {
-      toast.error(
-        err instanceof Error ? err.message : localizeUi("ui.botBrowser.botbrowserview.tokenValidationFailed"),
-      );
+      toastError(err, localizeUi("ui.botBrowser.botbrowserview.tokenValidationFailed"));
     } finally {
       setLoginLoading(false);
     }
@@ -3973,7 +3970,7 @@ function DetailView({
       toast.success(localizeUi("ui.botBrowser.detailview.downloadedValue1AsPngCharacterCard", { value1: card.name }));
     } catch (err) {
       if (err instanceof PygmalionSessionExpiredError) onPygmalionSessionExpired?.();
-      else toast.error(err instanceof Error ? err.message : localizeUi("ui.botBrowser.detailview.downloadFailed"));
+      else toastError(err, localizeUi("ui.botBrowser.detailview.downloadFailed"));
     } finally {
       setDownloading(false);
     }

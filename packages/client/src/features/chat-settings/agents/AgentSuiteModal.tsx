@@ -18,6 +18,7 @@ import {
   Wand2,
 } from "lucide-react";
 import { toast } from "sonner";
+import { toastError } from "../../../lib/error-text";
 import { AgentOutputSpoiler } from "../../../components/agents/AgentOutputSpoiler";
 import { estimateTextTokens, type Chat, type GameState } from "@marinara-engine/shared";
 import {
@@ -795,7 +796,7 @@ export function AgentSuiteModal({ chat, open, onClose, onCloseGuardChange, agent
       qc.invalidateQueries({ queryKey: agentKeys.memory(selectedAgent.id, chat.id) });
       toast.success(localizeUi("ui.chat.agentsuitemodal.value1MemoryCleared", { value1: selectedAgent.name }));
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : localizeUi("ui.chat.agentsuitemodal.failedToClearMemory"));
+      toastError(err, localizeUi("ui.chat.agentsuitemodal.failedToClearMemory"));
     }
   }, [chat.id, qc, selectedAgent, localizeUi]);
 

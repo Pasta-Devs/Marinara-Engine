@@ -1532,7 +1532,7 @@ const PROMPT_WEATHER_WORDS =
  */
 export function weatherNamedInPrompt(prompt: string): BackgroundWeatherVersionKey | "" {
   for (const match of prompt.matchAll(PROMPT_WEATHER_WORDS)) {
-    const version = backgroundWeatherVersion(match[0].replace(/drizzl\w*/iu, "rain"));
+    const version = backgroundWeatherVersion(match[0]);
     if ((BACKGROUND_WEATHER_VERSIONS as readonly string[]).includes(version)) return version;
   }
   return "";

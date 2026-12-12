@@ -7,6 +7,7 @@
 import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { GripVertical, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import {
   RULESET_BUILDER_DEFAULT_SHEET_GUIDANCE,
@@ -405,7 +406,7 @@ export function RulesetBuilderModal({
       onSaved?.(saved.rulesetId);
       onClose();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : localizeUi("rulesetBuilder.saveFailed"));
+      toastError(error, localizeUi("rulesetBuilder.saveFailed"));
     } finally {
       setSaving(false);
     }

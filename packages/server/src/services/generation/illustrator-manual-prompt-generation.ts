@@ -52,7 +52,7 @@ import {
   withWriterReferencePictures,
   writerVisionKey,
 } from "../image/writer-reference-pictures.js";
-import { isRecord } from "../../utils/large-json.js";
+import { isRecord, trimmedStringOrEmpty } from "../../utils/large-json.js";
 import { selectIllustratorNamedCast } from "../image/illustrator-references.js";
 
 const DEFAULT_MANUAL_ILLUSTRATION_MAX_TOKENS = 1_800;
@@ -95,10 +95,6 @@ export type ManualIllustratorPromptResult = {
   tokensUsed: number;
 };
 
-function readTrimmedString(value: unknown): string {
-  return typeof value === "string" ? value.trim() : "";
-}
-
 function parseRecord(value: unknown): Record<string, unknown> {
   if (isRecord(value)) return value;
   if (typeof value !== "string") return {};
@@ -122,7 +118,7 @@ function normalizeCharacterNames(value: unknown): string[] {
   return Array.from(
     new Set(
       value
-        .map(readTrimmedString)
+        .map(trimmedStringOrEmpty)
         .filter(Boolean)
         .map((name) => name.slice(0, 120)),
     ),
@@ -130,7 +126,7 @@ function normalizeCharacterNames(value: unknown): string[] {
 }
 
 function normalizeAspectRatio(value: unknown): ManualIllustratorPromptPlan["aspectRatio"] {
-  const normalized = readTrimmedString(value).toLowerCase();
+  const normalized = trimmedStringOrEmpty(value).toLowerCase();
   if (normalized === "portrait" || normalized === "landscape" || normalized === "square") {
     return normalized;
   }
@@ -139,20 +135,20 @@ function normalizeAspectRatio(value: unknown): ManualIllustratorPromptPlan["aspe
 
 export function parseManualIllustratorPromptPlan(value: unknown): ManualIllustratorPromptPlan | null {
   const record = parseRecord(value);
-  const prompt = readTrimmedString(record.prompt ?? record.imagePrompt ?? record.description);
+  const prompt = trimmedStringOrEmpty(record.prompt ?? record.imagePrompt ?? record.description);
   if (!prompt) return null;
   const characters = record.characters ?? record.visibleCharacters;
   return {
     prompt,
-    negativePrompt: readTrimmedString(record.negativePrompt ?? record.negative_prompt),
-    style: readTrimmedString(record.style ?? record.artStyle),
+    negativePrompt: trimmedStringOrEmpty(record.negativePrompt ?? record.negative_prompt),
+    style: trimmedStringOrEmpty(record.style ?? record.artStyle),
     ...(Array.isArray(characters) ? { characters: normalizeCharacterNames(characters) } : {}),
     aspectRatio: normalizeAspectRatio(record.aspectRatio ?? record.aspect_ratio),
-    reason: readTrimmedString(record.reason).slice(0, 500),
+    reason: trimmedStringOrEmpty(record.reason).slice(0, 500),
     characterPrompts: Array.isArray(record.characterPrompts) ? record.characterPrompts.slice(0, 32) : [],
     ...(record.generateVideo === true ? { generateVideo: true } : {}),
-    ...(readTrimmedString(record.videoPrompt)
-      ? { videoPrompt: readTrimmedString(record.videoPrompt).slice(0, 2_000) }
+    ...(trimmedStringOrEmpty(record.videoPrompt)
+      ? { videoPrompt: trimmedStringOrEmpty(record.videoPrompt).slice(0, 2_000) }
       : {}),
   };
 }

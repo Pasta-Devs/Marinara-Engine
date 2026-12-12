@@ -11,6 +11,7 @@ import {
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CalendarClock, ChevronDown, RefreshCw, Settings2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import {
   getActiveStatusOverride,
   type ConversationPresenceStatus,
@@ -416,11 +417,7 @@ export function ConversationPresenceCard({
         delete next[characterId];
         return next;
       });
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : localizeUi("ui.chat.conversationpresencecard.failedToSavePresenceOverride"),
-      );
+      toastError(error, localizeUi("ui.chat.conversationpresencecard.failedToSavePresenceOverride"));
       return false;
     }
   };
@@ -440,11 +437,7 @@ export function ConversationPresenceCard({
       await qc.invalidateQueries({ queryKey: chatKeys.detail(chatId) });
       void statusesQuery.refetch();
     } catch (error) {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : localizeUi("ui.chat.conversationpresencecard.failedToClearPresenceOverride"),
-      );
+      toastError(error, localizeUi("ui.chat.conversationpresencecard.failedToClearPresenceOverride"));
     }
   };
 
@@ -477,9 +470,7 @@ export function ConversationPresenceCard({
         if (!produced) toast.info(localizeUi("ui.chat.conversationpresencecard.noReplyWasGenerated"));
       }
     } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : localizeUi("ui.chat.conversationpresencecard.failedToReplyNow"),
-      );
+      toastError(error, localizeUi("ui.chat.conversationpresencecard.failedToReplyNow"));
     }
     setReplying(null);
   };

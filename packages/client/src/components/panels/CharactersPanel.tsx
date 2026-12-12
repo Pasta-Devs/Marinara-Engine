@@ -13,6 +13,7 @@ import {
 } from "react";
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import {
   fetchAllCharacterPages,
   useCharacterPanelCatalog,
@@ -877,9 +878,7 @@ export function CharactersPanel() {
         await moveCharactersToFolder(ids, targetFolderId);
         exitSelectionMode();
       } catch (error) {
-        toast.error(
-          error instanceof Error ? error.message : localizeUi("ui.panels.characterspanel.failedToMoveCharacters"),
-        );
+        toastError(error, localizeUi("ui.panels.characterspanel.failedToMoveCharacters"));
       }
     } finally {
       setMovingSelected(false);

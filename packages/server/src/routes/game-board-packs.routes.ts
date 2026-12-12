@@ -28,22 +28,14 @@ import {
   type GameBoardPackRow,
 } from "../services/storage/game-board-packs.storage.js";
 import { notFound } from "../utils/not-found.js";
+import { localId, removalId } from "./game-tile-packs.routes.js";
 
 const BUILT_IN_DIR = fileURLToPath(new URL("../assets/board-packs/", import.meta.url));
-const LOCAL = "local/";
 /** A pack saved from the maker is no larger than a share file can be. */
 const SAVE_BODY_LIMIT = BOARD_PACK_MAX_BYTES + 16_384;
 /** A share file sent as text. */
 const IMPORT_BODY_LIMIT = BOARD_PACK_MAX_BYTES * 2 + 16_384;
 
-/** Where a saved pack is filed: under `local/` by its own name, whatever namespace it came with
- *  (`board/forest` edited in the maker is filed as `local/forest`), as a pack's id has one at most. */
-const localId = (id: string) => {
-  const filed = `${LOCAL}${id.slice(id.indexOf("/") + 1)}`;
-  return filed.length <= 80 ? filed : null;
-};
-/** The pack a removal names: an id without a namespace is a library one, as it was filed. */
-const removalId = (id: string) => (id.includes("/") ? id : `${LOCAL}${id}`);
 const packIdSchema = z.string().min(1).max(80);
 
 /** A stored row read back as a pack, under the id it is filed by. */

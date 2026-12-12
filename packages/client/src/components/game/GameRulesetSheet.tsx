@@ -14,7 +14,7 @@ import { useQueries } from "@tanstack/react-query";
 import { Check, Minus, Pencil, Plus, X } from "lucide-react";
 import type { TFunction } from "i18next";
 import { useTranslation as useUiTranslation } from "react-i18next";
-import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import {
   rulesetConditionIcons,
   rulesetItemEffectFacts,
@@ -1728,7 +1728,7 @@ export function GameRulesetPartySheet({
     } catch (error) {
       // Theirs is shown as saved; this draft stays open, and saving it again replaces theirs.
       if (stalePartySheet(error)) setConflict(true);
-      else toast.error(error instanceof Error ? error.message : localizeUi("game.ruleset.party.saveFailed"));
+      else toastError(error, localizeUi("game.ruleset.party.saveFailed"));
       throw error;
     }
   };

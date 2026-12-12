@@ -16,6 +16,7 @@ import {
   type MessageReaction,
 } from "@marinara-engine/shared";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import { useUIStore, type ConversationMessageStyle } from "../../stores/ui.store";
 import { cn, copyToClipboard, getAvatarCropStyle } from "../../lib/utils";
 import { resolveMessageMacros } from "../../lib/chat-macros";
@@ -528,9 +529,7 @@ export const ConversationMessage = memo(function ConversationMessage({
         await api.patch(`/chats/${message.chatId}/messages/${message.id}/extra`, { attachments: updated });
       } catch (err) {
         qc.setQueryData(msgKey, previous);
-        toast.error(
-          err instanceof Error ? err.message : localizeUi("ui.chat.conversationmessage.failedToRemoveAttachment"),
-        );
+        toastError(err, localizeUi("ui.chat.conversationmessage.failedToRemoveAttachment"));
       } finally {
         await qc.invalidateQueries({ queryKey: msgKey });
       }
@@ -562,9 +561,7 @@ export const ConversationMessage = memo(function ConversationMessage({
         await api.patch(`/chats/${message.chatId}/messages/${message.id}/extra`, { reactions: next });
       } catch (err) {
         qc.setQueryData(msgKey, previous);
-        toast.error(
-          err instanceof Error ? err.message : localizeUi("ui.chat.conversationmessage.failedToUpdateReaction"),
-        );
+        toastError(err, localizeUi("ui.chat.conversationmessage.failedToUpdateReaction"));
       } finally {
         await qc.invalidateQueries({ queryKey: msgKey });
       }

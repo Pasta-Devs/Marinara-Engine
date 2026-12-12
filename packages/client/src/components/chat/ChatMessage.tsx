@@ -188,6 +188,7 @@ import type { ChatImage } from "../../hooks/use-gallery";
 import { ChatImageLightbox } from "./ChatImageLightbox";
 import { SwipeJumpControl } from "./SwipeJumpControl";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import { MessageThinkingModal } from "./MessageThinkingModal";
 import { MESSAGE_ACTION_ICON_SIZE, MessageActionButton, MessageActionRowContext } from "./MessageActionButton";
 import { MessageActionBar, type MessageActionItem } from "./MessageActionBar";
@@ -542,7 +543,8 @@ function HideFromAIAction({
         gap={7}
         role="menu"
         aria-label={localizeUi("ui.chat.hidefromaiaction.chooseWhichCharactersCannotSeeThisMessage")}
-        className="marinara-chat-popover mari-chat-style-surface mari-chat-action-panel max-h-36 w-max overflow-x-hidden rounded-xl border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--marinara-chat-chrome-panel-bg)]"
+        className="marinara-chat-popover mari-chat-style-surface mari-chat-action-panel max-h-36 w-max rounded-xl border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--marinara-chat-chrome-panel-bg)]"
+        scrollClassName="overflow-x-hidden"
       >
         <div className="flex max-w-[min(22rem,calc(100vw-1rem))] flex-wrap items-center gap-1.5 p-2">
           <button
@@ -657,7 +659,8 @@ function ConversationStartAction({
         gap={7}
         role="menu"
         aria-label={localizeUi("ui.chat.conversationstartaction.chooseWhoStartsHere")}
-        className="marinara-chat-popover mari-chat-style-surface mari-chat-action-panel max-h-36 w-max overflow-x-hidden rounded-xl border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--marinara-chat-chrome-panel-bg)]"
+        className="marinara-chat-popover mari-chat-style-surface mari-chat-action-panel max-h-36 w-max rounded-xl border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--marinara-chat-chrome-panel-bg)]"
+        scrollClassName="overflow-x-hidden"
       >
         <div className="flex max-w-[min(22rem,calc(100vw-1rem))] flex-wrap items-center gap-1.5 p-2">
           <button
@@ -2441,9 +2444,7 @@ export const ChatMessage = memo(function ChatMessage({
         updated?.activeSwipeIndex ?? message.activeSwipeIndex ?? null,
       );
     } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : localizeUi("ui.chat.chatmessage.couldNotSwitchMessageVersions"),
-      );
+      toastError(error, localizeUi("ui.chat.chatmessage.couldNotSwitchMessageVersions"));
     } finally {
       setSwitchingRewriteVersion(false);
       qc.invalidateQueries({ queryKey: msgKey });

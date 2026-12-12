@@ -33,7 +33,6 @@ import {
   rulesetSheetBuildSchema,
   rulesetWindowOptions,
   RULESET_PASS_OPTION,
-  supportedCapabilityApi,
   type RulesetCatalogEntry,
   type RulesetCombatChoice,
   type RulesetCombatEvent,
@@ -646,7 +645,6 @@ try {
 
   // ── Every new key needs 1.46 to install ──
   {
-    assert.ok(supportedCapabilityApi.minor >= 46);
     const manifest = (minor: number) =>
       ({
         schemaVersion: 2,

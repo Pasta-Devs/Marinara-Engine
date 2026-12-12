@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Camera, IdCard, ImageIcon, ImagePlus, PencilLine, RotateCcw, Sticker, Wand2, X } from "lucide-react";
-import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import { useConnections } from "../../hooks/use-connections";
 import { useUIStore } from "../../stores/ui.store";
 import { api } from "../../lib/api-client";
@@ -279,11 +279,7 @@ export function AvatarGenerationModal({
       if (!item) throw new Error();
       setFullPrompt(item);
     } catch (error) {
-      toast.error(
-        error instanceof Error && error.message
-          ? error.message
-          : localizeUi("ui.ui.avatargenerationmodal.fullPromptFailed"),
-      );
+      toastError(error, localizeUi("ui.ui.avatargenerationmodal.fullPromptFailed"));
     } finally {
       setFullPromptLoading(false);
     }
@@ -338,18 +334,17 @@ export function AvatarGenerationModal({
       setGeneratedMetadata(metadata);
       if (isStickerSheet) void sheetCells.cut(result.image, sheetGrid, sheetNames);
     } catch (error) {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : localizeUi(
-              isCover
-                ? "ui.ui.avatargenerationmodal.coverGenerationFailed"
-                : isCharacterSheet
-                  ? "ui.ui.avatargenerationmodal.characterSheetGenerationFailed"
-                  : galleryCreate
-                    ? "ui.ui.avatargenerationmodal.galleryGenerationFailed"
-                    : "ui.ui.avatargenerationmodal.avatarGenerationFailed",
-            ),
+      toastError(
+        error,
+        localizeUi(
+          isCover
+            ? "ui.ui.avatargenerationmodal.coverGenerationFailed"
+            : isCharacterSheet
+              ? "ui.ui.avatargenerationmodal.characterSheetGenerationFailed"
+              : galleryCreate
+                ? "ui.ui.avatargenerationmodal.galleryGenerationFailed"
+                : "ui.ui.avatargenerationmodal.avatarGenerationFailed",
+        ),
       );
     } finally {
       setReviewSubmitting(false);
@@ -376,18 +371,17 @@ export function AvatarGenerationModal({
       }
       onClose();
     } catch (error) {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : localizeUi(
-              isCover
-                ? "ui.ui.avatargenerationmodal.failedToSaveGeneratedCover"
-                : isCharacterSheet
-                  ? "ui.ui.avatargenerationmodal.failedToSaveGeneratedCharacterSheet"
-                  : galleryCreate
-                    ? "ui.ui.avatargenerationmodal.failedToSaveGalleryImages"
-                    : "ui.ui.avatargenerationmodal.failedToSaveGeneratedAvatar",
-            ),
+      toastError(
+        error,
+        localizeUi(
+          isCover
+            ? "ui.ui.avatargenerationmodal.failedToSaveGeneratedCover"
+            : isCharacterSheet
+              ? "ui.ui.avatargenerationmodal.failedToSaveGeneratedCharacterSheet"
+              : galleryCreate
+                ? "ui.ui.avatargenerationmodal.failedToSaveGalleryImages"
+                : "ui.ui.avatargenerationmodal.failedToSaveGeneratedAvatar",
+        ),
       );
     } finally {
       setSaving(false);

@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
+import { toastError } from "../lib/error-text";
 import { api } from "../lib/api-client";
 import { libraryFolderKeys } from "./use-library-folders";
 import { chatKeys, chatPresetKeys } from "../lib/chat-keys";
@@ -29,10 +29,6 @@ export const presetKeys = {
 
 function invalidatePresetCaches(qc: QueryClient, ...queryKeys: ReadonlyArray<readonly unknown[]>) {
   for (const queryKey of queryKeys) qc.invalidateQueries({ queryKey });
-}
-
-function mutationErrorMessage(error: unknown, fallback: string): string {
-  return error instanceof Error ? error.message : fallback;
 }
 
 const pendingPresetDuplicates = new Map<string, Promise<PromptPreset>>();
@@ -96,7 +92,7 @@ export function useUpdatePreset() {
       invalidatePresetCaches(qc, presetKeys.list(), presetKeys.detail(variables.id), presetKeys.full(variables.id));
     },
     onError: (error) => {
-      toast.error(mutationErrorMessage(error, "Failed to update preset."));
+      toastError(error, "Failed to update preset.");
     },
   });
 }
@@ -154,7 +150,7 @@ export function useRestorePresetDefaults() {
       adoptRestoredPresetChoices(qc, restored);
     },
     onError: (error) => {
-      toast.error(mutationErrorMessage(error, translate("presets.builtIn.restoreFailed")));
+      toastError(error, translate("presets.builtIn.restoreFailed"));
     },
   });
 }
@@ -290,7 +286,7 @@ export function useCreateVariable() {
       invalidatePresetCaches(qc, presetKeys.choiceBlocks(variables.presetId), presetKeys.full(variables.presetId));
     },
     onError: (error) => {
-      toast.error(mutationErrorMessage(error, "Failed to create preset variable."));
+      toastError(error, "Failed to create preset variable.");
     },
   });
 }
@@ -308,7 +304,7 @@ export function useUpdateVariable() {
       invalidatePresetCaches(qc, presetKeys.choiceBlocks(variables.presetId), presetKeys.full(variables.presetId));
     },
     onError: (error) => {
-      toast.error(mutationErrorMessage(error, "Failed to update preset variable."));
+      toastError(error, "Failed to update preset variable.");
     },
   });
 }

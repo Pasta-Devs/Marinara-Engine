@@ -7,6 +7,7 @@ import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { BookOpen } from "lucide-react";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { rulesetRefSchema } from "@marinara-engine/shared";
 import { api } from "../../lib/api-client";
@@ -58,7 +59,7 @@ export function GameRulesetUpdate({
       await queryClient.invalidateQueries({ queryKey: chatKeys.detail(chatId) });
       toast.success(localizeUi("ui.game.rulesetUpdate.updated", { name, version: newest }));
     } catch (error) {
-      toast.error(error instanceof Error && error.message ? error.message : localizeUi("ui.game.rulesetUpdate.failed"));
+      toastError(error, localizeUi("ui.game.rulesetUpdate.failed"));
     } finally {
       setMoving(false);
     }

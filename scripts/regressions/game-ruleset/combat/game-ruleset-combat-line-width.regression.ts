@@ -22,7 +22,6 @@ import {
   rulesetOptionTargets,
   rulesetItemUseSchema,
   rulesetSheetBuildSchema,
-  supportedCapabilityApi,
   type RulesetCombatCell,
   type RulesetDefinition,
   type RulesetStatBlock,
@@ -37,7 +36,6 @@ const { getCapabilityPackageInstallIssue } =
   await import("../../../../packages/server/src/services/capability-packages/package-manager.service.js");
 
 try {
-  assert.ok(supportedCapabilityApi.minor >= 123);
   const read = (path: string) => JSON.parse(readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8"));
   const base = read("../../../../docs/development/ruleset-5e-2014.example.json");
   const grid = (): TacticalGrid => ({

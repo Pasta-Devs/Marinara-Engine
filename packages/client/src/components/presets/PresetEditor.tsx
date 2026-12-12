@@ -27,6 +27,7 @@ import {
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
 import { useUIStore } from "../../stores/ui.store";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import { showConfirmDialog } from "../../lib/app-dialogs";
 import { useChatStore } from "../../stores/chat.store";
 import { useChat } from "../../hooks/use-chats";
@@ -1235,9 +1236,7 @@ function PresetPictureField({ preset }: { preset: PromptPreset }) {
           await uploadPresetImage.mutateAsync({ id: preset.id, image });
           toast.success(localizeUi("ui.panels.presetspanel.presetPictureUpdated"));
         } catch (error) {
-          toast.error(
-            error instanceof Error ? error.message : localizeUi("ui.panels.presetspanel.failedToUploadPresetPicture"),
-          );
+          toastError(error, localizeUi("ui.panels.presetspanel.failedToUploadPresetPicture"));
         }
       };
       reader.onerror = () => toast.error(localizeUi("ui.panels.agentspanel.couldNotReadThatImage"));
@@ -1741,9 +1740,7 @@ function SectionsTab({
       }
       toast.success(localizeUi("ui.presets.sectionstab.duplicatedValue1", { value1: section.name }));
     } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : localizeUi("ui.presets.sectionstab.failedToDuplicatePromptBlock"),
-      );
+      toastError(error, localizeUi("ui.presets.sectionstab.failedToDuplicatePromptBlock"));
     }
   };
 

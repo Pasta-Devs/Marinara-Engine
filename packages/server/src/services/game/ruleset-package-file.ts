@@ -34,6 +34,7 @@ import {
   RULESET_PACKAGE_FILE_VERSION,
   type RulesetDefinition,
 } from "@marinara-engine/shared";
+import { isRecord } from "../../utils/large-json.js";
 
 /** Its ruleset, at most 12 catalogs (a ruleset declares no more) and its translations (1.811). */
 const MAX_FILES = 13 + RULESET_LOCALE_MAX_FILES;
@@ -98,8 +99,6 @@ function extraContent(document: unknown, file: string): string | null {
 }
 
 const BASE64 = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/;
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  !!value && typeof value === "object" && !Array.isArray(value);
 
 /** A ruleset package file (the parsed JSON of a `.ruleset.json`), read and checked whole; nothing in it
  *  is kept unless all of it reads. Never throws: anything unexpected is a package that does not read. */

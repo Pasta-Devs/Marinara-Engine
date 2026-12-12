@@ -2,6 +2,7 @@
 // The editor owns the save: characters write it immediately, personas put it in the draft (onChange).
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Image, Pencil, Upload, Wand2, X } from "lucide-react";
 import type { CardLibrary } from "@marinara-engine/shared";
@@ -78,7 +79,7 @@ export function CardCharacterSheetSection({
       try {
         await onChange(patch);
       } catch (error) {
-        toast.error(error instanceof Error ? error.message : localizeUi("ui.characters.charactersheet.saveFailed"));
+        toastError(error, localizeUi("ui.characters.charactersheet.saveFailed"));
       }
     },
     [localizeUi, onChange],

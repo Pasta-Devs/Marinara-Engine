@@ -1784,7 +1784,8 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     sectionId: "motion-backgrounds",
     labelKey: "settings.search.weatherEffects.label",
     label: "Weather effects",
-    description: "Show the story’s weather in Roleplay and Game. Requires the World State agent.",
+    description:
+      "Show the story’s weather in Roleplay and Game. The World State agent sets it, or you can set it in Chat Settings.",
     descriptionKey: "settings.search.weatherEffects.description",
     aliases: ["Dynamic weather effects", "weather", "rain", "snow", "fog"],
     keywords: ["rain effect", "snow effect", "weather animation"],

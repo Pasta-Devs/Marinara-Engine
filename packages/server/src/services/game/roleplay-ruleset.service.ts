@@ -27,9 +27,8 @@ import { logger } from "../../lib/logger.js";
 import { getCustomAgentImportPolicy } from "../agents/custom-agent-import-policy.service.js";
 import { createCharactersStorage } from "../storage/characters.storage.js";
 import { createChatsStorage } from "../storage/chats.storage.js";
-import { readMetadata } from "./game-inventory.service.js";
 import { createRulesetRef, loadRulesetRegistry } from "./ruleset-registry.service.js";
-import { parseJsonOrNull } from "../../utils/large-json.js";
+import { parseJsonOrNull, parseJsonRecord } from "../../utils/large-json.js";
 import { readPersonaFields } from "@marinara-engine/shared";
 
 /** A persona card row read as its fields (null when missing). */
@@ -125,7 +124,7 @@ export async function pinRoleplayRuleset(
     };
   }
   // A multiplayer room keeps its own command allowlist, so a ruleset never runs there (see generate.routes).
-  if (input.rulesetId !== null && readMetadata(chat.metadata).multiplayer) {
+  if (input.rulesetId !== null && parseJsonRecord(chat.metadata).multiplayer) {
     return {
       ok: false,
       status: 409,
@@ -172,7 +171,7 @@ export async function pinRoleplayRuleset(
   let cardCount = 0;
   let added = 0;
   await chats.patchMetadata(input.chatId, (current) => {
-    const previous = readMetadata(current).gameRuleset as RulesetRef | null | undefined;
+    const previous = parseJsonRecord(current).gameRuleset as RulesetRef | null | undefined;
     const sameRuleset = previous?.id === definition.id && previous?.packageId === registered.packageId;
     // Re-pinning keeps the chat's layers and moves it onto the newest version installed, which is how a
     // newer version of the ruleset reaches the chats that play it. A Roleplay chat has no setup to

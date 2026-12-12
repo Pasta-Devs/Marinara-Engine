@@ -40,8 +40,7 @@ packages/server/src/routes/backup.routes.ts
 packages/server/src/routes/characters.routes.ts
 packages/server/src/routes/chats.routes.ts
 packages/server/src/routes/connections.routes.ts
-packages/server/src/routes/custom-emojis.routes.ts
-packages/server/src/routes/custom-stickers.routes.ts
+packages/server/src/routes/custom-emojis-stickers.routes.ts
 packages/server/src/routes/docs.routes.ts
 packages/server/src/routes/entity-image-edit.routes.ts
 packages/server/src/routes/fonts.routes.ts

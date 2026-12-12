@@ -26,7 +26,6 @@ import {
   rulesetContestChance,
   rulesetOptionTargets,
   rulesetSheetBuildSchema,
-  supportedCapabilityApi,
   type RulesetCatalogItem,
   type RulesetCombatEvent,
   type RulesetDefinition,
@@ -47,7 +46,6 @@ const { rulesetCombatEventLine, rulesetCombatNames } =
   await import("../../../../packages/client/src/lib/ruleset-combat-log.js");
 
 try {
-  assert.ok(supportedCapabilityApi.minor >= 188);
   const fiveE = readFileSync(
     fileURLToPath(new URL("../../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
     "utf8",

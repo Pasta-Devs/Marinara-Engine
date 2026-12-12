@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { DoorOpen, Footprints } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
-import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import {
   DUNGEON_EXIT_PROP,
   dungeonWayOutId,
@@ -271,7 +271,7 @@ export function DungeonMapView({
         result = await walkMutation.mutateAsync({ chatId, map: kept.id, x: to.x, y: to.y });
       } catch (error) {
         walkingRef.current = false;
-        toast.error(error instanceof Error && error.message ? error.message : t("game.dungeon.walkFailed"));
+        toastError(error, t("game.dungeon.walkFailed"));
         return;
       }
       if (!mountedRef.current) {
@@ -344,7 +344,7 @@ export function DungeonMapView({
       await leaveMutation.mutateAsync({ chatId, map: kept.id });
       onLeft();
     } catch (error) {
-      toast.error(error instanceof Error && error.message ? error.message : t("game.dungeon.leaveFailed"));
+      toastError(error, t("game.dungeon.leaveFailed"));
     }
   };
 

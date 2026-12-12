@@ -11,14 +11,15 @@ import {
 } from "@marinara-engine/shared";
 import AdmZip from "adm-zip";
 import { execFile } from "node:child_process";
-import { existsSync, readdirSync, unlinkSync, statSync, readFileSync, lstatSync } from "node:fs";
+import { existsSync, readdirSync, unlinkSync, readFileSync, lstatSync } from "node:fs";
 import { writeFile, mkdir, unlink, copyFile, rm, readFile, mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { basename, delimiter, dirname, extname, isAbsolute, join, relative, resolve } from "node:path";
+import { basename, dirname, extname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { DATA_DIR } from "../utils/data-dir.js";
-import { getBackgroundRemoverStatus } from "../services/image/background-remover.service.js";
+import { findExecutableOnPath, getBackgroundRemoverStatus } from "../services/image/background-remover.service.js";
+import type { AvatarPromptOverride } from "../services/avatars/generation/pngtuber-variants.js";
 import {
   applySpriteBackgroundInstruction,
   hasSpriteTransparency,
@@ -47,6 +48,7 @@ import {
 } from "../services/sprites/sprite-catalog.js";
 import { notFound } from "../utils/not-found.js";
 import { resolveCharacterSprite } from "../services/sprites/sprite-reuse.js";
+import { parseJsonRecord } from "../utils/large-json.js";
 
 async function getSpriteCapabilities() {
   try {
@@ -155,12 +157,6 @@ interface SpriteCleanupBackupManifest {
 
 type SpriteType = "expressions" | "full-body";
 
-type SpritePromptOverride = {
-  id: string;
-  prompt: string;
-  negativePrompt?: string;
-};
-
 type SpriteExpressionReference = {
   expression?: string;
   image?: string;
@@ -186,7 +182,7 @@ type SpriteGenerateSheetBody = {
   nativeTransparentPng?: boolean;
   neutralFullBodyReference?: string;
   expressionReferences?: SpriteExpressionReference[];
-  promptOverrides?: SpritePromptOverride[];
+  promptOverrides?: AvatarPromptOverride[];
   /** Optional style-profile override for the bake (#5095); absent keeps the
    *  active-profile resolution unchanged. */
   styleProfileId?: string | null;
@@ -423,23 +419,8 @@ export function compileSpritePrompt(
   };
 }
 
-function parseDefaultParametersRoot(raw: unknown): Record<string, unknown> {
-  if (!raw) return {};
-  let parsed: unknown = raw;
-  if (typeof parsed === "string") {
-    try {
-      parsed = JSON.parse(parsed) as unknown;
-    } catch {
-      return {};
-    }
-  }
-  return parsed && typeof parsed === "object" && !Array.isArray(parsed)
-    ? { ...(parsed as Record<string, unknown>) }
-    : {};
-}
-
 function getStoredVideoDefaults(raw: unknown) {
-  const root = parseDefaultParametersRoot(raw);
+  const root = parseJsonRecord(raw);
   return normalizeVideoGenerationProfile(root[VIDEO_DEFAULTS_STORAGE_KEY]).profile;
 }
 
@@ -531,35 +512,6 @@ function resolveVideoConnection(connection: VideoGenerationConnection) {
       : undefined,
     publicReferenceUpload: resolveVideoReferencePublicUploadOptions(isSeedanceVideo, videoDefaults.seedance),
   };
-}
-
-function executableExists(path: string): boolean {
-  try {
-    const stat = statSync(path, { throwIfNoEntry: false });
-    return !!stat?.isFile();
-  } catch {
-    return false;
-  }
-}
-
-function pathExecutableNames(name: string): string[] {
-  if (process.platform !== "win32") return [name];
-  const extensions = (process.env.PATHEXT ?? ".EXE;.CMD;.BAT;.COM")
-    .split(";")
-    .map((ext) => ext.trim())
-    .filter(Boolean);
-  return extensions.map((ext) => `${name}${ext.toLowerCase()}`);
-}
-
-function findExecutableOnPath(name: string): string | null {
-  const pathEntries = (process.env.PATH ?? "").split(delimiter).filter(Boolean);
-  for (const entry of pathEntries) {
-    for (const executableName of pathExecutableNames(name)) {
-      const candidate = join(entry, executableName);
-      if (executableExists(candidate)) return candidate;
-    }
-  }
-  return null;
 }
 
 function resolveFfmpegCommand(): string {

@@ -33,6 +33,7 @@ import { decisionServerInstall, type DecisionServerInstall } from "./decision-se
 import { DecisionSystemOneShim, type DecisionShimMode } from "./decision-systemone-shim.js";
 import { createServer } from "node:net";
 import { availableParallelism } from "node:os";
+import { sleep } from "../../utils/sleep.js";
 
 const LOG_PATH = join(getDataDir(), "sidecar-runtime", "decision", "server.log");
 /** Loading 4.5 GB of weights and building the LoRA takes a while on a cold cache. */
@@ -710,7 +711,7 @@ async function waitForHealth(baseUrl: string, alive: () => boolean, timeoutMs: n
     } catch {
       // Still loading.
     }
-    await new Promise((wait) => setTimeout(wait, 500));
+    await sleep(500);
   }
   return false;
 }

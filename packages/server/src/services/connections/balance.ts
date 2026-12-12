@@ -19,11 +19,10 @@ import {
 import { safeFetch, type SafeFetchOptions } from "../../utils/security.js";
 import { isProviderLocalUrlsEnabled } from "../../config/runtime-config.js";
 import { LINKAPI_API_ORIGIN, readLinkApiStatus, type LinkApiStatus } from "./price-catalog.js";
+import { isRecord } from "../../utils/large-json.js";
 
 const BALANCE_TTL_MS = 5 * 60_000;
 
-type Json = Record<string, unknown>;
-const isRecord = (value: unknown): value is Json => !!value && typeof value === "object" && !Array.isArray(value);
 /** Providers send amounts as numbers or decimal strings. */
 const amount = (value: unknown) => {
   const parsed = typeof value === "number" ? value : typeof value === "string" && value.trim() ? Number(value) : NaN;

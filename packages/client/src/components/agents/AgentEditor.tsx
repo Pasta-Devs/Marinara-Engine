@@ -5,6 +5,7 @@ import { useDecisionCalibration, useDecisionReadsPictures, useHasDecisionModel }
 import { lazy, Suspense, useState, useCallback, useEffect, useEffectEvent, useId, useMemo, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import { useUIStore } from "../../stores/ui.store";
 import { useMariCompanionEditor, useMariEditorFields } from "../../hooks/use-mari-editor-fields";
 import { rebaseAgentSettings } from "../../lib/agent-settings-rebase";
@@ -2434,9 +2435,7 @@ export function AgentEditor() {
       setDirty(true);
       toast.success(localizeUi("ui.agents.agenteditor.selectedCustomMusicFolder"));
     } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : localizeUi("ui.agents.agenteditor.couldNotSelectACustomMusicFolder"),
-      );
+      toastError(error, localizeUi("ui.agents.agenteditor.couldNotSelectACustomMusicFolder"));
     }
   }, [localizeUi]);
 

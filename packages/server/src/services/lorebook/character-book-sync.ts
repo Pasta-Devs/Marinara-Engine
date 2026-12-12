@@ -24,6 +24,7 @@ import { characters } from "../../db/schema/index.js";
 import { createLorebooksStorage } from "../storage/lorebooks.storage.js";
 import { createCharactersStorage, withCharacterUpdateQueue } from "../storage/characters.storage.js";
 import { logger } from "../../lib/logger.js";
+import { parseJsonRecord } from "../../utils/large-json.js";
 
 type LoreEntryRow = Record<string, unknown>;
 type LorebookRow = Record<string, unknown>;
@@ -178,17 +179,6 @@ function onCardQueue<T>(db: DB, characterId: string, update: () => Promise<T>): 
   return db._fileStore.inTransaction() ? update() : withCharacterUpdateQueue(characterId, update);
 }
 
-function parseCharacterData(data: unknown): Record<string, unknown> {
-  try {
-    const parsed = typeof data === "string" ? JSON.parse(data) : data;
-    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : {};
-  } catch {
-    // A corrupt character row must not abort a lorebook mutation or delete —
-    // treat it as having no embedded pointer.
-    return {};
-  }
-}
-
 export function getEmbeddedLorebookId(characterData: Record<string, unknown>): string | null {
   const extensions =
     characterData.extensions && typeof characterData.extensions === "object"
@@ -230,7 +220,7 @@ export async function resolveEmbeddedCharacterId(
   const derived = typeof lorebook?.characterId === "string" ? lorebook.characterId : null;
   if (derived) {
     const character = await charactersStorage.getById(derived);
-    if (character && getEmbeddedLorebookId(parseCharacterData(character.data)) === lorebookId) {
+    if (character && getEmbeddedLorebookId(parseJsonRecord(character.data)) === lorebookId) {
       return derived;
     }
   }
@@ -248,7 +238,7 @@ export async function resolveEmbeddedCharacterId(
     .from(characters)
     .where(like(characters.data, `%"${lorebookId}"%`));
   for (const row of rows) {
-    if (getEmbeddedLorebookId(parseCharacterData(row.data)) === lorebookId) return row.id;
+    if (getEmbeddedLorebookId(parseJsonRecord(row.data)) === lorebookId) return row.id;
   }
   return null;
 }
@@ -278,7 +268,7 @@ export async function embedLorebookIntoCharacter(
     const character = await charactersStorage.getById(characterId);
     if (!character) throw new Error("Character not found");
 
-    const currentData = parseCharacterData(character.data);
+    const currentData = parseJsonRecord(character.data);
     const refreshed = getEmbeddedLorebookId(currentData) === lorebookId;
 
     const entries = (await lorebookStorage.listEntries(lorebookId)) as LoreEntryRow[];
@@ -355,7 +345,7 @@ export async function syncCharacterBookFromLorebook(
       const character = await charactersStorage.getById(characterId);
       if (!character) return { status: "skipped" };
 
-      const currentData = parseCharacterData(character.data);
+      const currentData = parseJsonRecord(character.data);
       if (getEmbeddedLorebookId(currentData) !== lorebookId) return { status: "skipped" };
 
       const entries = (await lorebookStorage.listEntries(lorebookId)) as LoreEntryRow[];
@@ -396,7 +386,7 @@ export async function clearCharacterEmbeddedLorebook(db: DB, characterId: string
       const character = await charactersStorage.getById(characterId);
       if (!character) return;
 
-      const currentData = parseCharacterData(character.data);
+      const currentData = parseJsonRecord(character.data);
       if (getEmbeddedLorebookId(currentData) !== lorebookId) return;
 
       const extensions =
@@ -443,7 +433,7 @@ export async function clearEmbeddedLorebookFromCharacter(db: DB, characterId: st
     const character = await charactersStorage.getById(characterId);
     if (!character) return false;
 
-    const currentData = parseCharacterData(character.data);
+    const currentData = parseJsonRecord(character.data);
     const extensions =
       currentData.extensions && typeof currentData.extensions === "object"
         ? ({ ...(currentData.extensions as Record<string, unknown>) } as Record<string, unknown>)

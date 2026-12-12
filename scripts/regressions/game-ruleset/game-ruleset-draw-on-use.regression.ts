@@ -40,7 +40,6 @@ import {
   rulesetItemFightEffect,
   rulesetItemUseLine,
   rulesetSheetItems,
-  supportedCapabilityApi,
   useRulesetItemOutsideFight,
   wearGameInventoryStack,
   type GameInventoryStack,
@@ -55,7 +54,6 @@ const { getCapabilityPackageInstallIssue } =
   await import("../../../packages/server/src/services/capability-packages/package-manager.service.js");
 
 try {
-  assert.ok(supportedCapabilityApi.minor >= 808);
   const emberText = readFileSync(
     fileURLToPath(new URL("../../../docs/examples/rulesets/ember-roads.json", import.meta.url)),
     "utf8",

@@ -160,7 +160,7 @@ import {
   normalizeVideoService,
 } from "../services/video/video-generation.js";
 import { notFound } from "../utils/not-found.js";
-import { isRecord } from "../utils/large-json.js";
+import { isRecord, parseJsonRecord } from "../utils/large-json.js";
 
 const CONNECTION_TEST_ERROR_PREVIEW_CHARS = 2000;
 const CONNECTION_IMAGES_DIR = join(DATA_DIR, "connections", "images");
@@ -564,7 +564,7 @@ function normalizeConnectionTestBaseUrl(baseUrl: string, provider: string): stri
 }
 
 function getStoredVideoDefaults(raw: unknown) {
-  const root = parseDefaultParametersRoot(raw);
+  const root = parseJsonRecord(raw);
   return normalizeVideoGenerationProfile(root[VIDEO_DEFAULTS_STORAGE_KEY]).profile;
 }
 
@@ -580,28 +580,13 @@ export function localBackendDiscoveryHeaders(conn: {
   // Callers already limited this to ComfyUI/SwarmUI/AUTOMATIC1111 connections.
   // A row switched between image and video can keep the other kind's profile,
   // so the provider picks which one applies.
-  const root = parseDefaultParametersRoot(conn.defaultParameters);
+  const root = parseJsonRecord(conn.defaultParameters);
   const rawProfile =
     conn.provider === "video_generation" ? root[VIDEO_DEFAULTS_STORAGE_KEY] : root[IMAGE_DEFAULTS_STORAGE_KEY];
   const customHeaders = normalizeCustomRequestHeaders(
     isRecord(rawProfile) ? decryptCustomHeaders(rawProfile.customHeaders as Record<string, string>) : undefined,
   );
   return resolveLocalBackendHeaders(conn.apiKey || "", customHeaders);
-}
-
-function parseDefaultParametersRoot(raw: unknown): Record<string, unknown> {
-  if (!raw) return {};
-  let parsed: unknown = raw;
-  if (typeof parsed === "string") {
-    try {
-      parsed = JSON.parse(parsed) as unknown;
-    } catch {
-      return {};
-    }
-  }
-  return parsed && typeof parsed === "object" && !Array.isArray(parsed)
-    ? { ...(parsed as Record<string, unknown>) }
-    : {};
 }
 
 function parseImageUpload(image: string): { buffer: Buffer; hintedExt: string } {

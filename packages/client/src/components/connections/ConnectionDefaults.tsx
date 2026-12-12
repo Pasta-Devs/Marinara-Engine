@@ -16,6 +16,7 @@ import {
 import { ChevronRight, Shuffle, SlidersHorizontal, type LucideIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import {
   BUILTIN_EMBEDDING_CONNECTION_ID,
   LOCAL_SIDECAR_CONNECTION_ID,
@@ -729,7 +730,7 @@ function AgentsSettings() {
       if (rejected) throw rejected.reason;
       toast.success(t("connections.defaults.resetAgentsDone", { count: toReset.length }));
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : t("connections.defaults.resetAgentsFailed"));
+      toastError(error, t("connections.defaults.resetAgentsFailed"));
     } finally {
       setResetting(false);
     }

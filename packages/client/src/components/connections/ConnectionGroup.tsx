@@ -21,6 +21,7 @@ import {
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import {
   isChatProvider,
   isLocalAuthProvider,
@@ -283,7 +284,7 @@ export function ConnectionGroup({
       await deleteAccountModels(deletionRows);
       await removeAccount.mutateAsync(account.id);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : t("connections.accounts.editor.deleteFailed"));
+      toastError(error, t("connections.accounts.editor.deleteFailed"));
     }
   };
   // Leave card-level model selection when the panel enters toolbar Select mode so only one selection state is active.

@@ -63,6 +63,7 @@ import { buildPartyNpcId, isPartyNpcId } from "../generation/game-party-utils.js
 import { loadRulesetCatalogEntries } from "./ruleset-catalog.service.js";
 import { loadRulesetRegistry, resolveGameRuleset, type ResolvedGameRuleset } from "./ruleset-registry.service.js";
 import { readPersonaFields } from "@marinara-engine/shared";
+import { parseJsonRecord } from "../../utils/large-json.js";
 
 /** A persona card row read as its fields (null when missing). */
 const personaFieldsOrNull = <T extends Parameters<typeof readPersonaFields>[0]>(row: T | null) =>
@@ -86,18 +87,6 @@ export interface GameRulesetSheetContext {
   /** The game's clock as the turn began, in minutes: a rest of a kind with none of it passed since the
    *  last is refused. Absent where the game keeps none. */
   clock?: number;
-}
-
-function parseMetadata(raw: unknown): Record<string, unknown> {
-  if (typeof raw === "string") {
-    try {
-      const parsed = JSON.parse(raw) as unknown;
-      return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : {};
-    } catch {
-      return {};
-    }
-  }
-  return raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
 }
 
 /** Every party card with the build its live state is measured against. A card with NO sheet gets
@@ -277,7 +266,7 @@ export async function loadGameRulesetSheetContext(
 ): Promise<GameRulesetSheetContext | null> {
   const chat = await createChatsStorage(db).getById(chatId);
   if (!chat) return null;
-  const meta = parseMetadata(chat.metadata);
+  const meta = parseJsonRecord(chat.metadata);
   if (meta.gameRuleset == null) return null;
   const pinned = resolved ?? resolveGameRuleset(meta, await loadRulesetRegistry());
   if (pinned.status !== "ok") {
@@ -732,7 +721,7 @@ function advancementProjection(
 ): Map<string, RulesetSheetEnvelope | null> {
   const state = new Map(advancementChanges(baseline).map((entry) => [entry.name, entry.after]));
   for (const message of messages) {
-    for (const entry of advancementChanges(parseMetadata(message.extra).rulesetAdvancement))
+    for (const entry of advancementChanges(parseJsonRecord(message.extra).rulesetAdvancement))
       state.set(entry.name, entry.after);
   }
   return state;
@@ -807,7 +796,7 @@ export async function saveGameRulesetAdvancement(
           throw new Error("Advancement reply is no longer active");
         const messages = await chats.listMessages(chatId);
         const index = messages.findIndex((entry) => entry.id === messageId);
-        const existing = advancementChanges(parseMetadata(message.extra).rulesetAdvancement);
+        const existing = advancementChanges(parseJsonRecord(message.extra).rulesetAdvancement);
         let snapshots: AdvancementChange[] = [];
         await chats.patchMetadata(
           chatId,
@@ -815,7 +804,7 @@ export async function saveGameRulesetAdvancement(
             if (definition.party) metadata = { ...metadata, gamePartySheet: metadata.gamePartySheet ?? null };
             const cards = advancementCards(metadata);
             const hasSnapshots = messages.some(
-              (entry) => advancementChanges(parseMetadata(entry.extra).rulesetAdvancement).length > 0,
+              (entry) => advancementChanges(parseJsonRecord(entry.extra).rulesetAdvancement).length > 0,
             );
             const baseline = hasSnapshots ? advancementChanges(metadata.gameRulesetAdvancementBase) : [];
             const known = new Set(baseline.map((entry) => entry.name));

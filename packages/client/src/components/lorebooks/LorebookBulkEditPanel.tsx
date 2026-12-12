@@ -5,6 +5,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import { ChevronDown, SlidersHorizontal } from "lucide-react";
 import {
   parseLorebookBulkKeyText,
@@ -88,7 +89,7 @@ export function LorebookBulkEditPanel({ lorebookId, selectedIds, folders, busy =
       toast.success(t("lorebook.editor.bulk.applied", { count: result.updated }));
       onSuccess?.();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : t("lorebook.editor.batch.updateFailure"));
+      toastError(error, t("lorebook.editor.batch.updateFailure"));
     }
   };
   const applySet = (set: LorebookBulkSet, onSuccess?: () => void) => void apply({ set }, onSuccess);

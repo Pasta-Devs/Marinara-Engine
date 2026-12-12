@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import { Swords } from "lucide-react";
 import {
   MARINARA_ARCHETYPES,
@@ -126,7 +127,7 @@ export function MarinaraLegacyUpgrade({ chatId }: { chatId: string }) {
       if (result.temperamentReadFailed) toast.warning(t("game.combat.marinara.legacy.readFailed"));
       setOpen(false);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : t("game.combat.marinara.legacy.failed"));
+      toastError(error, t("game.combat.marinara.legacy.failed"));
     } finally {
       setBusy(false);
     }

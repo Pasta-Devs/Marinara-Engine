@@ -13,6 +13,7 @@ import {
 } from "../characters/SpriteLibrary";
 import { useState, useEffect, useRef, useCallback, useId, useMemo } from "react";
 import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   useCharacterSprites,
@@ -359,9 +360,7 @@ export function CardSpritesTab({
         });
         toast.success(localizeUi("ui.characters.spritestab.renamedSprite"));
       } catch (error) {
-        toast.error(
-          error instanceof Error ? error.message : localizeUi("ui.characters.spritestab.failedToRenameSprite"),
-        );
+        toastError(error, localizeUi("ui.characters.spritestab.failedToRenameSprite"));
       }
     },
     [cardId, displayExpression, localizeUi, normalizeExpressionForCategory, renameSprite],
@@ -424,11 +423,7 @@ export function CardSpritesTab({
                 }),
           );
       } catch (error) {
-        toast.error(
-          error instanceof Error
-            ? error.message
-            : localizeUi("ui.characters.spritestab.noSpritesWereExportedPleaseTryAgain"),
-        );
+        toastError(error, localizeUi("ui.characters.spritestab.noSpritesWereExportedPleaseTryAgain"));
       } finally {
         setExporting(false);
       }

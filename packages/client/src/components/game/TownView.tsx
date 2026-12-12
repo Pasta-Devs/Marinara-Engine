@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import { ArrowDownToLine, ArrowLeft, DoorOpen, Footprints, MapPin, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import {
   worldBuildingHasRooms,
   worldEdgePiece,
@@ -415,7 +415,7 @@ export function TownView({
         result = await visitMutation.mutateAsync({ chatId, to });
       } catch (error) {
         walkingRef.current = false;
-        toast.error(error instanceof Error && error.message ? error.message : t("game.town.walkFailed"));
+        toastError(error, t("game.town.walkFailed"));
         return;
       }
       setSelectedState(null);
@@ -624,10 +624,7 @@ export function TownView({
                         { chatId, at: selected },
                         {
                           onSuccess: () => setSelectedState(null),
-                          onError: (error) =>
-                            toast.error(
-                              error instanceof Error && error.message ? error.message : t("game.town.goDownFailed"),
-                            ),
+                          onError: (error) => toastError(error, t("game.town.goDownFailed")),
                         },
                       );
                     }}

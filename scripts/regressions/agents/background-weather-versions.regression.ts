@@ -33,7 +33,14 @@ assert.equal(shared.sceneWeatherCategory("Heavy thunderstorm"), "storm");
 assert.equal(shared.sceneWeatherCategory("light rain"), "rain");
 assert.equal(shared.sceneWeatherCategory("Overcast"), "cloudy");
 assert.equal(shared.sceneWeatherCategory(""), "");
+// Chat Settings → Background saves a picked weather effect as the kind's own word, which must read back as that kind.
+for (const kind of shared.SCENE_WEATHER_CATEGORIES) assert.equal(shared.sceneWeatherCategory(kind), kind);
 assert.equal(shared.backgroundWeatherVersion("drizzle and rain"), "rain");
+// Drizzle is rain: the dropdown, the drawing and the background version all read it as rain.
+assert.equal(shared.sceneWeatherCategory("Light drizzle"), "rain");
+assert.equal(shared.backgroundWeatherVersion("light drizzle"), "rain");
+assert.equal(resolveWeatherRenderConfig("drizzling", "noon").type, "rain");
+assert.equal(resolveWeatherRenderConfig("light drizzle", "noon").isClearSky, false);
 assert.equal(shared.backgroundWeatherVersion("Sunny"), "");
 assert.equal(shared.backgroundWeatherVersion("windy"), "", "wind keeps the plain picture");
 assert.equal(shared.backgroundWeatherVersion("Clear skies, 24°C, light breeze"), "", "mild words: plain picture");

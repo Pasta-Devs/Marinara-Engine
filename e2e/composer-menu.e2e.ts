@@ -655,16 +655,18 @@ for (const mode of MODES) {
           const panel = menu(page).locator("xpath=ancestor::div[contains(@class, 'mari-chat-input-popup')][1]");
           const [buttonBox, panelBox] = await Promise.all([plusButton(page).boundingBox(), panel.boundingBox()]);
           expect(buttonBox && panelBox && panelBox.y + panelBox.height <= buttonBox.y).toBeTruthy();
-          // The command rows no longer all fit on a 900px-tall window, so the panel scrolls (it was a fit before the
+          // The command rows no longer all fit on a 900px-tall window, so the list scrolls (it was a fit before the
           // Messages, Peek prompt and Roleplay rows): the last row stays reachable, and the panel stays on screen.
-          expect(await panel.evaluate((el) => ["auto", "scroll"].includes(getComputedStyle(el).overflowY))).toBe(true);
+          // It scrolls in a box inside the panel, so the panel's outline stays on its edge (#10650).
+          const list = panel.locator(":scope > div");
+          expect(await list.evaluate((el) => ["auto", "scroll"].includes(getComputedStyle(el).overflowY))).toBe(true);
           await row(page, "Help").scrollIntoViewIfNeeded();
           const [helpBox, scrolledPanel] = await Promise.all([row(page, "Help").boundingBox(), panel.boundingBox()]);
           expect(
             helpBox && scrolledPanel && helpBox.y + helpBox.height <= scrolledPanel.y + scrolledPanel.height + 1,
           ).toBe(true);
           expect(scrolledPanel && scrolledPanel.y).toBeGreaterThanOrEqual(0);
-          await panel.evaluate((el) => (el.scrollTop = 0));
+          await list.evaluate((el) => (el.scrollTop = 0));
         }
         // Let the sheet's slide-in settle before the picture.
         await page.waitForTimeout(350);

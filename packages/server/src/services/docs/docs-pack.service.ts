@@ -22,6 +22,7 @@ import {
 import { logger } from "../../lib/logger.js";
 import { getDataDir, getDocsI18nBaseUrlSetting, getMonorepoRoot } from "../../config/runtime-config.js";
 import { resolveInside, safeFetch } from "../../utils/security.js";
+import { sleep } from "../../utils/sleep.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -217,7 +218,7 @@ export async function fetchPackFile(url: string, file: DocsPackManifestFile): Pr
     } catch (err) {
       lastError = err;
       if (attempt < FILE_FETCH_ATTEMPTS) {
-        await new Promise((resolveDelay) => setTimeout(resolveDelay, 500 * attempt));
+        await sleep(500 * attempt);
       }
     }
   }
@@ -481,7 +482,7 @@ async function renameWithRetry(from: string, to: string): Promise<void> {
       return;
     } catch (err) {
       lastError = err;
-      await new Promise((resolveDelay) => setTimeout(resolveDelay, 200 * attempt));
+      await sleep(200 * attempt);
     }
   }
   throw lastError instanceof Error ? lastError : new Error("Could not finalize the documentation pack install");

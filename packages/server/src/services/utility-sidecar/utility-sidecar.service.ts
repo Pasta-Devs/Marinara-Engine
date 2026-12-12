@@ -33,6 +33,7 @@ import { sidecarRuntimeService } from "../sidecar/sidecar-runtime.service.js";
 import { estimateSlotBytes, getMeasuredProcessBytes } from "../sidecar/sidecar-footprint.js";
 import { localModelManager } from "../sidecar/local-model-manager.js";
 import type { SidecarDownloadProgress } from "@marinara-engine/shared";
+import { sleep } from "../../utils/sleep.js";
 
 /** Own directory. Never data/models itself, which the main slot owns. */
 const UTILITY_DIR = join(getDataDir(), "models", "utility");
@@ -574,7 +575,7 @@ export class UtilitySidecarService {
       } catch {
         // still booting
       }
-      await new Promise((wait) => setTimeout(wait, 1000));
+      await sleep(1000);
     }
     this.startupError = "The utility model did not become ready in time";
   }

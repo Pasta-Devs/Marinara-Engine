@@ -34,12 +34,13 @@ import { resolveVisibleGameStateAnchor } from "../../routes/generate/generate-ro
 import { createChatsStorage, withChatMetadataPatchQueue } from "../storage/chats.storage.js";
 import { createGameStateStorage, parseStoredRulesetLive } from "../storage/game-state.storage.js";
 import { rollDieSecurely } from "./dice-rng.js";
-import { applyGameInventoryChangeHeld, loadGameInventoryItemBook, readMetadata } from "./game-inventory.service.js";
+import { applyGameInventoryChangeHeld, loadGameInventoryItemBook } from "./game-inventory.service.js";
 import {
   loadGameRulesetSheetContext,
   loadTurnRulesetCatalogs,
   type GameRulesetSheetContext,
 } from "./ruleset-sheet-turn.service.js";
+import { parseJsonRecord } from "../../utils/large-json.js";
 
 export type GameItemUseResult =
   | {
@@ -253,7 +254,7 @@ export async function rollGameFightItemGate(
   const card = own ?? (isPlayer ? player : undefined);
   const chats = createChatsStorage(db);
   const chat = await chats.getById(chatId);
-  const metadata = readMetadata(chat?.metadata);
+  const metadata = parseJsonRecord(chat?.metadata);
   const visibleAnchor = resolveVisibleGameStateAnchor(await chats.listMessages(chatId));
   const row = await createGameStateStorage(db).getForGeneration(chatId, { preferLatestVisible: true, visibleAnchor });
   const live = (parseStoredRulesetLive(row?.rulesetLive) ?? {})[normalizeCharacterLookupName(card?.name ?? who)];
@@ -405,7 +406,7 @@ export async function restGameRulesetCharacter(
         const held = book
           ? rulesetSheetItems(
               { itemOf: book.itemOf },
-              normalizeGameInventoryStacks(readMetadata(chat?.metadata).gameInventory),
+              normalizeGameInventoryStacks(parseJsonRecord(chat?.metadata).gameInventory),
               found.holder,
             )
           : undefined;

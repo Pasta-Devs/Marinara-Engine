@@ -3,7 +3,7 @@
 // device: hero with state, one facts card, the download, Remove files.
 import { HardDriveDownload, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import {
   useAvatarEmotionModelStatus,
   useDownloadAvatarEmotionModel,
@@ -66,8 +66,7 @@ export function BuiltinEmotionDetail() {
       <Spinner size="sm" />
     );
   }
-  const report = (error: unknown) =>
-    toast.error(error instanceof Error ? error.message : t("connections.builtinEmbedding.failed"));
+  const report = (error: unknown) => toastError(error, t("connections.builtinEmbedding.failed"));
   const busy = download.isPending || remove.isPending;
   const downloading = data.state === "downloading";
   const onDisk = data.state === "downloaded" || data.state === "loading";

@@ -14,7 +14,7 @@ import {
 } from "react";
 import { DoorOpen, Footprints, MapPin, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { toast } from "sonner";
+import { toastError } from "../../lib/error-text";
 import {
   WORLD_EDGE_PIECE_BY_MASK,
   worldGroundCells,
@@ -524,7 +524,7 @@ export function WorldOverworld({
         result = await walkMutation.mutateAsync({ chatId, to });
       } catch (error) {
         walkingRef.current = false;
-        toast.error(error instanceof Error && error.message ? error.message : t("game.overworld.walkFailed"));
+        toastError(error, t("game.overworld.walkFailed"));
         return;
       }
       const points = result.route.path.flatMap((id) => {
@@ -717,10 +717,7 @@ export function WorldOverworld({
                         { chatId, place: chosen.id },
                         {
                           onSuccess: () => setSelected(null),
-                          onError: (error) =>
-                            toast.error(
-                              error instanceof Error && error.message ? error.message : t("game.overworld.enterFailed"),
-                            ),
+                          onError: (error) => toastError(error, t("game.overworld.enterFailed")),
                         },
                       )
                     }

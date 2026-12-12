@@ -4742,9 +4742,7 @@ function GameSurfaceComponent({
         await queryClient.invalidateQueries({ queryKey: ["spotify", "player"] });
       } catch (error) {
         console.warn("[spotify/game] Failed to play scene track:", error);
-        toast.error(
-          error instanceof Error ? error.message : localizeUi("ui.game.gamesurfacecomponent.spotifySceneMusicFailed"),
-        );
+        toastError(error, localizeUi("ui.game.gamesurfacecomponent.spotifySceneMusicFailed"));
       } finally {
         setSpotifyRetryPending(false);
       }
@@ -6756,11 +6754,7 @@ function GameSurfaceComponent({
         toast.success(localizeUi("ui.game.gamesurfacecomponent.sceneVideoGenerated"), { duration: 1800 });
       } catch (error) {
         setSceneVideoFailed(true);
-        toast.error(
-          error instanceof Error
-            ? error.message
-            : localizeUi("ui.game.gamesurfacecomponent.sceneVideoGenerationFailed"),
-        );
+        toastError(error, localizeUi("ui.game.gamesurfacecomponent.sceneVideoGenerationFailed"));
       } finally {
         setImagePromptReviewSubmitting(false);
         setSceneVideoGenerating(false);
@@ -6916,9 +6910,7 @@ function GameSurfaceComponent({
         );
       }
     } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : localizeUi("ui.game.gamesurfacecomponent.storyboardGenerationFailed"),
-      );
+      toastError(error, localizeUi("ui.game.gamesurfacecomponent.storyboardGenerationFailed"));
     } finally {
       setManualStoryboardReviewActive(false);
     }
@@ -7779,9 +7771,7 @@ function GameSurfaceComponent({
         onError: (err) => {
           startGameGuardRef.current = false;
           setStartGameRequested(false);
-          toast.error(
-            err instanceof Error ? err.message : localizeUi("ui.game.gamesurfacecomponent.failedToStartGame"),
-          );
+          toastError(err, localizeUi("ui.game.gamesurfacecomponent.failedToStartGame"));
           console.error("[GameSurface] startGame failed:", err);
         },
       },
@@ -7823,9 +7813,7 @@ function GameSurfaceComponent({
         api.patch(`/chats/${activeChatId}/game-state`, { time: formattedTime }).catch(() => {});
         toast.success(localizeUi("ui.game.gamesurfacecomponent.setGameDayToValue1", { value1: nextTime.day }));
       } catch (error) {
-        toast.error(
-          error instanceof Error ? error.message : localizeUi("ui.game.gamesurfacecomponent.failedToUpdateGameDay"),
-        );
+        toastError(error, localizeUi("ui.game.gamesurfacecomponent.failedToUpdateGameDay"));
       }
     },
     [activeChatId, gameTimeMeta?.hour, gameTimeMeta?.minute, updateChatMetadata, localizeUi],
@@ -7879,9 +7867,7 @@ function GameSurfaceComponent({
           }),
         );
       } catch (error) {
-        toast.error(
-          error instanceof Error ? error.message : localizeUi("ui.game.gamesurfacecomponent.failedToUpdateGameTime"),
-        );
+        toastError(error, localizeUi("ui.game.gamesurfacecomponent.failedToUpdateGameTime"));
       }
     },
     [activeChatId, currentGameDay, metaWeather, updateChatMetadata, localizeUi],
@@ -8009,11 +7995,7 @@ function GameSurfaceComponent({
         clearFailedNpcAvatars([targetNpc.name]);
         toast.success(localizeUi("ui.game.gamesurfacecomponent.value1PortraitUpdated", { value1: targetNpc.name }));
       } catch (error) {
-        toast.error(
-          error instanceof Error
-            ? error.message
-            : localizeUi("ui.game.gamesurfacecomponent.failedToUpdateValue1Portrait", { value1: npcName }),
-        );
+        toastError(error, localizeUi("ui.game.gamesurfacecomponent.failedToUpdateValue1Portrait", { value1: npcName }));
       }
     },
     [activeChatId, clearFailedNpcAvatars, updateChatMetadata, localizeUi],
@@ -8040,10 +8022,9 @@ function GameSurfaceComponent({
         }
         toast.success(localizeUi("ui.game.gamesurfacecomponent.value1PortraitUpdated", { value1: memberName }));
       } catch (error) {
-        toast.error(
-          error instanceof Error
-            ? error.message
-            : localizeUi("ui.game.gamesurfacecomponent.failedToUpdateValue1Portrait", { value1: memberName }),
+        toastError(
+          error,
+          localizeUi("ui.game.gamesurfacecomponent.failedToUpdateValue1Portrait", { value1: memberName }),
         );
       }
     },
@@ -8162,10 +8143,9 @@ function GameSurfaceComponent({
           }),
         );
       } catch (error) {
-        toast.error(
-          error instanceof Error
-            ? error.message
-            : localizeUi("ui.game.gamesurfacecomponent.failedToRemoveValue1FromTheNpcJournal", { value1: npcName }),
+        toastError(
+          error,
+          localizeUi("ui.game.gamesurfacecomponent.failedToRemoveValue1FromTheNpcJournal", { value1: npcName }),
         );
         throw error;
       }
@@ -8350,10 +8330,9 @@ function GameSurfaceComponent({
         toast.success(localizeUi("ui.game.gamesurfacecomponent.addedValue1ToInventory", { value1: shownName }));
         return result.id ?? null;
       } catch (error) {
-        toast.error(
-          error instanceof Error
-            ? error.message
-            : localizeUi("ui.game.gamesurfacecomponent.failedToAddValue1ToInventory", { value1: addedItemName }),
+        toastError(
+          error,
+          localizeUi("ui.game.gamesurfacecomponent.failedToAddValue1ToInventory", { value1: addedItemName }),
         );
         return null;
       }
@@ -8437,11 +8416,7 @@ function GameSurfaceComponent({
         const last = [...results].reverse().find((result) => result?.ok);
         return last?.ok ? (last.id ?? null) : null;
       } catch (error) {
-        toast.error(
-          error instanceof Error
-            ? error.message
-            : localizeUi("ui.game.gamesurfacecomponent.failedToAddValue1ToInventory", { value1: names }),
-        );
+        toastError(error, localizeUi("ui.game.gamesurfacecomponent.failedToAddValue1ToInventory", { value1: names }));
         return null;
       }
     },
@@ -8472,12 +8447,11 @@ function GameSurfaceComponent({
         }
         return result.id ?? stackId;
       } catch (error) {
-        toast.error(
-          error instanceof Error
-            ? error.message
-            : localizeUi("ui.game.gamesurfacecomponent.failedToChangeValue1", {
-                value1: gameInventoryStackLabel(stack),
-              }),
+        toastError(
+          error,
+          localizeUi("ui.game.gamesurfacecomponent.failedToChangeValue1", {
+            value1: gameInventoryStackLabel(stack),
+          }),
         );
         return null;
       }
@@ -8508,12 +8482,11 @@ function GameSurfaceComponent({
         }
         return result.id ?? stackId;
       } catch (error) {
-        toast.error(
-          error instanceof Error
-            ? error.message
-            : localizeUi("ui.game.gamesurfacecomponent.failedToChangeValue1", {
-                value1: gameInventoryStackLabel(stack),
-              }),
+        toastError(
+          error,
+          localizeUi("ui.game.gamesurfacecomponent.failedToChangeValue1", {
+            value1: gameInventoryStackLabel(stack),
+          }),
         );
         return null;
       }
@@ -8544,12 +8517,11 @@ function GameSurfaceComponent({
         }
         return result.id ?? stackId;
       } catch (error) {
-        toast.error(
-          error instanceof Error
-            ? error.message
-            : localizeUi("ui.game.gamesurfacecomponent.failedToChangeValue1", {
-                value1: gameInventoryStackLabel(stack),
-              }),
+        toastError(
+          error,
+          localizeUi("ui.game.gamesurfacecomponent.failedToChangeValue1", {
+            value1: gameInventoryStackLabel(stack),
+          }),
         );
         return null;
       }
@@ -8610,12 +8582,11 @@ function GameSurfaceComponent({
               }),
         );
       } catch (error) {
-        toast.error(
-          error instanceof Error
-            ? error.message
-            : localizeUi("ui.game.gamesurfacecomponent.failedToChangeValue1", {
-                value1: gameInventoryStackLabel(stack),
-              }),
+        toastError(
+          error,
+          localizeUi("ui.game.gamesurfacecomponent.failedToChangeValue1", {
+            value1: gameInventoryStackLabel(stack),
+          }),
         );
       }
     },
@@ -8639,12 +8610,11 @@ function GameSurfaceComponent({
         );
         return result.id ?? null;
       } catch (error) {
-        toast.error(
-          error instanceof Error
-            ? error.message
-            : localizeUi("ui.game.gamesurfacecomponent.failedToSplitValue1", {
-                value1: gameInventoryStackLabel(stack),
-              }),
+        toastError(
+          error,
+          localizeUi("ui.game.gamesurfacecomponent.failedToSplitValue1", {
+            value1: gameInventoryStackLabel(stack),
+          }),
         );
         return null;
       }
@@ -8672,11 +8642,7 @@ function GameSurfaceComponent({
           );
         }
       } catch (error) {
-        toast.error(
-          error instanceof Error
-            ? error.message
-            : localizeUi("ui.game.gamesurfacecomponent.failedToMergeValue1", { value1: into.name }),
-        );
+        toastError(error, localizeUi("ui.game.gamesurfacecomponent.failedToMergeValue1", { value1: into.name }));
       }
     },
     [activeChatId, commitInventory, inventoryRefusal, localizeUi],
@@ -8715,10 +8681,9 @@ function GameSurfaceComponent({
         );
         return result.id ?? null;
       } catch (error) {
-        toast.error(
-          error instanceof Error
-            ? error.message
-            : localizeUi("ui.game.gamesurfacecomponent.failedToGiveValue1", { value1: gameInventoryStackLabel(stack) }),
+        toastError(
+          error,
+          localizeUi("ui.game.gamesurfacecomponent.failedToGiveValue1", { value1: gameInventoryStackLabel(stack) }),
         );
         return null;
       }
@@ -8764,11 +8729,7 @@ function GameSurfaceComponent({
         );
         toast.success(localizeUi("ui.game.gamesurfacecomponent.usedValue1", { value1: normalizedItemName }));
       } catch (error) {
-        toast.error(
-          error instanceof Error
-            ? error.message
-            : localizeUi("ui.game.gamesurfacecomponent.failedToUseValue1", { value1: normalizedItemName }),
-        );
+        toastError(error, localizeUi("ui.game.gamesurfacecomponent.failedToUseValue1", { value1: normalizedItemName }));
       }
     },
     [activeChatId, commitInventory, fightInventoryLines, combatItemEffects, showInventoryNotification, localizeUi],
@@ -8804,13 +8765,12 @@ function GameSurfaceComponent({
         }
         return result.id;
       } catch (error) {
-        toast.error(
-          error instanceof Error
-            ? error.message
-            : localizeUi("ui.game.gamesurfacecomponent.failedToRenameValue1ToValue2", {
-                value1: gameInventoryStackLabel(stack),
-                value2: nextName,
-              }),
+        toastError(
+          error,
+          localizeUi("ui.game.gamesurfacecomponent.failedToRenameValue1ToValue2", {
+            value1: gameInventoryStackLabel(stack),
+            value2: nextName,
+          }),
         );
         return null;
       }
@@ -8835,9 +8795,7 @@ function GameSurfaceComponent({
           inventoryItemsRef.current = previousInventory;
           setInventoryItems(previousInventory);
         }
-        toast.error(
-          error instanceof Error ? error.message : localizeUi("ui.game.gamesurfacecomponent.failedToReorderInventory"),
-        );
+        toastError(error, localizeUi("ui.game.gamesurfacecomponent.failedToReorderInventory"));
       }
     },
     [activeChatId, commitInventory, localizeUi],
@@ -11340,11 +11298,7 @@ function GameSurfaceComponent({
         await updateChatMetadata.mutateAsync({ id: activeChatId, gameCharacterCards: updatedCards });
         toast.success(localizeUi("ui.game.gamesurfacecomponent.value1SheetUpdated", { value1: normalizedTitle }));
       } catch (error) {
-        toast.error(
-          error instanceof Error
-            ? error.message
-            : localizeUi("ui.game.gamesurfacecomponent.failedToSaveCharacterSheet"),
-        );
+        toastError(error, localizeUi("ui.game.gamesurfacecomponent.failedToSaveCharacterSheet"));
         throw error;
       }
     },
@@ -11397,9 +11351,7 @@ function GameSurfaceComponent({
         await updateChatMetadata.mutateAsync({ id: activeChatId, gameCharacterCards: updatedCards });
         toast.success(localizeUi("game.ruleset.sheet.saved", { name: cardTitle }));
       } catch (error) {
-        toast.error(
-          error instanceof Error ? error.message : localizeUi("game.ruleset.sheet.saveFailed", { name: cardTitle }),
-        );
+        toastError(error, localizeUi("game.ruleset.sheet.saveFailed", { name: cardTitle }));
         throw error;
       }
     },
@@ -11818,7 +11770,7 @@ function GameSurfaceComponent({
         const response = await rollDice.mutateAsync({ chatId: activeChatId, notation });
         return response.result;
       } catch (err) {
-        toast.error(err instanceof Error ? err.message : localizeUi("ui.game.gamesurfacecomponent.failedToRollDice"));
+        toastError(err, localizeUi("ui.game.gamesurfacecomponent.failedToRollDice"));
         return null;
       }
     },
