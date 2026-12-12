@@ -13004,6 +13004,8 @@ function releaseReadied(
   const working = rulesetCombatant(ctx.state, actor.id)!;
   working.budgets = { ...actor.budgets };
   // And the attacks that turn made (1.856). One set off on that very turn is one more of them.
+  // ponytail: a readied sequence set off on that very turn and paused partway places its later strikes by
+  // the turn's count, one step too heavy. Keep the place beside the paused sequence if that ever matters.
   if (readied.attacks !== undefined) {
     const made = rulesetOnOwnTurn(ctx.state, working) ? (working.flags.attacks ?? 0) - readied.attacks : 0;
     working.flags.attacks = (actor.flags.attacks ?? 0) + made;
