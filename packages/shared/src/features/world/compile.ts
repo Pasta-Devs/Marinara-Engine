@@ -1,4 +1,4 @@
-// The world compile (worldgen W1): a pure function of the seed, the setting kit and the brief. It lays
+// The world compile: a pure function of the seed, the setting kit and the brief. It lays
 // out the ground, the tree of places down to the settlements, each settlement's size, prosperity and
 // tags, and the links between them with their travel times. The same inputs give the same world, byte
 // for byte, on the server and in the browser. Every part draws from its own stream, keyed by a field
@@ -43,7 +43,7 @@ export interface WorldPlace {
   lore?: string[];
   /** True for a place the brief named; false for one the compile drew. */
   named: boolean;
-  /** The names it went by before a hand edit renamed it, still read as it (worldgen W9c). */
+  /** The names it went by before a hand edit renamed it, still read as it. */
   aliases?: string[];
   /** A place added by hand, in the world's edit layer, rather than compiled. */
   byHand?: true;

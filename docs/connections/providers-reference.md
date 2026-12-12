@@ -226,6 +226,20 @@ Embeddings turn text into lists of numbers so Marinara can find related text. Th
 
 To use one embedding source for every account that has no embedding settings of its own, click **Embeddings** on the **Jobs** page. **Marinara's own search** keeps the built-in embedding model. An account's own embedding model or **Embedding provider** still wins. Vectorize your lorebooks and memories again after you change it. See [Semantic Search for Lorebooks](../lorebooks/semantic-search.md).
 
+### Built-in embedding model
+
+Marinara can run an embedding model on your own computer, with no account. Open **Connections**, go to the **Built-in** tab and open **Built-in model**. Scroll to **Built-in model (embeddings)**, pick a model in **Model** and download it. **Use for Embeddings** makes it the **Embeddings** job.
+
+| Model                                  | Download | Good for                         |
+| -------------------------------------- | -------- | -------------------------------- |
+| Qwen3-Embedding-0.6B (**Recommended**) | 0.64 GB  | Best text results, long texts    |
+| EmbeddingGemma-300M                    | 0.33 GB  | Smaller computers, shorter texts |
+| Nemotron-3.5-Embed-1B                  | 2.06 GB  | Text and pictures                |
+
+Nemotron-3.5-Embed-1B also reads pictures. With it as your **Embeddings** model, [Knowledge Retrieval](../agents/knowledge-sources.md#search-files-by-page) finds PDF pages by what they show, [Match assets by meaning](../game/game-assets.md#match-assets-by-meaning) looks at background pictures, and [background reuse](../media/illustrator-agent.md#check-pictures-with-a-decision-model) looks at your library pictures. It needs more memory (about 3.6 GB while it works) and reads a picture in about 10 to 15 seconds on a processor, faster on a graphics card. Its download also brings the newer llama.cpp program the decision models use, when your computer does not have it yet. It does not cover Polish.
+
+Switching models is safe: Marinara never mixes vectors from two models. Vectorize your lorebooks and memories again after you switch. File pages, asset matching and background pictures are made again on their own.
+
 ## Timeouts
 
 Slow models can hit the server's time limits for chat replies and agent calls. The server settings for them are in [Configuration](../CONFIGURATION.md).

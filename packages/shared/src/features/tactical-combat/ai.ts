@@ -60,7 +60,7 @@ function buildAttackOptions(state: TacticalCombatState, unit: TacticalUnit): Att
       area?: boolean;
     },
   ): void => {
-    // Higher ground carries a basic attack one cell further (combat C6b), never a skill, as validation has it.
+    // Higher ground carries a basic attack one cell further, never a skill, as validation has it.
     const distance = manhattan(tile, target);
     const reached = opts.skillName
       ? distance >= opts.rangeMin && distance <= opts.rangeMax && hasLineOfSight(state.grid, tile, target)
@@ -263,7 +263,7 @@ export function runPartyAiPhase(
 }
 
 /**
- * A fight by initiative (combat C6c): the turns of everybody the player does not command, in order,
+ * A fight by initiative: the turns of everybody the player does not command, in order,
  * until it is the turn of a party unit the player commands, or the fight ends. A round ends when
  * everybody has acted: it ticks, and the order starts again. Each unit's guard drops as its own turn
  * starts. Pure: clones the input state.

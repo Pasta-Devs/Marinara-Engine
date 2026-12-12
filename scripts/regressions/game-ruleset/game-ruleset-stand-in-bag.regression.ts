@@ -1,5 +1,5 @@
 /**
- * A ruleset game with no persona plays its first character card as the player (2026-10-23 playtest):
+ * A ruleset game with no persona plays its first character card as the player:
  *
  *   - What the Game Master put in that card's own name counts on its sheet: an Amulet of Health worn
  *     by a multiclass fighter who leads the party.
@@ -78,7 +78,7 @@ const names = (items: ReturnType<ReturnType<typeof rulesetCardItems>>) => items.
 }
 
 // A save from before: what was put in the stand-in's own name is still reached by the Game Master's
-// tags, with or without who= (2026-10-23 retest).
+// tags, with or without who=.
 {
   const party = { player: "Brannoc", members: ["Brannoc", "Ada"] };
   const named = applyGameInventoryTags(

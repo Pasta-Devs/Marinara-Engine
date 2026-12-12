@@ -7,7 +7,7 @@ const APP_VERSION = (
 ).version;
 
 /**
- * Round 9 usability decisions (follow-ups item 8). Each test saves its proof screenshot under
+ * Usability decisions. Each test saves its proof screenshot under
  * `.tmp/omnibar-ux/round10/shots/`, named by UX id and the project's width (390 or 1440).
  */
 const SHOT_DIR = new URL("../.tmp/omnibar-ux/round10/shots/", import.meta.url);

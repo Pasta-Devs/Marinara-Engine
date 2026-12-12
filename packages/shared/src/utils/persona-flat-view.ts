@@ -1,4 +1,4 @@
-// The flat persona view of a card (#10015, D4b)
+// The flat persona view of a card (#10015)
 //
 // The persona API has always answered a flat `Persona`. Since format 12 a persona is a card, and this
 // file is the one place that turns a card into that flat view: the server's `/personas` routes and the

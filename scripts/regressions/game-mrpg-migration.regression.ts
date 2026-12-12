@@ -1,5 +1,5 @@
 /**
- * The owner's calls on moving Legacy players to MRPG classes (2026-11-06):
+ * Moving Legacy players to MRPG classes:
  * 1. An upgraded card's class names its MRPG class; its Legacy class and abilities move to a note, and a
  *    session's end can't rename the class.
  * 2. A check outside battle in an MRPG game reads the MRPG stats.

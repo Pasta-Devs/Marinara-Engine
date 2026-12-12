@@ -6,7 +6,7 @@
  *   - A saved check: a hurt creature whose mind gives up surrenders with an opponent beside it, and
  *     the summary says so; one immune to `unlessImmune`, a mindless one and a called one never check.
  *   - The director runs a broken creature for the edge, and it gets away; on a shaped board by its
- *     outline, and one walled in with no way out fights on (2026-10-24).
+ *     outline, and one walled in with no way out fights on.
  *   - Refusals and the install gate.
  */
 import assert from "node:assert/strict";
@@ -176,8 +176,8 @@ try {
     assert.equal(rulesetCombatant(state, "gob")!.routed, undefined);
     assert.equal(morale(endTurn(definition, first.state, 6).events).length, 0, "not asked again");
 
-    // A fanatic never checks (combat AI T2); a disciplined one shrugs off the first of its side to
-    // fall, but not half of it (T1).
+    // A fanatic never checks; a disciplined one shrugs off the first of its side to
+    // fall, but not half of it.
     const zealous = fight(definition, {
       gob: { block: block({ morale: 7 }), at: { x: 6, y: 4 } },
       dead: { block: block(), at: { x: 9, y: 5 }, health: 0 },
@@ -306,7 +306,7 @@ try {
       morale(leaderless.events).map((event) => event.trigger),
       ["leader-down"],
     );
-    // One its side follows by the story (combat AI E2), a chief no bestiary marks, falls just the same.
+    // One its side follows by the story, a chief no bestiary marks, falls just the same.
     const chiefless = fight(definition, {
       gob: { block: block(), at: { x: 6, y: 4 } },
       chief: { block: block(), at: { x: 9, y: 5 }, health: 0 },
@@ -332,7 +332,7 @@ try {
         JSON.stringify(extra),
       );
     }
-    // One of the party's own never loses heart on its own, whoever plays it (Kenhito AI K4).
+    // One of the party's own never loses heart on its own, whoever plays it.
     const hurt = () => fight(definition, { gob: { block: block(), at: { x: 2, y: 1 }, health: 6 } });
     assert.ok(morale(endTurn(definition, hurt(), 1).events).length > 0, "a hurt goblin of theirs is asked");
     const ours = hurt();
@@ -441,7 +441,7 @@ try {
     );
   }
 
-  // ── Cornered: with no way left to the edge it fights on (laptop re-test 2026-10-24) ──
+  // ── Cornered: with no way left to the edge it fights on ──
   {
     const { events } = routedRun((grid, ada, lurker) => {
       // A ring of wall round the two of them: nobody walks out.

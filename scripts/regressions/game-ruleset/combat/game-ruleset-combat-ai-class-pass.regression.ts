@@ -1,6 +1,6 @@
 /**
- * What the class pass found the AI never did (cloud class pass 2026-10-24), and the set-ups it calls
- * out for its side (Alyssa 2026-10-24: "keep combos in mind ... Hold Person ... a Paladin ... smite").
+ * What the class pass found the AI never did, and the set-ups it calls
+ * out for its side ("keep combos in mind ... Hold Person ... a Paladin ... smite").
  *
  *   - A hold that makes every blow from beside its target a critical is cast for the ally beside it,
  *     and the companion that cast it calls it out: in the fight's log, and on the player's own turn

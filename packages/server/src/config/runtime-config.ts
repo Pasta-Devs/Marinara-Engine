@@ -704,7 +704,7 @@ export function platformDefaultMaxResidentChatUnits(constrained = constrainedPla
 }
 
 /**
- * Resident chat-unit cap for the lazy file store (#5592 Phase 2 PR-B).
+ * Resident chat-unit cap for the lazy file store (#5592).
  * When unset or invalid, the platform default applies: 8 on SteamOS (#5838)
  * and Termux, otherwise 32. An explicit 0 disables eviction entirely and
  * restores load-and-keep behavior. Read per sweep so .env hot reloads apply without a restart. The

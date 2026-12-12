@@ -173,7 +173,7 @@ export function createOmnibarResultActions({
   };
   /**
    * Attaches a lorebook to the open chat unless it is already active there, in
-   * which case there is nothing to attach (O4 item 1).
+   * which case there is nothing to attach.
    */
   const attachLorebookIfNotActive = (result: OmnibarResult): boolean => {
     if (!activeChat) return false;

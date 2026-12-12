@@ -56,7 +56,7 @@ export function useStartNewChatMode() {
         promptPresetId: starred?.settings.promptPresetId ?? undefined,
       });
       // On the phone shell the sidebar is the full-screen Chats sheet, so
-      // opening it here would cover the wizard about to open (O4 item 5); on
+      // opening it here would cover the wizard about to open; on
       // desktop it stays open the way starting a chat from the sidebar "+"
       // already left it.
       useUIStore.getState().setSidebarOpen(!isMobileShellViewport());

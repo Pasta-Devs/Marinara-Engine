@@ -1,5 +1,5 @@
 /**
- * Slice 7b of Game Mode rulesets: the `dice-pool` resolution kind.
+ * Game Mode rulesets: the `dice-pool` resolution kind.
  *
  * What is pinned here:
  *   - The schema refuses a pool whose rules could never fire, and the cross-checks the two kinds

@@ -73,11 +73,11 @@ export type MemoryDraftState = {
   content: string;
 };
 
-/** M6: one row of a side panel, on Mari's direction A `.mari-edit` group. */
+/** One row of a side panel, on Mari's direction A `.mari-edit` group. */
 export const MARI_SIDE_ROW_CLASS = "mari-edit__row flex min-h-12 items-center gap-3 px-3 py-2";
 
 /**
- * M6: the one header every side panel (Chats, Skills, Memories, Aware of) shares: title, a
+ * The one header every side panel (Chats, Skills, Memories, Aware of) shares: title, a
  * one-line hint and Close; on a phone, where the panel is a full sheet, Back instead. `onBack` is a
  * panel's own sub-view back (it then shows at every width). On open, the panel's first control takes
  * focus; on close, focus returns to its opener.
@@ -148,7 +148,7 @@ export function MariSidePanelHeader({
   );
 }
 
-/** M6: the side panels' search field. */
+/** The side panels' search field. */
 export function MariSideSearch({
   value,
   onChange,

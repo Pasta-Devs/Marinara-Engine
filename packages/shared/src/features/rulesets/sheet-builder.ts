@@ -1388,7 +1388,7 @@ export function rulesetBuilderEntrySlots(
             (option) =>
               (option.rows?.length ?? 0) > 0 &&
               // A variant is used through its parent's row, never picked on its own (1.769), here as
-              // in a catalog step: "Produce Flame (held)" is Produce Flame's (laptop class builds 2026-10-24).
+              // in a catalog step: "Produce Flame (held)" is Produce Flame's.
               option.variantOf === undefined &&
               Object.entries(choice.filters ?? {}).every(([filterId, value]) => filterHas(option, filterId, value)) &&
               (!choice.ids || choice.ids.includes(option.id)) &&
@@ -2499,7 +2499,7 @@ function rowsStepLimit(definition: RulesetDefinition, step: StepOf<"rows">): num
 
 /** How many of the player's own rows a rows step's `countFrom` asks for (Capability API 1.799): what
  *  it reads off the sheet, never above what the step lets the player add, 0 with none. 5e's hit point
- *  rolls read one per level after 1st (5e ship-readiness re-test 2026-10-24). */
+ *  rolls read one per level after 1st. */
 export function rulesetBuilderRowsCountFrom(
   definition: RulesetDefinition,
   step: StepOf<"rows">,
@@ -2608,7 +2608,7 @@ export function rulesetBuilderRemaining(
         (step.required ?? []).some((id) => row[id] === undefined || row[id] === ""),
       ).length;
       // countFrom (1.799) asks for that many whole rows as min does, the larger of the two: the rows
-      // still to add, and each one there not yet whole, counted once (laptop 2026-10-25: four unrolled
+      // still to add, and each one there not yet whole, counted once (four unrolled
       // hit-point rows read "8 choices left").
       add(step.id, rulesetBuilderRowsMin(definition, step, build) - rows.length);
       add(step.id, missing);

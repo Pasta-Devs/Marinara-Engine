@@ -1,5 +1,5 @@
 /**
- * Cheap-model Game Master playtest, 2026-10-26 (5e SRD game): what leaks into the story, world setup
+ * Cheap-model Game Master playtest (5e SRD game): what leaks into the story, world setup
  * that dies quietly, wasted companion turns, and hurt that never reached the board.
  *
  *   - A leading first-person plan ("The combat report leaves ... I'm carrying that damage ...") is

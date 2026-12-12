@@ -9,7 +9,7 @@ export type WorkTimelineItem<Tool> =
       content: string;
       startedAt?: number;
       updatedAt?: number;
-      /** Slice 72: the words of a round that ran steps. The server sends them after those steps; they are the
+      /** The words of a round that ran steps. The server sends them after those steps; they are the
        * caption of the phase the steps landed in, not a line below them. */
       narration?: boolean;
     }
@@ -74,13 +74,13 @@ export function stepVerbClass(title: string): StepVerbClass | null {
 
 export type RunPhaseKind = "look" | "change" | "other";
 
-/** Slice 72: a read or search she could not do is worked around (amber); any other failed step is a failure. */
+/** A read or search she could not do is worked around (amber); any other failed step is a failure. */
 export function isLookStep(title: string): boolean {
   const verb = stepVerbClass(title);
   return verb === "read" || verb === "search";
 }
 
-/** R14: a finished phase with at most this many steps stays open. */
+/** A finished phase with at most this many steps stays open. */
 export const MAX_OPEN_PHASE_STEPS = 3;
 
 const PHASE_KIND: Record<StepVerbClass, RunPhaseKind> = {
@@ -99,11 +99,11 @@ export interface RunPhase<Tool> {
   steps: number;
   /** Failed steps that are not reads or searches: the phase (and the run) failed. */
   failed: number;
-  /** Slice 72: reads/searches that failed and she went on without: amber, the run stays green. */
+  /** reads/searches that failed and she went on without: amber, the run stays green. */
   missed: number;
-  /** Slice 72: her words for the round that started this phase (live only once she answers). */
+  /** Her words for the round that started this phase (live only once she answers). */
   caption?: string;
-  /** R13: every phase stays open while she runs, so each step's done mark is seen. R14: a finished run folds
+  /** Every phase stays open while she runs, so each step's done mark is seen. A finished run folds
    * only phases of more than three steps; a short one stays open, so "Looked at 1 thing" shows that thing. */
   open: boolean;
   /** The phase she is still in: its label reads "Looking", not "Looked at 4 things", and it has no done mark yet. */
@@ -116,10 +116,10 @@ function addCaption(phase: { caption?: string }, words: string) {
 }
 
 /**
- * M5a: a run as phases. Back-to-back steps of one kind (looking, changing, anything else) share a phase,
+ * A run as phases. Back-to-back steps of one kind (looking, changing, anything else) share a phase,
  * together with the thoughts and words that led up to them. What came before her first step stays as it
  * was (`intro`), and what came after her last step is her answer (`tail`), so neither moves when a phase
- * starts. Phases stay open while she runs and fold when the run ends (R13: folding them earlier hid
+ * starts. Phases stay open while she runs and fold when the run ends (folding them earlier hid
  * every done mark); the last one is live until she starts answering.
  */
 export function groupRunPhases<Tool>(

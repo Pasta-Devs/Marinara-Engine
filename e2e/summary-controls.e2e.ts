@@ -277,7 +277,7 @@ test("summary toggles keep other entries usable and toggle all in one save", asy
   }
 });
 
-// Maintainer request (2026-10-14): on phones a summary's row cut off its title and message range.
+// On phones a summary's row cut off its title and message range.
 test("Chat Summary shows an opened summary's whole title and range on phones, with a plain Delete", async ({
   page,
   request,

@@ -1,4 +1,4 @@
-// #4919 Easy Viewer, direction A (slice 13): Professor Mari's applied edit reads as one summary line
+// #4919 Easy Viewer, direction A: Professor Mari's applied edit reads as one summary line
 // per record ("Zylo Vantrell · 3 changes") that opens to tracked changes: old text struck and muted,
 // new text underlined on a tint, lists, switches and one-word values as −/+ chips. The exact
 // line-by-line diff sits behind one toggle. All data comes from approval.diffPreview (full
@@ -178,7 +178,7 @@ export function RecordFace({ change }: { change: MariDbRowChange }) {
 }
 
 /**
- * The review group (R10): one row per record - its face, its name and what the change does in words -
+ * The review group: one row per record - its face, its name and what the change does in words -
  * that opens in place to its tracked changes. Closed by default. A single-record review carries its
  * `actions` (Undo, Keep) in the row; a batch closes with one line of links and actions for all of it.
  * `raw` is one disclosure in the links line.

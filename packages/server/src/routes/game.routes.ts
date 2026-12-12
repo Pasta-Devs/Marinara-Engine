@@ -3013,8 +3013,7 @@ export function applyGeneratedGameCharacterCards(
     return withCardTemperament(
       {
         ...normalizedCard,
-        // An MRPG character's class is the one they fight as, which only the game changes (owner
-        // 2026-11-06): the story may not rename it at a session's end.
+        // An MRPG character's class is the one they fight as, which only the game changes: the story may not rename it at a session's end.
         ...(existingCard.marinara && typeof existingCard.class === "string" ? { class: existingCard.class } : {}),
         ...(existingCard.rpgStats ? { rpgStats: existingCard.rpgStats } : {}),
         ...(existingCard.rulesetSheet ? { rulesetSheet: existingCard.rulesetSheet } : {}),
@@ -3793,7 +3792,7 @@ export async function runGameChatComplete(
   try {
     const result = await Promise.race([provider.chatComplete(messages, watchedOptions), watchdog.promise]);
     // A provider whose stream was aborted ends it quietly with what it had, often nothing. That is no
-    // reply to parse (cheap-GM playtest 2026-10-26: a world setup whose stream was cut came back as an
+    // reply to parse (a world setup whose stream was cut came back as an
     // empty world): the call fails at once, with why it was stopped.
     if (controller.signal.aborted) throw abortReasonAsError(controller.signal, `${label} was cancelled`);
     return result;
@@ -4357,7 +4356,7 @@ async function resolveGameLorebookKeeperPartyNames(
       );
   if (partyIds.length === 0) return [];
 
-  // By id: a party member moved to the persona library keeps its name here (#10015, D4c).
+  // By id: a party member moved to the persona library keeps its name here (#10015).
   const characterRows = await createCharactersStorage(app.db).getByIds(partyIds.filter((id) => !isPartyNpcId(id)));
   const characterNameById = new Map<string, string>();
   for (const row of characterRows as Array<{ id: string; data?: unknown }>) {
@@ -5535,7 +5534,7 @@ function storyboardStaleRenderCutoff(): string {
  * Process-start timestamp: any storyboard still "in progress" from BEFORE
  * this moment belongs to a previous (crashed) process and is dead no matter
  * how recently it was updated. Folding it into the per-request sweep replaces
- * the old startup-wide sweep, which the lazy store (#5592 Phase 2) can no
+ * the old startup-wide sweep, which the lazy store (#5592) can no
  * longer run without loading every chat's storyboards — each chat is now
  * recovered on its first storyboard read instead, before anything is listed.
  */
@@ -6438,12 +6437,12 @@ export function parseRoomGameConfig(value: unknown): GameSetupConfig {
     throw new Error("Overworld games are not available on this server yet.");
   }
   const { worldSnapshot, ...parsedConfig } = gameRouteSetupConfigSchema.parse(value);
-  // A room's new game plays MRPG too (owner 2026-11-06): never Legacy.
+  // A room's new game plays MRPG too: never Legacy.
   const config: typeof parsedConfig = { ...parsedConfig, marinaraClasses: true };
   if (config.gameExperienceId) throw new Error("Package Game Experiences are unavailable in shared rooms.");
   const styleIssue = gameStyleWorldIssue({ ...config, worldSnapshot });
   if (styleIssue) throw new Error(styleIssue);
-  // A world another generator made comes with its snapshot (W11), checked whole here as at creation.
+  // A world another generator made comes with its snapshot, checked whole here as at creation.
   if (worldSnapshot == null) return config;
   const read = readWorldSnapshot(worldSnapshot);
   if (!read.ok) throw new Error(`The world's snapshot does not read: ${read.issues[0]}`);
@@ -6476,7 +6475,7 @@ function editIssues(game: Omit<GameWorld, "world" | "edits">, edits: unknown): s
   const parsed = worldEditsSchema.safeParse(edits);
   if (!parsed.success) return [parsed.error.issues[0]?.message ?? "The edits do not read."];
   const issues = worldEditIssues(game, parsed.data);
-  // And its towns laid out by hand (worldgen W9h), against the towns the world with these edits makes.
+  // And its towns laid out by hand, against the towns the world with these edits makes.
   if (issues.length || (!parsed.data.towns?.length && !parsed.data.interiors?.length)) return issues;
   return worldTownEditIssues({ ...game, world: compileGameWorld(game) }, parsed.data);
 }
@@ -6504,9 +6503,9 @@ function gameStyleWorldIssue(config: {
     : null;
 }
 
-/** A new world as sent with a game's setup, or added to an older game (worldgen W12), checked: made in its
- *  kit's words by this Engine's generator, or another generator's world with its snapshot (W11), its hand
- *  edits fitting it, and its story (W10) fitting the world. `worldKit` is the snapshot's when one is kept. */
+/** A new world as sent with a game's setup, or added to an older game, checked: made in its
+ *  kit's words by this Engine's generator, or another generator's world with its snapshot, its hand
+ *  edits fitting it, and its story fitting the world. `worldKit` is the snapshot's when one is kept. */
 function readNewGameWorld(input: {
   worldKit?: WorldKit;
   world?: GameWorldInputRead;
@@ -6524,7 +6523,7 @@ function readNewGameWorld(input: {
   const requestedWorld = input.world;
   let worldKit = input.worldKit;
   let gameWorld: GameWorldInputRead | null = null;
-  // A world another generator made comes with its snapshot (W11) and is played as it was made: its kit,
+  // A world another generator made comes with its snapshot and is played as it was made: its kit,
   // recipe and edits are the snapshot's.
   let snapshot: WorldSnapshot | null = null;
   if (requestedWorld && !worldGeneratorReads(requestedWorld.generatorVersion)) {
@@ -6557,7 +6556,7 @@ function readNewGameWorld(input: {
         code: "world_invalid",
       };
     }
-    // Hand edits (worldgen W9c) sent with a world are held to what a saved edit layer is.
+    // Hand edits sent with a world are held to what a saved edit layer is.
     const unfit = requestedWorld.edits
       ? editIssues(
           {
@@ -6574,7 +6573,7 @@ function readNewGameWorld(input: {
       return { ok: false, error: `The world's hand edits do not fit it: ${unfit[0]}`, code: "world_invalid" };
     gameWorld = { ...requestedWorld, brief: checked.brief };
   }
-  // A story script (worldgen W10) names the world's places and people, so it is checked against it.
+  // A story script names the world's places and people, so it is checked against it.
   let story: StoryScript | null = null;
   if (input.story != null) {
     const inputs = gameWorld && worldKit ? { kit: worldKit, ...gameWorld, edits: gameWorld.edits } : null;
@@ -6610,7 +6609,7 @@ function withWorldLock<T>(key: string, work: () => Promise<T>): Promise<T> {
   return run;
 }
 
-/** Why a world from an earlier generator cannot be edited or shared as a recipe (W11). */
+/** Why a world from an earlier generator cannot be edited or shared as a recipe. */
 const OLD_GENERATOR_REFUSAL =
   "This world was made by an earlier version of the world generator. It plays on as it was made, but it can no longer be edited.";
 
@@ -6633,7 +6632,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     "/generate-assets",
     "/map/generate",
   ]);
-  // Startup-wide storyboard recovery is gone (#5592 Phase 2): the per-request
+  // Startup-wide storyboard recovery is gone (#5592): the per-request
   // sweeps below use storyboardRecoveryCutoff(), whose boot-time floor marks
   // every pre-boot in-progress row failed the first time its chat is read.
   const characterGallery = createCharacterGalleryStorage(app.db);
@@ -6735,7 +6734,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     meta: Record<string, unknown>,
     setupConfig: GameSetupConfig | null,
     /** The chat's own members, which may hold some the setup's party never named: one added from
-     *  the Characters panel before the world was created (laptop playtest 2026-10-24). */
+     *  the Characters panel before the world was created. */
     chatCharacterIds: readonly string[] = [],
   ): Promise<{ definition: RulesetDefinition; stored: Map<string, unknown>; names: Map<string, string> } | null> => {
     if (meta.gameRuleset == null) return null;
@@ -7166,15 +7165,15 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
       }
       gameRuleset = { ...createRulesetRef(registered), options: requestedOptions };
     }
-    // A world (worldgen W1) is made in its kit's words, by this Engine's generator, or kept as another
-    // generator made it (W11); with its story (W10). The same checks as a world added to an older game.
+    // A world is made in its kit's words, by this Engine's generator, or kept as another
+    // generator made it; with its story. The same checks as a world added to an older game.
     const styleIssue = gameStyleWorldIssue(parsedCreateGameInput.setupConfig);
     if (styleIssue) return rejectGenerationOutput(reply, 400, { error: styleIssue, code: "world_invalid" });
     const newWorld = readNewGameWorld(parsedCreateGameInput.setupConfig);
     if (!newWorld.ok) return rejectGenerationOutput(reply, 400, { error: newWorld.error, code: newWorld.code });
     const { gameWorld, snapshot: sentSnapshot, story: gameStory } = newWorld;
     if (newWorld.worldKit) parsedCreateGameInput.setupConfig.worldKit = newWorld.worldKit;
-    // An Experience's map pack (worldgen W9e) locks the game to its kit, and to one of its worlds when
+    // An Experience's map pack locks the game to its kit, and to one of its worlds when
     // it ships any; a pack that does not read keeps the Experience from starting a game, with the reason.
     let mapPack: MapPack | null = null;
     // The Experience's own intro (1.372), kept with the game as it was when the game began, so its lock
@@ -7203,7 +7202,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     const { worldSnapshot: _sentSnapshot, ...setupInput } = parsedCreateGameInput.setupConfig;
     const setupConfig: GameSetupConfig = {
       ...setupInput,
-      // Every new game plays MRPG (owner 2026-11-06): Legacy stays only in games made before, whatever a
+      // Every new game plays MRPG: Legacy stays only in games made before, whatever a
       // client or an imported setup sends. A ruleset game plays its ruleset's sheets regardless.
       marinaraClasses: true,
       ...(gameRuleset ? { ruleset: gameRuleset } : {}),
@@ -7235,7 +7234,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
       gameSystemPrompt,
       gameSpecialInstructions,
     };
-    // Only a card from Personas plays a Game (#10015, D5): the picker offers only those, so a card from Characters
+    // Only a card from Personas plays a Game (#10015): the picker offers only those, so a card from Characters
     // here is a stale or hand-made setup. A missing card is no player, as before.
     if (setupConfig.personaId) {
       const playerCard = await createCharactersStorage(app.db).getById(setupConfig.personaId);
@@ -7311,7 +7310,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
       snapshotConnection(setupConfig.videoConnectionId),
       snapshotConnection(setupConfig.audioConnectionId),
     ]);
-    // The world is made once, here, and kept as the chat's snapshot (W11) before any reader can see it.
+    // The world is made once, here, and kept as the chat's snapshot before any reader can see it.
     if (sentSnapshot) await createGameWorldSnapshotsStorage(app.db).put(sessionChat.id, sentSnapshot);
     else if (gameWorld && setupConfig.worldKit) {
       await saveGameWorldSnapshot(app.db, sessionChat.id, { gameWorld, gameWorldKit: setupConfig.worldKit });
@@ -7458,7 +7457,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
   app.post("/create", (req, reply) => executeCreateGame(req.body as CreateGameRequest, reply));
 
   // POST /game/setup
-  // One world created at a time for a game (laptop playtest 2026-10-24): its setup open in two browser
+  // One world created at a time for a game: its setup open in two browser
   // tabs could press Create world in both, and the second is refused while the first runs.
   const setupsRunning = new Set<string>();
   const executeSetupGame = async (input: SetupGameRequest, reply: GenerationOutput, signal?: AbortSignal) => {
@@ -7513,8 +7512,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
 
     const { conn, baseUrl, defaultGenerationParameters } = await resolveConnection(connections, connectionId, chat);
     // The connection the setup was run on becomes the game's own, so the start screen and every turn
-    // after it use the one the player picked, not one the chat held before (laptop playtest
-    // 2026-10-24: the start screen offered the old connection). "random" stays a per-request pick.
+    // after it use the one the player picked, not one the chat held before (the start screen offered the old connection). "random" stays a per-request pick.
     if (connectionId && connectionId !== "random" && conn?.id === connectionId && connectionId !== chat.connectionId) {
       await app.db.update(chatsTable).set({ connectionId, updatedAt: now() }).where(eq(chatsTable.id, chatId));
     }
@@ -7830,7 +7828,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
         );
         responseText = setupExtraction.content;
         // A reply with no text is not JSON to repair: say so, rather than retrying the same wait or opening a repair
-        // dialog over nothing (playtest 2026-10-26: a world setup at maximum reasoning came back empty after 33 min).
+        // dialog over nothing (a world setup at maximum reasoning came back empty after 33 min).
         if (!responseText.trim()) {
           signal?.throwIfAborted();
           logger.warn("[game/setup] The model returned no text (finish reason: %s)", setupFinishReason ?? "unknown");
@@ -8170,7 +8168,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
       return existingStart;
     }
 
-    // A world being given to the game's latest session (W12) is given before this session starts from it.
+    // A world being given to the game's latest session is given before this session starts from it.
     const startSessionRequest = withWorldLock(`game:${gameId}`, async () => {
       const chats = createChatsStorage(app.db);
       const connections = createConnectionsStorage(app.db);
@@ -8352,7 +8350,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
             }
           : {}),
       };
-      // The new session plays in the same world: its snapshot comes with it (W11), and the living world as
+      // The new session plays in the same world: its snapshot comes with it, and the living world as
       // the sessions so far left it, which the new one folds on from.
       const worldSnapshots = createGameWorldSnapshotsStorage(app.db);
       if (await worldSnapshots.copy(latestSession.id, newChat.id)) {
@@ -9930,7 +9928,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
 
   // POST /game/marinara/join
   // A room player who joins an MRPG game already under way is brought in by the Game Master
-  // ([mrpg_join], owner 2026-11-06): their character starts at the level it gives, with any growths and
+  // ([mrpg_join]): their character starts at the level it gives, with any growths and
   // stats off the norm. Only a character with no MRPG level yet: a returning player keeps the one they had.
   app.post("/marinara/join", async (req, reply) => {
     const input = gameRouteMarinaraJoinBodySchema.parse(req.body);
@@ -9967,7 +9965,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
       const stats = readMarinaraStatAmounts(input.stats);
       const had = (gameCardTemperament(card)?.initial ??
         partyTemperamentFallback(input.chatId, name)) as MarinaraPartyTemperament;
-      // The GM picks a room guest's sister tree, through the temperament that opens it (owner 2026-11-06).
+      // The GM picks a room guest's sister tree, through the temperament that opens it.
       const temperament = marinaraTemperamentForSister(input.sister, had) ?? had;
       // A new game starts everyone at level 1; the GM's level counts once the party is under way.
       const underWay = cards.some((one) => {
@@ -10006,7 +10004,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
   // GET /game/marinara/upgrade-legacy/preview
   // What the Journal's upgrade card offers before the player confirms: the starting trees the party's
   // library cards picked (their Game Mode section), which come before a guess from the Legacy class,
-  // and the MRPG piece offered for each Legacy weapon and armour they carry (owner 2026-11-06).
+  // and the MRPG piece offered for each Legacy weapon and armour they carry.
   app.get("/marinara/upgrade-legacy/preview", async (req, reply) => {
     const { chatId } = gameRouteMarinaraUpgradeLegacyPreviewQuerySchema.parse(req.query);
     const chat = await createChatsStorage(app.db).getById(chatId);
@@ -10024,7 +10022,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
   });
 
   // POST /game/marinara/upgrade-legacy
-  // A Legacy game's party moves to Classic classes (owner 2026-11-06): one class each, the secondary
+  // A Legacy game's party moves to Classic classes: one class each, the secondary
   // tree from their temperament (read from their Description where the card has none), starting at the
   // top of that class. Their Legacy stats stay on their cards. Refused mid-fight.
   app.post("/marinara/upgrade-legacy", async (req, reply) => {
@@ -10136,7 +10134,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     const requestedName = input.characterName.trim();
     const requestedLookup = normalizeCharacterLookupName(requestedName);
     const chatCharacterIds = parseChatCharacterIds(chat.characterIds);
-    // The library plus the chat's own cards: a cast card moved to Personas is still recognised (#10015, D4c).
+    // The library plus the chat's own cards: a cast card moved to Personas is still recognised (#10015).
     const allCharacters = await chars.listIncluding(chatCharacterIds);
     const parsedCharacters = allCharacters.flatMap((row) => {
       try {
@@ -10422,7 +10420,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     }
 
     // A late joiner in a game on MRPG classes comes in at the level the Game Master gave (level 1 when it
-    // named none), with any growths and stats it set off the norm (owner 2026-11-06).
+    // named none), with any growths and stats it set off the norm.
     if (
       existingCardIndex < 0 &&
       !nextCard.marinara &&
@@ -10522,7 +10520,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
       throw new Error("There are no party members to remove");
     }
 
-    // By id: a party member moved to the persona library is still in the party (#10015, D4c).
+    // By id: a party member moved to the persona library is still in the party (#10015).
     const allCharacters = await chars.getByIds(currentPartyIds);
     const charactersById = new Map(
       allCharacters.flatMap((row) => {
@@ -10746,7 +10744,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
   });
 
   /**
-   * One worldgen model call (W0 kits, W1 briefs and canon): the prompt, the reply read as JSON and
+   * One worldgen model call (kits, briefs and canon): the prompt, the reply read as JSON and
    * checked, and, when it does not hold together, the reasons sent back once. A failed connection is
    * answered the way world setup answers it. The prompt and reply are logged in debug mode.
    */
@@ -10838,7 +10836,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
   };
 
   // POST /game/world-kit
-  // The model writes a setting kit from the player's own setting (worldgen W0). Nothing is stored:
+  // The model writes a setting kit from the player's own setting. Nothing is stored:
   // the kit goes back to the wizard, where the player can change any word before the game starts.
   // A kit that does not hold together is sent back once with the reasons, then refused with them.
   app.post("/world-kit", async (req, reply) => {
@@ -10866,7 +10864,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
   });
 
   // POST /game/world-brief
-  // The model writes a world's brief (worldgen W1): what exists, in the kit's words, around the
+  // The model writes a world's brief: what exists, in the kit's words, around the
   // places read from the player's lore, which it keeps exactly. Nothing is stored here either: the
   // wizard previews the compiled world and the brief is stored with the game.
   app.post("/world-brief", async (req, reply) => {
@@ -10897,7 +10895,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
   });
 
   // POST /game/world-canon
-  // The places the player's lore states (worldgen W1), read in batches and each linked to the entries
+  // The places the player's lore states, read in batches and each linked to the entries
   // that state it. The lorebooks are only read, never changed.
   app.post("/world-canon", async (req, reply) => {
     const input = gameRouteWorldCanonReadSchema.parse(req.body);
@@ -11252,7 +11250,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
       }
     }
     const difficulty = normalizeGameDifficulty((meta.gameSetupConfig as Record<string, unknown>)?.difficulty);
-    // The setting's own elements (worldgen W6c), when its kit names them; else the classic preset.
+    // The setting's own elements, when its kit names them; else the classic preset.
     const elementPreset =
       gameWorldElementSet(meta) ??
       ((meta.gameSetupConfig as Record<string, unknown>)?.elementPreset as string) ??
@@ -11321,10 +11319,10 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
       randomSeed: () => randomInt(0, 0x1_0000_0000),
     });
     if (!preferences.ok) return reply.status(400).send({ error: preferences.error });
-    // A board painted for where the fight starts (worldgen W9g) is fought on as painted, in its own scene;
+    // A board painted for where the fight starts is fought on as painted, in its own scene;
     // the brief's terrain is not used.
     const here = await gameBattlefieldHere(app.db, chatId, meta, preferences.seed);
-    // A scene in the setting's own words is laid out like the battlefield it names (worldgen W6d).
+    // A scene in the setting's own words is laid out like the battlefield it names.
     const environment =
       here?.scene ??
       worldSceneLike(gameWorldBattlefields(meta) ?? WORLD_DEFAULT_BATTLEFIELDS, parsed.data.environment) ??
@@ -11349,7 +11347,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
         environment,
         formation,
         ...(here ? { made: here } : { battlefield: preferences.battlefield }),
-        // One unit at a time in a rolled order, when the game says so (combat C6c).
+        // One unit at a time in a rolled order, when the game says so.
         ...((meta.gameTacticalTurnOrder ?? setupConfig?.tacticalTurnOrder) === "initiative"
           ? { turnOrder: "initiative" as const }
           : {}),
@@ -11635,7 +11633,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
   app.get("/overworld", async () => ({ enabled: isOverworldGamesEnabled() }));
 
   // GET /game/:chatId/world-journal
-  // The world as the party knows it (worldgen W7), folded from the replies exactly as a turn folds it:
+  // The world as the party knows it, folded from the replies exactly as a turn folds it:
   // the ledger from all of them, the party's place from the ones the Game Master last read.
   app.get<{ Params: { chatId: string } }>("/:chatId/world-journal", async (req, reply) => {
     const chat = await createChatsStorage(app.db).getById(req.params.chatId);
@@ -11644,13 +11642,13 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     const world = await loadGameWorld(app.db, chat.id, meta);
     if (!world) return { journal: null };
     const replies = await gameRepliesBefore(app.db, req.params.chatId);
-    // The place in force, as a turn reads it: the map's location when it is a world place (worldgen W7).
+    // The place in force, as a turn reads it: the map's location when it is a world place.
     const place = worldPlaceInForce(
       world,
       lastGamePlace(replies.scoped),
       (await resolveOwnerSpatialProjection(req.params.chatId, {}, meta))?.currentLocationId,
     );
-    // The story's objectives (worldgen W10), as the replies have left its flags.
+    // The story's objectives, as the replies have left its flags.
     const story = gameStoryFromMetadata(meta, world);
     const storyNow = story ? storyState(story, readStoryLedger(replies.all)) : null;
     const clocks = story && storyNow ? storyClocks(story, storyNow) : [];
@@ -11679,7 +11677,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     };
   });
 
-  // The overworld (worldgen W8)
+  // The overworld
   // Where the party is on it: where a walk it has pending took it, else the settlement of the place in
   // force, as a turn reads it.
   const overworldPlace = async (chatId: string, meta: Record<string, unknown>, world: GameWorld) => {
@@ -11710,7 +11708,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     };
   };
 
-  // The town the party is in (worldgen W8b)
+  // The town the party is in
   // Laid out from the world, with where in it the party stands: where it last walked to there, else the
   // building of the place in force when that is a place in town, else the square.
   const townOf = async (chatId: string, meta: Record<string, unknown>, world: GameWorld) => {
@@ -11744,7 +11742,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     return { town: found ? { ...found.town, at: found.at, visit: found.visit } : null };
   });
 
-  // GET /game/:chatId/town/interior?building= (worldgen W13)
+  // GET /game/:chatId/town/interior?building=
   // The rooms of a building in the town the party is in, as the world keeps them.
   app.get<{ Params: { chatId: string } }>("/:chatId/town/interior", async (req, reply) => {
     const { building } = gameRouteTownInteriorQuerySchema.parse(req.query);
@@ -11891,7 +11889,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
   });
 
   // POST /game/:chatId/map/enter: the party goes down into the place in town it stands at (a cave, a
-  // mine, a crypt, a sewer, by its words; map editor Phase 3): its map, laid out from the game and the
+  // mine, a crypt, a sewer, by its words): its map, laid out from the game and the
   // place's name as the Game Master's `[map:]` would be, or the one the party is already on.
   app.post<{ Params: { chatId: string } }>("/:chatId/map/enter", async (req, reply) => {
     const { chatId } = req.params;
@@ -11923,7 +11921,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     const place = building?.placeId ? world.world.places.find((each) => each.id === building.placeId) : undefined;
     const name = building?.name ?? place?.name;
     const family = worldKitArtFamily(gameWorldKitFromMetadata(meta) ?? undefined);
-    // A map made for the place by hand (map editor Phase 3) is the one gone down into; else one laid out
+    // A map made for the place by hand is the one gone down into; else one laid out
     // from its name, for a place whose words say it is one to go down into.
     const hand = building?.placeId ? worldPlaceMap(world, building.placeId) : null;
     const set =
@@ -11964,7 +11962,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     return { map };
   });
 
-  // The world editor (worldgen W9c): a game's world as compiled, its hand edits, a place's people
+  // The world editor: a game's world as compiled, its hand edits, a place's people
   // The editor draws the compiled world with its edit layer on top and saves the whole layer; the
   // Engine checks every layer against the world it edits.
 
@@ -12008,7 +12006,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     return { world: worldForEditor(game), edits: game.edits ?? null, links: game.world.links };
   });
 
-  // GET /game/:chatId/world/town?settlement=: a settlement's town for a town editor (worldgen W9h).
+  // GET /game/:chatId/world/town?settlement=: a settlement's town for a town editor.
   app.get<{ Params: { chatId: string } }>("/:chatId/world/town", async (req, reply) => {
     const { settlement } = gameRouteWorldTownQuerySchema.parse(req.query);
     const chat = await createChatsStorage(app.db).getById(req.params.chatId);
@@ -12020,7 +12018,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     return found ?? notFound(reply, "No such settlement in this world.");
   });
 
-  // GET /game/:chatId/world/interior?settlement=&building=: a building's rooms for a room editor (W13b).
+  // GET /game/:chatId/world/interior?settlement=&building=: a building's rooms for a room editor.
   app.get<{ Params: { chatId: string } }>("/:chatId/world/interior", async (req, reply) => {
     const { settlement, building } = gameRouteWorldInteriorQuerySchema.parse(req.query);
     const chat = await createChatsStorage(app.db).getById(req.params.chatId);
@@ -12051,12 +12049,12 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     const game = chat.mode === "game" ? await loadGameWorld(app.db, chat.id, parseMeta(chat.metadata)) : null;
     if (!game) return notFound(reply, "This game has no world.");
     if (!worldMadeByThisGenerator(game)) return reply.status(409).send({ error: OLD_GENERATOR_REFUSAL });
-    // The layer against the world, then its towns laid out by hand against the towns it makes (W9h).
+    // The layer against the world, then its towns laid out by hand against the towns it makes.
     const worldIssues = worldEditIssues(game, parsed.data);
     const issues = worldIssues.length ? worldIssues : worldTownEditIssues(game, parsed.data);
     if (issues.length) return reply.status(400).send({ error: issues.join(" "), issues });
     const edits = worldEditsEmpty(parsed.data) ? undefined : worldEditsVersioned(parsed.data);
-    // The game's story (worldgen W10) names places and people: edits that take one away are refused, as
+    // The game's story names places and people: edits that take one away are refused, as
     // the story stands when the edits are written (one saved meanwhile counts).
     let storyRefusal = null as { error: string; issues: string[] } | null;
     let stale: { edits: unknown } | null = null;
@@ -12086,7 +12084,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
       // Nothing was written for a stale or refused layer: no snapshot to save, and nothing to take back.
       // (`previous` is only set on a write, so a failed snapshot here would roll the world back to nothing.)
       if (!saved || stale || storyRefusal) return saved;
-      // The world with its new edits is the snapshot from now on (W11). Edits it could not keep are taken
+      // The world with its new edits is the snapshot from now on. Edits it could not keep are taken
       // back, so the recipe and the snapshot never disagree.
       try {
         await saveGameWorldSnapshot(app.db, chatId, parseMeta(saved.metadata));
@@ -12109,7 +12107,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     return { edits: edits ?? null, links: world.links };
   });
 
-  // Setting kits for a maker (worldgen W9d): the starter kits, the games' kits, and a kit checked and
+  // Setting kits for a maker: the starter kits, the games' kits, and a kit checked and
   // written as a file, so a kit editor (Pixelforge's) never writes one this Engine would refuse
 
   // GET /game/world-kits: the starter kits, and each game's kit.
@@ -12185,7 +12183,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     return checkMapPack({ mapPack: body.mapPack, files: body.files as Record<string, unknown>, assets });
   });
 
-  // GET /game/experience-map-pack/:packageId: an installed Experience's map pack (worldgen W9e), checked,
+  // GET /game/experience-map-pack/:packageId: an installed Experience's map pack, checked,
   // for the setup wizard to lock to and a game to draw with; null when it ships none.
   app.get<{ Params: { packageId: string } }>("/experience-map-pack/:packageId", async (req, reply) => {
     const read = await readMapPack(req.params.packageId);
@@ -12195,7 +12193,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     return { mapPack: read.pack };
   });
 
-  // GET /game/:chatId/world/file: the game's world as a share file (worldgen W9d): its kit, and its world
+  // GET /game/:chatId/world/file: the game's world as a share file: its kit, and its world
   // with the hand edits kept with it, to start a new game from.
   app.get<{ Params: { chatId: string } }>("/:chatId/world/file", async (req, reply) => {
     const chat = await createChatsStorage(app.db).getById(req.params.chatId);
@@ -12213,12 +12211,12 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
         ...(game.edits ? { edits: game.edits } : {}),
       },
       gameStoryFromMetadata(parseMeta(chat.metadata), game),
-      // The world as it was made (W11), so the file reads the same after the generator changes.
+      // The world as it was made, so the file reads the same after the generator changes.
       worldSnapshot(game),
     );
   });
 
-  // A game's story script (worldgen W10), for a maker: read, saved (checked against the game's world,
+  // A game's story script, for a maker: read, saved (checked against the game's world,
   // its hand edits included) and taken away. What the story has done so far is folded from the replies,
   // so a script changed mid-game never rewrites it.
 
@@ -12312,7 +12310,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     return { people: worldPeopleOf(game, place) };
   });
 
-  // GET /game/:chatId/world — the game's world for its screen (W11): as its snapshot keeps it, so the
+  // GET /game/:chatId/world — the game's world for its screen: as its snapshot keeps it, so the
   // screen never makes it again from the recipe.
   app.get<{ Params: { chatId: string } }>("/:chatId/world", async (req, reply) => {
     const chat = await createChatsStorage(app.db).getById(req.params.chatId);
@@ -12324,7 +12322,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
   });
 
   // POST /game/:chatId/world {worldKit, world, worldSnapshot?, story?} — a world for a game made without
-  // one (worldgen W12), only ever when the player asks: checked as a new game's world is, kept as its
+  // one, only ever when the player asks: checked as a new game's world is, kept as its
   // snapshot, then named in the session's metadata, so later sessions take it as they take any world. It
   // starts now: the game's past turns, map and people are left as they are.
   app.post<{ Params: { chatId: string } }>("/:chatId/world", async (req, reply) => {
@@ -17070,7 +17068,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
           const saved = await applyRestore(createChatsStorage(tx), { metadataQueueHeld: true });
           // Assigned only inside the queued updater, so read through a typed local.
           const worldEditsWritten = worldEditsWrite as { previous: unknown } | null;
-          // The world with its restored layer is the snapshot from now on (W11).
+          // The world with its restored layer is the snapshot from now on.
           if (worldEditsWritten && saved) {
             await saveGameWorldSnapshot(tx, input.chatId, parseMeta(saved.metadata));
           }

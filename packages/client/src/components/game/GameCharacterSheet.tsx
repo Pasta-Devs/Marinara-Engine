@@ -826,7 +826,7 @@ export function GameCharacterSheet({
                 </div>
               </div>
 
-              {/* An MRPG game makes no Legacy sheet (owner 2026-11-06): its class sheet holds the stats, so the
+              {/* An MRPG game makes no Legacy sheet: its class sheet holds the stats, so the
                   Legacy attributes and pools are neither shown nor made here. A card that has them keeps them. */}
               {!marinara && (
                 <div className="border-b border-[var(--marinara-chat-chrome-panel-border)] px-5 py-4">

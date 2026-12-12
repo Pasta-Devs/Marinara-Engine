@@ -8,7 +8,7 @@ const APP_VERSION = (
 ).version;
 
 /**
- * Slice 65/68: ⌘J from a chat on first load restores Mari's connection and then starts the chat's
+ * ⌘J from a chat on first load restores Mari's connection and then starts the chat's
  * thread in the same tick. The thread must keep Mari's connection, not the render's stale fallback
  * (the default connection, here the chat's small one).
  */

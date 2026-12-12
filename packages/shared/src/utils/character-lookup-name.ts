@@ -49,8 +49,7 @@ function uniqueKeyForWords(all: readonly string[], wanted: string): string | nul
 /**
  * The one card key a name picks out: the card's whole name, or a name every word of which is one of
  * a single card's words ("Lethariel" for "Lethariel Moonwhisper", "Moonwhisper" too). A name with a
- * nickname written inside it is also read without it (cheap-GM playtest 2026-10-26:
- * `who="Marigold "Mars" Thimblewick"` for the card "Marigold Thimblewick" matched no sheet). Null
+ * nickname written inside it is also read without it (`who="Marigold "Mars" Thimblewick"` for the card "Marigold Thimblewick" matched no sheet). Null
  * when no card answers, when two do, and for a name made only of particles like "the". `keys` are
  * normalized card names, as `normalizeCharacterLookupName` writes them.
  */

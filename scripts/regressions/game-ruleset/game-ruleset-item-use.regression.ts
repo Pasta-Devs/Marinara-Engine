@@ -500,7 +500,7 @@ try {
       maxHealth: 6,
     });
     assert.deepEqual(ada(first.state).itemsUsed, { 0: 1 });
-    // A condition's grant pays for an item's use once the Action is spent (combat C6d, as Haste's extra
+    // A condition's grant pays for an item's use once the Action is spent (as Haste's extra
     // action uses an object): a spare budget of no count, which the condition fills.
     {
       const rushedEmber = parsedOrThrow(

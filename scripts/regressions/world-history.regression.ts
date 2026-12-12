@@ -1,5 +1,5 @@
 /**
- * World history (worldgen W3): the world engine run from the founding to "now".
+ * World history: the world engine run from the founding to "now".
  *
  *   - It explains the world the compile laid out: every settlement is founded and grows to the size it
  *     has now, every group is founded no earlier than its seat, and the same inputs give the same

@@ -44,8 +44,7 @@ async function openChat(page: Page, chatId: string) {
 }
 
 /**
- * Waits out the open animation, then scrolls the list by half the panel's height: less than one panel, as on Ylli's
- * phone, where a layer that scrolls with the list still crosses it.
+ * Waits out the open animation, then scrolls the list by half the panel's height: less than one panel, as on a phone, where a layer that scrolls with the list still crosses it.
  */
 async function scrollPart(panel: Locator) {
   const sizes = await panel.evaluate(async (element) => {

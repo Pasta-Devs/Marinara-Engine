@@ -1,4 +1,4 @@
-// #5592 PR-B: the autonomous-messaging idle check must be storage-free after
+// #5592: the autonomous-messaging idle check must be storage-free after
 // its one-time activity seed. Before this, every 30s background poll read the
 // full transcript of every autonomous-enabled chat — loading and LRU-touching
 // each chat's whole storage unit — which churned the Termux eviction cap and

@@ -18,6 +18,8 @@ export function buildLlamaArgs(options: {
   embeddingBatchSize: number;
   maxParallelJobs: number;
   kvCacheType?: "f16" | "q8_0" | "q4_0";
+  /** A vision file (`--mmproj`), for an embedding model that reads pictures. */
+  projectorPath?: string;
 }): string[] {
   // llama-server divides --ctx-size across --parallel slots; Marinara's setting is the per-request budget.
   const totalContextSize = options.contextSize * options.maxParallelJobs;
@@ -58,6 +60,12 @@ export function buildLlamaArgs(options: {
   // but non-CUDA builds may reject the flag entirely.
   if (/cuda/i.test(options.runtimeVariant) && options.gpuLayers > 0 && needsCudaSingleGpuSplitMode(options.modelPath)) {
     args.push("-sm", "none");
+  }
+
+  if (options.projectorPath) {
+    args.push("--mmproj", options.projectorPath);
+    // The picture reader goes to the GPU on its own unless told otherwise: a CPU plan keeps it off.
+    if (options.gpuLayers === 0) args.push("--no-mmproj-offload");
   }
 
   args.push("-ngl", String(options.gpuLayers));

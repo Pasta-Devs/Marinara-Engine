@@ -427,7 +427,7 @@ export function ChatSettingsDrawer({
   const { data: allPersonas } = usePersonas();
   const { data: agentConfigs } = useAgentConfigs();
   const { data: allChats } = useChats({ refetchOnMount: false });
-  // The player card from either library (#10015, D5). Only a player in Personas reads as a persona with this chat's
+  // The player card from either library (#10015). Only a player in Personas reads as a persona with this chat's
   // field alternatives: a card moved to Characters must not come back into the Personas list.
   const playerId = chatPlayerCardId(chat);
   const personaPlayerId = playerId && allPersonas?.some((persona) => persona.id === playerId) ? playerId : null;
@@ -682,7 +682,7 @@ export function ChatSettingsDrawer({
     }
     return set;
   }, [activeTrackerAgents, manualTrackerAgentTypes, metadata.manualTrackers]);
-  // A missing choice is by side: every game before turn order was a choice played that way (combat C6c).
+  // A missing choice is by side: every game before turn order was a choice played that way.
   const effectiveTurnOrder: "side" | "initiative" =
     ((metadata.gameTacticalTurnOrder ?? metadata.gameSetupConfig?.tacticalTurnOrder) as string | undefined) ===
     "initiative"
@@ -1072,7 +1072,7 @@ export function ChatSettingsDrawer({
         ) &&
         (lorebook.isGlobal ||
           activeLorebookIds.includes(lorebook.id) ||
-          // Linked to the cast or the player by either link list, like the server's scope (#10015, D5).
+          // Linked to the cast or the player by either link list, like the server's scope (#10015).
           lorebookLinkedToCards(lorebook, [...chatCharIds, playerId]) ||
           (lorebook.chatId && lorebook.chatId === chat.id)),
     );

@@ -1,5 +1,5 @@
 /**
- * What a call brings is set down where ALL of it fits (cloud AI fights 2026-10-25): eight Draft
+ * What a call brings is set down where ALL of it fits: eight Draft
  * Horses called by Conjure Animals were set down by one cell each, so a Large horse stood on the
  * Gladiator it was called to fight and on the party beside it.
  *
@@ -152,7 +152,7 @@ const overlaps = (state: RulesetEncounterState) => {
 }
 
 // ── Only in its area: every one where all of it fits inside (Ruleset 0.435 proof
-//    2026-10-25: of Giant Insect's three Large spiders, only two came) ──
+//    Of Giant Insect's three Large spiders, only two came) ──
 {
   const definition = definitionWith("large");
   const bestiary: RulesetCatalogEntriesById = {

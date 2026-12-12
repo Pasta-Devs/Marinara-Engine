@@ -65,7 +65,7 @@ try {
     assert.equal(result.ok, false, `mari images ${args.join(" ")} is refused`);
     return JSON.stringify(result);
   };
-  // A default house profile with Avatar per-image tags, like the one that leaked into Ylli's run.
+  // A default house profile with Avatar per-image tags, like the one that leaked into a real run.
   const longTags = Array.from({ length: 40 }, (_, index) => `house tag ${index}`).join(", ");
   await createAppSettingsStorage(db).set(
     "ui",

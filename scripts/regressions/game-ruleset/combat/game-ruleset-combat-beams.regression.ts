@@ -194,8 +194,7 @@ try {
     assert.equal(hits(once).filter((one) => one.startsWith("a:")).length, 1, "the same one once");
   }
 
-  // ── A beam at one an earlier beam dropped goes at the next still up, or nowhere (laptop playtest
-  //    2026-10-25: Magic Missile darts landing on a downed foe) ──
+  // ── A beam at one an earlier beam dropped goes at the next still up, or nowhere (Magic Missile darts landing on a downed foe) ──
   {
     const frail = fight(11);
     rulesetCombatant(frail, "a")!.health.value = 1;

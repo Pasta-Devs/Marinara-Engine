@@ -1,4 +1,4 @@
-// What the Game Master is told of a game's setting kit (worldgen W0): the words the world is
+// What the Game Master is told of a game's setting kit: the words the world is
 // written in, and which kinds of change it allows. A kind the world has turned off is never
 // introduced as a background event or an escalation; a scene can still hold a quarrel, but the
 // world does not escalate it (worldgen plan section 7).

@@ -93,7 +93,7 @@ export interface CommandCenterPresentableResult {
   metadata?: readonly CommandCenterResultMetadata[];
   media?: CommandCenterResultMedia;
   group?: CommandCenterResultGroupId;
-  /** Set on the empty list's one "Now" row (slice 78), which leads every other group. */
+  /** Set on the empty list's one "Now" row, which leads every other group. */
   now?: string;
   /** Match strength; a Top hit needs a prefix match or better (see TOP_HIT_MIN_SCORE). */
   score?: number;
@@ -121,7 +121,7 @@ export interface CommandDefinition {
   kind: CommandKind;
   icon: CommandIcon;
   aliases?: readonly string[];
-  /** Looser synonyms (O3): matched, but scored below a label/alias match. */
+  /** Looser synonyms: matched, but scored below a label/alias match. */
   keywords?: readonly string[];
   target?: ProfessorMariNavigationTarget;
   description?: string;
@@ -210,23 +210,23 @@ export const COMMAND_CENTER_SEARCH_GROUP_ORDER: readonly CommandCenterResultGrou
   "docs",
   "professor-fallback",
 ];
-// UX-07: for a question, Ask Mari comes before the message and docs groups, which a question matches loosely.
+// For a question, Ask Mari comes before the message and docs groups, which a question matches loosely.
 const COMMAND_CENTER_QUESTION_GROUP_ORDER = COMMAND_CENTER_SEARCH_GROUP_ORDER.flatMap((id) =>
   id === "messages" ? ["professor-fallback", id] : id === "professor-fallback" ? [] : [id],
 ) as readonly CommandCenterResultGroupId[];
-// Slice 78: what needs you, then the first-use examples, then where you left off, then this screen.
+// What needs you, then the first-use examples, then where you left off, then this screen.
 const COMMAND_CENTER_EMPTY_GROUP_ORDER = [
   "now",
   "try",
   "continue",
   "current-work",
-  // O2: the surface's most frecent rows lead the fallback, above plain "last used anywhere" recents.
+  // The surface's most frecent rows lead the fallback, above plain "last used anywhere" recents.
   "frecent",
   "recent",
   "quick-controls",
   "create-navigation",
 ] as const satisfies readonly CommandCenterResultGroupId[];
-// UX-14: a returning user (with a Continue row) resumes first; Try examples sit below the work. A row
+// A returning user (with a Continue row) resumes first; Try examples sit below the work. A row
 // that needs you (`now`) still leads.
 const COMMAND_CENTER_RETURNING_GROUP_ORDER = [
   "now",
@@ -496,7 +496,7 @@ function getBrowserStorage(): CommandStorage | null {
 
 export function normalizeCommandRankingState(value: unknown): CommandRankingState {
   const source = value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
-  // R9: a stale `pinnedIds` field from a state saved before pinning was removed is simply
+  // A stale `pinnedIds` field from a state saved before pinning was removed is simply
   // dropped here, never read — so a "Pinned" group cannot silently reappear from old data.
   const recentById = new Map<string, CommandRecentEntry>();
   for (const value of Array.isArray(source.recent) ? source.recent : []) {
@@ -794,7 +794,7 @@ export function isOmnibarShortcut(event: OmnibarShortcutEvent, apple = isApplePl
   return isModLetterShortcut(event, "k", apple);
 }
 
-/** M18: Cmd+J / Ctrl+J, "Ask Prof. Mari about this". Same rules as {@link isOmnibarShortcut}. */
+/** Cmd+J / Ctrl+J, "Ask Prof. Mari about this". Same rules as {@link isOmnibarShortcut}. */
 export function isAskMariShortcut(event: OmnibarShortcutEvent, apple = isApplePlatform()): boolean {
   return isModLetterShortcut(event, "j", apple);
 }

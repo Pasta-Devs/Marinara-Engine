@@ -484,7 +484,7 @@ try {
     assert.deepEqual(coats.map((stack) => Boolean(stack.equipped)).sort(), [false, true]);
   }
   {
-    // A coat the Game Master already gave is not taken twice (laptop 2026-10-26: heroes handed a
+    // A coat the Game Master already gave is not taken twice (heroes handed a
     // shield before their kits carried two after). Taken again on purpose, it is.
     const given: GameInventoryStack = {
       id: "s1",

@@ -964,7 +964,7 @@ export function useCreateChat() {
       connectionId?: string | null;
       personaId?: string | null;
       personaCharacterId?: string | null;
-      /** The player card from either library; the server files it by the card's library (#10015, D5). */
+      /** The player card from either library; the server files it by the card's library (#10015). */
       playerCardId?: string | null;
       promptPresetId?: string | null;
     }) => api.post<Chat>("/chats", data),
@@ -1154,7 +1154,7 @@ export function useUpdateChat() {
       promptPresetId?: string | null;
       personaId?: string | null;
       personaCharacterId?: string | null;
-      /** The player card from either library; the server files it by the card's library (#10015, D5). */
+      /** The player card from either library; the server files it by the card's library (#10015). */
       playerCardId?: string | null;
       characterIds?: string[];
     }) => api.patch<Chat>(`/chats/${id}`, data),

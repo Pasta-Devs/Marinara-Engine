@@ -222,7 +222,7 @@ const ACTION_RESULT_TABLES = {
   agent_configs: "agent",
 } as const satisfies Record<string, MariWorkspaceActionResult["resource"]["kind"]>;
 
-// `field` names the list a child row shows under on the change receipt (slice 74).
+// `field` names the list a child row shows under on the change receipt.
 const ACTION_RESULT_CHILD_TABLES = {
   lorebook_entries: { kind: "lorebook", parentId: "lorebookId", field: "entries" },
   prompt_sections: { kind: "preset", parentId: "presetId", field: "sections" },
@@ -274,11 +274,11 @@ export function buildMariWorkspaceActionResult(
   const direct = preview.find(
     (change) => ACTION_RESULT_TABLES[change.table as keyof typeof ACTION_RESULT_TABLES] === kind && change.id === id,
   );
-  // Slice 74: a child row's name is the entry's, not the lorebook's - never label the record with it.
+  // A child row's name is the entry's, not the lorebook's - never label the record with it.
   const label = actionResultLabel(direct?.after) ?? actionResultLabel(direct?.before);
   const changedFields = changedActionResultFields(primary.before, primary.after);
   const resourceLabel = label ? `${kind} “${label}”` : kind;
-  // Slice 74: the receipt - every preview row of this record, its own and its children's.
+  // The receipt - every preview row of this record, its own and its children's.
   const { changes, moreChanges } = buildMariChangeExcerpts({
     direct,
     children: preview.flatMap((change) => {
@@ -305,7 +305,7 @@ export function buildMariWorkspaceActionResult(
   };
 }
 
-// Slice 87: a failed apply on one of these records leaves a "Not saved" card with the reason and Try again.
+// A failed apply on one of these records leaves a "Not saved" card with the reason and Try again.
 const FAILED_ACTION_KINDS = {
   character: "character",
   persona: "persona",
@@ -387,8 +387,7 @@ const WORKSPACE_TOOLS: MariWorkspaceToolName[] = [
   "package_service",
 ];
 export const RUNTIME_API_KEY = "local-marinara-runtime";
-// Every review belongs to the Mari chat that made it (runSessionId()); slice 71 (F3) moved sensitive file
-// and install reviews there too. The status without a chat id (the omnibar's pending list) still lists all.
+// Every review belongs to the Mari chat that made it (runSessionId()); sensitive file and install reviews belong there too. The status without a chat id (the omnibar's pending list) still lists all.
 const MAX_COMMAND_ROUNDS = 12;
 // Ceiling on Mari's per-reply output budget on OpenRouter, which reserves credits
 // for every requested output token. Large enough for a whole lorebook or
@@ -1561,7 +1560,7 @@ export function compactTraceValue(value: unknown, limit = 2000, depth = 0): unkn
 /**
  * One round's `say`, to the trace and the live stream. Commands run before their round's text lands,
  * so two rounds' words can meet with no step between: live, start the later one on a new paragraph, or
- * "...your Dice chat.It wasn't..." reads as one sentence. Slice 70: in the trace each round is its own
+ * "...your Dice chat.It wasn't..." reads as one sentence. In the trace each round is its own
  * text item, so a finished turn can show only her last round (the answer) and not the narration before it.
  */
 export function emitRoundText(
@@ -1742,6 +1741,10 @@ class SingleSystemMessageProvider extends BaseLLMProvider {
 
   override embed(texts: string[], model: string, signal?: AbortSignal): Promise<number[][]> {
     return this.provider.embed(texts, model, signal);
+  }
+
+  override embedContent(documents: unknown[][], model: string, signal?: AbortSignal): Promise<number[][]> {
+    return this.provider.embedContent(documents, model, signal);
   }
 }
 
@@ -1948,7 +1951,7 @@ function parseTextualWorkspaceCommandCalls(content: string): WorkspaceCommandCal
   });
 }
 
-// Slice 70: her visible words never name an internal tool, app_data action or apply flag (the prompt rule
+// Her visible words never name an internal tool, app_data action or apply flag (the prompt rule
 // alone did not hold: "what can you do?" listed `chat.diagnose`, `docs_search`). Every round's `say` and chip
 // text passes through here in parseAssistantWorkspaceAction; command arguments and debug logs stay raw.
 const INTERNAL_NAME_WORDS: Record<string, string> = {
@@ -2033,7 +2036,7 @@ export function createDraftStream(emit: (data: string | null) => void) {
   };
 }
 
-/** Slice 70: the end of her answer (last three lines) asks the user something ("…or pick specific ones?",
+/** The end of her answer (last three lines) asks the user something ("…or pick specific ones?",
  *  "What's the vibe? Tell me what you want changed.", options then "your call"). Exported for the regression. */
 export function answerEndsWithQuestion(text: string): boolean {
   const end = text
@@ -2319,7 +2322,7 @@ function escapeWorkspaceXml(value: string): string {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
-// #9342 (D2): a model that can't read images gets them described by the Image reading model, and Mari is told so,
+// #9342: a model that can't read images gets them described by the Image reading model, and Mari is told so,
 // so she never claims she saw a picture herself. Without that model the picture is replaced by a plain note.
 const MARI_IMAGE_CAPTION_OPTIONS = {
   captionNote: (model: string) =>
@@ -2390,7 +2393,7 @@ ${output}
   return `Marinara executed Professor Mari's hidden workspace command${results.length === 1 ? "" : "s"}. Use these results to decide the next command or final answer.\n\n${blocks.join("\n\n")}`;
 }
 
-// Slice 70: a record she read whole (a card, an entry, a section) is kept whole enough to work from next turn;
+// A record she read whole (a card, an entry, a section) is kept whole enough to work from next turn;
 // at 1,000 chars a card was cut mid-description, so "make her more real" read the same card again.
 const CONTINUITY_RECORD_READ_RE = /\.(get|getentry|getsection|getgroup|getchoiceblock)$/i;
 
@@ -2634,8 +2637,7 @@ export function replyCheckupChatId(text: string, context: ProfessorMariAskContex
     : null;
 }
 
-// Exported for the regression lane (L1: `agent.runs` must classify as read-only;
-// L4: `lorebook.testScan` must classify as read-only too; R3: `chat.diagnose` too; #10220: `chat.effective` too).
+// Exported for the regression lane (`agent.runs` must classify as read-only: `lorebook.testScan` must classify as read-only too: `chat.diagnose` too; #10220: `chat.effective` too).
 export function appDataActionLooksReadOnly(action: unknown): boolean {
   if (typeof action !== "string") return false;
   const normalized = action
@@ -2802,7 +2804,7 @@ const MAX_HELD_CHANGES_SHOWN = 8;
 const HELD_ID_ARGS = ["characterId", "entryId", "lorebookId", "personaId", "presetId", "id"] as const;
 
 /**
- * Slice 71: what held commands would change, for the "Needs you" card: the action, the record, its name
+ * What held commands would change, for the "Needs you" card: the action, the record, its name
  * when the command carries one, and the fields it sets (values cut to 400 characters). Never secrets:
  * only the arguments Mari already showed in her turn.
  */
@@ -3197,7 +3199,7 @@ export function workspaceTextClaimsMutationCompletion(
   // #8711: a phrase counts only in her prose, never in code, a blockquote or a quoted phrase; a whole-reply claim
   // ("Done.") is still read from the whole reply.
   const prose = workspaceClaimProse(text);
-  // Slice 68: a docs answer's "a chunk waits before it's created" or "it is enabled by default"
+  // A docs answer's "a chunk waits before it's created" or "it is enabled by default"
   // describes how a feature works, not work she did; the audit then replaced a correct answer.
   const describesFeature = (match: RegExpMatchArray) =>
     /\b(?:before|until|when|whenever|after|once|if|unless|whether)\s+(?:[^\s.,;:!?]+\s+){0,3}$/iu.test(
@@ -3749,8 +3751,7 @@ export class ProfessorMariWorkspaceService {
   private activeRoundAskLatchSilentMutationBlocked = false;
   private activeRoundAcceptedHeldCalls = false;
   // #5740: latest-round understood-request record. Diagnostic only; retention
-  // is deliberately ONE record, overwritten per qualifying round (maintainer
-  // call: no growing history), lost on restart.
+  // is deliberately ONE record, overwritten per qualifying round (no growing history), lost on restart.
   private latestUnderstoodRequest: MariUnderstoodRequest | null = null;
   private abortController: AbortController | null = null;
   private readonly quickEditProposals = new Map<string, ProfessorMariQuickEditProposal>();
@@ -3796,7 +3797,7 @@ export class ProfessorMariWorkspaceService {
   }
 
   /**
-   * #5725 per-chat modes (maintainer call): the effective mode for a run is
+   * #5725 per-chat modes: the effective mode for a run is
    * the chat's own override when one is set, else the global default. The
    * override lives in chat metadata under "mariPermissionsMode" and is
    * written only by the validated PUT route (raw-db writes to it are blocked
@@ -3858,7 +3859,7 @@ export class ProfessorMariWorkspaceService {
           latestUnderstoodRequest: this.latestUnderstoodRequest,
         };
       })()),
-      // #6842 / slice 71 (F3): a chat shows its own review cards, plus ones no chat owns - file and
+      // #6842: a chat shows its own review cards, plus ones no chat owns - file and
       // install reviews too, which used to show in every chat.
       pendingApprovals: [
         ...getMariDbService(this.app.db).getPendingApprovals(),
@@ -3886,7 +3887,7 @@ export class ProfessorMariWorkspaceService {
   }
 
   async reset(options?: { clearHistory?: boolean; keepRun?: boolean }) {
-    // F12: Dismiss uses keepRun so a stale client-side error (poll lag, another tab) clears its own
+    // Dismiss uses keepRun so a stale client-side error (poll lag, another tab) clears its own
     // state without aborting a run that may genuinely be in flight.
     if (options?.keepRun !== true) await this.abort();
     this.lastError = null;
@@ -4008,7 +4009,7 @@ export class ProfessorMariWorkspaceService {
     }
 
     // Docs-only grounding for the aside: the same docs_search corpus the full
-    // agent uses, never chat/character/user data (R22 stays true for unasked).
+    // agent uses, never chat/character/user data.
     let docsGroundingBlock: string | null = null;
     if (unasked) {
       const docsQuery = args.message.trim();
@@ -4023,9 +4024,9 @@ export class ProfessorMariWorkspaceService {
       }
     }
 
-    // Agent-catalog grounding (K4): a capability word in the query ("images",
+    // Agent-catalog grounding: a capability word in the query ("images",
     // "music", "maps"...) gets 2-3 real catalog lines instead of a guess.
-    // Static catalog data only (R22 stays true for unasked).
+    // Static catalog data only.
     const agentGroundingBlock = unasked ? formatCapabilityAgentGroundingLines(args.message) : null;
 
     const context = buildQuickContextPayload(args.context, unasked, args.resourceLabel);
@@ -4248,7 +4249,7 @@ export class ProfessorMariWorkspaceService {
     };
 
     const workspaceTrace: MariWorkspaceTraceItem[] = [];
-    /** R14: set when the run fails, so the saved turn says so instead of reading as a quiet stop. */
+    /** Set when the run fails, so the saved turn says so instead of reading as a quiet stop. */
     let runError: { message: string } | null = null;
     let runRuntime: MariRuntime | null = null;
     let assistantText = "";
@@ -4291,7 +4292,7 @@ export class ProfessorMariWorkspaceService {
         sendEvent(event);
       },
     };
-    // Slice 71: what the deferred commands would change, saved beside the flag for the "Needs you" card.
+    // What the deferred commands would change, saved beside the flag for the "Needs you" card.
     let runHeldChanges: MariHeldChange[] = [];
     let runHeldCalls: WorkspaceCommandCall[] = [];
     // #5748: latched true on any round that asks the user for apply-approval
@@ -4341,7 +4342,7 @@ export class ProfessorMariWorkspaceService {
       runUnderstoodRequest = { ...runUnderstoodRequest, outcome: failed ? "failed" : staged ? "held" : "applied" };
       this.latestUnderstoodRequest = runUnderstoodRequest;
     };
-    // Slice 70: the chips her last answer offered, saved on the message so they survive a reload; and the one
+    // The chips her last answer offered, saved on the message so they survive a reload; and the one
     // chips-only round a question-shaped answer without chips may get (see chipRepairPending below).
     let runSuggestions: MariSuggestionChip[] = [];
     let runQuestions: MariQuestion[] = [];
@@ -4594,7 +4595,7 @@ export class ProfessorMariWorkspaceService {
         ? (message: string, ...values: unknown[]) => logDebugOverride(true, message, ...values)
         : undefined;
 
-      // Slice 69: "why does he forget things?" from a chat runs the reply checkup before her first round. The
+      // "why does he forget things?" from a chat runs the reply checkup before her first round. The
       // prompt rule alone left it to the model (MiniMax skipped it half the time and guessed causes instead).
       const checkupChatId = replyCheckupChatId(promptText, args.context);
       if (checkupChatId) {
@@ -4858,7 +4859,7 @@ export class ProfessorMariWorkspaceService {
         const parsedFrame = parseAssistantWorkspaceAction(rawContent);
         // #8711: a change this round sent counts even if it never runs: held, set aside, rejected or discarded.
         if (parsedFrame.triedChange) reviewState.changeTried = true;
-        // Slice 70: a chips-only round adds chips to the answer already shown - never new words or commands;
+        // A chips-only round adds chips to the answer already shown - never new words or commands;
         // without chips the answer simply stands.
         const chipRound = chipRepairPending;
         chipRepairPending = false;
@@ -5079,14 +5080,14 @@ export class ProfessorMariWorkspaceService {
           if (parsedAction.awaitingAuthorization || visibleTextAsksApplyPermission(action.visibleText)) {
             runAskedForApproval = true;
           }
-          // Slice 70: the saved answer is her latest round's words; earlier rounds' narration ("Let me pull up
+          // The saved answer is her latest round's words; earlier rounds' narration ("Let me pull up
           // his card…") stays in the timeline only. Server notes are appended after this and end the run.
           assistantText = action.visibleText.trim();
           emitRoundText(workspaceTrace, action.visibleText, args.onEvent);
           // #8711: the notice belongs to the reply these words are, never to words no check flagged.
           replyNothingChanged = claimDecision.kind === "notice";
           if (replyNothingChanged) args.onEvent({ type: "metadata", data: { nothingChanged: true } });
-          // Slice 72: this round's steps ran before its words were judged and sent, so its words arrive after
+          // This round's steps ran before its words were judged and sent, so its words arrive after
           // them. Mark them (unless they end the run: then they are her answer), so the client shows them as that
           // phase's caption instead of a line below it.
           if (commandResults.length > 0 && !action.stop) args.onEvent({ type: "metadata", data: { narration: true } });
@@ -5130,7 +5131,7 @@ export class ProfessorMariWorkspaceService {
           }
         }
 
-        // Slice 70: an answer that ends on a question ("apply all five, or pick some?") with no chips and no
+        // An answer that ends on a question ("apply all five, or pick some?") with no chips and no
         // card makes the user type the answer; ask once for chips only (the visible answer stays as it is).
         if (
           action.commands.length === 0 &&
@@ -5487,7 +5488,7 @@ export class ProfessorMariWorkspaceService {
     if (permissionsModePrompt) messages.push({ role: "system", content: permissionsModePrompt, contextKind: "prompt" });
     // #8391: after the stable blocks, since it changes as handbooks come and go; before #8375's last block.
     if (activeHandbooksPrompt) messages.push({ role: "system", content: activeHandbooksPrompt, contextKind: "prompt" });
-    // #5740 read-back (maintainer call): Mari sees the record she herself
+    // #5740 read-back: Mari sees the record she herself
     // reported for the latest mutating round in THIS chat, so "why did you
     // treat that as permission?" gets an answer grounded in the actual record
     // instead of a reconstruction. Read-only context, never a gate: it does

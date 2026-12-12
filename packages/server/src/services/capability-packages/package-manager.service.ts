@@ -9184,11 +9184,11 @@ function capabilityPackageInstallIssueFor(
   const cover = plainRecord(plainRecord(ruleset?.combat)?.cover);
   const graded = ["threeQuarters", "saves", "creatures"].some((key) => cover?.[key] !== undefined);
   if (!declaresApi(74) && (graded || carriesCoverlessSaves)) return COVER_ISSUE;
-  // Height, 1.75 (combat C6b): a new key on the strict combat block.
+  // Height, 1.75: a new key on the strict combat block.
   if (!declaresApi(75) && plainRecord(ruleset?.combat)?.elevation !== undefined) {
     return "A ruleset that says what a board's height does requires schemaVersion 2 and capabilityApi 1.75 or newer";
   }
-  // The action economy conditions change, 1.76 (combat C6d): new keys on the strict condition, and a
+  // The action economy conditions change, 1.76: new keys on the strict condition, and a
   // budget of no count, which an older Engine refuses.
   const combatBlock = plainRecord(ruleset?.combat);
   const economy = Array.isArray(combatBlock?.conditions)
@@ -9207,7 +9207,7 @@ function capabilityPackageInstallIssueFor(
   if (!declaresApi(77) && plainRecord(ruleset?.sheet)?.migrations !== undefined) {
     return "A ruleset whose sheet says how older sheets read on it requires schemaVersion 2 and capabilityApi 1.77 or newer";
   }
-  // A rest that shares a pool group's fraction, 1.77 (C6e): a new key on the strict restore step.
+  // A rest that shares a pool group's fraction, 1.77: a new key on the strict restore step.
   const sharedRest = Array.isArray(ruleset?.rests)
     ? ruleset.rests.some((rest) => {
         const restore = plainRecord(rest)?.restore;
@@ -15628,7 +15628,7 @@ export const capabilityPackageManager = {
     return installed.manifest.contributions?.gameSurface?.setup?.defaults ?? null;
   },
 
-  /** An Experience's map pack files (worldgen W9e), verified: its kit, worlds and tile pack, by the
+  /** An Experience's map pack files, verified: its kit, worlds and tile pack, by the
    *  paths its manifest declares, each declared as an asset, hash-pinned in `files[]` and re-verified
    *  against the install-time hash. Null when the package is not installed, not ready, or ships no map
    *  pack; throws (with the reason) when one is declared but cannot be read as installed. */

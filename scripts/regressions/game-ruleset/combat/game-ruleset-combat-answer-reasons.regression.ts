@@ -1,5 +1,5 @@
 /**
- * Why an answer out of turn was taken (laptop playtest 2026-10-23): one that harms nobody itself is
+ * Why an answer out of turn was taken: one that harms nobody itself is
  * worth what it stops, which the score reads as harm or healing kept. A Counterspell (one that cancels,
  * whomever it is aimed at) says it stops what its caster was about to do, a Shield that it turns the
  * hit aside, and neither says it heals

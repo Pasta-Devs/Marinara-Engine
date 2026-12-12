@@ -58,9 +58,14 @@ export function normalizeKnowledgeAgentSourceSettings(
         : normalizeStringArraySetting(baseSettings.sourceFileIds)
       : [];
 
+  const searchFilesByPage =
+    typeof override?.searchFilesByPage === "boolean"
+      ? override.searchFilesByPage
+      : baseSettings.searchFilesByPage === true;
+
   return {
     useChatActiveLorebooks,
     sourceLorebookIds,
-    ...(agentType === "knowledge-retrieval" ? { sourceFileIds } : {}),
+    ...(agentType === "knowledge-retrieval" ? { sourceFileIds, searchFilesByPage } : {}),
   };
 }

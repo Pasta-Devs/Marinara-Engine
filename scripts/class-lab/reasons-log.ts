@@ -1,5 +1,5 @@
 /**
- * The AI reasons log for lab runs (Alyssa 2026-11-03: the Debug AI reasons log MUST be on for ALL
+ * The AI reasons log for lab runs (the Debug AI reasons log MUST be on for ALL
  * playtesting, sims and balance measurements; a run without it is invalid). Every Engine AI pick in a
  * Classic or Tactical Marinara fight is kept on `s.marinara.aiReasons` whatever the caller does; this
  * writes them out after each fight, always, as gzip members appended to one file per run:

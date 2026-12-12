@@ -4,7 +4,7 @@ import { WORLD_GENERATOR_VERSION, WORLD_STARTER_KITS, compileGameWorld, parseWor
 import { openGame } from "./game-ruleset-fight-fixture.js";
 
 /**
- * Inside buildings (worldgen W13), on screen: in town the party walks to a workplace, goes inside, sees
+ * Inside buildings, on screen: in town the party walks to a workplace, goes inside, sees
  * its rooms and the people at work there, looks at one of them, and goes back outside; a district has
  * no way in; the next turn tells the Game Master what is inside.
  */

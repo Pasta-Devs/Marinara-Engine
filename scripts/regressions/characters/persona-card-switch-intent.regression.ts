@@ -1,4 +1,4 @@
-// Intent tests for the persona storage switch to card rows (D2). Written before the change:
+// Intent tests for the persona storage switch to card rows. Written before the change:
 // each block states behaviour the switch is meant to bring, so it is expected to FAIL until then.
 // The blocks run independently and every failure is collected, so one does not hide another.
 import assert from "node:assert/strict";

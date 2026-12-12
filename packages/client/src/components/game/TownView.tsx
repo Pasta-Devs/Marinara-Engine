@@ -1,4 +1,4 @@
-// Game: the town (worldgen W8b)
+// Game: the town
 // The settlement the party is in, laid out from the world: its streets and square, its buildings (the
 // places in it, its hall, its workplaces, its homes) and its people where the hour has them. The party
 // walks to a building or the square, the minutes pass on the clock, and the next turn tells the Game
@@ -66,7 +66,7 @@ const PLAIN = {
   hall: "#7c776b",
   wall: "#efe2c2",
   door: "#5a3b22",
-  // Towns laid out freely (map editor Phase 2).
+  // Towns laid out freely.
   field: "#a3b25a",
   path: "#a88d63",
   water: "#3d6fa8",
@@ -114,7 +114,7 @@ export function TownView({
   /** Where the view looks, in town pixels; none: at the party. */
   const [lookAt, setLookAt] = useState<Point | null>(null);
   const [placesOpen, setPlacesOpen] = useState(false);
-  /** The building the party has gone inside (worldgen W13), if any: looking only, never saved. */
+  /** The building the party has gone inside, if any: looking only, never saved. */
   const [inside, setInside] = useState<string | null>(null);
   const scale = Math.max(2, Math.min(4, Math.floor(Math.min(size.width / 360, size.height / 240))));
 
@@ -166,7 +166,7 @@ export function TownView({
             : cell === "q"
               ? ["square", PLAIN.square]
               : ["town_ground", PLAIN.ground];
-        // A hand layout's own ground (map editor Phase 2): fields as farmland, paths and water drawn by
+        // A hand layout's own ground: fields as farmland, paths and water drawn by
         // their edge pieces when the pack has them (under-painted as open ground), else in their colours.
         if (cell === "f") {
           if (!drawTile(ctx, "farmland", x * T, y * T, pick) && !drawTile(ctx, "town_ground", x * T, y * T, pick))
@@ -185,7 +185,7 @@ export function TownView({
               plain(PLAIN.hedge, x * T, y * T),
           });
         // A tree here and there on the open ground away from the streets, and where a hand layout
-        // (worldgen W9h) planted one or dug a well; "o" is open ground kept clear.
+        // planted one or dug a well; "o" is open ground kept clear.
         if (cell === "t" || (cell === "." && pick > 0.86))
           standing.push({ bottom: y, draw: () => drawTile(ctx, "tree", x * T, y * T) });
         if (cell === "w") standing.push({ bottom: y, draw: () => drawTile(ctx, "well", x * T, y * T) });
@@ -487,13 +487,13 @@ export function TownView({
       )
       .map((building) => ({ at: building.id, title: spotTitle(building.id) })),
   ];
-  /** A place in town to go down into (a cave, a mine, a crypt, a sewer, by its words; map editor Phase 3). */
+  /** A place in town to go down into (a cave, a mine, a crypt, a sewer, by its words). */
   const canGoDown = (at: string) => {
     const building = town.buildings.find((each) => each.id === at);
     if (!building) return false;
     const place = building.placeId ? game.world.places.find((each) => each.id === building.placeId) : undefined;
     const name = building.name ?? place?.name;
-    // A place with a map made for it by hand (map editor Phase 3), or whose words say so.
+    // A place with a map made for it by hand, or whose words say so.
     if (building.placeId && worldPlaceMap(game, building.placeId)) return true;
     return Boolean(name && dungeonSetForPlace({ name, tags: place?.tags }, family));
   };

@@ -855,7 +855,7 @@ test("Tactical setup leaves the board size to the Game Master and retires battle
   await expect(wizard.getByPlaceholder("Name your adventure...", { exact: true })).toHaveValue("River crossing");
   const { next } = stepNavigation(wizard);
   await next();
-  // The board's size is the Game Master's, by the place (2026-10-24): the wizard asks for no size, seed or
+  // The board's size is the Game Master's, by the place: the wizard asks for no size, seed or
   // terrain guidance, whatever a setup file carries.
   for (const field of ["Battlefield seed", "Battlefield size", "Terrain guidance"]) {
     await expect(wizard.getByLabel(field, { exact: true })).toHaveCount(0);
@@ -959,7 +959,7 @@ test("A setting kit is off by default, can be picked, written for the setting, e
   await expect(wizard.getByLabel("Name", { exact: true })).toHaveValue("Harbor town life");
   await expect(wizard.getByRole("alert")).toHaveCount(0);
   expect(writes).toHaveLength(3);
-  // The modern day kit brought its own genre, since none was chosen (worldgen W6g).
+  // The modern day kit brought its own genre, since none was chosen.
   expect(writes[2]).toMatchObject({ connectionId: "wizard-connection", genre: "Modern", tone: "Heroic" });
   expect(writes[2]!.start.id).toBe("modern_day");
 
@@ -970,12 +970,12 @@ test("A setting kit is off by default, can be picked, written for the setting, e
   await sizes.pressSequentially(" city");
   await wizard.getByRole("checkbox", { name: "Crime", exact: true }).check();
   await wizard.getByLabel("What Crime looks like here", { exact: true }).fill("smuggling on the docks");
-  // What a won fight drops, in the kit's own words (worldgen W6a).
+  // What a won fight drops, in the kit's own words.
   await wizard.getByLabel("Common", { exact: true }).fill("Fishing net, Tide table,");
-  // Its money and what it sells (worldgen W6b).
+  // Its money and what it sells.
   await wizard.getByLabel("Coin", { exact: true }).nth(1).fill("buck");
   await wizard.getByLabel("Price of Coffee, in the smallest coin", { exact: true }).fill("350");
-  // Its elements (worldgen W6c): modern day has none, and one can be added.
+  // Its elements: modern day has none, and one can be added.
   await expect(wizard.getByText("This setting has no elemental attacks.", { exact: true })).toBeVisible();
   // Back to the classic six as words to change: a renamed element is renamed where the kit names it.
   await wizard.getByRole("button", { name: "Back to the classic six", exact: true }).click();
@@ -983,10 +983,10 @@ test("A setting kit is off by default, can be picked, written for the setting, e
   await wizard.getByLabel("Element", { exact: true }).first().fill("Flame");
   await wizard.getByRole("button", { name: "Add an element", exact: true }).click();
   await wizard.getByLabel("Element", { exact: true }).last().fill("Tide");
-  // Its battlefields (worldgen W6d): a scene renamed and a tile word of its own.
+  // Its battlefields: a scene renamed and a tile word of its own.
   await wizard.getByLabel("Scene", { exact: true }).first().fill("Harbor road");
   await wizard.getByLabel("Open tiles", { exact: true }).fill("Quay");
-  // Its art and music (worldgen W6f): the modern day's own family, changed to the jazz age's.
+  // Its art and music: the modern day's own family, changed to the jazz age's.
   await expect(wizard.getByLabel("Art and music", { exact: true })).toHaveAttribute("data-value", "modern");
   await chooseOption(page, wizard.getByLabel("Art and music", { exact: true }), "Jazz age");
   // Retyping the places keeps the settlements on the layer of that name.
@@ -1068,7 +1068,7 @@ test("The wizard suggests settings from across settings, and a picked kit brings
   await page.route("**/api/capability-packages/agents", (route) => route.fulfill({ json: [] }));
   await page.route("**/api/connections", (route) => route.fulfill({ json: wizardConnections }));
   await page.route("**/api/lorebooks", (route) => route.fulfill({ json: [] }));
-  // Which starter setting each suggested setting comes from (worldgen W6g).
+  // Which starter setting each suggested setting comes from.
   const english = JSON.parse(
     readFileSync(new URL("../packages/client/src/localization/locales/en.json", import.meta.url), "utf8"),
   ) as Record<string, string>;

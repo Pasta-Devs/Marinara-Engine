@@ -783,8 +783,7 @@ try {
     assert.equal(plain.fight.encounter.board?.events, undefined);
   }
 
-  // ── Features asked for that cannot all stand keep those that can, the first said first (laptop
-  //    playtest 2026-10-25: forest and mountain both laid east left a fight unstartable) ──
+  // ── Features asked for that cannot all stand keep those that can, the first said first (forest and mountain both laid east left a fight unstartable) ──
   {
     const features = [
       { terrain: "forest", placement: "center", shape: "patch" },

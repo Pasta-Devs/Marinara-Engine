@@ -120,8 +120,7 @@ function entryFor(
 }
 
 /**
- * A Game Master's sheet with each of `names` on it as the catalog entry of that name (laptop playtest
- * 2026-10-25: an invented cult mage given a Counterspell reaction, which this ruleset has as a spell,
+ * A Game Master's sheet with each of `names` on it as the catalog entry of that name (an invented cult mage given a Counterspell reaction, which this ruleset has as a spell,
  * never countered): a row naming it on the first list a catalog holding it feeds, unless a row there
  * names it already. Returns the names it found nowhere, for the caller to say.
  */
@@ -254,7 +253,7 @@ export function readProposedRulesetSheet(
   }
 
   // An entry the sheet names by a level it sets (5e's level_cleric, which choosing Cleric sets) sets
-  // the rest of what choosing it sets too, where the sheet left it out (laptop playtest 2026-10-25: a
+  // the rest of what choosing it sets too, where the sheet left it out (a
   // cleric 4 written with no spellcasting ability had no slots and a save DC of 10). One per group of
   // entries a sheet takes only one of, the highest level first.
   const named: Array<{ entry: RulesetCatalogEntry; by: string[]; level: number }> = [];
@@ -406,7 +405,7 @@ function entryOpenTo(
  * Only the entries the ruleset opens to this sheet: a row out of a catalog whose filters are bound
  * to a sheet field (5e's spells by class) is kept only when the sheet's own value opens it. Rows not
  * out of such a catalog are untouched, and so is every row of one whose value the catalog never
- * names (laptop playtest 2026-10-24: an invented "Orc War-Shaman" lost Bane, Cure Wounds and Guiding
+ * names (an invented "Orc War-Shaman" lost Bane, Cure Wounds and Guiding
  * Bolt). What went is said, and why.
  */
 export function restrictRulesetSheetEntries(
@@ -602,13 +601,13 @@ function healthField(definition: RulesetDefinition, poolId: string): Extract<Rul
 }
 
 /** How many entries paid for out of a pool family (5e's leveled spells, off its spell slots) an
- *  invented caster keeps (Alyssa, 2026-10-25): enough for one role, "unless it's supposed to be some
+ *  invented caster keeps: enough for one role, "unless it's supposed to be some
  *  legendary Elminster or Daurgothoth level entity or literal Deity". */
 export const RULESET_INVENTED_CASTER_MOST = 6;
 
 /**
  * An invented caster sent with none of the pools its spells are paid out of (5e's spell slots: a
- * sheet with no class level, laptop playtest 2026-10-25, cast Chill Touch for 11 rounds with its
+ * sheet with no class level, cast Chill Touch for 11 rounds with its
  * leveled spells dropped) has the one number field that opens them raised, a step at a time, until
  * as many of its spells as that field can pay for are paid for, at the lowest value that does. Of
  * several such fields, the one that pays for the most, then the one whose label the sheet names most
@@ -689,7 +688,7 @@ export function raiseRulesetCasterPools(
   };
   // Each way to open them: a number field raised alone, or an entry that sets one (5e's classes,
   // whose own Spellcasting ability shows the slots at all), its other fields set where the sheet
-  // wrote none, then that field raised (cloud re-test 2026-10-25: a wizard with no level and no
+  // wrote none, then that field raised (a wizard with no level and no
   // casting ability kept only its cantrips).
   const ways: Array<{
     label: string;
@@ -758,7 +757,7 @@ export function raiseRulesetCasterPools(
 
 /**
  * An invented caster held to its tier's damage: a spell whose damage alone, on average, is more than
- * the most its tier deals in a round goes (cloud re-test 2026-10-26: a boss stepped down to a CR 4's
+ * the most its tier deals in a round goes (a boss stepped down to a CR 4's
  * numbers was made a 13th level caster to pay for Finger of Death, and kept it). Heals and rows not out
  * of a catalog are untouched. What went is said.
  */
@@ -870,10 +869,9 @@ export function capRulesetCasterSheet(
     });
   }
   // Which it keeps: the first of its biggest, then its first heal and its first spell that holds a
-  // foe, where it has them (laptop pass 6 2026-10-26: a druid's Cure Wounds, its only heal, went),
+  // foe, where it has them (a druid's Cure Wounds, its only heal, went),
   // then the rest spread over its
-  // pools from the biggest down, one of each in turn, as written within each (cloud re-test
-  // 2026-10-25: a wizard 5 kept its six 1st and 2nd level spells, and Fireball, Counterspell and
+  // pools from the biggest down, one of each in turn, as written within each (a wizard 5 kept its six 1st and 2nd level spells, and Fireball, Counterspell and
   // Haste went).
   if (paidRows.size > most) {
     const byRung = new Map<number, Array<Record<string, unknown>>>();
@@ -915,7 +913,7 @@ export function capRulesetCasterSheet(
  * An invented sheet written with no ability scores, whose fields name the ability it works from (5e's
  * spellcasting ability), has that ability raised until what reads it reaches its tier: a number that
  * reads like a save difficulty up to the tier's, one that reads like a bonus to hit up to its to-hit
- * (laptop playtest 2026-10-25: a cleric 4 with no scores cast at DC 10 and +2). The ruleset's own
+ * (a cleric 4 with no scores cast at DC 10 and +2). The ruleset's own
  * formulas say what each score gives; scores it did write are its own and never touched.
  */
 export function raiseRulesetSheetAbilities(
@@ -965,8 +963,7 @@ export function holdRulesetSheetHealth(
   definition: RulesetDefinition,
   proposed: RulesetSheetBuild,
   tier: RulesetCombatThreatTier,
-  /** The health the Game Master gave it, held to where it is inside the band (laptop playtest
-   *  2026-10-25: three invented CR 3 foes sent at 45, 45 and 40 came out at 52, 52 and 32). */
+  /** The health the Game Master gave it, held to where it is inside the band (three invented CR 3 foes sent at 45, 45 and 40 came out at 52, 52 and 32). */
   given?: number,
 ): { sheet: RulesetSheetBuild; adjusted: string[] } {
   const health = definition.combat?.health;
@@ -992,7 +989,7 @@ export function holdRulesetSheetHealth(
   const bounded = (value: number) =>
     Math.min(field.max, Math.max(field.min, field.integer ? Math.round(value) : value));
   // The field moved by what health is short, then by what is still short, a few times: health need not
-  // move one for one with it (laptop playtest 2026-10-25: 5e's health is the typed number where one is
+  // move one for one with it (5e's health is the typed number where one is
   // typed and its fixed values where none is, so typing 5 over nothing gave 5, not 27 + 5). The typed
   // number at the target itself is tried too, and the closest of them is kept.
   const through = (base: RulesetSheetBuild) => {
@@ -1025,7 +1022,7 @@ export function holdRulesetSheetHealth(
   let best = through(proposed);
   let reset: Extract<RulesetField, { type: "enum" }> | undefined;
   // A choice the sheet made that health reads, and that leaves the field out of it, is set back to the
-  // ruleset's own default when only that lets health be held (laptop playtest 2026-10-25: an invented
+  // ruleset's own default when only that lets health be held (an invented
   // mage written with 5e's "Average" hit points, which never reads the typed number, stayed at 38 below
   // a band of 45 to 120). Only a choice that stops the field counting at all is one: a field that
   // counts but runs out of room, or a choice that moves health without the field (a creature's own
@@ -1153,7 +1150,7 @@ function bestSheetRound(definition: RulesetDefinition, combatant: RulesetCombata
     const steps = stepsAffordable(definition, combatant, action, pools);
     const grown = steps > 0 ? steps * rulesetAverageAmount(action.use!.perCostStep!) : 0;
     // What reaches more than one is counted on two of them, as a tier's damage a round is meant
-    // (laptop pass 6 2026-10-26: a wizard 11 brought down to CR 8 kept a Chain Lightning of 45 on each
+    // (a wizard 11 brought down to CR 8 kept a Chain Lightning of 45 on each
     // of four heroes, under a cap read for one).
     const reach = action.area || action.around || action.targets.count > 1 ? 2 : 1;
     return Math.max(0, (rulesetAverageDamage(action.damage) + grown) * reach);
@@ -1188,11 +1185,10 @@ function bestSheetRound(definition: RulesetDefinition, combatant: RulesetCombata
 }
 
 /**
- * What its points buy between turns is part of its round too, on top of its own best turn (laptop
- * 2026-10-26: a CR 3 Archlich's borrowed Disrupt Life, on the whole party with all 3 points, came on
+ * What its points buy between turns is part of its round too, on top of its own best turn (a CR 3 Archlich's borrowed Disrupt Life, on the whole party with all 3 points, came on
  * top of a round already near the cap, and wiped four rested level-4 heroes). Each such action is
  * scaled down until its points' worth fits what the round leaves, and goes when it cannot. Any
- * invented opponent with points is held so, however it was built (laptop v3b 2026-10-26: one built
+ * invented opponent with points is held so, however it was built (one built
  * from a proposed block kept a full Disrupt Life).
  */
 export function holdRulesetLegendary(
@@ -1287,7 +1283,7 @@ export function holdRulesetCombatant(
       lowered = true;
     }
     // Said only for what it has of its own: what a condition would give it (a Sunbeam's later line)
-    // is held all the same, unsaid (laptop pass 6 2026-10-26: 17 lines for spells it did not know).
+    // is held all the same, unsaid (17 lines for spells it did not know).
     if (lowered && !action.id.startsWith("granted:"))
       adjusted.push(`The save against "${action.label}" was lowered to ${difficultyCap}.`);
   }

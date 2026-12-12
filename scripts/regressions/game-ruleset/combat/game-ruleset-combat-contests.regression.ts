@@ -1,5 +1,5 @@
 /**
- * Ruleset combat, slice C5d (#6707): contests, driven with scripted dice.
+ * Ruleset combat (#6707): contests, driven with scripted dice.
  *
  * What is pinned here:
  *   - Both sides throw the fight's own attack dice and add the best check they may use; the higher
@@ -485,7 +485,7 @@ try {
     });
     assert.deepEqual(eventsOf(shove(crowded, 6, 6, 1, 1).events, "pushed")[0]!.to, { x: 3, y: 2 });
 
-    // Height (combat C6b): a shove up a step of two levels or more stops short of it; a shove off one is a
+    // Height: a shove up a step of two levels or more stops short of it; a shove off one is a
     // fall where it lands, by the ruleset's own falling rule (here two paces a level, a d6 for every two
     // paces of the drop, shaken after).
     const falling = parsedOrThrow(
@@ -709,7 +709,7 @@ try {
   }
 
   // A fall in a dice-pool system is thrown as its harm is: successes against the target, never the faces
-  // added up (combat C6b). Gravewatch with a shove and falls of a d10 for every 3 yards of drop.
+  // added up. Gravewatch with a shove and falls of a d10 for every 3 yards of drop.
   {
     const doc = JSON.parse(read("../../../../docs/examples/rulesets/gravewatch.json"));
     delete doc.combat.initiative.each;

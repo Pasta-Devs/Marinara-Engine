@@ -4,7 +4,7 @@
  * knows it, as Advanced Memory does since #7239. Narrator-only sections stay out. Text outside every
  * condition keeps its usual reading, {{char}} included. A chosen responder does not pin a merged reply
  * to one speaker, so it still marks. Individual mode, impersonation and single-character chats read the
- * summary as on staging, except that a section for someone else leaves no empty line (Mari, 2026-10-14).
+ * summary as on staging, except that a section for someone else leaves no empty line.
  */
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";

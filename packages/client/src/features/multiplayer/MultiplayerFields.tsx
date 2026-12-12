@@ -31,7 +31,7 @@ export function MultiplayerPersonaFields({
   value: MultiplayerPersona;
   onChange: (value: MultiplayerPersona) => void;
   /** A Game Mode room: the player builds their character's MRPG picks and writes their concept for the
-   *  Game Master too (owner 2026-11-06), as a host does on their own persona. */
+   *  Game Master too, as a host does on their own persona. */
   game?: boolean;
 }) {
   const { t } = useTranslation();

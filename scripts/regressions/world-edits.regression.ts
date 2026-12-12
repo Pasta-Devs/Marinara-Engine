@@ -1,5 +1,5 @@
 /**
- * A world's edit layer (worldgen W9c).
+ * A world's edit layer.
  *
  *   - The layer is applied after the compile: painted ground, compiled places renamed (their old names
  *     still read as them, by the ledger and the Game Master's tags) or moved (the ways laid again),

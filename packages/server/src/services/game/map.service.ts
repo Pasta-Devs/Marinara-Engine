@@ -3,8 +3,7 @@ import type { TacticalEnvironment, WorldBattlefields } from "@marinara-engine/sh
 /** Battlefields that are rooms and corridors rather than open ground. */
 const ENCLOSED: ReadonlySet<TacticalEnvironment> = new Set(["dungeon", "cave", "castle", "mansion", "spaceship"]);
 
-/** Build the prompt for generating a map of the current area. With the setting's own scenes (worldgen
- *  W6d), its open and enclosed places are the examples, never a fantasy forest and dungeon. */
+/** Build the prompt for generating a map of the current area. With the setting's own scenes, its open and enclosed places are the examples, never a fantasy forest and dungeon. */
 export function buildMapGenerationPrompt(locationType: string, context: string, fields?: WorldBattlefields): string {
   const open = fields?.scenes.filter((scene) => !ENCLOSED.has(scene.like)).map((scene) => scene.label) ?? [];
   const enclosed = fields?.scenes.filter((scene) => ENCLOSED.has(scene.like)).map((scene) => scene.label) ?? [];

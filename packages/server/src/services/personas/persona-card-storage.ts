@@ -25,7 +25,7 @@ export type StoredPersonaRow = {
 };
 
 /**
- * Flat serialized persona view every storage reader gets (shared since #10015 D4b).
+ * Flat serialized persona view every storage reader gets (shared since #10015).
  */
 export type PersonaStorageRow = PersonaFlatRow;
 

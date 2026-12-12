@@ -1,5 +1,5 @@
 /**
- * The World tab (worldgen W7): the world as the party knows it.
+ * The World tab: the world as the party knows it.
  *
  *   - Where the party is, how widely it is known, its standing and its deeds, the news that has reached
  *     it and the past any local would tell, all as the story has left the world.

@@ -521,7 +521,7 @@ async function buildDjMariContext(db: DB, credentials: SpotifyCredentialsResult)
   const chatsStorage = createChatsStorage(db);
   const charactersStorage = createCharactersStorage(db);
   const [chats, likedSongs] = await Promise.all([chatsStorage.list(), fetchLikedSongExamples(credentials)]);
-  // The library plus every chat's cast, so a cast card moved to Personas keeps its name here (#10015, D4c).
+  // The library plus every chat's cast, so a cast card moved to Personas keeps its name here (#10015).
   const characterRows = await charactersStorage.listIncluding(
     chats.flatMap((chat) => parseStringArray(chat.characterIds)),
   );

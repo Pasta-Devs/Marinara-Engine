@@ -1120,7 +1120,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
   useLayoutEffect(() => {
     setFullscreenPackageId((current) => (current === activeBrowserPackageId ? current : null));
   }, [activeBrowserPackageId]);
-  // A package's fullscreen takes the whole screen (the maintainer's, 2026-11-16): the top bar hides
+  // A package's fullscreen takes the whole screen: the top bar hides
   // (homeBrowserFullscreen) and the page goes into the browser's own fullscreen where it has one. iPhone Safari offers
   // that only for video, so there the top bar alone hides. Leaving the browser's fullscreen (Escape, Back) leaves the
   // package's too; the browser's is left only when this entered it.
@@ -2772,7 +2772,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                             </p>
                           ) : null}
                         </div>
-                        {/* Slice 85: the navigator's idle portrait with its blink on top, scaled to 192 px tall
+                        {/* The navigator's idle portrait with its blink on top, scaled to 192 px tall
                             and standing on the card's bottom border. */}
                         <MariHold heldSrc={mariPortraits.drag} onTap={openProfessor}>
                           <div
@@ -2799,7 +2799,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                               draggable={false}
                               className="mari-home-professor-blink absolute inset-0 block h-[192px] w-[128px] max-w-none select-none"
                             />
-                            {/* Slice 85 hover: mouse only, over the idle and blink layers; the same box, so nothing moves. */}
+                            {/* Hover: mouse only, over the idle and blink layers; the same box, so nothing moves. */}
                             <img
                               src={mariPortraits.hover}
                               {...mariImgLoading(MARI_ASSET_TIER.portraits.hover)}

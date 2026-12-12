@@ -818,7 +818,7 @@ export function usePersonaCardActions({
       icon: <Upload size="0.75rem" />,
       onSelect: () => setExportDialogOpen(true),
     },
-    // The same card, filed under Characters (#10015, D4c).
+    // The same card, filed under Characters (#10015).
     {
       label: localizeUi("ui.cards.move.toCharacters"),
       icon: <ArrowRightLeft size="0.75rem" />,

@@ -953,7 +953,7 @@ const LocalChatArea = memo(function LocalChatArea({
     return () => listeners.forEach(([eventName, listener]) => window.removeEventListener(eventName, listener));
   }, [handleOpenSettingsPanel]);
 
-  // UX-13: an omnibar row that names a setting inside Chat Settings opens the drawer at that section.
+  // An omnibar row that names a setting inside Chat Settings opens the drawer at that section.
   useEffect(() => {
     const openSection = (event: Event) => {
       const detail = (
@@ -1071,7 +1071,7 @@ const LocalChatArea = memo(function LocalChatArea({
   const branchChat = useBranchChat();
   const branchPendingRef = useRef(false);
   const { generate, retryAgents } = useGenerate();
-  // N1: a failed reply leaves a quiet "Failed · Retry" line under the user message that
+  // A failed reply leaves a quiet "Failed · Retry" line under the user message that
   // triggered it — conversation/roleplay only, derived from K1's lastAppError (no new storage).
   // Dismissed on edit (see handleEdit/handleRoleplayEdit below) and on delete
   // (see handleDeleteConfirm below); also clears on the next successful reply
@@ -1094,7 +1094,7 @@ const LocalChatArea = memo(function LocalChatArea({
   }, [activeChatId, isStreaming, generate]);
   // The omnibar's Fix row lists the chat's other connections; picking one
   // retries with it just for this message, without changing the chat's own
-  // connection (O4 item 3).
+  // connection.
   const handleRetryWithConnection = useCallback(
     (connectionId: string) => {
       if (!activeChatId || isStreaming) return;
@@ -3196,7 +3196,7 @@ const LocalChatArea = memo(function LocalChatArea({
     [activeChatId, forkScene, isForking, isStreaming],
   );
 
-  // R2: the reply checkup reads facts already saved on a reply (no model call).
+  // The reply checkup reads facts already saved on a reply (no model call).
   const checkMessage = useCallback(
     (message: { content: string; extra?: unknown; characterId?: string | null }) =>
       checkReply(message, {
@@ -3214,7 +3214,7 @@ const LocalChatArea = memo(function LocalChatArea({
       }
       const ui = useUIStore.getState();
       if (link.resource === "connection") ui.openConnectionDetail(link.id);
-      // F7: land on the exact setting the finding names, not the editor's default tab.
+      // Land on the exact setting the finding names, not the editor's default tab.
       else if (link.resource === "lorebook")
         ui.openLorebookDetail(link.id, { initialTab: "overview", field: "token-budget" });
       else ui.openCharacterDetail(link.id, { initialTab: "card" });
@@ -3270,7 +3270,7 @@ const LocalChatArea = memo(function LocalChatArea({
   // Stable for the memoized message rows: peekPrompt is a new object every render.
   const handlePeekPrompt = useStableCallback(handlePeekPromptLatest);
 
-  // R2: only the newest reply gets the quiet line, and only for facts about the reply itself.
+  // Only the newest reply gets the quiet line, and only for facts about the reply itself.
   const replyCheckup = useMemo(() => {
     const last = messages?.[messages.length - 1];
     if (!last || isStreaming || (last.role !== "assistant" && last.role !== "narrator")) return null;
@@ -4141,7 +4141,7 @@ const LocalChatArea = memo(function LocalChatArea({
       // after switching chats, where the node can take longer than a handful
       // of frames to mount (measured ~860ms on a busy tab). A fixed 20-frame
       // budget (~330ms) gave up before that and landed on the newest message
-      // instead of the hit (O5 F2) even though it looked right in a quieter
+      // instead of the hit even though it looked right in a quieter
       // test run; retry on a wall-clock budget instead; this feeds both this
       // door and the Search All Chats modal, which share `gotoRequest`.
       let cancelled = false;

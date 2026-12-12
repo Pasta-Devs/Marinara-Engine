@@ -1,5 +1,5 @@
 /**
- * The towns (worldgen W8b).
+ * The towns.
  *
  *   - A settlement is laid out from the seed: streets, a square, buildings on lots that never overlap
  *     each other, the streets or the square, each with its door on a street. The places in it (the
@@ -125,7 +125,7 @@ try {
   assert.ok(worker, "someone works in the city");
   assert.equal(worldTownWhere(town, worker.id, 10), town.workOf[worker.id], "at work by day");
   // At dusk a third of the town is in the square, a third at the first tavern and a third at home, each
-  // person always the same third (worldgen W13 split the evening); a tavern's own staff are at work.
+  // person always the same third; a tavern's own staff are at work.
   const taverns = town.buildings
     .filter((building) => building.kind !== "home" && building.use === "tavern")
     .map((building) => building.id);

@@ -276,6 +276,12 @@ export class ConnectionAdmissionProvider extends BaseLLMProvider {
   async embed(texts: string[], model: string, signal?: AbortSignal): Promise<number[][]> {
     return withConnectionAdmission(this.connectionId, this.mode, () => this.provider.embed(texts, model, signal));
   }
+
+  async embedContent(documents: unknown[][], model: string, signal?: AbortSignal): Promise<number[][]> {
+    return withConnectionAdmission(this.connectionId, this.mode, () =>
+      this.provider.embedContent(documents, model, signal),
+    );
+  }
 }
 
 /**

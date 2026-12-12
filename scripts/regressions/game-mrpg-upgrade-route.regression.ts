@@ -1,5 +1,5 @@
 /**
- * A stored Legacy game moved to MRPG through the real route (owner 2026-11-06: "Legacy games and character
+ * A stored Legacy game moved to MRPG through the real route ("Legacy games and character
  * sheets can be safely converted into MRPG without corrupting the save"):
  *   - Only the session the game carries on from can be upgraded; an older one is refused and left alone.
  *   - Two upgrades sent at once give one upgrade, and the other is refused.

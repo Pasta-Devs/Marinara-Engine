@@ -163,7 +163,7 @@ try {
     definition = parsed(fiveE());
     bestiary = { creatures: definition.catalogs!.find((catalog) => catalog.holds === "creatures")!.entries! };
   }
-  // ── Those with no room it sees are said, and why (cloud summons check 2026-10-25: 7 of 8
+  // ── Those with no room it sees are said, and why (7 of 8
   //    Draft Horses came, the eighth with no word) ──
   {
     definition = parsed(fiveE({ ...animate, count: { flat: 12 }, within: { distance: 5, seen: true } }));

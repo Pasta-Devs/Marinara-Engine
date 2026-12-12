@@ -12,7 +12,7 @@ export interface RenderMariMemoryOptions {
 }
 
 // The always-on footprint. Non-persistent bodies are NEVER injected here; the whole
-// point of index-and-fetch (and the maintainer's one caveat) is avoiding token bloat.
+// point of index-and-fetch (and its one caveat) is avoiding token bloat.
 // The index is capped by BOTH an entry count AND a total-char budget, and the ENTIRE
 // persistent region (heading + body + separators of every row) is charged against one
 // budget, so the whole always-injected block stays bounded far below provider limits.

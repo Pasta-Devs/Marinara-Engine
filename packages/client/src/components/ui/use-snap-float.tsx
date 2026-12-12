@@ -204,7 +204,7 @@ function runPop(hostRef: RefObject<HTMLElement | null>, pendingRef: { current: P
     return;
   }
   // It scales from its top centre (CSS), so that point starts on the button. The easing is per leg, not on the whole
-  // run: eased as a whole, the grow leg was over in ~45ms of the 180 (#10047, Ylli's recording). Now the grow takes
+  // run: eased as a whole, the grow leg was over in ~45ms of the 180 (#10047). Now the grow takes
   // about 190ms, and it settles to the held scale in the rest.
   const { box, ox, oy } = layoutBox(panel);
   const dx = pop.out.x - (box.left + ox);

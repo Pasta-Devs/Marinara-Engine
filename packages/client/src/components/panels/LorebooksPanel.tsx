@@ -213,7 +213,7 @@ export function LorebooksPanel() {
     }
   }, [activeChatMetadata]);
   const activeCharacterIds = useMemo(() => getChatCharacterIds(activeChat), [activeChat]);
-  // The player card from either library (#10015, D5); the server matches it through both link lists.
+  // The player card from either library (#10015); the server matches it through both link lists.
   const activePersonaId = chatPlayerCardId(activeChat);
   const activeChatId = activeChat?.id ?? null;
 
@@ -341,7 +341,7 @@ export function LorebooksPanel() {
           lb.enabled &&
           (lb.isGlobal ||
             activeLorebookIds.includes(lb.id) ||
-            // The cast and the player, by either link list (#10015, D5).
+            // The cast and the player, by either link list (#10015).
             lorebookLinkedToCards(lb, [...activeCharacterIds, activePersonaId]) ||
             (lb.chatId && lb.chatId === activeChatId)),
       );

@@ -208,7 +208,7 @@ export function DungeonMapView({
       ctx.imageSmoothingEnabled = drawTile.image && resolution > scale * dpr;
       ctx.drawImage(base, 0, 0, base.width / resolution, base.height / resolution);
       ctx.imageSmoothingEnabled = false;
-      // On a map made by hand, someone at each spot in use at the hour (map editor Phase 3).
+      // On a map made by hand, someone at each spot in use at the hour.
       for (const { at, person } of standing) {
         if (drawTile.character(ctx, { person: person.id }, at.x * T, at.y * T)) continue;
         const pick = ([...person.id].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0, 7) % 100) / 100;

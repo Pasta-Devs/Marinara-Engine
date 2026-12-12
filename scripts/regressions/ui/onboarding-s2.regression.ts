@@ -1,4 +1,4 @@
-// Interactive onboarding ("skeleton persona") — slice 2: the pure resolver.
+// Interactive onboarding ("skeleton persona"): the pure resolver.
 //
 // Which questions are asked is decided by the macro engine itself: a question
 // is relevant when resolving the five persona fields with the answers so far

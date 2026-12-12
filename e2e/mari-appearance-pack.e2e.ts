@@ -24,7 +24,7 @@ test("Golden (once unlocked) and Safari Prof. Mari are selectable and survive re
       hasCompletedOnboarding: true,
       rightPanelOpen: false,
       sidebarOpen: false,
-      // R12: Golden needs 100 h of play time; this test is about selection, so it starts unlocked.
+      // Golden needs 100 h of play time; this test is about selection, so it starts unlocked.
       mariUnlockedPackIds: ["golden"],
     },
     "if-missing",

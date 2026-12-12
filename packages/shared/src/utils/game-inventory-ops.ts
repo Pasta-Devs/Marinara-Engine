@@ -127,7 +127,7 @@ export type GameInventoryEngineOp =
   | (Extract<GameInventoryOp, { op: "add" }> & {
       truly?: string;
       /** Into one bag past what its bearer can carry, who is then over their limit: starting gear
-       *  taken with Free edit on (2026-10-23 playtest). */
+       *  taken with Free edit on. */
       pastLimit?: true;
     })
   | (Extract<GameInventoryOp, { op: "take" }> & { kind?: string });

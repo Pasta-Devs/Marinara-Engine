@@ -1,5 +1,5 @@
 /**
- * Starting gear taken with Free edit on (2026-10-23 playtest): the Engine's own add may go into one
+ * Starting gear taken with Free edit on: the Engine's own add may go into one
  * bag past what its bearer can carry, who is then over their limit. Without it, what does not fit is
  * left behind as before, and nothing a client sends can ask for it.
  */

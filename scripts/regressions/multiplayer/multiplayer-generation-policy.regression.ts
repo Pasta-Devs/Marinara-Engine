@@ -92,7 +92,7 @@ runWithRoomGeneration(carded, () => {
     /never write a party_change for one of them/u,
     "a seated hero never leaves the party by the Game Master's word",
   );
-  // Laptop room playtest 2026-10-30: the reply after a fight gave the seated Guest Hero a line.
+  // The reply after a fight gave the seated Guest Hero a line.
   assert.match(roomRosterPrompt()!, /After a fight too, where a \[combat_result\] lists them/u);
 });
 for (const characters of [
@@ -206,7 +206,7 @@ try {
       "the existing GM prompt retains tracked NPC companions",
     );
     assert.ok(gameMessages[0]?.content.includes("Human-controlled persona"), "a guest's card is still shown");
-    // A seated guest is never one the Game Master "also plays" (laptop room playtest 2026-10-30).
+    // A seated guest is never one the Game Master "also plays".
     const runtimeSource = readFileSync(
       new URL("../../../packages/server/src/services/generation/game-gm-prompt-runtime.ts", import.meta.url),
       "utf8",

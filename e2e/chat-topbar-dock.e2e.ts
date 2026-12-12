@@ -319,7 +319,7 @@ test("a panel over the chat takes the docked buttons out of the phone top bar", 
     await expect(topBar.locator('[data-topbar-dock="world-state"]')).toBeVisible();
     await expect(topBar.locator('[data-topbar-dock="chat-settings"]')).toBeVisible();
 
-    // Settings from the menu, as on Ylli's phone: both docked buttons leave, the menu keeps the bar's end, and the
+    // Settings from the menu, as on a phone: both docked buttons leave, the menu keeps the bar's end, and the
     // chat's own Chat Settings button stays hidden under the panel.
     const more = topBar.locator("[data-topbar-more]");
     await more.click();

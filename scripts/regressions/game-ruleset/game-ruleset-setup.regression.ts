@@ -1,5 +1,5 @@
 /**
- * Slice 4 of Game Mode rulesets: the Rules choice is pinned once at game creation from the
+ * Game Mode rulesets: the Rules choice is pinned once at game creation from the
  * server's own registry, a shared setup restores it only when this install can honour it, and a
  * new game takes a COPY of each starting build. A game with no ruleset keeps exactly the setup
  * config and metadata it always had.
@@ -283,7 +283,7 @@ try {
 
   // A member added to the chat before its world was created (the Characters panel's "Add to active
   // chat") gets a card with their own sheet, though the setup's party never named them and the Game
-  // Master's cards leave them out (laptop playtest 2026-10-24: blank level-1 sheets).
+  // Master's cards leave them out (blank level-1 sheets).
   {
     const keshBuild = createRulesetSheetEnvelope(fiveE);
     keshBuild.build.abilities.dex = 18;

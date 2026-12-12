@@ -143,7 +143,7 @@ function mapBranchMetadata(value: unknown): CapabilityChatRecord["branch"] {
   };
 }
 
-/** Each chat's player card and its library (#10015, D5), read in one query. A missing card is no player. */
+/** Each chat's player card and its library (#10015), read in one query. A missing card is no player. */
 async function readPlayerLibraries(db: DB, rows: Array<typeof chats.$inferSelect>): Promise<Map<string, string>> {
   const ids = [...new Set(rows.map((row) => chatPlayerCardId(row)).filter((id): id is string => !!id))];
   if (ids.length === 0) return new Map();

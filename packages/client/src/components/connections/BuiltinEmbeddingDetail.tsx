@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { toastError } from "../../lib/error-text";
 import {
   BUILTIN_EMBEDDING_CONNECTION_ID,
+  builtinEmbeddingDownloadBytes,
   type BuiltinEmbeddingModelId,
   type BuiltinEmbeddingModelInfo,
 } from "@marinara-engine/shared";
@@ -102,6 +103,9 @@ export function BuiltinEmbeddingDetail() {
   const failedDownload = data.download?.status === "error" ? data.download : null;
   const choice =
     data.models.find((model) => model.id === picked) ?? active ?? data.models.find((model) => model.recommended)!;
+  // A model on the pinned llama.cpp build brings that build itself; the others run on the built-in model's.
+  const shown = active ?? choice;
+  const runtimeReady = shown.runtime === "pinned" || data.runtimeInstalled;
   const isDefault = embeddingDefault.data?.connectionId === BUILTIN_EMBEDDING_CONNECTION_ID;
   const busy =
     download.isPending ||
@@ -118,7 +122,9 @@ export function BuiltinEmbeddingDetail() {
       t(
         model.id === "qwen3-embedding-0.6b"
           ? "connections.builtinEmbedding.aboutQwen"
-          : "connections.builtinEmbedding.aboutGemma",
+          : model.id === "nemotron-3.5-embed-1b"
+            ? "connections.builtinEmbedding.aboutNemotron"
+            : "connections.builtinEmbedding.aboutGemma",
         { dimensions: model.dimensions, license: model.license },
       ),
     ]
@@ -128,11 +134,17 @@ export function BuiltinEmbeddingDetail() {
   const startDownload = async (model: BuiltinEmbeddingModelInfo) => {
     const confirmed = await showConfirmDialog({
       title: t("connections.builtinEmbedding.downloadTitle", { model: model.label }),
-      message: t("connections.builtinEmbedding.downloadBody", {
-        size: formatBytes(model.downloadSizeBytes),
-        memory: formatBytes(model.ramBytes),
-        license: model.license,
-      }),
+      // A model that reads pictures also downloads the part that does, and maybe the newer llama.cpp.
+      message: t(
+        model.projector
+          ? "connections.builtinEmbedding.downloadBodyPictures"
+          : "connections.builtinEmbedding.downloadBody",
+        {
+          size: formatBytes(builtinEmbeddingDownloadBytes(model)),
+          memory: formatBytes(model.ramBytes),
+          license: model.license,
+        },
+      ),
       confirmLabel: t("connections.device.download"),
     });
     if (!confirmed) return;
@@ -189,7 +201,7 @@ export function BuiltinEmbeddingDetail() {
           <button
             type="button"
             onClick={toggleLoad}
-            disabled={busy || data.starting || !data.runtimeInstalled}
+            disabled={busy || data.starting || !runtimeReady}
             className={SMALL_ACTION}
           >
             {load.isPending || unload.isPending || data.starting ? (
@@ -223,7 +235,7 @@ export function BuiltinEmbeddingDetail() {
         </div>
       )}
 
-      {!data.runtimeInstalled && (
+      {!runtimeReady && (
         <div className="rounded-lg border border-[var(--warning)]/30 bg-[var(--warning)]/10 p-2.5 text-[0.6875rem]">
           <p className="text-[var(--foreground)]">{t("connections.builtinEmbedding.needsRuntime")}</p>
         </div>
@@ -263,7 +275,7 @@ export function BuiltinEmbeddingDetail() {
                   ? model.label
                   : t("connections.builtinEmbedding.optionToDownload", {
                       model: model.label,
-                      size: formatBytes(model.downloadSizeBytes),
+                      size: formatBytes(builtinEmbeddingDownloadBytes(model)),
                     })}
               </option>
             ))}
@@ -271,6 +283,11 @@ export function BuiltinEmbeddingDetail() {
           <span className="mt-1 block text-[0.6875rem] text-[var(--muted-foreground)]">
             {describe(active ?? choice)}
           </span>
+        </FactRow>
+        <FactRow label={t("connections.builtinEmbedding.reads")}>
+          {shown.projector
+            ? t("connections.builtinEmbedding.readsTextAndPictures")
+            : t("connections.builtinEmbedding.readsText")}
         </FactRow>
         <FactRow label={t("connections.device.fact.memory")}>
           {data.running && data.memoryBytes
@@ -341,7 +358,7 @@ export function BuiltinEmbeddingDetail() {
           <HardDriveDownload size="0.8125rem" />
           {t("connections.builtinEmbedding.downloadModel", {
             model: choice.label,
-            size: formatBytes(choice.downloadSizeBytes),
+            size: formatBytes(builtinEmbeddingDownloadBytes(choice)),
           })}
         </button>
       ) : null}

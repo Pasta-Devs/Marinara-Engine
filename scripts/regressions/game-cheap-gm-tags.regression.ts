@@ -1,5 +1,5 @@
 /**
- * Cheap-model Game Master playtest, 2026-10-26 (5e SRD game). What the Engine does with the tags a
+ * Cheap-model Game Master playtest (5e SRD game). What the Engine does with the tags a
  * cheap model writes:
  *
  *   - 14 / 26: a `who=` holding a quoted nickname (`who="Marigold "Mars" Thimblewick"`) is read whole,

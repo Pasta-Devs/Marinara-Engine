@@ -1,5 +1,5 @@
 /**
- * Cheap-model Game Master playtest, 2026-10-26 (5e SRD game), findings 29 to 33:
+ * Cheap-model Game Master playtest (5e SRD game), findings 29 to 33:
  *
  *   - 29: a rest's dice are spent only on a sheet below its maximum, and only as many as it takes to
  *     fill it; a restore of the same pool beside a rest whose dice healed it is left to the rest, once.

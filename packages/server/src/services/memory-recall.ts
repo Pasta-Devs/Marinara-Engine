@@ -93,8 +93,7 @@ function cosineSimilarity(a: ArrayLike<number>, b: ArrayLike<number>): number {
 
 function parseStoredEmbedding(value: string | Float64Array | null): number[] | Float64Array | null {
   if (!value) return null;
-  // The store holds memory_chunks embeddings as packed Float64Arrays (#5592
-  // Phase 1); projected selects hand the vector back directly, so recall skips
+  // The store holds memory_chunks embeddings as packed Float64Arrays (#5592); projected selects hand the vector back directly, so recall skips
   // the per-chunk JSON.parse entirely. The string branch remains for values
   // the store declined to pack (non-canonical text) and for callers that pass
   // freshly serialized embeddings.
@@ -131,6 +130,18 @@ export interface MemoryRecallEmbeddingSource {
   model?: string;
   endpoint?: string;
   embed(texts: string[], signal?: AbortSignal, inputType?: MemoryRecallEmbeddingInputType): Promise<number[][] | null>;
+  /**
+   * Only on a source whose model reads pictures: embed documents that are pictures (with any text that goes with
+   * them), in the same space as `embed`, so a text query finds them. Null when the call failed or the server turned
+   * pictures down; callers then fall back to the text alone.
+   */
+  embedPictures?(documents: EmbeddingPictureDocument[], signal?: AbortSignal): Promise<number[][] | null>;
+}
+
+/** A document embedded from a picture: a data URL, and any text that belongs with it (a page's own words). */
+export interface EmbeddingPictureDocument {
+  picture: string;
+  text?: string;
 }
 
 export type MemoryRecallEmbeddingInputType = "document" | "query";

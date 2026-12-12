@@ -79,7 +79,7 @@ try {
   await mari.restoreAppliedReview(created.approval!.id);
   assertScoped();
 
-  // #L7 review: this used to patch the messages table, but slice 27's guardRawMessageTableWrite
+  // This used to patch the messages table, but guardRawMessageTableWrite
   // now refuses any raw write there outright (use chat.updateMessage instead) - swapped to a
   // lorebook entry, which exercises the same JSON-column and dangling-FK validation generically.
   const patch = (data: Record<string, unknown>) =>

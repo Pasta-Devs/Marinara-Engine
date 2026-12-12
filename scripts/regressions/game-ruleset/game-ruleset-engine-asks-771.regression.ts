@@ -1,5 +1,5 @@
 /**
- * Ruleset's asks of 2026-10-23 (Capability API 1.787):
+ * Ruleset's asks (Capability API 1.787):
  *
  *   - `fellsKill`: whoever its damage drops to 0 dies outright, never dying (Disintegrate).
  *   - A creature action's `whileFlying`: offered only up in the air, and made in a sequence only then

@@ -1,5 +1,5 @@
 /**
- * A fight's board follows the place the Game Master described (cheap-GM playtest 2026-10-26: an iron
+ * A fight's board follows the place the Game Master described (an iron
  * arena and an underground cistern were fought on Plains boards).
  *
  *   - A scene word that is no scene is read for the place it names, then for the description.

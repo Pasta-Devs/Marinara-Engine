@@ -1,6 +1,6 @@
 // Pull-to-open on the phone top bar: the pure parts. No DOM, so the regression
 // script can drive them with plain numbers. The look and feel is ported from the
-// approved prototype (slice 15), which is not kept in the repository.
+// approved prototype, which is not kept in the repository.
 
 /** Movement before the gesture decides whether it is a pull at all. */
 export const PULL_LOCK_DISTANCE = 10;
@@ -287,7 +287,7 @@ export function pullRemnantPath(x: number, halfWidth: number, depth: number, ori
   );
 }
 
-// The morph into the present Mari (M17)
+// The morph into the present Mari
 // Box coordinates: the morph element has the target sprite's size and is moved
 // with `translate(x, y) scale(scale)` from its top-left corner; the clip is in
 // its own (unscaled) pixels.

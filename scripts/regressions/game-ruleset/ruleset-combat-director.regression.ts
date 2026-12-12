@@ -1,5 +1,5 @@
 /**
- * Ruleset combat, slice C3a: the director's third style, driven with no database and no network.
+ * Ruleset combat: the director's third style, driven with no database and no network.
  *
  * What is pinned here:
  *   - ONE ledger. The ruleset fight is a style of the existing director session, and the Engine's
@@ -289,7 +289,7 @@ const emberParty = [
   assert.equal(unitOf(state, "brenna").maxHp, 60, "the Engine's own party array is kept in step");
   assert.equal(unitOf(state, "brenna").hp, 60);
 
-  // A member the setup invented, with no sheet, stays out of the fight (2026-10-23 playtest).
+  // A member the setup invented, with no sheet, stays out of the fight.
   {
     const without = started({
       definition: fiveE,
@@ -330,7 +330,7 @@ const emberParty = [
     enemies: [{ id: "moth", name: "Cinder Moth" }],
   });
   assert.equal(view(ember, rough).ruleset.id, "ember-roads");
-  // A member the setup invented, with no sheet, stays out of the fight (2026-10-23 playtest).
+  // A member the setup invented, with no sheet, stays out of the fight.
   {
     const without = started({
       definition: ember,
@@ -421,7 +421,7 @@ const emberParty = [
     1,
     "a tier gives one attack and nothing else",
   );
-  // Its one attack is named for what it is, not for whom (laptop playtest 2026-10-24: "Orc Raider 2
+  // Its one attack is named for what it is, not for whom ("Orc Raider 2
   // readies Orc Raider 2: attack"), and it walks as most of the bestiary does: with no speed a
   // tier-built ogre never left its cell and readied all fight.
   assert.equal(thing.actions.find((action) => action.kind !== "contest")?.label, "Attack");
@@ -909,7 +909,7 @@ for (const setup of [
 }
 
 // ── A boss on a board never walks onto somebody, and a pick that would is played anyway ──
-// (laptop playtest 2026-10-25: a war-chief offered only walks onto his own archer's cell stood on his
+// (a war-chief offered only walks onto his own archer's cell stood on his
 // turn for good.)
 {
   const state = started({
@@ -957,8 +957,7 @@ for (const setup of [
   void home;
 }
 
-// ── A boss that walks onto a fallen friend's cell finishes its turn (laptop playtest 2026-10-25:
-// Grak's pick onto his dead archer's cell never answered, and the fight stood on his turn) ──
+// ── A boss that walks onto a fallen friend's cell finishes its turn (Grak's pick onto his dead archer's cell never answered, and the fight stood on his turn) ──
 {
   const state = started({
     definition: fiveE,
@@ -1114,8 +1113,7 @@ for (const setup of [
   assert.deepEqual(Object.keys(live).sort(), ["brenna", "corwin"]);
 }
 
-// ── A Game Master's boss with nobody in reach walks toward the fight before it is asked (laptop
-//    playtest 2026-10-24: a war-chief offered only readying, hiding and dodging readied three rounds
+// ── A Game Master's boss with nobody in reach walks toward the fight before it is asked (a war-chief offered only readying, hiding and dodging readied three rounds
 //    running), and what the Game Master chose says so on the debug log ──
 {
   const state = started({
@@ -1193,12 +1191,11 @@ for (const setup of [
     now.board!.grid!.tiles = tiles;
   }
   {
-    // A pick other than the Engine's first says what the first was (laptop pass 5 2026-10-26: "choice
+    // A pick other than the Engine's first says what the first was ("choice
     // number 3" told the player nothing).
     const first = state.window!.options.find((option) => option.suggested?.rank === 1);
     assert.ok(first?.label, "the Engine has a first choice");
-    // The same choice offered twice, picked as the second, is said as taking the first (laptop level-4
-    // pass 2026-10-26: "chose it over the Engine's first choice, Maul Smash on Garrick Thorne", 21 times).
+    // The same choice offered twice, picked as the second, is said as taking the first ("chose it over the Engine's first choice, Maul Smash on Garrick Thorne", 21 times).
     const twin = state.window!.options.find(
       (option) => option !== first && option.label === first!.label && option.targetId === first!.targetId,
     );
@@ -1214,7 +1211,7 @@ for (const setup of [
       );
       assert.deepEqual(said, [{ why: "gmPick", rank: 1 }]);
     }
-    // Another choice, not the same one offered twice (laptop level-4 pass 2026-10-26).
+    // Another choice, not the same one offered twice.
     const pick = state.window!.options.find(
       (option) => option.label !== first!.label || option.targetId !== first!.targetId,
     )!;
@@ -1230,7 +1227,7 @@ for (const setup of [
     assert.deepEqual((why[0] as { over?: unknown }).over, {
       label: first!.label,
       ...(first!.targetId ? { targetId: first!.targetId } : {}),
-      // A first choice to end the turn is said as such (laptop pass 6 2026-10-26).
+      // A first choice to end the turn is said as such.
       ...(first!.kind === "wait" ? { ends: true } : {}),
     });
   }
@@ -1423,7 +1420,7 @@ for (const setup of [
       const encounter = state.rulesetFight!.encounter;
       const grid = encounter.board!.grid;
       grid.tiles = grid.tiles.map((row) => row.map(() => "plains" as (typeof row)[number]));
-      // A bare board is level ground too: clear the generated foothills (combat C6b).
+      // A bare board is level ground too: clear the generated foothills.
       delete grid.elevation;
       const brenna = rulesetCombatant(encounter, "brenna")!;
       const hound = rulesetCombatant(encounter, "hound")!;
@@ -1431,7 +1428,7 @@ for (const setup of [
       Object.assign(hound, { x: far ? 11 : 5, y: 0 });
       return { state, encounter: () => state.rulesetFight!.encounter };
     };
-    // The screen is sent the board's heights with its tiles (combat C6b), and none on level ground.
+    // The screen is sent the board's heights with its tiles, and none on level ground.
     {
       const { state } = field(false);
       assert.equal(directedRulesetView(fiveE, state)!.grid!.elevation, undefined, "level ground");
@@ -1505,7 +1502,7 @@ for (const setup of [
     const encounter = state.rulesetFight!.encounter;
     const grid = encounter.board!.grid;
     grid.tiles = grid.tiles.map((row) => row.map(() => "plains" as (typeof row)[number]));
-    // A bare board is level ground too: clear the generated foothills (combat C6b).
+    // A bare board is level ground too: clear the generated foothills.
     delete grid.elevation;
     Object.assign(rulesetCombatant(encounter, "brenna")!, { x: 0, y: 0 });
     Object.assign(rulesetCombatant(encounter, "lurker")!, { x: grid.width - 1, y: 0 });
@@ -1878,7 +1875,7 @@ console.log(
     assert.ok(hits.shownRaised > 0, "and the screen showed the raised defense while Shield held");
 
     // A boss's blow that a player's Shield may answer is heldAsked of the player, never hidden under the
-    // boss's next decision (laptop playtest 2026-10-25: Mara's Hellish Rebuke never drew, and the
+    // boss's next decision (Mara's Hellish Rebuke never drew, and the
     // fight stood on Grak's turn).
     let heldAsked = 0;
     for (let seed = 1; seed <= 30 && heldAsked === 0; seed++) {
@@ -1938,8 +1935,7 @@ console.log(
 
     // A raise that lasts only through the hit it answers (a Parry's, gone once the attack is done) is
     // weighed by what the hit came to once looked at again, not by the defense left after it: taken
-    // when it turns the hit, and a hit no raise could turn is let go without a word (cloud AI fights
-    // 2026-10-25: "letGo" on a Longsword 24 against 16, which Parry's 19 could never turn).
+    // when it turns the hit, and a hit no raise could turn is let go without a word ("letGo" on a Longsword 24 against 16, which Parry's 19 could never turn).
     const parry = {
       ...shield,
       id: "parry-ward",
@@ -2135,7 +2131,7 @@ console.log(
   assert.ok(seen.rethrown > 0, "initiative was thrown again as rounds began");
   assert.equal(seen.overspent, 0, "nobody spent past the limit");
 
-  // A blow counts as dropping whoever its dice could drop with every die a success (K7: a ghoul under
+  // A blow counts as dropping whoever its dice could drop with every die a success (a ghoul under
   // orders to spare shot a 4-dice pistol at one with 4 health left).
   {
     const state = started({
@@ -2409,7 +2405,7 @@ console.log(
     emberParty,
   );
   for (const events of [board, plain]) {
-    // Never a turn with nothing in it (laptop playtest 2026-10-23): each one shows a step of its
+    // Never a turn with nothing in it: each one shows a step of its
     // own, or says why it took none.
     events.forEach((event, index) => {
       if (event.type !== "turn") return;
@@ -2506,7 +2502,7 @@ console.log(
 }
 
 // The fight's events and the AI's reasons are cut back each to its own window: a reason never costs
-// the fight an event, and a long fight keeps its newest reasons (laptop playtest 2026-10-23).
+// the fight an event, and a long fight keeps its newest reasons.
 {
   const entry = (seq: number, type: string) => ({ seq, event: { type } });
   const real = Array.from({ length: RULESET_COMBAT_EVENT_LIMIT }, (_, index) => entry(index * 2, "attack"));
@@ -2523,7 +2519,7 @@ console.log(
   assert.equal(next.at(-1)!.seq, RULESET_COMBAT_EVENT_LIMIT * 2 + 1, "a new reason is never cut as it is written");
   const over = [...real, entry(RULESET_COMBAT_EVENT_LIMIT * 2, "attack")];
   assert.deepEqual(trimRulesetFightEvents(over), over.slice(1), "the oldest event of the fight goes");
-  // And a reason about a turn no longer shown goes with it (laptop playtest 2026-10-25: orphan "Why..."
+  // And a reason about a turn no longer shown goes with it (orphan "Why..."
   // lines for rounds 1 to 3).
   const orphan = [entry(-1, "reasoning"), ...over];
   assert.deepEqual(trimRulesetFightEvents(orphan), over.slice(1));

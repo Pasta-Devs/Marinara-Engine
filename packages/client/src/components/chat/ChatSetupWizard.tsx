@@ -1082,7 +1082,7 @@ function ConversationQuickSetup({
   // Card questions, asked when leaving the Persona & Characters step, as in Roleplay.
   // There is no greeting to fill: a DM starts empty.
   const { data: allPersonas } = usePersonas();
-  // The player card from either library, as the library it lives in now (#10015, D5). Only a player in Personas
+  // The player card from either library, as the library it lives in now (#10015). Only a player in Personas
   // reads as this chat's persona, so a card moved to Characters isn't added back to that list.
   const chatPlayerId = chatPlayerCardId(chat);
   const { data: chatPersona } = usePersona(
@@ -1913,7 +1913,7 @@ function RoleplaySetupWizard({
   const shortcutPreset = chatPresetList.find((preset) => preset.id === shortcutPresetId) ?? null;
   const applyChatPreset = useApplyChatPreset();
 
-  // The player card from either library, as the library it lives in now (#10015, D5). Only a player in Personas
+  // The player card from either library, as the library it lives in now (#10015). Only a player in Personas
   // reads as this chat's persona, so a card moved to Characters isn't added back to that list.
   const chatPlayerId = chatPlayerCardId(chat);
   const { data: chatPersona } = usePersona(

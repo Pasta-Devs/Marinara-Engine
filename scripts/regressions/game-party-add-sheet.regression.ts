@@ -1,7 +1,7 @@
 /**
  * A character added to a game on a ruleset from the Characters panel or Chat Settings (PATCH
  * /api/chats/:id) joins with a copy of their card's ruleset sheet, as one the Game Master recruits
- * does: the laptop playtest (2026-10-24) found Kesh, a level 5 monk, on a blank level-1 sheet. One
+ * does: the laptop playtest found Kesh, a level 5 monk, on a blank level-1 sheet. One
  * who already has a game card keeps it, and a game with no ruleset gets no card from here. The game's
  * party list follows who joins and leaves, on any game (six in the chat, four in the party, the same
  * playtest).

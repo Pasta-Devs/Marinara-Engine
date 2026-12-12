@@ -1,4 +1,4 @@
-// Slice 8f-5: the "new since your last visit" divider and entry-point counter, on NoodleR and on
+// The "new since your last visit" divider and entry-point counter, on NoodleR and on
 // public Noodle. The seen timestamp is stored per viewer persona.
 import assert from "node:assert/strict";
 import {

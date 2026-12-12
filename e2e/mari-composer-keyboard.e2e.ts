@@ -8,7 +8,7 @@ const APP_VERSION = (
 ).version;
 
 /**
- * Slice 73: "on a phone her composer sometimes sits higher, with a large gap below it". The omnibar panel
+ * "on a phone her composer sometimes sits higher, with a large gap below it". The omnibar panel
  * animated its height (the desktop dialog's transition), so each time the keyboard closed the composer
  * rode up to ~200 px high until the animation ended. The keyboard is the viewport shrinking and growing
  * back, as with `interactive-widget=resizes-content`; two frames after it closes, the composer dock must
@@ -99,7 +99,7 @@ test("mobile: Mari's composer sits on the bottom edge right after the keyboard c
 });
 
 /**
- * Slice 80: "If I go to Mari, then the omnibar, then Mari again, the empty Mari state goes behind the
+ * "If I go to Mari, then the omnibar, then Mari again, the empty Mari state goes behind the
  * composer." Leaving her pane for Search unmounted the composer dock, and the dock that came back was
  * never measured, so the transcript lost the bottom padding that keeps her empty state above it.
  */

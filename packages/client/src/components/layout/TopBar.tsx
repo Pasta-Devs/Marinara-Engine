@@ -137,7 +137,7 @@ const SPOTIFY_TOPBAR_MIN_WIDTH_WITH_VOLUME = 416;
 const SPOTIFY_TOPBAR_LAYOUT_BUFFER = 32;
 const PHONE_OVERFLOW_HIDDEN_CLASS = "max-sm:hidden";
 const COMPACT_OVERFLOW_HIDDEN_CLASS = "max-md:hidden";
-// UX-16: a touch screen gets 44 px top-bar buttons, the minimum touch target.
+// A touch screen gets 44 px top-bar buttons, the minimum touch target.
 const TOPBAR_PANEL_BUTTON_CLASS = `mari-topbar-action relative flex h-8 w-8 items-center justify-center rounded-lg p-0 transition-[background-color,color,box-shadow,opacity] duration-200 ${TOPBAR_COARSE_TARGET_CLASS}`;
 const TOPBAR_FORCE_HOVER_CLASS = "bg-[var(--accent)]";
 /** Room kept between Home and the panel buttons when the docks squeeze the top bar (#10024): its gap-2. */
@@ -278,7 +278,7 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
     (target: PullTarget) => {
       if (target === "search") return handleOmnibarClick();
       // The same door as Home's "Ask Professor Mari": the omnibar, straight in Mari's pane. The open editor
-      // stays open, because she arrives with what is on screen (M9).
+      // stays open, because she arrives with what is on screen.
       requestProfessorMariOpen();
     },
     [handleOmnibarClick],
@@ -583,7 +583,7 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
     >
       {/* Subtle bottom border only */}
       <div className="absolute inset-x-0 bottom-0 h-px bg-[var(--marinara-topbar-border)]" />
-      {/* Mari is busy or has a result you have not seen: a thin line in her state colour (P2). */}
+      {/* Mari is busy or has a result you have not seen: a thin line in her state colour. */}
       {mariEdgeGlow ? (
         <span
           aria-hidden="true"
@@ -776,7 +776,7 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
       <span aria-live="polite" className="sr-only">
         {mariEdgeGlow ? localize(MARI_EDGE_GLOW_LABEL[mariEdgeGlow]) : ""}
       </span>
-      {/* Phones pull with a finger, desktop drags with the mouse from empty bar space (M18). */}
+      {/* Phones pull with a finger, desktop drags with the mouse from empty bar space. */}
       <OmnibarPullDrop visuals={pull.visuals} edgeGlow={mariEdgeGlow} />
     </>
   );

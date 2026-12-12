@@ -1,4 +1,4 @@
-// Routes: the library of worlds (worldgen W9f)
+// Routes: the library of worlds
 //
 // Worlds made outside any game: from a kit and a seed, or a world file, edited by hand and given a
 // story in a maker, then picked in a new game's setup (which takes a copy) and shipped in map packs.
@@ -46,7 +46,7 @@ import { notFound } from "../utils/not-found.js";
 const nameSchema = z.string().trim().min(1).max(120);
 
 /** A library world as kept: its world (hand edits applied), story and name, read from its snapshot when
- *  another generator made it (W11); null when its file no longer reads. */
+ *  another generator made it; null when its file no longer reads. */
 function readRow(row: GameWorldRow): { game: GameWorld; story: StoryScript | null } | null {
   const read = readWorldFile(row.file);
   if (!read.ok) return null;
@@ -62,7 +62,7 @@ function readRow(row: GameWorldRow): { game: GameWorld; story: StoryScript | nul
   return { game: { ...inputs, world: compileGameWorld(inputs) }, story: read.story ?? null };
 }
 
-/** A world as its share file's text, with its snapshot (W11). */
+/** A world as its share file's text, with its snapshot. */
 function fileOf(name: string, game: GameWorld | Omit<GameWorld, "world">, story: StoryScript | null): string {
   const full: GameWorld = "world" in game ? game : { ...game, world: compileGameWorld(game) };
   return JSON.stringify(
@@ -91,7 +91,7 @@ function kept(name: string, game: GameWorld | Omit<GameWorld, "world">, story: S
     : { name, file };
 }
 
-/** Why a library world from an earlier generator cannot be edited (W11). */
+/** Why a library world from an earlier generator cannot be edited. */
 const OLD_GENERATOR_REFUSAL =
   "This world was made by an earlier version of the world generator. It plays on as it was made, but it can no longer be edited.";
 
@@ -178,7 +178,7 @@ export async function gameWorldsRoutes(app: FastifyInstance) {
         return reply
           .status(400)
           .send({ error: `The world file does not read: ${read.issues[0]}`, issues: read.issues });
-      // Another generator's world is kept as its snapshot has it (W11), never made again from the recipe.
+      // Another generator's world is kept as its snapshot has it, never made again from the recipe.
       const game = read.snapshot ? gameWorldFromSnapshot(read.snapshot) : { kit: read.kit, ...read.world };
       const file = kept(read.name, game, read.story ?? null);
       if ("refused" in file) return reply.status(400).send({ error: file.refused });
@@ -309,7 +309,7 @@ export async function gameWorldsRoutes(app: FastifyInstance) {
     },
   );
 
-  // Its story (worldgen W10): read, saved (checked against the world as it is when written), taken
+  // Its story: read, saved (checked against the world as it is when written), taken
   // away. A library world is not played, so it has no state yet.
 
   app.get<{ Params: { id: string } }>(

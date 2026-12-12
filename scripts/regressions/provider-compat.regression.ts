@@ -1854,7 +1854,7 @@ for (const finishReason of ["sensitive", "model_context_window_exceeded"]) {
 }
 // The quoted budget is the one the provider sent: the route's number capped by the
 // connection override, as BaseLLMProvider.applyMaxTokensCap does on the way out.
-// Seen live 2026-09-11: override 16, route 4096, wire max_tokens=16, message said "16 of 4096".
+// Override 16, route 4096, wire max_tokens=16, message said "16 of 4096".
 assert.equal(sentOutputBudget(4096, 16), 16);
 assert.equal(sentOutputBudget(4096, null), 4096);
 assert.equal(sentOutputBudget(4096, 0), 4096, "a zero override is no override");
@@ -3989,7 +3989,7 @@ try {
     );
     // Gemini's own OpenAI-compatible endpoint, and proxies that pass it through, put the call's
     // thought signature on the call itself: it goes back on the call, or the round is refused with
-    // "Function call is missing a thought_signature" (laptop playtest 2026-10-24).
+    // "Function call is missing a thought_signature".
     const signed = {
       ...call,
       extra_content: { google: { thought_signature: "sig-1" } },
@@ -5184,7 +5184,7 @@ try {
 }
 
 // A streamed call keeps the thought signature Gemini's OpenAI-compatible endpoint sends on it, in
-// whichever delta it comes, for the next tool round to send back (laptop playtest 2026-10-24).
+// whichever delta it comes, for the next tool round to send back.
 {
   const signedServer = createServer((request, response) => {
     let body = "";
@@ -5242,7 +5242,7 @@ try {
 
 // A Gemini 3 tool round sent back with no signature on its first call (a gateway that drops it, a
 // call read from reply text) carries Google's placeholder instead of a 400; a signed one goes as it
-// is, and other models get nothing added (laptop playtest 2026-10-25: a custom aggregator).
+// is, and other models get nothing added (a custom aggregator).
 {
   const bodies: Array<Record<string, any>> = [];
   const replayServer = createServer((request, response) => {

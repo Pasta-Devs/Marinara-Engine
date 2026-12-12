@@ -7,7 +7,7 @@
 /**
  * Default idle delay before the aside calls a model.
  *
- * A knob, not a constant (R23): too short spends a call on an ordinary typing
+ * A knob, not a constant: too short spends a call on an ordinary typing
  * pause, too long makes the feature feel absent, and the right value depends on
  * how fast the user types and how slow their model is. The omnibar settings
  * offer these choices.

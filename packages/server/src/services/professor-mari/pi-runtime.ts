@@ -981,7 +981,7 @@ export async function runPiLoop(input: PiRunInput & { commands: WorkspaceCommand
       stopRequested = true;
       return "done" as const;
     }
-    // Same as classic (Slice 70): an answer that ends on a question with no chips and no card gets one chips-only round.
+    // Same as classic: an answer that ends on a question with no chips and no card gets one chips-only round.
     if (
       current.calls.length === 0 &&
       !steerWaiting &&

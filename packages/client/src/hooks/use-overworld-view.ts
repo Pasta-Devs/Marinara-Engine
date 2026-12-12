@@ -1,5 +1,5 @@
-// What the overworld and the town views share (worldgen W8): the game's clock running in real time as
-// Pixelforge's world does, and a setting family's tiles (its tile pack, W9a).
+// What the overworld and the town views share: the game's clock running in real time as
+// Pixelforge's world does, and a setting family's tiles (its tile pack).
 import {
   createContext,
   useCallback,
@@ -109,7 +109,7 @@ export function useOverworldClock(
   return { pendingMinutes, flush };
 }
 
-// Tile packs (worldgen W9a)
+// Tile packs
 
 /** The stored tile packs, the families with a built-in pack, and the pack each family is drawn with. */
 export interface TilePackLibrary {
@@ -243,7 +243,7 @@ export function useOverworldAtlas(
       if (!builtIn) return null;
       return (await api.get<{ pack: TilePack }>(`/game-tile-packs/builtin/${encodeURIComponent(family!)}`)).pack;
     },
-    // A game with its own tiles (an Experience's map pack, worldgen W9e) draws with them.
+    // A game with its own tiles (an Experience's map pack) draws with them.
     enabled: Boolean(family && library) && !own,
     staleTime: Infinity,
   });

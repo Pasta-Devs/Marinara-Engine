@@ -1,5 +1,5 @@
 /**
- * Slice 5 of Game Mode rulesets, server side: where live sheet state lives and how it rewinds.
+ * Game Mode rulesets, server side: where live sheet state lives and how it rewinds.
  *
  * Live state (current pools, tracks, conditions) rides the game-state snapshot of a message and
  * swipe, because sheet commands are relative: a swipe or a regenerated turn must start from the
@@ -234,7 +234,7 @@ try {
     );
   }
 
-  // ── A screen holding an older row still restores the sheet the game reads (laptop 2026-10-27) ──
+  // ── A screen holding an older row still restores the sheet the game reads ──
   {
     const restChat = await chats.create({ name: "Rest", mode: "game", characterIds: [] } as never);
     const restId = restChat.id as string;
@@ -270,7 +270,7 @@ try {
     assert.equal((await states.getByChatAndMessage(restId, older.id, 0))?.weather, "rain");
   }
 
-  // ── A rest taken while a reply is being written survives the reply's own row (laptop 2026-10-27) ──
+  // ── A rest taken while a reply is being written survives the reply's own row ──
   {
     const { rebaseTurnRulesetLive } = await import("../../../packages/server/src/routes/generate/generate-route-utils.js");
     const start = { wiz: { pools: { slots_9: { value: 0 } } }, rogue: { pools: { hp: { value: 5 } } } };
@@ -290,7 +290,7 @@ try {
   // ── The Game Master sees the sheets as they stand, late in the prompt ──
   {
     const blocks = renderGameRulesetSheetBlocks(fiveE, [{ name: "Mira", rulesetSheet: wizard }], second.live);
-    // Her last slot spent, the Game Master hears the party is worn down (Alyssa 2026-10-26).
+    // Her last slot spent, the Game Master hears the party is worn down.
     assert.equal(blocks.length, 2);
     assert.match(blocks[1]!, /^THE PARTY IS WORN DOWN: Mira 32\/32 Hit points, 0 of 2 slots left\./);
     assert.match(blocks[0]!, /^Mira\n/);
