@@ -50,7 +50,7 @@ Wpisz `/selfie` w polu wiadomości albo kliknij **Selfie** w sekcji **Gallery** 
    - `/selfie Emma at the beach`: postać Emma. Wystarczy imię, jeśli nosi je tylko jedna postać. W przeciwnym razie wpisz pełne imię i nazwisko.
    - `/selfie me in the rain`: twoja persona. Działają też `myself` i imię twojej persony.
    - `/selfie Emma with="James, me" at the beach`: selfie grupowe. Emma robi zdjęcie, a James i ty się na nim pojawiacie. `with=` umieść po imieniu osoby robiącej zdjęcie. Możesz podać do 6 osób, używając pełnego imienia i nazwiska, jednoznacznego imienia lub `me`.
-2. Kliknij **Send** lub naciśnij <kbd>Enter</kbd>, jeśli **Send on Enter** jest włączone dla twojego trybu czatu.
+2. Kliknij **Send** lub naciśnij <kbd>Enter</kbd>, jeśli **Send on Enter** jest włączone dla twojego trybu czatu. Jeśli menu komend jest jeszcze otwarte, naciśnij <kbd>Enter</kbd> ponownie, żeby wysłać polecenie.
 3. Jeśli **Expose media prompts before sending** jest włączone (**Settings → Generations → Overall Generations**), przejrzyj lub edytuj prompt i kliknij **Generate**. Anulowanie nie wysyła żądania.
 
 Selfie pojawia się w nowej wiadomości osoby, która je robi, i zapisuje się w Gallery. Twoje selfie jest wysyłane jako twoja wiadomość i nie wywołuje odpowiedzi. Wyślij wiadomość, jeśli postacie mają odpowiedzieć. Późniejsze odpowiedzi dostają krótką notatkę o obrazie, tak samo jak przy selfie postaci.
@@ -59,7 +59,7 @@ Model piszący prompt obrazu dodaje jedno proste zdanie o tym, co widać. Klikni
 
 Model opisujący obraz czyta tyle ostatnich wiadomości, ile Illustrator czyta dla obrazu (**Agent Budget**). Tekst po imieniu trafia na koniec i określa zawartość obrazu. Aby uwzględnić wszystkie postacie, poproś o grupowe selfie, na przykład `/selfie me group selfie with everyone`. Na swoim selfie znajdziesz się także ty.
 
-Pozycja **Selfie** w menu plusa otwiera formularz dla tej samej komendy. W **Who's in it** (kto jest na obrazie) wybierz dowolną liczbę postaci i **Me**. Pierwsza wybrana osoba wysyła selfie. Pozostałe są na obrazie. Formularz pokazuje uruchamianą komendę, na przykład `/selfie "Emma" with="James, me"`. Postać z przecinkiem lub cudzysłowem w imieniu może wysłać selfie, jeśli wybierzesz ją jako pierwszą. Formularz zgłasza, że takiego imienia nie da się wpisać na listę `with="..."`. Ponowne wpisanie nadawcy w `with=` nikogo nie dodaje.
+Pozycja **Selfie** w menu plusa otwiera formularz dla tej samej komendy. W **Who's in it** (kto jest na obrazie) wybierz do siedmiu osób łącznie, w tym **Me**, jeśli chcesz dodać swoją personę. Pierwsza wybrana osoba wysyła selfie. Pozostałe są na obrazie. Formularz pokazuje uruchamianą komendę, na przykład `/selfie "Emma" with="James, me"`. Postać z przecinkiem lub cudzysłowem w imieniu może wysłać selfie, jeśli wybierzesz ją jako pierwszą. Formularz zgłasza, że takiego imienia nie da się wpisać na listę `with="..."`. Ponowne wpisanie nadawcy w `with=` nikogo nie dodaje.
 
 Grupowe selfie publikuje osoba, która je robi. Model przygotowujący obraz dostaje informację o pozostałych osobach i rysuje każdą według jej własnego wyglądu i obrazu referencyjnego, zgodnie z **Send Avatar References** i **Attach Card Appearance**. Pomija ich **Negative tags**. Późniejsze odpowiedzi widzą notatkę taką jak `[Emma sent a selfie with James and Fel: …]`.
 

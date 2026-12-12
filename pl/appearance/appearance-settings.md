@@ -20,7 +20,7 @@ Przyciski dzielą ustawienia według trybu czatu, a zakładka pokazuje tylko wyb
 | Przycisk | Sekcje |
 | --- | --- |
 | **App** | **App Style**, **Text & Scale**, **Atmosphere**, **Backgrounds** |
-| **Conversation** | **Conversation Display**, **Conversation Theme** |
+| **Conversation** | **Conversation Presentation**, **Conversation Theme** |
 | **Roleplay** | **Tracker Panel**, **Roleplay Presentation** |
 | **Game** | **Game Presentation** |
 
