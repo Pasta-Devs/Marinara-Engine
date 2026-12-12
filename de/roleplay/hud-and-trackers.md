@@ -31,7 +31,7 @@ Du nutzt immer nur eines von beiden. Siehe [Das Tracker Panel](#the-tracker-pane
 | Widget | Braucht diesen Agenten | Zeigt |
 | --- | --- | --- |
 | **World State** | World State | Ort, Datum, Uhrzeit, Wetter, Temperatur und deine eigenen Weltfelder |
-| **Persona Stats** | Persona Stats | Die Statusbalken deiner Persona und eine Statuszeile |
+| **Persona Stats** | Persona Stats | Die Statusbalken deiner Persona und eine Statuszeile. Wenn aktiviert, auch RPG-Ressourcen, ein Outfit und benutzerdefinierte Felder |
 | **Present Characters** | Character Tracker | Wer in der Szene ist, mit Stimmung, Aussehen und eigenen Feldern |
 | **Inventory** | Persona Stats | Gegenstände, die du mitführst, mit Stückzahl |
 | **Inventory Tracker** | Inventory Tracker | Getrennte Listen für Währungen, angelegte Ausrüstung und mitgeführte Gegenstände |
@@ -52,7 +52,7 @@ Jedes Feld lässt sich bearbeiten, sodass du einen Wert korrigieren kannst, den 
 2. Klick auf den Wert und gib den neuen ein.
 
 - **World State**: **Location**, **Date**, **Time**, **Weather**, **Temperature** und eigene Weltfelder.
-- **Persona Stats**: eine Zeile **Status** und benannte Balken mit aktuellem Wert und Maximalwert. Balken lassen sich hinzufügen und entfernen.
+- **Persona Stats**: eine Zeile **Status** und benannte Balken mit aktuellem Wert und Maximalwert. Balken lassen sich hinzufügen und entfernen. Sind die passenden **Persona fields** (Persona-Felder) im Agenten eingeschaltet, zeigt er unter den Balken außerdem eine Zeile **Outfit**, deine benutzerdefinierten Felder und deine RPG-Ressourcen wie HP und MP. Bearbeite und sperr sie wie die Balken. Die Ressourcen kommen von der Persona, die Namen der benutzerdefinierten Felder aus den Einstellungen des Agenten.
 - **Present Characters**: Charaktere hinzufügen oder entfernen. Emoji, Name, **Mood**, **Look**, **Outfit**, **Thinks** (private Gedanken) und eigene Felder jedes Charakters bearbeiten. Für jeden lässt sich ein Avatar hochladen. Die Schaltfläche **Auto** schaltet „Auto-generate avatars“ ein oder aus.
 - **Inventory**: Gegenstände hinzufügen oder entfernen. Namen und Stückzahlen bearbeiten.
 - **Inventory Tracker**: Einträge unter **Currencies**, **Equipped** und **Inventory** hinzufügen oder entfernen. Um einen Gegenstand in eine andere Gruppe zu verschieben, entferne ihn und füge ihn dort hinzu.
