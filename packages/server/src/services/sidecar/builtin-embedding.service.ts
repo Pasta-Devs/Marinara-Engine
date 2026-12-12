@@ -407,6 +407,11 @@ export class BuiltinEmbeddingService {
         this.error = `The llama.cpp build this model needs could not be installed: ${errorMessage(error)}`;
         return;
       }
+      // Installed but still not found: stop here rather than install again and again.
+      if (!runtimeFor(model)) {
+        this.error = "The llama.cpp build this model needs was installed but cannot be found.";
+        return;
+      }
       return this.start(model);
     }
     if (!runtime) {
