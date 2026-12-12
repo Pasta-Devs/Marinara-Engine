@@ -148,7 +148,7 @@ Game Mode and Roleplay **Sound Cues** pick an asset by the words in its folder a
 
 The setting starts off. When you turn it on, Marinara vectorizes every music, ambient, sound effect and background file: it makes the numbers for each file once. A large library takes a while, and until it is done a scene may use the match by words. After that, only new or changed files are vectorized, for example after an upload or **Rescan**. If you change the **Embeddings** model, Marinara vectorizes the library again.
 
-Marinara compares a request with each asset's category, folder names, file name, folder notes and, for a generated sound, its description. A file must be close enough in meaning to be picked. If none is, the match by words decides, as it does with the setting off.
+Marinara compares a request with each asset's category, folder names, file name, folder notes and, for a generated sound, its description. With an embedding model that reads pictures, such as the built-in Nemotron-3.5-Embed-1B, a background is also compared by what its picture shows, so a vague file name matters less. A file must be close enough in meaning to be picked. If none is, the match by words decides, as it does with the setting off.
 
 If it did not work: test your embedding model with **Test embedding** in its connection. **Marinara's own search** does not run on Lite builds or on Android, so there pick an embedding model, or matching uses words only.
 

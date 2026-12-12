@@ -455,6 +455,10 @@ export class ConnectionFallbackProvider extends BaseLLMProvider {
   async embed(texts: string[], model: string, signal?: AbortSignal): Promise<number[][]> {
     return this.primary.embed(texts, model, signal);
   }
+
+  async embedContent(documents: unknown[][], model: string, signal?: AbortSignal): Promise<number[][]> {
+    return this.primary.embedContent(documents, model, signal);
+  }
 }
 
 export function withConnectionFallbackProvider({
