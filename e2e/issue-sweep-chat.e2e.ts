@@ -29,7 +29,9 @@ test.beforeEach(async ({ page }) => {
   }, appVersion);
 });
 
-test("chat page-size changes while disabled restart from the newest cursor when re-enabled", async ({ page }) => {
+test("chat page-size changes while disabled restart from the newest cursor when re-enabled @desktop-only", async ({
+  page,
+}) => {
   const fixtureMessages = Array.from({ length: 12 }, (_, index) => ({
     id: `paused-message-${index}`,
     createdAt: new Date(Date.UTC(2026, 0, 1, 0, index)).toISOString(),

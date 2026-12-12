@@ -10,7 +10,10 @@ import { openGame, savedInventory, seedFight, withImports } from "./game-ruleset
  * `[item_used]` block.
  */
 
-test("the Use button heals with a poultice and tells the Game Master", async ({ page, request }, testInfo) => {
+test("the Use button heals with a poultice and tells the Game Master @desktop-only", async ({
+  page,
+  request,
+}, testInfo) => {
   test.setTimeout(120_000);
   const doc = JSON.parse(readFileSync(new URL("../docs/examples/rulesets/ember-roads.json", import.meta.url), "utf8"));
   doc.id = "ember-use-outside-e2e";
@@ -88,7 +91,10 @@ test("the Use button heals with a poultice and tells the Game Master", async ({ 
   });
 });
 
-test("while the ruleset's items are still loading, Use asks the Engine before saying it", async ({ page, request }) => {
+test("while the ruleset's items are still loading, Use asks the Engine before saying it @desktop-only", async ({
+  page,
+  request,
+}) => {
   test.setTimeout(120_000);
   const doc = JSON.parse(readFileSync(new URL("../docs/examples/rulesets/ember-roads.json", import.meta.url), "utf8"));
   doc.id = "ember-use-loading-e2e";
@@ -241,7 +247,10 @@ async function openJunoSheet(page: Page): Promise<void> {
   await portrait.first().click();
 }
 
-test("an older Use answer arriving last never puts back the sheet a newer one wrote", async ({ page, request }) => {
+test("an older Use answer arriving last never puts back the sheet a newer one wrote @desktop-only", async ({
+  page,
+  request,
+}) => {
   test.setTimeout(120_000);
   await withHeldUse(page, request, "ember-use-order-e2e", async (juno) => {
     await juno.use();

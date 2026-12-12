@@ -33,6 +33,7 @@ import { getAvatarCropStyle } from "../../lib/utils";
 import { Spinner } from "../ui/Spinner";
 import { ScheduleRunStatus } from "./ScheduleRunStatus";
 import { Checkbox } from "../ui/Checkbox";
+import { getChatCharacterIds } from "../../lib/chat-macros";
 
 type ManagerCharacter = {
   id: string;
@@ -148,6 +149,12 @@ export function CharacterScheduleManagerModal({ open, onClose }: Props) {
     [characters, linkRoster],
   );
   const activeConversationChat = chats?.find((chat) => chat.id === activeChatId && chat.mode === "conversation");
+  const activeChatCharacterIdsRaw = activeConversationChat?.characterIds;
+  // The open conversation's characters come first when linking.
+  const activeChatCharacterIds = useMemo(
+    () => getChatCharacterIds({ characterIds: activeChatCharacterIdsRaw }),
+    [activeChatCharacterIdsRaw],
+  );
   const scheduleRun = useScheduleRun({
     roster: linkRoster,
     chatId: activeConversationChat?.id,
@@ -439,6 +446,7 @@ export function CharacterScheduleManagerModal({ open, onClose }: Props) {
           onClose={() => setEditingCharacterId(null)}
           onOpenCharacter={setEditingCharacterId}
           canOpenCharacter={(id) => characters.some((character) => character.id === id)}
+          linkChatCharacterIds={activeChatCharacterIds}
           onSave={(characterId, schedule, links) =>
             updateCharacter.mutateAsync({
               id: characterId,

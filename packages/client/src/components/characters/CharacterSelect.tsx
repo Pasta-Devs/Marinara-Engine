@@ -20,7 +20,7 @@ export type PersonaChoice = { persona: string } | { character: string } | null;
 
 type CommonProps = Pick<
   CharacterPickerListProps,
-  "exclude" | "nonePicked" | "unavailable" | "badge" | "onCreate" | "withCharacters" | "busy" | "onPickGroup"
+  "exclude" | "nonePicked" | "unavailable" | "badge" | "onCreate" | "withCharacters" | "busy" | "onPickGroup" | "pinned"
 > & {
   /** `picker` (default): a field. `menu`: a Settings label/value row. `controlled`: no trigger. */
   variant?: "picker" | "menu" | "controlled";
@@ -246,6 +246,7 @@ export function CharacterSelect(props: CharacterSelectProps) {
       withCharacters={props.withCharacters}
       busy={props.busy}
       exclude={props.exclude}
+      pinned={props.pinned}
       nonePicked={props.nonePicked}
       defaultChoice={
         props.defaultChoice && !props.multiple

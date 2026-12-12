@@ -1,6 +1,11 @@
 import { mkdir, unlink } from "node:fs/promises";
 import { join } from "node:path";
-import { isDebugAgentsEnabled } from "../../config/runtime-config.js";
+import {
+  getVideoGenMaxResponseBytes,
+  getVideoGenTimeoutMs,
+  getVideoReferencePublicBaseUrl,
+  isDebugAgentsEnabled,
+} from "../../config/runtime-config.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
 import { newId } from "../../utils/id-generator.js";
 import { GenerationTimeoutError } from "../../lib/app-error.js";
@@ -46,8 +51,8 @@ export type {
 } from "@marinara-engine/shared";
 
 const GAME_SCENE_VIDEOS_DIR = join(DATA_DIR, "game-scene-videos");
-const VIDEO_GEN_TIMEOUT = Number(process.env.VIDEO_GEN_TIMEOUT_MS ?? 1_800_000);
-const MAX_VIDEO_RESPONSE_BYTES = Number(process.env.VIDEO_GEN_MAX_RESPONSE_BYTES ?? 160 * 1024 * 1024);
+const VIDEO_GEN_TIMEOUT = getVideoGenTimeoutMs();
+const MAX_VIDEO_RESPONSE_BYTES = getVideoGenMaxResponseBytes();
 const MAX_VIDEO_JSON_RESPONSE_BYTES = Math.ceil((MAX_VIDEO_RESPONSE_BYTES * 4) / 3) + 1024 * 1024;
 const DEFAULT_GEMINI_OMNI_MODEL = "gemini-omni-flash-preview";
 const DEFAULT_GOOGLE_VEO_MODEL = "veo-3.1-generate-preview";
@@ -1930,7 +1935,7 @@ async function seedanceReferenceImageUrl(
       }
       throw new Error(message);
     }
-    const publicBaseUrl = process.env.VIDEO_REFERENCE_PUBLIC_BASE_URL?.trim();
+    const publicBaseUrl = getVideoReferencePublicBaseUrl();
     if (publicBaseUrl) {
       try {
         const resolved = new URL(raw, publicBaseUrl);

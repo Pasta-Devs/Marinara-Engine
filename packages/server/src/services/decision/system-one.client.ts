@@ -4,7 +4,7 @@ import {
   type DecisionDebugReport,
   type DecisionDebugRequest,
 } from "@marinara-engine/shared";
-import { isProviderLocalUrlsEnabled } from "../../config/runtime-config.js";
+import { isDebugAgentsEnabled, isProviderLocalUrlsEnabled } from "../../config/runtime-config.js";
 import { logRateLimited } from "../../lib/log-rate-limit.js";
 import { debugJson, logDebugOverride } from "../../lib/logger.js";
 import { safeFetch } from "../../utils/security.js";
@@ -169,7 +169,7 @@ export async function askNoulQuestions(req: DecisionRequest): Promise<{
       if (req.inspection.mode === "inspect") return { answers, choices, latencyMs: 0 };
     }
     logDebugOverride(
-      req.debugMode === true || process.env.DEBUG_AGENTS === "true",
+      req.debugMode === true || isDebugAgentsEnabled(),
       "[decision] System One request:\n%s",
       debugJson(loggedBody),
     );
@@ -236,7 +236,7 @@ export async function askNoulQuestions(req: DecisionRequest): Promise<{
   }));
   if (trace) Object.assign(trace, { results, latencyMs: Date.now() - start, ...(error ? { error } : {}) });
   logDebugOverride(
-    req.debugMode === true || process.env.DEBUG_AGENTS === "true",
+    req.debugMode === true || isDebugAgentsEnabled(),
     "[decision] System One results: %s%s",
     JSON.stringify(results),
     error ? ` (${error})` : "",

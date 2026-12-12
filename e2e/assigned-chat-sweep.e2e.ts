@@ -280,7 +280,7 @@ test("Roleplay omits Reply from message actions and keeps the restored DM contro
   }
 });
 
-test("Roleplay streaming applies matching regex immediately and keeps incomplete fragments", async ({
+test("Roleplay streaming applies matching regex immediately and keeps incomplete fragments @desktop-only", async ({
   page,
   request,
 }) => {
@@ -356,7 +356,10 @@ test("4K maximum display and chat font keep the composer and scrolling usable", 
   }
 });
 
-test("Game setup offers library cards in both the GM and party pickers", async ({ page, request }, info) => {
+test("Game setup offers library cards in both the GM and party pickers @desktop-only", async ({
+  page,
+  request,
+}, info) => {
   // A name of its own: the pickers list the whole library, which may hold another spec's leftover Dottore.
   const name = `Dottore ${Date.now()}`;
   const data = await fixture(request, "game", name);
@@ -641,7 +644,10 @@ for (const mode of ["roleplay", "conversation"] as const) {
   });
 }
 
-test("Echo Chamber rejects malformed saved and live reactions without crashing the chat", async ({ page, request }) => {
+test("Echo Chamber rejects malformed saved and live reactions without crashing the chat @desktop-only", async ({
+  page,
+  request,
+}) => {
   const data = await fixture(request, "roleplay");
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));

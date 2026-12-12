@@ -505,6 +505,11 @@ export function isDebugAgentsEnabled() {
   return value === "1" || value?.toLowerCase() === "true";
 }
 
+/** The lite build: MARINARA_LITE is exactly "true" or "1", with no trimming and no other spellings. */
+export function isLiteBuild() {
+  return process.env.MARINARA_LITE === "true" || process.env.MARINARA_LITE === "1";
+}
+
 export function getGifApiKey() {
   return normalizeEnvValue(process.env.GIPHY_API_KEY);
 }
@@ -749,6 +754,100 @@ export function getMaxToolRounds() {
 
 export function getCustomToolTimeoutMs() {
   return parsePositiveIntEnv(process.env.CUSTOM_TOOL_TIMEOUT_MS, DEFAULT_CUSTOM_TOOL_TIMEOUT_MS, MAX_TIMEOUT_MS);
+}
+
+// A getter named ...Setting returns the variable as written, or a bare Number() of it: its caller validates the value
+// and supplies the default.
+
+/** IMAGE_GEN_TIMEOUT_MS as a number, 30 minutes when unset. Not validated. */
+export function getImageGenTimeoutMs() {
+  return Number(process.env.IMAGE_GEN_TIMEOUT_MS ?? 1_800_000);
+}
+
+/** COMFYUI_GEN_TIMEOUT (seconds) as written: image generation and RunPod parse it differently. */
+export function getComfyUiGenTimeoutSetting() {
+  return process.env.COMFYUI_GEN_TIMEOUT;
+}
+
+export function getImageGenMaxResponseBytesSetting() {
+  return Number(process.env.IMAGE_GEN_MAX_RESPONSE_BYTES);
+}
+
+export function getRunPodPollIntervalSetting() {
+  return process.env.RUNPOD_POLL_INTERVAL_MS;
+}
+
+/** SPRITE_GENERATION_TIMEOUT_MS as written; unset means sprites follow the image timeout. */
+export function getSpriteGenerationTimeoutSetting() {
+  return process.env.SPRITE_GENERATION_TIMEOUT_MS;
+}
+
+export function getSpriteAnimatedFfmpegTimeoutMs() {
+  return Number(process.env.SPRITE_ANIMATED_FFMPEG_TIMEOUT_MS ?? 180_000);
+}
+
+/** FFMPEG_PATH, else FFMPEG_COMMAND, trimmed. */
+export function getFfmpegCommandSetting() {
+  return process.env.FFMPEG_PATH?.trim() || process.env.FFMPEG_COMMAND?.trim();
+}
+
+export function getVideoGenTimeoutMs() {
+  return Number(process.env.VIDEO_GEN_TIMEOUT_MS ?? 1_800_000);
+}
+
+export function getVideoGenMaxResponseBytes() {
+  return Number(process.env.VIDEO_GEN_MAX_RESPONSE_BYTES ?? 160 * 1024 * 1024);
+}
+
+export function getVideoReferencePublicBaseUrl() {
+  return process.env.VIDEO_REFERENCE_PUBLIC_BASE_URL?.trim();
+}
+
+export function getToApisPollIntervalMs() {
+  const interval = Number(process.env.TOAPIS_POLL_INTERVAL_MS || 5000);
+  return Number.isFinite(interval) && interval > 0 ? interval : 5000;
+}
+
+export function getProfileExportJsonLimitSetting() {
+  return Number(process.env.PROFILE_EXPORT_JSON_LIMIT_BYTES);
+}
+
+export function getMarinaraNoticesUrlSetting() {
+  return process.env.MARINARA_NOTICES_URL?.trim();
+}
+
+export function getAgentCatalogUrlSetting() {
+  return process.env.MARINARA_AGENT_CATALOG_URL;
+}
+
+export function getDocsI18nBaseUrlSetting() {
+  return process.env.DOCS_I18N_BASE_URL?.trim();
+}
+
+export function getEnvWatchSetting() {
+  return process.env.MARINARA_ENV_WATCH;
+}
+
+export function getAndroidSecretSetting() {
+  return process.env.MARINARA_ANDROID_SECRET?.trim();
+}
+
+export function getDecisionCudaDeviceSetting() {
+  return process.env.MARINARA_DECISION_CUDA_DEVICE?.trim();
+}
+
+export function getSharedGpuHostsSetting() {
+  return process.env.MARINARA_SHARED_GPU_HOSTS ?? "";
+}
+
+/** MODEL_CATALOG_REFRESH is exactly "false". */
+export function isModelCatalogRefreshDisabled() {
+  return process.env.MODEL_CATALOG_REFRESH === "false";
+}
+
+/** The wake-lock outcome the Termux launcher exports, or null. */
+export function getWakeLockStatus() {
+  return process.env.MARINARA_WAKE_LOCK_STATUS || null;
 }
 
 export function isImageLocalUrlsEnabled() {

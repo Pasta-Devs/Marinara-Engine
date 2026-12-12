@@ -35,6 +35,7 @@ import { useConnections } from "../../hooks/use-connections";
 import { useChat } from "../../hooks/use-chats";
 import { useCharacter, useCharacters, usePersonaCardRows, useUpdateCharacter } from "../../hooks/use-characters";
 import { readScheduleLinkRoster, rosterScheduleLinkCards } from "../../lib/character-schedule-links";
+import { getChatCharacterIds } from "../../lib/chat-macros";
 import { showConfirmDialog } from "../../lib/app-dialogs";
 import { useScheduleRun } from "../../hooks/use-schedule-run";
 import { ScheduleRunStatus } from "./ScheduleRunStatus";
@@ -62,6 +63,8 @@ type CharacterScheduleEditorModalProps = {
   onClose: () => void;
   /** Switches the host to another character's editor (a Shared time partner); hidden when absent. */
   onOpenCharacter?: (characterId: string) => void;
+  /** The characters listed first when linking; defaults to the characters of `chatId`. */
+  linkChatCharacterIds?: readonly string[];
   /** Which partners `onOpenCharacter` can open; the rest stay plain text. */
   canOpenCharacter?: (characterId: string) => boolean;
   /** `links` is set only when Shared time was changed; it replaces the links saved on the card. */
@@ -381,12 +384,18 @@ export function CharacterScheduleEditorModal({
   initialDay,
   onClose,
   onOpenCharacter,
+  linkChatCharacterIds,
   canOpenCharacter,
   onSave,
 }: CharacterScheduleEditorModalProps) {
   const { t: localizeUi } = useUiTranslation();
   const { data: connections, isLoading: connectionsLoading } = useConnections();
   const { data: chat, isLoading: chatLoading } = useChat(chatId ?? null);
+  const chatCharacterIdsRaw = chat?.characterIds;
+  const linkPinnedIds = useMemo(
+    () => linkChatCharacterIds ?? (chatId ? getChatCharacterIds({ characterIds: chatCharacterIdsRaw }) : undefined),
+    [linkChatCharacterIds, chatId, chatCharacterIdsRaw],
+  );
   const [generationConnectionId, setGenerationConnectionId] = useState<string | null>(null);
   const [weekRequestMode, setWeekRequestMode] = useState("week");
   const [weekGenerationDay, setWeekGenerationDay] = useState<string | null>(null);
@@ -1461,6 +1470,7 @@ export function CharacterScheduleEditorModal({
           redraftSelfDisabled={generationBusy || generationUnavailable}
           redraftedIds={redraftedIds}
           onOpenCharacter={openCharacter}
+          chatCharacterIds={linkPinnedIds}
           canOpenCharacter={canOpenCharacter}
         />
 

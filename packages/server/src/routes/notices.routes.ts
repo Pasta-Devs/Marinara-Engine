@@ -11,7 +11,7 @@ import type { FastifyInstance, FastifyRequest } from "fastify";
 import { Dispatcher1Wrapper, type Dispatcher } from "undici";
 import { APP_VERSION } from "@marinara-engine/shared";
 import { logger } from "../lib/logger.js";
-import { isMarinaraNoticesEnabled } from "../config/runtime-config.js";
+import { getMarinaraNoticesUrlSetting, isMarinaraNoticesEnabled } from "../config/runtime-config.js";
 import { isAdminAuthorized } from "../middleware/privileged-gate.js";
 import { getRequestAccess } from "../middleware/ip-allowlist.js";
 import { isBasicAuthSatisfied } from "../middleware/basic-auth.js";
@@ -193,7 +193,7 @@ export async function noticesRoutes(app: FastifyInstance) {
 
   const refresh = async () => {
     if (!isMarinaraNoticesEnabled()) return;
-    const url = process.env.MARINARA_NOTICES_URL?.trim() || DEFAULT_NOTICES_URL;
+    const url = getMarinaraNoticesUrlSetting() || DEFAULT_NOTICES_URL;
     let resolver: Resolver | undefined;
     let dispatcher: Dispatcher | undefined;
     try {

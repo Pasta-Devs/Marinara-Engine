@@ -8,6 +8,7 @@ import {
   spawnWorkspaceSandboxedProcess,
   type WorkspaceSandboxedShell,
 } from "../professor-mari/workspace-shell-sandbox.js";
+import { readEnvFlagOverride } from "../../config/runtime-config.js";
 
 type Row = Record<string, unknown>;
 
@@ -143,8 +144,7 @@ function transformFailure(stderr: string, fallback: string) {
 }
 
 function unsafeFallbackEnabled() {
-  const value = process.env[UNSAFE_TRANSFORM_FALLBACK_ENV]?.trim().toLowerCase();
-  return value === "1" || value === "true" || value === "yes" || value === "on";
+  return readEnvFlagOverride(UNSAFE_TRANSFORM_FALLBACK_ENV) === true;
 }
 
 async function spawnTransformProcess(workspaceRoot: string, args: string[]): Promise<WorkspaceSandboxedShell> {

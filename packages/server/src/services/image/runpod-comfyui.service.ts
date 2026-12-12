@@ -32,6 +32,7 @@ import {
   findMissingComfyReferenceSlots,
   numberedComfyReferencePlaceholder,
 } from "./comfyui-reference-placeholders.js";
+import { getComfyUiGenTimeoutSetting, getRunPodPollIntervalSetting } from "../../config/runtime-config.js";
 
 const DEFAULT_RUNPOD_POLL_INTERVAL_MS = 2_000;
 const DEFAULT_COMFYUI_GEN_TIMEOUT_SECONDS = 2_400;
@@ -42,7 +43,7 @@ export function resolveRunPodComfyUiTimeoutSeconds(rawValue: string | undefined)
   return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : DEFAULT_COMFYUI_GEN_TIMEOUT_SECONDS;
 }
 
-const COMFYUI_GEN_TIMEOUT_SECONDS = resolveRunPodComfyUiTimeoutSeconds(process.env.COMFYUI_GEN_TIMEOUT);
+const COMFYUI_GEN_TIMEOUT_SECONDS = resolveRunPodComfyUiTimeoutSeconds(getComfyUiGenTimeoutSetting());
 const RUNPOD_MAX_POLLS = Math.max(1, Math.ceil((COMFYUI_GEN_TIMEOUT_SECONDS * 1000) / DEFAULT_RUNPOD_POLL_INTERVAL_MS));
 const RUNPOD_MAX_RESPONSE_BYTES = 30 * 1024 * 1024;
 interface RunPodRunResponse {
@@ -342,7 +343,7 @@ function buildRunPodUrl(baseUrl: string, endpointId: string, ...pathSegments: st
 }
 
 function runPodPollIntervalMs(): number {
-  const interval = Number(process.env.RUNPOD_POLL_INTERVAL_MS ?? DEFAULT_RUNPOD_POLL_INTERVAL_MS);
+  const interval = Number(getRunPodPollIntervalSetting() ?? DEFAULT_RUNPOD_POLL_INTERVAL_MS);
   return Number.isFinite(interval) && interval >= 0 ? interval : DEFAULT_RUNPOD_POLL_INTERVAL_MS;
 }
 

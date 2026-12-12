@@ -228,3 +228,54 @@ test("saving a changed schedule offers to redraft the characters that follow it"
     for (const id of ids) await request.delete(`/api/characters/${id}`);
   }
 });
+
+test("the link picker lists the open chat's characters first", async ({ page, request }, info) => {
+  const prefix = `Pinned ${info.project.name} ${Date.now().toString(36)}`;
+  const [host, guest, stranger] = ["Host", "Guest", "Stranger"].map((name) => `${prefix} ${name}`) as [
+    string,
+    string,
+    string,
+  ];
+  const ids: string[] = [];
+  let chatId: string | null = null;
+  try {
+    await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
+    const hostId = await createCharacter(request, ids, host, { conversationSchedule: schedule });
+    const guestId = await createCharacter(request, ids, guest, {});
+    await createCharacter(request, ids, stranger, {});
+    const chatResponse = await request.post("/api/chats", {
+      data: { name: `${prefix} chat`, mode: "conversation", characterIds: [hostId, guestId] },
+    });
+    expect(chatResponse.ok(), await chatResponse.text()).toBeTruthy();
+    chatId = ((await chatResponse.json()) as { id: string }).id;
+    await seedUIState(page, { hasCompletedOnboarding: true, sidebarOpen: true, rightPanelOpen: false });
+    await page.addInitScript(
+      ({ chatId, version }) => {
+        localStorage.setItem("marinara-active-chat-id", chatId);
+        localStorage.setItem("marinara:whats-new:seen-version", version);
+      },
+      { chatId, version },
+    );
+    await page.goto("/");
+
+    const { editor } = await openScheduleEditor(page, prefix, host);
+    const section = editor.locator("details").filter({ has: page.getByText("Shared time", { exact: true }) });
+    await section.getByText("Shared time", { exact: true }).click();
+    await section.getByRole("button", { name: "Link characters", exact: true }).click();
+    const picker = page.getByRole("dialog", { name: /^Link characters( · \d+)?$/ });
+    await waitForPickerWindow(picker);
+    await picker.getByRole("searchbox").fill(prefix);
+
+    // The chat's other character sits in "In this chat" on top, once; everyone else follows.
+    await expect(picker.getByText("In this chat", { exact: true })).toBeVisible();
+    const rows = picker.locator("[data-pick-row]");
+    await expect(rows.first()).toContainText(guest);
+    await expect(rows.filter({ hasText: guest })).toHaveCount(1);
+    await expect(rows.filter({ hasText: stranger })).toHaveCount(1);
+    await expect(rows.filter({ hasText: host })).toHaveCount(0);
+    await page.screenshot({ path: info.outputPath("link-picker-in-this-chat.png"), animations: "disabled" });
+  } finally {
+    if (chatId) await request.delete(`/api/chats/${chatId}`);
+    for (const id of ids) await request.delete(`/api/characters/${id}`);
+  }
+});
