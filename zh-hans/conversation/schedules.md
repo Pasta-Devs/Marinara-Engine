@@ -119,7 +119,7 @@ Make everyone go to sleep before midnight. I work 9-5 on weekdays.
 
 #### 重新起草关联日程
 
-保存一份有改动且被其他角色参考的日程时，编辑器会在关闭前提供 **Redraft N linked schedules**(重新起草 N 份关联日程)。它会根据刚保存的日程重新起草这些角色的一周，像 **Generate** 一样直接保存，并显示各角色的进度。点击 **Done** 可跳过。如果只有一名关联角色的日程因这份日程而过期，也可以点 **Shared time** 下该角色行的 **Redraft**(重新起草)，单独重写。
+保存一份有改动且被其他角色参考的日程时，编辑器会在关闭前提供 **Redraft N linked schedules**(重新起草 N 份关联日程)。它会根据刚保存的日程重新起草这些角色的一周，像 **Generate** 一样直接保存，并显示各角色的进度。点击 **Done** 可跳过。关联角色的日程如果因此过期，也可以点 **Shared time** 下该角色行的 **Redraft**(重新起草)，单独重写。
 
 > **注意：**每条 **Together** 或 **Follows** 关联都会把对方的日程加入 Schedule AI 请求，所以关联越多，用到的 token 就越多。**Leads** 通常不会给当前角色的请求加内容，但连成环时，整个环按 **Together** 处理。关联角色还没有日程时，会使用 **What they share** 和该角色卡的摘要（没有摘要时用描述开头）。一次为多个关联角色生成日程时，每组会为共同计划多发一次 Schedule AI 请求。
 

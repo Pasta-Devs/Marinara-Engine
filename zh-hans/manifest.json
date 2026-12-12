@@ -1,6 +1,6 @@
 {
   "language": "zh-hans",
-  "sourceCommit": "9197edd77a096d58863703a18e4b60d1a6c1ea35",
+  "sourceCommit": "3e90d948fb8dde675ccc8145d942d2bdf1128103",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -284,8 +284,8 @@
     },
     {
       "path": "conversation/schedules.md",
-      "sha256": "920c049c74ac1faf84dc938813f63a640cd1b2e782fb1c6ae237937d3a8026ed",
-      "bytes": 15005
+      "sha256": "f450ff409e4aa09f6c3027f794326323a42e9af36303e360b42ab939efae4380",
+      "bytes": 14981
     },
     {
       "path": "conversation/selfies.md",
