@@ -47,5 +47,8 @@ export function applyKnowledgeAgentChatSettings(
   if (agentType === "knowledge-retrieval" && hasOwn(override, "sourceFileIds")) {
     next.sourceFileIds = normalizeStringArray(override.sourceFileIds);
   }
+  if (agentType === "knowledge-retrieval" && typeof override.searchFilesByPage === "boolean") {
+    next.searchFilesByPage = override.searchFilesByPage;
+  }
   return next;
 }

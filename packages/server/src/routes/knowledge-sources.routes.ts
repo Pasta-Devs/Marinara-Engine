@@ -9,6 +9,13 @@ import { DATA_DIR } from "../utils/data-dir.js";
 import { resolveInside } from "../utils/security.js";
 import { notFound } from "../utils/not-found.js";
 import { writeFileAtomic } from "../utils/atomic-write.js";
+import {
+  filePageStatus,
+  indexFilePages,
+  removeFilePages,
+  resolveFilePageEmbedder,
+  type FilePageSource,
+} from "../services/knowledge/file-pages.js";
 
 const SOURCES_DIR = join(DATA_DIR, "knowledge-sources");
 const META_FILE = join(SOURCES_DIR, "meta.json");
@@ -129,6 +136,19 @@ export function getSourceFilePath(
     originalName: entry.originalName,
     size: entry.size,
     uploadedAt: entry.uploadedAt,
+  };
+}
+
+/** A source as the page search reads it, or null when it is not here. */
+export function getFilePageSource(id: string): FilePageSource | null {
+  const found = getSourceFilePath(id);
+  if (!found || !existsSync(found.filePath)) return null;
+  return {
+    id,
+    name: found.originalName,
+    filePath: found.filePath,
+    size: found.size,
+    uploadedAt: found.uploadedAt,
   };
 }
 
@@ -265,6 +285,7 @@ export async function knowledgeSourcesRoutes(app: FastifyInstance) {
         return current;
       });
       deleteCachedText(id);
+      removeFilePages(id);
       return { success: true };
     }
     try {
@@ -277,7 +298,42 @@ export async function knowledgeSourcesRoutes(app: FastifyInstance) {
       return current;
     });
     deleteCachedText(id);
+    removeFilePages(id);
     return { success: true };
+  });
+
+  // Search by page: how far each file is, and getting files ready ahead of the chat
+  app.get<{ Querystring: { ids?: string } }>("/pages", async (req) => {
+    const ids = String(req.query.ids ?? "")
+      .split(",")
+      .map((id) => id.trim())
+      .filter(Boolean)
+      .slice(0, 100);
+    const embedder = await resolveFilePageEmbedder(app.db);
+    const readsPictures = !!embedder.source?.embedPictures;
+    return {
+      readsPictures,
+      // The embedding space, so the page's retry count starts again after a change of Embeddings model.
+      space: embedder.space,
+      files: Object.fromEntries(
+        ids.flatMap((id) => {
+          const file = getFilePageSource(id);
+          return file ? [[id, filePageStatus(file, embedder)]] : [];
+        }),
+      ),
+    };
+  });
+
+  app.post<{ Body: { ids?: unknown } }>("/pages/prepare", async (req) => {
+    const ids = Array.isArray(req.body?.ids)
+      ? req.body.ids.filter((id): id is string => typeof id === "string").slice(0, 100)
+      : [];
+    const embedder = await resolveFilePageEmbedder(app.db);
+    for (const id of ids) {
+      const file = getFilePageSource(id);
+      if (file) void indexFilePages(file, embedder);
+    }
+    return { started: ids.length };
   });
 
   // Get text content of a source (for preview / debugging)

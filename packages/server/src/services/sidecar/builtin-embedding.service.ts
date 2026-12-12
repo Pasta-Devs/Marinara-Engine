@@ -5,15 +5,20 @@
  * own process on its own port, and the llama.cpp runtime the built-in model installed, borrowed read-only. It
  * never reads or writes the built-in model's config, files or process, and never installs the runtime itself.
  *
+ * A model on the `pinned` runtime (one that reads pictures) runs on the newer llama.cpp build pinned for decision
+ * models instead; that build is downloaded with the model when it is missing.
+ *
  * The process starts on the first embedding request and stops itself after a while unused, so it only holds
  * memory while semantic search is actually working. Unload stops it at once.
  */
 import { spawn, type ChildProcess } from "node:child_process";
 import { createServer } from "node:net";
-import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { join, resolve, sep } from "node:path";
+import { createHash } from "node:crypto";
+import { createReadStream, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { delimiter, dirname, join, resolve, sep } from "node:path";
 import {
   BUILTIN_EMBEDDING_MODELS,
+  builtinEmbeddingDownloadBytes,
   type BuiltinEmbeddingDevice,
   type BuiltinEmbeddingInstalledModel,
   type BuiltinEmbeddingModelId,
@@ -27,6 +32,7 @@ import { getDataDir } from "../../utils/data-dir.js";
 import { estimateSlotBytes, getMeasuredProcessBytes } from "./sidecar-footprint.js";
 import { localModelManager } from "./local-model-manager.js";
 import { buildLlamaArgs, buildLlamaStartupPlans } from "./sidecar-launch-plan.js";
+import { decisionServerInstall, decisionServerRuntimeService } from "./decision-server-runtimes.js";
 import { downloadFileWithProgress, isAbortError } from "./sidecar-download.js";
 import { sidecarRuntimeService } from "./sidecar-runtime.service.js";
 import { isLiteBuild } from "../../config/runtime-config.js";
@@ -39,6 +45,19 @@ const READY_TIMEOUT_MS = 120_000;
 const REQUEST_TIMEOUT_MS = 120_000;
 /** Room left for the special tokens llama.cpp adds around a text. */
 const TOKEN_MARGIN = 8;
+/** Room a picture takes in the context: a page at llama.cpp's default 1,120 px is about 1,200 tokens. */
+const PICTURE_TOKENS = 1_600;
+/** The decision runtime whose llama.cpp build `pinned` models run on. */
+const PINNED_RUNTIME = "llama_systemone" as const;
+
+/** A document to embed from a picture, with any text that goes with it (already carrying its prefix). */
+export interface BuiltinEmbeddingPictureInput {
+  /** The prefix the model reads before the picture, such as "passage:". */
+  prefix: string;
+  /** A data URL. */
+  picture: string;
+  text?: string;
+}
 
 interface BuiltinEmbeddingConfig {
   activeModelId: BuiltinEmbeddingModelId | null;
@@ -52,11 +71,43 @@ export function findBuiltinEmbeddingModel(id: unknown): BuiltinEmbeddingModelInf
   return BUILTIN_EMBEDDING_MODELS.find((model) => model.id === id) ?? null;
 }
 
-function modelPath(model: BuiltinEmbeddingModelInfo): string {
+function modelPath(model: BuiltinEmbeddingModelInfo, file = model.file): string {
   const root = resolve(EMBEDDING_DIR);
-  const target = resolve(join(root, model.id, model.file));
+  const target = resolve(join(root, model.id, file));
   if (!target.startsWith(`${root}${sep}`)) throw new Error("Embedding model path escapes its directory");
   return target;
+}
+
+/** Is the file at this path the expected download, by size and SHA-256? */
+async function fileIsWhole(path: string, bytes: number, sha256: string): Promise<boolean> {
+  try {
+    if (statSync(path).size !== bytes) return false;
+    const hash = createHash("sha256");
+    for await (const chunk of createReadStream(path)) hash.update(chunk as Buffer);
+    return hash.digest("hex") === sha256.toLowerCase();
+  } catch {
+    return false;
+  }
+}
+
+function projectorPath(model: BuiltinEmbeddingModelInfo): string | null {
+  return model.projector ? modelPath(model, model.projector.file) : null;
+}
+
+/** The llama.cpp server a model runs on, when it is installed. */
+function runtimeFor(model: BuiltinEmbeddingModelInfo): { serverPath: string; variant: string; gpu: boolean } | null {
+  if (model.runtime === "pinned") {
+    const install = decisionServerInstall(PINNED_RUNTIME);
+    return install ? { serverPath: install.executable, variant: install.variant, gpu: install.gpu } : null;
+  }
+  const runtime = sidecarRuntimeService.getCurrentInstall();
+  return runtime?.serverPath
+    ? {
+        serverPath: runtime.serverPath,
+        variant: runtime.variant,
+        gpu: sidecarRuntimeService.isGpuVariant(runtime.variant),
+      }
+    : null;
 }
 
 /** Resident memory of a process on Linux; null elsewhere. */
@@ -83,6 +134,8 @@ export class BuiltinEmbeddingService {
   private error: string | null = null;
   private starting: Promise<void> | null = null;
   private stopping: Promise<void> | null = null;
+  /** Counts stops, so a start that was waiting when Unload came does not load the model afterwards. */
+  private stopGeneration = 0;
   /** GPU layers the running process was started with, so its memory is weighed against the right pool. */
   private runningGpuLayers: number | null = null;
   private download: (SidecarDownloadProgress & { modelId: BuiltinEmbeddingModelId }) | null = null;
@@ -132,6 +185,19 @@ export class BuiltinEmbeddingService {
     return existsSync(modelPath(model)) ? model : null;
   }
 
+  /** A model's vision file when it is on disk, so the server can read pictures with it. */
+  private projectorOnDisk(model: BuiltinEmbeddingModelInfo): string | undefined {
+    const projector = projectorPath(model);
+    return projector && existsSync(projector) ? projector : undefined;
+  }
+
+  /** The active model reads pictures: it has a vision file, and that file is on disk. */
+  readsPictures(): boolean {
+    const model = this.getActiveModel();
+    const projector = model ? projectorPath(model) : null;
+    return !!projector && existsSync(projector);
+  }
+
   getStatus(): BuiltinEmbeddingStatus {
     const pid = this.child?.pid ?? null;
     const running = this.ready && !!this.child;
@@ -144,6 +210,7 @@ export class BuiltinEmbeddingService {
       activeModelId: this.getActiveModel()?.id ?? null,
       device: this.config.device,
       runtimeInstalled: !!sidecarRuntimeService.getCurrentInstall()?.serverPath,
+      readsPictures: this.readsPictures(),
       running,
       starting: !!this.starting,
       pid: running ? pid : null,
@@ -166,23 +233,58 @@ export class BuiltinEmbeddingService {
     const abort = new AbortController();
     this.downloadAbort = abort;
     const progress = { phase: "model" as const, label: model.label, modelId: model.id };
-    this.download = { ...progress, status: "downloading", downloaded: 0, total: model.downloadSizeBytes, speed: 0 };
+    const total = builtinEmbeddingDownloadBytes(model);
+    this.download = { ...progress, status: "downloading", downloaded: 0, total, speed: 0 };
     return async () => {
       try {
         // Never replace a file under a running server.
         if (this.runningModelId === model.id) await this.stop();
-        await downloadFileWithProgress({
-          url: `https://huggingface.co/${model.repo}/resolve/main/${encodeURIComponent(model.file)}`,
-          destPath: modelPath(model),
-          expectedBytes: model.downloadSizeBytes,
-          expectedSha256: model.sha256,
-          signal: abort.signal,
-          progress,
-          onProgress: (next) => {
-            // The final "complete" report waits for the model to be put in use below.
+        // The model file, then its vision file, reported as one download.
+        const files = [
+          { file: model.file, bytes: model.downloadSizeBytes, sha256: model.sha256 },
+          ...(model.projector
+            ? [
+                {
+                  file: model.projector.file,
+                  bytes: model.projector.downloadSizeBytes,
+                  sha256: model.projector.sha256,
+                },
+              ]
+            : []),
+        ];
+        let before = 0;
+        for (const entry of files) {
+          // A file already here and whole is kept, so a retry after the second file failed skips the first.
+          if (await fileIsWhole(modelPath(model, entry.file), entry.bytes, entry.sha256)) {
+            before += entry.bytes;
+            this.download = { ...progress, status: "downloading", downloaded: before, total, speed: 0 };
+            continue;
+          }
+          await downloadFileWithProgress({
+            url: `https://huggingface.co/${model.repo}/resolve/main/${encodeURIComponent(entry.file)}`,
+            destPath: modelPath(model, entry.file),
+            expectedBytes: entry.bytes,
+            expectedSha256: entry.sha256,
+            signal: abort.signal,
+            progress,
+            onProgress: (next) => {
+              // The final "complete" report waits for the model to be put in use below.
+              if (next.status === "downloading") {
+                this.download = { ...next, downloaded: before + next.downloaded, total, modelId: model.id };
+              }
+            },
+          });
+          before += entry.bytes;
+        }
+        // A model on the newer llama.cpp build brings that build along when this computer lacks it (tens of MB).
+        if (model.runtime === "pinned" && !decisionServerInstall(PINNED_RUNTIME)) {
+          await decisionServerRuntimeService.ensureInstalled(PINNED_RUNTIME, (next) => {
             if (next.status === "downloading") this.download = { ...next, modelId: model.id };
-          },
-        });
+          });
+        }
+        // Cancel during the runtime install (which decision models share, so it is left to finish) or while kept
+        // files were checked: the model is not put in use.
+        abort.signal.throwIfAborted();
         this.config.installed[model.id] = {
           file: model.file,
           bytes: statSync(modelPath(model)).size,
@@ -199,7 +301,7 @@ export class BuiltinEmbeddingService {
               ...progress,
               status: "error",
               downloaded: 0,
-              total: model.downloadSizeBytes,
+              total,
               speed: 0,
               error: errorMessage(error),
             };
@@ -298,25 +400,47 @@ export class BuiltinEmbeddingService {
     throw new Error(this.error ?? "The built-in embedding model did not start");
   }
 
-  private async start(model: BuiltinEmbeddingModelInfo): Promise<void> {
+  /** `generation` is the stop count when this start began: a stop (Unload) while it waited cancels it. */
+  private async start(model: BuiltinEmbeddingModelInfo, generation = this.stopGeneration): Promise<void> {
     this.error = null;
-    const runtime = sidecarRuntimeService.getCurrentInstall();
-    if (!runtime?.serverPath) {
+    const runtime = runtimeFor(model);
+    if (!runtime && model.runtime === "pinned") {
+      // Installed with the model; a model downloaded before that build was removed fetches it again here.
+      try {
+        await decisionServerRuntimeService.ensureInstalled(PINNED_RUNTIME);
+      } catch (error) {
+        // An Unload while it installed leaves no error behind.
+        if (generation === this.stopGeneration) {
+          this.error = `The llama.cpp build this model needs could not be installed: ${errorMessage(error)}`;
+        }
+        return;
+      }
+      if (generation !== this.stopGeneration) return;
+      // Installed but still not found: stop here rather than install again and again.
+      if (!runtimeFor(model)) {
+        this.error = "The llama.cpp build this model needs was installed but cannot be found.";
+        return;
+      }
+      return this.start(model, generation);
+    }
+    if (!runtime) {
       this.error = "The llama.cpp runtime is not installed yet. Download the built-in model once to install it.";
       return;
     }
     // Make room first: other built-in models that are not working on anything step aside.
     await localModelManager.prepareToLoad("embedding", this.footprintBytes(), this.placement());
+    if (generation !== this.stopGeneration) return;
     const plans =
       this.config.device === "cpu"
         ? [{ gpuLayers: 0, label: "CPU" }]
         : buildLlamaStartupPlans({
             configuredGpuLayers: -1,
-            usesGpuRuntime: sidecarRuntimeService.isGpuVariant(runtime.variant),
+            usesGpuRuntime: runtime.gpu,
           });
 
     for (const [index, plan] of plans.entries()) {
       const port = await BuiltinEmbeddingService.allocatePort();
+      if (generation !== this.stopGeneration) return;
       const args = buildLlamaArgs({
         modelPath: modelPath(model),
         gpuLayers: plan.gpuLayers,
@@ -327,10 +451,24 @@ export class BuiltinEmbeddingService {
         embeddingPooling: model.pooling,
         embeddingBatchSize: model.physicalBatch,
         maxParallelJobs: 1,
+        projectorPath: this.projectorOnDisk(model),
       });
       this.recentOutput = [];
       this.runningGpuLayers = plan.gpuLayers;
-      const child = spawn(runtime.serverPath, args, { stdio: ["ignore", "pipe", "pipe"] });
+      // The pinned build carries its shared libraries beside the program, as the decision models run it.
+      const directory = dirname(runtime.serverPath);
+      const child =
+        model.runtime === "pinned"
+          ? spawn(runtime.serverPath, args, {
+              cwd: directory,
+              env: {
+                ...process.env,
+                LD_LIBRARY_PATH: [directory, process.env.LD_LIBRARY_PATH].filter(Boolean).join(delimiter),
+              },
+              stdio: ["ignore", "pipe", "pipe"],
+              windowsHide: true,
+            })
+          : spawn(runtime.serverPath, args, { stdio: ["ignore", "pipe", "pipe"] });
       const remember = (chunk: Buffer) => {
         for (const line of chunk.toString("utf8").split(/\r?\n/u)) {
           if (line.trim()) this.recentOutput.push(line.trim());
@@ -370,7 +508,12 @@ export class BuiltinEmbeddingService {
       // llama-server's own last lines say why (a missing library, a flag the build rejects), and a failed spawn
       // carries the system's reason (no such file, no permission); the wait only says when.
       const reason: string = this.recentOutput.slice(-3).join(" ") || spawnError || waitReason || "";
+      // Unloaded while it was getting ready: no next plan.
+      if (generation !== this.stopGeneration) return;
       await this.stop();
+      // That stop was this start's own, so the next plan still runs, unless an Unload came while it waited.
+      if (this.stopGeneration !== generation + 1) return;
+      generation = this.stopGeneration;
       this.error = reason || "The built-in embedding model did not start";
       if (index < plans.length - 1) logger.warn(`[builtin-embedding] ${plan.label} failed (${this.error}); trying CPU`);
     }
@@ -389,6 +532,8 @@ export class BuiltinEmbeddingService {
       try {
         const response = await fetch(`http://127.0.0.1:${port}/health`, { signal: AbortSignal.timeout(2000) });
         if (response.ok) {
+          // Unloaded while the answer was on its way: that process is gone, so it is not ready.
+          if (this.child !== child) return "The embedding model exited while starting";
           this.ready = true;
           return null;
         }
@@ -409,8 +554,8 @@ export class BuiltinEmbeddingService {
   placement(): "gpu" | "cpu" {
     if (this.child && this.runningGpuLayers !== null) return this.runningGpuLayers === 0 ? "cpu" : "gpu";
     if (this.config.device === "cpu") return "cpu";
-    const runtime = sidecarRuntimeService.getCurrentInstall();
-    return runtime && sidecarRuntimeService.isGpuVariant(runtime.variant) ? "gpu" : "cpu";
+    const model = this.getActiveModel();
+    return model && runtimeFor(model)?.gpu ? "gpu" : "cpu";
   }
 
   /** Memory it holds while running, or what the active model is expected to want. */
@@ -423,13 +568,15 @@ export class BuiltinEmbeddingService {
     const model = this.getActiveModel();
     if (!model) return null;
     return estimateSlotBytes({
-      fileBytes: this.config.installed[model.id]?.bytes ?? model.downloadSizeBytes,
+      fileBytes:
+        (this.config.installed[model.id]?.bytes ?? model.downloadSizeBytes) + (model.projector?.downloadSizeBytes ?? 0),
       contextSize: model.contextSize,
     });
   }
 
   /** Stop the process and wait until it is gone. Unload, and every switch of model or device, go through here. */
   async stop(): Promise<void> {
+    this.stopGeneration += 1;
     if (this.stopping) return this.stopping;
     // An old start failure no longer describes a stopped model; a failed start sets its reason again after this.
     this.error = null;
@@ -527,6 +674,62 @@ export class BuiltinEmbeddingService {
       end();
     }
   }
+
+  /**
+   * Embed documents that are pictures, each with optional text after it, as one vector apiece. Only the active model
+   * that reads pictures can; it throws otherwise. Pictures go one at a time: each fills much of the context.
+   */
+  async embedPictures(
+    items: BuiltinEmbeddingPictureInput[],
+    signal?: AbortSignal,
+    expectedModelId?: BuiltinEmbeddingModelId,
+  ): Promise<number[][]> {
+    if (items.length === 0) return [];
+    if (!this.readsPictures()) throw new Error("The built-in embedding model does not read pictures");
+    const end = localModelManager.begin("embedding");
+    try {
+      const { baseUrl, model } = await this.ensureRunning();
+      if (expectedModelId && model.id !== expectedModelId) {
+        throw new Error("The built-in embedding model was switched during this request; try again");
+      }
+      const textLimit = Math.max(256, model.contextSize - PICTURE_TOKENS - TOKEN_MARGIN);
+      const vectors: number[][] = [];
+      for (const item of items) {
+        signal?.throwIfAborted();
+        const text = item.text?.trim() ? await this.fit(baseUrl, item.text, textLimit, signal) : "";
+        const json = (await this.post(
+          baseUrl,
+          "/v1/embeddings",
+          { input: [{ content: pictureEmbeddingContent(item.prefix, item.picture, text) }], model: model.label },
+          signal,
+        )) as { data?: Array<{ embedding?: unknown }> };
+        const vector = Array.isArray(json.data) ? json.data[0]?.embedding : undefined;
+        if (!Array.isArray(vector) || vector.length === 0 || vector.some((value) => typeof value !== "number")) {
+          throw new Error("The built-in embedding model returned an unexpected response");
+        }
+        vectors.push(vector as number[]);
+      }
+      return vectors;
+    } finally {
+      end();
+    }
+  }
+}
+
+/**
+ * One picture document in the OpenAI content shape llama.cpp's /v1/embeddings reads (b12503 and later): the prefix,
+ * the picture, then its text. Shared with embedding servers of the person's own that run the same model.
+ */
+export function pictureEmbeddingContent(
+  prefix: string,
+  picture: string,
+  text = "",
+): Array<{ type: "text"; text: string } | { type: "image_url"; image_url: { url: string } }> {
+  return [
+    ...(prefix.trim() ? [{ type: "text" as const, text: prefix.trim() }] : []),
+    { type: "image_url" as const, image_url: { url: picture } },
+    ...(text.trim() ? [{ type: "text" as const, text: text.trim() }] : []),
+  ];
 }
 
 export const builtinEmbeddingService = new BuiltinEmbeddingService();

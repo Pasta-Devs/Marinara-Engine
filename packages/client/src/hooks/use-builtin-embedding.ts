@@ -2,7 +2,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { BuiltinEmbeddingDevice, BuiltinEmbeddingModelId, BuiltinEmbeddingStatus } from "@marinara-engine/shared";
 import { api } from "../lib/api-client";
-import { connectionKeys } from "./use-connections";
+import { invalidateEmbeddingDefault } from "./use-connections";
 
 export const builtinEmbeddingKey = ["builtin-embedding", "status"] as const;
 const BASE = "/builtin-embedding";
@@ -17,9 +17,7 @@ export function useBuiltinEmbedding(enabled = true) {
       const before = qc.getQueryData<BuiltinEmbeddingStatus>(builtinEmbeddingKey);
       const status = await api.get<BuiltinEmbeddingStatus>(`${BASE}/status`);
       // A download that finishes on the server can make it the Embeddings default after the Download reply came back.
-      if (before && before.activeModelId !== status.activeModelId) {
-        void qc.invalidateQueries({ queryKey: connectionKeys.defaultEmbedding() });
-      }
+      if (before && before.activeModelId !== status.activeModelId) void invalidateEmbeddingDefault(qc);
       return status;
     },
     enabled: enabled && !isLite,
@@ -36,7 +34,7 @@ export function useBuiltinEmbedding(enabled = true) {
 function settle(qc: ReturnType<typeof useQueryClient>, status?: BuiltinEmbeddingStatus) {
   if (status) qc.setQueryData(builtinEmbeddingKey, status);
   void qc.invalidateQueries({ queryKey: builtinEmbeddingKey });
-  void qc.invalidateQueries({ queryKey: connectionKeys.defaultEmbedding() });
+  void invalidateEmbeddingDefault(qc);
 }
 
 function useBuiltinEmbeddingAction<TInput>(run: (input: TInput) => Promise<BuiltinEmbeddingStatus>) {

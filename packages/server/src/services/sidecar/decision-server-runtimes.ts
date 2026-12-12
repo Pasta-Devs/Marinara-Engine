@@ -217,7 +217,8 @@ export function decisionServerAsset(runtime: DecisionRuntimeKind): DecisionServe
   return find(`${prefix}-${vulkan ? "vulkan" : "cpu"}`) ?? find(`${prefix}-cpu`);
 }
 
-function installDir(runtime: PinnedRuntime, asset: DecisionServerAsset): string {
+/** Where a pinned build is installed (regressions put a stand-in there). */
+export function installDir(runtime: PinnedRuntime, asset: DecisionServerAsset): string {
   return join(SERVERS_DIR, `${DECISION_SERVER_RUNTIMES[runtime].id}-${asset.variant}`);
 }
 

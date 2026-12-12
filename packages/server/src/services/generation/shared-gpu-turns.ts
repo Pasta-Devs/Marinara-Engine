@@ -199,6 +199,10 @@ class SharedGpuTurnProvider extends BaseLLMProvider {
   async embed(texts: string[], model: string, signal?: AbortSignal): Promise<number[][]> {
     return this.provider.embed(texts, model, signal);
   }
+
+  async embedContent(documents: unknown[][], model: string, signal?: AbortSignal): Promise<number[][]> {
+    return this.provider.embedContent(documents, model, signal);
+  }
 }
 
 /** Text requests to a configured shared GPU host take turns with its media requests. */
