@@ -45,13 +45,16 @@ assert.deepEqual(
   names(checkLanes(pnpm, true)),
 );
 
-// The workflow skips lanes in validate-check only if validate-guards runs the same command, so no check is dropped.
+// The workflow splits the lanes over two jobs: validate-guards runs exactly the lanes validate-check skips, so no check
+// is dropped and none runs twice.
 const prChecks = readFileSync(new URL("../../../.github/workflows/pull-request-checks.yml", import.meta.url), "utf8");
-const skipped = extractNamedStep(extractJob(prChecks, "validate-check"), "Run project checks").match(
-  /^\s+MARINARA_CHECK_SKIP_LANES: (\S+)$/mu,
-);
-assert.ok(skipped, "validate-check must set MARINARA_CHECK_SKIP_LANES on Run project checks");
-skipLanes(full, skipped[1]);
+const skipList = (step, where) => {
+  const skipped = step.match(/^\s+MARINARA_CHECK_SKIP_LANES: (\S+)$/mu);
+  assert.ok(skipped, `${where} must set MARINARA_CHECK_SKIP_LANES`);
+  return skipped[1];
+};
+const checkStep = extractNamedStep(extractJob(prChecks, "validate-check"), "Run project checks");
+const checkRuns = names(skipLanes(full, skipList(checkStep, "validate-check")));
 const guards = extractJob(prChecks, "validate-guards");
 const guardSteps = guards.split(/^\s+- (?=\w+:)/mu);
 // A step that carries `if:` could skip its command on some pull requests, so it does not count.
@@ -60,11 +63,15 @@ const mustRun = (command, why) => {
   const steps = guardRuns(command.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&"));
   assert.equal(steps.length, 1, `validate-guards must run "${command}" ${why}`);
   assert.doesNotMatch(steps[0], /^\s*if:/mu, `validate-guards must run "${command}" on every pull request`);
+  return steps[0];
 };
-for (const name of skipped[1].split(",")) {
-  mustRun(`pnpm ${full.find((entry) => entry.name === name).args.join(" ")}`, `for the skipped lane ${name}`);
-}
-mustRun("pnpm build:shared", "so the skipped lanes find shared's built declarations");
+const guardLanes = mustRun("node scripts/check.mjs", "for the lanes validate-check skips");
+assert.deepEqual(
+  names(skipLanes(full, skipList(guardLanes, "validate-guards"))),
+  names(full).filter((name) => !checkRuns.includes(name)),
+  "validate-guards must run exactly the lanes validate-check skips",
+);
+mustRun("pnpm build:shared", "so its lanes find shared's built declarations");
 
 assert.equal(checkJobs(undefined, 7), 7);
 assert.equal(checkJobs("", 7), 7);
