@@ -37,7 +37,7 @@ on:
       - packages/*/package.json
       - packages/*/tsconfig.json
       - packages/client/vite.config.ts
-      - scripts/build-heap.mjs
+      - packages/client/scripts/build-heap.mjs
       - scripts/check-client-build.mjs
       - scripts/check-launcher-update.mjs
       - scripts/check-workspace-install.mjs
