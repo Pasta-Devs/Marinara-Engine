@@ -913,6 +913,7 @@ export function CharacterScheduleEditorModal({
       pullToClose={false}
       open={open}
       onClose={requestClose}
+      closeDisabled={saving}
       title={localizeUi("ui.chat.characterscheduleeditormodal.editValue1Schedule", { value1: characterName })}
       width="max-w-5xl"
       chatFloatingPanel
