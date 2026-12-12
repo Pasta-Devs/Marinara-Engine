@@ -12,7 +12,22 @@
 - **Regenerate**(再生成)は、AIの返信の新しい版をモデルに作らせます。それぞれの版をスワイプと呼びます。
 - **Delete**(削除)は、メッセージを削除します。
 
-ボタンはアイコンで表示されます。各ボタンのラベルは次のとおりです。特定の状況でしか表示されないボタンもあります。
+ツールバーにはいくつかの固定ボタンと**More actions**(その他の操作)(⋯)が表示されます。Moreではそのメッセージで使える操作が名前付きで並ぶので、アイコンの意味を推測する必要がありません。一部の操作は特定の状況だけで表示されます。
+
+デフォルトの固定ボタン:
+
+- **Roleplay**: Copy、Edit、Regenerate、Peek prompt、View model thoughts、Branch from here、Delete。
+- **Conversation**: Reply、Add reaction、Copy、Edit、Regenerate、Peek prompt、View model thoughts、Branch from here。
+
+### ツールバーに残す操作の選択
+
+1. いずれかのメッセージで**More actions**を開きます。
+2. ツールバーに残すには操作の横のピンをタップします。固定済みのピンをタップすると、More内に戻ります。
+3. 順番を変えるには固定した操作の横にあるハンドルをドラッグするか、ハンドルにフォーカスを移して<kbd>Alt</kbd>+<kbd>Up</kbd>または<kbd>Alt</kbd>+<kbd>Down</kbd>を押します。
+
+RoleplayとConversationで別々に保存されます。各モードのすべてのチャットとデバイスに適用されます。推論がない、書き直しがない、Text to Speechがオフなど、メッセージに適用できない固定操作はそのメッセージでは表示されません。
+
+### 各操作の動作
 
 | ボタン | 動作 |
 | --- | --- |
@@ -31,6 +46,8 @@
 | **View model thoughts**(モデルの思考を表示) | モデルの隠れた推論を開きます。モデルが推論を返した場合のみ。 |
 | **Show original before rewrite**(書き直し前の原文を表示) / **Show rewritten version**(書き直し後を表示) | エージェント(返信と並行して動く補助機能)がメッセージを書き直したときに、元の文章と書き直した文章を切り替えます。 |
 | **Mark as new start**(新しい開始点にする) | Roleplayのみ。Advanced Memory(Marinaraの長期記憶機能)がオンのとき、モデルによるチャットの記憶をこのメッセージから始めます。[Advanced Memory](../agents/memory.md)を参照してください。 |
+| **Speak** / **Stop speaking** | Text to Speechがオンのとき、メッセージを読み上げます。 |
+| **Voice controls** | Roleplayのみ。このメッセージの読み上げ、一時停止、キャッシュ済み音声の消去、音量の操作を開きます。 |
 | **Pause speaking**(読み上げを一時停止) / **Resume speaking**(読み上げを再開) / **Restart speaking**(読み上げをやり直す) | Text to Speech(メッセージを音声で読み上げる機能)がオンで読み上げ中のとき、音声を操作します。 |
 
 詳しくは次を参照してください: [Peek Prompt](peek-prompt.md)、[チャットの分岐](branches.md)、[シーン](../roleplay/scenes.md)(シーンのチャットとは、チャットから分岐した短いRoleplayです)、[メッセージの翻訳](../integrations/message-translation.md)、[Text to Speech (TTS)の設定](../media/tts-setup.md)、[ガイド付き生成とImpersonate](guided-and-impersonate.md)、[非公開メモ](../roleplay/getting-started.md#your-private-notes)。
