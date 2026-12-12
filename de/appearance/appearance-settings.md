@@ -107,7 +107,7 @@ Leerst du ein Farbfeld, springt es auf den Standard des Farbschemas zurück.
 
 ### Atmosphere
 
-**Dynamic weather effects (rain, snow, fog, etc.)** ist standardmäßig an. Die Option zeigt Wetterpartikel passend zu Wetter und Tageszeit der Geschichte. Zu sehen ist davon nur etwas, wenn der Agent **World State** für den Chat aktiviert ist. Siehe [Agenten: KI-Helfer für deine Chats](../agents/agents-overview.md).
+**Weather effects** (Wettereffekte) ist standardmäßig an. Die Option zeigt Wetterpartikel passend zu Wetter und Tageszeit der Geschichte. Ist der Agent **World State** für den Chat aktiviert, liest er das Wetter aus der Geschichte, und der Effekt ändert sich von selbst. Siehe [Agenten: KI-Helfer für deine Chats](../agents/agents-overview.md). In Roleplay kannst du den Effekt unter **Weather effect** (Wettereffekt) in **Chat Settings → Background** (Chat-Einstellungen → Hintergrund) auch selbst wählen. Ändert sich das Wetter der Geschichte, ersetzt der Agent World State deine Wahl.
 
 ### Backgrounds
 

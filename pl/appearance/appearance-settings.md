@@ -107,7 +107,7 @@ Wyczyszczenie pola koloru przywraca wartość domyślną schematu.
 
 ### Sekcja Atmosphere
 
-Przełącznik **Dynamic weather effects (rain, snow, fog, etc.)** jest domyślnie włączony. Pokazuje cząsteczki pogodowe zgodnie z pogodą i porą dnia w historii. Daje widoczny efekt tylko wtedy, gdy dla czatu włączony jest agent **World State**. Zobacz [Agenci: pomocnicy AI w czatach](../agents/agents-overview.md).
+Przełącznik **Weather effects** (efekty pogody) jest domyślnie włączony. Pokazuje cząsteczki pogodowe zgodnie z pogodą i porą dnia w historii. Gdy dla czatu włączony jest agent **World State**, odczytuje on pogodę z historii, a efekt zmienia się sam. Zobacz [Agenci: pomocnicy AI w czatach](../agents/agents-overview.md). W trybie Roleplay efekt możesz też wybrać samodzielnie z listy rozwijanej **Weather effect** (efekt pogody) w **Chat Settings → Background** (ustawienia czatu, tło). Agent World State zastępuje twój wybór, gdy pogoda w historii się zmieni.
 
 ### Sekcja Backgrounds
 

@@ -107,7 +107,7 @@
 
 ### Atmosphere
 
-**Dynamic weather effects (rain, snow, fog, etc.)**(動的な天候エフェクト)はデフォルトでオンです。物語の中の天候と時刻に合わせて、天候の粒子を表示します。何かが表示されるのは、そのチャットで**World State**エージェントがオンのときだけです。[エージェント: チャットを支えるAIヘルパー](../agents/agents-overview.md)を参照してください。
+**Weather effects**(天候エフェクト)はデフォルトでオンです。物語の中の天候と時刻に合わせて、天候の粒子を表示します。そのチャットで**World State**エージェントがオンのときは、エージェントが物語から天候を読み取り、エフェクトが自動で変わります。[エージェント: チャットを支えるAIヘルパー](../agents/agents-overview.md)を参照してください。Roleplayでは、**Chat Settings → Background**(チャット設定 → 背景)の**Weather effect**(天候エフェクト)で、エフェクトを自分で選ぶこともできます。物語の天候が変わると、World Stateエージェントがその選択を置き換えます。
 
 ### Backgrounds
 

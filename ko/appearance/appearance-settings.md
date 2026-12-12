@@ -109,7 +109,7 @@
 
 ### 분위기
 
-**Dynamic weather effects (rain, snow, fog, etc.)**(동적 날씨 효과(비, 눈, 안개 등))는 기본값이 켜짐입니다. 이야기 속 날씨와 시간대에 맞춰 날씨 파티클을 보여 줍니다. 해당 채팅에서 **World State**(월드 트래커) 에이전트가 켜져 있을 때만 화면에 효과가 나타납니다. [에이전트: 채팅을 도와주는 AI](../agents/agents-overview.md)를 참고하세요.
+**Weather effects**(동적 날씨 효과(비, 눈, 안개 등))는 기본값이 켜짐입니다. 이야기 속 날씨와 시간대에 맞춰 날씨 파티클을 보여 줍니다. 해당 채팅에서 **World State**(월드 트래커) 에이전트가 켜져 있으면 에이전트가 이야기에서 날씨를 읽고, 효과도 저절로 바뀝니다. [에이전트: 채팅을 도와주는 AI](../agents/agents-overview.md)를 참고하세요. Roleplay에서는 **Chat Settings → Background**(채팅 설정 → 배경)의 **Weather effect**에서 효과를 직접 고를 수도 있습니다. 이야기 속 날씨가 바뀌면 World State 에이전트가 직접 고른 효과를 덮어씁니다.
 
 ### 배경
 

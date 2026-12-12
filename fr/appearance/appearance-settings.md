@@ -107,7 +107,7 @@ Vider un champ de couleur le ramène à la valeur par défaut du jeu de couleurs
 
 ### Atmosphere
 
-L'interrupteur **Dynamic weather effects (rain, snow, fog, etc.)** est activé par défaut. Il affiche des particules météo selon la météo et le moment de la journée dans l'histoire. Il n'affiche quelque chose que si l'agent **World State** est activé pour le chat. Voir [Agents : des aides IA pour tes chats](../agents/agents-overview.md).
+L'interrupteur **Weather effects** (effets météo) est activé par défaut. Il affiche des particules météo selon la météo et le moment de la journée dans l'histoire. Quand l'agent **World State** est activé pour le chat, il lit la météo dans l'histoire et l'effet change de lui-même. Voir [Agents : des aides IA pour tes chats](../agents/agents-overview.md). En Roleplay, tu peux aussi choisir l'effet toi-même dans le menu déroulant **Weather effect** (effet météo) de **Chat Settings → Background** (réglages du chat → arrière-plan). L'agent World State remplace ton choix quand la météo de l'histoire change.
 
 ### Backgrounds
 
