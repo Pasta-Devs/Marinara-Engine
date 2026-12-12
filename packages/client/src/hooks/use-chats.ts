@@ -1496,13 +1496,16 @@ export function useRollingSummaryBackfill() {
         if (!qc.getQueryData<Chat>(chatKeys.detail(chatId))) {
           const chat = await api.get<Chat>(`/chats/${chatId}`);
           const stored = (normalizeChatMetadataValue(chat.metadata) as Record<string, unknown>).summaryEntries;
-          summaryEntries = Array.isArray(stored) ? (stored as ChatSummaryEntry[]) : [];
+          // Only message ids are read below, so keeping the panel's entries too can only skip more messages.
+          summaryEntries = [...summaryEntries, ...(Array.isArray(stored) ? (stored as ChatSummaryEntry[]) : [])];
         }
       } catch {
         useRollingBackfillStore.getState().stopBackfill();
         toast.error("Could not start backfill: failed to load messages.");
         return;
       }
+      // Stopped while the messages or the chat were loading: no abort controller existed yet to cancel this run.
+      if (useRollingBackfillStore.getState().status !== "running") return;
       if (!Array.isArray(allMessages) || allMessages.length === 0) {
         useRollingBackfillStore.getState().stopBackfill();
         return;
