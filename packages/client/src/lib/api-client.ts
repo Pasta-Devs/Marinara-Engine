@@ -13,6 +13,7 @@ const UNSAFE_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 const LEGACY_ADMIN_SECRET_KEY = "marinara_admin_secret";
 const ADMIN_BROWSER_PATH = "/access/admin-browser";
 let adminAccessMigration: Promise<void> | undefined;
+let migrationFinished = false;
 let migrationAttempts = 0;
 let migrationRetryAt = 0;
 
@@ -54,6 +55,15 @@ async function migrateAdminBrowserAccess(): Promise<boolean> {
   }
 }
 
+function removeLegacyAdminSecret() {
+  migrationFinished = true;
+  try {
+    window.localStorage.removeItem(LEGACY_ADMIN_SECRET_KEY);
+  } catch {
+    // A browser that blocks local storage can still use the cookie.
+  }
+}
+
 export async function saveAdminBrowserAccess(secret: string) {
   const trimmed = secret.trim();
   if (trimmed) {
@@ -63,16 +73,14 @@ export async function saveAdminBrowserAccess(secret: string) {
       redirect: "error",
     });
   } else {
+    // Clearing access also cancels future migration, even if verification fails.
+    removeLegacyAdminSecret();
     await request<void>(ADMIN_BROWSER_PATH, { method: "DELETE" });
   }
   if ((await isAdminBrowserAccessSaved()) !== Boolean(trimmed)) {
     throw new Error(i18n.t("settings.sections.adminAccess.saveFailed"));
   }
-  try {
-    window.localStorage.removeItem(LEGACY_ADMIN_SECRET_KEY);
-  } catch {
-    // A browser that blocks local storage can still use the cookie.
-  }
+  if (trimmed) removeLegacyAdminSecret();
 }
 
 export class ApiError extends Error {
@@ -341,13 +349,12 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 async function apiFetch(path: string, init?: RequestInit): Promise<Response> {
   if (typeof window !== "undefined") {
-    if (!adminAccessMigration && migrationAttempts < 3 && Date.now() >= migrationRetryAt) {
+    if (!migrationFinished && !adminAccessMigration && migrationAttempts < 3 && Date.now() >= migrationRetryAt) {
       migrationAttempts += 1;
       adminAccessMigration = migrateAdminBrowserAccess().then((complete) => {
-        if (!complete) {
-          migrationRetryAt = Date.now() + 2_000;
-          adminAccessMigration = undefined;
-        }
+        if (complete) migrationFinished = true;
+        else migrationRetryAt = Date.now() + 2_000;
+        adminAccessMigration = undefined;
       });
     }
     await adminAccessMigration;

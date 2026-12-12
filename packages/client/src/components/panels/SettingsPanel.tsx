@@ -7582,8 +7582,6 @@ function AdvancedSettings() {
       }
       void qc.invalidateQueries({ queryKey: ["access-status"] });
     },
-    onError: (error) =>
-      toast.error(error instanceof Error ? error.message : localizeUi("settings.sections.adminAccess.saveFailed")),
   });
 
   const handleRestartServer = useCallback(async () => {
@@ -7803,7 +7801,10 @@ function AdvancedSettings() {
               type="password"
               value={adminSecret}
               disabled={saveAdminSecret.isPending}
-              onChange={(e) => setAdminSecret(e.target.value)}
+              onChange={(e) => {
+                if (saveAdminSecret.isError) saveAdminSecret.reset();
+                setAdminSecret(e.target.value);
+              }}
               placeholder={localizeUi("ui.panels.advancedsettings.adminSecret")}
               className="w-full min-w-0 rounded-lg bg-[var(--background)] px-3 py-2 text-xs outline-none ring-1 ring-[var(--border)] placeholder:text-[var(--muted-foreground)]/50 focus:ring-[var(--primary)]"
             />
@@ -7816,6 +7817,13 @@ function AdvancedSettings() {
               <Save size="0.8125rem" />
               {localizeUi("ui.noodle.noodlehome.save")}
             </button>
+            {saveAdminSecret.isError && (
+              <p role="alert" className="text-[0.625rem] leading-relaxed text-[var(--marinara-chat-chrome-accent)]">
+                {saveAdminSecret.error instanceof ApiError
+                  ? saveAdminSecret.error.message
+                  : localizeUi("settings.sections.adminAccess.saveFailed")}
+              </p>
+            )}
             <AdminSecretMaker onSaved={() => setAdminSecret("")} />
           </div>
           <div className="flex flex-col gap-2">

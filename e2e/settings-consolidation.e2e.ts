@@ -129,6 +129,46 @@ test("Admin Access retries migration and keeps the legacy secret until the grant
   expect(attempts).toBe(3);
 });
 
+test("Admin Access clear stops migration even when verification fails", async ({ page }) => {
+  const now = Date.now();
+  await page.clock.setFixedTime(now);
+  await page.addInitScript(() => localStorage.setItem("marinara_admin_secret", "existing-admin-fixture"));
+  let attempts = 0;
+  let clears = 0;
+  await page.route("**/api/access/admin-browser", (route) => {
+    const method = route.request().method();
+    if (method === "DELETE") {
+      clears += 1;
+      return route.fulfill({ status: 204 });
+    }
+    if (method === "GET") return route.fulfill({ json: { saved: true } });
+    attempts += 1;
+    return route.fulfill({ status: 503, json: { error: "Migration temporarily unavailable" } });
+  });
+  await page.route("**/api/updates/check*", (route) => route.fulfill({ json: { updateAvailable: false } }));
+  await seedUIState(page, {
+    hasCompletedOnboarding: true,
+    sidebarOpen: false,
+    rightPanelOpen: true,
+    rightPanel: "settings",
+    settingsTab: "advanced",
+  });
+  await page.goto("/");
+  const pane = page.locator(".mari-settings-panel-chrome");
+  await pane.getByRole("button", { name: "Server & Updates", exact: true }).click();
+  await expect.poll(() => attempts).toBe(1);
+  await pane.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText("Could not verify admin access for this browser", { exact: true })).toBeVisible();
+  expect(clears).toBe(1);
+  expect(await page.evaluate(() => localStorage.getItem("marinara_admin_secret"))).toBeNull();
+
+  await page.clock.setFixedTime(now + 3_000);
+  const updateCheck = page.waitForResponse("**/api/updates/check*");
+  await pane.getByRole("button", { name: "Check for Updates", exact: true }).click();
+  await updateCheck;
+  expect(attempts).toBe(1);
+});
+
 test("Focused sections keep one title and restore section headings in Show all", async ({ page }) => {
   await seedUIState(page, {
     hasCompletedOnboarding: true,
