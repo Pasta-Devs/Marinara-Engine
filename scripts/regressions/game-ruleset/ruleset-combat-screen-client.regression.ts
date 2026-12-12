@@ -3165,7 +3165,10 @@ function drawn(...rows: string[]): TacticalGrid {
     combatants: [brenna, corwin, lurker()],
     roller: dice(10, 8, 3),
   });
-  const attackAt = (bonuses: Array<Record<string, unknown>>, total: number) =>
+  const attackAt = (
+    bonuses: Array<{ condition: string; value: number; multipleAttack?: number }>,
+    total: number,
+  ): string =>
     line(fiveE, state, {
       type: "attack",
       actorId: "brenna",
@@ -3179,7 +3182,8 @@ function drawn(...rows: string[]): TacticalGrid {
       total,
       defense: 13,
       outcome: "hit",
-    } as DirectedRulesetEvent);
+      mode: "normal",
+    } as DirectedRulesetEvent) ?? "";
   const penalty = (place: number) => ({ condition: "", multipleAttack: place, value: -5 });
   assert.match(attackAt([penalty(2)], 16), /: 12 \+ 9 - 5 \(second attack\) = 16 against/u);
   assert.match(attackAt([penalty(3)], 16), /12 \+ 9 - 5 \(third attack\) = 16 against/u);
