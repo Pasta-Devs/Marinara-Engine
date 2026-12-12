@@ -189,8 +189,8 @@ import {
 } from "../services/lorebook/character-book-sync.js";
 import { extname } from "node:path";
 import { pipeline } from "node:stream/promises";
-import { crc32Buffer } from "../utils/crc32.js";
 import { newId } from "../utils/id-generator.js";
+import { createMinimalPng, injectTextChunk } from "../utils/png-chunks.js";
 import { createReplyFallbackNotifier } from "./generate/fallback-notification.js";
 import { AvatarStorageError, removeAvatarOwner } from "../services/avatars/storage.js";
 import type { AvatarPromptOverride } from "../services/avatars/generation/pngtuber-variants.js";
@@ -225,7 +225,6 @@ const PERSONA_GALLERY_ROOT = join(DATA_DIR, "gallery", "personas");
 const AVATAR_ROOT = join(DATA_DIR, "avatars");
 const ALLOWED_GALLERY_EXTS = new Set([".jpg", ".jpeg", ".png", ".gif", ".webp", ".avif"]);
 const ALLOWED_GALLERY_VIDEO_EXTS = new Set([".mp4", ".webm", ".mov"]);
-const CHARACTER_CARD_PNG_KEYWORDS = new Set(["chara", "ccv3"]);
 const PATH_SAFE_ID_RE = /^[A-Za-z0-9_-]+$/;
 const CALL_VIDEO_CLIP_LABELS = {
   idle: "Idle",
@@ -4228,100 +4227,4 @@ export async function charactersRoutes(app: FastifyInstance) {
     await storage.removePersonaGroup(req.params.id);
     return reply.status(204).send();
   });
-}
-
-// ── PNG helpers ──
-
-const PNG_SIGNATURE = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
-
-/** Create a minimal 1×1 transparent PNG (for characters without avatars). */
-export function createMinimalPng(): Buffer {
-  // IHDR chunk data: 1×1, 8-bit RGBA
-  const ihdrData = Buffer.alloc(13);
-  ihdrData.writeUInt32BE(1, 0); // width
-  ihdrData.writeUInt32BE(1, 4); // height
-  ihdrData[8] = 8; // bit depth
-  ihdrData[9] = 6; // color type (RGBA)
-  ihdrData[10] = 0; // compression
-  ihdrData[11] = 0; // filter
-  ihdrData[12] = 0; // interlace
-
-  // IDAT: deflate-compressed scanline (filter byte 0 + 4 zero bytes for transparent pixel)
-  // Pre-computed deflate of [0, 0, 0, 0, 0]
-  const idatData = Buffer.from([0x78, 0x01, 0x62, 0x60, 0x60, 0x60, 0x60, 0x00, 0x00, 0x00, 0x05, 0x00, 0x01]);
-
-  const chunks: Buffer[] = [
-    PNG_SIGNATURE,
-    buildChunk("IHDR", ihdrData),
-    buildChunk("IDAT", idatData),
-    buildChunk("IEND", Buffer.alloc(0)),
-  ];
-  return Buffer.concat(chunks);
-}
-
-/** Build a single PNG chunk (length + type + data + CRC). */
-function buildChunk(type: string, data: Buffer): Buffer {
-  const typeBytes = Buffer.from(type, "ascii");
-  const length = Buffer.alloc(4);
-  length.writeUInt32BE(data.length);
-  const crcInput = Buffer.concat([typeBytes, data]);
-  const crc = Buffer.alloc(4);
-  crc.writeUInt32BE(crc32Buffer(crcInput));
-  return Buffer.concat([length, typeBytes, data, crc]);
-}
-
-function readPngTextKeyword(chunkType: string, chunkData: Buffer): string | null {
-  // zTXt keywords sit at the same null-terminated position; without it, a
-  // re-exported Character Tavern card would keep stale compressed chara data
-  // alongside the freshly injected tEXt chunk.
-  if (chunkType !== "tEXt" && chunkType !== "iTXt" && chunkType !== "zTXt") return null;
-
-  const nullIdx = chunkData.indexOf(0);
-  if (nullIdx <= 0) return null;
-  return chunkData.subarray(0, nullIdx).toString("latin1");
-}
-
-/** Inject a tEXt chunk into an existing PNG buffer, right before the first IDAT. */
-export function injectTextChunk(png: Buffer, keyword: string, text: string): Buffer {
-  // Validate PNG signature
-  if (png.subarray(0, 8).compare(PNG_SIGNATURE) !== 0) {
-    throw new Error("Invalid PNG signature");
-  }
-
-  // Build the tEXt chunk: keyword\0text
-  const textData = Buffer.concat([Buffer.from(keyword, "latin1"), Buffer.from([0]), Buffer.from(text, "latin1")]);
-  const textChunk = buildChunk("tEXt", textData);
-
-  // Walk chunks, insert before first IDAT
-  const parts: Buffer[] = [PNG_SIGNATURE];
-  let offset = 8;
-  let inserted = false;
-
-  while (offset < png.length) {
-    const chunkLen = png.readUInt32BE(offset);
-    const chunkType = png.subarray(offset + 4, offset + 8).toString("ascii");
-    const totalChunkSize = 4 + 4 + chunkLen + 4; // length + type + data + crc
-    const chunkBuf = png.subarray(offset, offset + totalChunkSize);
-    const chunkData = png.subarray(offset + 8, offset + 8 + chunkLen);
-    const embeddedKeyword = readPngTextKeyword(chunkType, chunkData);
-
-    if (embeddedKeyword && CHARACTER_CARD_PNG_KEYWORDS.has(embeddedKeyword)) {
-      offset += totalChunkSize;
-      continue;
-    }
-
-    if (chunkType === "IDAT" && !inserted) {
-      parts.push(textChunk);
-      inserted = true;
-    }
-    parts.push(chunkBuf);
-    offset += totalChunkSize;
-  }
-
-  // If no IDAT found (shouldn't happen), append before end
-  if (!inserted) {
-    parts.splice(parts.length - 1, 0, textChunk);
-  }
-
-  return Buffer.concat(parts);
 }

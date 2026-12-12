@@ -24,6 +24,7 @@ import {
 } from "@marinara-engine/shared";
 import { logger } from "../../lib/logger.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
+import { pcm16ToWav } from "../../utils/wav.js";
 import { resolveOnnxRuntimeBindingPath } from "../local-embedder.js";
 import { downloadFileWithProgress, isAbortError, retry } from "./sidecar-download.js";
 import { isLiteBuild } from "../../config/runtime-config.js";
@@ -102,25 +103,12 @@ export function builtinTtsVoiceModel(spec: string): BuiltinTtsModelId | null {
 
 /** A WAV file (16-bit PCM, mono) for the samples. */
 function toWav(samples: Float32Array, sampleRate: number): Buffer {
-  const buffer = Buffer.alloc(44 + samples.length * 2);
-  buffer.write("RIFF", 0);
-  buffer.writeUInt32LE(36 + samples.length * 2, 4);
-  buffer.write("WAVE", 8);
-  buffer.write("fmt ", 12);
-  buffer.writeUInt32LE(16, 16);
-  buffer.writeUInt16LE(1, 20);
-  buffer.writeUInt16LE(1, 22);
-  buffer.writeUInt32LE(sampleRate, 24);
-  buffer.writeUInt32LE(sampleRate * 2, 28);
-  buffer.writeUInt16LE(2, 32);
-  buffer.writeUInt16LE(16, 34);
-  buffer.write("data", 36);
-  buffer.writeUInt32LE(samples.length * 2, 40);
+  const pcm = Buffer.alloc(samples.length * 2);
   for (let index = 0; index < samples.length; index += 1) {
     const value = Math.max(-1, Math.min(1, samples[index] ?? 0));
-    buffer.writeInt16LE(Math.round(value * 32767), 44 + index * 2);
+    pcm.writeInt16LE(Math.round(value * 32767), index * 2);
   }
-  return buffer;
+  return pcm16ToWav(pcm, sampleRate);
 }
 
 interface SpeakRequest {
