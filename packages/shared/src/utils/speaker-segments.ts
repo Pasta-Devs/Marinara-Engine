@@ -101,6 +101,30 @@ export function balanceSpeakerTags(text: string): string {
   return open ? `${balanced}</speaker>` : balanced;
 }
 
+/** One part of a Roleplay reply as it is drawn: a speaker's tagged dialogue, or the narration around it (null). */
+export interface RoleplaySpeakerPart {
+  speaker: string | null;
+  text: string;
+}
+
+/**
+ * Split a Roleplay reply into its `<speaker="Name">` parts for display, after balanceSpeakerTags (#10593). A tag inside
+ * Markdown code stays text in the narration around it, so it never pairs with a later tag's closer.
+ */
+export function splitRoleplaySpeakerParts(text: string): RoleplaySpeakerPart[] {
+  const balanced = balanceSpeakerTags(text);
+  const parts: RoleplaySpeakerPart[] = [];
+  let last = 0;
+  for (const match of balanced.matchAll(/```[\s\S]*?```|`[^`\n]*`|<speaker="([^"]*)">([\s\S]*?)<\/speaker>/g)) {
+    if (match[0].startsWith("`")) continue;
+    if (match.index > last) parts.push({ speaker: null, text: balanced.slice(last, match.index) });
+    parts.push({ speaker: match[1]!, text: match[2]! });
+    last = match.index + match[0].length;
+  }
+  if (last < balanced.length) parts.push({ speaker: null, text: balanced.slice(last) });
+  return parts;
+}
+
 /**
  * Strip leaked line-leading `[HH:MM]`, `[DD.MM.YYYY]`, or combined
  * `[DD.MM HH:MM]` / `[DD.MM.YYYY HH:MM]` timestamp tokens — the

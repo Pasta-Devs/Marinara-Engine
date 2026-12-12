@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import {
   balanceSpeakerTags,
+  splitRoleplaySpeakerParts,
   countReactableSpeakers,
   parseGroupedSpeakerSegments,
   splitGroupedSegmentDisplayLines,
@@ -87,3 +88,14 @@ assert.equal(
 assert.equal(balanceSpeakerTags('He nods.</speaker> "Fine."'), 'He nods. "Fine."', "a stray closer is dropped");
 const inCode = 'Use `<speaker="Gon">` here, or:\n```\n<speaker="Gon">"Hi."\n```';
 assert.equal(balanceSpeakerTags(inCode), inCode, "a tag inside Markdown code is text");
+
+// A Roleplay reply splits into what is drawn: a tag inside code stays narration and never pairs with a later closer.
+assert.deepEqual(splitRoleplaySpeakerParts('Use `<speaker="Gon">` here. <speaker="Killua">"Yo."</speaker>'), [
+  { speaker: null, text: 'Use `<speaker="Gon">` here. ' },
+  { speaker: "Killua", text: '"Yo."' },
+]);
+assert.deepEqual(splitRoleplaySpeakerParts('He waves. <speaker="Gon">"Hi," he says.'), [
+  { speaker: null, text: "He waves. " },
+  { speaker: "Gon", text: '"Hi," he says.' },
+]);
+assert.deepEqual(splitRoleplaySpeakerParts("No tags here."), [{ speaker: null, text: "No tags here." }]);

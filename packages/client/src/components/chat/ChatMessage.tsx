@@ -95,6 +95,7 @@ import {
 import {
   balanceSpeakerTags,
   decodeEncodedSpeakerTags,
+  splitRoleplaySpeakerParts,
   formatTextQuotes,
   type Message,
   type QuoteFormat,
@@ -1207,41 +1208,22 @@ function renderWithSpeakerTags(
   const renderLine = (line: string, color = defaultDialogueColor, own = ownDialogueColor) =>
     highlightDialogue(line, color, boldDialogue, own);
 
-  // #10593: a tag the reply left open runs to the end of this segment instead of showing as text.
-  text = balanceSpeakerTags(text);
-  if (!SPEAKER_TAG_RE.test(text)) {
-    return renderLine(text, defaultDialogueColor);
-  }
-  SPEAKER_TAG_RE.lastIndex = 0;
+  if (!text.includes("speaker")) return renderLine(text, defaultDialogueColor);
+  // #10593: a tag the reply left open runs to the end of this segment, and a tag inside code stays text.
+  const parts = splitRoleplaySpeakerParts(text);
+  if (!parts.some((part) => part.speaker !== null)) return renderLine(parts[0]?.text ?? "", defaultDialogueColor);
 
-  const nodes: ReactNode[] = [];
-  let lastIndex = 0;
-  let match: RegExpExecArray | null;
-  let key = 0;
-
-  while ((match = SPEAKER_TAG_RE.exec(text)) !== null) {
-    // Keep each narration chunk's Markdown keys local to that chunk.
-    if (match.index > lastIndex) {
-      nodes.push(
-        <Fragment key={`n${key++}`}>{renderLine(text.slice(lastIndex, match.index), defaultDialogueColor)}</Fragment>,
-      );
+  // Keep each narration chunk's Markdown keys local to that chunk.
+  return parts.map((part, index) => {
+    if (part.speaker === null) {
+      return <Fragment key={`n${index}`}>{renderLine(part.text, defaultDialogueColor)}</Fragment>;
     }
-    const speakerName = match[1]!;
-    const dialogue = match[2]!;
-    const speakerColor = speakerTagColor(speakerColorMap, speakerName);
+    const speakerColor = speakerTagColor(speakerColorMap, part.speaker);
     // Render the dialogue content (without the tags) using the speaker's color
-    nodes.push(
-      <span key={`s${key++}`}>{speakerColor ? renderLine(dialogue, speakerColor, true) : renderLine(dialogue)}</span>,
+    return (
+      <span key={`s${index}`}>{speakerColor ? renderLine(part.text, speakerColor, true) : renderLine(part.text)}</span>
     );
-    lastIndex = match.index + match[0].length;
-  }
-
-  // Remaining text after last speaker tag
-  if (lastIndex < text.length) {
-    nodes.push(<Fragment key={`n${key}`}>{renderLine(text.slice(lastIndex), defaultDialogueColor)}</Fragment>);
-  }
-
-  return nodes;
+  });
 }
 
 function collectInlineMarkdownRanges(text: string): Array<[number, number]> {
