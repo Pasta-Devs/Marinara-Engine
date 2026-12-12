@@ -59,9 +59,9 @@
 
 写照片描述的模型会读取最近的聊天消息，条数与 Illustrator 绘图时相同，由它的 **Agent Budget** 决定。名字后输入的文字最后交给模型，用来引导它绘图。输入 `/selfie me group selfie with everyone` 之类的请求，可以让所有角色入镜。你拍的自拍也会包括你自己。
 
-加号菜单中的 **Selfie** 会打开执行同一功能的表单。在 **Who's in it**(谁要入镜) 中，可以选任意数量的角色和 **Me**。第一个选中的人物发送自拍，其余人物一起入镜。表单会显示要执行的命令，例如 `/selfie "Emma" with="James, me"`。名字含逗号或引号的角色可以作为第一个选中的人物发送自拍，但不能作为其他人物入镜，因为 `with="..."` 列表写不下这种名字。表单会提示这一点。在 `with=` 中再次写发送者的名字，不会加进任何人。
+加号菜单中的 **Selfie** 会打开执行同一功能的表单。在 **Who's in it**(谁要入镜) 中，可以选任意数量的角色和 **Me**。第一个选中的人物发送自拍，其余人物一起入镜。表单会显示要执行的命令，例如 `/selfie "Emma" with="James, me"`。名字含逗号或引号的角色可以作为第一个选中的人物发送自拍，但不能作为其他人物入镜，因为 `with="..."` 列表无法表示这种名字。表单会提示这一点。在 `with=` 中再次写发送者的名字，不会加进任何人。
 
-集体自拍由拍照的人发布。画图的模型会知道还有谁入镜。它会按照 **Send Avatar References** 和 **Attach Card Appearance** 设置，使用每位人物自己的外貌和参考图来绘制。这些人物的 **Negative tags** 不会传给模型。之后的回复会读到 `[Emma sent a selfie with James and Fel: …]` 之类的备注。
+集体自拍由拍照的人发布。画图的模型会知道还有谁入镜。它会按照 **Send Avatar References** 和 **Attach Card Appearance** 设置，根据其他入镜人物各自的外貌和参考图来绘制。他们的 **Negative tags** 不会传给模型。之后的回复会读到 `[Emma sent a selfie with James and Fel: …]` 之类的备注。
 
 命令不会用单词的一部分匹配名字。输入 `/selfie a cozy morning` 时，整段文字都用来描述照片。要确保名字被识别，可以用引号括起来，例如 `/selfie "Emma Frost" waving`。
 
