@@ -1,14 +1,14 @@
 // ──────────────────────────────────────────────
-// Chat: the composer menu behind the paperclip (shared by ChatInput and ConversationInput)
+// Chat: the composer menu behind the plus button (shared by ChatInput and ConversationInput)
 //
-// As in Professor Mari's composer (MariAttachButton), the paperclip opens a menu: "Attach files or photos" first, then
-// the composer's own sections. On a computer it is a Popover above the paperclip, on the same blurred card as the
+// As in Professor Mari's composer (MariAttachButton), the plus button opens a menu: "Attach files or photos" first, then
+// the composer's own sections. On a computer it is a Popover above the plus button, on the same blurred card as the
 // composer's other lists (the `/` list in SlashCommandPopover, the @ list), so the two read as one composer; on a
 // touch phone it is a Modal bottom sheet, as QuickSwitcherMobile beside it opens, with the grab handle and
 // pull-to-close and no title (soup's Menu sheet).
 // ──────────────────────────────────────────────
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type RefObject } from "react";
-import { Paperclip } from "lucide-react";
+import { Paperclip, Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { cn } from "../../../lib/utils";
 import { Modal } from "../../ui/Modal";
@@ -22,11 +22,11 @@ export interface ComposerMenuSection {
 
 interface ComposerMenuProps {
   fileInputRef: RefObject<HTMLInputElement | null>;
-  /** Lights the paperclip while files are attached. */
+  /** Lights the plus button while files are attached. */
   hasAttachments: boolean;
   onFileChange: (e: ChangeEvent<HTMLInputElement>) => void;
   disabled?: boolean;
-  /** Extra classes for the paperclip: roleplay adds its disabled look, Conversation adds `shrink-0`. */
+  /** Extra classes for the plus button: roleplay adds its disabled look, Conversation adds `shrink-0`. */
   className?: string;
   /** The composer's own sections, shown after Attach. */
   sections?: ComposerMenuSection[];
@@ -49,10 +49,10 @@ export function ComposerMenu({
   const [open, setOpen] = useState<null | "popover" | "sheet">(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
-  // Where the phone sheet hands focus back on closing: the paperclip, or wherever a row put it.
+  // Where the phone sheet hands focus back on closing: the plus button, or wherever a row put it.
   const restoreFocusRef = useRef<HTMLElement | null>(null);
   const close = useCallback(() => setOpen(null), []);
-  // A menu left open when the composer turns busy (roleplay disables the paperclip while a reply streams) closes,
+  // A menu left open when the composer turns busy (roleplay disables the plus button while a reply streams) closes,
   // so its rows can't run a command a typed one would wait for.
   useEffect(() => {
     if (disabled) setOpen(null);
@@ -87,7 +87,7 @@ export function ComposerMenu({
   ];
 
   // A row that moves focus (one that types a command puts it in the box) keeps it: the sheet hands focus back there
-  // rather than to the paperclip, so the phone keyboard it opened stays open. The Popover leaves focus outside alone.
+  // rather than to the plus button, so the phone keyboard it opened stays open. The Popover leaves focus outside alone.
   const keepRowFocus = (item: MenuItem): MenuItem => ({
     ...item,
     onSelect: () => {
@@ -161,7 +161,7 @@ export function ComposerMenu({
         title={label}
         aria-label={label}
       >
-        <Paperclip size="1rem" />
+        <Plus size="1rem" />
       </button>
       <Popover
         open={open === "popover"}

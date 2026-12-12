@@ -1224,6 +1224,30 @@ export const SETTINGS_SEARCHABLE_CONTROLS: readonly SettingsSearchableControlMet
     kind: "Button group",
   },
   {
+    id: "conversation-bubble-width",
+    sectionId: "chat-display",
+    labelKey: "settings.controls.conversationBubbleWidth.label",
+    label: "Bubble width",
+    description:
+      "Set how wide message bubbles can grow in the Bubbles layout on wide screens, or turn this off to restore the default. Phones don't change.",
+    descriptionKey: "settings.controls.conversationBubbleWidth.help",
+    aliases: ["conversation", "bubbles", "width", "wide", "resize", "percentage"],
+    keywords: ["bubble width", "message width"],
+    kind: "Slider",
+  },
+  {
+    id: "conversation-message-box-width",
+    sectionId: "chat-display",
+    labelKey: "settings.controls.conversationMessageBoxWidth.label",
+    label: "Message box width",
+    description:
+      "Narrow the message box on wide screens and center it, or turn this off to use the full width. Phones don't change.",
+    descriptionKey: "settings.controls.conversationMessageBoxWidth.help",
+    aliases: ["conversation", "composer", "input", "width", "resize", "percentage"],
+    keywords: ["message box width", "input width", "composer width"],
+    kind: "Slider",
+  },
+  {
     id: "conversation-always-display-swipe-menu",
     sectionId: "chat-display",
     labelKey: "settings.controls.alwaysDisplaySwipeMenu.label",

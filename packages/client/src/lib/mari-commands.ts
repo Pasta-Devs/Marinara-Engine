@@ -1,5 +1,5 @@
 // The commands Professor Mari's composer offers, in one list read by both doors: the `/` picker and the
-// paperclip menu. The handlers live in `HomeProfessorMariChat`; this file only names, ranks and words them.
+// plus menu. The handlers live in `HomeProfessorMariChat`; this file only names, ranks and words them.
 import {
   Brain,
   ClipboardCheck,

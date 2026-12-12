@@ -202,6 +202,8 @@ export function normalizeRoleplayChatPosition(value: unknown): RoleplayChatPosit
 export function normalizeRoleplayChatWidthPercent(value: unknown): number | null {
   return typeof value === "number" && Number.isFinite(value) ? Math.max(40, Math.min(100, Math.round(value))) : null;
 }
+/** Conversation's bubble and message box widths share Roleplay's 40–100% range; null keeps the default width. */
+export const normalizeConversationWidthPercent = normalizeRoleplayChatWidthPercent;
 export type GameDialogueDisplayMode = "classic" | "stacked";
 /** How much of the chat list shows each chat's background as a row banner. */
 export type ChatListBackgroundMode = "hover" | "always" | "off";
@@ -1219,6 +1221,10 @@ export interface UIState {
   alwaysDisplayConversationSwipeMenu: boolean;
   alwaysDisplayRoleplaySwipeMenu: boolean;
   conversationAvatarShape: ConversationAvatarShape;
+  /** Widest a Conversation bubble may get on wide screens, as a % of the chat area. Null keeps the 32rem cap. */
+  conversationBubbleWidthPercent: number | null;
+  /** Width of Conversation's message box on wide screens, as a % of the chat area. Null keeps the full width. */
+  conversationMessageBoxWidthPercent: number | null;
   showTimestamps: boolean;
   showModelName: boolean;
   showTokenUsage: boolean;
@@ -1789,6 +1795,8 @@ export interface UIState {
   setAlwaysDisplayConversationSwipeMenu: (v: boolean) => void;
   setAlwaysDisplayRoleplaySwipeMenu: (v: boolean) => void;
   setConversationAvatarShape: (v: ConversationAvatarShape) => void;
+  setConversationBubbleWidthPercent: (v: number | null) => void;
+  setConversationMessageBoxWidthPercent: (v: number | null) => void;
   setShowTimestamps: (v: boolean) => void;
   setShowModelName: (v: boolean) => void;
   setShowTokenUsage: (v: boolean) => void;
@@ -2252,6 +2260,8 @@ export function pickSyncedSettings(state: UIState) {
     alwaysDisplayConversationSwipeMenu: state.alwaysDisplayConversationSwipeMenu,
     alwaysDisplayRoleplaySwipeMenu: state.alwaysDisplayRoleplaySwipeMenu,
     conversationAvatarShape: state.conversationAvatarShape,
+    conversationBubbleWidthPercent: normalizeConversationWidthPercent(state.conversationBubbleWidthPercent),
+    conversationMessageBoxWidthPercent: normalizeConversationWidthPercent(state.conversationMessageBoxWidthPercent),
     showTimestamps: state.showTimestamps,
     showModelName: state.showModelName,
     showTokenUsage: state.showTokenUsage,
@@ -2905,6 +2915,8 @@ export function pickPersistedUIState(current: UIState) {
     alwaysDisplayConversationSwipeMenu: state.alwaysDisplayConversationSwipeMenu,
     alwaysDisplayRoleplaySwipeMenu: state.alwaysDisplayRoleplaySwipeMenu,
     conversationAvatarShape: state.conversationAvatarShape,
+    conversationBubbleWidthPercent: normalizeConversationWidthPercent(state.conversationBubbleWidthPercent),
+    conversationMessageBoxWidthPercent: normalizeConversationWidthPercent(state.conversationMessageBoxWidthPercent),
     showTimestamps: state.showTimestamps,
     showModelName: state.showModelName,
     showTokenUsage: state.showTokenUsage,
@@ -3301,6 +3313,8 @@ export const useUIStore = create<UIState>()(
         alwaysDisplayConversationSwipeMenu: true,
         alwaysDisplayRoleplaySwipeMenu: true,
         conversationAvatarShape: "circle" as ConversationAvatarShape,
+        conversationBubbleWidthPercent: null,
+        conversationMessageBoxWidthPercent: null,
         showTimestamps: false,
         showModelName: false,
         showTokenUsage: false,
@@ -4239,6 +4253,10 @@ export const useUIStore = create<UIState>()(
         setAlwaysDisplayConversationSwipeMenu: (v) => set({ alwaysDisplayConversationSwipeMenu: v }),
         setAlwaysDisplayRoleplaySwipeMenu: (v) => set({ alwaysDisplayRoleplaySwipeMenu: v }),
         setConversationAvatarShape: (v) => set({ conversationAvatarShape: normalizeConversationAvatarShape(v) }),
+        setConversationBubbleWidthPercent: (v) =>
+          set({ conversationBubbleWidthPercent: normalizeConversationWidthPercent(v) }),
+        setConversationMessageBoxWidthPercent: (v) =>
+          set({ conversationMessageBoxWidthPercent: normalizeConversationWidthPercent(v) }),
         setShowTimestamps: (v) => set({ showTimestamps: v }),
         setShowModelName: (v) => set({ showModelName: v }),
         setShowTokenUsage: (v) => set({ showTokenUsage: v }),
@@ -4482,6 +4500,8 @@ export const useUIStore = create<UIState>()(
             chatWidgetApplyColors: false,
             conversationMessageStyle: "classic" as ConversationMessageStyle,
             conversationAvatarShape: "circle" as ConversationAvatarShape,
+            conversationBubbleWidthPercent: null,
+            conversationMessageBoxWidthPercent: null,
             chatFontColor: "",
             defaultDialogueColor: "",
             chatChromeTextColor: "",
@@ -5438,6 +5458,10 @@ export const useUIStore = create<UIState>()(
           // One sidebar: a chat list saved open beside a panel (the old two-sidebar layout) gives the panel its place.
           ...(persisted.rightPanelOpen === true && persisted.sidebarOpen === true ? { sidebarOpen: false } : {}),
           roleplayChatWidthPercent: normalizeRoleplayChatWidthPercent(persisted.roleplayChatWidthPercent),
+          conversationBubbleWidthPercent: normalizeConversationWidthPercent(persisted.conversationBubbleWidthPercent),
+          conversationMessageBoxWidthPercent: normalizeConversationWidthPercent(
+            persisted.conversationMessageBoxWidthPercent,
+          ),
           chatWidgetFont: normalizeChatWidgetFont(persisted.chatWidgetFont),
           chatWidgetShape: normalizeChatWidgetShape(persisted.chatWidgetShape),
           chatWidgetButtonSize: normalizeChatWidgetButtonSize(persisted.chatWidgetButtonSize),

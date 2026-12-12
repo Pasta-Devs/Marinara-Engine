@@ -27,7 +27,7 @@ Roleplay is off by default because roleplay messages are often long and need lin
 
 ## Attach images and files
 
-1. Tap the paperclip in the input bar. Its menu opens: above the paperclip on a computer, as a sheet from the bottom of the screen on a phone.
+1. Tap the plus button in the input bar. Its menu opens: above the button on a computer, as a sheet from the bottom of the screen on a phone.
 2. Choose **Attach files or photos** and pick a file. It shows as a small chip above the input.
 3. Send as usual.
 
@@ -37,9 +37,9 @@ Marinara accepts images, PDF files, and plain text files (`.txt`, `.md`, `.markd
 
 A model can see an image only if it supports vision. For a text-only model, turn on **Image captioning** in **Chat Settings → Advanced Parameters**. It is off by default. Marinara then describes each image in text, with a model you pick, and sends that description in place of the image.
 
-## The paperclip menu
+## The plus menu
 
-Besides **Attach files or photos**, the paperclip menu offers the most-used [slash commands](slash-commands.md) as rows, so you don't have to remember them.
+Besides **Attach files or photos**, the plus menu offers the most-used [slash commands](slash-commands.md) as rows, so you don't have to remember them.
 
 | Section | Conversation | Roleplay |
 | --- | --- | --- |

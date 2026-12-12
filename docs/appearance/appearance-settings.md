@@ -116,6 +116,9 @@ The **Backgrounds** section holds the **Chat Background** picker and **Backgroun
 ## Conversation button
 
 - **Chat Layout** (in **Conversation Display**) changes how Conversation messages look, with a live preview. **Linear** (the default) shows chat-style rows. **Bubbles** shows messenger-style bubbles.
+- **Custom bubble width** (off by default) sets how wide bubbles can grow in the **Bubbles** layout on wide screens. Off, a bubble stops at a reading width of roughly 65 to 75 characters a line. Turn it on to show a **Bubble width** slider from 40% to 100% of the chat area, starting at 75%; at 100% bubbles fill the row beside the avatar. It covers your bubbles, the characters' bubbles and replies where several characters speak. **Linear** rows already use the full width and don't change.
+- **Custom message box width** (off by default) narrows the message box at the bottom of the chat and centers it. Turn it on to show a **Message box width** slider from 40% to 100% of the chat area, starting at 75%.
+- Phones and windows under 768 pixels wide keep the default widths for both settings.
 - **Avatar Shape** is **Circular** or **Square**. Avatar size stays the same.
 - **Always display swipe menu** shows swipe arrows and the counter from the first response. Turn it off to show them only after regeneration.
 - **Conversation Theme** sets a two-color gradient behind every Conversation chat. The **Dark** and **Light** tabs each keep their own gradient. This is a device-wide default, not a per-chat setting.
