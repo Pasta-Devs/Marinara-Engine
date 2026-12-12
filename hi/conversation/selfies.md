@@ -49,7 +49,7 @@
    - `/selfie at the beach`: समुद्र तट पर चैट का पहला कैरेक्टर।
    - `/selfie Emma at the beach`: Emma कैरेक्टर। पहला नाम तभी चलता है जब वह एक ही कैरेक्टर का हो। वरना पूरा नाम लिखें।
    - `/selfie me in the rain`: आपका पर्सोना। `myself` और आपके पर्सोना का नाम भी चलते हैं।
-   - `/selfie Emma with="James, me" at the beach`: ग्रुप सेल्फ़ी। Emma तस्वीर लेती है और उसमें James और आप होते हैं। `with=` नाम के बाद आता है और इसमें 6 तक लोग जोड़ सकते हैं। पूरा नाम, किसी एक कैरेक्टर का पहला नाम या `me` लिखें।
+   - `/selfie Emma with="James, me" at the beach`: ग्रुप सेल्फ़ी। Emma तस्वीर लेती है और उसमें James और आप होते हैं। `with=` नाम के बाद आता है और इसमें 6 तक लोग जोड़ सकते हैं। पूरा नाम, ऐसा पहला नाम जो सिर्फ़ एक कैरेक्टर का हो, या `me` लिखें।
 2. **Send** पर क्लिक करें, या इस चैट मोड में **Send on Enter** चालू हो तो <kbd>Enter</kbd> दबाएँ।
 3. **Expose media prompts before sending** चालू हो (**Settings → Generations → Overall Generations**), तो प्रॉम्प्ट देखें या एडिट करें और **Generate** पर क्लिक करें। रद्द करने पर कोई रिक्वेस्ट नहीं जाती।
 
