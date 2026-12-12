@@ -2700,6 +2700,9 @@ function attackActions(
       dealtWith === ability ||
       (ability === undefined && ((dealtWith === undefined && !!source.damage.ability) || unread));
     if (action.ability !== undefined && adds(action.ability)) action.damageAddsAbility = true;
+    // A row its own column marks lighter takes the lighter steps of a penalty on later attacks (1.856).
+    const lighterColumn = combat.attackRoll?.multipleAttack?.lighter?.column;
+    if (lighterColumn !== undefined && columnValue(row, lighterColumn) === true) action.lighter = true;
     if (rules.length) applyAttackRowRules(definition, build, evaluated, dice, action, rules, pooled, adds);
     actions.push(action);
   });
@@ -3779,6 +3782,7 @@ function itemAttackActions(
       budget: attack.budget,
       targets: { side: "enemy", count: 1 },
       ...(strikes !== undefined ? { strikes } : {}),
+      ...(attack.lighter ? { lighter: true as const } : {}),
       ...(reach !== undefined ? { reach } : {}),
       ...(normal !== undefined ? { range: { normal, ...(long !== undefined && long > normal ? { long } : {}) } } : {}),
       ...(aim.ability ? { ability: aim.ability } : {}),
@@ -4701,6 +4705,8 @@ function mechanicsAction(
   // What the turn's own economy makes of it: free of a budget, handing budgets back, or letting
   // its holder buy a standard action with a budget other than the main one.
   if (mechanics.free) action.free = true;
+  // Its attack takes the lighter steps of a penalty on later attacks (1.856).
+  if (mechanics.lighter) action.lighter = true;
   if (mechanics.gives?.length) action.gives = mechanics.gives.map((gift) => ({ ...gift }));
   if (mechanics.standard) {
     action.standard = { actions: [...mechanics.standard.actions], budget: mechanics.standard.budget };
@@ -5525,6 +5531,7 @@ function blockActions(
     ...(action.lair ? { lair: true as const } : {}),
     // Free, and only before its first attack of its own turn (1.606): a berserker's Reckless.
     ...(action.free ? { free: true as const } : {}),
+    ...(action.lighter ? { lighter: true as const } : {}),
     ...(action.beforeAttack ? { beforeAttack: true as const } : {}),
     ...(action.reaction
       ? {

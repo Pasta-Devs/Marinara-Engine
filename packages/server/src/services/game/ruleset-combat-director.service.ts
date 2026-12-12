@@ -5350,8 +5350,9 @@ function rulesetCandidatesFrom(
     // target, and kept modest: a grab or a shove sets something up, and an opponent that wrestled
     // instead of fighting would be played badly. Breaking free is worth most, and only while held.
     if (option.kind === "contest") {
-      const contest = actor.actions.find((entry) => entry.id === (option.castOf?.optionId ?? option.id))?.contest;
-      if (!contest) continue;
+      const own = actor.actions.find((entry) => entry.id === (option.castOf?.optionId ?? option.id));
+      const contest = own?.contest;
+      if (!own || !contest) continue;
       for (const targetId of rulesetOptionTargets(definition, encounter, actorId, option)) {
         const target = rulesetCombatant(encounter, targetId);
         if (!target) continue;
@@ -5359,7 +5360,7 @@ function rulesetCandidatesFrom(
         const ally = target.side === actor.side;
         const steadies = ally && !!contest.stabilizes && target.dying && !target.stable && !target.defeated;
         if (target.down && !steadies) continue;
-        const chance = rulesetContestChance(definition, combat, actor, target, contest, encounter) ?? 0.5;
+        const chance = rulesetContestChance(definition, combat, actor, target, contest, encounter, own) ?? 0.5;
         const held = new Set(rulesetCombatConditions(definition, actor));
         const theirs = new Set(rulesetCombatConditions(definition, target));
         const frees = (contest.ends ?? []).some((entry) => entry.on === "actor" && held.has(entry.condition));

@@ -2068,8 +2068,19 @@ export function rulesetContestChance(
   target: RulesetCombatant,
   contest: RulesetCombatContest,
   state?: RulesetEncounterState,
+  /** The action it is made with, for a contest that takes the place of a strike (1.856): the actor's
+   *  side gives up what a later attack of the turn does. */
+  action?: RulesetCombatAction,
 ): number | null {
-  const mine = contestTotals(definition, combat, actor, rulesetContestCheck(actor, contest, "attacker"), state);
+  const later = state && action ? rulesetMultipleAttack(combat, state, actor, action, actor.flags.attacks ?? 0) : null;
+  const mine = contestTotals(
+    definition,
+    combat,
+    actor,
+    rulesetContestCheck(actor, contest, "attacker"),
+    state,
+    later?.value ?? 0,
+  );
   // Breaking free of a hold that names its escape DC is a roll against that number, which the
   // actor meets to win (1.103).
   const escapeDc = rulesetEscapeDc(actor, contest, target);
@@ -2095,6 +2106,8 @@ function contestTotals(
   combatant: RulesetCombatant,
   check: { check?: string; modifier: number },
   state: RulesetEncounterState | undefined,
+  /** What a later attack of the turn takes off a summed total (1.856). */
+  shift = 0,
 ): Array<[number, number]> | null {
   // What is narrowed to the ability the check is made with counts (1.188).
   const ability = rulesetCheckAbility(definition, check.check);
@@ -2138,7 +2151,7 @@ function contestTotals(
     const share = thrown[sum]!;
     if (share === 0) continue;
     for (const [amount, chance] of bonus) {
-      const key = sum + check.modifier + amount;
+      const key = sum + check.modifier + amount + shift;
       totals.set(key, (totals.get(key) ?? 0) + share * chance);
     }
   }
@@ -3313,12 +3326,19 @@ function forecastFor(
     // use left that is named twice lands once, and a part that recharges lands once and is spent.
     const usesLeft = new Map<string, number>();
     const spent = new Set<string>();
+    // The attacks of the turn made before the next strike (1.856): what the actor has made, and each
+    // strike of the sequence that rolls to hit after the ones before it, as the roll counts them.
+    let placed = actor.flags.attacks ?? 0;
     const total = action.sequence.reduce((sum, step) => {
       const part = byId.get(step.actionId);
       if (step.skipped || !rulesetSequencePartAvailable(actor, part) || spent.has(part.id)) return sum;
       // Read against one target, a part that cannot reach them lands nothing on them: a captain's
-      // scimitars at somebody across the field.
-      if (against && rulesetPositionOf(against) && rulesetGap(actor, against) > rulesetActionReach(part)) return sum;
+      // scimitars at somebody across the field. It is still made, at somebody else, so it counts.
+      if (against && rulesetPositionOf(against) && rulesetGap(actor, against) > rulesetActionReach(part)) {
+        if (part.toHit !== undefined)
+          placed += step.dice ? rulesetStepAverageTimes(step) : rulesetStepTimes(actor, step);
+        return sum;
+      }
       // Rolled for (1.643): what its dice come to on average.
       let strikes = step.dice ? rulesetStepAverageTimes(step) : rulesetStepTimes(actor, step);
       if (part.uses) {
@@ -3332,13 +3352,22 @@ function forecastFor(
         spent.add(part.id);
       }
       // Against one target, each part as likely to land on them as it is: a dagger thrown far, at
-      // disadvantage, counts for less than the same dagger beside them.
-      const lands = against ? (hitChanceAgainst(definition, combat, state, actor, part, against) ?? 1) : 1;
+      // disadvantage, counts for less than the same dagger beside them. Each strike has its own place
+      // in the turn, so its own odds where later attacks give something up.
+      const first = placed;
+      if (part.toHit !== undefined) placed += strikes;
+      let lands = strikes;
+      if (against) {
+        lands = 0;
+        for (let one = 0; one < Math.ceil(strikes); one++) {
+          const chance = hitChanceAgainst(definition, combat, state, actor, part, against, Math.floor(first + one));
+          lands += Math.min(1, strikes - one) * (chance ?? 1);
+        }
+      }
       return (
         sum +
         (part.damage
           ? lands *
-            strikes *
             modifiedAverage(
               averageHarm(
                 definition,
@@ -3365,7 +3394,9 @@ function forecastFor(
   const target = against ?? firstTarget(definition, state, actor, action) ?? firstAreaTarget(state, actor, action);
   // A contest's chance is the share it would WIN against the first one it may be taken against.
   if (action.contest) {
-    const chance = target ? rulesetContestChance(definition, combat, actor, target, action.contest, state) : null;
+    const chance = target
+      ? rulesetContestChance(definition, combat, actor, target, action.contest, state, action)
+      : null;
     return chance === null ? undefined : { hitChance: Math.round(chance * 1000) / 1000 };
   }
   if (action.toHit !== undefined && target) {
@@ -3711,6 +3742,26 @@ export function rulesetToHitAgainst(
   actor?: RulesetCombatant,
 ): number {
   return rulesetAgainstHere(definition, action, target, actor).reduce((sum, entry) => sum + (entry.toHit ?? 0), 0);
+}
+
+/**
+ * What a later attack of the actor's own turn takes off its roll (1.856): `made` attacks came before
+ * this one, and the step it takes is the one for its place (the last repeats). A lighter attack takes
+ * the lighter steps when the ruleset has them. Null for the first attack, off the actor's own turn
+ * (an opportunity strike, a reaction, a legendary or lair action), for anything that is no attack, and
+ * where the ruleset has no `multipleAttack`. `nth` is the place in the turn, from 2.
+ */
+export function rulesetMultipleAttack(
+  combat: RulesetCombat,
+  state: RulesetEncounterState,
+  actor: RulesetCombatant,
+  action: RulesetCombatAction,
+  made: number,
+): { value: number; nth: number } | null {
+  const rule = combat.attackRoll?.multipleAttack;
+  if (!rule || made < 1 || !rulesetOnOwnTurn(state, actor) || !rulesetIsAttack(action)) return null;
+  const steps = action.lighter && rule.lighter ? rule.lighter.steps : rule.steps;
+  return { value: steps[Math.min(made, steps.length) - 1]!, nth: made + 1 };
 }
 
 /** The entries of a weapon's `against` this target meets: what it is (1.187), and a condition the
@@ -4534,6 +4585,9 @@ function attackRollAgainst(
   actor: RulesetCombatant,
   action: RulesetCombatAction & { toHit: number },
   target: RulesetCombatant,
+  /** How many attacks of its turn came before this one: what it has made so far, unless a sequence
+   *  reads its later strikes. */
+  made = actor.flags.attacks ?? 0,
 ) {
   const defense = rulesetDefenseAgainst(definition, combat, state, target, actor, action).defense;
   const mode = rulesetAttackMode(definition, combat, actor, target, { state, optionId: action.id, action });
@@ -4542,8 +4596,12 @@ function attackRollAgainst(
       ({ modifier }) => rulesetAttackModifierReaches(modifier, state, actor, target, action, definition),
     ),
   );
-  // What the weapon adds against what the target is (1.187), as the roll will.
-  const toHit = action.toHit + rulesetToHitAgainst(definition, action, target, actor);
+  // What the weapon adds against what the target is (1.187), and what a later attack of the turn
+  // gives up (1.856), as the roll will.
+  const toHit =
+    action.toHit +
+    rulesetToHitAgainst(definition, action, target, actor) +
+    (rulesetMultipleAttack(combat, state, actor, action, made)?.value ?? 0);
   return { defense, mode, bonus, toHit };
 }
 
@@ -4586,6 +4644,8 @@ function hitChanceAgainst(
   actor: RulesetCombatant,
   action: RulesetCombatAction,
   target: RulesetCombatant,
+  /** The attacks of its turn made before this one, where it is not the next (a sequence's later strikes). */
+  made?: number,
 ): number | null {
   if (action.toHit === undefined) return null;
   const symbol = symbolDiceAgainst(definition, combat, state, actor, action, target);
@@ -4597,6 +4657,7 @@ function hitChanceAgainst(
     actor,
     { ...action, toHit: action.toHit },
     target,
+    made,
   );
   return rulesetCombatIsPool(combat)
     ? rulesetPoolChance(
@@ -6094,7 +6155,7 @@ export function rulesetLairOptions(
   );
   const options: RulesetCombatOption[] = [];
   for (const budget of new Set(lairs.map((action) => action.budget))) {
-    const view = rulesetBorrowedTurn(state, actor.id, budget);
+    const view = rulesetBorrowedTurn(state, actor.id, budget, { fresh: true });
     for (const option of rulesetLentLairTurn(() => rulesetCombatOptions(definition, view, actor.id))) {
       const own = lairs.find((action) => action.id === option.id);
       if (!own || option.budget !== budget) continue;
@@ -6110,22 +6171,30 @@ export const RULESET_LAIR_OPTION_PREFIX = "lair>";
 
 /**
  * The fight as its maker's own turn would show it, for a legendary cast (1.284): no window open,
- * its turn, and one of the budget the cast is made with, whatever its own turn left.
+ * its turn, and one of the budget the cast is made with, whatever its own turn left. `fresh` (1.856)
+ * is for a turn that is not its maker's own (a lair action, a legendary cast): the attacks the real turn
+ * made are not counted in it, so a later attack of the turn gives up nothing there. A readied action
+ * keeps them, so it is made as the attack its user's turn left it.
  */
 export function rulesetBorrowedTurn(
   state: RulesetEncounterState,
   actorId: string,
   budget: string,
+  options: { fresh?: true } = {},
 ): RulesetEncounterState {
   const { window: _window, ...rest } = state;
   return {
     ...rest,
     turn: Math.max(0, state.order.indexOf(actorId)),
-    combatants: state.combatants.map((combatant) =>
-      combatant.id === actorId
-        ? { ...combatant, budgets: { ...combatant.budgets, [budget]: Math.max(1, combatant.budgets[budget] ?? 0) } }
-        : combatant,
-    ),
+    combatants: state.combatants.map((combatant) => {
+      if (combatant.id !== actorId) return combatant;
+      const { attacks: _attacks, ...flags } = combatant.flags;
+      return {
+        ...combatant,
+        budgets: { ...combatant.budgets, [budget]: Math.max(1, combatant.budgets[budget] ?? 0) },
+        ...(options.fresh ? { flags } : {}),
+      };
+    }),
   };
 }
 
@@ -6356,7 +6425,7 @@ function rulesetSignatureCasts(
   action: RulesetCombatAction,
   points: number,
 ): RulesetCombatOption[] {
-  const view = rulesetBorrowedTurn(state, actor.id, action.budget);
+  const view = rulesetBorrowedTurn(state, actor.id, action.budget, { fresh: true });
   return rulesetCombatOptions(definition, view, actor.id).flatMap((spell) => {
     const own = actor.actions.find((entry) => entry.id === spell.id);
     if (!own || !rulesetIsSpell(own) || spell.budget !== action.budget) return [];

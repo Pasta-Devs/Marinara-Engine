@@ -350,6 +350,9 @@ export interface RulesetConditionBonus {
   rescue?: true;
   /** Added by one of its holder's own entries (1.256), whose `condition` is then that entry's name. */
   entry?: true;
+  /** The later attack of a turn's penalty (1.856): this attack's place in the turn (2, 3, ...), and
+   *  `condition` is then empty. Anything that adds up a roll's bonuses already counts it. */
+  multipleAttack?: number;
 }
 
 export interface RulesetCombatSaveRider {
@@ -750,6 +753,8 @@ export interface RulesetStatBlockAction {
   /** Costs no budget, and is offered only before its first attack of its own turn (1.606). */
   free?: true;
   beforeAttack?: true;
+  /** Its attacks take the lighter steps of `combat.attackRoll.multipleAttack` (1.856). */
+  lighter?: true;
 }
 
 /** An opponent's numbers. A bestiary entry becomes one of these, and a hand-written one is still
@@ -1413,6 +1418,8 @@ export interface RulesetCombatAction {
   strikes?: number;
   /** Costs no budget: whatever else it asks for, a turn may hold as many as it can pay for. */
   free?: true;
+  /** An attack made with this takes the lighter steps of `combat.attackRoll.multipleAttack` (1.856). */
+  lighter?: true;
   /** Budgets this hands its user the moment it is used, capped where they land so nothing banks. */
   gives?: Array<{ budget: string; count: number }>;
   /** The standard actions its holder may take for THIS budget instead of the main one. The action

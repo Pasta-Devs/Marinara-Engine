@@ -300,6 +300,7 @@ export {
   rulesetAttachedOffLimits,
   rulesetWeaponNow,
   rulesetToHitAgainst,
+  rulesetMultipleAttack,
   rulesetAgainstHere,
   rulesetMarkedBy,
   rulesetBonusDice,

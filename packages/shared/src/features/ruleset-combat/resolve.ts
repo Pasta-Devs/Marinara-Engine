@@ -298,6 +298,7 @@ import {
   rulesetCoverBonus,
   rulesetDefenseAgainst,
   rulesetToHitAgainst,
+  rulesetMultipleAttack,
   rulesetMarkedBy,
   rulesetFreeStrike,
   rulesetUpInTheAir,
@@ -9868,6 +9869,15 @@ function resolveContest(
     side.bonuses = [...(side.bonuses ?? []), ...added];
     side.total += bonusTotal(added);
   };
+  // A contest that takes the place of a strike gives up what a later attack of the turn does (1.856), on
+  // the actor's side only, before anything is added to a side that fell short.
+  const later = contest.strike
+    ? rulesetMultipleAttack(ctx.combat, ctx.state, actor, action, (actor.flags.attacks ?? 0) - 1)
+    : null;
+  if (later && !attacker.pool && attacker.rolls.length > 0) {
+    attacker.bonuses = [...(attacker.bonuses ?? []), { condition: "", multipleAttack: later.nth, value: later.value }];
+    attacker.total += later.value;
+  }
   rescue(actor, attacker, defender.total - attacker.total + (actorTies ? 0 : 1));
   if (theirs) rescue(target, defender, attacker.total - defender.total + (actorTies ? 1 : 0));
   const actorWins = () => attacker.total > defender.total || (attacker.total === defender.total && actorTies);
@@ -11589,6 +11599,13 @@ function applySignature(
   return finish();
 }
 
+/** Back from a borrowed turn that began its attack count from none (1.856): what it made goes on top of
+ *  the count the turn really had, as it did before the borrowed turn began from none. */
+function keepAttackCount(working: RulesetCombatant, real: RulesetCombatant): void {
+  if (working.flags.attacks === undefined && real.flags.attacks === undefined) return;
+  working.flags.attacks = (real.flags.attacks ?? 0) + (working.flags.attacks ?? 0);
+}
+
 /**
  * A legendary cast (1.284): the spell is chosen, aimed and resolved exactly as on its maker's own
  * turn (`rulesetBorrowedTurn`), slots and uses paid as they always are, and the points paid for the
@@ -11611,7 +11628,7 @@ function castWithPoints(
   const cost = action.signature!.cost;
   const outer = structuredClone(window);
   outer.waiting.shift();
-  const view = rulesetBorrowedTurn(state, actor.id, action.budget);
+  const view = rulesetBorrowedTurn(state, actor.id, action.budget, { fresh: true });
   const { window: _window, ...plain } = choice;
   let cast: RulesetCombatStep;
   borrowedOuter = outer;
@@ -11632,6 +11649,7 @@ function castWithPoints(
   ctx.state.turn = rulesetTurnAfterCalls(state, ctx.state);
   const working = rulesetCombatant(ctx.state, actor.id)!;
   working.budgets = { ...actor.budgets };
+  keepAttackCount(working, actor);
   const left = Math.max(0, (actor.signature?.points ?? 0) - cost);
   if (working.signature) working.signature.points = left;
   spendAvailability(
@@ -11686,7 +11704,7 @@ function takeLairAction(
   if (!action || round === null) return refusal(state, choice.actorId, "unknown-option", choice.optionId);
   const outer = structuredClone(window);
   outer.waiting.shift();
-  const view = rulesetBorrowedTurn(state, actor.id, action.budget);
+  const view = rulesetBorrowedTurn(state, actor.id, action.budget, { fresh: true });
   const { window: _window, ...plain } = choice;
   let taken: RulesetCombatStep;
   borrowedOuter = outer;
@@ -11708,6 +11726,7 @@ function takeLairAction(
   ctx.state.turn = rulesetTurnAfterCalls(state, ctx.state);
   const working = rulesetCombatant(ctx.state, actor.id)!;
   working.budgets = { ...actor.budgets };
+  keepAttackCount(working, actor);
   if (working.lair) {
     working.lair.last = { round, id: action.id };
     delete working.lair.next;
@@ -17544,6 +17563,10 @@ function resolveActionBodyIn(
           ),
           actor,
         );
+        // A later attack of the turn gives up its step (1.856): in the bonuses, so every total, rescue and
+        // record that adds them up counts it. The attack was counted before it was rolled.
+        const later = rulesetMultipleAttack(ctx.combat, ctx.state, actor, action, (actor.flags.attacks ?? 0) - 1);
+        if (later) bonuses.push({ condition: "", multipleAttack: later.nth, value: later.value });
         // Short of it, what is held back until then (1.249), never for a natural miss.
         if (!(single && kept === 1 && naturals.min === "miss")) {
           bonuses.push(
