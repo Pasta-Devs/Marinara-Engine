@@ -2,9 +2,8 @@
 // Storage: Noodle Fake Social Media
 // ──────────────────────────────────────────────
 import { existsSync } from "node:fs";
-import { and, desc, eq, gt, inArray, isNull, lt, or } from "../../db/file-query.js";
+import { and, desc, eq, gt, inArray, isNull, lt } from "../../db/file-query.js";
 import {
-  createNoodlePoll,
   DEFAULT_NOODLER_CREATOR_REPLIES_PER_24_HOURS,
   DEFAULT_NOODLE_SETTINGS,
   DEFAULT_NOODLE_WALLET_COINS,
@@ -26,7 +25,6 @@ import {
   type NoodlerReserveStatus,
   type AvatarCrop,
   type NoodleAuthorSnapshot,
-  type NoodleBootstrap,
   type NoodleCreateInteractionInput,
   type NoodleCreatePostInput,
   type NoodleDigestEntry,
@@ -37,30 +35,20 @@ import {
   type NoodlePlatform,
   type NoodlePost,
   type NoodlePostAccess,
-  type NoodlePollInput,
   type NoodlePostUnlock,
-  type NoodlePostUpdateInput,
   type NoodlePostSource,
-  type NoodlerPostUpdateInput,
   type NoodleStageProfileInput,
   type NoodlerManagedPost,
-  type NoodlerManagedStageProfile,
   type NoodlerSourceSnapshot,
   type NoodleRefreshAttempt,
   type NoodleRefreshRun,
-  type NoodleRemoveInteractionInput,
   type NoodleSettings,
   type NoodleSettingsUpdateInput,
   type NoodlerCreateInteractionInput,
-  type NoodlerRemoveInteractionInput,
 } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
 import { isFileUniqueConstraintError } from "../../db/file-schema.js";
 import { logger } from "../../lib/logger.js";
-import {
-  NOODLE_FAN_ACTIVITY_MAX_ACTIVITIES_PER_CREATOR,
-  parsePersistedNoodleFanActivityDayPlan,
-} from "../noodle/noodle-fan-activity-day-plan.js";
 import { NOODLER_FAN_IDENTITY_PREFIX } from "../noodle/noodle-fan-identity-provider.js";
 import { canViewNoodlerPost, isNoodlerHiddenFromViewer } from "../noodle/noodler-access.js";
 import {
@@ -80,14 +68,12 @@ import {
   noodlerAutomaticAttempts,
   noodlerPreparedPosts,
   noodlerReserveState,
-  noodlerFanActivityState,
 } from "../../db/schema/index.js";
 import { newId, now } from "../../utils/id-generator.js";
-import { compareNoodlerSourceSnapshots, resolveNoodlerSourceSnapshot } from "../noodle/noodle-noodler-source.js";
+import { resolveNoodlerSourceSnapshot } from "../noodle/noodle-noodler-source.js";
 import { createAppSettingsStorage } from "./app-settings.storage.js";
 import {
   clearNoodleRefreshFailure,
-  noodleRefreshSchedulerStatus,
   parsePersistedNoodleRefreshSchedule,
   reconcileNoodleRefreshSchedule,
   type PersistedNoodleRefreshSchedule,
@@ -194,19 +180,8 @@ type PostUnlockRow = typeof noodlePostUnlocks.$inferSelect;
 type PublicCreateInteractionCommand = Omit<NoodleCreateInteractionInput, "actorKind" | "actorEntityId"> & {
   actorAccountId: string;
 };
-type PublicRemoveInteractionCommand = Omit<NoodleRemoveInteractionInput, "actorKind" | "actorEntityId"> & {
-  actorAccountId: string;
-};
 type NoodlerCreateInteractionCommand = Omit<NoodlerCreateInteractionInput, "personaId"> & {
   actorAccountId: string;
-};
-type NoodlerRemoveInteractionCommand = Omit<NoodlerRemoveInteractionInput, "personaId"> & {
-  actorAccountId: string;
-};
-type DeleteStoredInteractionCommand = {
-  actorAccountId: string;
-  type: "like" | "repost";
-  parentInteractionId?: string | null;
 };
 type InsertInteractionCommand = {
   actor: NoodleAccount;
@@ -626,64 +601,6 @@ function mapManagedPost(row: PostRow): NoodlerManagedPost {
   };
 }
 
-function updatePollMetadata(
-  metadata: Record<string, unknown>,
-  pollUpdate: NoodlePollInput | null | undefined,
-): Record<string, unknown> {
-  if (pollUpdate === undefined) return { ...metadata };
-  const currentPoll = readNoodlePollFromMetadata(metadata);
-  const generatedPoll = pollUpdate ? createNoodlePoll(pollUpdate) : null;
-  const historicalOptionIds = Array.isArray(metadata.pollOptionIds)
-    ? metadata.pollOptionIds.filter((id): id is string => typeof id === "string")
-    : [];
-  const usedOptionIds = new Set([...historicalOptionIds, ...(currentPoll?.options.map((option) => option.id) ?? [])]);
-  const currentOptions = currentPoll?.options ?? [];
-  const matchedCurrentOptionIds = new Set<string>();
-  const normalizeOptionLabel = (label: string) => label.trim().toLocaleLowerCase();
-  const retainedOptionIds =
-    generatedPoll?.options.map((option) => {
-      const matched = currentOptions.find(
-        (current) =>
-          !matchedCurrentOptionIds.has(current.id) &&
-          normalizeOptionLabel(current.label) === normalizeOptionLabel(option.label),
-      );
-      if (!matched) return null;
-      matchedCurrentOptionIds.add(matched.id);
-      return matched.id;
-    }) ?? [];
-  for (let index = 0; index < retainedOptionIds.length; index += 1) {
-    if (retainedOptionIds[index]) continue;
-    const samePosition = currentOptions[index];
-    const matched =
-      samePosition && !matchedCurrentOptionIds.has(samePosition.id)
-        ? samePosition
-        : currentOptions.find((current) => !matchedCurrentOptionIds.has(current.id));
-    if (!matched) continue;
-    matchedCurrentOptionIds.add(matched.id);
-    retainedOptionIds[index] = matched.id;
-  }
-  let nextOptionNumber = 1;
-  const nextPoll = generatedPoll
-    ? {
-        ...generatedPoll,
-        options: generatedPoll.options.map((option, index) => {
-          const retainedOptionId = retainedOptionIds[index];
-          if (retainedOptionId) return { ...option, id: retainedOptionId };
-          while (usedOptionIds.has(`option-${nextOptionNumber}`)) nextOptionNumber += 1;
-          const id = `option-${nextOptionNumber}`;
-          usedOptionIds.add(id);
-          nextOptionNumber += 1;
-          return { ...option, id };
-        }),
-      }
-    : null;
-  const nextMetadata = { ...metadata };
-  if (nextPoll) nextMetadata.poll = nextPoll;
-  else delete nextMetadata.poll;
-  nextMetadata.pollOptionIds = [...usedOptionIds];
-  return nextMetadata;
-}
-
 function mapSubscription(row: SubscriptionRow): NoodleAccountSubscription {
   return {
     id: row.id,
@@ -695,14 +612,6 @@ function mapSubscription(row: SubscriptionRow): NoodleAccountSubscription {
 
 function mapPostUnlock(row: PostUnlockRow): NoodlePostUnlock {
   return { id: row.id, viewerAccountId: row.viewerAccountId, postId: row.postId, createdAt: row.createdAt };
-}
-
-function imageClaimIsAvailable(row: PostRow, at: string) {
-  return (
-    Boolean(row.imagePrompt) &&
-    !row.imageUrl &&
-    (!row.imageClaimToken || !row.imageClaimLeaseUntil || row.imageClaimLeaseUntil <= at)
-  );
 }
 
 function mapInteraction(row: InteractionRow): NoodleInteraction {
@@ -965,100 +874,6 @@ export function createNoodleStorage(db: DB) {
     });
   };
 
-  /**
-   * Deleting a comment must take its creator reply with it: the reply is unreadable once its
-   * parent is gone, and the permanent claim row would keep consuming the rolling allowance
-   * and block the comment slot forever.
-   */
-  const deleteInteractionChildren = async (
-    tx: Parameters<Parameters<DB["transaction"]>[0]>[0],
-    parentId: string,
-  ): Promise<void> => {
-    const parent = (await tx.select().from(noodleInteractions).where(eq(noodleInteractions.id, parentId)))[0];
-    const rows = parent
-      ? await tx.select().from(noodleInteractions).where(eq(noodleInteractions.postId, parent.postId))
-      : [];
-    // The whole descendant subtree goes, not just the direct children (same closure as
-    // deleteInteractionById): a reply to a creator reply would otherwise survive its thread.
-    const removed = new Set([parentId]);
-    let changed = true;
-    while (changed) {
-      changed = false;
-      for (const row of rows) {
-        if (removed.has(row.id) || !row.parentInteractionId || !removed.has(row.parentInteractionId)) continue;
-        removed.add(row.id);
-        changed = true;
-      }
-    }
-    const removedIds = [...removed];
-    // Claims are keyed by either end of the pair, so a claim whose reply is going away must go
-    // too or it keeps consuming the rolling allowance forever.
-    await tx
-      .delete(noodlerCreatorReplyClaims)
-      .where(
-        or(
-          inArray(noodlerCreatorReplyClaims.parentInteractionId, removedIds),
-          inArray(noodlerCreatorReplyClaims.replyInteractionId, removedIds),
-        ),
-      );
-    const childIds = removedIds.filter((id) => id !== parentId);
-    if (childIds.length === 0) return;
-    await tx.delete(noodleActivityDigests).where(inArray(noodleActivityDigests.sourceInteractionId, childIds));
-    await tx.delete(noodleInteractions).where(inArray(noodleInteractions.id, childIds));
-  };
-
-  const deleteStoredInteraction = async (
-    postId: string,
-    input: DeleteStoredInteractionCommand,
-    digestDeletionPolicy: "protect-public-digests" | "delete-directly",
-  ): Promise<NoodleInteraction | null> => {
-    const parentInteractionId = input.parentInteractionId ?? null;
-    const rows = await db
-      .select()
-      .from(noodleInteractions)
-      .where(
-        and(
-          eq(noodleInteractions.postId, postId),
-          eq(noodleInteractions.actorAccountId, input.actorAccountId),
-          eq(noodleInteractions.type, input.type),
-          parentInteractionId
-            ? eq(noodleInteractions.parentInteractionId, parentInteractionId)
-            : isNull(noodleInteractions.parentInteractionId),
-        ),
-      );
-    const existing = rows[0];
-    if (!existing) return null;
-
-    if (digestDeletionPolicy === "delete-directly") {
-      await db.transaction(async (tx) => {
-        await deleteInteractionChildren(tx, existing.id);
-        await tx.delete(noodleInteractions).where(eq(noodleInteractions.id, existing.id));
-      });
-      return mapInteraction(existing);
-    }
-
-    const relatedDigests = await db
-      .select()
-      .from(noodleActivityDigests)
-      .where(eq(noodleActivityDigests.sourceInteractionId, existing.id));
-    const noodleAccountIds = new Set(
-      (await db.select().from(noodleAccounts).where(eq(noodleAccounts.platform, "noodle"))).map((row) => row.id),
-    );
-    if (
-      relatedDigests.some(
-        (digest) => !parseStringArray(digest.accountIds).every((accountId) => noodleAccountIds.has(accountId)),
-      )
-    ) {
-      return null;
-    }
-    await db.transaction(async (tx) => {
-      await deleteInteractionChildren(tx, existing.id);
-      await tx.delete(noodleActivityDigests).where(eq(noodleActivityDigests.sourceInteractionId, existing.id));
-      await tx.delete(noodleInteractions).where(eq(noodleInteractions.id, existing.id));
-    });
-    return mapInteraction(existing);
-  };
-
   return {
     async getSettings(): Promise<NoodleSettings> {
       const raw = await settingsStore.get(NOODLE_SETTINGS_KEY);
@@ -1116,19 +931,6 @@ export function createNoodleStorage(db: DB) {
 
     async saveRefreshSchedule(schedule: PersistedNoodleRefreshSchedule): Promise<void> {
       await settingsStore.set(NOODLE_REFRESH_SCHEDULE_KEY, JSON.stringify(schedule));
-    },
-
-    async ensureRefreshSchedule(
-      at = new Date(),
-      settingsOverride?: NoodleSettings,
-    ): Promise<PersistedNoodleRefreshSchedule> {
-      const settings = settingsOverride ?? (await this.getSettings());
-      const current = await this.getRefreshSchedule();
-      const reconciled = reconcileNoodleRefreshSchedule(current, settings.refreshesPerDay, at);
-      if (!current || JSON.stringify(current) !== JSON.stringify(reconciled)) {
-        await this.saveRefreshSchedule(reconciled);
-      }
-      return reconciled;
     },
 
     async listAccounts(): Promise<NoodleAccount[]> {
@@ -1223,21 +1025,6 @@ export function createNoodleStorage(db: DB) {
       return rows[0] ? mapAccount(rows[0]) : null;
     },
 
-    async getAccountsByEntities(kind: NoodleAccountKind, entityIds: string[]): Promise<NoodleAccount[]> {
-      if (entityIds.length === 0) return [];
-      const rows = await db
-        .select()
-        .from(noodleAccounts)
-        .where(
-          and(
-            eq(noodleAccounts.kind, kind),
-            inArray(noodleAccounts.entityId, entityIds),
-            eq(noodleAccounts.platform, "noodle"),
-          ),
-        );
-      return rows.map(mapAccount);
-    },
-
     async listNoodlerAccounts(): Promise<NoodleAccount[]> {
       const rows = await db
         .select()
@@ -1288,53 +1075,6 @@ export function createNoodleStorage(db: DB) {
       return existing;
     },
 
-    async listNoodlerStageProfiles(): Promise<NoodlerManagedStageProfile[]> {
-      const accounts = await this.listNoodlerAccounts();
-      return Promise.all(
-        accounts.map(async (account) => {
-          const disclosureMode = account.settings.privacy.identityDisclosure ?? null;
-          const publicAccount = account.noodleAccountId ? await this.getAccountById(account.noodleAccountId) : null;
-          const currentSource = publicAccount ? await resolveNoodlerSourceSnapshot(db, publicAccount) : null;
-          let baseline = account.settings.profile.noodlerSourceSnapshot;
-          if (!baseline && currentSource) {
-            const updated = await this.updateNoodlerSourceSnapshot(account.id, currentSource);
-            baseline = updated?.settings.profile.noodlerSourceSnapshot ?? currentSource;
-          }
-          if (!currentSource && account.settings.scheduler.autoPosting?.enabled) {
-            await this.patchAccountSettings(account.id, {
-              subtree: "scheduler",
-              patch: { autoPosting: { enabled: false } },
-            });
-          }
-          return {
-            id: account.id,
-            noodleAccountId: account.noodleAccountId,
-            handle: account.handle,
-            displayName: account.displayName,
-            bio: account.bio,
-            avatarUrl: account.avatarUrl,
-            avatarCrop: account.avatarCrop,
-            disclosureMode,
-            stagePersonality: account.settings.privacy.stagePersonality ?? "",
-            access: account.settings.privacy.access,
-            autoPosting: currentSource
-              ? (account.settings.scheduler.autoPosting ?? defaultAutoPostingSettings())
-              : { ...(account.settings.scheduler.autoPosting ?? defaultAutoPostingSettings()), enabled: false },
-            fanActivity: account.settings.scheduler.fanActivity ?? null,
-            sourceStatus: !currentSource
-              ? { state: "missing" as const }
-              : compareNoodlerSourceSnapshots(baseline ?? currentSource, currentSource),
-            publicIdentity:
-              publicAccount && (disclosureMode === "open" || disclosureMode === "hinted")
-                ? { displayName: publicAccount.displayName, handle: publicAccount.handle }
-                : null,
-            createdAt: account.createdAt,
-            updatedAt: account.updatedAt,
-          };
-        }),
-      );
-    },
-
     async createNoodlerAccount(
       noodleAccountId: string,
       stageProfile: NoodleStageProfileInput,
@@ -1378,100 +1118,6 @@ export function createNoodleStorage(db: DB) {
         updatedAt: timestamp,
       });
       return this.getNoodlerAccountById(id);
-    },
-
-    async updateNoodlerStageProfile(
-      id: string,
-      stageProfile: NoodleStageProfileInput,
-      sourceSnapshot?: NoodlerSourceSnapshot,
-    ): Promise<NoodleAccount | null> {
-      return db.transaction(async (tx) => {
-        const rows = await tx
-          .select()
-          .from(noodleAccounts)
-          .where(and(eq(noodleAccounts.id, id), eq(noodleAccounts.platform, "noodler")));
-        const row = rows[0];
-        if (!row) return null;
-        const settings = normalizeNoodleAccountSettings(row.settings);
-        await tx
-          .update(noodleAccounts)
-          .set({
-            handle: normalizeHandle(stageProfile.handle, row.entityId),
-            displayName: stageProfile.displayName,
-            bio: stageProfile.bio,
-            settings: JSON.stringify({
-              ...settings,
-              profile: {
-                ...settings.profile,
-                ...(sourceSnapshot && { noodlerSourceSnapshot: sourceSnapshot }),
-              },
-              privacy: {
-                ...settings.privacy,
-                identityDisclosure: stageProfile.disclosureMode,
-                stagePersonality: stageProfile.stagePersonality,
-              },
-            } satisfies NoodleAccountSettings),
-            updatedAt: now(),
-          })
-          .where(eq(noodleAccounts.id, id));
-        const updatedRows = await tx.select().from(noodleAccounts).where(eq(noodleAccounts.id, id));
-        return updatedRows[0] ? mapAccount(updatedRows[0]) : null;
-      });
-    },
-
-    async updateNoodlerSourceSnapshot(
-      id: string,
-      sourceSnapshot: NoodlerSourceSnapshot,
-    ): Promise<NoodleAccount | null> {
-      return db.transaction(async (tx) => {
-        const row = (await tx.select().from(noodleAccounts).where(eq(noodleAccounts.id, id)))[0];
-        if (!row || row.platform !== "noodler") return null;
-        const settings = normalizeNoodleAccountSettings(row.settings);
-        if (settings.profile.noodlerSourceSnapshot) return mapAccount(row);
-        await tx
-          .update(noodleAccounts)
-          .set({
-            settings: JSON.stringify({
-              ...settings,
-              profile: { ...settings.profile, noodlerSourceSnapshot: sourceSnapshot },
-            } satisfies NoodleAccountSettings),
-            updatedAt: now(),
-          })
-          .where(eq(noodleAccounts.id, id));
-        const updated = (await tx.select().from(noodleAccounts).where(eq(noodleAccounts.id, id)))[0];
-        return updated ? mapAccount(updated) : null;
-      });
-    },
-
-    async adoptNoodlerPublicIdentity(id: string, currentSource: NoodlerSourceSnapshot): Promise<NoodleAccount | null> {
-      return db.transaction(async (tx) => {
-        const row = (await tx.select().from(noodleAccounts).where(eq(noodleAccounts.id, id)))[0];
-        if (!row || row.platform !== "noodler") return null;
-        const settings = normalizeNoodleAccountSettings(row.settings);
-        if (settings.privacy.identityDisclosure !== "open") return null;
-        const baseline = settings.profile.noodlerSourceSnapshot ?? currentSource;
-        await tx
-          .update(noodleAccounts)
-          .set({
-            displayName: currentSource.publicDisplayName,
-            handle: normalizeHandle(currentSource.publicHandle, row.entityId),
-            settings: JSON.stringify({
-              ...settings,
-              profile: {
-                ...settings.profile,
-                noodlerSourceSnapshot: {
-                  ...baseline,
-                  publicDisplayName: currentSource.publicDisplayName,
-                  publicHandle: currentSource.publicHandle,
-                },
-              },
-            } satisfies NoodleAccountSettings),
-            updatedAt: now(),
-          })
-          .where(eq(noodleAccounts.id, id));
-        const updated = (await tx.select().from(noodleAccounts).where(eq(noodleAccounts.id, id)))[0];
-        return updated ? mapAccount(updated) : null;
-      });
     },
 
     async upsertAccountFromProfile(input: {
@@ -1816,10 +1462,6 @@ export function createNoodleStorage(db: DB) {
       });
     },
 
-    async completeNoodlerAutomaticAttempt(claimId: string, outcome: "completed" | "failed"): Promise<void> {
-      await db.update(noodlerAutomaticAttempts).set({ outcome }).where(eq(noodlerAutomaticAttempts.id, claimId));
-    },
-
     async createNoodlerPreparedPost(input: {
       creatorAccountId: string;
       generatedAt: string;
@@ -1881,12 +1523,6 @@ export function createNoodleStorage(db: DB) {
           : "none") as NoodlerPreparedImageState,
         payload: parseRecord(row.payload) as NoodlerPreparedPostPayload,
       }));
-    },
-
-    /** Existence check for the idle scheduler poll, so it never materializes or parses rows. */
-    async hasNoodlerPreparedPosts(): Promise<boolean> {
-      const rows = await db.select({ id: noodlerPreparedPosts.id }).from(noodlerPreparedPosts).limit(1);
-      return rows.length > 0;
     },
 
     /**
@@ -2257,105 +1893,11 @@ export function createNoodleStorage(db: DB) {
       });
     },
 
-    async setCharacterInvited(characterId: string, invited: boolean): Promise<NoodleAccount | null> {
-      const existing = await this.getAccountByEntity("character", characterId);
-      if (!existing) return null;
-      return this.updateAccount(existing.id, { invited });
-    },
-
-    /** Mark every currently invited character account as uninvited. */
-    async clearCharacterInvites(): Promise<void> {
-      await db
-        .update(noodleAccounts)
-        .set({ invited: "false", updatedAt: now() })
-        .where(
-          and(
-            eq(noodleAccounts.kind, "character"),
-            eq(noodleAccounts.invited, "true"),
-            eq(noodleAccounts.platform, "noodle"),
-          ),
-        );
-    },
-
-    async listPosts(options: { limit?: number; since?: string } = {}): Promise<NoodlePost[]> {
-      const limit = Math.max(1, Math.min(300, Math.floor(options.limit ?? 120)));
-      const noodleAccountIds = (await this.listAccounts()).map((account) => account.id);
-      if (noodleAccountIds.length === 0) return [];
-      const rows = options.since
-        ? await db
-            .select()
-            .from(noodlePosts)
-            .where(
-              and(gt(noodlePosts.createdAt, options.since), inArray(noodlePosts.authorAccountId, noodleAccountIds)),
-            )
-            .orderBy(desc(noodlePosts.createdAt))
-            .limit(limit)
-        : await db
-            .select()
-            .from(noodlePosts)
-            .where(inArray(noodlePosts.authorAccountId, noodleAccountIds))
-            .orderBy(desc(noodlePosts.createdAt))
-            .limit(limit);
-      return rows.map((row) => mapPost(row));
-    },
-
-    async listPostsBefore(before: string): Promise<NoodlePost[]> {
-      const noodleAccountIds = (await this.listAccounts()).map((account) => account.id);
-      if (noodleAccountIds.length === 0) return [];
-      const rows = await db
-        .select()
-        .from(noodlePosts)
-        .where(and(lt(noodlePosts.createdAt, before), inArray(noodlePosts.authorAccountId, noodleAccountIds)))
-        .orderBy(desc(noodlePosts.createdAt));
-      return rows.map((row) => mapPost(row));
-    },
-
-    async listNoodlerPostsByAccount(accountId: string, limit = 8): Promise<NoodlerManagedPost[]> {
-      const account = await this.getNoodlerAccountById(accountId);
-      if (!account) return [];
-      const rows = await db
-        .select()
-        .from(noodlePosts)
-        .where(eq(noodlePosts.authorAccountId, accountId))
-        .orderBy(desc(noodlePosts.createdAt))
-        .limit(Math.max(1, Math.min(50, Math.floor(limit))));
-      return rows.map(mapManagedPost);
-    },
-
-    async listNoodlerPostsByAccounts(accountIds: string[], limit = 8): Promise<Map<string, NoodlerManagedPost[]>> {
-      const boundedLimit = Math.max(1, Math.min(50, Math.floor(limit)));
-      const result = new Map<string, NoodlerManagedPost[]>();
-      if (accountIds.length === 0) return result;
-      const rows = await db
-        .select()
-        .from(noodlePosts)
-        .where(inArray(noodlePosts.authorAccountId, accountIds))
-        .orderBy(desc(noodlePosts.createdAt));
-      for (const row of rows) {
-        const post = mapManagedPost(row);
-        const existing = result.get(post.authorAccountId);
-        if (existing) {
-          if (existing.length < boundedLimit) existing.push(post);
-        } else {
-          result.set(post.authorAccountId, [post]);
-        }
-      }
-      return result;
-    },
-
     async getNoodlerPostById(id: string): Promise<NoodlerManagedPost | null> {
       const rows = await db.select().from(noodlePosts).where(eq(noodlePosts.id, id));
       const row = rows[0];
       if (!row || !(await this.getNoodlerAccountById(row.authorAccountId))) return null;
       return mapManagedPost(row);
-    },
-
-    async getNoodlerPostByWizardExecution(accountId: string, executionId: string): Promise<NoodlerManagedPost | null> {
-      const account = await this.getNoodlerAccountById(accountId);
-      if (!account) return null;
-      const rows = await db.select().from(noodlePosts).where(eq(noodlePosts.authorAccountId, accountId));
-      const row = rows.find((candidate) => parseRecord(candidate.metadata).noodlerWizardExecutionId === executionId);
-      return row ? mapManagedPost(row) : null;
     },
 
     async createNoodlerPost(input: NoodlerPostPersistenceInput): Promise<NoodlerManagedPost | null> {
@@ -2446,126 +1988,6 @@ export function createNoodleStorage(db: DB) {
       return this.getPostById(id);
     },
 
-    async claimPostImage(id: string, token: string, leaseUntil: string, at = now()): Promise<NoodlePost | null> {
-      return db.transaction(async (tx) => {
-        const rows = await tx.select().from(noodlePosts).where(eq(noodlePosts.id, id));
-        const row = rows[0];
-        if (!row || !imageClaimIsAvailable(row, at)) return null;
-        await tx
-          .update(noodlePosts)
-          .set({ imageClaimToken: token, imageClaimLeaseUntil: leaseUntil })
-          .where(eq(noodlePosts.id, id));
-        return mapPost(row);
-      });
-    },
-
-    async renewPostImageClaim(id: string, token: string, leaseUntil: string, at = now()): Promise<boolean> {
-      return db.transaction(async (tx) => {
-        const rows = await tx.select().from(noodlePosts).where(eq(noodlePosts.id, id));
-        const row = rows[0];
-        if (
-          !row ||
-          row.imageClaimToken !== token ||
-          !row.imageClaimLeaseUntil ||
-          row.imageClaimLeaseUntil <= at ||
-          !row.imagePrompt ||
-          row.imageUrl
-        ) {
-          return false;
-        }
-        await tx
-          .update(noodlePosts)
-          .set({ imageClaimLeaseUntil: leaseUntil })
-          .where(and(eq(noodlePosts.id, id), eq(noodlePosts.imageClaimToken, token)));
-        return true;
-      });
-    },
-
-    async releasePostImageClaim(id: string, token: string): Promise<boolean> {
-      return db.transaction(async (tx) => {
-        const rows = await tx.select().from(noodlePosts).where(eq(noodlePosts.id, id));
-        if (rows[0]?.imageClaimToken !== token) return false;
-        await tx
-          .update(noodlePosts)
-          .set({ imageClaimToken: null, imageClaimLeaseUntil: null })
-          .where(and(eq(noodlePosts.id, id), eq(noodlePosts.imageClaimToken, token)));
-        return true;
-      });
-    },
-
-    async finalizePostImageClaim(
-      id: string,
-      token: string,
-      input: { imageUrl: string | null; imagePrompt?: string | null; metadata: Record<string, unknown> },
-      at = now(),
-    ): Promise<boolean> {
-      return db.transaction(async (tx) => {
-        const rows = await tx.select().from(noodlePosts).where(eq(noodlePosts.id, id));
-        const row = rows[0];
-        if (
-          !row ||
-          row.imageClaimToken !== token ||
-          !row.imageClaimLeaseUntil ||
-          row.imageClaimLeaseUntil <= at ||
-          !row.imagePrompt ||
-          row.imageUrl
-        ) {
-          return false;
-        }
-        // Finalization owns the terminal transition: drop the pending-review marker so a
-        // finalized (success or failed) row never keeps contradictory pending lifecycle state.
-        const mergedMetadata = { ...parseRecord(row.metadata), ...input.metadata };
-        delete mergedMetadata.imagePendingReview;
-        await tx
-          .update(noodlePosts)
-          .set({
-            imageUrl: input.imageUrl,
-            ...(input.imagePrompt !== undefined && { imagePrompt: input.imagePrompt }),
-            metadata: JSON.stringify(mergedMetadata),
-            imageClaimToken: null,
-            imageClaimLeaseUntil: null,
-            updatedAt: now(),
-          })
-          .where(and(eq(noodlePosts.id, id), eq(noodlePosts.imageClaimToken, token)));
-        return true;
-      });
-    },
-
-    async updatePost(id: string, input: NoodlePostUpdateInput): Promise<NoodlePost | null> {
-      const updated = await db.transaction(async (tx) => {
-        const postRows = await tx.select().from(noodlePosts).where(eq(noodlePosts.id, id));
-        const existing = postRows[0];
-        if (!existing) return false;
-        const authorRows = await tx
-          .select()
-          .from(noodleAccounts)
-          .where(and(eq(noodleAccounts.id, existing.authorAccountId), eq(noodleAccounts.platform, "noodle")));
-        if (!authorRows[0]) return false;
-        const nextMetadata = updatePollMetadata(mapPost(existing).metadata, input.poll);
-        if (input.imageCrop === null) delete nextMetadata.imageCrop;
-        else if (input.imageCrop !== undefined) nextMetadata.imageCrop = input.imageCrop;
-        await tx
-          .update(noodlePosts)
-          .set({
-            ...(input.content !== undefined && { content: input.content.trim().slice(0, 4000) }),
-            ...(input.imageUrl !== undefined && { imageUrl: input.imageUrl }),
-            ...(input.imagePrompt !== undefined && { imagePrompt: input.imagePrompt }),
-            ...((input.imageUrl !== undefined || input.imagePrompt !== undefined) && {
-              imageClaimToken: null,
-              imageClaimLeaseUntil: null,
-            }),
-            ...((input.imageCrop !== undefined || input.poll !== undefined) && {
-              metadata: JSON.stringify(nextMetadata),
-            }),
-            updatedAt: now(),
-          })
-          .where(eq(noodlePosts.id, id));
-        return true;
-      });
-      if (!updated) return null;
-      return this.getPostById(id);
-    },
-
     async deletePost(id: string): Promise<NoodlePost | null> {
       const existing = await this.getPostById(id);
       if (!existing) return null;
@@ -2595,62 +2017,6 @@ export function createNoodleStorage(db: DB) {
       return existing;
     },
 
-    async updateNoodlerPost(
-      id: string,
-      input: NoodlerPostUpdateInput,
-      media?: { imageUrl: string; noodlerMediaPath: string },
-    ): Promise<NoodlerManagedPost | null> {
-      const imageChanged = Boolean(media || input.removeImage);
-      const updated = await db.transaction(async (tx) => {
-        const postRows = await tx.select().from(noodlePosts).where(eq(noodlePosts.id, id));
-        const existing = postRows[0];
-        if (!existing) return false;
-        const authorRows = await tx
-          .select()
-          .from(noodleAccounts)
-          .where(and(eq(noodleAccounts.id, existing.authorAccountId), eq(noodleAccounts.platform, "noodler")));
-        if (!authorRows[0]) return false;
-        const nextMetadata = updatePollMetadata(mapManagedPost(existing).metadata, input.poll);
-        if (imageChanged) {
-          for (const key of [
-            "noodlerMediaPath",
-            "imageGenerated",
-            "imageProvider",
-            "imageModel",
-            "imageStyleProfileId",
-            "imageGenerationFailed",
-            "imageGenerationError",
-            "imagePendingReview",
-          ]) {
-            delete nextMetadata[key];
-          }
-        }
-        if (media) nextMetadata.noodlerMediaPath = media.noodlerMediaPath;
-        if (input.removeImage || input.imageCrop === null) delete nextMetadata.imageCrop;
-        else if (input.imageCrop !== undefined) nextMetadata.imageCrop = input.imageCrop;
-        await tx
-          .update(noodlePosts)
-          .set({
-            ...(input.title !== undefined && { title: input.title }),
-            ...(input.content !== undefined && { content: input.content.trim().slice(0, 4000) }),
-            ...(imageChanged && {
-              imageUrl: media?.imageUrl ?? null,
-              imagePrompt: null,
-              imageClaimToken: null,
-              imageClaimLeaseUntil: null,
-            }),
-            ...((imageChanged || input.imageCrop !== undefined || input.poll !== undefined) && {
-              metadata: JSON.stringify(nextMetadata),
-            }),
-            updatedAt: now(),
-          })
-          .where(eq(noodlePosts.id, id));
-        return true;
-      });
-      if (!updated) return null;
-      return this.getNoodlerPostById(id);
-    },
-
     async deleteNoodlerPost(id: string): Promise<NoodlerManagedPost | null> {
       const existing = await this.getNoodlerPostById(id);
       if (!existing) return null;
@@ -2669,122 +2035,12 @@ export function createNoodleStorage(db: DB) {
       return existing;
     },
 
-    async resetTimeline(): Promise<void> {
-      const noodleAccountIds = (await this.listAccounts()).map((account) => account.id);
-      const publicPosts =
-        noodleAccountIds.length > 0
-          ? await db.select().from(noodlePosts).where(inArray(noodlePosts.authorAccountId, noodleAccountIds))
-          : [];
-      const publicPostIds = publicPosts.map((post) => post.id);
-      const publicInteractions = await db
-        .select()
-        .from(noodleInteractions)
-        .where(inArray(noodleInteractions.postId, publicPostIds));
-      const noodleAccountIdSet = new Set(noodleAccountIds);
-      const protectedPostIds = new Set(
-        publicInteractions
-          .filter((interaction) => !noodleAccountIdSet.has(interaction.actorAccountId))
-          .map((interaction) => interaction.postId),
-      );
-      const interactionPostById = new Map(
-        publicInteractions.map((interaction) => [interaction.id, interaction.postId]),
-      );
-      const digests = await db.select().from(noodleActivityDigests);
-      for (const digest of digests) {
-        if (parseStringArray(digest.accountIds).every((accountId) => noodleAccountIdSet.has(accountId))) continue;
-        if (digest.sourcePostId && publicPostIds.includes(digest.sourcePostId)) {
-          protectedPostIds.add(digest.sourcePostId);
-        }
-        if (digest.sourceInteractionId) {
-          const postId = interactionPostById.get(digest.sourceInteractionId);
-          if (postId) protectedPostIds.add(postId);
-        }
-      }
-      const deletablePostIds = publicPostIds.filter((postId) => !protectedPostIds.has(postId));
-      const deletableInteractionIds = publicInteractions
-        .filter((interaction) => deletablePostIds.includes(interaction.postId))
-        .map((interaction) => interaction.id);
-      await db.transaction(async (tx) => {
-        if (deletableInteractionIds.length > 0) {
-          await tx
-            .delete(noodleActivityDigests)
-            .where(inArray(noodleActivityDigests.sourceInteractionId, deletableInteractionIds));
-        }
-        if (deletablePostIds.length > 0) {
-          await tx.delete(noodleActivityDigests).where(inArray(noodleActivityDigests.sourcePostId, deletablePostIds));
-          await tx.delete(noodleInteractions).where(inArray(noodleInteractions.postId, deletablePostIds));
-          await tx.delete(noodlePosts).where(inArray(noodlePosts.id, deletablePostIds));
-        }
-        await tx.delete(noodleRefreshRuns);
-      });
-    },
-
-    async listInteractions(postIds: string[] = []): Promise<NoodleInteraction[]> {
-      if (postIds.length === 0) return [];
-      const publicPostIds = new Set(
-        (await Promise.all(postIds.map((postId) => this.getPostById(postId))))
-          .filter((post): post is NoodlePost => post !== null)
-          .map((post) => post.id),
-      );
-      if (publicPostIds.size === 0) return [];
-      const noodleAccountIds = new Set((await this.listAccounts()).map((account) => account.id));
-      const rows = await db
-        .select()
-        .from(noodleInteractions)
-        .where(inArray(noodleInteractions.postId, [...publicPostIds]))
-        .orderBy(noodleInteractions.createdAt);
-      return rows.filter((row) => noodleAccountIds.has(row.actorAccountId)).map(mapInteraction);
-    },
-
-    async listRepliesByActorSince(actorAccountId: string, since: string, limit = 100): Promise<NoodleInteraction[]> {
-      if (!(await this.getAccountById(actorAccountId))) return [];
-      const noodleAccountIds = (await this.listAccounts()).map((account) => account.id);
-      if (noodleAccountIds.length === 0) return [];
-      const publicPostIds = new Set(
-        (
-          await db
-            .select({ id: noodlePosts.id })
-            .from(noodlePosts)
-            .where(inArray(noodlePosts.authorAccountId, noodleAccountIds))
-        ).map((post) => post.id),
-      );
-      const rows = await db
-        .select()
-        .from(noodleInteractions)
-        .where(
-          and(
-            eq(noodleInteractions.actorAccountId, actorAccountId),
-            eq(noodleInteractions.type, "reply"),
-            gt(noodleInteractions.createdAt, since),
-          ),
-        )
-        .orderBy(desc(noodleInteractions.createdAt))
-        .limit(Math.max(1, Math.min(200, Math.floor(limit))));
-      return rows.filter((row) => publicPostIds.has(row.postId)).map(mapInteraction);
-    },
-
     async getInteractionById(id: string): Promise<NoodleInteraction | null> {
       const rows = await db.select().from(noodleInteractions).where(eq(noodleInteractions.id, id));
       const row = rows[0];
       if (!row) return null;
       const [post, actor] = await Promise.all([this.getPostById(row.postId), this.getAccountById(row.actorAccountId)]);
       return post && actor ? mapInteraction(row) : null;
-    },
-
-    async updateInteraction(
-      id: string,
-      input: { content?: string | null; imageUrl?: string | null },
-    ): Promise<NoodleInteraction | null> {
-      const existing = await this.getInteractionById(id);
-      if (!existing) return null;
-      await db
-        .update(noodleInteractions)
-        .set({
-          ...(input.content !== undefined && { content: input.content?.trim() || null }),
-          ...(input.imageUrl !== undefined && { imageUrl: input.imageUrl?.trim() || null }),
-        })
-        .where(eq(noodleInteractions.id, id));
-      return this.getInteractionById(id);
     },
 
     async deleteInteractionById(id: string): Promise<NoodleInteraction[]> {
@@ -2877,15 +2133,9 @@ export function createNoodleStorage(db: DB) {
       });
     },
 
-    async deleteInteraction(postId: string, input: PublicRemoveInteractionCommand): Promise<NoodleInteraction | null> {
-      const post = await this.getPostById(postId);
-      if (!post) return null;
-      return deleteStoredInteraction(postId, input, "protect-public-digests");
-    },
-
-    // Callers pass post IDs already resolved from NoodleR-account queries
-    // (listNoodlerPostsByAccounts), so this trusts them and issues a single bulk
-    // read instead of re-validating each ID with getNoodlerPostById (2N reads).
+    // Callers pass post IDs already resolved from NoodleR-account queries, so this trusts
+    // them and issues a single bulk read instead of re-validating each ID with
+    // getNoodlerPostById (2N reads).
     async listNoodlerInteractions(noodlerPostIds: string[] = []): Promise<NoodleInteraction[]> {
       if (noodlerPostIds.length === 0) return [];
       const rows = await db
@@ -3214,104 +2464,6 @@ export function createNoodleStorage(db: DB) {
       });
     },
 
-    async createNoodlerFanInteraction(
-      postId: string,
-      input: {
-        id: string;
-        creatorAccountId: string;
-        actorId: string;
-        actorSnapshot: NoodleAuthorSnapshot;
-        runId: string;
-        type: "like" | "reply" | "repost";
-        content: string | null;
-      },
-    ): Promise<{ interaction: NoodleInteraction; created: boolean } | null> {
-      return db.transaction(async (tx) => {
-        const postRows = await tx.select().from(noodlePosts).where(eq(noodlePosts.id, postId));
-        const postRow = postRows[0];
-        if (!postRow || postRow.access !== "public" || postRow.authorAccountId !== input.creatorAccountId) return null;
-        const creatorRows = await tx
-          .select()
-          .from(noodleAccounts)
-          .where(and(eq(noodleAccounts.id, input.creatorAccountId), eq(noodleAccounts.platform, "noodler")));
-        if (!creatorRows[0]) return null;
-        const settings = normalizeNoodleSettings(await createAppSettingsStorage(tx).get(NOODLE_SETTINGS_KEY));
-        const creator = mapAccount(creatorRows[0]);
-        const override = creator.settings.scheduler.fanActivity;
-        if (!settings.fanActivityEnabled || override?.enabled === false) return null;
-
-        const stateRows = await tx.select().from(noodlerFanActivityState);
-        const plan = stateRows
-          .flatMap((row) => {
-            try {
-              const parsed = parsePersistedNoodleFanActivityDayPlan(JSON.parse(row.plan));
-              return parsed ? [parsed] : [];
-            } catch {
-              return [];
-            }
-          })
-          .find((candidate) => candidate.runs.some((run) => run.id === input.runId));
-        const run = plan?.runs.find((candidate) => candidate.id === input.runId);
-        const creatorActivities =
-          run?.acceptedActivities.filter((activity) => activity.creatorId === input.creatorAccountId) ?? [];
-        if (
-          run?.status !== "applying" ||
-          creatorActivities.length > NOODLE_FAN_ACTIVITY_MAX_ACTIVITIES_PER_CREATOR ||
-          !creatorActivities.some(
-            (activity) =>
-              activity.id === input.id &&
-              activity.targetPostId === postId &&
-              activity.actorId === input.actorId &&
-              activity.type === input.type,
-          )
-        ) {
-          return null;
-        }
-
-        const stableRows = await tx.select().from(noodleInteractions).where(eq(noodleInteractions.id, input.id));
-        if (stableRows[0]) return { interaction: mapInteraction(stableRows[0]), created: false };
-
-        const existingRows = await tx
-          .select()
-          .from(noodleInteractions)
-          .where(
-            and(
-              eq(noodleInteractions.postId, postId),
-              eq(noodleInteractions.actorAccountId, input.actorId),
-              eq(noodleInteractions.type, input.type),
-              isNull(noodleInteractions.parentInteractionId),
-            ),
-          );
-        const content = input.type === "reply" ? input.content?.trim() || null : null;
-        const duplicate = existingRows[0];
-        if (duplicate) return { interaction: mapInteraction(duplicate), created: false };
-        if (input.type === "reply" && !content) return null;
-
-        await tx.insert(noodleInteractions).values({
-          id: input.id,
-          postId,
-          parentInteractionId: null,
-          actorAccountId: input.actorId,
-          type: input.type,
-          content,
-          imageUrl: null,
-          actorSnapshot: JSON.stringify(input.actorSnapshot),
-          createdAt: now(),
-        });
-        const rows = await tx.select().from(noodleInteractions).where(eq(noodleInteractions.id, input.id));
-        return rows[0] ? { interaction: mapInteraction(rows[0]), created: true } : null;
-      });
-    },
-
-    async deleteNoodlerInteraction(
-      postId: string,
-      input: NoodlerRemoveInteractionCommand,
-    ): Promise<NoodleInteraction | null> {
-      const post = await this.getNoodlerPostById(postId);
-      if (!post) return null;
-      return deleteStoredInteraction(postId, input, "delete-directly");
-    },
-
     async createDigest(input: {
       accountIds: string[];
       content: string;
@@ -3352,32 +2504,6 @@ export function createNoodleStorage(db: DB) {
       });
       const rows = await db.select().from(noodleActivityDigests).where(eq(noodleActivityDigests.id, id));
       return mapDigest(rows[0]!);
-    },
-
-    async updateDigest(
-      id: string,
-      input: { accountIds: string[]; content: string },
-    ): Promise<NoodleDigestEntry | null> {
-      const uniqueAccountIds = Array.from(new Set(input.accountIds.filter(Boolean)));
-      const existingRows = await db.select().from(noodleActivityDigests).where(eq(noodleActivityDigests.id, id));
-      const existing = existingRows[0];
-      if (!existing) return null;
-      const noodleAccountIds = new Set((await this.listAccounts()).map((account) => account.id));
-      if (
-        !parseStringArray(existing.accountIds).every((accountId) => noodleAccountIds.has(accountId)) ||
-        !uniqueAccountIds.every((accountId) => noodleAccountIds.has(accountId))
-      ) {
-        return null;
-      }
-      await db
-        .update(noodleActivityDigests)
-        .set({
-          accountIds: JSON.stringify(uniqueAccountIds),
-          content: input.content.trim().slice(0, 1200),
-        })
-        .where(eq(noodleActivityDigests.id, id));
-      const rows = await db.select().from(noodleActivityDigests).where(eq(noodleActivityDigests.id, id));
-      return rows[0] ? mapDigest(rows[0]) : null;
     },
 
     async listDigests(options: { limit?: number; since?: string } = {}): Promise<NoodleDigestEntry[]> {
@@ -3611,31 +2737,11 @@ export function createNoodleStorage(db: DB) {
       });
     },
 
-    async unsubscribe(viewerAccountId: string, creatorAccountId: string): Promise<void> {
-      await db
-        .delete(noodleAccountSubscriptions)
-        .where(
-          and(
-            eq(noodleAccountSubscriptions.viewerAccountId, viewerAccountId),
-            eq(noodleAccountSubscriptions.creatorAccountId, creatorAccountId),
-          ),
-        );
-    },
-
     async listSubscriptionsForViewer(viewerAccountId: string): Promise<NoodleAccountSubscription[]> {
       const rows = await db
         .select()
         .from(noodleAccountSubscriptions)
         .where(eq(noodleAccountSubscriptions.viewerAccountId, viewerAccountId));
-      return rows.map(mapSubscription);
-    },
-
-    async listSubscriptionsForCreator(creatorAccountId: string): Promise<NoodleAccountSubscription[]> {
-      const rows = await db
-        .select()
-        .from(noodleAccountSubscriptions)
-        .where(eq(noodleAccountSubscriptions.creatorAccountId, creatorAccountId))
-        .orderBy(desc(noodleAccountSubscriptions.createdAt));
       return rows.map(mapSubscription);
     },
 
@@ -3708,23 +2814,6 @@ export function createNoodleStorage(db: DB) {
         .from(noodlePostUnlocks)
         .where(eq(noodlePostUnlocks.viewerAccountId, viewerAccountId));
       return rows.map(mapPostUnlock);
-    },
-
-    async bootstrap(): Promise<NoodleBootstrap> {
-      const posts = await this.listPosts({ limit: 160 });
-      const settings = await this.getSettings();
-      const scheduler = noodleRefreshSchedulerStatus(
-        await this.ensureRefreshSchedule(new Date(), settings),
-        new Date(),
-      );
-      return {
-        settings,
-        scheduler,
-        accounts: await this.listAccounts(),
-        posts,
-        interactions: await this.listInteractions(posts.map((post) => post.id)),
-        digests: await this.listDigests({ limit: 80 }),
-      };
     },
   };
 }

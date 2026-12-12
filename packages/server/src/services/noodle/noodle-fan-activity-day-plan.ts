@@ -3,7 +3,6 @@ export const NOODLE_FAN_ACTIVITY_RUNS_PER_DAY = 4 as const;
 export const NOODLE_FAN_ACTIVITY_MAX_RUNS_PER_DAY = 24 as const;
 export const NOODLE_FAN_ACTIVITY_MAX_MANUAL_RUNS = 24 as const;
 export const NOODLE_FAN_ACTIVITY_MAX_CREATORS_PER_RUN = 12 as const;
-export const NOODLE_FAN_ACTIVITY_MAX_ACTIVITIES_PER_CREATOR = 4 as const;
 
 export type NoodleFanActivityRunStatus =
   "scheduled" | "generating" | "applying" | "completed" | "skipped" | "abandoned";
