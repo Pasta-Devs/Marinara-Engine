@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { promises as dns } from "node:dns";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mock } from "node:test";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createRequire } from "node:module";
@@ -14,6 +16,7 @@ process.env.DATA_DIR = directory;
 process.env.FILE_STORAGE_DIR = join(directory, "storage");
 process.env.LOG_LEVEL = "silent";
 process.env.IMAGE_LOCAL_URLS_ENABLED = "true";
+process.env.PROVIDER_LOCAL_URLS_ENABLED = "true";
 
 const requireServer = createRequire(new URL("../../../packages/server/package.json", import.meta.url));
 const Fastify = requireServer("fastify") as typeof import("fastify").default;
@@ -24,6 +27,7 @@ const { createCharactersStorage } = await import("../../../packages/server/src/s
 const { createConnectionsStorage } =
   await import("../../../packages/server/src/services/storage/connections.storage.js");
 const { createGalleryStorage } = await import("../../../packages/server/src/services/storage/gallery.storage.js");
+const { parseChatImageGenerationRecord } = await import("../../../packages/shared/src/utils/chat-image-generation.js");
 const { createAppSettingsStorage } =
   await import("../../../packages/server/src/services/storage/app-settings.storage.js");
 const { resolveImagePromptReviewSize } =
@@ -38,13 +42,41 @@ const png = await sharp({ create: { width: 8, height: 8, channels: 3, background
   .png()
   .toBuffer();
 
-const requests: Array<{ prompt: string; size: unknown }> = [];
+const requests: Array<{ prompt: string; size: unknown; url: string; pictures: number }> = [];
+// The fake Prompt Model: what it was asked and what it answers.
+const writerRequests: Array<{ system: string; user: string }> = [];
+let writerOutput = "";
 const provider = createServer(async (request, response) => {
   const chunks: Buffer[] = [];
   for await (const chunk of request) chunks.push(Buffer.from(chunk));
-  const body = JSON.parse(Buffer.concat(chunks).toString());
-  requests.push({ prompt: String(body.prompt ?? ""), size: body.size });
+  const raw = Buffer.concat(chunks).toString("latin1");
+  // GPT Image edits (a picture with references) arrive as multipart: count the attached pictures and read the prompt.
+  const multipart = /multipart\/form-data/u.test(request.headers["content-type"] ?? "");
+  const body = multipart
+    ? {
+        prompt: /name="prompt"\r\n\r\n([\s\S]*?)\r\n--/u.exec(raw)?.[1] ?? "",
+        size: /name="size"\r\n\r\n([\s\S]*?)\r\n--/u.exec(raw)?.[1],
+        images: Array.from(raw.matchAll(/name="image(?:\[\])?"/gu)),
+      }
+    : JSON.parse(raw);
   response.setHeader("content-type", "application/json");
+  if (request.url?.endsWith("/chat/completions")) {
+    const messages = body.messages as Array<{ role: string; content: string }>;
+    writerRequests.push({
+      system: messages.find((message) => message.role === "system")?.content ?? "",
+      user: messages.find((message) => message.role === "user")?.content ?? "",
+    });
+    response.end(
+      JSON.stringify({ choices: [{ message: { role: "assistant", content: writerOutput }, finish_reason: "stop" }] }),
+    );
+    return;
+  }
+  requests.push({
+    prompt: String(body.prompt ?? ""),
+    size: body.size,
+    url: request.url ?? "",
+    pictures: Array.isArray(body.images) ? body.images.length : body.image ? 1 : 0,
+  });
   response.end(JSON.stringify({ data: [{ b64_json: png.toString("base64") }] }));
 });
 await new Promise<void>((resolve) => provider.listen(0, "127.0.0.1", resolve));
@@ -235,6 +267,292 @@ try {
   const taggedPrompt = requests.at(-1)!.prompt;
   assert.match(taggedPrompt, /\n1girl, MIRA_TAGS(\n|$)/u, "the tags end the prompt as written");
   assert.doesNotMatch(taggedPrompt, /Appearance:|MIRA_LOOK/u, "no appearance note or prose for a tagged character");
+
+  // Write the prompt for me (#10570 follow-up): the Prompt Model turns the description into the image prompt.
+  // Without a Prompt Model the request says so and draws nothing.
+  const noModel = await generate(conversation.id, {
+    kind: "picture",
+    prompt: "A dragon over a lake",
+    writePrompt: true,
+    characterIds: [mira.id],
+  });
+  assert.equal(noModel.statusCode, 400, noModel.body);
+  assert.match(noModel.json().error, /No prompt model to write the picture's prompt/u);
+  assert.equal(writerRequests.length, 0);
+
+  const promptModel = await connections.create({
+    name: "Prompt model fixture",
+    provider: "custom",
+    baseUrl: `http://127.0.0.1:${address.port}/v1`,
+    model: "fixture-prompt-model",
+    apiKey: "fixture",
+  });
+  assert.ok(promptModel);
+  await chats.patchMetadata(conversation.id, { illustratorPromptConnectionId: promptModel.id });
+  writerOutput = JSON.stringify({
+    prompt: "WRITTEN_PROMPT a dragon over a lake",
+    negativePrompt: "WRITTEN_NEGATIVE",
+    characterPrompts: [{ name: "Mira", prompt: "girl, WRITTEN_CAPTION" }],
+  });
+  const requestsBeforeWriter = requests.length;
+  const written = await generate(conversation.id, {
+    kind: "picture",
+    prompt: "A dragon over a lake",
+    writePrompt: true,
+    characterIds: [mira.id],
+    includePersona: true,
+  });
+  assert.equal(written.statusCode, 200, written.body);
+  assert.equal(writerRequests.length, 1, "the Prompt Model wrote the prompt once");
+  assert.match(writerRequests[0]!.user, /A dragon over a lake/u, "it reads the description");
+  assert.match(writerRequests[0]!.user, /Mira \(image tags\): 1girl, MIRA_TAGS/u, "and the picked people's looks");
+  assert.match(writerRequests[0]!.user, /Pat \(appearance\): PAT_LOOK/u);
+  assert.equal(requests.length, requestsBeforeWriter + 1);
+  const writtenPrompt = requests.at(-1)!.prompt;
+  assert.match(writtenPrompt, /^WRITTEN_PROMPT a dragon over a lake/u, "the written prompt reaches the image server");
+  assert.doesNotMatch(
+    writtenPrompt,
+    /A dragon over a lake\n|Appearance:|\n1girl, MIRA_TAGS/u,
+    "looks are not added twice",
+  );
+  assert.deepEqual(
+    parseChatImageGenerationRecord(
+      (await createGalleryStorage(db).getById(written.json().id, conversation.id))!.generation,
+    )?.characterPrompts,
+    [],
+    "a connection without captions records none",
+  );
+  assert.equal(written.json().usesReferences, false);
+
+  // Review: the writer runs for the preview and nothing is drawn; a reviewed prompt skips it.
+  const writerPreview = await generate(conversation.id, {
+    kind: "picture",
+    prompt: "A dragon over a lake",
+    writePrompt: true,
+    previewOnly: true,
+  });
+  assert.equal(writerPreview.statusCode, 200, writerPreview.body);
+  assert.match(writerPreview.json().items[0].prompt, /^WRITTEN_PROMPT/u);
+  assert.match(writerPreview.json().items[0].negativePrompt, /WRITTEN_NEGATIVE/u);
+  assert.equal(writerRequests.length, 2);
+  assert.equal(requests.length, requestsBeforeWriter + 1, "a preview draws nothing");
+  const reviewedWriter = await generate(conversation.id, {
+    kind: "picture",
+    prompt: "A dragon over a lake",
+    writePrompt: true,
+    promptOverride: "MY_REVIEWED_PROMPT",
+  });
+  assert.equal(reviewedWriter.statusCode, 200, reviewedWriter.body);
+  assert.equal(writerRequests.length, 2, "a reviewed prompt is not written over");
+  assert.ok(requests.at(-1)!.prompt.startsWith("MY_REVIEWED_PROMPT"));
+
+  // NovelAI takes per-character captions: the writer's with the switch on, a tagged person's own tags with it off.
+  const novelAiRequests: Array<{ parameters: any }> = [];
+  const realFetch = globalThis.fetch;
+  const dnsMock = mock.method(dns, "lookup", async (hostname: string) => {
+    assert.equal(hostname, "image.novelai.net");
+    return [{ address: "8.8.8.8", family: 4 }];
+  });
+  const fetchMock = mock.method(globalThis, "fetch", async (input: string | URL | Request, init?: RequestInit) => {
+    const url = new URL(input instanceof Request ? input.url : String(input));
+    if (url.origin === "https://image.novelai.net") {
+      novelAiRequests.push(JSON.parse(String(init?.body)));
+      return new Response(new Uint8Array(png), { status: 200, headers: { "content-type": "image/png" } });
+    }
+    return realFetch(input, init);
+  });
+  try {
+    const novelAiConnection = await connections.create({
+      name: "NovelAI picture fixture",
+      provider: "image_generation",
+      baseUrl: "https://image.novelai.net",
+      model: "nai-diffusion-4-5-full",
+      imageService: "novelai",
+      apiKey: "fixture",
+    });
+    assert.ok(novelAiConnection);
+    await chats.patchMetadata(conversation.id, { imageGenConnectionId: novelAiConnection.id });
+    const captionsOf = (request: { parameters: any }) =>
+      (request.parameters.v4_prompt.caption.char_captions as Array<{ char_caption: string }>).map(
+        (entry) => entry.char_caption,
+      );
+
+    writerOutput = JSON.stringify({
+      prompt: "WRITTEN_PROMPT two figures",
+      negativePrompt: "",
+      characterPrompts: [
+        { name: "Mira", prompt: "girl, WRITTEN_CAPTION" },
+        { name: "Nobody In The Chat", prompt: "boy, invented" },
+      ],
+    });
+    const naiPreview = await generate(conversation.id, {
+      kind: "picture",
+      prompt: "Two figures",
+      writePrompt: true,
+      previewOnly: true,
+      characterIds: [mira.id],
+    });
+    assert.equal(naiPreview.statusCode, 200, naiPreview.body);
+    assert.deepEqual(
+      naiPreview.json().items[0].characterPrompts,
+      [{ name: "Mira", prompt: "girl, WRITTEN_CAPTION" }],
+      "the review carries the writer's captions, cleaned against the picked people",
+    );
+    assert.equal(novelAiRequests.length, 0);
+    const naiWritten = await generate(conversation.id, {
+      kind: "picture",
+      prompt: "Two figures",
+      writePrompt: true,
+      characterIds: [mira.id],
+    });
+    assert.equal(naiWritten.statusCode, 200, naiWritten.body);
+    assert.deepEqual(captionsOf(novelAiRequests.at(-1)!), ["girl, WRITTEN_CAPTION"]);
+    assert.match(novelAiRequests.at(-1)!.parameters.v4_prompt.caption.base_caption, /WRITTEN_PROMPT/u);
+    assert.match(writerRequests.at(-1)!.system, /native NovelAI character prompts/u);
+    assert.deepEqual(
+      parseChatImageGenerationRecord(
+        (await createGalleryStorage(db).getById(naiWritten.json().id, conversation.id))!.generation,
+      )?.characterPrompts,
+      [{ name: "Mira", prompt: "girl, WRITTEN_CAPTION" }],
+      "the record keeps the captions, so Regenerate sends them again",
+    );
+
+    // Switch off: Mira's image tags become her own caption and no longer end the prompt; Pat's prose stays a note.
+    const writerCallsBefore = writerRequests.length;
+    const naiTagged = await generate(conversation.id, {
+      kind: "picture",
+      prompt: "Two friends at a cafe",
+      characterIds: [mira.id],
+      includePersona: true,
+    });
+    assert.equal(naiTagged.statusCode, 200, naiTagged.body);
+    assert.equal(writerRequests.length, writerCallsBefore, "the writer stays off");
+    assert.deepEqual(captionsOf(novelAiRequests.at(-1)!), ["1girl, MIRA_TAGS"]);
+    const taggedBase = novelAiRequests.at(-1)!.parameters.v4_prompt.caption.base_caption as string;
+    assert.match(taggedBase, /Two friends at a cafe/u);
+    assert.match(taggedBase, /Pat's Appearance: PAT_LOOK/u);
+    assert.doesNotMatch(taggedBase, /MIRA_TAGS/u, "the tags are not on the end as well");
+    assert.deepEqual(
+      parseChatImageGenerationRecord(
+        (await createGalleryStorage(db).getById(naiTagged.json().id, conversation.id))!.generation,
+      )?.characterPrompts,
+      [{ name: "Mira", prompt: "1girl, MIRA_TAGS" }],
+    );
+    const taggedPreview = await generate(conversation.id, {
+      kind: "picture",
+      prompt: "Two friends at a cafe",
+      characterIds: [mira.id],
+      previewOnly: true,
+    });
+    assert.deepEqual(taggedPreview.json().items[0].characterPrompts, [{ name: "Mira", prompt: "1girl, MIRA_TAGS" }]);
+
+    // A reviewed prompt carries the reviewed captions back; [] clears them; more than the model takes is refused.
+    const reviewedCaptions = await generate(conversation.id, {
+      kind: "picture",
+      prompt: "Two friends at a cafe",
+      characterIds: [mira.id],
+      promptOverride: "REVIEWED_BASE",
+      characterPromptsOverride: [{ name: "Mira", prompt: "girl, EDITED_CAPTION" }],
+    });
+    assert.equal(reviewedCaptions.statusCode, 200, reviewedCaptions.body);
+    assert.deepEqual(captionsOf(novelAiRequests.at(-1)!), ["girl, EDITED_CAPTION"]);
+    const clearedCaptions = await generate(conversation.id, {
+      kind: "picture",
+      prompt: "Two friends at a cafe",
+      characterIds: [mira.id],
+      promptOverride: "REVIEWED_BASE",
+      characterPromptsOverride: [],
+    });
+    assert.equal(clearedCaptions.statusCode, 200, clearedCaptions.body);
+    assert.deepEqual(captionsOf(novelAiRequests.at(-1)!), []);
+    const tooMany = await generate(conversation.id, {
+      kind: "picture",
+      prompt: "A crowd",
+      promptOverride: "REVIEWED_BASE",
+      characterPromptsOverride: Array.from({ length: 7 }, (_, index) => ({ name: `P${index}`, prompt: "x" })),
+    });
+    assert.equal(tooMany.statusCode, 400, tooMany.body);
+  } finally {
+    fetchMock.mock.restore();
+    dnsMock.mock.restore();
+  }
+  await chats.patchMetadata(conversation.id, { imageGenConnectionId: image.id });
+
+  // Reference pictures follow the chat's avatar setting, are sent with the picture and recorded for Regenerate.
+  mkdirSync(join(directory, "avatars"), { recursive: true });
+  writeFileSync(join(directory, "avatars", "avi.png"), png);
+  const avi = await characters.create(
+    characterDataSchema.parse({ name: "Avi", extensions: { appearance: "AVI_LOOK" } }),
+    "/api/avatars/file/avi.png",
+  );
+  assert.ok(avi);
+  const referenceChat = await chats.create({
+    name: "Picture references",
+    mode: "conversation",
+    characterIds: [avi.id],
+    personaId: pat.id,
+    connectionId: null,
+  });
+  assert.ok(referenceChat);
+  // Only GPT Image models take reference pictures through the OpenAI service.
+  const editsImage = await connections.create({
+    name: "Picture edits fixture",
+    provider: "image_generation",
+    baseUrl: `http://127.0.0.1:${address.port}/v1`,
+    model: "gpt-image-1",
+    imageService: "openai",
+    imageGenerationSource: "openai",
+    apiKey: "fixture",
+  });
+  assert.ok(editsImage);
+  await chats.patchMetadata(referenceChat.id, { imageGenConnectionId: editsImage.id });
+
+  const withoutReferences = await generate(referenceChat.id, {
+    kind: "picture",
+    prompt: "Avi waves",
+    characterIds: [avi.id],
+  });
+  assert.equal(withoutReferences.statusCode, 200, withoutReferences.body);
+  assert.equal(requests.at(-1)!.pictures, 0, "no pictures go with the setting off");
+  assert.equal(withoutReferences.json().usesReferences, false);
+
+  await chats.patchMetadata(referenceChat.id, { selfieUseAvatarReferences: true });
+  const withReferences = await generate(referenceChat.id, {
+    kind: "picture",
+    prompt: "Avi waves",
+    characterIds: [avi.id],
+    queueImageGenerationRequests: false,
+  });
+  assert.equal(withReferences.statusCode, 200, withReferences.body);
+  assert.equal(requests.at(-1)!.url.endsWith("/images/edits"), true, "the picture goes out with its reference");
+  assert.equal(requests.at(-1)!.pictures, 1);
+  assert.match(
+    requests.at(-1)!.prompt,
+    /Attached are reference images of Avi/u,
+    "the prompt names whose pictures are attached",
+  );
+  assert.equal(withReferences.json().usesReferences, true);
+  const referenceRecord = parseChatImageGenerationRecord(
+    (await createGalleryStorage(db).getById(withReferences.json().id, referenceChat.id))!.generation,
+  );
+  assert.deepEqual(referenceRecord?.references?.characterIds, [avi.id], "the record keeps whose pictures were sent");
+  const referencePreview = await generate(referenceChat.id, {
+    kind: "picture",
+    prompt: "Avi waves",
+    characterIds: [avi.id],
+    previewOnly: true,
+  });
+  assert.equal(referencePreview.json().items[0].usesReferences, true);
+  assert.match(referencePreview.json().items[0].prompt, /Attached are reference images of Avi/u);
+  const regenerated = await app.inject({
+    method: "POST",
+    url: `/gallery/${referenceChat.id}/images/${withReferences.json().id}/regenerate`,
+    payload: { prompt: requests.at(-1)!.prompt },
+  });
+  assert.equal(regenerated.statusCode, 200, regenerated.body);
+  assert.equal(requests.at(-1)!.pictures, 1, "Regenerate sends the recorded pictures again");
+  const nobodyPicked = await generate(referenceChat.id, { kind: "picture", prompt: "A quiet lake" });
+  assert.equal(nobodyPicked.json().usesReferences, false, "nobody picked, nothing to attach");
 } finally {
   await app.close();
   await closeDB();
