@@ -19,7 +19,8 @@ export async function embeddingPictureFromFile(path: string): Promise<string | n
     const validated = isAllowedImageBuffer(buffer);
     if (!validated) return null;
     const sharp = await getSharp();
-    if (!sharp) return `data:${validated.mimeType};base64,${buffer.toString("base64")}`;
+    // Without sharp a picture can't be shrunk, and a full-size one takes minutes on a processor: leave it to text.
+    if (!sharp) return null;
     const out = await sharp(buffer, { animated: false })
       .rotate()
       .resize({ width: SIDE, height: SIDE, fit: "inside", withoutEnlargement: true })

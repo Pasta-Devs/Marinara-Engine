@@ -302,6 +302,9 @@ async function buildIndex(file: FilePageSource, embedder: FilePageEmbedder): Pro
       }
       if (!vector && entry.text) {
         vector = (await embed([entry.text], embedder, "document"))[0] ?? null;
+        // A failed embedding must not leave a "ready" index with pages missing: the file would be left out
+        // of the prompt instead of sent whole. Throwing keeps no index, so the next turn tries again.
+        if (!vector) throw new Error(`Could not embed ${isPdf(file.filePath) ? "page" : "section"} ${entry.page}`);
       }
       if (vector) stored.push({ page: entry.page, text: entry.text, picture, vector });
       progress.set(file.id, { done: stored.length, total: pages.length });
@@ -382,9 +385,12 @@ export async function searchFilePages(args: {
     }
   }
   const candidates = ready.flatMap(({ file, index }) => index.pages.map((page) => ({ file, page })));
-  if (candidates.length === 0 || !args.query.trim()) return { pages: [], notReady };
+  if (candidates.length === 0) return { pages: [], notReady };
+  // Nothing to search with: every file goes whole, as with page search off.
+  if (!args.query.trim()) return { pages: [], notReady: args.files };
   const [queryVector] = await embed([args.query], args.embedder, "query", args.signal);
-  if (!queryVector) return { pages: [], notReady };
+  // Throw so the caller sends every file whole instead of leaving the ready ones out.
+  if (!queryVector) throw new Error("Could not embed the page search");
   const topK = args.topK ?? FILE_PAGES_TO_SEND;
   const pages = candidates
     .map((candidate) => ({ ...candidate, score: cosineSimilarity(queryVector, candidate.page.vector) }))

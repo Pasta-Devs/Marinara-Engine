@@ -1273,6 +1273,7 @@ export function AgentEditor() {
       setLocalTriggerLorebooksForAgentCalls(false);
       setLocalBatchWithOtherAgents(defaultSettings.batchWithOtherAgents !== false);
       setLocalSourceFileIds([]);
+      setLocalSearchFilesByPage(false);
       setLocalAutoGenerateAvatars(false);
       setLocalIncludeOutfitInAvatars(true);
       setLocalUseCardReferenceInPortraits(false);
@@ -1360,6 +1361,7 @@ export function AgentEditor() {
       setLocalTriggerLorebooksForAgentCalls(false);
       setLocalBatchWithOtherAgents(true);
       setLocalSourceFileIds([]);
+      setLocalSearchFilesByPage(false);
       setLocalAutoGenerateAvatars(false);
       setLocalIncludeOutfitInAvatars(true);
       setLocalUseCardReferenceInPortraits(false);

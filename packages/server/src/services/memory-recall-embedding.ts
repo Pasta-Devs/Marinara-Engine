@@ -12,6 +12,7 @@ import { logger } from "../lib/logger.js";
 import { isLocalEmbedderAvailable } from "./local-embedder.js";
 import { getLocalSidecarProvider, LOCAL_SIDECAR_MODEL } from "./llm/local-sidecar.js";
 import { createLLMProvider } from "./llm/provider-registry.js";
+import { LLMHttpError } from "./llm/base-provider.js";
 import type {
   EmbeddingPictureDocument,
   MemoryRecallEmbeddingInputType,
@@ -506,14 +507,31 @@ async function resolveEmbeddingSource(
               return vectors;
             } catch (err) {
               if (signal?.aborted) throw err;
-              picturesRefused.add(spaceId);
-              logger.warn(err, "[memory-recall] %s did not take pictures; it gets text only from now on", label);
+              // Only the server's own "no" (a 4xx answer) is remembered. A timeout, a busy server or a dropped
+              // connection gives text this time and pictures again next time.
+              if (refusesPictures(err)) {
+                picturesRefused.add(spaceId);
+                logger.warn(err, "[memory-recall] %s did not take pictures; it gets text only from now on", label);
+              } else {
+                logger.warn(err, "[memory-recall] %s could not embed pictures this time", label);
+              }
               return null;
             }
           },
         }
       : {}),
   };
+}
+
+/** A server's 4xx answer to a picture, other than "too slow" (408) or "too many" (429): it does not take pictures. */
+function refusesPictures(error: unknown): boolean {
+  return (
+    error instanceof LLMHttpError &&
+    error.status >= 400 &&
+    error.status < 500 &&
+    error.status !== 408 &&
+    error.status !== 429
+  );
 }
 
 export async function isMemoryRecallVectorizerAvailable(

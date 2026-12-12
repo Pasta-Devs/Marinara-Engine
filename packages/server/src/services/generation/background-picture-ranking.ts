@@ -103,7 +103,13 @@ export async function rankLibraryBackgroundsByPicture(
   const filenames = library.map((item) => item.filename);
   warm(source, space, filenames);
   const store = load(space);
-  const embedded = filenames.filter((filename) => store.vectors[filename]);
+  // Only vectors of the picture as it is now, copied before the wait: a replaced picture waits for its new vector,
+  // and one removed meanwhile cannot break the ranking.
+  const embedded: Array<{ filename: string; vector: number[] }> = [];
+  for (const filename of filenames) {
+    const kept = store.vectors[filename];
+    if (kept && kept.stamp === backgroundFile(filename)?.stamp) embedded.push({ filename, vector: kept.vector });
+  }
   if (embedded.length === 0) return [];
   const [query] = await embedMemoryRecallTexts([`A picture of ${place.trim()}`], {
     embeddingSource: source,
@@ -112,7 +118,7 @@ export async function rankLibraryBackgroundsByPicture(
   });
   if (!query) return [];
   return embedded
-    .map((filename) => ({ filename, score: cosineSimilarity(query, store.vectors[filename]!.vector) }))
+    .map(({ filename, vector }) => ({ filename, score: cosineSimilarity(query, vector) }))
     .sort((left, right) => right.score - left.score)
     .slice(0, limit)
     .map((entry) => entry.filename);

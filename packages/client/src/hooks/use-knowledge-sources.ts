@@ -61,11 +61,24 @@ export interface KnowledgePagesStatus {
   files: Record<string, KnowledgePageStatus>;
 }
 
-/** Files this page asked the server to get ready, so a file that cannot be read is not asked for again and again. */
-const preparedPageFiles = new Set<string>();
+/**
+ * The server was asked to get these files ready: how many times, and when last. A file that could not be read is
+ * asked for again after a wait that doubles (30 s, 1 min, 2 min, 4 min) and then left alone; a file that got ready
+ * is forgotten, so a later change of Embeddings model gets it ready again at once.
+ */
+const pagePrepareTries = new Map<string, { tries: number; at: number }>();
+const PAGE_PREPARE_MAX_TRIES = 5;
+const PAGE_PREPARE_FIRST_WAIT_MS = 30_000;
+
+function mayAskToPrepare(id: string, now: number) {
+  const tried = pagePrepareTries.get(id);
+  if (!tried) return true;
+  if (tried.tries >= PAGE_PREPARE_MAX_TRIES) return false;
+  return now - tried.at >= PAGE_PREPARE_FIRST_WAIT_MS * 2 ** (tried.tries - 1);
+}
 
 /**
- * Page search status of these files. Asks the server once to get a file ready, then polls while any is in progress.
+ * Page search status of these files. Asks the server to get a file ready, then polls while any is in progress.
  */
 export function useKnowledgePageStatus(ids: string[], enabled: boolean) {
   const key = [...ids].sort().join(",");
@@ -74,17 +87,34 @@ export function useKnowledgePageStatus(ids: string[], enabled: boolean) {
     enabled: enabled && ids.length > 0,
     queryFn: async () => {
       const status = await api.get<KnowledgePagesStatus>(`/knowledge-sources/pages?ids=${encodeURIComponent(key)}`);
+      const now = Date.now();
+      for (const [id, file] of Object.entries(status.files)) {
+        if (file.state === "ready") pagePrepareTries.delete(id);
+      }
       const waiting = Object.entries(status.files)
-        .filter(([id, file]) => file.state === "none" && !preparedPageFiles.has(id))
+        .filter(([id, file]) => file.state === "none" && mayAskToPrepare(id, now))
         .map(([id]) => id);
       if (waiting.length > 0) {
-        for (const id of waiting) preparedPageFiles.add(id);
-        await api.post("/knowledge-sources/pages/prepare", { ids: waiting });
-        for (const id of waiting) status.files[id] = { state: "indexing", done: 0, total: 0 };
+        for (const id of waiting) {
+          pagePrepareTries.set(id, { tries: (pagePrepareTries.get(id)?.tries ?? 0) + 1, at: now });
+        }
+        try {
+          await api.post("/knowledge-sources/pages/prepare", { ids: waiting });
+          for (const id of waiting) status.files[id] = { state: "indexing", done: 0, total: 0 };
+        } catch {
+          // Not asked after all: the next look tries again once its wait is over.
+        }
       }
       return status;
     },
-    refetchInterval: (query) =>
-      Object.values(query.state.data?.files ?? {}).some((file) => file.state === "indexing") ? 3_000 : false,
+    refetchInterval: (query) => {
+      const files = Object.entries(query.state.data?.files ?? {});
+      if (files.some(([, file]) => file.state === "indexing")) return 3_000;
+      // A file that could not be got ready is looked at again, to try once more after its wait.
+      const retrying = files.some(
+        ([id, file]) => file.state === "none" && (pagePrepareTries.get(id)?.tries ?? 0) < PAGE_PREPARE_MAX_TRIES,
+      );
+      return retrying ? PAGE_PREPARE_FIRST_WAIT_MS : false;
+    },
   });
 }

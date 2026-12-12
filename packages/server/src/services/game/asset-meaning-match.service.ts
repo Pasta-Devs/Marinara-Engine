@@ -190,13 +190,14 @@ function assetVectors(
     const readsPictures = !!embedder.source?.embedPictures;
     const keyed = entries.map((entry) => {
       const text = assetMeaningText(entry, meta);
-      // A background's picture joins its text; its size and time stamp the key, so a replaced picture is read again.
+      // A background's picture joins its text; its path, size and time stamp the key, so a replaced picture is read
+      // again and two pictures that share their text keep their own vectors.
       const picture = readsPictures && entry.category === "backgrounds" ? backgroundFile(entry) : null;
       return {
         tag: entry.tag,
         text,
         picture,
-        key: textKey(picture ? `${text}\npicture:${picture.stamp}` : text),
+        key: textKey(picture ? `${text}\npicture:${entry.path}:${picture.stamp}` : text),
       };
     });
     let changed = false;
