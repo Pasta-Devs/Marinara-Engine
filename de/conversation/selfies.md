@@ -61,7 +61,7 @@ Das Modell für die Bildbeschreibung liest so viele der letzten Nachrichten wie 
 
 Der Eintrag **Selfie** im Plus-Menü öffnet ein Formular für denselben Befehl. Wähle unter **Who's in it** (Wer zu sehen ist) beliebig viele Charaktere und **Me**. Wer zuerst ausgewählt ist, sendet das Selfie. Die anderen sind darauf zu sehen. Das Formular zeigt die ausgeführte Zeile etwa als `/selfie "Emma" with="James, me"`. Ein Charakter mit einem Komma oder Anführungszeichen im Namen kann es senden, wenn du ihn zuerst auswählst. In der Liste `with="..."` kann das Formular den Namen nicht schreiben und weist darauf hin. Wenn der Absender erneut in `with=` steht, kommt niemand dazu.
 
-Ein Gruppen-Selfie wird von der Person gepostet, die es macht. Das Modell erfährt, wer noch dabei ist. Es zeichnet alle anhand ihres eigenen Aussehens und Referenzbilds gemäß **Send Avatar References** und **Attach Card Appearance**. Ihre **Negative tags** werden weggelassen. Spätere Antworten sehen eine Notiz wie `[Emma sent a selfie with James and Fel: …]`.
+Ein Gruppen-Selfie wird von der Person gepostet, die es macht. Das Modell erfährt, wer noch dabei ist. Die weiteren Beteiligten zeichnet es anhand ihres eigenen Aussehens und Referenzbilds gemäß **Send Avatar References** und **Attach Card Appearance**. Die **Negative tags** der weiteren Beteiligten werden weggelassen. Spätere Antworten sehen eine Notiz wie `[Emma sent a selfie with James and Fel: …]`.
 
 Ein Name wird nur als ganzes Wort erkannt. In `/selfie a cozy morning` beschreibt der gesamte Text das Bild. Setz den Namen in Anführungszeichen, damit er als Name gelesen wird: `/selfie "Emma Frost" waving`.
 
