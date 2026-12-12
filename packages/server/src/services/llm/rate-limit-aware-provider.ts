@@ -367,6 +367,15 @@ export class RateLimitAwareProvider extends BaseLLMProvider {
   }
 
   async embed(texts: string[], model: string, signal?: AbortSignal): Promise<number[][]> {
+    return this.paced(signal, () => this.provider.embed(texts, model, signal));
+  }
+
+  async embedContent(documents: unknown[][], model: string, signal?: AbortSignal): Promise<number[][]> {
+    return this.paced(signal, () => this.provider.embedContent(documents, model, signal));
+  }
+
+  /** One embedding request under this account's slot, pacing and retry rules. */
+  private async paced(signal: AbortSignal | undefined, request: () => Promise<number[][]>): Promise<number[][]> {
     const context: RetryContext = { signal };
     const counts: RetryCounts = { rate_limit: 0, transient: 0 };
     for (;;) {
@@ -376,7 +385,7 @@ export class RateLimitAwareProvider extends BaseLLMProvider {
         const throttleWait = reservePacing(this.connectionId, context);
         if (throttleWait) await throttleWait;
         try {
-          return await this.provider.embed(texts, model, signal);
+          return await request();
         } catch (error) {
           const kind = this.nextRetry(error, counts, signal, this.transientRetryActive());
           if (!kind) throw error;

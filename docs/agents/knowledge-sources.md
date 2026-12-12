@@ -52,7 +52,22 @@ In the **Knowledge Retrieval** settings, click **Upload file**. Uploaded files a
 Supported types are `.txt`, `.md`, `.csv`, `.json`, `.xml`, `.html`, `.htm`, `.log`, `.yaml`, `.yml`, `.tsv` and `.pdf`. The file picker blocks other types. Each file shows its name and size, with a delete button.
 
 - Every file except a PDF is read as plain text. A file that is not text, such as an image renamed to `.txt`, uploads but adds unreadable content.
-- A scanned or image-only PDF has no text layer. The agent inserts a placeholder instead of content. Use a PDF with selectable text.
+- A scanned or image-only PDF has no text layer. The agent inserts a placeholder instead of content. Use a PDF with selectable text, or turn on **Search files by page** with an embedding model that reads pictures (below).
+
+## Search files by page
+
+By default, Knowledge Retrieval sends every chosen file whole on every turn. A long file then fills the agent's context and costs more. **Search files by page** sends only the pages that fit the latest messages: up to 6 pages or sections, picked by meaning.
+
+Before you start: pick a model in the **Embeddings** job in **Connections**, or keep **Marinara's own search**. See [Embeddings](../connections/providers-reference.md#embeddings).
+
+1. In the chat's **Knowledge Retrieval** settings, tick the files under **Uploaded files**.
+2. Turn on **Search files by page**.
+
+Each file then shows its state, for example **Getting pages ready: 2 of 10**, then **10 pages ready**. A PDF is split by page. Other files are split into sections of a few paragraphs. A file that is not ready yet is sent whole for that turn.
+
+With an embedding model that reads pictures, such as the built-in Nemotron-3.5-Embed-1B, each PDF page is also found by what it shows, and the file shows **pages ready, with pictures**. A page with little or no text, such as a map or a scanned page, reaches the agent as a picture, so use a chat model that can see pictures for the agent. Pictures take longer to get ready: about 10 to 15 seconds a page on a processor.
+
+The agent editor has the same switch, as the default for new chats. Marinara gets the pages ready again when you upload a new version of a file or change the **Embeddings** model.
 
 ## Write good entry descriptions
 

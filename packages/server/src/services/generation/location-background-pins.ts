@@ -196,6 +196,21 @@ function placeWords(text: string): Set<string> {
 }
 
 /**
+ * The library without weather and time of day versions: a version follows its plain picture, so it is left out when
+ * that picture is in this library (whether or not it is on disk yet) or on disk, and only places with no plain
+ * picture keep their version.
+ */
+export function plainLibraryBackgrounds<T extends { filename: string }>(library: ReadonlyArray<T>): T[] {
+  const stemOf = (filename: string) => filename.slice(0, filename.length - extname(filename).length).toLowerCase();
+  const listedStems = new Set(library.map((item) => stemOf(item.filename)));
+  const plainListed = (filename: string) => {
+    const parsed = parseBackgroundWeatherVersionName(filename);
+    return (parsed.version !== "" || parsed.time !== "") && listedStems.has(parsed.baseStem.toLowerCase());
+  };
+  return library.filter((item) => !plainListed(item.filename) && !isChatBackgroundVersionOnly(item.filename));
+}
+
+/**
  * Library pictures worth looking at for a place no name matched: those sharing the most
  * words with it (file name and any tag), at most `limit`. None share a word: none returned,
  * so a library is never looked through blindly.
@@ -208,16 +223,7 @@ export function libraryBackgroundCandidatesForLocation(
   const wanted = placeWords(location ?? "");
   if (wanted.size === 0) return [];
   const scored: Array<{ filename: string; shared: number }> = [];
-  // A weather or time of day version follows its plain picture: left out when that picture is in this library
-  // (whether or not it is on disk yet) or on disk, so only places with no plain picture keep their version.
-  const stemOf = (filename: string) => filename.slice(0, filename.length - extname(filename).length).toLowerCase();
-  const listedStems = new Set(library.map((item) => stemOf(item.filename)));
-  const plainListed = (filename: string) => {
-    const parsed = parseBackgroundWeatherVersionName(filename);
-    return (parsed.version !== "" || parsed.time !== "") && listedStems.has(parsed.baseStem.toLowerCase());
-  };
-  for (const item of library) {
-    if (plainListed(item.filename) || isChatBackgroundVersionOnly(item.filename)) continue;
+  for (const item of plainLibraryBackgrounds(library)) {
     const stem = item.filename.slice(0, item.filename.length - extname(item.filename).length).replace(/[-_]+/gu, " ");
     const words = placeWords([stem, ...(item.tags ?? [])].join(" "));
     let shared = 0;

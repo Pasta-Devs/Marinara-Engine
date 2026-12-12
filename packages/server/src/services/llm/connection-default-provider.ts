@@ -78,6 +78,10 @@ class ConnectionDefaultProvider extends BaseLLMProvider {
   override embed(texts: string[], model: string, signal?: AbortSignal): Promise<number[][]> {
     return this.provider.embed(texts, model, signal);
   }
+
+  override embedContent(documents: unknown[][], model: string, signal?: AbortSignal): Promise<number[][]> {
+    return this.provider.embedContent(documents, model, signal);
+  }
 }
 
 /** Bind connection-scoped Custom Parameters to every text generation made through this provider. */
