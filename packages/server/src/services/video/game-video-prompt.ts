@@ -8,14 +8,11 @@ import { GAME_VIDEO, renderTemplate, type GameVideoCtx } from "../prompt-overrid
 import type { PromptOverridesStorage } from "../storage/prompt-overrides.storage.js";
 import { isDebugAgentsEnabled } from "../../config/runtime-config.js";
 import { logger, logDebugOverride } from "../../lib/logger.js";
+import { trimmedStringOrNull } from "../../utils/large-json.js";
 
 const GAME_VIDEO_BUILT_IN_PROMPT_TEMPLATE_IDS = new Set(
   GAME_VIDEO_BUILT_IN_PROMPT_TEMPLATES.map((template) => template.id),
 );
-
-function readTrimmedString(value: unknown): string | null {
-  return typeof value === "string" && value.trim() ? value.trim() : null;
-}
 
 function ensureUniqueGameVideoPromptTemplateId(id: string, usedIds: Set<string>): string {
   const fallback = "custom-game-video-prompt";
@@ -50,7 +47,7 @@ function resolveGameVideoPromptTemplateId(args: {
   templateId?: string | null;
   options: AgentPromptTemplateOption[];
 }): string {
-  const selected = readTrimmedString(args.templateId) ?? readTrimmedString(args.meta.gameVideoPromptTemplateId);
+  const selected = trimmedStringOrNull(args.templateId) ?? trimmedStringOrNull(args.meta.gameVideoPromptTemplateId);
   if (selected && args.options.some((option) => option.id === selected)) return selected;
   return GAME_VIDEO_PROMPT_TEMPLATE_ID;
 }
@@ -105,7 +102,7 @@ export async function loadGameVideoPrompt(args: {
     ...GAME_VIDEO_BUILT_IN_PROMPT_TEMPLATES.filter((template) => !customIds.has(template.id)),
   ];
   const explicitTemplateId =
-    readTrimmedString(args.templateId) ?? readTrimmedString(args.meta.gameVideoPromptTemplateId);
+    trimmedStringOrNull(args.templateId) ?? trimmedStringOrNull(args.meta.gameVideoPromptTemplateId);
   const hasExplicitTemplateSelection =
     explicitTemplateId !== null && options.some((option) => option.id === explicitTemplateId);
   const templateId = resolveGameVideoPromptTemplateId({

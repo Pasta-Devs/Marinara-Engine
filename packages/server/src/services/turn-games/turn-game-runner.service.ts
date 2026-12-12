@@ -18,7 +18,7 @@ import {
   type GameEngineVisibleAnchor,
 } from "../storage/game-engine-state.storage.js";
 import { readPersonaFields } from "@marinara-engine/shared";
-import { parseJsonRecord } from "../../utils/large-json.js";
+import { parseJsonRecord, trimmedStringOrNull } from "../../utils/large-json.js";
 
 /** A persona card row read as its fields (null when missing). */
 const personaFieldsOrNull = <T extends Parameters<typeof readPersonaFields>[0]>(row: T | null) =>
@@ -66,10 +66,6 @@ interface LoadedGame {
 const HUMAN_FALLBACK_SEAT = "human";
 const CHARACTER_FALLBACK_NAME = "Character";
 
-function readTrimmedString(value: unknown): string | null {
-  return typeof value === "string" && value.trim() ? value.trim() : null;
-}
-
 export function humanSeatIdFromChat(chat: { personaId: string | null }): string {
   return chat.personaId || HUMAN_FALLBACK_SEAT;
 }
@@ -84,13 +80,15 @@ async function resolveCharacterName(
       try {
         const data = JSON.parse(row.data) as Record<string, unknown>;
         const name =
-          readTrimmedString(data.name) ?? readTrimmedString(data.character_name) ?? readTrimmedString(data.displayName);
+          trimmedStringOrNull(data.name) ??
+          trimmedStringOrNull(data.character_name) ??
+          trimmedStringOrNull(data.displayName);
         if (name) return name;
       } catch {
         // fall through to comment/fallback below
       }
     }
-    const comment = readTrimmedString((row as { comment?: unknown } | null)?.comment);
+    const comment = trimmedStringOrNull((row as { comment?: unknown } | null)?.comment);
     if (comment) return comment;
   } catch {
     // best-effort — fall through to a displayable fallback

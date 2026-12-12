@@ -17,7 +17,7 @@ import { builtinEmbeddingService } from "./sidecar/builtin-embedding.service.js"
 import { sidecarModelService } from "./sidecar/sidecar-model.service.js";
 import { createAppSettingsStorage } from "./storage/app-settings.storage.js";
 import { createConnectionsStorage } from "./storage/connections.storage.js";
-import { parseJsonRecord } from "../utils/large-json.js";
+import { parseJsonRecord, trimmedStringOrNull } from "../utils/large-json.js";
 
 type ConnectionStorage = ReturnType<typeof createConnectionsStorage>;
 type ConnectionWithKey = NonNullable<Awaited<ReturnType<ConnectionStorage["getWithKey"]>>>;
@@ -44,10 +44,6 @@ type EmbeddingConnectionLike = Omit<
 const VECTOR_VERDICT_TTL_MS = 60_000;
 
 let cachedVectorizerVerdict: { key: string; available: boolean; at: number } | null = null;
-
-function nonEmptyString(value: unknown): string | null {
-  return typeof value === "string" && value.trim() ? value.trim() : null;
-}
 
 function canonicalCustomHeaders(defaultParameters: unknown): string {
   let parsed = defaultParameters;
@@ -154,9 +150,9 @@ function buildVectorizerCacheKey(options: {
     activeBaseUrl: options.activeBaseUrl ?? "",
     provider: active?.provider ?? "",
     embeddingConnectionId:
-      nonEmptyString(chatMeta.embeddingConnectionId) ?? nonEmptyString(active?.embeddingConnectionId) ?? "",
-    embeddingBaseUrl: nonEmptyString(active?.embeddingBaseUrl) ?? "",
-    embeddingModel: nonEmptyString(active?.embeddingModel) ?? "",
+      trimmedStringOrNull(chatMeta.embeddingConnectionId) ?? trimmedStringOrNull(active?.embeddingConnectionId) ?? "",
+    embeddingBaseUrl: trimmedStringOrNull(active?.embeddingBaseUrl) ?? "",
+    embeddingModel: trimmedStringOrNull(active?.embeddingModel) ?? "",
   });
 }
 
@@ -258,7 +254,7 @@ type EmbeddingSourceOptions = {
 };
 
 export async function readDefaultEmbeddingConnectionId(db: DB): Promise<string | null> {
-  return nonEmptyString(await createAppSettingsStorage(db).get(DEFAULT_EMBEDDING_CONNECTION_SETTINGS_KEY));
+  return trimmedStringOrNull(await createAppSettingsStorage(db).get(DEFAULT_EMBEDDING_CONNECTION_SETTINGS_KEY));
 }
 
 /** The app-wide default (Connection defaults > Embeddings), resolved like an ordinary connection. */
@@ -278,7 +274,7 @@ async function resolveFallbackEmbeddingSource(
   chatMetadata: unknown,
   throwErrors = false,
 ): Promise<MemoryRecallEmbeddingSource | null> {
-  const chatOverride = nonEmptyString(parseJsonRecord(chatMetadata).embeddingConnectionId);
+  const chatOverride = trimmedStringOrNull(parseJsonRecord(chatMetadata).embeddingConnectionId);
   if (isPseudoEmbeddingConnectionId(chatOverride)) {
     return resolvePseudoEmbeddingSource(chatOverride, throwErrors) ?? null;
   }
@@ -356,9 +352,9 @@ async function resolveEmbeddingSource(
 
   const chatMeta = parseJsonRecord(options.chatMetadata);
   const embeddingConnId =
-    nonEmptyString(chatMeta.embeddingConnectionId) ?? nonEmptyString(activeConnection.embeddingConnectionId);
+    trimmedStringOrNull(chatMeta.embeddingConnectionId) ?? trimmedStringOrNull(activeConnection.embeddingConnectionId);
   // Embedding settings on the chat or connection win; the app-wide default only fills the gap.
-  if (useDefault && !embeddingConnId && !nonEmptyString(activeConnection.embeddingModel)) {
+  if (useDefault && !embeddingConnId && !trimmedStringOrNull(activeConnection.embeddingModel)) {
     return resolveDefaultEmbeddingSource(db, throwErrors);
   }
 
@@ -377,11 +373,13 @@ async function resolveEmbeddingSource(
   }
 
   embeddingBaseUrl =
-    nonEmptyString(embeddingConnection.embeddingBaseUrl) ?? embeddingBaseUrl ?? resolveBaseUrl(embeddingConnection);
+    trimmedStringOrNull(embeddingConnection.embeddingBaseUrl) ??
+    embeddingBaseUrl ??
+    resolveBaseUrl(embeddingConnection);
   // Dedicated embedding connections may provide credentials/base URL while the
   // active chat connection remains the source of the selected embedding model.
   const embeddingModel =
-    nonEmptyString(embeddingConnection.embeddingModel) ?? nonEmptyString(activeConnection.embeddingModel);
+    trimmedStringOrNull(embeddingConnection.embeddingModel) ?? trimmedStringOrNull(activeConnection.embeddingModel);
 
   if (!embeddingModel || !embeddingBaseUrl) return null;
 
