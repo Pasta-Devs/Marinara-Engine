@@ -1,6 +1,6 @@
 {
   "language": "pt-br",
-  "sourceCommit": "89aa65e8585090f751b32c2be6872b25caa9fdad",
+  "sourceCommit": "b9bbfe5c0c5bfe440d84b5ff074bcf632f1775c5",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -99,8 +99,8 @@
     },
     {
       "path": "appearance/custom-css-themes.md",
-      "sha256": "e41c7fe6761fc6a93d456656ee9dea9634ff42bf62ddf97694c63780adfeb683",
-      "bytes": 26176
+      "sha256": "5851433703e00252ae55a70ee1382af4635b65397b59028c8c91e54ca13fb691",
+      "bytes": 29661
     },
     {
       "path": "appearance/fonts.md",
