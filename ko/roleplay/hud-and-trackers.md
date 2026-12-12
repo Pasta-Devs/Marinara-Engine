@@ -17,7 +17,7 @@ HUD(heads-up display)는 Roleplay(롤플레이) 채팅에서 이야기의 실시
 
 ## HUD가 나타나는 곳
 
-휴대폰에서는 이동 가능한 **World State**와 **Player & Tracker**(플레이어 및 트래커) 버튼이 트래커입니다. 버튼을 탭하면 패널이 열리고, **X**를 탭하면 닫힙니다. World State에 정보가 생기면 그 버튼에 위치, 날짜, 시간, 날씨, 온도를 담은 작은 배너가 표시됩니다. 버튼은 원하는 곳으로 끌어 옮기세요. 채팅이 버튼 위치를 기억합니다. 버튼은 **Settings → Appearance → App**(설정 → 모양 → 앱)의 **Chat widget style**(채팅 위젯 스타일)을 따릅니다.
+휴대폰에서는 이동 가능한 **World State**와 **Player & Tracker**(플레이어 및 트래커) 버튼이 트래커입니다. 버튼을 탭하면 패널이 열리고, **X**를 탭하면 닫힙니다. World State에 정보가 생기면 그 버튼에 위치, 날짜, 시간, 날씨, 온도를 담은 작은 배너가 표시됩니다. 떠 있는 버튼은 원하는 곳으로 끌어 옮기세요. 채팅이 버튼 위치를 기억합니다. 버튼은 **Settings → Appearance → App Style**(설정 → 모양 → 앱 스타일)의 **Chat widget style**(채팅 위젯 스타일)을 따릅니다. World State를 채팅 위에 두고 싶지 않다면 **Settings → Appearance → Tracker Panel**에서 **World State in the top bar**를 켜세요. 버튼은 상단 바로 이동하며 끌어서 옮길 수 없습니다.
 
 컴퓨터에서는 같은 트래커가 두 곳 중 한 곳에 나타납니다.
 
