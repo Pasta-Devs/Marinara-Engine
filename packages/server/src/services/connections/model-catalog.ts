@@ -17,6 +17,7 @@ import {
   type ConnectionRow,
 } from "../storage/connection-accounts.storage.js";
 import { catalogOf, connectionSavesModelList } from "../storage/connections.storage.js";
+import { isModelCatalogRefreshDisabled } from "../../config/runtime-config.js";
 
 // ── Metadata parse ──────────────────────────────
 
@@ -187,7 +188,7 @@ export function dueCatalogRows(
 
 /** Start the refresh: once after a delay, then daily, one Model at a time. Returns the stop function. */
 export function startModelCatalogRefresh(db: DB): () => void {
-  if (process.env.MODEL_CATALOG_REFRESH === "false") {
+  if (isModelCatalogRefreshDisabled()) {
     logger.info("[connections] Background model list refresh is off (MODEL_CATALOG_REFRESH=false)");
     return () => {};
   }

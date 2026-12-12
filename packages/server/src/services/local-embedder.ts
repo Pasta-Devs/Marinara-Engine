@@ -17,10 +17,11 @@ import { availableParallelism } from "node:os";
 import { dirname, join } from "node:path";
 import { DATA_DIR } from "../utils/data-dir.js";
 import { logger } from "../lib/logger.js";
+import { isLiteBuild } from "../config/runtime-config.js";
 
 const MODEL_ID = "Xenova/all-MiniLM-L6-v2";
 const CACHE_DIR = join(DATA_DIR, "models");
-const isLite = process.env.MARINARA_LITE === "true" || process.env.MARINARA_LITE === "1";
+const isLite = isLiteBuild();
 const require = createRequire(import.meta.url);
 
 // Singleton state

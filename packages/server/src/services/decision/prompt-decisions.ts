@@ -53,6 +53,7 @@ import {
   type DecisionTimerState,
   type HeldDecision,
 } from "./decision-timers.js";
+import { isDebugAgentsEnabled } from "../../config/runtime-config.js";
 
 export interface PlannedDecision {
   kind: "noul" | "choice";
@@ -653,7 +654,7 @@ export async function answerPromptDecisions(args: {
   }
   for (const result of report)
     logDebugOverride(
-      backend?.debugMode === true || process.env.DEBUG_AGENTS === "true",
+      backend?.debugMode === true || isDebugAgentsEnabled(),
       "[decision] Turn %s: %s",
       args.cacheKey,
       JSON.stringify(result),

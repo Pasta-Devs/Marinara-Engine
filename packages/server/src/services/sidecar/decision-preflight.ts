@@ -44,6 +44,7 @@ import {
 
 const execFileAsync = promisify(execFile);
 import { decisionSidecarSettings } from "../decision/decision-slots.js";
+import { getDecisionCudaDeviceSetting } from "../../config/runtime-config.js";
 
 export interface DecisionPreflight {
   modelId: string;
@@ -222,7 +223,7 @@ async function ggufPlatformReason(
 export function configuredCudaIndex(): number {
   const chosen = decisionSidecarSettings().cudaDevice;
   if (chosen !== null) return chosen;
-  const configured = process.env.MARINARA_DECISION_CUDA_DEVICE?.trim();
+  const configured = getDecisionCudaDeviceSetting();
   return configured && /^\d+$/u.test(configured) ? Number(configured) : 0;
 }
 

@@ -13,6 +13,7 @@ import {
 } from "@marinara-engine/shared";
 import { logger } from "../../lib/logger.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
+import { isLiteBuild } from "../../config/runtime-config.js";
 
 const MODELS_DIR = join(DATA_DIR, "models");
 const SPEECH_CONFIG_PATH = join(MODELS_DIR, "sidecar-speech-config.json");
@@ -29,7 +30,7 @@ const SILENCE_HALLUCINATION_PHRASES = new Set([
   "you",
 ]);
 const require = createRequire(import.meta.url);
-const isLite = process.env.MARINARA_LITE === "true" || process.env.MARINARA_LITE === "1";
+const isLite = isLiteBuild();
 
 type AsrPipeline = (
   audio: Float32Array,

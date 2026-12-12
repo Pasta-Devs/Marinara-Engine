@@ -26,6 +26,7 @@ import { logger } from "../../lib/logger.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
 import { resolveOnnxRuntimeBindingPath } from "../local-embedder.js";
 import { downloadFileWithProgress, isAbortError, retry } from "./sidecar-download.js";
+import { isLiteBuild } from "../../config/runtime-config.js";
 
 export const BUILTIN_TTS_IDLE_MS = 15 * 60_000;
 /** A long reply can take a while on a slow processor; a worker that says nothing for this long is stuck. */
@@ -52,10 +53,6 @@ function modelFiles(id: BuiltinTtsModelId): BuiltinTtsFile[] {
     sha256: voice.sha256,
   }));
   return [...modelInfo(id).files, ...voices];
-}
-
-function isLite(): boolean {
-  return process.env.MARINARA_LITE === "true" || process.env.MARINARA_LITE === "1";
 }
 
 function hasFile(id: BuiltinTtsModelId, file: { path: string; bytes: number }): boolean {
@@ -246,7 +243,7 @@ class BuiltinTtsService {
   }
 
   isSupported(): boolean {
-    if (isLite()) return false;
+    if (isLiteBuild()) return false;
     const binding = resolveOnnxRuntimeBindingPath();
     return binding !== null && existsSync(binding);
   }
