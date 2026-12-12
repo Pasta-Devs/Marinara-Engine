@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // Lorebook Service: Orchestrator
 // Ties together storage, scanning, and injection.
-// ──────────────────────────────────────────────
 import type { DB } from "../../db/connection.js";
 import {
   LIMITS,

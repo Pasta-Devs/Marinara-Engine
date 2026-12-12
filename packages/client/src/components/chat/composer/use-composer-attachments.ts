@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Chat: Composer attachments (shared by ChatInput and ConversationInput)
-// ──────────────────────────────────────────────
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { TFunction } from "i18next";
 import { toast } from "sonner";

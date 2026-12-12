@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
 // "Move to connection…": step 1 lists the Connections a Model can move to — the same service first (an instant
 // move), then chat Connections of other services. Picking another service opens step 2, "Choose the model on X":
 // the server's best non-variant match is preselected, variants are marked and never preselected, and the target's
 // saved catalog can be searched (a custom endpoint also takes any typed id).
-// ──────────────────────────────────────────────
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ChevronRight, RefreshCw } from "lucide-react";

@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Model stars (concept decision 30)
-// ──────────────────────────────────────────────
 // The star is the only state a saved model has. A starred model is in "Your models"; removing the star removes the
 // saved Model too, unless something keeps it: a role, settings of its own, a feature or agent that uses it, or it is
 // the last chat Model that carries the Connection's catalog and favorites.

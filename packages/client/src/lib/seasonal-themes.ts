@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Seasonal themes: holiday looks that switch on by themselves for a few days.
-// ──────────────────────────────────────────────
 // Each entry is worn for its window on the device's own clock. App.tsx marks
 // <html data-seasonal-theme="<id>">, the look lives in
 // styles/themes/seasonal-<id>.css, and SeasonalGreetingModal says hello once a

@@ -1,12 +1,9 @@
-// ──────────────────────────────────────────────
 // Request logging: one id per request, on every line it causes
-// ──────────────────────────────────────────────
 // Fastify gives req.log a request id, but lines written through the shared
 // `logger` from a service called by that request carried nothing. These hooks
 // put the id into the log context (log-context.ts) for the whole request, so
 // both kinds of line carry `requestId`, and echo it to the client as
 // `x-request-id` so a bug report can quote it.
-// ──────────────────────────────────────────────
 import type { IncomingMessage } from "node:http";
 import { LogController, type FastifyInstance, type FastifyRequest } from "fastify";
 import { runWithRootLogContext, type LogContext } from "./log-context.js";

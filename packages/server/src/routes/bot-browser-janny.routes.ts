@@ -1,11 +1,9 @@
-// ──────────────────────────────────────────────
-// Routes: Browser — JannyAI provider
-// ──────────────────────────────────────────────
 import type { FastifyInstance } from "fastify";
 import { logger } from "../lib/logger.js";
 import { fetchJannyCharacterCard } from "../services/bot-browser/janny-character-card.js";
-import { resolveValidatedImage, safeFetch, type OutboundUrlPolicy } from "../utils/security.js";
+import { safeFetch, type OutboundUrlPolicy } from "../utils/security.js";
 import { notFound } from "../utils/not-found.js";
+import { fetchAvatarImage } from "./bot-browser.routes.js";
 
 const JANNY_SEARCH_URL = "https://search.jannyai.com/multi-search";
 const JANNY_SEARCH_POLICY: OutboundUrlPolicy = {
@@ -20,21 +18,6 @@ const JANNY_FALLBACK_TOKEN = "88a6463b66e04fb07ba87ee3db06af337f492ce511d93df6e2
 
 const BROWSER_UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
-const AVATAR_PROXY_MAX_BYTES = 10 * 1024 * 1024;
-
-async function fetchAvatarImage(url: string, signal: AbortSignal) {
-  const res = await safeFetch(url, {
-    signal,
-    policy: { allowedProtocols: ["https:"] },
-    maxResponseBytes: AVATAR_PROXY_MAX_BYTES,
-  });
-  if (!res.ok) return null;
-  const buf = Buffer.from(await res.arrayBuffer());
-  const image = resolveValidatedImage(buf);
-  if (!image) throw new Error("Unsupported avatar image content");
-  return { buf, mimeType: image.mimeType };
-}
-
 function jannySearchHeaders(token: string): Record<string, string> {
   return {
     Accept: "*/*",
@@ -262,7 +245,7 @@ async function backfillFromSearch(name: string, charId: string): Promise<JannyMe
 }
 
 export async function botBrowserJannyRoutes(app: FastifyInstance) {
-  // ── Expose the scraped MeiliSearch token so the browser can POST search directly ──
+  // Expose the scraped MeiliSearch token so the browser can POST search directly
   // (Server-side search.jannyai.com calls are blocked by Cloudflare. The upstream
   // SillyTavern extension works because the request comes from the user's browser,
   // which carries cf_clearance and a real TLS fingerprint. We do the same.)
@@ -274,7 +257,7 @@ export async function botBrowserJannyRoutes(app: FastifyInstance) {
     return { token };
   });
 
-  // ── Search characters on JannyAI via MeiliSearch (server-side fallback only) ──
+  // Search characters on JannyAI via MeiliSearch (server-side fallback only)
   app.get<{
     Querystring: {
       q?: string;
@@ -374,7 +357,7 @@ export async function botBrowserJannyRoutes(app: FastifyInstance) {
     }
   });
 
-  // ── Download the complete PNG character card through JannyAI's supported API ──
+  // Download the complete PNG character card through JannyAI's supported API
   app.get<{ Params: { id: string } }>("/janny/download/:id", async (req, reply) => {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 45_000);
@@ -395,7 +378,7 @@ export async function botBrowserJannyRoutes(app: FastifyInstance) {
     }
   });
 
-  // ── Fetch full character details by scraping JannyAI page ──
+  // Fetch full character details by scraping JannyAI page
   app.get<{ Params: { id: string } }>("/janny/character/:id", async (req, reply) => {
     const charId = req.params.id;
     if (!charId) throw new Error("Missing character ID");
@@ -536,7 +519,7 @@ export async function botBrowserJannyRoutes(app: FastifyInstance) {
     }
   });
 
-  // ── Proxy JannyAI avatar images ──
+  // Proxy JannyAI avatar images
   app.get<{ Params: { "*": string } }>("/janny/avatar/*", async (req, reply) => {
     const avatarPath = (req.params as Record<string, string>)["*"];
     if (!avatarPath) throw new Error("Missing avatar path");

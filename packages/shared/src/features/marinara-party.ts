@@ -1,11 +1,9 @@
-// ──────────────────────────────────────────────
 // Game: a party on Classic Marinara (Marinara's own classes)
 //
 // What a game keeps of each party member: their progression, on the game's own card (never the
 // library card), the primary tree read from the card, and the fighter a fight builds from both.
 // Foes are read from what the fight's setup wrote of them: a tier and an archetype where it gave
 // them, else read off what it said (a boss, a named leader, a mage).
-// ──────────────────────────────────────────────
 
 import {
   MARINARA_ARCHETYPES,

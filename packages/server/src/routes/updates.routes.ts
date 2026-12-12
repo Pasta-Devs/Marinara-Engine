@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Updates: Check for new versions and apply updates
-// ──────────────────────────────────────────────
 import type { FastifyInstance } from "fastify";
 import { logger } from "../lib/logger.js";
 import { APP_VERSION } from "@marinara-engine/shared";
@@ -96,7 +93,7 @@ const ANDROID_APK_NOTICE =
   "> [!IMPORTANT]\n" +
   "> **Android APK notice:** The APK is a Termux bootstrap + WebView shell, not a native Android server build. It opens an already-running local Marinara server, and on first launch it can download Termux from F-Droid, hand it to Android's installer, and start Marinara through Termux after Android permission prompts.";
 
-// ── Cached release info (15-min TTL) ──
+// Cached release info (15-min TTL)
 let cachedRelease: {
   latestVersion: string;
   releaseUrl: string;
@@ -106,7 +103,7 @@ let cachedRelease: {
 let cacheTimestamp = 0;
 const CACHE_TTL_MS = 15 * 60_000;
 
-// ── Cached commit-level check (5-min TTL) ──
+// Cached commit-level check (5-min TTL)
 const cachedCommitsBehindByChannel = new Map<UpdateChannel, { commitsBehind: number | null; timestamp: number }>();
 const COMMIT_CHECK_TTL_MS = 5 * 60_000;
 let updateApplyInProgress = false;
@@ -902,7 +899,7 @@ export async function updatesRoutes(app: FastifyInstance) {
     return { channel: channel.id, currentBranch, channels: serializeUpdateChannels() };
   });
 
-  // ── Check for updates ──
+  // Check for updates
   // GET /api/updates/check
   // Fetches the newest stable Git tag from GitHub, then hydrates it
   // with matching release metadata when that release exists.
@@ -1003,7 +1000,7 @@ export async function updatesRoutes(app: FastifyInstance) {
     };
   });
 
-  // ── Apply update (git installs only) ──
+  // Apply update (git installs only)
   // POST /api/updates/apply
   // Fast-forwards to the selected update channel, installs, rebuilds, then signals the process to restart.
   app.post<{ Body: ApplyUpdateBody }>("/apply", async (req, reply) => {

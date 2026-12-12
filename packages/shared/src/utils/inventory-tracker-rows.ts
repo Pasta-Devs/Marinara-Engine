@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Inventory Tracker row normalization
-// ──────────────────────────────────────────────
 // Shared by every path that writes the three Inventory Tracker arrays: the agent
 // apply path on the server, the chat game-state route, the tracker panel and HUD
 // edits, and the Agent Suite JSON editor. Keeping one implementation is the point

@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Chat Settings button: the way into Chat Settings, placed in the chat
 //
 // A bubble like the chat's other window buttons, shown while a chat is open. It
@@ -9,7 +8,6 @@
 // chat's agents run, and a steady accent dot while Advanced Memory needs attention.
 // A Roleplay chat shows a one-time tip beside it until dismissed. On a phone, Appearance can
 // dock it in the top bar instead (TopBarDock); Chat tools keep floating either way.
-// ──────────────────────────────────────────────
 import { useId, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Settings2, X } from "lucide-react";

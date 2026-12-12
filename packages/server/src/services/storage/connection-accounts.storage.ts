@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Storage: Connection accounts (shared credentials for several Models)
-// ──────────────────────────────────────────────
 //
 // An account holds the credential identity (vendor, endpoint origin, key) that several `api_connections`
 // rows (Models) share. One account may hold chat AND image/video/audio Models that use the same key
@@ -86,7 +84,7 @@ export const ACCOUNT_MIRRORED_INPUT_KEYS = [
 const takesManagementToken = (row: { provider: string; baseUrl?: string | null }) =>
   row.provider === "nanogpt" || takesBalanceToken(row);
 
-// ── Credential identity ─────────────────────────
+// Credential identity
 
 const VIDEO_SOURCE_VENDOR: Record<string, string> = {
   openrouter: "openrouter",
@@ -254,7 +252,7 @@ export function isForeignEmbeddingUrl(embeddingBaseUrl: string | null | undefine
   }
 }
 
-// ── Gate ────────────────────────────────────────
+// Gate
 
 type GateAccount = Pick<
   ConnectionAccountRow,
@@ -353,7 +351,7 @@ export async function mirrorToAccountPeers(
     );
 }
 
-// ── Usage keys ("via X" upstreams) ──────────────
+// Usage keys ("via X" upstreams)
 
 export type UsageKeyEntry = { accountId?: string; tokenEncrypted?: string };
 
@@ -382,7 +380,7 @@ export function withoutUsageKeyTokens(value: unknown): string | null {
   return links.length ? JSON.stringify(Object.fromEntries(links)) : null;
 }
 
-// ── Listing ─────────────────────────────────────
+// Listing
 
 /** Whether this Connection's chat Models may leave the model empty, so the server answers with its loaded model. */
 export function accountAllowsLoadedModel(
@@ -438,7 +436,7 @@ export function toAccountListItem(account: ConnectionAccountRow, modelCount: num
   };
 }
 
-// ── Migration and linking ───────────────────────
+// Migration and linking
 
 /** The automatic name of a Connection: the service, with the host for a custom or keyless remote endpoint. */
 export function accountLabel(anchor: IdentityRow, keyless: boolean): string {
@@ -638,7 +636,7 @@ export async function moveCatalogsToAccounts(tx: DB): Promise<number> {
   return moved;
 }
 
-// ── Account storage ─────────────────────────────
+// Account storage
 
 export function createConnectionAccountsStorage(db: DB) {
   return {

@@ -6,6 +6,7 @@ import {
   type SpotifyCredentialsResult,
 } from "./spotify.service.js";
 import type { createAgentsStorage } from "../storage/agents.storage.js";
+import { normalizeSpotifyText } from "./spotify-query-tokens.js";
 
 type AgentsStorage = ReturnType<typeof createAgentsStorage>;
 
@@ -54,15 +55,6 @@ async function readSpotifyError(res: Response, fallback: string): Promise<string
     /* use text below */
   }
   return text.slice(0, 300);
-}
-
-function normalizeSpotifyText(value: string): string {
-  return value
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, " ")
-    .trim();
 }
 
 function tokenOverlapScore(left: string, right: string): number {

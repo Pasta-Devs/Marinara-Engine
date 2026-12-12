@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Professor Mari: messages queued while she works
-// ──────────────────────────────────────────────
 // One JSON file per chat under DATA_DIR/storage/mari-pending. Attachments can be 20 MB each, so this stays out
 // of chat metadata (every chat load would pay for it) and out of a table. Her file tools and shell cannot reach
 // the folder: workspacePathAccessPolicy calls it forbidden. Nothing here is a "held" flag; a pending message

@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Game: Dice Roll Result Display
-// ──────────────────────────────────────────────
 import { useEffect, useState } from "react";
 import type { DiceRollResult } from "@marinara-engine/shared";
 import { cn } from "../../lib/utils";

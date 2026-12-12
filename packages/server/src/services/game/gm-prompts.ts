@@ -1,7 +1,3 @@
-// ──────────────────────────────────────────────
-// Game: GM Prompt Building
-// ──────────────────────────────────────────────
-
 import type {
   RulesetClocks,
   GameActiveState,
@@ -682,7 +678,7 @@ export function buildGmSystemPrompt(ctx: GmPromptContext): string {
   const partyCards = Array.isArray(ctx.partyCards) ? ctx.partyCards : [];
   const sections: string[] = [];
 
-  // ── Core Role ──
+  // Core Role
   if (ctx.gmCharacterCard) {
     sections.push(
       `<role>`,
@@ -733,7 +729,7 @@ export function buildGmSystemPrompt(ctx: GmPromptContext): string {
     );
   }
 
-  // ── Rating Guidelines ──
+  // Rating Guidelines
   sections.push(
     `<rating_guidelines>`,
     resolveGameRatingGuidelines({
@@ -748,18 +744,18 @@ export function buildGmSystemPrompt(ctx: GmPromptContext): string {
   const boundariesBlock = gameContentBoundariesBlock(ctx.contentBoundaries ?? []);
   if (boundariesBlock) sections.push(boundariesBlock);
 
-  // ── Current State ──
+  // Current State
   // Moved to buildGmFormatReminder() so the model sees the latest
   // game state closest to generation (same rationale as the HUD widgets below).
   // The scene's changing state (weather, perception, morale, map, NPCs, notes, the
   // tactical board) is buildGmSceneState(), sent in the turn reminder instead: anything that
   // changes here invalidates the provider's prompt cache for the whole history after it.
 
-  // ── Active HUD Widgets ──
+  // Active HUD Widgets
   // Moved to buildGmFormatReminder() so they sit next to the widget commands
   // in the last user message, keeping current state closest to generation.
 
-  // ── World Overview (what the player was shown at setup) ──
+  // World Overview (what the player was shown at setup)
   // Setup writes it for the player; without it the Game Master opened the game knowing the secret arc
   // but not the world the player had just read about (#9084).
   const worldOverview = ctx.worldOverview?.trim();
@@ -767,12 +763,12 @@ export function buildGmSystemPrompt(ctx: GmPromptContext): string {
     sections.push(`<world_overview>`, worldOverview, `</world_overview>`);
   }
 
-  // ── Story Arc (GM SECRET — never shared with party agent) ──
+  // Story Arc (GM SECRET — never shared with party agent)
   if (ctx.storyArc) {
     sections.push(`<story_arc_secret>`, ctx.storyArc, `</story_arc_secret>`);
   }
 
-  // ── Plot Twists (GM SECRET) ──
+  // Plot Twists (GM SECRET)
   if (plotTwists.length > 0) {
     sections.push(
       `<plot_twists_secret>`,
@@ -791,7 +787,7 @@ export function buildGmSystemPrompt(ctx: GmPromptContext): string {
     );
   }
 
-  // ── Previous Sessions (all summaries, latest session continuity in detail) ──
+  // Previous Sessions (all summaries, latest session continuity in detail)
   if (sessionSummaries.length > 0) {
     const sorted = [...sessionSummaries].sort((a, b) => a.sessionNumber - b.sessionNumber);
     const latest = sorted[sorted.length - 1]!;
@@ -811,7 +807,7 @@ export function buildGmSystemPrompt(ctx: GmPromptContext): string {
     );
   }
 
-  // ── Party ──
+  // Party
   const partyLines: string[] = [];
   if (ctx.playerCard) {
     partyLines.push(`Player:\n${ctx.playerCard}`);
@@ -859,7 +855,7 @@ export function buildGmSceneState(
   const npcs = normalizePromptNpcs(ctx.npcs);
   const sections: string[] = [];
 
-  // ── Server-Computed Context (narrate these, don't recalculate) ──
+  // Server-Computed Context (narrate these, don't recalculate)
   if (ctx.weatherContext) {
     sections.push(`<weather_update>`, ctx.weatherContext, `</weather_update>`);
   }
@@ -906,12 +902,12 @@ export function buildGmSceneState(
     );
   }
 
-  // ── Map (compact state summary) ──
+  // Map (compact state summary)
   if (ctx.map) {
     sections.push(`<map_state>`, ...buildMapStateLines(ctx.map, ctx.playerMoved, ctx.turnNumber), `</map_state>`);
   }
 
-  // ── NPCs ──
+  // NPCs
   if (npcs.length > 0) {
     sections.push(`<tracked_npcs>`, ...buildTrackedNpcLines(npcs), `</tracked_npcs>`);
   }
@@ -2175,7 +2171,7 @@ export function buildGmFormatReminder(
         ]
       : [];
 
-  // ── Current State (closest to generation) ──
+  // Current State (closest to generation)
   if (T) {
     lines.push(
       `<current_state>`,
@@ -2274,7 +2270,7 @@ export function buildGmFormatReminder(
       ``,
     );
 
-  // ── Party Dialogue Instructions (inside output_format, closest to generation) ──
+  // Party Dialogue Instructions (inside output_format, closest to generation)
   if (hasParty) {
     if (S)
       lines.push(

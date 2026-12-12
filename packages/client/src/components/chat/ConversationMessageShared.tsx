@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // Shared utilities, helpers, and types used across
 // the ConversationMessage* family of components.
-// ──────────────────────────────────────────────
 import { Fragment, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { ChevronRight, EyeOff, FileText, X } from "lucide-react";
 import {
@@ -32,7 +30,7 @@ import { useTranslation as useUiTranslation } from "react-i18next";
 
 const EMPTY_INLINE_EMOJI_MAP = new Map<string, string>();
 
-// ── Types ────────────────────────────────────────
+// Types
 
 export type CharInfo = NonNullable<ReturnType<CharacterMap["get"]>>;
 
@@ -203,7 +201,7 @@ export interface MessageRenderContext {
   shouldHideUserAvatar: boolean;
 }
 
-// ── Pure helpers ─────────────────────────────────
+// Pure helpers
 
 export function nameColorStyle(color?: string): CSSProperties | undefined {
   if (!color) return undefined;
@@ -278,7 +276,7 @@ export function highlightMentions(nodes: ReactNode[], names: string[], keyPrefix
 // @marinara-engine/shared (utils/speaker-segments.ts): the server derives
 // reaction-attribution segment indexes with the same code.
 
-// ── Small shared components ───────────────────────
+// Small shared components
 
 /**
  * Message sender name. When `onOpenAboutMe` is provided (Convo, with a resolvable

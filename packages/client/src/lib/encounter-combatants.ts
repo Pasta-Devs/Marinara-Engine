@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Combat encounters: the model's combatants matched to the fight by name (#9117)
-// ──────────────────────────────────────────────
 // The reply may return the party or the enemies in another order, or leave one out. Merging by list position put every
 // attack, item, sprite and description on the wrong combatant and dropped the one left out. These merge by name
 // (case-insensitive) and by occurrence: an entry updates the next unconsumed combatant with its name, so two foes

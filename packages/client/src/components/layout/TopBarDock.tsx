@@ -1,11 +1,9 @@
-// ──────────────────────────────────────────────
 // Top bar dock: phone slots in the top bar for chat buttons
 //
 // The top bar keeps two empty slots on phones: one in the middle (World State)
 // and one beside the menu button (Chat Settings). A chat button whose
 // Appearance setting is on renders itself into its slot with a portal, instead
 // of floating over the chat. Desktop and tablet never show the slots.
-// ──────────────────────────────────────────────
 import { forwardRef, useLayoutEffect, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { cn } from "../../lib/utils";
 
@@ -32,11 +30,24 @@ export function TopBarDockHost({ slot, className }: { slot: TopBarDockSlot; clas
   );
 }
 
-/** The slot's element while `enabled`, else null. The top bar mounts before any chat, so the slot is there. */
+/** The slot's element while `enabled` and the chat shows, else null. The top bar mounts before any chat, so the slot
+ *  is there. On a phone the chat stays mounted under panels and editors, and AppShell drops data-chat-surface-active
+ *  while one covers it: the button then goes back into the chat, where globals.css hides the chat's buttons and windows
+ *  until it shows again. Docked, it would stay in the bar and open its window behind the panel (#10645). */
 export function useTopBarDockHost(slot: TopBarDockSlot, enabled: boolean) {
   const [host, setHost] = useState<HTMLElement | null>(null);
   useLayoutEffect(() => {
-    setHost(enabled ? document.getElementById(SLOT_IDS[slot]) : null);
+    const element = enabled ? document.getElementById(SLOT_IDS[slot]) : null;
+    const shell = element?.closest('[data-component="AppShell"]');
+    if (!element || !shell) {
+      setHost(element);
+      return;
+    }
+    const read = () => setHost(shell.getAttribute("data-chat-surface-active") === "true" ? element : null);
+    read();
+    const observer = new MutationObserver(read);
+    observer.observe(shell, { attributes: true, attributeFilter: ["data-chat-surface-active"] });
+    return () => observer.disconnect();
   }, [enabled, slot]);
   return host;
 }

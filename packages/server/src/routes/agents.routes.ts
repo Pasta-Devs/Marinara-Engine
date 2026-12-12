@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Routes: Agents
-// ──────────────────────────────────────────────
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";

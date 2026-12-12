@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // LLM Provider — Grok CLI (Subscription via local Grok Build auth)
-// ──────────────────────────────────────────────
 //
 // Routes chat requests through the locally-installed `grok` CLI so users can
 // use their SuperGrok / X Premium+ CLI subscription without an xAI API key.

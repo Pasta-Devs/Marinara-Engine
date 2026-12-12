@@ -1,8 +1,5 @@
 import { currentRoomGeneration, roomToolAllowed } from "../multiplayer/generation-policy.js";
 import { sleep } from "../../utils/sleep.js";
-// ──────────────────────────────────────────────
-// Tool Executor — Handles built-in + custom function calls
-// ──────────────────────────────────────────────
 import type { ChatMessage, LLMToolCall } from "../llm/base-provider.js";
 import { createHash } from "node:crypto";
 import { sha256Hex } from "../../utils/sha256.js";
@@ -439,7 +436,7 @@ async function executeBuiltInTool(
   }
 }
 
-// ── Custom Tool Execution ──
+// Custom Tool Execution
 
 function getCustomToolHiddenContext(
   tool: CustomToolDef,
@@ -573,7 +570,7 @@ async function executeCustomTool(
   }
 }
 
-// ── Built-in Tool Implementations ──
+// Built-in Tool Implementations
 
 /** `roll_dice`: NdM and keep/drop pools, and in a game whose ruleset throws symbol dice, those dice
  *  by name (`2 ability 1 proficiency vs 2 difficulty`). */
@@ -1208,7 +1205,7 @@ async function editChatMessage(
   });
 }
 
-// ── Spotify Tool Implementations ──
+// Spotify Tool Implementations
 
 async function spotifyGetCurrentPlayback(
   _args: Record<string, unknown>,

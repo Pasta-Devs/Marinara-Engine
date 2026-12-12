@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // PoolDescriptionButton — in the emoji and sticker pickers' edit mode, a small
 // corner button that writes or changes one custom emoji's or sticker's description.
-// ──────────────────────────────────────────────
 import { ScanText } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";

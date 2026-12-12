@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Hooks: Custom Stickers (global pool, managed in the sticker selector)
-// ──────────────────────────────────────────────
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "../lib/api-client";
 

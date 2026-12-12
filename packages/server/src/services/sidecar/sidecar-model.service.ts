@@ -1,11 +1,9 @@
-// ──────────────────────────────────────────────
 // Sidecar Local Model - Model Lifecycle Service
 //
 // Owns the persisted sidecar config plus local
 // model download/list/delete flows for curated
 // and custom HuggingFace models, including the
 // Apple Silicon MLX-native path.
-// ──────────────────────────────────────────────
 
 import { basename, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { sleep } from "../../utils/sleep.js";

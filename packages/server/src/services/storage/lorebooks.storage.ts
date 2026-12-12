@@ -1,7 +1,4 @@
 import { currentRoomGeneration } from "../multiplayer/generation-policy.js";
-// ──────────────────────────────────────────────
-// Storage: Lorebooks
-// ──────────────────────────────────────────────
 import { eq, desc, and, like, inArray, asc, or } from "../../db/file-query.js";
 import type { DB } from "../../db/connection.js";
 import {
@@ -561,7 +558,7 @@ export function createLorebooksStorage(db: DB) {
   };
 
   return {
-    // ── Lorebooks ──
+    // Lorebooks
 
     async list() {
       const rows = await db.select().from(lorebooks).orderBy(desc(lorebooks.updatedAt));
@@ -857,7 +854,7 @@ export function createLorebooksStorage(db: DB) {
       }, id);
     },
 
-    // ── Entries ──
+    // Entries
 
     async listEntries(lorebookId: string) {
       const rows = await db
@@ -1607,7 +1604,7 @@ export function createLorebooksStorage(db: DB) {
       });
     },
 
-    // ── Folders ──
+    // Folders
 
     async listFolders(lorebookId: string) {
       const rows = await db
@@ -1847,7 +1844,7 @@ export function createLorebooksStorage(db: DB) {
       return newRootId ? this.getFolder(newRootId, lorebookId) : null;
     },
 
-    // ── Search ──
+    // Search
 
     /** Search entries by keyword match in name/content/keys. */
     async searchEntries(query: string) {

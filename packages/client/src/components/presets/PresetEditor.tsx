@@ -11,10 +11,8 @@ import {
   getEditableGenerationParameters,
   pickEditableGenerationParameters,
 } from "../ui/GenerationParametersEditor";
-// ──────────────────────────────────────────────
 // Full-Page Preset Editor
 // Tabs: Overview · Sections · Prompts · Regex
-// ──────────────────────────────────────────────
 import {
   useState,
   useCallback,
@@ -122,7 +120,7 @@ import { useEditorSaveState } from "../../hooks/use-editor-save-state";
 import { useDismiss } from "../../hooks/use-dismiss";
 import { GameStoryBoundariesFields } from "../game/GameStoryBoundariesFields";
 
-// ── Tab definitions ──
+// Tab definitions
 const TABS = [
   {
     id: "overview",
@@ -208,9 +206,7 @@ function readMarkerConfig(value: unknown) {
   }
 }
 
-// ═══════════════════════════════════════════════
-//  Main Editor
-// ═══════════════════════════════════════════════
+// Main Editor
 
 // The preset's own form fields as loaded, so a save sends only what the user changed.
 type PresetFormFields = {
@@ -1088,9 +1084,7 @@ export function QuickPresetSectionsEditor({
   );
 }
 
-// ═══════════════════════════════════════════════
-//  Overview Tab
-// ═══════════════════════════════════════════════
+// Overview Tab
 
 function OverviewTab({
   preset,
@@ -1283,9 +1277,7 @@ function PresetPictureField({ preset }: { preset: PromptPreset }) {
   );
 }
 
-// ═══════════════════════════════════════════════
-//  Prompts Tab
-// ═══════════════════════════════════════════════
+// Prompts Tab
 
 function PromptsTab({
   conversationPrompt,
@@ -1390,9 +1382,7 @@ function PromptsTab({
   );
 }
 
-// ═══════════════════════════════════════════════
-//  Sections Tab (with drag-reorder, groups management, choice editing)
-// ═══════════════════════════════════════════════
+// Sections Tab (with drag-reorder, groups management, choice editing)
 
 function SectionsTab({
   presetId,
@@ -1611,7 +1601,7 @@ function SectionsTab({
     onCreateGroup.mutate({ presetId, name: "New Group" });
   };
 
-  // ── Drag & Drop ──
+  // Drag & Drop
   // dropIdx represents the *gap* the item will be inserted at:
   //   0 = before first, 1 = between 0 and 1, N = after last, etc.
   const [dropIdx, setDropIdx] = useState<number | null>(null);
@@ -1756,7 +1746,7 @@ function SectionsTab({
 
   return (
     <>
-      {/* ── Toolbar ── */}
+      {/* Toolbar */}
       <div
         className={cn(
           "mari-editor-toolbar flex flex-wrap items-center",
@@ -1860,7 +1850,7 @@ function SectionsTab({
         )}
       </div>
 
-      {/* ── Groups Management Panel ── */}
+      {/* Groups Management Panel */}
       {showGroupsPanel && (
         <div className="mari-editor-panel space-y-2 p-3">
           <div className="flex items-center justify-between">
@@ -1947,7 +1937,7 @@ function SectionsTab({
         </div>
       )}
 
-      {/* ── Section list with drag & drop ── */}
+      {/* Section list with drag & drop */}
       <div
         ref={containerRef}
         data-preset-section-root
@@ -2497,7 +2487,7 @@ function SectionsTab({
         </p>
       )}
 
-      {/* ── Preset Variables ── */}
+      {/* Preset Variables */}
       <PresetVariablesEditor
         variables={choiceBlocks}
         onCreate={() =>
@@ -2522,7 +2512,7 @@ function SectionsTab({
   );
 }
 
-// ── Locally-controlled section content textarea (commits on blur) ──
+// Locally-controlled section content textarea (commits on blur)
 function SectionContentTextarea({
   value,
   sectionName,
@@ -2610,7 +2600,7 @@ function SectionContentTextarea({
   );
 }
 
-// ── Locally-controlled section name input (commits on blur / Enter) ──
+// Locally-controlled section name input (commits on blur / Enter)
 function SectionNameInput({ value, onCommit }: { value: string; onCommit: (v: string) => void }) {
   const { t: localizeUi } = useUiTranslation();
   const [local, setLocal] = useState(value);
@@ -2644,9 +2634,7 @@ function SectionNameInput({ value, onCommit }: { value: string; onCommit: (v: st
   );
 }
 
-// ═══════════════════════════════════════════════
-//  Shared UI Components
-// ═══════════════════════════════════════════════
+// Shared UI Components
 
 function FieldGroup({
   label,

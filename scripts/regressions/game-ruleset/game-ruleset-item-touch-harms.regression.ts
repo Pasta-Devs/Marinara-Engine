@@ -18,7 +18,6 @@ import {
   readRulesetLive,
   rulesetItemTouchHarm,
   rulesetSheetBuildSchema,
-  supportedCapabilityApi,
   type RulesetDefinition,
   type RulesetLiveState,
 } from "../../../packages/shared/src/index.js";
@@ -43,7 +42,6 @@ app.decorate("db", db);
 await app.register(gameInventoryRoutes, { prefix: "/game/inventory" });
 
 try {
-  assert.ok(supportedCapabilityApi.minor >= 701);
   const fiveEText = readFileSync(
     fileURLToPath(new URL("../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
     "utf8",

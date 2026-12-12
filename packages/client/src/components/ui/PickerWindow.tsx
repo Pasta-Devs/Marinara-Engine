@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
 // PickerWindow: the floating picker window shared by the character, persona,
 // preset and lorebook pickers. On desktop a popover anchored to its trigger;
 // on a phone a bottom sheet (Modal), except inside a Modal, where it stays a popover so two sheets never
 // stack (S.O.U.P.). Escape and an outside click close it, and Tab stays inside it while it is the topmost layer;
 // clicks on the anchor are left to the trigger, so the trigger can toggle it.
-// ──────────────────────────────────────────────
 import {
   useEffect,
   useLayoutEffect,

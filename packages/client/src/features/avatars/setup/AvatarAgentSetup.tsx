@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Avatar setup on each avatar agent's Agent editor page (lane: base)
-// ──────────────────────────────────────────────
 // Pick a character or persona, turn its avatar on or off, choose the kind chats show and the lip sync,
 // blink and idle-motion switches, and preview it. Below that, AVATAR_KIND_SETUP_PANELS for the focused kind
 // (AVATAR_KIND_AGENT) import, remove and map faces, and on the 2D page AVATAR_GENERATION_PANEL makes one

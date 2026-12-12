@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // Card gallery: a card's own pictures, videos and video-call clips.
 // One component for both libraries; the hooks pick the library's routes and caches.
-// ──────────────────────────────────────────────
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type SyntheticEvent } from "react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import type { TFunction } from "i18next";

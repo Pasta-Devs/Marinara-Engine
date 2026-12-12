@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Claude (Subscription) — host Claude Code install and model catalog
-// ──────────────────────────────────────────────
 //
 // The Agent SDK ships its own Claude Code build, which only changes when the
 // SDK dependency is bumped, so newly released models fail until then. The

@@ -48,6 +48,7 @@ import { applyCustomAgentImageChatSettings } from "./custom-agent-image-settings
 import { withConnectionFallbackProvider, type FallbackConnection } from "../llm/connection-fallback-provider.js";
 import type { GenerationFallbackNotifier } from "./fallback-notification.js";
 import { resolveKnownMaxOutputTokens } from "./output-token-limits.js";
+import { trimmedStringOrNull } from "../../utils/large-json.js";
 
 type ConnectionsStore = {
   getWithKey(id: string): Promise<any | null>;
@@ -113,10 +114,6 @@ type AgentConnectionResolution = {
   connectionName?: string;
 };
 
-function readTrimmedString(value: unknown): string | null {
-  return typeof value === "string" && value.trim().length > 0 ? value.trim() : null;
-}
-
 /** The agent's connection id after its own pick, the chat's Illustrator pick and the agents default. */
 export function resolveAgentConnectionRequest(args: {
   agentType: string;
@@ -133,8 +130,8 @@ export function resolveAgentConnectionRequest(args: {
     });
   }
 
-  const promptConnectionId = readTrimmedString(args.chatMetadata?.illustratorPromptConnectionId);
-  const configuredConnectionId = readTrimmedString(args.configuredConnectionId);
+  const promptConnectionId = trimmedStringOrNull(args.chatMetadata?.illustratorPromptConnectionId);
+  const configuredConnectionId = trimmedStringOrNull(args.configuredConnectionId);
   const requestedConnectionId = promptConnectionId ?? configuredConnectionId;
 
   return resolveAgentConnectionId({

@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Routes: Music DJ YouTube source (Data API v3 search)
-// ──────────────────────────────────────────────
 // Music DJ can return a YouTube search query; the client plays the result in
 // an embedded YouTube IFrame player. These routes (a) store the user's free
 // YouTube Data API key encrypted at rest and (b) resolve a query → video on the

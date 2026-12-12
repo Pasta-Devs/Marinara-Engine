@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Avatar agents: per-owner storage (lane: base)
-// ──────────────────────────────────────────────
 // Layout, one folder per character or persona:
 //   DATA_DIR/avatar-models/<ownerType>/<ownerId>/avatar.json      AvatarConfig v1 (avatarConfigSchema)
 //   DATA_DIR/avatar-models/<ownerType>/<ownerId>/pngtuber/*.png    PNGTuber layers (imported or generated)
@@ -78,7 +76,7 @@ export function resolveAvatarFile(owner: AvatarOwnerRef, path: AvatarFilePath): 
   return resolveInside(dir, kind, name);
 }
 
-// ── Per-owner queue ──
+// Per-owner queue
 
 const ownerQueues = new Map<string, Promise<unknown>>();
 
@@ -94,7 +92,7 @@ function withOwnerLock<T>(owner: AvatarOwnerRef, task: () => Promise<T>): Promis
   return run;
 }
 
-// ── Files ──
+// Files
 
 function isMissing(error: unknown): boolean {
   const code = (error as NodeJS.ErrnoException | null)?.code;
@@ -197,7 +195,7 @@ async function removeUnreferencedFiles(owner: AvatarOwnerRef, kind: AvatarKind, 
   }
 }
 
-// ── avatar.json ──
+// avatar.json
 
 function configPath(owner: AvatarOwnerRef): string {
   return join(avatarOwnerDir(owner), AVATAR_CONFIG_FILENAME);

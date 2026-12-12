@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Dice branch blocks — `[branch: id] [on success] … [on failure] … [/branch]`
 //
 // For a binary check the Game Master writes BOTH outcomes in one pass without seeing
@@ -38,7 +37,6 @@
 //
 // Nothing here rolls anything, reads a sheet or decides an outcome. The roll belongs to
 // the engine's check resolver, which is where every other check in the turn is rolled.
-// ──────────────────────────────────────────────
 
 import { createSkillCheckTagRegex, readGmTagAttributes } from "./skill-check-tag.js";
 

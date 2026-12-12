@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Game: Classic Marinara fight math
 //
 // Fire Emblem-style math for Marinara's own classes (Alyssa 2026-10-31), shared by the Engine's fights
@@ -16,7 +15,6 @@
 //   weight × timeline / (Speed + speedFloor) (both in MARINARA_TUNING), so fast characters act more often.
 //
 // A fighter is plain JSON, so a fight's state can be saved between steps.
-// ──────────────────────────────────────────────
 
 import {
   MARINARA_ARCHETYPE_ATTACKS,
@@ -94,7 +92,7 @@ export const MARINARA_TUNING = {
 /** A round, for logs and the Game Master: one turn of a Speed 15 character. */
 export const MARINARA_ROUND_TIME = MARINARA_TUNING.timeline / (15 + MARINARA_TUNING.speedFloor);
 
-// ── Effects ──
+// Effects
 
 export type MarinaraEffectTarget = "enemy" | "all-enemies" | "front-row" | "self" | "ally" | "party" | "downed-ally";
 export type MarinaraStatusId =
@@ -603,7 +601,7 @@ const HARMFUL = new Set<MarinaraStatusId>([
   "slow",
 ]);
 
-// ── Passives ──
+// Passives
 
 /** Passive hooks the resolver reads. */
 /**
@@ -812,7 +810,7 @@ export const MARINARA_PASSIVES: Record<string, MarinaraPassiveHooks> = {
   "fortunes-favour": { partyCritBonus: 10 },
 };
 
-// ── Fighters ──
+// Fighters
 
 /** One combatant of a Classic Marinara fight: everything the math reads, as plain JSON. */
 export interface MarinaraFighter {
@@ -1118,7 +1116,7 @@ export function buildMarinaraPartyFighter(input: {
   });
 }
 
-// ── Foes ──
+// Foes
 
 export type MarinaraEnemyTier = "minion" | "standard" | "elite" | "boss";
 export const MARINARA_ENEMY_TIERS_LIST = ["minion", "standard", "elite", "boss"] as const;
@@ -1293,7 +1291,7 @@ export function fitMarinaraEncounter(
   return { tiers: out, dropped, changed };
 }
 
-// ── Passive lookup ──
+// Passive lookup
 
 export function marinaraPassiveHooks(skills: readonly MarinaraSkillDef[]): MarinaraPassiveHooks {
   const out: MarinaraPassiveHooks = {};
@@ -1324,7 +1322,7 @@ function hooksOf(unit: MarinaraFighter): MarinaraPassiveHooks {
   return hooks;
 }
 
-// ── A fight's context ──
+// A fight's context
 
 export type MarinaraEventKind =
   | "hit"
@@ -2914,7 +2912,7 @@ function addStatus(
   return true;
 }
 
-// ── The clock ──
+// The clock
 
 /** Sets everyone's first turn on the timeline: faster fighters sooner, Vanguard (a Guard) first. */
 export function startMarinaraClock(all: MarinaraFighter[], random: () => number): void {
@@ -4143,7 +4141,7 @@ export function marinaraHasHoldTheLine(unit: MarinaraFighter): boolean {
   return !!hooksOf(unit).holdTheLine;
 }
 
-// ── XP ──
+// XP
 
 /** XP a foe is worth to a party member who helped beat it, before scaling by level. */
 export function marinaraFoeXp(foe: Pick<MarinaraFighter, "tier">): number {
@@ -4155,7 +4153,7 @@ export function marinaraArchetypeStart(archetype: MarinaraArchetype): MarinaraSt
   return { ...MARINARA_ARCHETYPE_BASES[archetype].start };
 }
 
-// ── What a screen shows ──
+// What a screen shows
 
 /** A Classic Marinara fighter as a fight screen shows it. */
 export interface MarinaraCombatantView {
@@ -4265,7 +4263,7 @@ export function marinaraActionWeight(effect: MarinaraEffect): number {
   return (effect.weight ?? 1) / (1 + (effect.speedUntilNext ?? 0));
 }
 
-// ── What the party has learned of foe kinds (owner 2026-11-06) ──
+// What the party has learned of foe kinds (owner 2026-11-06)
 // A weakness or resistance a landed hit showed is kept for the game, by the foe's kind: its bestiary
 // family, or for a foe outside the bestiary its name without a fight's letter or number ("Bandit B").
 // Meeting that kind again, the fight screen shows it from the first turn.

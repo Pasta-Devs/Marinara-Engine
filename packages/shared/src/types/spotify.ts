@@ -1,7 +1,3 @@
-// ──────────────────────────────────────────────
-// Spotify source contract
-// ──────────────────────────────────────────────
-
 /** Accepted source constraints used by Music DJ. */
 const SPOTIFY_SOURCE_TYPES = ["liked", "playlist", "artist", "any"] as const;
 

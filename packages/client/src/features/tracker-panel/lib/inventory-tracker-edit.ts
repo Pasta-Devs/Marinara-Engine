@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Inventory Tracker manual-edit invariant
-// ──────────────────────────────────────────────
 // The agent apply path normalizes rows and keeps equipped/currency items out of
 // carried inventory. Hand edits from the tracker panel and the HUD popover used to
 // skip all of it, so a value the agent could never emit could still be typed in.

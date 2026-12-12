@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
 // Game: Journal Viewer
 //
 // Browsable auto-journal panel showing
 // NPC notes, locations, inventory, and events —
 // all assembled from committed snapshots, no LLM.
-// ──────────────────────────────────────────────
 import { useState, useEffect, useRef, useCallback, useMemo, type ComponentProps, type ReactNode } from "react";
 import {
   X,

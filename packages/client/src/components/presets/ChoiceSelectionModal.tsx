@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
 // Choice Selection Modal
 // Shows when a preset with variables is assigned
 // to a chat — user picks option(s) per variable.
 // Supports single-select and multi-select modes.
-// ──────────────────────────────────────────────
 import { useState, useMemo, useCallback, useRef, useEffect } from "react";
 import { Modal } from "../ui/Modal";
 import { SHEET_BUTTON_PRIMARY, SHEET_BUTTON_QUIET } from "../ui/neutral-surface-styles";

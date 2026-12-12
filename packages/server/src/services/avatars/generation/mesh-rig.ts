@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Avatar generation: a mesh-avatar rig from one sprite (lane: generation)
-// ──────────────────────────────────────────────
 // The user's vision model reads the sprite with the 2D agent's `avatar-mesh-rig-layout` template and
 // answers with the layout JSON (`layoutSchema`, mesh-rig-layout.ts); a JavaScript layer builder on sharp
 // (mesh-layer-builder.ts) cuts the layers, and the result is packed as a `.mavatar` that blinks and talks

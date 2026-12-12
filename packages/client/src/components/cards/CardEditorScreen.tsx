@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
 // Card Editor — Full-page detail view
 // Replaces the chat area when editing a character or a persona. This file is the spine both libraries share: the one
 // card read, the draft session, the write lock, dirty state, the leave save, the save state and Prof. Mari's review.
 // What a library does (save rules, avatar, delete, menu, sections) lives in useCharacterCardActions and
 // usePersonaCardActions (#10015 D4d-2b).
-// ──────────────────────────────────────────────
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useTranslation as useUiTranslation } from "react-i18next";

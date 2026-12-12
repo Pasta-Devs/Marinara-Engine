@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Game: Session History Panel (view past sessions)
-// ──────────────────────────────────────────────
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   AlertTriangle,

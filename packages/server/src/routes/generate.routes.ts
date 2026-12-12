@@ -162,9 +162,7 @@ import { saveHiddenCommandAnchor } from "./generate/hidden-command-anchor.js";
 import { saveGeneratedReply } from "./generate/save-generated-reply.js";
 import { buildGenerationInfoExtra } from "./generate/saved-message-extra.js";
 import { addsVisibleText, errorMessageWithCause, runToolRounds } from "./generate/tool-rounds.js";
-// ──────────────────────────────────────────────
 // Routes: Generation (SSE Streaming with Tool Use + Agent Pipeline)
-// ──────────────────────────────────────────────
 import type { FastifyInstance } from "fastify";
 import type { input as SchemaInput } from "zod";
 import { readChatMetadataSecret } from "../utils/stored-secrets.js";
@@ -1732,7 +1730,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
         ? input.narrativeDirectorMode
         : null;
 
-    // ── Discord webhook URL (parsed once, used for mirroring below) ──
+    // Discord webhook URL (parsed once, used for mirroring below)
     // Stored encrypted (plain from older versions); the server resolves it, the browser only sees a mask.
     const discordWebhookUrl = readChatMetadataSecret(earlyMeta, "discordWebhookUrl");
     let pendingUserDiscordMsg = "";
@@ -1748,7 +1746,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
 
     // Save user message — skip for impersonate (no real user message to save)
     if (!input.impersonate && (input.userMessage || input.attachments?.length || input.pendingSpatialTransition)) {
-      // ── Commit game state: lock in the game state the user was seeing ──
+      // Commit game state: lock in the game state the user was seeing
       // Find the last assistant message's active swipe and commit its game state.
       // This ensures swipes/regens always use the state from the user's accepted turn.
       let spatialGameStateSnapshotId: string | null = null;
@@ -1902,7 +1900,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
     let runsChatModel = !impersonateConnectionOverride && fallbackConnectionId === chat.connectionId;
     let memoryRecallConnectionId = connId === "random" ? "random" : undefined;
 
-    // ── Random connection: pick one from the random pool ──
+    // Random connection: pick one from the random pool
     if (connId === "random") {
       const pool = await connections.listRandomPool().catch(releaseActiveGenerationAndRethrow);
       if (!pool.length) {
@@ -1987,7 +1985,12 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
       impersonateFallbackConnection ??
       (await connections.getFallbackForMain().catch(releaseActiveGenerationAndRethrow));
     const mainFallbackBaseUrl = mainFallbackConnection ? resolveBaseUrl(mainFallbackConnection) : "";
-    let chatMeta = roomGenerationMetadata(parseExtra(chat.metadata));
+    // Summary entries live in their own table (#10629); the prompt reads them from chatMeta with the other settings.
+    const withChatSummaryEntries = async (raw: unknown): Promise<Record<string, unknown>> => ({
+      ...roomGenerationMetadata(parseExtra(raw)),
+      summaryEntries: await chats.getSummaryEntries(input.chatId, raw),
+    });
+    let chatMeta = await withChatSummaryEntries(chat.metadata).catch(releaseActiveGenerationAndRethrow);
     const requestTimeZone = normalizePromptTimeZone(input.userTimeZone);
     const storedPromptTimeZone = normalizePromptTimeZone(chatMeta.promptTimeZone);
     const conversationTimeZone =
@@ -2000,7 +2003,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           (current) => ({ ...current, promptTimeZone: requestTimeZone }),
           { touchUpdatedAt: false },
         );
-        if (updatedChat) chatMeta = roomGenerationMetadata(parseExtra(updatedChat.metadata));
+        if (updatedChat) chatMeta = await withChatSummaryEntries(updatedChat.metadata);
       } catch (err) {
         logger.warn(err, "[generate] Failed to remember timezone for chat %s", input.chatId);
       }
@@ -2108,14 +2111,14 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           { touchUpdatedAt: false },
         );
         if (updatedChat) {
-          chatMeta = roomGenerationMetadata(parseExtra(updatedChat.metadata));
+          chatMeta = await withChatSummaryEntries(updatedChat.metadata);
         }
       } catch (err) {
         logger.warn(err, "[generate] Failed to record autonomous accounting for chat %s", input.chatId);
       }
     };
 
-    // ── SSE progress helper: tells the client what phase we're in ──
+    // SSE progress helper: tells the client what phase we're in
     const sendProgress = (phase: string) => {
       sendSseEvent(reply, { type: "progress", data: { phase } });
     };
@@ -2162,9 +2165,9 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
     };
 
     try {
-      // ── Turn-game bot seats (UNO, etc.): drive the active game's bot players and
-      //    short-circuit the normal conversation pipeline. Gated by an explicit
-      //    flag so it can never affect a regular chat/roleplay generation. ──
+      // Turn-game bot seats (UNO, etc.): drive the active game's bot players and
+      // short-circuit the normal conversation pipeline. Gated by an explicit
+      // flag so it can never affect a regular chat/roleplay generation.
       if (input.turnGameBots && requestChatMode === "conversation") {
         await runTurnGameBotTurns({
           db: app.db,
@@ -2284,7 +2287,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
       const supportsHiddenFromAI = chatMode === "conversation" || chatMode === "roleplay";
       const preferLatestVisibleGameState = shouldPreferLatestVisibleGameState(input);
 
-      // ── Conversation-start filter: find the latest "isConversationStart" marker ──
+      // Conversation-start filter: find the latest "isConversationStart" marker
       let startIdx = 0;
       for (let i = operationMessages.length - 1; i >= 0; i--) {
         const extra = parseExtra(operationMessages[i]!.extra);
@@ -2312,7 +2315,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
       let regenerateUserMessage: SimpleMessage | null = null;
       let regenerateUserSourceMessage: SimpleMessage | null = null;
 
-      // ── Regeneration as swipe: exclude the target message from context ──
+      // Regeneration as swipe: exclude the target message from context
       if (input.regenerateMessageId) {
         regenMsg = scopedMessages.find((m: any) => m.id === input.regenerateMessageId);
         if (!regenMsg) {
@@ -2650,7 +2653,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
         return row ? (parseGameStateRow(row as Record<string, unknown>) as unknown as Record<string, unknown>) : null;
       };
 
-      // ── Context message limit (from chat metadata, off by default) ──
+      // Context message limit (from chat metadata, off by default)
       const lorebookKeeperSettings = getLorebookKeeperSettings(chatMeta);
       const contextMessageLimit = chatMeta.contextMessageLimit as number | null;
       if (
@@ -2986,7 +2989,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
         wardrobeTriggers?: string;
       } = {};
       let persona: Awaited<ReturnType<typeof resolveChatUserIdentity>> = null;
-      // ── Game mode: apply segment edit overlays to message content ──
+      // Game mode: apply segment edit overlays to message content
       // Users can edit individual narration/dialogue segments in the VN UI.
       // Edits are stored as chat-metadata overlays; apply them so the model
       // sees the corrected text in its conversation history.
@@ -3047,7 +3050,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
         postToDiscordWebhook(discordWebhookUrl, { content: pendingUserDiscordMsg, username: personaName });
       }
 
-      // ── Assembler path: use the highest-priority prompt preset for this generation ──
+      // Assembler path: use the highest-priority prompt preset for this generation
       const chatPromptPresetId = (chat.promptPresetId as string | null) ?? null;
       const presetCandidates = buildGenerationPromptPresetCandidates({
         chatMode,
@@ -3335,7 +3338,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               }),
               { touchUpdatedAt: false },
             );
-            if (updatedChat) chatMeta = roomGenerationMetadata(parseExtra(updatedChat.metadata));
+            if (updatedChat) chatMeta = await withChatSummaryEntries(updatedChat.metadata);
             sendSseEvent(reply, {
               type: "metadata_patch",
               data: { inactiveCharacterIds: selectedActivity.inactiveCharacterIds },
@@ -3350,7 +3353,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
         }
       }
 
-      // ── Automated active characters (Merged Roleplay groups) ──
+      // Automated active characters (Merged Roleplay groups)
       // Keeps the active list equal to who is in the scene. A custom "Choose active chat
       // characters" agent owns the choice when the chat has one. Every failure keeps the list.
       const autoActiveMode = chatMeta.autoActiveCharacters;
@@ -3430,7 +3433,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               (current) => ({ ...current, inactiveCharacterIds: nextInactiveIds }),
               { touchUpdatedAt: false },
             );
-            if (updatedChat) chatMeta = roomGenerationMetadata(parseExtra(updatedChat.metadata));
+            if (updatedChat) chatMeta = await withChatSummaryEntries(updatedChat.metadata);
             characterIds = resolveActiveCharacterIds(allCharacterIds, chatMeta, { mode: chatMode, allowEmpty: true });
             sendSseEvent(reply, { type: "metadata_patch", data: { inactiveCharacterIds: nextInactiveIds } });
             logger.info(
@@ -3464,7 +3467,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
         !input.impersonate;
       const effectiveGroupResponseOrder = smartResponseRequested ? "smart" : savedGroupResponseOrder;
 
-      // ── Professor Mari fetch follow-up loop ──
+      // Professor Mari fetch follow-up loop
       // After Mari executes a [fetch:], the fetched data is persisted to
       // chatMeta.mariContext but only injected into the prompt at the START
       // of a generation pass. Without a follow-up turn she goes silent
@@ -4128,7 +4131,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           return promptRegexScripts;
         };
 
-        // ── Apply regex scripts to prompt message content ──
+        // Apply regex scripts to prompt message content
         // Macro context is available now, so regex find/replace/trim fields can use prompt macros.
         // Gated to iteration 0 because applyRegexScriptsToPromptMessages mutates
         // message.content in place — running it again on a Mari follow-up pass
@@ -4315,7 +4318,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           lorebookScopeExclusions.unclaimedExcludedLorebookIds,
         );
 
-        // ── Compute chat embedding for semantic lorebook matching (if any entries are vectorized) ──
+        // Compute chat embedding for semantic lorebook matching (if any entries are vectorized)
         sendProgress("embedding");
         const _tEmbed = Date.now();
         let chatContextEmbedding: number[] | null = null;
@@ -4571,7 +4574,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           );
         }
 
-        // ── Conversation mode: inject built-in DM-style system prompt ──
+        // Conversation mode: inject built-in DM-style system prompt
         let convoAwarenessBlock: string | null = null;
         if (chatMode === "conversation") {
           const deferPresenceDelayToResponders = characterIds.length > 1 && groupGenerationMode === "individual";
@@ -4671,7 +4674,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           finalMessages = preparedHistory.finalMessages;
           conversationRecallHistory = preparedHistory.recallHistoryMessages;
 
-          // ── Conversation-mode profiles (Convo ONLY): display name, about-me, behavior ──
+          // Conversation-mode profiles (Convo ONLY): display name, about-me, behavior
           // Built entirely inside this branch, so none of these fields can reach
           // RP/VN/Game prompts. `convoFields` is set on the shared macro context here
           // (never elsewhere), so {{char_about}}/{{convo_behavior}}/etc. resolve to ""
@@ -4831,7 +4834,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               (chatMode !== "conversation" || (await hasChatVideoConnection(app.db, chatMeta))),
           });
 
-          // ── Home Professor Mari: inject assistant knowledge & commands ──
+          // Home Professor Mari: inject assistant knowledge & commands
           // The instruction half (stablePrompt) rides the system message so it
           // stays a static, cacheable prefix; the volatile half (name lists +
           // fetched data) is injected as a tail user message below so a library
@@ -4895,7 +4898,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             );
           }
 
-          // ── Cross-chat awareness: show messages from other chats this character is in ──
+          // Cross-chat awareness: show messages from other chats this character is in
           // (awarenessBlock is injected later, after persona info)
           const crossChatEnabled = chatMeta.crossChatAwareness !== false; // on by default
           conversationCrossChatAwarenessEnabled = crossChatEnabled;
@@ -5001,7 +5004,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             );
           }
 
-          // ── Lorebook injection for conversation mode ──
+          // Lorebook injection for conversation mode
           {
             if (deferConversationLorebookScanToResponder) {
               // Smart and Sequential Individual generations do not know the responder yet.
@@ -5039,7 +5042,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           }
         }
 
-        // ── Lorebook injection for preset-less Roleplay ──
+        // Lorebook injection for preset-less Roleplay
         // Conversation mode handles this above; game mode handles it below;
         // preset-driven chats get lorebook content via the preset assembler.
         if (!presetId && chatMode === "roleplay") {
@@ -5105,7 +5108,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           await injectCharacterAdvancedPrompts();
         }
 
-        // ── Author's Notes injection ──
+        // Author's Notes injection
         const authorNotesRaw = (chatMeta.authorNotes as string | undefined)?.trim();
         const authorNotes = authorNotesRaw
           ? resolveMacros(
@@ -5620,7 +5623,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
 
         let canonicalGamePartyNames: string[] = [];
 
-        // ── Roleplay played by a ruleset ──
+        // Roleplay played by a ruleset
         // A Roleplay chat pinned to a ruleset from its Chat Settings runs the sheet, check and clock
         // passes a game runs (they key off the pin and the cards, not the mode), and its narrator is
         // taught them in the prompt tail. Rooms keep their own command allowlist, so they are left out.
@@ -5682,12 +5685,12 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           }
         }
 
-        // ── One-request dice: the roll_dice split (#6215) ──
+        // One-request dice: the roll_dice split (#6215)
         // Resolved here, above the GM format reminder, because the reminder has to describe the
         // tool exactly when the turn offers it. Both facts below are read twice: once by the
         // reminder, once by the tool resolution far below, and they must be the same answer.
         const oneRequestDiceTurn = chatMode === "game" && !input.impersonate && isOneRequestDiceEnabled(chatMeta);
-        // ── One-request dice: the sighted pool sub-option (#6215) ──
+        // One-request dice: the sighted pool sub-option (#6215)
         // Off by default, and only ever read while the switch above is on. The session is
         // loaded once for the whole turn and shared by the prompt block and both readers,
         // because the queue the model was SHOWN and the queue the engine spends from have to
@@ -5797,7 +5800,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             });
           canonicalGamePartyNames = gmCtx.partyNames;
 
-          // ── Lorebook injection for game mode ──
+          // Lorebook injection for game mode
           if (!presetHandledLorebooks) {
             sendProgress("lorebooks");
             const lorebookResult = await processLorebooks(
@@ -6479,14 +6482,14 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           });
         }
 
-        // ── Inject cross-chat awareness (after persona info so it appears right before chat history) ──
+        // Inject cross-chat awareness (after persona info so it appears right before chat history)
         if (convoAwarenessBlock) {
           const firstUserIdx = finalMessages.findIndex((m) => m.role === "user" || m.role === "assistant");
           const insertAt = firstUserIdx >= 0 ? firstUserIdx : finalMessages.length;
           finalMessages.splice(insertAt, 0, { role: "system", content: convoAwarenessBlock });
         }
 
-        // ── Memory recall: semantic retrieval of relevant past conversation fragments ──
+        // Memory recall: semantic retrieval of relevant past conversation fragments
         // Default: on for conversation mode and scene chats, off for roleplay (opt-in via chat settings)
         const memoryRecallDefault = chatMode === "conversation" || isSceneChat;
         const enableMemoryRecall =
@@ -6620,7 +6623,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
         // A preset's Memory Recall marker that recall did not fill (off, nothing recalled) leaves the prompt.
         finalMessages = stripMemoryRecallSlot(finalMessages);
 
-        // ── Deferred relocation {{#if}} decode (#3448) ──
+        // Deferred relocation {{#if}} decode (#3448)
         // Every relocation value is now known: evaluate {{#if memories != ""}} /
         // {{#if lorebook contains "x"}} etc. and fill in their inner macros.
         if (chatMode === "conversation") {
@@ -6671,7 +6674,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
         }
         const characterMacroProfilesById = buildCharacterMacroProfilesById(charInfo);
 
-        // ── Group chat processing ──
+        // Group chat processing
         // Preserve group-chat behavior when the user temporarily disables all but
         // one participant. The active list still controls who may respond.
         const isGroupChat = chatMode === "roleplay" ? allCharacterIds.length > 1 : characterIds.length > 1;
@@ -7333,7 +7336,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             agentContext.memory._lorebookKeeperTargetLorebookName = targetLorebookName;
           }
 
-          // ── Interval gating: only run every N user/assistant messages ──
+          // Interval gating: only run every N user/assistant messages
           const lkAgent = resolvedAgents.find((a) => a.type === "lorebook-keeper")!;
           const runInterval = (lkAgent.settings.runInterval as number) ?? 8;
           const historicalLorebookTarget = getLorebookKeeperAutomaticTarget(
@@ -7358,7 +7361,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             resolvedAgents.splice(resolvedAgents.indexOf(lkAgent), 1);
           }
 
-          // ── Feed existing target-lorebook entries to the agent for deduplication ──
+          // Feed existing target-lorebook entries to the agent for deduplication
           if (resolvedAgents.some((a) => a.type === "lorebook-keeper")) {
             try {
               const existingEntries = await loadLorebookKeeperExistingEntries(
@@ -7805,9 +7808,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           }
         }
 
-        // ────────────────────────────────────────
         // Tracker Data Injection
-        // ────────────────────────────────────────
         // The Card Evolution Auditor proposes user-facing character-card edits,
         // so gate it by message cadence instead of auditing every turn.
         if (resolvedAgents.some((a) => a.type === "card-evolution-auditor")) {
@@ -8354,9 +8355,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
         let directorSecretPlotResults: AgentResult[] = [];
         let directorSecretPlotArcForPrompt: unknown = directorSecretPlotMemory.overarchingArc;
 
-        // ────────────────────────────────────────
         // Phase 1: Pre-generation agents
-        // ────────────────────────────────────────
         logger.debug(`[timing] Prompt assembly + context: ${Date.now() - _tAssemble}ms`);
         // Only run pre-gen agents on fresh generations (user sent a new message),
         // NOT on regenerations/swipes — EXCEPT for context-injection agents (like
@@ -8386,7 +8385,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           (a) => a.phase === "pre_generation" && !EXCLUDED_FROM_PIPELINE.has(a.type) && !reviewedAgentTypes.has(a.type),
         );
 
-        // ── Run pre-gen agents, knowledge retrieval, and knowledge router in parallel when possible ──
+        // Run pre-gen agents, knowledge retrieval, and knowledge router in parallel when possible
         const shouldRunKR = !!(
           knowledgeRetrievalAgent &&
           agentContext.memory._knowledgeRetrievalMaterial &&
@@ -8607,7 +8606,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           const [preGenResult, krResult, routerResult] = await Promise.all([preGenPromise, krPromise, krRouterPromise]);
           contextInjections = [...reviewedAgentInjections, ...preGenResult];
 
-          // ── Failure gate: only block generation if a critical pre-gen agent failed ──
+          // Failure gate: only block generation if a critical pre-gen agent failed
           // Secret plot maintenance shapes the hidden arc — generating without
           // it would produce incoherent output. Other agents are enhancement-only.
           const preGenResults = [
@@ -8914,14 +8913,14 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           }
         }
 
-        // ── Early exit if client disconnected during knowledge retrieval / injection ──
+        // Early exit if client disconnected during knowledge retrieval / injection
         if (generationSignal.aborted) return;
 
-        // ── Main Generation Tool Configuration ──
+        // Main Generation Tool Configuration
         // Tool definitions (toolDefs) and custom tool metadata (customToolDefs)
         // were already resolved earlier for the agent pipeline and are reused here.
 
-        // ── Impersonate: inject instruction to respond as the user's character ──
+        // Impersonate: inject instruction to respond as the user's character
         // Only on the user's actual turn (iteration 0). A Mari follow-up pass
         // is a continuation of the assistant's prior message, not a new user
         // turn, so re-injecting impersonate/prefill would scramble the prompt.
@@ -8998,7 +8997,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
         const streamOutput = new GenerationStreamOutput(
           reply,
           holdForTextRewrite,
-          // ── One-request dice: the stream filter (#6215) ──
+          // One-request dice: the stream filter (#6215)
           // A placeholder and a branch block both stream before the chance pass runs, so
           // without this the player watches `[[roll: 2d6+3]]` appear and silently become a
           // number. Held here, the finished text arrives through content_replace instead.
@@ -9361,7 +9360,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           return fallback ? [fallback] : [];
         };
 
-        // ── Determine characters to generate for ──
+        // Determine characters to generate for
         // Individual group mode: each character responds separately
         // Merged/single: one generation for the first (or mentioned) character
         const usesIndividualGroupGeneration = groupChatMode === "individual";
@@ -10680,7 +10679,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             }
           }
 
-          // ── Parse and strip hidden character commands ──
+          // Parse and strip hidden character commands
           let roleplayHadCommands = false;
           let replyHtmlArtifacts = 0;
           const currentRoleplayMedia: RoleplayCommand[] = [];
@@ -10997,7 +10996,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           // The outcome rewrite must see the commands it is asked to retain or reject.
           const gameDraftWithCommands = fullResponse;
 
-          // ── One-request dice: the chance pass, branch arm (#6215) ──
+          // One-request dice: the chance pass, branch arm (#6215)
           // One session per turn, two insertion points. This is the first: before spatial
           // extraction and before the package-verb strip, so a discarded half's commands are
           // gone before anything collects them. The placeholder arm cannot run here — the verb
@@ -11053,7 +11052,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           // a verb's argument never rolls. If real dice require new narration,
           // its commands are parsed afresh before any package verb executes.
 
-          // ── Parse and strip package-declared GM verbs (#5798) ──
+          // Parse and strip package-declared GM verbs (#5798)
           // Game mode only, and a narrow path of its own: `conversationCommandsEnabled` gates the
           // ENTIRE Conversation command surface, so flipping it here would arm every registered
           // conversation command on every game turn. An impersonated turn is the player writing, not
@@ -11072,7 +11071,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             }
           }
 
-          // ── One-request dice: the chance pass, placeholder arm (#6215) ──
+          // One-request dice: the chance pass, placeholder arm (#6215)
           // The second insertion point, deliberately right here: a claimed verb and its
           // argument are already gone, so a placeholder written inside a verb's argument is
           // never rolled and the scanner needs no verb-table awareness of its own.
@@ -11345,7 +11344,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             }
           }
 
-          // ── Ruleset sheet commands (Game mode) ──
+          // Ruleset sheet commands (Game mode)
           // After every rewrite above, so only the commands of the reply that is actually saved
           // apply. They are measured against the live state this turn STARTED with: the row of
           // the message before it, or, for a continuation, the row the continued message already
@@ -11419,7 +11418,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             }
           }
 
-          // ── Inventory tags (Game mode) ──
+          // Inventory tags (Game mode)
           // After every rewrite above, like the sheet commands: each `[inventory:]` tag is answered
           // with what really happened, so a refusal is read back next turn and the client only
           // announces. A regenerated telling starts from where its turn began when the stacks are
@@ -11465,7 +11464,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               contentReplaced = true;
             }
           }
-          // ── Place tags (#6917) ──
+          // Place tags (#6917)
           // Where the scene is, for a ruleset with a market or a game with a world: the last place the
           // player's visible messages said (not the telling a regeneration replaces), then the reply's
           // own, each answered in place. The reply's buys are priced at the place it leaves the party
@@ -11774,7 +11773,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             }
           }
 
-          // ── One-request dice: the turn notice (#6215) ──
+          // One-request dice: the turn notice (#6215)
           // Sibling of the narration-failure notice above: a clean turn records nothing, and a
           // turn where something could not be rolled says so in plain words instead of leaving
           // the player to guess. The saved flag rides on the message extra; the frame is for the
@@ -11789,7 +11788,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             }
           }
 
-          // ── Package-declared GM verb execution (Game mode) (#5798) ──
+          // Package-declared GM verb execution (Game mode) (#5798)
           // Its own execution site, deliberately not the Conversation command block below: that one
           // brackets its work in assistant_commands_start/_end frames the game client does not
           // consume, and it never runs in game mode at all.
@@ -12126,7 +12125,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               return added.length > 0 ? { gameNpcs: [...npcs, ...added] } : {};
             });
           }
-          // ── Dungeon, cave and station maps ──
+          // Dungeon, cave and station maps
           // The walk and the leaving this reply told stay with it and are no longer pending; its `[map:]`
           // tags open a map (the last one wins) or leave the one the party is on.
           if (
@@ -12269,7 +12268,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           }
 
           // Empty messageId on the paths that save no message; that costs the claim, never the effect.
-          // ── Inventory tags: the stacks, the turn's record, and the detailed inventory on its row ──
+          // Inventory tags: the stacks, the turn's record, and the detailed inventory on its row
           // Now that the reply is saved, its tags are carried out on the stacks as they are, in one
           // save with the journal. What this telling left is remembered beside where its turn began,
           // and what its tags did is laid onto the row the reply was saved with.
@@ -12455,7 +12454,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           await executeCollectedGmVerbCalls({ messageId: savedMsg?.id ?? "", swipeIndex: savedSwipeIndex ?? 0 });
           await persistGameStateToolCalls(savedMsg?.id ?? "", savedSwipeIndex ?? 0);
 
-          // ── Ruleset live sheet state: this turn's row ──
+          // Ruleset live sheet state: this turn's row
           // Written for every saved turn of a ruleset game, changed or not, so each message and
           // swipe carries the state it ended with and the next turn, a swipe or a new session
           // always has a row to start from. A tracker that later rebuilds this row keeps it (see
@@ -12505,7 +12504,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             }
           }
 
-          // ── One-request dice: the pool row (#6215) ──
+          // One-request dice: the pool row (#6215)
           // Written in the same block as the message rather than through the game-state
           // snapshot, because that snapshot is gated on a tracker agent result and with
           // agents off no row is created at all. The REFILL is deliberately not applied
@@ -13063,9 +13062,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           };
         };
 
-        // ────────────────────────────────────────
         // Phase 2: Fire parallel agents alongside the main generation
-        // ────────────────────────────────────────
         const hasParallelAgents = pipelineAgents.some((a) => a.phase === "parallel");
         let parallelPromise: Promise<AgentResult[]> | null = null;
         if (hasParallelAgents && !generationSignal.aborted) {
@@ -13074,7 +13071,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           if (!agentContext.sequentialExecution) parallelPromise = pipeline.runParallel();
         }
 
-        // ── Run generation ──
+        // Run generation
         // (firstSavedMsg/lastSavedMsg/collectedCommands/collectedOocMessages
         // are declared above the follow-up loop so they survive iterations.)
 
@@ -14011,9 +14008,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           await sendAssistantMessageReady(currentIterationSavedMsg);
         }
 
-        // ────────────────────────────────────────
         // Collect parallel results + Phase 3: Post-processing agents
-        // ────────────────────────────────────────
         // Await parallel agents that were started alongside the generation
         let parallelResults: AgentResult[] = [];
         if (hasParallelAgents && agentContext.sequentialExecution && !generationSignal.aborted) {
@@ -14279,7 +14274,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
                   summaryEntries = appended.entries;
                   return { ...basePatch, summary: appended.summary, summaryEntries: appended.entries };
                 },
-                { touchUpdatedAt: false, metadataQueueHeld: true },
+                { touchUpdatedAt: false, metadataQueueHeld: true, withSummaryEntries: true },
               );
               if (!updated && hiddenMessageIds.length > 0) {
                 await chats.bulkSetHiddenFromAI(input.chatId, hiddenMessageIds, false);
@@ -14294,7 +14289,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           });
 
           if (updatedChat) {
-            chatMeta = roomGenerationMetadata(parseExtra(updatedChat.metadata));
+            chatMeta = await withChatSummaryEntries(updatedChat.metadata);
           }
           if (newText) {
             if (shouldReviewSummary) {
@@ -14584,7 +14579,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
             }
           }
 
-          // ── Auto-retry failed agents once ──
+          // Auto-retry failed agents once
           const failedResults = postResults.filter((r) => !r.success);
           if (failedResults.length > 0 && !generationSignal.aborted) {
             const retryableFailures = failedResults.filter(shouldAutomaticallyRetryAgentResult);
@@ -15436,7 +15431,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               }
             }
 
-            // ── About Me Keeper: apply chat-specific overrides, re-emit public edits for approval ──
+            // About Me Keeper: apply chat-specific overrides, re-emit public edits for approval
             if (result.success && result.type === "about_me_update" && result.data && typeof result.data === "object") {
               try {
                 const rawUpdates = (result.data as Record<string, unknown>).updates;
@@ -15499,7 +15494,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               }
             }
 
-            // ── Haptic agent: execute device commands from agent output ──
+            // Haptic agent: execute device commands from agent output
             if (result.success && result.type === "haptic_command" && result.data && typeof result.data === "object") {
               try {
                 const hData = result.data as Record<string, unknown>;
@@ -15562,7 +15557,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
               }
             }
 
-            // ── ILLUSTRATOR HANDLER: generate image from agent prompt ──
+            // ILLUSTRATOR HANDLER: generate image from agent prompt
             if (
               result.success &&
               result.type === "image_prompt" &&
@@ -16654,9 +16649,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           }
         }
 
-        // ────────────────────────────────────────
         // Character Command Execution (Conversation mode)
-        // ────────────────────────────────────────
         if (collectedCommands.length > 0 && !generationSignal.aborted) {
           const professorMariCommandCount = countProfessorMariCommands(collectedCommands);
           sendSseEvent(reply, {
@@ -16968,7 +16961,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           }
         }
 
-        // ── Trigger follow-up generation if Professor Mari's fetch landed ──
+        // Trigger follow-up generation if Professor Mari's fetch landed
         // Mari's fetched payload was persisted to chatMeta.mariContext by the
         // fetch handler above, but mariContext is only read into the prompt at
         // the start of a generation pass — without a follow-up turn Mari would
@@ -17013,7 +17006,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           // visible to the next pass.
           const freshChat = await chats.getById(input.chatId);
           if (freshChat) {
-            chatMeta = roomGenerationMetadata(parseExtra(freshChat.metadata));
+            chatMeta = await withChatSummaryEntries(freshChat.metadata);
           }
 
           // Reset hoisted per-iteration accumulators before continuing.
@@ -17025,7 +17018,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
           continue;
         }
 
-        // ── Background: chunk & embed new messages for memory recall ──
+        // Background: chunk & embed new messages for memory recall
         // Runs once on the final iteration. Lives inside the
         // loop because charInfo is scoped here; only executes when we break.
         if (!recoveredAlreadyAppliedOwnerTurn) {
@@ -17085,7 +17078,7 @@ export async function generateRoutes(app: FastifyInstance, options: GenerateRout
 
       await persistChatMacroVariables();
 
-      // ── Post OOC messages to connected conversation (Roleplay → Conversation) ──
+      // Post OOC messages to connected conversation (Roleplay → Conversation)
       if (!roomPolicy && collectedOocMessages.length > 0 && chat.connectedChatId && !generationSignal.aborted) {
         try {
           for (const oocText of collectedOocMessages) {

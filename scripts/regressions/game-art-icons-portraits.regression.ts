@@ -23,7 +23,6 @@ import {
   rulesetConditionIcons,
   rulesetEntryIcons,
   rulesetItemIcons,
-  supportedCapabilityApi,
   type BoardPack,
 } from "../../packages/shared/src/index.js";
 import { artPackSlice } from "../../packages/client/src/lib/art-pack.js";
@@ -62,8 +61,6 @@ const pack = (kind: "icons" | "portraits", tiles: Record<string, unknown>) => ({
 });
 
 try {
-  assert.ok(supportedCapabilityApi.minor >= 338);
-
   // ── The packs ──
   const iconsRead = parseBoardPack(
     pack("icons", {

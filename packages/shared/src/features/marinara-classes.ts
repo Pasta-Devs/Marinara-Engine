@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Game: Marinara's own classes and growth (Classic Marinara)
 //
 // The rules a game on Marinara's own rules (no ruleset) grows its party by, in every combat mode
@@ -17,12 +16,11 @@
 //   - Only the active class's skills are used, plus up to four carried from classes trained in.
 //   - Skills cost MP (magic) or stamina (everything else). Damage has a type (slash, pierce, blunt,
 //     fire, ice, lightning, wood, earth, water, metal, wind, light, dark, arcane) that foes can be weak to, resist, be immune to or absorb.
-// ──────────────────────────────────────────────
 
 import { combatAiHash } from "./combat-ai.js";
 import type { CombatTemperament } from "./combat-minds.js";
 
-// ── Stats ──
+// Stats
 
 export const MARINARA_STATS = ["hp", "strength", "magic", "skill", "speed", "defense", "resistance", "luck"] as const;
 export type MarinaraStat = (typeof MARINARA_STATS)[number];
@@ -46,7 +44,7 @@ export const MARINARA_APTITUDE_TOTAL = 15;
 const statRecord = (fill: (stat: MarinaraStat) => number): MarinaraStats =>
   Object.fromEntries(MARINARA_STATS.map((stat) => [stat, fill(stat)])) as MarinaraStats;
 
-// ── Archetypes ──
+// Archetypes
 
 export const MARINARA_ARCHETYPES = [
   "blade",
@@ -86,7 +84,7 @@ export const MARINARA_ARCHETYPE_BASES: Record<MarinaraArchetype, { start: Marina
   herald: { start: stats(18, 3, 4, 5, 6, 3, 4, 8), growth: stats(60, 25, 30, 40, 45, 20, 30, 60) },
 };
 
-// ── Temperaments ──
+// Temperaments
 
 /** The temperaments a party member may have: the ten dealt by chance, and three named ones. */
 export const MARINARA_PARTY_TEMPERAMENTS = [
@@ -157,7 +155,7 @@ export function marinaraTrees(
   return secondary === primary ? { primary, secondary: null, pure: true } : { primary, secondary, pure: false };
 }
 
-// ── Damage types ──
+// Damage types
 
 export const MARINARA_DAMAGE_TYPES = [
   "slash",
@@ -286,7 +284,7 @@ export function marinaraBestDamageType(
   return best;
 }
 
-// ── Weapon riders ──
+// Weapon riders
 
 /**
  * A rider is damage of another type carried on top of a weapon hit (Alyssa 2026-10-31): from an
@@ -318,7 +316,7 @@ export const MARINARA_WEAPON_COATINGS = [
   { id: "grave-dust", label: "Grave Dust", rider: "dark" },
 ] as const satisfies ReadonlyArray<{ id: string; label: string; rider: MarinaraDamageType }>;
 
-// ── Fight HP ──
+// Fight HP
 
 /**
  * HP in a fight is the HP stat times a multiplier that grows with level (2026-10-31): attack stats
@@ -343,7 +341,7 @@ export const MARINARA_MIN_HIT_CHANCE = 25;
  */
 export const MARINARA_BACK_ROW_MELEE_PCT = 0.5;
 
-// ── Resources ──
+// Resources
 
 /** Magic skills spend MP, which does not come back in a fight. Everything else spends stamina. */
 export type MarinaraResource = "mp" | "stamina";
@@ -367,7 +365,7 @@ export function marinaraMaxStamina(stats: Pick<MarinaraStats, "strength" | "spee
   );
 }
 
-// ── Classes and skills ──
+// Classes and skills
 
 export type MarinaraClassTier = "base" | "advanced" | "master";
 
@@ -1865,7 +1863,7 @@ export function marinaraPromotionBonus(def: MarinaraClassDef): MarinaraStats {
   );
 }
 
-// ── A character's progression ──
+// A character's progression
 
 export interface MarinaraProgression {
   primary: MarinaraArchetype;

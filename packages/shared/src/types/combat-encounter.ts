@@ -1,13 +1,10 @@
 import type { CombatAiHints } from "../features/combat-ai.js";
 import type { CombatStartPlace } from "../features/ruleset-combat/deploy.js";
-// ──────────────────────────────────────────────
 // Combat Encounter Types
-// ──────────────────────────────────────────────
 // Modeled after RPG Companion's encounter system:
 // A separate turn-based combat modal that runs
 // alongside the main roleplay, producing a summary
 // that gets injected back into the chat.
-// ──────────────────────────────────────────────
 
 import type { MusicEnemyTier } from "../utils/music-score.js";
 import type { TacticalMovementMode } from "../features/tactical-combat/types.js";
@@ -292,9 +289,7 @@ export interface EncounterSettings {
   historyDepth: number;
 }
 
-// ──────────────────────────────────────────────
 // API Request / Response Types
-// ──────────────────────────────────────────────
 
 /** Payload for POST /api/encounter/init */
 export interface EncounterInitRequest {

@@ -3,9 +3,6 @@ import { useAsideOpener } from "../../hooks/use-panel-aside";
 import { PanelVirtualList } from "./PanelVirtualList";
 import { usePanelListColumns } from "../layout/panel-layout";
 import { useLibraryOrder } from "../../hooks/use-library-order";
-// ──────────────────────────────────────────────
-// Panel: Presets (overhauled — search, assign, edit, duplicate)
-// ──────────────────────────────────────────────
 import {
   useState,
   useMemo,

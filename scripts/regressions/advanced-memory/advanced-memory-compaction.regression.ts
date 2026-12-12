@@ -124,7 +124,7 @@ try {
     });
     return { chat, messages, entries };
   };
-  const saved = async (chatId: string) => JSON.parse((await chats.getById(chatId))!.metadata).summaryEntries as Entry[];
+  const saved = async (chatId: string) => (await chats.getSummaryEntries(chatId)) as Entry[];
   const update = (chatId: string) => memory.checkScenesAfterGeneration(chatId, { blocking: false });
   const view = async (chatId: string, characterId: string) =>
     (

@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Routes: Custom Tools
-// ──────────────────────────────────────────────
 import type { FastifyInstance } from "fastify";
 import {
   BUILT_IN_TOOLS,

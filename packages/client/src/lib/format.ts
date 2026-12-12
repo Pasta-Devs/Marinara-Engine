@@ -1,7 +1,3 @@
-// ──────────────────────────────────────────────
-// Human-readable formatting helpers
-// ──────────────────────────────────────────────
-
 /** Format a byte count as a human-readable string (e.g. "1.5 MB"). */
 export function formatBytes(bytes?: number): string {
   if (bytes == null) return "—";

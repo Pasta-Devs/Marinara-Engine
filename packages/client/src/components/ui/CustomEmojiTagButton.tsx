@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // CustomEmojiTagButton — per-image overlay to tag a gallery image
 // as a custom emoji or sticker, or (character, persona and chat galleries)
 // as a chat background with the places it shows. Shared across the galleries.
-// ──────────────────────────────────────────────
 import { useRef, useState } from "react";
 import { Tag, Smile, Sticker, Pencil, X, ImageIcon, MapPin, ScanText } from "lucide-react";
 import { toast } from "sonner";

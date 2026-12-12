@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// File Browser — Image info popover (desktop card / mobile bottom sheet)
-// ──────────────────────────────────────────────
 import { useEffect, useRef } from "react";
 import { X } from "lucide-react";
 import type { TreeNode } from "../../hooks/use-game-assets";

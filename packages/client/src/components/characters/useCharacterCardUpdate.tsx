@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
 // The editor's ⋯ actions for a newer release of this character's card:
 // "Update from card file…" picks a card file (PNG, JSON, CharX) and updates this character in place, and
 // "Check for update" opens the card's Card Browser page when it was downloaded there. Both keep the character's
 // chats, memories, gallery, sprites and folder; the old card is saved to Version history first.
 // `updateFromFile` starts the same update from an avatar upload whose image carries a card.
-// ──────────────────────────────────────────────
 import { useRef, useState } from "react";
 import { FileUp, RefreshCw } from "lucide-react";
 import { useTranslation } from "react-i18next";

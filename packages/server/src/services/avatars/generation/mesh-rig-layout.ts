@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Avatar generation: the face layout a vision model reads from a sprite, and the rig built from it
-// ──────────────────────────────────────────────
 // The model answers with boxes and points (MESH_RIG_LAYOUT_SCHEMA_TEXT), which vision models place far
 // more reliably than the 14-20 point outlines Mesh Avatar Studio asks a person or coding agent to trace.
 // The answer is untrusted: it is parsed strictly, checked against the picture and against itself, and
@@ -161,7 +159,7 @@ export function scaleMeshRigLayout(layout: MeshRigLayout, factor: number): MeshR
   };
 }
 
-// ── The rig ──
+// The rig
 
 export interface MeshEllipse {
   cx: number;

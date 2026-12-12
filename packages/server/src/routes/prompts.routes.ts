@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Routes: Prompts (Presets, Groups, Sections, Choices)
-// ──────────────────────────────────────────────
 import { applyChatModelOverride, readChatModelOverride } from "../services/generation/connection-resolution.js";
 import type { FastifyInstance } from "fastify";
 import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
@@ -140,9 +137,7 @@ async function buildPresetExportEnvelope(storage: ReturnType<typeof createPrompt
 export async function promptsRoutes(app: FastifyInstance) {
   const storage = createPromptsStorage(app.db);
 
-  // ═══════════════════════════════════════════
-  //  Presets
-  // ═══════════════════════════════════════════
+  // Presets
 
   app.get("/", async () => {
     return storage.listWithTokenEstimates();
@@ -271,7 +266,7 @@ export async function promptsRoutes(app: FastifyInstance) {
     return updated;
   });
 
-  // ── Export ──
+  // Export
 
   app.get<{ Params: { id: string } }>("/:id/export", async (req, reply) => {
     const result = await buildPresetExportEnvelope(storage, req.params.id);
@@ -320,9 +315,7 @@ export async function promptsRoutes(app: FastifyInstance) {
       .send(zip.toBuffer());
   });
 
-  // ═══════════════════════════════════════════
-  //  Groups
-  // ═══════════════════════════════════════════
+  // Groups
 
   app.get<{ Params: { id: string } }>("/:id/groups", async (req) => {
     return storage.listGroups(req.params.id);
@@ -364,9 +357,7 @@ export async function promptsRoutes(app: FastifyInstance) {
     return { success: true };
   });
 
-  // ═══════════════════════════════════════════
-  //  Sections
-  // ═══════════════════════════════════════════
+  // Sections
 
   app.get<{ Params: { id: string } }>("/:id/sections", async (req) => {
     return storage.listSections(req.params.id);
@@ -414,9 +405,7 @@ export async function promptsRoutes(app: FastifyInstance) {
     return { success: true };
   });
 
-  // ═══════════════════════════════════════════
-  //  Preset Variables (Choice Blocks)
-  // ═══════════════════════════════════════════
+  // Preset Variables (Choice Blocks)
 
   app.get<{ Params: { presetId: string } }>("/:presetId/variables", async (req) => {
     return storage.listChoiceBlocksForPreset(req.params.presetId);
@@ -460,9 +449,7 @@ export async function promptsRoutes(app: FastifyInstance) {
     return { success: true };
   });
 
-  // ═══════════════════════════════════════════
-  //  Prompt Preview (Assembled)
-  // ═══════════════════════════════════════════
+  // Prompt Preview (Assembled)
 
   /**
    * POST /:id/preview — Preview the assembled prompt for a given chat.

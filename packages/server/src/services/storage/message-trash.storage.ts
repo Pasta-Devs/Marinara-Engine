@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Storage: Message Trash
-// ──────────────────────────────────────────────
 // User deletes snapshot the exact message + swipe rows before the normal delete path runs,
 // so every delete side effect (interruption undo, game state, lore cascade, memory chunk
 // invalidation) stays in one place. Restore reinserts the rows under their original ids and

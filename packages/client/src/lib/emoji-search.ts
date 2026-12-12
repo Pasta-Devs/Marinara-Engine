@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Emoji search — shared by the picker grid and `:shortcode:` autocomplete.
 //
 // The generated catalog only carries official Unicode names ("red apple",
@@ -7,7 +6,6 @@
 //   1. EMOJI_KEYWORDS — hand-written extras for the emoji people reach for most.
 //   2. WORD_SYNONYMS — keyed on a *word* of the Unicode name, so one entry
 //      covers every emoji containing that word (all 1,900+, not just curated).
-// ──────────────────────────────────────────────
 import { EMOJI_SEARCH_NAMES } from "./emoji-catalog.generated";
 
 /** Word appearing in a Unicode emoji name → extra searchable terms. */

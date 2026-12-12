@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
 // Game Assets: tag resolver
 //
 // Resolves a descriptive asset request (a GM tag such as "tense combat music", or a Roleplay
 // [sound: description="..."]) to a real tag in the Game Assets manifest. Game Mode (client) and
 // Roleplay sound cues (server) share it, so both pick the same library file for the same words.
-// ──────────────────────────────────────────────
 
 export type AssetTagCategory = "music" | "sfx" | "backgrounds" | "ambient";
 

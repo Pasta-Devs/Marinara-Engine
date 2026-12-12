@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Single mount point for app-wide banners: the most severe one, with expandable access to queued banners
-// ──────────────────────────────────────────────
 import { useLayoutEffect, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { useTranslation } from "react-i18next";

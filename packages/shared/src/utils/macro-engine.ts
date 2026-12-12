@@ -1,7 +1,3 @@
-// ──────────────────────────────────────────────
-// Macro Engine — {{user}}, {{char}}, {{date}}, etc.
-// ──────────────────────────────────────────────
-
 import { rollParsedDice } from "./dice-notation.js";
 import { MAX_DECISION_CLIPS, MAX_DECISION_MEDIA_WITHIN, MAX_DECISION_PICTURES } from "../constants/agent-activation.js";
 
@@ -2420,7 +2416,7 @@ export function selectConditionalPayloadBranch(
   return "";
 }
 
-// ── Planning which decision statements a turn can reach ──────────────────────
+// Planning which decision statements a turn can reach
 //
 // A normal pass reads a decision with no answer as false, and stops an `&&` at the
 // first false, so it cannot tell which statements matter before they are answered.
@@ -3541,10 +3537,10 @@ export function resolveMacros(template: string, ctx: MacroContext, options: Reso
     value: string | undefined,
   ): string => (deferCharacterMacros === "all" ? DEFERRED_CHARACTER_MACRO_TOKENS[field] : (value ?? ""));
 
-  // ── Comments — strip first so they don't interfere ──
+  // Comments — strip first so they don't interfere
   result = stripMacroComments(result);
 
-  // ── Lorebook includes — before everything else, so included text goes through every pass below. ──
+  // Lorebook includes — before everything else, so included text goes through every pass below.
   if (ctx.lorebookIncludes) result = expandLorebookIncludes(result, ctx.lorebookIncludes, {}, options);
 
   // #3104: resolve the persona fields lazily — only when {{persona}} can appear
@@ -3568,18 +3564,18 @@ export function resolveMacros(template: string, ctx: MacroContext, options: Reso
   };
   if (/\{\{persona\}\}/i.test(result)) personaText = buildPersonaText();
 
-  // ── Multi-character bracket blocks — expand before global substitutions ──
+  // Multi-character bracket blocks — expand before global substitutions
   result = expandBracketedCharacterBlocks(result, ctx);
 
-  // ── Conditional blocks — choose a branch before resolving branch-local macros. ──
+  // Conditional blocks — choose a branch before resolving branch-local macros.
   result = resolveConditionalBlocks(result, ctx, options);
 
-  // ── No-op & banned ──
+  // No-op & banned
   // SillyTavern's original instruction has no counterpart in preset-owned prompts.
   result = result.replace(/\{\{\s*(?:noop|original)\s*\}\}/gi, "");
   result = replaceBalancedMacros(result, (body) => (/^banned(?:\s+[\s\S]*)?$/i.test(body.trim()) ? "" : undefined));
 
-  // ── Static substitutions ──
+  // Static substitutions
   result = result.replace(/\{\{user(?:Name)?\}\}/gi, ctx.user);
   result = result.replace(
     /\{\{user(?:Name)?Phonetic\}\}/gi,
@@ -3697,7 +3693,7 @@ export function resolveMacros(template: string, ctx: MacroContext, options: Reso
     return match;
   });
 
-  // ── Date/time ──
+  // Date/time
   // #3164: formatting the date/time parts constructs Intl.DateTimeFormat — a
   // large share of the pipeline's fixed cost — so build them only when a
   // date/time macro is actually present. `now` is still captured once per
@@ -3713,7 +3709,7 @@ export function resolveMacros(template: string, ctx: MacroContext, options: Reso
   result = result.replace(/\{\{weekday\}\}/gi, () => getMacroDateTime().weekday);
   result = result.replace(/\{\{timezone\}\}/gi, () => getMacroDateTime().timeZone);
 
-  // ── Random values ──
+  // Random values
   result = result.replace(/\{\{random\}\}/gi, (original) => {
     if (!consumeMacroExpansion(options)) return original;
     return String(randomInteger(options, original, 0, 100));
@@ -3739,7 +3735,7 @@ export function resolveMacros(template: string, ctx: MacroContext, options: Reso
     return String(randomInteger(options, original, lo, hi));
   });
 
-  // ── Dice rolls: {{roll:2d6}}, {{roll:d20}}, {{roll:1d8+3}}: the shared NdM grammar, the macro's own (looser) limits ──
+  // Dice rolls: {{roll:2d6}}, {{roll:d20}}, {{roll:1d8+3}}: the shared NdM grammar, the macro's own (looser) limits
   result = result.replace(/\{\{roll:(\d*)d(\d+)([+-]\d+)?\}\}/gi, (original, count, sides, modifierText) => {
     if (!consumeMacroExpansion(options)) return original;
     const n = Math.min(parseInt(count || "1", 10), MAX_DICE_COUNT);
@@ -3755,10 +3751,10 @@ export function resolveMacros(template: string, ctx: MacroContext, options: Reso
     return String(rollParsedDice({ notation: original, dice: `${n}d${s}`, count: n, sides: s, modifier }, roll).total);
   });
 
-  // ── Variable operations — resolve left-to-right so lorebook entries can set values for later entries. ──
+  // Variable operations — resolve left-to-right so lorebook entries can set values for later entries.
   result = resolveVariableOperationMacros(result, ctx, options);
 
-  // ── Case transforms ──
+  // Case transforms
   result = result.replace(/\{\{uppercase\}\}([\s\S]*?)\{\{\/uppercase\}\}/gi, (_, inner) =>
     (inner as string).toUpperCase(),
   );
@@ -3766,11 +3762,11 @@ export function resolveMacros(template: string, ctx: MacroContext, options: Reso
     (inner as string).toLowerCase(),
   );
 
-  // ── Newlines ──
+  // Newlines
   result = result.replace(/\{\{newline\}\}/gi, "\n");
   result = result.replace(/\{\{\\n\}\}/g, "\n");
 
-  // ── Trim markers (processed last) ──
+  // Trim markers (processed last)
   result = result.replace(/\{\{trimStart\}\}/gi, "\x00TRIM_START\x00");
   result = result.replace(/\{\{trimEnd\}\}/gi, "\x00TRIM_END\x00");
   result = result.replace(/\{\{trim\}\}/gi, "");
@@ -3783,7 +3779,7 @@ export function resolveMacros(template: string, ctx: MacroContext, options: Reso
     result = result.replace(/\s*\x00TRIM_END\x00/g, "");
   }
 
-  // ── Catch-all: resolve any remaining {{name}} from variables ──
+  // Catch-all: resolve any remaining {{name}} from variables
   // Preset variables like {{POV}} resolve directly, then the chat's own
   // variables, so a name defined in Chat Settings works anywhere macros do —
   // including a message the user typed. Preset values win on a name clash,
@@ -3799,7 +3795,7 @@ export function resolveMacros(template: string, ctx: MacroContext, options: Reso
     return chatValue !== undefined ? chatValue : match; // leave unknown macros as-is
   });
 
-  // ── Agent data ──
+  // Agent data
   // Agent/tracker output is model-generated text. Insert it only after every
   // executable macro pass has finished so `{{agent::TYPE}}` cannot smuggle
   // dice rolls, variable writes, or other macros back into this resolution.
@@ -3817,7 +3813,7 @@ export function resolveMacros(template: string, ctx: MacroContext, options: Reso
     return name && ctx.outlets && Object.prototype.hasOwnProperty.call(ctx.outlets, name) ? ctx.outlets[name]! : "";
   });
 
-  // ── Lorebook entry count ──
+  // Lorebook entry count
   // Resolves {{lorebooksize::ID}} to the total number of entries in the
   // referenced lorebook. Unknown IDs resolve to 0.
   result = result.replace(/\{\{lorebooksize::([\w-]+)\}\}/gi, (_, id) => {

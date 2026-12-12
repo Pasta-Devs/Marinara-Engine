@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Conversation Presence — schedule/override status derivation
-// ──────────────────────────────────────────────
 // Pure helpers shared by the server (schedule service, generation, autonomous
 // scheduler, status route) and the client (chat list + in-chat presence dots)
 // so every surface derives a character's current conversation status the same
@@ -8,7 +6,7 @@
 
 import type { ConversationPresenceStatus, ConversationStatusOverride } from "../types/chat.js";
 
-// ── Types ──
+// Types
 
 /** A single time block in a character's daily schedule */
 export interface ScheduleBlock {
@@ -92,7 +90,7 @@ export interface AdjacentScheduleBlocks {
   next: ScheduleBlock | null;
 }
 
-// ── Constants ──
+// Constants
 
 /** Schedule day order, Monday-first to match getDay() remapping below. */
 export const CONVERSATION_SCHEDULE_DAYS = [
@@ -139,7 +137,7 @@ export function toConversationScheduleWallClockDate(date: Date, timeZone?: strin
   }
 }
 
-// ── Status Derivation ──
+// Status Derivation
 
 function parseScheduleBlockMinutes(block: ScheduleBlock): { start: number; end: number } | null {
   if (!block || typeof block.time !== "string") return null;

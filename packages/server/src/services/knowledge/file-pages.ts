@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Knowledge Retrieval files searched by page.
 //
 // With "Search files by page" on, an uploaded file is not pasted into the agent whole. Each PDF page (or each
@@ -10,7 +9,6 @@
 // Vectors come from the app-wide Embeddings default (Connections > Embeddings), else the built-in small embedder,
 // as game assets use them. They are kept in knowledge-sources/.pages/<file id>/ with the rendered page pictures,
 // by embedding space and file version, so they are made again only when either changes.
-// ──────────────────────────────────────────────
 import { existsSync, mkdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { extname, join } from "node:path";

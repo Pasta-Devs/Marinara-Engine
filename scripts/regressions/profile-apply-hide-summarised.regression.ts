@@ -33,7 +33,7 @@ const readMeta = async (chatId: string) => {
   assert(chat);
   return (typeof chat.metadata === "string" ? JSON.parse(chat.metadata) : chat.metadata) as Record<string, unknown>;
 };
-const entries = async (chatId: string) => ((await readMeta(chatId)).summaryEntries ?? []) as Entry[];
+const entries = async (chatId: string) => (await chats.getSummaryEntries(chatId)) as Entry[];
 // One-based positions of the messages hidden from the AI.
 const hidden = async (chatId: string, ids: string[]) =>
   (await chats.listMessages(chatId))

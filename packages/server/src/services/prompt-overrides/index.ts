@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Prompt Overrides — Public exports
-// ──────────────────────────────────────────────
 export { loadPrompt } from "./load-prompt.js";
 export { renderTemplate, validateTemplate } from "./template.js";
 export type { TemplateValidationResult } from "./template.js";

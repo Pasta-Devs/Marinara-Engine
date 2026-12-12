@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// LLM Provider — OpenAI (& OAI-Compatible)
-// ──────────────────────────────────────────────
 import { createHash } from "node:crypto";
 import { sha256Hex } from "../../../utils/sha256.js";
 import { historyCacheBreakpointDepth } from "../history-cache-breakpoint.js";
@@ -2791,7 +2788,7 @@ export class OpenAIProvider extends BaseLLMProvider {
       };
     }
 
-    // ── Streaming path: stream text tokens via onToken, collect tool calls ──
+    // Streaming path: stream text tokens via onToken, collect tool calls
     if (options.signal?.aborted) {
       await response.body?.cancel().catch(() => {});
       return { content: null, toolCalls: [], finishReason: "abort", usage: undefined };
@@ -2986,9 +2983,7 @@ export class OpenAIProvider extends BaseLLMProvider {
     };
   }
 
-  // ══════════════════════════════════════════════
   // OpenAI Responses API (/responses)
-  // ══════════════════════════════════════════════
 
   /**
    * Convert chat-completion-style messages into Responses API `input` items.

@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Game: Input Bar (send message, roll dice, attach files, emoji)
-// ──────────────────────────────────────────────
 import { useState, useRef, useEffect, useCallback, useMemo, type KeyboardEvent } from "react";
 import { Send, Dices, Paperclip, Smile, Users, MessageCircle, MessageSquare, Languages, Play } from "lucide-react";
 import { cn } from "../../lib/utils";

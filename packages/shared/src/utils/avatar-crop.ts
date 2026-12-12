@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Avatar Crop Normalization
-// ──────────────────────────────────────────────
 import type { AvatarCrop } from "../types/avatar-crop.js";
 
 /** Tolerant normalization for persisted avatar crops. Accepts either the

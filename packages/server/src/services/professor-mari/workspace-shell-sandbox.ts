@@ -84,11 +84,6 @@ export function sanitizeWorkspaceShellEnv(source: NodeJS.ProcessEnv): NodeJS.Pro
   return env;
 }
 
-function findBubblewrap() {
-  const status = getBubblewrapRuntimeStatus();
-  return status.available ? status.executable : undefined;
-}
-
 export function getWorkspaceShellSandboxStatus(): WorkspaceShellSandboxStatus {
   if (process.platform === "darwin" && existsSync(MACOS_SANDBOX_EXEC)) {
     return { available: true, backend: "macos-seatbelt" };
@@ -313,7 +308,7 @@ export async function workspacePolicyPaths(workspaceRoot: string) {
   };
 }
 
-// ── #5786: post-execution safety net ────────────────────────────────────────────
+// #5786: post-execution safety net
 // The deny list above is spawn-time-only: a command can create a NEW
 // sensitive-by-name file (a package.json in a fresh directory, a root
 // Dockerfile that was absent) with no rule attached and no review. The
@@ -1086,7 +1081,7 @@ export async function spawnWorkspaceSandboxedProcess(
       );
     } else {
       child = spawn(
-        findBubblewrap()!,
+        getBubblewrapRuntimeStatus().executable!,
         await linuxBubblewrapArgs(
           workspaceRoot,
           env,

@@ -36,6 +36,7 @@ import { decisionServerInstall, decisionServerRuntimeService } from "./decision-
 import { downloadFileWithProgress, isAbortError } from "./sidecar-download.js";
 import { sidecarRuntimeService } from "./sidecar-runtime.service.js";
 import { isLiteBuild } from "../../config/runtime-config.js";
+import { sleep } from "../../utils/sleep.js";
 
 const EMBEDDING_DIR = join(getDataDir(), "models", "builtin-embedding");
 const CONFIG_PATH = join(EMBEDDING_DIR, "builtin-embedding-config.json");
@@ -146,7 +147,7 @@ export class BuiltinEmbeddingService {
     this.config = this.readConfig();
   }
 
-  // ── configuration ───────────────────────────────────────────────────────────
+  // configuration
   private readConfig(): BuiltinEmbeddingConfig {
     try {
       if (!existsSync(CONFIG_PATH)) return { ...DEFAULT_CONFIG, installed: {} };
@@ -219,7 +220,7 @@ export class BuiltinEmbeddingService {
     };
   }
 
-  // ── files ─────────────────────────────────────────────────────────────────
+  // files
   /**
    * Reserve the one download slot for a model and return the download itself, so a caller can report "downloading"
    * at once and run the download later. Throws when a download is already running.
@@ -357,7 +358,7 @@ export class BuiltinEmbeddingService {
     if (this.child) await this.stop();
   }
 
-  // ── process ───────────────────────────────────────────────────────────────
+  // process
   private static allocatePort(): Promise<number> {
     return new Promise((resolvePort, reject) => {
       const server = createServer();
@@ -539,7 +540,7 @@ export class BuiltinEmbeddingService {
       } catch {
         // still loading
       }
-      await new Promise((wait) => setTimeout(wait, 500));
+      await sleep(500);
     }
     return "The embedding model did not become ready in time";
   }
@@ -610,7 +611,7 @@ export class BuiltinEmbeddingService {
     return this.stopping;
   }
 
-  // ── embeddings ────────────────────────────────────────────────────────────
+  // embeddings
   private async post(baseUrl: string, path: string, body: unknown, signal?: AbortSignal): Promise<unknown> {
     const timeout = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
     const response = await fetch(`${baseUrl}${path}`, {

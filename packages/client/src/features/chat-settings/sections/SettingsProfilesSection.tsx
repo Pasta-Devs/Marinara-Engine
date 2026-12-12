@@ -52,7 +52,7 @@ export function SettingsProfilesSection({
   const { t: localizeUi } = useUiTranslation();
   const { data: allChats } = useChats({ refetchOnMount: false });
 
-  // ── Chat settings profiles (legacy API/type names still use "chat preset") ──
+  // Chat settings profiles (legacy API/type names still use "chat preset")
   const presetMode = chatMode;
   const { data: chatPresets } = useChatPresets(presetMode);
   const saveChatPreset = useSaveChatPresetSettings();

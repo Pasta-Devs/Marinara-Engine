@@ -139,7 +139,8 @@ const provider = createServer(async (request, response) => {
 
 const { createFileNativeDB } = await import("../../../packages/server/src/db/file-backed-store.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
-const { createConnectionsStorage } = await import("../../../packages/server/src/services/storage/connections.storage.js");
+const { createConnectionsStorage } =
+  await import("../../../packages/server/src/services/storage/connections.storage.js");
 const { createAdvancedMemoryService } = await import("../../../packages/server/src/services/advanced-memory.js");
 const { copyAdvancedMemoryRecords } = await import("../../../packages/server/src/services/advanced-memory-transfer.js");
 const { characters } = await import("../../../packages/server/src/db/schema/characters.js");
@@ -378,8 +379,7 @@ try {
 
   // ── 4. Never in constants or recall matching ──
   await memory.checkScenesAfterGeneration(chat.id, {});
-  const metadata = (await chats.getById(chat.id))!.metadata;
-  const entries = ((typeof metadata === "string" ? JSON.parse(metadata) : metadata).summaryEntries ?? []) as Array<{
+  const entries = (await chats.getSummaryEntries(chat.id)) as Array<{
     content: string;
   }>;
   assert(

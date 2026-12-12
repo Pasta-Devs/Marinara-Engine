@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Routes: Synced App Settings (key/value)
-// ──────────────────────────────────────────────
 import type { FastifyInstance } from "fastify";
 import {
   CHAT_SUMMARY_PROMPT_SETTINGS_KEY,

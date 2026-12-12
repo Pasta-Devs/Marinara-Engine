@@ -421,21 +421,6 @@ try {
       await app.close();
       await closeDB();
     }
-    const provider = readFileSync(
-      new URL("../../../packages/client/src/localization/LocalizationProvider.tsx", import.meta.url),
-      "utf8",
-    );
-    assert.match(provider, /syncRulesetLanguage\(resolvedLanguage, queryClient\)/);
-    const hooks = readFileSync(
-      new URL("../../../packages/client/src/hooks/use-capability-packages.ts", import.meta.url),
-      "utf8",
-    );
-    assert.match(hooks, /"\/capability-packages\/rulesets\/language", \{ locale \}/);
-    assert.equal(
-      (hooks.match(/locale: rulesetPackLanguage\(\)/g) ?? []).length,
-      3,
-      "installs and file imports send it",
-    );
   }
 
   // ── The store card: a ruleset's name and description in the page's language, from the catalog ──

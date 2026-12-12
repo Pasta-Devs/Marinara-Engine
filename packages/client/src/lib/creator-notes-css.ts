@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // Creator-notes CSS — pull <style> blocks out of a
 // character card's creator_notes field.
-// ──────────────────────────────────────────────
 
 const STYLE_BLOCK_RE = /<style\b[^>]*>([\s\S]*?)<\/style>/gi;
 

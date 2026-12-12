@@ -3,9 +3,6 @@ import { useAsideOpener } from "../../hooks/use-panel-aside";
 import { useLibraryOrder } from "../../hooks/use-library-order";
 import { TagFilterActiveChips, TagFilterPicker } from "../ui/TagFilterPicker";
 import { matchesTagFilter, type TagMatchMode } from "../../lib/tag-filter";
-// ──────────────────────────────────────────────
-// Panel: User Personas
-// ──────────────────────────────────────────────
 import { useState, useRef, useCallback, useEffect, useMemo, type ReactNode } from "react";
 import { AvatarImage } from "../characters/AvatarImage";
 import { toast } from "sonner";

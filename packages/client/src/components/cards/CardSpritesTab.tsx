@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // Card sprites: expression and full-body sprites, folders, cleanup, generation, and the video-call clips.
 // One component for both libraries (sprites are stored per card id either way).
-// ──────────────────────────────────────────────
 import { CardProseSectionHeader as SectionHeader } from "./CardProse";
 import { CardCallClipsGallery } from "./CardGalleryTab";
 import { SpriteImageImport } from "../characters/SpriteImageImport";

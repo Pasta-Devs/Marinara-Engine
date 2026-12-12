@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Routes: Text-to-Speech
-// ──────────────────────────────────────────────
 import type { FastifyInstance } from "fastify";
 import type { DB } from "../db/connection.js";
 import { z } from "zod";
@@ -58,6 +55,7 @@ import { withAlwaysOnThinkingHeadroom } from "../services/generation/agent-gener
 
 import { AudioGenerationConfigurationError, generateAudioAsset } from "../services/audio/generative-audio.service.js";
 import { findLibraryAsset } from "../services/game/asset-meaning-match.service.js";
+import { pcm16ToWav } from "../utils/wav.js";
 
 // OpenAI built-in voices used as fallback when the provider has no /audio/voices endpoint
 const OPENAI_FALLBACK_VOICES = ["alloy", "ash", "coral", "echo", "fable", "nova", "onyx", "sage", "shimmer"];
@@ -240,7 +238,7 @@ export async function resolveRoleplaySoundCue(
   return { path: generated.path, library: false };
 }
 
-// ── Helpers ─────────────────────────────────────
+// Helpers
 
 export function buildRoleplaySpeakerExtractorPrompt(input: {
   group: string;
@@ -1091,27 +1089,9 @@ export function wrapTTSPcm16AsWav(pcm: Uint8Array, format: { sampleRate: number;
   if (pcm.byteLength % blockAlign !== 0)
     throw new Error("TTS provider returned malformed PCM audio (incomplete frame)");
 
-  const wav = new Uint8Array(44 + pcm.byteLength);
-  const view = new DataView(wav.buffer);
-  const writeAscii = (offset: number, value: string) => {
-    for (let index = 0; index < value.length; index += 1) view.setUint8(offset + index, value.charCodeAt(index));
-  };
-
-  writeAscii(0, "RIFF");
-  view.setUint32(4, 36 + pcm.byteLength, true);
-  writeAscii(8, "WAVE");
-  writeAscii(12, "fmt ");
-  view.setUint32(16, 16, true);
-  view.setUint16(20, 1, true);
-  view.setUint16(22, channels, true);
-  view.setUint32(24, sampleRate, true);
-  view.setUint32(28, sampleRate * blockAlign, true);
-  view.setUint16(32, blockAlign, true);
-  view.setUint16(34, 16, true);
-  writeAscii(36, "data");
-  view.setUint32(40, pcm.byteLength, true);
-  wav.set(pcm, 44);
-  return wav;
+  const wav = pcm16ToWav(pcm, sampleRate, channels);
+  // A plain Uint8Array over the same bytes, as before: a Buffer's slice() shares memory where a Uint8Array's copies.
+  return new Uint8Array(wav.buffer, wav.byteOffset, wav.byteLength);
 }
 
 function buildSpeechInstructions(input: { speaker?: string; tone?: string; includeSpeaker?: boolean }) {
@@ -1341,7 +1321,7 @@ async function fetchProviderVoices(cfg: TTSConfig): Promise<TTSVoicesResponse> {
   return voices.length > 0 ? responseFromVoiceOptions(cfg.source, voices, true) : fallbackVoices(cfg.source);
 }
 
-// ── Routes ──────────────────────────────────────
+// Routes
 
 export async function ttsRoutes(app: FastifyInstance) {
   const storage = createAppSettingsStorage(app.db);

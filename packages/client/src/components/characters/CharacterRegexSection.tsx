@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
 // Character Regex Scripts — scoped-regex manager for the Advanced tab.
 // Lists, creates, edits, deletes, imports and exports the regex scripts that
 // target THIS character. These scripts are intentionally kept off the global
 // Presets → Regexes list; they apply only when a chat's "Scoped Regex Scripts"
 // mode includes this character.
-// ──────────────────────────────────────────────
 import { useCallback, useMemo, useState, type ChangeEvent } from "react";
 import { toast } from "sonner";
 import { Download, Pencil, Plus, Regex, Trash2, Upload } from "lucide-react";
@@ -26,7 +24,7 @@ import { regexImportSkipReason } from "../panels/PresetsPanel";
 import { SettingsSwitch } from "../panels/settings/SettingControls";
 import { useTranslation as useUiTranslation } from "react-i18next";
 
-// ── IO helpers (mirror the regex export/import format used by the Presets panel) ──
+// IO helpers (mirror the regex export/import format used by the Presets panel)
 function parseBooleanValue(value: unknown, fallback = true) {
   if (typeof value === "boolean") return value;
   if (typeof value === "string") return value === "true" || value === "1";

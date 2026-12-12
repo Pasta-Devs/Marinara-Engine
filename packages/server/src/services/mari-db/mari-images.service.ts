@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Professor Mari image command service
-// ──────────────────────────────────────────────
 import { personaWriteFromEncoded } from "../personas/persona-card-storage.js";
 import { existsSync, lstatSync } from "node:fs";
 import { mkdir, readFile, readdir, unlink } from "node:fs/promises";

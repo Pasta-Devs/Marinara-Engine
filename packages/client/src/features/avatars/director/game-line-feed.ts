@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Avatar director: the Game Master line now on screen
-// ──────────────────────────────────────────────
 // GameNarration publishes the narration segment it shows; the director listens. Only dialogue lines with a
 // speaker reach avatars, with the Game Master's per-line expression. Lines Game voices never speak (a thought, the
 // player's own input) change the face but not the mouth: they arrive with no text. The last line is kept and

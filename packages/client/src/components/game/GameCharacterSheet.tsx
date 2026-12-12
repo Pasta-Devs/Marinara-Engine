@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Game: Character Sheet Modal (tabletop-style character sheet)
-// ──────────────────────────────────────────────
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import {
   AlertTriangle,

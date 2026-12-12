@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Persistent TTS audio cache
-// ──────────────────────────────────────────────
 import { isIosWebKitBrowser } from "./generation-stream-policy";
 
 const DB_NAME = "marinara-tts-audio-cache";

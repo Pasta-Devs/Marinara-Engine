@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Schema: Resource Library Folders
-// ──────────────────────────────────────────────
 import { fileTable, integer, text } from "../file-schema.js";
 
 export const libraryFolders = fileTable("library_folders", {

@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // Chat: Roleplay HUD — immersive world-state widgets
 // Phones keep World and Player trackers in separate movable buttons and themed sheets.
 // Package controls and the manual tracker trigger remain in the compact strip.
-// ──────────────────────────────────────────────
 import { Suspense, lazy, useState, useEffect, useCallback, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { MapPin, Users, Backpack, Scroll, Swords, RefreshCw, BarChart3, SlidersHorizontal } from "lucide-react";
@@ -426,10 +424,8 @@ function DeferredHUDPanelFallback({ label }: { label: string }) {
   return <div className="px-3 py-4 text-center text-[0.625rem] text-[var(--muted-foreground)]/60">{label}</div>;
 }
 
-// ═══════════════════════════════════════════════
 // Combined Player Widget — merges Persona, Chars,
 // Quests, and custom fields into a single expandable panel
-// ═══════════════════════════════════════════════
 
 function CombinedPlayerWidget({
   showPersona,
@@ -590,10 +586,8 @@ function MobileTrackerWindow({
   );
 }
 
-// ═══════════════════════════════════════════════
 // Miniature displays: each tracker's compact view, shown while its
 // Tracker window drawer is collapsed
-// ═══════════════════════════════════════════════
 
 /** The toolbar tile a miniature sits in. It ignores the pointer, so a press reaches the drawer header. */
 export const TRACKER_MINIATURE_TILE = cn(
@@ -698,13 +692,9 @@ export function QuestsMiniature({ quests }: { quests: QuestProgress[] }) {
   );
 }
 
-// ═══════════════════════════════════════════════
 // Uniform World-State Widgets
-// ═══════════════════════════════════════════════
 
-// ═══════════════════════════════════════════════
 // Combined World-State Widget (icon strip + popover, phones)
-// ═══════════════════════════════════════════════
 
 interface WorldTrackerValues {
   location: string;
@@ -935,9 +925,7 @@ export function WorldStateMiniature({ display, full = false }: { display: WorldT
   );
 }
 
-// ═══════════════════════════════════════════════
 // Helpers
-// ═══════════════════════════════════════════════
 
 const HUD_WEATHER_STYLES: Record<WorldWeatherFamily, { emoji: string; color: string }> = {
   thunder: { emoji: "⛈️", color: "text-violet-300" },

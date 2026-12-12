@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
 // Branch graph window: every branch of a chat as a lane, joined where it forked
 //
 // Opened from the Chat Branches header (inline or popped out). The Chat Branches list stays the
 // quick switcher; this is the bigger picture, in its own resizable window.
-// ──────────────────────────────────────────────
 import {
   useEffect,
   useLayoutEffect,

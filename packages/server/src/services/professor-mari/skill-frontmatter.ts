@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
 // Professor Mari: skill file frontmatter.
 //
 // Shared by the user skill store and the shipped built-in skills, so the two
 // cannot drift on how a `---` header is read or where the body starts.
-// ──────────────────────────────────────────────
 
 /** The body with its `---` frontmatter removed (not trimmed). */
 export function stripSkillFrontmatter(content: string) {

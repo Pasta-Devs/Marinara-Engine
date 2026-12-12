@@ -1,7 +1,3 @@
-// ──────────────────────────────────────────────
-// Chat & Message Types
-// ──────────────────────────────────────────────
-
 import type {
   MariHeldChange,
   MariWorkspaceActionResult,
@@ -733,7 +729,7 @@ export interface ChatMetadata {
   /** Last successful autonomous message timestamp by character and intent key. */
   intentCooldowns?: Record<string, Record<string, string>>;
 
-  // ── Conversation Mode Fields ──
+  // Conversation Mode Fields
   /** Whether conversation character schedules are enabled for this chat. */
   conversationSchedulesEnabled?: boolean;
   /** IANA timezone used to evaluate Conversation schedules and temporal context. */
@@ -770,7 +766,7 @@ export interface ChatMetadata {
   /** Extra negative prompt/tags sent with generated conversation selfies. */
   selfieNegativePrompt?: string;
 
-  // ── Game Mode Fields ──
+  // Game Mode Fields
   /** UUID linking all sessions of one game */
   gameId?: string;
   /** Session number within a game (1-based) */
@@ -952,7 +948,7 @@ export interface ChatMetadata {
     error?: string;
   } | null;
 
-  // ── Conversation-Mode Auto-Summarization ──
+  // Conversation-Mode Auto-Summarization
   /** Per-day auto-generated conversation summaries (key: "DD.MM.YYYY"). */
   daySummaries?: Record<string, DaySummaryEntry>;
   /** Per-week consolidated conversation summaries (key: Monday "DD.MM.YYYY"). */

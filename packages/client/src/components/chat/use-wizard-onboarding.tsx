@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Card questions in a setup wizard (Roleplay and Conversation)
-// ──────────────────────────────────────────────
 // Both wizards have a Persona & Characters step. Leaving it asks every chosen
 // card's character questions, plus the persona questions when the player picked
 // "Create your persona". This hook owns that state and the questions window, so

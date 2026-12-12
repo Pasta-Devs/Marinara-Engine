@@ -8,6 +8,7 @@ import { createCharactersStorage } from "../storage/characters.storage.js";
 import { createChatsStorage } from "../storage/chats.storage.js";
 import { createConnectionsStorage } from "../storage/connections.storage.js";
 import { fetchSpotifyApi, normalizeSpotifySearchQuery, type SpotifyCredentialsResult } from "./spotify.service.js";
+import { normalizeSpotifyText } from "./spotify-query-tokens.js";
 import { parseJsonRecord } from "../../utils/large-json.js";
 
 type ChatRow = Awaited<ReturnType<ReturnType<typeof createChatsStorage>["list"]>>[number];
@@ -104,15 +105,6 @@ function parseStringArray(value: unknown): string[] {
   } catch {
     return [];
   }
-}
-
-function normalizeSpotifyText(value: string): string {
-  return value
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, " ")
-    .trim();
 }
 
 function tokenOverlapScore(left: string, right: string): number {

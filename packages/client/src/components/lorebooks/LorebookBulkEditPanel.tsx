@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
 // Lorebook Editor: bulk edit panel
 // Shown in selection mode. Each action is one atomic request against the
 // whole selection (enable, constant, folder, keys, probability, order, depth).
 // Collapsed by default so the selection toolbar stays small.
-// ──────────────────────────────────────────────
 import { useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";

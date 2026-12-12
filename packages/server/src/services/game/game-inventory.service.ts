@@ -57,6 +57,7 @@ import { createGameStateStorage, parseStoredRulesetLive } from "../storage/game-
 import { resolveVisibleGameStateAnchor } from "../../routes/generate/generate-route-utils.js";
 import { addEventEntry, addInventoryEntry, createJournal, type Journal } from "./journal.service.js";
 import { rollDieSecurely } from "./dice-rng.js";
+import { parseJsonRecord } from "../../utils/large-json.js";
 
 /** What a change works out from the stacks it is given. The same stacks and nothing else leave
  *  everything as it was. */
@@ -92,18 +93,6 @@ export interface GameInventoryCommitted<T> {
   /** The game state's stats after the change, when a row with a detailed inventory was written. */
   playerStats?: PlayerStats;
   value: T;
-}
-
-/** A chat's metadata as an object, or an empty one when it is missing or will not parse. */
-export function readMetadata(raw: unknown): Record<string, unknown> {
-  if (raw && typeof raw === "object" && !Array.isArray(raw)) return raw as Record<string, unknown>;
-  if (typeof raw !== "string" || !raw) return {};
-  try {
-    const parsed = JSON.parse(raw);
-    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : {};
-  } catch {
-    return {};
-  }
 }
 
 function parsePlayerStats(raw: unknown): PlayerStats | null {
@@ -148,7 +137,7 @@ export async function loadGameInventoryItemBook(
   if ("chatId" in source) {
     chat = await createChatsStorage(db).getById(source.chatId);
     if (!chat) return undefined;
-    metadata = readMetadata(chat.metadata);
+    metadata = parseJsonRecord(chat.metadata);
   } else {
     metadata = source.metadata;
     playerName = source.playerName;
@@ -300,7 +289,7 @@ export async function passGameInventoryTime(db: DB, chatId: string, minutes: num
   try {
     const chat = await createChatsStorage(db).getById(chatId);
     if (!chat) return;
-    const metadata = readMetadata(chat.metadata);
+    const metadata = parseJsonRecord(chat.metadata);
     if (metadata.gameRuleset == null) return;
     // Only items that wait for something to come back, or that vanish (1.760), count it.
     if (
@@ -366,7 +355,7 @@ export async function applyGameInventoryChangeHeld<T>(
   const chats = createChatsStorage(db);
   const chat = await chats.getById(chatId);
   if (!chat) return null;
-  const metadata = readMetadata(chat.metadata);
+  const metadata = parseJsonRecord(chat.metadata);
   const before = normalizeGameInventoryStacks(metadata.gameInventory);
   const changed = change(before, metadata);
   // A worn or carried fake that the sheet shows for what it is, is found out with the change that

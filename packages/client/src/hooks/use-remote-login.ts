@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// React Query: remote login, signed-in devices and pairing codes
-// ──────────────────────────────────────────────
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../lib/api-client";
 

@@ -14,6 +14,7 @@ import {
 import { logger } from "../../lib/logger.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
 import { isLiteBuild } from "../../config/runtime-config.js";
+import { resolveOnnxRuntimeBindingPath } from "../local-embedder.js";
 
 const MODELS_DIR = join(DATA_DIR, "models");
 const SPEECH_CONFIG_PATH = join(MODELS_DIR, "sidecar-speech-config.json");
@@ -70,15 +71,6 @@ function dirSize(path: string): number | null {
     if (stat.isFile()) return stat.size;
     if (!stat.isDirectory()) return null;
     return readdirSync(path).reduce((total, entry) => total + (dirSize(join(path, entry)) ?? 0), 0);
-  } catch {
-    return null;
-  }
-}
-
-function resolveOnnxRuntimeBindingPath(): string | null {
-  try {
-    const packageJsonPath = require.resolve("onnxruntime-node/package.json");
-    return join(dirname(packageJsonPath), "bin", "napi-v6", process.platform, process.arch, "onnxruntime_binding.node");
   } catch {
     return null;
   }

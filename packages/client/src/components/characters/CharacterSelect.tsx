@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
 // CharacterSelect — picks characters or personas. One component for every screen, like
 // ConnectionSelect: a field (`picker`), a Settings label/value row (`menu`), or no trigger at
 // all (`controlled`, the caller's button opens it). The window is the shared PickerWindow
 // (popover on desktop, bottom sheet on a phone). Multiple picks apply on each tap.
-// ──────────────────────────────────────────────
 import { useId, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { useEngineTranslation as useUiTranslation } from "../../localization/use-engine-translation";

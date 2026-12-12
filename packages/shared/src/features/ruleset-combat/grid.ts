@@ -1040,7 +1040,7 @@ function coneCells(
   return cells;
 }
 
-// ── Moving ──
+// Moving
 
 /** The best melee attack this combatant has: the one with the most damage behind it that reaches
  *  rather than carries. Something thrown counts, because a thrown weapon is still swung in hand.

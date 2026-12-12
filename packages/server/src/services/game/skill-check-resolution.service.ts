@@ -1,7 +1,6 @@
 import { gamePartyRoster, rulesetAdvancementTurnStart } from "./ruleset-sheet-turn.service.js";
 import { currentRoomGeneration, roomHostIdentity } from "../multiplayer/generation-policy.js";
 import { marinaraCardClassicByName } from "./marinara-card-classic.service.js";
-// ──────────────────────────────────────────────
 // Service: Skill Check Resolution (chat-scoped)
 //
 // The modifier lookup a check needs — the skill bonus
@@ -13,7 +12,6 @@ import { marinaraCardClassicByName } from "./marinara-card-classic.service.js";
 // It lives here now: the endpoint is a thin caller, and
 // generation post-processing rolls the GM's sparse tags
 // through the same path.
-// ──────────────────────────────────────────────
 
 import {
   applyRulesetSheetOp,
@@ -111,6 +109,7 @@ import {
   resolveSkillCheck,
 } from "./skill-check.service.js";
 import { readPersonaFields } from "@marinara-engine/shared";
+import { trimmedStringOrEmpty } from "../../utils/large-json.js";
 
 /** A persona card row read as its fields (null when missing). */
 const personaFieldsOrNull = <T extends Parameters<typeof readPersonaFields>[0]>(row: T | null) =>
@@ -307,10 +306,6 @@ function parseChatMetadata(raw: unknown, chatId: string): Record<string, unknown
   }
 }
 
-function readTrimmedString(value: unknown): string {
-  return typeof value === "string" ? value.trim() : "";
-}
-
 /**
  * The player's card, found by who the player IS rather than where they sit.
  *
@@ -371,7 +366,7 @@ function playerRosterCard(
   { card, byPosition }: { card: Record<string, unknown> | undefined; byPosition: boolean },
 ): string | null {
   if (byPosition && !setupPutsPlayerCardFirst(meta)) return null;
-  return readTrimmedString(card?.name) || null;
+  return trimmedStringOrEmpty(card?.name) || null;
 }
 
 /**
@@ -385,7 +380,7 @@ function setupPutsPlayerCardFirst(meta: Record<string, unknown>): boolean {
   type KeptSetup = { config?: { partyCharacterIds?: unknown; personaId?: unknown } } | null | undefined;
   const kept = (meta.gameInitialSetup as KeptSetup)?.config;
   const setupConfig = meta.gameSetupConfig as { personaId?: unknown } | null | undefined;
-  if (readTrimmedString(kept?.personaId ?? setupConfig?.personaId)) return true;
+  if (trimmedStringOrEmpty(kept?.personaId ?? setupConfig?.personaId)) return true;
   // ponytail: no card is marked as the player's, so this reads the setup, with three known misses. Where
   // the model put a companion's card first despite the persona, and the persona no longer names a card,
   // that companion is kept in the party after leaving it. The party list stands in for the setup only
@@ -411,7 +406,8 @@ async function findPlayerCharacterCardMatch(
   const host = roomHostIdentity();
   if (host) {
     const matches = cards.filter(
-      (card) => normalizeCharacterLookupName(readTrimmedString(card.name)) === normalizeCharacterLookupName(host.name),
+      (card) =>
+        normalizeCharacterLookupName(trimmedStringOrEmpty(card.name)) === normalizeCharacterLookupName(host.name),
     );
     return { card: matches.length === 1 ? matches[0] : undefined, byPosition: false };
   }
@@ -420,13 +416,13 @@ async function findPlayerCharacterCardMatch(
     meta.gameSetupConfig && typeof meta.gameSetupConfig === "object" && !Array.isArray(meta.gameSetupConfig)
       ? (meta.gameSetupConfig as Record<string, unknown>)
       : null;
-  const personaId = readTrimmedString(chatPersonaId) || readTrimmedString(setupConfig?.personaId);
+  const personaId = trimmedStringOrEmpty(chatPersonaId) || trimmedStringOrEmpty(setupConfig?.personaId);
   if (!personaId) return first;
 
   let personaName = "";
   try {
     const persona = await createCharactersStorage(db).getPersona(personaId, chatId).then(personaFieldsOrNull);
-    personaName = readTrimmedString(persona?.name);
+    personaName = trimmedStringOrEmpty(persona?.name);
   } catch (err) {
     // An unreadable persona costs the check its identity lookup, never the turn.
     logger.warn(err, "[game/skill-check] Could not read the persona for chat %s; using the first card", chatId);
@@ -435,11 +431,11 @@ async function findPlayerCharacterCardMatch(
   if (!personaName) return first;
 
   const wanted = normalizeCharacterLookupName(personaName);
-  const playerCard = cards.find((card) => normalizeCharacterLookupName(readTrimmedString(card.name)) === wanted);
+  const playerCard = cards.find((card) => normalizeCharacterLookupName(trimmedStringOrEmpty(card.name)) === wanted);
   if (playerCard) return { card: playerCard, byPosition: false };
   // laptop 2026-10-26: a persona called by a shorter name than its card ("Lethariel" for "Lethariel
   // Moonwhisper") is still that card, when no other card answers to the same words.
-  const keys = cards.map((card) => normalizeCharacterLookupName(readTrimmedString(card.name)));
+  const keys = cards.map((card) => normalizeCharacterLookupName(trimmedStringOrEmpty(card.name)));
   const shortKey = uniqueCardKeyFor(keys, personaName);
   if (shortKey) return { card: cards[keys.indexOf(shortKey)], byPosition: false };
 
@@ -527,8 +523,8 @@ export async function loadSkillCheckModifierContext(
         ? rulesetCardItems(
             book,
             normalizeGameInventoryStacks(meta.gameInventory),
-            cards.map((card) => readTrimmedString(card.name)),
-            playerCard ? readTrimmedString(playerCard.name) : null,
+            cards.map((card) => trimmedStringOrEmpty(card.name)),
+            playerCard ? trimmedStringOrEmpty(playerCard.name) : null,
           )
         : undefined;
       const ruleset = buildSkillCheckRulesetContext(
@@ -579,12 +575,12 @@ export async function loadSkillCheckModifierContext(
     roomCharacters = new Map();
     const names = [
       ...room.participants.map((participant) => participant.persona.name),
-      ...cards.map((card) => readTrimmedString(card.name)),
+      ...cards.map((card) => trimmedStringOrEmpty(card.name)),
     ];
     for (const name of new Set(names)) {
       const key = normalizeCharacterLookupName(name);
       if (!key) continue;
-      const matches = cards.filter((card) => normalizeCharacterLookupName(readTrimmedString(card.name)) === key);
+      const matches = cards.filter((card) => normalizeCharacterLookupName(trimmedStringOrEmpty(card.name)) === key);
       if (matches.length > 1) continue;
       const stats = matches[0]?.rpgStats as { attributes?: Array<{ name: string; value: number }> } | undefined;
       const isHost = key === normalizeCharacterLookupName(roomHostIdentity()?.name ?? "");
@@ -631,13 +627,13 @@ export function buildSkillCheckRulesetContext(
   const penalties = new Map<string, number>();
   const items = new Map<string, RulesetSheetItem[]>();
   const penaltyTrack = definition.resolution.penaltyFrom;
-  const playerKeyForCards = playerCard ? normalizeCharacterLookupName(readTrimmedString(playerCard.name)) : "";
+  const playerKeyForCards = playerCard ? normalizeCharacterLookupName(trimmedStringOrEmpty(playerCard.name)) : "";
   // Two cards that normalize to one name: `who=` cannot say which, so neither sheet answers it and
   // the check rolls unmodified. The player's own card is the exception; a name they share stays theirs.
   const ambiguous = new Set<string>();
   const names = new Map<string, string>();
   for (const card of cards) {
-    const key = normalizeCharacterLookupName(readTrimmedString(card.name));
+    const key = normalizeCharacterLookupName(trimmedStringOrEmpty(card.name));
     if (!key || ambiguous.has(key)) continue;
     if (sheets.has(key)) {
       if (key === playerKeyForCards) {
@@ -663,10 +659,10 @@ export function buildSkillCheckRulesetContext(
     const cardBuild = envelope ? envelope.build : blankBuild;
     // Worked out against this character's live state as it stands, so a value that reads a track
     // or a pool rolls with the snapshot the turn began from.
-    const held = itemsOf?.(readTrimmedString(card.name));
+    const held = itemsOf?.(trimmedStringOrEmpty(card.name));
     sheets.set(key, evaluateRulesetSheetLive(definition, cardBuild, live?.[key], held));
     builds.set(key, cardBuild);
-    names.set(key, readTrimmedString(card.name));
+    names.set(key, trimmedStringOrEmpty(card.name));
     if (held?.length) items.set(key, held);
     if (penaltyTrack) {
       const penalty = readRulesetWoundPenalty(definition, cardBuild, live?.[key], penaltyTrack);
@@ -688,7 +684,7 @@ export function buildSkillCheckRulesetContext(
   };
 }
 
-// ── What a check may BUY ──
+// What a check may BUY
 //
 // Some systems let a player spend a resource to change a roll they are about to make: a point of
 // will for an automatic success. It cannot be two tags in one reply, because the dice are thrown
@@ -2567,7 +2563,7 @@ export async function resolveSkillCheckTagsInContent(
         left += 1;
         continue;
       }
-      // ── The sighted pool's attachment point ──
+      // The sighted pool's attachment point
       // Placed BEFORE the two short-circuits below on purpose. A pool tag arrives either
       // complete (its own numbers, which are never believed) or sparse with a `rolls=` the
       // sparse path would otherwise adopt as a player-submitted die. Both readers return

@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
 // Combat styles (issue #8109): the seam a combat presentation plugs into, so the game surface asks
 // the active style how to start, draw and lay out a battle instead of branching on style names.
 // Classic and Tactical are registered here through the same seam, so they behave exactly as before.
 // A client that carries its own style registers it once at load with registerCombatStyle().
-// ──────────────────────────────────────────────
 import { lazy, type ComponentProps, type ReactNode } from "react";
 import {
   BUILT_IN_GAME_COMBAT_STYLES,

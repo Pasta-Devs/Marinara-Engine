@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Per-message user marks: bookmarks, context pins and private notes
-// ──────────────────────────────────────────────
 // All three live in the message's `extra` JSON (message-level, mirrored to every swipe).
 // Bookmarks are reader-only. A note enters no prompt unless the user shares it with one
 // character, who then sees it with that message. Pins only change which history rows

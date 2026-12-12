@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // Marker Expander — Resolves special marker
 // sections into actual content at assembly time.
-// ──────────────────────────────────────────────
 import type { DB } from "../../db/connection.js";
 import type { CapabilityLorebookContext } from "../capability-packages/capability-lorebook-claims.service.js";
 import { logger } from "../../lib/logger.js";
@@ -249,7 +247,7 @@ export async function expandMarker(
   }
 }
 
-// ── Character ──────────────────────────────────
+// Character
 
 async function expandCharacter(
   config: MarkerConfig,
@@ -413,7 +411,7 @@ function getCharacterField(data: CharacterData, field: string, poolsLive = false
   }
 }
 
-// ── Persona ────────────────────────────────────
+// Persona
 
 async function expandPersona(
   _config: MarkerConfig,
@@ -488,7 +486,7 @@ function personaCardFieldParts(ctx: MarkerContext, macroOptions?: ResolveMacroOp
   return parts;
 }
 
-// ── Lorebook / World Info ──────────────────────
+// Lorebook / World Info
 
 export async function ensureLorebookScan(ctx: MarkerContext): Promise<LorebookScanResult | null> {
   if (ctx.disableLorebooks === true) {
@@ -605,7 +603,7 @@ async function expandLorebook(config: MarkerConfig, ctx: MarkerContext): Promise
   }
 }
 
-// ── Chat History ───────────────────────────────
+// Chat History
 
 /**
  * Which part of the chat history a history marker sends. A preset with Recent History splits the history: Chat
@@ -708,7 +706,7 @@ export async function expandChatHistory(
   };
 }
 
-// ── Dialogue Examples ──────────────────────────
+// Dialogue Examples
 
 async function expandDialogueExamples(_config: MarkerConfig, ctx: MarkerContext): Promise<ExpandedMarker> {
   const charStorage = createCharactersStorage(ctx.db);
@@ -735,14 +733,14 @@ async function expandDialogueExamples(_config: MarkerConfig, ctx: MarkerContext)
   return { content: parts.join("\n\n") };
 }
 
-// ── Chat Summary ───────────────────────────────
+// Chat Summary
 
 function expandChatSummary(ctx: MarkerContext, macroOptions?: ResolveMacroOptions): ExpandedMarker {
   const summary = resolveChatSummaryMacros(ctx.chatSummary ?? "", ctx.macroCtx, macroOptions, ctx.chatSummaryReaders);
   return { content: sanitizePromptLeaf(summary, ctx.wrapFormat) };
 }
 
-// ── Agent Data ─────────────────────────────────
+// Agent Data
 
 async function expandAgentData(config: MarkerConfig, ctx: MarkerContext): Promise<ExpandedMarker> {
   if (!ctx.enableAgents) return { content: "" };

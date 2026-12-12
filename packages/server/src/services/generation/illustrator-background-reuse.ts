@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Illustrator background reuse: before painting a new place, look for a
 // picture the background library already has for it.
 //
@@ -6,7 +5,6 @@
 // and numbering) or one of its tags of two or more words appears in the
 // place text, so "john-bedroom.png" serves "Smith House, John's bedroom".
 // The most specific match (most words, then longest) wins.
-// ──────────────────────────────────────────────
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { extname, join } from "node:path";
 import { isBackgroundWeatherVersionName, parseBackgroundWeatherVersionName } from "@marinara-engine/shared";

@@ -33,6 +33,7 @@ import { sidecarRuntimeService } from "../sidecar/sidecar-runtime.service.js";
 import { estimateSlotBytes, getMeasuredProcessBytes } from "../sidecar/sidecar-footprint.js";
 import { localModelManager } from "../sidecar/local-model-manager.js";
 import type { SidecarDownloadProgress } from "@marinara-engine/shared";
+import { sleep } from "../../utils/sleep.js";
 
 /** Own directory. Never data/models itself, which the main slot owns. */
 const UTILITY_DIR = join(getDataDir(), "models", "utility");
@@ -147,7 +148,7 @@ export class UtilitySidecarService {
     this.config = this.readConfig();
   }
 
-  // ── configuration ─────────────────────────────────────────────────────────
+  // configuration
   private readConfig(): UtilitySidecarConfig {
     try {
       if (!existsSync(CONFIG_PATH)) return { ...UTILITY_SIDECAR_DEFAULT_CONFIG };
@@ -234,7 +235,7 @@ export class UtilitySidecarService {
     return utilitySlotServesAgent(this.getStatus(), agentType);
   }
 
-  // ── model installation ────────────────────────────────────────────────────
+  // model installation
   /** The file list for a repo, with the blob id that identifies each version. */
   private async listRepoFiles(repo: string): Promise<HuggingFaceTreeEntry[]> {
     const entries = await fetchJson<HuggingFaceTreeEntry[]>(`${HF_API}/${encodeURI(repo)}/tree/main?recursive=1`);
@@ -410,7 +411,7 @@ export class UtilitySidecarService {
     return this.getConfig();
   }
 
-  // ── process ───────────────────────────────────────────────────────────────
+  // process
   private static async allocatePort(): Promise<number> {
     return new Promise((resolvePort, reject) => {
       const server = createServer();
@@ -574,7 +575,7 @@ export class UtilitySidecarService {
       } catch {
         // still booting
       }
-      await new Promise((wait) => setTimeout(wait, 1000));
+      await sleep(1000);
     }
     this.startupError = "The utility model did not become ready in time";
   }

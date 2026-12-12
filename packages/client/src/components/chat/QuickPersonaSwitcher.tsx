@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Quick Persona Switcher — the chat input's avatar button; it opens CharacterSelect
-// ──────────────────────────────────────────────
 import { withChatPersona } from "../../lib/chat-cards";
 import { useState, useRef, useMemo } from "react";
 import { useCharacterListRows, usePersona, usePersonas } from "../../hooks/use-characters";

@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Writer lease: per-boot cache of the OS boot id
-// ──────────────────────────────────────────────
 import { mkdirSync, readFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { logger } from "../lib/logger.js";

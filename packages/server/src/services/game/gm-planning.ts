@@ -1,7 +1,3 @@
-// ──────────────────────────────────────────────
-// Game Master planning written out as prose
-// ──────────────────────────────────────────────
-
 /**
  * The labels only a plan uses. A run of planning paragraphs is lifted only when one of its lines carries one. "Hidden:"
  * and "GM notes:" name what the player must not read yet (playtest 2026-10-26: a "Location / Stakes / Hidden" block

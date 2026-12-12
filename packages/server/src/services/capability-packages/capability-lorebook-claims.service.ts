@@ -9,7 +9,6 @@ import type {
 } from "@marinara-engine/shared";
 import { logger } from "../../lib/logger.js";
 import { resolveContributorTimeout, withDeadline } from "./capability-prompt-context.service.js";
-// ──────────────────────────────────────────────
 // Capability lorebook claims: a package that injects some lorebooks itself (the Lorebook Manager's retrieval)
 // claims them for a chat, and the Engine's own scanner then skips them, so they aren't injected twice.
 //
@@ -17,7 +16,6 @@ import { resolveContributorTimeout, withDeadline } from "./capability-prompt-con
 // it is attached (chat, character, persona, global) and also covers the World Maps `current_location` entries.
 // Nothing is written to the chat: a claim lasts only while the package is active, so an uninstalled or disabled
 // package can't leave books silently switched off.
-// ──────────────────────────────────────────────
 
 /** What a claim resolver sees: the chat being scanned. */
 export interface CapabilityLorebookClaimRequest {

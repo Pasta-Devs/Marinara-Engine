@@ -234,7 +234,7 @@ export function parsePngtuberPlusSave(bytes: Uint8Array): ValidatedPngtuberSave 
   return { sprites, skippedWithoutImage, hash: sha256Hex(bytes).slice(0, 10) };
 }
 
-// ── Flattening ──
+// Flattening
 
 interface PlacedSprite {
   sprite: PlusSprite;

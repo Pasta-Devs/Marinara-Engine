@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Turn-Game Runner (game-agnostic)
-// ──────────────────────────────────────────────
 // Bridges the pure turn-game engines (packages/shared) to the server: resolves
 // seats from a conversation chat's participants, persists engine state, and
 // applies validated moves. Bot-seat generation (the LLM narration loop) is
@@ -18,6 +16,7 @@ import {
   type GameEngineVisibleAnchor,
 } from "../storage/game-engine-state.storage.js";
 import { readPersonaFields } from "@marinara-engine/shared";
+import { parseJsonRecord, trimmedStringOrNull } from "../../utils/large-json.js";
 
 /** A persona card row read as its fields (null when missing). */
 const personaFieldsOrNull = <T extends Parameters<typeof readPersonaFields>[0]>(row: T | null) =>
@@ -65,10 +64,6 @@ interface LoadedGame {
 const HUMAN_FALLBACK_SEAT = "human";
 const CHARACTER_FALLBACK_NAME = "Character";
 
-function readTrimmedString(value: unknown): string | null {
-  return typeof value === "string" && value.trim() ? value.trim() : null;
-}
-
 export function humanSeatIdFromChat(chat: { personaId: string | null }): string {
   return chat.personaId || HUMAN_FALLBACK_SEAT;
 }
@@ -83,13 +78,15 @@ async function resolveCharacterName(
       try {
         const data = JSON.parse(row.data) as Record<string, unknown>;
         const name =
-          readTrimmedString(data.name) ?? readTrimmedString(data.character_name) ?? readTrimmedString(data.displayName);
+          trimmedStringOrNull(data.name) ??
+          trimmedStringOrNull(data.character_name) ??
+          trimmedStringOrNull(data.displayName);
         if (name) return name;
       } catch {
         // fall through to comment/fallback below
       }
     }
-    const comment = readTrimmedString((row as { comment?: unknown } | null)?.comment);
+    const comment = trimmedStringOrNull((row as { comment?: unknown } | null)?.comment);
     if (comment) return comment;
   } catch {
     // best-effort — fall through to a displayable fallback
@@ -162,21 +159,6 @@ async function resolveSeats(
   return seats;
 }
 
-// Local, dependency-free copy of the message `extra` parser (kept local for the same reason as
-// resolveTurnGameAnchor: avoid a service -> route-utils dependency). `extra` may be a JSON string or
-// an already-parsed object depending on the storage read path.
-function parseMessageExtra(extra: unknown): Record<string, unknown> {
-  if (!extra) return {};
-  try {
-    const parsed: unknown = typeof extra === "string" ? JSON.parse(extra) : extra;
-    return parsed !== null && typeof parsed === "object" && !Array.isArray(parsed)
-      ? (parsed as Record<string, unknown>)
-      : {};
-  } catch {
-    return {};
-  }
-}
-
 /**
  * The (messageId, swipeIndex) of the latest visible assistant message, so editing,
  * branching, or regenerating a message rewinds the game to that point. Mirrors
@@ -197,7 +179,7 @@ async function resolveTurnGameAnchor(db: DB, chatId: string): Promise<GameEngine
   for (let i = messages.length - 1; i >= 0; i--) {
     const m = messages[i]!;
     const markedRestoreAnchor =
-      m.role === "system" && parseMessageExtra(m.extra).gameStateAnchor === "checkpoint_restore";
+      m.role === "system" && parseJsonRecord(m.extra).gameStateAnchor === "checkpoint_restore";
     if ((m.role !== "assistant" && !markedRestoreAnchor) || typeof m.id !== "string" || !m.id) continue;
     const swipeIndex =
       typeof m.activeSwipeIndex === "number" && Number.isInteger(m.activeSwipeIndex) && m.activeSwipeIndex >= 0

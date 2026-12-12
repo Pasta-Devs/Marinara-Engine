@@ -1,7 +1,3 @@
-// ──────────────────────────────────────────────
-// API Connection Types
-// ──────────────────────────────────────────────
-
 /** Supported API providers. */
 export type APIProvider =
   | "openai"

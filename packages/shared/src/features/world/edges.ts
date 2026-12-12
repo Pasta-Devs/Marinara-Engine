@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Edge tiles (Pixelforge edges): water, roads and a town's streets drawn so they blend into the ground
 // around them. A dual grid: each piece sits on a corner where four cells meet, and which of the four are
 // the terrain (a 4-bit mask) picks one of a block's sixteen pieces, laid out four by four as SpriteCook's
@@ -6,7 +5,6 @@
 // carries a terrain's blocks as the tile `edge_<terrain>`, each variant a block four cells across and 4, 6 or
 // 30 down (WORLD_EDGE_BLOCK_ROWS): the sixteen pieces, then slanted corners (WORLD_EDGE_SLANT_PIECE_BY_MASK),
 // then curved runs (worldEdgePiece).
-// ──────────────────────────────────────────────
 
 /** The blending terrains, in the order they are drawn: water before roads, a town's streets before its
  *  square (the square drawn over the street where they meet). */

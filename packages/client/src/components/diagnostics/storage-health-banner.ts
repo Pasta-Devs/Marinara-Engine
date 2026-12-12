@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Pure storage-health banner state derivation (#10340)
-// ──────────────────────────────────────────────
 
 import type { StorageHealthSummary } from "@marinara-engine/shared";
 

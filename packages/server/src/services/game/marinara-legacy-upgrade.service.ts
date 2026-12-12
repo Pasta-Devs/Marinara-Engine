@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Game: upgrading a Legacy game to Classic classes (owner 2026-11-06)
 //
 // A game made without Classic classes keeps its Legacy sheets for as long as its players want. Its
@@ -6,7 +5,6 @@
 // player picks, guessed from their card), a secondary tree from their temperament (read from their
 // Description when the card has none yet), starting at the top of that class (level 10, owner
 // 2026-11-06). Their Legacy stats stay on the card, untouched. One-way: there is no way back.
-// ──────────────────────────────────────────────
 import {
   COMBAT_PARTY_TEMPERAMENTS,
   gameCardTemperament,

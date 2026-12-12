@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Storage: API Connections
-// ──────────────────────────────────────────────
 import { eq, desc, and, ne } from "../../db/file-query.js";
 import type { DB } from "../../db/connection.js";
 import { apiConnections, chats, connectionAccounts } from "../../db/schema/index.js";

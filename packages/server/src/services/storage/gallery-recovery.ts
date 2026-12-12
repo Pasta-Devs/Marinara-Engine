@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Gallery Recovery — re-create DB records for orphaned image files
-// ──────────────────────────────────────────────
 // Scans data/gallery/ on startup. For every image file on disk that
 // has no matching chat_images row (but whose parent chat still exists),
 // a new DB record is inserted so the gallery UI shows the image again.

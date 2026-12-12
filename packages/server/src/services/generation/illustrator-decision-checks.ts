@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Optional Decision model checks for Illustrator's scene backgrounds.
 //
 // Off by default. When a chat turns one on, the Decision model reads every
@@ -7,7 +6,6 @@
 // Illustrator's own decision does; the Prompt Model only writes a background
 // prompt after a yes. The checks only ever add a reason to act: the
 // Illustrator's run-interval decision and the World State tracker still count.
-// ──────────────────────────────────────────────
 
 import {
   BACKGROUND_TIME_VERSIONS,

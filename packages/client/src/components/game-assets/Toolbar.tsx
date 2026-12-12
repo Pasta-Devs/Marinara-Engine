@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// File Browser — Toolbar (breadcrumb, actions, dropdowns)
-// ──────────────────────────────────────────────
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import {

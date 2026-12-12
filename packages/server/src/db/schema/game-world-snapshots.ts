@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Game: a world's snapshot (worldgen W11)
 //
 // The world a game was made with, kept as data (`WorldSnapshot`, shared/features/world/snapshot.ts) so
@@ -12,7 +11,6 @@
 // `fold` is the living world as the game's earlier sessions left it (`WorldFold`), made when the session
 // starts: the session's turns fold on from it, so a change to how the world steps never remakes the
 // weeks earlier sessions played. Kept here rather than in metadata, which the client may write.
-// ──────────────────────────────────────────────
 
 import { fileTable, text } from "../file-schema.js";
 import { chats } from "./chats.js";

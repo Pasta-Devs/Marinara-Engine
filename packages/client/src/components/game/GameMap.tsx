@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Game: Map Wrapper (switches between grid and node)
-// ──────────────────────────────────────────────
 import { useState, useCallback, useEffect, useRef, type FocusEvent, type PointerEvent, type RefObject } from "react";
 import { motion } from "framer-motion";
 import type { GameMap, GameActiveState, SpatialContextResponse } from "@marinara-engine/shared";
@@ -865,7 +862,7 @@ export function GameMapPanel({
   );
 }
 
-// ── Mobile Map: separate movable button + shared sheet ──
+// Mobile Map: separate movable button + shared sheet
 
 interface MobileMapButtonProps {
   chatId: string;

@@ -1,12 +1,10 @@
 import { supportsNovelAiCharacterPrompts } from "../image/character-prompts.js";
-// ──────────────────────────────────────────────
 // Game: On-the-fly Asset Generation
 //
 // Generates NPC portraits and location backgrounds
 // mid-game using the user's image generation connection.
 // Called from the scene-wrap pipeline when
 // `enableSpriteGeneration` is active.
-// ──────────────────────────────────────────────
 
 import {
   generateCheckedPicture,
@@ -583,7 +581,7 @@ function resolvedSize(size: ImageGenerationSize | undefined, fallback: ImageGene
   };
 }
 
-// ── NPC Portrait Generation ──
+// NPC Portrait Generation
 
 export interface NpcPortraitRequest {
   chatId: string;
@@ -900,7 +898,7 @@ export async function generateNpcPortrait(req: NpcPortraitRequest): Promise<stri
   }
 }
 
-// ── Background Generation ──
+// Background Generation
 
 /** Map a game genre string to one of the canonical background folders. */
 function genreToFolder(genre?: string): string {
@@ -1500,7 +1498,7 @@ export async function generateChatBackground(req: ChatBackgroundGenRequest): Pro
   }
 }
 
-// ── Weather and time of day versions of chat backgrounds ──
+// Weather and time of day versions of chat backgrounds
 //
 // "the-inn.png" in the rain is "the-inn--wx-rain.png", at night "the-inn--tod-night.png", and in the
 // rain at night "the-inn--wx-rain--tod-night.png": the same picture repainted by the image model
@@ -1534,7 +1532,7 @@ const PROMPT_WEATHER_WORDS =
  */
 export function weatherNamedInPrompt(prompt: string): BackgroundWeatherVersionKey | "" {
   for (const match of prompt.matchAll(PROMPT_WEATHER_WORDS)) {
-    const version = backgroundWeatherVersion(match[0].replace(/drizzl\w*/iu, "rain"));
+    const version = backgroundWeatherVersion(match[0]);
     if ((BACKGROUND_WEATHER_VERSIONS as readonly string[]).includes(version)) return version;
   }
   return "";
@@ -1937,7 +1935,7 @@ function onceInFlight<T>(key: string, run: () => Promise<T>): Promise<T> {
   return started;
 }
 
-// ── Window stencils ──
+// Window stencils
 //
 // An indoor weather version shows the weather through its windows; the drawn weather (rain lines,
 // snowflakes) then falls only where the glass is. The stencil is made once per plain picture by

@@ -1,9 +1,6 @@
 import type { MariPermissionsMode } from "../constants/mari-permissions-mode.js";
 import type { MariRuntime } from "../constants/mari-runtime.js";
 import type { MariComposerReference } from "./chat.js";
-// ──────────────────────────────────────────────
-// Professor Mari Workspace Agent Contracts
-// ──────────────────────────────────────────────
 
 export type ProfessorMariEntryPoint =
   | "home"

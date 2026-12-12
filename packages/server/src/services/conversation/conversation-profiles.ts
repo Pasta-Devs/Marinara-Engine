@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // Conversation-mode profile injection — display name, "about me",
 // and behavior directive. Composed ONLY from the conversation branch of
 // the generate route, so none of these fields can reach RP/VN/Game prompts.
-// ──────────────────────────────────────────────
 import type { CharacterData, ConvoBehaviorConfig, ConvoBehaviorInsertionStrategy } from "@marinara-engine/shared";
 
 /** A present participant (character or the user's persona) with resolved Convo profile fields. */
@@ -98,7 +96,7 @@ export function buildConversationProfileBlocks(args: {
   const persona = participants.find((p) => p.isPersona) ?? null;
   const primary = characters.find((p) => p.id === primaryCharacterId) ?? characters[0] ?? null;
 
-  // ── About-me block (all present participants) ──
+  // About-me block (all present participants)
   let aboutMeBlock = "";
   if (autoInjectAbout) {
     const lines: string[] = [];
@@ -116,7 +114,7 @@ export function buildConversationProfileBlocks(args: {
     }
   }
 
-  // ── Behavior directives ──
+  // Behavior directives
   const beforeParts: string[] = [];
   const afterParts: string[] = [];
   const postHistoryParts: string[] = [];

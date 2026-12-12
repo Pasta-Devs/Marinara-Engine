@@ -1,11 +1,9 @@
-// ──────────────────────────────────────────────
 // A world's snapshot (worldgen W11): the world as this Engine made it, kept as data, so a game plays on
 // in the same world after the generator changes. The recipe (seed, brief, edits) makes the world once,
 // when the game is made and whenever its edits are saved; every read after that is the snapshot's:
 // its compiled world, its history, the people of every place and every town as laid out, the story's
 // places added on top. A new Engine reads an old snapshot as it was, like a save state, and never
 // remakes it from the recipe.
-// ──────────────────────────────────────────────
 import { z } from "zod";
 import { WORLD_CHANGE_KINDS, parseWorldKit, type WorldKit } from "../../schemas/world-kit.schema.js";
 import { worldBriefSchema } from "../../schemas/world-brief.schema.js";
@@ -95,7 +93,7 @@ export function gameWorldFromSnapshot(snapshot: WorldSnapshot): GameWorld {
   };
 }
 
-// ── Reading one back ──
+// Reading one back
 //
 // A snapshot read from storage or from a file is checked whole, so a damaged or hand-made one is
 // refused rather than half-read. The limits are far above any world the generator makes.

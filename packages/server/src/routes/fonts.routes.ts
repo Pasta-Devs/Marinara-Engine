@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Routes: Custom font file serving
-// ──────────────────────────────────────────────
 import type { FastifyInstance } from "fastify";
 import { logger } from "../lib/logger.js";
 import { existsSync, mkdirSync, createReadStream } from "node:fs";

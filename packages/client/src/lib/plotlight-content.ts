@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // PlotLight public content API (Card Browser source)
 // https://plotlightstudios.com/docs/api/public-content
-// ──────────────────────────────────────────────
 //
 // The API is guest, read-only and CORS-enabled, so the browser calls it
 // directly with credentials omitted. Everything it returns is untrusted:

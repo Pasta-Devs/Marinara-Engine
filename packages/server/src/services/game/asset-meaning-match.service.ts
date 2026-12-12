@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Game Assets: matching by meaning (#10013)
 //
 // When "Match assets by meaning" is on, a request with no exact tag is ranked against its category by embedding
@@ -8,7 +7,6 @@
 // text they were made from, so a rescan only embeds new or changed assets. When that embedding model reads pictures
 // (Nemotron-3.5-Embed), a background is embedded as its picture together with that text, so it is found by what it
 // shows even when its name and notes say little.
-// ──────────────────────────────────────────────
 import { sha256Hex } from "../../utils/sha256.js";
 import { lstatSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";

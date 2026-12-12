@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // A lorebook entry's decision statement, read with the chat's newest pictures
-// ──────────────────────────────────────────────
 import { MAX_DECISION_MEDIA_WITHIN, MAX_DECISION_PICTURES } from "@marinara-engine/shared";
 import { useTranslation } from "react-i18next";
 import { useDecisionReadsPictures } from "../../hooks/use-decision-model";

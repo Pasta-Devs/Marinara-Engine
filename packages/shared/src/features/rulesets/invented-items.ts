@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Game Mode rulesets: items the Game Master invents
 //
 // A story needs things no catalog lists: a named blade, a strange charm. The Game Master proposes one
@@ -7,7 +6,6 @@
 // and every number stat held to the most `rarityCaps` allows at that rarity. Each change is said, so
 // the Game Master reads it in its answer and the player in the item's details. The item is kept on
 // the game, and every stack of it, the screen and the Game Master read that one item.
-// ──────────────────────────────────────────────
 import {
   rulesetCatalogItemSchema,
   rulesetItemIssues,

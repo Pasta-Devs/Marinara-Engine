@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Lorebook text formats: Markdown and CSV import/export.
 //
 // Markdown:
@@ -15,7 +14,6 @@
 //
 // Parsing is pure and shared so the client can preview exactly what the
 // server will import.
-// ──────────────────────────────────────────────
 
 export type LorebookTextFormat = "markdown" | "csv";
 export type LorebookTextDuplicateMode = "skip" | "rename" | "overwrite";
@@ -208,7 +206,7 @@ function finish(
   return { format, title, entries, issues };
 }
 
-// ── Markdown ──
+// Markdown
 
 const MARKDOWN_META = /^(keys|keywords|folder|enabled|constant|probability)\s*:\s*(.*)$/i;
 
@@ -284,7 +282,7 @@ export function parseLorebookMarkdown(text: string): ParsedLorebookText {
   return finish("markdown", title, built, fileIssues);
 }
 
-// ── CSV ──
+// CSV
 
 interface CsvRow {
   cells: string[];
@@ -476,7 +474,7 @@ export function detectLorebookTextFormat(text: string, fileName?: string): Loreb
   return /(^|,)\s*"?name"?\s*,/i.test(firstLine) ? "csv" : "markdown";
 }
 
-// ── Export ──
+// Export
 
 export interface LorebookTextExportEntry {
   name: string;
@@ -595,7 +593,7 @@ export function exportLorebookText(format: LorebookTextFormat, input: LorebookTe
   return format === "csv" ? exportLorebookToCsv(input) : exportLorebookToMarkdown(input);
 }
 
-// ── Import planning ──
+// Import planning
 
 export type LorebookTextImportAction =
   | { kind: "create"; entry: LorebookTextEntry; name: string }

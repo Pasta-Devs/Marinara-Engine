@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Game: Animated / Expressive Text
 //
 // Detects emotional or tonal markers in text and
@@ -23,12 +22,11 @@
 // 2. ALL CAPS → shout, (parenthetical) → whisper
 // 3. Context-based: detects emotional keywords and
 //    wraps matching words with the appropriate effect.
-// ──────────────────────────────────────────────
 import { useMemo } from "react";
 import DOMPurify from "dompurify";
 import { useUIStore } from "../../stores/ui.store";
 
-// ── Effect types & rules ──
+// Effect types & rules
 
 type TextEffect =
   | "shake"
@@ -117,7 +115,7 @@ const EFFECT_CLASS: Record<TextEffect, string> = {
   expand: "anim-text-expand",
 };
 
-// ── Parser ──
+// Parser
 
 /**
  * Parse explicit {effect:text} tags, ALL CAPS, and (parenthetical) text.
@@ -197,7 +195,7 @@ function wrapOutsideTags(html: string, pattern: RegExp, className: string): stri
     .join("");
 }
 
-// ── Per-character wave animation (for wave/chanting) ──
+// Per-character wave animation (for wave/chanting)
 
 function wrapCharactersForWave(html: string): string {
   // Find wave-animated spans and add per-char delay for the wavy motion
@@ -212,7 +210,7 @@ function wrapCharactersForWave(html: string): string {
   });
 }
 
-// ── Component ──
+// Component
 
 interface AnimatedTextProps {
   /** Raw HTML content (already sanitized/formatted). */

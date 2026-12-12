@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Freeze detector (#5655)
-// ──────────────────────────────────────────────
 // When Android freezes a backgrounded Termux process (cached-app freezer,
 // vendor app-sleep), every timer simply stops and resumes later — an idle
 // server at the default log level records nothing, so support threads cannot

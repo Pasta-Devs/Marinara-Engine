@@ -1,11 +1,9 @@
-// ──────────────────────────────────────────────
 // Named symbol dice: "2 ability 1 proficiency vs 2 difficulty"
 //
 // A `symbol-pool` ruleset (Capability API 1.141) declares dice whose faces carry symbols. Its
 // checks build the pool from the sheet (`rollSymbolPoolCheck`); this reads a pool someone names
 // outright, so `/roll`, composer dice and the `roll_dice` tool can throw the same dice. Nothing
 // here reads the sheet, upgrades a die or changes the ruleset format.
-// ──────────────────────────────────────────────
 
 import type { RulesetResolutionDeclaration } from "../../schemas/ruleset.schema.js";
 import type { DiceRollResult } from "../../types/game.js";

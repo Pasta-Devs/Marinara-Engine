@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Schema: Game State Snapshots
-// ──────────────────────────────────────────────
 import { fileTable, text, integer } from "../file-schema.js";
 
 export const gameStateSnapshots = fileTable("game_state_snapshots", {

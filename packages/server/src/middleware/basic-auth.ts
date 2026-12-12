@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Middleware: HTTP Basic Auth + safe-by-default remote lockdown
-// ──────────────────────────────────────────────
 // Set BASIC_AUTH_USER and BASIC_AUTH_PASS to enable HTTP Basic Authentication
 // on every request from non-loopback, non-allowlisted IPs.
 //
@@ -164,7 +162,7 @@ function safeEqual(a: Buffer, b: Buffer): boolean {
   return timingSafeEqual(a, b);
 }
 
-// ── Wrong-password throttle ──
+// Wrong-password throttle
 // Kept apart from the /api rate limits, which skip the page and static files.
 
 /** Different wrong passwords one client address may try in a window before it gets 429. */
@@ -827,7 +825,7 @@ function redirectToLogin(request: FastifyRequest, reply: FastifyReply) {
   reply.redirect(`/login?next=${encodeURIComponent(safeNextPath(request.url))}`, 302);
 }
 
-// ── Fastify onRequest hook ──
+// Fastify onRequest hook
 
 export async function basicAuthHook(request: FastifyRequest, reply: FastifyReply) {
   // Exempt the health endpoint so external probes still work. Its reply adds
@@ -980,7 +978,7 @@ export function hasBrowserSession(request: FastifyRequest): boolean {
   return config !== null && requestSession(request, config) !== null;
 }
 
-// ── Pairing codes ──
+// Pairing codes
 
 const PAIRING_CODE_LENGTH = 8;
 export const PAIRING_CODE_TTL_MS = 5 * 60_000;
@@ -1019,7 +1017,7 @@ function redeemPairingCode(hash: Buffer, loginKey: string): "ok" | "expired" | "
   return match.expiresAt <= Date.now() ? "expired" : "ok";
 }
 
-// ── Login page ──
+// Login page
 
 type PageError = { field: "password" | "code"; text: string };
 

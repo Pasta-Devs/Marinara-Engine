@@ -1,5 +1,4 @@
 import { currentRoomGeneration } from "../multiplayer/generation-policy.js";
-// ──────────────────────────────────────────────
 // Capability tool registry — gives the `tools` permission its mechanism.
 //
 // A package can already contribute TEXT to a turn's prompt. This is the return path: a tool the model
@@ -10,7 +9,6 @@ import { currentRoomGeneration } from "../multiplayer/generation-policy.js";
 // Tool calling rather than a response format on purpose: a response format would swallow the whole
 // reply, and the prose has to keep streaming. A tool call arrives beside the prose and costs it
 // nothing.
-// ──────────────────────────────────────────────
 
 import { logger } from "../../lib/logger.js";
 import { createToolArgumentsValidator, type ToolArgumentsValidator } from "../tools/tool-arguments-validator.js";

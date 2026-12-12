@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // CORS configuration with hot-reload + same-origin auto-allow
-// ──────────────────────────────────────────────
 // We use @fastify/cors's delegator mode so the trusted origin set is
 // re-evaluated for every request. This buys us two things:
 //

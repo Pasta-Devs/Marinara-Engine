@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
 // Trackers button for chats using the Tracker Panel
 //
 // This replaces the standard tracker window's button while the panel is selected.
 // It opens the panel or closes it, and its place saves with the chat like every other bubble.
-// ──────────────────────────────────────────────
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { TrackerPanelIcon } from "../ui/TrackerPanelIcon";

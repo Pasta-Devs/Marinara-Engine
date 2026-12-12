@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // What the overworld and the town views share (worldgen W8): the game's clock running in real time as
 // Pixelforge's world does, and a setting family's tiles (its tile pack, W9a).
-// ──────────────────────────────────────────────
 import {
   createContext,
   useCallback,
@@ -111,7 +109,7 @@ export function useOverworldClock(
   return { pendingMinutes, flush };
 }
 
-// ── Tile packs (worldgen W9a) ──
+// Tile packs (worldgen W9a)
 
 /** The stored tile packs, the families with a built-in pack, and the pack each family is drawn with. */
 export interface TilePackLibrary {

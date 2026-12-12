@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Documentation language packs: download, verify, install, remove.
 //
 // Translated doc trees live on the repo's `docs-i18n` branch as
@@ -7,7 +6,6 @@
 // persisted — survives every update path), verifying a sha256 + byte size for
 // every file against the manifest. English is built into the repo and is never
 // downloaded or deleted. Only one downloaded language is kept on disk.
-// ──────────────────────────────────────────────
 import { execFile } from "node:child_process";
 import { sha256Hex } from "../../utils/sha256.js";
 import { existsSync } from "node:fs";
@@ -24,6 +22,7 @@ import {
 import { logger } from "../../lib/logger.js";
 import { getDataDir, getDocsI18nBaseUrlSetting, getMonorepoRoot } from "../../config/runtime-config.js";
 import { resolveInside, safeFetch } from "../../utils/security.js";
+import { sleep } from "../../utils/sleep.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -219,7 +218,7 @@ export async function fetchPackFile(url: string, file: DocsPackManifestFile): Pr
     } catch (err) {
       lastError = err;
       if (attempt < FILE_FETCH_ATTEMPTS) {
-        await new Promise((resolveDelay) => setTimeout(resolveDelay, 500 * attempt));
+        await sleep(500 * attempt);
       }
     }
   }
@@ -388,9 +387,7 @@ async function performInstall(language: string, progress: DocsPackInstallProgres
   }
 }
 
-// ──────────────────────────────────────────────
 // Boot-time reconcile: after an Engine update, refresh the selected pack
-// ──────────────────────────────────────────────
 
 /** Marker recording which Engine build last checked the pack for upstream changes. */
 const BOOT_CHECK_SETTINGS_KEY = "docs-language-pack-boot-check";
@@ -485,7 +482,7 @@ async function renameWithRetry(from: string, to: string): Promise<void> {
       return;
     } catch (err) {
       lastError = err;
-      await new Promise((resolveDelay) => setTimeout(resolveDelay, 200 * attempt));
+      await sleep(200 * attempt);
     }
   }
   throw lastError instanceof Error ? lastError : new Error("Could not finalize the documentation pack install");

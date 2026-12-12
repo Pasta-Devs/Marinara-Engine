@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Parameter refusals: settings a service has refused for a model
-// ──────────────────────────────────────────────
 // Some services block a setting whatever the model would take (a router that drops penalties, a proxy whose upstream
 // refuses top_k). Most never say so up front, only by refusing a request. When a refusal names one of these settings,
 // the request is sent again without it (AI Horde names one per refusal, so this repeats), and once a request goes

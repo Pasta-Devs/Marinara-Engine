@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // Reusable animated modal shell
 // Uses CSS animations instead of framer-motion to
 // avoid double-animation under React.StrictMode.
-// ──────────────────────────────────────────────
 import {
   useEffect,
   useLayoutEffect,

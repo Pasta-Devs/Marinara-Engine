@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // App error codes: failures the client knows how to explain
-// ──────────────────────────────────────────────
 // The server's error handler sends `{ error, code, params }` for these. `error` stays plain English for
 // logs and older clients; the client turns `code` + `params` into a localized sentence (#10587).
 import type { RequestTimeoutKey } from "../constants/request-timeouts.js";

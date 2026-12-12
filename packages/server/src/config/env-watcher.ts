@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // .env hot-reload watcher
-// ──────────────────────────────────────────────
 // Watches the active runtime .env file and re-applies changes to process.env
 // without requiring a server restart. Most security middleware (basic-auth,
 // IP allowlist, CSRF, admin secret, etc.) reads via getter functions in

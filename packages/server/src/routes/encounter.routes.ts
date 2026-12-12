@@ -54,9 +54,7 @@ import {
 } from "../services/game/story-fight.service.js";
 import { loadRulesetRegistry, resolveGameRuleset } from "../services/game/ruleset-registry.service.js";
 import { gameRulesetCardsAway } from "../services/game/ruleset-sheet-turn.service.js";
-// ──────────────────────────────────────────────
 // Routes: Combat Encounter (non-streaming JSON)
-// ──────────────────────────────────────────────
 import type { FastifyInstance } from "fastify";
 import { createChatsStorage } from "../services/storage/chats.storage.js";
 import { createConnectionsStorage } from "../services/storage/connections.storage.js";
@@ -104,9 +102,7 @@ import type {
 } from "@marinara-engine/shared";
 import { notFound } from "../utils/not-found.js";
 
-// ──────────────────────────────────────────────
 // Helpers
-// ──────────────────────────────────────────────
 
 const COMBAT_BLUEPRINT_OUTPUT_TOKENS = 12000;
 /** Reasoning efforts the blueprint call turns down to medium. */
@@ -478,9 +474,7 @@ export async function buildGameStateContext(
   return ctx;
 }
 
-// ──────────────────────────────────────────────
 // Prompt Builders
-// ──────────────────────────────────────────────
 
 /** What an attack does, read leniently: a word for one of the four ("damage", "healing") is that
  *  one, and any other word leaves it unsaid rather than refusing the fight (laptop 2026-10-25:
@@ -1246,9 +1240,7 @@ function buildSummaryPrompt(
   return msgs;
 }
 
-// ──────────────────────────────────────────────
 // Routes
-// ──────────────────────────────────────────────
 
 export async function encounterRoutes(app: FastifyInstance) {
   const chats = createChatsStorage(app.db);
@@ -1271,7 +1263,7 @@ export async function encounterRoutes(app: FastifyInstance) {
     return ctx;
   }
 
-  // ───────────────────────── INIT ─────────────────────────
+  // INIT
   // One fight setup at a time for a chat (playtest B1): a second request while one is running, from
   // the chat opened again or another tab, waits for it and gets the same answer instead of asking the
   // model again, which may take minutes.
@@ -1681,7 +1673,7 @@ export async function encounterRoutes(app: FastifyInstance) {
     }
   }
 
-  // ───────────────────────── ACTION ─────────────────────────
+  // ACTION
   app.post<{ Body: EncounterActionRequest }>("/action", async (req, reply) => {
     const { chatId, connectionId, action, combatStats, playerActions, encounterLog, settings, spellbookId } = req.body;
 
@@ -1791,7 +1783,7 @@ export async function encounterRoutes(app: FastifyInstance) {
     }
   });
 
-  // ───────────────────────── SUMMARY ─────────────────────────
+  // SUMMARY
   app.post<{ Body: EncounterSummaryRequest }>("/summary", async (request, reply) => {
     const { chatId, connectionId, encounterLog, result: combatResult, settings } = request.body;
 

@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Settings > Advanced > Access: the app login, signed-in devices and "Add a device"
-// ──────────────────────────────────────────────
 import { useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";

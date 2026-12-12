@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Routes: Connection accounts (shared credentials for several Models)
-// ──────────────────────────────────────────────
 import type { FastifyInstance, FastifyReply } from "fastify";
 import { z } from "zod";
 import {

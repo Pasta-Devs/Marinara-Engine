@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // Gallery picture descriptions: read, write, and have the Image reading model write them.
 // One place for all six galleries (chat, character, persona, global, custom emojis, custom stickers).
-// ──────────────────────────────────────────────
 import { readFile } from "node:fs/promises";
 import { extname, join } from "node:path";
 

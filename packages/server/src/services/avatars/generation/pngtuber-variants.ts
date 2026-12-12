@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Avatar generation: PNGTuber blink and talk variants (lane: generation)
-// ──────────────────────────────────────────────
 // One click from a sprite: edit it into "eyes closed" and "mouth open" variants with the existing
 // image generation (services/image, the same provider routing and fallback connection as sprite
 // generation), using the 2D agent's `avatar-pngtuber-eyes-closed` / `avatar-pngtuber-mouth-open`

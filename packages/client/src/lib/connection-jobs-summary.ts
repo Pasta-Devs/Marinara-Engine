@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // Connection jobs summary — sorts every job but Main by what it runs, for the Jobs card at the top of the
 // Connections panel and the Jobs page: a Model of its own, Main's or Agents' Model, or nothing. A job with a
 // problem stays a full row, so its fix stays in view. Reads the tiles useConnectionDefaults builds.
-// ──────────────────────────────────────────────
 import { JOB, type JobKey } from "./connection-jobs";
 
 export type JobBucket = "own" | "followsMain" | "followsAgents" | "off";

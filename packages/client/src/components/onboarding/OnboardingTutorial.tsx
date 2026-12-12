@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Onboarding Tutorial — first-time guided tour
-// ──────────────────────────────────────────────
 import { useState, useEffect, useCallback, useMemo, useRef, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { APP_VERSION } from "@marinara-engine/shared";
@@ -31,7 +28,7 @@ import { WHATS_NEW_SEEN_VERSION_KEY } from "../modals/WhatsNewModal";
 import { LanguagePicker } from "../ui/LanguagePicker";
 import { usePanelFloatAvailable } from "../layout/PanelFloatHost";
 
-// ─── Step definitions ─────────────────────────
+// Step definitions
 
 type TourPanel = "characters" | "lorebooks" | "presets" | "connections" | "agents" | "personas" | "settings";
 
@@ -231,7 +228,7 @@ const STEPS: TourStep[] = [
   },
 ];
 
-// ─── Spotlight overlay helpers ────────────────
+// Spotlight overlay helpers
 
 interface Rect {
   top: number;
@@ -316,7 +313,7 @@ function isInChatsTourTarget(target: string | null): boolean {
   return target === "sidebar-float" || (target?.startsWith("chat-mode-") ?? false);
 }
 
-// ─── Tooltip position ─────────────────────────
+// Tooltip position
 
 /** The docked desktop sidebar the card stays clear of: its side and width (none on a phone or tablet sheet). */
 interface TourSidebar {
@@ -591,7 +588,7 @@ function TourCardContent({
   );
 }
 
-// ─── Main component ───────────────────────────
+// Main component
 
 export function OnboardingTutorial() {
   const hasCompleted = useUIStore((s) => s.hasCompletedOnboarding);
@@ -629,7 +626,7 @@ function OnboardingTutorialInner() {
     : { side: sidebarSide, width: sharedSidebarWidth };
   const targetRect = spotlightRects.find((rect) => rect.target === currentStep.target) ?? null;
 
-  // ── Documentation-language picker (final step) ──
+  // Documentation-language picker (final step)
   const { data: docsLanguageStatus } = useDocsLanguage();
   const queryClient = useQueryClient();
   const [docsLanguagePick, setDocsLanguagePick] = useState<string | null>(null);
@@ -692,7 +689,7 @@ function OnboardingTutorialInner() {
     return () => window.removeEventListener("resize", updateViewportMode);
   }, []);
 
-  // ── Side-effects when step changes ──
+  // Side-effects when step changes
   useEffect(() => {
     if (currentStep.openHome) {
       closeAllDetails();

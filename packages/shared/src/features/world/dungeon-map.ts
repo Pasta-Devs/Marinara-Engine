@@ -621,7 +621,7 @@ export function dungeonMapWords(map: DungeonMap): string {
   return `${set.label} (${set.floor}, ${set.wall}); ${rooms.join("; ")}. The way out is ${set.props[DUNGEON_EXIT_PROP]} in area 1.`;
 }
 
-// ── Stored on the chat ──
+// Stored on the chat
 
 /** One character per cell: rock, floor, wall, liquid. */
 const GROUND_CHARS: Record<DungeonGround, string> = { rock: "r", floor: ".", wall: "#", liquid: "~" };

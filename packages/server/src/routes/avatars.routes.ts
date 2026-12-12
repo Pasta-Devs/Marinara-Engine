@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Routes: Avatar file serving
-// ──────────────────────────────────────────────
 import type { FastifyInstance } from "fastify";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";

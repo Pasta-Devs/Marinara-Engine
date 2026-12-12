@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
 // Game data inventory (#7743 slice 3): a State Editor edit of the game's item
 // stacks, turned into the ops POST /api/game/inventory applies (set, rename,
 // give, equip, …). There is no replace-all op, and the turn's tracker copy
 // (playerStats.inventory) is never written.
-// ──────────────────────────────────────────────
 import {
   GAME_INVENTORY_MAX_OPS,
   GAME_INVENTORY_MAX_QUANTITY,

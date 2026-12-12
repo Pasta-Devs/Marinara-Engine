@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
 // Seed: Default Game Assets
 // Copies bundled game-mode assets (music, ambient, and SFX)
 // into the data/game-assets directory on first boot.
 // All assets are CC0 — see CREDITS.md in the bundle.
-// ──────────────────────────────────────────────
 import { logger } from "../lib/logger.js";
 import { createHash } from "node:crypto";
 import {

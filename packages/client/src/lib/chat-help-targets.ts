@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Help Layout targets: what the chat Help overlay labels in each mode
 //
 // Each target names a control by selector; the overlay skips any that are not
@@ -9,7 +8,6 @@
 // Help points at instead and whose detail lists them; the Tracker Panel has its
 // own bubble there.
 // Add new chat controls here.
-// ──────────────────────────────────────────────
 import type { ChatMode } from "@marinara-engine/shared";
 import { CHAT_SETTINGS_WINDOW_ID } from "../stores/floating-window.store";
 

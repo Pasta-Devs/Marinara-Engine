@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // A settled ruleset check in a Roleplay reply: Game Mode's dice card, where the check happened
-// ──────────────────────────────────────────────
 import type { SkillCheckResult } from "@marinara-engine/shared";
 import { AnimatedSkillCheckResult } from "../dice/AnimatedSkillCheckResult";
 

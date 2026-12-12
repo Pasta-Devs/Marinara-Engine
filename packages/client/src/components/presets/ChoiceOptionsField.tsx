@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
 // Choice Options Field
 // The options of one preset-style variable as the player sees them: radio
 // rows, checkbox rows, a dropdown/listbox, or a one-option on/off switch.
 // Shared by the preset choice modal and character onboarding.
-// ──────────────────────────────────────────────
 import { CheckCircle2, Circle, CheckSquare2, ListChecks, Square } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { cn } from "../../lib/utils";
@@ -139,7 +137,7 @@ export function ChoiceOptionsField({
           options={presentedOptions.map((opt) => ({ value: optionKey(opt), label: String(opt.label ?? "") }))}
         />
       ) : variable.multiSelect ? (
-        // ── Multi-select: checkboxes ──
+        // Multi-select: checkboxes
         presentedOptions.map((opt) => {
           const isSelected = selectedKeys.includes(optionKey(opt));
           return (
@@ -166,7 +164,7 @@ export function ChoiceOptionsField({
           );
         })
       ) : allowBooleanToggle && presentedOptions.length === 1 ? (
-        // ── Boolean toggle: single option ──
+        // Boolean toggle: single option
         (() => {
           const opt = presentedOptions[0];
           if (!opt) return null;
@@ -191,7 +189,7 @@ export function ChoiceOptionsField({
           );
         })()
       ) : (
-        // ── Single-select: radio-style ──
+        // Single-select: radio-style
         presentedOptions.map((opt) => {
           const isSelected = selection === optionKey(opt);
           return (

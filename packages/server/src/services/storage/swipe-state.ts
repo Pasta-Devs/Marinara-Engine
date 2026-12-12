@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Per-swipe state: rows keyed by (message, swipe)
-// ──────────────────────────────────────────────
 import { and, eq, gt, isNull, or } from "../../db/file-query.js";
 import type { DB } from "../../db/connection.js";
 import {

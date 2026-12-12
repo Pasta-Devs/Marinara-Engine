@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// User Persona Types
-// ──────────────────────────────────────────────
 import type { CardFieldAlternative } from "../schemas/card-field-alternative.schema.js";
 import type { WardrobeItem } from "../schemas/wardrobe.schema.js";
 import type { CombatIconChoice, ConvoBehaviorConfig, RPGStatsConfig } from "./character.js";

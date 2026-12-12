@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Phone toast placement: below the header rows at the top of the screen
-// ──────────────────────────────────────────────
 // A phone toast sits top-centre, where windows, editors, the right panel, the chat list and the chat
 // put their header controls (the Chat Settings star, Save, Close). Sonner pauses a hovered or pressed
 // toast, so one over those controls stays there. The toaster reads its phone top from

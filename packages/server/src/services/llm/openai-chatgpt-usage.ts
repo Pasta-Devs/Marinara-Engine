@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // OpenAI (ChatGPT) plan usage
-// ──────────────────────────────────────────────
 //
 // Reads the Codex rate-limit windows of the ChatGPT plan behind the host's
 // `codex login`, for the subscription usage widget. This is the endpoint the

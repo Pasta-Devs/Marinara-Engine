@@ -1,7 +1,3 @@
-// ──────────────────────────────────────────────
-// @marinara-engine/shared — Public API
-// ──────────────────────────────────────────────
-
 // Types
 export * from "./types/multiplayer.js";
 export * from "./types/tts.js";

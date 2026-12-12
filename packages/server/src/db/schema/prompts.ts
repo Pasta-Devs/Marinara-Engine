@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Schema: Prompt Presets, Groups, Sections & Choices
-// ──────────────────────────────────────────────
 import { fileTable, text, integer } from "../file-schema.js";
 
 export const promptPresets = fileTable("prompt_presets", {

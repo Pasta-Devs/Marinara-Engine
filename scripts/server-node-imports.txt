@@ -40,8 +40,7 @@ packages/server/src/routes/backup.routes.ts
 packages/server/src/routes/characters.routes.ts
 packages/server/src/routes/chats.routes.ts
 packages/server/src/routes/connections.routes.ts
-packages/server/src/routes/custom-emojis.routes.ts
-packages/server/src/routes/custom-stickers.routes.ts
+packages/server/src/routes/custom-emojis-stickers.routes.ts
 packages/server/src/routes/docs.routes.ts
 packages/server/src/routes/entity-image-edit.routes.ts
 packages/server/src/routes/fonts.routes.ts
@@ -228,6 +227,7 @@ packages/server/src/utils/export-stream.ts
 packages/server/src/utils/image-metadata.ts
 packages/server/src/utils/media-file-security.ts
 packages/server/src/utils/opencode-session.ts
+packages/server/src/utils/png-chunks.ts
 packages/server/src/utils/runtime-memory.ts
 packages/server/src/utils/security.ts
 packages/server/src/utils/sha256.ts

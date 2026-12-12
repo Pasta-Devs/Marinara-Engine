@@ -1,11 +1,9 @@
 import { currentRoomGeneration } from "../multiplayer/generation-policy.js";
-// ──────────────────────────────────────────────
 // Capability prompt-context registry — gives the `prompt-context` permission its mechanism.
 //
 // A contributor is called ONCE per generation with a read-only view of the chat and returns the text to
 // append, or null for nothing this turn. It must not mutate anything, and a throw is swallowed by the
 // collector. It may also declare which built-in game systems it replaces; undeclared stays built-in.
-// ──────────────────────────────────────────────
 
 import { logRateLimited } from "../../lib/log-rate-limit.js";
 

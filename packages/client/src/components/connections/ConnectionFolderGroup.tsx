@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
 // ConnectionFolderGroup — "Group by: Folder" in the Connections list: one card per folder in the same box and well
 // as a Connection's card (icon in the folder's colour, name, count, ⋯, fold), and "Not in a folder" last. A folder's
 // subfolders (#10402) are cards inside its well, above its Models. Also the one folder chooser the row ⋯ menu and
 // multi-select share.
-// ──────────────────────────────────────────────
 import { useEffect, useMemo, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
 import {
   BookOpen,

@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Hook: Apply Regex Scripts to text
-// ──────────────────────────────────────────────
 import { useCallback, useMemo } from "react";
 import { useRegexScripts, type RegexScriptRow } from "./use-regex-scripts";
 import {

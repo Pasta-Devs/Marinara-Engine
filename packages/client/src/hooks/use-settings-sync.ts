@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Hook: Cross-device UI settings sync
-// ──────────────────────────────────────────────
 // On mount: fetches the server's saved settings blob and overlays it onto the
 // UI store so every browser/device sees the same shared preferences. Device-
 // local preferences such as interface and chat text size stay in browser

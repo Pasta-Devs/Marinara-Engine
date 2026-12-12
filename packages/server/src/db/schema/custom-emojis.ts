@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Schema: Custom Emojis (global pool, managed in the emoji picker)
-// ──────────────────────────────────────────────
 import { fileTable, text, integer } from "../file-schema.js";
 
 export const customEmojis = fileTable(

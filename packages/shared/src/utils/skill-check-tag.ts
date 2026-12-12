@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Skill-check tag reader — the one [skill_check:] parse
 //
 // The client parsed GM check tags and the server did
@@ -8,7 +7,6 @@
 // from scratch the moment the server resolved it.
 // Both sides read through this module now, so what the
 // GM wrote survives whichever side does the rolling.
-// ──────────────────────────────────────────────
 
 import { z } from "zod";
 import type { GameDicePoolSlotName, SkillCheckResult } from "../types/game.js";

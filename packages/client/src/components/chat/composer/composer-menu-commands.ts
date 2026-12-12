@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
 // Chat: the slash commands the composer menu offers, per mode (shared by ChatInput and ConversationInput)
 //
 // Each mode lists its rows; a row shows only when the chat can run its command (the composer's slash availability:
 // mode, installed capabilities). A `run` row executes the command as typed with no details; a `form` row opens the
 // command's form (composer-command-forms.ts), which builds the line with its details and runs it the same way.
-// ──────────────────────────────────────────────
 import { createElement } from "react";
 import type { TFunction } from "i18next";
 import {

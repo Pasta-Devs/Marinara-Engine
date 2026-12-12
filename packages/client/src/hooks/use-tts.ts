@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Hook: TTS Config & Voices
-// ──────────────────────────────────────────────
 import { useCallback, useEffect, useRef } from "react";
 import { useQuery, useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { api } from "../lib/api-client";
@@ -27,7 +24,7 @@ const KEYS = {
     ["tts", "models", source, baseUrl, connectionId] as const,
 };
 
-// ── Config ───────────────────────────────────────
+// Config
 
 export function useTTSConfig() {
   return useQuery({
@@ -171,7 +168,7 @@ export function useUpdateTTSVoiceMode() {
   });
 }
 
-// ── Voices ───────────────────────────────────────
+// Voices
 
 function ttsCatalogPath(catalog: "voices" | "models", connectionId: string) {
   return `/tts/${catalog}${connectionId ? `?connectionId=${encodeURIComponent(connectionId)}` : ""}`;
@@ -209,6 +206,6 @@ export function useTTSModels(source: TTSSource, baseUrl: string, enabled: boolea
   });
 }
 
-// ── Speak (fire-and-forget mutation used by tts-service) ─────────────────
+// Speak (fire-and-forget mutation used by tts-service)
 
 export { TTS_API_KEY_MASK };

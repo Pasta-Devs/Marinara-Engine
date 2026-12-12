@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Routes: Chat settings profiles (legacy route/storage names use "chat preset")
-// ──────────────────────────────────────────────
 import type { FastifyInstance } from "fastify";
 import { toSafeExportName } from "../utils/security.js";
 import {
@@ -84,7 +82,7 @@ export async function chatPresetsRoutes(app: FastifyInstance) {
   // Make sure system defaults exist before serving any request.
   await storage.ensureDefaults();
 
-  // ── List / Get ──
+  // List / Get
 
   app.get("/", async (req) => {
     const query = req.query as { mode?: string };
@@ -107,7 +105,7 @@ export async function chatPresetsRoutes(app: FastifyInstance) {
     return maskPresetSecrets(preset);
   });
 
-  // ── Create / Update ──
+  // Create / Update
 
   app.post<{ Querystring: { fromChatId?: string } }>("/", async (req) => {
     const input = createChatPresetSchema.parse(req.body);
@@ -201,7 +199,7 @@ export async function chatPresetsRoutes(app: FastifyInstance) {
     return { updated: chatIds.length, chatIds, failed };
   });
 
-  // ── Delete ──
+  // Delete
 
   app.delete<{ Params: { id: string } }>("/:id", async (req, reply) => {
     const removed = await storage.remove(req.params.id);
@@ -213,7 +211,7 @@ export async function chatPresetsRoutes(app: FastifyInstance) {
     return reply.status(204).send();
   });
 
-  // ── Export ──
+  // Export
 
   app.get<{ Params: { id: string } }>("/:id/export", async (req, reply) => {
     const preset = await storage.getById(req.params.id);
@@ -238,7 +236,7 @@ export async function chatPresetsRoutes(app: FastifyInstance) {
       .send(envelope);
   });
 
-  // ── Import ──
+  // Import
 
   app.post("/import", async (req, reply) => {
     const body = req.body as Partial<ExportEnvelope<ChatSettingsProfileExportPayload>> | null;

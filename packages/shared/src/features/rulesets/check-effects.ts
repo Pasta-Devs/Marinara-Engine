@@ -1,11 +1,9 @@
-// ──────────────────────────────────────────────
 // Game Mode rulesets: what changes a check outside a fight
 //
 // A character's active conditions, the levels their tracks have reached, and what their items do while
 // worn or while only carried, read for one check or save. Each says it in the condition vocabulary:
 // advantage or disadvantage, numbers added or taken, saves failed without a roll, narrowed to some
 // skills or saves. The check resolver rolls what comes out of here; a fight reads its own conditions.
-// ──────────────────────────────────────────────
 import type {
   RulesetConditionImmunityFrom,
   RulesetCatalogEntriesById,

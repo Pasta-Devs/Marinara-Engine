@@ -1,8 +1,5 @@
 import { roomAgentAllowed } from "../multiplayer/generation-policy.js";
 import { resolvePersonaStatBars } from "./persona-stat-bars.js";
-// ──────────────────────────────────────────────
-// Agent Executor — Single & Batched LLM execution
-// ──────────────────────────────────────────────
 import { existsSync, readdirSync, statSync, type Dirent } from "node:fs";
 import {
   buildCharacterAppearanceReferenceBlock,
@@ -83,6 +80,7 @@ import { LOCAL_SIDECAR_MODEL } from "../llm/local-sidecar.js";
 import { normalizeGemma4Delimiters } from "../llm/textual-tool-call-parser.js";
 import { wrapContent } from "../prompt/format-engine.js";
 import { sanitizePromptLeaf } from "../prompt/prompt-escaping.js";
+import { escapeXmlAttribute } from "../prompt/xml-escaping.js";
 import { settleAgentJobsWithConcurrencyLimit } from "./agent-concurrency.js";
 import { completeAgentCall } from "./agent-progress.js";
 import { replyUnfinished } from "../generation/empty-response-reason.js";
@@ -1491,9 +1489,7 @@ async function executeAgentWithTools(
   };
 }
 
-// ──────────────────────────────────────────────
 // Batched Execution — Multiple agents in one LLM call
-// ──────────────────────────────────────────────
 
 /**
  * Execute multiple agents in a single LLM call.
@@ -1829,7 +1825,7 @@ function buildBatchSystemPrompt(
     `</role>`,
   ].join("\n");
 
-  // ── Agents ──
+  // Agents
   parts.push(`<agents>`);
   parts.push(`Fulfill each of the requested tasks here and return the outputs in the formats they're specified:`);
   for (const config of configs) {
@@ -1846,7 +1842,7 @@ function buildBatchSystemPrompt(
   }
   parts.push(`</agents>`);
 
-  // ── Agent-specific extras (sprites, backgrounds, etc.) ──
+  // Agent-specific extras (sprites, backgrounds, etc.)
   const extras = buildAgentExtras(
     context,
     configs.map((c) => c.type),
@@ -2072,7 +2068,7 @@ function escapeRegex(str: string): string {
   return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-// ── Helpers ──
+// Helpers
 
 function makeError(config: AgentExecConfig, error: string, startTime: number): AgentResult {
   return {
@@ -2856,10 +2852,6 @@ export function extractErrorMessage(err: unknown, fallback = "Agent execution fa
   return err.message || fallback;
 }
 
-function escapeXmlAttribute(value: string): string {
-  return value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-}
-
 export function buildCommittedTrackerStateContext(
   msg: AgentContext["recentMessages"][number],
   trackerSections: TrackerContextSections,
@@ -3042,10 +3034,10 @@ function buildAgentMessages(
     authorNotes?: string;
   } = {},
 ): ChatMessage[] {
-  // ── 1. System message — already contains <role>, <lore>, <agents>, and extras ──
+  // 1. System message — already contains <role>, <lore>, <agents>, and extras
   const messages: ChatMessage[] = [{ role: "system", content: systemPrompt }];
 
-  // ── 2. Chat history as proper multi-turn messages ──
+  // 2. Chat history as proper multi-turn messages
   appendAgentHistoryMessages(messages, context, {
     contextSize,
     includeMessageIds: options.includeMessageIds,
@@ -3054,7 +3046,7 @@ function buildAgentMessages(
   });
   insertAgentAuthorNotes(messages, options.authorNotes, context.authorNotesDepth);
 
-  // ── 3. Final instruction (user message) ──
+  // 3. Final instruction (user message)
   const finalParts: string[] = [];
 
   // This turn's data changes every turn, so it sits after the history: the prompt above it stays cacheable.

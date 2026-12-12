@@ -1,7 +1,3 @@
-// ──────────────────────────────────────────────
-// Chat background URL <-> metadata helpers
-// ──────────────────────────────────────────────
-
 import { GAME_ASSET_FILE_URL_PREFIX, gameAssetFileUrl } from "./game-asset-urls";
 
 const USER_BACKGROUND_URL_PREFIX = "/api/backgrounds/file/";

@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Utility: ID Generation
-// ──────────────────────────────────────────────
 import { nanoid } from "nanoid";
 
 let lastSortableTimestamp = 0;

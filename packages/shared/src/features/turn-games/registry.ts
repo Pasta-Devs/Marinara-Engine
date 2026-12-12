@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Turn-Game Runtime Registry
-// ──────────────────────────────────────────────
 import type { AnyTurnGameEngine } from "./engine.types.js";
 const activeEngines = new Map<string, AnyTurnGameEngine>();
 

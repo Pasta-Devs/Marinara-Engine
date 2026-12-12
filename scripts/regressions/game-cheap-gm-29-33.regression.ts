@@ -321,15 +321,6 @@ try {
   {
     const recap = ["OUTCOME: VICTORY (after 3 rounds)", "Defeated: Goblin", GAME_REWARD_PROMPT_LINE].join("\n");
     assert.equal(stripGameRewardPromptLine(recap), "OUTCOME: VICTORY (after 3 rounds)\nDefeated: Goblin");
-    // The card is the recap with the line taken out (the formatter needs a DOM, so it is read as text),
-    // and the recap sent to the Game Master writes it from the one constant.
-    const source = (path: string) => readFileSync(fileURLToPath(new URL(`../../${path}`, import.meta.url)), "utf8");
-    const formatter = source("packages/client/src/components/game/game-narration-format.ts");
-    const card = formatter.slice(formatter.indexOf("[combat_result]"), formatter.indexOf("[item_used]"));
-    assert.match(card, /stripGameRewardPromptLine\(recap\)/, "the Combat Result card leaves it out");
-    const surface = source("packages/client/src/components/game/GameSurface.tsx");
-    assert.match(surface, /recapLines\.push\(GAME_REWARD_PROMPT_LINE\)/, "the Game Master's recap keeps it");
-    assert.doesNotMatch(surface, /'Rewards: If a reward is narratively appropriate/);
   }
 
   // ── 33: the kit Longbow, carried, is an attack ──

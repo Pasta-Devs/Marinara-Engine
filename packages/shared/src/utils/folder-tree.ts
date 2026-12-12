@@ -1,10 +1,8 @@
-// ──────────────────────────────────────────────
 // Sidebar folder trees (#10402): folders of the sidebar panels and pickers nest through `parentId`
 // (library folders, character and persona groups, chat folders, connection folders). The server checks
 // every nesting with canNestFolder; the client reads the tree through folderParents, which shows a folder
 // whose parent is missing or part of a loop at the top level, so a bad row never hides a folder.
 // Lorebook entry folders keep their own helpers (lorebook-folder-tree.ts).
-// ──────────────────────────────────────────────
 
 /** The deepest a sidebar folder may sit: a top-level folder is level 1. */
 export const MAX_FOLDER_DEPTH = 6;

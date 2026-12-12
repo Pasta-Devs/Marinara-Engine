@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Modal: Import Preset (JSON / ZIP)
-// ──────────────────────────────────────────────
 import { useQueryClient } from "@tanstack/react-query";
 import { getFolderImportEntries, getFolderManifestConfig } from "@marinara-engine/shared";
 import { useTranslation as useUiTranslation } from "react-i18next";

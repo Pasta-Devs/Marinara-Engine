@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // An Experience's companions (Capability API 1.347): people of its worlds the party can take in. One that
 // joins plays by their sheet for the game's ruleset, the build for the highest level the party has reached,
 // and keeps up with the party as it rises.
-// ──────────────────────────────────────────────
 import {
   createRulesetSheetEnvelope,
   experienceCompanionBuild,

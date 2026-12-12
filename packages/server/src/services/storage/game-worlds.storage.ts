@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
 // Storage: the library of worlds (worldgen W9f)
 //
 // The write side of `game_worlds`. A change is read, checked and written in one transaction, so two
 // makers saving at once never leave a world that does not hold together.
-// ──────────────────────────────────────────────
 import { randomBytes } from "node:crypto";
 import { eq } from "../../db/file-query.js";
 import type { DB } from "../../db/connection.js";

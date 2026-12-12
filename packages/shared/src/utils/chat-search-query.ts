@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Chat search query parsing, matching and snippets
-// ──────────────────────────────────────────────
 import type { ChatSearchHighlight } from "../types/chat-insights.js";
 
 export interface ParsedChatSearchQuery {

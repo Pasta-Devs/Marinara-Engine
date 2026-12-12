@@ -1,11 +1,9 @@
-// ──────────────────────────────────────────────
 // Prompt Override Template Engine
 //
 // Simple ${name} substitution against a strict
 // variable allowlist. Distinct from the chat
 // macro engine ({{user}}, {{char}}, …) — different
 // domain, different surface.
-// ──────────────────────────────────────────────
 
 const VARIABLE_PATTERN = /\$\{([a-zA-Z_][a-zA-Z0-9_]*)\}/g;
 

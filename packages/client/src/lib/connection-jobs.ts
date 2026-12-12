@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // Connection jobs — every job a Model can do, in display order. The Defaults box, the Add
 // window's "For a job" list, the pickers and the model-row role badges all read this one table,
 // so a new job or a changed rule is one edit here.
-// ──────────────────────────────────────────────
 import {
   BrainCircuit,
   Database,

@@ -1,8 +1,5 @@
 import { useLibraryFolderDrag } from "../../hooks/use-library-folder-drag";
 import { useLibraryOrder } from "../../hooks/use-library-order";
-// ──────────────────────────────────────────────
-// Panel: Agents
-// ──────────────────────────────────────────────
 import { useCallback, useMemo, useRef, useState, type ChangeEvent, type ReactNode } from "react";
 import {
   Sparkles,
@@ -2721,7 +2718,7 @@ function renderAgentCard({
   );
 }
 
-// ── Collapsible section ──
+// Collapsible section
 /**
  * The built-in agents' cards in a wide floating window: as many columns as fit cards of about the sidebar's width,
  * matching the virtual lists' two and three columns (usePanelListColumns).
@@ -2764,7 +2761,7 @@ function PanelSection({
   );
 }
 
-// ── Tile packs (worldgen W9a): what each setting family's overworld and towns are drawn with ──
+// Tile packs (worldgen W9a): what each setting family's overworld and towns are drawn with
 
 const TILE_PACK_FAMILIES = new Set(["fantasy", "wuxia", "modern", "jazz_age", "scifi", "wasteland"]);
 

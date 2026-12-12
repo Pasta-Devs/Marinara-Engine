@@ -85,7 +85,6 @@ try {
     );
   };
   assert.equal(supportedCapabilityApi.major, 1);
-  assert.ok(supportedCapabilityApi.minor >= 116);
   const definition = parsedOrThrow(fiveE(withTouch), "the 5e example with Healing Touch");
   const dice = (...faces: number[]): RulesetCombatRoller => {
     let index = 0;

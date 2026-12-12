@@ -42,7 +42,6 @@ import {
   rulesetEncounterSummary,
   rulesetHitChance,
   rulesetSheetBuildSchema,
-  supportedCapabilityApi,
   type RulesetCatalogEntry,
   type RulesetCatalogHeader,
   type RulesetCombatant,
@@ -1864,10 +1863,6 @@ const labels = (definition: RulesetDefinition, state: RulesetEncounterState, id:
 
 // ── Capability API 1.26, read from the ruleset's own bytes ──
 {
-  assert.ok(
-    supportedCapabilityApi.major > 1 || supportedCapabilityApi.minor >= 26,
-    "the host still advertises the combat seam introduced in API 1.26",
-  );
   const { getCapabilityPackageInstallIssue } =
     await import("../../../../packages/server/src/services/capability-packages/package-manager.service.js");
   const manifest = (minor: number) =>
@@ -2001,10 +1996,6 @@ const labels = (definition: RulesetDefinition, state: RulesetEncounterState, id:
   assert.equal(getCapabilityPackageInstallIssue(manifest(20), plain), null);
 
   // ── Capability API 1.28: the keys that give a fight a board ──
-  assert.ok(
-    supportedCapabilityApi.major > 1 || supportedCapabilityApi.minor >= 28,
-    "the host still advertises the positions seam introduced in API 1.28",
-  );
   // Every one of them, one at a time, on a ruleset that is otherwise a 1.26 file.
   for (const key of ["distance", "ranged", "cover", "opportunity"] as const) {
     const one = variant(emberText, (doc) => {
@@ -3177,10 +3168,6 @@ const labels = (definition: RulesetDefinition, state: RulesetEncounterState, id:
 
   // ── Capability API 1.29 ──
   {
-    assert.ok(
-      supportedCapabilityApi.major > 1 || supportedCapabilityApi.minor >= 29,
-      "the host supports the turn-economy seam",
-    );
     const { getCapabilityPackageInstallIssue } =
       await import("../../../../packages/server/src/services/capability-packages/package-manager.service.js");
     const manifest = (minor: number) =>

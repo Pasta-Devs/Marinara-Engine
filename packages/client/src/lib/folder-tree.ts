@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // Nested sidebar folders (#10402): the tree every sidebar panel and picker draws from a flat folder list.
 // Folders carry `parentId`; packages/shared utils/folder-tree.ts holds the rules (six levels at most, never inside
 // itself or a subfolder of its own) and shows a folder whose parent is missing or in a loop at the top level.
-// ──────────────────────────────────────────────
 import type { CSSProperties } from "react";
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
 import { toast } from "sonner";

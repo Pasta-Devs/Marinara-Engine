@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Routes: Admin (clear data, maintenance)
-// ──────────────────────────────────────────────
 import type { FastifyInstance, FastifyReply } from "fastify";
 import { and, eq, inArray, like, ne } from "../db/file-query.js";
 import { readFileSync } from "node:fs";
@@ -318,6 +315,7 @@ export async function adminRoutes(app: FastifyInstance) {
       await runDelete("message_swipes", () => db.delete(schema.messageSwipes).run());
       await runDelete("ooc_influences", () => db.delete(schema.oocInfluences).run());
       await runDelete("memory_chunks", () => db.delete(schema.memoryChunks).run());
+      await runDelete("chat_summary_entries", () => db.delete(schema.chatSummaryEntries).run());
       await runDelete("messages", () => db.delete(schema.messages).run());
       await runDelete("agent_runs", () => db.delete(schema.agentRuns).run());
       await runDelete("agent_memory", () => db.delete(schema.agentMemory).run());

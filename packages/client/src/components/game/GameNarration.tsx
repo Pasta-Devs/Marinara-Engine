@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Game: Narration Area (VN-style segmented box)
-// ──────────────────────────────────────────────
 import { artPortraitFor } from "@marinara-engine/shared";
 import { ArtIcon } from "./ArtIcon";
 import {
@@ -2269,7 +2266,7 @@ export function GameNarration({
     sourceMessagesById,
   ]);
 
-  // ── One-request dice: the inline marker (#6215) ──
+  // One-request dice: the inline marker (#6215)
   // The substituted number is saved bare, so the breakdown is reattached here at render
   // time and nowhere else. A record that cannot be matched to exactly one number in this
   // text is skipped: the plain number is still true, the session log still carries the
@@ -4146,7 +4143,7 @@ export function GameNarration({
     return findNamedMapValue(speakerAvatarInfos, active.speaker) ?? null;
   }, [active, resolveExpressionAvatar, speakerAvatarInfos]);
 
-  // ── Collapsible narration box (#5209) ──────────────────────────────────────
+  // Collapsible narration box (#5209)
   // Three inputs decide whether the box is folded down to its handle:
   //   1. `gameNarrationCollapsed` — the player's stored preference (ui.store).
   //   2. `requestsCollapsedNarration` — a running Experience asking for it RIGHT NOW

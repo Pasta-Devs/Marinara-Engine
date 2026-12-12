@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
 // Connection Model Picker — search, type, star and pick a connection's
 // model. Shared by the input-box Connections menu (desktop and phone),
 // Chat Settings → Connection (a pick applies to the chat only), the panel's
 // Add model and the setup flow (a pick saves a Model).
-// ──────────────────────────────────────────────
 import {
   Fragment,
   useCallback,

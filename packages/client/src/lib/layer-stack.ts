@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // The open layers, in opening order, one order per window
 //
 // A layer is anything that closes on its own: a `Modal`, or a menu or popover
@@ -18,7 +17,6 @@
 // reaches the app's main window. The stack is read at event time rather than
 // rendered, so nothing re-renders when a layer opens. Hardware back has its own
 // LIFO stack in `back-navigation.ts`; `useDismiss` registers in both.
-// ──────────────────────────────────────────────
 
 /** `modal`: a dialog (`Modal`). `popover`: a menu, popover or other layer that uses `useDismiss`. */
 export type LayerKind = "modal" | "popover";

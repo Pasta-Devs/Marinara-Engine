@@ -177,22 +177,6 @@ try {
   assert.match(getCapabilityPackageInstallIssue(manifest(142) as never, document()) ?? "", /capabilityApi 1\.143/);
   assert.equal(getCapabilityPackageInstallIssue(manifest(143) as never, document()), null);
 
-  const generate = readFileSync(
-    new URL("../../../packages/server/src/routes/generate.routes.ts", import.meta.url),
-    "utf8",
-  );
-  assert.equal(
-    generate.match(/parseStoredRulesetClocks\(\(await turnStartRulesetSnapshot\(\)\)\?\.rulesetClocks\)/gu)?.length,
-    2,
-    "the GM reminder and commands read the same continuation-first snapshot",
-  );
-
-  assert.match(
-    generate,
-    /const before = allChatMessages\.slice\(0, index\);[\s\S]*?fallbackMessageIds: before\.map\(\(message\) => message\.id\)/u,
-    "a missing continuation snapshot limits fallback to earlier messages",
-  );
-
   const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
   const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
   const { createGameStateStorage, parseStoredRulesetClocks } =

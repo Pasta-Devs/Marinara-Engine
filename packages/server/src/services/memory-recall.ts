@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Service: Memory Recall
-// ──────────────────────────────────────────────
 // Chunks conversation messages into groups, embeds them, and provides
 // semantic recall: given a query, find the most relevant past
 // conversation fragments from specified chats.
@@ -77,7 +75,7 @@ async function serializeMemoryMutation<T>(chatId: string, task: () => Promise<T>
   }
 }
 
-// ── Cosine similarity ──
+// Cosine similarity
 
 function cosineSimilarity(a: ArrayLike<number>, b: ArrayLike<number>): number {
   if (a.length !== b.length || a.length === 0) return 0;
@@ -111,7 +109,7 @@ function parseStoredEmbedding(value: string | Float64Array | null): number[] | F
   }
 }
 
-// ── Public API ──
+// Public API
 
 export interface RecalledMemory {
   chatId: string;

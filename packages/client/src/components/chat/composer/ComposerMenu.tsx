@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Chat: the composer menu behind the plus button (shared by ChatInput and ConversationInput)
 //
 // As in Professor Mari's composer (MariAttachButton), the plus button opens a menu: "Attach files or photos" first, then
@@ -11,7 +10,6 @@
 // (a back row on top, as Professor Mari's @ list drills in): every row, each with a pin that keeps it on the top level
 // or moves it back, and a grip to reorder the pinned ones, the way a message's More actions work. A row can carry
 // `children` and opens them the same way.
-// ──────────────────────────────────────────────
 import {
   useCallback,
   useEffect,
@@ -471,7 +469,8 @@ export function ComposerMenu({
         gap={7}
         // Inside a submenu Escape goes back (the list's own key handler), so only the top level closes on it.
         dismiss={{ escape: path.length === 0 }}
-        className="mari-chat-style-surface mari-chat-input-popup max-h-[min(42rem,80dvh)] w-[min(19rem,calc(100vw-1rem))] overflow-y-auto overscroll-contain rounded-xl border border-foreground/10 bg-[var(--card)] p-1.5 text-[var(--foreground)] shadow-xl backdrop-blur-xl"
+        className="mari-chat-style-surface mari-chat-input-popup max-h-[min(42rem,80dvh)] w-[min(19rem,calc(100vw-1rem))] rounded-xl border border-foreground/10 bg-[var(--card)] text-[var(--foreground)] shadow-xl backdrop-blur-xl"
+        scrollClassName="overscroll-contain p-1.5"
       >
         {list}
       </Popover>

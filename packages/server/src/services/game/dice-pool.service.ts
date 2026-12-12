@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Game: the sighted dice pool — the chat-shaped half
 //
 // The pool is the OPT-IN EXCEPTION, and it ships off. The blind forms carry no
@@ -23,7 +22,6 @@
 // What it cannot stop is the model choosing the DC after seeing the value, and choosing
 // whether to call for a check at all. The numeric DC bound and the aging clock narrow
 // both; the telemetry below records them; neither closes them.
-// ──────────────────────────────────────────────
 
 import {
   DEFAULT_GAME_DICE_POOL_AGE_TURNS,
@@ -380,7 +378,7 @@ export function pooledSizeForNotation(sides: number): GameDicePoolSize | null {
   return gameDicePoolSizeForFaces(sides);
 }
 
-// ── The prompt block ──
+// The prompt block
 
 /**
  * The `<dice_pool>` and `<check_modifiers>` blocks, plus the five rules that make the

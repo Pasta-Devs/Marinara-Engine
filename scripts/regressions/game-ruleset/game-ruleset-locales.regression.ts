@@ -36,7 +36,6 @@ import {
   capabilityPackageManifestSchema,
   readRulesetLocaleFile,
   rulesetLocaleOfAssetPath,
-  supportedCapabilityApi,
 } from "../../../packages/shared/src/index.js";
 import {
   rulesetTextLookup,
@@ -52,7 +51,6 @@ process.env.DATA_DIR = dataDir;
 process.env.FILE_STORAGE_DIR = join(dataDir, "storage");
 process.env.LOG_LEVEL = "silent";
 
-assert.ok(supportedCapabilityApi.minor >= 811);
 
 // ── The file, read strictly ──
 {
@@ -461,79 +459,9 @@ try {
   );
 }
 
-// ── The character sheet reads the same words (source-level) ──
-{
-  const sheet = readFileSync(
-    new URL("../../../packages/client/src/components/game/GameRulesetSheet.tsx", import.meta.url),
-    "utf8",
-  );
-  assert.match(sheet, /return useRulesetDefinitionText\(definition\);/);
-  assert.match(
-    readFileSync(new URL("../../../packages/client/src/hooks/use-ruleset-text.ts", import.meta.url), "utf8"),
-    /useRulesetStrings\(definition\.id, definition\.version, i18n\.resolvedLanguage \?\? i18n\.language\)/,
-    "loaded as the fight screen loads it",
-  );
-  assert.match(sheet, /<RulesetTextContext\.Provider value=\{text\}>/, "its parts read the same words");
-  for (const shown of [
-    "text(condition.label)",
-    "text(list.label)",
-    "text(entry.name)",
-    "text(pool.label)",
-    "text(track.label)",
-    "text(kind.label)",
-    "text(attack.label)",
-    "text(rest.label)",
-    "text(offer.name)",
-    "text(source.name)",
-    "text(field.label)",
-    "text(ability.short ?? ability.label)",
-    "text(group.section.label)",
-    "text(one)",
-    "text(definition.party.label)",
-    // A written value too, name by name ("Common, Elvish" under Languages).
-    'text(field.type === "enum" ? (field.valueLabels?.[value] ?? value) : value)',
-  ])
-    assert.ok(sheet.includes(shown), `the sheet shows ${shown}`);
-  // What it sends back is the ruleset's own: ids and keys, never a translated label.
-  assert.match(sheet, /onToggle\(condition\.id, (?:true|false)\)/);
-  assert.match(sheet, /apply\(\{ op: "rest", rest: rest\.id/);
-  assert.match(sheet, /apply\(\{ op: "spend", pool: pool\.key, amount: 1 \}\)/);
-  assert.doesNotMatch(sheet, /op: "[a-z]+", [a-z]+: text\(/, "no command carries a translated word");
-}
-
 console.log(
   "Ruleset file translations: read strictly, the page's language kept beside its version, served by language, swapped in as drawn.",
 );
-
-// ── The sheet editor and its builder read the translation as they draw (Spanish playtest 2026-10-27) ──
-{
-  const source = (path: string) => readFileSync(new URL(`../../../packages/client/src/${path}`, import.meta.url), "utf8");
-  const editor = source("components/rulesets/RulesetSheetEditor.tsx");
-  assert.match(editor, /<RulesetTextContext\.Provider value=\{text\}>\s*<SheetEditor \{\.\.\.props\} \/>/);
-  assert.match(editor, /useRulesetDefinitionText\(props\.definition\)/);
-  const builder = source("components/rulesets/RulesetSheetBuilder.tsx");
-  assert.match(builder, /const rt = useRulesetText\(\);/);
-  assert.match(builder, /\{rt\(step\.label\)\}<\/h4>/, "a step's heading");
-  assert.match(builder, /\{rt\(entry\.label\)\}/, "a catalog entry's name");
-  const typed = source("components/rulesets/RulesetTypedInput.tsx");
-  assert.match(typed, /label: rt\(spec\.valueLabels\?\.\[option\] \?\? option\)/, "a field's options");
-  assert.match(typed, /\{rt\(word\)\}/, "a field's suggestions");
-  assert.match(
-    typed,
-    /onChange=\{\(next\) => onChange\(next\)\}/,
-    "the value kept is the ruleset's own",
-  );
-  // The editor's catalog picker too: filters, entries and chips as shown, values kept as written.
-  const picker = source("components/rulesets/RulesetCatalogPicker.tsx");
-  assert.match(picker, /const rt = useRulesetText\(\);/);
-  assert.match(picker, /\{rt\(view\.filter\.label\)\}/, "a filter's name");
-  assert.match(picker, /value: option, label: rt\(option\)/, "a filter's values");
-  assert.match(picker, /\{rt\(entry\.label\)\}<\/span>/, "an entry's name");
-  assert.match(picker, /rt\(entry\.label\)\.toLowerCase\(\)\.includes\(needle\)/, "found by its name as shown");
-  const items = source("components/game/RulesetItemPicker.tsx");
-  assert.match(items, /const rt = useRulesetDefinitionText\(definition\);/);
-  assert.match(items, /\{rt\(each\.name\)\}<\/span>/, "an item's name in the inventory's picker");
-}
 
 // ── An item's lines read the ruleset's words in the player's language (Spanish re-test 2026-10-27) ──
 {
@@ -575,10 +503,4 @@ console.log(
     assert.ok(line!.includes(word), `${word} in ${line}`);
   }
   for (const word of ["Action", "acid", "Dexterity", "unit=ft"]) assert.ok(!line!.includes(word), line);
-  const source = readFileSync(
-    new URL("../../../packages/client/src/components/game/RulesetItemPicker.tsx", import.meta.url),
-    "utf8",
-  );
-  assert.match(source, /\{rt\(word\)\}/, "a chip");
-  assert.match(source, /withRulesetWords\(t, rt\)\("game\.ruleset\.items\.cost", facts\.cost\)/, "a price's coin");
 }

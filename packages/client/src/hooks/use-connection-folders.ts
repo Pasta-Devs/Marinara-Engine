@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // React Query: Connection Folder hooks — the user's own folders for Models, shown when the Connections list and
 // quick picker group by folder. A Model sits in one folder (its `folderId`) or in none.
-// ──────────────────────────────────────────────
 import { useMutation, useMutationState, useQuery, useQueryClient } from "@tanstack/react-query";
 import type {
   ConnectionFolder,

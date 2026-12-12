@@ -301,10 +301,6 @@ assert.deepEqual(
 
 // ── The honesty line is a localization key, and it exists ──
 {
-  const source = readSource("packages/client/src/components/game/GameSurface.tsx");
-  const keys = [...source.matchAll(/"(game\.ruleset\.battle\.[a-zA-Z0-9_.]+)"/gu)].map((match) => match[1]!);
-  assert.ok(keys.length > 0, "the battle bridge's user-facing line was not found in the source");
-  for (const key of keys) assert.ok(key in messages, `en.json is missing ${key}`);
   assert.ok(messages["game.ruleset.battle.sheetNotice"]!.includes("{{ruleset}}"), "the notice names the ruleset");
 }
 

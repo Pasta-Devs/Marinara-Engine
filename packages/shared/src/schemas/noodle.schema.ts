@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Noodle Zod Schemas
-// ──────────────────────────────────────────────
 import { z } from "zod";
 import { partialInput } from "../utils/zod-input.js";
 import { avatarCropSchema } from "./avatar-crop.schema.js";

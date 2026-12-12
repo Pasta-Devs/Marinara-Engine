@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // Picture check: a decision model that reads pictures checks each picture
 // the Illustrator or a selfie makes, and makes another when it doesn't match.
-// ──────────────────────────────────────────────
 import { useEffect, useState } from "react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { AgentSettingsToggle } from "../../components/chat/AgentSettingsControls";

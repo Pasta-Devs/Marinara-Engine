@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Service: Character Commands
-// ──────────────────────────────────────────────
 // Parses hidden commands from character messages in Conversation mode.
 // Commands are embedded by the LLM in the response and stripped before
 // the message is shown to the user.
@@ -212,7 +210,7 @@ export interface ReactCommand {
   targetCharacter?: string;
 }
 
-// ── Assistant commands (Professor Mari) ──
+// Assistant commands (Professor Mari)
 
 export interface CreatePersonaCommand {
   type: "create_persona";

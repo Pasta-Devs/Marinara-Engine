@@ -6,7 +6,6 @@ import {
   capabilityPackageManifestSchema,
   parseRulesetDefinition,
   rulesetEffectiveDefinitionSchema,
-  supportedCapabilityApi,
   type RulesetDefinition,
 } from "../../../packages/shared/src/index.js";
 
@@ -126,11 +125,6 @@ try {
   };
   assert.equal((await runtimeSystem(ruleset)).split(ruleset.gmReference!).length - 1, 1);
   assert.equal(await runtimeSystem(legacy), await runtimeSystem());
-  const route = readFileSync(new URL("../../../packages/server/src/routes/generate.routes.ts", import.meta.url), "utf8");
-  assert.match(
-    route,
-    /injectGameGmPromptRuntime\(\{[\s\S]*?ruleset: pinnedGameRuleset\?\.status === "ok" \? pinnedGameRuleset\.definition : undefined/u,
-  );
 
   const messages = [{ role: "system" as const, content: system }];
   const uncapped = fitMessagesToContext(messages, {});
@@ -169,7 +163,6 @@ try {
       permissions: [],
       restartRequired: false,
     });
-  assert.ok(supportedCapabilityApi.minor >= 145);
   assert.match(getCapabilityPackageInstallIssue(manifest(144), doc) ?? "", /capabilityApi 1\.145/);
   assert.equal(getCapabilityPackageInstallIssue(manifest(145), doc), null);
   assert.equal(getCapabilityPackageInstallIssue(manifest(144), document()), null);

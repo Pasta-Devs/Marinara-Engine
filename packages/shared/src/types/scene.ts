@@ -1,12 +1,9 @@
-// ──────────────────────────────────────────────
 // Scene Types
-// ──────────────────────────────────────────────
 // A "scene" is a character-initiated (or user-initiated) mini-roleplay
 // session that branches off from a conversation chat. The character
 // sets up the scenario, background, and participants. After the scene
 // concludes, a summary is injected as a permanent memory and the user
 // returns to the conversation.
-// ──────────────────────────────────────────────
 
 /**
  * A package-owned place a scene can branch from instead of a Conversation, such as a direct-message

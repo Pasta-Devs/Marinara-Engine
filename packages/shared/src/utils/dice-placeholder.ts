@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Dice placeholders — `[[roll: <notation>]]`
 //
 // The Game Master writes a number it never sees: "the axe bites deep for
@@ -28,7 +27,6 @@
 // The 64-character cap is a REJECTION REASON inside the pass, not a matching
 // precondition. That distinction is the whole difference between a contract that
 // holds and one that only looks like it does.
-// ──────────────────────────────────────────────
 
 import { clampParsedDiceToLimits, parseDiceNotation, type ParsedDiceNotation } from "./dice-notation.js";
 

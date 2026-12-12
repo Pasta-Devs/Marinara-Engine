@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Session postmortem (#5506 diagnostics)
-// ──────────────────────────────────────────────
 // When Android kills a Termux server (phantom process killer, battery
 // management, low-memory killer) the process gets SIGKILL: no handler runs,
 // nothing is logged, and the launcher log simply stops - support threads

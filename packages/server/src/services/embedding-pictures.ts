@@ -1,8 +1,6 @@
-// ──────────────────────────────────────────────
 // Pictures for an embedding model that reads them (Nemotron-3.5-Embed): read from disk, checked to be a picture,
 // and shrunk to 768 px. Measured with Nemotron on 4 CPU cores: 768 px takes ~13 s a picture and ranks as well as
 // 1,120 px, which takes ~35 s; 512 px is faster still but leaves small print on a page unreadable.
-// ──────────────────────────────────────────────
 import { readFile, stat } from "node:fs/promises";
 import { logger } from "../lib/logger.js";
 import { isAllowedImageBuffer } from "../utils/security.js";

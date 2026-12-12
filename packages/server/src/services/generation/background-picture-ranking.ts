@@ -1,4 +1,3 @@
-// ──────────────────────────────────────────────
 // Library backgrounds ranked by what they show, for reuse by looking.
 //
 // When the Embeddings default reads pictures (Nemotron-3.5-Embed), each library background gets a vector from its
@@ -6,7 +5,6 @@
 // Illustrator is about to paint is then compared with them, so a background whose name shares no word with the
 // place can still be offered to the decision model that looks at it. Backgrounds not embedded yet are embedded in
 // the background, one at a time, and count from the next turn.
-// ──────────────────────────────────────────────
 import { lstatSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import type { DB } from "../../db/connection.js";

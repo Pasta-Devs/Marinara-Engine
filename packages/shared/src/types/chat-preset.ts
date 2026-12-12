@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // Chat Settings Profile Types
 // Legacy exported type names retain "ChatPreset" for storage/API compatibility.
-// ──────────────────────────────────────────────
 // Reusable bundles of chat settings that the user can apply as defaults
 // when creating new chats. One "active" profile per chat mode determines
 // the starting state for any newly created chat in that mode.

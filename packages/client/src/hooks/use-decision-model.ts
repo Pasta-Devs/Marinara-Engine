@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// React Query: the Decision model setting
-// ──────────────────────────────────────────────
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type {
   DecisionCalibration,

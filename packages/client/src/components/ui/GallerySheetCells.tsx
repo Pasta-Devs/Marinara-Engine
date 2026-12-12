@@ -1,9 +1,7 @@
-// ──────────────────────────────────────────────
 // GallerySheetCells — the cut step of a generated sticker / emoji sheet: the
 // background is removed, every sticker is found by its outline and becomes its
 // own picture (trimmed, sized), and the user picks which to keep, renames them,
 // recuts one with a box on the sheet, or adds one the finder missed.
-// ──────────────────────────────────────────────
 import { useCallback, useMemo, useRef, useState } from "react";
 import { Check, Crop, Plus, RotateCcw } from "lucide-react";
 import { Spinner } from "./Spinner";

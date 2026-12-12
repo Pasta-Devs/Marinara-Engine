@@ -5,9 +5,7 @@ import {
   type CombatAttackTraits,
 } from "../combat-conditions.js";
 import { assignCombatTactics } from "../combat-ai.js";
-// ──────────────────────────────────────────────
 // Tactical Combat — pure engine
-// ──────────────────────────────────────────────
 // Fire Emblem / FFT style grid battle over the classic `Combatant` model.
 // Every function is pure: state in → new state out, never throwing on bad
 // input (illegal actions return `{ ok: false, error }`). All randomness flows
@@ -69,7 +67,7 @@ export function normalizeFormation(value?: string): TacticalFormation {
   return value && FORMATIONS.includes(value as TacticalFormation) ? (value as TacticalFormation) : "line";
 }
 
-// ── Unit construction ──
+// Unit construction
 
 function combatantToUnit(c: Combatant, side: "party" | "enemy", isBoss: boolean): TacticalUnit {
   const skills = (c.skills ?? []).map((s) => ({ ...s }));
@@ -220,7 +218,7 @@ export function currentTacticalActor(state: TacticalCombatState): TacticalUnit |
   return undefined;
 }
 
-// ── Lookups ──
+// Lookups
 
 export function getUnit(state: TacticalCombatState, id: string): TacticalUnit | undefined {
   return state.units.find((u) => u.id === id);
@@ -242,7 +240,7 @@ export function canTraverseTile(state: TacticalCombatState, unit: TacticalUnit, 
   return !blocker || (unit.movementMode !== "teleport" && blocker.side === unit.side);
 }
 
-// ── Movement ──
+// Movement
 
 /**
  * Dijkstra over terrain move-costs. Can pass THROUGH living allies but never
@@ -328,7 +326,7 @@ function canReach(state: TacticalCombatState, unit: TacticalUnit, to: TacticalCo
   return getMovementRange(state, unit.id).some((c) => c.x === to.x && c.y === to.y);
 }
 
-// ── Targeting ──
+// Targeting
 
 /** Enemy-side unit ids within basic-attack range from `fromTile` (or the unit's tile). */
 export function getTargetsInRange(state: TacticalCombatState, unitId: string, fromTile?: TacticalCoord): string[] {
@@ -341,7 +339,7 @@ export function getTargetsInRange(state: TacticalCombatState, unitId: string, fr
     .map((t) => t.id);
 }
 
-// ── Forecast ──
+// Forecast
 
 function forecastFrom(
   state: TacticalCombatState,
@@ -416,7 +414,7 @@ export function forecastAttack(
   return forecast;
 }
 
-// ── Resolution (consumes rng) ──
+// Resolution (consumes rng)
 
 interface HitOptions {
   traits?: CombatAttackTraits;
@@ -595,7 +593,7 @@ function findSkill(unit: TacticalUnit, skillName: string): CombatSkill | undefin
   return unit.skills.find((s) => s.name.toLowerCase() === skillName.toLowerCase());
 }
 
-// ── Core action application (shared by player + AI) ──
+// Core action application (shared by player + AI)
 
 /**
  * Apply a single unit action (move+act flow) with NO legality pre-checks beyond
@@ -802,7 +800,7 @@ function performUnitAction(
   }
 }
 
-// ── Round management ──
+// Round management
 
 function tickRound(state: TacticalCombatState, events: TacticalEvent[]): void {
   for (const u of state.units) {
@@ -877,7 +875,7 @@ export function isTerminal(state: TacticalCombatState): boolean {
   return aliveUnits(state, "party").length === 0 || aliveUnits(state, "enemy").length === 0;
 }
 
-// ── Player-facing action entry point ──
+// Player-facing action entry point
 
 // The battle log is UI-only (never read back by engine logic), but the full
 // state round-trips through the server, whose request schema bounds the log
@@ -1069,7 +1067,7 @@ export function applyAction(state: TacticalCombatState, action: TacticalAction):
   return { ok: true, state: next, events };
 }
 
-// ── Summary ──
+// Summary
 
 /** Post-battle summary in the EXACT classic `CombatSummary` shape (drives GM narration). */
 export function buildTacticalSummary(state: TacticalCombatState): CombatSummary {

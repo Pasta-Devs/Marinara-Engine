@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Engine-wide Image reading prompt, request and limits (server app setting)
-// ──────────────────────────────────────────────
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toastError } from "../lib/error-text";
 import { IMAGE_READING_SETTINGS_KEY, type ImageReadingSettings } from "@marinara-engine/shared";

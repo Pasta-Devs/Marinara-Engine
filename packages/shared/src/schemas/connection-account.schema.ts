@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Connection Account Zod Schemas
-// ──────────────────────────────────────────────
 import { z } from "zod";
 import { apiProviderSchema, connectionIconSchema, connectionModelIdSchema } from "./connection.schema.js";
 import { partialInput } from "../utils/zod-input.js";

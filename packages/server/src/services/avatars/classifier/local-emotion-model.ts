@@ -1,6 +1,4 @@
-// ──────────────────────────────────────────────
 // Avatar agents: downloading and running the local emotion model (lane: director)
-// ──────────────────────────────────────────────
 // Horizon-Labs/multilingual-emotions-small (Apache-2.0): mmBERT-small trained on GoEmotions and its 35-language
 // translation, with GoEmotions' 28 labels. The four files it needs are pinned by commit, size and SHA-256 and
 // downloaded straight from Horizon into DATA_DIR/models/avatar-emotion/<commit>, through the sidecars' checked

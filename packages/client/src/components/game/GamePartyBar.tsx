@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Game: Movable character profiles window
-// ──────────────────────────────────────────────
 import { artPortraitFor } from "@marinara-engine/shared";
 import { ArtIcon } from "./ArtIcon";
 import { useEffect, useMemo, useState } from "react";

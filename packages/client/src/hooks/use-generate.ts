@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// React Query: Generation (streaming + agent pipeline)
-// ──────────────────────────────────────────────
 import { useCallback, useRef } from "react";
 import { audioManager } from "../lib/game-audio";
 import { normalizeEchoChamberMessages } from "../lib/echo-chamber-queue";
@@ -1579,7 +1576,7 @@ export function useGenerate() {
         forgetRecentMessageContentEdit(params.chatId, params.regenerateMessageId);
       }
 
-      // ── SillyTavern-style smooth streaming ──
+      // SillyTavern-style smooth streaming
       // Tokens arrive in bursts from the server. Instead of dumping them
       // immediately, we feed them character-by-character from a queue
       // at a controlled rate so the text "types out" smoothly.
@@ -1756,7 +1753,7 @@ export function useGenerate() {
         if (visibleChunk) appendVisibleGeneratedChunk(visibleChunk);
       };
 
-      // ── Streaming think-tag filter ──
+      // Streaming think-tag filter
       // Inline reasoning tags are suppressed during streaming so raw markers
       // never flash in the message before the server sends final cleanup.
       const thinkingStreamFilter = createInlineThinkingStreamFilter(
@@ -2179,7 +2176,7 @@ export function useGenerate() {
 
               let chunk = event.data as string;
 
-              // ── Think-tag streaming filter ──
+              // Think-tag streaming filter
               if (streamingEnabled) {
                 const filtered = thinkingStreamFilter.push(chunk);
                 if (filtered.thinking) appendThinkingBuffer(filtered.thinking, params.chatId);

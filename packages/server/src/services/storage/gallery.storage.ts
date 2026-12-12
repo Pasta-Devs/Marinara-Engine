@@ -1,6 +1,3 @@
-// ──────────────────────────────────────────────
-// Storage: Chat Gallery Images
-// ──────────────────────────────────────────────
 import { and, eq, desc, inArray } from "../../db/file-query.js";
 import type { ChatImageGenerationRecord, GalleryTagKind } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";

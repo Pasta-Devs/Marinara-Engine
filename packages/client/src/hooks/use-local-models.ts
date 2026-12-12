@@ -1,7 +1,5 @@
-// ──────────────────────────────────────────────
 // React Query: settings and status shared by every built-in model
 // (unload when unused, memory warnings, how many replies at once)
-// ──────────────────────────────────────────────
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { LocalModelSettings, LocalModelsStatus } from "@marinara-engine/shared";
 import { api } from "../lib/api-client";
