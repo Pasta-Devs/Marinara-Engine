@@ -1,6 +1,5 @@
 import { useMemo, useRef, useState } from "react";
 import { useTranslation as useUiTranslation } from "react-i18next";
-import { toast } from "sonner";
 import {
   characterOnboardingSchema,
   getCardVariableChipNames,
@@ -173,23 +172,14 @@ export function CardConvoSection({
         schedule={schedule}
         onClose={() => setScheduleOpen(false)}
         onSave={(savedCharacterId, updated, links) =>
-          updateCharacter.mutate(
-            {
-              id: savedCharacterId,
-              data: {
-                extensions: { conversationSchedule: updated, ...(links ? { conversationScheduleLinks: links } : {}) },
-              },
-              skipVersionSnapshot: true,
+          // The editor waits for this and shows a failure itself.
+          updateCharacter.mutateAsync({
+            id: savedCharacterId,
+            data: {
+              extensions: { conversationSchedule: updated, ...(links ? { conversationScheduleLinks: links } : {}) },
             },
-            {
-              onError: (error) =>
-                toast.error(
-                  error instanceof Error
-                    ? error.message
-                    : localizeUi("ui.chat.characterscheduleeditormodal.failedToSaveSchedule"),
-                ),
-            },
-          )
+            skipVersionSnapshot: true,
+          })
         }
       />
     </div>

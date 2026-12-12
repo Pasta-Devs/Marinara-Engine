@@ -53,7 +53,8 @@ type CharacterScheduleEditorModalProps = {
   initialDay?: string | null;
   onClose: () => void;
   /** `links` is set only when Shared time was changed; it replaces the links saved on the card. */
-  onSave: (characterId: string, schedule: WeekSchedule, links?: ConversationScheduleLink[]) => void;
+  /** Resolves once the card is saved; a rejection keeps the editor and its draft open (the editor shows the error). */
+  onSave: (characterId: string, schedule: WeekSchedule, links?: ConversationScheduleLink[]) => Promise<unknown>;
 };
 
 type DraftSchedule = {
@@ -620,7 +621,7 @@ export function CharacterScheduleEditorModal({
       draftRef.current = nextDraft;
       setDraft(nextDraft);
       // The saved blocks may come from drafts that used unsaved links; save those links with them.
-      onSave(characterId, draftToSchedule(nextDraft, schedule), await commitLinkWritesRef.current());
+      await onSave(characterId, draftToSchedule(nextDraft, schedule), await commitLinkWritesRef.current());
       setSummaryStale(false);
     } catch (error) {
       if (controller.signal.aborted) return;
@@ -825,8 +826,8 @@ export function CharacterScheduleEditorModal({
     if (savingRef.current) return;
     savingRef.current = true;
     void commitLinkWrites()
-      .then((links) => {
-        onSave(characterId, currentSchedule, links);
+      .then(async (links) => {
+        await onSave(characterId, currentSchedule, links);
         handleClose();
       })
       .catch((error: unknown) =>

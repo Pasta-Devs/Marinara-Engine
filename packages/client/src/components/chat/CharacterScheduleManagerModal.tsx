@@ -447,7 +447,7 @@ export function CharacterScheduleManagerModal({ open, onClose }: Props) {
           schedule={editingCharacter.schedule}
           onClose={() => setEditingCharacterId(null)}
           onSave={(characterId, schedule, links) =>
-            updateCharacter.mutate({
+            updateCharacter.mutateAsync({
               id: characterId,
               data: {
                 extensions: { conversationSchedule: schedule, ...(links ? { conversationScheduleLinks: links } : {}) },
