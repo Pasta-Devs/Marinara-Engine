@@ -17,6 +17,7 @@ import { builtinEmbeddingService } from "./sidecar/builtin-embedding.service.js"
 import { sidecarModelService } from "./sidecar/sidecar-model.service.js";
 import { createAppSettingsStorage } from "./storage/app-settings.storage.js";
 import { createConnectionsStorage } from "./storage/connections.storage.js";
+import { parseJsonRecord } from "../utils/large-json.js";
 
 type ConnectionStorage = ReturnType<typeof createConnectionsStorage>;
 type ConnectionWithKey = NonNullable<Awaited<ReturnType<ConnectionStorage["getWithKey"]>>>;
@@ -43,19 +44,6 @@ type EmbeddingConnectionLike = Omit<
 const VECTOR_VERDICT_TTL_MS = 60_000;
 
 let cachedVectorizerVerdict: { key: string; available: boolean; at: number } | null = null;
-
-function parseMetadata(raw: unknown): Record<string, unknown> {
-  if (!raw) return {};
-  if (typeof raw === "string") {
-    try {
-      const parsed = JSON.parse(raw);
-      return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : {};
-    } catch {
-      return {};
-    }
-  }
-  return typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
-}
 
 function nonEmptyString(value: unknown): string | null {
   return typeof value === "string" && value.trim() ? value.trim() : null;
@@ -159,7 +147,7 @@ function buildVectorizerCacheKey(options: {
   activeConnection?: EmbeddingConnectionLike | null;
   activeBaseUrl?: string | null;
 }): string {
-  const chatMeta = parseMetadata(options.chatMetadata);
+  const chatMeta = parseJsonRecord(options.chatMetadata);
   const active = options.activeConnection ?? null;
   return JSON.stringify({
     connectionId: options.connectionId ?? active?.id ?? "default",
@@ -290,7 +278,7 @@ async function resolveFallbackEmbeddingSource(
   chatMetadata: unknown,
   throwErrors = false,
 ): Promise<MemoryRecallEmbeddingSource | null> {
-  const chatOverride = nonEmptyString(parseMetadata(chatMetadata).embeddingConnectionId);
+  const chatOverride = nonEmptyString(parseJsonRecord(chatMetadata).embeddingConnectionId);
   if (isPseudoEmbeddingConnectionId(chatOverride)) {
     return resolvePseudoEmbeddingSource(chatOverride, throwErrors) ?? null;
   }
@@ -366,7 +354,7 @@ async function resolveEmbeddingSource(
     return useDefault ? resolveFallbackEmbeddingSource(db, options.chatMetadata, throwErrors) : null;
   }
 
-  const chatMeta = parseMetadata(options.chatMetadata);
+  const chatMeta = parseJsonRecord(options.chatMetadata);
   const embeddingConnId =
     nonEmptyString(chatMeta.embeddingConnectionId) ?? nonEmptyString(activeConnection.embeddingConnectionId);
   // Embedding settings on the chat or connection win; the app-wide default only fills the gap.

@@ -418,6 +418,7 @@ import {
 } from "../../services/generation/spotify-agent-runtime.js";
 import { readPersonaFields } from "@marinara-engine/shared";
 import { pickFromRandomPool } from "../../services/connections/random-pool.js";
+import { parseJsonRecord } from "../../utils/large-json.js";
 
 /** A persona card row read as its fields (null when missing). */
 const personaFieldsOrNull = <T extends Parameters<typeof readPersonaFields>[0]>(row: T | null) =>
@@ -660,19 +661,6 @@ function parseJsonIfString<T>(value: T | string): T {
   return (typeof value === "string" ? JSON.parse(value) : value) as T;
 }
 
-function parseSettingsRecord(value: unknown): Record<string, unknown> {
-  if (!value) return {};
-  if (typeof value === "string") {
-    try {
-      const parsed = JSON.parse(value);
-      return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : {};
-    } catch {
-      return {};
-    }
-  }
-  return typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
-}
-
 function normalizeWrapFormat(value: unknown): WrapFormat {
   return value === "markdown" || value === "none" || value === "xml" ? value : "xml";
 }
@@ -726,7 +714,7 @@ async function resolveRetryAgentWrapFormat(args: {
 
 function getGameImageStylePrompt(chat: any, chatMeta: Record<string, unknown>): string {
   if (((chat as any).mode ?? "conversation") !== "game") return "";
-  const setupConfig = parseSettingsRecord(chatMeta.gameSetupConfig);
+  const setupConfig = parseJsonRecord(chatMeta.gameSetupConfig);
   return resolveGameSetupArtStylePrompt(setupConfig);
 }
 
@@ -2187,7 +2175,7 @@ export async function resolveRetryAgents(args: {
       !isRetiredBuiltInAgentId(agent.id),
   );
 
-  const setupConfig = parseSettingsRecord(chatMeta.gameSetupConfig);
+  const setupConfig = parseJsonRecord(chatMeta.gameSetupConfig);
   const gameSceneConnectionId =
     typeof chatMeta.gameSceneConnectionId === "string" ? chatMeta.gameSceneConnectionId.trim() : "";
   const setupSceneConnectionId =
@@ -4170,7 +4158,7 @@ async function applyRetryResultEffects(args: {
             assertRetryActive();
 
             const chatMeta = typeof chat.metadata === "string" ? JSON.parse(chat.metadata) : (chat.metadata ?? {});
-            const setupConfig = parseSettingsRecord(chatMeta.gameSetupConfig);
+            const setupConfig = parseJsonRecord(chatMeta.gameSetupConfig);
             const styleProfileId = resolveCustomAgentStyleProfileId({
               usesChatIllustratorSettings,
               agentSettings: imagePromptAgent?.resolved.settings,
@@ -5790,10 +5778,10 @@ export async function registerRetryAgentsRoute(
         agentContext.characters.forEach((character, index) => {
           const charRow = retryCharRows[index];
           if (!charRow) return;
-          // `parseSettingsRecord` is the file's tolerant record parse: a malformed
+          // `parseJsonRecord` is the tolerant record parse: a malformed
           // card row degrades to "no override" instead of throwing out of
           // override-building, which is a no-op for this feature.
-          const charData = parseSettingsRecord(charRow.data) as Record<string, unknown>;
+          const charData = parseJsonRecord(charRow.data) as Record<string, unknown>;
           const charExtensions =
             charData.extensions && typeof charData.extensions === "object"
               ? (charData.extensions as Record<string, unknown>)
@@ -5836,7 +5824,7 @@ export async function registerRetryAgentsRoute(
           agentContext.memory._userIdentitySource === "character"
         ) {
           const identityRow = await chars.getById(retryIdentityIdForOverride, chatId).catch(() => null);
-          const identityData = identityRow ? (parseSettingsRecord(identityRow.data) as Record<string, unknown>) : {};
+          const identityData = identityRow ? (parseJsonRecord(identityRow.data) as Record<string, unknown>) : {};
           const identityExtensions =
             identityData.extensions && typeof identityData.extensions === "object"
               ? (identityData.extensions as Record<string, unknown>)

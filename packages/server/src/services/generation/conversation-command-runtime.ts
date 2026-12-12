@@ -22,6 +22,7 @@ import {
   turnGameTypeForCommand,
   type CapabilityTurnGameCommand,
 } from "../capability-packages/capability-command-registry.service.js";
+import { parseJsonRecord } from "../../utils/large-json.js";
 
 type ChatRowForCommands = {
   id: string;
@@ -141,24 +142,11 @@ function describePackageTurnGameCommand(game: CapabilityTurnGameCommand, persona
   ];
 }
 
-function parseStoredAgentSettingsValue(value: unknown): Record<string, unknown> {
-  if (!value) return {};
-  if (typeof value === "string") {
-    try {
-      const parsed = JSON.parse(value);
-      return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : {};
-    } catch {
-      return {};
-    }
-  }
-  return typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
-}
-
 export async function isConversationYoutubeCommandAvailable(storage: {
   getByType(type: string): Promise<{ settings?: unknown } | null>;
 }): Promise<boolean> {
   const agent = (await storage.getByType("spotify")) ?? (await storage.getByType("youtube"));
-  const settings = parseStoredAgentSettingsValue(agent?.settings);
+  const settings = parseJsonRecord(agent?.settings);
   return typeof settings.youtubeApiKey === "string" && settings.youtubeApiKey.trim().length > 0;
 }
 

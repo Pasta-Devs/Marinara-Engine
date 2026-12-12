@@ -71,6 +71,7 @@ import {
 import { createCharacterCatalog } from "../services/storage/character-catalog.js";
 import { encodePersonaCreate, encodePersonaUpdate, projectPersona } from "../services/personas/persona-projector.js";
 import { personaWriteFromEncoded } from "../services/personas/persona-card-storage.js";
+import { parseJsonRecord } from "../utils/large-json.js";
 
 /** The REST contract stays the flat `Persona` until the client reads cards (#10015 D4). */
 function personaApi(row: PersonaCardRow) {
@@ -276,7 +277,7 @@ const TRACKER_CARD_PAINT_FIELDS = [
 ] as const;
 
 function applyPersonaTrackerCardPaint(currentValue: unknown, paint: Record<string, unknown>) {
-  const current = normalizeTrackerCardColorConfig(parseCharacterDataRecord(currentValue));
+  const current = normalizeTrackerCardColorConfig(parseJsonRecord(currentValue));
   const next: Record<string, unknown> = { ...current, ...paint };
   for (const key of TRACKER_CARD_PAINT_FIELDS) if (!Object.hasOwn(paint, key)) delete next[key];
   for (const key of ["portraitFocusX", "portraitFocusY", "portraitZoom", "statIcons"] as const) {
@@ -287,7 +288,7 @@ function applyPersonaTrackerCardPaint(currentValue: unknown, paint: Record<strin
 }
 
 function mergePersonaTrackerCardColors(currentValue: unknown, patch: Record<string, unknown>) {
-  const current = parseCharacterDataRecord(currentValue),
+  const current = parseJsonRecord(currentValue),
     next = { ...current, ...patch };
   for (const key of ["portraitFocusX", "portraitFocusY", "portraitZoom"] as const) {
     if (Object.hasOwn(current, key)) next[key] = current[key];
@@ -323,7 +324,7 @@ function legacyPersonaValue(key: string, value: unknown): unknown {
  * are touched, so a resave of an older card stores it as it was. Runs after `refusedCardExtensionWrite`.
  */
 function canonicalCardExtensions(extensions: Record<string, unknown>, currentExtensions: unknown) {
-  const current = parseCharacterDataRecord(currentExtensions);
+  const current = parseJsonRecord(currentExtensions);
   const changed = (key: string) =>
     Object.hasOwn(extensions, key) && JSON.stringify(extensions[key]) !== JSON.stringify(current[key]);
   const next = { ...extensions };
@@ -370,8 +371,8 @@ function normalizedCardDataUpdate<T extends { extensions?: unknown }>(update: T,
   }
   const tracker = extensions.trackerCardColors;
   if (tracker !== undefined && tracker !== null && tracker !== "") {
-    const stored = parseCharacterDataRecord(parseCharacterDataRecord(currentExtensions).trackerCardColors);
-    const next: Record<string, unknown> = { ...parseCharacterDataRecord(tracker) };
+    const stored = parseJsonRecord(parseJsonRecord(currentExtensions).trackerCardColors);
+    const next: Record<string, unknown> = { ...parseJsonRecord(tracker) };
     for (const key of TRACKER_CARD_PORTRAIT_FIELDS) {
       if (Object.hasOwn(stored, key)) next[key] = stored[key];
       else delete next[key];
@@ -556,21 +557,8 @@ function isUnsafePathSegment(value: string) {
   return value === "." || value === ".." || value.includes("..") || value.includes("/") || value.includes("\\");
 }
 
-function parseCharacterDataRecord(raw: unknown): Record<string, unknown> {
-  if (!raw) return {};
-  if (typeof raw === "string") {
-    try {
-      const parsed = JSON.parse(raw);
-      return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : {};
-    } catch {
-      return {};
-    }
-  }
-  return typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
-}
-
 function readCharacterDisplayName(raw: unknown, fallback = "Character") {
-  const data = parseCharacterDataRecord(raw);
+  const data = parseJsonRecord(raw);
   return typeof data.name === "string" && data.name.trim() ? data.name.trim() : fallback;
 }
 
@@ -1341,7 +1329,7 @@ async function buildNativeCharacterExport(
   data: any,
   galleryStorage: { listByCharacterId: (id: string) => Promise<any[]> },
 ): Promise<NativeExport> {
-  const extensions = parseCharacterDataRecord(data?.extensions);
+  const extensions = parseJsonRecord(data?.extensions);
   const characterSheetImageId =
     typeof extensions.characterSheetImageId === "string" ? extensions.characterSheetImageId : null;
   const portableExtensions: Record<string, unknown> = {
@@ -1390,7 +1378,7 @@ export function buildCompatibleCharacterExport(
 ) {
   // Compatible cards carry no gallery, so baked greeting images go back to their web links.
   data = data ? restoreBakedGreetingImages(data) : data;
-  const extensions = { ...parseCharacterDataRecord(data?.extensions) };
+  const extensions = { ...parseJsonRecord(data?.extensions) };
   extensions.cardFieldAlternatives = cardFieldAlternativesForExport(extensions.cardFieldAlternatives);
   delete extensions.bakedGreetingImages;
   const description = [typeof data?.description === "string" ? data.description : ""];
@@ -1411,7 +1399,7 @@ export function buildCompatibleCharacterExport(
   extensions.useCharacterSheetAsReference = false;
   if (sprites.length > 0 || spriteCatalog !== undefined) {
     extensions.marinara = {
-      ...parseCharacterDataRecord(extensions.marinara),
+      ...parseJsonRecord(extensions.marinara),
       sprites,
       ...(spriteCatalog !== undefined ? { spriteCatalog } : {}),
     };
@@ -1576,8 +1564,8 @@ function decodedJson(value: unknown): unknown {
  * libraries: persona colours were always checked, character colours now are too.
  */
 export function refusedCardExtensionWrite(currentValue: unknown, patchValue: unknown): string | null {
-  const patch = parseCharacterDataRecord(patchValue);
-  const current = parseCharacterDataRecord(currentValue);
+  const patch = parseJsonRecord(patchValue);
+  const current = parseJsonRecord(currentValue);
   const changed = (key: string) =>
     Object.hasOwn(patch, key) &&
     patch[key] !== null &&
@@ -1660,7 +1648,7 @@ function parseTrackerCardColorsWrite(body: unknown): TrackerCardColorsWrite | { 
 function applyTrackerCardColorsWrite(currentValue: unknown, write: TrackerCardColorsWrite) {
   return "paint" in write
     ? applyPersonaTrackerCardPaint(currentValue, write.paint)
-    : normalizeTrackerCardColorConfig({ ...parseCharacterDataRecord(currentValue), ...write.portrait });
+    : normalizeTrackerCardColorConfig({ ...parseJsonRecord(currentValue), ...write.portrait });
 }
 
 export async function validateCharacterGalleryReferences<T extends Record<string, unknown>>(
@@ -1668,7 +1656,7 @@ export async function validateCharacterGalleryReferences<T extends Record<string
   characterDataUpdate: T,
   getGalleryImage: (imageId: string) => Promise<{ characterId: string } | null>,
 ): Promise<T> {
-  const extensions = parseCharacterDataRecord(characterDataUpdate.extensions);
+  const extensions = parseJsonRecord(characterDataUpdate.extensions);
   if (!Object.hasOwn(extensions, "characterSheetImageId")) return characterDataUpdate;
 
   const selectedImageId =
@@ -1899,7 +1887,7 @@ export async function charactersRoutes(app: FastifyInstance) {
   /** Read-only similarity suggestions; cards are never modified or deleted here. */
   app.get("/duplicates", async () => {
     const rows = (await storage.list()).filter((row) => row.id !== PROFESSOR_MARI_ID);
-    const cards = rows.map((row) => ({ row, data: parseCharacterDataRecord(row.data) as Partial<CharacterData> }));
+    const cards = rows.map((row) => ({ row, data: parseJsonRecord(row.data) as Partial<CharacterData> }));
     const groups = findDuplicateCharacters(
       cards.map(({ row, data }) => ({
         id: row.id,
@@ -1976,7 +1964,7 @@ export async function charactersRoutes(app: FastifyInstance) {
           app.db.transaction(async () => {
             const current = await storage.getById(id);
             if (!current) return "missing" as const;
-            const data = parseCharacterDataRecord(current.data) as Partial<CharacterData>;
+            const data = parseJsonRecord(current.data) as Partial<CharacterData>;
             const tags = Array.isArray(data.tags)
               ? data.tags.filter((tag): tag is string => typeof tag === "string")
               : [];
@@ -2085,7 +2073,7 @@ export async function charactersRoutes(app: FastifyInstance) {
     const character = await storage.getById(req.params.id);
     if (!character) return notFound(reply, "Character not found");
 
-    const data = parseCharacterDataRecord(character.data) as Partial<CharacterData>;
+    const data = parseJsonRecord(character.data) as Partial<CharacterData>;
     const draft = req.body?.draft;
     if (typeof draft?.name === "string") data.name = draft.name;
     if (typeof draft?.description === "string") data.description = draft.description;
@@ -2172,11 +2160,11 @@ export async function charactersRoutes(app: FastifyInstance) {
       return reply.status(400).send({ error: "Invalid Conversation profile target" });
     }
 
-    const data = parseCharacterDataRecord(character.data) as Partial<CharacterData>;
+    const data = parseJsonRecord(character.data) as Partial<CharacterData>;
     const draft = req.body.draft;
     const cardValue = (key: "name" | "description" | "personality" | "scenario") =>
       typeof draft?.[key] === "string" ? draft[key] : typeof data[key] === "string" ? data[key] : "";
-    const extensions = parseCharacterDataRecord(data.extensions);
+    const extensions = parseJsonRecord(data.extensions);
     const backstory = typeof draft?.backstory === "string" ? draft.backstory : extensions.backstory;
     const appearance = typeof draft?.appearance === "string" ? draft.appearance : extensions.appearance;
     const target = req.body.target;
@@ -2579,7 +2567,7 @@ export async function charactersRoutes(app: FastifyInstance) {
     if (library === "persona") {
       // The sent card over the persona defaults, not the character defaults the create schema fills in.
       const created = await storage.createPersona(
-        { data: withCanonicalCardExtensions(parseCharacterDataRecord(body.data), undefined), comment, avatarPath },
+        { data: withCanonicalCardExtensions(parseJsonRecord(body.data), undefined), comment, avatarPath },
         { timestampOverrides },
       );
       return created
@@ -2603,7 +2591,7 @@ export async function charactersRoutes(app: FastifyInstance) {
     const characterDataUpdate = update.data ?? {};
     const result = await withCardUpdateQueue(req.params.id, async () => {
       const current = await storage.getById(req.params.id);
-      const currentData = current ? (parseCharacterDataRecord(current.data) as Partial<CharacterData>) : undefined;
+      const currentData = current ? (parseJsonRecord(current.data) as Partial<CharacterData>) : undefined;
       if (requireEmptySummary) {
         if (typeof currentData?.summary === "string" && currentData.summary.trim()) return "summary-exists" as const;
       }
@@ -2634,7 +2622,7 @@ export async function charactersRoutes(app: FastifyInstance) {
     const updated = await withCardUpdateQueue(req.params.id, async () => {
       const char = await storage.getById(req.params.id);
       if (!char) return null;
-      const currentExtensions = parseCharacterDataRecord(parseCharacterDataRecord(char.data).extensions);
+      const currentExtensions = parseJsonRecord(parseJsonRecord(char.data).extensions);
       const trackerCardColors = JSON.stringify(applyTrackerCardColorsWrite(currentExtensions.trackerCardColors, write));
       return storage.update(
         req.params.id,
@@ -3244,8 +3232,8 @@ export async function charactersRoutes(app: FastifyInstance) {
       await withCardUpdateQueue(id, async () => {
         const character = await storage.getById(id);
         if (!character) return null;
-        const characterData = parseCharacterDataRecord(character.data);
-        const extensions = parseCharacterDataRecord(characterData.extensions);
+        const characterData = parseJsonRecord(character.data);
+        const extensions = parseJsonRecord(characterData.extensions);
         if (extensions.characterSheetImageId !== imageId) return character;
         return storage.update(
           id,
@@ -3872,14 +3860,14 @@ export async function charactersRoutes(app: FastifyInstance) {
       await mkdir(avatarsDir, { recursive: true });
       await writeFile(filepath, imageBuffer);
       const parsedData = body.data === undefined ? {} : (updateCharacterSchema.parse({ data: body.data }).data ?? {});
-      const sentExtensions = parseCharacterDataRecord(parsedData.extensions);
+      const sentExtensions = parseJsonRecord(parsedData.extensions);
       // A new picture drops the crop framed for the old one, unless this request sets the crop itself.
       const characterData = Object.hasOwn(sentExtensions, "avatarCrop")
         ? parsedData
         : { ...parsedData, extensions: { ...sentExtensions, avatarCrop: null } };
       const updated = await withCardUpdateQueue(id, async () => {
         const current = await storage.getById(id);
-        const currentExtensions = current ? (parseCharacterDataRecord(current.data).extensions ?? {}) : undefined;
+        const currentExtensions = current ? (parseJsonRecord(current.data).extensions ?? {}) : undefined;
         const refused = refusedCardExtensionWrite(currentExtensions, characterData.extensions);
         if (refused) return { refused };
         const canonicalData = withCanonicalCardExtensions(characterData, currentExtensions);

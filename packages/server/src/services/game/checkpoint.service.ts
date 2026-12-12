@@ -20,11 +20,11 @@ import type { DB } from "../../db/connection.js";
 import { gameCheckpoints, gameStateSnapshots, spatialContextSnapshots } from "../../db/schema/index.js";
 import { createGameEngineStateStorage } from "../storage/game-engine-state.storage.js";
 import { createChatsStorage } from "../storage/chats.storage.js";
-import { readMetadata } from "./game-inventory.service.js";
 import { sameGameDataValue } from "./game-data-edit.service.js";
 import { gamePartySheetRevision } from "./game-party-sheet.service.js";
 import { newId, now } from "../../utils/id-generator.js";
 import { logger } from "../../lib/logger.js";
+import { parseJsonRecord } from "../../utils/large-json.js";
 
 export type CheckpointTrigger =
   | "manual"
@@ -371,7 +371,7 @@ export function createCheckpointService(db: DB) {
       );
 
       const chat = await createChatsStorage(db).getById(input.chatId);
-      const capturedMetadata = chat ? readMetadata(chat.metadata) : null;
+      const capturedMetadata = chat ? parseJsonRecord(chat.metadata) : null;
       const capturedGameMetadata = capturedMetadata ? captureCheckpointGameMetadata(capturedMetadata) : null;
       const capturedWorldEdits = capturedMetadata ? captureCheckpointWorldEdits(capturedMetadata) : null;
 

@@ -104,6 +104,7 @@ import { createSeededRandom } from "../services/lorebook/seeded-random.js";
 import { lorebookTextRoutes } from "./lorebook-text.routes.js";
 import AdmZip from "adm-zip";
 import { notFound } from "../utils/not-found.js";
+import { parseJsonRecord } from "../utils/large-json.js";
 
 const LOREBOOK_IMAGES_DIR = join(DATA_DIR, "lorebooks", "images");
 /** Pasted test text is capped; the scanner only looks at recent context anyway. */
@@ -195,21 +196,8 @@ type CachedLorebookScan = {
   totalEntries: number;
 };
 
-function parseRecord(raw: unknown): Record<string, unknown> {
-  if (!raw) return {};
-  if (typeof raw === "string") {
-    try {
-      const parsed = JSON.parse(raw);
-      return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : {};
-    } catch {
-      return {};
-    }
-  }
-  return typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
-}
-
 function normalizeCachedLorebookScan(raw: unknown): CachedLorebookScan | null {
-  const value = parseRecord(raw);
+  const value = parseJsonRecord(raw);
   if (
     !Object.prototype.hasOwnProperty.call(value, "activatedEntries") &&
     !Object.prototype.hasOwnProperty.call(value, "budgetSkippedEntries")
@@ -219,9 +207,9 @@ function normalizeCachedLorebookScan(raw: unknown): CachedLorebookScan | null {
 
   const activatedEntries = Array.isArray(value.activatedEntries)
     ? value.activatedEntries.flatMap((entry): CachedLorebookScanEntry[] => {
-        const candidate = parseRecord(entry);
+        const candidate = parseJsonRecord(entry);
         if (typeof candidate.id !== "string") return [];
-        const provider = parseRecord(candidate.providerEntry);
+        const provider = parseJsonRecord(candidate.providerEntry);
         const providerEntry: CachedLorebookScanEntry["providerEntry"] =
           provider.id === candidate.id &&
           typeof provider.lorebookId === "string" &&
@@ -271,7 +259,7 @@ function normalizeCachedLorebookScan(raw: unknown): CachedLorebookScan | null {
 
   const budgetSkippedEntries = Array.isArray(value.budgetSkippedEntries)
     ? value.budgetSkippedEntries.flatMap((entry): Array<Record<string, unknown>> => {
-        const candidate = parseRecord(entry);
+        const candidate = parseJsonRecord(entry);
         return typeof candidate.id === "string" ? [candidate] : [];
       })
     : [];
@@ -1208,11 +1196,11 @@ export async function lorebooksRoutes(app: FastifyInstance) {
       try {
         const swipes = await chatsStorage.getSwipes(latestGeneratedMessage.id);
         const activeSwipe = swipes.find((swipe: any) => swipe.index === latestGeneratedMessage.activeSwipeIndex);
-        cachedScan = normalizeCachedLorebookScan(parseRecord(activeSwipe?.extra).lorebookScan);
+        cachedScan = normalizeCachedLorebookScan(parseJsonRecord(activeSwipe?.extra).lorebookScan);
       } catch {
         cachedScan = null;
       }
-      cachedScan ??= normalizeCachedLorebookScan(parseRecord(latestGeneratedMessage.extra).lorebookScan);
+      cachedScan ??= normalizeCachedLorebookScan(parseJsonRecord(latestGeneratedMessage.extra).lorebookScan);
 
       if (cachedScan) {
         // Entries stored without text (opt-in LOREBOOK_COMPACT_STORED_SCANS) fall back to the entry's stored text.
@@ -1511,7 +1499,7 @@ export async function lorebooksRoutes(app: FastifyInstance) {
         activeCharacterIds = asStringArray(chat.characterIds);
         const characterRows = await createCharactersStorage(app.db).getByIds(activeCharacterIds);
         activeCharacterTags = characterRows.flatMap((row) => {
-          const data = parseRecord(row.data);
+          const data = parseJsonRecord(row.data);
           return Array.isArray(data.tags) ? data.tags.filter((tag): tag is string => typeof tag === "string") : [];
         });
         generationTriggers = resolveScanGenerationTriggers(chat.mode).filter((trigger) => trigger !== "test_scan");

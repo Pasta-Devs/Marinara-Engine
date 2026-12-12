@@ -30,6 +30,7 @@ import { buildLlamaArgs, buildLlamaStartupPlans } from "./sidecar-launch-plan.js
 import { downloadFileWithProgress, isAbortError } from "./sidecar-download.js";
 import { sidecarRuntimeService } from "./sidecar-runtime.service.js";
 import { isLiteBuild } from "../../config/runtime-config.js";
+import { sleep } from "../../utils/sleep.js";
 
 const EMBEDDING_DIR = join(getDataDir(), "models", "builtin-embedding");
 const CONFIG_PATH = join(EMBEDDING_DIR, "builtin-embedding-config.json");
@@ -394,7 +395,7 @@ export class BuiltinEmbeddingService {
       } catch {
         // still loading
       }
-      await new Promise((wait) => setTimeout(wait, 500));
+      await sleep(500);
     }
     return "The embedding model did not become ready in time";
   }

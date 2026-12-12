@@ -96,7 +96,7 @@ function parseWeather(weather?: string | null): {
   if (w.includes("aurora") || w.includes("northern light") || w.includes("polar light")) {
     return { type: "aurora", count: 6, overlay: "rgba(20,60,40,0.08)", lightning: false };
   }
-  if (w.includes("rain") || w.includes("storm") || w.includes("downpour")) {
+  if (w.includes("rain") || w.includes("drizzl") || w.includes("storm") || w.includes("downpour")) {
     const isHeavy = w.includes("heavy") || w.includes("storm") || w.includes("downpour");
     return {
       type: "rain",
@@ -263,7 +263,7 @@ export function resolveWeatherRenderConfig(weather?: string | null, timeOfDay?: 
   const isClearSky =
     !weather ||
     /clear|sunny|bright/i.test(weather) ||
-    !/(rain|storm|snow|blizzard|fog|mist|haze|hail|sand|ash|smoke|overcast|cloud|grey|gray)/i.test(weather);
+    !/(rain|drizzl|storm|snow|blizzard|fog|mist|haze|hail|sand|ash|smoke|overcast|cloud|grey|gray)/i.test(weather);
   return { ...weatherConfig, ...timeConfig, isClearSky, category: sceneWeatherCategory(weather) };
 }
 

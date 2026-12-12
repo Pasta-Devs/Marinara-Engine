@@ -434,11 +434,7 @@ export function CardStorySection({
         <>
           <EditorSection id="card">
             <div className="mari-editor-stack">
-              {renderFields("summary")}
-              <div className="mari-editor-grid">
-                {renderFields("description", "personality", "backstory", "scenario")}
-              </div>
-              {renderFields("publicFace")}
+              {renderFields("summary", "description", "personality", "backstory", "scenario", "publicFace")}
             </div>
           </EditorSection>
           <EditorSection id="appearance">{renderFields("appearance")}</EditorSection>
