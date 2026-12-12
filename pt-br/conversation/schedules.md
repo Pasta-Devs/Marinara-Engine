@@ -86,7 +86,7 @@ Abra **Advanced timing** dentro de **Tuning** para mais três controles.
 Vincule personagens que passam parte do dia juntos, como colegas de casa, membros de uma equipe ou um casal. Assim, **Schedule AI** planeja a semana deste personagem em torno da agenda dos outros. Um vínculo não altera a agenda do outro personagem.
 
 1. Abra **Shared time** (tempo em comum) no editor de agendas.
-2. Clique em **Link characters** (vincular personagens) e escolha um ou mais personagens. Cada um ganha uma linha.
+2. Clique em **Link characters** (vincular personagens) e escolha um ou mais personagens. Cada um ganha uma linha. Os personagens do chat aberto aparecem primeiro, em **In this chat** (Neste chat).
 3. Escolha um **Link type** (tipo de vínculo) para cada linha, conforme a tabela abaixo.
 4. Opcional: descreva o que fazem juntos em **What they share** (o que fazem juntos), por exemplo, `roommates; breakfast together at 7`.
 5. Clique em **Save schedule**. Os vínculos são salvos junto com a agenda.
