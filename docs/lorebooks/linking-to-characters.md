@@ -20,7 +20,7 @@ The character editor and the persona editor both have a **Lorebook** tab.
 1. Open a character or persona for editing.
 2. Click the **Lorebook** tab. The **Lorebooks** section has two buttons, **New** and **Assign Lorebook**.
 
-**New** asks for the lorebook's name (the card's name plus "lore" is filled in), then creates it already linked to this character or persona, with its category set to **Character**. On a character with no lorebook in its card yet, the new one is also kept in the card. **Assign Lorebook** links a lorebook you already have.
+**New** creates a lorebook already linked to this character or persona, with its category set to **Character**. **Assign Lorebook** links a lorebook you already have.
 
 ## Assign an existing lorebook
 

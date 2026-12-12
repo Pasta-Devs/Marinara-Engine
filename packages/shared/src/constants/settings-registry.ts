@@ -228,9 +228,8 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionMeta[] = [
     id: "app-style",
     tab: "appearance",
     label: "Theme",
-    description:
-      "Everything about the look: color scheme, visual style, CSS themes, chat widget style and accent color.",
-    aliases: ["theme", "themes", "accent", "rgb", "cursor", "background", "style", "color scheme", "look", "skin"],
+    description: "Visual style, color scheme, and background and accent colors.",
+    aliases: ["theme", "accent", "rgb", "cursor", "background", "style", "color scheme"],
   },
   {
     id: "text-scale",
@@ -358,7 +357,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionMeta[] = [
     id: "theme-library",
     tab: "addons",
     label: "CSS themes",
-    description: "Synced themes and custom theme CSS. Part of Theme.",
+    description: "Synced themes and custom theme CSS.",
     aliases: ["themes", "custom css", "css", "library", "export theme"],
   },
   {
@@ -466,7 +465,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionMeta[] = [
     tab: "advanced",
     label: "Backup & restore",
     description: "Automatic and manual backups, profile export and restore.",
-    aliases: ["backup", "export", "download", "automatic", "scheduled"],
+    aliases: ["backup", "export", "download", "archive", "automatic", "scheduled"],
   },
   {
     id: "storage-optimization",
@@ -527,9 +526,9 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionMeta[] = [
   {
     id: "chat-widgets",
     tab: "appearance",
-    label: "Chat widget style",
-    description: "The look of the chat's movable buttons, windows and sections. Part of Theme.",
-    aliases: ["widget", "chat buttons", "windows", "shape", "chat buttons & windows"],
+    label: "Chat buttons & windows",
+    description: "The look of the chat's movable buttons, windows and sections.",
+    aliases: ["widget", "chat buttons", "windows", "shape"],
   },
   {
     id: "roleplay-avatars",

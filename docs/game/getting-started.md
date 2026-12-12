@@ -8,26 +8,26 @@ You do not have to use every mechanic. You can skip combat and dice and play for
 
 ## Before you start
 
-You need one thing: an AI connection for the Game Master. See [Connecting to an AI Provider](../connections/connecting-to-a-provider.md) if you have not added one.
+You need one thing: an AI account for the Game Master. See [Connecting to an AI Provider](../connections/connecting-to-a-provider.md) if you have not added one.
 
 Everything else is optional and off by default. You can add it later:
 
-- **Images.** The **Illustrator** agent draws NPC portraits, location backgrounds and scene images. Download it from **Library → Agents**. It needs an image connection. Without it, you still get the story, state tracking and combat, but the visual areas stay empty.
+- **Images.** The **Illustrator** agent draws NPC portraits, location backgrounds and scene images. Download it from **Library → Agents**. It needs an image account. Without it, you still get the story, state tracking and combat, but the visual areas stay empty.
 - **Scene effects from Sidecar.** Sidecar, the built-in model, runs on the computer Marinara runs on to pick backgrounds and music at no cost. It becomes the default **Scene effects model** once you download it. Until then the default is **Skip - use inline tags from GM**. See [Sidecar Setup](../connections/local-model.md).
 - **Storyboards.** Download the Storyboard agent, then turn it on for the game. See [Storyboard Agent Guide](storyboard.md).
-- **Video.** A video connection is only needed for scene videos or animated Storyboards.
+- **Video.** A video account is only needed for scene videos or animated Storyboards.
 - **Music.** The **Music DJ** agent plays music from Spotify or a local music folder.
 
 ## Start a game
 
 1. Click **Game** on the Home screen. Or open your chats (**Library** at the top right, then **Chats** at the top of the sidebar), pick the **Game** tab and click **New**. The **New Game** page opens in its own tab. See [Managing Chats](../chats/managing-chats.md).
-2. Under **Who's playing**, pick **Party members**, check **Your persona** (it starts on the persona you used last, as in a new Conversation or Roleplay), and type **Your goals**.
-3. Check the **Model**, the model that runs the Game Master, at the end of the same part. Choose a connection you added before. If the list is empty, add one first. For world generation, pick a strong paid model (see [Choosing a model](#choosing-a-model)).
+2. Under **Who's playing**, check **Your persona** (it starts on the persona you used last, as in a new Conversation or Roleplay), pick **Party members**, and type **Your goals**.
+3. Check the **Game Master model**, the model that runs the GM, at the end of the same part. Choose an account you added before. If the list is empty, add one first. For world generation, pick a strong paid model (see [Choosing a model](#choosing-a-model)).
 4. Everything else is under **More options** and has a default, so you can leave it as it is. Click the title at the top to name your adventure.
 5. Click **Start** at the bottom (**Create world** in the classic layout). The button shows **Generating World…** while Marinara builds your world. This is one large request to your model, so wait until it finishes.
-6. When the world is ready, the game starts by itself with the model you picked: the world's overview types out while the GM writes the first message. Click **Continue** to play.
+6. When the world is ready, the game screen shows **Start Game**. Click it. The GM then writes the first message.
 
-A game whose world is ready but that has not started yet (for example after a reload, or one set up on another device) shows **Start Game** instead. Click it to start. It asks for the **Game Master model** only when the game has no model yet. If custom HUD widgets are on (the default), a **Review Starting Widgets** button sits under **Start Game**. You can skip it, or use it to change the starting widgets first. See [Game Mode: HUD Widgets](hud-widgets.md).
+If custom HUD widgets are on (the default), a **Review Starting Widgets** button sits under **Start Game**. You can skip it, or use it to change the starting widgets first. See [Game Mode: HUD Widgets](hud-widgets.md).
 
 If you close the page before you click **Start**, the game stays in your chats as **Setup not finished**. Open it to finish the setup.
 
@@ -41,22 +41,15 @@ The page starts with one short part, **Who's playing**. Everything else sits fol
 
 | Part | What you set |
 | --- | --- |
-| **Who's playing** | **Party members**, **Your persona** (the character you play), **Your goals** for the adventure and the **Model** that runs the Game Master. Each member's starting MRPG tree comes from the **Game Mode** section of their card (see [Choose a character's trees](mrpg-classes.md#choose-a-characters-trees)). |
+| **Who's playing** | **Your persona** (the character you play), **Party members**, **Your goals** for the adventure and the **Game Master model**. Each member's starting MRPG tree comes from the **Game Mode** section of their card (see [Choose a character's trees](mrpg-classes.md#choose-a-characters-trees)). |
 | **More options: Game** | An optional **Scene effects model**, **Custom parameters** and the **Game Mode** (**Visual novel** only for now, shown as plain text rather than a choice). **Experiences** plays the game through a downloaded experience. |
 | **More options: World** | **Genre**, **Setting**, **Tone**, **Difficulty**, **Combat** (**Turn-Based** or **Tactical**), the boss and companion options, **Content rating**, **Story style**, **Violence**, **Content boundaries** and **Language**. Every new game plays on **MRPG** (Marinara RPG) classes (see [MRPG classes](mrpg-classes.md)). When a ruleset is installed, a **Rules** choice appears (see [Choose rules](#choose-rules)). |
 | **More options: Game Master** | **Game Master** (**Standalone GM** or a character card), **GM intro message** (see [The GM intro message](#the-gm-intro-message)) and optional **Preferences**. |
 | **More options: the rest** | **Lorebooks** the GM treats as canon (a lorebook is a set of background world facts, see [Lorebooks](../lorebooks/overview.md)). **Features**: **Quick Time Events**, **Enable agents** with a card for each downloaded agent (**Illustrator**, **Music DJ**, **Lorebook Keeper**), **Game Audio**, **Custom HUD Widgets**, **Start Muted** and **Adjust Game Assets for this Game**. **GM instructions**: **Game presentation** and the **GM Prompt**. |
 
-With no agents downloaded, **Features** shows **No agents downloaded yet.** in place of **Enable agents**, with a **Browse agents** button that opens the **Agents** page, where you download them.
+With no agents downloaded, **Features** shows **No agents downloaded yet.** in place of **Enable agents**, with a button that opens the **Agent Organizer**, where you download them.
 
-The bar at the bottom works like the one on the Conversation and Roleplay setup pages:
-
-| Button | What it does |
-| --- | --- |
-| **Import setup** | Loads a saved setup file. On a narrow screen it shows only its icon. |
-| **Export setup** | Saves this setup as a file. On a narrow screen it shows only its icon. |
-| **Save as default** | Every new game on this browser starts with these choices. The game's name is not saved. Once saved, the button reads **Reset defaults**: click it to forget the defaults and start this page over from the built-in choices. |
-| **Start** | Builds the world and starts the game. |
+**Import setup** at the bottom loads a saved setup file. **Download setup** (the download icon beside **Start**) saves this setup as a file.
 
 The **Ideas** buttons beside **Setting** and **Your goals** offer suggestions that change each time the page opens. In a Tactical game, the GM writes a short brief for each fight and Marinara builds a board from it. See [Combat](combat.md#tactical-battles-and-terrain).
 
@@ -79,7 +72,7 @@ With the **Hierarchical Maps** agent downloaded (now called World Maps, see [Wor
 | Game Master | Standalone GM | **Character GM** uses one of your character cards as the GM. |
 | Scene effects model | Built-in model | Only once you download it. Until then the default is **Skip - use inline tags from GM**. |
 | Enable agents | Off | Shown once you download an agent. Turn on to see the agent cards. |
-| Illustrator | Off | Needs the Illustrator agent and an image connection. |
+| Illustrator | Off | Needs the Illustrator agent and an image account. |
 | Music DJ | Off | Needs Spotify or a local music folder. |
 | Custom HUD Widgets | On | The model designs status widgets for the new world. |
 | Quick Time Events | On | Turn off for screen-reader or untimed play. |
@@ -206,11 +199,11 @@ Game Mode makes three kinds of AI request:
 
 Open **Chat settings → Function calling** during play.
 
-- **Let the GM search lore** lets the GM look up lorebook facts by meaning. Turn on vectorization for the lorebooks and vectorize their entries first. Searches respect enabled books, folders and chat-specific entry switches. They use your embedding connection and can add a model request. Game chats need this switch for lorebook lookups, even when **Let the model use tools** is on. While it is off, `search_lorebook` is unavailable in the tool picker.
-- **Game tool provider** defaults to **Same as narrator**, which keeps the normal tool loop (up to four tool rounds a turn). Choosing another connection runs one separate planning request before narration. That model picks the tools and the narrator receives their results as text. This costs one extra request per turn on that connection. A cheaper model can lower the cost but may choose different tools. One planning pass cannot chain a second lookup.
+- **Let the GM search lore** lets the GM look up lorebook facts by meaning. Turn on vectorization for the lorebooks and vectorize their entries first. Searches respect enabled books, folders and chat-specific entry switches. They use your embedding account and can add a model request. Game chats need this switch for lorebook lookups, even when **Let the model use tools** is on. While it is off, `search_lorebook` is unavailable in the tool picker.
+- **Game tool provider** defaults to **Same as narrator**, which keeps the normal tool loop (up to four tool rounds a turn). Choosing another account runs one separate planning request before narration. That model picks the tools and the narrator receives their results as text. This costs one extra request per turn on that account. A cheaper model can lower the cost but may choose different tools. One planning pass cannot chain a second lookup.
 - **Finish rolled turns in one request** is on by default and saves a request on turns that roll dice. See [Game Mode: Dice and Skill Checks](dice-and-skill-checks.md#finishing-a-rolled-turn-in-one-request).
 
-Claude and Grok subscription connections do not support native tool calls. The controls explain this and stay disabled unless a supported **Game tool provider** is selected. Text commands and dice tags still work. If a separate connection is missing or its request fails, the turn reports the failure instead of narrating without the tool work.
+Claude and Grok subscription accounts do not support native tool calls. The controls explain this and stay disabled unless a supported **Game tool provider** is selected. Text commands and dice tags still work. If a separate account is missing or its request fails, the turn reports the failure instead of narrating without the tool work.
 
 If local models share limited GPU memory, open **Chat settings → Agents** and turn on **Run Game tasks one at a time**. Narration, agents and scene media then wait for one another within that game chat. It is off by default and does not reserve the GPU against other chats or applications.
 

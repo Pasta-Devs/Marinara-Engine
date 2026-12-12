@@ -54,7 +54,7 @@ import {
 import { DraftNumberInput } from "../../ui/DraftNumberInput";
 import { HelpTooltip } from "../../ui/HelpTooltip";
 import { Select } from "../../ui/Select";
-import { SettingsSwitch } from "./SettingControls";
+import { SettingsCheckbox } from "./SettingControls";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { ApiError } from "../../../lib/api-client";
 import { useUIStore } from "../../../stores/ui.store";
@@ -424,8 +424,7 @@ function TtsSectionTitle({ children }: { children: React.ReactNode }) {
 }
 
 function ToggleRow({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
-  // Switches: each one saves at once, like every other setting (QC panel 7, p2-13).
-  return <SettingsSwitch label={label} checked={checked} onChange={onChange} labelPosition="start" />;
+  return <SettingsCheckbox label={label} checked={checked} onChange={onChange} align="between" />;
 }
 
 type TtsSearchableSelectOption = {

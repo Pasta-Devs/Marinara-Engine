@@ -25,9 +25,6 @@ import {
   Volume2,
   Activity,
   ArchiveRestore,
-  Image as ImageIcon,
-  Regex,
-  Trash2,
   type LucideIcon,
 } from "lucide-react";
 import { PancakeIcon } from "./pancake-icon";
@@ -118,9 +115,6 @@ export const COMMAND_ICONS = {
   speech: Volume2,
   calendar: CalendarDays,
   prompt: PancakeIcon,
-  image: ImageIcon,
-  regex: Regex,
-  trash: Trash2,
 } satisfies Record<CommandIcon, LucideIcon>;
 
 export const DEFAULT_COMMAND_ICON_BY_KIND = {

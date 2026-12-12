@@ -23,7 +23,6 @@ import { SPLIT_PANE } from "../../lib/split-view-env";
 import { openLibraryPane } from "./library-navigation";
 import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
 import { cn } from "../../lib/utils";
-import { scrollBehavior } from "../../lib/reduced-motion";
 import { useTranslation as useUiTranslation } from "react-i18next";
 
 export type RailSection = {
@@ -279,7 +278,7 @@ export function EditorRail({
     if (!keepOpen || !value) setTagOpen(false);
   };
 
-  const { ref: railRef, moreSections, showMoreSections } = useStickyJumpBar(activeSection);
+  const railRef = useStickyJumpBar(activeSection);
 
   return (
     // Named, so screen readers list it apart from the Inspector beside the editor (panel 4 #49).
@@ -508,19 +507,6 @@ export function EditorRail({
           </li>
         ))}
       </ul>
-      {/* A narrow editor's one-row section strip: a visible "more" button at its end while chips are cut off, not
-          only a fade (panel 7 p10-17, p9-09, p7-09). */}
-      {moreSections ? (
-        <button
-          type="button"
-          className="ov-rail__strip-more"
-          onClick={showMoreSections}
-          aria-label={localize("More sections")}
-          title={localize("More sections")}
-        >
-          <ChevronRight size={16} aria-hidden="true" />
-        </button>
-      ) : null}
       {addable.length > 0 ? (
         // Every section not in use yet gets its own "+ Name" row, so nothing hides behind a menu.
         <ul className="ov-rail__addlist" aria-label={localize("Add a section")}>
@@ -545,30 +531,6 @@ export function EditorRail({
  */
 function useStickyJumpBar(activeSection: string | null | undefined) {
   const ref = useRef<HTMLElement>(null);
-  // Whether the strip scrolls sideways and has chips past its end edge.
-  const [moreSections, setMoreSections] = useState(false);
-  useLayoutEffect(() => {
-    const strip = ref.current?.querySelector<HTMLElement>("[data-sticky-jump-strip]");
-    if (!strip || typeof ResizeObserver === "undefined") return;
-    const check = () => {
-      const rest = strip.scrollWidth - strip.clientWidth - Math.abs(strip.scrollLeft);
-      setMoreSections(strip.scrollWidth > strip.clientWidth + 1 && rest > 2);
-    };
-    check();
-    const observer = new ResizeObserver(check);
-    observer.observe(strip);
-    strip.addEventListener("scroll", check, { passive: true });
-    return () => {
-      observer.disconnect();
-      strip.removeEventListener("scroll", check);
-    };
-  }, []);
-  const showMoreSections = () => {
-    const strip = ref.current?.querySelector<HTMLElement>("[data-sticky-jump-strip]");
-    if (!strip) return;
-    const rtl = getComputedStyle(strip).direction === "rtl";
-    strip.scrollBy({ left: (rtl ? -1 : 1) * Math.max(80, strip.clientWidth * 0.7), behavior: scrollBehavior() });
-  };
   useLayoutEffect(() => {
     const rail = ref.current;
     const strip = rail?.querySelector<HTMLElement>("[data-sticky-jump-strip]");
@@ -591,7 +553,7 @@ function useStickyJumpBar(activeSection: string | null | undefined) {
     if (at.left < box.left) strip.scrollBy({ left: at.left - box.left - 16 });
     else if (at.right > box.right) strip.scrollBy({ left: at.right - box.right + 16 });
   }, [activeSection]);
-  return { ref, moreSections, showMoreSections };
+  return ref;
 }
 
 /** Up to six library tags matching the typed text (names starting with it first), leaving out the card's own. */

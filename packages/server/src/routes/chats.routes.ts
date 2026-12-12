@@ -518,19 +518,6 @@ function shouldHideProfessorMariChat(chat: { metadata?: unknown }) {
   return isHomeProfessorMariChat(chat);
 }
 
-/** A chat's last activity for Recent lists: its last message, else when it was made (as the client's chat-recency). */
-function homeActivityMs(chat: { lastMessageAt?: string | null; createdAt: string; updatedAt: string }): number {
-  for (const value of [chat.lastMessageAt, chat.createdAt, chat.updatedAt]) {
-    const time = value ? Date.parse(value) : NaN;
-    if (Number.isFinite(time) && time > 0) return time;
-  }
-  return 0;
-}
-
-/** Peek's note when its preview shows every active character's Public Face (#9425). */
-const OTHERS_PUBLIC_FACES_PEEK_NOTE =
-  "Others' Public Faces shows every active character's Public Face here; each character's own turn leaves out its own.";
-
 function isUsableTimestamp(value: unknown): value is string {
   return typeof value === "string" && value.trim().length > 0 && !Number.isNaN(new Date(value).getTime());
 }
@@ -1280,7 +1267,6 @@ export async function chatsRoutes(app: FastifyInstance) {
         lastMessageAt: normalized.lastMessageAt,
         messageCount: typeof normalized.messageCount === "number" ? normalized.messageCount : null,
         branchCopiedCount: typeof normalized.branchCopiedCount === "number" ? normalized.branchCopiedCount : null,
-        archivedAt: normalized.archivedAt ?? null,
         createdAt: normalized.createdAt,
         updatedAt: normalized.updatedAt,
         metadata: req.query.view === "list" ? omitChatListMetadata(normalized.metadata) : normalized.metadata,
@@ -1318,23 +1304,14 @@ export async function chatsRoutes(app: FastifyInstance) {
   // Bounded Home data. This deliberately returns one short visible-message
   // glimpse per chat instead of making the browser load recent transcripts.
   app.get("/home-feed", async (): Promise<HomeFeedSnapshot> => {
-    // Up to 12: the new layout's Recent widget shows as many as fit; the classic grid shows 6. Ordered by last
-    // activity (the last message, else when the chat was made), as the sidebar's "Recent" sort is (QC7 p5-10).
-    // updatedAt is never earlier than that activity, so the scan in updatedAt order can stop once the next page
-    // cannot hold a chat newer than the twelfth found.
-    const recentLimit = 12;
-    const candidates: Awaited<ReturnType<typeof storage.listRecent>> = [];
+    const recentChats = [];
     const seenRecentChatIds = new Set<string>();
     const pageSize = 24;
     let offset = 0;
-    for (;;) {
+    // Up to 12: the new layout's Recent widget shows as many as fit; the classic grid shows 6.
+    while (recentChats.length < 12) {
       const page = await storage.listRecent(pageSize, offset);
       if (page.length === 0) break;
-      if (candidates.length >= recentLimit) {
-        candidates.sort((a, b) => homeActivityMs(b) - homeActivityMs(a));
-        candidates.length = recentLimit;
-        if (Date.parse(page[0]!.updatedAt) <= homeActivityMs(candidates[recentLimit - 1]!)) break;
-      }
       for (const chat of page) {
         // A new chat still in its setup is a draft, not a recent chat (stray "New Conversation", Nov 15), and so is
         // one kept for later: it read as an identical "New Roleplay" row (QC panel 2, D9).
@@ -1342,18 +1319,16 @@ export async function chatsRoutes(app: FastifyInstance) {
           !shouldHideProfessorMariChat(chat) &&
           !isSetupDraftChat(chat) &&
           !isKeptSetupDraftChat(chat) &&
-          // Archived chats leave Home's Recent chats, as they leave the sidebar (owner call 18).
-          !chat.archivedAt &&
           !seenRecentChatIds.has(chat.id)
         ) {
           seenRecentChatIds.add(chat.id);
-          candidates.push(chat);
+          recentChats.push(chat);
         }
+        if (recentChats.length === 12) break;
       }
       offset += page.length;
       if (page.length < pageSize) break;
     }
-    const recentChats = candidates.sort((a, b) => homeActivityMs(b) - homeActivityMs(a)).slice(0, recentLimit);
     return {
       generatedAt: new Date().toISOString(),
       recentChats: await Promise.all(
@@ -1420,8 +1395,8 @@ export async function chatsRoutes(app: FastifyInstance) {
               spriteCharacterIds,
               spriteDisplayModes,
               spriteExpressions,
-              // Home shows the same time it orders by, the sidebar's last-activity time.
-              activityAt: new Date(homeActivityMs(chat)).toISOString(),
+              // listRecent orders by updatedAt: Home shows the same time it orders by.
+              activityAt: chat.updatedAt,
             },
             latestMessage: latest
               ? {
@@ -1444,8 +1419,7 @@ export async function chatsRoutes(app: FastifyInstance) {
   // Static path — Fastify prefers it over GET /:id.
   app.get("/autonomous-candidates", async () => {
     const chats = await storage.list();
-    // An archived chat is put away: it gets no messages on its own until it is unarchived (owner call 18).
-    const candidates = chats.filter((chat) => !chat.archivedAt && isBackgroundAutonomousCandidate(chat));
+    const candidates = chats.filter(isBackgroundAutonomousCandidate);
     // Exclude EMPTIED Roleplay DM threads: the legacy poll's GET /chats ran
     // cleanupEmptyRoleplayDmChats as a side effect, and an emptied thread with
     // stale in-memory activity state could otherwise receive an autonomous
@@ -2015,17 +1989,6 @@ export async function chatsRoutes(app: FastifyInstance) {
   // The quick switch and Chat Settings pick (decision 26): it applies to this chat only. A catalog model is stored
   // as an override on one of the Connection's Models (its key and endpoint); a model the library already holds
   // points the chat at that saved Model instead. The previous choices are kept for "Recent" and Undo.
-  // Archive / Unarchive (owner call 18): the chat and its branches leave the normal lists, or come back.
-  app.put<{ Params: { id: string }; Body: { archived?: unknown } }>("/:id/archived", async (req, reply) => {
-    const archived = (req.body as { archived?: unknown } | undefined)?.archived;
-    if (typeof archived !== "boolean") return reply.status(400).send({ error: "archived must be true or false" });
-    const existing = await storage.getById(req.params.id);
-    if (!existing || existing.deletedAt || isHomeProfessorMariChat(existing)) return notFound(reply, "Chat not found");
-    const updated = await storage.setArchivedForChat(req.params.id, archived);
-    if (!updated) return notFound(reply, "Chat not found");
-    return normalizeChatForResponse(updated);
-  });
-
   app.put<{ Params: { id: string } }>("/:id/model", async (req, reply) => {
     const pick = chatModelPickSchema.parse(req.body);
     const existing = await storage.getById(req.params.id);
@@ -4526,17 +4489,11 @@ export async function chatsRoutes(app: FastifyInstance) {
 
         const preset = presetId ? await presetStore.getById(presetId) : null;
         const chatMode = (chat.mode as string) ?? "roleplay";
-        {
-          // Preview through the same read-only assembly a send uses (POST /generate/dryRun) instead of rebuilding it
-          // here: the send adds the character cards, persona, Author's Note and summary around the history, and takes
-          // the chat's own sampler values over the preset's. A preset's chat is no exception, or "Show current
-          // context" leaves out the Author's Note and shows the preset's temperature (QC7 p4-01). Not wrapped as
-          // <chat_history>/<last_message>, which a send never does.
-          const preview = await forwardPromptPreview(app, req, {
-            chatId: chat.id,
-            wrapLastMessage: false,
-            previewAllPublicFaces: true,
-          });
+        if (!preset && chatMode === "roleplay") {
+          // Roleplay without a preset: the send adds the character cards, persona, author's note and summary
+          // around the history, so preview through the same read-only assembly a send uses (POST /generate/dryRun)
+          // instead of rebuilding it here. Not wrapped as <chat_history>/<last_message>, which a send never does.
+          const preview = await forwardPromptPreview(app, req, { chatId: chat.id, wrapLastMessage: false });
           if (preview.statusCode < 400 && Array.isArray(preview.body.prompt?.messages)) {
             return {
               messages: preview.body.prompt.messages,
@@ -4546,9 +4503,7 @@ export async function chatsRoutes(app: FastifyInstance) {
               exact: false,
               generationInfo: null,
               ...(preview.body.prompt.decisions ? { decisions: preview.body.prompt.decisions } : {}),
-              agentNote: preview.body.prompt.allPublicFacesShown
-                ? [livePreviewNote, OTHERS_PUBLIC_FACES_PEEK_NOTE].filter(Boolean).join(" ")
-                : livePreviewNote,
+              agentNote: livePreviewNote,
             };
           }
           // No usable assembly (no connection, say): fall back to the best-effort preview below.
@@ -5400,7 +5355,8 @@ export async function chatsRoutes(app: FastifyInstance) {
             });
             placeOtherPublicFacesBlock(assembled.messages, block);
             if (block) {
-              othersPublicFacesNote = OTHERS_PUBLIC_FACES_PEEK_NOTE;
+              othersPublicFacesNote =
+                "Others' Public Faces shows every active character's Public Face here; each character's own turn leaves out its own.";
             }
           }
 

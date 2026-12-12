@@ -453,13 +453,20 @@ button.uw-row:focus-visible {
    A page either has a side panel, and then the page and its panel fill the main area together (Library lists,
    character and persona editors with the Inspector, Settings with the Live preview, Home with Continue), or it has
    none, and then it is one centred column of --ov-page-max (82rem, about 1300px), the width the Library landings
-   (Connections, Chat setups, Regex scripts…) and Conversation chats already use. So Professor Mari's page centres at
-   that width instead of running 3000px wide. Editors no longer do (Dec 11, below).
+   (Connections, Chat setups, Regex scripts…) and Conversation chats already use. So editors (with their own list
+   rail inside the column), and Professor Mari's page, centre at that width instead of running 3000px wide.
    Prose keeps its own, narrower measure on every screen (Docs' sheet, Roleplay messages).
    Below wide nothing here applies: 1440 and 1920 windows keep their full-width editors (Nov 27). */
 @container mari-main (min-width: 120rem) {
-  /* Editors are the exception since Dec 11 (owner, QC panel 7, call 15): an editor's middle column grows with the
-     window (ultrawide-editor.css) instead of the whole editor centring at 82rem. */
+  :root:not([data-overhaul="mobile"])
+    .mari-detail-editor-surface:not(:has(.uw-ins))
+    > :is(.mari-editor-shell, .ov-vw.has-item, .ov-org-root:has(> .ov-org-detail)) {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: var(--ov-page-max);
+    margin-left: auto;
+    margin-right: auto;
+  }
   /* Mari's page keeps its backdrop across the main area; only her window is the centred column. The sides take her
      chat's own page colour, so the column has no edge of its own (like a Conversation chat's). */
   :root:not([data-overhaul="mobile"]) .mari-detail-editor-surface > .ov-mari {

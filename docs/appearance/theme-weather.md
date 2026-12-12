@@ -36,7 +36,7 @@ While you work on your theme, Settings fills the middle of the window and the we
 
 Let's give the rain a colour and make the streaks longer, the way the NEON//GRID starter theme does.
 
-1. Open **Library → Settings → Appearance → Theme → CSS themes** and click **Edit theme CSS** (the code icon) on your theme.
+1. Open **Library → Settings → Appearance → CSS themes** and click **Edit theme CSS** (the code icon) on your theme.
 2. Find the `:root {` line near the top of your CSS. If your theme doesn't have one, add `:root {` on a new line and `}` on the line after it.
 3. Add these lines inside it, before the `}`:
 

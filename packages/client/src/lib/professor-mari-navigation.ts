@@ -28,7 +28,6 @@ export type ProfessorMariNavigationTarget =
         | "assets"
         | "rulesets"
         | "backgrounds"
-        | "all-images"
         | "connections"
         | "agents"
         | "extensions";

@@ -25,7 +25,6 @@ Object.defineProperty(globalThis, "window", {
   value: Object.assign(events, {
     setTimeout,
     clearTimeout,
-    localStorage: globalThis.localStorage,
     innerWidth: 1280,
     innerHeight: 800,
     matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),

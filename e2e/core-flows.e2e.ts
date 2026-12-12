@@ -2921,7 +2921,7 @@ test("bulk chat deletion uses the shared primary accent control", async ({ page 
     await firstChatRow.getByRole("button", { name: `Delete ${chatNames[0]}`, exact: true }).click();
     const namedDeleteDialog = page.getByRole("dialog", { name: "Delete Chat" });
     await expect(namedDeleteDialog).toContainText(
-      `Delete "${chatNames[0]}"? This can't be undone.`,
+      `Are you sure you want to delete ${chatNames[0]}? This cannot be undone.`,
     );
     await namedDeleteDialog.getByRole("button", { name: "Cancel", exact: true }).click();
 
@@ -5314,10 +5314,12 @@ test("Character and persona sheets persist an explicit reference choice and fall
     await sheetDialog.getByRole("button", { name: "Cancel", exact: true }).click();
 
     await openImagesSubsection(editor, "Gallery");
-    // One way in (panel 7 p10-13): Select images, then Select all inside selection.
-    await expect(editor.getByRole("button", { name: "Select all", exact: true })).toHaveCount(0);
-    await editor.getByRole("button", { name: "Select images", exact: true }).click();
-    await editor.getByRole("button", { name: "Select all", exact: true }).click();
+    await expect(
+      editor.getByText(
+        "Use the Select button above to enter batch editing mode and apply an action to multiple entries at once.",
+      ),
+    ).toBeVisible();
+    await editor.getByRole("button", { name: "Select All", exact: true }).click();
     await expect(editor.getByText("1 selected", { exact: true })).toBeVisible();
     await expect(editor.getByRole("button", { name: "Toggle image selection" })).toHaveAttribute(
       "aria-pressed",
@@ -5363,8 +5365,8 @@ test("Character and persona sheets persist an explicit reference choice and fall
     await sheetDialog.getByRole("button", { name: "Cancel", exact: true }).click();
     await openImagesSubsection(personaEditor, "Gallery");
     await expect(personaEditor.getByRole("button", { name: "Select images", exact: true })).toBeVisible();
-    await personaEditor.getByRole("button", { name: "Select images", exact: true }).click();
-    await personaEditor.getByRole("button", { name: "Select all", exact: true }).click();
+    await expect(personaEditor.getByRole("button", { name: "Select All", exact: true })).toBeVisible();
+    await personaEditor.getByRole("button", { name: "Select All", exact: true }).click();
     await expect(personaEditor.getByText("1 selected", { exact: true })).toBeVisible();
     await expect(personaEditor.getByRole("button", { name: "Download selected" })).toBeVisible();
     await expect(personaEditor.getByRole("button", { name: "Delete selected" })).toBeVisible();
@@ -10422,15 +10424,15 @@ test("chat Help can be hidden permanently from the overlay or App Behavior", asy
     const settingRow = page.locator("#settings-control-hide-chat-help-button");
     await expect(settingRow).toBeVisible();
     const settingToggle = settingRow.locator('[role="switch"]');
-    await expect(settingToggle).not.toBeChecked();
+    await expect(settingToggle).toBeChecked();
     const rowBox = await settingRow.boundingBox();
     const confirmBox = await page.locator("#settings-control-confirm-before-delete").boundingBox();
     expect(rowBox).not.toBeNull();
     expect(confirmBox).not.toBeNull();
     expect(rowBox!.y).toBeGreaterThan(confirmBox!.y);
 
-    await settingRow.getByText("Show the Help button in chats", { exact: true }).click();
-    await expect(settingToggle).toBeChecked();
+    await settingRow.getByText("Hide chat Help button", { exact: true }).click();
+    await expect(settingToggle).not.toBeChecked();
     // Help lives beside the Chat Settings title (#7034); a phone's Settings panel covers the chat and its button.
     if (!mobile) {
       // Pressing the setting is a press outside Chat Settings, which closed the window.
@@ -11095,7 +11097,7 @@ test("roleplay quick preset editor uses chat settings spacing, surfaces, and saf
     const deleteButton = sectionCard.getByTitle("Delete");
     const deleteDialog = page.getByRole("dialog", { name: "Delete Prompt Block" });
     await deleteButton.click();
-    await expect(deleteDialog).toContainText("Delete \"Quick Section\"? This can't be undone.");
+    await expect(deleteDialog).toContainText("Are you sure you want to delete Quick Section? This cannot be undone.");
     await deleteDialog.getByRole("button", { name: "Cancel", exact: true }).click();
     await expect(deleteDialog).toBeHidden();
     expect(deleteRequests).toEqual([]);
@@ -15274,8 +15276,8 @@ test("downloadable agent catalog is usable on desktop and mobile", async ({ page
   });
   await page.goto("/");
   await clickTopbarPanel(page, "agents");
-  await expect(page.getByText("No agents installed yet. Click Browse agents to add some.")).toBeVisible();
-  await page.getByLabel("Agents").getByRole("button", { name: "Browse agents", exact: true }).click();
+  await expect(page.getByText("No Agents installed yet, click Agent Organizer to add them!")).toBeVisible();
+  await page.getByLabel("Agents").getByRole("button", { name: "Agent Organizer", exact: true }).click();
 
   const catalogView = page.locator('[data-component="AgentCatalogView"]');
   if (testInfo.project.name.includes("mobile")) {
@@ -15283,7 +15285,7 @@ test("downloadable agent catalog is usable on desktop and mobile", async ({ page
   } else {
     await expect(page.locator('[data-component="RightPanelDesktop"]')).toBeVisible();
   }
-  await expect(catalogView.getByRole("heading", { name: "Agents", exact: true })).toBeVisible();
+  await expect(catalogView.getByRole("heading", { name: "Agent Organizer" })).toBeVisible();
   // #8494 rebuilt the catalog as the Agent Organizer: Home, Updates and Installed pages instead of the
   // Installed/Uninstalled lists, and Home shelves per section instead of the category headings. Entries
   // without store data shelve by category: writer under Writing help, tracker under Trackers, the rest under
@@ -15513,10 +15515,10 @@ test("Agent updates share one dismissible prompt and remain available after Not 
   // The Agent Organizer button carries the waiting update's count beside its name (#8494).
   await page
     .getByLabel("Agents")
-    .getByRole("button", { name: /^Browse agents/u })
+    .getByRole("button", { name: /^Agent Organizer/u })
     .click();
   const catalogView = page.locator('[data-component="AgentCatalogView"]');
-  await expect(catalogView.getByRole("heading", { name: "Agents", exact: true })).toBeVisible();
+  await expect(catalogView.getByRole("heading", { name: "Agent Organizer" })).toBeVisible();
   // The Organizer opens on Home, whose shelf row offers the agent's own Update on every screen size.
   await expect(catalogView.getByRole("button", { name: "Update Prose Guardian", exact: true })).toBeVisible();
   expect(errors).toEqual([]);
@@ -15542,7 +15544,7 @@ test("agent catalog reports API failures without diagnosing an internet outage",
 
   await page.goto("/");
   await clickTopbarPanel(page, "agents");
-  await page.getByLabel("Agents").getByRole("button", { name: "Browse agents", exact: true }).click();
+  await page.getByLabel("Agents").getByRole("button", { name: "Agent Organizer", exact: true }).click();
 
   const catalogView = page.locator('[data-component="AgentCatalogView"]');
   await expect(catalogView.getByText("The agent catalog is unavailable.")).toBeVisible();
@@ -15652,7 +15654,7 @@ test("Music Player stays unavailable until Music DJ is installed", async ({ page
   await expect(page.getByText("Download the Music DJ agent to use the Music Player.")).toBeVisible();
 
   await clickTopbarPanel(page, "agents");
-  await page.getByLabel("Agents").getByRole("button", { name: "Browse agents", exact: true }).click();
+  await page.getByLabel("Agents").getByRole("button", { name: "Agent Organizer", exact: true }).click();
   const catalogView = page.locator('[data-component="AgentCatalogView"]');
   await expect(catalogView).toBeVisible();
   // The Organizer's Home lists Music DJ with its own Get on every screen size (#8494).
@@ -15913,7 +15915,7 @@ test("agent catalog can install and uninstall every package", async ({ page }, t
 
   await page.goto("/");
   await clickTopbarPanel(page, "agents");
-  await page.getByRole("button", { name: "Browse agents", exact: true }).click();
+  await page.getByRole("button", { name: "Agent Organizer", exact: true }).click();
 
   const catalogView = page.locator('[data-component="AgentCatalogView"]');
   // #8494 moved Install all and Uninstall All into the Organizer's More actions menu, which closes after a pick.
@@ -16075,7 +16077,7 @@ test("installed package artwork appears in the sidebar and clears immediately on
     "https://example.com/prose-guardian-artwork.gif",
   );
 
-  await agentsSidebar.getByRole("button", { name: "Browse agents", exact: true }).click();
+  await agentsSidebar.getByRole("button", { name: "Agent Organizer", exact: true }).click();
   const catalogView = page.locator('[data-component="AgentCatalogView"]');
   // The Organizer (#8494) uninstalls from an installed agent's More menu, on the Installed page.
   await catalogView.getByRole("button", { name: /^Installed/u }).click();
@@ -16086,7 +16088,7 @@ test("installed package artwork appears in the sidebar and clears immediately on
   await confirmDialog.getByRole("button", { name: "Uninstall", exact: true }).click();
 
   await expect(agentsSidebar.getByText("Prose Guardian", { exact: true })).toHaveCount(0);
-  await expect(agentsSidebar.getByText("No agents installed yet. Click Browse agents to add some.")).toBeVisible();
+  await expect(agentsSidebar.getByText("No Agents installed yet, click Agent Organizer to add them!")).toBeVisible();
   await expect(catalogView.getByText("No agents installed yet. Pick one on Home to start.")).toBeVisible();
   await catalogView.getByRole("button", { name: "Home", exact: true }).click();
   await expect(catalogView.getByRole("button", { name: "Get Prose Guardian", exact: true })).toBeVisible();
@@ -16537,7 +16539,7 @@ test("Conversation setup commands follow the installed agent library", async ({ 
     await expect(page.getByText("Selfies", { exact: true })).toHaveCount(0);
     await expect(page.getByText("Calls", { exact: true })).toHaveCount(0);
     let setupWizard = page.getByRole("heading", { name: "New Conversation", exact: true }).locator("../..");
-    await expect(setupWizard.getByRole("button", { name: "Browse agents", exact: true })).toBeVisible();
+    await expect(setupWizard.getByRole("button", { name: "Agent Organizer", exact: true })).toBeVisible();
 
     illustratorInstalled = true;
     await page.reload();
@@ -16546,7 +16548,7 @@ test("Conversation setup commands follow the installed agent library", async ({ 
     await expect(page.getByText("Selfies", { exact: true })).toBeVisible();
     await expect(page.getByText("Calls", { exact: true })).toHaveCount(0);
     setupWizard = page.getByRole("heading", { name: "New Conversation", exact: true }).locator("../..");
-    await expect(setupWizard.getByRole("button", { name: "Browse agents", exact: true })).toHaveCount(0);
+    await expect(setupWizard.getByRole("button", { name: "Agent Organizer", exact: true })).toHaveCount(0);
     expect(errors).toEqual([]);
   } finally {
     const afterResponse = await request.get("/api/chats");
@@ -16715,7 +16717,7 @@ test("Game setup only shows features owned by installed agents", async ({ page, 
     await expect(dialog.getByText("Music DJ", { exact: true })).toHaveCount(0);
     await expect(dialog.getByText("Lorebook Keeper", { exact: true })).toHaveCount(0);
     await expect(dialog.getByText("Illustrator", { exact: true })).toHaveCount(0);
-    await expect(dialog.getByRole("button", { name: "Browse agents", exact: true })).toBeVisible();
+    await expect(dialog.getByRole("button", { name: "Agent Organizer", exact: true })).toBeVisible();
 
     installedAgentIds = new Set(["spotify", "lorebook-keeper", "illustrator"]);
     await page.reload();
@@ -16736,7 +16738,7 @@ test("Game setup only shows features owned by installed agents", async ({ page, 
     await dynamicPromptButton.click();
     await expect(dynamicPromptButton).toHaveAttribute("aria-pressed", "true");
     await expect(dialog.getByText("Visual Generation", { exact: true })).toHaveCount(0);
-    await expect(dialog.getByRole("button", { name: "Browse agents", exact: true })).toHaveCount(0);
+    await expect(dialog.getByRole("button", { name: "Agent Organizer", exact: true })).toHaveCount(0);
 
     installedAgentIds.add("hierarchical-maps");
     await page.reload();
@@ -17601,7 +17603,7 @@ test("Roleplay and Game chat settings link empty agent libraries to Download Age
       const agentsSection = drawer.locator('[role="button"][aria-expanded]').filter({ hasText: /^Agents/ });
       await agentsSection.click();
       await expect(drawer.getByText("No agents downloaded yet.", { exact: true })).toBeVisible();
-      await drawer.getByRole("button", { name: "Browse agents", exact: true }).click();
+      await drawer.getByRole("button", { name: "Agent Organizer", exact: true }).click();
       const catalog = page.locator('[data-component="AgentCatalogView"]');
       await expect(catalog).toBeVisible();
       await expect(page.locator('[data-component="RightPanelDesktop"]')).toBeVisible();
@@ -18139,7 +18141,7 @@ test("Roleplay setup points empty agent libraries to the Agents tab", async ({ p
     ).toHaveCount(0);
     await page.getByRole("button", { name: "Open Agents tab" }).click();
     await expect(page.locator('[data-component="RightPanelDesktop"]')).toBeVisible();
-    await expect(page.getByRole("button", { name: "Browse agents", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Agent Organizer", exact: true })).toBeVisible();
     expect(errors).toEqual([]);
   } finally {
     const afterResponse = await request.get("/api/chats");

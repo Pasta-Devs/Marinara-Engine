@@ -1647,54 +1647,6 @@ export function useUpdateChat() {
   });
 }
 
-/**
- * Archive or unarchive a chat (owner call 18). The chat and its branches leave the normal chat lists and Home's
- * Recent chats, or come back. The toast offers Undo.
- */
-export function useSetChatArchived() {
-  const qc = useQueryClient();
-  const mutation = useMutation({
-    mutationFn: ({ id, archived }: { id: string; archived: boolean; name?: string; quiet?: boolean }) =>
-      api.put<Chat>(`/chats/${id}/archived`, { archived }),
-    onMutate: async ({ id, archived }) => {
-      await qc.cancelQueries({ queryKey: chatKeys.list() });
-      const previous = qc.getQueryData<Chat[]>(chatKeys.list());
-      const groupId = previous?.find((chat) => chat.id === id)?.groupId ?? null;
-      const archivedAt = archived ? new Date().toISOString() : null;
-      qc.setQueryData<Chat[]>(chatKeys.list(), (old) =>
-        old?.map((chat) => (chat.id === id || (groupId && chat.groupId === groupId) ? { ...chat, archivedAt } : chat)),
-      );
-      return { previous };
-    },
-    onError: (_error, _vars, context) => {
-      if (context?.previous) qc.setQueryData(chatKeys.list(), context.previous);
-      toast.error(translate("ui.layout.chatsidebar.archiveFailed"));
-    },
-    onSuccess: (_chat, { id, archived, name, quiet }) => {
-      if (quiet) return;
-      const shown = name?.trim() ? `"${name.trim()}"` : translate("ui.layout.chatsidebar.thisChat");
-      toast(
-        translate(archived ? "ui.layout.chatsidebar.archivedToast" : "ui.layout.chatsidebar.unarchivedToast", {
-          name: shown,
-        }),
-        {
-          duration: 8000,
-          action: {
-            label: translate("ui.chat.messagetrash.undo"),
-            onClick: () => mutation.mutate({ id, archived: !archived, quiet: true }),
-          },
-        },
-      );
-    },
-    onSettled: (_chat, _error, { id }) => {
-      void qc.invalidateQueries({ queryKey: chatKeys.list() });
-      void qc.invalidateQueries({ queryKey: chatKeys.detail(id) });
-      void qc.invalidateQueries({ queryKey: homeFeedKeys.all });
-    },
-  });
-  return mutation;
-}
-
 export function useUpdateChatMetadata(options?: { serialize?: boolean }) {
   const qc = useQueryClient();
   return useMutation({
@@ -2939,32 +2891,6 @@ export function useSetActiveSwipe(chatId: string | null) {
 }
 
 /** Delete a single swipe while keeping the parent message */
-/**
- * After swipes are deleted the server's text is the message's text. A remembered edit or continue is matched by swipe
- * number only, and the swipe that moves into the deleted one's number would show the deleted text until a reload
- * (QC7 p4-05: deleting a continued swipe "1 of 2" left its text on screen).
- */
-export function forgetMessageContentEditAfterSwipeChange(chatId: string, messageId: string) {
-  return forgetRecentMessageContentEdit(chatId, messageId);
-}
-
-/**
- * After swipes of a message are deleted: forget its remembered continue first, then reload the transcript, so the
- * swipe that moved into the deleted one's number shows the server's text.
- */
-export function reloadAfterSwipesDeleted(
-  qc: Pick<QueryClient, "invalidateQueries">,
-  chatId: string,
-  messageId: string,
-  options: { chatDetail?: boolean } = {},
-) {
-  forgetMessageContentEditAfterSwipeChange(chatId, messageId);
-  qc.invalidateQueries({ queryKey: chatKeys.messages(chatId) });
-  qc.invalidateQueries({ queryKey: lorebookKeys.active(chatId) });
-  qc.invalidateQueries({ queryKey: [...chatKeys.all, "swipes", messageId] });
-  if (options.chatDetail) qc.invalidateQueries({ queryKey: chatKeys.detail(chatId) });
-}
-
 export function useDeleteSwipe(chatId: string | null) {
   const qc = useQueryClient();
   return useMutation({
@@ -2972,8 +2898,11 @@ export function useDeleteSwipe(chatId: string | null) {
       api.delete<Message>(`/chats/${chatId}/messages/${messageId}/swipes/${index}`),
     onSuccess: (_data, { messageId }) => {
       if (!chatId) return;
+      qc.invalidateQueries({ queryKey: chatKeys.messages(chatId) });
+      qc.invalidateQueries({ queryKey: lorebookKeys.active(chatId) });
+      qc.invalidateQueries({ queryKey: [...chatKeys.all, "swipes", messageId] });
       // Deleting the telling that is shown shows another, and a game's inventory follows it.
-      reloadAfterSwipesDeleted(qc, chatId, messageId, { chatDetail: true });
+      qc.invalidateQueries({ queryKey: chatKeys.detail(chatId) });
     },
   });
 }
@@ -2986,7 +2915,9 @@ export function useDeleteOtherSwipes(chatId: string | null) {
       api.delete<Message>(`/chats/${chatId}/messages/${messageId}/swipes/others/${index}`),
     onSuccess: (_data, { messageId }) => {
       if (!chatId) return;
-      reloadAfterSwipesDeleted(qc, chatId, messageId);
+      qc.invalidateQueries({ queryKey: chatKeys.messages(chatId) });
+      qc.invalidateQueries({ queryKey: lorebookKeys.active(chatId) });
+      qc.invalidateQueries({ queryKey: [...chatKeys.all, "swipes", messageId] });
     },
   });
 }

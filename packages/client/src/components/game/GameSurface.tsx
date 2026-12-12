@@ -10,7 +10,6 @@ import {
   combatTacticsSchema,
   gameWorldKitFromMetadata,
   worldAssetsForFamily,
-  genreArtFamily,
   worldBattlefields,
   worldElementId,
   worldElementSet,
@@ -1822,8 +1821,7 @@ function defaultGameName(
 ): string {
   const setting = config.setting?.replace(/\s+/g, " ").trim() ?? "";
   // "Surprise me, go wild!" is an instruction to the Game Master, not a name (QC panel 6, p8-08).
-  if (setting && setting !== SURPRISE_SETUP_TEXT)
-    return setting.length > 48 ? `${setting.slice(0, 47).trimEnd()}…` : setting;
+  if (setting && setting !== SURPRISE_SETUP_TEXT) return setting.length > 48 ? `${setting.slice(0, 47).trimEnd()}…` : setting;
   const genre = config.genre?.trim();
   return genre ? localize("game.defaultName", { genre }) : localize("navigation.chatSidebar.new.game");
 }
@@ -2522,13 +2520,7 @@ function GameSurfaceComponent({
   const gameWorldPending = gameWorldRecipe !== null && gameWorldQuery.isPending;
   const overworldClockRef = useRef<WorldOverworldHandle | null>(null);
   // The setting's art family (worldgen W6f): another family's art, music and sounds are left out.
-  // A game made without a kit family takes the one its genre and setting name (QC7 p11-05).
-  const artFamily =
-    worldKitArtFamily(gameKit) ??
-    genreArtFamily(
-      (chatMeta.gameSetupConfig as { genre?: string } | null | undefined)?.genre,
-      (chatMeta.gameSetupConfig as { setting?: string } | null | undefined)?.setting,
-    );
+  const artFamily = worldKitArtFamily(gameKit);
   // A game started with an Experience's map pack (worldgen W9e) draws with the pack's tiles while the
   // Experience is installed; otherwise with its setting family's.
   const mapPackId =
@@ -3423,8 +3415,6 @@ function GameSurfaceComponent({
   );
   const notificationTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const startGameGuardRef = useRef(false);
-  /** The game whose setup page Start was pressed in this tab: it starts by itself once its world is built. */
-  const startAfterSetupChatIdRef = useRef<string | null>(null);
   const startSessionGuardRef = useRef(false);
   const processedPartyChangeCommandsRef = useRef<Set<string>>(new Set());
   // One party card choice at a time: opening a second app dialog would close the first unanswered.
@@ -13099,24 +13089,6 @@ function GameSurfaceComponent({
     setStartGameRequested(false);
   }, [hasEverHadPlayableContent, sessionStatus, startGameRequested]);
 
-  // One Start for a new game (owner call 14): the setup page's Start already chose the Game Master's model, so once
-  // the world is built the game starts by itself instead of showing a second Start Game with the model asked again.
-  useEffect(() => {
-    if (startAfterSetupChatIdRef.current !== activeChatId) return;
-    if (sessionStatus !== "ready" || introPresented || isSetupActive) return;
-    if (experienceStartupBlocked || !chat.connectionId) return;
-    startAfterSetupChatIdRef.current = null;
-    handleStartGameNow();
-  }, [
-    activeChatId,
-    chat.connectionId,
-    experienceStartupBlocked,
-    handleStartGameNow,
-    introPresented,
-    isSetupActive,
-    sessionStatus,
-  ]);
-
   const widgetSessionPrepModal = (
     <GameWidgetSessionPrepModal
       open={prepareSessionWidgetsOpen}
@@ -13346,7 +13318,6 @@ function GameSurfaceComponent({
                   },
                   {
                     onSuccess: (res) => {
-                      startAfterSetupChatIdRef.current = chatId;
                       // A game the player left unnamed takes its new world's name instead of the setting's words or
                       // "Surprise me, go wild!" (QC panel 6, p8-08).
                       const worldName = generatedWorldName(res.setup);
@@ -13588,10 +13559,6 @@ function GameSurfaceComponent({
     const worldOverview = (chatMeta.gameWorldOverview as string) || null;
     const setupConfig = chatMeta.gameSetupConfig as Record<string, unknown> | undefined;
     // Phase: "idle" = show Start button over overview, "intro" = typewriter reveal after clicking Start
-    const startScreenHasModel =
-      chat.connectionId === "random" ||
-      (!!chat.connectionId &&
-        ((connectionsList ?? []) as Array<{ id: string }>).some((connection) => connection.id === chat.connectionId));
     const introPhase = startGame.isPending || startGameRequested || awaitingFirstTurn ? "intro" : "idle";
     const SURFACE_BTN =
       "flex items-center gap-2 rounded-lg bg-[var(--muted)]/30 px-4 py-2 text-xs text-[var(--foreground)]/70 transition-colors hover:bg-[var(--muted)]/50 hover:text-[var(--foreground)] dark:bg-white/10 dark:text-white/70 dark:hover:bg-white/20 dark:hover:text-white";
@@ -13649,25 +13616,21 @@ function GameSurfaceComponent({
                   {localizeUi("game.experienceStartup.preparing")}
                 </p>
               )}
-              {/* Asked here only when no setup page chose it (owner call 14): a game made elsewhere, or whose model
-                  was deleted since. */}
-              {!startScreenHasModel && (
-                <label className="flex w-full max-w-sm flex-col gap-1.5 text-left">
-                  <span className="flex items-center gap-1.5 text-xs font-medium text-[var(--muted-foreground)] dark:text-white/50">
-                    <Plug size={12} />
-                    {localizeUi("ui.game.gamesurfacecomponent.gmPartyModel")}
-                  </span>
-                  <ConnectionSelect
-                    job={t("connections.picker.job.gameMaster")}
-                    value={chat.connectionId || null}
-                    disabled={isStreaming || startGame.isPending || updateChat.isPending}
-                    onChange={(id) => handleStartScreenConnectionChange(id ?? "")}
-                    defaultLabel={localizeUi("ui.game.gamesurfacecomponent.none")}
-                    inherits="main"
-                    extraOptions={[{ value: "random", label: localizeUi("ui.game.gamesurfacecomponent.random") }]}
-                  />
-                </label>
-              )}
+              <label className="flex w-full max-w-sm flex-col gap-1.5 text-left">
+                <span className="flex items-center gap-1.5 text-xs font-medium text-[var(--muted-foreground)] dark:text-white/50">
+                  <Plug size={12} />
+                  {localizeUi("ui.game.gamesurfacecomponent.gmPartyModel")}
+                </span>
+                <ConnectionSelect
+                  job={t("connections.picker.job.gameMaster")}
+                  value={chat.connectionId || null}
+                  disabled={isStreaming || startGame.isPending || updateChat.isPending}
+                  onChange={(id) => handleStartScreenConnectionChange(id ?? "")}
+                  defaultLabel={localizeUi("ui.game.gamesurfacecomponent.none")}
+                  inherits="main"
+                  extraOptions={[{ value: "random", label: localizeUi("ui.game.gamesurfacecomponent.random") }]}
+                />
+              </label>
               {introPhase === "intro" ? (
                 <div className="flex flex-col items-center gap-3">
                   {firstTurnFullyReady && introTypewriterDone ? (
@@ -15001,11 +14964,7 @@ function GameSurfaceComponent({
                       ) : undefined;
 
                     const diceResultSlot = diceRollResult ? (
-                      <GameDiceResult
-                        result={diceRollResult}
-                        onDismiss={handleDismissDice}
-                        besideChoices={Boolean(choicesSlot)}
-                      />
+                      <GameDiceResult result={diceRollResult} onDismiss={handleDismissDice} />
                     ) : undefined;
 
                     if (replaySessionNumber != null) {

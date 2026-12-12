@@ -4,8 +4,8 @@
 // Renders VN-style clickable choice cards when the
 // GM emits [choices: "A" | "B" | "C"] tags.
 // ──────────────────────────────────────────────
-import { useCallback, useEffect, useRef, useState } from "react";
-import { ChevronDown, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { X } from "lucide-react";
 import { cn } from "../../lib/utils";
 import { GAME_SECTION_CLASS } from "../../lib/chat-widget-colors";
 import { normalizeChoiceText } from "../../lib/game-choice-utils";
@@ -54,28 +54,6 @@ export function GameChoiceCards({ choices, onSelect, onDismiss, disabled, replay
     const timer = window.setTimeout(() => setArmed(true), CHOICE_CARDS_ARM_DELAY_MS);
     return () => window.clearTimeout(timer);
   }, []);
-  // A list taller than its box (a phone, an upright tablet, long choices) says there is more below and scrolls to it,
-  // so a half-shown first choice is not read as the only one (QC panel 7, p11-14).
-  const optionsRef = useRef<HTMLDivElement | null>(null);
-  const [moreBelow, setMoreBelow] = useState(false);
-  const updateMoreBelow = useCallback(() => {
-    const list = optionsRef.current;
-    setMoreBelow(Boolean(list && list.scrollTop + list.clientHeight < list.scrollHeight - 4));
-  }, []);
-  useEffect(() => {
-    const list = optionsRef.current;
-    if (!list) return;
-    updateMoreBelow();
-    if (typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(updateMoreBelow);
-    observer.observe(list);
-    for (const child of Array.from(list.children)) observer.observe(child);
-    return () => observer.disconnect();
-  }, [choices, updateMoreBelow]);
-  const showMore = () => {
-    const list = optionsRef.current;
-    list?.scrollBy({ top: Math.max(48, list.clientHeight * 0.75), behavior: "smooth" });
-  };
   const replayMode = replayChoice !== undefined;
   const normalizedReplayChoice = replayChoice ? normalizeChoiceText(replayChoice) : null;
 
@@ -119,72 +97,56 @@ export function GameChoiceCards({ choices, onSelect, onDismiss, disabled, replay
           )}
         </div>
 
-        <div className="relative flex min-h-0 flex-1 flex-col">
-          <div
-            ref={optionsRef}
-            onScroll={updateMoreBelow}
-            data-component="GameChoiceCards.Options"
-            className="flex min-h-0 flex-1 touch-pan-y flex-col gap-2 overflow-y-auto overscroll-contain pr-1 [-webkit-overflow-scrolling:touch]"
-          >
-            {choices.map((choice, i) => {
-              const isRecordedChoice = !replayMode || normalizeChoiceText(choice) === normalizedReplayChoice;
-              const choiceDisabled = disabled || selected !== null || !isRecordedChoice;
-              return (
-                <button
-                  key={i}
-                  onClick={() => handleSelect(choice, i)}
-                  onMouseEnter={() => setHoveredIndex(i)}
-                  onMouseLeave={() => setHoveredIndex(null)}
-                  disabled={choiceDisabled}
-                  title={
-                    replayMode && !isRecordedChoice
-                      ? localizeUi("ui.game.gamechoicecards.thisChoiceWasNotSelectedInTheOriginalSession")
-                      : undefined
-                  }
+        <div
+          data-component="GameChoiceCards.Options"
+          className="flex min-h-0 flex-1 touch-pan-y flex-col gap-2 overflow-y-auto overscroll-contain pr-1 [-webkit-overflow-scrolling:touch]"
+        >
+          {choices.map((choice, i) => {
+            const isRecordedChoice = !replayMode || normalizeChoiceText(choice) === normalizedReplayChoice;
+            const choiceDisabled = disabled || selected !== null || !isRecordedChoice;
+            return (
+              <button
+                key={i}
+                onClick={() => handleSelect(choice, i)}
+                onMouseEnter={() => setHoveredIndex(i)}
+                onMouseLeave={() => setHoveredIndex(null)}
+                disabled={choiceDisabled}
+                title={
+                  replayMode && !isRecordedChoice
+                    ? localizeUi("ui.game.gamechoicecards.thisChoiceWasNotSelectedInTheOriginalSession")
+                    : undefined
+                }
+                className={cn(
+                  "group relative shrink-0 overflow-hidden rounded-xl border px-4 py-3 text-left text-sm transition-all duration-200",
+                  choiceStateClassName(selected === i, replayMode, isRecordedChoice, selected !== null),
+                  disabled && "pointer-events-none opacity-50",
+                )}
+              >
+                {/* Choice number badge */}
+                <span
                   className={cn(
-                    "group relative shrink-0 overflow-hidden rounded-xl border px-4 py-3 text-left text-sm transition-all duration-200",
-                    choiceStateClassName(selected === i, replayMode, isRecordedChoice, selected !== null),
-                    disabled && "pointer-events-none opacity-50",
+                    "mr-2.5 inline-flex h-5 w-5 items-center justify-center rounded-full text-[0.625rem] font-bold transition-colors",
+                    selected === i
+                      ? "bg-[var(--primary)] text-white"
+                      : hoveredIndex === i
+                        ? "bg-[var(--primary)]/30 text-[var(--primary)]"
+                        : "bg-white/10 text-white/60",
                   )}
                 >
-                  {/* Choice number badge */}
-                  <span
-                    className={cn(
-                      "mr-2.5 inline-flex h-5 w-5 items-center justify-center rounded-full text-[0.625rem] font-bold transition-colors",
-                      selected === i
-                        ? "bg-[var(--primary)] text-white"
-                        : hoveredIndex === i
-                          ? "bg-[var(--primary)]/30 text-[var(--primary)]"
-                          : "bg-white/10 text-white/60",
-                    )}
-                  >
-                    {i + 1}
-                  </span>
-                  <AnimatedText html={choice} />
+                  {i + 1}
+                </span>
+                <AnimatedText html={choice} />
 
-                  {/* Hover shine effect */}
-                  <div
-                    className={cn(
-                      "pointer-events-none absolute inset-0 bg-gradient-to-r from-transparent via-white/5 to-transparent opacity-0 transition-opacity duration-300",
-                      hoveredIndex === i && selected === null && "opacity-100",
-                    )}
-                  />
-                </button>
-              );
-            })}
-          </div>
-          {moreBelow ? (
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 flex h-12 items-end justify-center bg-gradient-to-t from-black/85 to-transparent pb-1">
-              <button
-                type="button"
-                onClick={showMore}
-                className="ov-hit-y pointer-events-auto inline-flex items-center gap-1 rounded-full bg-black/70 px-2.5 py-0.5 text-[0.6875rem] font-semibold text-white ring-1 ring-white/20 [-webkit-text-fill-color:currentColor]"
-              >
-                {localizeUi("ui.game.gamechoicecards.moreChoices")}
-                <ChevronDown size="0.75rem" aria-hidden="true" />
+                {/* Hover shine effect */}
+                <div
+                  className={cn(
+                    "pointer-events-none absolute inset-0 bg-gradient-to-r from-transparent via-white/5 to-transparent opacity-0 transition-opacity duration-300",
+                    hoveredIndex === i && selected === null && "opacity-100",
+                  )}
+                />
               </button>
-            </div>
-          ) : null}
+            );
+          })}
         </div>
       </div>
     </div>

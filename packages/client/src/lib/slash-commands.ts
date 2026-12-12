@@ -1301,8 +1301,7 @@ const COMMANDS: SlashCommand[] = [
     aliases: ["imp_post", "impp"],
     description: "Generate and post your character's ({{user}}) next message right away",
     usage: "/impersonate_post [direction (optional)]",
-    // Conversation too: its Quick replies Impersonate runs this (QC panel 7 owner call 7). It has no drafts.
-    modes: ["roleplay", "conversation"],
+    modes: ["roleplay"],
     async execute(args, ctx) {
       return runImpersonate(args, ctx, "post");
     },

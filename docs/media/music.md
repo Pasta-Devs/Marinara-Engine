@@ -8,11 +8,11 @@ Music DJ plays songs that already exist. To have Marinara compose new music and 
 
 **Music DJ** is an optional downloadable agent. An agent is a helper that runs in the background of a chat. After each reply, it can read the mood of the scene and play matching music.
 
-Before you start: open **Library → Agents** and install **Music DJ** from the **All** tab. It is off after installation. Turn it on for a chat like any other agent. It works in Roleplay chats, in Game Mode through a separate toggle ([Music DJ in Game Mode](#music-dj-in-game-mode)), and in Conversation through the **Music** command ([The Conversation Music command](#the-conversation-music-command)).
+Before you start: open **Library → Agents** and install **Music DJ** from **Available**. It is off after installation. Turn it on for a chat like any other agent. It works in Roleplay chats, in Game Mode through a separate toggle ([Music DJ in Game Mode](#music-dj-in-game-mode)), and in Conversation through the **Music** command ([The Conversation Music command](#the-conversation-music-command)).
 
 It plays from three sources.
 
-| Source | Connection needed | Cost | Best for |
+| Source | Account needed | Cost | Best for |
 | --- | --- | --- | --- |
 | **Spotify** | Your own Spotify account, and Spotify Premium to play | Free to set up, Premium to play | Real, named songs on your own devices |
 | **YouTube** | A free Google API key | Free | Playback with no login and no Premium |
@@ -124,7 +124,7 @@ The same **Apply to** choice appears when you add Music DJ to a chat. A chat's o
 
 ## Use the music player
 
-The **Music Player** is a pill in the top bar on desktop and a draggable widget on mobile. To show or hide it, open **Settings → General → Extras** and toggle **Music Player**. It is on by default. With it on and Music DJ not installed, the player reads **Download Music DJ Agent to configure** and offers a **Browse agents** button.
+The **Music Player** is a pill in the top bar on desktop and a draggable widget on mobile. To show or hide it, open **Settings → General → Extras** and toggle **Music Player**. It is on by default. With it on and Music DJ not installed, the player reads **Download Music DJ Agent to configure** and offers an **Agent Organizer** button.
 
 On a fresh profile the source starts as **YouTube**. Change it with the round source switch on the player (tooltip "Switch to ... player"), the **Music Player** buttons in the editor, or a chat's **Music DJ** settings.
 
@@ -162,7 +162,7 @@ A character can then name a song for Spotify, or describe a track for YouTube, a
 
 ## Generate music and sound effects
 
-Marinara can also compose new instrumental music and sound effects, without Music DJ. Game Mode and Gacha Forge make both, and Roleplay's **Sound Cues** make sound effects. It needs a **Music & Sound Effects** connection from ElevenLabs, SunoAPI or your own compatible server. To add one, open **Library → Connections → New connection** and click **Music**. See [Adding a Music & Sound Effects connection](../connections/connecting-to-a-provider.md#adding-a-music--sound-effects-connection) and [Generated sound effects and music](../game/game-assets.md#generated-sound-effects-and-music).
+Marinara can also compose new instrumental music and sound effects, without Music DJ. Game Mode and Gacha Forge make both, and Roleplay's **Sound Cues** make sound effects. It needs a **Music & Sound Effects** account from ElevenLabs, SunoAPI or your own compatible server. To add one, open **Library → Connections → New connection** and click **Music**. See [Adding a Music & Sound Effects account](../connections/connecting-to-a-provider.md#adding-a-music--sound-effects-account) and [Generated sound effects and music](../game/game-assets.md#generated-sound-effects-and-music).
 
 ## Troubleshooting
 

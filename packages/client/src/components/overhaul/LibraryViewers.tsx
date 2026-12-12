@@ -16,15 +16,14 @@ import {
   Download,
   Folder,
   FolderPlus,
-  Pencil,
   Plus,
+  Search,
   Trash2,
   Upload,
 } from "lucide-react";
 import { toast } from "sonner";
 import { getFolderImportEntries } from "@marinara-engine/shared";
 import { useTranslation } from "react-i18next";
-import { useParkedDraftsStore } from "../../hooks/use-editor-leave-save";
 import { PROVIDERS, type APIConnection, type APIProvider } from "@marinara-engine/shared";
 import { useUIStore } from "../../stores/ui.store";
 import { useOverhaulStore } from "../../stores/overhaul.store";
@@ -39,16 +38,7 @@ import {
 } from "../../hooks/use-regex-scripts";
 import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
 import { cn } from "../../lib/utils";
-import {
-  LibrarySearch,
-  LibraryToolbar,
-  Toggle,
-  flag,
-  parseList,
-  useRegexFolders,
-  useRegexImport,
-  useRegexKitActions,
-} from "./LibraryTables";
+import { Toggle, flag, parseList, useRegexFolders, useRegexImport, useRegexKitActions } from "./LibraryTables";
 import { ImportRegexModal } from "../modals/ImportRegexModal";
 import { ViewerListResizeHandle, useViewerListWidth } from "./viewer-list-width";
 import { useThreePaneSidebarFold } from "../../hooks/use-three-pane-sidebar-fold";
@@ -67,7 +57,6 @@ import { EditorCrumbs, useSplitTouchCrumbs } from "./EditorRail";
 import { openLibraryPane, openLibrarySection } from "./library-navigation";
 import { OvEditorHeadSlot } from "./EditorChrome";
 import { AssetsTitle } from "./AssetsTabs";
-import { LibraryPageCount } from "./LibraryPageCount";
 import { LibraryHeadActions, selectHeadAction, type HeadAction } from "./HeadActions";
 import {
   useCreateCustomTool,
@@ -164,7 +153,6 @@ export type OvViewerKit = {
 export function OvViewer({
   title,
   meta,
-  countSection,
   tools,
   listLabel,
   listNote,
@@ -189,19 +177,14 @@ export function OvViewer({
   kit,
   findExtra,
   headExtra,
-  parkedField,
 }: {
-  /** The detail field of this page's items: a row whose unsaved edits wait in the section tab shows the pencil. */
-  parkedField?: string;
   kit?: OvViewerKit;
   /** Under the page head, full width: the import strip (LibraryImportStrip). */
   headExtra?: ReactNode;
   /** Beside the list's search box (Settings profiles' mode filter). */
   findExtra?: ReactNode;
   title: string;
-  /** The plain count beside the title ("3 extensions"); `countSection` uses the Library list's count instead. */
-  meta?: string;
-  countSection?: string;
+  meta: string;
   tools: OvViewerTool[];
   listLabel: string;
   listNote?: string;
@@ -232,8 +215,6 @@ export function OvViewer({
   children: ReactNode;
 }) {
   const localize = useLocalizedUiText();
-  const { t } = useTranslation();
-  const parkedKeys = useParkedDraftsStore((s) => s.keys);
   const [closed, setClosed] = useState<Record<string, boolean>>({});
   const [headSlot, setHeadSlot] = useState<HTMLDivElement | null>(null);
   const listWidth = useViewerListWidth();
@@ -288,21 +269,23 @@ export function OvViewer({
       <div className="ov-vw__head">
         <header className="ov-vw__top">
           {/* Library > Assets' tabs take the title's place (AssetsTabs.tsx). */}
-          <AssetsTitle count={<LibraryPageCount section={countSection} text={countSection ? undefined : meta} />}>
+          <AssetsTitle>
             <h1 data-mari-part="page-title">{title}</h1>
           </AssetsTitle>
+          <small>{meta}</small>
           {headActions}
         </header>
         {headExtra}
       </div>
       <aside className="ov-vw__left" aria-label={title}>
         <ViewerListResizeHandle width={listWidth} />
-        {/* The same toolbar as every other Library page (search, then its filters), at the top of the list column. */}
-        <LibraryToolbar
-          className="ov-vw__find"
-          search={<LibrarySearch value={search} onChange={onSearch} placeholder={searchPlaceholder} />}
-          kind={findExtra}
-        />
+        <div className="ov-vw__find">
+          <label className="ov-vw__search">
+            <Search size={13} aria-hidden="true" />
+            <input value={search} onChange={(event) => onSearch(event.target.value)} placeholder={searchPlaceholder} />
+          </label>
+          {findExtra}
+        </div>
         <p className="ov-vw__label">
           {listLabel}
           {listNote ? <small>{listNote}</small> : null}
@@ -418,16 +401,6 @@ export function OvViewer({
                               <span className="ov-vw__name">{row.name}</span>
                               {row.sub ? <small className={cn(row.monoSub && "is-mono")}>{row.sub}</small> : null}
                             </span>
-                            {parkedField && parkedKeys.includes(`${parkedField}:${row.id}`) ? (
-                              <span
-                                className="ov-tab__draft"
-                                role="img"
-                                aria-label={t("editor.draft.tabUnsaved")}
-                                title={t("editor.draft.tabUnsaved")}
-                              >
-                                <Pencil size={11} aria-hidden="true" />
-                              </span>
-                            ) : null}
                           </button>
                           {row.trail ? <span className="ov-vw__trail">{row.trail}</span> : null}
                           {rowMenu && kit ? (
@@ -621,12 +594,12 @@ export function OvRegexViewer({ children }: { children: ReactNode }) {
         : null;
     },
   };
+  const enabledCount = scripts.filter((script) => script.enabled === "true").length;
 
   return (
     <OvViewer
       title={localize("Regex scripts")}
-      countSection="regex"
-      parkedField="regexDetailId"
+      meta={`${scripts.length} ${localize(scripts.length === 1 ? "script" : "scripts")} · ${enabledCount} ${localize("enabled")}`}
       tools={[
         // New folder first, then Import, as on every other Library page.
         {
@@ -641,7 +614,7 @@ export function OvRegexViewer({ children }: { children: ReactNode }) {
       listNote={localize("in run order")}
       search={search}
       onSearch={setSearch}
-      searchPlaceholder={localize("Search scripts or patterns")}
+      searchPlaceholder={localize("Search scripts…")}
       newLabel={localize("New script")}
       onNew={() => openRegexDetail("__new__")}
       groups={groups}
@@ -836,11 +809,12 @@ export function OvToolsViewer({ children }: { children: ReactNode }) {
       return tool ? { title: tool.name, actions: rowActions(tool) } : null;
     },
   };
+  const enabledCount = tools.filter((tool) => tool.enabled === "true" || tool.enabled === "1").length;
 
   return (
     <OvViewer
       title={localize("Custom tools")}
-      countSection="tools"
+      meta={`${tools.length} ${localize(tools.length === 1 ? "tool" : "tools")} · ${enabledCount} ${localize("on")}`}
       tools={[
         { label: localize("Import"), icon: Download, onClick: () => fileRef.current?.click() },
         ...(tools.length
@@ -911,6 +885,7 @@ export function OvConnectionsViewer({ children }: { children: ReactNode }) {
       standalone: Array<Partial<APIConnection> & { id: string }>;
     };
   }, [accounts, data]);
+  const modelCount = grouped.groups.reduce((sum, group) => sum + group.rows.length, 0) + grouped.standalone.length;
 
   const groups = useMemo<OvViewerGroup[]>(() => {
     const needle = search.trim().toLowerCase();
@@ -1021,27 +996,27 @@ export function OvConnectionsViewer({ children }: { children: ReactNode }) {
       {body}
     </div>
   );
+  const accountCount = accounts?.length ?? 0;
 
   return (
     <OvViewer
       title={localize("Connections")}
-      countSection="connections"
-      parkedField="connectionDetailId"
+      meta={`${accountCount} ${localize(accountCount === 1 ? "account" : "accounts")} · ${modelCount} ${localize(modelCount === 1 ? "model" : "models")}`}
       tools={[
         { label: localize("Import"), icon: Download, onClick: () => openModal("import-connection", { inline: true }) },
       ]}
       headExtra={<LibraryImportStrip types={["import-connection"]} />}
-      listLabel={localize("Connections")}
+      listLabel={localize("Accounts")}
       search={search}
       onSearch={setSearch}
-      searchPlaceholder={localize("Search connections and models")}
+      searchPlaceholder={localize("Search accounts and models")}
       newLabel={localize("New connection")}
       newAnchor="ov-add-account-viewer"
       onNew={() => openModal("create-connection", { anchor: "ov-add-account-viewer" })}
       groups={groups}
       selectedId={selectedId}
       onSelect={(id) => openConnectionDetail(id)}
-      emptyList={localize("No connections yet.")}
+      emptyList={localize("No accounts yet.")}
       emptyDetail={localize("Pick a model on the left, or add a connection.")}
     >
       {selectedId === JOBS_PAGE_ID ? (
@@ -1115,7 +1090,7 @@ export function OvConnectionPageMobile({ children }: { children: ReactNode }) {
     );
   if (!accountPage && !device && !embeddingPage && selectedId !== DECISION_DEVICE_ID) return <>{children}</>;
   const title = accountPage
-    ? localize("Connection")
+    ? localize("Account")
     : device
       ? (deviceEngines.find((entry) => entry.item === device)?.name ??
         t(`connections.add.device.${device === "local-model" ? "local_model" : device}`))

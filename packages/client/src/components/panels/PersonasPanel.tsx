@@ -647,7 +647,7 @@ export function PersonasPanel() {
   }, []);
 
   const handleExportSelected = useCallback(
-    async (format: ExportFormatChoice, overrideIds?: string[], includeSprites = false) => {
+    async (format: ExportFormatChoice, overrideIds?: string[]) => {
       const ids = overrideIds ?? [...selectedPersonaIds];
       if (ids.length === 0) return;
       setExportDialogOpen(false);
@@ -659,10 +659,7 @@ export function PersonasPanel() {
           const singleId = ids[0]!;
           saveStatus =
             format === "compatible-png"
-              ? await api.download(
-                  `/characters/${singleId}/export-png${includeSprites ? "?sprites=1" : ""}`,
-                  "persona.png",
-                )
+              ? await api.download(`/characters/${singleId}/export-png`, "persona.png")
               : await api.download(`/characters/personas/${singleId}/export?format=${format}`);
         } else {
           const fallbackName =
@@ -671,7 +668,7 @@ export function PersonasPanel() {
               : format === "compatible"
                 ? "compatible-personas.zip"
                 : "marinara-personas.zip";
-          saveStatus = await api.downloadPost("/characters/personas/export-bulk", { ids, format, includeSprites }, fallbackName);
+          saveStatus = await api.downloadPost("/characters/personas/export-bulk", { ids, format }, fallbackName);
         }
         if (saveStatus === "saved")
           toast.success(
@@ -1424,8 +1421,8 @@ export function PersonasPanel() {
                       if (
                         !(await showConfirmDialog({
                           title: localizeUi("ui.panels.personaspanel.deletePersona"),
-                          message: localizeUi("dialog.delete.namedToTrash", {
-                            name: persona.name,
+                          message: localizeUi("ui.panels.characterspanel.deleteValue1ThisCannotBeUndone", {
+                            value1: persona.name,
                           }),
                           confirmLabel: localizeUi("lorebook.editor.batch.delete"),
                           tone: "destructive",
@@ -1527,10 +1524,7 @@ export function PersonasPanel() {
           setExportDialogOpen(false);
           setPendingExportIds(null);
         }}
-        pngSprites={null}
-        onSelect={(format, options) =>
-          void handleExportSelected(format, pendingExportIds ?? undefined, options.includeSprites)
-        }
+        onSelect={(format) => void handleExportSelected(format, pendingExportIds ?? undefined)}
       />
     </div>
   );

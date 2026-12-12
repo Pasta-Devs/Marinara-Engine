@@ -497,8 +497,7 @@ export function BackgroundPicker({
           {isSelected && (
             <span
               data-background-selection-indicator
-              // Inside the card's corner: hanging past it, the tick was cut by the grid's edge (QC panel 7, p6-11).
-              className="pointer-events-none absolute right-1.5 top-1.5 z-20 flex h-7 w-7 items-center justify-center rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] shadow-sm ring-2 ring-[var(--card)]"
+              className="pointer-events-none absolute -right-1.5 -top-1.5 z-20 flex h-7 w-7 items-center justify-center rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] shadow-sm ring-2 ring-[var(--card)]"
             >
               <Check size="0.875rem" strokeWidth={3} />
             </span>
@@ -542,9 +541,6 @@ export function BackgroundPicker({
             data-background-actions
             className={cn(
               "flex flex-wrap items-center justify-end gap-0.5 px-1.5 pb-0.5 pt-1.5 max-sm:[&_button]:min-h-11 max-sm:[&_button]:min-w-11",
-              // Phones: the lone ⋯ sat on a strip of its own under the picture (QC panel 7, p6-11); it goes to the
-              // name's line, at its right end.
-              isFloatingActions && "max-sm:absolute max-sm:right-1 max-sm:top-full max-sm:z-10 max-sm:p-0",
               isFloatingActions &&
                 "md:absolute md:bottom-2 md:right-2 md:flex-nowrap md:rounded-lg md:bg-black/60 md:px-0.5 md:pb-0.5 md:pt-0.5 md:opacity-0 md:backdrop-blur-sm md:transition-opacity md:group-hover:opacity-100 md:group-focus-within:opacity-100",
             )}
@@ -721,11 +717,7 @@ export function BackgroundPicker({
               onCancel={() => setRenamingFile(null)}
             />
           ) : (
-            <h3
-              data-background-name
-              className="truncate text-xs font-semibold text-[var(--foreground)] max-sm:min-h-11 max-sm:pr-11 max-sm:leading-[2.75rem]"
-              title={title}
-            >
+            <h3 data-background-name className="truncate text-xs font-semibold text-[var(--foreground)]" title={title}>
               {title}
             </h3>
           )}
@@ -835,16 +827,13 @@ export function BackgroundPicker({
               type="button"
               onClick={openLibrary}
               aria-label={localizeUi("ui.panels.backgroundpicker.browseLibrary")}
-              // One fixed shape whatever the picture: Chat settings' button rules let a portrait picture stretch it
-              // from 193 to 497 px on a phone (QC panel 7, p6-11; styles/overhaul.css [data-background-preview]).
-              data-background-preview=""
               className="relative block h-28 w-full overflow-hidden rounded-xl bg-[var(--secondary)] text-left shadow-lg ring-1 ring-[var(--border)] transition-shadow hover:ring-[var(--primary)]/45"
             >
               {previewUrl ? (
                 <img
                   src={`${previewUrl}?w=${CHAT_IMAGE_PREVIEW_WIDTH}`}
                   alt=""
-                  className="absolute inset-0 h-full w-full object-cover"
+                  className="h-full w-full object-cover"
                   decoding="async"
                 />
               ) : (
@@ -1083,16 +1072,15 @@ export function BackgroundPicker({
               />
             </div>
             <ImageUploadDropzone
-              // A word, not a lone icon, on phones too: icon-only it read as "download" (QC panel 7, p6-10).
-              label={localizeUi("ui.panels.backgroundpicker.import")}
-              ariaLabel={localizeUi("ui.panels.backgroundpicker.importBackgrounds")}
+              label={localizeUi("ui.panels.backgroundpicker.importBackgrounds")}
               pending={uploading}
               pendingLabel={localizeUi("ui.panels.backgroundpicker.importing")}
               dragLabel={localizeUi("ui.panels.backgroundpicker.dropBackgroundsToImport")}
               onFilesSelected={(files) => void handleUpload(files)}
               icon={uploading ? <Spinner size="sm" /> : <Download size="0.75rem" />}
-              // h-10/md:h-9 match the search field and sort select beside it.
-              className={cn(SETTINGS_BUTTON_CLASS, "h-10 shrink-0 md:h-9 max-sm:h-11")}
+              labelClassName="max-md:sr-only"
+              // h-10/md:h-9 and the mobile w-10 match the search field and sort select beside it.
+              className={cn(SETTINGS_BUTTON_CLASS, "h-10 max-md:w-10 md:h-9 max-sm:h-11 max-sm:w-11")}
             />
           </div>
 

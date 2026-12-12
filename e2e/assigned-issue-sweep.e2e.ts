@@ -11,7 +11,6 @@ import { expect, test, type APIRequestContext, type Page } from "@playwright/tes
 import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
 import { seedUIState } from "./ui-state-fixture.js";
-import { chooseOption } from "./select-field.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 const record = (value: any): any => (typeof value === "string" ? JSON.parse(value) : (value ?? {}));
@@ -224,16 +223,15 @@ test("single random choices can be overridden and greetings resolve choices with
         .filter({ hasText: "Choose the genre" })
         .filter({ hasNot: page.locator("[data-prompt-preset-story-choices]") }),
     ).toHaveCount(0);
-    // The app's dropdown (a combobox whose name also carries the picked answer).
-    const genre = storyChoices.getByRole("combobox", { name: /^Choose the genre(?::|$)/u });
+    const genre = storyChoices.getByLabel("Choose the genre", { exact: true });
     await expect(genre).toBeVisible();
-    await chooseOption(page, genre, "Adventure");
+    await genre.selectOption({ label: "Adventure" });
     await expect(page.getByText("Aster invites Mari into an adventure.", { exact: false }).first()).toBeVisible();
     const saved = record((await (await request.get(`/api/chats/${chat.id}`)).json()).metadata).presetChoices;
     expect(saved.genre).toBe("an adventure");
     const messages = await (await request.get(`/api/chats/${chat.id}/messages`)).json();
     expect(messages.at(-1).content).toBe("{{char}} invites {{user}} into {{genre}}.");
-    await chooseOption(page, genre, "Mystery");
+    await genre.selectOption({ label: "Mystery" });
     await expect(page.getByText("Aster invites Mari into a mystery.", { exact: false }).first()).toBeVisible();
     await page.getByRole("button", { name: "Close chat settings", exact: true }).click();
     await page.screenshot({ path: testInfo.outputPath("greeting-variables.png"), fullPage: true });

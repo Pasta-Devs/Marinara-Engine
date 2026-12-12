@@ -56,7 +56,6 @@ import { exportRegexScriptForSillyTavern } from "../../lib/sillytavern-export";
 import { useEditorLeaveSave } from "../../hooks/use-editor-leave-save";
 import { OvChipInput, OvChipPicker, OvNum, OvSeg, OvToggle } from "../overhaul/LoreEntryParts";
 import { EditorHeader, EditorHeaderAction, EditorSaveButton } from "../ui/EditorHeader";
-import { toastDeleted } from "../../lib/deleted-toast";
 
 // ═══════════════════════════════════════════════
 //  Placement metadata
@@ -599,7 +598,6 @@ export function RegexScriptEditor() {
       return;
     }
     await deleteScript.mutateAsync(dbRow.id);
-    toastDeleted(dbRow.name);
     closeRegexDetail();
   };
 

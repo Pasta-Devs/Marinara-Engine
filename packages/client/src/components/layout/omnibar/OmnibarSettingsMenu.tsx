@@ -786,14 +786,6 @@ export function OmnibarSettingsControls({
                 "omnibar.settings.aside.connection.description",
                 "Gets only your search text, never your chats, memories or the field you edit.",
               )}
-              {/* A disabled control says why (QC panel 7, p3-22). */}
-              {asideEnabled
-                ? null
-                : (
-                  <span className="ml-1">
-                    {t("omnibar.settings.aside.connection.offReason", "Turn on Quick answers in Search to choose.")}
-                  </span>
-                )}
             </span>
           </label>
           <ConnectionSelect

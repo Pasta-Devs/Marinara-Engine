@@ -785,8 +785,8 @@ try {
           from(table: unknown) {
             const query = builder.from(table);
             const where = query.where.bind(query);
-            query.where = (condition: unknown) => {
-              if (failLookupOf === null || !conditionNames(condition, failLookupOf)) return where(condition);
+            query.where = (condition: { right?: unknown }) => {
+              if (failLookupOf === null || condition?.right !== failLookupOf) return where(condition);
               failLookupOf = null;
               throw new Error("RETRY_LOOKUP_FAILED");
             };
@@ -796,13 +796,6 @@ try {
       };
     },
   });
-  // A lookup by id may be a bare eq(id) or wrapped with other filters (and(eq(id), notTrashed())): find the id in either.
-  function conditionNames(condition: unknown, id: string): boolean {
-    if (!condition || typeof condition !== "object") return false;
-    const node = condition as { operator?: unknown; right?: unknown; conditions?: unknown[] };
-    if (node.operator === "eq" && node.right === id) return true;
-    return Array.isArray(node.conditions) && node.conditions.some((child) => conditionNames(child, id));
-  }
   const retrySection = (id: string, content: string, markerConfig: string | null) => ({
     id,
     presetId: "retry-preset",

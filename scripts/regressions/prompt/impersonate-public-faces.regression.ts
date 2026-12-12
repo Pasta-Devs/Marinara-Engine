@@ -340,10 +340,12 @@ try {
     assert.equal(peek.json().source, "live_preview", `Peek Prompt, ${label}: a live preview`);
     return JSON.stringify(peek.json().messages);
   };
-  assertPersonaFace(
-    await peekPrompt(await faceChat(preset.id, ivy.id, true), "Persona marker"),
-    "Peek Prompt, Persona marker",
-  );
+  for (const [presetId, label] of [
+    [preset.id, "Persona marker"],
+    [bare.id, "Peek's persona fallback"],
+  ] as const) {
+    assertPersonaFace(await peekPrompt(await faceChat(presetId, ivy.id, true), label), `Peek Prompt, ${label}`);
+  }
 
   // A Public Face's macros run before the preset assembles only on turns that send it. Peek's own fallback resolves
   // the face with the preset's own variables.
@@ -369,20 +371,15 @@ try {
     (await generateIn(offChatId)).includes("FACE_VAR=[]"),
     "switch off: the unsent Public Face sets no variable before the preset reads it",
   );
-  // Peek's live preview is the send's own assembly (QC7 p4-01): with a preset that has no Persona marker it shows the
-  // persona exactly as a send does, and adds no persona block of its own.
-  for (const persona of [ivy, varIvy]) {
-    const bareChatId = await faceChat(bare.id, persona.id, true);
-    const barePeek = await peekPrompt(bareChatId, "no Persona marker");
-    const bareSend = await generateIn(bareChatId);
-    assert.equal(barePeek.includes("IVY_FACE"), bareSend.includes("IVY_FACE"), "Peek shows the face only if sent");
-    for (const marker of IVY_PRIVATE) {
-      assert.equal(barePeek.includes(marker), bareSend.includes(marker), `Peek shows ${marker} only if sent`);
-    }
-  }
+  const presetVarPeek = await peekPrompt(await faceChat(bare.id, varIvy.id, true), "preset variables");
+  assert(
+    presetVarPeek.includes("IVY_FACE: PRESET_SET"),
+    "Peek's persona fallback resolves the Public Face with the preset's variables",
+  );
 
   // A face that starts with a short line, such as the persona's name, still goes out when that line already appears
-  // earlier in the prompt: in the chat history without a preset, and in a preset section.
+  // earlier in the prompt: in the chat history without a preset, and in a preset section for Peek's live preview,
+  // which leaves the history out.
   const namedIvy = await characters.createPersona({
     persona: { name: "Ivy", ...ivyFields, publicFace: "Ivy\nIVY_FACE: runs the stables." },
   });
@@ -399,12 +396,12 @@ try {
     (await generateIn(noPresetChatId)).includes(namedFace),
     "no-preset fallback: a face whose first line is known",
   );
-  await presets.createSection({ presetId: preset.id, identifier: "stables", name: "stables", content: "Ivy waves." });
+  await presets.createSection({ presetId: bare.id, identifier: "stables", name: "stables", content: "Ivy waves." });
   assert(
-    (await peekPrompt(await faceChat(preset.id, namedIvy.id, true), "named face")).includes(namedFace),
-    "Peek, Persona marker: a face whose first line is known",
+    (await peekPrompt(await faceChat(bare.id, namedIvy.id, true), "named face")).includes(namedFace),
+    "Peek's persona fallback: a face whose first line is known",
   );
-  // A preset section that already sends the face, indented by its wrapper: Peek shows one copy, as the send does.
+  // A preset section that already sends the face, indented by its wrapper, keeps Peek from adding a second copy.
   const faceSection = await presets.create({
     name: "Face section",
     parameters: { maxTokens: 256, maxContext: 32768 },
@@ -429,7 +426,7 @@ try {
   });
   assert(twoLineIvy);
   const facePeek = await peekPrompt(await faceChat(faceSection.id, twoLineIvy.id, true), "face section");
-  assert.equal(facePeek.split("IVY_FACE_TWO").length - 1, 1, "Peek, face section: one copy of an indented face");
+  assert.equal(facePeek.split("IVY_FACE_TWO").length - 1, 1, "Peek's persona fallback: one copy of an indented face");
   // Markdown has no persona tags for Peek to find, so it compares the face with the escaped copy the Persona marker
   // sent: a heading on a later line comes out as "\#".
   const headingIvy = await characters.createPersona({

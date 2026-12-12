@@ -21,31 +21,6 @@ import { isApplePlatform } from "../../lib/command-center";
 import { bumpCardVersion } from "@marinara-engine/shared";
 
 /** A flex box's own content width (its children and gaps), even while it is stretched to a full line. */
-let measureCanvas: HTMLCanvasElement | null = null;
-/**
- * The width the header's title or meta needs for its whole text, whatever width the layout gives it now: once the
- * row splits, the title takes the whole first line, so its box no longer says how wide the name is.
- */
-function naturalWidth(el: HTMLElement) {
-  const style = getComputedStyle(el);
-  const frame =
-    (parseFloat(style.paddingLeft) || 0) +
-    (parseFloat(style.paddingRight) || 0) +
-    (parseFloat(style.borderLeftWidth) || 0) +
-    (parseFloat(style.borderRightWidth) || 0);
-  const least = parseFloat(style.minWidth) || 0;
-  if (el instanceof HTMLInputElement) {
-    measureCanvas ??= document.createElement("canvas");
-    const context = measureCanvas.getContext("2d");
-    if (!context) return el.scrollWidth;
-    context.font = style.font;
-    return Math.max(least, Math.ceil(context.measureText(el.value || el.placeholder).width) + frame + 2);
-  }
-  const range = document.createRange();
-  range.selectNodeContents(el);
-  return Math.max(least, Math.ceil(range.getBoundingClientRect().width) + frame);
-}
-
 function contentWidth(box: HTMLElement) {
   const items = Array.from(box.children) as HTMLElement[];
   const gap = parseFloat(getComputedStyle(box).columnGap) || 0;
@@ -245,9 +220,9 @@ export function OvEditorHead({
       let needed = 0;
       let count = 0;
       for (const child of Array.from(row.children) as HTMLElement[]) {
-        // Natural widths: the title and meta report their full text even while cut short or given a whole line.
+        // Natural widths: the title and meta report their full text even while cut short.
         const width = child.matches(".ov-edhead__title, .ov-edhead__meta")
-          ? naturalWidth(child)
+          ? Math.max(child.scrollWidth, child.getBoundingClientRect().width)
           : child.classList.contains("ov-edhead__secondary")
             ? contentWidth(child)
             : child.getBoundingClientRect().width;
@@ -465,33 +440,6 @@ export function OvEditorHead({
  * Split view's second side in its tablet or phone layout: the crumb trail above a page inside an item (a
  * preset's Prompt order, a lorebook entry), so the section stays one click away there too. Nothing elsewhere.
  */
-/**
- * Phones and tablets held upright: a Library page opened from Chat settings (Agents > Agent Organizer) filled the
- * screen with no way back to the chat but the system Back (QC panel 7, p6-06). This ‹ sits before the page's title,
- * like an editor's, and reopens Chat settings where it was. Nothing shows when the page wasn't opened from there.
- */
-export function OvChatSettingsBack() {
-  const { t: localizeUi } = useUiTranslation();
-  const mobile = useOverhaulMobile();
-  const backsToChatSettings = useUIStore((s) => {
-    const destination = selectBackDestination(s);
-    return !!destination && "chatSettings" in destination;
-  });
-  if (!mobile || !backsToChatSettings) return null;
-  const label = localizeUi("navigation.back.toChatSettings");
-  return (
-    <button
-      type="button"
-      className="ov-edhead__back ov-gallery__back"
-      aria-label={label}
-      title={label}
-      onClick={() => useUIStore.getState().closeTopMainSurface()}
-    >
-      <ChevronLeft size={26} aria-hidden="true" />
-    </button>
-  );
-}
-
 export function OvSplitSubCrumbs({
   section,
   sectionLabel,
@@ -632,10 +580,6 @@ function SaveSplit({
     document.addEventListener("pointerdown", close);
     return () => document.removeEventListener("pointerdown", close);
   }, [open]);
-  // A save from the keyboard (Ctrl+S) closes it as well.
-  useEffect(() => {
-    if (busy) setOpen(false);
-  }, [busy]);
   const canBump = version.next !== version.current;
   const keys = (shift: boolean) => (apple ? `${shift ? "⇧" : ""}⌘S` : `Ctrl+${shift ? "Shift+" : ""}S`);
   const choose = (action: () => void) => {
@@ -643,14 +587,7 @@ function SaveSplit({
     action();
   };
   return (
-    <div
-      className="ov-savesplit"
-      ref={wrapRef}
-      // Save itself (the button beside ⌄) closes the menu too: it sat open after the save (QC panel 7, p6-13).
-      onClickCapture={(event) => {
-        if (open && !(event.target as Element).closest(".ov-savesplit__more, .ov-savesplit__menu")) setOpen(false);
-      }}
-    >
+    <div className="ov-savesplit" ref={wrapRef}>
       {children}
       <button
         type="button"

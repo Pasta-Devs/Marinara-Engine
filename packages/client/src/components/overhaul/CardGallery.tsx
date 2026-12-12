@@ -5,7 +5,6 @@
 // then a grid of portraits with the token count, name and tags. Clicking a
 // portrait opens its editor; the tag selector beside search filters the list.
 // ──────────────────────────────────────────────
-import { ToolbarSelect } from "./ToolbarSelect";
 import { LibraryImportStrip } from "../layout/ModalRenderer";
 import { DelayedFallback } from "../ui/DelayedFallback";
 import { cardArt } from "../../lib/placeholder-art";
@@ -43,7 +42,6 @@ import {
 import { plainTextPreview } from "../../lib/plain-text-preview";
 import { formatRelativeContact } from "../../lib/relative-time";
 import { LibrarySearch, LibraryToolbar, ViewSwitch } from "./LibraryTables";
-import { LibraryPageCount } from "./LibraryPageCount";
 import {
   LibraryHeadActions,
   browseHeadAction,
@@ -51,9 +49,7 @@ import {
   importHeadAction,
   newHeadPrimary,
   selectHeadAction,
-  trashHeadAction,
 } from "./HeadActions";
-import { openDeletedChatsPage } from "./library-navigation";
 import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
 import { avatarInitial } from "../../lib/avatar-initial";
 import { cn } from "../../lib/utils";
@@ -95,7 +91,6 @@ import {
   useKitSelection,
   useLibraryFolderView,
   useSuppressClick,
-  toastDuplicated,
   type KitAction,
 } from "./LibraryKit";
 import { TagFilter, UNTAGGED, countItemTags, matchesPickedTags } from "./TagFilter";
@@ -362,7 +357,7 @@ export function CardGallery({
     const failed = await kitDelete(
       ids,
       (id) => (isCharacters ? deleteCharacter.mutateAsync(id) : deletePersona.mutateAsync(id)),
-      { noun: nounPlural, localize, names, trash: isCharacters ? "character" : "persona" },
+      { noun: nounPlural, localize, names },
     );
     if (failed) selection.set(new Set(failed));
     if (failed && !failed.length) selection.stop();
@@ -374,10 +369,7 @@ export function CardGallery({
       icon: <Copy size={14} />,
       onSelect: () =>
         void (isCharacters ? duplicateCharacter.mutateAsync(card.id) : duplicatePersona.mutateAsync(card.id)).then(
-          (copy) => {
-            const copyId = (copy as { id?: unknown } | null)?.id;
-            toastDuplicated(card.name, typeof copyId === "string" ? () => onOpen(copyId) : null);
-          },
+          () => toast.success(localizeUi("ui.overhaul.text.copiedName", { name: card.name })),
           (error: unknown) => toast.error(error instanceof Error ? error.message : localize("Couldn't duplicate")),
         ),
     },
@@ -620,19 +612,12 @@ export function CardGallery({
       {isCharacters ? (
         // Characters: the first lines of Creator's Notes; blank notes leave no empty line.
         notesPreview(card) ? (
-          // A tap on the notes opens the card as well: the whole card is one target (QC panel 7, p9-19). The name
-          // stays its one keyboard stop, so this needs no role of its own.
-          <p
-            className="ov-card__tags ov-card__notes"
-            data-mari-part="card-notes"
-            data-drag-surface
-            onClick={(event) => activate(card, event)}
-          >
+          <p className="ov-card__tags ov-card__notes" data-mari-part="card-notes">
             {notesPreview(card)}
           </p>
         ) : null
       ) : (
-        <p className="ov-card__tags" data-drag-surface onClick={(event) => activate(card, event)}>
+        <p className="ov-card__tags">
           {card.tags.length ? card.tags.map((tag) => `#${tag}`).join(" ") : localize("Untagged")}
         </p>
       )}
@@ -972,7 +957,6 @@ export function CardGallery({
         {cardExport.dialog}
         <header className="ov-gallery__head">
           <h1 data-mari-part="page-title">{title}</h1>
-          <LibraryPageCount section={kind} />
           {extraHeader}
           <LibraryHeadActions
             menuTitle={title}
@@ -983,9 +967,6 @@ export function CardGallery({
                 folders.create();
               }),
               selectHeadAction(localize("Select"), selection),
-              trashHeadAction(localizeUi("chat.trash.title"), () =>
-                openDeletedChatsPage(isCharacters ? "character" : "persona"),
-              ),
               onBrowse ? browseHeadAction(localizeUi("ui.overhaul.text.browseOnline"), onBrowse) : null,
               importHeadAction(localize("Import"), onImport),
             ]}
@@ -1007,19 +988,20 @@ export function CardGallery({
             />
           }
           filters={
-            // Always shown, for Personas too, so both toolbars have the same controls (panel 7 p2-09); with no tags
-            // yet its list says "No tags yet". Characters pin Favorites first in it.
-            <TagFilter
-              tags={tagCounts.tags}
-              untagged={tagCounts.untagged}
-              picked={pickedTags}
-              onChange={setPickedTags}
-              favorites={
-                kind === "characters"
-                  ? { count: favoriteCount, on: favoritesOnly, onChange: setFavoritesOnly }
-                  : undefined
-              }
-            />
+            // Characters: Favorites is pinned first in the Tags list, so the button shows even with no tags.
+            tagCounts.tags.length || pickedTags.length || kind === "characters" ? (
+              <TagFilter
+                tags={tagCounts.tags}
+                untagged={tagCounts.untagged}
+                picked={pickedTags}
+                onChange={setPickedTags}
+                favorites={
+                  kind === "characters"
+                    ? { count: favoriteCount, on: favoritesOnly, onChange: setFavoritesOnly }
+                    : undefined
+                }
+              />
+            ) : null
           }
           extras={<KitFolderViewToggle folders={folders} view={folderView} />}
           // Computer: the card-size switch (List is its first stop) is the view switch. Phones and tablets: List /
@@ -1027,21 +1009,21 @@ export function CardGallery({
           view={mobile ? viewSwitch : sizeSwitch}
           sort={
             <>
-              <ToolbarSelect<SortKey>
+              <select
+                className="ov-select"
                 value={sort}
-                onChange={setSort}
-                label={localize("Sort")}
-                options={[
-                  { value: "name-asc", label: localize("A to Z") },
-                  { value: "name-desc", label: localize("Z to A") },
-                  { value: "recent", label: localize("Recent") },
-                  { value: "newest", label: localize("Newest") },
-                  { value: "oldest", label: localize("Oldest") },
-                  { value: "tokens-desc", label: localize("Most tokens") },
-                  { value: "tokens-asc", label: localize("Fewest tokens") },
-                  { value: "custom", label: localize("My order") },
-                ]}
-              />
+                onChange={(event) => setSort(event.target.value as SortKey)}
+                aria-label={localize("Sort")}
+              >
+                <option value="name-asc">{localize("A to Z")}</option>
+                <option value="name-desc">{localize("Z to A")}</option>
+                <option value="recent">{localize("Recent")}</option>
+                <option value="newest">{localize("Newest")}</option>
+                <option value="oldest">{localize("Oldest")}</option>
+                <option value="tokens-desc">{localize("Most tokens")}</option>
+                <option value="tokens-asc">{localize("Fewest tokens")}</option>
+                <option value="custom">{localize("My order")}</option>
+              </select>
               {mobile ? sizeSwitch : null}
             </>
           }

@@ -76,8 +76,7 @@ export type CommandCenterTitleKey =
   | "toolsPage"
   | "assetsPage"
   | "rulesetsPage"
-  | "backgroundsPage"
-  | "allImagesPage";
+  | "backgroundsPage";
 
 export type CommandCenterLabels = Readonly<Record<CommandCenterTitleKey, string>>;
 export type CommandCenterTranslate = (key: CommandCenterTitleKey, fallback: string) => string;
@@ -128,7 +127,6 @@ export const DEFAULT_COMMAND_CENTER_LABELS: CommandCenterLabels = {
   assetsPage: "Assets",
   rulesetsPage: "Rulesets",
   backgroundsPage: "Backgrounds",
-  allImagesPage: "All images",
 };
 
 export function resolveCommandCenterTitles(source: CommandCenterTitleSource): CommandCenterLabels {

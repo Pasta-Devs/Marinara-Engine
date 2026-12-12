@@ -51,51 +51,6 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* The plain count beside every Library page's title ("9 characters", LibraryPageCount.tsx). It shows on every device
-   and width (it used to be dropped on phones and narrow windows); when room runs out it shortens before the title or
-   the actions do. The ids beat the older per-page rules that hid the viewers' meta line (one of them with two ids). */
-.ov-page-count:not(#ov-count):not(#ov-count2):not(#ov-count3) {
-  display: block;
-  min-width: 2.5rem;
-  flex: 0 1 auto;
-  overflow: hidden;
-  color: var(--ov-muted);
-  font-family: var(--mari-font-ui, inherit);
-  font-size: max(0.8125rem, var(--mari-min-ui-text, 0px));
-  font-weight: 400;
-  line-height: 1.2;
-  text-overflow: ellipsis;
-  text-transform: none;
-  letter-spacing: normal;
-  white-space: nowrap;
-}
-/* Master-detail pages (Regex scripts, Chat setups, Custom tools, Connections): the Library toolbar heads the list
-   column. The column is narrow, so the search takes its own line when a filter follows, as in a narrow split side;
-   the search keeps the full placeholder instead of "Search c…" (QC panel 7 p2-09). */
-.ov-vw__find.ov-libbar:not(#ov-vwf) {
-  flex-wrap: wrap;
-  margin: 0;
-}
-.ov-vw__find.ov-libbar > .ov-search:not(#ov-vwf) {
-  width: auto;
-  min-width: 0;
-  flex: 1 1 100%;
-}
-.ov-vw__find.ov-libbar > .ov-gallery__spacer:not(#ov-vwf) {
-  display: none;
-}
-/* Agents: the filters follow the search and only the sort goes to the right, as on the other pages. Every dropdown
-   after the search used to push itself right, so on a tablet the filters floated at odd spots (QC panel 7 p9-16). */
-.ov-org .ov-libbar > .ov-select:not(#ov-org):not(#ov-org2) {
-  margin-left: 0;
-}
-.ov-org .ov-libbar > .ov-gallery__spacer + .ov-select:not(#ov-org):not(#ov-org2) {
-  margin-left: auto;
-}
-[dir="rtl"] .ov-org .ov-libbar > .ov-gallery__spacer + .ov-select:not(#ov-org):not(#ov-org2) {
-  margin-right: auto;
-  margin-left: 0;
-}
 /* Phones: the header's forced line break (it put + New beside the title and the rest under it) goes. */
 :root[data-overhaul="mobile"] .ov-gallery__head:has(> .ov-head-actions)::after {
   display: none;
@@ -287,22 +242,4 @@
    header's buttons (it was 10px wider). */
 :root:not([data-overhaul="mobile"]) .ov-vw.is-empty .ov-vw__pick {
   scrollbar-gutter: stable;
-}
-
-/* ─── New character / persona / lorebook / preset: the draft editor before the first Save (NewItemDraft.tsx) ─── */
-.ov-newdraft .ov-ed__col {
-  max-width: 44rem;
-}
-.ov-newdraft__note {
-  margin: 0 0 0.75rem;
-  color: var(--ov-muted);
-  font-size: 0.8125rem;
-  line-height: 1.45;
-}
-.ov-newdraft__avatar {
-  display: flex;
-  justify-content: flex-start;
-}
-[dir="rtl"] .ov-newdraft__avatar {
-  justify-content: flex-end;
 }

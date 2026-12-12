@@ -89,33 +89,6 @@ export const MESSAGE_BUTTONS: MessageButtonInfo[] = [
   { id: "swipes", labelKey: "ui.overhaul.messagebuttons.button.swipes", bar: "bottom", modes: ["roleplay"] },
 ];
 
-/**
- * The one order of a message's actions in every chat mode (Conversation, Roleplay, Game, Professor Mari) and on every
- * device: hover bars, ⋯ menus and hold sheets (QC panel 7, owner call 7). It is the phone hold sheet's order: its big
- * buttons (Regenerate, Edit, Copy, Branch), the swipes, then its list. A mode's own extras (Conversation's Reply and
- * reactions, Roleplay's Mark as new start, a scene's Clone from here, a rewritten reply's original) come after the
- * shared actions, and Delete stays last. A place shows only the actions it has, in this order. The reply row under
- * the newest reply keeps ↻ Regenerate and the swipe arrows together at its end, under ⋯ (owner call 8).
- */
-export const MESSAGE_ACTION_ORDER = [
-  "regenerate",
-  "edit",
-  "copy",
-  "branch",
-  "swipes",
-  "speak",
-  "translate",
-  "regenerate-with-guidance",
-  "continue",
-  "marks",
-  "hide",
-  "peek",
-  "stored-guidance",
-  "thinking",
-  "mode-extras",
-  "delete",
-] as const;
-
 /** The layout before this setting existed: Roleplay's hover bars, and Conversation's Discord-style bar. */
 export const DEFAULT_MESSAGE_BUTTONS: Record<MessageButtonMode, MessageButtonId[]> = {
   roleplay: ["edit", "copy", "branch", "speak", "regenerate", "swipes"],

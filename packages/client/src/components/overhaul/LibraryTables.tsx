@@ -5,7 +5,6 @@
 // with Import / New, one toolbar row (search, filter chips, List/Gallery where
 // items have pictures, sort) and a dense table. Clicking a row opens its editor.
 // ──────────────────────────────────────────────
-import { ToolbarSelect } from "./ToolbarSelect";
 import { InlineModalContext } from "../ui/modal-context";
 import { LibraryImportStrip } from "../layout/ModalRenderer";
 import { placeholderArt } from "../../lib/placeholder-art";
@@ -47,11 +46,9 @@ import {
   importHeadAction,
   newHeadPrimary,
   selectHeadAction,
-  trashHeadAction,
   type HeadAction,
   type HeadPrimary,
 } from "./HeadActions";
-import { openDeletedChatsPage } from "./library-navigation";
 import { toast } from "sonner";
 import { ImportRegexModal, type RegexImportFileResult } from "../modals/ImportRegexModal";
 import {
@@ -146,14 +143,12 @@ import {
   useLocalCollapsed,
   useKitRowDrag,
   useSuppressClick,
-  toastDuplicated,
   type KitAction,
   type KitFolder,
   type KitFolders,
   type KitSelection,
 } from "./LibraryKit";
 import { TagFilter, countItemTags, matchesPickedTags } from "./TagFilter";
-import { LibraryPageCount } from "./LibraryPageCount";
 import { UwLayout, UwPanel, UwPanelHint, UwShowPanel, useUwPanelOn } from "./ultrawide/UwPanel";
 import { useUwHoverPick, uwStep } from "./ultrawide/uw-select";
 import { LorebookDetail, PresetDetail } from "./ultrawide/LibraryDetailPanels";
@@ -286,16 +281,12 @@ function ListPage<T extends { id: string }>({
   columns,
   onOpen,
   leading,
-  leadingLabel,
   gallery,
   empty,
   kit,
   titleSlot,
   uw,
-  countSection,
 }: {
-  /** The section whose Library-list count shows beside the title ("3 lorebooks"). */
-  countSection?: string;
   /**
    * Ultrawide: the side panel for the picked row (wide main areas only). It shows the row the mouse rests on or the
    * keyboard moves to; a click or Enter opens the row, as on every other screen (ultrawide/uw-select.ts).
@@ -324,8 +315,6 @@ function ListPage<T extends { id: string }>({
   columns: Column<T>[];
   onOpen: (row: T) => void;
   leading?: (row: T) => ReactNode;
-  /** The leading column's header, such as "On" over a list's switches (panel 7 p3-18). */
-  leadingLabel?: string;
   gallery?: { on: boolean; render: (row: T, extra?: GalleryExtra) => ReactNode };
   empty: string;
   kit?: ListKit<T>;
@@ -397,15 +386,18 @@ function ListPage<T extends { id: string }>({
   const { groups, loose } = groupByFolder(rows, flat ? null : (kit?.folders ?? null), !!kit?.filtering);
   // The kind filter is one dropdown on every page and device (like Connections' "All kinds"), never a row of pills.
   const chipSelect = chips?.length ? (
-    <ToolbarSelect
-      value={chip ?? "all"}
-      onChange={(value) => onChip?.(value)}
-      label={localize("Filter")}
-      options={(chips ?? []).map((item) => ({
-        value: item.id,
-        label: item.id === "all" ? localize(mobile ? "All" : "All kinds") : localize(item.label),
-      }))}
-    />
+    <select
+      className="ov-select"
+      value={chip}
+      onChange={(event) => onChip?.(event.target.value)}
+      aria-label={localize("Filter")}
+    >
+      {(chips ?? []).map((item) => (
+        <option key={item.id} value={item.id}>
+          {item.id === "all" ? localize(mobile ? "All" : "All kinds") : localize(item.label)}
+        </option>
+      ))}
+    </select>
   ) : null;
   const selecting = !!kit?.selection.on;
   const colCount = columns.length + (leading ? 1 : 0) + (selecting ? 1 : 0) + (kit ? 1 : 0);
@@ -515,7 +507,6 @@ function ListPage<T extends { id: string }>({
       <section className="ov-list" data-component="OverhaulLibraryList">
         <header className="ov-gallery__head">
           {titleSlot ?? <h1 data-mari-part="page-title">{title}</h1>}
-          {countSection ? <LibraryPageCount section={countSection} /> : null}
           <LibraryHeadActions
             menuTitle={title}
             lead={uw ? <UwShowPanel pageKey={uw.pageKey} /> : null}
@@ -578,13 +569,7 @@ function ListPage<T extends { id: string }>({
                       </button>
                     </th>
                   ) : null}
-                  {leading ? (
-                    leadingLabel ? (
-                      <th className="ov-table__lead">{localize(leadingLabel)}</th>
-                    ) : (
-                      <th className="ov-table__lead" aria-hidden="true" />
-                    )
-                  ) : null}
+                  {leading ? <th className="ov-table__lead" aria-hidden="true" /> : null}
                   {columns.map((column) => (
                     <th key={column.key} className={column.className}>
                       {localize(column.label)}
@@ -727,14 +712,15 @@ export function LibrarySearch({
 }
 
 /**
- * The toolbar under a Library page's title. Every Library page (Characters, Personas, Lorebooks, Presets, Chat setups,
- * Regex scripts, Connections, Agents, Custom tools, Assets) uses this one component, in one order, with only the parts
- * the page has (owner's call on QC panel 7 p2-09): search · tags and other filters · the kind filter, then on the
- * right the sort · the Folders / All switch · the view (List / Gallery or card sizes).
+ * The toolbar under a Library page's title. Every page (Characters, Personas, Lorebooks, Presets, Regex scripts,
+ * Agents, Assets) lays it out in one order, so each control is in the same spot on every page:
  *
- * Phones and tablets keep the same order. List / Gallery also sits in the page header there (the page passes it there
- * too); in a narrow column (a phone, a narrow split side) the search takes its own line and the rest share the next
- * one (overhaul-mobile.css, "Library toolbar"). The master-detail pages put it at the top of their list column.
+ * - Computer: search, the tag and other filters, the kind filter, then on the right any extras, List / Gallery and
+ *   the sort.
+ * - Phones and tablets: List / Gallery sits in the page header instead (the page passes it there too), and the kind
+ *   filter moves after the sort. In a narrow column (a phone, a narrow split side) the search takes its own line
+ *   and the rest share the next one; a narrow split side also shows List / Gallery here, after the filter
+ *   (overhaul-mobile.css, "Library toolbar").
  */
 export function LibraryToolbar({
   search,
@@ -771,13 +757,15 @@ export function LibraryToolbar({
     <div className={cn("ov-gallery__tools ov-libbar", className)}>
       {search}
       {filters}
-      {kindSelect}
+      {mobile ? null : kindSelect}
       <span className="ov-gallery__spacer" />
-      {sort}
       {extras}
+      {mobile ? null : view}
+      {sort}
+      {mobile ? kindSelect : null}
       {mobile && isValidElement<{ className?: string }>(view)
         ? cloneElement(view, { className: cn(view.props.className, "ovm-lp-view--tools") })
-        : view}
+        : null}
     </div>
   );
 }
@@ -793,12 +781,18 @@ function SortSelect<K extends string>({
 }) {
   const localize = useLocalizedUiText();
   return (
-    <ToolbarSelect
+    <select
+      className="ov-select"
       value={value}
-      onChange={onChange}
-      label={localize("Sort")}
-      options={options.map((option) => ({ value: option.id, label: localize(option.label) }))}
-    />
+      onChange={(event) => onChange(event.target.value as K)}
+      aria-label={localize("Sort")}
+    >
+      {options.map((option) => (
+        <option key={option.id} value={option.id}>
+          {localize(option.label)}
+        </option>
+      ))}
+    </select>
   );
 }
 
@@ -951,20 +945,16 @@ function LorebooksTitle({ tab, onTab }: { tab: LorebooksTab; onTab: (tab: Lorebo
       ))}
     </div>
   );
-  // The count sits right after the title, before the Books / Sets switch, as on every Library page.
-  const count = <LibraryPageCount section="lorebooks" />;
   if (mobile)
     return (
       <>
         {title}
-        {count}
         {tabs}
       </>
     );
   return (
     <div className="ov-assets__title">
       {title}
-      {count}
       {tabs}
     </div>
   );
@@ -1158,7 +1148,8 @@ function LorebookBooksPage({ onTab }: { onTab: (tab: LorebooksTab) => void }) {
   const duplicate = async (book: Lorebook) => {
     try {
       const id = await duplicateLorebook(book, (input) => createLorebook.mutateAsync(input));
-      toastDuplicated(book.name, () => openLorebookDetail(id));
+      toast.success(localizeUi("ui.overhaul.text.copiedName", { name: book.name }));
+      openLorebookDetail(id);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : localize("Couldn't copy the lorebook."));
     }
@@ -1168,7 +1159,6 @@ function LorebookBooksPage({ onTab }: { onTab: (tab: LorebooksTab) => void }) {
       noun: localize("lorebooks"),
       localize,
       names,
-      trash: "lorebook",
     });
     if (failed) selection.set(new Set(failed));
     if (failed && !failed.length) selection.stop();
@@ -1254,7 +1244,6 @@ function LorebookBooksPage({ onTab }: { onTab: (tab: LorebooksTab) => void }) {
           localizeUi("ui.panels.resourceLibraryLauncher.downloadLorebooks"),
         ),
         importHeadAction(localize("Import"), () => openModal("import-lorebook", { inline: true })),
-        trashHeadAction(localizeUi("chat.trash.title"), () => openDeletedChatsPage("lorebook")),
       ]}
       primary={newHeadPrimary(localize("New lorebook"), localize("New"), () => openModal("create-lorebook"))}
       searchPlaceholder={localize("Search lorebooks")}
@@ -1292,30 +1281,21 @@ function LorebookBooksPage({ onTab }: { onTab: (tab: LorebooksTab) => void }) {
           />
         ),
       }}
-      leadingLabel="On"
       leading={(book) => (
         <Toggle
           on={book.enabled}
           // The switch's state is its own (on/off); its name says which book (QC p7-17).
           label={localizeUi("ui.overhaul.librarytables.lorebookEnabled", { name: book.name })}
-          title={localizeUi("ui.overhaul.librarytables.lorebookSwitchHelp")}
           onChange={(enabled) => {
             updateLorebook.mutate({ id: book.id, enabled });
-            // Every flip says so and can be taken back: it is one tap away from a row on a phone, and it saves at
-            // once (panel 5 X16; panel 7 p3-18, p5-16, p4-11).
-            toast(
-              localizeUi(
-                enabled ? "ui.overhaul.librarytables.lorebookTurnedOn" : "ui.overhaul.librarytables.lorebookTurnedOff",
-                { name: book.name },
-              ),
-              {
-                id: `lorebook-enabled-${book.id}`,
+            // Off is one tap away from a row on a phone, so it can be taken back (panel 5, X16).
+            if (!enabled)
+              toast(localizeUi("ui.overhaul.librarytables.lorebookTurnedOff", { name: book.name }), {
                 action: {
                   label: localizeUi("ui.overhaul.text.undo"),
-                  onClick: () => updateLorebook.mutate({ id: book.id, enabled: !enabled }),
+                  onClick: () => updateLorebook.mutate({ id: book.id, enabled: true }),
                 },
-              },
-            );
+              });
           }}
         />
       )}
@@ -1453,7 +1433,6 @@ export function PresetsLanding() {
       noun: localize("presets"),
       localize,
       names,
-      trash: "preset",
     });
     if (failed) selection.set(new Set(failed));
     if (failed && !failed.length) selection.stop();
@@ -1477,7 +1456,10 @@ export function PresetsLanding() {
         onSelect: () =>
           void duplicatePreset
             .mutateAsync(preset.id)
-            .then((copy) => toastDuplicated(preset.name, () => openPresetDetail(copy.id)))
+            .then((copy) => {
+              toast.success(localizeUi("ui.overhaul.text.copiedName", { name: preset.name }));
+              openPresetDetail(copy.id);
+            })
             .catch((error: unknown) =>
               toast.error(error instanceof Error ? error.message : localize("Couldn't copy the preset.")),
             ),
@@ -1556,11 +1538,7 @@ export function PresetsLanding() {
   return (
     <ListPage
       title={localize("Presets")}
-      countSection="presets"
-      actions={[
-        importHeadAction(localize("Import"), () => openModal("import-preset", { inline: true })),
-        trashHeadAction(localizeUi("chat.trash.title"), () => openDeletedChatsPage("preset")),
-      ]}
+      actions={[importHeadAction(localize("Import"), () => openModal("import-preset", { inline: true }))]}
       primary={newHeadPrimary(localize("New preset"), localize("New"), () => openModal("create-preset"))}
       searchPlaceholder={localize("Search presets")}
       search={search}
@@ -1752,9 +1730,7 @@ export function useRegexKitActions(allScripts: RegexScriptRow[], selection: KitS
         if (entry)
           void importRegex
             .mutateAsync(entry)
-            .then((copy) =>
-              toastDuplicated(script.name, copy?.id ? () => useUIStore.getState().openRegexDetail(copy.id) : null),
-            );
+            .then(() => toast.success(translate("ui.overhaul.text.copiedName", { name: script.name })));
       },
     },
     ...(folders ? [moveToFolderAction(folders, () => [script.id], folders.folderOf(script.id))] : []),
@@ -2146,7 +2122,6 @@ export function RegexLanding() {
   return (
     <ListPage
       title={localize("Regex scripts")}
-      countSection="regex"
       headExtra={
         <>
           <InlineModalContext.Provider value>

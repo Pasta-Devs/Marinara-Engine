@@ -441,14 +441,11 @@ export function toAccountListItem(account: ConnectionAccountRow, modelCount: num
 
 // ── Migration and linking ───────────────────────
 
-/**
- * The automatic name of a Connection: the service, with the host for a keyless remote endpoint. An OpenAI-compatible
- * address is named after its host alone ("127.0.0.1:7950"), not "Custom" (owner's call on the QC panel 7 board).
- */
+/** The automatic name of a Connection: the service, with the host for a custom or keyless remote endpoint. */
 export function accountLabel(anchor: IdentityRow, keyless: boolean): string {
   const endpoint = credentialEndpoint(anchor);
   const host = hostOf(endpoint);
-  if (anchor.provider === "custom") return host || PROVIDERS.custom.name;
+  if (anchor.provider === "custom") return host ? `Custom · ${host}` : "Custom";
   let label = PROVIDERS[anchor.provider as keyof typeof PROVIDERS]?.name ?? anchor.provider;
   if (anchor.provider === "image_generation") {
     label = IMAGE_GENERATION_SOURCES.find((source) => source.id === imageSourceOf(anchor))?.name ?? label;
@@ -460,7 +457,7 @@ export function accountLabel(anchor: IdentityRow, keyless: boolean): string {
 
 /**
  * Connections with the same key here get the same automatic name, so a new one adds its key's end (decision 28):
- * the service, and for a custom endpoint its address too (the host already tells two hosts apart).
+ * the service, and for a custom endpoint its address too ("Custom · host" already tells two hosts apart).
  */
 export function accountSiblingKey(row: IdentityRow, keyless: boolean): string {
   return row.provider === "custom" ? accountLabel(row, keyless) : credentialVendor(row);

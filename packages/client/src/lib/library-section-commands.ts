@@ -28,12 +28,7 @@ export const LIBRARY_SECTION_COMMANDS: Readonly<Record<LibraryPageSection, Libra
     aliases: ["characters", "character", "cards", "bots"],
     category: "character",
   },
-  // Your own name and picture live on your persona (QC panel 7 p8-04: "change my avatar" found only guides).
-  personas: {
-    commandId: "persona-library",
-    aliases: ["personas", "persona", "user personas", "my avatar", "change my avatar", "my name", "my profile picture"],
-    category: "persona",
-  },
+  personas: { commandId: "persona-library", aliases: ["personas", "persona", "user personas"], category: "persona" },
   lorebooks: { commandId: "lorebook-library", aliases: ["lorebooks", "lorebook"], category: "lorebook" },
   presets: {
     commandId: "library-section:presets",
@@ -65,10 +60,6 @@ export const LIBRARY_SECTION_COMMANDS: Readonly<Record<LibraryPageSection, Libra
   rulesets: {
     commandId: "library-section:rulesets",
     aliases: ["rulesets", "ruleset", "game rules", "dice rules"],
-  },
-  "all-images": {
-    commandId: "library-section:all-images",
-    aliases: ["all images", "images", "pictures", "all pictures", "image gallery", "photos"],
   },
   backgrounds: {
     commandId: "library-section:backgrounds",

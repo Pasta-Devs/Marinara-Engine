@@ -10,7 +10,7 @@ A theme is a block of CSS, the code web pages use for colors, fonts and spacing,
 
 ## Where to find themes
 
-Open **Library → Settings → Appearance**, click **Theme** in the row of sections, and scroll to **CSS themes** under **Visual style**. In the classic layout it is **Settings → Addons → Theme Library**.
+Open **Library → Settings → Appearance** and click **CSS themes** in the row of sections. In the classic layout it is **Settings → Addons → Theme Library**.
 
 The section has:
 
@@ -141,7 +141,7 @@ On the computer that runs Marinara, no secret is needed. From another device, su
 
 Before you start: this needs no CSS.
 
-1. Open **Settings → Appearance → Theme** and scroll to **Chat widget style**.
+1. Open **Settings → Appearance → Chat buttons & windows**.
 2. Under **Chat widget style**, pick a style.
 
 | Style          | Look                                                                                                                              |
@@ -229,7 +229,7 @@ The classes, data attributes and variables below let a theme style these parts t
 | Title bar                                                                                       | `.mari-window__header`                                            |
 | Title and its icon                                                                              | `.mari-window__title-row`                                         |
 | Title                                                                                           | `.mari-window__title`                                             |
-| Title bar buttons (Reset view, layout-for-new-chats badge, Tracker panel, pin, lock, close, Put back) | `.mari-window__controls` (each button is `.mari-window__control`) |
+| Title bar buttons (Reset view, favorite layout star, Tracker panel, pin, lock, close, Put back) | `.mari-window__controls` (each button is `.mari-window__control`) |
 | Window content                                                                                  | `.mari-window__body`                                              |
 | Resize edges and corners                                                                        | `.mari-window__resize-handle`                                     |
 | The corner mark shown while the pointer or focus is in a window                                 | `.mari-window__resize-grip`                                       |

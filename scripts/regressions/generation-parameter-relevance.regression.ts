@@ -1287,15 +1287,13 @@ try {
       const rest = html.slice(html.indexOf(`>${label}<`));
       return {
         effective: /data-effective-parameter="[^"]*">([^<]*)</u.exec(rest)?.[1],
-        // Where the value comes from: a chip beside the value (owner call 17).
-        source: /data-parameter-source="[^"]*"[^>]*>([^<]*)</u.exec(rest)?.[1],
         choices: options.map((option) => [
           field(option.value === "__unset__" ? null : option.value),
           option.description ?? "",
         ]),
       };
     };
-    return { effort: row("Reasoning effort", "reasoningEffort"), verbosity: row("Verbosity", "verbosity") };
+    return { effort: row("Reasoning Effort", "reasoningEffort"), verbosity: row("Verbosity", "verbosity") };
   };
   assert.deepEqual(
     panelRows({
@@ -1309,8 +1307,7 @@ try {
       effectiveParameters: { reasoningEffort: { value: "xhigh", source: "connection", enabled: true } },
     }).effort,
     {
-      effective: "In use: Extra high",
-      source: "from connection",
+      effective: "In use: Extra high · from connection",
       choices: [
         ["Default", "Provider default: Low"],
         ["Low", ""],
@@ -1334,8 +1331,7 @@ try {
     }),
     {
       effort: {
-        effective: "In use: High",
-        source: "this chat",
+        effective: "In use: High · this chat",
         choices: [
           ["Off", ""],
           ["Low", ""],
@@ -1346,8 +1342,7 @@ try {
         ],
       },
       verbosity: {
-        effective: "In use: Low",
-        source: "from preset",
+        effective: "In use: Low · from preset",
         choices: [
           ["None", "Provider default: Medium"],
           ["Low", ""],
@@ -1358,24 +1353,6 @@ try {
     },
     "OpenAI effort and verbosity buttons are capitalized",
   );
-  // Each value names where it comes from (owner call 17): a source chip beside it, and the value in use only when it
-  // differs from the field. The preset editor (no preview) says "this preset" or "built-in default".
-  const notes = (props: Record<string, unknown>, picked: Record<string, unknown> = {}) => {
-    const html = render(props, picked);
-    const rest = html.slice(html.indexOf(">Temperature<"));
-    return {
-      source: /data-parameter-source="([^"]*)"[^>]*>([^<]*)</u.exec(rest)?.slice(1, 3),
-      inUse: /data-effective-parameter="Temperature">([^<]*)</u.exec(rest)?.[1] ?? null,
-    };
-  };
-  const fromPreset = { effectiveParameters: { temperature: { value: 0.95, source: "preset", enabled: true } } };
-  assert.deepEqual(notes(fromPreset, { temperature: 0.95 }), { source: ["preset", "from preset"], inUse: null });
-  assert.deepEqual(notes(fromPreset, { temperature: 1 }), { source: ["preset", "from preset"], inUse: "In use: 0.95" });
-  const presetEditor = {
-    ownDefaults: { values: getEditableGenerationParameters(CHAT_PARAMETER_DEFAULTS), source: "this preset" },
-  };
-  assert.deepEqual(notes(presetEditor), { source: ["defaults", "built-in default"], inUse: null });
-  assert.deepEqual(notes(presetEditor, { temperature: 0.42 }), { source: ["thisPreset", "this preset"], inUse: null });
   // A level with no name of its own (a provider's own label) keeps its text with a capital first letter.
   assert.deepEqual(
     ["maximum", "ultra"].map((level) => generationLevelLabel(level, (key: string) => i18n.t(key))),

@@ -4,8 +4,6 @@ Marinara answers to keys on a computer and to swipes and pulls on a phone or tab
 
 On a Mac, <kbd>Ctrl</kbd> in this guide means <kbd>⌘</kbd> and <kbd>Alt</kbd> means <kbd>⌥</kbd> (Option), unless a line says otherwise. Search (<kbd>⌘</kbd>+<kbd>K</kbd>) and the Professor Mari chat (<kbd>⌘</kbd>+<kbd>J</kbd>) also open with <kbd>Ctrl</kbd> on a Mac or an iPad while you are not typing in a box.
 
-Buttons that have a key name it in their tooltip: Search (<kbd>Ctrl</kbd>+<kbd>K</kbd>), **Ask Professor Mari** on Home (<kbd>Ctrl</kbd>+<kbd>J</kbd>), the open tab's **✕** (<kbd>Alt</kbd>+<kbd>W</kbd>) and **Regenerate** on the newest reply (<kbd>Alt</kbd>+<kbd>R</kbd>).
-
 ## Going back and forward
 
 Marinara remembers the pages you visit, like a web browser does: chats, characters, lorebooks, presets, Library sections, Docs, Professor Mari and Home. You can step back through them and forward again.
@@ -118,11 +116,11 @@ Hold a message to open its actions. Each swipe and pull also has a button:
 
 - **Back:** the **‹** button at the top of a page, or **Home**.
 - **Changing tabs:** the tabs button at the top right shows **All Tabs**.
-- **Search:** the **+** button in the top bar.
+- **Search:** the magnifier in the top bar.
 - **Refreshing chats:** **Refresh the list** in the Chats list's **⋯** menu (on a computer, the circular arrow at the top of the Chats list).
 - **Replies:** the **Reply 1 of 3** chip on the newest reply shows its other versions.
 - **Chat row actions:** press and hold the row.
 
 ### Turning swipes off
 
-**Settings › Touch gestures** has a switch (on a phone it is a row of its own in the Settings list, on a tablet a button next to the Settings title; it also sits under **Settings › Shortcuts**, or **Settings › General** on a tablet with no keyboard), **Swipe gestures on touch screens**. Turning it off stops the title, reply and chat row swipes, so a sideways drag only scrolls. Back from the edge, pulling down, and pressing and holding keep working.
+**Settings › Shortcuts › Touch gestures** (on a tablet with no keyboard, **Settings › General › Touch gestures**) has a switch, **Swipe gestures on touch screens**. Turning it off stops the title, reply and chat row swipes, so a sideways drag only scrolls. Back from the edge, pulling down, and pressing and holding keep working.

@@ -17,27 +17,23 @@ Looking for something else?
 
 | Tab              | Sections                                                                                                                                                   |
 | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Appearance**   | **Theme** (with **CSS themes** and **Chat widget style** inside it), **Fonts & text size**, **Accessibility**, **Text colors**, **Layout**, **Effects**, **Backgrounds** |
+| **Appearance**   | **Theme**, **Fonts & text size**, **Accessibility**, **Text colors**, **Layout**, **Effects**, **Backgrounds**, **Chat buttons & windows**, **CSS themes** |
 | **Conversation** | **Conversation layout**, **Conversation background**                                                                                                       |
 | **Roleplay**     | **Tracker panel**, **Roleplay messages**, **Avatars**, **Visual Novel**                                                                                    |
 | **Game**         | **Game text**, **Game art**, **Game assets**                                                                                                               |
 
-To start over, click **Reset appearance** at the end of **Theme**. It resets the look to Marinara defaults, clears the current chat's background, and turns off any custom theme.
+To start over, click **Reset appearance** at the top of **Theme**. It resets the look to Marinara defaults, clears the current chat's background, and turns off any custom theme.
 
 In the classic layout, these sections sit in the **Appearance** tab behind four buttons: **App**, **Conversation**, **Roleplay** and **Game**.
 
 ## Theme
 
-Everything about the look is in this one section, in this order: **Color scheme**, **Visual style**, **CSS themes** and **Chat widget style**, then the device and accent settings. Searching Settings for "theme" opens it.
-
-| Setting                              | What it does |
-| ------------------------------------ | ------------ |
-| **Color scheme**                     | **Dark** (the default), **Light**, **Follow system**, or **Follow time of day**, which switches by this device's clock at the times you pick. |
+| Setting                              | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Visual style**                     | **Default (Marinara)** is a retro Y2K look with glow effects. **SillyTavern** is a clean, minimal look. It changes the look only and has nothing to do with importing from SillyTavern. **Stage** uses the plum, brass and crimson of the new layout. A style changes the accent, surfaces and effects; the chat-mode colors (cyan Conversation, orange Roleplay, pink Game) stay the same in every style, and so do the Home widgets and badges that follow them. |
-| **CSS themes**                       | Ready-made themes, and themes you make or import. See [CSS themes](#css-themes) below. |
-| **Chat widget style**                | The look of the chat's movable buttons, windows and sections. See [Chat widget style](#chat-widget-style) below. |
-| **New layout**                       | On by default. Turn it off to go back to the classic layout. These guides describe the new layout first.                                                                                                                                                                                                                                                                                                                                                           |
-| **Look on this device**              | **Same as my other devices** (the default) shares your visual style, colors, font and custom theme with every device. **Only this device** gives this device its own look, for example light on your phone and dark on your computer.                                                                                                                                                                                                                              |
+| **New layout (UI overhaul preview)** | On by default. Turn it off to go back to the classic layout. These guides describe the new layout first.                                                                                                                                                                                                                                                                                                                                                           |
+| **Look on this device**              | **Same as my other devices** (the default) shares your Visual Style, colors, font and custom theme with every device. **Only this device** gives this device its own look, for example light on your phone and dark on your computer.                                                                                                                                                                                                                              |
+| **Color scheme**                     | **Dark** (the default), **Light**, **Follow system**, or **Follow time of day**, which switches by this device's clock at the times you pick.                                                                                                                                                                                                                                                                                                                      |
 | **Custom mouse pointer**             | On by default. Uses Marinara's accent-colored cursor. Turn it off for your system cursor, or to let a custom theme set it.                                                                                                                                                                                                                                                                                                                                         |
 | **Accent color**                     | Buttons, active icons, focus rings, highlights and outlines. Default **Marinara Gradient**, a pink, orange and cyan blend.                                                                                                                                                                                                                                                                                                                                         |
 | **Accent pulse**                     | Makes the accent gently brighten and darken, or cycle through a gradient's colors. On by default on desktop, off on phones.                                                                                                                                                                                                                                                                                                                                        |
@@ -62,7 +58,7 @@ Everything about the look is in this one section, in this order: **Color scheme*
 | **Extra extra large** | 30 px |
 | **Maximum**           | 34 px |
 
-On a phone at the larger sizes, the screens make room for the bigger text. The top bar's buttons stop growing, and the chat's title shows the mode's symbol without its short code (**CO**, **RP** or **GM**). Home's **Conversation**, **Roleplay** and **Game** buttons wrap onto more rows instead of cutting their names short. **Recent chats** shows each chat's mode as its symbol, which leaves room for the chat's name on up to two lines.
+On a phone at the larger sizes, the screens make room for the bigger text. The top bar's buttons stop growing, and the chat's title shows the mode's symbol without its short code (**CO**, **RP** or **GM**). Home's **Conversation**, **Roleplay** and **Game** buttons wrap onto more rows instead of cutting their names short. **Continue chatting** shows each chat's mode as its symbol, which leaves room for the chat's name on up to two lines.
 
 - **Chat font size** is a slider for chat message text, from 12 px to 72 px. The default is 16 px. The size shown is the size at the Default display size; a larger or smaller **Display size** scales chat text with the rest of the app.
 
@@ -81,7 +77,7 @@ On a phone at the larger sizes, the screens make room for the bigger text. The t
 ## Text colors
 
 - **Chat Text Color** is the main message text color. The default is `#d4d4d4` in Dark and `#1a1025` in Light.
-- **Default dialogue color** colors quoted dialogue when a character or persona has no Dialogue Highlight Color of its own. Card colors win. While **Apply preset colors** is on in **Chat widget style**, dialogue uses that style's text color.
+- **Default dialogue color** colors quoted dialogue when a character or persona has no Dialogue Highlight Color of its own. Card colors win. While **Apply preset colors** is on in **Chat buttons & windows**, dialogue uses that style's text color.
 - **Chat chrome text color** sets the text of the controls around the chat: tracker widgets, folder labels, settings descriptions and windows opened from chat buttons. It has the same defaults as **Chat Text Color**.
 - **Text outline / stroke** adds an outline so text stays readable over busy backgrounds. Set the color and a **Width** from 0 to 5 px. The default is 0.5 px, and 0 turns it off. In **Light**, the default black outline is not drawn (it made dark text look bold); pick a Light outline color to use one.
 
@@ -110,9 +106,9 @@ This section holds the **Chat Background** picker and **Background blur**. The p
 
 See [Background Library](chat-backgrounds.md).
 
-## Chat widget style
+## Chat buttons & windows
 
-**Chat widget style**, inside **Theme**, sets the look of the chat's movable buttons, windows and sections. Pick **Default**, **Dottore** (icy blue, pale metal and cut corners) or **Prof. Mari** (gold-trimmed storybook frames). Picking one resets the controls below it.
+**Chat widget style** sets the look of the chat's movable buttons, windows and sections. Pick **Default**, **Dottore** (icy blue, pale metal and cut corners) or **Prof. Mari** (gold-trimmed storybook frames). Picking one resets the controls below it.
 
 | Control                                                                | What it does                                                                                     |
 | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
@@ -126,7 +122,7 @@ Professor Mari can make a custom chat style for you. Ask her in chat.
 
 ## CSS themes
 
-**CSS themes**, inside **Theme** under **Visual style**, holds ready-made themes, and themes you make or import. See [Custom CSS Themes](custom-css-themes.md).
+Ready-made themes, and themes you make or import. See [Custom CSS Themes](custom-css-themes.md).
 
 ## Conversation tab
 

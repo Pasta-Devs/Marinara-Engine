@@ -192,8 +192,6 @@ export function PickerField({
         aria-label={name}
         aria-haspopup="dialog"
         aria-expanded={open}
-        // A dropdown trigger: styles/overhaul.css gives every dropdown in a form one size and look.
-        data-picker-field=""
         title={triggerTitle}
         disabled={disabled}
         onClick={toggle}
@@ -379,8 +377,6 @@ export function PickerListField({
         aria-label={ariaLabel}
         aria-haspopup="dialog"
         aria-expanded={open}
-        // A dropdown trigger: styles/overhaul.css gives every dropdown in a form one size and look.
-        data-picker-field=""
         disabled={disabled}
         onClick={toggle}
         className={cn(triggerClassName, "flex items-center justify-between gap-2 pr-3 text-left")}

@@ -5,7 +5,6 @@ import { createLLMProvider } from "./provider-registry.js";
 import { RateLimitAwareProvider, withRateLimitAwareProvider } from "./rate-limit-aware-provider.js";
 import { mergeCustomParameters, parseStoredGenerationParameters } from "../../routes/generate/generate-route-utils.js";
 import { logger } from "../../lib/logger.js";
-import { errorMessageWithCause } from "../../utils/error-cause.js";
 import { keepsCodexDefaultEffort, minContextLimit } from "../generation/generation-parameters.js";
 import {
   currentFallbackAgents,
@@ -38,20 +37,7 @@ function isEnabled(value: unknown): boolean {
   return value === true || value === "true";
 }
 
-type FallbackFailure = { reason: GenerationFallbackReason; status?: number; detail?: string };
-
-const FAILURE_DETAIL_MAX = 200;
-
-/** What the provider said, in one short line: "Invalid model: foo" from "OpenAI API error 400: Invalid model: foo". */
-function failureDetail(error: unknown): string | undefined {
-  const text = errorMessageWithCause(error, "")
-    .replace(/<!--[\s\S]*?-->/g, " ")
-    .replace(/^[^:\n]*\berror \d{3}:\s*/i, "")
-    .replace(/\s+/g, " ")
-    .trim();
-  if (!text || /^fetch failed$/i.test(text)) return undefined;
-  return text.length > FAILURE_DETAIL_MAX ? `${text.slice(0, FAILURE_DETAIL_MAX - 1).trimEnd()}…` : text;
-}
+type FallbackFailure = { reason: GenerationFallbackReason; status?: number };
 
 const NETWORK_ERROR_CODES = new Set([
   "ECONNREFUSED",
@@ -76,13 +62,6 @@ const TIMEOUT_ERROR_CODES = new Set([
  * Error is reported as "error" until it throws LLMHttpError too.
  */
 export function describeFallbackFailure(error: unknown): FallbackFailure {
-  const failure = classifyFallbackFailure(error);
-  // The provider's own words go with the short reason, so "error 400" says what was wrong (QC7 p11-02).
-  const detail = failureDetail(error);
-  return detail ? { ...failure, detail } : failure;
-}
-
-function classifyFallbackFailure(error: unknown): FallbackFailure {
   if (error instanceof LLMHttpError) {
     const { status } = error;
     // Anthropic's 529 means the provider is overloaded, not that this key hit its limit.
@@ -104,8 +83,6 @@ function classifyFallbackFailure(error: unknown): FallbackFailure {
     }
     current = candidate.cause;
   }
-  // Node's fetch says "fetch failed" for every request that got no answer (a bad port, a refused or unknown address).
-  if (error instanceof TypeError && /^fetch failed\b/i.test(error.message)) return { reason: "network" };
   return { reason: "error" };
 }
 

@@ -5,8 +5,8 @@ In the new layout, every chat, character, persona, lorebook, preset and app you 
 ## Find your tabs
 
 - **Computer and tablet held sideways:** the tabs sit in the top bar. Click one to go back to it.
-- **Phone and tablet held upright:** tap the number button at the top right. **All tabs** shows every tab as a card. Tap a card to open it, or tap **Done** to go back. Along the bottom are **New tab** (opens Search; whatever you pick opens in a tab) and **AIO**, then a field that searches your tabs.
-- **Library sections** such as Characters, Presets or Settings don't get a tab by themselves, since they are one click away in the Library. While one is on screen, the top bar shows it as a preview tab with its name in italics, after your other tabs; the next page or tab you open takes its place. Point at the preview tab for a reminder. To keep it in the top bar, double-click that preview tab, or drag the section from the Library list onto the tabs on a computer and drop it where you want it. It then stays until you close it, like any other tab.
+- **Phone and tablet held upright:** tap the number button at the top right. **All tabs** shows every tab as a card. Tap a card to open it, or tap **Done** to go back.
+- **Library sections** such as Characters, Presets or Settings don't get a tab by themselves, since they are one click away in the Library. While one is on screen, the top bar shows it as a preview tab with its name in italics, at the start of the tabs; it goes when you move to another tab. To keep it in the top bar, double-click that preview tab, or drag the section from the Library list onto the tabs on a computer and drop it where you want it. It then stays until you close it, like any other tab.
 - **The Chat settings button** shows only its name. Point at it to see the open chat's mode and model.
 - **When tabs don't fit** in the top bar, the tabs get narrower, down to their symbol and the first letters of the name. The rest wait in the **More tabs** button (the arrow with a number) at the end of the tabs. Opening one of those shows it in the last spot while you're on it, without changing the order of your tabs.
 - **Swipe the top bar** left or right on a phone to go to the next or previous tab.
@@ -57,10 +57,8 @@ Split view needs room for two pages. Phones never split. A tablet held sideways 
 
 When you edit a character, persona, lorebook, preset, agent, connection or regex script and leave it without saving (another tab, a chat, Home or a Library section), your changes wait in that tab. Nothing asks you first:
 
-- The tab shows a small pencil next to its name, in the top bar and in **All tabs**, even after a reload.
+- The tab shows a small **dot** next to its name, in the top bar and in **All tabs**, even after a reload.
 - Go back to the tab and your changes are there again, still unsaved. Press **Save** to keep them.
-- **Regex scripts, Connections and Agents** open their items inside the section's page, so the section's tab (such as **Regex scripts**) holds the changes. The tab stays in the top bar with the pencil while changes wait in it, and the script or model shows the pencil in the list too. Click the tab to go back to the item with its changes. Moving from one script to another in the list works the same way.
-- **Custom tools**, **Chat setups** and new items you have not saved yet (a new character, script or agent) ask before you leave them, since they have no saved copy to keep the changes on.
 - Your changes are also kept in this browser about a second after you stop typing (at most five seconds apart while you type), so a reload, a crash or a closed tab loses at most a moment of typing. After a reload, the editor shows a bar with **Restore** and **Discard**.
 
 If the same card was saved on another device after you started your changes, **Restore** puts back only the fields you changed and keeps the rest of the newer version.

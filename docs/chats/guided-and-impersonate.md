@@ -23,19 +23,9 @@ You can type `/narrator`, `/narrate` or `/nar` instead of `/guided`. In a group 
 
 ## Guide a regenerate
 
-This reuses the text in your message box as a one-time direction for a regenerate. It works in Roleplay and Conversation.
+This reuses the text in your message box as a one-time direction for a regenerate.
 
-1. Type a direction in the message box but do not send it.
-2. Open the reply's actions: **⋯** on the message on a computer, or long-press the message on a phone or tablet.
-3. Pick **Regenerate with guidance** (the wand). A new swipe follows your direction.
-
-If the box is empty, the app asks you to type a direction first and puts the cursor in the box.
-
-### Guide every regenerate
-
-To have plain **Regenerate** use the text in the box too:
-
-1. Open **Settings → Chatting → Editing & swipes** and turn on **Guide swipes and regenerations with the message box**. It is off by default.
+1. Open **Settings → Chatting → Editing & swipes** and turn on **Guide swipes/regens with chat input**. It is off by default.
 2. In a chat, type a direction in the message box but do not send it.
 3. Click **Regenerate** on the AI message. With text in the box, the button is labeled **Regenerate (guided)**.
 
@@ -65,7 +55,7 @@ The window closes. On a guided regenerate or `/guided` reply the scroll icon goe
 
 Impersonate has the model write your next message in your persona's voice. A persona is the character you play, written as `{{user}}`. See [User Personas](../characters/personas.md).
 
-Before you start: Impersonate works in Roleplay and Conversation chats. It is not available in Game. In Conversation it always posts the message, because Conversation has no message drafts.
+Before you start: Impersonate works only in Roleplay chats. In Conversation you see "Impersonate is not available in Conversation mode." It is not available in Game either.
 
 1. Type `/impersonate` in the message box. Add a direction after it if you want one.
 2. Click **Send**, or press <kbd>Ctrl</kbd>+<kbd>Enter</kbd> (<kbd>Cmd</kbd>+<kbd>Enter</kbd> on a Mac). In Roleplay <kbd>Enter</kbd> alone starts a new line unless **Send on Enter** is on; see [Send on Enter](sending-and-streaming.md#send-on-enter).
@@ -104,7 +94,7 @@ To choose for one time only, without changing the setting:
 | `/impersonate_draft` | Writes a draft. Also `/impd` and `/imp_draft`. |
 | `/impersonate_post` | Posts the message. Also `/impp` and `/imp_post`. |
 
-The **Quick replies** menu next to **Send** has both as well: **Impersonate** follows the setting and the second action does the other one. Both work from an empty box, as `/impersonate` does: the model then picks what you say. Text in the box is used as the direction.
+The **Quick replies** menu next to **Send** has both as well: **Impersonate** follows the setting and the second action does the other one. A draft can start from an empty box, and the model then picks what you say.
 
 With **Use story choices as direction** on and **Result goes to** set to **Message draft**, clicking a CYOA option writes a draft that uses the option as its direction. The options stay on screen until you send.
 
@@ -146,6 +136,6 @@ Quick replies are on by default, with all three actions. To change them:
 | --- | --- |
 | **Post only** | Adds your typed message to the chat without a reply. The command `/send <message>` does the same. |
 | **Guide reply** | Sends your typed text as a `/guided` direction. |
-| **Impersonate** | Generates a persona-side reply, using your typed text as the direction. In Roleplay it follows **Result goes to**, and a second action next to it does the other one (**Impersonate as draft** or **Impersonate and post**). In Conversation it posts the message. |
+| **Impersonate** | Generates a persona-side reply, using your typed text as the direction. It follows **Result goes to**, and in Roleplay a second action next to it does the other one (**Impersonate as draft** or **Impersonate and post**). It is hidden in Conversation chats. |
 
 With one action on, its button sits next to **Send**. With more than one, they collapse into a three-dots button (**Quick replies**) that opens a menu.

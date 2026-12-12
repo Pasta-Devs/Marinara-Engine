@@ -2,7 +2,7 @@ import { currentRoomGeneration } from "../multiplayer/generation-policy.js";
 // ──────────────────────────────────────────────
 // Storage: Lorebooks
 // ──────────────────────────────────────────────
-import { eq, desc, and, like, inArray, asc, or, isNull, isNotNull, lt } from "../../db/file-query.js";
+import { eq, desc, and, like, inArray, asc, or } from "../../db/file-query.js";
 import type { DB } from "../../db/connection.js";
 import {
   lorebooks,
@@ -484,9 +484,6 @@ async function syncLorebookLinks(
   }
 }
 
-/** A lorebook that is not in Recently deleted (QC panel 7 p2-01). Every list, by-id read and prompt read takes it. */
-const notTrashed = () => isNull(lorebooks.deletedAt);
-
 export function createLorebooksStorage(db: DB) {
   const assertFolderBelongsToLorebook = async (lorebookId: string, folderId: string | null | undefined) => {
     if (folderId === null || folderId === undefined) return;
@@ -567,7 +564,7 @@ export function createLorebooksStorage(db: DB) {
     // ── Lorebooks ──
 
     async list() {
-      const rows = await db.select().from(lorebooks).where(notTrashed()).orderBy(desc(lorebooks.updatedAt));
+      const rows = await db.select().from(lorebooks).orderBy(desc(lorebooks.updatedAt));
       const room = currentRoomGeneration();
       const visibleRows = room
         ? rows.filter(
@@ -581,13 +578,13 @@ export function createLorebooksStorage(db: DB) {
       const rows = await db
         .select()
         .from(lorebooks)
-        .where(and(eq(lorebooks.category, category), notTrashed()))
+        .where(eq(lorebooks.category, category))
         .orderBy(desc(lorebooks.updatedAt));
       return hydrateLorebookRows(db, rows);
     },
 
     async listPage(options: LorebookListPageOptions) {
-      const clauses = [eq(lorebooks.hiddenFromLibrary, "false"), notTrashed()];
+      const clauses = [eq(lorebooks.hiddenFromLibrary, "false")];
       if (options.category) clauses.push(eq(lorebooks.category, options.category));
       const pattern = likePattern(options.search);
       if (pattern) {
@@ -701,16 +698,13 @@ export function createLorebooksStorage(db: DB) {
       const rows = await db
         .select()
         .from(lorebooks)
-        .where(and(eq(lorebooks.chatId, chatId), notTrashed()))
+        .where(eq(lorebooks.chatId, chatId))
         .orderBy(desc(lorebooks.updatedAt));
       return hydrateLorebookRows(db, rows);
     },
 
     async getById(id: string) {
-      const rows = await db
-        .select()
-        .from(lorebooks)
-        .where(and(eq(lorebooks.id, id), notTrashed()));
+      const rows = await db.select().from(lorebooks).where(eq(lorebooks.id, id));
       return (await hydrateLorebookRows(db, rows))[0] ?? null;
     },
 
@@ -849,53 +843,6 @@ export function createLorebooksStorage(db: DB) {
       return this.getById(id);
     },
 
-    // ── Recently deleted (QC panel 7 p2-01) ──
-    // A deleted book keeps its row, entries, folders and links (cards, chats, folders, sets), so Restore puts it back
-    // as it was. Lists, by-id reads and prompt reads skip it meanwhile; `remove` takes it away for good.
-
-    /** A lorebook whether or not it is in Recently deleted: for the trash's own restore and delete-for-good. */
-    async getByIdIncludingTrashed(id: string) {
-      const [row] = await db.select().from(lorebooks).where(eq(lorebooks.id, id));
-      return row ?? null;
-    },
-
-    /** Lorebooks in Recently deleted, newest delete first. */
-    async listTrashed() {
-      return db.select().from(lorebooks).where(isNotNull(lorebooks.deletedAt)).orderBy(desc(lorebooks.deletedAt));
-    },
-
-    /** Move a lorebook to Recently deleted. False when it is unknown or already there. */
-    async trash(id: string, deletedAt = now()) {
-      const [row] = await db
-        .select({ id: lorebooks.id })
-        .from(lorebooks)
-        .where(and(eq(lorebooks.id, id), notTrashed()));
-      if (!row) return false;
-      await db.update(lorebooks).set({ deletedAt }).where(eq(lorebooks.id, id));
-      return true;
-    },
-
-    /** Bring a lorebook back from Recently deleted. False when it is not there. */
-    async restoreTrashed(id: string) {
-      const [row] = await db
-        .select({ id: lorebooks.id })
-        .from(lorebooks)
-        .where(and(eq(lorebooks.id, id), isNotNull(lorebooks.deletedAt)));
-      if (!row) return false;
-      await db.update(lorebooks).set({ deletedAt: null }).where(eq(lorebooks.id, id));
-      return true;
-    },
-
-    /** Ids of lorebooks in Recently deleted longer than `retentionMs` before `nowMs`. */
-    async listExpiredTrash(nowMs: number, retentionMs: number) {
-      const cutoff = new Date(nowMs - retentionMs).toISOString();
-      const rows = await db
-        .select({ id: lorebooks.id })
-        .from(lorebooks)
-        .where(and(isNotNull(lorebooks.deletedAt), lt(lorebooks.deletedAt, cutoff)));
-      return rows.map((row) => row.id);
-    },
-
     async remove(id: string) {
       await createChatsStorage(db).pruneLorebookChatMetadata(async (tx) => {
         const entries = await tx
@@ -967,7 +914,7 @@ export function createLorebooksStorage(db: DB) {
       const enabledBookRows = await db
         .select()
         .from(lorebooks)
-        .where(and(inArray(lorebooks.id, candidateBookIds), eq(lorebooks.enabled, "true"), notTrashed()));
+        .where(and(inArray(lorebooks.id, candidateBookIds), eq(lorebooks.enabled, "true")));
       const enabledBooks = (await hydrateLorebookRows(db, enabledBookRows)) as unknown as Array<{
         id: string;
         sourceAgentId?: string | null;
@@ -1044,10 +991,7 @@ export function createLorebooksStorage(db: DB) {
     }) {
       const room = currentRoomGeneration();
       if (room && (room.signal?.aborted || filters?.chatId !== room.chatId)) return [];
-      const enabledBookRows = await db
-        .select()
-        .from(lorebooks)
-        .where(and(eq(lorebooks.enabled, "true"), notTrashed()));
+      const enabledBookRows = await db.select().from(lorebooks).where(eq(lorebooks.enabled, "true"));
       const enabledBooks = (await hydrateLorebookRows(db, enabledBookRows)) as unknown as Array<{
         id: string;
         isGlobal: boolean;
@@ -1910,13 +1854,7 @@ export function createLorebooksStorage(db: DB) {
       const text = query.trim().toLowerCase();
       if (!text) return [];
       const rows = await db.select(lorebookEntries).from(lorebookEntries).orderBy(lorebookEntries.order);
-      const trashedBookIds = new Set(
-        (await db.select({ id: lorebooks.id }).from(lorebooks).where(isNotNull(lorebooks.deletedAt))).map(
-          (book) => book.id,
-        ),
-      );
       return rows
-        .filter((row) => !trashedBookIds.has(row.lorebookId as string))
         .filter((row) =>
           [row.name, row.content, ...parseStringArray(row.keys)].some(
             (value) => typeof value === "string" && value.toLowerCase().includes(text),

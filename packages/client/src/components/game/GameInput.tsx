@@ -9,9 +9,6 @@ import { cn } from "../../lib/utils";
 import { EmojiPicker } from "../ui/EmojiPicker";
 import { SpeechToTextButton } from "../ui/SpeechToTextButton";
 import { useUIStore } from "../../stores/ui.store";
-import { useOverhaulActive } from "../../stores/overhaul.store";
-import { useHasKeyboard } from "../../lib/hardware-keyboard";
-import { isApplePlatform } from "../../lib/command-center";
 import { useChatStore } from "../../stores/chat.store";
 import { translateDraftText } from "../../lib/draft-translation";
 import {
@@ -166,14 +163,6 @@ export function GameInput({
   // A theme can set its own text with --mari-composer-placeholder (hooks/use-themed-placeholder.ts).
   const themedDefaultPlaceholder = useThemedPlaceholder("game", t("game.input.default"));
   const enterToSend = useUIStore((s) => s.enterToSendGame);
-  // Like the other message boxes: with a keyboard and Enter starting a new line, the words name the send keys
-  // (lib/composer-placeholder.ts, QC panel 7 p7-12).
-  const hasKeyboard = useHasKeyboard();
-  const overhaulComposer = useOverhaulActive();
-  const withSendKey = (base: string) =>
-    overhaulComposer && hasKeyboard && !enterToSend
-      ? t("chat.input.placeholder.withSendKey", { base, mod: isApplePlatform() ? "⌘" : "Ctrl" })
-      : base;
   const speechToTextEnabled = useUIStore((s) => s.speechToTextEnabled);
   const quoteFormat = useUIStore((s) => s.quoteFormat);
   const storageKey = draftKey ? `game-input-draft:${draftKey}` : null;
@@ -780,15 +769,13 @@ export function GameInput({
               ? t("game.input.sessionConcluded")
               : isStreaming
                 ? t("game.input.prepareNextMove")
-                : withSendKey(
-                    addressMode === "party"
-                      ? t("game.input.sayToParty")
-                      : addressMode === "gm"
-                        ? t("game.input.sayToGm")
-                        : pendingMoveLabel
-                          ? t("game.input.onArrival")
-                          : themedDefaultPlaceholder,
-                  )
+                : addressMode === "party"
+                  ? t("game.input.sayToParty")
+                  : addressMode === "gm"
+                    ? t("game.input.sayToGm")
+                    : pendingMoveLabel
+                      ? t("game.input.onArrival")
+                      : themedDefaultPlaceholder
           }
           disabled={draftDisabled}
           rows={1}
@@ -921,10 +908,6 @@ export function GameInput({
               : "text-foreground/25",
           )}
           aria-label={t("game.input.sendTurn")}
-          // Says which key sends in Game, as the other modes' message boxes do (QC panel 7, p1-16, p4-07).
-          title={t("game.input.sendTurnKey", {
-            key: enterToSend ? "Enter" : `${isApplePlatform() ? "⌘" : "Ctrl"}+Enter`,
-          })}
         >
           <Send size={18} />
         </button>

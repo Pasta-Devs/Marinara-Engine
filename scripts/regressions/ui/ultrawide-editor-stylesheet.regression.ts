@@ -18,21 +18,9 @@ for (const rule of layoutRules) {
   const query = css.slice(opened, css.indexOf("{", opened));
   assert.match(query, /@container mari-main \(min-width: 1[27]0rem\)/u, `${rule[1].trim()} is a wide or ultra rule`);
 }
-// The middle column grows between the rail and the Inspector (owner, Dec 11: QC panel 7, call 15), no longer a
-// centred 60rem / 64rem column.
-assert.match(css, /\.ov-ed:has\(> \.uw-ins\) \.mari-editor-content-inner \{\s+max-width: 120rem;/u);
-assert.doesNotMatch(css, /max-width: (?:60|64)rem/u);
-assert.match(css, /@container mari-main \(min-width: 170rem\) \{\s+\.ov-ed > \.uw-ins \{\s+width: 46rem;/u);
-// Editors no longer centre at the 82rem page width; list pages and Mari's page still do (ultrawide.css).
-const pageCss = readFileSync(
-  new URL("../../../packages/client/src/styles/ultrawide.css", import.meta.url),
-  "utf8",
-).replace(/\/\*[\s\S]*?\*\//gu, "");
-assert.doesNotMatch(pageCss, /\.mari-editor-shell/u);
-assert.match(
-  pageCss,
-  /\.mari-detail-editor-surface > \.ov-mari > :not\(\.sr-only\) \{[^}]*max-width: var\(--ov-page-max\)/u,
-);
+// The narrower column is keyed to the Inspector being on the page: hiding the panel gives the full width back.
+assert.match(css, /\.ov-ed:has\(> \.uw-ins\) \.mari-editor-content-inner \{\s+max-width: 60rem;/u);
+assert.match(css, /@container mari-main \(min-width: 170rem\) \{[\s\S]*?max-width: 64rem;[\s\S]*?width: 46rem;/u);
 // Physical sides only, with right-to-left overrides (the build rejects logical properties).
 assert.doesNotMatch(css, /(?:margin|padding|inset|border)-(?:inline|block)/u);
 assert.match(css, /\[dir="rtl"\] \.ov-ed > \.uw-ins/u);

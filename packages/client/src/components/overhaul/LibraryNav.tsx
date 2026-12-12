@@ -5,8 +5,6 @@
 // main area. Characters, Personas and Lorebooks filter by tag from the selector
 // beside their search (TagFilter.tsx), so a long tag list never grows here.
 // ──────────────────────────────────────────────
-import { useCallback } from "react";
-import { useTranslation as useUiTranslation } from "react-i18next";
 import { useUIStore } from "../../stores/ui.store";
 import { useOverhaulStore } from "../../stores/overhaul.store";
 import { useCharacterListRows, usePersonas } from "../../hooks/use-characters";
@@ -26,7 +24,6 @@ import { isAssetTab, LIBRARY_SECTIONS, openLibrarySection } from "./library-navi
 import { useOvAgentRows } from "./LibraryTables";
 import { useInstalledCapabilityPackages } from "../../hooks/use-capability-packages";
 import { splitDragProps } from "./split-view";
-import { libraryCountLabel } from "./library-count-label";
 
 /**
  * How many items each Library section holds, shown beside its name in the Library list on every device
@@ -55,7 +52,7 @@ export function useLibraryCounts(): Partial<Record<string, number>> {
       ? // The page also lists the Image settings row, so the count does too (QC panel 2, D15: 2 shown as 3 rows).
         profiles.data.filter((profile) => isProfileMode(profile.mode)).length + 1
       : undefined,
-    // Connections, like the Connections page's "3 connections" (models with no connection of their own count one each).
+    // Accounts, like the Connections page's "3 accounts" (models with no account count one each).
     connections:
       Array.isArray(connections.data) && Array.isArray(connectionAccounts.data)
         ? countConnections(connections.data as never[], connectionAccounts.data)
@@ -67,15 +64,6 @@ export function useLibraryCounts(): Partial<Record<string, number>> {
         ? installedAgentPackages.data.length + agents.rows.filter((row) => row.own).length
         : undefined,
   };
-}
-
-/** What a section's count counts, in words, for its tooltip (QC panel 7, p2-10). */
-export function useLibraryCountLabel() {
-  const { t } = useUiTranslation();
-  return useCallback(
-    (id: string, count: number | undefined) => libraryCountLabel((key, options) => t(key, options), id, count),
-    [t],
-  );
 }
 
 export function LibraryNav() {
@@ -96,7 +84,6 @@ export function LibraryNav() {
   const browserKind = useUIStore((s) => s.botBrowserKind);
 
   const counts = useLibraryCounts();
-  const countLabel = useLibraryCountLabel();
 
   // Which section the main area is showing (an editor counts as its section).
   // Browse online belongs to the page it was opened from: Characters, or Lorebooks for the lorebook browser.
@@ -154,9 +141,7 @@ export function LibraryNav() {
                 >
                   <Icon size={16} aria-hidden="true" />
                   <span>{localize(entry.label)}</span>
-                  {counts[entry.id] !== undefined ? (
-                    <small title={countLabel(entry.id, counts[entry.id])}>{counts[entry.id]}</small>
-                  ) : null}
+                  {counts[entry.id] !== undefined ? <small>{counts[entry.id]}</small> : null}
                 </button>
                 {/* Settings' categories are the tabs on the page itself; the sidebar doesn't list them again (audit D18). */}
               </div>

@@ -361,9 +361,7 @@ export async function capabilityPackagesRoutes(app: FastifyInstance) {
         error instanceof CapabilityPackageVersionMismatchError ||
         error instanceof CapabilityPackageCompatibilityError
       ) {
-        // "needs_app_update" lets the page say it in plain words (QC7 p6-04); the technical line stays as `error`.
-        const code = error instanceof CapabilityPackageCompatibilityError ? error.code : undefined;
-        return reply.status(409).send({ error: error.message, ...(code ? { code } : {}) });
+        return reply.status(409).send({ error: error.message });
       }
       throw error;
     }

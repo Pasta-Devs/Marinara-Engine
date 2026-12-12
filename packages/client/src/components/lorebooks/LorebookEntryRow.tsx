@@ -78,7 +78,6 @@ import type {
 import { ExpandableTextarea, FieldGroup, KeysEditor, NumberField, ToggleButton } from "./LorebookFormFields";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { MariFieldReview } from "../characters/MariFieldReview";
-import { toastDeleted } from "../../lib/deleted-toast";
 
 /** The open entry drawer's unsaved form, for Professor Mari's in-field review in the lorebook editor. */
 export interface LorebookEntryDraft {
@@ -564,7 +563,7 @@ export function LorebookEntryRow({
       ) {
         return;
       }
-      deleteEntry.mutate({ lorebookId, entryId: entry.id }, { onSuccess: () => toastDeleted(entry.name) });
+      deleteEntry.mutate({ lorebookId, entryId: entry.id });
     },
     [deleteEntry, entry.id, entry.name, localizeUi, lorebookId],
   );
@@ -855,10 +854,7 @@ export function LorebookEntryRow({
             {localPosition === 2
               ? localizeUi("lorebook.editor.promptSpot.depth", { depth: localDepth })
               : localizeUi(`lorebook.editor.promptSpot.${lorebookPromptPlacement({ position: localPosition })}`)}
-            {/* Named, not a bare number (QC panel 7, p3-08). */}
-            <small title={localizeUi("ui.lorebooks.lorebookentryrow.insertionOrderWhenMultipleEntriesActivateLowerEarlierIn")}>
-              {localizeUi("ui.lorebooks.lorebookentryrow.orderValue", { value: localOrder })}
-            </small>
+            <small>{localOrder}</small>
           </span>
           <span className="ov-lrow__pos">
             {localPosition === 0
@@ -2139,34 +2135,27 @@ function ExpandedDrawer({
     }));
     const sources = form.additionalMatchingSources ?? [];
     const restSources = MATCHING_SOURCE_OPTIONS.filter((option) => !sources.includes(option.value));
-    // Each count says what it counts, and an empty one says it is off (QC panel 7, p3-08).
     const timing = (
       [
-        ["sticky", localizeUi("ui.lorebooks.expandeddrawer.sticky"), "messages", "timingStickyHelp"],
-        ["cooldown", localizeUi("ui.lorebooks.expandeddrawer.cooldown"), "messages", "timingCooldownHelp"],
-        ["delay", localizeUi("ui.lorebooks.expandeddrawer.delay"), "messages", "timingDelayHelp"],
-        ["ephemeral", localizeUi("ui.lorebooks.expandeddrawer.ephemeral"), "activations", "timingEphemeralHelp"],
+        ["sticky", localizeUi("ui.lorebooks.expandeddrawer.sticky")],
+        ["cooldown", localizeUi("ui.lorebooks.expandeddrawer.cooldown")],
+        ["delay", localizeUi("ui.lorebooks.expandeddrawer.delay")],
+        ["ephemeral", localizeUi("ui.lorebooks.expandeddrawer.ephemeral")],
       ] as const
-    ).map(([key, label, unit, help]) => {
-      const named = localizeUi("ui.lorebooks.expandeddrawer.withUnit", {
-        label,
-        unit: localizeUi(`ui.lorebooks.expandeddrawer.unit.${unit}`),
-      });
-      return (
-        <label key={key} className="ov-lf" title={localizeUi(`ui.lorebooks.expandeddrawer.${help}`)}>
-          <span>{named}</span>
-          <OvNum
-            live={!!drafts}
-            label={named}
-            value={form[key] ?? null}
-            allowEmpty
-            min={0}
-            placeholder={localizeUi("ui.lorebooks.expandeddrawer.timingOff")}
-            onCommit={(next) => update({ [key]: next || null })}
-          />
-        </label>
-      );
-    });
+    ).map(([key, label]) => (
+      <label key={key} className="ov-lf">
+        <span>{label}</span>
+        <OvNum
+          live={!!drafts}
+          label={label}
+          value={form[key] ?? null}
+          allowEmpty
+          min={0}
+          placeholder="–"
+          onCommit={(next) => update({ [key]: next || null })}
+        />
+      </label>
+    ));
 
     const secondaryKeysField = (
       <div className="ov-lf">
@@ -2296,18 +2285,10 @@ function ExpandedDrawer({
             className="ov-lf"
             title={localizeUi("ui.lorebooks.expandeddrawer.messagesToScanForThisEntryEmptyUsesThe")}
           >
-            <span>
-              {localizeUi("ui.lorebooks.expandeddrawer.withUnit", {
-                label: localizeUi("ui.lorebooks.expandeddrawer.scanDepth"),
-                unit: localizeUi("ui.lorebooks.expandeddrawer.unit.messages"),
-              })}
-            </span>
+            <span>{localizeUi("ui.lorebooks.expandeddrawer.scanDepth")}</span>
             <OvNum
               live={!!drafts}
-              label={localizeUi("ui.lorebooks.expandeddrawer.withUnit", {
-                label: localizeUi("ui.lorebooks.expandeddrawer.scanDepth"),
-                unit: localizeUi("ui.lorebooks.expandeddrawer.unit.messages"),
-              })}
+              label={localizeUi("ui.lorebooks.expandeddrawer.scanDepth")}
               value={form.scanDepth ?? null}
               allowEmpty
               min={0}

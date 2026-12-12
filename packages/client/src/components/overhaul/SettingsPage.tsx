@@ -10,8 +10,7 @@ import { isMarinaraAndroidShell } from "../../lib/android-bridge";
 import { onRovingTabsKeyDown } from "../../hooks/roving-tabs";
 import { useBackDismiss } from "../../hooks/use-back-dismiss";
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import { ChevronLeft, ChevronRight, Hand, Search } from "lucide-react";
-import { useWalkthroughDevice } from "../../lib/walkthroughs";
+import { ChevronLeft, ChevronRight, Search } from "lucide-react";
 import { APP_VERSION, SETTINGS_SECTIONS, type SettingsSectionId } from "@marinara-engine/shared";
 import { useThemes } from "../../hooks/use-themes";
 import { useShallow } from "zustand/react/shallow";
@@ -27,7 +26,6 @@ import { openLibrarySection } from "./library-navigation";
 import {
   OVERHAUL_SETTINGS_TABS,
   OVERHAUL_SETTINGS_TABS_NO_KEYBOARD,
-  overhaulSettingsPageSection,
   overhaulSettingsSearchTabs,
   overhaulSettingsTabFor,
 } from "./settings-tabs";
@@ -135,14 +133,8 @@ function scrollToSection(id: SettingsSectionId, attempt = 0, controlId?: string 
       );
     scroller.scrollTo({ top: targetTop(), behavior: scrollBehavior() });
     highlightJumpTarget(target, scroller);
-    // A setting picked by name (this page's search, Search, Professor Mari): the keyboard goes to it too. A section
-    // picked by name takes the keyboard itself, so Tab carries on inside it: focus fell to the page's title when the
-    // picked result went away (QC panel 7, p7-04).
-    if (focus && controlId && target.id !== `settings-section-${id}`) focusJumpTarget(target);
-    else if (focus) {
-      if (!target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
-      target.focus({ preventScroll: true });
-    }
+    // A setting picked by name (this page's search, Search, Professor Mari): the keyboard goes to it too.
+    if (focus && controlId) focusJumpTarget(target);
     followTargetWhileLoading(scroller, target, targetTop);
   });
 }
@@ -324,8 +316,6 @@ function useSettingsSearch(
       const haystack = text.toLowerCase();
       return words.every((word) => haystack.includes(word));
     };
-    const phrase = words.join(" ");
-    const namesSection = (id: SettingsSectionId) => sectionLabel(id).toLowerCase() === phrase;
     const matchesWholeWords = (text: string) => {
       const tokens = text.toLowerCase().split(/[^\p{L}\p{N}]+/u);
       return words.every((word) => tokens.includes(word));
@@ -342,38 +332,31 @@ function useSettingsSearch(
           control.sectionId === id &&
           matches([control.label, control.description, ...control.aliases, ...(control.keywords ?? [])].join(" ")),
       );
-    return (
-      overhaulSettingsSearchTabs(tabs)
-        .flatMap((item) =>
-          item.sections.flatMap((id): SettingsSearchHit[] => {
-            // A setting's own name wins over its section's words, so the result names the setting asked for.
-            const controls = matchingControls(id);
-            // Whole words first, so "focused" finds "…is focused" before "…is unfocused".
-            const control =
-              controls.find((candidate) => matchesWholeWords(candidate.label)) ??
-              controls.find((candidate) => matches(candidate.label)) ??
-              controls[0];
-            if (control && matches(control.label)) {
-              return [{ tab: item, id, control: { id: control.id, label: control.label } }];
-            }
-            if (sectionMatches(id)) return [{ tab: item, id }];
-            return control ? [{ tab: item, id, control: { id: control.id, label: control.label } }] : [];
-          }),
-        )
-        .concat(
-          ELSEWHERE.filter((item) => sectionMatches(item.id)).map((item) => ({
-            tab: { id: item.page, label: item.label } as unknown as (typeof OVERHAUL_SETTINGS_TABS)[number],
-            id: item.id,
-            page: item.page,
-          })),
-        )
-        // The section a search names lands first: "theme" opens Theme, not the first section that mentions themes
-        // (owner's call on the QC panel 7 board).
-        .map((hit, index) => ({ hit, index, named: !hit.control && namesSection(hit.id) }))
-        .sort((a, b) => Number(b.named) - Number(a.named) || a.index - b.index)
-        .map(({ hit }) => hit)
-        .slice(0, 12)
-    );
+    return overhaulSettingsSearchTabs(tabs)
+      .flatMap((item) =>
+        item.sections.flatMap((id): SettingsSearchHit[] => {
+          // A setting's own name wins over its section's words, so the result names the setting asked for.
+          const controls = matchingControls(id);
+          // Whole words first, so "focused" finds "…is focused" before "…is unfocused".
+          const control =
+            controls.find((candidate) => matchesWholeWords(candidate.label)) ??
+            controls.find((candidate) => matches(candidate.label)) ??
+            controls[0];
+          if (control && matches(control.label)) {
+            return [{ tab: item, id, control: { id: control.id, label: control.label } }];
+          }
+          if (sectionMatches(id)) return [{ tab: item, id }];
+          return control ? [{ tab: item, id, control: { id: control.id, label: control.label } }] : [];
+        }),
+      )
+      .concat(
+        ELSEWHERE.filter((item) => sectionMatches(item.id)).map((item) => ({
+          tab: { id: item.page, label: item.label } as unknown as (typeof OVERHAUL_SETTINGS_TABS)[number],
+          id: item.id,
+          page: item.page,
+        })),
+      )
+      .slice(0, 12);
   }, [query, tabs]);
 }
 
@@ -403,7 +386,7 @@ function SettingsNoMatch({
         <>
           {hasResults ? null : " "}
           {localize(
-            "Temperature, max tokens, stop sequences and other samplers are set in each preset under Presets \u203a Parameters, per chat in Chat settings \u203a Advanced parameters, and per connection in Connections.",
+            "Temperature, max tokens, stop sequences and other samplers are set per chat in Chat settings › Advanced Parameters, and per connection in Connections.",
           )}
         </>
       ) : null}
@@ -555,24 +538,17 @@ function OverhaulSettingsPhone() {
     setLevel(next);
   };
   // Safari's back and the left-edge swipe go up one level, the same as the page's own ‹ button (QC Nov 21, MOB1).
-  // The Touch gestures row opens its section straight from the list: back goes back to the list.
-  const sectionFromRoot = useRef(false);
-  const backFromSection = () => go(sectionFromRoot.current ? "root" : "tab", true);
-  useBackDismiss(level !== "root", () => (level === "section" ? backFromSection() : go("root", true)));
+  useBackDismiss(level !== "root", () => go(level === "section" ? "tab" : "root", true));
   // Phone: a picked setting opens its section's page (a small tab is one page: open the tab there).
   useSettingsJumpTarget((target, controlId) => {
     const tabEntry = OVERHAUL_SETTINGS_TABS.find((item) => item.sections.includes(target));
     const small = tabEntry ? MOBILE_TABS[tabEntry.id]?.onePage : false;
     setQuery("");
     scrolls.current.tab = 0;
-    // Touch gestures has its own row on the list, so its Back goes to the list (the Home card's "All gestures").
-    sectionFromRoot.current = target === "touch-gestures";
-    // A section drawn inside another (CSS themes inside Theme) opens that section's page, at itself.
-    const page = overhaulSettingsPageSection(target);
-    setSectionId(page);
+    setSectionId(target);
     go(small ? "tab" : "section");
     if (small) scrollToSectionIn(target, rootRef.current);
-    else if (controlId || page !== target) scrollToSection(target, 0, controlId, true);
+    else if (controlId) scrollToSection(target, 0, controlId, true);
   });
   useLayoutEffect(() => {
     if (restore.current === null) return;
@@ -637,39 +613,23 @@ function OverhaulSettingsPhone() {
                           scrolls.current.tab = 0;
                           setTab(result.tab.id);
                           const small = MOBILE_TABS[result.tab.id]?.onePage;
-                          sectionFromRoot.current = false;
-                          // CSS themes opens the Theme page, at CSS themes.
-                          const page = overhaulSettingsPageSection(result.id);
-                          setSectionId(page);
+                          setSectionId(result.id);
                           go(small ? "tab" : "section");
                           if (small) scrollToSectionIn(result.id, rootRef.current);
-                          else if (result.control || page !== result.id)
-                            scrollToSection(result.id, 0, result.control?.id, true);
+                          else if (result.control) scrollToSection(result.id, 0, result.control.id, true);
                         },
                       ),
                     ),
                     <SettingsNoMatch key="hint" query={query} className="ovm-drill-help" hasResults />,
                   ]
                 : [<SettingsNoMatch key="none" query={query} className="ovm-drill-help" />]
-              : OVERHAUL_SETTINGS_TABS.flatMap((item) => [
-                  // Touch gestures gets its own row, one tap from the top (owner call, Dec 11: the gestures were two
-                  // levels down under Shortcuts, where nobody found them).
-                  ...(item.id === "shortcuts"
-                    ? [
-                        row("touch-gestures", localize("Touch gestures"), localize("Swipes and press and hold"), () => {
-                          sectionFromRoot.current = true;
-                          setTab("shortcuts");
-                          setSectionId("touch-gestures");
-                          go("section");
-                        }),
-                      ]
-                    : []),
+              : OVERHAUL_SETTINGS_TABS.map((item) =>
                   row(item.id, localize(item.label), localize(MOBILE_TABS[item.id]?.blurb ?? item.blurb), () => {
                     scrolls.current.tab = 0;
                     setTab(item.id);
                     go("tab");
                   }),
-                ])}
+                )}
           </div>
         </>
       ) : null}
@@ -695,7 +655,6 @@ function OverhaulSettingsPhone() {
               <div className="ovm-settings__rows">
                 {rowChips.map((chip) =>
                   row(chip.id, chip.label, values[chip.id], () => {
-                    sectionFromRoot.current = false;
                     setSectionId(chip.id);
                     go("section");
                   }),
@@ -707,7 +666,7 @@ function OverhaulSettingsPhone() {
       ) : null}
       {level === "section" && sectionId ? (
         <>
-          {head(sectionTitle, backFromSection, EDIT_SECTIONS.has(sectionId))}
+          {head(sectionTitle, () => go("tab", true), EDIT_SECTIONS.has(sectionId))}
           <div className="ov-settings__scroll ovm-settings__section ovm-settings__single">
             <Suspense fallback={loading}>
               <OverhaulSettingsSections
@@ -760,7 +719,6 @@ function OverhaulSettingsDesktop({ tablet = false }: { tablet?: boolean }) {
   const [query, setQuery] = useState("");
   // A tablet (upright or sideways) without a keyboard has no Shortcuts tab; its Touch gestures are under General.
   const tabs = useHasKeyboard() ? OVERHAUL_SETTINGS_TABS : OVERHAUL_SETTINGS_TABS_NO_KEYBOARD;
-  const touchScreen = useWalkthroughDevice() !== "desktop";
   // A hidden tab asked for by name (the Shortcuts page link, "?") still opens, with no tab marked.
   const tab =
     tabs.find((item) => item.id === tabId) ??
@@ -804,26 +762,6 @@ function OverhaulSettingsDesktop({ tablet = false }: { tablet?: boolean }) {
     if (rect.left < box.left) list.scrollLeft -= box.left - rect.left;
     else if (rect.right > box.right) list.scrollLeft += rect.right - box.right;
   }, [scrollEl, tab.id]);
-  // A strip that doesn't fit fades at the edge that has more tabs past it, in place of a scrollbar (QC panel 7,
-  // p9-20, p1-17: "Advanc" cut at a tablet's edge above a raw grey scrollbar).
-  useEffect(() => {
-    const list = scrollEl?.querySelector<HTMLElement>(".ov-settings__tabs [role='tablist']");
-    if (!list || typeof ResizeObserver === "undefined") return;
-    const check = () => {
-      const past = Math.abs(list.scrollLeft);
-      const rest = list.scrollWidth - list.clientWidth - past;
-      list.toggleAttribute("data-more-start", past > 2);
-      list.toggleAttribute("data-more-end", rest > 2);
-    };
-    check();
-    const observer = new ResizeObserver(check);
-    observer.observe(list);
-    list.addEventListener("scroll", check, { passive: true });
-    return () => {
-      observer.disconnect();
-      list.removeEventListener("scroll", check);
-    };
-  }, [scrollEl]);
   useSettingsJumpTarget((sectionId, controlId) => scrollToSection(sectionId, 0, controlId, true), tabs);
 
   const results = useSettingsSearch(query, tabs).filter((result) => !tablet || !HIDDEN_ON_DEVICE.has(result.id));
@@ -886,18 +824,6 @@ function OverhaulSettingsDesktop({ tablet = false }: { tablet?: boolean }) {
               </div>
             ) : null}
           </div>
-          {/* Tablets, upright or sideways: Touch gestures one tap from the top, with or without the Shortcuts tab
-              (owner call, Dec 11). */}
-          {tablet || touchScreen ? (
-            <button
-              type="button"
-              className="ov-btn ov-settings__gestures"
-              onClick={() => useUIStore.getState().setSettingsTargetSectionId("touch-gestures")}
-            >
-              <Hand size={14} aria-hidden="true" />
-              {localize("Touch gestures")}
-            </button>
-          ) : null}
           {previewTab ? <UwShowPanel pageKey={SETTINGS_PREVIEW_PAGE_KEY} /> : null}
         </header>
         <div className="ov-settings__tabs">

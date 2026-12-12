@@ -56,7 +56,7 @@ import {
 } from "../lib/tts-autoplay";
 import { i18n, translate } from "../localization/i18n";
 import { queueAnnouncement, replyAnnouncementText, type ReplyAnnouncement } from "../lib/reply-announcer";
-import { isChatOnScreen, shouldNotifyReply } from "../lib/chat-on-screen";
+import { useOverhaulStore } from "../stores/overhaul.store";
 import { waitForPendingChatMetadataSaves } from "../lib/chat-metadata-save-barrier";
 import { agentKeys } from "./use-agents";
 import { advancedMemoryKeys, ADVANCED_MEMORY_SETTINGS_EVENT, notifyAdvancedMemoryFailure } from "./use-advanced-memory";
@@ -813,7 +813,6 @@ import {
   resolveGameExperiencePackageId,
 } from "../lib/capability-client-events";
 import { messageHasPendingPostProcessing, parseMessageExtraRecord } from "../lib/chat-message-extra";
-import { isMergedNarratorReply } from "../components/chat/merged-avatar-roster";
 import { applyMessageTextRewrite } from "../lib/message-rewrite-versions";
 import type { APIConnection, Chat, GameMap, Message } from "@marinara-engine/shared";
 import { combatSetupFailureKind } from "../lib/combat-setup-failures";
@@ -1037,7 +1036,12 @@ function getCachedChatMode(qc: QueryClient, chatId: string): Chat["mode"] | unde
 }
 
 /** The chat is what the user is looking at: its tab is open with no Library page over it, or it is the other split side. */
-const isReplyChatOnScreen = isChatOnScreen;
+function isReplyChatOnScreen(chatId: string): boolean {
+  const overhaul = useOverhaulStore.getState();
+  const split = overhaul.split;
+  if (overhaul.splitShown && split?.page.kind === "chat" && split.page.id === chatId) return true;
+  return useChatStore.getState().activeChatId === chatId && !overhaul.libraryPage;
+}
 
 function getCachedChatForGeneration(qc: QueryClient, chatId: string): Chat | undefined {
   const activeChat = useChatStore.getState().activeChat;
@@ -1520,23 +1524,8 @@ export function useGenerate() {
         if (assistantRows.length === 0) return;
         replyAnnounced = true;
         const chat = getCachedChatForGeneration(qc, params.chatId);
-        const chatCharacterIds = parseChatCharacterIds(chat?.characterIds);
-        const fallbackCharacterId = chatCharacterIds[0] ?? null;
-        const groupChatMode = normalizeGroupChatMode(parseChatMetadata(chat?.metadata).groupChatMode);
+        const fallbackCharacterId = parseChatCharacterIds(chat?.characterIds)[0] ?? null;
         const names = assistantRows.map((message) => {
-          // A merged Roleplay reply shows as "Narrator", so it is announced as the Narrator's (QC7 p7-10).
-          if (
-            chat?.mode === "roleplay" &&
-            isMergedNarratorReply({
-              groupChatMode,
-              isUser: false,
-              isGroupGreeting: false,
-              characterId: message.characterId,
-              extra: parseMessageExtraRecord(message.extra),
-              memberCount: chatCharacterIds.length,
-            })
-          )
-            return translate("ui.chat.chatmessage.narrator");
           // A Game Master turn has no character; the party's first member did not write it.
           const id = isGameGeneration
             ? message.characterId
@@ -2736,7 +2725,8 @@ export function useGenerate() {
                 // Pick up the just-saved message from the previous character
                 await refreshMessagesAuthoritatively(qc, params.chatId, persistedMessages.values());
                 // Increment unread if user navigated away during group generation
-                if (previousGroupMessage && shouldNotifyReply(params.chatId)) {
+                const activeNow = useChatStore.getState().activeChatId;
+                if (previousGroupMessage && activeNow !== params.chatId) {
                   useChatStore.getState().incrementUnread(params.chatId);
                   const identity = resolveCachedCharacterIdentity(
                     qc,
@@ -3923,12 +3913,13 @@ export function useGenerate() {
         // If the user navigated away from this chat during generation,
         // increment unread badge + play notification sound so they know.
         // Only notify if actual content was produced (skip offline/error cases).
+        const currentActive = useChatStore.getState().activeChatId;
         const hasDurableAssistantReply = latestAssistantMessage(persistedMessages.values()) !== null;
         const notificationEligibleContent =
           receivedContent &&
           (!passiveStreamRecovered || hasDurableAssistantReply) &&
           (!sawGroupTurn || currentGroupTurnSavedMessage !== null);
-        if (notificationEligibleContent && shouldNotifyReply(params.chatId)) {
+        if (notificationEligibleContent && currentActive !== params.chatId) {
           useChatStore.getState().incrementUnread(params.chatId);
           // Show floating avatar notification bubble — look up character from cache
           const chatList = qc.getQueryData<Chat[]>(chatKeys.list());

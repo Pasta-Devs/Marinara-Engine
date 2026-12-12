@@ -81,7 +81,7 @@ const BASICS: Row[] = [
     "AB11",
     "Set up a model (optional)",
     "connections/connecting-to-a-provider.md",
-    "Adding a connection",
+    "Adding an account",
     "get an API key from a service you want to use",
     "Pick a service, paste its key, and test it. No key yet? AI Horde needs no account, and OpenRouter has free models. Not ready? That's fine: choose Not now, and everything else still works except chatting.",
     "Hiring your actor. You can do it now, or later from Library, Connections.",
@@ -202,7 +202,7 @@ const DEEP: Partial<Record<GuideQuestGroupId, Row[]>> = {
       "DC4",
       "Daily summaries",
       "agents/memory.md",
-      "Summaries in Conversation",
+      "Automatic summarization (Conversation)",
       "",
       "Conversations summarize each day. You choose when a day ends and can fill in missing days. A short daily summary keeps months of texting in memory for a fraction of the tokens.",
       "Open a Conversation's summaries and read yesterday's.",
@@ -425,11 +425,11 @@ const DEEP: Partial<Record<GuideQuestGroupId, Row[]>> = {
   deepAnyMode: [
     [
       "DA1",
-      "Generation parameters: per connection or per chat",
+      "Generation parameters: per account or per chat",
       "prompts/generation-parameters.md",
       "How defaults layer and override",
       "",
-      "Connection defaults apply everywhere; a chat's own values win for that chat. Temperature and Top P both change randomness, so change one. Max output tokens is a ceiling, not the reply length.",
+      "Account defaults apply everywhere; a chat's own values win for that chat. Temperature and Top P both change randomness, so change one. Max output tokens is a ceiling, not the reply length.",
       "Save one parameter as a connection default.",
     ],
     [
@@ -483,12 +483,12 @@ const DEEP: Partial<Record<GuideQuestGroupId, Row[]>> = {
     ],
     [
       "DK2",
-      "Card field variants",
+      "Card field alternatives",
       "characters/creating-and-editing-characters.md",
-      "Use a field variant in selected chats",
+      "Use an alternative field in selected chats",
       "",
       'One card, a different description, backstory or look in chosen chats (a "Young" version, an AU). Better than copying the card, because fixes to the original reach every chat.',
-      "Add a variant of the backstory and use it in one chat.",
+      "Add an alternative backstory and use it in one chat.",
       panel("characters"),
     ],
     [
@@ -702,7 +702,7 @@ const DEEP: Partial<Record<GuideQuestGroupId, Row[]>> = {
       "prompts/generation-parameters.md",
       "Custom Parameters",
       "",
-      "Raw JSON for settings Marinara has no field for, per connection or per chat. Service Tier (OpenRouter, NanoGPT) trades price for speed: Flex is cheaper and slower, Priority faster and dearer.",
+      "Raw JSON for settings Marinara has no field for, per account or per chat. Service Tier (OpenRouter, NanoGPT) trades price for speed: Flex is cheaper and slower, Priority faster and dearer.",
       "Look at your provider's docs for one extra parameter.",
     ],
     [

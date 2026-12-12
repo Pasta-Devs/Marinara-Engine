@@ -2,7 +2,6 @@ import { useCallback, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { api, requestTimeoutSignal } from "../lib/api-client";
 import { useChatStore } from "../stores/chat.store";
-import { showPreviousPlace } from "../lib/back-layers";
 import { chatKeys } from "./use-chats";
 import { homeFeedKeys } from "./use-home-feed";
 
@@ -54,11 +53,7 @@ export function useDiscardNewChatSetup() {
           useChatStore.getState().clearPendingNewChatSetup(chatId);
         }
         if (deleted) {
-          if (useChatStore.getState().activeChatId === chatId) {
-            useChatStore.getState().setActiveChatId(null);
-            // Desktop: back to where "+ New" was pressed (a chat, the Docs), not Home (QC panel 7, p7-06).
-            showPreviousPlace();
-          }
+          if (useChatStore.getState().activeChatId === chatId) useChatStore.getState().setActiveChatId(null);
           queryClient.removeQueries({ queryKey: chatKeys.detail(chatId), exact: true });
           await Promise.all([
             queryClient.invalidateQueries({ queryKey: chatKeys.list() }),

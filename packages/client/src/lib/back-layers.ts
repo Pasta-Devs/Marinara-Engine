@@ -191,19 +191,6 @@ export function registerPlaceSteps(read: () => PlaceSteps): () => void {
 }
 
 /**
- * Desktop shell: show the place before the one on screen, as the top bar's ← does. False when Back has no place to go
- * to (or doesn't step through places here: phones, a split side), so the caller does what it did before.
- */
-export function showPreviousPlace(): boolean {
-  const overhaul = useOverhaulStore.getState();
-  if (!readPlaceSteps || !overhaul.enabled || !overhaul.desktop || SPLIT_PANE) return false;
-  const steps = readPlaceSteps();
-  if (steps.back < 1) return false;
-  steps.goBack();
-  return true;
-}
-
-/**
  * True where the browser's own Back and Forward step through places (see `desktopPlaceLayers`). Not while a split is
  * open: the second side is a same-origin frame that shares this window's history and keeps entries for its own
  * editors and windows, so place entries here would be popped by its Back and its entries by ours.

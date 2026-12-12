@@ -7,9 +7,7 @@ const KEY = "marinara:ov-viewer-list-width";
 const EVENT = "marinara:ov-viewer-list-width";
 export const VIEWER_LIST_MIN = 208;
 export const VIEWER_LIST_MAX = 448;
-// 20rem: 17rem cut regex script names to "Clean HTML (…" and the search box to "Search c…" beside its filter while
-// the pane beside it stood empty (QC panel 7, p9-02, p4-16).
-export const VIEWER_LIST_DEFAULT = 320;
+export const VIEWER_LIST_DEFAULT = 272;
 
 const clamp = (value: number) => Math.round(Math.min(VIEWER_LIST_MAX, Math.max(VIEWER_LIST_MIN, value)));
 

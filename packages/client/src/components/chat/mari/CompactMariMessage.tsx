@@ -112,7 +112,7 @@ const MARI_MESSAGE_ACTIONS_CLASS =
 const MARI_MESSAGE_ACTION_BUTTON_CLASS =
   "mari-message-action rounded p-1 text-[var(--marinara-chat-chrome-panel-muted)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--primary)] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--primary)] focus-visible:text-[var(--primary)]";
 
-/** Regenerate, copy and delete under one of her replies: shown on hover with a mouse, always on touch. */
+/** Copy, regenerate and delete under one of her replies: shown on hover with a mouse, always on touch. */
 function MariReplyActions({
   content,
   onRegenerate,
@@ -133,18 +133,6 @@ function MariReplyActions({
   return (
     // Slice 71 (G7): -ml-1 cancels the buttons' padding, so the first icon sits on L0 under her words.
     <div className={cn(MARI_MESSAGE_ACTIONS_CLASS, "-ml-1")}>
-      {/* Regenerate, Copy, Delete: the order every chat mode shares (message-buttons.ts MESSAGE_ACTION_ORDER). */}
-      {onRegenerate && (
-        <button
-          type="button"
-          onClick={onRegenerate}
-          className={MARI_MESSAGE_ACTION_BUTTON_CLASS}
-          aria-label={localizeUi("ui.chat.chatmessage.regenerate")}
-          title={localizeUi("ui.chat.chatmessage.regenerate")}
-        >
-          <RefreshCw size="0.8rem" />
-        </button>
-      )}
       {content.trim() ? (
         <button
           type="button"
@@ -160,6 +148,17 @@ function MariReplyActions({
           {copied ? <Check size="0.8rem" /> : <Copy size="0.8rem" />}
         </button>
       ) : null}
+      {onRegenerate && (
+        <button
+          type="button"
+          onClick={onRegenerate}
+          className={MARI_MESSAGE_ACTION_BUTTON_CLASS}
+          aria-label={localizeUi("ui.chat.chatmessage.regenerate")}
+          title={localizeUi("ui.chat.chatmessage.regenerate")}
+        >
+          <RefreshCw size="0.8rem" />
+        </button>
+      )}
       {onDelete && (
         <button
           type="button"

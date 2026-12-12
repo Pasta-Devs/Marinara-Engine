@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useShallow } from "zustand/react/shallow";
-import { Badge, BadgeCheck } from "lucide-react";
+import { Star } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import {
@@ -110,8 +110,7 @@ export function ChatWindowFavoriteButton({
         })
       }
     >
-      {/* A badge, not a star: the star means favorite everywhere else; "for new chats" is a default (QC panel 7, p2-07). */}
-      {matches ? <BadgeCheck size="0.8125rem" /> : <Badge size="0.8125rem" />}
+      <Star size="0.8125rem" fill={matches ? "currentColor" : "none"} />
     </button>
   );
 }

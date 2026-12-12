@@ -33,8 +33,7 @@ const page = readFileSync(
 );
 assert.match(
   page,
-  // Library items share the page (QC panel 7 p2-01): it waits for both lists.
-  /deleted\.isPending \|\| items\.isPending \|\| \(\(deleted\.isFetching \|\| items\.isFetching\) && rows\.length === 0\)[\s\S]*?\bloading \?[\s\S]{0,300}libraryTrash\.loading/u,
+  /deleted\.isPending \|\| \(deleted\.isFetching && rows\.length === 0\) \?[\s\S]{0,300}chat\.trash\.loading/u,
   "Recently deleted says it is loading instead of flashing No deleted chats.",
 );
 assert.match(

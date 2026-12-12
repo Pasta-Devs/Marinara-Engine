@@ -160,7 +160,7 @@ export function MobileChatSettingsPageActions() {
   );
 }
 
-/** A group header in the All settings list (phones and tablets) and the All view (computers). The rows sit beside it in the same list, placed by their `order`, so a
+/** A group header in the All settings list. The rows sit beside it in the same list, placed by their `order`, so a
  * header with no rows of its own before the next header (a game chat has no Writing rows) hides itself. */
 export function MobileChatSettingsGroup({ order, label }: { order: number; label: string }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -174,8 +174,7 @@ export function MobileChatSettingsGroup({ order, label }: { order: number; label
       const isGroup = (el: HTMLElement) => el.classList.contains("ovm-cs-group");
       const next = Math.min(Infinity, ...children.filter((el) => isGroup(el) && orderOf(el) > order).map(orderOf));
       header.hidden = !children.some((el) => {
-        // Hidden in Edit (computers hide those by style, not by the attribute) counts as no row.
-        if (isGroup(el) || el.hidden || getComputedStyle(el).display === "none") return false;
+        if (isGroup(el) || el.hidden) return false;
         const at = orderOf(el);
         return at > order && at < next;
       });

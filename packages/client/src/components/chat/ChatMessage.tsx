@@ -191,7 +191,6 @@ import { ChatImageLightbox } from "./ChatImageLightbox";
 import { VIEWER_BUTTON_CLASS } from "../ui/ImageViewer";
 import { useOverhaulActive, useOverhaulMobile, useOverhaulTouchMessages } from "../../stores/overhaul.store";
 import { OvMobileMessageSheet, useLongPress } from "../overhaul/MobileMessageSheet";
-import { RegenerateWithGuidanceButton } from "./RegenerateWithGuidanceButton";
 import { OvRpMessageFooter } from "../overhaul/RpMessageFooter";
 import { OvThinkingText, OvThinkingToggle, useThinkingToggle } from "./OvThinking";
 import { useMessageButtons, type MessageButtonId } from "../overhaul/message-buttons";
@@ -213,8 +212,6 @@ import { RoleplayRulesetCheckCard } from "./RoleplayRulesetCheckCard";
 import { extractRoleplayRulesetRecords } from "../../lib/roleplay-ruleset-records";
 import { Spinner } from "../ui/Spinner";
 import { Popover } from "../ui/Popover";
-import { buttonShortcut } from "../../lib/keyboard-shortcuts";
-import { REGENERATE_KEYS } from "../../lib/message-keys";
 
 /** The full ⋯ menu: no action is showing as its own button (the classic layout's always-on row). */
 const NOTHING_ON_MESSAGE: ReadonlySet<MessageButtonId> = new Set();
@@ -3322,9 +3319,6 @@ export const ChatMessage = memo(function ChatMessage({
     extra,
     memberCount: chatCharacterIds?.length ?? 0,
   });
-  // The speaker a screen reader hears is the one on screen: a merged reply shows "Narrator", so its labels say so too,
-  // never the character whose id the reply carries (QC7 p7-10, p8-17).
-  const shownSpeakerName = isMergedGroup ? localizeUi("ui.chat.chatmessage.narrator") : displayName;
 
   // Resolve colors: character colors for assistant, persona colors for user
   // Prefer per-message persona snapshot colors over current persona
@@ -4206,7 +4200,7 @@ export const ChatMessage = memo(function ChatMessage({
   ) : editing ? (
     <EditTextarea
       messageId={message.id}
-      speakerName={shownSpeakerName}
+      speakerName={displayName}
       initialContent={message.content}
       fontSize={chatFontSize}
       quoteFormat={quoteFormat}
@@ -4399,22 +4393,6 @@ export const ChatMessage = memo(function ChatMessage({
           "opacity-100 [&>button:not([data-message-thinking-action])]:invisible [&>div]:invisible",
       )}
     >
-      {/* One order in every mode and on every device (QC panel 7 owner call 7): the phone hold sheet's. Regenerate,
-          Edit, Copy, Branch, then Speak, Translate, Regenerate with guidance, Continue, marks, Hide, Peek, Stored
-          guidance, thoughts; this mode's own extras; Delete last (MESSAGE_ACTION_ORDER in message-buttons.ts). */}
-      {onMessage.has("regenerate") ? null : (
-        <GuidedRegenerateActionBtn
-          onClick={() => onRegenerate?.(message.id)}
-          latest={!!isLastAssistantMessage && !isUser}
-        />
-      )}
-      {onMessage.has("edit") ? null : (
-        <ActionBtn
-          icon={<Pencil size={MESSAGE_ACTION_ICON_SIZE} />}
-          onClick={startEditing}
-          title={localizeUi("ui.noodle.noodlepostcard.edit")}
-        />
-      )}
       {onMessage.has("copy") ? null : (
         <ActionBtn
           icon={copied ? <Check size={MESSAGE_ACTION_ICON_SIZE} /> : <Copy size={MESSAGE_ACTION_ICON_SIZE} />}
@@ -4422,16 +4400,9 @@ export const ChatMessage = memo(function ChatMessage({
           title={localizeUi("lorebook.editor.batch.copy")}
         />
       )}
-      {onBranch && !onMessage.has("branch") && (
-        <ActionBtn
-          icon={<GitBranch size={MESSAGE_ACTION_ICON_SIZE} />}
-          onClick={() => onBranch(message.id)}
-          title={localizeUi("ui.chat.chatmessage.branchFromHere")}
-        />
-      )}
       {/* Phones and tablets list it above Translate in the long-press menu. */}
       {onMessage.has("speak") ? null : speakAction}
-      {inSheet ? roleplayVoiceItems : roleplayTtsControls}
+      {inSheet ? roleplayVoiceItems : null}
       {onMessage.has("translate") ? null : (
         <ActionBtn
           icon={<Languages size={MESSAGE_ACTION_ICON_SIZE} />}
@@ -4443,7 +4414,27 @@ export const ChatMessage = memo(function ChatMessage({
           }
         />
       )}
-      {onRegenerate ? <RegenerateWithGuidanceButton messageId={message.id} /> : null}
+      {onMessage.has("edit") ? null : (
+        <ActionBtn
+          icon={<Pencil size={MESSAGE_ACTION_ICON_SIZE} />}
+          onClick={startEditing}
+          title={localizeUi("ui.noodle.noodlepostcard.edit")}
+        />
+      )}
+      {hasRewriteVersions && (
+        <ActionBtn
+          icon={switchingRewriteVersion ? <Spinner size="md" /> : <Shield size={MESSAGE_ACTION_ICON_SIZE} />}
+          onClick={handleToggleProseGuardianVersion}
+          title={
+            showingProseGuardianOriginal
+              ? localizeUi("ui.chat.chatmessage.showRewrittenVersion")
+              : localizeUi("ui.chat.chatmessage.showOriginalBeforeRewrite")
+          }
+          className={showingProseGuardianOriginal ? MESSAGE_CHROME_ACTIVE_ICON_CLASS : undefined}
+          disabled={switchingRewriteVersion}
+        />
+      )}
+      {onMessage.has("regenerate") ? null : <GuidedRegenerateActionBtn onClick={() => onRegenerate?.(message.id)} />}
       {onContinueMessage && !onMessage.has("continue") ? (
         <ActionBtn
           icon={<FastForward size={MESSAGE_ACTION_ICON_SIZE} />}
@@ -4453,6 +4444,16 @@ export const ChatMessage = memo(function ChatMessage({
       ) : null}
       {onMessage.has("marks") ? null : (
         <MessageMarksAction message={message} align={isUser ? "right" : "left"} noteSharing={noteSharing} />
+      )}
+      {onToggleConversationStart && (
+        <ConversationStartAction
+          messageId={message.id}
+          sharedStart={isConversationStart}
+          characterIds={conversationStartForCharacterIds}
+          characters={aiVisibilityCharacters}
+          onToggle={onToggleConversationStart}
+          align={isUser ? "right" : "left"}
+        />
       )}
       {onToggleHiddenFromAI && !onMessage.has("hide") && (
         <HideFromAIAction
@@ -4489,27 +4490,11 @@ export const ChatMessage = memo(function ChatMessage({
           buttonRef={thinkingButtonRef}
         />
       )}
-      {hasRewriteVersions && (
+      {onBranch && !onMessage.has("branch") && (
         <ActionBtn
-          icon={switchingRewriteVersion ? <Spinner size="md" /> : <Shield size={MESSAGE_ACTION_ICON_SIZE} />}
-          onClick={handleToggleProseGuardianVersion}
-          title={
-            showingProseGuardianOriginal
-              ? localizeUi("ui.chat.chatmessage.showRewrittenVersion")
-              : localizeUi("ui.chat.chatmessage.showOriginalBeforeRewrite")
-          }
-          className={showingProseGuardianOriginal ? MESSAGE_CHROME_ACTIVE_ICON_CLASS : undefined}
-          disabled={switchingRewriteVersion}
-        />
-      )}
-      {onToggleConversationStart && (
-        <ConversationStartAction
-          messageId={message.id}
-          sharedStart={isConversationStart}
-          characterIds={conversationStartForCharacterIds}
-          characters={aiVisibilityCharacters}
-          onToggle={onToggleConversationStart}
-          align={isUser ? "right" : "left"}
+          icon={<GitBranch size={MESSAGE_ACTION_ICON_SIZE} />}
+          onClick={() => onBranch(message.id)}
+          title={localizeUi("ui.chat.chatmessage.branchFromHere")}
         />
       )}
       {onCloneSceneFromHere && (
@@ -4527,6 +4512,7 @@ export const ChatMessage = memo(function ChatMessage({
           title={localizeUi("lorebook.editor.batch.delete")}
         />
       )}
+      {inSheet ? null : roleplayTtsControls}
     </div>
   );
   // The hold menu's big buttons (Regenerate, Edit, Copy, Branch) are not repeated in its list either.
@@ -4554,7 +4540,7 @@ export const ChatMessage = memo(function ChatMessage({
                 type="button"
                 className="block h-full w-full cursor-zoom-in focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--primary)]"
                 onClick={() => openImageLightbox(displayAvatarUrl, undefined, message.characterId)}
-                aria-label={localizeUi("ui.chat.chatmessage.openValue1Avatar", { value1: shownSpeakerName })}
+                aria-label={localizeUi("ui.chat.chatmessage.openValue1Avatar", { value1: displayName })}
               >
                 <img
                   src={displayAvatarUrl}
@@ -4614,9 +4600,7 @@ export const ChatMessage = memo(function ChatMessage({
           style={messageHookProps.style}
           // Phones and tablets: hold the reply being read for its actions, as in the history (m3 H1).
           {...longPress}
-          aria-label={
-            "role" in longPress ? localizeUi("chat.message.focusLabel", { name: shownSpeakerName }) : undefined
-          }
+          aria-label={"role" in longPress ? localizeUi("chat.message.focusLabel", { name: displayName }) : undefined}
         >
           {vnWrapPortrait ? null : vnPortrait}
           <div className={vnWrapPortrait ? "min-w-0" : "min-w-0 flex-1"}>
@@ -4725,7 +4709,7 @@ export const ChatMessage = memo(function ChatMessage({
         {editing ? (
           <EditTextarea
             messageId={message.id}
-            speakerName={shownSpeakerName}
+            speakerName={displayName}
             initialContent={message.content}
             fontSize={chatFontSize}
             quoteFormat={quoteFormat}
@@ -5051,11 +5035,10 @@ export const ChatMessage = memo(function ChatMessage({
     // A follow-up from the same speaker shows no name; screen readers still get one heading per message.
     const rpGroupedHeading = isGrouped ? (
       <span role="heading" aria-level={2} className="sr-only">
-        {shownSpeakerName}
+        {displayName}
       </span>
     ) : null;
     const rpMenuEmpty =
-      !onRegenerate &&
       !onToggleConversationStart &&
       !(isLastAssistantMessage && !isUser) &&
       !generationReplay &&
@@ -5080,7 +5063,7 @@ export const ChatMessage = memo(function ChatMessage({
           generateExtra={rpGenerateExtra}
           chatId={message.chatId}
           messageId={message.id}
-          who={`${shownSpeakerName}, ${formatMessageTime(message.createdAt, { withDate: showTimestampDates })}`}
+          who={`${displayName}, ${formatMessageTime(message.createdAt, { withDate: showTimestampDates })}`}
           pinned={Boolean(isLastAssistantMessage && !isUser)}
           swipeIndex={message.activeSwipeIndex ?? 0}
           swipeCount={swipeCount}
@@ -5099,30 +5082,6 @@ export const ChatMessage = memo(function ChatMessage({
         />
       ) : null;
     const rpGenerateActions = rpActions("generate");
-    const roleplayStoryboardMedia =
-      !editing && !isUser && (storyboard || storyboardGenerating) ? (
-        <RoleplayStoryboardMessageMedia
-          storyboard={storyboard ?? null}
-          generating={storyboardGenerating}
-          onOpenImage={openStoryboardImageLightbox}
-        />
-      ) : null;
-    const rpMediaAfterText =
-      (overhaulActive || overhaulMobile) && Boolean(roleplayAttachments || roleplayStoryboardMedia);
-    const touchReplyBar =
-      overhaulMobile && isLastAssistantMessage && !isUser && !editing ? (
-        <TouchReplyBar
-          index={message.activeSwipeIndex ?? 0}
-          count={swipeCount}
-          showSwipes={swipeCount > 1 || alwaysDisplaySwipeMenu}
-          busy={isStreaming}
-          onSetSwipe={handleSetActiveSwipe}
-          onCreateSwipe={canCreateNextSwipe ? () => onRegenerate?.(message.id) : undefined}
-          onRegenerate={onRegenerate ? () => onRegenerate(message.id) : undefined}
-          onMore={openMobileSheet}
-          who={`${shownSpeakerName}, ${formatMessageTime(message.createdAt, { withDate: showTimestampDates })}`}
-        />
-      ) : null;
     // QC Nov 22 AX4: the header tools sit beside the name on screen, but a screen reader reads them after the
     // text (name, time, text, then Edit/Copy/…), through aria-owns on a marker after the content. Tab order and
     // the look are unchanged.
@@ -5185,7 +5144,7 @@ export const ChatMessage = memo(function ChatMessage({
           style={{ ...roleplayAvatarScaleStyle, ...messageHookProps.style }}
           {...longPress}
           role="article"
-          aria-label={localizeUi("chat.message.focusLabel", { name: shownSpeakerName })}
+          aria-label={localizeUi("chat.message.focusLabel", { name: displayName })}
         >
           {/* Multi-select checkbox */}
           {multiSelectMode && (
@@ -5230,7 +5189,7 @@ export const ChatMessage = memo(function ChatMessage({
                     const visible = mergedAvatars[cycleIndexRef.current];
                     if (visible) openImageLightbox(visible.url, undefined, visible.id);
                   }}
-                  aria-label={localizeUi("ui.chat.chatmessage.openValue1Avatar", { value1: shownSpeakerName })}
+                  aria-label={localizeUi("ui.chat.chatmessage.openValue1Avatar", { value1: displayName })}
                 >
                   {mergedAvatars.map((avatar, i) => (
                     <img
@@ -5263,7 +5222,7 @@ export const ChatMessage = memo(function ChatMessage({
                       compactAvatarFrameClass,
                     )}
                     onClick={() => openImageLightbox(displayAvatarUrl, undefined, message.characterId)}
-                    aria-label={localizeUi("ui.chat.chatmessage.openValue1Avatar", { value1: shownSpeakerName })}
+                    aria-label={localizeUi("ui.chat.chatmessage.openValue1Avatar", { value1: displayName })}
                   >
                     <img
                       src={displayAvatarUrl}
@@ -5349,7 +5308,7 @@ export const ChatMessage = memo(function ChatMessage({
                         ? () => openImageLightbox(displayAvatarUrl, undefined, message.characterId)
                         : undefined
                     }
-                    label={localizeUi("ui.chat.chatmessage.openValue1Avatar", { value1: shownSpeakerName })}
+                    label={localizeUi("ui.chat.chatmessage.openValue1Avatar", { value1: displayName })}
                   />
                 )}
                 {rpNameMeta}
@@ -5421,7 +5380,7 @@ export const ChatMessage = memo(function ChatMessage({
                             const visible = mergedAvatars[cycleIndexRef.current];
                             if (visible) openImageLightbox(visible.url, undefined, visible.id);
                           }}
-                          aria-label={localizeUi("ui.chat.chatmessage.openValue1Avatar", { value1: shownSpeakerName })}
+                          aria-label={localizeUi("ui.chat.chatmessage.openValue1Avatar", { value1: displayName })}
                         >
                           {mergedAvatars.map((avatar, i) => (
                             <img
@@ -5453,7 +5412,7 @@ export const ChatMessage = memo(function ChatMessage({
                             !isUser && "rpg-avatar-panel",
                           )}
                           onClick={() => openImageLightbox(displayAvatarUrl, undefined, message.characterId)}
-                          aria-label={localizeUi("ui.chat.chatmessage.openValue1Avatar", { value1: shownSpeakerName })}
+                          aria-label={localizeUi("ui.chat.chatmessage.openValue1Avatar", { value1: displayName })}
                         >
                           <img
                             src={displayAvatarUrl}
@@ -5557,25 +5516,15 @@ export const ChatMessage = memo(function ChatMessage({
                 bottom-right without taking space, so hovering moves nothing. After the bubble in the DOM, so
                 Tab reaches the header tools first (audit H11). */}
             {rpGenerateActions}
-            {/* Pictures after the text come after the reply's bar: Regenerate and the swipes stay with the text
-                instead of hanging under the picture like its controls (QC panel 7, p11-08). */}
-            {rpMediaAfterText && !hasVnMediaTarget ? (
-              <>
-                {touchReplyBar}
-                <div
-                  data-mari-part="media-after-text"
-                  className={cn("flex min-w-0 flex-col", rpGenerateActions && "ov-rpmsg__media-after-bar")}
-                >
-                  {roleplayAttachments}
-                  {roleplayStoryboardMedia}
-                </div>
-              </>
-            ) : (
-              <>
-                {roleplayAttachments}
-                {roleplayStoryboardMedia}
-              </>
-            )}
+            {roleplayAttachments}
+
+            {!editing && !isUser && (storyboard || storyboardGenerating) ? (
+              <RoleplayStoryboardMessageMedia
+                storyboard={storyboard ?? null}
+                generating={storyboardGenerating}
+                onOpenImage={openStoryboardImageLightbox}
+              />
+            ) : null}
 
             {/* Swipes (the overhaul shows them in the footer line instead) */}
             {/* Reserve the pager row while streaming so the saved reply does not push the view. */}
@@ -5602,7 +5551,19 @@ export const ChatMessage = memo(function ChatMessage({
               />
             )}
 
-            {rpMediaAfterText && !hasVnMediaTarget ? null : touchReplyBar}
+            {overhaulMobile && isLastAssistantMessage && !isUser && !editing ? (
+              <TouchReplyBar
+                index={message.activeSwipeIndex ?? 0}
+                count={swipeCount}
+                showSwipes={swipeCount > 1 || alwaysDisplaySwipeMenu}
+                busy={isStreaming}
+                onSetSwipe={handleSetActiveSwipe}
+                onCreateSwipe={canCreateNextSwipe ? () => onRegenerate?.(message.id) : undefined}
+                onRegenerate={onRegenerate ? () => onRegenerate(message.id) : undefined}
+                onMore={openMobileSheet}
+                who={`${displayName}, ${formatMessageTime(message.createdAt, { withDate: showTimestampDates })}`}
+              />
+            ) : null}
 
             <MessageMarkIndicators message={message} className="px-1" />
             <MessageTemplateSlot hook={messageHookProps.input} createdAt={message.createdAt} />
@@ -5702,7 +5663,7 @@ export const ChatMessage = memo(function ChatMessage({
                   const visible = mergedAvatars[cycleIndexRef.current];
                   if (visible) openImageLightbox(visible.url, undefined, visible.id);
                 }}
-                aria-label={localizeUi("ui.chat.chatmessage.openValue1Avatar", { value1: shownSpeakerName })}
+                aria-label={localizeUi("ui.chat.chatmessage.openValue1Avatar", { value1: displayName })}
               >
                 {mergedAvatars.map((avatar, i) => (
                   <img
@@ -5724,7 +5685,7 @@ export const ChatMessage = memo(function ChatMessage({
                 type="button"
                 className="relative h-8 w-8 cursor-pointer overflow-hidden rounded-full"
                 onClick={() => openImageLightbox(displayAvatarUrl, undefined, message.characterId)}
-                aria-label={localizeUi("ui.chat.chatmessage.openValue1Avatar", { value1: shownSpeakerName })}
+                aria-label={localizeUi("ui.chat.chatmessage.openValue1Avatar", { value1: displayName })}
               >
                 <img
                   src={displayAvatarUrl}
@@ -5804,7 +5765,7 @@ export const ChatMessage = memo(function ChatMessage({
             ) : editing ? (
               <EditTextarea
                 messageId={message.id}
-                speakerName={shownSpeakerName}
+                speakerName={displayName}
                 initialContent={message.content}
                 fontSize={chatFontSize}
                 quoteFormat={quoteFormat}
@@ -6036,10 +5997,7 @@ export const ChatMessage = memo(function ChatMessage({
               />
             )}
             {speakAction}
-            <GuidedRegenerateActionBtn
-              onClick={() => onRegenerate?.(message.id)}
-              latest={!!isLastAssistantMessage && !isUser}
-            />
+            <GuidedRegenerateActionBtn onClick={() => onRegenerate?.(message.id)} />
             <MessageMarksAction message={message} align={isUser ? "right" : "left"} noteSharing={noteSharing} />
             {onToggleConversationStart && (
               <ConversationStartAction
@@ -6318,14 +6276,7 @@ function TTSLineVolumeSlider({
 }
 
 // ── Action button ──
-// On the newest reply it names Alt+R, the key that regenerates that reply (lib/message-keys.ts, QC panel 7 p7-12).
-const GuidedRegenerateActionBtn = memo(function GuidedRegenerateActionBtn({
-  onClick,
-  latest,
-}: {
-  onClick: () => void;
-  latest?: boolean;
-}) {
+const GuidedRegenerateActionBtn = memo(function GuidedRegenerateActionBtn({ onClick }: { onClick: () => void }) {
   const { t: localizeUi } = useUiTranslation();
   const guideGenerations = useUIStore((state) => state.guideGenerations);
   const isGuided = useChatStore((state) => guideGenerations && state.hasCurrentInput);
@@ -6333,7 +6284,6 @@ const GuidedRegenerateActionBtn = memo(function GuidedRegenerateActionBtn({
     <ActionBtn
       icon={<RefreshCw size={MESSAGE_ACTION_ICON_SIZE} />}
       onClick={onClick}
-      shortcut={latest ? buttonShortcut(REGENERATE_KEYS) : undefined}
       title={
         isGuided ? localizeUi("ui.chat.chatmessage.regenerateGuided") : localizeUi("ui.chat.chatmessage.regenerate")
       }
@@ -6355,7 +6305,6 @@ function ActionBtn({
   ariaPressed,
   thinkingAction,
   buttonRef,
-  shortcut,
 }: {
   icon: React.ReactNode;
   onClick: () => void;
@@ -6365,11 +6314,9 @@ function ActionBtn({
   ariaPressed?: boolean;
   thinkingAction?: boolean;
   buttonRef?: React.Ref<HTMLButtonElement>;
-  shortcut?: { label: string; aria: string };
 }) {
   return (
     <MessageActionButton
-      shortcut={shortcut}
       buttonRef={buttonRef}
       icon={icon}
       onClick={onClick}

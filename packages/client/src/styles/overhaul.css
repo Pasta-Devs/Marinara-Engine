@@ -23,8 +23,6 @@
   --ov-muted: var(--muted-foreground);
   --ov-dim: color-mix(in srgb, var(--muted-foreground) 85%, transparent);
   --ov-accent: var(--primary);
-  /* Text on an accent fill. Read here, at the root: a dialog remaps --primary-foreground to its panel colour. */
-  --ov-on-accent: var(--primary-foreground);
   /* The accent when it is TEXT or an icon (small labels, active tabs, links). Fills keep --ov-accent.
      Light looks darken it and dark looks lighten it just enough to read (theme nitpick audit DD4/DD5/DD7),
      so a bright accent can stay bright on buttons. A theme can set its own with --mari-accent-text. */
@@ -133,10 +131,9 @@
 .ov-mark-btn:active > .ov-mark {
   transform: scale(1.02);
 }
-/* On Home, like the Home tab it replaced: a thin accent ring. A fill behind the picture made the logo look faded and
-   disabled on light looks (QC panel 7, p9-22). */
+/* On Home, like the Home tab it replaced. */
 .ov-mark-btn.is-on {
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ov-accent) 55%, transparent);
+  background: var(--ov-hover);
 }
 .ov-mark-btn:focus-visible {
   outline: 2px solid var(--ov-accent);
@@ -429,6 +426,17 @@
 .ov-text-btn--library.is-on {
   color: var(--ov-accent-text);
   border-color: color-mix(in srgb, var(--ov-accent) 35%, var(--ov-line));
+}
+/* It reads Chats while the sidebar shows Chats; both names keep their room, so the width never changes. */
+.ov-text-btn__names {
+  display: inline-grid;
+  justify-items: start;
+}
+.ov-text-btn__names > span {
+  grid-area: 1 / 1;
+}
+.ov-text-btn__names > [aria-hidden="true"] {
+  visibility: hidden;
 }
 .ov-topbar button:focus-visible {
   outline: 2px solid var(--ov-accent);
@@ -898,30 +906,26 @@
   font: 600 1.875rem/1.1 var(--ov-serif);
   outline: none;
 }
-/* The comment line is a field, not a caption: a whole field border says it can be typed in. A rule under it alone
-   still read as grey caption text (QC panel 5 p9-24; panel 7 p9-09, p10-15). */
 .ov-rail__subtitle {
   width: 100%;
-  margin-top: 0.125rem;
-  padding: 0.25rem 0.5rem;
-  border: 1px solid var(--ov-line);
-  border-radius: 0.375rem;
+  margin-top: -0.25rem;
   background: transparent;
   color: var(--ov-muted);
   font-size: 0.8125rem;
   outline: none;
 }
+/* The comment line is a field, not a caption: a faint rule under it says it can be typed in (QC panel 5, p9-24). */
+.ov-rail__subtitle {
+  box-shadow: 0 1px 0 var(--ov-line);
+}
 @media (hover: hover) {
   .ov-rail__subtitle:hover {
-    border-color: var(--ov-muted);
+    box-shadow: 0 1px 0 var(--ov-muted);
   }
 }
-.ov-rail__name:focus {
-  box-shadow: 0 1px 0 var(--ov-accent);
-}
+.ov-rail__name:focus,
 .ov-rail__subtitle:focus {
-  border-color: var(--ov-accent);
-  color: var(--ov-text);
+  box-shadow: 0 1px 0 var(--ov-accent);
 }
 .ov-rail__byline {
   margin: 0;
@@ -1208,10 +1212,6 @@
     color: var(--ov-text);
   }
 }
-/* The narrow rail's "more sections" button (shown only by the narrow-editor rules below). */
-.ov-rail__strip-more {
-  display: none;
-}
 /* Sections not in use yet: one small "+ Name" each, wrapping, under the jump list. */
 .ov-rail__addlist {
   display: flex;
@@ -1315,6 +1315,12 @@
 .ov-ed .mari-editor-content-inner {
   display: flex;
   flex-direction: column;
+}
+.ov-ed .mari-editor-content-inner > [data-editor-section="metadata"] {
+  order: 1;
+}
+.ov-ed .mari-editor-content-inner > [data-editor-section="advanced"] {
+  order: 2;
 }
 
 /* Field panels inside an overhaul editor: an eyebrow label over the input, no padded card. */
@@ -1574,8 +1580,6 @@
   color: var(--ov-dim);
   font-size: 0.75rem;
   line-height: 1.4;
-  /* It opens the card too (CardGallery). */
-  cursor: pointer;
 }
 .ov-gallery__note {
   color: var(--ov-muted);
@@ -2284,11 +2288,6 @@
   color: var(--ov-muted);
   font-size: 0.875rem;
 }
-/* Tablets: the Touch gestures button beside the title. */
-.ov-settings__head > .ov-settings__gestures {
-  flex: none;
-  align-self: center;
-}
 .ov-settings__tabs {
   display: flex;
   align-items: center;
@@ -2348,32 +2347,7 @@
   flex-wrap: nowrap;
   /* One row: it never scrolls up and down. */
   overflow-y: hidden;
-  /* No scrollbar under the tabs: the edge that has more tabs past it fades instead (QC panel 7, p9-20), and a tab
-     cut at that edge reads as "more this way". SettingsPage.tsx sets data-more-start / data-more-end. */
-  scrollbar-width: none;
-}
-.ov-settings__tabs [role="tablist"]::-webkit-scrollbar {
-  display: none;
-}
-.ov-settings__tabs [role="tablist"][data-more-end] {
-  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 3rem), transparent);
-  mask-image: linear-gradient(to right, #000 calc(100% - 3rem), transparent);
-}
-.ov-settings__tabs [role="tablist"][data-more-start] {
-  -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 3rem), transparent);
-  mask-image: linear-gradient(to left, #000 calc(100% - 3rem), transparent);
-}
-.ov-settings__tabs [role="tablist"][data-more-start][data-more-end] {
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 3rem, #000 calc(100% - 3rem), transparent);
-  mask-image: linear-gradient(to right, transparent, #000 3rem, #000 calc(100% - 3rem), transparent);
-}
-[dir="rtl"] .ov-settings__tabs [role="tablist"][data-more-end]:not([data-more-start]) {
-  -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 3rem), transparent);
-  mask-image: linear-gradient(to left, #000 calc(100% - 3rem), transparent);
-}
-[dir="rtl"] .ov-settings__tabs [role="tablist"][data-more-start]:not([data-more-end]) {
-  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 3rem), transparent);
-  mask-image: linear-gradient(to right, #000 calc(100% - 3rem), transparent);
+  scrollbar-width: thin;
 }
 /* A short window (under 600 px, 200% zoom on a laptop) can't spare the room: the strip scrolls away with the page. */
 @media (max-height: 37.5rem) {
@@ -2520,13 +2494,6 @@
   border-radius: 0;
   background: none;
   box-shadow: none;
-}
-/* A part drawn inside another section (CSS themes and Chat widget style inside Theme) lines up with its rows instead
-   of sitting a highlight's room further in, and closes up to the row under it. */
-[data-ov-settings-sections] [id^="settings-section-"] [id^="settings-section-"] {
-  padding-right: 0;
-  padding-left: 0;
-  margin-bottom: 0.25rem;
 }
 [data-ov-settings-sections] section[id^="settings-section-"] > div:first-child {
   align-items: baseline;
@@ -3137,6 +3104,20 @@
   border: 0 !important;
   background: transparent !important;
   box-shadow: none !important;
+}
+.ov-bk__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.0625rem 0.375rem;
+  border-radius: 0.3125rem;
+  background: var(--ov-hover);
+  color: var(--ov-text);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.8125rem;
+}
+.ov-bk__chip button {
+  color: var(--ov-dim);
 }
 .ov-bk__links {
   display: grid;
@@ -4146,21 +4127,6 @@
   flex-wrap: wrap;
   gap: 0.5rem;
 }
-/* The three new-chat buttons (coloured by mode) end in a thin divider before the tools (Find characters, Professor,
-   Widgets), so the row reads as two groups on purpose (QC panel 7, p9-13). */
-:root:not([data-overhaul="mobile"]) .ov-home-hero-buttons > .ov-home-modes:has(+ .ov-home-hero-actions) {
-  margin-right: 0.25rem;
-  padding-right: 0.75rem;
-  border-right: 1px solid var(--ov-line);
-}
-:root[dir="rtl"]:not([data-overhaul="mobile"]) .ov-home-hero-buttons > .ov-home-modes:has(+ .ov-home-hero-actions) {
-  margin-right: 0;
-  margin-left: 0.25rem;
-  padding-right: 0;
-  padding-left: 0.75rem;
-  border-right: 0;
-  border-left: 1px solid var(--ov-line);
-}
 /* Keyboard focus on Home's mode buttons (Conversation, Roleplay, Game): the same solid accent ring as the buttons
    beside them, not the chrome control's faint glow (QC panel 5, p7-16). */
 :root[data-overhaul] .ov-home-modes :is(a, button, [role="button"]):focus-visible {
@@ -4187,59 +4153,6 @@
 .ov-home-hero-actions .ov-btn {
   height: 2.25rem;
   border-radius: 999px;
-}
-/* Phones and tablets: the one-time Touch gestures card under the hero (owner call, Dec 11). A small card with a dense
-   two-column table, not a full-width bubble. */
-.ov-home-touch-tips {
-  width: min(100%, 30rem);
-  margin: 0 auto 0.75rem;
-  padding: 0.625rem 0.75rem;
-  border: 1px solid var(--ov-line);
-  border-radius: 0.5rem;
-  background: var(--card);
-  color: var(--ov-text);
-  font-size: 0.8125rem;
-}
-.ov-home-touch-tips__title {
-  display: flex;
-  align-items: center;
-  gap: 0.375rem;
-  margin: 0 0 0.375rem;
-  font-size: 0.875rem;
-  font-weight: 600;
-}
-.ov-home-touch-tips__table {
-  width: 100%;
-  border-collapse: collapse;
-}
-.ov-home-touch-tips__table th,
-.ov-home-touch-tips__table td {
-  padding: 0.3125rem 0;
-  border-top: 1px solid var(--ov-line);
-  text-align: left;
-  vertical-align: top;
-}
-.ov-home-touch-tips__table th {
-  width: 52%;
-  padding-right: 0.75rem;
-  font-weight: 600;
-}
-.ov-home-touch-tips__table td {
-  color: var(--ov-muted);
-}
-[dir="rtl"] .ov-home-touch-tips__table th,
-[dir="rtl"] .ov-home-touch-tips__table td {
-  text-align: right;
-}
-[dir="rtl"] .ov-home-touch-tips__table th {
-  padding-right: 0;
-  padding-left: 0.75rem;
-}
-.ov-home-touch-tips__foot {
-  display: flex;
-  justify-content: flex-end;
-  gap: 0.5rem;
-  margin-top: 0.5rem;
 }
 /* "Connect a model" stands out with an accent tint, but keeps the sibling buttons' size and shape. */
 .ov-home-hero-actions .ov-home-connect {
@@ -6251,8 +6164,7 @@ input.ov-edhead__title:focus {
 .ov-rpf.ov-rpf--below {
   position: absolute;
   z-index: 3;
-  /* Right under the text when pictures follow it (RpMessageFooter places it; QC panel 7, p11-08). */
-  top: var(--ov-follow-top, 100%);
+  top: 100%;
   /* Follows the bubble's edges (lib/follow-bubble.ts), so a narrow bubble keeps its bar under it. */
   right: var(--ov-follow-right, 0);
   left: var(--ov-follow-left, 0);
@@ -6277,10 +6189,6 @@ input.ov-edhead__title:focus {
   .ov-rpf.ov-rpf--below {
     pointer-events: auto;
   }
-}
-/* The room the bar takes between a reply's text and the pictures after it. */
-.ov-rpmsg__media-after-bar {
-  margin-top: 2rem;
 }
 /* The newest reply keeps Regenerate and its swipes in view; older replies show them on hover (new-user panel
    CA-17: a first-time player didn't find reroll). Its header tools stay on hover. */
@@ -7984,8 +7892,8 @@ input.ov-edhead__title:focus {
   display: grid;
   height: 100%;
   min-height: 0;
-  /* The list column is 20rem unless dragged (viewer-list-width.tsx); the editor keeps the rest. */
-  grid-template-columns: min(var(--ov-vw-list-width, 20rem), 45%) minmax(0, 1fr);
+  /* The list column is 17rem unless dragged (viewer-list-width.tsx); the editor keeps the rest. */
+  grid-template-columns: min(var(--ov-vw-list-width, 17rem), 45%) minmax(0, 1fr);
 }
 .ov-vw__left {
   position: relative;
@@ -9518,8 +9426,7 @@ input.ov-edhead__title:focus {
   gap: 0.375rem;
   margin-top: 0.75rem !important;
 }
-/* Metadata (Details) and Advanced close the editor (they come last in the DOM, so Tab follows what shows): a little
-   less space above them than between the card's own sections. */
+/* Metadata / Advanced are moved to the end with `order`, so the sibling spacing rule misses them. */
 .ov-ed .mari-editor-content-inner > :is([data-editor-section="metadata"], [data-editor-section="advanced"]) {
   margin-top: 2rem;
 }
@@ -9640,21 +9547,6 @@ input.ov-edhead__title:focus {
 }
 .ov-ed .ov-rail textarea.ov-rail__wrap:focus {
   box-shadow: 0 1px 0 var(--ov-accent) !important;
-}
-/* Title / comment keeps a whole field border (panel 7 p9-09, p10-15): the name above is a heading, this is a field. */
-.ov-ed .ov-rail textarea.ov-rail__wrap.ov-rail__subtitle {
-  padding: 0.25rem 0.5rem !important;
-  border: 1px solid var(--ov-line) !important;
-  border-radius: 0.375rem !important;
-}
-@media (hover: hover) {
-  .ov-ed .ov-rail textarea.ov-rail__wrap.ov-rail__subtitle:hover {
-    border-color: var(--ov-muted) !important;
-  }
-}
-.ov-ed .ov-rail textarea.ov-rail__wrap.ov-rail__subtitle:focus {
-  border-color: var(--ov-accent) !important;
-  box-shadow: none !important;
 }
 
 /* ─── Macro reference (2026-11-04) ─── */
@@ -9822,8 +9714,6 @@ input.ov-edhead__title:focus {
 [data-overhaul] input[type="search"]::-webkit-search-decoration {
   -webkit-appearance: none;
   appearance: none;
-  /* Safari on a phone still drew its own clear button beside ours (QC panel 7, p3-20). */
-  display: none;
 }
 
 /* Connections quick picker in the composer: a solid menu like the other overhaul popovers, never see-through. */
@@ -10781,52 +10671,6 @@ input.ov-edhead__title:focus {
   gap: 0.375rem;
   color: var(--ov-text);
   cursor: pointer;
-}
-/* Import character: the six power options wait behind More options, closed at first (QC panel 7 board, p1-06). */
-.ov-imp__more {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  align-self: flex-start;
-  gap: 0.375rem;
-  min-height: 2rem;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--ov-text);
-  font-size: 0.8125rem;
-  font-weight: 500;
-  cursor: pointer;
-}
-.ov-imp__morechev {
-  flex: none;
-  color: var(--ov-muted);
-  transition: transform 0.15s;
-}
-.ov-imp__morechev.is-open {
-  transform: rotate(90deg);
-}
-[dir="rtl"] .ov-imp__morechev:not(.is-open) {
-  transform: scaleX(-1);
-}
-.ov-imp__morelabel {
-  white-space: nowrap;
-}
-.ov-imp__morehint {
-  min-width: 0;
-  color: var(--ov-muted);
-  font-weight: 400;
-  text-align: left;
-}
-[dir="rtl"] .ov-imp__morehint {
-  text-align: right;
-}
-.ov-imp__moreopts {
-  display: grid;
-  gap: inherit;
-}
-.ov-imp__moreopts[hidden] {
-  display: none;
 }
 /* Import windows: "Tag imported" and "Tag source" side by side. */
 .ov-imp__checks {
@@ -14229,29 +14073,17 @@ input.ov-edhead__title:not(#ov-x) {
 :root[data-overhaul="on"] .ov-edhead__row.is-split {
   flex-wrap: wrap;
 }
-/* When it doesn't fit, the name takes the first line whole and every button shares the second, the editor's own
-   buttons then Save and ⋯, in one row. Splitting the buttons (Save beside the name, the rest under it) left Saved
-   and ⋯ on one line and Enabled and Export on the next at 1440 px (QC panel 7, p2-21). */
 :root[data-overhaul="on"] .ov-edhead__row.is-split .ov-edhead__title {
-  flex: 1 0 100%;
-}
-:root[data-overhaul="on"] .ov-edhead__row.is-split .ov-edhead__secondary {
-  order: 1;
-  flex: none;
-  margin-left: auto;
+  flex: 0 1 auto;
 }
 :root[data-overhaul="on"] .ov-edhead__row.is-split .ov-edhead__primary {
-  order: 2;
-  margin-left: 0;
-}
-:root[data-overhaul="on"] .ov-edhead__row.is-split .ov-edhead__meta {
-  order: 0;
-}
-:root[data-overhaul="on"] .ov-edhead__row.is-split:not(:has(.ov-edhead__secondary)) .ov-edhead__primary {
+  order: 1;
   margin-left: auto;
 }
-[dir="rtl"] .ov-edhead__row.is-split .ov-edhead__secondary {
-  margin-right: auto;
+:root[data-overhaul="on"] .ov-edhead__row.is-split .ov-edhead__secondary {
+  order: 2;
+  flex: 1 0 100%;
+  justify-content: flex-end;
   margin-left: 0;
 }
 
@@ -14290,14 +14122,11 @@ input.ov-edhead__title:not(#ov-x) {
   color: var(--muted-foreground);
 }
 
-/* One-line system notices ("You are now playing as Rook.") read as a slim centred divider, not a tall card, on every
-   device: phones and upright tablets showed a purple "System" card for the same event (QC panel 7, p1-14, p5-24). The
-   room above keeps it clear of the reply bar (Regenerate, swipes) of the message before it. */
-:root[data-overhaul] .mari-system-message[data-notice="line"] {
-  padding-top: 0.875rem;
-  padding-bottom: 0.375rem;
+/* One-line system notices ("You are now playing as Rook.") read as a slim centred divider, not a tall card. */
+:root[data-overhaul="on"] .mari-system-message[data-notice="line"] {
+  padding-block: 0.25rem;
 }
-:root[data-overhaul] .mari-system-message[data-notice="line"] .mari-system-message-content {
+:root[data-overhaul="on"] .mari-system-message[data-notice="line"] .mari-system-message-content {
   position: relative;
   display: flex;
   align-items: center;
@@ -14310,26 +14139,26 @@ input.ov-edhead__title:not(#ov-x) {
   line-height: 1.4;
   text-align: center;
 }
-:root[data-overhaul] .mari-system-message[data-notice="line"] .mari-system-message-content::before,
-:root[data-overhaul] .mari-system-message[data-notice="line"] .mari-system-message-content::after {
+:root[data-overhaul="on"] .mari-system-message[data-notice="line"] .mari-system-message-content::before,
+:root[data-overhaul="on"] .mari-system-message[data-notice="line"] .mari-system-message-content::after {
   content: "";
   flex: 1 1 1.5rem;
   height: 1px;
   background: var(--border);
 }
-:root[data-overhaul] .mari-system-message[data-notice="line"] .mari-system-message-content > :first-child {
+:root[data-overhaul="on"] .mari-system-message[data-notice="line"] .mari-system-message-content > :first-child {
   display: none; /* the "System" label */
 }
-:root[data-overhaul] .mari-system-message[data-notice="line"] .mari-system-message-content > :nth-child(2) {
+:root[data-overhaul="on"] .mari-system-message[data-notice="line"] .mari-system-message-content > :nth-child(2) {
   flex: 0 1 auto;
   max-width: 75%;
 }
-:root[data-overhaul] .mari-system-message[data-notice="line"] .mari-system-message-content > :nth-child(2) * {
+:root[data-overhaul="on"] .mari-system-message[data-notice="line"] .mari-system-message-content > :nth-child(2) * {
   margin: 0;
   font-size: inherit;
 }
 /* Its actions float at the right end of the line instead of adding a row. */
-:root[data-overhaul]
+:root[data-overhaul="on"]
   .mari-system-message[data-notice="line"]
   .mari-system-message-content
   > :last-child:not(:nth-child(2)) {
@@ -14430,18 +14259,6 @@ input.ov-edhead__title:not(#ov-x) {
 :root[data-overhaul] [data-mari-modal-kind="confirm"] + .mari-modal-panel h2 {
   font-size: 0.9375rem;
   font-weight: 600;
-}
-/* Every dialog's title is at least as big as its text (QC panel 7, p9-07: 12.75 px title over 14.9 px text in "The game
-   couldn't be set up"). Phone sheets already set their own 17 px. */
-:root[data-overhaul] .mari-modal-panel > .marinara-chat-popover__header > h2 {
-  font-size: 1rem;
-  font-weight: 600;
-}
-/* A dialog's main button takes the app accent like "New" and "New Game": the dialog remaps --primary to its chrome
-   ink, a darker pink on light looks (rgb 187 13 110 vs 236 75 151). */
-:root[data-overhaul] .mari-sheet-primary:not(#ov-x) {
-  background: var(--ov-accent);
-  color: var(--ov-on-accent);
 }
 :root[data-overhaul] [data-dialog-action="confirm"][data-tone="destructive"] {
   border: 1px solid transparent;
@@ -16230,63 +16047,6 @@ input.ov-edhead__title:not(#ov-x) {
   border-bottom: 0;
   border-radius: var(--radius-lg, 0.5rem);
 }
-/* One dropdown size in Settings and Chat settings (QC panel 7, p9-06: Language 47 px, Visual style 35, Answer with 38
-   at a smaller type). Touch screens keep their 44 px. */
-:root[data-overhaul="on"]:not([data-marinara-touch-device="true"])
-  :is([data-component="OverhaulSettingsPage"], .ov-cs .mari-window__body)
-  :is(
-    select:not([multiple], [size]),
-    [role="combobox"],
-    [data-picker-field],
-    button.mari-chrome-field[aria-haspopup]
-  ):not(#ov-x) {
-  min-height: 2.25rem;
-  font-size: 0.8125rem;
-}
-/* New chat setup: every dropdown in the form has one look, the outlined field of Characters, Your persona and Model
-   (QC panel 7, p5-21: Preset, AI plays and the rest were filled boxes without a border in the same column). */
-:root[data-overhaul]
-  [data-setup-page]
-  :is(
-    [role="combobox"],
-    [data-picker-field],
-    button.mari-chrome-field[aria-haspopup],
-    select.mari-preset-native-select
-  ):not(#ov-x):not(#ov-y) {
-  min-height: 2.25rem;
-  border: 1px solid var(--marinara-chat-chrome-input-border);
-  border-radius: 0.75rem;
-  background: var(--marinara-chat-chrome-input-bg);
-  box-shadow: none;
-  color: var(--marinara-chat-chrome-panel-title);
-  font-size: 0.8125rem;
-}
-/* On a phone or a touch screen the same dropdowns (Model and Preset too) are as tall as the other touch targets
-   (owner's call, QC panel 7 small g): the rule above beat the 2.75rem phone rule on specificity. */
-:root[data-overhaul="mobile"]
-  [data-setup-page]
-  :is(
-    [role="combobox"],
-    [data-picker-field],
-    button.mari-chrome-field[aria-haspopup],
-    select.mari-preset-native-select
-  ):not(#ov-x):not(#ov-y),
-:root[data-overhaul][data-marinara-touch-device="true"]
-  [data-setup-page]
-  :is(
-    [role="combobox"],
-    [data-picker-field],
-    button.mari-chrome-field[aria-haspopup],
-    select.mari-preset-native-select
-  ):not(#ov-x):not(#ov-y) {
-  min-height: 2.75rem;
-}
-/* The Chats sidebar's sort: the toolbar's dropdown, as tall as the Tags button beside it. */
-.ov-chats-sort {
-  height: 2.25rem;
-  max-width: 9rem;
-  flex-shrink: 0;
-}
 /* The shared dropdown draws its own chevron, so it needs no room on the right for a native one. */
 [data-ov-settings-sections] section[id^="settings-section-"] > div:last-child > .flex-col > [role="combobox"] {
   padding-right: 0.75rem;
@@ -16354,8 +16114,24 @@ input.ov-edhead__title:not(#ov-x) {
 }
 
 /* ─── Theme nitpick audit, batch 5: split view with the main side squeezed ─── */
-/* (SV1, the editor header in a narrow main side: the name on its own line and every button on the next is now the
-   header's layout at any width once it doesn't fit; see .ov-edhead__row.is-split.) */
+/* Character and persona editors in a narrow main side (near the 440px minimum): the picture rail
+   stacks above the fields like on a phone, instead of leaving the fields a column one word wide
+   (SV1). */
+@container mari-main (max-width: 32rem) {
+  /* The name gets its own line; the editor's buttons (Chat), Save and ⋯ share the next one. */
+  :root[data-overhaul="on"] .ov-edhead__row.is-split .ov-edhead__title {
+    flex: 1 0 100%;
+  }
+  :root[data-overhaul="on"] .ov-edhead__row.is-split .ov-edhead__secondary {
+    order: 1;
+    flex: none;
+    margin-left: auto;
+  }
+  :root[data-overhaul="on"] .ov-edhead__row.is-split .ov-edhead__primary {
+    order: 2;
+    margin-left: 0;
+  }
+}
 /* Game narration card (SV2): the tools (Logs, Inventory, Combat, then ⌄ to collapse the card) and
    the turn controls (stop, play, Next, pinned right) stay on one line. In a narrow main side the
    tools drop their words like on a phone, so the row fits instead of running past the card; only
@@ -16660,26 +16436,6 @@ input.ov-edhead__title:not(#ov-x) {
 .ov-chats-fold-more {
   display: none;
 }
-/* The chat list's Archived filter is on (owner call 18): one quiet line above the rows, with the way back. */
-.ov-chats-archived {
-  display: flex;
-  align-items: center;
-  gap: 0.375rem;
-  margin: 0 0.75rem 0.375rem;
-  padding: 0.375rem 0.5rem;
-  border-bottom: 1px solid var(--ov-line);
-  color: var(--ov-dim);
-  font-size: 0.75rem;
-}
-.ov-chats-archived__text {
-  min-width: 0;
-  flex: 1 1 auto;
-}
-.ov-chats-archived__back {
-  flex-shrink: 0;
-  color: var(--primary);
-  font-weight: 600;
-}
 @container (max-width: 360px) {
   :root[data-marinara-touch-device="true"] [data-component="ChatSidebar"] .ov-chats-fold {
     display: none;
@@ -16693,19 +16449,8 @@ input.ov-edhead__title:not(#ov-x) {
   :root[data-marinara-touch-device="true"] .mari-status-footer > .flex > button {
     margin-left: 0;
   }
-}
-/* QC panel 7 (p9-21, p1-17): the status chip keeps its "Active" word (a bare dot read as nothing), and the field's
-   placeholder is short enough to show whole beside it ("Your status"). Narrow touch sidebars drop the message
-   count from chat rows instead of cutting the names; the count stays in each row's description and hover text. */
-:root[data-overhaul]:not([data-overhaul="mobile"])[data-marinara-touch-device="true"] [data-component="ChatSidebar"] {
-  container: ov-chatside / inline-size;
-}
-@container ov-chatside (max-width: 360px) {
-  [data-chat-row] > [data-chat-row-messages] {
+  :root[data-marinara-touch-device="true"] .mari-status-footer > .flex > button:first-child .mari-chrome-text {
     display: none;
-  }
-  [data-chat-row] > [data-chat-row-time] {
-    min-width: 0;
   }
 }
 
@@ -17691,7 +17436,7 @@ input.ov-edhead__title:not(#ov-x) {
 .ov-vw__filter option {
   background: var(--card);
 }
-.ov-prof-default {
+.ov-prof-star {
   display: inline-grid;
   width: 1.75rem;
   height: 1.75rem;
@@ -17699,11 +17444,14 @@ input.ov-edhead__title:not(#ov-x) {
   border-radius: 0.375rem;
   color: var(--ov-dim);
 }
-.ov-prof-default.is-on {
+.ov-prof-star.is-on {
   color: var(--ov-accent-text);
 }
+.ov-prof-star.is-on svg {
+  fill: currentColor;
+}
 @media (hover: hover) {
-  .ov-prof-default:not(.is-on):hover {
+  .ov-prof-star:not(.is-on):hover {
     color: var(--ov-text);
   }
 }
@@ -17912,19 +17660,11 @@ input.ov-edhead__title:not(#ov-x) {
 .ov-setup .ov-setup__choices .ov-setup__field select:not([multiple]) {
   background-color: var(--secondary);
 }
-/* The story choices are the app's dropdown now; their arrow matches the Model and Preset pickers above them. */
-:root[data-overhaul] .ov-setup .ov-setup__choices .ov-setup__field button[role="combobox"] > svg:last-child {
-  width: 0.8125rem;
-  height: 0.8125rem;
-  stroke-width: 2px;
-  color: inherit;
-  opacity: 0.6;
-}
 :root[data-overhaul="mobile"]
   .ov-setup
   :is(
     .ov-setup__field > :is(select, button[aria-haspopup]:not(.ov-ideas)),
-    .ov-setup__choices .ov-setup__field :is(select:not([multiple]), button[role="combobox"])
+    .ov-setup__choices .ov-setup__field select:not([multiple])
   ) {
   min-height: 2.75rem;
 }
@@ -18096,12 +17836,6 @@ input.ov-edhead__title:not(#ov-x) {
   }
   .ov-setup__status:empty {
     flex: 1 1 0;
-  }
-  /* New Game's bar holds two more buttons (Import and Export setup): an empty status takes no gap there, so Save as
-     default and Start stay on the phone's one row (owner call 14). The defaults' own auto margin keeps Start at the
-     end. */
-  .ov-setup--game .ov-setup__status:empty {
-    display: none;
   }
   /* Start, and "Save as default" beside it, stay at the end whether or not a status line takes the row above
      (QC panel 5, p8-07). */
@@ -18367,20 +18101,15 @@ input.ov-edhead__title:not(#ov-x) {
   align-items: center;
 }
 :root[data-overhaul][data-marinara-touch-device="true"]
-  :is(.ov-rpf__swipes > button, .ov-kit-more:not(.ov-card__more), .ov-prof-default):not(#ov-hit) {
+  :is(.ov-rpf__swipes > button, .ov-kit-more:not(.ov-card__more), .ov-prof-star):not(#ov-hit) {
   position: relative;
-}
-/* The swipe arrows and the count sit side by side, so their hit areas overlapped and each arrow kept ~39 px across
-   (QC panel 7, p6-07). On touch each one is 44 px wide itself; the row has the room. */
-:root[data-overhaul][data-marinara-touch-device="true"] .ov-rpf__swipes > button:not(#ov-hit) {
-  min-width: 2.75rem;
 }
 :root[data-overhaul][data-marinara-touch-device="true"]
   :is(
     .ov-rpf__swipes > button,
     .ov-card__more,
     .ov-kit-more,
-    .ov-prof-default,
+    .ov-prof-star,
     .mari-home-widget__drag-handle,
     [data-sonner-toast] [data-close-button]
   ):not(#ov-hit)::after {
@@ -18773,102 +18502,6 @@ input.ov-edhead__title:not(#ov-x) {
 }
 .ov-assets__tabs button {
   height: 1.75rem;
-}
-
-/* Library > Assets > All images (QC panel 7 p10-12): a dense grid of square pictures, owner and kind under each. */
-.ov-allimages__count {
-  margin: 0 0 0.5rem;
-  color: var(--ov-muted);
-  font-size: 0.75rem;
-}
-.ov-allimages__grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
-  gap: 0.5rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-/* Phones: three thumbnails a row instead of two big ones. */
-@media (max-width: 480px) {
-  .ov-allimages__grid {
-    grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr));
-  }
-}
-.ov-allimages__tile {
-  position: relative;
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: 0.25rem;
-}
-.ov-allimages__open {
-  display: block;
-  overflow: hidden;
-  aspect-ratio: 1;
-  border-radius: 0.5rem;
-  background: var(--ov-panel, var(--card));
-  box-shadow: inset 0 0 0 1px var(--ov-line);
-}
-.ov-allimages__open img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-/* Sprites are full-body cut-outs: show the whole figure instead of cropping the head. */
-.ov-allimages__open[data-fit="contain"] img {
-  object-fit: contain;
-}
-.ov-allimages__open:focus-visible {
-  outline: 2px solid var(--ov-accent, var(--ring));
-  outline-offset: 2px;
-}
-.ov-allimages__caption {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  padding-right: 1.75rem;
-  font-size: 0.75rem;
-  line-height: 1.25;
-}
-[dir="rtl"] .ov-allimages__caption {
-  padding-right: 0;
-  padding-left: 1.75rem;
-}
-.ov-allimages__owner,
-.ov-allimages__kind {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.ov-allimages__kind {
-  color: var(--ov-muted);
-}
-.ov-allimages__more {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-}
-[dir="rtl"] .ov-allimages__more {
-  right: auto;
-  left: 0;
-}
-/* Touch: the ⋯ is a 44 px target, so the caption leaves it room. */
-/* Stays pinned in the tile's corner: the touch hit-area rule makes every ⋯ position: relative. */
-:root[data-overhaul][data-marinara-touch-device="true"] .ov-kit-more.ov-allimages__more:not(#ov-hit) {
-  position: absolute;
-  width: 2.75rem;
-  height: 2.75rem;
-}
-:root[data-marinara-touch-device="true"] .ov-allimages__caption:not(#ovm-x) {
-  min-height: 2.75rem;
-  justify-content: center;
-  padding-right: 2.75rem;
-}
-:root[dir="rtl"][data-marinara-touch-device="true"] .ov-allimages__caption:not(#ovm-x) {
-  padding-right: 0;
-  padding-left: 2.75rem;
 }
 
 /* Library > Lorebooks > Sets: a dense table; an open set shows its name and lorebooks under its row. */
@@ -21546,18 +21179,14 @@ button.ov-conn-card__name:hover b {
   }
 }
 
-/* A toast with a long message and two choices: the message takes the first line, the choices the next. Any toast with
-   a description and a button does the same: a chat import's report wrapped at ~120 px beside "Create persona"
-   (QC panel 7, p4-14). */
-[data-sonner-toast]:is(.mari-toast-stacked, :has(> [data-content] > [data-description]):has(> [data-button])) {
+/* A toast with a long message and two choices: the message takes the first line, the choices the next. */
+[data-sonner-toast].mari-toast-stacked {
   flex-wrap: wrap;
 }
-[data-sonner-toast]:is(.mari-toast-stacked, :has(> [data-content] > [data-description]):has(> [data-button]))
-  [data-content] {
+[data-sonner-toast].mari-toast-stacked [data-content] {
   flex: 1 1 calc(100% - 2rem);
 }
-[data-sonner-toast]:is(.mari-toast-stacked, :has(> [data-content] > [data-description]):has(> [data-button]))
-  [data-button] {
+[data-sonner-toast].mari-toast-stacked [data-button] {
   margin-top: 0.25rem;
 }
 /* A toast's action ("Open connection", "Undo") looks like the app's other secondary buttons, not a white block that
@@ -21806,43 +21435,6 @@ button.ov-conn-card__name:hover b {
   color: var(--ov-muted);
   font-size: 0.75rem;
 }
-/* Chat settings: the "This chat" / "All chats" tag after a section's name (owner call 5). Quiet for this chat,
-   the accent for every chat, so the exception is the one that stands out. */
-.ov-cs-scope-tags {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 0.25rem;
-  margin-left: 0.375rem;
-}
-[dir="rtl"] .ov-cs-scope-tags {
-  margin-left: 0;
-  margin-right: 0.375rem;
-}
-.ov-cs-scope {
-  padding: 0.0625rem 0.3125rem;
-  border: 1px solid var(--ov-line, var(--border));
-  border-radius: 0.25rem;
-  color: var(--ov-dim, var(--muted-foreground));
-  font-size: 0.625rem;
-  font-weight: 500;
-  line-height: 1.3;
-  white-space: nowrap;
-}
-.ov-cs-scope[data-scope="all"] {
-  border-color: color-mix(in srgb, var(--ov-accent, var(--primary)) 45%, transparent);
-  color: var(--ov-accent-text, var(--primary));
-}
-/* Computers' All view: the phone list's group headers (Model, People, Memory…) between the sections. */
-.ov-cs__scroll > .ovm-cs-group {
-  padding: 1rem 1rem 0.25rem;
-  border-bottom: 1px solid var(--ov-line, var(--border));
-  color: var(--ov-muted, var(--muted-foreground));
-  font-size: 0.6875rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
 /* Quick view on computers: "All settings · N sections" after the pinned sections. */
 .ov-cs-quick-foot {
   display: none;
@@ -22078,48 +21670,6 @@ button.ov-conn-card__name:hover b {
     clip-path: inset(50%);
     white-space: nowrap;
   }
-  /* The "+ section" choices wrap onto more rows instead of running off the edge: nothing is cut off there
-     (panel 7 p10-17, p9-09, p7-09). Only the section chips stay one sticky row. */
-  :root[data-overhaul] .ov-ed > .ov-rail > .ov-rail__addlist:not(#ov-x):not(#ov-y):not(#ov-z) {
-    flex-wrap: wrap;
-    margin: 0;
-    padding: 0;
-    overflow: visible;
-    -webkit-mask-image: none;
-    mask-image: none;
-    animation: none;
-  }
-  /* At the end of the section chips while some are cut off: a button that scrolls on to them. */
-  :root[data-overhaul] .ov-ed > .ov-rail > .ov-rail__strip-more:not(#ov-x) {
-    position: absolute;
-    right: 0;
-    bottom: 0.5rem;
-    z-index: 1;
-    display: inline-flex;
-    width: 2.25rem;
-    height: 2.25rem;
-    align-items: center;
-    justify-content: center;
-    border: 1px solid var(--ov-line);
-    border-radius: 999px;
-    background: var(--background);
-    color: var(--ov-text);
-  }
-  :root[data-overhaul][dir="rtl"] .ov-ed > .ov-rail > .ov-rail__strip-more:not(#ov-x) {
-    right: auto;
-    left: 0;
-  }
-  :root[data-overhaul][dir="rtl"] .ov-ed > .ov-rail > .ov-rail__strip-more > svg {
-    transform: scaleX(-1);
-  }
-  /* While the More sections button shows, the chip strip stops short of it, so no chip sits under the button. */
-  :root[data-overhaul] .ov-ed > .ov-rail:has(> .ov-rail__strip-more) > .ov-rail__sections:not(#ov-x) {
-    margin-right: 1.75rem;
-  }
-  :root[data-overhaul][dir="rtl"] .ov-ed > .ov-rail:has(> .ov-rail__strip-more) > .ov-rail__sections:not(#ov-x) {
-    margin-right: -1rem;
-    margin-left: 1.75rem;
-  }
   :root[data-overhaul] .ov-ed > .ov-rail > :is(.ov-rail__sections, .ov-rail__addlist):not(#ov-x) {
     display: flex;
     flex-wrap: nowrap;
@@ -22240,27 +21790,6 @@ button.ov-conn-card__name:hover b {
 }
 .ov-deleted-chats__table tbody tr {
   cursor: default;
-}
-/* Which items show (QC panel 7 p2-01): everything, chats, or one Library section's items. */
-.ov-deleted-chats__filter {
-  display: flex;
-  margin: 0 0 0.75rem;
-}
-/* The row's type under its name, only where the Type column is hidden (phones, a narrow main area). */
-.ov-deleted-chats__type-inline {
-  display: none;
-}
-:root[data-overhaul="mobile"] .ov-deleted-chats__type-inline:not(#ovm-x) {
-  display: block;
-  margin-left: 0;
-  margin-right: 0;
-}
-@container mari-main (max-width: 44rem) {
-  .ov-deleted-chats__type-inline:not(#ovm-x) {
-    display: block;
-    margin-left: 0;
-    margin-right: 0;
-  }
 }
 .ov-deleted-chats__actions {
   width: 1%;
@@ -22965,15 +22494,4 @@ button.ov-conn-card__name:hover b {
 /* The window's ⋯ replaces the pane's own. */
 .mari-dock-pane__head:has(.mari-dock-pane__tools:not(:empty)) .mari-dock-pane__more {
   display: none;
-}
-
-/* Chat settings › Background: the preview keeps one shape (16:9) whatever the picture's own. The drawer's generic
-   button rules (height auto, a little padding) let a portrait picture stretch it to 497 px on a phone (QC panel 7,
-   p6-11). */
-:root[data-overhaul] .ov-cs button[data-background-preview][class]:not(#ov-x):not(#ov-y) {
-  height: auto !important;
-  min-height: 0 !important;
-  aspect-ratio: 16 / 9;
-  padding: 0 !important;
-  border-radius: 0.75rem !important;
 }

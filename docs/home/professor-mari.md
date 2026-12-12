@@ -15,7 +15,7 @@ All her settings are under **Settings → General → Professor Mari**, or the g
 
 ## Make a character with Mari
 
-Before you start: add a connection for text generation. See [Connecting to an AI Provider](../connections/connecting-to-a-provider.md) and [Pick a connection for her](#pick-a-connection-for-her).
+Before you start: add an account for text generation. See [Connecting to an AI Provider](../connections/connecting-to-a-provider.md) and [Pick an account for her](#pick-an-account-for-her).
 
 1. Open her window (see above).
 2. If the chat already has messages, click **New chat** first. The current chat is saved in **Chats**.
@@ -25,7 +25,7 @@ Before you start: add a connection for text generation. See [Connecting to an AI
 6. When she finishes, click **Open** on the result to see the new character.
 7. If you do not like a change, click **Undo** on its change card.
 
-If it did not work: with no connection added, the **Connections** list opens when you press send. Pick or add a connection there.
+If it did not work: with no account added, the **Connections** list opens when you press send. Pick or add an account there.
 
 ## What she can do
 
@@ -37,7 +37,7 @@ She reads an item before she edits it, and she asks when your request is vague.
 - Create or edit a theme, an agent, a prompt preset or a Personal Extension draft. A draft stays off until you read its code and approve it in **Library → Extensions**.
 - Edit one section of a preset in place, instead of replacing the whole preset.
 - Compare the downloadable agents and tell you which fit your goal. In Workspace mode, she can read an agent's overview and request its topic guides when available. Ask about a specific task, such as setting up an avatar. She sends you to **Library → Agents** to install them. See [Downloadable Agents Reference](../agents/built-in-agents.md).
-- Make or assign images such as avatars, sprites, backgrounds and a theme's pictures, and crop, trim, resize or clear a flat background on them. You need an image generation connection first. She does not create one. For theme art, see [Ask Professor Mari to make the art](../appearance/theme-author-guide.md#ask-professor-mari-to-make-the-art). Click an image she made to open it full size, read the prompt behind it, download it, or edit the prompt and regenerate it. The new image replaces the old one in her reply.
+- Make or assign images such as avatars, sprites, backgrounds and a theme's pictures, and crop, trim, resize or clear a flat background on them. You need an image generation account first. She does not create one. For theme art, see [Ask Professor Mari to make the art](../appearance/theme-author-guide.md#ask-professor-mari-to-make-the-art). Click an image she made to open it full size, read the prompt behind it, download it, or edit the prompt and regenerate it. The new image replaces the old one in her reply.
 - Look up public Fandom wiki pages when you research a character or world.
 
 ### Start with a chip
@@ -57,15 +57,15 @@ These places open her with an editable draft and a small **Context** chip (a lab
 
 She does not receive a whole item only because you opened its editor.
 
-## Pick a connection for her
+## Pick an account for her
 
-Before you start: add a connection for text generation. See [Connecting to an AI Provider](../connections/connecting-to-a-provider.md).
+Before you start: add an account for text generation. See [Connecting to an AI Provider](../connections/connecting-to-a-provider.md).
 
-1. Click the connection button next to the plus button. It shows the name of her connection, or **Select connection** when none is picked.
-2. Pick a text generation connection from the **Connections** list. If you downloaded **Sidecar**, the built-in model, it shows here too, but it is too small to work well for her.
-3. Click a model in the list to use it. The model is saved to the connection, so your other chats on that connection switch too. **Sidecar** has no model list.
+1. Click the connection button next to the plus button. It shows the name of her account, or **Select connection** when none is picked.
+2. Pick a text generation account from the **Connections** list. If you downloaded **Sidecar**, the built-in model, it shows here too, but it is too small to work well for her.
+3. Click a model in the list to use it. The model is saved to the account, so your other chats on that account switch too. **Sidecar** has no model list.
 
-On a phone, tap a connection to use it, or tap the arrow at the end of its row to see its models first. With no connections yet, the list shows **Add a connection**.
+On a phone, tap an account to use it, or tap the arrow at the end of its row to see its models first. With no accounts yet, the list shows **Add a connection**.
 
 ## Reviewing her changes
 
@@ -138,7 +138,7 @@ Type `/` at the start of a line or after a space to list her commands, so one me
 | `/memories` | Open the **Memories** panel |
 | `/context` | See what is attached to this chat |
 | `/attach` | Pick files or photos to send |
-| `/model` | Choose the connection she uses |
+| `/model` | Choose the account she uses |
 | `/permissions` | Choose what she may change |
 | `/approvals` | Open changes waiting for you (only while one is pending) |
 
@@ -184,7 +184,7 @@ Quick answers are off until you turn on **Quick answers in Search** under **Sear
 
 - It has up to three sentences from the Marinara docs, names the pages it used, and changes nothing. The same question reuses a saved copy for five minutes.
 - Under it: **Copy**, **Answer again** and **Continue with Prof. Mari**. The last opens her window in a new chat named after your question.
-- **Wait after typing** sets how long Search waits. **Answer with** picks who answers: a model you downloaded, **Same as Prof. Mari**, or another connection. Each answer is one short request, so a paid account can cost money.
+- **Wait after typing** sets how long Search waits. **Answer with** picks who answers: a model you downloaded, **Same as Prof. Mari**, or another account. Each answer is one short request, so a paid account can cost money.
 - If an answer fails, the card says why. **Choose a model** shows only when a key or model is missing. The service's own message is under **Details**.
 
 ## Reference: settings, skills and memories
@@ -221,7 +221,7 @@ A memory is a standing preference she keeps, such as how you like lorebook entri
 
 Open **Context** in her header to see what goes with your next message, what stays in this chat, and how she works: the model, the context budget and whether her shell runs in a sandbox. The header also shows pending approvals, Skills and Memories. **Context** grants no extra access.
 
-When a request fails, the chat keeps the reason and shows **Retry** when you can send it again. Fix the named connection, sandbox or access problem first. If your question was not saved, it returns to the message box with its files. **Retry** and **Retry with another model** then send what is in the box.
+When a request fails, the chat keeps the reason and shows **Retry** when you can send it again. Fix the named account, sandbox or access problem first. If your question was not saved, it returns to the message box with its files. **Retry** and **Retry with another model** then send what is in the box.
 
 ## Read the FAQ
 
@@ -238,12 +238,12 @@ Open **See all** in the **Things to try** widget on Home and click **Read FAQ** 
 
 | Symptom | Fix |
 | --- | --- |
-| No reply | Check the connection shown in **Context**, or pick one with the connection button. With none, add one in **Connections**. |
-| **Connections** list opens when you press send | No connection is picked. Pick one, or click **Add a connection**. |
+| No reply | Check the account shown in **Context**, or pick one with the connection button. With none, add one in **Connections**. |
+| **Connections** list opens when you press send | No account is picked. Pick one, or click **Add a connection**. |
 | A handoff has the wrong item | Remove the context item, switch to the right Professor Mari chat, and open the handoff again from where you started. |
 | A result does not show in an editor | Click **Open** on the result card. The item list may have been out of date. |
 | A request fails | Read the failure, fix the named problem, then click **Retry**. |
-| She cannot read your image | Switch to a connection whose model supports image input. |
+| She cannot read your image | Switch to an account whose model supports image input. |
 | Fandom lookups fail | They need an internet connection. |
 | Actions blocked with a permission error | You reach Marinara over a network. Set up remote access first. |
 

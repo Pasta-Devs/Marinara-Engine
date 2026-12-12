@@ -31,7 +31,6 @@ import {
 } from "../../../lib/connection-filters";
 import { useEffectiveChatModel } from "../../../components/connections/ConnectionSwitcherBody";
 import { cn } from "../../../lib/utils";
-import { ChatSettingsScopeTag } from "../ChatSettingsScopeTag";
 import { ChatSettingsPinButton, useRegisterChatSettingsSection } from "../ChatSettingsFind";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import {
@@ -352,7 +351,6 @@ export function AdvancedParametersSection({
       help={advancedHelp}
       open={expanded}
       onOpenChange={setExpanded}
-      titleTag={<ChatSettingsScopeTag sectionId="advanced-parameters" />}
       actions={<ChatSettingsPinButton sectionId="advanced-parameters" title={advancedTitle} />}
       bodyClassName="pt-3 space-y-3"
       rootAttributes={{ "data-chat-settings-section": "advanced-parameters" }}

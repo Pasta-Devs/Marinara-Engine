@@ -391,9 +391,6 @@ export function Modal({
   // Below `sm` a plain dialog is a bottom sheet; full-screen, modeless and drag-through ones keep their shape.
   const sheet = !mobileFullscreen && !modeless && !dragThrough;
   const phoneSheet = sheet && window.matchMedia("(max-width: 639px)").matches;
-  // A full-screen dialog on a phone has a sheet's header: the title centred at 17 px and the same 44 px ×, so every
-  // phone dialog reads alike (QC panel 7, p6-11: Background library's small left-aligned title).
-  const sheetHeader = sheet || (mobileFullscreen && !modeless);
   const pullClose = phoneSheet && pullToClose && !closeDisabled;
 
   // overflow-clip: a phone sheet starts below the screen. Unclipped, it makes the page scrollable, and
@@ -479,11 +476,11 @@ export function Modal({
         {/* Header */}
         {!hideHeader && (
           <div
-            className={`shrink-0 flex items-center justify-between ${NEUTRAL_PANEL_HEADER} ${sheetHeader && !titleSlot ? "max-sm:relative max-sm:min-h-13 max-sm:justify-center max-sm:px-12" : ""}`}
+            className={`shrink-0 flex items-center justify-between ${NEUTRAL_PANEL_HEADER} ${sheet && !titleSlot ? "max-sm:relative max-sm:min-h-13 max-sm:justify-center max-sm:px-12" : ""}`}
           >
             {titleSlot ?? (
               <h2
-                className={`${NEUTRAL_PANEL_TITLE} ${sheetHeader ? "max-sm:justify-center max-sm:text-center max-sm:text-[17px]" : ""}`}
+                className={`${NEUTRAL_PANEL_TITLE} ${sheet ? "max-sm:justify-center max-sm:text-center max-sm:text-[17px]" : ""}`}
               >
                 {localizedTitle}
               </h2>
@@ -493,7 +490,7 @@ export function Modal({
               onClick={onClose}
               disabled={closeDisabled}
               aria-label={localizeUi("ui.ui.modal.value1Value2", { value1: localize("Close"), value2: localizedTitle })}
-              className={`flex shrink-0 items-center justify-center rounded-lg p-1.5 text-[var(--marinara-chat-chrome-panel-muted)] transition-colors max-md:h-9 max-md:w-9 touch:h-9 touch:w-9 hover:bg-[var(--marinara-chat-chrome-highlight-bg-hover)] hover:text-[var(--marinara-chat-chrome-highlight-text)] disabled:cursor-wait disabled:opacity-40 ${sheetHeader ? SHEET_CLOSE_BUTTON_CLASS : "max-sm:after:absolute max-sm:after:-inset-1 max-sm:after:content-['']"} ${sheetHeader && !titleSlot ? "max-sm:absolute max-sm:right-1 max-sm:top-1/2 max-sm:-translate-y-1/2" : "max-sm:relative"} ${closeButtonClassName ?? ""}`}
+              className={`flex shrink-0 items-center justify-center rounded-lg p-1.5 text-[var(--marinara-chat-chrome-panel-muted)] transition-colors max-md:h-9 max-md:w-9 touch:h-9 touch:w-9 hover:bg-[var(--marinara-chat-chrome-highlight-bg-hover)] hover:text-[var(--marinara-chat-chrome-highlight-text)] disabled:cursor-wait disabled:opacity-40 ${sheet ? SHEET_CLOSE_BUTTON_CLASS : "max-sm:after:absolute max-sm:after:-inset-1 max-sm:after:content-['']"} ${sheet && !titleSlot ? "max-sm:absolute max-sm:right-3 max-sm:top-1/2 max-sm:-translate-y-1/2" : "max-sm:relative"} ${closeButtonClassName ?? ""}`}
             >
               <X size="1rem" />
             </button>

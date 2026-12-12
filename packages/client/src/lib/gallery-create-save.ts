@@ -5,8 +5,11 @@
 // ──────────────────────────────────────────────
 import { toast } from "sonner";
 import type { TFunction } from "i18next";
-import type { GalleryCreateResult, GeneratedImageMetadata } from "../components/ui/AvatarGenerationModal";
-import type { PictureKind } from "./picture-kinds";
+import type {
+  GalleryCreateKind,
+  GalleryCreateResult,
+  GeneratedImageMetadata,
+} from "../components/ui/AvatarGenerationModal";
 import { dataImageUrlToFile } from "./data-image-file";
 import { readImageDimensions, type CustomTagPatch } from "./custom-emoji";
 import type { GalleryImageUploadInput } from "./gallery-image-upload";
@@ -75,14 +78,14 @@ export async function saveGalleryCreation(
 }
 
 /**
- * Starting prompts per type: the avatar, the sheet, expressions, stickers and emoji start from the look; a background starts from
+ * Starting prompts per type: the sheet, stickers and emoji start from the look; a background starts from
  * the story's scenario, which its server prompt turns into a place without people; without one it starts empty.
  */
 export function galleryCreateSeeds(
   appearance: string | undefined,
   setting: string | undefined,
   name?: string,
-): Partial<Record<PictureKind, string>> {
+): Record<GalleryCreateKind, string> {
   const look = appearance?.trim() ?? "";
   // The scenario talks in macros; the background prompt reads better with the names they stand for.
   // Only the story's setting: a description is a person, and a background shows a place without people.
@@ -90,9 +93,7 @@ export function galleryCreateSeeds(
     .replace(/\{\{\s*char\s*\}\}/giu, name?.trim() || "the character")
     .replace(/\{\{\s*user\s*\}\}/giu, "the user");
   return {
-    avatar: look,
     "character-sheet": look,
-    expressions: look,
     background: place,
     "sticker-sheet": look,
     "emoji-sheet": look,

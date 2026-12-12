@@ -64,7 +64,7 @@ Below the results are **Previous** and **Next** with a label such as **Page 2**.
 
 ### Open a card from a link
 
-On **ChubAI** or **JannyAI**, paste a character page link into the search box (**Search, or paste a Chub or JannyAI link**), such as `chub.ai/characters/…` or `jannyai.com/characters/…`. The card opens in its detail view, where **Import** adds it. The **Link** field under **More options** in the **Import character** window does the same. A link that is not a character page says so.
+On **ChubAI** or **JannyAI**, paste a character page link into the search box (**Search, or paste a Chub or JannyAI link**), such as `chub.ai/characters/…` or `jannyai.com/characters/…`. The card opens in its detail view, where **Import** adds it. The **Link** field in the **Import character** window does the same. A link that is not a character page says so.
 
 ## Filter by tags
 

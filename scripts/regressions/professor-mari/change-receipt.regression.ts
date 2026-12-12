@@ -25,12 +25,7 @@ import {
 } from "../../../packages/server/src/services/professor-mari/workspace-agent.service.js";
 import { recordMariReceiptOutcome } from "../../../packages/server/src/routes/professor-mari-workspace.routes.js";
 import { createChatsStorage } from "../../../packages/server/src/services/storage/chats.storage.js";
-import {
-  mariFailureKey,
-  receiptFieldCount,
-  receiptSummary,
-  supersededMariFailures,
-} from "../../../packages/client/src/components/chat/MariChangeReceipt.js";
+import { receiptFieldCount, receiptSummary } from "../../../packages/client/src/components/chat/MariChangeReceipt.js";
 
 function applied(preview: MariDbRowChange[], approvalId?: string): MariDbCommandResult {
   return {
@@ -700,42 +695,6 @@ assert.match(
   assert.match(summary, /marichangereceipt\.entryCount\{"count":3\}/u, "entries are counted on their own");
 }
 
-// A new character's tags are a field, not entries (panel 7 p10-08: "14 fields · 5 entries"), in an older record
-// whose tag list kept name-only items and in a new one, which keeps no items for plain values.
-{
-  const t = (key: string, options?: Record<string, unknown>) => `${key}${options ? JSON.stringify(options) : ""}`;
-  const tags = {
-    field: "tags",
-    kind: "list",
-    added: ["fantasy", "elf"],
-    edited: [],
-    removed: [],
-    count: { added: 2, edited: 0, removed: 0 },
-  };
-  for (const list of [{ ...tags, items: [{ name: "fantasy" }, { name: "elf" }] }, tags]) {
-    const character = {
-      status: "created",
-      resource: { kind: "character", id: "c1" },
-      changes: [{ field: "name", kind: "value", before: "", after: "Wren" }, list],
-      moreChanges: 0,
-    } as unknown as MariWorkspaceActionResult;
-    const summary = receiptSummary(character, t, "en");
-    assert.match(summary, /marichangereceipt\.fieldCount\{"count":2\}/u, summary);
-    assert.doesNotMatch(summary, /entryCount/u, "tags are not counted as entries");
-  }
-  const built = buildMariChangeExcerpts({
-    direct: {
-      table: "characters",
-      id: "c1",
-      action: "insert",
-      before: null,
-      after: { id: "c1", data: { name: "Wren", tags: ["fantasy", "elf"] } },
-    } as unknown as MariDbRowChange,
-  });
-  const tagList = built.changes.find((change) => change.field === "tags");
-  assert.ok(tagList?.kind === "list" && tagList.items === undefined, "a plain-value list keeps no items");
-}
-
 // ── Whole text: a long field keeps both sides whole, so the card can show every word that changed ──
 {
   const longOld = `${"The preset writes its own XML tags and keeps the lore in reach. ".repeat(30)}End.`;
@@ -937,30 +896,6 @@ assert.match(
     receiptSummary(created, (key, options) => `${key}:${JSON.stringify(options ?? {})}`, "en"),
     /"count":3/u,
   );
-}
-
-// A failed change a later message saved (Retry with another model) stops offering Try again (panel 7 p10-08).
-{
-  const failed = {
-    status: "failed",
-    resource: { kind: "character", id: "new", label: "Wren" },
-    changedFields: [],
-    error: "Model refused",
-    summary: "Not saved character “Wren”.",
-  } as MariWorkspaceActionResult;
-  const saved = {
-    status: "created",
-    resource: { kind: "character", id: "c9", label: "wren" },
-    changedFields: ["name"],
-    summary: "Created",
-  } as MariWorkspaceActionResult;
-  const otherFailure = { ...failed, resource: { kind: "lorebook", id: "new", label: "Wren" } } as MariWorkspaceActionResult;
-  const marks = supersededMariFailures([[failed, otherFailure], [], [saved]]);
-  assert.ok(marks.has(mariFailureKey({ ...failed })), "a later save of the same record supersedes the failure");
-  assert.ok(!marks.has(mariFailureKey(otherFailure)), "another kind of record stays failed");
-  assert.equal(supersededMariFailures([[saved], [failed]]).size, 0, "an earlier save does not supersede");
-  const undone = { ...saved, outcome: "undone" } as MariWorkspaceActionResult;
-  assert.equal(supersededMariFailures([[failed], [undone]]).size, 0, "an undone save does not supersede");
 }
 
 console.log("change-receipt regression passed");

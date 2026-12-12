@@ -24,7 +24,6 @@ import {
   leaveWithoutSaving,
   type PageLeaveStates,
 } from "../../lib/editor-leave";
-import { useRecentlyDeletedFilter, type RecentlyDeletedFilter } from "./recently-deleted-filter";
 
 export type LibrarySectionEntry = {
   id: LibrarySection;
@@ -112,13 +111,12 @@ const PAGE_ONLY_SECTIONS = new Set<LibrarySection>([
   "profiles",
   "assets",
   "rulesets",
-  "all-images",
   "backgrounds",
   "game-assets",
 ]);
 
 /** The Assets row's tabs, each its own page id; the row reopens the tab used last. */
-export const ASSET_TABS = ["backgrounds", "all-images", "game-assets", "rulesets"] as const;
+export const ASSET_TABS = ["backgrounds", "game-assets", "rulesets"] as const;
 export type AssetTab = (typeof ASSET_TABS)[number];
 export const isAssetTab = (section: LibrarySection | null): section is AssetTab =>
   !!section && (ASSET_TABS as readonly string[]).includes(section);
@@ -146,13 +144,10 @@ function showLibrarySection(requested: LibrarySection) {
 }
 
 /**
- * Recently deleted (QC panel 4 #1), from the chat list's tools, Settings > Data or search; each Library section opens
- * it showing its own items (QC panel 7 p2-01). The chat list stays as it was; on a phone its page closes so the page
- * shows.
+ * Recently deleted chats (QC panel 4 #1), from the chat list's tools or Settings > Data. The chat list stays as it was;
+ * on a phone its page closes so the page shows.
  */
-export function openDeletedChatsPage(filter: RecentlyDeletedFilter = "all") {
-  // A click handler passes its event here: anything but a filter name shows everything.
-  useRecentlyDeletedFilter.getState().setFilter(typeof filter === "string" ? filter : "all");
+export function openDeletedChatsPage() {
   const proceed = () =>
     leaveWithoutSaving(() => {
       const overhaul = useOverhaulStore.getState();

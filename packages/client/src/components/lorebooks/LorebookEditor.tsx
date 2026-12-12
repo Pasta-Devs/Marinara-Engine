@@ -42,7 +42,6 @@ import {
   useLorebookEntries,
   useEntriesAcrossLorebooks,
   useCreateLorebookEntry,
-  useDeleteLorebookEntry,
   useDeleteLorebook,
   useBulkDeleteLorebookEntries,
   useReorderLorebookEntries,
@@ -160,13 +159,6 @@ import { AvatarCropWidget } from "../ui/AvatarCropWidget";
 import { AvatarReplaceActions } from "../ui/AvatarReplaceActions";
 import { AvatarGenerationModal } from "../ui/AvatarGenerationModal";
 import { Spinner } from "../ui/Spinner";
-import {
-  NEW_LOREBOOK_ENTRY_NAME,
-  createUntouchedNewEntryTracker,
-  type UntouchedNewEntryTracker,
-} from "../../lib/lorebook-new-entry";
-import { quotedName, toastMovedToRecentlyDeleted } from "../../lib/library-trash";
-import { OvTagChipsField } from "../overhaul/TagChipsField";
 
 // ──────────────────────────────────────────────
 // Folder collapse state lives in localStorage — purely a UI preference, not
@@ -420,7 +412,6 @@ export function LorebookEditor() {
   const { data: rawImageConnections } = useConnections();
   const deleteLorebook = useDeleteLorebook();
   const createEntry = useCreateLorebookEntry();
-  const deleteEntry = useDeleteLorebookEntry();
   const bulkDeleteEntries = useBulkDeleteLorebookEntries();
   const updateEntry = useUpdateLorebookEntry();
   const bulkUpdateEntries = useBulkUpdateLorebookEntries();
@@ -2236,39 +2227,16 @@ export function LorebookEditor() {
     if (review.fields.some(mine)) void restoreTakenOver();
   }, [mariReview.review, lorebookId, entryIds]);
 
-  // An entry made by New entry and left as it came (no name, text or keys typed) is taken away again when you open
-  // another entry or leave the book, instead of staying behind as an empty, switched-on "New Entry" (panel 7 p5-15).
-  const entriesRef = useRef(entries);
-  entriesRef.current = entries;
-  const deleteEntryRef = useRef(deleteEntry);
-  deleteEntryRef.current = deleteEntry;
-  const lorebookIdRef = useRef(lorebookId);
-  lorebookIdRef.current = lorebookId;
-  const untouchedNewEntry = useRef<UntouchedNewEntryTracker | null>(null);
-  untouchedNewEntry.current ??= createUntouchedNewEntryTracker({
-    hasDraft: (id) => entryDraftsRef.current.has(id),
-    findEntry: (id) => entriesRef.current.find((item) => item.id === id),
-    remove: (id) => {
-      if (lorebookIdRef.current) deleteEntryRef.current.mutate({ lorebookId: lorebookIdRef.current, entryId: id });
-    },
-  });
-  useEffect(() => {
-    untouchedNewEntry.current?.discard(expandedEntryId);
-  }, [expandedEntryId]);
-  useEffect(() => () => untouchedNewEntry.current?.discard(), []);
-
   const handleAddEntry = useCallback(async () => {
     if (!lorebookId) return;
-    untouchedNewEntry.current?.discard();
     const result = await createEntry.mutateAsync({
       lorebookId,
-      name: NEW_LOREBOOK_ENTRY_NAME,
+      name: "New Entry",
       content: "",
       keys: [],
       preventRecursion: true,
     });
     if (result && typeof result === "object" && "id" in result) {
-      untouchedNewEntry.current?.made((result as LorebookEntry).id);
       // Auto-expand the new entry's drawer so the user can fill it in.
       newlyCreatedEntryRef.current = (result as LorebookEntry).id;
       pendingNewEntryIdRef.current = (result as LorebookEntry).id;
@@ -2302,7 +2270,7 @@ export function LorebookEditor() {
     if (
       !(await showConfirmDialog({
         title: localizeUi("ui.lorebooks.lorebookeditor.deleteLorebook_570bd40"),
-        message: localizeUi("dialog.delete.namedToTrash", {
+        message: localizeUi("dialog.delete.namedContents", {
           name: lorebook?.name || localizeUi("ui.lorebooks.lorebookeditor.deleteLorebook"),
         }),
         confirmLabel: localizeUi("lorebook.editor.batch.delete"),
@@ -2312,7 +2280,6 @@ export function LorebookEditor() {
       return;
     }
     await deleteLorebook.mutateAsync(lorebookId);
-    toastMovedToRecentlyDeleted("lorebook", [lorebookId], quotedName(lorebook?.name));
     leaveWithoutSaving(closeDetail);
   }, [closeDetail, deleteLorebook, lorebook?.name, lorebookId, localizeUi]);
 
@@ -2822,14 +2789,35 @@ export function LorebookEditor() {
           <div className="ov-bk__grid ov-bk__grid--top">
             <div className="ov-bk__field">
               <span>{localizeUi("ui.lorebooks.lorebookeditor.tags")}</span>
-              <OvTagChipsField
-                tags={formTags}
-                ariaLabel={localizeUi("ui.lorebooks.lorebookeditor.tags")}
-                onChange={(next) => {
-                  setFormTags(next);
-                  markLorebookDirty();
-                }}
-              />
+              <div className="ov-bk__chips">
+                {formTags.map((tag) => (
+                  <span key={tag} className="ov-bk__chip">
+                    {tag}
+                    <button
+                      type="button"
+                      aria-label={localizeUi("ui.agents.regexscripteditor.removeValue1", { value1: tag })}
+                      onClick={() => {
+                        setFormTags(formTags.filter((value) => value !== tag));
+                        markLorebookDirty();
+                      }}
+                    >
+                      <X size={10} />
+                    </button>
+                  </span>
+                ))}
+                <input
+                  value={newTag}
+                  onChange={(event) => setNewTag(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" || event.key === ",") {
+                      event.preventDefault();
+                      handleAddTags();
+                    }
+                  }}
+                  onBlur={() => newTag.trim() && handleAddTags()}
+                  placeholder={localizeUi("ui.lorebooks.expandeddrawer.tag_34527a8")}
+                />
+              </div>
             </div>
             {/* Says what the switch does: "Linked to: [switch] Linked only" read as a link picker (QC Dec 6, p3-13). */}
             {ovSwitch(

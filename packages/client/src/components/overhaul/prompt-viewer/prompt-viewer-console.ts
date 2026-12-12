@@ -367,10 +367,10 @@ function buildConsole() {
   overlayEl = document.createElement("div");
   overlayEl.className = "kaio-overlay";
   overlayEl.innerHTML = `
-    <div class="kaio-shell" role="region" aria-label="AIO (All-in-one)">
+    <div class="kaio-shell" role="region" aria-label="AIO">
       <div class="kaio-titlebar">
         <span class="kaio-title-icon" aria-hidden="true">🥞</span>
-        <span class="kaio-title">AIO <span class="kaio-title-long">(All-in-one)</span></span>
+        <span class="kaio-title">AIO</span>
         <span class="kaio-subtitle">Preset, lorebooks, character and persona, in the order they're sent</span>
         <span class="kaio-spacer"></span>
         <button type="button" class="kaio-iconbtn" data-action="inspect" title="Inspect the full prompt as it would be sent to the model">${ico("search")}<span class="kaio-btn-text">Inspect</span></button>
@@ -2738,17 +2738,14 @@ function renderTokenGauge(blocks) {
   const ratio = total / ctx;
   const pct = Math.min(100, Math.round(ratio * 100));
   const level = ratio >= 1 ? "over" : ratio >= 0.8 ? "warn" : "ok";
-  // A small share of a large window rounds to 0%; say "<1%" so the bar does not read as empty (QC7 p11-03).
-  const pctText = total > 0 && Math.round(ratio * 100) === 0 ? "<1%" : `${Math.round(ratio * 100)}%`;
-  // This count is the blocks on this page only, without the chat (QC7 p11-03): Inspect and Peek prompt count more.
   tokenGaugeEl.innerHTML =
-    `<span class="kaio-token-gauge-count">~${total.toLocaleString()} tokens without chat (estimate)</span>` +
+    `<span class="kaio-token-gauge-count">~${total.toLocaleString()} tokens</span>` +
     `<div class="kaio-token-gauge-bar" data-level="${level}" ` +
-    `title="≈${total.toLocaleString()} of ${ctx.toLocaleString()} tokens (${pctText}) — context window of ${escapeHTML(label)}">` +
+    `title="≈${total.toLocaleString()} of ${ctx.toLocaleString()} tokens (${Math.round(ratio * 100)}%) — context window of ${escapeHTML(label)}">` +
     `<div class="kaio-token-gauge-fill" style="width:${pct}%"></div></div>` +
-    `<span class="kaio-token-gauge-pct" data-level="${level}">${pctText}</span>` +
+    `<span class="kaio-token-gauge-pct" data-level="${level}">${Math.round(ratio * 100)}%</span>` +
     `<span class="kaio-token-gauge-info" ` +
-    `title="Rough estimate (~4 characters per token) against the active connection's Max Context Window (${ctx.toLocaleString()}). Excludes the live chat transcript (injected at runtime) and any wrap formatting. Inspect counts the whole request with the chat; a reply's Peek prompt shows the provider's own count.">ⓘ</span>`;
+    `title="Rough estimate (~4 characters per token) against the active connection's Max Context Window (${ctx.toLocaleString()}). Excludes the live chat transcript (injected at runtime) and any wrap formatting.">ⓘ</span>`;
 }
 
 // Returns a Set of entry IDs whose `order` collides with another displayed
@@ -5990,7 +5987,7 @@ function showDeleteConfirm(kind) {
   return host
     .choice({
       title: "Delete " + label + "?",
-      message: "This will permanently delete this " + label + "." + extra + " This can't be undone.",
+      message: "This will permanently delete this " + label + "." + extra + " This cannot be undone.",
       choices: [{ key: "delete", label: "Delete", tone: "destructive" }],
       layout: "row",
     })
@@ -7084,7 +7081,7 @@ async function deletePresetSection(presetId, sectionId, label) {
   const confirmed = await host
     .choice({
       title: "Delete section?",
-      message: 'Permanently delete "' + label + '"? This can\'t be undone.',
+      message: 'Permanently delete "' + label + '"? This cannot be undone.',
       choices: [{ key: "delete", label: "Delete", tone: "destructive" }],
       layout: "row",
     })
@@ -8084,7 +8081,7 @@ function showPromptInspectorModal(messages, meta) {
       byRole[role] += estimateTokens(m.content || "");
     }
     const piTokens = byRole.system + byRole.assistant + byRole.user;
-    badge.textContent += " · ~" + piTokens.toLocaleString() + " tokens with chat (estimate)";
+    badge.textContent += " · ~" + piTokens.toLocaleString() + " tok (estimate)";
     tokenSplit =
       "Estimated: System ~" +
       byRole.system.toLocaleString() +

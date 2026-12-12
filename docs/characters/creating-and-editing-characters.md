@@ -5,15 +5,15 @@ A character card is the file that defines an AI character: who they are, how the
 ## Create a character
 
 1. Open **Library**, then **Characters**.
-2. Click **New character** at the top. A new, unsaved character opens as a page, with **New · not saved yet** under its name. (The **New character** tile in the grid also offers a template.)
-3. Type a **Name**. A name is required.
-4. Click **Choose avatar** to add a picture. This step is optional.
-5. Write a **Description** (who the character is) and a **First message** (how a Roleplay chat opens). Both are optional here.
-6. Click **Save** at the top. Nothing is saved before this.
+2. Click **New character** at the top. The **Create character** window opens. (The **New character** tile in the grid also offers a template.)
+3. Type a name in **Name \***. A name is required.
+4. Click the round picture to add an avatar. This step is optional.
+5. Click **Create character**.
 
-The character is saved, and the full Character Editor opens in its place for everything else: greetings, the lorebook, pictures and the rest. Click **Save** again after you change anything there.
+The card is saved with empty fields, and the Character Editor opens.
 
-If you leave the new character before **Save**, the app asks whether to save it. In the classic layout, **New character** opens the **Create character** window instead.
+6. Under **Card**, write the **Description**: who the character is. Add a **First message** under **Dialogue & greetings**, which is how a Roleplay chat opens.
+7. Click **Save** at the top.
 
 If you already have a card file, click **Import** instead. See [Importing and Exporting Character Cards](import-export.md). To find characters other people made, click **Browse online**. See [Card Browser](bot-browser.md).
 
@@ -32,24 +32,21 @@ The Character Editor opens as a page in its own tab. The path at the top reads *
 The top of the page holds the parts you use most:
 
 - **Chat**. See [Start a chat with your character](#start-a-chat-with-your-character).
-- **Ask Professor Mari** (the sparkle). It opens Professor Mari about this card. When she has a suggestion for the field you are editing, such as **Help me fill this**, its tooltip names it and the click starts with it.
 - **Save**. It reads **Saved** when there is nothing to save, and **Unsaved changes** with a **Save** button after you change something. While it works, it reads **Uploading…** (an avatar is uploading), **Embedding…** (a lorebook is being added to the card) or **Saving…**. <kbd>Ctrl</kbd>+<kbd>S</kbd> (<kbd>Cmd</kbd>+<kbd>S</kbd> on a Mac) saves too. **Save** keeps the card's version number.
 - **Save version**. The arrow beside **Save** opens a short menu with **Save** and **Save version**. **Save version** shows the next number, such as `Save version (v1.0 → v1.1)`. It saves your edits and raises the version number one step, even when nothing else changed. <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> (<kbd>Shift</kbd>+<kbd>Cmd</kbd>+<kbd>S</kbd> on a Mac) does the same. The arrow is there while the **Version history** switch is on.
 - The **⋯** (**More actions**) menu, which holds:
-  - **Duplicate**, which makes a copy with the character's sprites and opens it.
-  - **Move to Personas**, which files this same card under your personas. See [Move a card between Characters and Personas](personas.md#move-a-card-between-characters-and-personas).
-  - **Copy to Personas**, which copies this card into a new persona. See [Personas](personas.md).
   - **Add to favorites** (or **Remove from favorites**). It works like the star on a Library card: it is saved at once, does not count as an unsaved change and does not change the card's version.
-  - **Export**. See [Importing and Exporting Character Cards](import-export.md).
-  - **Update from card file…**. See [Update a character you already have](import-export.md#update-a-character-you-already-have).
   - **Ask Professor Mari**, which asks Professor Mari about this card.
-  - **Delete**.
+  - **Export character**. See [Importing and Exporting Character Cards](import-export.md).
+  - **Update from card file…**. See [Update a character you already have](import-export.md#update-a-character-you-already-have).
+  - **Move to Personas**, which files this same card under your personas. See [Move a card between Characters and Personas](personas.md#move-a-card-between-characters-and-personas).
+  - **Import character as persona**, which copies this card into a new persona. See [Personas](personas.md).
+  - **Duplicate character**, which makes a copy with the character's sprites and opens it.
+  - **Delete character**.
 
-  The items come in the same order as in a Library row's **⋯** menu, with **Delete** last.
+On the left are the avatar (**Add a picture** and **Upload**), a title or comment field for a short label such as `Modern AU version`, a line with the creator and version, tags, **Ask Professor Mari** and **Help me fill this**.
 
-On the left are the avatar (**Add a picture** and **Upload**), a title or comment field for a short label such as `Modern AU version`, a line with the creator and version, and tags. Beside it sits a suggestion for the field you're working on, which changes with the field: for example **Help me fill this** when it is empty, or **Tighten this** when it is long.
-
-Below them, **On this card** lists the parts the card uses: always **Card** (with **Description** and **Dialogue & greetings**), **Character lorebook** and **Details**, plus any other part that holds something, such as **Images**. Click one to jump to it. The parts the card leaves empty have a **+**, in this order: **Player setup**, **Images**, **Colors**, **Voice**, **Conversation profile**, **Roleplay stats**, **Game Mode** and **Advanced**. Click one to add it to the page.
+Below them, **On this card** lists the parts of the card: **Card** (with **Description** and **Dialogue & greetings**), **Lorebook** and **Details**. Click one to jump to it. The parts many cards leave empty have a **+**: **Onboarding**, **Images**, **Colors**, **Voice**, **Conversation profile**, **Roleplay stats**, **Game Mode** and **Advanced**. Click one to add it to the page.
 
 While you type a tag in **+ tag**, tags your library already uses and that match show under it: click one (or press <kbd>↓</kbd> and <kbd>Enter</kbd>) to add it as it is spelled. A tag typed in other letter case than an existing one takes the existing spelling.
 
@@ -57,7 +54,7 @@ On a tablet or a narrow window, the picture is small and sits beside the comment
 
 ### The Inspector on a very wide window
 
-On a very wide window (about 2560 pixels and up, with the right sidebar open), an **Inspector** sits beside the card fields, and the fields widen to fill the room between it and the list on the left. It has four tabs:
+On a very wide window (about 2560 pixels and up, with the right sidebar open), the card fields keep a comfortable reading width and an **Inspector** sits beside them. It has four tabs:
 
 - **Preview** shows how the card reads: the first message as a chat message, with `{{char}}` and `{{user}}` filled in for your active persona (the arrows step through the alternate greetings), then **Description**, **Personality**, **Scenario** and **Appearance**. **Chats with this character** lists your latest chats with them; **Open beside** opens one in [split view](../home/tabs-and-drafts.md#split-view-two-pages-at-once) next to the editor.
 - **Tokens** lists each prompt field with its estimated tokens, the same estimate as under each field, and a total. A chat starts with one greeting, so the total counts only the longest one.
@@ -72,9 +69,9 @@ Parts that have their own guide:
 
 | Part                              | Guide                                                                                                             |
 | --------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| **Player setup**                  | [Player Setup](interactive-onboarding.md)                                                                         |
+| **Player Setup**                  | [Player Setup](interactive-onboarding.md)                                                                         |
 | **Conversation profile**          | [Conversation Mode Profiles](../conversation/profiles.md)                                                         |
-| **Character lorebook**            | [Linking Lorebooks to Characters](../lorebooks/linking-to-characters.md)                                          |
+| **Lorebook**                      | [Linking Lorebooks to Characters](../lorebooks/linking-to-characters.md)                                          |
 | **Images**                        | [Character Sprites](sprites.md) and [Character and Persona Galleries](galleries.md). See [Images](#images) below. |
 | **Colors** and **Roleplay stats** | [Character Colors and Roleplay Stats](colors-and-stats.md)                                                        |
 
@@ -190,7 +187,7 @@ Once a character has an avatar, an avatar crop tool appears under **Details**. U
 
 Before you start: add an image-generation connection. The AI avatar button appears only when you have one. See [Connecting to an AI Provider](../connections/connecting-to-a-provider.md).
 
-1. Hover the avatar tile and click **Generate avatar with AI**. The **Create with AI** window opens with **Type** set to **Avatar**. It is the same window as the Gallery's **Create with AI**, so you can switch **Type** to make another picture of the card. See [Create images with AI](galleries.md#create-images-with-ai).
+1. Hover the avatar tile and click the wand button. The **Generate Character Avatar** window opens.
 2. Pick an **Image Generation Connection**.
 3. Check or edit the **Avatar Prompt**. It starts from the **Image tags** of **Appearance** when **Use for image prompts** is ticked and they are filled. Otherwise it uses **Appearance**, then **Description**, then **Personality**, whichever has text first.
 4. If the card already has an avatar, you can tick **Use current avatar as a reference**.
@@ -215,34 +212,34 @@ If Text to Speech is off, or every character shares one voice, a short note repl
 
 - **System Prompt**. Character-specific instructions added through the active preset's character block, Conversation character context, or Game character card. It does not replace the chat's main system prompt, except as in SillyTavern: in a one-character Roleplay chat, a System Prompt that holds `{{original}}` replaces the preset's **Main Prompt**, with `{{original}}` standing for the Main Prompt's text.
 - **Post-History Instructions**. Text placed after the chat history, right before the AI writes, such as "Stay in character".
-- **Depth Prompt**. Text injected into the chat history. **Depth** is how many messages back: 0 is right after the latest message. The default is 4. **Role** is **System**, **User** or **Assistant**. The default is System. With **Post-processing messages** on **Merge same-role messages** (the default), a System depth prompt is sent inside the message it lands after, yours or the AI's; see [Peek prompt](../chats/peek-prompt.md).
+- **Depth Prompt**. Text injected into the chat history. **Depth** is how many messages back: 0 is right after the latest message. The default is 4. **Role** is **System**, **User** or **Assistant**. The default is System. With **Post-processing messages** on **Apply** (the default), a System depth prompt is sent inside the message it lands after, yours or the AI's; see [Peek prompt](../chats/peek-prompt.md).
 
 The **Regex Scripts** section holds find-and-replace scripts for this one character. See [Regex Scripts](../extending/regex-scripts.md).
 
-## Use a field variant in selected chats
+## Use an alternative field in selected chats
 
-A field variant gives the same character a different description, appearance, backstory or other detail in chosen chats, while everyone else keeps the original. Each of the eight card fields has **Add variant** below it. A variant is not an alternate greeting: greetings are other first messages, a variant is another version of one field.
+An alternative field gives the same character a different description, appearance, backstory or other detail in chosen chats, while everyone else keeps the original. Each of the eight card fields has **Add alternative field** below it.
 
-1. Click **Add variant** under the field you want to vary. Marinara copies the field's text into a new variant.
-2. Optional: click its title, such as **Backstory variant 1**, and type a name such as `Young`. Names are up to 60 characters. Leave the name empty to keep the numbered title.
-3. Edit the variant. It has its own wand, which uses the variant's text as the starting details and does not change the original field.
+1. Click **Add alternative field** under the field you want to vary. Marinara copies the field's text into a new alternative.
+2. Optional: click its title, such as **Backstory alternative 1**, and type a name such as `Young`. Names are up to 60 characters. Leave the name empty to keep the numbered title.
+3. Edit the alternative. It has its own wand, which uses the alternative's text as the starting details and does not change the original field.
 4. Open **Active in 0 chats** and tick the chats that should use it. Only chats that include this character are listed.
 5. Click **Save**.
 
-You can also choose from inside a chat. Open **Chat settings** and expand **Card field variants**. It lists the chat's persona and each character in the chat that has variants, with one menu per field. Pick **Original** or a variant by name. The card is saved right away, and the choice applies from the next reply. The section is hidden when nothing in the chat has variants.
+You can also choose from inside a chat. Open **Chat settings** and expand **Card field alternatives**. It lists the chat's persona and each character in the chat that has alternatives, with one menu per field. Pick **Original** or an alternative by name. The card is saved right away, and the choice applies from the next reply. The section is hidden when nothing in the chat has alternatives.
 
 Rules:
 
-- A chat can use only one variant per field. Ticking a chat in another variant, or picking another one in Chat settings, moves it there.
-- With no chats ticked, the variant stays inactive for later.
-- An empty variant clears that field in its chats.
-- An **Appearance** variant has its own **Prose** and **Image tags** tabs, with its own **Negative tags**. In its chats, its tags and negative tags replace the card's. With its tags empty or unticked, image prompts use the variant's prose, never the card's tags. A new variant copies the card's tags too. Its **Image tags** tab has its own wand, which reads the variant's prose and tags.
+- A chat can use only one alternative per field. Ticking a chat in another alternative, or picking another one in Chat settings, moves it there.
+- With no chats ticked, the alternative stays inactive for later.
+- An empty alternative clears that field in its chats.
+- An **Appearance** alternative has its own **Prose** and **Image tags** tabs, with its own **Negative tags**. In its chats, its tags and negative tags replace the card's. With its tags empty or unticked, image prompts use the alternative's prose, never the card's tags. A new alternative copies the card's tags too. Its **Image tags** tab has its own wand, which reads the alternative's prose and tags.
 - Chat-specific scenario and image appearance overrides still win.
-- **Summary** variants stay metadata and are not sent to the AI.
+- **Summary** alternatives stay metadata and are not sent to the AI.
 - If the character leaves a chat, its assignment pauses and resumes when you add the character again.
-- Card export, import, duplication and conversion between characters and personas keep the variant text but clear the chat ticks. Whole-profile backups keep the ticks.
+- Card export, import, duplication and conversion between characters and personas keep the alternative text but clear the chat ticks. Whole-profile backups keep the ticks.
 
-To remove a variant, click its trash button, confirm **Delete**, then **Save**. Its chats go back to the original field. The original field is never deleted with a variant.
+To remove an alternative, click its trash button, confirm **Delete**, then **Save**. Its chats go back to the original field. The original field is never deleted with an alternative.
 
 ## Dress a character with the wardrobe
 

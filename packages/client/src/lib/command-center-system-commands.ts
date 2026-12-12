@@ -136,8 +136,7 @@ export function createResourceCommandDefinitions(source: CommandCenterTitleSourc
       id: "keyboard-shortcuts",
       title: title.keyboardShortcuts,
       kind: "navigation",
-      // One row for the shortcut list (QC panel 7 p7-21): the Settings section of the same name is left out of search.
-      icon: "command",
+      icon: "documentation",
       aliases: ["shortcuts", "hotkeys", "keybindings", "keys"],
       keywords: ["key bindings", "hotkey list"],
       availability: AVAILABLE,
@@ -232,8 +231,6 @@ export function createResourceCommandDefinitions(source: CommandCenterTitleSourc
       aliases: [
         "aio",
         "kolache's aio",
-        "all-in-one",
-        "all in one",
         "prompt viewer",
         "inspect",
         "prompt inspector",
@@ -396,9 +393,8 @@ export function createSettingsCommandDefinitions(source: CommandCenterTitleSourc
       title: title.backups,
       kind: "settings",
       icon: "backups",
-      aliases: ["backup", "export", "automatic backups"],
-      // "archive" is a looser word: chats can't be archived, and a backup isn't what it usually means (p8-05).
-      keywords: ["save backup", "export data", "archive"],
+      aliases: ["backup", "export", "archive", "automatic backups"],
+      keywords: ["save backup", "export data"],
       availability: AVAILABLE,
       action: {
         kind: "navigate",
@@ -420,13 +416,12 @@ function withLibraryPageCommands(
   const generated = {
     presets: { title: title.presetsPage, icon: "preset", panel: "presets" },
     profiles: { title: title.profilesPage, icon: "settings", panel: "profiles" },
-    regex: { title: title.regexPage, icon: "regex", panel: "regex" },
+    regex: { title: title.regexPage, icon: "command", panel: "regex" },
     agents: { title: title.agentsPage, icon: "agent", panel: "agents" },
     tools: { title: title.toolsPage, icon: "command", panel: "tools" },
     assets: { title: title.assetsPage, icon: "command", panel: "assets" },
     rulesets: { title: title.rulesetsPage, icon: "command", panel: "rulesets" },
-    backgrounds: { title: title.backgroundsPage, icon: "image", panel: "backgrounds" },
-    "all-images": { title: title.allImagesPage, icon: "image", panel: "all-images" },
+    backgrounds: { title: title.backgroundsPage, icon: "command", panel: "backgrounds" },
   } as const;
   const byId = new Map(definitions.map((definition) => [definition.id, definition]));
   const pages: DeclarativeCommandDefinition[] = [];

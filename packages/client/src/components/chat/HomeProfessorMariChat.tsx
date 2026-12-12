@@ -119,7 +119,7 @@ import {
   ResolvedPromptLine,
   WorkspaceApprovalCard,
 } from "./MariApprovalCards";
-import { mariFailureKey, supersededMariFailures, type MariReceiptControls } from "./MariChangeReceipt";
+import { type MariReceiptControls } from "./MariChangeReceipt";
 import { compareMariPanelItems, type MemoryDraftState, type SkillDraftState } from "./MariPanelControls";
 
 // The Skills and Memories panels are a management surface most sessions never
@@ -3565,11 +3565,6 @@ export function HomeProfessorMariChat({
   // M5a / slice 71 (F1): applied changes and answered prompts are "what changed"; everything still waiting
   // - a delete too, whose rows stay hidden until you choose - needs you. The deletes of one turn are one card.
   // Slice 74: a change her message has a receipt for shows as that receipt, which answers its reviews.
-  // A failed change a later message saved after all (Retry with another model) no longer offers Try again.
-  const supersededFailures = useMemo(
-    () => supersededMariFailures(displayMessages.map((message) => getMessageWorkspaceActionResults(message))),
-    [displayMessages],
-  );
   const receiptControls = useMemo<MariReceiptControls>(
     () => ({
       // All of them, also while a run is busy: a receipt must not read "Undo closed" mid-run.
@@ -3588,20 +3583,10 @@ export function HomeProfessorMariChat({
         ),
       // Only a database review has a raw view; an install approval has none.
       onRetry: () => void handleSubmitEvent("try again"),
-      isSuperseded: (result) => supersededFailures.has(mariFailureKey(result)),
       renderRaw: (approval) =>
         "diffPreview" in approval ? <RawDetails approval={approval} open onToggle={() => undefined} /> : null,
     }),
-    [
-      answerAll,
-      approvalBusyId,
-      chatId,
-      handleSubmitEvent,
-      highlightedReviewId,
-      pendingChangeReviews,
-      resolvedPrompts,
-      supersededFailures,
-    ],
+    [answerAll, approvalBusyId, chatId, handleSubmitEvent, highlightedReviewId, pendingChangeReviews, resolvedPrompts],
   );
   // A turn whose changes have only their receipt (most of them) shares this value, so its memoized row stays put.
   const receiptOnlyReviews = useMemo<MariTurnReviews>(

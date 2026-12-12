@@ -213,7 +213,7 @@ const SHOTS = [
   {
     name: "add-account",
     guide: "connections/connecting-to-a-provider.md",
-    heading: "Adding a connection",
+    heading: "Adding an account",
     alt: "Add connection opened on the Connections page, with the kinds of service to pick from.",
     steps: [...library("Connections"), { click: 'button:has-text("Add connection")' }, { wait: 1000 }],
   },
@@ -364,7 +364,7 @@ const SHOTS = [
     guide: "conversation/getting-started.md",
     heading: "Your presence status",
     alt: "The presence status menu at the bottom of the chat list.",
-    steps: [...modeTab("Convo"), { click: '[aria-label="Change your status"]' }, { wait: 600 }],
+    steps: [...modeTab("Convo"), { click: '[aria-label="Change activity status"]' }, { wait: 600 }],
     clip: { x: 0, y: 560, width: 320, height: 340 },
   },
   {
@@ -402,7 +402,7 @@ const SHOTS = [
     guide: "appearance/custom-css-themes.md",
     heading: "Starter themes",
     alt: "CSS themes in Settings, Appearance, with the starter themes.",
-    steps: [...settingsTab("Appearance"), { scroll: '[id="settings-section-theme-library"]' }, { wait: 1000 }],
+    steps: [...settingsTab("Appearance"), { click: 'button:text-is("CSS themes")' }, { wait: 1000 }],
     clip: CENTER,
   },
   {

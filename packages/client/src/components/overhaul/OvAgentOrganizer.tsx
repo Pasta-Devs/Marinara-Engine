@@ -3,11 +3,19 @@
 // tabs, section and mode filters, starter kits in a menu, and a List (default) or Gallery view.
 // An agent's page keeps a narrow list of its neighbours on the left.
 // ──────────────────────────────────────────────
-import { ToolbarSelect } from "./ToolbarSelect";
 import { useThreePaneSidebarFold } from "../../hooks/use-three-pane-sidebar-fold";
 import { onRovingTabsKeyDown } from "../../hooks/roving-tabs";
 import { useEffect, useMemo, useState, type MouseEvent, type ReactNode } from "react";
-import { CheckSquare, Copy, Loader2, Package, RefreshCw, Search, Trash2, Upload } from "lucide-react";
+import {
+  CheckSquare,
+  Copy,
+  Loader2,
+  Package,
+  RefreshCw,
+  Search,
+  Trash2,
+  Upload,
+} from "lucide-react";
 import { toast } from "sonner";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import type { CapabilityStoreKit } from "@marinara-engine/shared";
@@ -17,7 +25,7 @@ import { translate } from "../../localization/i18n";
 import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
 import { EditorCrumbs } from "./EditorRail";
 import { openLibraryPane } from "./library-navigation";
-import { OvChatSettingsBack, OvEditorHead } from "./EditorChrome";
+import { OvEditorHead } from "./EditorChrome";
 import { LibraryHeadActions, importHeadAction, newHeadPrimary, selectHeadAction } from "./HeadActions";
 import {
   LibrarySearch,
@@ -29,9 +37,8 @@ import {
   useOvAgentRows,
   type OvAgentRow,
 } from "./LibraryTables";
-import { LibraryPageCount } from "./LibraryPageCount";
 import { useUIStore } from "../../stores/ui.store";
-import { entryNeedsAppUpdate, useCapabilityAgentRegistry } from "../../hooks/use-capability-packages";
+import { useCapabilityAgentRegistry } from "../../hooks/use-capability-packages";
 import { useOverhaulMobile } from "../../stores/overhaul.store";
 import {
   checkReasonOf,
@@ -68,7 +75,6 @@ import {
   kitDelete,
   useKitMenu,
   useKitSelection,
-  toastDuplicated,
   type KitAction,
   type KitSelection,
 } from "./LibraryKit";
@@ -126,7 +132,10 @@ function useOwnAgentTools(own: readonly OvAgentRow[]) {
         icon: <Copy size={14} />,
         onSelect: () =>
           void createAgent.mutateAsync(createDuplicateAgentInput(config)).then(
-            (created) => toastDuplicated(row.name, created?.id ? () => openAgentDetail(created.id) : null),
+            (created) => {
+              toast.success(translate("ui.overhaul.text.copiedName", { name: row.name }));
+              if (created?.id) openAgentDetail(created.id);
+            },
             (error: unknown) => toast.error(error instanceof Error ? error.message : localize("Couldn't duplicate")),
           ),
       },
@@ -202,12 +211,6 @@ export function OvAgentAction({ entry }: { entry: OrganizerEntry }) {
     );
   if (checkReasonOf(installed) !== null)
     return <span className="ov-org__state is-warn">{localizeUi("ui.agents.organizer.needsCheck")}</span>;
-  if ((!installed || hasUpdate(entry, installed)) && entryNeedsAppUpdate(entry))
-    return (
-      <span className="ov-org__state is-warn" title={localizeUi("ui.agents.organizer.needsAppUpdateHint")}>
-        {localizeUi("ui.agents.organizer.needsAppUpdate")}
-      </span>
-    );
   if (!installed || hasUpdate(entry, installed)) {
     const update = Boolean(installed);
     return (
@@ -496,7 +499,7 @@ export function OvAgentOrganizer(props: OvAgentOrganizerProps) {
         <aside className="ov-org-detail__list">
           <div className="ov-org-detail__head">
             <b>{localize("Agents")}</b>
-            <span>{localize(tab === "installed" ? "Installed" : tab === "updates" ? "Updates" : "All")}</span>
+            <span>{localize(tab === "installed" ? "Installed" : tab === "updates" ? "Updates" : "Available")}</span>
           </div>
           <label className="ov-search">
             <Search size={14} aria-hidden="true" />
@@ -551,9 +554,7 @@ export function OvAgentOrganizer(props: OvAgentOrganizerProps) {
       {(
         [
           ["installed", "Installed", installedCount],
-          // "All", not "Available": the list and its count include installed agents, so the count doesn't drop when one is
-          // installed (QC panel 7 p11-10).
-          ["available", "All", all.length],
+          ["available", "Available", all.length],
           ["updates", "Updates", updates.length],
         ] as const
       ).map(([id, label, count]) => (
@@ -576,18 +577,12 @@ export function OvAgentOrganizer(props: OvAgentOrganizerProps) {
   return (
     <section className="ov-list ov-org" data-component="OverhaulAgentOrganizer">
       <header className="ov-gallery__head">
-        {/* The plain count beside the title is the Library list's (every Library page has one, QC panel 7 p2-10);
-            the Installed / All tabs keep their own counts. */}
-        {ovMobile ? <OvChatSettingsBack /> : null}
+        {/* The Installed / Available tabs carry the counts, so the title doesn't repeat them (audit C7). */}
         {ovMobile ? (
-          <>
-            <h1 data-mari-part="page-title">{localize("Agents")}</h1>
-            <LibraryPageCount section="agents" />
-          </>
+          <h1 data-mari-part="page-title">{localize("Agents")}</h1>
         ) : (
           <div className="ov-assets__title">
             <h1 data-mari-part="page-title">{localize("Agents")}</h1>
-            <LibraryPageCount section="agents" />
             {orgTabs}
           </div>
         )}
@@ -634,40 +629,44 @@ export function OvAgentOrganizer(props: OvAgentOrganizerProps) {
           search={<LibrarySearch value={query} onChange={setQuery} placeholder={localize("Search agents")} />}
           kind={
             <>
-              <ToolbarSelect<OrganizerSectionId | "all">
+              <select
+                className="ov-select"
                 value={section}
-                onChange={setSection}
-                label={localizeUi("ui.agents.organizer.sectionsHeading")}
-                options={[
-                  { value: "all", label: localize("All sections") },
-                  ...sectionsPresent.map((id) => ({ value: id, label: localizeUi(sectionLabelKey(id)) })),
-                ]}
-              />
-              <ToolbarSelect<AgentModeFilterValue>
+                onChange={(event) => setSection(event.target.value as OrganizerSectionId | "all")}
+                aria-label={localizeUi("ui.agents.organizer.sectionsHeading")}
+              >
+                <option value="all">{localize("All sections")}</option>
+                {sectionsPresent.map((id) => (
+                  <option key={id} value={id}>
+                    {localizeUi(sectionLabelKey(id))}
+                  </option>
+                ))}
+              </select>
+              <select
+                className="ov-select"
                 value={modeFilter}
-                onChange={setModeFilter}
-                label={localizeUi("ui.agents.agentcatalogview.filterByChatMode")}
-                options={[
-                  { value: "all", label: localize("All modes") },
-                  { value: "conversation", label: localizeUi("ui.agents.agentcatalogview.conversationMode") },
-                  { value: "roleplay", label: localizeUi("ui.agents.agentcatalogview.roleplayMode") },
-                  { value: "game", label: localizeUi("ui.agents.agentcatalogview.gameMode") },
-                ]}
-              />
+                onChange={(event) => setModeFilter(event.target.value as AgentModeFilterValue)}
+                aria-label={localizeUi("ui.agents.agentcatalogview.filterByChatMode")}
+              >
+                <option value="all">{localize("All modes")}</option>
+                <option value="conversation">{localizeUi("ui.agents.agentcatalogview.conversationMode")}</option>
+                <option value="roleplay">{localizeUi("ui.agents.agentcatalogview.roleplayMode")}</option>
+                <option value="game">{localizeUi("ui.agents.agentcatalogview.gameMode")}</option>
+              </select>
             </>
           }
           view={<ViewSwitch gallery={gallery} onChange={setGallery} />}
           sort={
-            <ToolbarSelect<SortKey>
+            <select
+              className="ov-select"
               value={sort}
-              onChange={setSort}
-              label={localize("Sort")}
-              options={[
-                { value: "section", label: localize("By section") },
-                { value: "name", label: localize("A to Z") },
-                { value: "featured", label: localize("Featured") },
-              ]}
-            />
+              onChange={(event) => setSort(event.target.value as SortKey)}
+              aria-label={localize("Sort")}
+            >
+              <option value="section">{localize("By section")}</option>
+              <option value="name">{localize("A to Z")}</option>
+              <option value="featured">{localize("Featured")}</option>
+            </select>
           }
         />
       ) : null}

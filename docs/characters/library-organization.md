@@ -8,19 +8,13 @@ Open **Library → Characters**. The page shows your characters as portrait card
 
 - **Browse online** opens the [Card Browser](bot-browser.md) to find characters on public sites.
 - **Import** brings in a character file. See [Importing and Exporting Character Cards](import-export.md).
-- **New character** opens a new, unsaved character as a page; it is saved when you click **Save** (see [Create a character](creating-and-editing-characters.md#create-a-character)). The **New character** card in the grid does the same, blank or from a template.
+- **New character** opens the **Create character** window, blank or from a template. The **New character** card in the grid does the same.
 - **Search characters or tag:name** filters the cards (see [Search](#search)).
 - **Tags**, beside the search box, narrows the cards to the tags you pick (see [Tags](#tags)).
 - **Favourites** and **Recently edited** narrow the cards. On a phone these are one **Filter** list.
 - The sort menu offers **A to Z**, **Z to A**, **Newest**, **Oldest** and **My order**.
 - The three size buttons make the cards small, medium or large.
-- **New folder** (the folder icon), **Select** (the check icon) and **Recently deleted** (the bin) sit next to the page title. On a narrow screen **Recently deleted** is in the **⋯** menu. It opens [Recently deleted](../chats/managing-chats.md#recently-deleted) showing characters.
-
-Every Library list page (Characters, Personas, Lorebooks, Presets, Chat setups, Regex scripts, Connections, Agents, Custom tools and Assets) is laid out the same way:
-
-- A count beside the title, such as **5 characters**. It counts the same things as the number beside the section in the Library list.
-- One toolbar under the title, in this order: the search box, **Tags** and the other filters, then on the right the sort menu and the view buttons. A page shows only the parts it has. On Chat setups, Regex scripts, Custom tools and Connections the toolbar sits at the top of the list on the left.
-- **New** opens a new, unsaved item as a page. Nothing is saved until you click **Save**.
+- **New folder** (the folder icon) and **Select** (the check icon) sit next to the page title.
 
 On a wide window the Characters page, like Home and the other Library lists (Personas, Lorebooks, Presets, Connections, Agents, Assets and the rest), sits in a centred column about as wide as Home's. A character, lorebook or preset you open for editing still uses the full width.
 
@@ -28,7 +22,7 @@ Click a card to open the character. Its **Chat** button starts a chat with that 
 
 ### Very wide windows: the side panel
 
-When the page itself is very wide (about 2560 pixels and up with the sidebar open, such as an ultrawide monitor), Characters, Personas, Lorebooks and Presets show a **side panel** beside the list, and the list and the panel fill the page together. Narrower windows, including 1920 and 1440 pixel ones, don't change. Pages without a side panel (Connections, Chat setups, Regex scripts, Professor Mari's page, Conversation chats) are centred at one width of about 1300 pixels instead of stretching across the screen. Editors are not: a character, lorebook or preset you open uses the full width, and its fields grow with the window.
+When the page itself is very wide (about 2560 pixels and up with the sidebar open, such as an ultrawide monitor), Characters, Personas, Lorebooks and Presets show a **side panel** beside the list, and the list and the panel fill the page together. Narrower windows, including 1920 and 1440 pixel ones, don't change. Pages without a side panel (the editors, Connections, Chat setups, Regex scripts, Professor Mari's page, Conversation chats) are centred at one width of about 1300 pixels instead of stretching across the screen.
 
 - A **click** opens a card or row as a full page, as on every other screen. The panel shows the card or row your mouse pointer rests on, or the one you move to with <kbd>Tab</kbd> or the arrow keys; <kbd>Enter</kbd> opens it.
 - For a character the panel shows the picture, the description, the first message, your chats with them, their lorebooks and the token budget per field, with **Chat**, **Edit** and **Open beside**. A persona shows the same kind of facts and the chats where you play it.
@@ -46,7 +40,7 @@ Hover a card and click **⋯** in its top-left corner, or right-click the card. 
 - **Add to favorites** (or **Remove from favorites**) marks the character without opening it.
 - **Export** downloads the character in Marinara's native format.
 - **Select** starts selecting, with this card already picked.
-- **Delete** moves the character to **Recently deleted** after you confirm. A **Moved … to Recently deleted** message with **Undo** shows for a few seconds. After that, you can restore it from [Recently deleted](../chats/managing-chats.md#recently-deleted) for 30 days, with its chats, lorebook links, sprites and gallery.
+- **Delete** removes the character after you confirm.
 
 ### Your own order
 
@@ -68,7 +62,7 @@ An open folder with nothing in it says it is empty and how to fill it. Click a f
 
 **Tags** in the bar lists every tag in your library: picking one puts it on every selected character, or takes it off when they all have it already. **New tag…** at the top adds a tag you type to all of them. A name that matches an existing tag in other letter case uses the existing tag.
 
-**Export** downloads one zip named `marinara-characters.zip`. **Delete** asks you to confirm first, then moves the characters to **Recently deleted**; one **Undo** puts them all back. Click **X** in the bar or press <kbd>Esc</kbd> to stop selecting.
+**Export** downloads one zip named `marinara-characters.zip`. **Delete** asks you to confirm first. Click **X** in the bar or press <kbd>Esc</kbd> to stop selecting.
 
 The **Favorites first** sort and deleting a tag from every character are in the classic layout's Characters panel, described below. Switch to it with **New layout** in **Settings → Appearance → Theme**, and back the same way.
 

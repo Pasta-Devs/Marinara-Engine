@@ -34,34 +34,6 @@ assert.equal(convo("@Wren", true), "Message @Wren", "a phone names who the messa
 assert.equal(convo("@Wren", false, true), "Message @Wren · ⌘+Enter to send · / for commands");
 assert.equal(convo("", true), "Write a message");
 
-// Where Enter sends, the box says so too, so each mode names its send key (QC panel 7, p1-16, p4-07).
-assert.equal(
-  composerPlaceholder(t, {
-    mode: "conversation",
-    names: "@Wren",
-    sendHint: false,
-    enterSends: true,
-    mod: "Ctrl",
-    narrow: false,
-  }),
-  "Message @Wren · Enter to send · / for commands",
-);
-assert.equal(
-  composerPlaceholder(t, { mode: "roleplay", sendHint: false, enterSends: true, mod: "Ctrl", narrow: true }),
-  "Write your response · Enter to send",
-);
-assert.equal(
-  composerPlaceholder(t, {
-    mode: "roleplay",
-    sendHint: false,
-    enterSends: true,
-    mod: "Ctrl",
-    narrow: true,
-    tight: true,
-  }),
-  "Write your response",
-);
-
 // A box too narrow even for the send keys keeps the first words whole: "Ctrl+Enter to ser" in a 1440 px window with
 // two side panels (QC panel 6, p11-17).
 assert.equal(

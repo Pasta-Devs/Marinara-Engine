@@ -15,9 +15,9 @@ In the tables, the format of each command is in its row. Replace bracketed label
 /help
 ```
 
-Some commands run in your browser and cost nothing. Others ask the model to write text, which uses your connection and may use tokens (the units that services count and bill).
+Some commands run in your browser and cost nothing. Others ask the model to write text, which uses your account and may use tokens (the units that services count and bill).
 
-Slash commands work in the Conversation and Roleplay message boxes. In Game, only a bare `/illustrate` (or `/ill`) with no range or prompt works, and only when Game illustrations are set up with an image connection. Anything else that starts with a slash is sent as normal text. In Roleplay and Conversation, the commands `/photo`, `/illustrate`, `/selfie` and `/video` need the Illustrator agent and appear only when it is installed.
+Slash commands work in the Conversation and Roleplay message boxes. In Game, only a bare `/illustrate` (or `/ill`) with no range or prompt works, and only when Game illustrations are set up with an image account. Anything else that starts with a slash is sent as normal text. In Roleplay and Conversation, the commands `/photo`, `/illustrate`, `/selfie` and `/video` need the Illustrator agent and appear only when it is installed.
 
 Several commands use message numbers. Marinara counts from the first message in the chat as number 1. `/goto`, `/hide` and `/unhide` use these numbers. **Show message numbers** displays them. See [Message Actions](messages.md#message-display-toggles).
 
@@ -75,12 +75,12 @@ Quote names that contain spaces. The older name-first forms such as `/hide Mauki
 | `/html` | Roleplay only. Makes one in-world artifact, such as `a spellbook page`, at the end of the latest reply. Format: `/html [what you want]`. |
 | `/video` | Roleplay only. Makes a short clip of the latest reply, or of your description, under that reply. Follows Illustrator's **First frame** setting. Needs Illustrator. Format: `/video [description]`. |
 | `/impersonate` | Writes a reply as your persona. It posts it, or writes a draft into your message box if **Result goes to** is **Message draft** in Chat settings. Also `/imp`. Format: `/impersonate [direction (optional)]`. |
-| `/impersonate_draft` | Roleplay only. Writes your persona's reply into the message box to edit before you send it. Nothing is posted. Also `/impd`, `/imp_draft`. Format: `/impersonate_draft [direction (optional)]`. |
+| `/impersonate_draft` | Writes your persona's reply into the message box to edit before you send it. Nothing is posted. Also `/impd`, `/imp_draft`. Format: `/impersonate_draft [direction (optional)]`. |
 | `/impersonate_post` | Writes and posts your persona's reply right away, whatever **Result goes to** says. Also `/impp`, `/imp_post`. Format: `/impersonate_post [direction (optional)]`. |
 | `/impersonate_prompt` | Sets the instruction `/impersonate` uses in this chat. Also `/imp_prompt`. Format: `/impersonate_prompt [prompt or reset]`. |
 | `/note` | Roleplay only. Sets this chat's Author's Note, as SillyTavern's `/note` does. With no text, it shows the note. Also `/authors_note`. Format: `/note [text (optional)]`. See [Author's Notes](../roleplay/getting-started.md#authors-notes). |
 
-Most of these work best in Roleplay. `/scene` is run from a Conversation. `/impersonate`, `/impersonate_post` and `/impersonate_prompt` work in Conversation too, where Impersonate always posts.
+Most of these work best in Roleplay. `/scene` is run from a Conversation. `/impersonate` and `/impersonate_prompt` are not available in Conversation.
 
 ### Steer a reply
 
@@ -132,7 +132,7 @@ With `template=`, the text you type tells the prompt writer what to show, up to 
 
 ### Write your reply
 
-`/impersonate ask about the weather` writes a reply in your persona's voice. Your persona is the character that stands for you, written `{{user}}` in prompts. In Conversation it always posts the message, because Conversation has no message drafts.
+`/impersonate ask about the weather` writes a reply in your persona's voice. Your persona is the character that stands for you, written `{{user}}` in prompts. These two commands are not available in Conversation.
 
 ## Conversation mode commands
 

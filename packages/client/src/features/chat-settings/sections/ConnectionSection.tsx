@@ -102,11 +102,7 @@ export function ConnectionSection({
           effective.followsMain
             ? "chat.settings.connectionModel.followsMain"
             : "chat.settings.connectionModel.chosenForChat",
-          {
-            connection: [effective.connectionName, effective.savedName]
-              .filter((part, index, parts) => part && parts.indexOf(part) === index)
-              .join(" · "),
-          },
+          { connection: effective.connectionName },
         )
       : effective?.kind === "random"
         ? localizeUi("chat.settings.connectionModel.shuffleDetail")
@@ -193,7 +189,6 @@ export function ConnectionSection({
                 onAdd={() => openAddConnection()}
                 current={chatPick.current}
                 onApply={chatPick.apply}
-                picksForChatOnly
                 onDone={close}
                 onLeave={onLeave}
                 autoFocusSearch

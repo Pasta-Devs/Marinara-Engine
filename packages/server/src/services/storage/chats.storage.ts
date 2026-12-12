@@ -2121,17 +2121,6 @@ export function createChatsStorage(db: DB) {
       return rows[0] ?? null;
     },
 
-    /**
-     * A new reply that is not a new message (a regenerated swipe, a continued reply) is activity too: the chat's
-     * last-activity time moves, so Recent lists order it as they would a new message (QC7 p5-10).
-     */
-    async markReplyActivity(id: string) {
-      const rows = await db.select({ lastMessageAt: chats.lastMessageAt }).from(chats).where(eq(chats.id, id));
-      if (!rows[0]) return;
-      const timestamp = ensureTimestampAfter(now(), rows[0].lastMessageAt);
-      await db.update(chats).set({ lastMessageAt: timestamp, updatedAt: timestamp }).where(eq(chats.id, id));
-    },
-
     async touch(id: string, opts?: { tx?: Pick<DB, "select" | "update"> }) {
       const conn = opts?.tx ?? db;
       await conn.update(chats).set({ updatedAt: now() }).where(eq(chats.id, id));
@@ -2162,23 +2151,6 @@ export function createChatsStorage(db: DB) {
         await conn.update(chats).set({ folderId, updatedAt: now() }).where(eq(chats.id, chatId));
       }
       const updated = await conn.select().from(chats).where(eq(chats.id, chatId));
-      return updated[0] ?? null;
-    },
-
-    /**
-     * Archive or unarchive a chat. It applies to every branch that shares its groupId, as a folder does, because the
-     * chat list shows a group as one row. updatedAt stays, so the chat keeps its place when it comes back.
-     */
-    async setArchivedForChat(chatId: string, archived: boolean) {
-      const rows = await db.select().from(chats).where(eq(chats.id, chatId));
-      const chat = rows[0];
-      if (!chat) return null;
-      const archivedAt = archived ? (chat.archivedAt ?? now()) : null;
-      await db
-        .update(chats)
-        .set({ archivedAt })
-        .where(chat.groupId ? eq(chats.groupId, chat.groupId) : eq(chats.id, chatId));
-      const updated = await db.select().from(chats).where(eq(chats.id, chatId));
       return updated[0] ?? null;
     },
 

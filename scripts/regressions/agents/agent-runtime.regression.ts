@@ -1624,8 +1624,6 @@ assert.doesNotMatch(groupHistory, /<\/?script/i, "nested markup must not reassem
     model: "own-model",
     reason: "error",
     status: 402,
-    // The provider's short detail, which the notice shows instead of a bare "error 402" (QC panel 7).
-    detail: "payment required",
   });
 
   // An agent on the chat's model names the chat's connection when it fails over, as the reply's notice does.

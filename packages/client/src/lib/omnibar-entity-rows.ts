@@ -130,22 +130,18 @@ export function buildOmnibarChatRows({
       .filter(Boolean)
       .join(" ");
     const castLine = castText ? t("commandCenter.messages.withCast", "with {{cast}}", { cast: castText }) : undefined;
-    // Archived chats are marked where search shows them (owner call 18).
-    const archivedLabel = chat.archivedAt ? t("ui.layout.chatsidebar.archived", "Archived") : undefined;
-    const searchLine = [archivedLabel, castLine].filter(Boolean).join(" · ") || undefined;
     return {
       id: chat.id,
       name: chat.name,
       mode: chat.mode,
-      archived: Boolean(chat.archivedAt),
-      description: searchLine,
+      description: castLine,
       recentLine: contextLine,
       lastActive: Date.parse(chat.lastMessageAt ?? chat.updatedAt) || 0,
       preview: () => ({
         kind: "chat" as const,
         title: chat.name,
         categoryLabel: chatModeLabels[chat.mode],
-        subtitle: searchLine,
+        subtitle: castLine,
         metadataLine: updated,
         participants:
           cast.length > 1

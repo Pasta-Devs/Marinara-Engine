@@ -80,37 +80,6 @@ export function closeSpriteGeneratorsFor(ownerId: string) {
   }
 }
 
-/**
- * The Create with AI window's Expressions Type: it asks for the generator of `key` with the window's connection, look
- * and pictures. The Sprites tab opens it with its own props once it is shown (it may still be loading); a generator
- * already open there keeps its run and is shown as it is.
- */
-const useSpriteGeneratorRequests = create<{ requests: Record<string, Partial<SpriteGeneratorProps>> }>(() => ({
-  requests: {},
-}));
-
-export function requestSpriteGenerator(key: string, overrides: Partial<SpriteGeneratorProps>) {
-  if (useSpriteGeneratorStore.getState().sessions[key]) return;
-  useSpriteGeneratorRequests.setState((state) => ({ requests: { ...state.requests, [key]: overrides } }));
-}
-
-/** Called by the page that owns `key`: opens a generator asked for by the Create with AI window. */
-export function useSpriteGeneratorRequest(key: string, props: SpriteGeneratorProps, onOpened?: () => void) {
-  const request = useSpriteGeneratorRequests((state) => state.requests[key]);
-  useEffect(() => {
-    if (!request) return;
-    useSpriteGeneratorRequests.setState((state) => {
-      const next = { ...state.requests };
-      delete next[key];
-      return { requests: next };
-    });
-    openSpriteGenerator(key, { ...props, ...request });
-    onOpened?.();
-    // Only a new request opens it; the props are read at that moment.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, request]);
-}
-
 /** Whether a generator is open (running, reviewing or showing a result) for `key`. */
 export function useSpriteGeneratorOpen(key: string) {
   return useSpriteGeneratorStore((state) => key in state.sessions);

@@ -5,8 +5,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useTranslation as useUiTranslation } from "react-i18next";
-import { Image, Pencil, Upload, X } from "lucide-react";
-import { ImageGenerateIcon } from "../ui/image-generate-icon";
+import { Image, Pencil, Upload, Wand2, X } from "lucide-react";
 import type { CardLibrary } from "@marinara-engine/shared";
 import { CardGalleryUploadError, useCardGalleryImages, useUploadCardGalleryImage } from "../../hooks/use-characters";
 import { FullImageView } from "../ui/AvatarCropWidget";
@@ -161,7 +160,7 @@ export function CardCharacterSheetSection({
               disabled={pending}
               className="mari-editor-action mari-editor-action--primary inline-flex w-full justify-center disabled:cursor-wait disabled:opacity-60"
             >
-              <ImageGenerateIcon size="0.875rem" />
+              <Wand2 size="0.875rem" />
               {localizeUi("ui.characters.charactersheet.createWithAi")}
             </button>
 

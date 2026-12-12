@@ -107,8 +107,6 @@ export function HomeContinuePanel() {
     mode: isConversation ? "conversation" : "roleplay",
     names: name,
     sendHint: !enterToSend,
-    // Ultrawide is a computer: a keyboard is there, so say which key sends either way (QC panel 7, p1-16).
-    enterSends: enterToSend,
     mod: isApplePlatform() ? "⌘" : "Ctrl",
     // This box sends plain text: no slash commands here.
     narrow: true,

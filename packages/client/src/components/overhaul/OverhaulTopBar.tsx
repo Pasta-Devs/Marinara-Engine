@@ -6,7 +6,6 @@
 // Chat settings, Help, Library and the Library pane toggle on the right.
 // Sidebar collapse controls live here, never over the chat background.
 // ──────────────────────────────────────────────
-import { useGameModeStore } from "../../stores/game-mode.store";
 import { holdSidebarForThreePane } from "../../hooks/use-three-pane-sidebar-fold";
 import {
   requestCloseChatSettings,
@@ -35,9 +34,10 @@ import {
   GraduationCap,
   Layers,
   Link,
+  MessageCircle,
   Pencil,
-  Plus,
   Regex,
+  Search,
   Settings2,
   Sparkles,
   Users,
@@ -87,13 +87,7 @@ import { selectHomeBrowserPackages, useInstalledCapabilityPackages } from "../..
 import { resolveCapabilityPackageDisplay } from "../../lib/capability-package-localization";
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
 import { isAssetTab, LIBRARY_SECTIONS, openLibrarySection, pressLibraryButton } from "./library-navigation";
-import {
-  editorLeaveKeyForTab,
-  openSectionEditorKey,
-  parkedKeysForTab,
-  requestEditorClose,
-  tabHoldsEditors,
-} from "../../lib/editor-leave";
+import { editorLeaveKeyForTab, requestEditorClose } from "../../lib/editor-leave";
 import { showChoiceDialog } from "../../lib/app-dialogs";
 import { discardParkedDraft, useEditorDraftOfferStore, useParkedDraftsStore } from "../../hooks/use-editor-leave-save";
 import { translate } from "../../localization/i18n";
@@ -103,14 +97,12 @@ import { markThingTried } from "../../lib/things-to-try-progress";
 import { HOME_PAGE, splitDragProps, toggleChatSettingsInMainFrame, useSplitMainFrameStore } from "./split-view";
 import { goBackPlace, goForwardPlace, usePlaceHistory } from "./place-history";
 import { isApplePlatform } from "../../lib/command-center";
-import { buttonShortcut } from "../../lib/keyboard-shortcuts";
 import { useNavigationKeys } from "./use-navigation-keys";
 import { requestPromptViewerTabClose } from "./prompt-viewer/close-guard";
 import { PancakeIcon } from "../../lib/pancake-icon";
 import { deletedChatTabs } from "./deleted-chat-tabs";
 import { CHAT_MODE_KIND_KEYS, ChatTabMode } from "./ChatTabMode";
 import { chatSettingsUsesDock } from "../ui/window-dock/dock-actions";
-import { TrackersButton, trackersButtonShown } from "./TrackersButton";
 // Its own chunk, so the app shell stays under the bundle budget.
 const DesktopTabStrip = lazy(() => import("./DesktopTabStrip").then((module) => ({ default: module.DesktopTabStrip })));
 
@@ -332,18 +324,9 @@ export function activateTab(tab: OverhaulTab) {
       overhaul.setLibraryPage(null);
       useChatStore.getState().setActiveChatId(tab.id);
       return;
-    case "library": {
-      // A section tab with edits waiting (Regex scripts, Connections, Agents) opens the item they belong to, where
-      // they come back, still unsaved, like an item editor's tab.
-      const waiting = parkedKeysForTab(tab, useParkedDraftsStore.getState().keys)[0];
-      const field = waiting?.slice(0, waiting.indexOf(":"));
-      const itemId = waiting?.slice(waiting.indexOf(":") + 1);
+    case "library":
       openLibrarySection(tab.id as LibrarySection);
-      if (itemId && field === "regexDetailId") ui.openRegexDetail(itemId);
-      else if (itemId && field === "connectionDetailId") ui.openConnectionDetail(itemId);
-      else if (itemId && field === "agentDetailId") ui.openAgentDetail(itemId);
       return;
-    }
     case "character":
       ui.openCharacterDetail(tab.id);
       return;
@@ -407,16 +390,11 @@ export function useChatModelName(chat: Chat): { modelName: string | null | undef
       ? accounts?.find((account) => account.id === connection.accountId)?.name
       : undefined;
   const connectionName = nameOf(connection);
-  // The model id it runs, as the composer chip and Chat settings name it, not a saved Model's own name, which can
-  // read like a Connection ("my api") (QC7 p5-09, p11-17).
-  const savedModelId = String(connection?.model ?? "").trim();
   const modelName = override
     ? (override.name ?? override.model)
-    : savedModelId
-      ? savedModelId
-      : loadedModelAccount && connectionName
-        ? t("connections.loadedModel.ofAccount", { model: connectionName, account: loadedModelAccount })
-        : connectionName;
+    : loadedModelAccount && connectionName
+      ? t("connections.loadedModel.ofAccount", { model: connectionName, account: loadedModelAccount })
+      : connectionName;
   return { modelName, loaded: Boolean(connections) };
 }
 
@@ -562,35 +540,13 @@ export function TabLabel({ tab, chats }: { tab: OverhaulTab; chats: Chat[] }) {
   );
 }
 
-/**
- * A tab's ✕, named after its tab: "Close Storm at Gull Point", not one "Close tab" per tab (QC panel 3 AX16).
- * The tab on screen's ✕ names Alt+W, which closes it (use-navigation-keys.ts, QC panel 7 p7-12).
- */
-export function TabCloseButton({
-  tab,
-  chats,
-  onClose,
-  current = false,
-}: {
-  tab: OverhaulTab;
-  chats: Chat[];
-  onClose: () => void;
-  current?: boolean;
-}) {
+/** A tab's ✕, named after its tab: "Close Storm at Gull Point", not one "Close tab" per tab (QC panel 3 AX16). */
+export function TabCloseButton({ tab, chats, onClose }: { tab: OverhaulTab; chats: Chat[]; onClose: () => void }) {
   const { t } = useTranslation();
   const name = useTabLabelText(tab, chats);
   const label = t("ui.tabs.closeNamed", { name });
-  const keys = current ? buttonShortcut(["Alt", "W"]) : null;
   return (
-    <button
-      type="button"
-      draggable
-      className="ov-tab__close"
-      aria-label={label}
-      aria-keyshortcuts={keys?.aria}
-      title={keys ? t("shortcuts.withKeys", { label, keys: keys.label }) : label}
-      onClick={onClose}
-    >
+    <button type="button" draggable className="ov-tab__close" aria-label={label} title={label} onClick={onClose}>
       <X size={12} />
     </button>
   );
@@ -645,8 +601,7 @@ export function DocumentTitle({ tab, chats }: { tab: OverhaulTab | null; chats: 
   const localize = useLocalizedUiText();
   const label = useTabLabelText(tab ?? HOME_TITLE_TAB, chats);
   const base = t("app.documentTitle", "Marinara Engine");
-  // The tab keeps the short "AIO"; the window title spells it out (owner, Dec 11).
-  const text = tab ? (tab.kind === "prompt-viewer" ? localize("AIO (All-in-one)") : label) : localize("Home");
+  const text = tab ? label : localize("Home");
   useEffect(() => {
     document.title = `${text} · ${base}`;
   }, [base, text]);
@@ -726,9 +681,10 @@ export function TabPresence({ tab, chats, dotOnly = false }: { tab: OverhaulTab;
 
 /** True for an editor tab with unsaved changes: open now, or waiting as a draft. */
 function useTabUnsaved(tab: OverhaulTab, current: boolean): boolean {
-  const parked = useParkedDraftsStore((s) => parkedKeysForTab(tab, s.keys).length > 0);
+  const editorKey = editorLeaveKeyForTab(tab);
+  const parked = useParkedDraftsStore((s) => (editorKey ? s.keys.includes(editorKey) : false));
   const openDirty = useUIStore((s) => current && s.editorDirty);
-  return tabHoldsEditors(tab) && (parked || openDirty);
+  return Boolean(editorKey) && (parked || openDirty);
 }
 
 /**
@@ -744,18 +700,6 @@ export function TabDraftDot({ tab, current }: { tab: OverhaulTab; current: boole
       <Pencil size={11} aria-hidden="true" />
     </span>
   );
-}
-
-/**
- * A game chat still on its setup page has no game pane yet, so it gets no toggle: one there changed nothing on
- * screen (QC panel 7, p6-13). The same test GameSurface uses to show the setup page: no game made yet, or a game
- * whose session is still being set up.
- */
-export function useGamePaneToggleShown(chat: { mode?: string; metadata?: unknown } | undefined): boolean {
-  const setupActive = useGameModeStore((state) => state.isSetupActive);
-  if (chat?.mode !== "game") return false;
-  const meta = (chat.metadata ?? {}) as { gameId?: unknown; gameSessionStatus?: unknown };
-  return !setupActive && !!meta.gameId && meta.gameSessionStatus !== "setup";
 }
 
 /** Game chats: show or hide the right game pane (Party, Inventory, Journal, Map, Sessions). */
@@ -928,38 +872,6 @@ export function closeTabAndMove(
   if (editorKey && key === currentKey) {
     // Closing the open editor's tab is leaving for real: Save / Don't save / Keep editing first.
     if (!requestEditorClose(editorKey, close, true)) close();
-    return;
-  }
-  // A section tab (Regex scripts, Connections, Agents): the item open in it asks first, then any other item whose
-  // edits wait in the tab.
-  const sectionOpenKey = key === currentKey ? openSectionEditorKey(tab, useUIStore.getState()) : null;
-  const sectionWaiting = () =>
-    parkedKeysForTab(tab, useParkedDraftsStore.getState().keys).filter((each) => each !== sectionOpenKey);
-  if (!editorKey && tabHoldsEditors(tab)) {
-    const askWaiting = () => {
-      const waiting = sectionWaiting();
-      if (waiting.length === 0) return close();
-      void showChoiceDialog({
-        title: translate("editor.leave.title"),
-        message: translate("editor.draft.closeTabMessage"),
-        choices: [
-          { key: "open", label: translate("editor.draft.openToSave") },
-          { key: "discard", label: translate("editor.leave.discard"), tone: "destructive" },
-        ],
-        cancelLabel: translate("editor.draft.keepTab"),
-        layout: "row",
-      }).then((choice) => {
-        if (choice === "open") {
-          useOverhaulStore.getState().setAllTabsOpen(false);
-          activateTab(tab);
-        } else if (choice === "discard") {
-          for (const each of waiting) discardParkedDraft(each);
-          close();
-        }
-      });
-    };
-    if (sectionOpenKey && requestEditorClose(sectionOpenKey, askWaiting, true)) return;
-    askWaiting();
     return;
   }
   if (editorKey && useParkedDraftsStore.getState().keys.includes(editorKey)) {
@@ -1138,7 +1050,6 @@ function PlaceArrows() {
  */
 export const OverhaulTopBar = memo(function OverhaulTopBar({ tabRowSlot }: { tabRowSlot: HTMLElement | null }) {
   const localize = useLocalizedUiText();
-  const { t } = useTranslation();
   useNavigationKeys();
   const mariEdgeGlow = useMariEdgeGlow();
   const autoHide = useWindowFullscreen();
@@ -1203,7 +1114,6 @@ export const OverhaulTopBar = memo(function OverhaulTopBar({ tabRowSlot }: { tab
   useTabBookkeeping(current, chats);
 
   const activeChat = activeChatId ? chats.find((chat) => chat.id === activeChatId) : undefined;
-  const gamePaneToggleShown = useGamePaneToggleShown(activeChat);
   const chatOnScreen = current?.kind === "chat";
   // A narrow split main side shows its chat in its own frame (SplitMainFrame): Chat settings opens there.
   const mainFramed = useSplitMainFrameStore((s) => s.ready);
@@ -1214,8 +1124,10 @@ export const OverhaulTopBar = memo(function OverhaulTopBar({ tabRowSlot }: { tab
     void preloadChatSettingsDrawer();
     toggleChatSettingsWindow(button);
   };
-  // The Library button is on while the sidebar shows; it always reads "Library", on Chats too (owner, Dec 12).
+  // The Library button is on while the sidebar shows and names its view: "Chats" while it is on Chats (tester, Dec 11).
+  const sidePane = useOverhaulStore((s) => s.sidePane);
   const libraryOpen = rightPanelOpen;
+  const chatsShown = rightPanelOpen && sidePane === "chats";
   // With the sidebar docked left, its Library button moves left too, beside the logo (owner, Dec 6).
   const libraryLeft = useUIStore((s) => s.sidebarSide) === "left";
   const libraryButton = (
@@ -1227,8 +1139,12 @@ export const OverhaulTopBar = memo(function OverhaulTopBar({ tabRowSlot }: { tab
       title={localize(libraryOpen ? "Hide sidebar" : "Open Library")}
       data-tour="panel-buttons"
     >
-      <Layers size={15} aria-hidden="true" />
-      <span>{localize("Library")}</span>
+      {chatsShown ? <MessageCircle size={15} aria-hidden="true" /> : <Layers size={15} aria-hidden="true" />}
+      {/* Both names hold the width, so the buttons beside it don't move when it swaps. */}
+      <span className="ov-text-btn__names">
+        <span aria-hidden={chatsShown}>{localize("Library")}</span>
+        <span aria-hidden={!chatsShown}>{localize("Chats")}</span>
+      </span>
     </button>
   );
   const modeLabel = activeChat
@@ -1277,33 +1193,27 @@ export const OverhaulTopBar = memo(function OverhaulTopBar({ tabRowSlot }: { tab
         <Suspense fallback={<nav className="ov-tabs" aria-label={localize("Open tabs")} />}>
           <DesktopTabStrip chats={chats} current={current} currentKey={currentKey} rowSlot={tabRowSlot} />
         </Suspense>
-        {/* Search (+), then AIO, then Docs (owner, Dec 12: no Settings gear here, too many buttons beside Docs). */}
         <button
           type="button"
           className="ov-icon-btn"
           onClick={() => setOmnibarOpen(true)}
           data-tour="omnibar-button"
-          title={t("shortcuts.withKeys", {
-            label: localize("New tab: search or open anything"),
-            keys: buttonShortcut(["Mod", "K"]).label,
-          })}
-          aria-label={localize("New tab: search or open anything")}
-          aria-keyshortcuts={buttonShortcut(["Mod", "K"]).aria}
+          title={localize("Search or open anything")}
+          aria-label={localize("Search or open anything")}
         >
-          {/* A "+" like the phone's New tab (owner, Dec 12): Search opens whatever you pick in a tab. */}
-          <Plus size={16} aria-hidden="true" />
+          <Search size={15} />
         </button>
         <button
           type="button"
-          // Just the pancake (owner, Dec 12); the tooltip and the name read by screen readers spell AIO out.
-          className={cn("ov-icon-btn", current?.kind === "prompt-viewer" && "is-on")}
+          // Named on screen like Docs, not a bare pancake.
+          className={cn("ov-text-btn", current?.kind === "prompt-viewer" && "is-on")}
           aria-pressed={current?.kind === "prompt-viewer"}
           onClick={() => openPromptViewerTab()}
           data-tour="prompt-viewer-button"
-          title={localize("AIO: All-in-one prompt viewer")}
-          aria-label={localize("AIO: All-in-one prompt viewer")}
+          title={localize("AIO prompt viewer")}
         >
-          <PancakeIcon size={15} aria-hidden="true" />
+          <PancakeIcon size={15} />
+          <span>{localize("AIO")}</span>
         </button>
         <div className="ov-topbar__right">
           <MariTopbarStatus state={mariEdgeGlow} />
@@ -1349,11 +1259,7 @@ export const OverhaulTopBar = memo(function OverhaulTopBar({ tabRowSlot }: { tab
                 <span>{localize("Chat settings")}</span>
               </button>
             )}
-            {/* Roleplay with agents on: Trackers shows or hides the Tracker panel (QC panel 7, owner call 10). */}
-            {chatOnScreen && activeChat && trackersButtonShown(activeChat) ? (
-              <TrackersButton chatId={activeChat.id} />
-            ) : null}
-            {chatOnScreen && gamePaneToggleShown ? (
+            {chatOnScreen && activeChat?.mode === "game" ? (
               <GamePaneToggle />
             ) : gameTabOpen ? (
               <span className="ov-icon-btn ov-topbar__chat-spacer" aria-hidden="true" />

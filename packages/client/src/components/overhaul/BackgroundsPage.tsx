@@ -9,7 +9,6 @@
 // in place (no window). The chat's own picker stays a small window (BackgroundPicker).
 // Data is the classic window's (/backgrounds, /backgrounds/folders), so both layouts agree.
 // ──────────────────────────────────────────────
-import { ToolbarSelect } from "./ToolbarSelect";
 import {
   useEffect,
   useMemo,
@@ -20,20 +19,7 @@ import {
   type MouseEvent,
   type ReactNode,
 } from "react";
-import {
-  Badge,
-  BadgeCheck,
-  Download,
-  FolderInput,
-  Layers,
-  Pencil,
-  Star,
-  Tag,
-  Trash2,
-  Upload,
-  User,
-  X,
-} from "lucide-react";
+import { Check, Download, FolderInput, Layers, Pencil, Pin, Star, Tag, Trash2, Upload, User, X } from "lucide-react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { backgroundDisplayTitle, backgroundVersionName } from "../../lib/background-version-label";
 import { useBackSteps } from "../../hooks/use-back-steps";
@@ -46,11 +32,6 @@ import { saveExportUrl } from "../../lib/file-download";
 import { avatarPreviewSrc } from "../../lib/avatar-preview";
 import { type BackgroundLibrarySort } from "../../lib/background-library";
 import { clearActiveChatResourceDrag } from "../../lib/chat-resource-drag";
-import {
-  clearBackgroundOpenRequest,
-  pendingBackgroundOpen,
-  subscribeBackgroundOpenRequest,
-} from "../../lib/background-open-request";
 import type { OwnerBackground } from "../../hooks/use-chat-gallery-owners";
 import {
   backgroundSourceLabelKey,
@@ -62,7 +43,6 @@ import {
 import { countItemTags, matchesPickedTags, TagFilter } from "./TagFilter";
 import { LibrarySearch, LibraryToolbar, ViewSwitch } from "./LibraryTables";
 import { AssetsTitle } from "./AssetsTabs";
-import { LibraryPageCount } from "./LibraryPageCount";
 import { LibraryHeadActions, folderHeadAction } from "./HeadActions";
 import {
   KitEmpty,
@@ -121,15 +101,6 @@ export function BackgroundsPage() {
     active: true,
   });
   libraryRef.current = library;
-  // A background picked in search (Ctrl+K) opens once the list has it (QC panel 7 p2-14).
-  const [searchPick, setSearchPick] = useState(pendingBackgroundOpen);
-  useEffect(() => subscribeBackgroundOpenRequest(() => setSearchPick(pendingBackgroundOpen())), []);
-  useEffect(() => {
-    if (!searchPick || !library.backgrounds.some((background) => background.id === searchPick)) return;
-    setPicked({ kind: "library", id: searchPick });
-    clearBackgroundOpenRequest();
-    setSearchPick(null);
-  }, [library.backgrounds, searchPick]);
   useEffect(() => {
     if (!openWhenListed) return;
     const match = library.backgrounds.find((background) => background.url === openWhenListed);
@@ -227,7 +198,7 @@ export function BackgroundsPage() {
       {
         key: "default",
         label: t(isDefault ? "library.backgrounds.removeDefault" : "library.backgrounds.useAsDefault"),
-        icon: <BadgeCheck size={14} />,
+        icon: <Pin size={14} />,
         onSelect: () => setDefaultRoleplayBackground(isDefault ? DEFAULT_ROLEPLAY_BACKGROUND_URL : background.url),
       },
       {
@@ -250,7 +221,7 @@ export function BackgroundsPage() {
       ...(editable
         ? [
             {
-              key: "rename",
+              key: "edit",
               label: t("library.backgrounds.renameOrTag"),
               icon: <Tag size={14} />,
               onSelect: () => setPicked({ kind: "library", id: background.id }),
@@ -258,10 +229,9 @@ export function BackgroundsPage() {
           ]
         : []),
       {
-        // "Export", as on every other row: it saves the picture's file (QC panel 7, p2-08).
-        key: "export",
-        label: localize("Export"),
-        icon: <Upload size={14} />,
+        key: "download",
+        label: t("ui.panels.backgroundpicker.downloadBackground"),
+        icon: <Download size={14} />,
         onSelect: () => void saveExportUrl(background.url, background.filename),
       },
       ...(editable && background.deletable !== false
@@ -354,7 +324,9 @@ export function BackgroundsPage() {
         >
           <span className="ov-card__name-text">{title}</span>
         </button>
-        <p className="ov-card__tags">{background.tags.length ? background.tags.join(", ") : sourceLabel(background)}</p>
+        <p className="ov-card__tags">
+          {background.tags.length ? background.tags.map((tag) => `#${tag}`).join(" ") : sourceLabel(background)}
+        </p>
       </div>
     );
   };
@@ -436,7 +408,7 @@ export function BackgroundsPage() {
       data-view={listView ? "list" : "grid"}
     >
       <header className="ov-gallery__head">
-        <AssetsTitle count={<LibraryPageCount text={t("library.backgrounds.count", { count: backgrounds.length })} />}>
+        <AssetsTitle>
           <h1 data-mari-part="page-title">{t("library.sections.backgrounds")}</h1>
         </AssetsTitle>
         <LibraryHeadActions
@@ -499,14 +471,16 @@ export function BackgroundsPage() {
           </>
         }
         kind={
-          <ToolbarSelect<Source>
+          <select
+            className="ov-select"
             value={source}
-            onChange={(value) => {
-              setSourceFilter(value);
+            onChange={(event) => {
+              setSourceFilter(event.target.value as Source);
               setPicked(null);
             }}
-            label={t("ui.panels.backgroundpicker.filterBySource")}
-            options={(
+            aria-label={t("ui.panels.backgroundpicker.filterBySource")}
+          >
+            {(
               [
                 ["all", "ui.panels.backgroundpicker.allSources"],
                 ["user", "ui.panels.backgroundpicker.myUploads"],
@@ -514,37 +488,38 @@ export function BackgroundsPage() {
                 ["game_asset", "ui.panels.backgroundpicker.gameAssets"],
                 ["characters", "ui.panels.backgroundpicker.characters"],
               ] as const
-            ).map(([value, key]) => ({
-              value,
-              label:
-                sourceCounts[value] !== null
+            ).map(([value, key]) => (
+              <option key={value} value={value}>
+                {sourceCounts[value] !== null
                   ? t("ui.layout.personalextensiontopbarbuttons.value1Value2", {
                       value1: t(key),
                       value2: sourceCounts[value],
                     })
-                  : t(key),
-            }))}
-          />
+                  : t(key)}
+              </option>
+            ))}
+          </select>
         }
         view={<ViewSwitch gallery={!listView} onChange={(gallery) => setListView(!gallery)} />}
         sort={
           source !== "characters" ? (
-            <ToolbarSelect<string>
+            <select
+              className="ov-select"
               value={library.manualOrderActive ? "custom" : sort}
-              onChange={(value) => {
+              onChange={(event) => {
+                const value = event.target.value;
                 library.manualOrder.setActive(value === "custom");
                 library.folderDrag.setActive(value === "custom");
                 if (value !== "custom") setSort(value as BackgroundLibrarySort);
               }}
-              label={t("ui.panels.backgroundpicker.sortBackgrounds")}
-              options={[
-                { value: "name-asc", label: localize("A to Z") },
-                { value: "name-desc", label: localize("Z to A") },
-                { value: "newest", label: localize("Newest") },
-                { value: "oldest", label: localize("Oldest") },
-                { value: "custom", label: localize("My order") },
-              ]}
-            />
+              aria-label={t("ui.panels.backgroundpicker.sortBackgrounds")}
+            >
+              <option value="name-asc">{localize("A to Z")}</option>
+              <option value="name-desc">{localize("Z to A")}</option>
+              <option value="newest">{localize("Newest")}</option>
+              <option value="oldest">{localize("Oldest")}</option>
+              <option value="custom">{localize("My order")}</option>
+            </select>
           ) : null
         }
       />
@@ -837,7 +812,9 @@ function BackgroundTable({
                 </td>
                 <td>{sourceLabel(background)}</td>
                 <td>
-                  <span className="ov-table__clip">{background.tags.length ? background.tags.join(", ") : "—"}</span>
+                  <span className="ov-table__clip">
+                    {background.tags.length ? background.tags.map((tag) => `#${tag}`).join(" ") : "—"}
+                  </span>
                 </td>
                 <td className="ov-table__more">
                   <KitMoreButton label={localize("More actions")} onOpen={(event) => onRowMenu(event, background)} />
@@ -987,14 +964,13 @@ function BackgroundDetail({
               <button
                 key={each}
                 type="button"
-                // The same tag pill as the editors' tag fields, without a "#" (QC panel 7, p2-24).
-                className="ov-tag"
+                className="ov-chip"
                 onClick={() => void library.removeTag(background.filename, background.tags, each)}
                 disabled={library.updateTags.isPending}
                 aria-label={t("ui.panels.backgroundpicker.removeTagValue1", { value1: each })}
                 title={t("ui.panels.backgroundpicker.removeTagValue1", { value1: each })}
               >
-                {each}
+                #{each}
                 <X size={11} aria-hidden="true" />
               </button>
             ))}
@@ -1023,7 +999,7 @@ function BackgroundDetail({
             </form>
           </div>
         ) : background.tags.length ? (
-          <p className="ov-bglib__meta">{background.tags.join(", ")}</p>
+          <p className="ov-bglib__meta">{background.tags.map((each) => `#${each}`).join(" ")}</p>
         ) : null}
         {versionOf ? (
           <p className="ov-bglib__meta">
@@ -1041,7 +1017,7 @@ function BackgroundDetail({
             aria-pressed={isDefault}
             onClick={() => onDefault(!isDefault)}
           >
-            {isDefault ? <BadgeCheck size={14} aria-hidden="true" /> : <Badge size={14} aria-hidden="true" />}
+            {isDefault ? <Check size={14} aria-hidden="true" /> : <Pin size={14} aria-hidden="true" />}
             {t(isDefault ? "library.backgrounds.isDefault" : "library.backgrounds.useAsDefault")}
           </button>
           <button
@@ -1074,15 +1050,19 @@ function BackgroundDetail({
             <Download size={14} aria-hidden="true" />
           </button>
           {library.folders.length || background.folderId ? (
-            <ToolbarSelect<string>
+            <select
+              className="ov-select"
               value={background.folderId ?? ""}
-              onChange={(value) => library.assignBackground(background.id, value || null)}
-              label={t("ui.panels.backgroundpicker.moveToFolder")}
-              options={[
-                { value: "", label: localize("Not in a folder") },
-                ...library.folders.map((folder) => ({ value: folder.id, label: folder.name })),
-              ]}
-            />
+              onChange={(event) => library.assignBackground(background.id, event.target.value || null)}
+              aria-label={t("ui.panels.backgroundpicker.moveToFolder")}
+            >
+              <option value="">{localize("Not in a folder")}</option>
+              {library.folders.map((folder) => (
+                <option key={folder.id} value={folder.id}>
+                  {folder.name}
+                </option>
+              ))}
+            </select>
           ) : null}
           <span className="ov-bglib__gap" />
           {editable && background.deletable !== false ? (
@@ -1148,7 +1128,7 @@ function OwnerDetail({
             aria-pressed={isDefault}
             onClick={() => onDefault(!isDefault)}
           >
-            {isDefault ? <BadgeCheck size={14} aria-hidden="true" /> : <Badge size={14} aria-hidden="true" />}
+            {isDefault ? <Check size={14} aria-hidden="true" /> : <Pin size={14} aria-hidden="true" />}
             {t(isDefault ? "library.backgrounds.isDefault" : "library.backgrounds.useAsDefault")}
           </button>
         </div>

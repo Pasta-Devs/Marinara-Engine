@@ -28,7 +28,6 @@ import {
 import { cn, getAvatarCropStyle } from "../../lib/utils";
 import { LorebookListField, PresetPickerField, type LibraryLorebook, type LibraryPreset } from "../ui/LibraryPickers";
 import { ProfilePickerField } from "./ProfilePickerField";
-import { Select } from "../ui/Select";
 import { advanceChatSetupDraft } from "../../lib/chat-setup-draft";
 import { newChatName } from "../../lib/chat-naming";
 import { useDiscardNewChatSetup } from "../../hooks/use-discard-new-chat-setup";
@@ -54,13 +53,7 @@ import {
 import { useChatPresets, useApplyChatPreset, useIsApplyingChatPreset } from "../../hooks/use-chat-presets";
 import { nextWizardApplyHold, type WizardApplyHold } from "../../lib/chat-preset-apply";
 import { useAgentConfigs, useCreateAgent, useUpdateAgent, type AgentConfigRow } from "../../hooks/use-agents";
-import {
-  useCapabilityAgentRegistry,
-  useCapabilityCatalog,
-  usePackageTurnGameCommands,
-} from "../../hooks/use-capability-packages";
-import { ORGANIZER_SECTIONS, sectionLabelKey, sectionOf } from "../agents/organizer/organizer-model";
-import { getActiveAgentMenuDescription } from "../../features/chat-settings/agents/agent-menu-description";
+import { useCapabilityAgentRegistry, usePackageTurnGameCommands } from "../../hooks/use-capability-packages";
 import {
   buildConversationCommandToggleOptions,
   readConversationCommandToggles,
@@ -376,8 +369,6 @@ type AvailableAgent = {
   builtIn: boolean;
   runtimeDisabled?: boolean;
   execution?: "pipeline" | "feature" | "host";
-  /** The downloaded package that owns it: the wizard lists it under that package's Library section. */
-  packageId?: string;
 };
 
 type AgentAddPreview = {
@@ -2356,13 +2347,6 @@ function RoleplaySetupWizard({
   const { data: lorebooks } = useLorebooks();
   const { data: agentConfigs, isLoading: agentConfigsLoading } = useAgentConfigs();
   const { data: installedAgentManifests = [], isLoading: installedAgentsLoading } = useCapabilityAgentRegistry();
-  // Downloaded agents are listed under their Library section (Pictures & sound, Trackers…), as on the Agents page
-  // (QC panel 7 p11-10); the user's own agents keep the Writer/Tracker/Misc/Custom groups.
-  const { data: agentCatalog } = useCapabilityCatalog();
-  const librarySectionByPackage = useMemo(
-    () => new Map((agentCatalog?.packages ?? []).map((entry) => [entry.manifest.id, sectionOf(entry)])),
-    [agentCatalog],
-  );
 
   // Chat settings profiles for the shortcut view (legacy hooks/types still use "chat preset").
   const supportsNarrativeDirectorSecretPlot = (chat as unknown as { mode?: string }).mode === "roleplay";
@@ -2556,7 +2540,6 @@ function RoleplaySetupWizard({
         builtIn: true,
         runtimeDisabled: isBuiltInAgentRuntimeDisabled(agent.id),
         execution: agent.execution,
-        packageId: agent.packageId,
       });
     }
     for (const config of (agentConfigs ?? []) as AgentConfigRow[]) {
@@ -3376,25 +3359,17 @@ function RoleplaySetupWizard({
     const unknownAgentCategories = Array.from(
       new Set(filteredAgents.map((agent) => agent.category).filter((category) => !knownAgentCategories.has(category))),
     );
-    const librarySectionOf = (agent: AvailableAgent) =>
-      agent.packageId ? librarySectionByPackage.get(agent.packageId) : undefined;
-    const ungroupedAgents = filteredAgents.filter((agent) => !librarySectionOf(agent));
     const filteredAgentSections = [
-      ...ORGANIZER_SECTIONS.map((id) => ({
-        category: `library:${id}`,
-        title: localizeUi(sectionLabelKey(id)),
-        agents: filteredAgents.filter((agent) => librarySectionOf(agent) === id),
-      })),
       ...agentCategorySections.map((section) => ({
         ...section,
-        agents: ungroupedAgents.filter((agent) => agent.category === section.category),
+        agents: filteredAgents.filter((agent) => agent.category === section.category),
       })),
       ...unknownAgentCategories.map((category) => ({
         category,
         title: category.trim()
           ? `${category.replace(/[-_]/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase())} Agents`
           : "Other Agents",
-        agents: ungroupedAgents.filter((agent) => agent.category === category),
+        agents: filteredAgents.filter((agent) => agent.category === category),
       })),
     ].filter((section) => section.agents.length > 0);
     const agentAddIntervalMeta = agentAddPreview
@@ -3418,7 +3393,7 @@ function RoleplaySetupWizard({
                   </span>
                 </div>
                 <p className="mt-1 text-xs leading-5 text-[var(--muted-foreground)]">
-                  {getActiveAgentMenuDescription(agentAddPreview.agent.description) || "No description available."}
+                  {agentAddPreview.agent.description || "No description available."}
                 </p>
               </div>
             </div>
@@ -3592,8 +3567,7 @@ function RoleplaySetupWizard({
                         <div className="min-w-0 flex-1">
                           <span className="block truncate text-xs font-medium">{agent.name}</span>
                           <span className="mt-0.5 line-clamp-2 block text-[0.625rem] leading-tight text-[var(--muted-foreground)]">
-                            {/* Without the package's "Add the Agent in Chat settings…" line: the Add is right here. */}
-                            {getActiveAgentMenuDescription(agent.description)}
+                            {agent.description}
                           </span>
                         </div>
                         <span className="text-[0.625rem] text-[var(--muted-foreground)]">
@@ -4003,18 +3977,20 @@ function RoleplaySetupWizard({
               // Groups: one narrator voice (fewer tokens, the default) or each character on its own (QC panel 2, D4).
               <OvRow label={<label htmlFor={`setup-replies-${chat.id}`}>{localizeUi("chat.setupPage.replies")}</label>}>
                 <div className="ov-grow ov-setup__field">
-                  {/* The app's dropdown, like every other field of this form (QC panel 7, p9-06). */}
-                  <Select
+                  <select
                     id={`setup-replies-${chat.id}`}
-                    label={localizeUi("chat.setupPage.replies")}
                     value={metadata.groupChatMode === "individual" ? "individual" : "merged"}
-                    onChange={(next) => updateMeta.mutate({ id: chat.id, groupChatMode: next })}
-                    options={[
-                      { value: "merged", label: localizeUi("chat.setupPage.replies.merged") },
-                      { value: "individual", label: localizeUi("chat.setupPage.replies.individual") },
-                    ]}
+                    onChange={(event) =>
+                      updateMeta.mutate({
+                        id: chat.id,
+                        groupChatMode: event.target.value === "individual" ? "individual" : "merged",
+                      })
+                    }
                     className={WIZARD_INPUT_CLASS}
-                  />
+                  >
+                    <option value="merged">{localizeUi("chat.setupPage.replies.merged")}</option>
+                    <option value="individual">{localizeUi("chat.setupPage.replies.individual")}</option>
+                  </select>
                 </div>
               </OvRow>
             ) : null}
@@ -4080,21 +4056,20 @@ function RoleplaySetupWizard({
               hint={localizeUi("chat.roleplayVn.changeAnytime")}
             >
               <div className="ov-grow ov-setup__field">
-                <Select
+                <select
                   id={`setup-display-${chat.id}`}
-                  label={localizeUi("chat.roleplayVn.displayStyle")}
-                  value={
-                    (metadata.roleplayDisplayStyle ?? defaultDisplayStyle) === "visual-novel"
-                      ? "visual-novel"
-                      : "classic"
+                  value={String(metadata.roleplayDisplayStyle ?? defaultDisplayStyle)}
+                  onChange={(event) =>
+                    updateMeta.mutate({
+                      id: chat.id,
+                      roleplayDisplayStyle: event.target.value === "visual-novel" ? "visual-novel" : "classic",
+                    })
                   }
-                  onChange={(next) => updateMeta.mutate({ id: chat.id, roleplayDisplayStyle: next })}
-                  options={[
-                    { value: "classic", label: localizeUi("chat.roleplayVn.classic") },
-                    { value: "visual-novel", label: localizeUi("chat.roleplayVn.visualNovel") },
-                  ]}
                   className={WIZARD_INPUT_CLASS}
-                />
+                >
+                  <option value="classic">{localizeUi("chat.roleplayVn.classic")}</option>
+                  <option value="visual-novel">{localizeUi("chat.roleplayVn.visualNovel")}</option>
+                </select>
               </div>
             </OvRow>
           </SetupMoreOptions>

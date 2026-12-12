@@ -3,7 +3,6 @@ import { VersionDiffText } from "../cards/VersionDiffText";
 import { defaultAvatarCropFor, focusAvatarCrop } from "../../lib/avatar-default-crop";
 import { cardGalleryTileSrc } from "../../lib/card-gallery-tile-src";
 import { Images as VersionImagesIcon } from "lucide-react";
-import { ImageGenerateIcon } from "../ui/image-generate-icon";
 import { CardProseSectionHeader as SectionHeader, CardProseTextarea as TextareaTab } from "../cards/CardProse";
 import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
 import { CARD_IMAGES_SUBSECTIONS, CardImagesTab, SelfieInstructionsField } from "../cards/CardImagesTab";
@@ -123,14 +122,11 @@ import { listEmbeddedCardChanges, readCharacterCardData } from "../../lib/charac
 import { parsePngCharacterCard } from "../../lib/png-parser";
 import {
   openSpriteGenerator,
-  requestSpriteGenerator,
   SpriteGeneratorSlot,
   useSpriteGeneratorOpen,
-  useSpriteGeneratorRequest,
   useSpriteLibraryReturn,
   type SpriteGeneratorProps,
 } from "../ui/SpriteGeneratorHost";
-import type { PictureHandoff, PictureKind } from "../../lib/picture-kinds";
 import {
   AvatarGenerationModal,
   type GalleryCreateResult,
@@ -317,7 +313,6 @@ import { useTranslation, useTranslation as useUiTranslation } from "react-i18nex
 import { Spinner } from "../ui/Spinner";
 import { Select } from "../ui/Select";
 import { characterFavoriteUpdate } from "./character-export-lorebooks";
-import { quotedName, toastMovedToRecentlyDeleted } from "../../lib/library-trash";
 
 // ── Tabs ──
 const TABS = [
@@ -345,7 +340,7 @@ type TabId = (typeof TABS)[number]["id"];
 const OVERHAUL_SECTION_LABELS: Record<TabId, string> = {
   metadata: "Details",
   card: "Card",
-  onboarding: "Player setup",
+  onboarding: "Player Setup",
   convo: "Conversation profile",
   lorebook: "Character lorebook",
   images: "Images",
@@ -489,10 +484,10 @@ const CHARACTER_SCENARIO_HELP =
   "The default setting or situation for new interactions. Use it to establish where the scene starts and what is already happening.";
 
 const CHARACTER_DIALOGUE_HELP =
-  "First message opens new Roleplay chats. Alternate greetings are other openings to swipe to. Example dialogue teaches voice and formatting; use <START> to separate examples and {{user}} / {{char}} as placeholders.";
+  "First Message opens a new chat. Alternate Greetings provide other opening options. Example Dialogue teaches voice and formatting; use <START> to separate examples and {{user}} / {{char}} as placeholders.";
 
 const CHARACTER_ADVANCED_HELP =
-  "Character-specific prompt controls. System prompt is injected through the preset's character block, Post-history instructions appear near generation time, and Depth prompt inserts a reminder at a selected point in chat history.";
+  "Character-specific prompt controls. System Prompt is injected through the preset's character block, Post-History Instructions appear near generation time, and Depth Prompt inserts a reminder at a selected point in chat history.";
 
 const CHARACTER_GALLERY_HELP =
   "These images belong to the character, so deleting a chat does not remove them. Use this for reference sheets, outfit variants, or imported ST-style character image packs. Chat gallery is still best for scene-specific illustrations and generated message attachments.";
@@ -685,8 +680,7 @@ export function CharacterEditor() {
   const { saving, runSave, pendingSave } = useCardEditorSave(characterId);
   const [avatarUploading, setAvatarUploading] = useState(false);
   const [exportDialogOpen, setExportDialogOpen] = useState(false);
-  /** The one Create with AI window: the Type it opens on, and what the Sprites tab's page handed back to it. */
-  const [pictureWindow, setPictureWindow] = useState<{ kind: PictureKind; handoff?: PictureHandoff } | null>(null);
+  const [avatarGeneratorOpen, setAvatarGeneratorOpen] = useState(false);
   const [avatarEditImage, setAvatarEditImage] = useState<{ ownerId: string; image: EntityEditableImage } | null>(null);
   const avatarEditSessionRef = useRef(0);
   useLayoutEffect(() => {
@@ -710,8 +704,12 @@ export function CharacterEditor() {
     }
   };
 
+  const [characterSheetGeneratorOpen, setCharacterSheetGeneratorOpen] = useState(false);
+  const [galleryCreateOpen, setGalleryCreateOpen] = useState(false);
   const tagGalleryCreation = useTagCharacterGalleryImage(characterId ?? "");
-  const { data: characterSheetSprites } = useCharacterSprites(pictureWindow ? characterId : null);
+  const { data: characterSheetSprites } = useCharacterSprites(
+    characterSheetGeneratorOpen || galleryCreateOpen ? characterId : null,
+  );
   const [newTag, setNewTag] = useState("");
   const overhaulActive = useOverhaulLook();
   const overhaulMobile = useOverhaulMobile();
@@ -1494,7 +1492,7 @@ export function CharacterEditor() {
     if (
       !(await showConfirmDialog({
         title: localizeUi("ui.characters.charactereditor.deleteCharacter_07d0983"),
-        message: localizeUi("dialog.delete.namedToTrash", {
+        message: localizeUi("dialog.delete.namedPermanent", {
           name:
             getPersistedCharacterName(rawCharacter as ParsedCharacter | undefined) ||
             localizeUi("ui.characters.charactereditor.thisCharacter"),
@@ -1506,12 +1504,6 @@ export function CharacterEditor() {
       return;
     }
     await deleteCharacter.mutateAsync(characterId);
-    // It waits in Recently deleted, with Undo on the toast (QC panel 7 p2-01).
-    toastMovedToRecentlyDeleted(
-      "character",
-      [characterId],
-      quotedName(getPersistedCharacterName(rawCharacter as ParsedCharacter | undefined)),
-    );
     leaveWithoutSaving(closeDetail);
   };
 
@@ -1694,23 +1686,29 @@ export function CharacterEditor() {
   );
 
   const headerMenuItems: ContextMenuItem[] = [
-    // The shared row-menu order (row-menu-order.ts): Duplicate, Move/Copy to, Export, the card's own actions, Delete.
     {
-      label: localizeUi("ui.characters.charactereditor.duplicateCharacter"),
-      icon: <Copy size="0.75rem" />,
-      disabled: !characterId || duplicateCharacter.isPending,
+      label: localizeUi("professorMari.handoff.ask"),
+      icon: <MessageCircleQuestion size="0.75rem" />,
+      disabled: !characterId,
       onSelect: () => {
         if (!characterId) return;
-        duplicateCharacter.mutate(characterId, {
-          onSuccess: (copy) => {
-            toast.success(localizeUi("ui.characters.charactereditor.characterDuplicated"));
-            // The copy opens, so the next edit lands on it rather than the original (Nov 30 panel p3-09).
-            const copyId = (copy as { id?: unknown } | null)?.id;
-            if (typeof copyId === "string") useUIStore.getState().openCharacterDetail(copyId);
+        requestProfessorMariOpen({
+          destination: "omnibar",
+          draft: localizeUi("professorMari.handoff.explainResourceDraft"),
+          context: {
+            source: "character-editor",
+            capability: "explain",
+            resource: { kind: "character", id: characterId, label: formData.name },
           },
         });
       },
     },
+    {
+      label: localizeUi("ui.characters.charactereditor.exportCharacter"),
+      icon: <Upload size="0.75rem" />,
+      onSelect: () => setExportDialogOpen(true),
+    },
+    ...cardUpdate.menuItems,
     // The same card, filed under Personas (#10015, D4c). Professor Mari stays a character.
     ...(characterId && characterId !== PROFESSOR_MARI_ID
       ? [
@@ -1729,24 +1727,17 @@ export function CharacterEditor() {
       onSelect: () => void handleImportAsPersona(),
     },
     {
-      label: localizeUi("ui.characters.charactereditor.exportCharacter"),
-      icon: <Upload size="0.75rem" />,
-      onSelect: () => setExportDialogOpen(true),
-    },
-    ...cardUpdate.menuItems,
-    {
-      label: localizeUi("professorMari.handoff.ask"),
-      icon: <MessageCircleQuestion size="0.75rem" />,
-      disabled: !characterId,
+      label: localizeUi("ui.characters.charactereditor.duplicateCharacter"),
+      icon: <Copy size="0.75rem" />,
+      disabled: !characterId || duplicateCharacter.isPending,
       onSelect: () => {
         if (!characterId) return;
-        requestProfessorMariOpen({
-          destination: "omnibar",
-          draft: localizeUi("professorMari.handoff.explainResourceDraft"),
-          context: {
-            source: "character-editor",
-            capability: "explain",
-            resource: { kind: "character", id: characterId, label: formData.name },
+        duplicateCharacter.mutate(characterId, {
+          onSuccess: (copy) => {
+            toast.success(localizeUi("ui.characters.charactereditor.characterDuplicated"));
+            // The copy opens, so the next edit lands on it rather than the original (Nov 30 panel p3-09).
+            const copyId = (copy as { id?: unknown } | null)?.id;
+            if (typeof copyId === "string") useUIStore.getState().openCharacterDetail(copyId);
           },
         });
       },
@@ -1848,18 +1839,18 @@ export function CharacterEditor() {
               characterName={formData.name}
               saveFirst={dirty ? handleSave : undefined}
             />
-            {/* Professor Mari sits with the editor's actions on every device, as on a phone: in the tag row she read
-                as a tag (QC panel 7, p6-09, p9-09). */}
-            <MariContextChip
-              single
-              entryPoint="character-editor"
-              surface="character-editor"
-              resource={{ kind: "character", id: characterId, label: formData.name }}
-              field={mariChipField?.field ?? "description"}
-              value={mariChipField?.value ?? formData.description ?? ""}
-              subject={formData.name}
-              className="ov-edbtn ov-edbtn--icon ov-mari-assist"
-            />
+            {phoneEditor ? (
+              <MariContextChip
+                single
+                entryPoint="character-editor"
+                surface="character-editor"
+                resource={{ kind: "character", id: characterId, label: formData.name }}
+                field={mariChipField?.field ?? "description"}
+                value={mariChipField?.value ?? formData.description ?? ""}
+                subject={formData.name}
+                className="ov-edbtn ov-edbtn--icon ov-mari-assist"
+              />
+            ) : null}
           </>
         ) : null
       }
@@ -1875,25 +1866,20 @@ export function CharacterEditor() {
             )
           : undefined,
       }}
-      menu={headerMenuItems.flatMap((item) => [
-        // Favorite sits where it does in the row ⋯ menu: after Move and Copy, before Export (QC panel 7, p2-08).
-        ...(item.label === localizeUi("ui.characters.charactereditor.exportCharacter")
-          ? [
-              {
-                label: favoriteLabel,
-                icon: formData.extensions.fav ? <Star size={14} fill="currentColor" /> : <StarOff size={14} />,
-                onSelect: toggleFavorite,
-              },
-            ]
-          : []),
+      menu={[
         {
+          label: favoriteLabel,
+          icon: formData.extensions.fav ? <Star size={14} fill="currentColor" /> : <StarOff size={14} />,
+          onSelect: toggleFavorite,
+        },
+        ...headerMenuItems.map((item) => ({
           label: item.label,
           icon: item.icon,
           disabled: item.disabled,
           danger: item.destructive,
           onSelect: item.onSelect,
-        },
-      ])}
+        })),
+      ]}
     />
   ) : null;
   const overhaulRail = overhaulActive ? (
@@ -1920,9 +1906,9 @@ export function CharacterEditor() {
               type="button"
               className="ov-chip-btn"
               title={localizeUi("ui.overhaul.generate", { defaultValue: "Generate" })}
-              onClick={() => setPictureWindow({ kind: "avatar" })}
+              onClick={() => setAvatarGeneratorOpen(true)}
             >
-              <ImageGenerateIcon size={12} aria-hidden="true" />
+              <Sparkles size={12} aria-hidden="true" />
               {localizeUi("ui.overhaul.generate", { defaultValue: "Generate" })}
             </button>
           ) : null}
@@ -1930,12 +1916,7 @@ export function CharacterEditor() {
       }
       subtitle={characterComment}
       onSubtitleChange={updateCharacterComment}
-      // A phone's narrow field cut the example to "(e.g. 'Modern Al" (QC panel 7, p9-19): there it is just the name.
-      subtitlePlaceholder={localizeUi(
-        phoneEditor
-          ? "ui.characters.metadatatab.titleComment"
-          : "ui.characters.charactereditor.titleCommentEGModernAuVersion",
-      )}
+      subtitlePlaceholder={localizeUi("ui.characters.charactereditor.titleCommentEGModernAuVersion")}
       byline={
         <>
           {formData.creator
@@ -1949,6 +1930,19 @@ export function CharacterEditor() {
       tagSuggestions={libraryTags}
       onAddTag={(value) => addTag(value)}
       onRemoveTag={removeTag}
+      assist={
+        characterId ? (
+          <MariContextChip
+            entryPoint="character-editor"
+            surface="character-editor"
+            resource={{ kind: "character", id: characterId, label: formData.name }}
+            field={mariChipField?.field ?? "description"}
+            value={mariChipField?.value ?? formData.description ?? ""}
+            subject={formData.name}
+            className="ov-mari-assist"
+          />
+        ) : null
+      }
       sectionsTitle={localizeUi("ui.overhaul.onThisCard", { defaultValue: "On this card" })}
       sections={OVERHAUL_TAB_ORDER.filter((tab) => showSection(tab.id)).map((tab) => ({
         id: tab.id,
@@ -1975,36 +1969,6 @@ export function CharacterEditor() {
     />
   ) : null;
 
-  const metadataSection = (
-    <section data-editor-section="metadata">
-      <MetadataTab
-        characterId={characterId}
-        formData={formData}
-        characterComment={characterComment}
-        updateCharacterComment={updateCharacterComment}
-        updateField={updateField}
-        updateExtension={updateExtension}
-        newTag={newTag}
-        setNewTag={setNewTag}
-        addTag={addTag}
-        removeTag={removeTag}
-        removeAllTags={removeAllTags}
-        avatarPreview={avatarPreview}
-        onSelectAvatar={() => fileInputRef.current?.click()}
-        onEditAvatar={avatarPreview && characterId ? () => void openAvatarEditor() : undefined}
-        avatarEditPreparing={prepareAvatarEdit.isPending}
-        onOpenGallery={characterId ? () => scrollToSection("gallery") : undefined}
-        onGenerateAvatar={() => setPictureWindow({ kind: "avatar" })}
-        imageGenerationAvailable={imageGenerationAvailable}
-        avatarUploading={avatarUploading}
-        onRemoveAvatar={handleAvatarRemove}
-        removingAvatar={removeAvatar.isPending}
-        hasUnsavedChanges={dirty}
-        onSplitDescription={() => handleSplitDescription()}
-        compact={overhaulActive}
-      />
-    </section>
-  );
   return (
     <MariFieldReviewProvider value={mariReview.value}>
       <div className="mari-editor-shell mari-editor-legacy-bridge flex flex-1 flex-col overflow-hidden">
@@ -2053,48 +2017,62 @@ export function CharacterEditor() {
             onClose={() => setAvatarEditImage((current) => (current === avatarEditImage ? null : current))}
           />
         )}
-        {/* The one Create with AI window: avatar Generate, the sheet's Create, the gallery's Create with AI and
-            the Sprites tab's Type list open it on their Type. A card not saved yet can only make its avatar. */}
         <AvatarGenerationModal
-          open={pictureWindow !== null}
-          title={localizeUi("ui.characters.charactersheet.createWithAi")}
-          initialKind={pictureWindow?.kind}
-          handoff={pictureWindow?.handoff}
-          entityName={formData.name || localizeUi("ui.characters.charactersheet.characterFallback")}
+          open={avatarGeneratorOpen}
+          title={localizeUi("ui.characters.charactereditor.generateCharacterAvatar")}
+          entityName={formData.name}
           defaultAppearance={imageAppearanceGeneratorSeed(
             formData.extensions,
             (formData.extensions.appearance as string | undefined) || formData.description || formData.personality,
           )}
           negativeTags={imageNegativeTagsGeneratorSeed(formData.extensions)}
-          galleryCreate={
-            characterId
-              ? {
-                  seeds: galleryCreateSeeds(
-                    imageAppearanceGeneratorSeed(
-                      formData.extensions,
-                      (formData.extensions.appearance as string | undefined) ||
-                        formData.description ||
-                        formData.personality,
-                    ),
-                    formData.scenario,
-                    formData.name,
-                  ),
-                  onSave: handleGalleryCreation,
-                  onExpressions: (handoff) => {
-                    requestSpriteGenerator(`character:${characterId}`, { handoff, initialSpriteType: "expressions" });
-                    scrollToSection(CARD_IMAGES_SUBSECTIONS.sprites);
-                  },
-                }
-              : undefined
-          }
+          defaultAvatarUrl={avatarPreview}
+          referenceGallery={{ kind: "character", id: characterId }}
+          saveToGallery={characterId ? keepGeneratedInGallery : undefined}
+          onClose={() => setAvatarGeneratorOpen(false)}
+          onUseAvatar={handleGeneratedAvatar}
+        />
+        <AvatarGenerationModal
+          open={characterSheetGeneratorOpen}
+          mode="character-sheet"
+          title={localizeUi("ui.characters.charactersheet.createTitle")}
+          entityName={formData.name || localizeUi("ui.characters.charactersheet.characterFallback")}
+          defaultAppearance={imageAppearanceGeneratorSeed(
+            formData.extensions,
+            (formData.extensions.appearance as string | undefined) || formData.description || formData.personality,
+          )}
           defaultAvatarUrl={avatarPreview}
           referenceGallery={{ kind: "character", id: characterId }}
           saveToGallery={characterId ? keepGeneratedInGallery : undefined}
           neutralFullBodyReferenceUrl={
             characterSheetSprites?.find((sprite) => sprite.expression === "full_neutral")?.url
           }
-          onClose={() => setPictureWindow(null)}
-          onUseAvatar={handleGeneratedAvatar}
+          onClose={() => setCharacterSheetGeneratorOpen(false)}
+          onUseAvatar={handleGeneratedCharacterSheet}
+        />
+        <AvatarGenerationModal
+          open={galleryCreateOpen}
+          title={localizeUi("ui.characters.charactersheet.createWithAi")}
+          entityName={formData.name || localizeUi("ui.characters.charactersheet.characterFallback")}
+          galleryCreate={{
+            seeds: galleryCreateSeeds(
+              imageAppearanceGeneratorSeed(
+                formData.extensions,
+                (formData.extensions.appearance as string | undefined) || formData.description || formData.personality,
+              ),
+              formData.scenario,
+              formData.name,
+            ),
+            onSave: handleGalleryCreation,
+          }}
+          defaultAvatarUrl={avatarPreview}
+          referenceGallery={{ kind: "character", id: characterId }}
+          saveToGallery={characterId ? keepGeneratedInGallery : undefined}
+          neutralFullBodyReferenceUrl={
+            characterSheetSprites?.find((sprite) => sprite.expression === "full_neutral")?.url
+          }
+          onClose={() => setGalleryCreateOpen(false)}
+          onUseAvatar={handleGeneratedCharacterSheet}
         />
 
         <CardEditor
@@ -2111,7 +2089,7 @@ export function CharacterEditor() {
           avatarActions={
             <EditorAvatarTileActions
               generationAvailable={imageGenerationAvailable}
-              onGenerate={() => setPictureWindow({ kind: "avatar" })}
+              onGenerate={() => setAvatarGeneratorOpen(true)}
             />
           }
           fileInputRef={fileInputRef}
@@ -2173,9 +2151,34 @@ export function CharacterEditor() {
               />
             </div>
           )}
-          {/* Classic: Details first. New layout: Details after the card's sections, in the DOM too, so Tab and screen
-              readers meet them in the order they show (QC panel 7, p7-03: CSS `order` moved it down, Tab went there first). */}
-          {overhaulActive ? null : metadataSection}
+          <section data-editor-section="metadata">
+            <MetadataTab
+              characterId={characterId}
+              formData={formData}
+              characterComment={characterComment}
+              updateCharacterComment={updateCharacterComment}
+              updateField={updateField}
+              updateExtension={updateExtension}
+              newTag={newTag}
+              setNewTag={setNewTag}
+              addTag={addTag}
+              removeTag={removeTag}
+              removeAllTags={removeAllTags}
+              avatarPreview={avatarPreview}
+              onSelectAvatar={() => fileInputRef.current?.click()}
+              onEditAvatar={avatarPreview && characterId ? () => void openAvatarEditor() : undefined}
+              avatarEditPreparing={prepareAvatarEdit.isPending}
+              onOpenGallery={characterId ? () => scrollToSection("gallery") : undefined}
+              onGenerateAvatar={() => setAvatarGeneratorOpen(true)}
+              imageGenerationAvailable={imageGenerationAvailable}
+              avatarUploading={avatarUploading}
+              onRemoveAvatar={handleAvatarRemove}
+              removingAvatar={removeAvatar.isPending}
+              hasUnsavedChanges={dirty}
+              onSplitDescription={() => handleSplitDescription()}
+              compact={overhaulActive}
+            />
+          </section>
           <section data-editor-section="card">
             <CharacterCardTab
               formData={formData}
@@ -2243,7 +2246,7 @@ export function CharacterEditor() {
                       useAsReference={formData.extensions.useCharacterSheetAsReference === true}
                       onChange={updateCharacterSheet}
                       saving={saving || updateSheet.isPending}
-                      onCreateCharacterSheet={() => setPictureWindow({ kind: "character-sheet" })}
+                      onCreateCharacterSheet={() => setGalleryCreateOpen(true)}
                     />
                   }
                   instructions={
@@ -2271,7 +2274,6 @@ export function CharacterEditor() {
                           : null
                       }
                       characterSheetIsReference={formData.extensions.useCharacterSheetAsReference === true}
-                      onPictureType={(kind, handoff) => setPictureWindow({ kind, handoff })}
                       wardrobe={wardrobeJumps.sprites(normalizeWardrobeItems(formData.extensions.wardrobe))}
                     />
                   }
@@ -2279,7 +2281,7 @@ export function CharacterEditor() {
                     <CharacterGalleryTab
                       characterId={characterId}
                       characterName={formData.name}
-                      onCreateCharacterSheet={() => setPictureWindow({ kind: "character-sheet" })}
+                      onCreateCharacterSheet={() => setGalleryCreateOpen(true)}
                     />
                   }
                 />
@@ -2329,7 +2331,6 @@ export function CharacterEditor() {
               />
             </section>
           )}
-          {overhaulActive ? metadataSection : null}
           {showSection("advanced") && (
             <section data-editor-section="advanced">
               <AdvancedTab
@@ -3392,10 +3393,6 @@ function MetadataTab({
   const { data: allCharacters } = useAllCharacterCatalog(tagCatalogRequested);
   const tagListboxId = useId();
   const talkativenessId = useId();
-  // A card saved without one (an import or an older Mari card) reads as the schema default, not "NaN%".
-  const rawTalkativeness = formData.extensions.talkativeness as number | null | undefined;
-  const talkativeness =
-    typeof rawTalkativeness === "number" && Number.isFinite(rawTalkativeness) ? rawTalkativeness : 0.5;
   const tagSuggestionsContainerRef = useRef<HTMLDivElement>(null);
   const tagSuggestionRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const existingTagCounts = useMemo(() => {
@@ -3584,13 +3581,13 @@ function MetadataTab({
             min={0}
             max={1}
             step={0.05}
-            aria-valuetext={`${Math.round(talkativeness * 100)}%`}
-            value={talkativeness}
+            aria-valuetext={`${Math.round(formData.extensions.talkativeness * 100)}%`}
+            value={formData.extensions.talkativeness}
             onChange={(e) => updateExtension("talkativeness", parseFloat(e.target.value))}
             className="w-full accent-[var(--primary)]"
           />
           <span className="text-[0.625rem] text-[var(--muted-foreground)]" aria-hidden="true">
-            {Math.round(talkativeness * 100)}%
+            {Math.round(formData.extensions.talkativeness * 100)}%
           </span>
         </div>
         {/* The whole row, so a revision's details read in full instead of cut beside Talkativeness (panel 4 #49). */}
@@ -4891,7 +4888,7 @@ function characterGalleryClipDeleteMessage(clip: CharacterGalleryClip) {
   if (clip.source === "conversation-call") {
     return "Delete this call clip? The standard slot will stay available for regeneration or upload.";
   }
-  return "Delete this clip everywhere it appears in Marinara? This can't be undone.";
+  return "Delete this clip everywhere it appears in Marinara? This cannot be undone.";
 }
 
 function isCharacterCallVideoClip(clip: CharacterGalleryClip) {
@@ -5102,7 +5099,7 @@ function CharacterSheetSection({
               disabled={pending}
               className="mari-editor-action mari-editor-action--primary inline-flex w-full justify-center disabled:cursor-wait disabled:opacity-60"
             >
-              <ImageGenerateIcon size="0.875rem" />
+              <Wand2 size="0.875rem" />
               {localizeUi("ui.characters.charactersheet.createWithAi")}
             </button>
 
@@ -5381,18 +5378,18 @@ function CharacterGalleryTab({
                 {selectingImages ? <X size="0.875rem" /> : <Check size="0.875rem" />}
                 {localizeUi(selectingImages ? "ui.gallery.batch.cancel" : "ui.gallery.batch.selectImages")}
               </button>
-              {/* One way in: Select images; Select all only once selecting (panel 7 p10-13). */}
-              {selectingImages ? (
-                <button
-                  type="button"
-                  disabled={!images?.length}
-                  onClick={() => setSelectedImageIds(new Set(displayedImages.map((image) => image.id)))}
-                  className="mari-editor-action inline-flex disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  <Check size="0.875rem" />
-                  {localizeUi("ui.gallery.batch.selectAll")}
-                </button>
-              ) : null}
+              <button
+                type="button"
+                disabled={!images?.length}
+                onClick={() => {
+                  setSelectingImages(true);
+                  setSelectedImageIds(new Set(displayedImages.map((image) => image.id)));
+                }}
+                className="mari-editor-action inline-flex disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <Check size="0.875rem" />
+                {localizeUi("ui.gallery.batch.selectAll")}
+              </button>
               {selectingImages ? (
                 <span className="text-xs font-semibold text-[var(--muted-foreground)]">
                   {localizeUi("ui.gallery.batch.selected", { count: selectedImages.length })}
@@ -5418,10 +5415,14 @@ function CharacterGalleryTab({
               onClick={onCreateCharacterSheet}
               className="mari-editor-action mari-editor-action--primary inline-flex max-sm:w-full max-sm:justify-center"
             >
-              <ImageGenerateIcon size="0.875rem" />
+              <Wand2 size="0.875rem" />
               {localizeUi("ui.characters.charactersheet.createWithAi")}
             </button>
           </div>
+
+          <p className="rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs leading-relaxed text-[var(--muted-foreground)] ring-1 ring-[var(--border)]">
+            {localizeUi("ui.gallery.batch.hint")}
+          </p>
 
           <ImageUploadDropzone
             label={localizeUi("ui.characters.charactergallerytab.uploadCharacterImages")}
@@ -6440,7 +6441,6 @@ function SpritesTab({
   defaultAvatarUrl,
   characterSheetImageId,
   characterSheetIsReference,
-  onPictureType,
   wardrobe,
 }: {
   characterId: string;
@@ -6449,8 +6449,6 @@ function SpritesTab({
   defaultAvatarUrl?: string | null;
   characterSheetImageId?: string | null;
   characterSheetIsReference?: boolean;
-  /** The generator page's Type list: another Type opens the Create with AI window with the page's fields. */
-  onPictureType?: SpriteGeneratorProps["onPictureType"];
   /** Wardrobe badges on folders and the wardrobe's "Show folder" request (#10095). */
   wardrobe?: SpriteLibraryWardrobe;
 }) {
@@ -6940,26 +6938,6 @@ function SpritesTab({
     [characterId, displayExpression, uploadSprite, wandCleanupSprite, localizeUi],
   );
 
-  const spriteGenProps: SpriteGeneratorProps = {
-    entityId: characterId,
-    entityName: characterName,
-    referenceGallery: { kind: "character", id: characterId },
-    initialSpriteType: category === "full-body" ? "full-body" : "expressions",
-    existingExpressionSprites: portraitExpressionSprites,
-    defaultAppearance: defaultAppearance,
-    defaultAvatarUrl: defaultAvatarUrl,
-    characterSheetUrl: characterSheetUrl,
-    characterSheetIsReference,
-    onPictureType,
-    onSpritesGenerated: () => {
-      queryClient.invalidateQueries({ queryKey: spriteKeys.list(characterId) });
-    },
-  };
-  // Expressions chosen in the Create with AI window open the generator here, with the window's fields.
-  useSpriteGeneratorRequest(spriteGenKey, spriteGenProps, () => {
-    if (category === "clips") setCategory("expressions");
-  });
-
   if (category === "clips") {
     return (
       <div className="space-y-6">
@@ -6975,6 +6953,21 @@ function SpritesTab({
       </div>
     );
   }
+
+  const spriteGenProps: SpriteGeneratorProps = {
+    entityId: characterId,
+    entityName: characterName,
+    referenceGallery: { kind: "character", id: characterId },
+    initialSpriteType: category === "full-body" ? "full-body" : "expressions",
+    existingExpressionSprites: portraitExpressionSprites,
+    defaultAppearance: defaultAppearance,
+    defaultAvatarUrl: defaultAvatarUrl,
+    characterSheetUrl: characterSheetUrl,
+    characterSheetIsReference,
+    onSpritesGenerated: () => {
+      queryClient.invalidateQueries({ queryKey: spriteKeys.list(characterId) });
+    },
+  };
 
   if (spriteGenOpen) {
     // The generator is a page of the Sprites tab: it takes the library's place until it is saved or left.
@@ -7109,7 +7102,7 @@ function SpritesTab({
                 title={spriteGenerationUnavailable ? spriteGenerationReason : undefined}
                 onClick={() => openSpriteGenerator(spriteGenKey, spriteGenProps)}
               >
-                <ImageGenerateIcon size={14} />
+                <Wand2 size={14} />
                 {localizeUi("ui.characters.spritestab.generateSprite")}
               </button>
             </div>

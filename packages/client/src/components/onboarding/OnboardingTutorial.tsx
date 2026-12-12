@@ -12,7 +12,7 @@ import { useTrackAchievement } from "../../hooks/use-achievements";
 import { docsLanguageKeys, useDocsLanguage, type DocsLanguageStatus } from "../../hooks/use-docs-language";
 import { api } from "../../lib/api-client";
 import { motion } from "framer-motion";
-import { BookOpen, ChevronRight, GraduationCap, X } from "lucide-react";
+import { BookOpen, ChevronRight, GraduationCap } from "lucide-react";
 import { toast } from "sonner";
 import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
 import { useTranslation as useUiTranslation } from "react-i18next";
@@ -37,7 +37,6 @@ import { useDeviceWalkthroughDue } from "../../hooks/use-device-walkthrough-due"
 import { claimFirstRunSlot, releaseFirstRunSlot, useChatCovered, useDeviceTourPutOff } from "../../lib/first-run-queue";
 import { openLibrarySection } from "../overhaul/library-navigation";
 import { useHasKeyboard } from "../../lib/hardware-keyboard";
-import { inertOutsideLive } from "../../lib/inert-outside";
 import { fitPhoneTourCard, isPageSizedTourTarget, phoneTourCardBand } from "../../lib/tour-phone-placement";
 
 // ─── Step definitions ─────────────────────────
@@ -90,8 +89,6 @@ interface TourStep {
   phoneFocusTargets?: string[];
   /** The phone body for a phone with a keyboard attached (it may mention shortcuts); wins over phoneBodyKey */
   phoneKeyboardBodyKey?: string;
-  /** Body used on a touch screen showing the computer layout (a tablet held sideways), in place of bodyKey */
-  touchWideBodyKey?: string;
 }
 
 function resolveTourStepTitle(step: TourStep, localizeUi: (key: string) => string, localize: (text: string) => string) {
@@ -148,7 +145,7 @@ const STEPS: TourStep[] = [
   {
     target: "panel-agents",
     title: "Agents",
-    body: "Agents add optional features without making the base app heavy. Open Browse agents here to find and install image and video generation, trackers, writers, maps, audio and video calls, and various chat games, then enable the ones you want for each chat. You can update or uninstall them from the same catalog.",
+    body: "Agents add optional features without making the base app heavy. Open the Agent Organizer here to browse and install image and video generation, trackers, writers, maps, audio and video calls, and various chat games, then enable the ones you want for each chat. You can update or uninstall them from the same catalog.",
     side: "bottom",
     openPanel: "agents",
     sprite: { pose: "point-up", flip: true },
@@ -330,8 +327,6 @@ const OVERHAUL_STEPS: TourStep[] = [
     bodyKey: "onboarding.overhaul.search.body",
     phoneBodyKey: "onboarding.overhaul.search.phoneBody",
     phoneKeyboardBodyKey: "onboarding.overhaul.search.phoneBodyKeyboard",
-    // A tablet held sideways: tap, not click, and the title to tap once it is upright (owner call, Dec 11).
-    touchWideBodyKey: "onboarding.overhaul.search.tabletWideBody",
     side: "bottom",
     besideTarget: true,
     openHome: true,
@@ -420,7 +415,7 @@ const TOPBAR_FALLBACK_HEIGHT = 48;
 const TUTORIAL_TOP_GAP = 12;
 const TUTORIAL_DESKTOP_WIDTH = 340;
 const TUTORIAL_CARD_CLASS =
-  "mari-chrome-token-scope pointer-events-auto relative rounded-2xl border border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--marinara-chat-chrome-panel-bg)] p-5 shadow-2xl ring-1 ring-[var(--marinara-chat-chrome-focus-ring)]";
+  "mari-chrome-token-scope pointer-events-auto rounded-2xl border border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--marinara-chat-chrome-panel-bg)] p-5 shadow-2xl ring-1 ring-[var(--marinara-chat-chrome-focus-ring)]";
 // The card scrolls only when its step doesn't fit. A card that was a scroller all the time lost its frame, padding
 // and shadow on the tablet walkthrough's last step in Safari/WebKit (QC panel Dec 1, p8-25, p7-21).
 const TUTORIAL_CARD_SCROLL_CLASS = "overflow-x-hidden overflow-y-auto";
@@ -759,29 +754,14 @@ function TourCardContent({
           ? currentStep.phoneKeyboardBodyKey && hasKeyboard
             ? currentStep.phoneKeyboardBodyKey
             : currentStep.phoneBodyKey
-          : currentStep.touchWideBodyKey && device !== "desktop"
-            ? currentStep.touchWideBodyKey
-            : currentStep.bodyKey;
+          : currentStep.bodyKey;
   const localizedBody = bodyKey
     ? localizeUi(bodyKey, { mod: formatShortcutKey("Mod") })
     : localize(currentStep.body ?? "");
   const localizedTitle = resolveTourStepTitle(currentStep, localizeUi, localize);
   const sprite = hideSprite ? undefined : (spriteOverride ?? currentStep.sprite);
-  const closeLabel = localizeUi("onboarding.actions.closeTour");
   return (
     <>
-      {/* A visible way out on every step, as on the other cards; it does what Skip (or the last step's Close) does,
-          so the tour counts as seen (QC panel 7, p6-01). */}
-      <button
-        type="button"
-        onClick={isLast ? onClose : onSkip}
-        aria-label={closeLabel}
-        title={closeLabel}
-        data-component="OnboardingTutorial.Close"
-        className="absolute right-2 top-2 z-[1] flex h-9 w-9 items-center justify-center rounded-lg text-[var(--marinara-chat-chrome-panel-muted)] transition-colors hover:bg-[var(--marinara-chat-chrome-highlight-bg)] hover:text-[var(--marinara-chat-chrome-panel-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--marinara-chat-chrome-focus-ring)] rtl:left-2 rtl:right-auto"
-      >
-        <X size="1rem" aria-hidden="true" />
-      </button>
       {/* Professor Mari sprite */}
       {sprite && (
         <div className="mb-2 flex justify-center">
@@ -799,9 +779,7 @@ function TourCardContent({
 
       {/* Header */}
       <div className="mb-3">
-        <h3 className="pr-8 text-sm font-semibold text-[var(--marinara-chat-chrome-panel-title)] rtl:pl-8 rtl:pr-0">
-          {localizedTitle}
-        </h3>
+        <h3 className="text-sm font-semibold text-[var(--marinara-chat-chrome-panel-title)]">{localizedTitle}</h3>
       </div>
 
       {/* Body */}
@@ -854,7 +832,7 @@ function TourCardContent({
             {localize(isLast ? "Close" : "Skip")}
           </button>
           <button type="button" data-tour-primary="" onClick={onNext} className={TUTORIAL_PRIMARY_BUTTON_CLASS}>
-            {localize(isLast ? "Get started" : "Next")}
+            {localize(isLast ? "Get Started" : "Next")}
             {!isLast && <ChevronRight size="0.75rem" />}
           </button>
         </div>
@@ -870,10 +848,7 @@ export function OnboardingTutorial() {
   const deviceTourDue = useDeviceWalkthroughDue();
   const device = useWalkthroughDevice();
   const deviceTourShowing = useDeviceTourSlot(hasCompleted && deviceTourDue);
-  // Whether the tour was seen is a synced setting: a fresh browser on a lived-in install reads "not seen" until the
-  // server's settings arrive, and showed the welcome tour over Home meanwhile (QC panel 7, p2-27). Wait for them.
-  const settingsSyncReady = useUIStore((s) => s.settingsSyncReady);
-  if (!hasCompleted) return settingsSyncReady ? <OnboardingTutorialInner kind="full" device={device} /> : null;
+  if (!hasCompleted) return <OnboardingTutorialInner kind="full" device={device} />;
   if (deviceTourShowing) return <OnboardingTutorialInner key={device} kind="device" device={device} />;
   return null;
 }
@@ -1436,15 +1411,15 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
 
   // The tour is modal on every device: the page behind is dimmed on every step and can't be tapped or focused
   // (the card is on body, outside #root). A window opened from the tour (Docs) sits above it and stays usable.
-  // The phone and tablet Library / Chats page its steps open is on body too: it goes inert with the page, and the
-  // tour (data-top-layer) stays live above it. Before, the page made the tour inert, so taps on Next and Skip fell
-  // through to the page under the card (QC panel 7, p6-01 / p10-01).
   const blocking = spritesReady && !paused && !modal;
-  const layerRef = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const layer = layerRef.current;
-    if (!blocking || !layer) return;
-    return inertOutsideLive(layer);
+  useEffect(() => {
+    if (!blocking) return;
+    const root = document.getElementById("root");
+    if (!root) return;
+    root.inert = true;
+    return () => {
+      root.inert = false;
+    };
   }, [blocking]);
 
   if (!spritesReady || paused) return null;
@@ -1462,12 +1437,7 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
   // On body, not inside the app shell: the phone's Chats page is a body-level sheet above the whole
   // shell, and the tour card has to sit above it (steps 2 and 3 open it).
   return createPortal(
-    <div
-      ref={layerRef}
-      className="mari-chrome-token-scope pointer-events-none fixed inset-0 z-[9999]"
-      data-component="OnboardingTutorial"
-      data-top-layer={blocking ? "" : undefined}
-    >
+    <div className="mari-chrome-token-scope pointer-events-none fixed inset-0 z-[9999]">
       <svg
         aria-hidden="true"
         data-component="OnboardingTutorial.Backdrop"

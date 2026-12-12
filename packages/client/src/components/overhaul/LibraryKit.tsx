@@ -4,8 +4,8 @@
 // The pieces every Library page uses for working with several items at once
 // and keeping them tidy, so the new layout has what the classic panels had:
 //   • Select: checkboxes, then one bar at the bottom (Move to, Export, Delete…)
-//   • "⋯" on each row or card (and right-click / long-press): one shared order
-//     (row-menu-order.ts): Open, Rename, Duplicate, Tags, Move to folder, …, Delete
+//   • "⋯" on each row or card (and right-click / long-press): Duplicate, Move to
+//     folder, Export, Delete
 //   • Folders: collapsible groups above the loose items, + New folder
 //   • My order: drag rows into your own order (no grip handle: the whole row)
 // Folder data stays where the classic panels keep it, so both layouts agree.
@@ -50,13 +50,11 @@ import { ContextMenu, type ContextMenuItem } from "../ui/ContextMenu";
 import { useTouchFolderDrag } from "../../hooks/use-touch-folder-drag";
 import type { InsertEdge } from "../../lib/library-order";
 import { RowActionSheet } from "./RowActionSheet";
-import { orderRowMenu } from "./row-menu-order";
 import { translate } from "../../localization/i18n";
 import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
 import { cn } from "../../lib/utils";
 import { useOverhaulMobile, useOverhaulStore } from "../../stores/overhaul.store";
 import { confirmNonEmptyFolderDelete, showConfirmDialog, showPromptDialog } from "../../lib/app-dialogs";
-import { toastMovedToRecentlyDeleted, type LibraryTrashKind } from "../../lib/library-trash";
 import { api } from "../../lib/api-client";
 import { EXPORT_FAILED_TOAST_ID } from "../../lib/file-download";
 import { toast } from "sonner";
@@ -102,7 +100,7 @@ function isTouchScreen() {
  * One open menu at a time for a page: the "⋯" buttons, right-click and long-press all open it.
  * Touch screens get the bottom action sheet, pointers a small menu by the button.
  */
-export function useKitMenu({ keepOrder = false }: { keepOrder?: boolean } = {}) {
+export function useKitMenu() {
   const localize = useLocalizedUiText();
   const [menu, setMenu] = useState<{
     title: string;
@@ -111,14 +109,9 @@ export function useKitMenu({ keepOrder = false }: { keepOrder?: boolean } = {}) 
     y: number;
     keyboard?: boolean;
   } | null>(null);
-  const open = useCallback(
-    (title: string, actions: KitAction[], at: { x: number; y: number }, keyboard = false) => {
-      // Row menus share one order (row-menu-order.ts); a page header's overflow keeps its own (keepOrder).
-      if (actions.length)
-        setMenu({ title, actions: keepOrder ? actions : orderRowMenu(actions), x: at.x, y: at.y, keyboard });
-    },
-    [keepOrder],
-  );
+  const open = useCallback((title: string, actions: KitAction[], at: { x: number; y: number }, keyboard = false) => {
+    if (actions.length) setMenu({ title, actions, x: at.x, y: at.y, keyboard });
+  }, []);
   const openFromEvent = useCallback(
     (event: MouseEvent<HTMLElement>, title: string, actions: KitAction[], anchor: "pointer" | "button" = "pointer") => {
       event.preventDefault();
@@ -191,17 +184,6 @@ export function useKitMenu({ keepOrder = false }: { keepOrder?: boolean } = {}) 
     )
   ) : null;
   return { open, openFromEvent, close, node };
-}
-
-/**
- * After Duplicate every Library section stays on its list and says so, with Open for the copy (QC panel 7, p2-03):
- * the copy shows up in the list, and nothing opens a tab the person didn't ask for.
- */
-export function toastDuplicated(name: string, openCopy?: (() => void) | null) {
-  toast.success(
-    translate("ui.overhaul.text.copiedName", { name }),
-    openCopy ? { action: { label: translate("ui.overhaul.text.openCopy"), onClick: openCopy } } : undefined,
-  );
 }
 
 /** The "⋯" button at the end of a row or on a card. */
@@ -1687,29 +1669,16 @@ export async function saveTagsEach(
 export async function kitDelete(
   ids: string[],
   remove: (id: string) => Promise<unknown>,
-  {
-    noun,
-    localize,
-    names,
-    trash,
-  }: {
-    noun: string;
-    localize: (text: string) => string;
-    names?: string;
-    /** The items go to Recently deleted (QC panel 7 p2-01): the dialog and toast say so, and the toast offers Undo. */
-    trash?: LibraryTrashKind;
-  },
+  { noun, localize, names }: { noun: string; localize: (text: string) => string; names?: string },
 ): Promise<string[] | null> {
   if (!ids.length) return null;
   const ok = await showConfirmDialog({
     title: translate("ui.overhaul.text.deleteNameQuestion", { name: names ?? `${ids.length} ${noun}` }),
-    message: trash
-      ? translate("libraryTrash.confirm", { count: ids.length })
-      : localize(
-          ids.length === 1
-            ? "This can't be undone. Export first if you might want it back."
-            : "This can't be undone. Export first if you might want them back.",
-        ),
+    message: localize(
+      ids.length === 1
+        ? "This can't be undone. Export first if you might want it back."
+        : "This can't be undone. Export first if you might want them back.",
+    ),
     confirmLabel: localize("Delete"),
     tone: "destructive",
   });
@@ -1717,19 +1686,7 @@ export async function kitDelete(
   const results = await Promise.allSettled(ids.map((id) => remove(id)));
   const failed = ids.filter((_, index) => results[index]?.status === "rejected");
   const done = ids.length - failed.length;
-  if (done && trash) {
-    const doneIds = ids.filter((id) => !failed.includes(id));
-    toastMovedToRecentlyDeleted(trash, doneIds, !failed.length && names ? names : `${done} ${noun}`);
-  }
-  // The toast names what went, as the dialog did: Deleted "Wren", or Deleted 3 characters (QC panel 7, p3-12).
-  else if (done)
-    toast.success(
-      !failed.length && names
-        ? translate("ui.overhaul.text.deletedName", { name: names })
-        : done > 1
-          ? translate("ui.overhaul.text.deletedName", { name: `${done} ${noun}` })
-          : translate("ui.overhaul.text.deletedNumber", { number: done }),
-    );
+  if (done) toast.success(translate("ui.overhaul.text.deletedNumber", { number: done }));
   if (failed.length) toast.error(translate("ui.overhaul.text.couldntDeleteNumber", { number: failed.length }));
   return failed;
 }

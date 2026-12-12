@@ -148,9 +148,6 @@ import { useMariCompanionEditor, useMariEditorFields } from "../../hooks/use-mar
 import { MariFieldReview, MariFieldReviewProvider, useMariFieldReview } from "../characters/MariFieldReview";
 import { EditorHeader, EditorHeaderAction, EditorSaveButton } from "../ui/EditorHeader";
 import { GameStoryBoundariesFields } from "../game/GameStoryBoundariesFields";
-import { toastDeleted } from "../../lib/deleted-toast";
-import { quotedName, toastMovedToRecentlyDeleted } from "../../lib/library-trash";
-import { OvTagChipsField } from "../overhaul/TagChipsField";
 
 // ── Tab definitions ──
 const TABS = [
@@ -514,7 +511,7 @@ export function PresetEditor() {
     if (
       !(await showConfirmDialog({
         title: localizeUi("ui.presets.preseteditor.deletePreset"),
-        message: localizeUi("dialog.delete.namedToTrash", {
+        message: localizeUi("dialog.delete.namedPermanent", {
           name: (data?.preset as { name?: string } | undefined)?.name || localizeUi("chat.toolbar.preset"),
         }),
         confirmLabel: localizeUi("lorebook.editor.batch.delete"),
@@ -523,16 +520,7 @@ export function PresetEditor() {
     ) {
       return;
     }
-    const deletedName = (data?.preset as { name?: string } | undefined)?.name;
-    const deletedId = presetDetailId;
-    deletePreset.mutate(deletedId, {
-      onSuccess: (restored) => {
-        // The built-in preset takes its defaults back instead; any other waits in Recently deleted (QC panel 7 p2-01).
-        if (restored) toastDeleted(deletedName);
-        else toastMovedToRecentlyDeleted("preset", [deletedId], quotedName(deletedName));
-        leaveWithoutSaving(closePresetDetail);
-      },
-    });
+    deletePreset.mutate(presetDetailId, { onSuccess: () => leaveWithoutSaving(closePresetDetail) });
   }, [closePresetDetail, data?.preset, deletePreset, localizeUi, presetDetailId]);
 
   // The built-in preset takes its bundled version back in place; unsaved edits go with it. The confirmation takes
@@ -939,11 +927,6 @@ export function PresetEditor() {
             )}
             showServiceTier
             showTokenLimits={false}
-            // Each value says whether this preset sets it or leaves the built-in default (owner call 17).
-            ownDefaults={{
-              values: pickEditableGenerationParameters(DEFAULT_GENERATION_PARAMS),
-              source: localizeUi("generationParameters.source.thisPreset"),
-            }}
             onChange={(next) => {
               setLocalParameters((previous) => ({ ...previous, ...next }));
               markDirty();
@@ -1707,6 +1690,54 @@ function OverviewTab({
 }
 
 /** Overhaul (v1 frame 24): one dense form, no boxed cards. */
+/** The preset's tags as removable chips plus a typing box (Enter or comma adds), as in the Lorebook editor. */
+function PresetTagChips({ tags, onChange }: { tags: string[]; onChange: (next: string[]) => void }) {
+  const { t: localizeUi } = useUiTranslation();
+  const [draft, setDraft] = useState("");
+  const add = () => {
+    const seen = new Set(tags.map((tag) => tag.toLowerCase()));
+    const additions = draft
+      .split(",")
+      .map((tag) => tag.trim())
+      .filter((tag) => {
+        const key = tag.toLowerCase();
+        if (!tag || seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+    setDraft("");
+    if (additions.length) onChange([...tags, ...additions]);
+  };
+  return (
+    <div className="ov-bk__chips">
+      {tags.map((tag) => (
+        <span key={tag} className="ov-bk__chip">
+          {tag}
+          <button
+            type="button"
+            aria-label={localizeUi("ui.agents.regexscripteditor.removeValue1", { value1: tag })}
+            onClick={() => onChange(tags.filter((value) => value !== tag))}
+          >
+            <X size={10} />
+          </button>
+        </span>
+      ))}
+      <input
+        value={draft}
+        onChange={(event) => setDraft(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" || event.key === ",") {
+            event.preventDefault();
+            add();
+          }
+        }}
+        onBlur={() => draft.trim() && add()}
+        placeholder={localizeUi("ui.presets.preseteditor.tagPlaceholder")}
+      />
+    </div>
+  );
+}
+
 function OvPresetOverview({
   preset,
   name,
@@ -1791,11 +1822,7 @@ function OvPresetOverview({
         </label>
         <div className="ov-lf ov-povw__full" data-mari-field="tags">
           <span>{localizeUi("ui.lorebooks.lorebookeditor.tags")}</span>
-          <OvTagChipsField
-            tags={tags}
-            onChange={onTagsChange}
-            ariaLabel={localizeUi("ui.lorebooks.lorebookeditor.tags")}
-          />
+          <PresetTagChips tags={tags} onChange={onTagsChange} />
         </div>
         <div className="ov-lf">
           <span>{localizeUi("commandCenter.preview.wrapFormat")}</span>

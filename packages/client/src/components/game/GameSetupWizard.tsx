@@ -52,8 +52,8 @@ import {
   RotateCcw,
   FolderOpen,
   Globe2,
-  FileDown,
-  Upload,
+  FileUp,
+  Download,
   CheckCircle2,
   ChevronDown,
   Timer,
@@ -549,26 +549,7 @@ function normalizeGameLanguage(language: string): string {
   return GAME_LANGUAGE_LOOKUP.get(trimmed.toLowerCase()) ?? trimmed;
 }
 
-/** The setup a player saved with "Save as default": new games start from it (this browser only, like the draft). */
-const GAME_SETUP_DEFAULTS_KEY = "marinara-game-setup-defaults";
-
-function readGameSetupDefaults(): unknown {
-  try {
-    const stored = JSON.parse(localStorage.getItem(GAME_SETUP_DEFAULTS_KEY) ?? "null") as { file?: unknown } | null;
-    return stored?.file ?? null;
-  } catch {
-    return null;
-  }
-}
-
-/** "Reset defaults" opens the page again from scratch, so every field goes back to the built-in start. */
-export function GameSetupWizard(props: GameSetupWizardProps) {
-  const [revision, setRevision] = useState(0);
-  return <GameSetupWizardInner key={revision} {...props} onDefaultsReset={() => setRevision((value) => value + 1)} />;
-}
-
-function GameSetupWizardInner({
-  onDefaultsReset,
+export function GameSetupWizard({
   activeChatId,
   isNewGame,
   chatMetadata,
@@ -586,7 +567,7 @@ function GameSetupWizardInner({
   characters,
   initialPartyCharacterIds = [],
   multiplayerPlayers,
-}: GameSetupWizardProps & { onDefaultsReset: () => void }) {
+}: GameSetupWizardProps) {
   // The older sheet's field labels point at their inputs (and name their button groups) by these ids.
   const sheetFieldId = useId();
   const { t: localizeUi } = useUiTranslation();
@@ -805,8 +786,6 @@ function GameSetupWizardInner({
     preferences: false,
   });
   const [importedSetupNotice, setImportedSetupNotice] = useState<string | null>(null);
-  // Whether this page started from the saved "Save as default" setup: the button then offers "Reset defaults".
-  const [defaultsApplied, setDefaultsApplied] = useState(false);
   const setupImportInputRef = useRef<HTMLInputElement>(null);
   const ovImportInputRef = useRef<HTMLInputElement>(null);
   // New layout: setup is the page in the game's own tab, not a stepper window.
@@ -1864,22 +1843,6 @@ function GameSetupWizardInner({
     } catch {
       stored = null;
     }
-    const defaultsFile = stored?.file ? null : readGameSetupDefaults();
-    if (defaultsFile) {
-      // No draft: a new game starts from the saved defaults, as a new Conversation or Roleplay does. The name stays
-      // the game's own.
-      try {
-        const typedName = gameName;
-        applySetupShareFile(parseGameSetupShareFileJson(JSON.stringify(defaultsFile)));
-        setGameName(typedName);
-        setDefaultsApplied(true);
-        const startPersona = gameSetupStartPersonaId(setupChat?.personaId, allChats, personas);
-        if (startPersona) setPersonaId((current) => current ?? startPersona);
-        return;
-      } catch {
-        /* unreadable defaults: start blank */
-      }
-    }
     if (!stored?.file) {
       // Your persona starts as in a new Conversation or Roleplay: the one this game was made with (the persona
       // used last), else the last chat's, else the only one, instead of None (panel p8-03).
@@ -2076,36 +2039,6 @@ function GameSetupWizardInner({
               ? (connection.audioGenerationSource ?? null)
               : null,
     };
-  };
-
-  // "Save as default" / "Reset defaults", as on the Conversation and Roleplay setup pages (owner call 14). Saved like
-  // the draft is, so it reads back with the same import checks.
-  const handleDefaultsAction = () => {
-    try {
-      if (defaultsApplied) {
-        localStorage.removeItem(GAME_SETUP_DEFAULTS_KEY);
-        // Start over without the defaults: the draft is dropped too, so the page opens blank.
-        skipDraftSaveRef.current = true;
-        localStorage.removeItem(setupDraftKey);
-        onDefaultsReset();
-        return;
-      }
-      const config = buildSetupConfig();
-      const file = buildGameSetupShareFile({
-        gameName: "Game",
-        config,
-        effectiveGenerationParameters: config.generationParameters,
-        preferences,
-        fallbackGmConnectionId: gmConnectionId,
-        labels: buildSetupShareLabels(),
-        connections: {},
-      });
-      localStorage.setItem(GAME_SETUP_DEFAULTS_KEY, JSON.stringify({ file, savedAt: Date.now() }));
-      setDefaultsApplied(true);
-      toast.success(localizeUi("chat.wizard.defaults.saved"));
-    } catch {
-      toast.error(localizeUi("chat.wizard.defaults.failed"));
-    }
   };
 
   const handleExportSetup = () => {
@@ -2313,7 +2246,7 @@ function GameSetupWizardInner({
             />
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
               <div className="flex min-w-0 flex-1 items-start gap-2.5">
-                <FileDown size={16} className="mt-0.5 shrink-0 text-[var(--primary)]" />
+                <FileUp size={16} className="mt-0.5 shrink-0 text-[var(--primary)]" />
                 <div className="min-w-0">
                   <p className="text-xs font-semibold text-[var(--foreground)]">
                     {localizeUi("ui.game.gamesetupwizard.reuseAGameSetup")}
@@ -2329,7 +2262,7 @@ function GameSetupWizardInner({
                 disabled={isLoading || !setupImportResourcesReady}
                 className="flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-3 text-xs font-medium text-[var(--foreground)] transition-colors hover:bg-[var(--accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]/40 disabled:cursor-wait disabled:opacity-50"
               >
-                <FileDown size={13} />
+                <FileUp size={13} />
                 {setupImportResourcesReady
                   ? localizeUi("ui.game.gamesetupwizard.importSetup")
                   : localizeUi("ui.panels.ttsconfigcard.loading")}
@@ -3101,7 +3034,7 @@ function GameSetupWizardInner({
                 disabled={isLoading}
                 className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-lg px-2 text-[0.6875rem] font-medium text-[var(--primary)] transition-colors hover:bg-[var(--primary)]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]/40 disabled:cursor-wait disabled:opacity-50 max-sm:min-h-11"
               >
-                <FileDown size="0.75rem" />
+                <FileUp size="0.75rem" />
                 {localizeUi("ui.modals.importcharactermodal.importCharacter")}
               </button>
             </div>
@@ -5185,12 +5118,25 @@ function GameSetupWizardInner({
   );
 
   /**
-   * The quick path (panel p8-03): the party, who's playing, the goal and the Game Master's model, then Start. The
+   * The quick path (panel p8-03): who's playing, the party, the goal and the Game Master model, then Start. The
    * game, world, Game Master and content settings sit folded under More options on the same page.
    */
   const renderPageQuick = () => (
     <SetupSection title={localizeUi("game.setupPage.whosPlaying")}>
       {multiplayerPlayers ? <p className="ov-setup__sub">{localizeUi("multiplayer.game.preparationHelp")}</p> : null}
+      {!multiplayerPlayers && (
+        <OvRow label={localizeUi("chat.setupPage.yourPersona")} top>
+          <div className="ov-grow ov-setup__field">
+            <CharacterSelect
+              kind="persona"
+              allowNone
+              withCharacters={false}
+              value={personaId ? { persona: personaId } : null}
+              onChange={(next) => setPersonaId(next && "persona" in next ? next.persona : null)}
+            />
+          </div>
+        </OvRow>
+      )}
       <OvRow
         label={
           multiplayerPlayers
@@ -5241,26 +5187,12 @@ function GameSetupWizardInner({
               onClick={() => openModal("import-character")}
               disabled={isLoading}
             >
-              <FileDown size={13} aria-hidden="true" />
+              <FileUp size={13} aria-hidden="true" />
               {localizeUi("ui.modals.importcharactermodal.importCharacter")}
             </button>
           </p>
         </div>
       </OvRow>
-      {/* Who you play with, then who you are: the order of the Conversation and Roleplay setup pages (QC panel 7, p1-07). */}
-      {!multiplayerPlayers && (
-        <OvRow label={localizeUi("chat.setupPage.yourPersona")} top>
-          <div className="ov-grow ov-setup__field">
-            <CharacterSelect
-              kind="persona"
-              allowNone
-              withCharacters={false}
-              value={personaId ? { persona: personaId } : null}
-              onChange={(next) => setPersonaId(next && "persona" in next ? next.persona : null)}
-            />
-          </div>
-        </OvRow>
-      )}
       <OvRow label={<label htmlFor={`${activeChatId}:goals`}>{localizeUi("game.setupPage.playerGoals")}</label>} top>
         <div className="ov-grow ov-setup__field">
           <div className="ov-gsp__withideas is-top">
@@ -5285,9 +5217,8 @@ function GameSetupWizardInner({
         </div>
       </OvRow>
       <OvRow
-        // "Model", as on the other setup pages; the hint says it is the Game Master's (QC panel 7, p1-07).
-        label={<label htmlFor={`${activeChatId}:gm-model`}>{localizeUi("chat.settings.connectionModel.label")}</label>}
-        hint={localizeUi("ui.game.gamesetupwizard.gmModelHint")}
+        label={<label htmlFor={`${activeChatId}:gm-model`}>{localizeUi("game.setupPage.gmModel")}</label>}
+        hint={localizeUi("ui.game.gamesetupwizard.useAStrongModelForTheInitialWorldGeneration")}
         top
       >
         <div className="ov-grow ov-setup__field">
@@ -5351,6 +5282,15 @@ function GameSetupWizardInner({
           footer={pageFailure}
           bar={
             <>
+              <input
+                ref={ovImportInputRef}
+                type="file"
+                accept=".json,application/json"
+                onChange={(event) => void handleImportSetupFile(event)}
+                className="sr-only"
+                tabIndex={-1}
+                aria-hidden="true"
+              />
               {isLoading && onStopGeneration ? (
                 <button type="button" className="ov-setup__btn" onClick={onStopGeneration}>
                   {localizeUi("game.setup.stopGeneration")}
@@ -5361,28 +5301,13 @@ function GameSetupWizardInner({
                   className="ov-setup__btn"
                   onClick={() => ovImportInputRef.current?.click()}
                   disabled={isLoading || !setupImportResourcesReady}
-                  aria-label={localizeUi("ui.game.gamesetupwizard.importSetup")}
                   title={localizeUi("ui.game.gamesetupwizard.importASetupDownloadedFromAnotherCampaignYouCan")}
                 >
-                  <FileDown size={14} aria-hidden="true" />
-                  {/* One label on every width (QC panel 5, X14); on a phone the icon alone, like Export beside it, so
-                      Save as default and Start keep one row as on the other setup pages (owner call 14). */}
-                  <span className="ov-setup__wide">{localizeUi("ui.game.gamesetupwizard.importSetup")}</span>
+                  <FileUp size={14} aria-hidden="true" />
+                  {/* One label on every width (QC panel 5, X14). */}
+                  {localizeUi("ui.game.gamesetupwizard.importSetup")}
                 </button>
               )}
-              <button
-                type="button"
-                onClick={handleExportSetup}
-                disabled={isLoading || setupDownloadBlocked}
-                className="ov-setup__btn"
-                aria-label={localizeUi("ui.game.gamesetupsummary.exportSetup")}
-                title={localizeUi("ui.game.gamesetupsummary.exportSetupHint")}
-              >
-                {/* Export uses the out-arrow, as in every Library ⋯ menu; Import the in-arrow (QC panel 7, p6-10). The
-                    word shows where the bar has room and stays the button's name on a phone. */}
-                <Upload size={14} aria-hidden="true" />
-                <span className="ov-setup__wide">{localizeUi("ui.game.gamesetupsummary.exportSetup")}</span>
-              </button>
               <span className="ov-setup__status" role="status">
                 {isLoading ? (
                   <>
@@ -5404,18 +5329,16 @@ function GameSetupWizardInner({
                   pageMissing
                 )}
               </span>
-              {isNewGame && !multiplayerPlayers && (
-                <span className="ov-setup__defaults">
-                  <button
-                    type="button"
-                    className="ov-hit-y rounded-lg px-3 py-1.5 text-xs text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)]"
-                    onClick={handleDefaultsAction}
-                    disabled={isLoading || !setupImportResourcesReady}
-                  >
-                    {localizeUi(defaultsApplied ? "chat.wizard.defaults.reset" : "chat.wizard.defaults.save")}
-                  </button>
-                </span>
-              )}
+              <button
+                type="button"
+                onClick={handleExportSetup}
+                disabled={isLoading || setupDownloadBlocked}
+                className="ov-setup__btn"
+                aria-label={localizeUi("ui.game.gamesetupsummary.downloadSetup")}
+                title={localizeUi("ui.game.gamesetupsummary.downloadSetup")}
+              >
+                <Download size={14} aria-hidden="true" />
+              </button>
               <button
                 type="button"
                 data-setup-start
@@ -5431,16 +5354,6 @@ function GameSetupWizardInner({
             </>
           }
         >
-          {/* Import setup's file picker sits on the page, not in the bar, where it took a gap of the phone row. */}
-          <input
-            ref={ovImportInputRef}
-            type="file"
-            accept=".json,application/json"
-            onChange={(event) => void handleImportSetupFile(event)}
-            className="sr-only"
-            tabIndex={-1}
-            aria-hidden="true"
-          />
           {importedSetupNotice && (
             <p className="ov-gsp__notice" role="status" aria-live="polite">
               <CheckCircle2 size={13} aria-hidden="true" />
@@ -5641,8 +5554,8 @@ function GameSetupWizardInner({
                       disabled={isLoading || setupDownloadBlocked}
                       className={cn(GAME_SETUP_GHOST_BUTTON_CLASS, "disabled:cursor-wait disabled:opacity-40")}
                     >
-                      <Upload size={14} />
-                      {localizeUi("ui.game.gamesetupsummary.exportSetup")}
+                      <Download size={14} />
+                      {localizeUi("ui.game.gamesetupsummary.downloadSetup")}
                     </button>
                     <button
                       type="button"

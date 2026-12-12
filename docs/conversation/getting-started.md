@@ -4,7 +4,7 @@ Conversation Mode is the messenger-style chat mode: one or more characters, an i
 
 ## Start a Conversation chat
 
-Before you start: add a connection in **Connections** (see [Connecting to an AI Provider](../connections/connecting-to-a-provider.md)) and have at least one character. A persona, the character card that stands for you, is optional (see [User Personas](../characters/personas.md)).
+Before you start: add an account in **Connections** (see [Connecting to an AI Provider](../connections/connecting-to-a-provider.md)) and have at least one character. A persona, the character card that stands for you, is optional (see [User Personas](../characters/personas.md)).
 
 1. Click **Conversation** on the Home screen. Or open your chats (**Library** at the top right, then **Chats** at the top of the sidebar), pick the **Conversation** tab and click **New**.
 2. The **New Conversation** page opens in its own tab. Click the title at the top to name the chat (optional).
@@ -76,7 +76,7 @@ Your presence is a colored pill at the bottom of the chat list. It is the same i
 
 If you stay **Active** and do nothing for 10 minutes, Marinara sets **Idle** and sets **Active** again when you return. If you pick a status yourself, this automatic change stops until you pick **Active** again. **Idle** does not stop check-ins.
 
-Next to the pill is the status box, which shows "Your status" when it is empty. Type your current activity there (up to 120 characters) so characters know. Recent entries appear under **Recent status** so you can reuse them. The **×** beside a recent entry removes it from the list; your current status stays.
+Next to the pill is the status box, which shows "Status for characters" when it is empty. Type your current activity there (up to 120 characters) so characters know. Recent entries appear under **Recent status** so you can reuse them. The **×** beside a recent entry removes it from the list; your current status stays.
 
 ## React and get notified
 

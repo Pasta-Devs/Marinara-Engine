@@ -1,4 +1,3 @@
-import { announce } from "../../lib/live-announcer";
 import { WindowTitle } from "../../lib/theme-slots";
 import { isTouchDevice } from "../../lib/touch-device";
 import {
@@ -61,7 +60,6 @@ import { useCoveredSurfaceFlag } from "../../hooks/use-covered-surface-flag";
 import { useOffscreenFlag } from "../../hooks/use-offscreen-flag";
 import { useAgentConfigs } from "../../hooks/use-agents";
 import { useMatchMedia } from "../../hooks/use-match-media";
-import { HomeTouchTips } from "../overhaul/HomeTouchTips";
 import { useDismiss } from "../../hooks/use-dismiss";
 import { useMariAppearancePack } from "../../hooks/use-mari-appearance-pack";
 import { MARI_ASSET_TIER, mariImgLoading } from "../../lib/mari-work-animations";
@@ -86,7 +84,7 @@ import {
 } from "../../lib/capability-package-localization";
 import { BrowserPackageTabIcon } from "./BrowserPackageTabIcon";
 import { isApplePlatform } from "../../lib/command-center";
-import { buttonShortcut, formatShortcutKey } from "../../lib/keyboard-shortcuts";
+import { formatShortcutKey } from "../../lib/keyboard-shortcuts";
 import { executeStateNavigation } from "../../lib/state-navigation";
 import { requestProfessorMariOpen } from "../../lib/professor-mari-open";
 import { cn, getAvatarCropStyle } from "../../lib/utils";
@@ -139,12 +137,6 @@ function homeBrowserTabId(tabId: string) {
   return `marinara-home-tab-${tabId.replace(/[^a-zA-Z0-9_-]/g, "-")}`;
 }
 const HOME_CARD_ART_CLASS = "-right-5 -top-5 h-36 w-44 object-contain object-right-top opacity-30 sm:h-40 sm:w-48";
-// One action style per Home card (QC panel 7, p9-13; owner's call): a card's main action is the outlined pill that
-// Professor Mari's "Ask Professor Mari" uses, and every extra action is a plain text link in the card's colour.
-const HOME_CARD_ACTION_CLASS =
-  "mari-chrome-control mari-chrome-control--compact mari-chrome-control--selected ov-hit-y h-auto min-h-8 max-w-full px-2.5 py-1 text-center text-[length:var(--mari-home-widget-action-size,0.75rem)] font-bold leading-tight";
-const HOME_CARD_LINK_CLASS =
-  "ov-hit-y inline-flex min-h-8 items-center gap-1.5 text-xs font-bold text-[var(--home-module-accent-text,var(--home-module-accent))] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--home-module-accent)]";
 const NOODLE_REFRESH_SEEN_STORAGE_KEY = "marinara:home:noodle-refresh-seen:v1";
 const HOME_WIDGET_ORDER_STORAGE_KEY = "marinara:home:widget-order:v1";
 const HOME_WIDGET_LAYOUT_STORAGE_KEY = "marinara:home:widget-layout:v2";
@@ -261,6 +253,18 @@ const DEFAULT_HOME_WIDGET_ORDER = [
 type HomeGridColumns = 1 | 2 | 3 | 4;
 type HomeWidgetSlot = HomeWidgetId | null;
 type HomeWidgetLayouts = Record<HomeGridColumns, HomeWidgetSlot[]>;
+const HOME_WIDGET_LABEL_KEYS: Record<BuiltInHomeWidgetId, string> = {
+  "character-library": "home.widgets.characterLibrary",
+  professor: "home.widgets.professor",
+  recent: "home.widgets.recent",
+  "whats-new": "home.widgets.whatsNew",
+  discovery: "home.widgets.discovery",
+  character: "home.widgets.character",
+  learn: "home.widgets.learn",
+  community: "home.widgets.community",
+  clock: "home.widgets.clock",
+  achievements: "home.widgets.achievements",
+};
 const HOME_WIDGET_MIN_ROW_HEIGHT = 208;
 const HOME_WIDGET_MAX_ROW_HEIGHT = 640;
 /** Home's page area at least this tall (ultrawide 3440x1440, a 1440p monitor): rows are sized for the shown widgets. */
@@ -682,7 +686,6 @@ function HomeWidgetFrame({
   onPointerDragEnd,
   onKeyboardMove,
   dragLabel,
-  dragHint,
   children,
 }: {
   id: HomeWidgetId;
@@ -696,8 +699,6 @@ function HomeWidgetFrame({
   onPointerDragEnd: (event: ReactPointerEvent<HTMLSpanElement>) => void;
   onKeyboardMove: (id: HomeWidgetId, direction: -1 | 1) => void;
   dragLabel: string;
-  /** How to move it from the keyboard, read after its name. */
-  dragHint: string;
   children: ReactNode;
 }) {
   if (!visible) return null;
@@ -731,8 +732,8 @@ function HomeWidgetFrame({
         role="button"
         tabIndex={0}
         data-home-drag-handle
+        aria-grabbed={dragging}
         aria-label={dragLabel}
-        aria-description={dragHint}
         title={dragLabel}
         className={cn(
           "mari-home-widget__drag-handle mari-chrome-accent-text-muted absolute right-2 top-2 z-20 flex h-7 w-5 cursor-grab touch:right-0.5 touch:top-0.5 touch:h-9 touch:w-9 touch-none select-none items-center justify-center opacity-100 transition-[opacity,color,transform] hover:text-[var(--foreground)] active:cursor-grabbing active:scale-95 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--marinara-app-accent-solid)] [@media(pointer:fine)]:opacity-0 [@media(pointer:fine)]:group-focus-within:opacity-100 [@media(pointer:fine)]:group-hover:opacity-100",
@@ -1242,7 +1243,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
   const [thingsToTryOpen, setThingsToTryOpen] = useState(false);
   const featureTipsEnabled = useUIStore((state) => state.featureTipsEnabled);
   const [achievementsOpen, setAchievementsOpen] = useState(false);
-  // Things to try's guide links: the widget's rows once Things to try is done or tips are off, and See all's links.
+  // Field notes' guide links: the widget's rows once Things to try is done or tips are off, and See all's links.
   const learnLinks = [
     {
       icon: "/home/tab-icons/documentation.png",
@@ -1885,21 +1886,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
     const agentWidget = agentWidgetsById.get(id);
     if (agentWidget) return agentWidget.label;
     const customWidget = customWidgetsById.get(id);
-    return customWidget?.title ?? t(HOME_WIDGET_MANAGER_LABEL_KEYS[id as BuiltInHomeWidgetId].name);
-  };
-  // Keyboard moves say where the widget went (QC panel 7, p7-15): the arrows moved it without a word.
-  const nudgeWidgetAloud = (id: HomeWidgetId, direction: -1 | 1) => {
-    const slots = widgetLayouts[gridColumns];
-    const from = slots.indexOf(id);
-    const to = Math.max(0, Math.min(slots.length - 1, from + direction));
-    nudgeWidget(id, direction);
-    const next = [...slots];
-    if (from >= 0 && from !== to) [next[from], next[to]] = [next[to], next[from]];
-    const shown = next.filter(
-      (slot): slot is HomeWidgetId => !!slot && availableWidgetIds.includes(slot) && visibleWidgets.includes(slot),
-    );
-    const position = shown.indexOf(id) + 1;
-    if (position > 0) announce(t("home.widgets.moved", { widget: widgetLabel(id), position, total: shown.length }));
+    return customWidget?.title ?? t(HOME_WIDGET_LABEL_KEYS[id as BuiltInHomeWidgetId]);
   };
   const widgetManagerLabel = (id: HomeWidgetId) => {
     const agentWidget = agentWidgetsById.get(id);
@@ -1929,9 +1916,8 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
     onPointerDragStart: beginPointerWidgetDrag,
     onPointerDragMove: movePointerWidgetDrag,
     onPointerDragEnd: endPointerWidgetDrag,
-    onKeyboardMove: nudgeWidgetAloud,
+    onKeyboardMove: nudgeWidget,
     dragLabel: t("home.widgets.drag", { widget: widgetLabel(id) }),
-    dragHint: t("home.widgets.dragKeys"),
   });
   const renderWidgetManagerRow = (id: HomeWidgetId, index: number) => {
     const enabled = visibleWidgets.includes(id);
@@ -2755,8 +2741,6 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                     ) : null}
                   </div>
                 </section>
-                {/* Phones and tablets: the main gestures, once (owner call, Dec 11). */}
-                {overhaulActive ? <HomeTouchTips /> : null}
                 <div ref={feedShellRef} className="mari-home-feed-shell">
                   <div
                     ref={feedGridRef}
@@ -2799,7 +2783,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                               data-mari-part="home-widget-title"
                               className="mt-0.5 text-[length:var(--mari-home-widget-title-size,0.875rem)] font-bold text-[var(--mari-home-widget-title-color,var(--foreground))] [font-family:var(--mari-home-widget-title-font,inherit)] sm:text-[length:var(--mari-home-widget-title-size,1rem)]"
                             >
-                              {t("home.widgets.professor")}
+                              {t("home.shortcuts.professorMari")}
                             </h2>
                             <p
                               className="mt-1 line-clamp-6 min-w-0 text-[length:var(--mari-home-widget-text-size,0.75rem)] leading-[1.3] text-[var(--mari-home-widget-muted,var(--muted-foreground))] sm:mt-1.5 sm:line-clamp-7"
@@ -2826,16 +2810,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                             <button
                               type="button"
                               onClick={openProfessor}
-                              // Its key, Ctrl+J (⌘J), in the tooltip (QC panel 7 p7-12).
-                              title={t("shortcuts.withKeys", {
-                                label: t("home.professorMari.ask"),
-                                keys: buttonShortcut(["Mod", "J"]).label,
-                              })}
-                              aria-keyshortcuts={buttonShortcut(["Mod", "J"]).aria}
-                              className={cn(
-                                HOME_CARD_ACTION_CLASS,
-                                "mari-accent-animated mt-2 px-2 sm:gap-1.5 sm:px-2.5",
-                              )}
+                              className="mari-chrome-control mari-chrome-control--compact mari-chrome-control--selected mari-accent-animated mt-2 h-auto min-h-8 max-w-full px-2 py-1 text-center text-[0.75rem] font-bold leading-tight sm:gap-1.5 sm:px-2.5"
                               data-home-professor-action
                             >
                               <MessageCircle size="0.8rem" className="mari-rgb-static-icon text-current" />{" "}
@@ -2893,7 +2868,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                       <HomeWidgetFrame {...widgetFrameProps("recent")}>
                         <FeedModule
                           eyebrow={t("home.recentChats.eyebrow")}
-                          title={t("home.widgets.recent")}
+                          title={t("home.recentChats.title")}
                           accent={HOME_MODULE_ACCENTS.cyan}
                           art="/home/story-comet.webp"
                           artClassName={HOME_CARD_ART_CLASS}
@@ -2907,8 +2882,8 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
 
                       <HomeWidgetFrame {...widgetFrameProps("character-library")}>
                         <FeedModule
-                          eyebrow={t("home.characterLibrary.eyebrow")}
-                          title={t("home.widgets.characterLibrary")}
+                          eyebrow={t("home.widgets.characterLibrary")}
+                          title={t("home.characterLibrary.title")}
                           accent={HOME_MODULE_ACCENTS.cyan}
                           className="h-full"
                           onOpen={() => useUIStore.getState().openCharacterLibrary()}
@@ -2948,7 +2923,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                               <button
                                 type="button"
                                 onClick={() => useUIStore.getState().requestWhatsNew()}
-                                className={cn(HOME_CARD_ACTION_CLASS, "mt-2")}
+                                className="ov-hit-y mt-2 inline-flex min-h-8 items-center text-xs font-bold text-[var(--home-module-accent-text,var(--home-module-accent))] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--home-module-accent)]"
                               >
                                 {t("home.whatsNew.open")}
                               </button>
@@ -2956,7 +2931,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                                 href={ENGINE_RELEASE_URL}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className={cn(HOME_CARD_LINK_CLASS, "mt-2")}
+                                className="ov-hit-y mt-2 inline-flex min-h-8 items-center gap-1.5 text-xs font-bold text-[var(--home-module-accent-text,var(--home-module-accent))] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--home-module-accent)]"
                               >
                                 {t("home.whatsNew.releaseNotes")} <ExternalLink size="0.7rem" />
                               </a>
@@ -2968,14 +2943,14 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                       <HomeWidgetFrame {...widgetFrameProps("discovery")}>
                         <FeedModule
                           eyebrow={t("home.discovery.eyebrow")}
-                          title={t("home.widgets.discovery")}
+                          title={t("home.discovery.title")}
                           accent={HOME_MODULE_ACCENTS.violet}
                           className="h-full"
                           action={
                             <button
                               type="button"
                               onClick={() => useUIStore.getState().openAgentCatalog()}
-                              className={cn(HOME_CARD_LINK_CLASS, "shrink-0")}
+                              className="min-h-8 shrink-0 text-xs font-bold text-[var(--home-module-accent-text,var(--home-module-accent))] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--home-module-accent)]"
                             >
                               {t("home.discovery.browse")}
                             </button>
@@ -3055,7 +3030,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                       <HomeWidgetFrame {...widgetFrameProps("character")}>
                         <FeedModule
                           eyebrow={t("home.characterOfDay.eyebrow")}
-                          title={t("home.widgets.character")}
+                          title={t("home.characterOfDay.title")}
                           accent={HOME_MODULE_ACCENTS.accent}
                           className="h-full"
                         >
@@ -3110,14 +3085,14 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                                         characterName: characterOfDay.name,
                                       })
                                     }
-                                    className={HOME_CARD_ACTION_CLASS}
+                                    className="inline-flex min-h-8 items-center rounded-md bg-[var(--home-module-accent)] px-2.5 text-xs font-bold text-[var(--primary-foreground)] transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--home-module-accent)]"
                                   >
                                     {t("home.characterOfDay.startChat")}
                                   </button>
                                   <button
                                     type="button"
                                     onClick={() => useUIStore.getState().openCharacterDetail(characterOfDay.id)}
-                                    className={HOME_CARD_LINK_CLASS}
+                                    className="inline-flex min-h-8 items-center text-xs font-bold text-[var(--home-module-accent-text,var(--home-module-accent))] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--home-module-accent)]"
                                   >
                                     {t("home.characterOfDay.open")}
                                   </button>
@@ -3138,7 +3113,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                               <button
                                 type="button"
                                 onClick={() => useUIStore.getState().openCharacterLibrary()}
-                                className={cn(HOME_CARD_ACTION_CLASS, "mt-1 self-start")}
+                                className="mt-1 self-start text-xs font-bold text-[var(--home-module-accent-text,var(--home-module-accent))] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--home-module-accent)]"
                               >
                                 {t("home.characterOfDay.emptyAction")}
                               </button>
@@ -3149,8 +3124,8 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
 
                       <HomeWidgetFrame {...widgetFrameProps("learn")}>
                         <FeedModule
-                          eyebrow={t("thingsToTry.eyebrow")}
-                          title={t("home.widgets.learn")}
+                          eyebrow={t(featureTipsEnabled ? "thingsToTry.eyebrow" : "home.learn.eyebrow")}
+                          title={t(featureTipsEnabled ? "thingsToTry.title" : "home.learn.title")}
                           accent={HOME_MODULE_ACCENTS.cyan}
                           className="h-full"
                           action={
@@ -3166,7 +3141,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                       <HomeWidgetFrame {...widgetFrameProps("community")}>
                         <FeedModule
                           eyebrow={t("home.community.eyebrow")}
-                          title={t("home.widgets.community")}
+                          title={t("home.community.title")}
                           accent={HOME_MODULE_ACCENTS.accent}
                           className="h-full"
                         >
@@ -3205,7 +3180,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                       <HomeWidgetFrame {...widgetFrameProps("achievements")}>
                         <FeedModule
                           eyebrow={t("home.achievements.eyebrow")}
-                          title={t("home.widgets.achievements")}
+                          title={t("home.achievements.title")}
                           description={t("home.achievements.description")}
                           accent={HOME_MODULE_ACCENTS.orange}
                           art="/home/achievement-trophy.webp"

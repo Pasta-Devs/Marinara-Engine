@@ -52,8 +52,6 @@ export type LibrarySection =
   | "tools"
   | "assets"
   | "rulesets"
-  /** Library › Assets › All images (QC panel 7 p10-12): every picture in one grid. */
-  | "all-images"
   | "backgrounds"
   | "game-assets"
   | "settings"

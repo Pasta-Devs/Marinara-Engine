@@ -10,7 +10,7 @@
 // right-click menu has Add to group too.
 // ──────────────────────────────────────────────
 import { isKeyboardContextMenu, useMenuKeyboard } from "../../hooks/use-menu-keyboard";
-import { parkedKeysForTab } from "../../lib/editor-leave";
+import { editorLeaveKeyForTab } from "../../lib/editor-leave";
 import { useParkedDraftsStore } from "../../hooks/use-editor-leave-save";
 import { toast } from "sonner";
 import { translate } from "../../localization/i18n";
@@ -287,7 +287,8 @@ export function DesktopTabStrip({
   }, []);
   // Bulk closes leave tabs whose unsaved edits wait as drafts; closing one of those asks on its own.
   const waitingDraft = (tab: OverhaulTab) => {
-    return parkedKeysForTab(tab, useParkedDraftsStore.getState().keys).length > 0;
+    const editorKey = editorLeaveKeyForTab(tab);
+    return !!editorKey && useParkedDraftsStore.getState().keys.includes(editorKey);
   };
   // Says why some tabs stayed open, so it never looks like the close half-worked (TLR5).
   const sayKept = (kept: number) => {
@@ -537,12 +538,7 @@ export function DesktopTabStrip({
         <TabDraftDot tab={entry.tab} current={entry.key === currentKey} />
         {extra?.compact ? null : <TabPresence tab={entry.tab} chats={chats} dotOnly />}
       </button>
-      <TabCloseButton
-        tab={entry.tab}
-        chats={chats}
-        current={entry.key === currentKey}
-        onClose={() => closeTab(entry.tab)}
-      />
+      <TabCloseButton tab={entry.tab} chats={chats} onClose={() => closeTab(entry.tab)} />
     </>
   );
 
@@ -812,9 +808,7 @@ export function DesktopTabStrip({
             className="ov-tab ov-tab--preview is-on"
             aria-current="page"
             data-current-page-tab=""
-            title={localize(
-              "Preview tab: the next page you open takes its place. Double-click it to keep it as a tab.",
-            )}
+            title={localize("Shown while it's open. Double-click to keep it as a tab.")}
             onDoubleClick={() => store().touchTab(current)}
           >
             <span className="ov-tab__main pr-2.5">

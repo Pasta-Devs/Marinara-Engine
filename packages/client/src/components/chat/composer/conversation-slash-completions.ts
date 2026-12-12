@@ -10,8 +10,7 @@ import {
   type SlashCommand,
 } from "../../../lib/slash-commands";
 
-// Impersonate works in Conversation too (QC panel 7 owner call), so no slash command is hidden here any more.
-const CONVERSATION_HIDDEN_SLASH_COMMANDS = new Set<string>();
+const CONVERSATION_HIDDEN_SLASH_COMMANDS = new Set(["impersonate", "impersonate_prompt"]);
 
 export type ConversationSlashCompletion = {
   key: string;

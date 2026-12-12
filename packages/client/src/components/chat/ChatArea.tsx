@@ -110,11 +110,6 @@ import { useLocationBackgroundPinFollower } from "../../hooks/use-location-backg
 import { useChatGalleryBackgroundPins } from "../../hooks/use-chat-gallery-owners";
 import { useGameStateStore } from "../../stores/game-state.store";
 import { toast } from "sonner";
-import {
-  GUIDED_REGENERATE_EVENT,
-  regenerateUsesGuidance,
-  type GuidedRegenerateDetail,
-} from "../../lib/guided-regenerate";
 import { Check, X } from "lucide-react";
 import {
   PROFESSOR_MARI_ID,
@@ -3218,7 +3213,7 @@ const LocalChatArea = memo(function LocalChatArea({
   }, [messages]);
 
   const handleRegenerate = useCallback(
-    async (messageId: string, options?: { fromSwipeGesture?: boolean; unguided?: boolean; guided?: boolean }) => {
+    async (messageId: string, options?: { fromSwipeGesture?: boolean; unguided?: boolean }) => {
       if (!activeChatId || isStreaming) return;
       const focus = followRegeneratedMessageFocus(messageId, localizeUi("ui.agents.secretplotpanel.regenerate"));
       // Only a swipe gesture past the newest reply asks first (the first time, on touch), so a stray swipe never spends
@@ -3230,18 +3225,7 @@ const LocalChatArea = memo(function LocalChatArea({
       if (useChatStore.getState().activeChatId !== activeChatId) return focus.stop();
       const composer = document.querySelector<HTMLTextAreaElement>("textarea[data-chat-composer]");
       const currentInput = composer?.dataset.chatId === activeChatId ? composer.value : getCurrentInputSnapshot();
-      // "Regenerate with guidance" asks for the box's text whatever the setting says; with an empty box it says so.
-      if (options?.guided && !currentInput.trim()) {
-        toast.info(localizeUi("chat.message.regenerateWithGuidance.needsText"));
-        composer?.focus({ preventScroll: true });
-        return focus.stop();
-      }
-      const isGuided = regenerateUsesGuidance({
-        text: currentInput,
-        settingOn: guideGenerations,
-        forced: options?.guided,
-        unguided: options?.unguided,
-      });
+      const isGuided = !options?.unguided && guideGenerations && currentInput.trim().length > 0;
       // By default guidance stays in the composer so it can be adjusted for another regeneration (#7060).
       // With the setting off it is consumed so it cannot go out later as a chat message (#6815).
       const clearsGuidance = isGuided && !keepGuidanceAfterRegenerate;
@@ -3282,16 +3266,6 @@ const LocalChatArea = memo(function LocalChatArea({
     },
     [activeChatId, isStreaming, generate, guideGenerations, keepGuidanceAfterRegenerate, localizeUi],
   );
-
-  // "Regenerate with guidance" in a message's menu or hold sheet (lib/guided-regenerate.ts).
-  useEffect(() => {
-    const onGuided = (event: Event) => {
-      const messageId = (event as CustomEvent<GuidedRegenerateDetail>).detail?.messageId;
-      if (messageId) void handleRegenerate(messageId, { guided: true });
-    };
-    window.addEventListener(GUIDED_REGENERATE_EVENT, onGuided);
-    return () => window.removeEventListener(GUIDED_REGENERATE_EVENT, onGuided);
-  }, [handleRegenerate]);
 
   const handleRerunTrackers = useCallback(async () => {
     if (!activeChatId || isStreaming || agentProcessing) return;

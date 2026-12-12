@@ -372,8 +372,6 @@ export type EffectiveChatModel = {
   baseUrl?: string | null;
   /** The Connection the model runs on. */
   connectionName?: string;
-  /** The saved Model's own name when it is not the model id. */
-  savedName?: string;
   followsMain: boolean;
   /** The Connection needs a key or is off: the chat cannot run this model until it is fixed. */
   unavailable: ConnectionAccountListItem["state"] | null;
@@ -416,9 +414,7 @@ export function useEffectiveChatModel(chatId: string | null): EffectiveChatModel
     const override = followsMain ? null : readChatModelOverride(chat);
     return {
       kind: "model",
-      // The model id it runs, not a saved Model's own name, which can read like a Connection ("my api") (QC7 p5-09).
-      title: override ? (override.name ?? override.model) : row.model || rowLabel(row),
-      savedName: !override && row.name && row.name !== row.model ? row.name : undefined,
+      title: override ? (override.name ?? override.model) : rowLabel(row),
       model: override?.model ?? row.model,
       provider: account?.provider ?? row.provider,
       baseUrl: account?.baseUrl,
@@ -496,7 +492,6 @@ export function ConnectionSwitcherBody({
   className,
   listClassName,
   catalogBrowse = true,
-  picksForChatOnly = false,
   searchAtBottom = false,
   connectionChips = false,
   hideNow = false,
@@ -610,11 +605,6 @@ export function ConnectionSwitcherBody({
   connectionChips?: boolean;
   /** False skips catalog search and Browse (Quick Switcher's connection-only mode). */
   catalogBrowse?: boolean;
-  /**
-   * The host is a chat's own model pick (useChatModelPick): a model from an account's full list runs in this chat only
-   * and is not added to Your models until it is starred (owner call, small b). The hint says so.
-   */
-  picksForChatOnly?: boolean;
   /** Job pickers also list provider models below the stars in the initial pane. */
   showUnstarred?: boolean;
 }) {
@@ -1407,19 +1397,12 @@ export function ConnectionSwitcherBody({
         : {}),
     };
     const sameTitle = rawEntry.group?.rows.some((row) => row.model !== entry.model && rowLabel(row) === entry.title);
-    // A saved Model named by you ("my api") still says which model it runs on line 2 (QC7 p5-09).
-    const namedModel =
-      !!entry.row && !!entry.model && entry.title === rowLabel(entry.row) && entry.title !== entry.model
-        ? entry.model
-        : undefined;
-    if (entry.subtitle === entry.model && !sameTitle && !entry.variantOf && !namedModel) entry.subtitle = "";
+    if (entry.subtitle === entry.model && !sameTitle && !entry.variantOf) entry.subtitle = "";
     const via = viaName(rawEntry.group?.account?.provider, entry.model);
     let routeId = via && entry.model !== entry.title ? entry.model : undefined;
     if (rawEntry.group?.account) {
-      const base = away ? rawEntry.group.name : entry.subtitle;
       entry.subtitle = [
-        namedModel && !base?.split(" · ").includes(namedModel) ? namedModel : undefined,
-        base,
+        away ? rawEntry.group.name : entry.subtitle,
         via && t("connections.accounts.section.via", { service: via }),
       ]
         .filter(Boolean)
@@ -2220,15 +2203,12 @@ export function ConnectionSwitcherBody({
             {shownEntries.catalogRest.length > 0 && (
               <section data-switcher-section="all" aria-label={restLabel}>
                 {heading(restLabel, shownEntries.catalogRest.length)}
-                {/* What choosing a model from the account's full list does, said first: a chat's pick is for that chat
-                    until it is starred; other pickers save it to the account's models. */}
+                {/* A model from the account's full list is saved to its models when chosen: say so first. */}
                 <p
                   data-switcher-saves-hint
                   className="px-3 pb-1 text-[0.6875rem] max-sm:text-[13px] text-foreground/50"
                 >
-                  {picksForChatOnly
-                    ? t("connections.switcher.allModelsThisChat")
-                    : t("connections.switcher.allModelsSaves", { account: shownGroup?.name ?? "" })}
+                  {t("connections.switcher.allModelsSaves", { account: shownGroup?.name ?? "" })}
                 </p>
                 <EntryRows
                   listKey={`rest:${paneKey}`}
@@ -2446,9 +2426,8 @@ export function ConnectionSwitcherBody({
       className={cn(
         "mx-2 mt-1.5 shrink-0 rounded-[0.625rem] bg-foreground/[0.06] px-1 py-0.5",
         // In Shuffle the pool list has no Back, so the strip with the dice stays the way out; with no models there
-        // are no panes and no Back either, so it keeps the way to the default. The pane the picker opens on keeps
-        // it too, so a phone sees the current model before it browses, as a wide picker does (QC7 p5-09).
-        drilled && pane !== null && !searching && !shuffle?.active && !nothing && "@max-xl:hidden",
+        // are no panes and no Back either, so it keeps the way to the default.
+        drilled && !searching && !shuffle?.active && !nothing && "@max-xl:hidden",
       )}
     >
       <div className="flex items-center gap-1">

@@ -17,7 +17,7 @@ New to AI chat in general? [AI Basics](../home/ai-basics.md) explains models, to
 
 ## Where characters come from
 
-- **Browse online.** Open **Library**, then **Characters**, and click **Browse online**. It searches public character sites from inside Marinara. **ChubAI** is the first source. **JannyAI** lists characters from JanitorAI, so most JanitorAI bots can be found and imported there. Click a character, then **Import**. You can also paste a Chub or JannyAI character link into its search box to open that card. With no characters yet, **Browse online characters** on the Home screen opens the same page. See [Card Browser](../characters/bot-browser.md).
+- **Browse online.** Open **Library**, then **Characters**, and click **Browse online**. It searches public character sites from inside Marinara. **ChubAI** is the first source. **JannyAI** lists characters from JanitorAI, so most JanitorAI bots can be found and imported there. Click a character, then **Import**. You can also paste a Chub or JannyAI character link into its search box to open that card. With no characters yet, **Find characters** on the Home screen opens the same page. See [Card Browser](../characters/bot-browser.md).
 - **Import a card file.** If you have a character card file (`.png`, `.json` or `.charx`), click **Import** on the **Characters** page. Cards from Chub, JannyAI, SillyTavern and similar apps work. See [Importing and Exporting Character Cards](../characters/import-export.md).
 - **Make your own.** Click **New character**, or ask Professor Mari, the built-in assistant, to write one with you. Character.AI does not let you download its characters as card files, so to bring one over, copy its greeting and description into a new character. See [Creating and Editing Characters](../characters/creating-and-editing-characters.md).
 
@@ -48,7 +48,7 @@ See [Message Actions: Edit, Delete, Swipe, Regenerate](../chats/messages.md).
 Every model can read only so much text at once. In a long chat the oldest messages drop out, and the character "forgets" them. Marinara has a few ways to help:
 
 - **Memory Recall** finds older messages that relate to what you just said and adds them back. Start here.
-- **Summaries** (in Roleplay Chat settings) replaces old messages with short recaps.
+- **Chat Summary** (Roleplay) replaces old messages with short recaps.
 - **Lorebooks** hold facts the AI should always know about your world, added when their keywords come up.
 - **Author's Notes** (Roleplay) is a note the AI reads on every reply.
 

@@ -82,14 +82,10 @@ try {
     join(process.env.DATA_DIR, "sprites", linkedOwner),
     process.platform === "win32" ? "junction" : "dir",
   );
-  // A Compatible PNG reads sprites only when asked for them (panel 7 p10-07), and so does its size estimate.
-  for (const suffix of ["export?format=native", "export-png?sprites=1", "export-png/sprites"]) {
+  for (const suffix of ["export?format=native", "export-png"]) {
     const response = await app.inject({ method: "GET", url: `/api/characters/${linkedOwner}/${suffix}` });
-    assert.equal(response.statusCode, 500, `export must refuse a linked owner directory: ${suffix}`);
+    assert.equal(response.statusCode, 500, "export must refuse a linked owner directory");
   }
-  const withoutSprites = await app.inject({ method: "GET", url: `/api/characters/${linkedOwner}/export-png` });
-  assert.equal(withoutSprites.statusCode, 200, "a PNG without sprites never opens the sprite folder");
-  assert.doesNotMatch(withoutSprites.rawPayload.toString("latin1"), /private-name/u);
   const { listCharacterSprites, listPartySprites } =
     await import("../../../packages/server/src/services/game/sprite.service.js");
   const { listSpriteCatalog } = await import("../../../packages/server/src/services/sprites/sprite-catalog.js");

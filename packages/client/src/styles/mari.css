@@ -2691,10 +2691,9 @@ html[data-marinara-effects-paused="true"] .mari-pull-overlay[data-mari-edge] .ma
       border-radius: 0.625rem;
     }
 
-    /* 11-12 px, not 9.5: a label under an icon still has to be read at arm's length (QC panel 7, p9-17). */
     .mari-window-header__label {
       display: block;
-      font-size: 0.6875rem;
+      font-size: 0.5625rem;
       font-weight: 600;
       line-height: 1;
       white-space: nowrap;
@@ -5363,9 +5362,7 @@ details[open] > .mari-disclosure .mari-disclosure__chevron {
 
 .mari-composer-toolbar {
   display: flex;
-  /* Never narrower than Attach: when a long Permissions Mode name fills the row, the mode shortens instead of sitting
-     over Attach (ui:check, granite-watch phone). 2.75rem covers the touch-size button. */
-  min-width: max(var(--mari-composer-control, 2rem), 2.75rem);
+  min-width: 0;
   flex: 1 1 0;
   align-items: center;
   gap: 0.125rem;
@@ -5383,22 +5380,7 @@ details[open] > .mari-disclosure .mari-disclosure__chevron {
 }
 
 .mari-composer-mode {
-  flex: 0 1 auto;
-  min-width: 0;
-}
-
-/* "Changes: Ask me when unsure" is long: on a narrow phone in a large-type theme the chip shortens its words rather
-   than run over Attach beside it. */
-.mari-composer-mode > .mari-composer-menu__trigger {
-  max-width: 100%;
-  min-width: 0;
-}
-
-.mari-composer-mode > .mari-composer-menu__trigger > span {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  flex: none;
 }
 
 /* A wide composer keeps one line: attach and the connection, the text, then the mode and Send, which sit on the

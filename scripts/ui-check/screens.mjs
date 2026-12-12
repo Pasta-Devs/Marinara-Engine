@@ -657,8 +657,7 @@ export function screenList(ids) {
           const h = window.__marinaraUiCheck;
           h.chat.getState().setActiveChatId(id);
           h.overhaul.getState().setMobileSidePageOpen(false);
-          // A section link opens All on that section (computers open Chat settings on Quick, which has no Background).
-          setTimeout(() => h.ui.setState({ chatSettingsRequest: { chatId: id, section: "roleplay-background" } }), 600);
+          setTimeout(() => h.ui.setState({ chatSettingsRequest: { chatId: id, section: null } }), 600);
         }, ids.roleplayChat),
       ),
       then: async (page) => {

@@ -1,7 +1,6 @@
-import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { useAgentStore } from "../../stores/agent.store";
-import { agentTaskBlocks, type AgentTaskAgent } from "../../lib/agent-task-blocks";
+import { useAgentStore, type AgentProgressEntry } from "../../stores/agent.store";
 import { cn } from "../../lib/utils";
 
 export function AgentTaskStatus({
@@ -13,61 +12,45 @@ export function AgentTaskStatus({
   renderOutput?: (agentType: string) => ReactNode;
   className?: string;
 }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const progress = useAgentStore((state) => state.taskProgress);
   const [now, setNow] = useState(Date.now);
-  const { blocks, agentCount, requestCount } = useMemo(() => agentTaskBlocks(progress, chatId), [chatId, progress]);
-  const running = blocks.some((block) =>
-    block.calls.some((call) => !call.stopped && (call.stage === "waiting" || call.stage === "streaming")),
+  const groups = useMemo(() => {
+    const entries = new Map<string, { agent: AgentProgressEntry["agents"][number]; calls: AgentProgressEntry[] }>();
+    for (const call of progress) {
+      if (call.chatId !== chatId) continue;
+      for (const agent of call.agents) {
+        const key = `${call.runId}:${agent.id}`;
+        const group = entries.get(key) ?? { agent, calls: [] };
+        group.calls.push(call);
+        entries.set(key, group);
+      }
+    }
+    return [...entries.entries()];
+  }, [chatId, progress]);
+  const running = groups.some(([, group]) =>
+    group.calls.some((call) => !call.stopped && (call.stage === "waiting" || call.stage === "streaming")),
   );
   useEffect(() => {
     if (!running) return;
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(timer);
   }, [running]);
-  if (!blocks.length) return null;
+  if (!groups.length) return null;
 
   const seconds = (value: number) => `${(Math.max(0, value) / 1000).toFixed(1)}s`;
-  const agentNames = (agents: AgentTaskAgent[]) => {
-    const names = agents.map((each) => each.name);
-    try {
-      return new Intl.ListFormat(i18n.resolvedLanguage ?? i18n.language, { type: "conjunction" }).format(names);
-    } catch {
-      return names.join(", ");
-    }
-  };
-  const shownOutputs = new Set<string>();
-  // Blocks of the same agents (or the same shared batch) sit in one container, in order of first appearance.
-  const containers: Array<{ typeKey: string; types: string[]; members: typeof blocks }> = [];
-  for (const block of blocks) {
-    const types = [...new Set(block.agents.map((each) => each.type))];
-    const typeKey = types.join(" ");
-    const container = containers.find((each) => each.typeKey === typeKey);
-    if (container) container.members.push(block);
-    else containers.push({ typeKey, types, members: [block] });
-  }
   return (
     <section
       aria-label={t("agents.progress.title")}
       className={cn("space-y-2 border-b border-[var(--border)] px-3 py-2 text-[0.625rem]", className)}
     >
       <h3 className="font-semibold">{t("agents.progress.title")}</h3>
-      <p className="text-[var(--muted-foreground)]">
-        {t("agents.progress.agentCount", { count: agentCount })},{" "}
-        {t("agents.progress.requestCount", { count: requestCount })}
-      </p>
-      {containers.map(({ typeKey, types, members }) => {
-        // An agent's outputs follow its container only once, after every block of its requests.
-        const outputTypes = types.filter((type) => {
-          if (shownOutputs.has(type)) return false;
-          shownOutputs.add(type);
-          return true;
-        });
-        return (
-          <div key={typeKey} data-agent-activity={typeKey} className="space-y-2">
-            {/* Keep concurrent run reports separate, with their agent's outputs shown only once. */}
-            {members.map(({ key, agents, calls }) => {
-              const agent = agents[0]!;
+      {[...new Set(groups.map(([, { agent }]) => agent.type))].map((agentType) => (
+        <div key={agentType} data-agent-activity={agentType} className="space-y-2">
+          {/* Keep concurrent run reports separate, with their agent's outputs shown only once. */}
+          {groups
+            .filter(([, { agent }]) => agent.type === agentType)
+            .map(([key, { agent, calls }]) => {
               const latest = calls[calls.length - 1]!;
               const startedAt = Math.min(...calls.map((call) => call.startedAt));
               const end = Math.max(
@@ -101,7 +84,7 @@ export function AgentTaskStatus({
               return (
                 <div key={key} className="space-y-1 border-t border-[var(--border)] pt-2">
                   <div className="flex flex-wrap justify-between gap-x-2 gap-y-1">
-                    <span className="font-medium break-words">{agentNames(agents)}</span>
+                    <span className="font-medium break-words">{agent.name}</span>
                     <span>{t(`agents.progress.phase.${phase}`)}</span>
                   </div>
                   <p className="text-[var(--muted-foreground)]">{t(`agents.progress.state.${state}`)}</p>
@@ -133,20 +116,15 @@ export function AgentTaskStatus({
                       <dd>{seconds(end - startedAt)}</dd>
                     </div>
                   </dl>
-                  {agents.length > 1 && (
-                    <p className="text-[var(--muted-foreground)]">
-                      {t("agents.progress.sharedBatch", { count: agents.length })}
-                    </p>
+                  {calls.some((call) => call.agents.length > 1) && (
+                    <p className="text-[var(--muted-foreground)]">{t("agents.progress.sharedBatch")}</p>
                   )}
                 </div>
               );
             })}
-            {outputTypes.map((type) => (
-              <Fragment key={type}>{renderOutput?.(type)}</Fragment>
-            ))}
-          </div>
-        );
-      })}
+          {renderOutput?.(agentType)}
+        </div>
+      ))}
       <p className="text-[var(--muted-foreground)]">{t("agents.progress.tokenNote")}</p>
     </section>
   );

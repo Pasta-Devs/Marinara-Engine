@@ -396,9 +396,8 @@ function DayTimeIndicator({
       onPointerDown={(event) => event.stopPropagation()}
       className={cn(
         rootClassName,
-        // A 44 px tap area on a touch screen (QC panel 6, p8-03: 21 px) that reaches past a 28 px pill, so the pill
-        // does not take the map title's room (QC panel 7, p11-14: a 44 px pill covered the title).
-        "touch:h-7 touch:overflow-visible ov-hit-y",
+        // 44 px tall on a touch screen (QC panel 6, p8-03: 21 px).
+        "touch:h-11",
         "transition-colors hover:border-[var(--marinara-chat-chrome-button-border-hover)] hover:bg-[var(--marinara-chat-chrome-button-bg-hover)] hover:text-[var(--marinara-chat-chrome-button-text-hover)] focus:outline-none focus:ring-2 focus:ring-[var(--marinara-chat-chrome-focus-ring)]",
       )}
       title={localizeUi("ui.game.daytimeindicator.dayValue1Value2TapToEditDayAndTime", {

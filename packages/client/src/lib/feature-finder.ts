@@ -409,23 +409,13 @@ export const FEATURE_FINDER_ENTRIES: readonly FeatureEntry[] = [
     name: "Themes and CSS themes",
     summary: "Change the whole app's look. CSS themes restyle everything, and you can download more.",
     sillyTavern: ["custom css", "ui theme", "moving ui"],
-    // QC panel 7 p5-06: "change the theme" led with the CSS theme author's guide. The Theme section comes first.
-    plain: [
-      "change the look",
-      "app look",
-      "skin",
-      "change theme",
-      "change the theme",
-      "change my theme",
-      "switch theme",
-      "how do i change the theme",
-    ],
-    guide: "appearance/appearance-settings.md#theme",
+    plain: ["change the look", "app look", "skin"],
+    guide: "appearance/custom-css-themes.md",
     actions: [
       {
         id: "open",
         label: "Open Appearance settings",
-        step: { kind: "target", target: { kind: "settings", tab: "appearance", sectionId: "app-style" } },
+        step: { kind: "target", target: { kind: "settings", tab: "appearance" } },
       },
     ],
   }),
@@ -470,7 +460,7 @@ export const FEATURE_FINDER_ENTRIES: readonly FeatureEntry[] = [
     id: "generationParameters",
     name: "Temperature and samplers",
     summary:
-      "Temperature, Top P, penalties and the other sampler settings: in a preset's Parameters, a chat's settings or the connection. DRY, XTC and other extras go in Custom Parameters.",
+      "Temperature, Top P, penalties and the other sampler settings: in a preset's Parameters, a chat's settings or the account. DRY, XTC and other extras go in Custom Parameters.",
     sillyTavern: [
       "sampler",
       "sampler setting",
@@ -502,34 +492,9 @@ export const FEATURE_FINDER_ENTRIES: readonly FeatureEntry[] = [
       },
     ],
   }),
-  // QC panel 7 p8-13: "default background" and "character background" found only guides. Both exist: the pin in
-  // Backgrounds, and a character's gallery picture labelled Background.
-  feature({
-    id: "defaultBackground",
-    name: "Default and character backgrounds",
-    summary:
-      "Each chat keeps its own background. The pin on a picture in Backgrounds makes it the default for new Roleplay chats; a picture labelled Background in a character's gallery follows that character into their chats.",
-    sillyTavern: [],
-    plain: [
-      "default background",
-      "character background",
-      "character default background",
-      "background for a character",
-      "per character background",
-      "background per character",
-    ],
-    guide: "roleplay/backgrounds.md",
-    actions: [
-      {
-        id: "open",
-        label: "Open Backgrounds",
-        step: { kind: "target", target: { kind: "panel", panel: "backgrounds" } },
-      },
-    ],
-  }),
   feature({
     id: "cardBrowser",
-    name: "Browse online characters",
+    name: "Find characters online",
     summary:
       "The Card browser finds and imports character cards from ChubAI, JannyAI, Pygmalion and more: Library > Characters > Browse online.",
     sillyTavern: [],

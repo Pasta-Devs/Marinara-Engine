@@ -341,7 +341,6 @@ export function GenerationParametersFields({
   modelNote,
   ownKeys,
   onResetKey,
-  ownDefaults,
 }: {
   value: EditableGenerationParameters;
   onChange: (next: EditableGenerationParameters) => void;
@@ -363,11 +362,6 @@ export function GenerationParametersFields({
   /** Chat settings: the settings this chat sets itself (a value or a send switch), each with a Reset. */
   ownKeys?: ReadonlySet<string>;
   onResetKey?: (key: GenerationParameterSendKey) => void;
-  /**
-   * A form with no "in use" preview (the preset editor): each value's source note says "this preset" where it differs
-   * from these built-in values and "built-in default" where it matches them (owner call 17).
-   */
-  ownDefaults?: { values: EditableGenerationParameters; source: string };
 }) {
   const { t: localizeUi } = useUiTranslation();
   // An "In use" value in words: an empty text, list or map reads "none", a list or map its items, never raw JSON.
@@ -388,17 +382,9 @@ export function GenerationParametersFields({
     }
     return String(raw);
   };
-  const sourceLabel = (source: string) => localizeUi(`generationParameters.source.${source}`);
-  const effectiveHint = (key: string, displayValue?: string): ParameterNote | undefined => {
+  const effectiveHint = (key: string, displayValue?: string) => {
     const entry = effectiveParameters?.[key];
-    if (!entry) {
-      if (!ownDefaults) return undefined;
-      const own = (value as unknown as Record<string, unknown>)[key];
-      const builtIn = (ownDefaults.values as unknown as Record<string, unknown>)[key];
-      return own === builtIn
-        ? { source: sourceLabel("defaults"), kind: "defaults" }
-        : { source: ownDefaults.source, kind: "thisPreset" };
-    }
+    if (!entry) return undefined;
     // A setting changed here and not saved yet: the line follows the field and its Send switch, so it never says
     // "provider default" or "not sent" beside a switch that is on (QC panel 5, p4-04). A value Game mode, a scene,
     // the provider or the output cap forces still names what forced it.
@@ -417,8 +403,10 @@ export function GenerationParametersFields({
             : typeof form === "string" && (key === "verbosity" || key === "reasoningEffort")
               ? levelLabel(form)
               : describeValue(form);
-        const own = ownKeys ? "chat" : "connection";
-        return { value: shown, source: sourceLabel(own), kind: own };
+        return localizeUi("generationParameters.effective.value", {
+          value: shown,
+          source: localizeUi(`generationParameters.source.${ownKeys ? "chat" : "connection"}`),
+        });
       }
     }
     const shown =
@@ -430,7 +418,10 @@ export function GenerationParametersFields({
           : entry.value === null
             ? localizeUi("generationParameters.effective.providerDefault")
             : describeValue(entry.value));
-    return { value: shown, source: sourceLabel(entry.source), kind: entry.source };
+    return localizeUi("generationParameters.effective.value", {
+      value: shown,
+      source: localizeUi(`generationParameters.source.${entry.source}`),
+    });
   };
   const levelLabel = (level: string) => generationLevelLabel(level, localizeUi);
   // Levels read "Low", "High"; the saved and sent values stay as they are.
@@ -438,14 +429,12 @@ export function GenerationParametersFields({
     const entry = effectiveParameters?.[key];
     return effectiveHint(key, entry?.enabled && typeof entry.value === "string" ? levelLabel(entry.value) : undefined);
   };
-  const effectiveLine = (key: string, displayValue?: string) => {
-    const note = effectiveHint(key, displayValue);
-    return note ? (
-      <div className="mt-1 text-[0.625rem] text-[var(--muted-foreground)]">
-        <ParameterNoteLine note={note} id={undefined} label={key} />
-      </div>
+  const effectiveLine = (key: string, displayValue?: string) =>
+    effectiveParameters?.[key] ? (
+      <p className="mt-1 break-words text-[0.625rem] text-[var(--muted-foreground)]" data-effective-parameter={key}>
+        {effectiveHint(key, displayValue)}
+      </p>
     ) : null;
-  };
   const { data: ownDefinitions = [] } = useCustomGenerationParameters();
   // A server of your own (not a known online service) also gets the self-hosted samplers, each off until turned on.
   const managedDefinitions = definitionsForConnection(
@@ -554,11 +543,10 @@ export function GenerationParametersFields({
         // On, a sampler says what it sends like the fields above (DRY and XTC had no line, QC panel 5, p4-04).
         effective={
           effectiveParameters && stored?.enabled
-            ? {
+            ? localizeUi("generationParameters.effective.value", {
                 value: String(stored.value),
-                source: sourceLabel(ownKeys ? "chat" : "connection"),
-                kind: ownKeys ? "chat" : "connection",
-              }
+                source: localizeUi(`generationParameters.source.${ownKeys ? "chat" : "connection"}`),
+              })
             : undefined
         }
         min={definition.min}
@@ -1292,55 +1280,6 @@ function stringifyCustomParameters(value: Record<string, unknown> | null | undef
   return JSON.stringify(value, null, 2);
 }
 
-/**
- * What a setting's line says under its name: where its value comes from (a small chip: "this chat", "from preset",
- * "built-in default"…, owner call 17) and, when it differs from the field, the value in use. A plain string is a note
- * of its own ("Not sent").
- */
-export type ParameterNote = { value?: string; source?: string; kind?: string };
-
-function ParameterNoteLine({
-  note,
-  id,
-  label,
-}: {
-  note: string | ParameterNote;
-  id: string | undefined;
-  label: string;
-}) {
-  const { t: localizeUi } = useUiTranslation();
-  if (typeof note === "string")
-    return (
-      <p id={id} className="min-w-0 break-words" data-effective-parameter={label}>
-        {note}
-      </p>
-    );
-  return (
-    // Wraps under the chip rather than pushing the field: the chip never breaks, the value text may.
-    <p id={id} className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
-      {note.source ? (
-        <span
-          // A value set right here (this chat, this preset) takes the accent; inherited ones stay quiet.
-          className={cn(
-            "inline-flex shrink-0 items-center whitespace-nowrap rounded border px-1 py-px text-[0.5625rem] font-medium leading-tight",
-            note.kind === "chat" || note.kind === "thisPreset"
-              ? "border-[color-mix(in_srgb,var(--primary)_45%,transparent)] text-[var(--primary)]"
-              : "border-[var(--border)] text-[var(--muted-foreground)]",
-          )}
-          data-parameter-source={note.kind ?? ""}
-        >
-          {note.source}
-        </span>
-      ) : null}
-      {note.value ? (
-        <span className="min-w-0 break-words" data-effective-parameter={label}>
-          {localizeUi("generationParameters.effective.inUse", { value: note.value })}
-        </span>
-      ) : null}
-    </p>
-  );
-}
-
 function ParamInput({
   label,
   value,
@@ -1365,7 +1304,7 @@ function ParamInput({
   max?: number;
   step: number;
   help?: string;
-  effective?: string | ParameterNote;
+  effective?: string;
   /** One more muted line while the send switch is off (what happens instead). */
   offNote?: string;
   /** Chat settings: clears this chat's own value and switch for the setting. */
@@ -1375,12 +1314,7 @@ function ParamInput({
   const noteId = useId();
   // Its switch off, the value is not sent: the field dims and its line says so in place of a number (QC panel 4, #4).
   const off = !!onSendChange && sendEnabled === false;
-  // The value in use is named only when it differs from the field; the source chip always shows.
-  const shownEffective = off
-    ? (effective ?? localizeUi("generationParameters.effective.notSentField"))
-    : typeof effective === "object" && effective.value === String(value)
-      ? { ...effective, value: undefined }
-      : effective;
+  const shownEffective = off ? (effective ?? localizeUi("generationParameters.effective.notSentField")) : effective;
   const [draft, setDraft] = useState(String(value));
   const [error, setError] = useState<string | null>(null);
 
@@ -1464,7 +1398,7 @@ function ParameterHeader({
 }: {
   label: string;
   help?: string;
-  effective?: string | ParameterNote;
+  effective?: string;
   effectiveId?: string;
   sendEnabled?: boolean;
   onSendChange?: (enabled: boolean) => void;
@@ -1496,14 +1430,16 @@ function ParameterHeader({
       </div>
       {(effective || onReset) && (
         // Wraps rather than cuts the source off ("from conne…"); ParamInput keeps the inputs in line (QC panel 6 p4-05).
-        <div className="mt-1 flex min-w-0 items-center gap-2 text-[0.625rem] text-[var(--muted-foreground)]">
-          {effective && <ParameterNoteLine note={effective} id={effectiveId} label={label} />}
+        <div className="mt-1 flex min-w-0 items-start gap-2 text-[0.625rem] text-[var(--muted-foreground)]">
+          {effective && (
+            <p id={effectiveId} className="min-w-0 break-words" data-effective-parameter={label}>
+              {effective}
+            </p>
+          )}
           {onReset && (
             <button
               type="button"
-              // On touch the button keeps its 44px tap area, but the negative margins stop it from making the
-              // source line taller and pushing Reset below the chip.
-              className="-my-3.5 shrink-0 font-medium text-[var(--primary)] underline-offset-2 hover:underline"
+              className="shrink-0 font-medium text-[var(--primary)] underline-offset-2 hover:underline"
               aria-label={localizeUi("generationParameters.reset.label", { setting: label })}
               data-parameter-reset=""
               onClick={onReset}

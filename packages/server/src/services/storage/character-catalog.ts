@@ -18,7 +18,6 @@ import {
   type CharacterCatalogTagCounts,
 } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
-import { isNull } from "../../db/file-query.js";
 import { characterGroups, characters } from "../../db/schema/index.js";
 
 type CachedCharacterCatalogEntry = CharacterCatalogEntry & {
@@ -241,8 +240,7 @@ export function createCharacterCatalog(db: DB) {
     for (let attempt = 0; attempt < 3; attempt += 1) {
       const before = db._fileStore.getTableWriteGeneration("characters");
       // Both card libraries share the table since storage format 12 (#10015); list() and tags() pick one.
-      // Cards in Recently deleted are left out (QC panel 7 p2-01).
-      const rows = await db.select().from(characters).where(isNull(characters.deletedAt));
+      const rows = await db.select().from(characters);
       const after = db._fileStore.getTableWriteGeneration("characters");
       if (before === after) {
         const entries = rows.map(entry);

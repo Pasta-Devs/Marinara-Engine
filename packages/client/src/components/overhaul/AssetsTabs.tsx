@@ -1,7 +1,7 @@
 // ──────────────────────────────────────────────
 // UI overhaul: Library > Assets' tabs
 //
-// Backgrounds, All images, Game assets and Rulesets share one Library sidebar row, "Assets" (owner, 2026-11-22: keep
+// Backgrounds, Game assets and Rulesets share one Library sidebar row, "Assets" (owner, 2026-11-22: keep
 // the sidebar short). Each tab is its own page; where the page would put its title, it puts "Assets"
 // and the three tabs instead, so the switch sits on the title line and adds no row.
 // ──────────────────────────────────────────────
@@ -24,11 +24,8 @@ let focusTabAfterSwitch: { tab: AssetTab; until: number } | null = null;
 export function AssetsTitle({
   children,
   guardLeave,
-  count,
 }: {
   children: ReactNode;
-  /** The tab's plain count ("15 backgrounds"), between the title and the tabs. */
-  count?: ReactNode;
   /** Runs a tab switch, first asking about unsaved edits on the page (a Game assets file). */
   guardLeave?: (go: () => void) => void;
 }) {
@@ -52,13 +49,7 @@ export function AssetsTitle({
     });
     return () => cancelAnimationFrame(frame);
   }, [tab]);
-  if (!tab)
-    return (
-      <>
-        {children}
-        {count}
-      </>
-    );
+  if (!tab) return <>{children}</>;
   const title = <h1 data-mari-part="page-title">{t("library.sections.assets")}</h1>;
   const tabs = (
     <div
@@ -89,7 +80,7 @@ export function AssetsTitle({
             else go();
           }}
         >
-          {t(`library.sections.${each === "game-assets" ? "gameAssets" : each === "all-images" ? "allImages" : each}`)}
+          {t(`library.sections.${each === "game-assets" ? "gameAssets" : each}`)}
         </button>
       ))}
     </div>
@@ -100,14 +91,12 @@ export function AssetsTitle({
     return (
       <>
         {title}
-        {count}
         {tabs}
       </>
     );
   return (
     <div className="ov-assets__title">
       {title}
-      {count}
       {tabs}
     </div>
   );

@@ -88,7 +88,7 @@ export function executeStateNavigation(target: ProfessorMariNavigationTarget): b
           : // The classic layout keeps rulesets in the Agents panel and the background library in Settings.
             target.panel === "rulesets"
             ? "agents"
-            : target.panel === "backgrounds" || target.panel === "assets" || target.panel === "all-images"
+            : target.panel === "backgrounds" || target.panel === "assets"
               ? "settings"
               : target.panel,
       );

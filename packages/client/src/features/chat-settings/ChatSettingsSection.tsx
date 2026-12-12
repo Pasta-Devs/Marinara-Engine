@@ -31,7 +31,6 @@ import {
   type SlotsState,
 } from "./lib/section-slots";
 import { ChatSettingsPinButton, isQuickPinned, useRegisterChatSettingsSection } from "./ChatSettingsFind";
-import { ChatSettingsScopeTag } from "./ChatSettingsScopeTag";
 
 /**
  * True where Chat settings shows every section expanded in one scrolling list (the new layout on desktop and iPad
@@ -496,7 +495,6 @@ export function ChatSettingsSection({
       style={style}
       bodyClassName={contentClassName}
       fill={fill}
-      titleTag={id ? <ChatSettingsScopeTag sectionId={id} /> : undefined}
       actions={
         id ? (
           <>

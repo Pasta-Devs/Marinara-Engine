@@ -33,10 +33,7 @@ export type CommandIcon =
   | "backups"
   | "speech"
   | "calendar"
-  | "prompt"
-  | "image"
-  | "regex"
-  | "trash";
+  | "prompt";
 
 export type CommandCenterCategoryFilter =
   | "all"

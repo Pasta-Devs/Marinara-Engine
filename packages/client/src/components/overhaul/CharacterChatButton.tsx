@@ -92,8 +92,6 @@ export function CharacterChatButton({
         type="button"
         className="ov-btn ov-btn--accent"
         data-ov-chat-trigger=""
-        // Phones show the icon alone; the word stays its name and its tooltip, like Save beside it (QC panel 7, p6-10).
-        title={localize("Chat")}
         aria-haspopup={recent.length ? "menu" : "dialog"}
         aria-expanded={recent.length ? open : undefined}
         onClick={() => (recent.length ? setOpen((value) => !value) : newChat())}

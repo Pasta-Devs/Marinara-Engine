@@ -77,8 +77,6 @@ import { MariRuntimeRecovery } from "./MariRuntimeRecovery";
 import { CompactMarkdown, ProfessorMariAttachmentPreviews } from "./MariReplyContent";
 import { useDismiss } from "../../../hooks/use-dismiss";
 import { useInDialogFocusScope } from "../../../hooks/use-in-dialog-focus-scope";
-import { useHasKeyboard } from "../../../lib/hardware-keyboard";
-import { isApplePlatform } from "../../../lib/command-center";
 
 /** R11 (composer v5): her composer dock: the question strip, context chips, the field, attach, connection and mode menus, and Send/Stop. */
 type MariComposerProps = {
@@ -414,8 +412,6 @@ export function MariComposer({
   );
   // Phones open the same full-height Modal sheet as the ConnectionPicker; wider screens keep the popover.
   const phone = useMatchMedia("(max-width: 39.99rem)");
-  // With a keyboard and Enter starting a new line, the words name the send keys (QC panel 7 p7-12).
-  const hasKeyboard = useHasKeyboard();
   // The menus open upward from the composer. A tall draft leaves little room above it, and the header sits on a
   // higher layer, so the menus cap their height to the room between the composer and the top of her pane.
   const composerBoxRef = useRef<HTMLDivElement>(null);
@@ -807,13 +803,7 @@ export function MariComposer({
             aria-controls={pickerOpen ? referenceUi?.picker?.id : undefined}
             aria-activedescendant={pickerOpen ? referenceUi?.activeOptionId : undefined}
             rows={1}
-            placeholder={
-              phone
-                ? t("home.professorMari.placeholderPhone")
-                : hasKeyboard && !enterToSend
-                  ? t("home.professorMari.placeholderSendKey", { mod: isApplePlatform() ? "⌘" : "Ctrl" })
-                  : t("home.professorMari.placeholder")
-            }
+            placeholder={phone ? t("home.professorMari.placeholderPhone") : t("home.professorMari.placeholder")}
             aria-label={t("home.professorMari.composerLabel")}
             className="mari-workspace-composer__text mari-workspace-composer__input"
           />
@@ -836,12 +826,7 @@ export function MariComposer({
             title={localizeUi("ui.chat.homeprofessormarichat.permissionsMode")}
           >
             <ActivePermissionsModeIcon aria-hidden="true" />
-            {/* Named as her permissions, so "Ask me when unsure" doesn't read like a reply (QC panel 7, p3-22). */}
-            <span>
-              {localizeUi("ui.chat.homeprofessormarichat.permissionsChip", {
-                mode: localize(MARI_PERMISSIONS_MODE_LABELS[permissionsMode].label),
-              })}
-            </span>
+            <span>{localize(MARI_PERMISSIONS_MODE_LABELS[permissionsMode].label)}</span>
             <ChevronDown aria-hidden="true" />
           </button>
           {permissionsMenuOpen ? (

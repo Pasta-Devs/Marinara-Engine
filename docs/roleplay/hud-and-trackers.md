@@ -12,7 +12,7 @@ The quickest way is **Add a basic HUD**. It is in the empty Tracker panel and in
 
 To pick the agents yourself:
 
-1. Get the agents once: open **Library → Agents**, find **World State** (and any of **Persona Stats**, **Character Tracker** or **Quest Tracker** you want) and install it. In Chat settings, the **Browse agents** button under **Agents** opens the same place.
+1. Get the agents once: open **Library → Agents**, find **World State** (and any of **Persona Stats**, **Character Tracker** or **Quest Tracker** you want) and install it. In Chat settings, the **Agent Organizer** button under **Agents** opens the same place.
 2. Open **Chat settings** (top right).
 3. Go to **Agents** and turn on **Enable agents**. In the **Quick** view, the **Agents** switch does the same.
 4. Add the agents from the lists below the switch. For a basic HUD, add **World State** first.
@@ -26,9 +26,11 @@ If it did not work: with no tracker agents on, the Tracker panel says "No tracke
 
 ## Where the HUD appears
 
-The **Trackers** button decides where the trackers show. In a Roleplay chat that uses agents or Advanced Memory, it sits in the top bar next to **Chat settings**, on every device. On a phone it is the die icon only; hold it or read its tooltip for the name. The button is lit while the Tracker panel is on.
+The **Tracker panel** switch decides where the trackers show. It is in three places in **Chat settings**, and all three are the same switch:
 
-In the classic layout the same switch is the die button in the Chat settings title bar and the **Tracker panel** row at the top of **Agents → Trackers control**.
+- the die button in the Chat settings title bar (docked or floating),
+- the **Tracker panel** switch in the **Quick** view, next to **Agents** and **Translate**,
+- the **Tracker panel** row at the top of **Agents → Trackers control**.
 
 With the Tracker panel on:
 
@@ -38,7 +40,7 @@ With the Tracker panel on:
 With the Tracker panel off:
 
 - On a computer, the trackers sit in the movable **Trackers** window. See [The Trackers window](#the-trackers-window).
-- On a phone, the trackers are the movable **World State** and **Player & Tracker** buttons. Tap one to open its panel, and **X** to close it. Once World State has details, its button shows a small banner with the location, day, time, weather and temperature. Drag the buttons anywhere. Your chat remembers where you put them. They follow your **Chat widget style** in **Settings → Appearance → Theme**.
+- On a phone, the trackers are the movable **World State** and **Player & Tracker** buttons. Tap one to open its panel, and **X** to close it. Once World State has details, its button shows a small banner with the location, day, time, weather and temperature. Drag the buttons anywhere. Your chat remembers where you put them. They follow your **Chat widget style** in **Settings → Appearance → Chat buttons & windows**.
 
 A value no tracker has filled in yet reads **Not set yet**. Click it to type one yourself.
 
@@ -123,12 +125,11 @@ To give one tracker its own window, click the pop-out button beside its arrow, o
 
 The **Tracker panel** is a larger side panel with the same data. It also shows character portraits and thoughts.
 
-1. Click **Trackers** in the top bar, next to **Chat settings**. On a phone, tap the die icon there. The panel opens, and the button stays lit while the panel is on.
-2. Click **Trackers** again to hide the panel. On a computer, the trackers then show in the Trackers window.
+1. Open **Chat settings**.
+2. Click the **Tracker panel** button (the die) in its title bar, or turn on the **Tracker panel** switch in the **Quick** view. The die stays highlighted while the panel is on.
+3. Click it again to hide the panel. On a computer, the trackers then show in the Trackers window.
 
-If it did not work: **Trackers** shows only in a Roleplay chat with **Enable agents** or Advanced Memory on. In the classic layout, use the die in the Chat settings title bar.
-
-On a computer, the panel docks on the left or right of the chat and fits beside your messages, up to the width set by **Desktop size**. Its header has **Edit trackers** (the pencil), **Display options** (the sliders) and **Close tracker panel** (**X**). A closed panel folds into a **Tracker panel** tab on the same edge; click the tab to open it again. When the window is too narrow for both, such as with the sidebar open, your messages and message box narrow a little. On a very wide window (about 2400 pixels and up, such as an ultrawide monitor), the panel is a full-height column right beside your messages instead of at the far edge of the screen, and your messages move over to make room for it, so the two sit together in the middle. On an iPad held sideways there is no room beside the messages, so the panel opens over the edge of the chat at its readable width instead; **X** or its edge tab closes it. On a computer, if the panel gets very narrow, it becomes a slim column of tiles: the scene's place, time and weather, a portrait of each character with their mood, and agent activity. Click a tile to widen the panel over the chat at that tracker; click outside it or press **Esc** to make it slim again. **Edit trackers** also widens it until you click **Done**. On a phone or upright tablet, turning it on adds the scene strip under the top bar. Tap it to open the panel, and tap again to close it. While the panel or another screen covers the chat, the chat's movable buttons are hidden and come back in the same places.
+On a computer, the panel docks on the left or right of the chat and fits beside your messages, up to the width set by **Desktop size**. Its header has **Edit trackers** (the pencil), **Display options** (the sliders) and **Close tracker panel** (**X**). A closed panel folds into a **Tracker panel** tab on the same edge; click the tab to open it again. When the window is too narrow for both, such as with the sidebar open, your messages and message box narrow a little. On an iPad held sideways there is no room beside the messages, so the panel opens over the edge of the chat at its readable width instead; **X** or its edge tab closes it. On a computer, if the panel gets very narrow, it becomes a slim column of tiles: the scene's place, time and weather, a portrait of each character with their mood, and agent activity. Click a tile to widen the panel over the chat at that tracker; click outside it or press **Esc** to make it slim again. **Edit trackers** also widens it until you click **Done**. On a phone or upright tablet, turning it on adds the scene strip under the top bar. Tap it to open the panel, and tap again to close it. While the panel or another screen covers the chat, the chat's movable buttons are hidden and come back in the same places.
 
 ### Display options
 

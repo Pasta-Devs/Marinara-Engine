@@ -7,7 +7,7 @@
 // right pane with the shared editor header and Save, not in a window.
 // ──────────────────────────────────────────────
 import { useEffect, type MutableRefObject } from "react";
-import { ChevronLeft, FilePlus, FolderOpen, FolderPlus, Plus, RefreshCw, Upload } from "lucide-react";
+import { ChevronLeft, FilePlus, FolderOpen, FolderPlus, Plus, RefreshCw, Search, Upload } from "lucide-react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import type { TreeNode } from "../../hooks/use-game-assets";
 import { isHostDeviceBrowser } from "../../lib/host-device";
@@ -19,7 +19,7 @@ import { OvEditorHead } from "../overhaul/EditorChrome";
 import { libraryPageShowing, openLibraryPane, openLibrarySection } from "../overhaul/library-navigation";
 import { requestEditorClose } from "../../lib/editor-leave";
 import { useEditorLeaveSave } from "../../hooks/use-editor-leave-save";
-import { LibrarySearch, LibraryToolbar, ViewSwitch } from "../overhaul/LibraryTables";
+import { ViewSwitch } from "../overhaul/LibraryTables";
 import { LibraryHeadActions } from "../overhaul/HeadActions";
 import { AssetsTitle } from "../overhaul/AssetsTabs";
 import { FileEditorBody, FileEditorModeSwitch, useGameAssetFileEditor } from "./FileEditorModal";
@@ -108,41 +108,42 @@ export function GameAssetsPageHead({
           primary={{ label: localize("Upload"), icon: <Upload size={14} aria-hidden="true" />, onSelect: onUpload }}
         />
       </header>
-      {/* The shared Library toolbar: search, then on the right the folder's buttons and the view. */}
-      <LibraryToolbar
-        className="ov-ga__tools"
-        search={<LibrarySearch value={search} onChange={onSearch} placeholder={t("library.gameAssets.searchFolder")} />}
-        extras={
-          <>
-            <button
-              type="button"
-              className={cn("ov-btn", mobile && "ov-btn--icon")}
-              onClick={onRescan}
-              disabled={rescanning}
-              aria-label={t("library.gameAssets.rescan")}
-              title={t("library.gameAssets.rescanHelp")}
-            >
-              <RefreshCw size={14} aria-hidden="true" className={cn(rescanning && "animate-spin")} />
-              {mobile ? null : t("library.gameAssets.rescan")}
-            </button>
-            {canOpenFolder ? (
-              <button
-                type="button"
-                className={cn("ov-btn", mobile && "ov-btn--icon")}
-                onClick={onOpenFolder}
-                aria-label={t("library.gameAssets.openFolder")}
-                title={t("library.gameAssets.openFolder")}
-              >
-                <FolderOpen size={14} aria-hidden="true" />
-                {mobile ? null : t("library.gameAssets.openFolder")}
-              </button>
-            ) : null}
-          </>
-        }
-        view={
-          <ViewSwitch gallery={viewMode === "grid"} onChange={(gallery) => onViewMode(gallery ? "grid" : "list")} />
-        }
-      />
+      <div className="ov-gallery__tools ov-ga__tools">
+        <label className="ov-search">
+          <Search size={14} aria-hidden="true" />
+          <input
+            value={search}
+            onChange={(event) => onSearch(event.target.value)}
+            placeholder={t("library.gameAssets.searchFolder")}
+            aria-label={t("library.gameAssets.searchFolder")}
+          />
+        </label>
+        <span className="ov-gallery__spacer" />
+        <button
+          type="button"
+          className={cn("ov-btn", mobile && "ov-btn--icon")}
+          onClick={onRescan}
+          disabled={rescanning}
+          aria-label={t("library.gameAssets.rescan")}
+          title={t("library.gameAssets.rescanHelp")}
+        >
+          <RefreshCw size={14} aria-hidden="true" className={cn(rescanning && "animate-spin")} />
+          {mobile ? null : t("library.gameAssets.rescan")}
+        </button>
+        {canOpenFolder ? (
+          <button
+            type="button"
+            className={cn("ov-btn", mobile && "ov-btn--icon")}
+            onClick={onOpenFolder}
+            aria-label={t("library.gameAssets.openFolder")}
+            title={t("library.gameAssets.openFolder")}
+          >
+            <FolderOpen size={14} aria-hidden="true" />
+            {mobile ? null : t("library.gameAssets.openFolder")}
+          </button>
+        ) : null}
+        <ViewSwitch gallery={viewMode === "grid"} onChange={(gallery) => onViewMode(gallery ? "grid" : "list")} />
+      </div>
       {mobile ? (
         // Phones: the top bar already leads back to the Library; inside a folder, one step up to its parent.
         crumbs.length > 1 ? (

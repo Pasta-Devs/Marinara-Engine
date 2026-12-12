@@ -101,8 +101,8 @@ Four sliders set size and see-through level. **Expression size** and **Full-body
 
 Before you start: add an image-generation connection. For animated sprites you also need a video connection. See [Connecting to an AI Provider](../connections/connecting-to-a-provider.md).
 
-1. Open **Add sprites** and click **Generate Sprite**. In the persona editor, the button is in **Add Sprite**. The **Generate Sprites** page opens in the Sprites section. You can also get here from **Create with AI** with **Type** set to **Expressions**: click **Choose faces**, and the page opens with that window's image model, prompt and reference pictures.
-2. Choose a source at the top: **Expressions (Portrait)** or **Full-body**. The **Type** list above it is the one in **Create with AI**: pick another Type, such as **Avatar** or **Sticker sheet**, to open that window with this page's image model, prompt and reference pictures.
+1. Open **Add sprites** and click **Generate Sprite**. In the persona editor, the button is in **Add Sprite**. The **Generate Sprites** window opens.
+2. Choose a source at the top: **Expressions (Portrait)** or **Full-body**.
 3. Pick an **Image Generation Connection**.
 4. Optionally add up to four **Reference images**, or tick a box to use the current avatar or the character sheet as a reference. When the character already has sprites, **Use a saved sprite as a reference image** is on: its resting face (neutral when there is one) goes with the request, so the new sprites look like the ones you have.
 5. Check the **Appearance description**. It starts with the same look the avatar generator uses: the image appearance when it is turned on, otherwise the card's appearance or description. It is required.

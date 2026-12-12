@@ -2,13 +2,7 @@ import type { FastifyInstance, FastifyRequest } from "fastify";
 import { PROXY_FORWARDING_HEADERS } from "../../middleware/ip-allowlist.js";
 
 type PromptPreviewBody = {
-  prompt?: {
-    messages: Array<{ role: string; content: string }>;
-    advancedMemory?: unknown;
-    decisions?: unknown;
-    /** Peek's preview shows every active character's Public Face (previewAllPublicFaces). */
-    allPublicFacesShown?: boolean;
-  };
+  prompt?: { messages: Array<{ role: string; content: string }>; advancedMemory?: unknown; decisions?: unknown };
   parameters?: Record<string, unknown>;
   error?: string;
 };

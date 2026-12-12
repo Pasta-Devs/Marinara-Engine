@@ -6,11 +6,11 @@ Agents are small AI helpers that run around your main chat reply. One tracks the
 
 Agents are turned on per chat, not per character. Two chats with the same character can run different agents.
 
-A fresh install has no optional agents. Install them from **Library → Agents**, the store for official one-click packages. In Chat settings and the classic layout, the **Browse agents** button opens it, under the title **Agents**. The source and catalog are public in [Pasta-Devs/Marinara-Agents](https://github.com/Pasta-Devs/Marinara-Agents). Install through that page, so Marinara can check compatibility, permissions and file hashes. For what each agent does, see [Downloadable Agents Reference](built-in-agents.md). To make your own, see [Creating Custom Agents](custom-agents.md).
+A fresh install has no optional agents. Install them from **Library → Agents**, the store for official one-click packages. In the classic layout it is called **Agent Organizer**. The source and catalog are public in [Pasta-Devs/Marinara-Agents](https://github.com/Pasta-Devs/Marinara-Agents). Install through that page, so Marinara can check compatibility, permissions and file hashes. For what each agent does, see [Downloadable Agents Reference](built-in-agents.md). To make your own, see [Creating Custom Agents](custom-agents.md).
 
 ## Add an agent to a chat
 
-Before you start: install the agent first. Open **Library → Agents**, find the agent on the **All** tab and click **Get**. See [Install and update agents](#install-and-update-agents).
+Before you start: install the agent first. Open **Library → Agents**, find the agent under **Available** and click **Get**. See [Install and update agents](#install-and-update-agents).
 
 1. Open the chat.
 2. Open **Chat settings** and find the **Agents** section.
@@ -87,11 +87,10 @@ If you see the warning, remove agents you do not need or move some to a cheaper 
 
 Open **Library → Agents**. It works on desktop and mobile.
 
-- **Installed** lists everything you have, **All** lists every agent in the catalog, installed or not, and **Updates** lists installed agents with a newer version.
+- **Installed** lists everything you have, **Available** lists what you can download, and **Updates** lists installed agents with a newer version.
 - **All sections** narrows the list to one section, such as **Apps**, **Chat games**, **Writing help** or **Trackers**, and **All modes** to one chat mode. **Search agents**, the sort menu and **List** / **Gallery** work on every list.
 - **Starter kits** installs a ready-made set of agents in one go. **New agent** starts a [custom agent](custom-agents.md).
 - Select an agent to see its description, download size, permissions, compatibility and **Version history**. Click **Get** to install it. The **⋯** menu offers **Uninstall**.
-- An agent made for a newer version of Marinara shows **Needs app update** instead of **Get**. Update the app, then get it. **Install all** skips it.
 - The **⋯** menu next to the title has **Update all**, **Install all**, **Refresh catalog** and **Uninstall all**.
 
 Installed agents are grouped as **Apps**, **Writer Agents**, **Tracker Agents** and **Misc Agents**, plus **Custom Agents** for ones you make. **Apps** are packages with their own Home tab, such as Noodle and Slurp. You use them on their own instead of adding them to a chat.
@@ -102,7 +101,7 @@ Uninstalling a package removes its code and settings but keeps your chat message
 
 ### Read an agent's guides
 
-Open the agent's page in **Library → Agents** and click **Read how this agent works**. Its overview opens in the documentation window. You can also open the same window from the book button in the header of a downloaded agent's page. Choose a topic in the list to read more. On a phone, use the back arrow to return to the topic list. Close the window to return to the agent's page.
+Open the agent's page in **Agent Organizer** and click **Read how this agent works**. Its overview opens in the documentation window. You can also open the same window from the book button in the header of a downloaded agent's page. Choose a topic in the list to read more. On a phone, use the back arrow to return to the topic list. Close the window to return to the agent's page.
 
 **View source** opens the original guide. Some agents still have only a short summary or an external link while their authors add topic guides. If a guide cannot load, try again when you are online. Previously opened guides can be available for up to seven days; a saved guide may be out of date.
 
@@ -117,7 +116,7 @@ When a newer compatible version of an installed package exists, an **Agent updat
 3. Click **Update all** (or **Update 2 of 3** when you cleared some). Each row shows **Updated** or **Failed**. A failed row shows the reason and **Retry**.
 4. If an update needs a restart, click **Restart now**, or restart Marinara later.
 
-Click **Not now** to keep your versions. Marinara does not ask again about a version you skipped. You can update from the **Updates** tab of **Library → Agents** at any time. Installed packages keep working at their current version, even when the catalog cannot be reached. **See on the Agents page** opens the agent's page.
+Click **Not now** to keep your versions. Marinara does not ask again about a version you skipped. You can update from the **Updates** tab of **Library → Agents** at any time. Installed packages keep working at their current version, even when the catalog cannot be reached. **See in Agent Organizer** opens the agent's page.
 
 Updates apply only to packages you installed. Packages live on the Marinara server, so browser clients use what the server has installed.
 

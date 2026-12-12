@@ -4,9 +4,7 @@ Find which part of **Settings** holds a control, set up the **General** tab, and
 
 ## Opening Settings
 
-On a computer, click the gear button in the top bar, between Search and **Docs**. It opens **Library → Settings**, the same page as **Settings** under the Library list. On a phone or a tablet held upright, tap the tab count in the top bar to open **All tabs**, then **Settings** at the bottom (after **AIO** and **New tab**); Settings is also in the Library behind the stack button at the top right. You can also press <kbd>Ctrl</kbd>+<kbd>K</kbd> (<kbd>⌘</kbd>+<kbd>K</kbd> on a Mac) and type the name of a setting, such as `streaming` or `font`, to jump straight to it.
-
-On a phone, the Settings list has a **Touch gestures** row of its own, just above **Shortcuts**. On a tablet, a **Touch gestures** button sits next to the Settings title.
+Open **Library → Settings**: click **Library** at the top right, then **Settings** under the Library list. You can also press <kbd>Ctrl</kbd>+<kbd>K</kbd> (<kbd>⌘</kbd>+<kbd>K</kbd> on a Mac) and type the name of a setting, such as `streaming` or `font`, to jump straight to it. On a phone, Settings is in the Library behind the stack button at the top right.
 
 **Search all settings** at the top of the page finds a setting by name. Type a word such as `delete`, `streaming` or `quotes`, and Marinara jumps to the matching section. Every word you type has to match, in any order. It matches names in your interface language and in English. When nothing matches it says so. For words like `temperature`, `max tokens` or `stop` it says under the results where those live: they are set per chat in **Chat settings → Advanced parameters**, and per connection.
 
@@ -21,14 +19,14 @@ Settings has ten tabs. On a tablet with no keyboard it has nine: there is no **S
 | Change the language | **Settings → General → Language** |
 | Choose which widgets show on Home | **Settings → General → Home** |
 | Make text bigger | **Settings → Appearance → Fonts & text size** |
-| Change the theme or colors | **Settings → Appearance → Theme**: color scheme, visual style, ready-made CSS themes and the chat widget style, all in one section |
+| Change the theme or colors | **Settings → Appearance → Theme**, or a ready-made look in **Settings → Appearance → CSS themes** |
 | Set a notification sound | **Settings → General → Notifications** |
 | Stop the delete confirmation | **Settings → General → Confirmations & help** |
 | Replay the tour | **Settings → General → Confirmations & help → Walkthroughs** |
 | Add quick replies | **Settings → Chatting → Message box** |
 | Choose the buttons on each message | **Settings → Chatting → Message buttons** |
 | See every keyboard shortcut | **Settings → Shortcuts → Keyboard shortcuts** |
-| Turn off touch swipes | **Settings → Touch gestures** on a phone or tablet, or **Settings → Shortcuts → Touch gestures** |
+| Turn off touch swipes | **Settings → Shortcuts → Touch gestures** |
 | Import from SillyTavern | **Settings → Data → SillyTavern import** |
 | Make a backup | **Settings → Data → Backup & restore** |
 | Delete my data | **Settings → Data → Delete data** |
@@ -44,7 +42,7 @@ Settings has ten tabs. On a tablet with no keyboard it has nine: there is no **S
 | **General** | **Language**, **Home**, **Confirmations & help**, **Extras**, **Professor Mari**, **Notifications** |
 | **Chatting** | **Responses**, **Message box**, **Editing & swipes**, **Thinking**, **Text formatting**, **Message info**, **Message buttons** |
 | **Shortcuts** | **Keyboard shortcuts**, **Touch gestures**. See [Keyboard Shortcuts and Touch Gestures](../home/shortcuts-and-gestures.md). |
-| **Appearance** | **Theme** (color scheme, visual style, **CSS themes** and **Chat widget style** in one section), **Fonts & text size**, **Accessibility**, **Text colors**, **Layout**, **Effects**, **Backgrounds**. See [Appearance Settings](../appearance/appearance-settings.md). |
+| **Appearance** | **Theme**, **Fonts & text size**, **Accessibility**, **Text colors**, **Layout**, **Effects**, **Backgrounds**, **Chat buttons & windows**, **CSS themes**. See [Appearance Settings](../appearance/appearance-settings.md). |
 | **Conversation** | **Conversation layout**, **Conversation background** |
 | **Roleplay** | **Tracker panel**, **Roleplay messages**, **Avatars**, **Visual Novel** |
 | **Game** | **Game text**, **Game art**, **Game assets**. See [Game Assets](../game/game-assets.md). |
@@ -73,8 +71,8 @@ If you turned off **New layout** in **Settings → Appearance → Theme**, Setti
 | --- | --- |
 | **Language** | The interface language and the language of these guides. See [Language](#language). |
 | **Home** | One switch per Home widget, under **Built-in**, **Agents** and **Personal**. **Widgets** on Home opens this section. See [Home widgets](../home/welcome.md#home-widgets). |
-| **Confirmations & help** | **Confirm before deleting**, **Show the Help button in chats**, **Feature tips** (with **Show tips again**) and **Walkthroughs**. |
-| **Extras** | **Achievements**, **Seasonal themes** and **Music Player**. |
+| **Confirmations & help** | **Confirm before deleting**, **Hide chat Help button**, **Feature tips** (with **Show tips again**) and **Walkthroughs**. |
+| **Extras** | **Achievements**, **Disable seasonal Marinara themes** and **Music Player**. |
 | **Professor Mari** | Search, quick answers, the size of the Search and Professor Mari windows, her permissions and how she looks. See [Professor Mari](../home/professor-mari.md). |
 | **Notifications** | Where notices appear, notification sounds, browser and Android notifications, and push notifications through ntfy. See [Notifications](#notifications). |
 
@@ -94,10 +92,10 @@ For **Documentation language**, English is built in. Choose another language and
 | Setting | What it does |
 | --- | --- |
 | **Confirm before deleting** | Asks before Marinara permanently deletes a chat, a character or another item. Default: on. |
-| **Show the Help button in chats** | Shows the **Help** button in Conversation, Roleplay and Game chats. Turn it off to remove the button. Default: on. |
+| **Hide chat Help button** | Hides the **Help** button in Conversation, Roleplay and Game chats. Default: off. |
 | **Walkthroughs** | **Replay the welcome tour**, replay this device's walkthrough, or **Show chat mode tips again**. See [The First-Time Tutorial](../home/tutorial.md). |
 | **Achievements** | Tracks achievements, shows unlock notices and the Achievements widget. See [Achievements](../home/achievements.md). Default: on. |
-| **Seasonal themes** | Marinara's seasonal looks turn on by themselves at their time of year. Turn it off to keep your own look. Default: on. |
+| **Disable seasonal Marinara themes** | Turns off Marinara's seasonal looks. Default: off. |
 | **Music Player** | Shows the compact Music Player. It needs the **Music DJ** agent from **Library → Agents**, and stays greyed out until you install it. See [Music](../media/music.md). Default: on. |
 
 **Show Android status bar** and **Open Android launcher** are in **Settings → Appearance → Layout**, and only in the Android app.
@@ -108,8 +106,6 @@ Marinara plays a built-in tone for notifications. To use your own sound:
 
 1. Open **Settings → General → Notifications**.
 2. Click **Choose sound** under **Custom sound**: MP3, WAV, OGG, M4A, MP4 or WebM, up to 10 MB.
-
-**Conversation reply sound**, **Roleplay reply sound** and **Game reply sound** choose which chats ping when a reply arrives while you are on a different chat. **Sounds only when Marinara isn't focused** keeps them quiet while you are looking at Marinara.
 
 The sound plays on every device connected to this server. You can preview, replace or remove it. If the file cannot be read, Marinara plays the built-in tone. The file is part of backups and profile exports.
 
@@ -152,11 +148,11 @@ If the test fails, Marinara shows a message that says why. The most common cause
 | **Double-click edits messages** | Editing & swipes | Double-click a Roleplay message to edit it. |
 | **Left/Right Arrow move between swipes** | Editing & swipes | Moves between swipes (several answers kept on one message) with arrow keys or a touch swipe. |
 | **Reroll past the newest swipe** | Editing & swipes | Makes a new reply when you swipe past the newest one. |
-| **Guide swipes and regenerations with the message box** | Editing & swipes | Uses your draft as direction when you regenerate. |
+| **Guide swipes/regens with chat input** | Editing & swipes | Uses your draft as direction when you regenerate. |
 | **Show swipe arrows from the first reply (Conversation)** / **(Roleplay)** | Editing & swipes | Shows the swipe arrows and the counter from the first reply. When off, they show only after you regenerate. |
 | **Ask before Regenerate on touch screens** | Editing & swipes | On a phone or tablet, the next Regenerate or new swipe asks "Generate a new reply?" once. Picking **Generate** turns this off again. |
 
-**Swipe gestures on touch screens** is in **Settings → Touch gestures** on a phone or tablet, and in **Settings → Shortcuts → Touch gestures**. See [The Shortcuts tab](#the-shortcuts-tab).
+**Swipe gestures on touch screens** is in **Settings → Shortcuts → Touch gestures**. See [The Shortcuts tab](#the-shortcuts-tab).
 
 ### Message buttons
 

@@ -15,11 +15,12 @@ Keyword matching works with any model and needs no setup. To match by meaning in
 ## Create a lorebook and add an entry
 
 1. Open **Library**, then **Lorebooks**. On a computer the Library is the sidebar on the right; on a phone, or a tablet held upright, it is a full page that opens from **Library** at the top right.
-2. Click **New lorebook** at the top. A new, unsaved lorebook opens as a page.
+2. Click **New lorebook** at the top. The **Create lorebook** window opens.
 3. Type a **Name**. This field is required.
 4. Add a **Description** if you want.
 5. Pick a **Category**. The default is **Other**. If you will link this lorebook to a character, pick **Character**, because the character's picker lists only that category.
-6. Click **Save** at the top. Nothing is saved before this. The lorebook is saved and opens as a page, with its entries listed on the left. There are no tabs: **Book settings** at the top holds the settings for the whole lorebook.
+6. Click **Create lorebook**. The new lorebook appears in the list.
+7. Click the lorebook's row. The lorebook opens as a page, with its entries listed on the left. There are no tabs: **Book settings** at the top holds the settings for the whole lorebook.
 8. Click **New entry** above the entry list. The new entry, named **New Entry**, opens in the entry editor. On a computer it fills the right side of the page; on a phone or tablet held upright it opens as a full page.
 9. Type a name in **Name**, such as `Eldoria`.
 10. In **Primary keys**, type `Eldoria` and press <kbd>Enter</kbd>.
@@ -89,16 +90,13 @@ Open **Library → Lorebooks**. Along the top are **Browse online** (lorebooks y
 
 Click a lorebook to open it.
 
-The switch in the **On** column at the start of each row turns the whole lorebook on or off at once, with no Save. Off means it is not used in any chat, not even by the characters it is linked to. Each flip shows a message with **Undo**.
-
-On a very wide window (about 2560 pixels and up) a side panel beside the list shows the lorebook your mouse pointer rests on (or the one you move to with the keyboard): its entries as a table with their keywords, tokens and when each fires, and the text of the entry you click. A click on a lorebook, or <kbd>Enter</kbd>, opens it, as on every other screen. Its editor then uses the full width. The panel has **Open editor**, **Open beside** (split view) and **Hide panel**. See [the side panel](../characters/library-organization.md#very-wide-windows-the-side-panel).
+On a very wide window (about 2560 pixels and up) a side panel beside the list shows the lorebook your mouse pointer rests on (or the one you move to with the keyboard): its entries as a table with their keywords, tokens and when each fires, and the text of the entry you click. A click on a lorebook, or <kbd>Enter</kbd>, opens it, as on every other screen. Its editor is then centred at the same width as the other Library pages. The panel has **Open editor**, **Open beside** (split view) and **Hide panel**. See [the side panel](../characters/library-organization.md#very-wide-windows-the-side-panel).
 
 ### Organize your lorebooks
 
-- **⋯** at the end of a row (or right-click the row) has **Duplicate**, **Move to folder**, **Export**, **Select** and **Delete**. On a touch screen, press and hold the row. **Duplicate** copies the lorebook with all its entries. You stay on the list; the message that confirms it has **Open** to go to the copy.
+- **⋯** at the end of a row (or right-click the row) has **Duplicate**, **Move to folder**, **Export**, **Select** and **Delete**. On a touch screen, press and hold the row. **Duplicate** copies the lorebook with all its entries and opens the copy.
 - Drag a row above or below another to set your own order. The sort menu switches to **My order**.
 - **New folder** (the folder icon next to the title) adds a library folder. Drag a lorebook onto it, or use **Move to folder**. These folders are separate from the entry folders inside a lorebook. Click a folder to fold it, and use its **⋯** to rename or delete it. Deleting a folder keeps its lorebooks.
-- **Delete** moves the lorebook to **Recently deleted**, with **Undo** in the message that confirms it. Restore it there within 30 days and it comes back with its entries and its links to characters and chats. **Recently deleted** (the bin next to the title) opens that list showing lorebooks. See [Recently deleted](../chats/managing-chats.md#recently-deleted).
 - **Select** (the check icon next to the title) puts a check box on each row. Pick lorebooks, then use the bar at the bottom: **Move to folder**, **On or off**, **Export** (one `marinara-lorebooks.zip`) or **Delete**.
 
 ## In the classic layout: the Lorebooks panel

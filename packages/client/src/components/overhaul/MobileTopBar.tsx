@@ -6,13 +6,12 @@
 // message composer. Tabs are not shown in the bar; they live in a
 // Safari-style All Tabs viewer, opened from the Stack menu.
 // ──────────────────────────────────────────────
-import { TrackersButton, trackersButtonShown } from "./TrackersButton";
 import { scrollBehavior } from "../../lib/reduced-motion";
 import { toggleChatSettings as toggleChatSettingsWindow } from "../../lib/chat-settings-close";
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { ArrowUp, Check, Home, Layers, Plus, Search, Settings2, X } from "lucide-react";
+import { ArrowUp, Check, Home, Layers, MessageCircle, Plus, Search, Settings2, X } from "lucide-react";
 import { PancakeIcon } from "../../lib/pancake-icon";
 import type { Chat } from "@marinara-engine/shared";
 import { useUIStore } from "../../stores/ui.store";
@@ -40,7 +39,6 @@ import {
   usePublishTopBarHeight,
   DocumentTitle,
   GamePaneToggle,
-  useGamePaneToggleShown,
   useTabLabelText,
 } from "./OverhaulTopBar";
 import { useOverlayFocus } from "../../hooks/use-overlay-focus";
@@ -248,42 +246,30 @@ function AllTabsViewer({ chats, current }: { chats: Chat[]; current: OverhaulTab
         })}
       </div>
       <footer className="ovm-alltabs__foot">
-        {/* Icon buttons with a word under them: a bare "+" read as a mystery and the pancake as a sticker (QC panel 7,
-            p6-10). In the top bar's order on a computer: "New tab" (Search there), then AIO; no Settings here
-            (owner, Dec 12: Settings stays in the Library). "New tab" opens Search, where anything you pick opens in a tab. */}
         <button
           type="button"
-          className="ovm-alltabs__tool"
-          aria-label={localize("New tab: search or open anything")}
+          className="ovm-round"
+          aria-label={localize("Search or open anything")}
           onClick={() => {
             setOpen(false);
             useUIStore.getState().setOmnibarOpen(true);
           }}
         >
-          <span className="ovm-round" aria-hidden="true">
-            <Plus size={24} />
-          </span>
-          <span className="ovm-alltabs__cap" aria-hidden="true">
-            {localize("New tab")}
-          </span>
+          <Plus size={24} />
         </button>
+        {/* Beside "new tab", like the desktop's Prompt viewer button beside Search. */}
         <button
           type="button"
-          className={cn("ovm-alltabs__tool", currentKey === "prompt-viewer:main" && "is-on")}
-          aria-label={localize("AIO: All-in-one prompt viewer")}
-          aria-pressed={currentKey === "prompt-viewer:main"}
+          className={cn("ovm-round", currentKey === "prompt-viewer:main" && "is-on")}
+          aria-label={localize("AIO prompt viewer")}
+          title={localize("AIO")}
           onClick={() => {
             setOpen(false);
             closeMobilePanels();
             openPromptViewerTab();
           }}
         >
-          <span className="ovm-round" aria-hidden="true">
-            <PancakeIcon size={22} />
-          </span>
-          <span className="ovm-alltabs__cap" aria-hidden="true">
-            {localize("AIO")}
-          </span>
+          <PancakeIcon size={22} />
         </button>
         <label className="ovm-alltabs__search">
           <Search size={18} aria-hidden="true" />
@@ -366,7 +352,6 @@ export function OverhaulMobileTopBar() {
   });
 
   const activeChat = activeChatId ? chats.find((chat) => chat.id === activeChatId) : undefined;
-  const gamePaneToggleShown = useGamePaneToggleShown(activeChat);
   const chatOnScreen = current?.kind === "chat" && activeChat && !sidebarOpen && !rightPanelOpen;
   const titleShowsHome = !sidebarOpen && !browsingOnline && !current;
   const modeLabel = activeChat
@@ -479,12 +464,8 @@ export function OverhaulMobileTopBar() {
             <Settings2 size={22} />
           </button>
         ) : null}
-        {/* Roleplay with agents on: Trackers, in the place Game chats keep their pane button (owner call 10). */}
-        {chatOnScreen && activeChat && trackersButtonShown(activeChat) ? (
-          <TrackersButton chatId={activeChat.id} touch showLabel={false} />
-        ) : null}
         {/* Party, Inventory, Journal, Map and Sessions, as on a computer; the pane opens over the scene. */}
-        {chatOnScreen && gamePaneToggleShown ? <GamePaneToggle touch /> : null}
+        {chatOnScreen && activeChat?.mode === "game" ? <GamePaneToggle touch /> : null}
         {/* Safari's tabs button: the open-tab count, one tap to All Tabs. */}
         <button
           type="button"
@@ -518,8 +499,9 @@ export function OverhaulMobileTopBar() {
 export function MobileLibraryButton({ tour = true }: { tour?: boolean }) {
   const localize = useLocalizedUiText();
   const open = useOverhaulStore((s) => s.mobileSidePageOpen);
-  // On while the page shows, on Chats too; pressed, it closes the page. It always reads "Library" (owner, Dec 12).
-  const name = localize("Library");
+  // On while the page shows, on Chats too, and named for the view it shows; pressed, it closes the page (Dec 11).
+  const chatsShown = useOverhaulStore((s) => s.mobileSidePageOpen && s.sidePane === "chats");
+  const name = localize(chatsShown ? "Chats" : "Library");
   const wide = useWideEnoughForLabel();
   return (
     <button
@@ -531,7 +513,7 @@ export function MobileLibraryButton({ tour = true }: { tour?: boolean }) {
       onClick={pressMobileLibraryButton}
       data-tour={tour ? "panel-buttons" : undefined}
     >
-      <Layers size={22} aria-hidden="true" />
+      {chatsShown ? <MessageCircle size={22} aria-hidden="true" /> : <Layers size={22} aria-hidden="true" />}
       {wide ? <span>{name}</span> : null}
     </button>
   );

@@ -7,11 +7,7 @@ import type { Chat, InstalledCapabilityPackage, StampedCapabilityCatalog } from 
 import { api, getPrivilegedActionErrorMessage } from "../../../lib/api-client";
 import { showConfirmDialog } from "../../../lib/app-dialogs";
 import { chatKeys } from "../../../lib/chat-keys";
-import {
-  capabilityPackageKeys,
-  entryNeedsAppUpdate,
-  useInstallAllCapabilityPackages,
-} from "../../../hooks/use-capability-packages";
+import { capabilityPackageKeys, useInstallAllCapabilityPackages } from "../../../hooks/use-capability-packages";
 import { useUpdateChatMetadata } from "../../../hooks/use-chats";
 
 /** The scene (place, time, weather) and who is in it: the trackers the catalog's Roleplay starter kit brings. */
@@ -57,13 +53,6 @@ export function useAddBasicHud(chatId: string | null | undefined) {
         );
         if (packages.length < missing.length) {
           toast.error(t("ui.trackerPanel.basicHud.notInCatalog", { names }));
-          return;
-        }
-        // Built for a newer Marinara: say so before asking, rather than fail the download (QC7 p6-04).
-        if (packages.some(entryNeedsAppUpdate)) {
-          toast.error(t("ui.trackerPanel.basicHud.failed"), {
-            description: t("ui.agents.organizer.needsAppUpdateError"),
-          });
           return;
         }
         // Nothing is downloaded without a yes.

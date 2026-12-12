@@ -7,8 +7,7 @@
 // prompt review and model picker open inside it, not in windows over it (owner rule: no modals for editors).
 import { scrollBehavior } from "../../lib/reduced-motion";
 import { useState, useRef, useMemo, useCallback, useEffect, useId } from "react";
-import { X, Check, ArrowLeft, Crop, RotateCcw, Film, Loader2, AlertTriangle, Pencil, ChevronDown } from "lucide-react";
-import { ImageGenerateIcon } from "./image-generate-icon";
+import { X, Check, Sparkles, ArrowLeft, Crop, RotateCcw, Film, Loader2, AlertTriangle, Pencil } from "lucide-react";
 import { SHEET_BUTTON_PRIMARY, SHEET_BUTTON_QUIET, SHEET_BUTTON_SECONDARY } from "./neutral-surface-styles";
 import { NeedsModelChip } from "../connections/NeedsModelChip";
 import { ConnectionSelect } from "../connections/ConnectionSelect";
@@ -48,16 +47,6 @@ import { Checkbox } from "./Checkbox";
 import { VisionDecisionHint } from "./VisionDecisionHint";
 import { useDecisionReadsPictures } from "../../hooks/use-decision-model";
 import { GenerationStylePicker, useGenerationStyle } from "../image-settings/GenerationStylePicker";
-import {
-  CARD_PICTURE_KINDS,
-  newPictureProgressId,
-  PICTURE_KIND_LABEL_KEY,
-  readRememberedPictureConnection,
-  rememberPictureConnection,
-  type PictureHandoff,
-  type PictureKind,
-} from "../../lib/picture-kinds";
-import { pollPictureProgress } from "../../lib/picture-progress";
 
 // ── Types ──
 
@@ -101,13 +90,6 @@ interface SpriteGenerationModalProps {
   entityName?: string;
   /** Whose gallery the reference chooser offers beside the avatar, sheet and saved sprite. */
   referenceGallery?: { kind: "character" | "persona"; id: string | null };
-  /** Brought over from the Create with AI window's Expressions Type: its connection, look and pictures. */
-  handoff?: PictureHandoff;
-  /**
-   * The page is the Create with AI window's Expressions Type: its Type list opens the window on another Type,
-   * taking this page's connection, look and pictures along. Without it (a 2D avatar's faces) no Type is shown.
-   */
-  onPictureType?: (kind: PictureKind, handoff: PictureHandoff) => void;
 }
 
 /** The reference pictures the window offers by itself, by key. */
@@ -699,8 +681,6 @@ export function SpriteGenerationModal({
   initialExpressions,
   entityName = "",
   referenceGallery,
-  handoff,
-  onPictureType,
 }: SpriteGenerationModalProps) {
   // Unique per generator: several can be open at once, kept by SpriteGeneratorHost.
   const titleId = useId();
@@ -745,8 +725,6 @@ export function SpriteGenerationModal({
   const [neutralFullBodyCandidate, setNeutralFullBodyCandidate] = useState<SlicedCell | null>(null);
   const [failedBatch, setFailedBatch] = useState<FailedSpriteBatch | null>(null);
   const [generationProgress, setGenerationProgress] = useState<string | null>(null);
-  /** Which face of one request the server is drawing, when it draws them one at a time. */
-  const [faceProgress, setFaceProgress] = useState<{ current: number; total: number } | null>(null);
   const [cleanupApplying, setCleanupApplying] = useState(false);
   const [cleanupApplied, setCleanupApplied] = useState(false);
   const [sliceAdjustments, setSliceAdjustments] = useState<SliceAdjustments>(DEFAULT_SLICE_ADJUSTMENTS);
@@ -938,20 +916,9 @@ export function SpriteGenerationModal({
   // Auto-select first image connection
   const defaultImageConnectionId = imageConnections.find(isDefaultGenerationConnection)?.id ?? null;
   const defaultVideoConnectionId = videoConnections.find(isDefaultGenerationConnection)?.id ?? null;
-  // The image connection last used for any picture (Create with AI shares it), while it still exists.
-  const rememberedImageConnectionId = useMemo(() => {
-    const id = readRememberedPictureConnection();
-    return imageConnections.some((connection) => connection.id === id) ? id : null;
-  }, [imageConnections]);
-  const effectiveImageConnectionId =
-    (connectionId && imageConnections.some((connection) => connection.id === connectionId) ? connectionId : null) ??
-    rememberedImageConnectionId ??
-    defaultImageConnectionId ??
-    imageConnections[0]?.id ??
-    null;
   const effectiveConnectionId = animatedExpressionMode
     ? (videoConnectionId ?? defaultVideoConnectionId ?? videoConnections[0]?.id ?? null)
-    : effectiveImageConnectionId;
+    : (connectionId ?? defaultImageConnectionId ?? imageConnections[0]?.id ?? null);
   const activeGenerationConnections = animatedExpressionMode ? videoConnections : imageConnections;
   const selectedImageConnection = useMemo(
     () =>
@@ -1255,11 +1222,9 @@ export function SpriteGenerationModal({
     setAnimatedPortraits(false);
     setNativeTransparentPng(true);
     setNoBackground(true);
-    // The Create with AI window's look and pictures, when it handed Expressions over to this page.
-    setAppearance(handoff?.appearance?.trim() || defaultAppearance || "");
-    setConnectionId(handoff?.connectionId ?? null);
-    referencesTouchedRef.current = !!handoff?.references?.length;
-    setReferences(handoff?.references?.length ? handoff.references : startingReferences(initialSpriteType));
+    setAppearance(defaultAppearance ?? "");
+    referencesTouchedRef.current = false;
+    setReferences(startingReferences(initialSpriteType));
     setChooserOpen(false);
     setChooserSelection([]);
     setStep(0);
@@ -1286,7 +1251,6 @@ export function SpriteGenerationModal({
     defaultAvatarUrl,
     entityId,
     expressionChoices,
-    handoff,
     initialExpressions,
     initialSpriteType,
     open,
@@ -1468,21 +1432,10 @@ export function SpriteGenerationModal({
       if (signal?.aborted) throw new SpriteGenerationAbortedError();
 
       const payload = sheetRequestBody(expressions, grid, matchedFullBodyMode, neutralFullBodyReference);
-      // Faces drawn one by one in this request say which one is being drawn ("Making picture 2 of 6…").
-      const postWatched = async <T,>(path: string, body: object, signal?: AbortSignal) => {
-        const progressId = newPictureProgressId();
-        const stop = pollPictureProgress(progressId, setFaceProgress);
-        try {
-          return await postSpriteGenerationRequest<T>(path, { ...body, progressId }, signal);
-        } finally {
-          stop();
-          setFaceProgress(null);
-        }
-      };
 
       // Prompts already reviewed with the run's other pictures; the server picks this picture's by id.
       if (reviewedPrompts) {
-        return postWatched<GenerateSheetResult>(
+        return postSpriteGenerationRequest<GenerateSheetResult>(
           "/sprites/generate-sheet",
           { ...payload, promptOverrides: reviewedPrompts },
           signal,
@@ -1500,7 +1453,7 @@ export function SpriteGenerationModal({
           if (signal?.aborted) throw new SpriteGenerationAbortedError();
           setPromptReviewSubmitting(true);
           try {
-            return await postWatched<GenerateSheetResult>(
+            return await postSpriteGenerationRequest<GenerateSheetResult>(
               "/sprites/generate-sheet",
               {
                 ...payload,
@@ -1514,7 +1467,7 @@ export function SpriteGenerationModal({
         }
       }
 
-      return postWatched<GenerateSheetResult>("/sprites/generate-sheet", payload, signal);
+      return postSpriteGenerationRequest<GenerateSheetResult>("/sprites/generate-sheet", payload, signal);
     },
     [effectiveConnectionId, openPromptReview, reviewImagePromptsBeforeSend, sheetRequestBody],
   );
@@ -2537,15 +2490,6 @@ export function SpriteGenerationModal({
   useEffect(() => {
     if (open) pageRef.current?.scrollIntoView({ block: "start", behavior: scrollBehavior() });
   }, [open]);
-  // Generate is at the bottom of a long form: the shorter wait (with its "picture 2 of 6" line) and the results
-  // would otherwise leave the editor scrolled past the page, into the next section.
-  const shownStepRef = useRef(step);
-  useEffect(() => {
-    if (shownStepRef.current === step) return;
-    shownStepRef.current = step;
-    const page = pageRef.current;
-    if (page && page.getBoundingClientRect().top < 0) page.scrollIntoView({ block: "start", behavior: "instant" });
-  }, [step]);
 
   // ── Render ──
 
@@ -2566,7 +2510,7 @@ export function SpriteGenerationModal({
           title={generationUnavailable ? generationUnavailableReason : undefined}
           className={SHEET_BUTTON_PRIMARY}
         >
-          <ImageGenerateIcon size={14} />
+          <Sparkles size={14} />
           {animatedExpressionMode
             ? singleImageMode
               ? localizeUi("ui.ui.spritegenerationmodal.generateAnimatedPortrait")
@@ -2618,7 +2562,7 @@ export function SpriteGenerationModal({
           )}
         </button>
         <button onClick={handleReset} className={SHEET_BUTTON_SECONDARY}>
-          <RotateCcw size={13} />
+          <ArrowLeft size={14} />
           {localizeUi("ui.agents.secretplotpanel.regenerate")}
         </button>
       </>
@@ -2742,43 +2686,6 @@ export function SpriteGenerationModal({
         {/* Step 0: Configuration */}
         {step === 0 && !chooserOpen && (
           <div className="space-y-4">
-            {/* The Create with AI window's Type list: this page is its Expressions; another Type opens the window
-                with this page's connection, look and pictures. */}
-            {onPictureType && !talkingHeadFaces && (
-              <label className="block space-y-1.5">
-                <span className="block text-xs font-medium text-[var(--foreground)]">
-                  {localizeUi("ui.ui.avatargenerationmodal.createType")}
-                </span>
-                <span className="relative block">
-                  <select
-                    value="expressions"
-                    data-sprite-picture-type=""
-                    onChange={(event) => {
-                      const kind = event.target.value as PictureKind;
-                      if (kind === "expressions") return;
-                      onPictureType(kind, {
-                        connectionId: effectiveImageConnectionId,
-                        appearance,
-                        references,
-                      });
-                      onClose();
-                    }}
-                    className="mari-chrome-field h-9 w-full appearance-none rounded-lg py-0 pl-3 pr-8 text-xs max-sm:min-h-11 max-sm:text-[13px] touch:min-h-11"
-                  >
-                    {CARD_PICTURE_KINDS.map((kind) => (
-                      <option key={kind} value={kind}>
-                        {localizeUi(PICTURE_KIND_LABEL_KEY[kind])}
-                      </option>
-                    ))}
-                  </select>
-                  <ChevronDown
-                    size="0.875rem"
-                    aria-hidden="true"
-                    className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--muted-foreground)]"
-                  />
-                </span>
-              </label>
-            )}
             {/* Sprite Type Tabs: a talking head's faces are portraits only */}
             {!talkingHeadFaces && (
               <div className="flex gap-2">
@@ -2866,14 +2773,7 @@ export function SpriteGenerationModal({
                   job={localizeUi("connections.picker.job.sprites")}
                   kind={animatedExpressionMode ? "video" : "image"}
                   value={effectiveConnectionId}
-                  onChange={
-                    animatedExpressionMode
-                      ? setVideoConnectionId
-                      : (id) => {
-                          setConnectionId(id);
-                          rememberPictureConnection(id);
-                        }
-                  }
+                  onChange={animatedExpressionMode ? setVideoConnectionId : setConnectionId}
                   className="rounded-lg px-3 py-2 text-xs"
                 />
               )}
@@ -3238,11 +3138,7 @@ export function SpriteGenerationModal({
                         ? localizeUi("ui.ui.spritegenerationmodal.generatingPortraitSprite")
                         : localizeUi("ui.ui.spritegenerationmodal.generatingExpressionSheet")}
               </p>
-              {(generationProgress || faceProgress) && (
-                <p data-sprite-generation-progress="" className="mt-1 text-xs tabular-nums text-[var(--primary)]">
-                  {generationProgress ?? localizeUi("ui.spriteGeneration.batch.progress", faceProgress!)}
-                </p>
-              )}
+              {generationProgress && <p className="mt-1 text-xs text-[var(--primary)]">{generationProgress}</p>}
               <p className="mt-1 text-xs text-[var(--muted-foreground)]">
                 {animatedExpressionMode
                   ? localizeUi("ui.ui.spritegenerationmodal.eachExpressionBecomesAShortVideoFirstThenMarinara")

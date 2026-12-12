@@ -10,9 +10,8 @@
 // Data is the classic Presets panel's Profiles tab (/chat-presets, folder
 // scope "profiles"), so both layouts agree.
 // ──────────────────────────────────────────────
-import { ToolbarSelect } from "./ToolbarSelect";
 import { useMemo, useRef, useState, type ChangeEvent, type ReactNode } from "react";
-import { Badge, BadgeCheck, CheckSquare, Copy, Download, FolderPlus, Trash2, Upload } from "lucide-react";
+import { CheckSquare, Copy, Download, FolderPlus, Star, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
 import type { ChatPreset } from "@marinara-engine/shared";
@@ -39,7 +38,6 @@ import {
   useKitSelection,
   useScopeFolders,
   useSuppressClick,
-  toastDuplicated,
   type KitAction,
 } from "./LibraryKit";
 
@@ -67,7 +65,7 @@ function NewChatsStar({ profile, onSet }: { profile: ChatPreset; onSet: () => vo
   return (
     <button
       type="button"
-      className={cn("ov-prof-default", profile.isActive && "is-on")}
+      className={cn("ov-prof-star", profile.isActive && "is-on")}
       aria-pressed={profile.isActive}
       aria-label={label}
       title={label}
@@ -76,7 +74,7 @@ function NewChatsStar({ profile, onSet }: { profile: ChatPreset; onSet: () => vo
         if (!profile.isActive) onSet();
       }}
     >
-      {profile.isActive ? <BadgeCheck size={14} aria-hidden="true" /> : <Badge size={14} aria-hidden="true" />}
+      <Star size={14} aria-hidden="true" />
     </button>
   );
 }
@@ -192,7 +190,10 @@ export function OvProfilesViewer({ children }: { children: ReactNode }) {
         id: profile.id,
         name: t("ui.panels.profilessection.copyName", { name: profile.name }).slice(0, 120),
       })
-      .then((copy) => toastDuplicated(profile.name, copy?.id ? () => openProfileDetail(copy.id) : null))
+      .then((copy) => {
+        toast.success(t("ui.overhaul.text.copiedName", { name: profile.name }));
+        if (copy?.id) openProfileDetail(copy.id);
+      })
       .catch((error: unknown) =>
         toast.error(error instanceof Error ? error.message : t("chat.settingsProfile.saveFailed")),
       );
@@ -201,7 +202,7 @@ export function OvProfilesViewer({ children }: { children: ReactNode }) {
     {
       key: "new-chats",
       label: t("ui.overhaul.profiles.useForNewChats"),
-      icon: <BadgeCheck size={14} />,
+      icon: <Star size={14} />,
       disabled: profile.isActive,
       onSelect: () => setActiveProfile.mutate(profile.id),
     },
@@ -293,6 +294,13 @@ export function OvProfilesViewer({ children }: { children: ReactNode }) {
     }
   };
 
+  // The header names every row the list holds, Image settings included, so it agrees with the Library count.
+  const counts = [
+    imageLabel,
+    ...PROFILE_MODES.map(
+      (mode) => `${profiles.filter((profile) => profile.mode === mode).length} ${modeLabel(mode).toLowerCase()}`,
+    ),
+  ].join(" · ");
   // + New makes a profile for the mode the filter shows (Roleplay while it shows both).
   const newMode: ProfileMode = modeFilter === "all" ? "roleplay" : modeFilter;
 
@@ -300,7 +308,7 @@ export function OvProfilesViewer({ children }: { children: ReactNode }) {
     <OvViewer
       className="ov-vw--drill ov-vw--profiles"
       title={localize("Chat setups")}
-      countSection="profiles"
+      meta={counts}
       tools={[
         // New folder first, then Import, as on every other Library page.
         { label: localize("New folder"), icon: FolderPlus, onClick: folders.create, lead: true },
@@ -311,15 +319,19 @@ export function OvProfilesViewer({ children }: { children: ReactNode }) {
       onSearch={setSearch}
       searchPlaceholder={t("search.panels.profiles")}
       findExtra={
-        <ToolbarSelect<ModeFilter>
+        <select
+          className="ov-select"
           value={modeFilter}
-          onChange={setModeFilter}
-          label={t("chat.settingsProfile.builder.modeLabel")}
-          options={[
-            { value: "all", label: localize("All modes") },
-            ...PROFILE_MODES.map((mode) => ({ value: mode, label: modeLabel(mode) })),
-          ]}
-        />
+          onChange={(event) => setModeFilter(event.target.value as ModeFilter)}
+          aria-label={t("chat.settingsProfile.builder.modeLabel")}
+        >
+          <option value="all">{localize("All")}</option>
+          {PROFILE_MODES.map((mode) => (
+            <option key={mode} value={mode}>
+              {modeLabel(mode)}
+            </option>
+          ))}
+        </select>
       }
       newLabel={t("ui.overhaul.profiles.newProfile")}
       newShortLabel={localize("New")}

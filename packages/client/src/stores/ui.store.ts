@@ -1148,11 +1148,6 @@ export interface UIState {
   pendingSpatialMapDraftReview: PendingSpatialMapDraftReview | null;
   /** Pre-selected target characters for a NEW regex script opened via openRegexDetail("__new__") */
   regexDetailDefaultCharacterIds: string[] | null;
-  /**
-   * New layout: what a New character / persona / lorebook / preset draft starts with (a name, a lorebook's category
-   * or the character it is linked to), from the create request it replaced. Never persisted.
-   */
-  newDraftProps: Record<string, unknown> | null;
   /** Pre-selected preset targets when adding a script from a preset's Regex tab. */
   regexDetailDefaultPresetIds: string[] | null;
   /** Where to return when the regex editor closes — e.g. back to a character's Advanced tab */
@@ -2136,14 +2131,6 @@ export type ChatSettingsReturn = {
   focus?: boolean;
 };
 
-/** The create requests that open a draft editor in the new layout, and the editor each one opens. */
-const NEW_DRAFT_OPENERS: Record<string, ((s: UIState, id: string) => void) | undefined> = {
-  "create-character": (s, id) => s.openCharacterDetail(id),
-  "create-persona": (s, id) => s.openPersonaDetail(id),
-  "create-lorebook": (s, id) => s.openLorebookDetail(id),
-  "create-preset": (s, id) => s.openPresetDetail(id),
-};
-
 const CLOSED_MAIN_SURFACE = {
   regexDetailId: null,
   personaDetailId: null,
@@ -2595,17 +2582,16 @@ export function pickPersistedUIState(state: UIState) {
     rightPanel: state.rightPanel,
     sidebarSide: state.sidebarSide,
     settingsTab: state.settingsTab,
-    // A New draft ("__new__") is not restored after a reload, like the other new-item drafts below.
-    characterDetailId: state.characterDetailId === "__new__" ? null : state.characterDetailId,
-    lorebookDetailId: state.lorebookDetailId === "__new__" ? null : state.lorebookDetailId,
-    presetDetailId: state.presetDetailId === "__new__" ? null : state.presetDetailId,
+    characterDetailId: state.characterDetailId,
+    lorebookDetailId: state.lorebookDetailId,
+    presetDetailId: state.presetDetailId,
     // An unsaved `new:<mode>` profile has no draft behind it after a reload; only saved ids restore.
     profileDetailId: state.profileDetailId?.startsWith("new:") ? null : state.profileDetailId,
     connectionDetailId: state.connectionDetailId,
     // An unsaved "__new__" draft is not restored after a reload; it would reopen as an empty form.
     agentDetailId: state.agentDetailId === "__new__" ? null : state.agentDetailId,
     toolDetailId: state.toolDetailId === "__new__" ? null : state.toolDetailId,
-    personaDetailId: state.personaDetailId === "__new__" ? null : state.personaDetailId,
+    personaDetailId: state.personaDetailId,
     regexDetailId: state.regexDetailId === "__new__" ? null : state.regexDetailId,
     spatialMapDetailChatId: state.spatialMapDetailChatId,
     botBrowserOpen: state.botBrowserOpen,
@@ -3042,7 +3028,6 @@ export const useUIStore = create<UIState>()(
         spatialMapDetailChatId: null,
         pendingSpatialMapDraftReview: null,
         regexDetailDefaultCharacterIds: null,
-        newDraftProps: null,
         regexDetailDefaultPresetIds: null,
         regexDetailReturn: null,
         characterDetailInitialTab: null,
@@ -3447,20 +3432,6 @@ export const useUIStore = create<UIState>()(
         },
         setImageSettingsTab: (imageSettingsTab) => set({ imageSettingsTab }),
         openModal: (type, props) => {
-          // UI overhaul: New character, persona, lorebook and preset open a draft editor (NewItemDraft.tsx), not a
-          // create window; nothing is saved until Save (owner's call, QC panel 7 p2-04). A persona made from a chat's
-          // persona picker keeps its quick window, since it becomes that chat's persona without leaving the chat.
-          const draftOpen = NEW_DRAFT_OPENERS[type];
-          if (draftOpen && isOverhaulLook() && !props?.forChatId) {
-            const s = get();
-            const keep = {
-              characterLibrarySelectedId: s.characterLibrarySelectedId,
-              personaLibrarySelectedId: s.personaLibrarySelectedId,
-            };
-            draftOpen(s, "__new__");
-            set({ ...keep, modal: null, newDraftProps: { ...props, openedAt: Date.now() } });
-            return;
-          }
           // UI overhaul: Docs open as a tab (the Docs page on phones) instead of a modal.
           if (type === "docs-viewer" && isOverhaulLook()) {
             // A downloadable agent's help reads its package's guides on the Docs page ("pkg:<id>/<guide>").

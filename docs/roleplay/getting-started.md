@@ -6,7 +6,7 @@ Pick Roleplay for a story scene. Pick [Conversation](../conversation/getting-sta
 
 ## Start a roleplay
 
-Before you start: add a connection in **Connections**. See [Connecting to an AI Provider](../connections/connecting-to-a-provider.md).
+Before you start: add an account in **Connections**. See [Connecting to an AI Provider](../connections/connecting-to-a-provider.md).
 
 1. Click **Roleplay** on the Home screen. Or open your chats (**Library** at the top right, then **Chats** at the top of the sidebar), pick the **Roleplay** tab and click **New**.
 2. The **New Roleplay** page opens in its own tab. Click the title at the top to name the roleplay (optional).
@@ -92,7 +92,7 @@ Two more settings sit next to **Injection depth**:
 | Setting | What it does |
 | --- | --- |
 | **Every N messages** | How often the note is sent. 1 (the default) sends it with every reply, and 0 turns it off. With 3, it is sent when the number of your messages in the chat is a multiple of 3, as in SillyTavern. |
-| **Role** | Who the note speaks as. **System** (the default) sends it as an instruction at its depth. With **Post-processing messages** set to **Merge same-role messages** (the default in the Model's and preset's generation settings), that instruction goes inside the message it lands after, yours or the character's, so Peek prompt shows it inside a **You** or character message. This is intended; **Don't apply** sends it as its own message instead. **User** or **Assistant** adds it to the end of your message or the character's message at that depth, instead of sending a separate message, because most models expect one system message at the top and your turns and the AI's to alternate. If the message at that depth has the other role, the nearest older message with the chosen role takes it. |
+| **Role** | Who the note speaks as. **System** (the default) sends it as an instruction at its depth. **User** or **Assistant** adds it to the end of your message or the character's message at that depth, instead of sending a separate message, because most models expect one system message at the top and your turns and the AI's to alternate. If the message at that depth has the other role, the nearest older message with the chosen role takes it. |
 
 **Peek prompt** shows which message the note went into. See [Peek prompt](../chats/peek-prompt.md).
 
@@ -170,7 +170,7 @@ If it did not work: with **Library only**, upload a sound whose file name says w
 
 Turn on **HTML Artifacts** to let the narrator make one in-world object, such as a spellbook page, a sign, a sketch on a letter or a terminal readout. The command is `[html: prompt="..."]`. It needs no agent. You can also ask for one yourself with `/html <what you want>`.
 
-The artifact appears where the narrator placed the command, after the reply finishes. In the Visual Novel layout you see only a marker. A reply can make at most 3 artifacts, and each is a separate model request. The request uses the **Immersive HTML** agent's connection if it has one, then your default agent connection, then the chat's connection. That connection's **Parallel requests** setting (in the connection editor) sets how many run at once. For a plain styled page, the built-in **Documents** kinds are free and instant.
+The artifact appears where the narrator placed the command, after the reply finishes. In the Visual Novel layout you see only a marker. A reply can make at most 3 artifacts, and each is a separate model request. The request uses the **Immersive HTML** agent's connection if it has one, then your default agent connection, then the chat's connection. That connection's **Parallel requests** setting (in the account editor) sets how many run at once. For a plain styled page, the built-in **Documents** kinds are free and instant.
 
 The narrator does not see the artifact's HTML. In later turns it sees a short plain-text version: the artifact's readable text and one line on how it looks. Open the "used html command" marker under the message to read or edit that text, or to delete the artifact, which also removes it from the narrator's memory. If a run fails, the marker says why.
 
@@ -221,7 +221,7 @@ To get the original back, open the reply's command information and choose **Rest
 
 - On a computer, drag its title bar to move it and an edge to resize it. Pin it to keep it open. **X** closes it to a movable button.
 - On a phone, it starts as a compact window above the messages. Drag its title bar to move it, or an edge or corner to resize it. Pin keeps it open when you tap elsewhere, and lock stops accidental moves.
-- It follows your **Chat widget style** in **Settings → Appearance → Theme**. Each chat remembers its layout.
+- It follows your **Chat widget style** in **Settings → Appearance → Chat buttons & windows**. Each chat remembers its layout.
 
 ## CYOA choices
 

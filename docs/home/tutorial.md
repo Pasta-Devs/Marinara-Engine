@@ -30,15 +30,15 @@ Click **Next** to go to the next card. On a phone or tablet the cards and highli
 | # | Card title | What it covers |
 | --- | --- | --- |
 | 1 | **Welcome to Marinara Engine!** | Professor Mari offers to show you around. |
-| 2 | **The Library** | Opens the Characters page. The sidebar on the right and its **Library** view, starting with the three to know first: Characters, Personas and Connections. The **Library** button in the top bar opens the sidebar on its Library, and hides it when you press it again. |
+| 2 | **The Library** | Opens the Characters page. The sidebar on the right and its **Library** view, starting with the three to know first: Characters, Personas and Connections. The **Library** button in the top bar opens the sidebar on its Library, and hides it when you press it again. While the sidebar shows **Chats**, the button reads **Chats**. |
 | 3 | **Your Chats** | The **Chats** view of the same sidebar, and **Chat settings** inside a chat. |
 | 4 | **Three Ways to Chat** | The **Conversation**, **Roleplay** and **Game** tabs and what each mode is for. |
 | 5 | **Connections: Set This Up First** | Opens the Connections page. Add a connection before you chat. |
 | 6 | **Settings (and SillyTavern Imports)** | Opens **Settings** on the **General** tab, and says SillyTavern imports are under **Data → SillyTavern import**. |
-| 7 | **Tabs and Search** | The tabs in the top bar and the **+** button for Search (<kbd>Ctrl</kbd>+<kbd>K</kbd>). On a phone, or a tablet held upright, it says to tap the title in the middle of the top bar to search. On a tablet held sideways, it says to tap **+**. |
+| 7 | **Tabs and Search** | The tabs in the top bar and the search button (<kbd>Ctrl</kbd>+<kbd>K</kbd>). |
 | 8 | **The Docs, and You're Set!** | The **Docs** button, the language list for the guides, and **Teach me the AI basics**. |
 
-On a phone or tablet the tour adds a **Handy Gestures** card (nine steps in all): swipe in from the left edge to go back, swipe the title to change tabs (in the touch layout), swipe the newest reply for its other versions, swipe a chat row for its actions, and long-press a message, chat or tab for its menu. It ends by saying that the full list, and the switch that turns the swipes off, are in **Settings → Touch gestures** (a row of its own on a phone, a button next to the title on a tablet).
+On a phone or tablet the tour adds a **Handy Gestures** card (nine steps in all). It ends by saying where to turn the swipes off: **Settings → Shortcuts → Touch gestures** (on a phone or tablet without a keyboard, **Touch gestures** is at the end of **Settings → General**).
 
 A phone, and a tablet held upright, use the phone layout: the Library is behind the stack button at the top right, Chats are at the top of the same page, search is behind the title (or <kbd>⌘</kbd>/<kbd>Ctrl</kbd>+<kbd>K</kbd> with a keyboard), and the Docs are in the Library. A tablet turned sideways uses the computer layout, with the **Docs** button and search in the top bar. The tour shows the layout you are holding.
 

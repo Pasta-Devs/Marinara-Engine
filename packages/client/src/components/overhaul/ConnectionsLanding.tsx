@@ -2,9 +2,8 @@
 // New layout: the Connections landing page (board 1-2, "ConnList").
 // Accounts in one table, each folding open to its Models; a compact Defaults grid on top
 // says which Model each job uses. Model rows open the Model editor; the account name opens
-// the connection editor. New connection opens the add window anchored under its button.
+// the account editor. Add account opens the add window anchored under its button.
 // ──────────────────────────────────────────────
-import { ToolbarSelect } from "./ToolbarSelect";
 import { LibraryImportStrip } from "../layout/ModalRenderer";
 import { LibraryHeadActions, importHeadAction, newHeadPrimary } from "./HeadActions";
 import { useMenuKeyboard } from "../../hooks/use-menu-keyboard";
@@ -45,7 +44,6 @@ import { useOverhaulMobile } from "../../stores/overhaul.store";
 import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
 import { cn } from "../../lib/utils";
 import { LibrarySearch, LibraryToolbar } from "./LibraryTables";
-import { LibraryPageCount } from "./LibraryPageCount";
 import { MasonryColumns } from "./MasonryColumns";
 import { ProviderIcon } from "../connections/ProviderIcon";
 import { HelpTooltip } from "../ui/HelpTooltip";
@@ -77,7 +75,7 @@ import { confirmModelDelete } from "../connections/ConnectionRow";
 import { moveBlockedKey, moveTargetsFor } from "../connections/ConnectionGroup";
 import { useFolderChooser } from "../connections/ConnectionFolderGroup";
 import { MoveConnectionDialog } from "../connections/MoveConnectionDialog";
-import { toastDuplicated, useKitMenu, type KitAction } from "./LibraryKit";
+import { useKitMenu, type KitAction } from "./LibraryKit";
 import { ACCOUNT_PREFIX } from "./LibraryViewers";
 import { formatCompactTokenCount } from "../../lib/professor-mari-context-budget";
 
@@ -125,13 +123,7 @@ function AccountStatus({ account }: { account: ConnectionAccountListItem }) {
 function MainLine({ connectionsList, onJobs }: { connectionsList: ConnectionRowData[]; onJobs: () => void }) {
   const { t, i18n } = useTranslation();
   const tiles = useConnectionDefaults(connectionsList);
-  const { main, own: ownJobs, problems } = groupJobs(tiles);
-  // A job set to the very model Main runs reads as using Main: "except Agents" next to an Agents chip on Main's own
-  // model read as a contradiction (QC panel 7, p1-03, p4-04).
-  const own = ownJobs.filter((tile) => !main?.source || tile.source?.id !== main.source.id);
-  // With one problem, the link names it ("Quick answers: Not downloaded") instead of a bare count (p3-03, p4-04).
-  const problemTiles = tiles.filter((tile) => tile.warning && !tile.warning.quiet);
-  const onlyProblem = problemTiles.length === 1 ? problemTiles[0] : null;
+  const { main, own, problems } = groupJobs(tiles);
   const { click, picker } = useJobTileClick();
   const { data: accounts } = useConnectionAccounts();
   if (!main) return null;
@@ -219,12 +211,7 @@ function MainLine({ connectionsList, onJobs }: { connectionsList: ConnectionRowD
           <>
             {" · "}
             <button type="button" className="ov-conn__link ov-conn-main__warn" onClick={onJobs} data-conn-attention>
-              {onlyProblem
-                ? t("connections.home.needsAttentionNamed", {
-                    job: onlyProblem.title,
-                    problem: onlyProblem.warning!.short ?? onlyProblem.warning!.text,
-                  })
-                : t("connections.home.needsAttention", { count: problems })}
+              {t("connections.home.needsAttention", { count: problems })}
             </button>
           </>
         ) : null}
@@ -551,8 +538,8 @@ export function ConnectionsLanding() {
     const folderName = (folders ?? []).find((folder) => folder.id === row.folderId)?.name;
     return [
       {
-        key: "open",
-        label: localize("Open"),
+        key: "edit",
+        label: t("connections.row.editModel"),
         icon: <Pencil size={14} />,
         onSelect: () => openConnectionDetail(row.id),
       },
@@ -571,7 +558,7 @@ export function ConnectionsLanding() {
           ]
         : []),
       {
-        key: "move-account",
+        key: "move",
         label: t("connections.accounts.row.moveTo"),
         icon: <MoveRight size={14} />,
         disabled: !canMove,
@@ -579,11 +566,8 @@ export function ConnectionsLanding() {
         ...(canMove || !blockedKey ? {} : { label: `${t("connections.accounts.row.moveTo")} (${t(blockedKey)})` }),
       },
       {
-        // The same words as every other row menu; the folder it is in shows in the list's Folder grouping.
-        key: "move",
-        label: folderName
-          ? `${t("connections.folders.moveSelected")} (${folderName})`
-          : t("connections.folders.moveSelected"),
+        key: "folder",
+        label: folderName ? `${t("connections.folders.folder")}: ${folderName}` : t("connections.folders.moveSelected"),
         icon: <Folder size={14} />,
         onSelect: () => void chooseFolder([row]),
       },
@@ -595,7 +579,7 @@ export function ConnectionsLanding() {
           duplicateConnection.mutate(row.id, {
             onSuccess: (data: unknown) => {
               const id = (data as { id?: string } | undefined)?.id;
-              toastDuplicated(title, id ? () => openConnectionDetail(id) : null);
+              if (id) openConnectionDetail(id);
             },
           }),
       },
@@ -618,8 +602,8 @@ export function ConnectionsLanding() {
         onSelect: () => void exportConnections([row]),
       },
       {
-        key: "delete",
-        label: localize("Delete"),
+        key: "remove",
+        label: t("connections.row.remove"),
         icon: <Trash2 size={14} />,
         danger: true,
         onSelect: () =>
@@ -920,7 +904,7 @@ export function ConnectionsLanding() {
                     type="button"
                     className="ov-conn-card__name"
                     onClick={() => openConnectionDetail(`${ACCOUNT_PREFIX}${account.id}`)}
-                    title={localize("Edit connection")}
+                    title={localize("Edit account")}
                   >
                     {/* One format for every card: the name, then the address dimmed. A name made from the address
                         ("Custom · 127.0.0.1:7950") splits the same way (QC panel 6 p4-06). */}
@@ -943,7 +927,7 @@ export function ConnectionsLanding() {
                   <button
                     type="button"
                     className="ov-conn__more"
-                    aria-label={localize("Connection actions")}
+                    aria-label={localize("Account actions")}
                     aria-haspopup="menu"
                     aria-expanded={menu?.id === account.id}
                     onClick={(event) => openMenu(event, account.id)}
@@ -1132,35 +1116,33 @@ export function ConnectionsLanding() {
   const kinds = new Set(rows.map(rowKind));
   const showKind = kinds.size > 1 || kind !== "all";
   const showGroup = (folders ?? []).length > 0 || byFolder;
-  // Every Library page with items has its search (QC panel 7 p2-09: Connections only had one from 3 accounts on).
-  const showSearch = modelCount > 0 || (accounts ?? []).length > 0 || !!needle;
+  const showSearch = modelCount >= 8 || (accounts ?? []).length >= 3 || !!needle;
 
   const kindSelect = (
-    <ToolbarSelect<KindFilter>
+    <select
+      className="ov-select"
       value={kind}
-      onChange={setKind}
-      label={localize("Kind")}
-      options={[
-        { value: "all", label: localize(ovMobile ? "All" : "All kinds") },
-        { value: "chat", label: localize("Chat") },
-        { value: "image", label: localize("Images") },
-        { value: "video", label: localize("Video") },
-        { value: "voice", label: localize("Voice") },
-      ]}
-    />
+      onChange={(event) => setKind(event.target.value as KindFilter)}
+      aria-label={localize("Kind")}
+    >
+      <option value="all">{localize(ovMobile ? "All" : "All kinds")}</option>
+      <option value="chat">{localize("Chat")}</option>
+      <option value="image">{localize("Images")}</option>
+      <option value="video">{localize("Video")}</option>
+      <option value="voice">{localize("Voice")}</option>
+    </select>
   );
 
   const groupSelect = (
-    <ToolbarSelect<"connection" | "folder">
-      className="ovm-conn-group"
+    <select
+      className="ov-select ovm-conn-group"
       value={groupBy}
-      onChange={setGroupBy}
-      label={localize("Group")}
-      options={[
-        { value: "connection", label: localize("By connection") },
-        { value: "folder", label: localize("By folder") },
-      ]}
-    />
+      onChange={(event) => setGroupBy(event.target.value as "connection" | "folder")}
+      aria-label={localize("Group")}
+    >
+      <option value="connection">{localize("By account")}</option>
+      <option value="folder">{localize("By folder")}</option>
+    </select>
   );
 
   const nothing = visible.groups.length === 0 && visible.standalone.length === 0;
@@ -1168,13 +1150,17 @@ export function ConnectionsLanding() {
   return (
     <section className="ov-list ov-conn" data-component="OverhaulConnections">
       <header className="ov-gallery__head">
-        <h1 data-mari-part="page-title">{localize("Connections")}</h1>
-        {loadFailed ? null : (
-          <LibraryPageCount
-            section="connections"
-            extra={modelCount > 0 ? t("connections.list.models", { count: modelCount }) : null}
-          />
-        )}
+        <h1 data-mari-part="page-title">
+          {localize("Connections")}
+          {loadFailed ? null : (
+            // A screen reader runs the count into the title without a break ("Connections1 account", QC panel 3 p7-15).
+            <span className="ov-conn__count">
+              <span className="sr-only">, </span>
+              {(accounts ?? []).length} {localize((accounts ?? []).length === 1 ? "account" : "accounts")} ·{" "}
+              {modelCount} {localize(modelCount === 1 ? "model" : "models")}
+            </span>
+          )}
+        </h1>
         {/* Icon buttons first, then Import, then New, as on the other Library pages (QC panel 3, p9-03). */}
         <LibraryHeadActions
           menuTitle={localize("Connections")}
@@ -1204,7 +1190,7 @@ export function ConnectionsLanding() {
         <LibraryToolbar
           search={
             showSearch ? (
-              <LibrarySearch value={search} onChange={setSearch} placeholder={localize("Search connections and models")} />
+              <LibrarySearch value={search} onChange={setSearch} placeholder={localize("Search accounts and models")} />
             ) : null
           }
           kind={
@@ -1232,7 +1218,7 @@ export function ConnectionsLanding() {
       ) : nothing && (needle || kind !== "all") ? (
         <p className="ov-list__empty">{localize("Nothing matches.")}</p>
       ) : nothing && !accounts?.length ? (
-        <p className="ov-list__empty">{localize("No connections yet.")}</p>
+        <p className="ov-list__empty">{localize("No accounts yet.")}</p>
       ) : (
         <MasonryColumns className="ov-conn-cards">
           {/* Plain arrays, not a fragment: each card has to reach MasonryColumns on its own to get a column. */}
@@ -1290,7 +1276,7 @@ export function ConnectionsLanding() {
                 setMenu(null);
               }}
             >
-              {localize("Edit connection")}
+              {localize("Edit account")}
             </button>
             <button
               type="button"

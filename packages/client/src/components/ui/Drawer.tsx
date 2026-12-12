@@ -52,8 +52,6 @@ export interface DrawerProps {
   title: ReactNode;
   icon?: ReactNode;
   count?: number;
-  /** A small tag right after the title (Chat settings: "This chat" or "All chats"). */
-  titleTag?: ReactNode;
   help?: string;
   /** Shown beside the title while the drawer is closed (a tracker's miniature display). */
   summary?: ReactNode;
@@ -214,7 +212,6 @@ export function Drawer({
   title,
   icon,
   count,
-  titleTag,
   help,
   summary,
   rowValue,
@@ -318,7 +315,6 @@ export function Drawer({
           <div className="ovm-cs-row__btn" onClick={tapInlineRowControl}>
             {icon && <span className="ovm-cs-row__icon">{icon}</span>}
             <span className="ovm-cs-row__title">{title}</span>
-            {titleTag}
             <div className="ovm-cs-row__control">{children}</div>
           </div>
         </div>
@@ -336,7 +332,6 @@ export function Drawer({
         <button type="button" className="ovm-cs-row__btn" onClick={() => nav.showPage(id)}>
           {icon && <span className="ovm-cs-row__icon">{icon}</span>}
           <span className="ovm-cs-row__title">{title}</span>
-          {titleTag}
           {rowValue ? <span className="ovm-cs-row__value">{rowValue}</span> : null}
           {count != null && count > 0 ? <span className="ovm-cs-row__count">{count}</span> : null}
           <ChevronRight size={16} className="ovm-cs-row__chev" aria-hidden="true" />
@@ -512,10 +507,7 @@ export function Drawer({
             className="flex min-w-0 flex-1 items-center gap-2 text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--marinara-chat-chrome-focus-ring)]"
           >
             {icon && <span className="mari-drawer__icon">{icon}</span>}
-            <span className={cn("mari-drawer__title text-xs font-semibold", titleTag ? "min-w-0 truncate" : "flex-1")}>
-              {title}
-            </span>
-            {titleTag}
+            <span className="mari-drawer__title flex-1 text-xs font-semibold">{title}</span>
           </button>
         </h3>
         {summary && !open && <span className="mari-drawer__summary flex shrink-0 items-center">{summary}</span>}

@@ -9,14 +9,9 @@ import { AnimatedDiceRoll } from "../dice/AnimatedDiceRoll";
 interface GameDiceResultProps {
   result: DiceRollResult;
   onDismiss: () => void;
-  /**
-   * The turn's choices are on screen too: the roll shows as one line, so it never pushes the choices off a phone or
-   * an upright tablet, or sits over them (QC panel 7, p11-14).
-   */
-  besideChoices?: boolean;
 }
 
-export function GameDiceResult({ result, onDismiss, besideChoices = false }: GameDiceResultProps) {
+export function GameDiceResult({ result, onDismiss }: GameDiceResultProps) {
   const [animate, setAnimate] = useState(false);
 
   useEffect(() => {
@@ -39,7 +34,7 @@ export function GameDiceResult({ result, onDismiss, besideChoices = false }: Gam
         animate ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0",
       )}
     >
-      <AnimatedDiceRoll {...result} mode="game" animate asText={besideChoices} onDismiss={onDismiss} />
+      <AnimatedDiceRoll {...result} mode="game" animate onDismiss={onDismiss} />
     </div>
   );
 }

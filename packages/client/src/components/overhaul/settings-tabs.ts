@@ -42,18 +42,17 @@ export const OVERHAUL_SETTINGS_TABS: {
   {
     id: "appearance",
     label: "Appearance",
-    blurb: "Theme, fonts, text colors, layout, effects and backgrounds",
-    // CSS themes and Chat widget style show inside Theme (OVERHAUL_NESTED_SECTIONS).
+    blurb: "Theme, fonts, text colors, layout, effects, backgrounds and CSS themes",
     sections: [
       "app-style",
       "theme-library",
-      "chat-widgets",
       "text-scale",
       "accessibility",
       "text-colors",
       "layout",
       "motion-backgrounds",
       "chat-backgrounds",
+      "chat-widgets",
     ],
   },
   {
@@ -110,21 +109,6 @@ export const OVERHAUL_SETTINGS_TABS: {
     ],
   },
 ];
-
-/**
- * Sections drawn inside another section, which is the page a phone opens for them: everything about the look sits in
- * one Theme section, so CSS themes and the chat widget style are parts of Theme (owner's call on the QC panel 7
- * board). They keep their own anchors, so search and links still land on them.
- */
-export const OVERHAUL_NESTED_SECTIONS: Partial<Record<SettingsSectionId, SettingsSectionId>> = {
-  "theme-library": "app-style",
-  "chat-widgets": "app-style",
-};
-
-/** The section whose page shows `sectionId`: its own, or the section it is drawn inside. */
-export function overhaulSettingsPageSection(sectionId: SettingsSectionId): SettingsSectionId {
-  return OVERHAUL_NESTED_SECTIONS[sectionId] ?? sectionId;
-}
 
 type OverhaulSettingsTabEntry = (typeof OVERHAUL_SETTINGS_TABS)[number];
 

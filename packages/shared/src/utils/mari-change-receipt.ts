@@ -229,9 +229,7 @@ function diffList(field: string, before: unknown[], after: unknown[]) {
     items.push(itemDetail(item, old.get(key)));
   }
   for (const [key, item] of old) if (!now.has(key)) removed.push(itemName(item));
-  // A list of plain values (tags, greetings) has names only; items are for records such as lorebook entries.
-  const hasRecords = [...now.values()].some(isRecord);
-  return listExcerpt(field, added, edited, removed, hasRecords ? items : []);
+  return listExcerpt(field, added, edited, removed, items);
 }
 
 /** A list held in an object (a character's lorebook: `{ entries: [...] }`). */

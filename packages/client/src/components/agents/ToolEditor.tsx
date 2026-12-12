@@ -39,7 +39,6 @@ import { useTranslation as useUiTranslation } from "react-i18next";
 import { useOverhaulLook } from "../../stores/overhaul.store";
 import { OvEditorHead } from "../overhaul/EditorChrome";
 import { EditorHeader, EditorHeaderAction, EditorSaveButton } from "../ui/EditorHeader";
-import { toastDeleted } from "../../lib/deleted-toast";
 
 const EXEC_TYPES = [
   { value: "static", label: "Static Result", icon: FileText, description: "Returns a fixed string when called." },
@@ -319,7 +318,6 @@ export function ToolEditor() {
       return;
     }
     await deleteTool.mutateAsync(dbTool.id);
-    toastDeleted(dbTool.name);
     closeToolDetail();
   };
 

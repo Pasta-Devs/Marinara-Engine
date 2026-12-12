@@ -12,7 +12,7 @@ The easiest way to get a new font is [Google Fonts](#downloading-from-google-fon
 
 Your font choice syncs across devices. Every browser connected to the same Marinara server switches to it. See [Settings Overview](../settings/settings-overview.md).
 
-Chat widgets have a separate **Font** choice under **Settings → Appearance → Theme → Chat widget style**. Turn on **Apply preset font** there to use it for messages, input boxes and chat controls too. See [Ready-made chat window styles](appearance-settings.md#chat-widget-style).
+Chat widgets have a separate **Font** choice under **Chat buttons & windows**. Turn on **Apply preset font** there to use it for messages, input boxes and chat controls too. See [Ready-made chat window styles](appearance-settings.md#chat-buttons--windows).
 
 ## Adding your own fonts
 

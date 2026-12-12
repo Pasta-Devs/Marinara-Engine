@@ -17,9 +17,6 @@ import type {
 import type { CommandCenterPreviewData } from "../components/command-center/command-result-preview.types";
 import type { ChatResourceDragKind } from "./chat-resource-drag";
 
-/** How far an archived chat drops in search: an exact name drops below a not-archived chat whose name starts so. */
-const ARCHIVED_CHAT_PENALTY = 200;
-
 export type OmnibarCategory =
   | "navigation"
   | "chat"
@@ -60,11 +57,6 @@ export type OmnibarAction =
   | { kind: "open-faq"; itemId: string }
   | { kind: "open-global-search"; query: string }
   | { kind: "open-lorebook-entry"; lorebookId: string; entryId: string }
-  /**
-   * A Library record without an entity row of its own (QC panel 7 p2-14, p8-04): a regex script or a background
-   * by name, or the Recently deleted page.
-   */
-  | { kind: "open-library-item"; section: "regex" | "backgrounds" | "deleted-chats"; id?: string }
   | {
       kind: "create-named";
       modal: "create-character" | "create-persona" | "create-lorebook" | "create-preset";
@@ -190,8 +182,6 @@ export type OmnibarSearchData = {
     lastActive?: number;
     /** Where the chat left off ("Speaker: last line"), shown in the Continue and Recent rows. */
     recentLine?: string;
-    /** An archived chat: search still finds it, below the chats that are not archived (owner call 18). */
-    archived?: boolean;
     preview?: () => CommandCenterPreviewData;
   })[];
   resources: readonly (ProfessorMariNavigationResource & {
@@ -781,9 +771,7 @@ export function searchOmnibar(query: string, data: OmnibarSearchData): OmnibarRe
       );
   }
   for (const chat of data.chats) {
-    const nameScore = Math.max(scoreText(searchQuery, [chat.name]), scoreText(fullQuery, [chat.name]));
-    // An archived chat still matches, but ranks under the chats that are not archived (owner call 18).
-    const score = chat.archived && nameScore >= 0 ? Math.max(0, nameScore - ARCHIVED_CHAT_PENALTY) : nameScore;
+    const score = Math.max(scoreText(searchQuery, [chat.name]), scoreText(fullQuery, [chat.name]));
     if (score >= 0)
       results.push(
         finishResult(
@@ -793,8 +781,7 @@ export function searchOmnibar(query: string, data: OmnibarSearchData): OmnibarRe
             category: "chat",
             target: { kind: "chat", chatId: chat.id },
             score,
-            // The kind of match is the name's own, so a lowered archived chat is not dropped as a typo fallback.
-            matchKind: nameScore < 100 ? "fuzzy" : "literal",
+            matchKind: score < 100 ? "fuzzy" : "literal",
             description: chat.description,
             recentLine: chat.recentLine,
             recency: chat.lastActive,

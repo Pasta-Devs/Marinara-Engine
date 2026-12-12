@@ -61,8 +61,6 @@ import {
   takesSelfHostedParameters,
   relevantGenerationParameters,
   type CharacterTrackerField,
-  DEFAULT_GENERATION_PARAMS,
-  capabilityModelId,
 } from "@marinara-engine/shared";
 import {
   appendRoleplayMessageNotes,
@@ -746,9 +744,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
     let frequencyPenalty = 0;
     let presencePenalty = 0;
     let showThoughts = true;
-    // The send's starting level (generate.routes.ts), so a chat that sets none previews the level it sends (QC7 p11-03).
-    let reasoningEffort: "low" | "medium" | "high" | "xhigh" | "maximum" | null =
-      DEFAULT_GENERATION_PARAMS.reasoningEffort;
+    let reasoningEffort: "low" | "medium" | "high" | "xhigh" | "maximum" | null = null;
     let verbosity: "low" | "medium" | "high" | null = null;
     let serviceTier: "flex" | "priority" | null = null;
     let assistantPrefill = "";
@@ -1095,16 +1091,6 @@ export async function registerDryRunRoute(app: FastifyInstance) {
       !impersonate;
     // #9425: the responder's prompt also gets the others' Public Faces, after scoping like a generation.
     const sendOtherPublicFaces = deferGroupPromptRegex && chatMeta.groupPublicFacesEnabled === true;
-    // Peek's current context picks no responder in an Individual Roleplay group, so it shows every active character's
-    // Public Face where the next reply gets the others'; each real turn leaves out the responder's own.
-    const previewAllPublicFaces =
-      body.previewAllPublicFaces === true &&
-      !promptTargetCharacterId &&
-      !impersonate &&
-      chatMode === "roleplay" &&
-      characterIds.length > 1 &&
-      dryRunGroupChatMode === "individual" &&
-      chatMeta.groupPublicFacesEnabled === true;
     // What each character's card adds to this preview, so scoping drops exactly the others' (#9904).
     const promptCardTexts = createPromptCardTexts();
     const promptGroupResponseOrder = (chatMeta.groupResponseOrder as string) ?? "sequential";
@@ -2063,7 +2049,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
       );
 
       const assemblerInput: AssemblerInput = {
-        sendOtherPublicFaces: sendOtherPublicFaces || previewAllPublicFaces,
+        sendOtherPublicFaces,
         worldState: promptMacroContext.worldState,
         model: conn.model,
         reasoning: promptReasoning,
@@ -2642,20 +2628,6 @@ export async function registerDryRunRoute(app: FastifyInstance) {
       }
     }
 
-    // #9425 / #10253: Peek's every-face block, in the preset's Others' Public Faces slot when it has one.
-    let allPublicFacesShown = false;
-    if (previewAllPublicFaces) {
-      const block = buildOtherPublicFacesBlock({
-        profilesById: historyMacroProfilesById,
-        activeCharacterIds: characterIds,
-        targetCharacterId: "",
-        promptMacroContext,
-        wrapFormat,
-      });
-      placeOtherPublicFacesBlock(finalMessages, block);
-      allPublicFacesShown = Boolean(block);
-    }
-
     // ── Impersonate: same instruction block as POST /api/generate (no DB writes) ──
     if (impersonate) {
       const impersonateInstruction = buildImpersonateInstruction({
@@ -2762,9 +2734,7 @@ export async function registerDryRunRoute(app: FastifyInstance) {
     }
 
     // ── Parameter normalization (mirror /api/generate) ──
-    // The model as the send reads it for capabilities (resolveGenerationParameters): tag prefixes and modifier suffixes
-    // off, so a reasoning level resolves the same way.
-    const modelLower = capabilityModelId(conn.model ?? "");
+    const modelLower = (conn.model ?? "").toLowerCase();
     const providerLower = (conn.provider ?? "").toLowerCase();
     if (keepsCodexDefaultEffort(providerLower, connectionParams, chatParams)) reasoningEffort = null;
 
@@ -3043,7 +3013,6 @@ export async function registerDryRunRoute(app: FastifyInstance) {
           })),
           wrapFormat,
           contextFit: fit.contextFit ?? null,
-          ...(allPublicFacesShown ? { allPublicFacesShown: true } : {}),
           ...(decisionUnanswered.size > 0 || decisionDropped.size > 0
             ? {
                 decisions: {

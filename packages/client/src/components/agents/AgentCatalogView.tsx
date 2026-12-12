@@ -17,7 +17,6 @@ import { toast } from "sonner";
 import type { CapabilityCatalogPackage } from "@marinara-engine/shared";
 import {
   useCapabilityAgentRegistry,
-  entryNeedsAppUpdate,
   useCapabilityCatalog,
   useInstallAllCapabilityPackages,
   useInstallCapabilityPackage,
@@ -197,9 +196,7 @@ export function AgentCatalogView() {
     // Until the installed list loads, every package would look installable.
     () =>
       installed.data
-        ? all
-            .filter((entry) => !installedById.has(entry.manifest.id) && !entryNeedsAppUpdate(entry))
-            .map((entry) => entry.manifest.id)
+        ? all.filter((entry) => !installedById.has(entry.manifest.id)).map((entry) => entry.manifest.id)
         : [],
     [all, installed.data, installedById],
   );
@@ -237,10 +234,6 @@ export function AgentCatalogView() {
 
   const handleInstall = async (entry: CapabilityCatalogPackage) => {
     const isUpdate = installedById.has(entry.manifest.id);
-    if (entryNeedsAppUpdate(entry)) {
-      toast.error(localizeUi("ui.agents.organizer.needsAppUpdateError"));
-      return;
-    }
     try {
       const result = await install.mutateAsync({
         id: entry.manifest.id,
@@ -490,11 +483,9 @@ export function AgentCatalogView() {
               onSelect: () => void handleUninstall(entry),
             }
           : {
-              label: localizeUi(
-                entryNeedsAppUpdate(entry) ? "ui.agents.organizer.needsAppUpdate" : "ui.agents.organizer.get",
-              ),
+              label: localizeUi("ui.agents.organizer.get"),
               icon: <Download size="0.85rem" />,
-              disabled: packageActionPending || entryNeedsAppUpdate(entry),
+              disabled: packageActionPending,
               onSelect: () => void handleInstall(entry),
             },
       ];

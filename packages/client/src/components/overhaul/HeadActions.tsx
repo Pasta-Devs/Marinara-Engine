@@ -8,7 +8,7 @@
 // action don't fit beside the title, the whole row takes the line under the title, never a lone button.
 // ──────────────────────────────────────────────
 import { useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
-import { CheckSquare, Download, FolderPlus, Globe, MoreHorizontal, Plus, Trash2 } from "lucide-react";
+import { CheckSquare, Download, FolderPlus, Globe, MoreHorizontal, Plus } from "lucide-react";
 import { cn } from "../../lib/utils";
 import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
 import { useKitMenu, type KitAction, type KitSelection } from "./LibraryKit";
@@ -67,21 +67,6 @@ export function browseHeadAction(label: string, open: () => void, title?: string
   return { key: "browse", label, title, icon: <Globe size={14} aria-hidden="true" />, keep: 2, onSelect: open };
 }
 
-/**
- * Recently deleted, showing this section's items (QC panel 7 p2-01): a small tool like the chat list's, the first to
- * move into the ⋯ when room runs out.
- */
-export function trashHeadAction(label: string, open: () => void): HeadAction {
-  return {
-    key: "trash",
-    label,
-    icon: <Trash2 size={15} aria-hidden="true" />,
-    iconOnly: true,
-    keep: 0,
-    onSelect: open,
-  };
-}
-
 /** Import keeps its word longest: a file to bring in is what a new user arrives with. */
 export function importHeadAction(label: string, open: () => void): HeadAction {
   return { key: "import", label, icon: <Download size={14} aria-hidden="true" />, keep: 3, onSelect: open };
@@ -110,7 +95,7 @@ export function LibraryHeadActions({
   menuActions?: KitAction[];
 }) {
   const localize = useLocalizedUiText();
-  const menu = useKitMenu({ keepOrder: true });
+  const menu = useKitMenu();
   const list = actions.filter((action): action is HeadAction => !!action);
   const rowRef = useRef<HTMLDivElement | null>(null);
   const rulerRef = useRef<HTMLDivElement | null>(null);
@@ -193,14 +178,16 @@ export function LibraryHeadActions({
           event,
           menuTitle ?? moreLabel,
           [
-            ...hidden.map((action): KitAction => ({
-              key: action.key,
-              label: action.label,
-              icon: action.icon,
-              disabled: action.disabled,
-              submenu: action.submenu,
-              onSelect: action.submenu ? undefined : () => action.onSelect?.(event),
-            })),
+            ...hidden.map(
+              (action): KitAction => ({
+                key: action.key,
+                label: action.label,
+                icon: action.icon,
+                disabled: action.disabled,
+                submenu: action.submenu,
+                onSelect: action.submenu ? undefined : () => action.onSelect?.(event),
+              }),
+            ),
             ...(menuActions ?? []),
           ],
           "button",

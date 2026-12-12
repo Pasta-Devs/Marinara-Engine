@@ -69,17 +69,7 @@ try {
   const sad = Buffer.concat([png, Buffer.from("sad")]);
   writeFileSync(join(spriteDir, "happy.png"), happy);
   writeFileSync(join(spriteDir, "sad.png"), sad);
-  // Compatible PNG leaves the sprites out unless asked (panel 7 p10-07); the window reads what they would add.
-  const plain = await app.inject({ method: "GET", url: `/api/characters/${owner.id}/export-png` });
-  assert.equal(plain.statusCode, 200, plain.body);
-  const plainImport = await upload("Sprite Card.png", plain.rawPayload);
-  assert.equal(plainImport.statusCode, 200, plainImport.body);
-  assert.deepEqual(listSpriteCatalog(plainImport.json().characterId as string).sprites, []);
-  const estimate = await app.inject({ method: "GET", url: `/api/characters/${owner.id}/export-png/sprites` });
-  assert.equal(estimate.statusCode, 200, estimate.body);
-  assert.equal(estimate.json().count, 2);
-  assert.ok(estimate.json().bytes >= happy.length + sad.length, estimate.body);
-  const exported = await app.inject({ method: "GET", url: `/api/characters/${owner.id}/export-png?sprites=1` });
+  const exported = await app.inject({ method: "GET", url: `/api/characters/${owner.id}/export-png` });
   assert.equal(exported.statusCode, 200, exported.body);
   const imported = await upload("Sprite Card.png", exported.rawPayload);
   assert.equal(imported.statusCode, 200, imported.body);
@@ -105,7 +95,7 @@ try {
   }) as typeof readFile;
   syncBuiltinESMExports();
   try {
-    const refused = await app.inject({ method: "GET", url: `/api/characters/${owner.id}/export-png?sprites=1` });
+    const refused = await app.inject({ method: "GET", url: `/api/characters/${owner.id}/export-png` });
     assert.equal(refused.statusCode, 413, refused.body);
     assert.equal(refused.json().error, "Sprite collection exceeds compatible PNG export limits");
   } finally {

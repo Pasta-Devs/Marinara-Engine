@@ -1,7 +1,6 @@
 // A real HTTP disconnect in the middle of a streamed generation (a mobile app backgrounded and its socket dropped).
 // Normal, guided and impersonate generations all keep running and save their reply. An explicit Stop through
-// POST /generate/abort still cancels an impersonate run. Impersonate works in Conversation chats too (QC panel 7 owner
-// call 7): it used to be refused there with a 400.
+// POST /generate/abort still cancels an impersonate run.
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { createServer, request as httpRequest, type ServerResponse } from "node:http";
@@ -21,8 +20,7 @@ const Fastify = requireServer("fastify") as typeof import("fastify").default;
 const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
 const { generateRoutes } = await import("../../../packages/server/src/routes/generate.routes.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
-const { createConnectionsStorage } =
-  await import("../../../packages/server/src/services/storage/connections.storage.js");
+const { createConnectionsStorage } = await import("../../../packages/server/src/services/storage/connections.storage.js");
 const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
 const { createPromptsStorage } = await import("../../../packages/server/src/services/storage/prompts.storage.js");
 const { characterDataSchema } = await import("../../../packages/shared/dist/index.js");
@@ -110,14 +108,13 @@ try {
     guided: { generationGuide: "Alice opens the door.", generationGuideSource: "guide" },
     impersonate: { impersonate: true, userMessage: "wave at Alice" },
     "impersonate-stop": { impersonate: true, userMessage: "wave at Alice" },
-    "conversation-impersonate": { impersonate: true, userMessage: "wave at Alice" },
   } as const;
 
   for (const [label, extra] of Object.entries(cases)) {
     const stop = label === "impersonate-stop";
     const chat = await chats.create({
       name: label,
-      mode: label.startsWith("conversation") ? "conversation" : "roleplay",
+      mode: "roleplay",
       characterIds: [alice.id],
       connectionId: connection.id,
       promptPresetId: preset.id,
@@ -193,11 +190,6 @@ for (const [label, r] of Object.entries(results)) {
   assert.notEqual(r.saved, "nothing", `${label}: the reply must be saved after a passive disconnect`);
 }
 assert.match(results.impersonate!.saved, /^user: "Half a reply\."$/u, "the impersonated turn is saved as a user row");
-assert.match(
-  results["conversation-impersonate"]!.saved,
-  /^user: "Half a reply\."$/u,
-  "a Conversation chat saves the impersonated turn as your message",
-);
 assert(stopped, "the Stop case ran");
 console.info(`impersonate-stop saved: ${stopped.saved}`);
 assert.doesNotMatch(stopped.saved, /a reply\./u, "an explicit Stop cancels the impersonate run");

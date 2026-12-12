@@ -13,7 +13,6 @@ import {
   FileText,
   RefreshCw,
   Sparkles,
-  UserCheck,
   WandSparkles,
   ChevronRight,
 } from "lucide-react";
@@ -111,7 +110,6 @@ import {
 import { useComposerAttachments } from "./composer/use-composer-attachments";
 import { useIsMobileComposerViewport } from "./composer/use-mobile-composer-viewport";
 import type { ConversationSelfieRequest } from "../../lib/selfie-command-args";
-import { quickImpersonateAvailability, quickImpersonatePostCommand } from "../../lib/quick-impersonate";
 
 type EmojiCompletion =
   ({ kind: "custom" } & ConversationCustomEmoji) | ({ kind: "standard"; source: "Standard" } & StandardEmojiShortcode);
@@ -306,7 +304,6 @@ export function ConversationInput({
   const showQuickRepliesMenu = useUIStore((s) => s.showQuickRepliesMenu);
   const showQuickReplyPostOnly = useUIStore((s) => s.showQuickReplyPostOnly);
   const showQuickReplyGuide = useUIStore((s) => s.showQuickReplyGuide);
-  const showQuickReplyImpersonate = useUIStore((s) => s.showQuickReplyImpersonate);
   const customQuickReplies = useUIStore((s) => s.customQuickReplies);
   const speechToTextEnabled = useUIStore((s) => s.speechToTextEnabled);
   const quoteFormat = useUIStore((s) => s.quoteFormat);
@@ -359,7 +356,6 @@ export function ConversationInput({
       mode: "conversation",
       names,
       sendHint: overhaulComposer && hasKeyboard && !enterToSendConvo,
-      enterSends: overhaulComposer && hasKeyboard && enterToSendConvo,
       mod: isApplePlatform() ? "⌘" : "Ctrl",
       narrow: placeholderFit !== "wide" || isMobileComposerViewport,
       tight: placeholderFit === "tight",
@@ -806,6 +802,10 @@ export function ConversationInput({
       conversationGames: conversationGameSlashContributions,
     });
     if (matched) {
+      if (isConversationHiddenSlashCommand(matched.command)) {
+        setFeedback("Impersonate is not available in Conversation mode.");
+        return;
+      }
       const slashCtx: SlashCommandContext = {
         chatId: activeChatId,
         mode: "conversation",
@@ -1002,6 +1002,10 @@ export function ConversationInput({
         conversationGames: conversationGameSlashContributions,
       });
       if (!matched) return;
+      if (isConversationHiddenSlashCommand(matched.command)) {
+        toast.info(localizeUi("ui.chat.conversationinput.impersonateIsNotAvailableInConversationMode"));
+        return;
+      }
       const generationStatus: { succeeded?: boolean } = {};
       const slashCtx: SlashCommandContext = {
         chatId: submittingChatId,
@@ -1275,20 +1279,6 @@ export function ConversationInput({
     await runQuickSlashCommand(`/guided ${text}`, "Guided generation failed");
   }, [activeChatId, isSendBlocked, delayedCharacterInfo, hasPendingAttachments, runQuickSlashCommand, localizeUi]);
 
-  // Impersonate posts your persona's next message, as in Roleplay; Conversation has no message-box drafts, so it always
-  // posts (QC panel 7 owner call 7). The typed text is the direction, and an empty box lets the model choose.
-  const handleImpersonateQuickButton = useCallback(async () => {
-    if (!activeChatId || isSendBlocked) return;
-    if (hasPendingAttachments) {
-      toast.info(localizeUi("ui.chat.chatinput.clearOrSendAttachmentsBeforeUsingQuickImpersonate"));
-      return;
-    }
-    await runQuickSlashCommand(
-      quickImpersonatePostCommand(textareaRef.current?.value ?? ""),
-      localizeUi("ui.chat.impersonateDraft.failed"),
-    );
-  }, [activeChatId, isSendBlocked, hasPendingAttachments, runQuickSlashCommand, localizeUi]);
-
   const sendCustomQuickReply = useCallback(
     async (content: string) => {
       const el = textareaRef.current;
@@ -1342,29 +1332,6 @@ export function ConversationInput({
         onSelect: handleGuidedGenerationButton,
       });
     }
-    if (showQuickReplyImpersonate) {
-      const { disabled, disabledReason } = quickImpersonateAvailability(
-        {
-          hasChat: !!activeChatId,
-          isInputBusy: isSendBlocked,
-          inputBusyReason: isSendBlocked ? localizeUi("ui.chat.impersonateDraft.busy") : null,
-          hasPendingAttachments,
-        },
-        {
-          noChat: localizeUi("ui.chat.impersonateDraft.noChat"),
-          clearAttachments: localizeUi("ui.chat.impersonateDraft.clearAttachments"),
-        },
-      );
-      actions.push({
-        id: "impersonate",
-        label: localizeUi("ui.chat.impersonateDraft.quickImpersonate"),
-        description: localizeUi("ui.chat.impersonateDraft.quickImpersonateDescription"),
-        icon: <UserCheck size="0.875rem" />,
-        disabled,
-        disabledReason,
-        onSelect: handleImpersonateQuickButton,
-      });
-    }
     for (const entry of customQuickReplies) {
       const label = entry.label.trim() || entry.content.trim().slice(0, 24) || "Quick reply";
       if (!entry.content.trim()) continue;
@@ -1399,12 +1366,10 @@ export function ConversationInput({
     hasPendingAttachments,
     showQuickReplyPostOnly,
     showQuickReplyGuide,
-    showQuickReplyImpersonate,
     customQuickReplies,
     sendCustomQuickReply,
     handlePostOnlyButton,
     handleGuidedGenerationButton,
-    handleImpersonateQuickButton,
     localizeUi,
   ]);
 

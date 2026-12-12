@@ -2,7 +2,7 @@
 
 A preset is a saved blueprint for the prompt, the text Marinara sends to the model for each reply. It decides what goes in and in what order: your instructions, the character card, your persona, the chat history, lorebook entries and more. Use the **Preset Editor** to build one, then assign it to a chat.
 
-Presets build the prompt in **Roleplay** chats. **Conversation** and **Game** chats use a single prompt box instead (see [Conversation and Game chats](#conversation-and-game-chats)). Presets need no API key, but you still need a working connection to send the prompt. See [Connecting to an AI Provider](../connections/connecting-to-a-provider.md).
+Presets build the prompt in **Roleplay** chats. **Conversation** and **Game** chats use a single prompt box instead (see [Conversation and Game chats](#conversation-and-game-chats)). Presets need no API key, but you still need a working account to send the prompt. See [Connecting to an AI Provider](../connections/connecting-to-a-provider.md).
 
 ## Assign a preset to a chat
 
@@ -24,9 +24,9 @@ If the preset has variables, the **Configure Preset Variables** window opens. Se
 ## Create a preset
 
 1. Open **Library → Presets**. The Library is on the right.
-2. Click **New preset**. A new, unsaved preset opens as a page.
+2. Click **New preset**. The **Create Preset** window opens.
 3. Type a **Name**. It is required. Add a **Description** if you want.
-4. Click **Save** at the top. Nothing is saved before this. The preset opens in the **Preset Editor** with the default prompt order.
+4. Click **Create**. The preset opens in the **Preset Editor**.
 5. Build the prompt under **Prompt order** on the left.
 6. Click **Save** in the top right.
 
@@ -53,10 +53,9 @@ Markers SillyTavern has no place for, such as Chat Summary, Memory Recall and ag
 
 To organize presets:
 
-- **⋯** at the end of a row (or right-click the row) has **Duplicate**, **Move to folder**, **Export**, **Export for SillyTavern**, **Select** and **Delete**. **Duplicate** makes an editable copy, which is how you customize a built-in preset. You stay on the list; click **Open** in the message that confirms it to edit the copy. The default preset can't be deleted.
+- **⋯** at the end of a row (or right-click the row) has **Duplicate**, **Move to folder**, **Export**, **Export for SillyTavern**, **Select** and **Delete**. **Duplicate** makes an editable copy and opens it, which is how you customize a built-in preset. The default preset can't be deleted.
 - Drag a row above or below another to set your own order. The sort menu switches to **My order**.
 - **New folder** (the folder icon next to the title) groups presets. Drag a preset onto a folder, or use **Move to folder**.
-- **Delete** moves a preset you made to **Recently deleted**, with **Undo** in the message that confirms it. Restore it there within 30 days. Deleting a built-in preset restores its defaults instead. **Recently deleted** (the bin next to the title) opens that list showing presets. See [Recently deleted](../chats/managing-chats.md#recently-deleted).
 - **Select** (the check icon next to the title) lets you pick several presets, then **Move to folder**, **Export** (one `marinara-presets.zip`) or **Delete** them from the bar at the bottom.
 
 Regex scripts have their own page, [Library → Regex scripts](../extending/regex-scripts.md), and so do custom tools, [Library → Custom tools](../extending/custom-tools.md).
@@ -125,7 +124,7 @@ Deleting the preset from the **Presets** panel also restores its defaults instea
 
 When an update brings a new version of the preset, Marinara applies it only if you have not edited the preset. If you have, your edits stay, and **Restore defaults** brings in the new version.
 
-The preset supplies prompt text but no generation parameters, so its **Parameters** page has no settings. Its older saved sampling, reasoning, formatting and token settings are ignored, and your connection settings, chat overrides and app defaults apply instead.
+The preset supplies prompt text but no generation parameters, so its **Parameters** page has no settings. Its older saved sampling, reasoning, formatting and token settings are ignored, and your account settings, chat overrides and app defaults apply instead.
 
 ## Sections and markers
 
@@ -193,7 +192,7 @@ With **XML**, a group becomes one parent tag. With **MARKDOWN**, it becomes one 
 Each section has a **Position** in its editor.
 
 - **Ordered (in sequence)** places the section where it sits in the list. This is the normal choice.
-- **Depth (from end of chat)** places it a set number of messages up from the end of the chat, using the **Depth** number. A depth of 0 goes after the last message. Use it for reminders the model should see near the newest messages. With **Post-processing messages** on **Merge same-role messages** (the default), a System section placed this way, or after **Chat History**, is sent inside the message it lands after, whether that is yours or the AI's.
+- **Depth (from end of chat)** places it a set number of messages up from the end of the chat, using the **Depth** number. A depth of 0 goes after the last message. Use it for reminders the model should see near the newest messages. With **Post-processing messages** on **Apply** (the default), a System section placed this way, or after **Chat History**, is sent inside the message it lands after, whether that is yours or the AI's.
 
 ## Wrap formats
 

@@ -1066,7 +1066,7 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
       : omnibarContext.surface === "chat" && activeChat?.id === activeChatId
         ? activeChat.name
         : agentCatalogOpen
-          ? t("omnibar.aside.downloadAgents", "Browse agents")
+          ? t("omnibar.aside.downloadAgents", "Agent Organizer")
           : null;
   const asideState = useOmnibarAside({
     connectionId: asideAnswerConnectionId,
@@ -2146,8 +2146,6 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
         return t("commandCenter.split.enter", "Close");
       case "open-lorebook-entry":
         return t("commandCenter.edit", "Edit");
-      case "open-library-item":
-        return result.action.section === "regex" ? t("commandCenter.edit", "Edit") : t("commandCenter.open", "Open");
       case "create-named":
         return t("commandCenter.enter.create", "Create");
       case "start-character-chat":
