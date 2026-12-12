@@ -17,6 +17,9 @@ const ksKeys = {
   list: () => [...ksKeys.all, "list"] as const,
 };
 
+/** Page search status of files; invalidated when the Embeddings model changes, since readiness is per model. */
+export const knowledgePageStatusKey = [...ksKeys.all, "pages"] as const;
+
 export function useKnowledgeSources() {
   return useQuery({
     queryKey: ksKeys.list(),
@@ -87,7 +90,7 @@ function mayAskToPrepare(key: string, now: number) {
 export function useKnowledgePageStatus(ids: string[], enabled: boolean) {
   const key = [...ids].sort().join(",");
   return useQuery({
-    queryKey: [...ksKeys.all, "pages", key],
+    queryKey: [...knowledgePageStatusKey, key],
     enabled: enabled && ids.length > 0,
     queryFn: async () => {
       const status = await api.get<KnowledgePagesStatus>(`/knowledge-sources/pages?ids=${encodeURIComponent(key)}`);

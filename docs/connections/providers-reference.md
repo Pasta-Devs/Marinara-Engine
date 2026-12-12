@@ -238,7 +238,7 @@ Marinara can run an embedding model on your own computer, with no account. Open 
 
 Nemotron-3.5-Embed-1B also reads pictures. With it as your **Embeddings** model, [Knowledge Retrieval](../agents/knowledge-sources.md#search-files-by-page) finds PDF pages by what they show, [Match assets by meaning](../game/game-assets.md#match-assets-by-meaning) looks at background pictures, and [background reuse](../media/illustrator-agent.md#check-pictures-with-a-decision-model) looks at your library pictures. It needs more memory (about 3.6 GB while it works) and reads a picture in about 10 to 15 seconds on a processor, faster on a graphics card. Its download also brings the newer llama.cpp program the decision models use, when your computer does not have it yet. It does not cover Polish.
 
-Switching models is safe: Marinara never mixes vectors from two models, it makes them again with the new one.
+Switching models is safe: Marinara never mixes vectors from two models. Vectorize your lorebooks and memories again after you switch. File pages, asset matching and background pictures are made again on their own.
 
 ## Timeouts
 

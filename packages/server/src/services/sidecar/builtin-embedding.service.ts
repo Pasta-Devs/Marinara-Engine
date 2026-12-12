@@ -133,6 +133,8 @@ export class BuiltinEmbeddingService {
   private error: string | null = null;
   private starting: Promise<void> | null = null;
   private stopping: Promise<void> | null = null;
+  /** Counts stops, so a start that was waiting when Unload came does not load the model afterwards. */
+  private stopGeneration = 0;
   /** GPU layers the running process was started with, so its memory is weighed against the right pool. */
   private runningGpuLayers: number | null = null;
   private download: (SidecarDownloadProgress & { modelId: BuiltinEmbeddingModelId }) | null = null;
@@ -397,7 +399,8 @@ export class BuiltinEmbeddingService {
     throw new Error(this.error ?? "The built-in embedding model did not start");
   }
 
-  private async start(model: BuiltinEmbeddingModelInfo): Promise<void> {
+  /** `generation` is the stop count when this start began: a stop (Unload) while it waited cancels it. */
+  private async start(model: BuiltinEmbeddingModelInfo, generation = this.stopGeneration): Promise<void> {
     this.error = null;
     const runtime = runtimeFor(model);
     if (!runtime && model.runtime === "pinned") {
@@ -408,12 +411,13 @@ export class BuiltinEmbeddingService {
         this.error = `The llama.cpp build this model needs could not be installed: ${errorMessage(error)}`;
         return;
       }
+      if (generation !== this.stopGeneration) return;
       // Installed but still not found: stop here rather than install again and again.
       if (!runtimeFor(model)) {
         this.error = "The llama.cpp build this model needs was installed but cannot be found.";
         return;
       }
-      return this.start(model);
+      return this.start(model, generation);
     }
     if (!runtime) {
       this.error = "The llama.cpp runtime is not installed yet. Download the built-in model once to install it.";
@@ -421,6 +425,7 @@ export class BuiltinEmbeddingService {
     }
     // Make room first: other built-in models that are not working on anything step aside.
     await localModelManager.prepareToLoad("embedding", this.footprintBytes(), this.placement());
+    if (generation !== this.stopGeneration) return;
     const plans =
       this.config.device === "cpu"
         ? [{ gpuLayers: 0, label: "CPU" }]
@@ -431,6 +436,7 @@ export class BuiltinEmbeddingService {
 
     for (const [index, plan] of plans.entries()) {
       const port = await BuiltinEmbeddingService.allocatePort();
+      if (generation !== this.stopGeneration) return;
       const args = buildLlamaArgs({
         modelPath: modelPath(model),
         gpuLayers: plan.gpuLayers,
@@ -498,7 +504,12 @@ export class BuiltinEmbeddingService {
       // llama-server's own last lines say why (a missing library, a flag the build rejects), and a failed spawn
       // carries the system's reason (no such file, no permission); the wait only says when.
       const reason: string = this.recentOutput.slice(-3).join(" ") || spawnError || waitReason || "";
+      // Unloaded while it was getting ready: no next plan.
+      if (generation !== this.stopGeneration) return;
       await this.stop();
+      // That stop was this start's own, so the next plan still runs, unless an Unload came while it waited.
+      if (this.stopGeneration !== generation + 1) return;
+      generation = this.stopGeneration;
       this.error = reason || "The built-in embedding model did not start";
       if (index < plans.length - 1) logger.warn(`[builtin-embedding] ${plan.label} failed (${this.error}); trying CPU`);
     }
@@ -517,6 +528,8 @@ export class BuiltinEmbeddingService {
       try {
         const response = await fetch(`http://127.0.0.1:${port}/health`, { signal: AbortSignal.timeout(2000) });
         if (response.ok) {
+          // Unloaded while the answer was on its way: that process is gone, so it is not ready.
+          if (this.child !== child) return "The embedding model exited while starting";
           this.ready = true;
           return null;
         }
@@ -559,6 +572,7 @@ export class BuiltinEmbeddingService {
 
   /** Stop the process and wait until it is gone. Unload, and every switch of model or device, go through here. */
   async stop(): Promise<void> {
+    this.stopGeneration += 1;
     if (this.stopping) return this.stopping;
     // An old start failure no longer describes a stopped model; a failed start sets its reason again after this.
     this.error = null;

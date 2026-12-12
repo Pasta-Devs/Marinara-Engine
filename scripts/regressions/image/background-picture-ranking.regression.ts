@@ -2,7 +2,7 @@
 // as it is now counts, so a background replaced under the same name waits for its new vector instead of being ranked
 // by the old picture, and a background removed meanwhile drops out.
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from "node:fs";
+import { lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -101,6 +101,68 @@ try {
           await rankLibraryBackgroundsByPicture(null as never, "a forge with fire", library, 2, undefined, failing),
           [],
           "a removed background is not ranked",
+        );
+        await settleBackgroundPictureRanking();
+
+        // A background deleted while the place itself is being embedded drops out too.
+        writeFileSync(join(backgrounds, "harbor.png"), await png(20, 40, 220));
+        await rankLibraryBackgroundsByPicture(null as never, "the sea", library, 2, undefined, source);
+        await settleBackgroundPictureRanking();
+        assert.ok(
+          (await rankLibraryBackgroundsByPicture(null as never, "the sea", library, 2, undefined, source)).includes(
+            "harbor.png",
+          ),
+        );
+        await settleBackgroundPictureRanking();
+        const deleting = {
+          ...source,
+          async embed(texts: string[]) {
+            rmSync(join(backgrounds, "harbor.png"));
+            return source.embed(texts);
+          },
+        };
+        assert.ok(
+          !(await rankLibraryBackgroundsByPicture(null as never, "the sea", library, 2, undefined, deleting)).includes(
+            "harbor.png",
+          ),
+          "a background deleted during the query embedding is not ranked",
+        );
+        await settleBackgroundPictureRanking();
+
+        // A kept-vectors write that fails is tried again on the next look, even when nothing new was embedded.
+        const keptFile = join(backgrounds, ".picture-vectors.json");
+        rmSync(keptFile, { force: true });
+        mkdirSync(keptFile);
+        writeFileSync(join(backgrounds, "harbor.png"), await png(20, 40, 220));
+        await rankLibraryBackgroundsByPicture(null as never, "the sea", library, 2, undefined, source);
+        await settleBackgroundPictureRanking();
+        assert.equal(lstatSync(keptFile).isDirectory(), true, "the write failed");
+        rmSync(keptFile, { recursive: true });
+        await rankLibraryBackgroundsByPicture(null as never, "the sea", library, 2, undefined, source);
+        await settleBackgroundPictureRanking();
+        assert.match(readFileSync(keptFile, "utf8"), /harbor\.png/u, "written on the next look");
+
+        // A background replaced while the place is being embedded is not ranked by its old picture either.
+        assert.ok(
+          (
+            await rankLibraryBackgroundsByPicture(null as never, "a forge with fire", library, 2, undefined, source)
+          ).includes("forge.png"),
+        );
+        await settleBackgroundPictureRanking();
+        const replacement = await png(240, 200, 40);
+        const replacing = {
+          ...failing,
+          async embed(texts: string[]) {
+            writeFileSync(join(backgrounds, "forge.png"), replacement);
+            utimesSync(join(backgrounds, "forge.png"), new Date(), new Date(Date.now() + 20000));
+            return source.embed(texts);
+          },
+        };
+        assert.ok(
+          !(
+            await rankLibraryBackgroundsByPicture(null as never, "a forge with fire", library, 2, undefined, replacing)
+          ).includes("forge.png"),
+          "a background replaced during the query embedding is not ranked by its old picture",
         );
         await settleBackgroundPictureRanking();
       },

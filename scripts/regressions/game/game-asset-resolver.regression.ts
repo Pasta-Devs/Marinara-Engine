@@ -256,6 +256,73 @@ try {
           embedded.some((text) => text.includes("castle")),
           "a server that turns pictures down gets the text",
         );
+
+        // A match does not wait for pictures (seconds each on a processor): it goes by text, and the picture
+        // follows in the background.
+        utimesSync(backgroundPath, new Date(), new Date(Date.now() + 15000));
+        let release = () => {};
+        const held = new Promise<void>((resolve) => (release = resolve));
+        let started = () => {};
+        const embeddingStarted = new Promise<"started">((resolve) => (started = () => resolve("started")));
+        pictureCalls.length = 0;
+        const slowSource = {
+          ...pictureSource,
+          spaceId: "fixture:pictures-slow",
+          async embedPictures(documents: Array<{ picture: string; text?: string }>) {
+            pictureCalls.push(...documents);
+            started();
+            await held;
+            return documents.map(() => [0, 0, 0, 0, 0, 0, 1, ...Array.from({ length: 31 }, () => 0)]);
+          },
+        };
+        const manifest = buildAssetManifest();
+        const ranked = await Promise.race([
+          rankAssetsByMeaning(db, "a castle hall", "backgrounds", { embeddingSource: slowSource, manifest }),
+          new Promise<"waited">((resolve) => setTimeout(() => resolve("waited"), 3000)),
+        ]);
+        assert.notEqual(ranked, "waited", "the match answers while the picture is still being embedded");
+        assert.equal(
+          await Promise.race([
+            embeddingStarted,
+            new Promise<"never">((resolve) => setTimeout(() => resolve("never"), 3000)),
+          ]),
+          "started",
+          "the picture is embedded in the background",
+        );
+        release();
+        await warmAssetMeaningVectors(db, slowSource);
+        assert.equal(pictureCalls.length, 1, "and kept, so the next warm does not send it again");
+
+        // A background replaced while the query is embedded is not ranked by its old picture.
+        const fire = [0, 1, ...Array.from({ length: 36 }, () => 0)];
+        const fireSource = {
+          ...embeddingSource,
+          spaceId: "fixture:pictures-fire",
+          async embedPictures(documents: Array<{ picture: string; text?: string }>) {
+            return documents.map(() => fire);
+          },
+        };
+        await warmAssetMeaningVectors(db, fireSource);
+        assert.ok(
+          (
+            await rankAssetsByMeaning(db, "roaring flames", "backgrounds", { embeddingSource: fireSource, manifest })
+          ).includes("backgrounds:custom:castle-hall"),
+        );
+        const replacement = await png({ r: 240, g: 200, b: 40 });
+        const replacing = {
+          ...fireSource,
+          async embed(texts: string[], signal?: AbortSignal, inputType?: string) {
+            writeFileSync(backgroundPath, replacement);
+            utimesSync(backgroundPath, new Date(), new Date(Date.now() + 25000));
+            return embeddingSource.embed(texts, signal, inputType);
+          },
+        };
+        assert.ok(
+          !(
+            await rankAssetsByMeaning(db, "roaring flames", "backgrounds", { embeddingSource: replacing, manifest })
+          ).includes("backgrounds:custom:castle-hall"),
+          "a background replaced during the query embedding is not ranked by its old picture",
+        );
         await setAssetMeaningMatchEnabled(db, false);
       },
     },

@@ -26,6 +26,7 @@ import {
   readWriterReferencePayload,
   withWriterReferenceFallback,
   withWriterReferencePictures,
+  writerRejectsPictures,
   writerVisionKey,
 } from "../image/writer-reference-pictures.js";
 import { withThinkingHeadroom, type AgentGenerationParameters } from "../generation/agent-generation-parameters.js";
@@ -986,13 +987,15 @@ async function runAgent(
               ? buildBeholderMessages(config, template, context)
               : buildStandardAgentMessages(config, template, context),
     );
-    // Knowledge Retrieval file pages with little text go as pictures; a model that refuses pictures runs without.
+    // Knowledge Retrieval file pages with little text go as pictures; a model that refuses pictures runs without,
+    // and once its refusal is on record for this connection and model, the pictures are not sent again.
     if (config.type === "knowledge-retrieval") {
       const pagePictures = readWriterReferencePayload(context.memory, KNOWLEDGE_PAGE_PICTURES_MEMORY_KEY);
-      if (pagePictures) {
+      const visionKey = writerVisionKey(config.connectionId, model);
+      if (pagePictures && !writerRejectsPictures(visionKey)) {
         logWriterReferenceAttach("Knowledge Retrieval file pages", pagePictures);
         messages = attachWriterReferencePictures(messages, pagePictures);
-        provider = withWriterReferenceFallback(provider, pagePictures, writerVisionKey(config.connectionId, model));
+        provider = withWriterReferenceFallback(provider, pagePictures, visionKey);
       }
     }
     // Writer reference pictures (V-102 Fallback A): the image connection drops them, so the writer sees them.

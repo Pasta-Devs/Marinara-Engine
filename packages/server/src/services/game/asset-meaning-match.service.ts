@@ -176,13 +176,21 @@ function oneAtATime<T>(run: () => Promise<T>): Promise<T> {
   return next;
 }
 
-/** Vectors of `entries` by tag, embedding the ones not kept yet. `prune` drops kept vectors no entry uses. */
+function pictureKey(text: string, entry: AssetEntry, picture: { stamp: string }): string {
+  return textKey(`${text}\npicture:${entry.path}:${picture.stamp}`);
+}
+
+/**
+ * Vectors of `entries` by tag, embedding the texts not kept yet. A background whose picture has no kept vector yet
+ * goes by its text meanwhile (`picturesPending` says so): pictures are embedded only by the warm, one at a time,
+ * since each can take seconds. `prune` drops kept vectors no entry uses.
+ */
 function assetVectors(
   entries: readonly AssetEntry[],
   embedder: Embedder,
   signal?: AbortSignal,
   prune = false,
-): Promise<Map<string, number[]>> {
+): Promise<{ vectors: Map<string, number[]>; picturesPending: boolean; pictureStamps: Map<string, string> }> {
   return oneAtATime(async () => {
     signal?.throwIfAborted();
     const meta = readGameAssetMeta();
@@ -193,35 +201,18 @@ function assetVectors(
       // A background's picture joins its text; its path, size and time stamp the key, so a replaced picture is read
       // again and two pictures that share their text keep their own vectors.
       const picture = readsPictures && entry.category === "backgrounds" ? backgroundFile(entry) : null;
+      const key = picture ? pictureKey(text, entry, picture) : textKey(text);
+      const byPicture = !!picture && !!kept.vectors[key];
       return {
         tag: entry.tag,
         text,
-        picture,
-        key: textKey(picture ? `${text}\npicture:${entry.path}:${picture.stamp}` : text),
+        key: picture && !byPicture ? textKey(text) : key,
+        pending: !!picture && !byPicture,
+        stamp: byPicture ? picture.stamp : null,
       };
     });
+    const picturesPending = keyed.some((item) => item.pending);
     let changed = false;
-    // Pictures one at a time; a server that turns them down leaves the rest to their text.
-    let picturesTaken = readsPictures;
-    for (const item of keyed) {
-      if (!item.picture || kept.vectors[item.key]) continue;
-      if (!picturesTaken) {
-        item.key = textKey(item.text);
-        continue;
-      }
-      signal?.throwIfAborted();
-      const dataUrl = await embeddingPictureFromFile(item.picture.path);
-      const vectors = dataUrl
-        ? await embedder.source!.embedPictures!([{ picture: dataUrl, text: item.text }], signal)
-        : null;
-      if (vectors?.[0]) {
-        kept.vectors[item.key] = vectors[0].map((value) => Math.round(value * 1e6) / 1e6);
-        changed = true;
-      } else {
-        if (dataUrl) picturesTaken = false;
-        item.key = textKey(item.text);
-      }
-    }
     const missing = [...new Map(keyed.filter((item) => !kept.vectors[item.key]).map((i) => [i.key, i.text]))];
     if (missing.length > 0) {
       const vectors = await embed(
@@ -253,8 +244,44 @@ function assetVectors(
         logger.warn(error, "[game-assets] Kept asset vectors in memory only");
       }
     }
-    return new Map(keyed.flatMap((item) => (kept.vectors[item.key] ? [[item.tag, kept.vectors[item.key]!]] : [])));
+    return {
+      vectors: new Map(keyed.flatMap((item) => (kept.vectors[item.key] ? [[item.tag, kept.vectors[item.key]!]] : []))),
+      picturesPending,
+      // The picture each picture vector was made from, checked again after the query wait.
+      pictureStamps: new Map(keyed.flatMap((item) => (item.stamp ? [[item.tag, item.stamp]] : []))),
+    };
   });
+}
+
+/**
+ * Embed the background pictures that have no kept vector, each in its own turn of the queue, so a match that comes
+ * meanwhile waits for one picture at most. A server that turns pictures down leaves the rest to their text.
+ */
+async function embedMissingPictures(entries: readonly AssetEntry[], embedder: Embedder): Promise<void> {
+  if (!embedder.source?.embedPictures) return;
+  for (const entry of entries) {
+    if (entry.category !== "backgrounds") continue;
+    const goOn = await oneAtATime(async () => {
+      const picture = backgroundFile(entry);
+      if (!picture) return true;
+      const kept = loadVectors(embedder.space);
+      const text = assetMeaningText(entry, readGameAssetMeta());
+      const key = pictureKey(text, entry, picture);
+      if (kept.vectors[key]) return true;
+      const dataUrl = await embeddingPictureFromFile(picture.path);
+      if (!dataUrl) return true;
+      const [vector] = (await embedder.source!.embedPictures!([{ picture: dataUrl, text }])) ?? [];
+      if (!vector) return false;
+      kept.vectors[key] = vector.map((value) => Math.round(value * 1e6) / 1e6);
+      try {
+        writeGameAssetFile(VECTORS_PATH, JSON.stringify(kept));
+      } catch (error) {
+        logger.warn(error, "[game-assets] Kept asset vectors in memory only");
+      }
+      return true;
+    });
+    if (!goOn) return;
+  }
 }
 
 /** A background's file and a stamp of its version, or null when it is not there. */
@@ -275,6 +302,7 @@ function backgroundFile(entry: AssetEntry): { path: string; stamp: string } | nu
 }
 
 const baselines = new Map<string, number>();
+let pictureWarm: Promise<void> | null = null;
 
 /**
  * Tags of `category` that mean what `query` asks for, best first: calibrated similarity of at least MIN_SIMILARITY,
@@ -289,7 +317,15 @@ export async function rankAssetsByMeaning(
   const candidates = (options.manifest ?? getAssetManifest()).byCategory[category] ?? [];
   if (candidates.length === 0 || !query.trim()) return [];
   const embedder = await resolveEmbedder(db, options.embeddingSource);
-  const vectors = await assetVectors(candidates, embedder, options.signal);
+  const { vectors, picturesPending, pictureStamps } = await assetVectors(candidates, embedder, options.signal);
+  // Backgrounds whose pictures are not embedded yet went by their text; the pictures follow in the background.
+  if (picturesPending && !pictureWarm) {
+    pictureWarm = warmAssetMeaningVectors(db, options.embeddingSource)
+      .catch((error: unknown) => logger.warn(error, "[game-assets] Could not vectorize assets"))
+      .finally(() => {
+        pictureWarm = null;
+      });
+  }
   if (vectors.size === 0) return [];
 
   const knownBaseline = baselines.get(embedder.space);
@@ -304,6 +340,9 @@ export async function rankAssetsByMeaning(
     .flatMap((entry) => {
       const vector = vectors.get(entry.tag);
       if (!vector) return [];
+      // A background replaced or removed while the query was embedded is not ranked by its old picture.
+      const stamp = pictureStamps.get(entry.tag);
+      if (stamp && backgroundFile(entry)?.stamp !== stamp) return [];
       const similarity = calibrateLorebookSimilarity(cosineSimilarity(queryVector, vector), baseline);
       if (similarity < MIN_SIMILARITY) return [];
       const keywords = Math.min(3, assetKeywordScore(query, entry.tag, category, entry.description));
@@ -338,7 +377,10 @@ export async function warmAssetMeaningVectors(db: DB, embeddingSource?: MemoryRe
   if (!(await isAssetMeaningMatchEnabled(db))) return;
   const manifest = getAssetManifest();
   const entries = MEANING_CATEGORIES.flatMap((category) => manifest.byCategory[category] ?? []);
-  await assetVectors(entries, await resolveEmbedder(db, embeddingSource), undefined, true);
+  const embedder = await resolveEmbedder(db, embeddingSource);
+  // Pictures first, so the text pass after them embeds as text only the backgrounds whose pictures were turned down.
+  await embedMissingPictures(entries, embedder);
+  await assetVectors(entries, embedder, undefined, true);
 }
 
 /** Start vectorizing without waiting, after the setting is turned on or the library is rescanned. */
