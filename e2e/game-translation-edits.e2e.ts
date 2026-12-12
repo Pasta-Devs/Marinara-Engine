@@ -33,7 +33,10 @@ const gameMetadata = {
   translationDisplayOnly: true,
 };
 
-test("Game translation strips internal dialogue tags and preserves inline readables", async ({ page, request }) => {
+test("Game translation strips internal dialogue tags and preserves inline readables @desktop-only", async ({
+  page,
+  request,
+}) => {
   const chat = await (
     await request.post("/api/chats", { data: { name: "Tagged translation", mode: "game", characterIds: [] } })
   ).json();
@@ -161,7 +164,7 @@ for (const [format, translationSource, translation] of [
 }
 
 for (const automatic of [false, true]) {
-  test(`Game ${automatic ? "automatic" : "manual"} translation keeps edited narration aligned`, async ({
+  test(`Game ${automatic ? "automatic" : "manual"} translation keeps edited narration aligned @desktop-only`, async ({
     page,
     request,
   }) => {

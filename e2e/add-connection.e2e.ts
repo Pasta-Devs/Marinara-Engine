@@ -165,7 +165,7 @@ test("a first run adds a connection from the empty new-chat gate and starts the 
   }
 });
 
-test("Add model on a card opens the model screen; a star adds a model and taking it off removes it again", async ({
+test("Add model on a card opens the model screen; a star adds a model and taking it off removes it again @desktop-only", async ({
   page,
   request,
 }) => {
@@ -228,7 +228,7 @@ test("Add model on a card opens the model screen; a star adds a model and taking
   }
 });
 
-test("the panel list shows each Connection's Models open, and its row or toggle folds them shut", async ({
+test("the panel list shows each Connection's Models open, and its row or toggle folds them shut @desktop-only", async ({
   page,
   request,
 }) => {
@@ -370,7 +370,10 @@ for (const dismiss of ["Escape", "the close button"] as const) {
   });
 }
 
-test("a failed Set as Main keeps the model screen open, and the next try works", async ({ page, request }) => {
+test("a failed Set as Main keeps the model screen open, and the next try works @desktop-only", async ({
+  page,
+  request,
+}) => {
   const provider = await startProvider();
   const dropMain = await ensureMain(request);
   const before = await getRows(request);
@@ -546,7 +549,7 @@ test("the Add window lists providers by what they give; one search finds a provi
   await expect(dialog).toHaveCount(0);
 });
 
-test("Defaults: a catalog model picked for Main is saved and becomes Main, and Undo gives Main back", async ({
+test("Defaults: a catalog model picked for Main is saved and becomes Main, and Undo gives Main back @desktop-only", async ({
   page,
   request,
 }) => {
@@ -587,7 +590,7 @@ test("Defaults: a catalog model picked for Main is saved and becomes Main, and U
   }
 });
 
-test("Defaults: a Main pick whose save fails says so, not that Main now uses it (#10474)", async ({
+test("Defaults: a Main pick whose save fails says so, not that Main now uses it (#10474) @desktop-only", async ({
   page,
   request,
 }) => {

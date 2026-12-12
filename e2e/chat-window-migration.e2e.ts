@@ -158,7 +158,7 @@ for (const mode of ["conversation", "roleplay", "game"] as const) {
   });
 }
 
-test("a new chat starts with its tools in Chat Settings", async ({ page, request }) => {
+test("a new chat starts with its tools in Chat Settings @desktop-only", async ({ page, request }) => {
   const chat = await createChat(request, "roleplay");
   try {
     await prepare(page, chat.id);

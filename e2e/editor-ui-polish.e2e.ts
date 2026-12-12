@@ -538,7 +538,10 @@ test("character picture band is locked while its avatar uploads, as for personas
   }
 });
 
-test("greeting image conversion reuses its saved mapping after reverting and saving", async ({ page, request }) => {
+test("greeting image conversion reuses its saved mapping after reverting and saving @desktop-only", async ({
+  page,
+  request,
+}) => {
   const url = "https://images.example/greeting.png";
   const file = "saved-greeting.png";
   const id = await create(request, "character", { data: { name: "Greeting toggle", first_mes: `![image](${url})` } });

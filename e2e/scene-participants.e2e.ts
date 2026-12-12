@@ -7,7 +7,7 @@ import { seedUIState } from "./ui-state-fixture";
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 
 for (const theme of ["light", "dark"] as const) {
-  test(`Scene setup chooses participants without changing Conversation defaults (${theme})`, async ({
+  test(`Scene setup chooses participants without changing Conversation defaults (${theme}) @desktop-only`, async ({
     page,
     request,
   }, info) => {
@@ -186,7 +186,7 @@ test("Saved nameless custom tracker rows do not crash Roleplay on open or reload
   }
 });
 
-test("Scene setup waits for character names and resets choices for a different Conversation", async ({
+test("Scene setup waits for character names and resets choices for a different Conversation @desktop-only", async ({
   page,
   request,
 }) => {
