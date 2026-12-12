@@ -35,7 +35,6 @@ import {
   GraduationCap,
   Layers,
   Link,
-  MessageCircle,
   Pencil,
   Plus,
   Regex,
@@ -1215,10 +1214,8 @@ export const OverhaulTopBar = memo(function OverhaulTopBar({ tabRowSlot }: { tab
     void preloadChatSettingsDrawer();
     toggleChatSettingsWindow(button);
   };
-  // The Library button is on while the sidebar shows and names its view: "Chats" while it is on Chats (tester, Dec 11).
-  const sidePane = useOverhaulStore((s) => s.sidePane);
+  // The Library button is on while the sidebar shows; it always reads "Library", on Chats too (owner, Dec 12).
   const libraryOpen = rightPanelOpen;
-  const chatsShown = rightPanelOpen && sidePane === "chats";
   // With the sidebar docked left, its Library button moves left too, beside the logo (owner, Dec 6).
   const libraryLeft = useUIStore((s) => s.sidebarSide) === "left";
   const libraryButton = (
@@ -1230,12 +1227,8 @@ export const OverhaulTopBar = memo(function OverhaulTopBar({ tabRowSlot }: { tab
       title={localize(libraryOpen ? "Hide sidebar" : "Open Library")}
       data-tour="panel-buttons"
     >
-      {chatsShown ? <MessageCircle size={15} aria-hidden="true" /> : <Layers size={15} aria-hidden="true" />}
-      {/* Both names hold the width, so the buttons beside it don't move when it swaps. */}
-      <span className="ov-text-btn__names">
-        <span aria-hidden={chatsShown}>{localize("Library")}</span>
-        <span aria-hidden={!chatsShown}>{localize("Chats")}</span>
-      </span>
+      <Layers size={15} aria-hidden="true" />
+      <span>{localize("Library")}</span>
     </button>
   );
   const modeLabel = activeChat
