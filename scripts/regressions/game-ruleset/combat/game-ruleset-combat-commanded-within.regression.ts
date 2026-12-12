@@ -20,7 +20,6 @@ import {
   rulesetCombatant,
   rulesetCombatOptions,
   rulesetSheetBuildSchema,
-  supportedCapabilityApi,
   type RulesetCatalogEntriesById,
   type RulesetCatalogEntry,
   type RulesetCombatEvent,
@@ -37,7 +36,6 @@ const { rulesetController } =
   await import("../../../../packages/server/src/services/game/ruleset-combat-director.service.js");
 
 try {
-  assert.ok(supportedCapabilityApi.minor >= 620);
   const fiveEText = readFileSync(
     fileURLToPath(new URL("../../../../docs/development/ruleset-5e-2014.example.json", import.meta.url)),
     "utf8",

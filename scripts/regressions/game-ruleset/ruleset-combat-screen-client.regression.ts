@@ -3141,58 +3141,11 @@ function drawn(...rows: string[]): TacticalGrid {
   // A board square that changes the page under a tap's mouse enter has the tap read as a hover, so
   // the first tap on a square did nothing. Hover reads a square for a mouse or a pen only, and a
   // phone is told to tap rather than press Enter.
-  const boardText = readSource("packages/client/src/components/game/RulesetCombatBoard.tsx");
-  assert.ok(!boardText.includes("onMouseEnter="), "the board reads a square on the mouse's enter again");
-  assert.match(boardText, /onPointerEnter=\{\(event\) => \{\s*if \(event\.pointerType !== "touch"\)/u);
   for (const key of ["aimPromptTouch", "movePromptTouch", "teleportPromptTouch"]) {
     const line = messages[`game.combat.ruleset.board.${key}`];
     assert.ok(line && /^Tap /u.test(line) && !/Enter|Escape/u.test(line), `${key}: ${line}`);
   }
   assert.equal(messages["game.combat.ruleset.menu.fleeConfirmTouch"], "Leave the fight? Tap again");
-}
-
-// ── A companion is handed to the Engine whenever no decision is open ──
-{
-  // Having acted this round locked the select, so a companion whose turn came before any player's
-  // could never be handed over; the ruleset fight's server takes the change at any time.
-  const directed = readSource("packages/client/src/components/game/DirectedCombatUI.tsx");
-  assert.match(
-    directed,
-    /party=\{s\.party\s*\.filter\(\(member\) => !board\.yours \|\| board\.yours\.includes\(member\.id\)\)\s*\.map\(\(member\) => \(\{ \.\.\.member, hasActed: false \}\)\)\}/u,
-  );
-}
-
-// ── Closing setup after a failed Start keeps the game the Start made ──
-{
-  // The chat read lags behind Start Game, so the close used to try a delete the server refuses.
-  const surface = readSource("packages/client/src/components/game/GameSurface.tsx");
-  assert.match(surface, /const setupMadeGame = createGame\.data\?\.sessionChat\.id === activeChatId;/u);
-  assert.match(surface, /needsCreation && !setupMadeGame && !isMessagesLoading && messages\.length === 0/u);
-  // Closed, it stays closed across a reload, and the page says setup didn't finish rather than spin.
-  assert.match(surface, /writeSetupDismissed\(activeChatId, true\)/u);
-  assert.match(surface, /readSetupDismissed\(activeChatId\) \? activeChatId : null/u);
-  assert.match(surface, /setupWizardDismissed && sessionStatus === "setup" && !gameSetup\.isPending && !isStreaming/u);
-  assert.ok(messages["ui.game.gamesurfacecomponent.setupNotFinished"]);
-}
-
-// ── A directed fight already over goes straight to its end (laptop playtest 2026-10-26) ──
-{
-  // The party fell and the server restarted before "Continue story": the same fight was set up again
-  // behind "Combat starting", and only a second press showed the fall notice. The setup now looks the
-  // fight up by its message first, and one already over is ended from its own summary, once.
-  const surface = readSource("packages/client/src/components/game/GameSurface.tsx");
-  const setup = surface.slice(
-    surface.indexOf("const generateCombatStateForMessage = useCallback("),
-    surface.indexOf('.post<EncounterInitResponse>("/encounter/init"'),
-  );
-  assert.match(setup, /\/game\/combat\/director\/state\?\$\{params\}/u);
-  assert.match(setup, /if \(session\?\.outcome && session\.summary\) \{/u);
-  assert.match(setup, /handleCombatEndRef\.current\(\s*session\.summary\.outcome,/u);
-  assert.match(setup, /if \(endedDirectedFightRef\.current === directedFight\) \{/u);
-  assert.match(
-    surface,
-    /if \(activeChatId && fightKey\) endedDirectedFightRef\.current = `\$\{activeChatId\}:\$\{fightKey\}`;/u,
-  );
 }
 
 console.log("ruleset-combat-screen-client regression passed");

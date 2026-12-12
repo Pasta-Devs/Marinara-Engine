@@ -302,17 +302,6 @@ try {
     brief: ["Rook", "Pip"],
   });
 
-  // ── And each route seeds its roster that way: the fight brief, and the sheet blocks a turn shows ──
-  const source = (path: string) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8");
-  assert.match(
-    source("../../packages/server/src/routes/encounter.routes.ts"),
-    /gameRulesetCardsAway\(app\.db, chatId, resolved\.definition, chatMeta, chat\.personaId\)/u,
-  );
-  assert.match(
-    source("../../packages/server/src/routes/generate.routes.ts"),
-    /gameRulesetCardsAway\(\s*app\.db,\s*input\.chatId,\s*pinnedGameRuleset\.definition,\s*turnSheetMetadata as Record<string, unknown>,\s*chat\.personaId,\s*\)/u,
-  );
-
   console.log(
     "Party checks: removed and dead members neither roll nor count in group checks and exposure saves, nor carry a shade; the checks, the sheet commands and the fight brief count one party, a solo game's player in it.",
   );

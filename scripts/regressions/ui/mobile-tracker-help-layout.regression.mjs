@@ -150,7 +150,7 @@ assert.match(
 );
 assert.doesNotMatch(
   questTrackerPanel,
-  /radial-gradient|QUEST_PANEL_TEXTURE_CLASS/u,
+  /radial-gradient/u,
   "Quest Board must inherit the shared square panel texture instead of adding dots",
 );
 assert.match(

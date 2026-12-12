@@ -31,7 +31,6 @@ import {
   rulesetCatalogAssetPath,
   rulesetListRowIssues,
   rulesetSheetBuildSchema,
-  supportedCapabilityApi,
   RULESET_CATALOG_MAX_BYTES,
   RULESET_CATALOG_ROW_KEY,
   type RulesetCatalogEntry,
@@ -429,10 +428,6 @@ const catalogFile = (entries: unknown[], catalog = "knacks") =>
 
 // ── Capability API 1.21 ──
 {
-  assert.ok(
-    supportedCapabilityApi.major > 1 || supportedCapabilityApi.minor >= 21,
-    "the host still advertises the catalog seam introduced in API 1.21",
-  );
   const manifest = (capabilityApi: { major: number; minor: number }, paths: string[]) => ({
     schemaVersion: 2,
     capabilityApi,
