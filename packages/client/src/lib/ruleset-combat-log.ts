@@ -289,18 +289,30 @@ function guardedText(
   });
 }
 
+/** What the penalty of a later attack is called by its place in the turn (1.856). It has no condition
+ *  to name. */
+function attackPlaceName(place: number, t: TFunction): string {
+  return place === 2
+    ? t("game.combat.ruleset.roll.attackSecond")
+    : place === 3
+      ? t("game.combat.ruleset.roll.attackThird")
+      : t("game.combat.ruleset.roll.attackNth", { place });
+}
+
 /** What a condition, or a level of a track or a derived value, that changed a number is called in the
- *  log. A level is named by what it reads. */
+ *  log. A level is named by what it reads, and a later attack's penalty by its place in the turn. */
 function bonusNamer(names: RulesetCombatNames, t: TFunction): (bonus: RulesetConditionBonus) => string {
   return (bonus) =>
-    bonus.level === undefined
-      ? bonus.item || bonus.entry
-        ? bonus.condition
-        : names.condition(bonus.condition)
-      : t("game.combat.ruleset.roll.level", {
-          track: (bonus.derived ? names.derived : names.track)(bonus.condition),
-          level: bonus.level,
-        });
+    bonus.multipleAttack !== undefined
+      ? attackPlaceName(bonus.multipleAttack, t)
+      : bonus.level === undefined
+        ? bonus.item || bonus.entry
+          ? bonus.condition
+          : names.condition(bonus.condition)
+        : t("game.combat.ruleset.roll.level", {
+            track: (bonus.derived ? names.derived : names.track)(bonus.condition),
+            level: bonus.level,
+          });
 }
 
 /** The reason a step was refused, as a sentence. The server sends the same words back as the second

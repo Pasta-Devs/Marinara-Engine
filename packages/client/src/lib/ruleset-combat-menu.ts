@@ -321,6 +321,21 @@ export function rulesetMenuReadyName(label: string, optionId: string, t: TFuncti
   return optionId === RULESET_MOVE_OPTION ? t("game.combat.ruleset.board.walk", { defaultValue: label }) : label;
 }
 
+/** What taking an option spends from its budget where that is more than one (1.856): "Spends 2 × Action".
+ *  Nothing for an option with no price, which the plain "Spends Action" already covers. */
+export function rulesetOptionSpendsText(
+  option: Pick<DirectedRulesetOption, "budget" | "price">,
+  budgetLabel: (id: string) => string,
+  t: TFunction,
+): string | undefined {
+  return option.budget && option.price !== undefined && option.price > 1
+    ? (t("game.combat.ruleset.option.spendsMany", {
+        count: option.price,
+        budget: budgetLabel(option.budget),
+      }) as string)
+    : undefined;
+}
+
 /** What one option spends, in the ruleset's own words: its budget, the pools it draws on, and how
  *  many times it is left. Every name comes off the option the server built. */
 export function rulesetOptionCostText(
@@ -331,7 +346,12 @@ export function rulesetOptionCostText(
   distance?: RulesetBoardDistance,
 ): string {
   const parts: string[] = [];
-  if (option.budget) parts.push(t("game.combat.ruleset.option.spends", { budget: budgetLabel(option.budget) }));
+  if (option.budget) {
+    parts.push(
+      rulesetOptionSpendsText(option, budgetLabel, t) ??
+        t("game.combat.ruleset.option.spends", { budget: budgetLabel(option.budget) }),
+    );
+  }
   // A strike out of what a spend already bought costs no budget, and says how many are in hand.
   else if (typeof option.strikes === "number") {
     parts.push(t("game.combat.ruleset.option.freeStrike", { count: option.strikes }));

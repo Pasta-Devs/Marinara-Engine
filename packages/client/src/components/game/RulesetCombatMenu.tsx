@@ -39,6 +39,7 @@ import {
   rulesetMenuVariantName,
   rulesetMenuVariants,
   rulesetOptionCostText,
+  rulesetOptionSpendsText,
   rulesetModeText,
   rulesetOptionForecastText,
   rulesetOptionUnaimable,
@@ -1713,7 +1714,14 @@ export function RulesetCombatMenu({
                   <span className="truncate font-semibold text-[var(--foreground)]">
                     {label ?? rulesetMenuVariantName(view.options, option, t) ?? rulesetOptionLabel(option, t)}
                   </span>
-                  {mark && <RulesetBudgetPip mark={mark} size="sm" />}
+                  {mark && (
+                    <RulesetBudgetPip
+                      mark={mark}
+                      size="sm"
+                      price={option.price}
+                      title={rulesetOptionSpendsText(option, budgetLabel, t)}
+                    />
+                  )}
                   {(cost || reach) && (
                     <span className="truncate text-xs text-[var(--muted-foreground)] md:text-[0.68rem]">
                       {[cost, reach].filter(Boolean).join(" · ")}

@@ -54,13 +54,17 @@ export function RulesetBudgetPip({
   spent,
   size = "md",
   title,
+  price,
 }: {
   mark: RulesetBudgetMark;
   spent?: boolean;
   size?: "sm" | "md";
   /** What a screen reader and a pointer are told; the budget's own name when nothing more is said. */
   title?: string;
+  /** What taking the option spends of this budget, shown in place of the letter when above one (1.856). */
+  price?: number;
 }) {
+  const priced = price !== undefined && price > 1;
   return (
     <span
       role="img"
@@ -73,7 +77,7 @@ export function RulesetBudgetPip({
       )}
       style={spent ? undefined : { backgroundColor: mark.fill }}
     >
-      {mark.short}
+      {priced ? price : mark.short}
     </span>
   );
 }

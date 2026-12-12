@@ -17,6 +17,7 @@
 //     own reply, so a new reason cannot reach a player as a raw code or a shrug.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -75,6 +76,7 @@ import {
   rulesetZoneTint,
   RULESET_ZONE_TINTS,
 } from "../../../packages/client/src/lib/ruleset-combat-board.js";
+import { RulesetBudgetPip } from "../../../packages/client/src/components/game/RulesetBudgetPip.js";
 import {
   RULESET_MENU_KINDS,
   rulesetDefaultTargets,
@@ -83,6 +85,7 @@ import {
   rulesetOptionForecastText,
   rulesetOptionLabel,
   rulesetOptionNeedsTargets,
+  rulesetOptionSpendsText,
   rulesetPickTarget,
   rulesetSendsOnPick,
   rulesetHeightenPick,
@@ -101,6 +104,7 @@ import {
 } from "../../../packages/client/src/lib/ruleset-combat-bridge.js";
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
+const clientRequire = createRequire(join(repositoryRoot, "packages", "client", "package.json"));
 const readSource = (path: string) => readFileSync(join(repositoryRoot, path), "utf8");
 
 const messages = JSON.parse(readSource("packages/client/src/localization/locales/en.json")) as Record<string, string>;
@@ -1577,7 +1581,10 @@ const line = (definition: RulesetDefinition, state: RulesetEncounterState, event
   assert.equal(printed.get("revived"), "Brenna is back up on 1.");
   assert.equal(printed.get("stabilized"), "Thorn Lurker stabilizes Brenna.");
   assert.equal(printed.get("outcome"), "The fight is won.");
-  assert.equal(printed.get("refused"), "Brenna could not do that: They have nothing left to spend on it this turn.");
+  assert.equal(
+    printed.get("refused"),
+    "Brenna could not do that: They do not have enough left to spend on it this turn.",
+  );
   assert.equal(printed.get("director"), "The fight stopped here: The rules are gone.");
   assert.equal(
     printed.get("callout"),
@@ -3146,6 +3153,85 @@ function drawn(...rows: string[]): TacticalGrid {
     assert.ok(line && /^Tap /u.test(line) && !/Enter|Escape/u.test(line), `${key}: ${line}`);
   }
   assert.equal(messages["game.combat.ruleset.menu.fleeConfirmTouch"], "Leave the fight? Tap again");
+}
+
+// ── The attack penalty and an action's price on screen (1.856) ──
+
+{
+  const state = createRulesetEncounter({
+    definition: fiveE,
+    seed: 7,
+    combatants: [brenna, corwin, lurker()],
+    roller: dice(10, 8, 3),
+  });
+  const attackAt = (bonuses: Array<Record<string, unknown>>, total: number) =>
+    line(fiveE, state, {
+      type: "attack",
+      actorId: "brenna",
+      targetId: "lurker",
+      optionId: "sword",
+      label: "Longsword",
+      rolls: [12],
+      kept: 12,
+      modifier: 9,
+      bonuses,
+      total,
+      defense: 13,
+      outcome: "hit",
+    } as DirectedRulesetEvent);
+  const penalty = (place: number) => ({ condition: "", multipleAttack: place, value: -5 });
+  assert.match(attackAt([penalty(2)], 16), /: 12 \+ 9 - 5 \(second attack\) = 16 against/u);
+  assert.match(attackAt([penalty(3)], 16), /12 \+ 9 - 5 \(third attack\) = 16 against/u);
+  assert.match(attackAt([penalty(4)], 16), /12 \+ 9 - 5 \(attack 4\) = 16 against/u);
+  assert.match(attackAt([penalty(11)], 16), /\(attack 11\) = 16 against/u);
+  // A condition's own bonus is named as it always was, beside the penalty.
+  assert.match(
+    attackAt([{ condition: "bless", value: 3 }, penalty(2)], 19),
+    /12 \+ 9 \+ 3 \(bless\) - 5 \(second attack\) = 19 against/u,
+  );
+  // A bonus with no place in the turn keeps printing as it did.
+  assert.match(attackAt([{ condition: "", value: -5 }], 16), /12 \+ 9 - 5 \(\) = 16 against/u);
+
+  // What an option that costs more than one says it spends, in the ruleset's own budget name.
+  const budgetLabel = (id: string) => fiveE.combat!.economy.budgets.find((budget) => budget.id === id)?.label ?? id;
+  const menu = menuOf(fiveE, state, "brenna");
+  const sword = menu.find((option) => option.label === "Longsword")!;
+  assert.equal(rulesetOptionCostText({ ...sword, price: 2 }, budgetLabel, t), "Spends 2 × Action");
+  assert.equal(
+    rulesetOptionCostText({ ...sword, price: 3, ammo: 12 }, budgetLabel, t),
+    "Spends 3 × Action · 12 to shoot",
+  );
+  assert.equal(rulesetOptionCostText(sword, budgetLabel, t), "Spends Action", "no price reads as it always did");
+  assert.equal(rulesetOptionSpendsText({ ...sword, price: 2 }, budgetLabel, t), "Spends 2 × Action");
+  assert.equal(rulesetOptionSpendsText(sword, budgetLabel, t), undefined, "no price, nothing more to say");
+  assert.equal(rulesetOptionSpendsText({ ...sword, budget: undefined, price: 2 }, budgetLabel, t), undefined);
+
+  // The pip carries the number and says the same to a screen reader; without a price it is untouched.
+  const mark = { id: "action", label: "Action", short: "A", fill: "#ff8597", count: 1 };
+  const React = clientRequire("react");
+  // tsx compiles the component with the classic runtime, which reads React off the global.
+  (globalThis as { React?: unknown }).React = React;
+  const { createElement } = React;
+  const { renderToStaticMarkup } = clientRequire("react-dom/server");
+  const pip = (price?: number, title?: string) =>
+    renderToStaticMarkup(
+      createElement(RulesetBudgetPip, {
+        mark,
+        size: "sm",
+        ...(price ? { price } : {}),
+        ...(title ? { title } : {}),
+      }),
+    );
+  assert.match(pip(2, "Spends 2 × Action"), /aria-label="Spends 2 × Action"[^>]*>2<\/span>/u);
+  assert.match(pip(3), />3<\/span>/u);
+  assert.match(pip(), /aria-label="Action"[^>]*>A<\/span>/u);
+  assert.match(pip(1), />A<\/span>/u, "a price of one is no price");
+
+  // Being short of a budget is refused in words that cover being short as well as empty.
+  assert.equal(
+    messages["game.combat.ruleset.refusal.noBudget"],
+    "They do not have enough left to spend on it this turn.",
+  );
 }
 
 console.log("ruleset-combat-screen-client regression passed");

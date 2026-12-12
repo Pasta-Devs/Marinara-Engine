@@ -11941,7 +11941,7 @@ function rulesetRefusalMessage(reason: string): string {
     down: "They are down.",
     surprised: "They are surprised: this first turn can only be ended.",
     "bad-target": "That is not a legal target for this.",
-    "no-budget": "They have nothing left to spend on it this turn.",
+    "no-budget": "They do not have enough left to spend on it this turn.",
     insufficient: "They cannot pay for it.",
     "bad-pool": "That is not a pool this can be paid from.",
     "unknown-style": "That attack cannot be made that way right now.",

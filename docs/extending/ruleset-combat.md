@@ -23,6 +23,7 @@ Sections on this page:
   - [What a fight does with your block on the server](#what-a-fight-does-with-your-block-on-the-server)
   - [On screen](#on-screen)
   - [Contests: grabbing, shoving, breaking free](#contests-grabbing-shoving-breaking-free)
+  - [Later attacks and actions that cost more](#later-attacks-and-actions-that-cost-more)
   - [Windows: holding the fight open](#windows-holding-the-fight-open)
   - [Not yet](#not-yet)
 
@@ -224,6 +225,7 @@ same keys for a d20 system:
   whose sheet says 19. It is held to the die's highest face, a value under 2 means no range at all (the highest face only, as for a character whose field is left at 0), and it needs a single die
   with `naturals.max` set to `critical`. Capability API 1.81. `outcomes: "resolution"` makes attacks
   and saves read your outcome bands (see [Four degrees of success](#four-degrees-of-success)).
+  `multipleAttack` (Capability API 1.856) takes a penalty off each attack after the first of a turn: `steps` lists the penalties, from -100 to 0, up to six of them, and the last one repeats. `[-5, -10]` is no penalty on the first attack, -5 on the second and -10 on the third and every one after it. `lighter` has the steps for attacks marked `lighter`, and its optional `column` names a yes-or-no column that marks the rows of your `attacks` lists. A dice-pool or symbol-pool fight refuses it, because it adds a number to a summed roll. See [Later attacks and actions that cost more](#later-attacks-and-actions-that-cost-more).
 - `economy`: required. `budgets` is what a turn may hold: an id, a label, `per` (`turn` refills at
   the start of the holder's own turn, `round` when a new round begins) and a `count`. The FIRST
   budget you declare is the main one, and is what a standard action spends. `movement` is an
@@ -277,11 +279,13 @@ same keys for a d20 system:
   save, its own or one that ends a condition it applies, is refused when the list it lands in has
   no `saveDifficulty`: a save against nothing would always succeed.
   With Capability API 1.108, `byColumn: { "column": "class", "values": { "cleric": { "toHit": { "derived": "spell_attack_cleric" }, "saveDifficulty": { "derived": "spell_dc_cleric" } }, "wizard": { "toHit": { "derived": "spell_attack_wizard" }, "saveDifficulty": { "derived": "spell_dc_wizard" } } }` selects references by a row's class. A cleric 3 / wizard 2 can derive the cleric's attack from proficiency plus Wisdom and DC from 8 plus that attack, and the wizard's from Intelligence instead. The column must exist in the source's list, and `values` holds 1 to 20 entries. Each entry may replace either reference; an omitted reference, an absent column value or an unlisted value keeps the source's own reference. Combat, the sheet's row summary and the Game Master's summary read the same per-row numbers. Both `stamp` and `byColumn` require schemaVersion 2 and capabilityApi 1.108 or newer.
+  `actions` (Capability API 1.856) is `{ "column": "beats" }`: how much of its budget one use of a row spends, read from a number column of the same list. A whole number from 1 to 10 counts. A blank, a 0 or anything else reads as 1. An entry's own `mechanics.actions` comes first. See [Later attacks and actions that cost more](#later-attacks-and-actions-that-cost-more).
 - `standard`: optional, from the closed list `dash`, `disengage`, `dodge`, `help`, `hide`, `ready`.
   `dodge` (attacks against the dodger are rolled twice and the worse kept) and `help` (the helped
   ally's next attack is rolled twice and the better kept) are always resolved. `dash` (the same
   movement allowance again) and `disengage` (nobody strikes at you for walking away this turn) are
-  resolved on a board and recorded off one. `hide` and `ready` are accepted and do nothing yet.
+  resolved on a board and recorded off one. `hide` is accepted and does nothing yet. `ready` needs `combat.readying`, which [Ready](ruleset-mechanics.md) describes.
+- `standardCosts`: optional (Capability API 1.856). What a standard action spends of the first budget when that is more than one: `{ "ready": 2 }` makes Ready cost two. Each price is a whole number from 1 to 10, and each action named has to be in your `standard` list. A standard action an entry grants on another budget still costs one of that budget.
 - `standardEffects`: optional, for the part of a standard action its flag does not carry. Only
   `dodge` has one today: `{ "dodge": { "saves": ["dex_save"] } }` says which of your saves a dodger
   rolls twice, keeping the better, for as long as the dodge lasts. Name only saves your sheet
@@ -1072,6 +1076,13 @@ of them is offered rather than dropped:
   `standard:<id>@<budget>`, and the entry itself stays off the menu when that permission is all it
   is, because a permission is not something anybody takes.
 
+Two more keys say what an attack or a use costs (Capability API 1.856). They go on any entry that is taken from the menu, and on the `use` of an item:
+
+- `actions`: a whole number from 1 to 10, how much of its budget one use spends. One when left out. The whole price comes out of one budget, either the entry's own (its `budget`, or its list's) or one budget a condition or an ability granted for it. Budgets are never added together: two left on one and one on another do not pay for a use that costs three. A use is offered only while its budget holds the whole price. It cannot be written beside `free`. The entry's own number comes before the list's `actions` column.
+- `lighter: true`: an attack made with this entry takes the `lighter` steps of `combat.attackRoll.multipleAttack` in place of the usual ones. It is refused unless those steps are written. An item's `attack` takes the same key.
+
+See [Later attacks and actions that cost more](#later-attacks-and-actions-that-cost-more).
+
 An entry of the new `kind: "rider"` is PASSIVE: nobody takes it, it is never on the menu, and it
 adds one more damage clause to the first qualifying hit of a period, automatically. It carries
 `rider` and nothing else that would be taken:
@@ -1235,6 +1246,7 @@ as a `sheet`, takes `health`, `defense`, `initiativeModifier`, `speed`, `abiliti
   - `sequence`: other actions of the same block, in order, each with its own target. **This is how
     a creature that strikes twice in one action is written.** One budget pays for the whole
     sequence. A sequence carries nothing of its own and may never name another sequence.
+  - `actions` and `lighter` (Capability API 1.856): `actions` is how much of its budget one use spends, a whole number from 1 to 10 (one when left out), and `lighter: true` makes its attacks take the `lighter` steps of `combat.attackRoll.multipleAttack`. A sequence is paid for once, by its own `actions`, and the actions it names are not priced again. A `free`, `signature` or `lair` action spends no budget, so it takes no `actions`. See [Later attacks and actions that cost more](#later-attacks-and-actions-that-cost-more).
   - `signature`: `{ "cost": n }`, bought with the creature's own points instead of a budget, and
     only while somebody else is acting: the fight offers it in the window between one turn and the
     next (see Windows).
@@ -1797,7 +1809,8 @@ shape, so a ruleset says each of them as data:
   `reach` and `push` need `combat.distance`.
 - **`strike: true`** lets it take the place of one strike when an action buys several, the way an
   attack does: taken first, it spends the budget and leaves the rest of the strikes in hand; taken
-  with strikes in hand, it costs one of them. The 5e reference grapples and shoves this way.
+  with strikes in hand, it costs one of them. The 5e reference grapples and shoves this way. A `strike` contest also counts as an attack for `combat.attackRoll.multipleAttack`, and its attacker's roll takes the penalty. The defender's roll never does.
+- **`actions`** (Capability API 1.856) is how much of its budget one use of the contest spends: a whole number from 1 to 10, one when left out.
 - **On the menu** a contest has its own group, and says its chance to win. An opponent the Engine
   plays weighs one like anything else, but modestly: a grab or a shove sets something up, and
   breaking free is worth most, only while held. A Game Master playing an opponent picks one off the
@@ -1805,6 +1818,111 @@ shape, so a ruleset says each of them as data:
 - An opponent a Game Master invents has its checks held to its tier, as its chance to hit is.
 
 Contests are Capability API 1.43 for a packaged ruleset.
+
+### Later attacks and actions that cost more
+
+Some systems give a turn three actions, make some things cost two of them, and take a penalty off every attack after the first. Two groups of keys say that, and both need Capability API 1.856. A ruleset that writes none of them plays exactly as it did.
+
+#### A penalty on later attacks
+
+Write `multipleAttack` inside `attackRoll`. The first attack of a turn takes no penalty, the second takes the first step, the third takes the second step, and the last step repeats for every attack after that.
+
+```json
+"combat": {
+  "attackRoll": {
+    "dice": { "count": 1, "sides": 20 },
+    "multipleAttack": {
+      "steps": [-5, -10],
+      "lighter": { "column": "nimble", "steps": [-4, -8] }
+    }
+  }
+}
+```
+
+- **What counts as an attack.** Anything that rolls to hit: a weapon, a spell attack, a creature's action, each attack inside a `sequence`, and a contest marked `strike`. A contest's penalty is on the attacker's roll only, never the defender's.
+- **One attack, however many targets.** A single use aimed at several targets, or over an area, is one attack. Every roll in it takes the same penalty.
+- **Only on the attacker's own turn.** An attack made as a reaction during its own turn counts like any other. An attack made off its turn takes no penalty and is not counted, and neither is a lair action or a legendary action.
+- **A readied attack** goes off at the place its user's turn left it: after one attack in the turn it was readied, it is the second attack.
+- **An attack held over to a later turn** counts once, when it lands, and not on the turn it was begun.
+- **Lighter attacks.** The attack being made decides which steps it takes. Mark a weapon with a yes-or-no column and name that column in `lighter.column`, or write `lighter: true` on a catalog entry's `mechanics`, a creature's action or an item's `attack`. Writing `lighter` anywhere without `lighter.steps` is refused.
+- **Summed dice only.** A `dice-pool` or `symbol-pool` fight refuses `multipleAttack`.
+- **What a player sees.** The odds on the menu, the odds in a window and the odds an opponent weighs all include the penalty. The log names it by its place in the turn: "12 + 9 - 5 (second attack) = 16", then "third attack", then "attack 4" and so on. In an event, the penalty is a roll bonus written `{ "condition": "", "multipleAttack": 2, "value": -5 }`, where 2 is the attack's place in the turn.
+
+#### An action that costs more than one
+
+Give an action a price with `actions`, a whole number from 1 to 10. Where a price comes from, first match wins:
+
+1. The entry's own `actions`: a catalog entry's `mechanics`, an item's `use`, a creature's action, or a contest.
+2. The ability list's `actions` column: `{ "list": "knacks", "budget": "beats", "actions": { "column": "beats" } }` in `combat.abilities` reads each row's price from its `beats` column. A column counts only as a whole number from 1 to 10. A blank, a 0 or anything else reads as 1.
+3. One.
+
+How a price is paid:
+
+- **All from one budget.** An action is offered only while its budget holds the whole price. Budgets are never added together, so an extra action from a condition cannot help pay for a two-action use unless it holds both on its own.
+- **Several strikes from one spend.** Where an attack list buys several strikes with one spend (`strikes`), the price is for the spend, and the strikes left in hand stay free.
+- **Standard actions.** `standardCosts` prices them by name: `"standardCosts": { "ready": 2 }`. One that an entry grants on another budget still costs one of that budget.
+- **Ready.** Only an action that costs one can be readied, and readying costs `standardCosts.ready`. The reaction that sets the readied action off costs one.
+- **Held and drawn-out casts.** A cast held over to the next turn, or one that takes several turns, pays its own price each time it pays.
+- **Still one.** Upkeep (`sustains`), moving a zone, shaking something off and picking something up cost one.
+- **What a player sees.** An option that costs more than one says so, "Spends 2 × Beat", and its budget mark shows the number. The Game Master's menu says the same. An opponent compares the worth of a two-action option per action, so it does not give up two good attacks for a spell worth slightly more than one. A refusal says the budget was short of the price, not only that it was empty.
+
+#### A three-action turn
+
+This example uses a budget of three beats a turn, a spell that costs two of them, a light knife and a Ready that costs two. It is written for a sheet whose `gear` list has a yes-or-no `nimble` column and whose `knacks` list has a number column `beats`.
+
+```json
+"combat": {
+  "attackRoll": {
+    "dice": { "count": 1, "sides": 20 },
+    "multipleAttack": {
+      "steps": [-5, -10],
+      "lighter": { "column": "nimble", "steps": [-4, -8] }
+    }
+  },
+  "economy": {
+    "budgets": [
+      { "id": "beats", "label": "Beat", "per": "turn", "count": 3 },
+      { "id": "answer", "label": "Answer", "per": "round", "count": 1 }
+    ]
+  },
+  "standard": ["dodge", "ready"],
+  "standardCosts": { "ready": 2 },
+  "readying": { "budget": "answer" },
+  "abilities": [{ "list": "knacks", "budget": "beats", "actions": { "column": "beats" } }]
+}
+```
+
+An entry in the `knacks` list that rolls to hit and writes its own price, which comes before the `beats` column:
+
+```json
+{
+  "id": "ember-lance",
+  "label": "Ember Lance",
+  "rows": [{ "list": "knacks", "values": { "name": "Ember Lance" } }],
+  "mechanics": {
+    "kind": "attack",
+    "attackRoll": true,
+    "amount": { "dice": "3d6" },
+    "damageType": "fire",
+    "actions": 2
+  }
+}
+```
+
+Two turns on these rules:
+
+| Beats left | Attack                                 | Penalty on the roll |
+| ---------- | -------------------------------------- | ------------------- |
+| 3          | Ember Lance, 2 beats, the first attack | none                |
+| 1          | A sword strike, the second attack      | -5                  |
+
+| Beats left | Attack                            | Penalty on the roll |
+| ---------- | --------------------------------- | ------------------- |
+| 3          | A knife strike, the first attack  | none                |
+| 2          | A knife strike, the second attack | -4                  |
+| 1          | A sword strike, the third attack  | -10                 |
+
+The sword is not marked `nimble`, so it takes the ordinary step for the third attack, whatever the knife took before it. With a beat taken away by a condition, the turn holds two: Ember Lance is still offered, and nothing after it. Ready costs two beats, so it is offered with two or three left, and it can hold a one-beat attack but not Ember Lance. A sword strike readied after one attack on the character's turn goes off at -5, on somebody else's turn. A lair action, or a legendary cast, is made on a borrowed turn: it is lent enough beats to pay its price, whatever the creature's own turn left, and it takes no penalty, even after three attacks of its own.
 
 ### Windows: holding the fight open
 
@@ -2120,6 +2238,7 @@ Said plainly, because a ruleset should not claim what the Engine does not do:
   obstacles. A creature is moved only by its own walk, a mount's walk, a teleport, what pushes it
   (a contest, an entry, a creature's action or a zone), and whoever drags it.
 - **A contest is plain.** Its roll opens no window, but a fall it causes may be answered.
+- **Walking is free.** A turn starts with its whole walk, and a Dash adds another. Moving costs no budget, so a system where every move spends an action cannot say so yet.
 - **An entry may wait for six moments only**, `used`, `aimed`, `hit`, `harmed`, `falls` and `turn-start` (see Windows, above).
   Those are the moments the Engine notices on an entry's behalf; the other two windows, somebody
   breaking away and the pause between two turns, are opened by the fight itself and are not moments
