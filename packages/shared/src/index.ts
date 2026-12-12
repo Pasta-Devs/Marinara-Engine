@@ -36,6 +36,7 @@ export * from "./types/scene.js";
 export * from "./types/persona.js";
 export * from "./types/avatar-crop.js";
 export * from "./types/avatars.js";
+export * from "./types/app-errors.js";
 export * from "./types/regex.js";
 export * from "./types/export.js";
 export * from "./types/haptic.js";
