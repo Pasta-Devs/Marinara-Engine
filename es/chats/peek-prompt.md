@@ -21,7 +21,7 @@ Desde el menú más o el cuadro de entrada. Estas opciones funcionan incluso ant
 - Escribe `/prompt` en el cuadro de mensaje y envíalo.
 - O escribe este texto exacto y envíalo: `{{prompt}}`
 
-Marinara vacía el cuadro y abre la ventana en lugar de enviar un mensaje. `{{prompt_preview}}` y `{{preview_prompt}}` hacen lo mismo que `{{prompt}}`.
+**Peek prompt** en el menú más conserva tu borrador en el cuadro. Si envías `/prompt` o uno de los textos `{{prompt}}`, `{{prompt_preview}}` o `{{preview_prompt}}` por sí solo, Marinara vacía el cuadro y abre la ventana sin enviar un mensaje.
 
 ## Qué muestra la ventana
 
