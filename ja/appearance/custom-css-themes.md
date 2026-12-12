@@ -143,6 +143,33 @@ Marinaraには、カスタムCSSを追加する方法が2つあり、両方を�
 
 テーマでは、この一覧に限らず、Marinaraが使うどのCSS変数も設定できます。専用の変数を持つ効果もあります。たとえば`--marinara-theme-accent-pulse: enabled`は、アクセントが脈打つアニメーションを要求します。
 
+## どの変数がどの面を塗るか
+
+変数によっては、表の名前から想像するより広い範囲を塗るものがあり、Settingsではそのうち2つが別の変数に置き換わります。変更しても何も起きないときは、ここで対象の面を調べてください。
+
+| 面 | 塗る変数 |
+| --- | --- |
+| サイドバーと、その横に開いたパネルまたは専用ウィンドウに浮かべたパネル(Settings、Chats、Characters、Personas、Lorebooks、Presets、Connections、Agents) | `--sidebar` |
+| エディターのページ(キャラクター、ペルソナ、プリセット、ロアブック、接続、エージェントの各エディター) | Defaultのビジュアルテーマのダークモードでは`--sidebar`、それ以外では`--background` |
+| カード、エディター内のボックス、チャットの操作部品のパネルとボタン | `--card` |
+| ドロップダウンメニュー | `--popover` |
+| Chat Settingsとその他のチャットウィンドウ | `--mari-window-bg`。未設定の場合は、チャットのスタイル自体の色(MariスタイルとDottoreスタイルは色を持っています)、次に`--card`の順で使われます。これらのスタイルでは`--card`だけではウィンドウの色が変わらないので、`--mari-window-bg`を設定してください([チャットウィンドウとドロワーの外観](#styling-chat-windows-and-drawers)を参照) |
+| すべての背後にあるページ | `--background` |
+
+**Settingsの中**では、`--background`と`--secondary`の両方が`--sidebar`に設定されるため、`--background`を変えても何も起きません。Settingsのセクションカードはその色の55%で描画されるので、透ける`--sidebar`は二重に透けます。不透明度が0.65なら、カードは約0.36になります。
+
+**透ける(「ガラス」風の)テーマ**では、`--background`は不透明のままにして、その上の面を半透明にします。ほかの内容の上に浮かぶパネルは、横に置かれたパネルより高い不透明度がないと読みにくくなります。パネルが読みにくいときは、まず`--sidebar`の不透明度を上げ、次に`--card`、最後に`--mari-window-*`の色を上げてください。
+
+```css
+:root {
+  --background: #0b1220;
+  --sidebar: rgb(16 28 46 / 0.88);
+  --card: rgb(24 40 64 / 0.8);
+}
+```
+
+<a id="styling-chat-windows-and-drawers"></a>
+
 ## チャットウィンドウとドロワーの外観
 
 コンピューターでは、**Chat Settings**(チャット設定)は移動できるウィンドウとして開きます。その中の折りたたみ可能なセクションは**drawers**(ドロワー)と呼ばれます。ドロワーは独立したウィンドウに切り離し、さらに**bubble**(バブル)と呼ばれる小さな移動可能なボタンに最小化できます。
@@ -237,6 +264,33 @@ Game controls、Session、Volume、Game Assets、接続したチャット、パ�
   --mari-drawer-border: transparent;
 }
 ```
+
+## フローティングパネルの外観
+
+コンピューターでは、Settings、Chats、Characters、Personas、Lorebooks、Presets、Connections、Agentsを専用のウィンドウとして浮かべられます([作業画面の横にパネルを浮かべる](../settings/settings-overview.md#float-a-panel-beside-your-work-computer)を参照)。これらのウィンドウはチャットウィンドウではないため、前述のクラスは適用されません。テーマでは次のものを使えます。
+
+| 部品 | クラスまたは属性 |
+| --- | --- |
+| フローティングパネルを保持するレイヤー | `.mari-snap-float` |
+| パネルのウィンドウ | `.mari-snap-float__panel` |
+| そのタイトルバー | `.mari-snap-float__header` |
+| ウィンドウの位置 | `.mari-snap-float`の`data-snap-float`: 自由な位置に置いたときは`"free"`、画面の端に固定したときは`"left"`または`"right"`、画面全体に広げたときは`"max"` |
+
+ウィンドウの背景は`--sidebar`なので、`--sidebar`を設定するテーマはそのウィンドウもすでに塗り替えます。枠線、角丸、影、ウィンドウの背後のぼかしにはクラスを使います。テーマのルールは、`!important`を使わずにデフォルトを上書きします。
+
+```css
+.mari-snap-float__panel {
+  backdrop-filter: blur(14px);
+}
+
+.mari-snap-float[data-snap-float="free"] > .mari-snap-float__panel {
+  box-shadow:
+    0 0 0 1px rgb(120 170 255 / 0.3),
+    0 24px 48px -12px rgb(0 0 0 / 0.5);
+}
+```
+
+外観を変えるのはこれらのウィンドウだけにしてください。操作部品を隠したり、覆ったり、動かしたりする目的では使わないでください。
 
 <a id="styling-messages-input-boxes-and-chat-controls"></a>
 
