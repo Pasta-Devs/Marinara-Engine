@@ -88,7 +88,7 @@ Abre **Advanced timing** dentro de **Tuning** para tres controles más.
 Vincula personajes que hacen cosas juntos, como compañeros de piso, un equipo o una pareja. **Schedule AI** organiza la semana de este personaje en torno a la de los demás. El vínculo por sí solo no cambia el horario del otro personaje.
 
 1. Abre **Shared time** (Tiempo compartido) en el editor de horarios.
-2. Haz clic en **Link characters** (Vincular personajes) y elige uno o más. Cada uno ocupa una fila.
+2. Haz clic en **Link characters** (Vincular personajes) y elige uno o más. Cada uno ocupa una fila. Los personajes del chat abierto aparecen primero, bajo **In this chat** (En este chat).
 3. Elige un **Link type** (Tipo de vínculo) para cada fila. Consulta la tabla de abajo.
 4. Opcional: describe qué hacen juntos en **What they share** (Qué comparten), por ejemplo `roommates; breakfast together at 7`.
 5. Haz clic en **Save schedule** (Guardar horario). Los vínculos se guardan con el horario.
