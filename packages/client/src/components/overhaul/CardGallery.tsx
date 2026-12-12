@@ -50,7 +50,6 @@ import {
   importHeadAction,
   newHeadPrimary,
   selectHeadAction,
-  trashHeadAction,
 } from "./HeadActions";
 import { openDeletedChatsPage } from "./library-navigation";
 import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
@@ -981,9 +980,6 @@ export function CardGallery({
                 folders.create();
               }),
               selectHeadAction(localize("Select"), selection),
-              trashHeadAction(localizeUi("chat.trash.title"), () =>
-                openDeletedChatsPage(isCharacters ? "character" : "persona"),
-              ),
               onBrowse ? browseHeadAction(localizeUi("ui.overhaul.text.browseOnline"), onBrowse) : null,
               importHeadAction(localize("Import"), onImport),
             ]}

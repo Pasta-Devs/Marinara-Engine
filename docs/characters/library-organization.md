@@ -14,13 +14,9 @@ Open **Library → Characters**. The page shows your characters as portrait card
 - **Favourites** and **Recently edited** narrow the cards. On a phone these are one **Filter** list.
 - The sort menu offers **A to Z**, **Z to A**, **Newest**, **Oldest** and **My order**.
 - The three size buttons make the cards small, medium or large.
-- **New folder** (the folder icon), **Select** (the check icon) and **Recently deleted** (the bin) sit next to the page title. On a narrow screen **Recently deleted** is in the **⋯** menu. It opens [Recently deleted](../chats/managing-chats.md#recently-deleted) showing characters.
+- **New folder** (the folder icon) and **Select** (the check icon) sit next to the page title. Deleted characters wait in [Recently deleted](../chats/managing-chats.md#recently-deleted) for 30 days.
 
-Every Library list page (Characters, Personas, Lorebooks, Presets, Chat setups, Regex scripts, Connections, Agents, Custom tools and Assets) is laid out the same way:
-
-- A count beside the title, such as **5 characters**. It counts the same things as the number beside the section in the Library list.
-- One toolbar under the title, in this order: the search box, **Tags** and the other filters, then on the right the sort menu and the view buttons. A page shows only the parts it has. On Chat setups, Regex scripts, Custom tools and Connections the toolbar sits at the top of the list on the left.
-- **New** opens a new, unsaved item as a page. Nothing is saved until you click **Save**.
+On every Library list page, **New** opens a new, unsaved item as a page. Nothing is saved until you click **Save**.
 
 On a wide window the Characters page, like Home and the other Library lists (Personas, Lorebooks, Presets, Connections, Agents, Assets and the rest), sits in a centred column about as wide as Home's. A character, lorebook or preset you open for editing still uses the full width.
 

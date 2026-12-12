@@ -47,7 +47,6 @@ import {
   importHeadAction,
   newHeadPrimary,
   selectHeadAction,
-  trashHeadAction,
   type HeadAction,
   type HeadPrimary,
 } from "./HeadActions";
@@ -1239,7 +1238,6 @@ function LorebookBooksPage({ onTab }: { onTab: (tab: LorebooksTab) => void }) {
           localizeUi("ui.panels.resourceLibraryLauncher.downloadLorebooks"),
         ),
         importHeadAction(localize("Import"), () => openModal("import-lorebook", { inline: true })),
-        trashHeadAction(localizeUi("chat.trash.title"), () => openDeletedChatsPage("lorebook")),
       ]}
       primary={newHeadPrimary(localize("New lorebook"), localize("New"), () => openModal("create-lorebook"))}
       searchPlaceholder={localize("Search lorebooks")}
@@ -1534,7 +1532,6 @@ export function PresetsLanding() {
       title={localize("Presets")}
       actions={[
         importHeadAction(localize("Import"), () => openModal("import-preset", { inline: true })),
-        trashHeadAction(localizeUi("chat.trash.title"), () => openDeletedChatsPage("preset")),
       ]}
       primary={newHeadPrimary(localize("New preset"), localize("New"), () => openModal("create-preset"))}
       searchPlaceholder={localize("Search presets")}
