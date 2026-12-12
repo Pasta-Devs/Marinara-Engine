@@ -2360,6 +2360,20 @@ export const ChatMessage = memo(function ChatMessage({
   const showInlineThinking = isRoleplay && showRoleplayThinkingInMessages && hasReasoning;
   const showThinkingAction = hasReasoning && !showInlineThinking;
   const showStreamingThinkingAction = !!isStreaming && showThinkingAction;
+
+  // A tap on the hidden action bar only reveals it; the button under the finger waits for the next tap.
+  const revealActionsOnTap = useCallback(
+    (e: React.MouseEvent) => {
+      if (!matchMedia("(pointer: coarse)").matches) return;
+      // e.detail is 0 for a keyboard or assistive-tech click, which has no finger to wait for.
+      if (e.detail && !showActions && !editing && !showStreamingThinkingAction) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+      setShowActions(true);
+    },
+    [showActions, editing, showStreamingThinkingAction],
+  );
   const reasoningDurationMs = readPositiveNumber(extra.generationInfo?.reasoningDurationMs);
   const generationReplay = hasGenerationReplayDetails(extra.generationReplay) ? extra.generationReplay : null;
   const diceRollResult = isDiceRollResult(extra.diceRollResult) ? extra.diceRollResult : null;
@@ -4967,9 +4981,7 @@ export const ChatMessage = memo(function ChatMessage({
 
             {/* Hover actions (tap to toggle on mobile) */}
             <div
-              onClickCapture={() => {
-                if (matchMedia("(pointer: coarse)").matches) setShowActions(true);
-              }}
+              onClickCapture={revealActionsOnTap}
               className={cn(
                 "mari-message-actions flex w-full min-w-0 flex-wrap items-center justify-between gap-1 px-1 opacity-0 transition-all [@media(pointer:fine)]:focus-within:opacity-100 group-hover:opacity-100 md:justify-start md:gap-x-2",
                 (showActions || editing) && "opacity-100",
@@ -5338,9 +5350,7 @@ export const ChatMessage = memo(function ChatMessage({
 
           {/* Hover actions (tap to toggle on mobile) */}
           <div
-            onClickCapture={() => {
-              if (matchMedia("(pointer: coarse)").matches) setShowActions(true);
-            }}
+            onClickCapture={revealActionsOnTap}
             className={cn(
               "mari-message-actions flex w-full min-w-0 flex-wrap items-center justify-between gap-1 px-1 opacity-0 transition-all [@media(pointer:fine)]:focus-within:opacity-100 group-hover:opacity-100 md:justify-start md:gap-x-2",
               (showActions || editing) && "opacity-100",
