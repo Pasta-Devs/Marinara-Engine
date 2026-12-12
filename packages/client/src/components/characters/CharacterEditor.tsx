@@ -48,6 +48,7 @@ import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   useCharacter,
+  useCharacters,
   useAllCharacterCatalog,
   useCharacterCatalogTags,
   useUpdateCharacter,
@@ -98,6 +99,7 @@ import { ConvoProfileFields } from "./ConvoProfileFields";
 import { CharacterGreetingWand } from "./CharacterGreetingWand";
 import { ONBOARDING_FIELD_COPY } from "./onboarding-field-copy";
 import { CharacterScheduleEditorModal } from "../chat/CharacterScheduleEditorModal";
+import { readScheduleLinkRoster, resolveRosterScheduleLinks } from "../../lib/character-schedule-links";
 import { useUIStore } from "../../stores/ui.store";
 import { lorebookKeys, useLorebook, useUpdateLorebook } from "../../hooks/use-lorebooks";
 import { useConnections } from "../../hooks/use-connections";
@@ -3235,6 +3237,13 @@ function ConvoTab({
   const schedule =
     (savedExtensions?.conversationSchedule as WeekSchedule | undefined) ??
     (ext.conversationSchedule as WeekSchedule | undefined);
+  // Shared time: the characters this schedule is linked with, named on the schedule card.
+  const { data: characterRows } = useCharacters(kind === "character" && !!characterId);
+  const sharedTimeNames = useMemo(() => {
+    if (kind !== "character" || !characterId) return [];
+    const roster = readScheduleLinkRoster(characterRows);
+    return resolveRosterScheduleLinks(roster, characterId).map((link) => roster.get(link.characterId)?.name ?? "");
+  }, [characterId, characterRows, kind]);
   return (
     // Key by the edited character so transient edit state resets on switch. The
     // editor reuses this component instance while moving between characters.
@@ -3290,6 +3299,7 @@ function ConvoTab({
             : undefined
         }
         schedule={schedule}
+        scheduleSharedWith={sharedTimeNames}
         onEditSchedule={
           kind === "character" && characterId
             ? () =>
@@ -3306,22 +3316,15 @@ function ConvoTab({
         characterName={formData.name}
         schedule={schedule}
         onClose={() => setScheduleOpen(false)}
-        onSave={(savedCharacterId, updated) =>
-          updateCharacter.mutate(
-            {
-              id: savedCharacterId,
-              data: { extensions: { conversationSchedule: updated } },
-              skipVersionSnapshot: true,
+        onSave={(savedCharacterId, updated, links) =>
+          // The editor waits for this and shows a failure itself.
+          updateCharacter.mutateAsync({
+            id: savedCharacterId,
+            data: {
+              extensions: { conversationSchedule: updated, ...(links ? { conversationScheduleLinks: links } : {}) },
             },
-            {
-              onError: (error) =>
-                toast.error(
-                  error instanceof Error
-                    ? error.message
-                    : localizeUi("ui.chat.characterscheduleeditormodal.failedToSaveSchedule"),
-                ),
-            },
-          )
+            skipVersionSnapshot: true,
+          })
         }
       />
     </>

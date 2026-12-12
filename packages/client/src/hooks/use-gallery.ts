@@ -153,6 +153,24 @@ export function useUploadGalleryImage(chatId: string) {
   });
 }
 
+/** The composer's Generate a picture: a gallery picture for the next message, posting nothing. */
+export function useGenerateChatPicture(chatId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: {
+      shape: "wide" | "square" | "tall";
+      prompt: string;
+      characterIds: string[];
+      includePersona: boolean;
+      /** What the prompt review came back with. */
+      promptOverride?: string;
+      negativePromptOverride?: string;
+      queueImageGenerationRequests?: boolean;
+    }) => api.post<ChatImage>(`/gallery/${chatId}/generate-image`, { kind: "picture", ...input }),
+    onSettled: () => qc.invalidateQueries({ queryKey: galleryKeys.chat(chatId) }),
+  });
+}
+
 export function useGenerateGallerySelfie(chatId: string) {
   const qc = useQueryClient();
   return useMutation({

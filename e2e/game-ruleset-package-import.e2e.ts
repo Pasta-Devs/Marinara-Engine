@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { clickTopbarPanel } from "./topbar-navigation.js";
+import { openLibraryImport } from "./library-toolbar.js";
 import { seedUIState } from "./ui-state-fixture.js";
 
 /**
@@ -71,28 +72,22 @@ test("a ruleset package file is reviewed with its catalogs and imported; one hol
     await page.addInitScript((value) => localStorage.setItem("marinara:whats-new:seen-version", value), appVersion);
     await page.goto("/");
     await clickTopbarPanel(page, "agents");
-    const agents = page.getByRole("region", { name: "Agents" });
-    const rulesetInput = agents.locator('input[type="file"][accept=".ruleset.json,.json"]');
-    // Until the panel has read the import policy, a file is refused as if imports were off. People reach this input
-    // through the Import button, which stays disabled until then, so wait for the button too.
-    const importButton = agents.getByRole("button", { name: "Import agents", exact: true });
-    await expect(importButton).toBeVisible();
-    await expect(importButton).not.toHaveAttribute("aria-disabled", "true");
+    // People pick a ruleset from Import / Export → Import → Game Mode ruleset (#10442). The Import card waits for the
+    // panel to read the import policy; until then a file is refused as if imports were off.
+    const chooseRuleset = async (buffer: Buffer) => {
+      const importDialog = await openLibraryImport(page, "Import / Export Agents", "Import agents");
+      const opened = page.waitForEvent("filechooser");
+      await importDialog.getByRole("button", { name: "Game Mode ruleset", exact: true }).click();
+      const chooser = await opened;
+      await chooser.setFiles({ name: "ember-roads-package.ruleset.json", mimeType: "application/json", buffer });
+    };
 
     // Anything but a ruleset's files refuses the package, with the reason.
-    await rulesetInput.setInputFiles({
-      name: "ember-roads-package.ruleset.json",
-      mimeType: "application/json",
-      buffer: packageOf(files, { "payload.js": Buffer.from("alert(1)").toString("base64") }),
-    });
+    await chooseRuleset(packageOf(files, { "payload.js": Buffer.from("alert(1)").toString("base64") }));
     await expect(page.getByText(/"payload\.js" is not a file a ruleset package has/)).toBeVisible();
 
     // The package as a ruleset editor makes it: reviewed with its catalog and entries, then imported.
-    await rulesetInput.setInputFiles({
-      name: "ember-roads-package.ruleset.json",
-      mimeType: "application/json",
-      buffer: packageOf(files),
-    });
+    await chooseRuleset(packageOf(files));
     const review = page.getByRole("dialog", { name: "Import a Game Mode ruleset" });
     await expect(review).toBeVisible();
     await expect(review).toContainText(`${first.label} (${catalog.entries.length} entries)`);

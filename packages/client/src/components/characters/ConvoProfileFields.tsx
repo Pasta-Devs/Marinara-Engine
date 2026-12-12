@@ -54,6 +54,8 @@ interface ConvoProfileFieldsProps {
   onBehaviorChange: (value: ConvoBehaviorConfig) => void;
   /** The character's weekly convo schedule, if one has been generated. */
   schedule?: WeekSchedule;
+  /** Names of the characters this schedule is linked with (Shared time). */
+  scheduleSharedWith?: string[];
   /** Opens the schedule editor. Omit to hide the schedule panel entirely. */
   onEditSchedule?: () => void;
   generateConvoProfile?: (target: "aboutMe" | "behavior") => Promise<{ text: string } | null>;
@@ -78,6 +80,7 @@ export function ConvoProfileFields({
   behavior,
   onBehaviorChange,
   schedule,
+  scheduleSharedWith = [],
   onEditSchedule,
   generateConvoProfile,
   renderVariableChips,
@@ -354,6 +357,11 @@ export function ConvoProfileFields({
             />
           </span>
           <p className="text-xs leading-relaxed text-[var(--muted-foreground)]">{scheduleSummary(schedule)}</p>
+          {scheduleSharedWith.length > 0 && (
+            <p className="text-xs leading-relaxed text-[var(--muted-foreground)]">
+              {localizeUi("schedule.links.cardSummary", { names: scheduleSharedWith.join(", ") })}
+            </p>
+          )}
           <button
             type="button"
             onClick={onEditSchedule}

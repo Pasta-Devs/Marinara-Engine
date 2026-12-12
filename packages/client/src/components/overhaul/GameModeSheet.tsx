@@ -86,6 +86,9 @@ export function GameModeSheet({
   onRemoveBar,
   renderBarIcon,
   renderPoolIcon,
+  barsTools,
+  barsNotice,
+  barsAlt,
   barsNote = "shown on your Tracker panel card",
   attributesNote,
   poolsNote,
@@ -109,6 +112,12 @@ export function GameModeSheet({
   onRemoveBar?: (index: number) => void;
   renderBarIcon?: (index: number) => ReactNode;
   renderPoolIcon?: (index: number) => ReactNode;
+  /** Beside the bars, such as the Fields / JSON switch. */
+  barsTools?: ReactNode;
+  /** A line above the bars, such as a JSON error. */
+  barsNotice?: ReactNode;
+  /** Shown instead of the bar table and its Add button, such as the bars as JSON. */
+  barsAlt?: ReactNode;
   barsNote?: string;
   /** What the attributes and pools are used for, beside their names. */
   attributesNote?: string;
@@ -252,7 +261,11 @@ export function GameModeSheet({
             on={barsEnabled}
             onToggle={onBarsEnabled}
           />
-          {barsEnabled ? (
+          {barsEnabled && barsTools ? <div className="ov-sheet__tools">{barsTools}</div> : null}
+          {barsEnabled ? barsNotice : null}
+          {barsEnabled && barsAlt ? (
+            barsAlt
+          ) : barsEnabled ? (
             <>
               <div className="ov-sheet__table">
                 <table>

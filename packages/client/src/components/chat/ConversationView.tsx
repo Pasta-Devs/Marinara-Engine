@@ -538,6 +538,8 @@ export function ConversationView({
   const chatBackground = useUIStore((s) => s.chatBackground);
   const chatBackgroundBlur = useUIStore((s) => s.chatBackgroundBlur);
   const conversationBackgroundImageOpacity = useUIStore((s) => s.conversationBackgroundImageOpacity);
+  const conversationBubbleWidthPercent = useUIStore((s) => s.conversationBubbleWidthPercent);
+  const conversationMessageBoxWidthPercent = useUIStore((s) => s.conversationMessageBoxWidthPercent);
   const reduceAmbientEffects = useReducedAmbientEffects();
   const gradientStyle = useMemo(() => {
     const g = convoGradient[theme];
@@ -1359,7 +1361,21 @@ export function ConversationView({
     <div
       className="mari-chat-area mari-card-css relative flex flex-1 flex-col overflow-hidden"
       data-chat-mode="conversation"
-      style={{ ...gradientStyle, isolation: "isolate" }}
+      data-conversation-custom-bubble-width={conversationBubbleWidthPercent !== null || undefined}
+      data-conversation-custom-message-box-width={conversationMessageBoxWidthPercent !== null || undefined}
+      style={
+        {
+          ...gradientStyle,
+          isolation: "isolate",
+          // globals.css applies them on wide screens only. 100cqw is the chat pane (AppShell's mari-main container).
+          ...(conversationBubbleWidthPercent !== null && {
+            "--mari-conversation-custom-bubble-width": `${conversationBubbleWidthPercent}cqw`,
+          }),
+          ...(conversationMessageBoxWidthPercent !== null && {
+            "--mari-conversation-custom-message-box-width": `${conversationMessageBoxWidthPercent}%`,
+          }),
+        } as CSSProperties
+      }
     >
       {chatBackground ? (
         <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden" aria-hidden="true">

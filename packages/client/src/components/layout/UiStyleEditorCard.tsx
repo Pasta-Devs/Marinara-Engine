@@ -32,13 +32,13 @@ import {
 } from "../../lib/ui-style-overrides";
 import { ColorPicker } from "../ui/ColorPicker";
 import { cn } from "../../lib/utils";
+import { showConfirmDialog } from "../../lib/app-dialogs";
 import {
   SETTINGS_BUTTON_CLASS,
   SETTINGS_COMPACT_PRIMARY_BUTTON_CLASS,
   SETTINGS_ICON_BUTTON_CLASS,
 } from "../panels/settings/SettingControls";
 import { UiStylePartSelect } from "../panels/settings/UiStyleSettings";
-import { showConfirmDialog } from "../../lib/app-dialogs";
 
 type ColorKey = "background" | "color" | "borderColor";
 type NumberKey = "borderRadius" | "borderWidth" | "opacity" | "blur" | "fontSize";
@@ -281,8 +281,21 @@ export function UiStyleEditorCard({
     };
   }, [mobile]);
 
+  const closePending = useRef(false);
   const requestClose = async () => {
-    if (dirty && !(await showConfirmDialog({ message: t("settings.appearance.uiStyles.discardConfirm") }))) return;
+    if (closePending.current) return;
+    closePending.current = true;
+    const confirmed =
+      !dirty ||
+      (await showConfirmDialog({
+        title: t("settings.controls.uiElementStyles.label"),
+        message: t("settings.appearance.uiStyles.discardConfirm"),
+        confirmLabel: t("settings.appearance.uiStyles.discard"),
+        cancelLabel: t("settings.appearance.uiStyles.keepEditing"),
+        tone: "destructive",
+      }));
+    closePending.current = false;
+    if (!confirmed || !cardRef.current?.isConnected) return;
     setPreview(null);
     setSelectedTarget(null);
   };
@@ -295,7 +308,7 @@ export function UiStyleEditorCard({
       const origin = event.target as Node | null;
       if (origin !== document.body && !(origin && cardRef.current?.contains(origin))) return;
       event.preventDefault();
-      closeRef.current();
+      void closeRef.current();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);

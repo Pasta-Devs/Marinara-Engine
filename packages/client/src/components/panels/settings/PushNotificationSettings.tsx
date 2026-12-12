@@ -126,9 +126,13 @@ export function PushNotificationSettings() {
       />
       {settings.enabled && (
         <div className="flex flex-col gap-2.5 rounded-lg bg-[var(--secondary)]/35 p-2.5 ring-1 ring-[var(--border)]/70">
-          <label className={LABEL_CLASS}>
-            {t("settings.notifications.push.server.label")}
+          <div className={LABEL_CLASS}>
+            <span className="inline-flex items-center gap-1.5">
+              <label htmlFor="push-notifications-server">{t("settings.notifications.push.server.label")}</label>
+              <HelpTooltip text={t("settings.notifications.push.server.hint")} />
+            </span>
             <input
+              id="push-notifications-server"
               type="url"
               inputMode="url"
               value={serverDraft}
@@ -141,8 +145,7 @@ export function PushNotificationSettings() {
               autoComplete="off"
               className={INPUT_CLASS}
             />
-            <span className={`${HINT_CLASS} font-normal`}>{t("settings.notifications.push.server.hint")}</span>
-          </label>
+          </div>
           <div className={LABEL_CLASS}>
             <span id="push-notification-topic-label">{t("settings.notifications.push.topic.label")}</span>
             <code
@@ -172,9 +175,13 @@ export function PushNotificationSettings() {
             </div>
             <span className={`${HINT_CLASS} font-normal`}>{t("settings.notifications.push.topic.hint")}</span>
           </div>
-          <label className={LABEL_CLASS}>
-            {t("settings.notifications.push.clickUrl.label")}
+          <div className={LABEL_CLASS}>
+            <span className="inline-flex items-center gap-1.5">
+              <label htmlFor="push-notifications-clickUrl">{t("settings.notifications.push.clickUrl.label")}</label>
+              <HelpTooltip text={t("settings.notifications.push.clickUrl.hint")} />
+            </span>
             <input
+              id="push-notifications-clickUrl"
               type="url"
               inputMode="url"
               value={clickDraft}
@@ -187,8 +194,7 @@ export function PushNotificationSettings() {
               autoComplete="off"
               className={INPUT_CLASS}
             />
-            <span className={`${HINT_CLASS} font-normal`}>{t("settings.notifications.push.clickUrl.hint")}</span>
-          </label>
+          </div>
           <div className="flex flex-col">
             <ToggleSetting
               label={t("settings.notifications.push.autonomous")}

@@ -16,6 +16,9 @@ interface ComposerAttachmentChipsProps {
   onRemove: (index: number) => void;
 }
 
+/** Which chip's picture is open in the viewer, and when it opened (the picture's date there). */
+export type ComposerAttachmentViewing = { index: number; openedAt: string };
+
 /** A picked picture shown in the shared viewer. It has no gallery row yet, so it carries no chat id. */
 function attachmentChatImage(attachment: Attachment, index: number, openedAt: string): ChatImage {
   return {
@@ -32,11 +35,22 @@ function attachmentChatImage(attachment: Attachment, index: number, openedAt: st
   };
 }
 
-/** Roleplay's chip for both composers: an image thumbnail (it opens the viewer) or a file icon, the name, and remove. */
-export function ComposerAttachmentChips({ attachments, isReadingAttachments, onRemove }: ComposerAttachmentChipsProps) {
-  const { t } = useTranslation();
-  const [viewing, setViewing] = useState<{ index: number; openedAt: string } | null>(null);
-
+/**
+ * The picture viewer a composer chip opens: every picture attached in the filmstrip, no pin and no download (a file
+ * on your device, not in a gallery). Shared by these chips and Professor Mari's, which keep their own look.
+ */
+export function ComposerAttachmentViewer({
+  attachments,
+  viewing,
+  onClose,
+  overMari = false,
+}: {
+  attachments: readonly Attachment[];
+  viewing: ComposerAttachmentViewing | null;
+  onClose: () => void;
+  /** Opened from Professor Mari's window: the viewer sits on her layer, so Escape closes it and not her. */
+  overMari?: boolean;
+}) {
   const viewer = useMemo(() => {
     if (!viewing) return null;
     const pictures = attachments.flatMap((attachment, index) =>
@@ -46,6 +60,25 @@ export function ComposerAttachmentChips({ attachments, isReadingAttachments, onR
     if (!current?.type.startsWith("image/")) return null;
     return { image: attachmentChatImage(current, viewing.index, viewing.openedAt), pictures, alt: current.name };
   }, [attachments, viewing]);
+
+  if (!viewer) return null;
+  return (
+    <ChatImageLightbox
+      image={viewer.image}
+      images={viewer.pictures.length > 1 ? viewer.pictures : undefined}
+      alt={viewer.alt}
+      pinEnabled={false}
+      downloadEnabled={false}
+      overMari={overMari}
+      onClose={onClose}
+    />
+  );
+}
+
+/** Roleplay's chip for both composers: an image thumbnail (it opens the viewer) or a file icon, the name, and remove. */
+export function ComposerAttachmentChips({ attachments, isReadingAttachments, onRemove }: ComposerAttachmentChipsProps) {
+  const { t } = useTranslation();
+  const [viewing, setViewing] = useState<ComposerAttachmentViewing | null>(null);
 
   if (attachments.length === 0 && !isReadingAttachments) return null;
 
@@ -99,16 +132,7 @@ export function ComposerAttachmentChips({ attachments, isReadingAttachments, onR
           </div>
         )}
       </div>
-      {viewer && (
-        <ChatImageLightbox
-          image={viewer.image}
-          images={viewer.pictures.length > 1 ? viewer.pictures : undefined}
-          alt={viewer.alt}
-          pinEnabled={false}
-          downloadEnabled={false}
-          onClose={() => setViewing(null)}
-        />
-      )}
+      <ComposerAttachmentViewer attachments={attachments} viewing={viewing} onClose={() => setViewing(null)} />
     </>
   );
 }

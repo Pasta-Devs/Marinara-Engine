@@ -329,11 +329,13 @@ export function useBackgroundAutonomousPolling() {
 
                 void showLocalMessageNotification({
                   enabled: useUIStore.getState().conversationBrowserNotifications,
+                  allowWhenFocused: uiState.notificationsWhenFocused,
                   characterName: charName,
                   tag: `marinara-chat-${chat.id}`,
                 });
                 showNativeMessageNotification({
                   enabled: useUIStore.getState().conversationMobileNotifications,
+                  allowWhenFocused: uiState.notificationsWhenFocused,
                   characterName: charName,
                   tag: `marinara-chat-${chat.id}`,
                 });

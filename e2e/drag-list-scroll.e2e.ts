@@ -656,6 +656,19 @@ test("connection cards sort and move, and folders keep their saved drag order", 
         .map((folder) => folder.id);
     };
     await expect.poll(folderOrder).toEqual([folderIds[0], folderIds[2], folderIds[1]]);
+    // The panel reorders the folders when it refetches them, after the save. Chromium's scroll anchoring then scrolls
+    // the list to keep Folder A where it was on screen, which moves the cards below it. Wait for the saved order on
+    // screen before the next drag reads its boxes.
+    await expect
+      .poll(() =>
+        panel
+          .locator('[data-drag-kind="connection-folder"]')
+          .evaluateAll(
+            (nodes, ids) => nodes.map((node) => (node as HTMLElement).dataset.dragId).filter((id) => ids.includes(id!)),
+            folderIds,
+          ),
+      )
+      .toEqual([folderIds[0], folderIds[2], folderIds[1]]);
 
     // A card inside a folder owns its drag: moving it to another folder leaves the folder around it in place.
     const card = panel.locator(`[data-connection-account-id="${accountIds[0]}"]`);
@@ -668,9 +681,13 @@ test("connection cards sort and move, and folders keep their saved drag order", 
       return current.find((row) => row.id === connectionIds[0])?.folderId ?? null;
     };
     const dragCardTo = async (folderId: string, whileDragging?: () => Promise<void>) => {
-      await heading.evaluate((element) => element.scrollIntoView({ block: "center" }));
+      const folder = panel.locator(`[data-drag-id="${folderId}"] > div > button[data-drag-surface]`);
+      // A drag held within 76px of the list's top or bottom scrolls the list, which carries the folder away from the
+      // pointer before the release. Centre the folder, then scroll only as far as the card needs to be on screen.
+      await folder.evaluate((element) => element.scrollIntoView({ block: "center" }));
+      await heading.evaluate((element) => element.scrollIntoView({ block: "nearest" }));
       const from = (await heading.boundingBox())!;
-      const to = (await panel.locator(`[data-drag-id="${folderId}"] > div > button[data-drag-surface]`).boundingBox())!;
+      const to = (await folder.boundingBox())!;
       finger.clientX = from.x + from.width / 2;
       finger.clientY = from.y + from.height / 2;
       if (mobile) {

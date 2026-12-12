@@ -1231,7 +1231,7 @@ export function RoleplayAgentsSection({
             >
               {renderAgentLorebookAttachment("illustrator")}
               <GenerationSettingsLink
-                onClick={openGenerationSettings}
+                onClick={() => openGenerationSettings("image-generation")}
                 title={localizeUi("ui.chat.chatsettingsdrawer.openSettingsGenerations")}
                 label={localizeUi("ui.chat.chatsettingsdrawer.imageGenerationSettings")}
                 description={localizeUi(
@@ -1406,7 +1406,7 @@ export function RoleplayAgentsSection({
                   description={localizeUi("ui.chat.chatsettingsdrawer.generateMp4SceneVideosFromGameIllustrations")}
                 >
                   <GenerationSettingsLink
-                    onClick={openGenerationSettings}
+                    onClick={() => openGenerationSettings("video-generation")}
                     title={localizeUi("ui.chat.chatsettingsdrawer.openSettingsGenerations")}
                     label={localizeUi("ui.chat.chatsettingsdrawer.videoGenerationSettings")}
                     description={localizeUi(

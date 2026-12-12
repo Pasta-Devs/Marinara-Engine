@@ -164,7 +164,7 @@ for (const { detached, pinned } of [
             });
             // Opening the other chat saves its background, and each save refetches the chat list. A list that
             // arrives after the cache edit below would bring this chat back, so the list leaves it out while cold.
-            await page.route("**/api/chats", async (route) => {
+            await page.route(/\/api\/chats(\?[^/]*)?$/, async (route) => {
               if (!cold || route.request().method() !== "GET") return route.fallback();
               const response = await route.fetch();
               const rows = (await response.json()) as { id: string }[];

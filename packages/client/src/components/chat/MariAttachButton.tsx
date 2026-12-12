@@ -1,10 +1,10 @@
-// #5073: the composer attach control for Professor Mari — a paperclip that opens a small menu
+// #5073: the composer attach control for Professor Mari — a plus button that opens a small menu
 // (like Claude's "+") instead of jumping straight to the file picker. Shared by both the floating
 // and docked composers so the menu can't drift between them. Mirrors the adjacent connection popover
 // (anchored div + outside-click + in-dialog focus scope), matching the surrounding composer code.
 // It doubles as the index of what she can do: Attach, the `@` link, and her commands (the `/` menu's list).
 import { useRef, useState } from "react";
-import { AtSign, Layers, MessageSquareText, Paperclip } from "lucide-react";
+import { AtSign, Layers, MessageSquareText, Paperclip, Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useDismiss } from "../../hooks/use-dismiss";
 import { useInDialogFocusScope } from "../../hooks/use-in-dialog-focus-scope";
@@ -25,7 +25,7 @@ interface Props {
   availableCommands: readonly MariCommandId[];
   /** A count shown beside a command (active skills, saved memories, pending approvals). */
   commandCounts?: Partial<Record<MariCommandId, number>>;
-  /** Pending file attachments on the composer (drives the active paperclip state). */
+  /** Pending file attachments on the composer (drives the plus button's active state). */
   attachedFileCount: number;
   /** Attached reference-context items on this Mari chat (drives the menu badge). */
   attachedContextCount: number;
@@ -79,7 +79,7 @@ export function MariAttachButton({
         aria-haspopup="menu"
         aria-expanded={open}
       >
-        {isReading ? <Spinner size="lg" aria-hidden="true" /> : <Paperclip strokeWidth={1.75} aria-hidden="true" />}
+        {isReading ? <Spinner size="lg" aria-hidden="true" /> : <Plus strokeWidth={1.75} aria-hidden="true" />}
       </button>
 
       {open && (

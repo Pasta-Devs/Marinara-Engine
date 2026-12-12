@@ -43,6 +43,8 @@ export interface SlashCommand {
   modes?: Array<"conversation" | "roleplay">;
   /** If true, command is executed locally and doesn't send to the LLM */
   local?: boolean;
+  /** Leaves the files attached in the composer where they are (`/photo` adds its picture to them). */
+  keepsAttachments?: boolean;
   /** Execute the command. Returns a string result, or null if it dispatches an action elsewhere. */
   execute: (args: string, ctx: SlashCommandContext) => Promise<SlashCommandResult>;
 }
@@ -88,6 +90,8 @@ export interface SlashCommandContext {
   invalidate: () => void;
   /** Invalidate the character detail cache after character-owned changes. */
   invalidateCharacter?: (characterId: string) => void;
+  /** Clears a command's feedback note if it still shows this text, such as a reminder's once it fires. */
+  dismissFeedback?: (feedback: string) => void;
   /** Character names in the current chat */
   characterNames: string[];
   /** Characters available in the current roleplay scene */
@@ -110,6 +114,8 @@ export interface SlashCommandContext {
   illustrate?: (prompt?: string, messageRange?: [string, string], promptTemplateId?: string) => void | Promise<void>;
   /** Make one in-world HTML artifact on the latest reply. */
   html?: (prompt: string) => void | Promise<void>;
+  /** Open the Generate a picture form, with what `/photo` was given as its description. */
+  picture?: (description: string) => void;
   /** Trigger the same Conversation selfie action exposed in the chat Gallery, for a character or the user. */
   selfie?: (request?: ConversationSelfieRequest) => void | Promise<void>;
   /** The user in this chat (the persona, or the character played as the user); null when the chat has none. */
@@ -230,7 +236,7 @@ function splitLeadingQuotedTarget(value: string): { targetName: string; rest: st
   return { targetName: match[1]!.trim(), rest: match[2] ?? "" };
 }
 
-function resolveGuidedCharacterTarget(
+export function resolveGuidedCharacterTarget(
   args: string,
   characters: Array<{ id: string; name: string }> = [],
 ): { character: { id: string; name: string }; guideText: string } | null {
@@ -467,7 +473,7 @@ function parseNamedArgs(input: string): Record<string, string> {
   return values;
 }
 
-function parseCommandTokens(input: string): Array<{ value: string; quoted: boolean }> {
+export function parseCommandTokens(input: string): Array<{ value: string; quoted: boolean }> {
   const tokens: Array<{ value: string; quoted: boolean }> = [];
   const tokenPattern =
     /"([^"\\]*(?:\\.[^"\\]*)*)"|'([^'\\]*(?:\\.[^'\\]*)*)'|\u201c([^\u201d\\]*(?:\\.[^\u201d\\]*)*)\u201d|\u2018([^\u2019\\]*(?:\\.[^\u2019\\]*)*)\u2019|(\S+)/g;
@@ -490,7 +496,7 @@ function isAllEmoteTarget(value: string): boolean {
   return normalized === "all" || normalized === "*";
 }
 
-function findSceneCharacter<T extends { name: string }>(characters: T[], name: string): T | null {
+export function findSceneCharacter<T extends { name: string }>(characters: T[], name: string): T | null {
   const normalized = normalizeLookup(name);
   if (!normalized) return null;
   return (
@@ -776,6 +782,9 @@ function readHiddenFromAICharacterIds(extra: unknown): string[] {
 }
 
 // ── Command definitions ────────────────
+
+/** Reminders still waiting, by chat and "set" note: identical reminders in one chat share a note until the last fires. */
+const pendingReminderNotes = new Map<string, number>();
 
 const COMMANDS: SlashCommand[] = [
   {
@@ -1380,8 +1389,19 @@ const COMMANDS: SlashCommand[] = [
       const message = await ctx.prepareUserMessage(parsed.message);
       const chatId = ctx.chatId;
       const invalidate = ctx.invalidate;
+      const dismissFeedback = ctx.dismissFeedback;
+      const feedback = `⏰ Reminder set for ${timeStr} from now: "${message}"\n(Keep this tab open — the reminder lives in your browser session.)`;
+      const noteKey = `${chatId}\u0000${feedback}`;
+      pendingReminderNotes.set(noteKey, (pendingReminderNotes.get(noteKey) ?? 0) + 1);
 
       setTimeout(async () => {
+        // The note that it is set is out of date once it fires, unless an identical reminder still waits.
+        const waiting = (pendingReminderNotes.get(noteKey) ?? 1) - 1;
+        if (waiting > 0) pendingReminderNotes.set(noteKey, waiting);
+        else {
+          pendingReminderNotes.delete(noteKey);
+          dismissFeedback?.(feedback);
+        }
         try {
           await api.post(`/chats/${chatId}/messages`, {
             role: "narrator",
@@ -1398,10 +1418,7 @@ const COMMANDS: SlashCommand[] = [
         toast("⏰ Reminder!", { description: message, duration: 30_000 });
       }, ms);
 
-      return {
-        handled: true,
-        feedback: `⏰ Reminder set for ${timeStr} from now: "${message}"\n(Keep this tab open — the reminder lives in your browser session.)`,
-      };
+      return { handled: true, feedback };
     },
   },
   {
@@ -1606,6 +1623,23 @@ const COMMANDS: SlashCommand[] = [
       } finally {
         useGalleryStore.getState().setChatIllustrating(ctx.chatId, false);
       }
+      return { handled: true };
+    },
+  },
+  {
+    name: "photo",
+    description: "Generate a picture to attach to your next message",
+    usage: "/photo [what it shows (optional)]",
+    requiredCapabilityId: "illustrator",
+    modes: ["conversation", "roleplay"],
+    local: true,
+    keepsAttachments: true,
+    async execute(args, ctx) {
+      if (!ctx.picture) {
+        return { handled: true, feedback: await translateSlash("ui.chat.slash.photo.unavailable") };
+      }
+      // The form opens with the description; it makes the picture and attaches it, so nothing runs here.
+      ctx.picture(args.trim());
       return { handled: true };
     },
   },

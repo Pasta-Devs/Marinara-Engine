@@ -1,5 +1,6 @@
 // How one of Mari's tool calls reads in her timeline: its title, detail and tone, from the raw call.
 import {
+  compactMariTraceStatus,
   isDryRunOutput,
   latestMariTodos,
   mergeMariActionResults,
@@ -239,7 +240,7 @@ export function timelineItemsFromTrace(trace: MariWorkspaceTraceItem[], message:
   const items = trace.map((item, index): WorkspaceTimelineItem => {
     if (item.type === "tool") {
       return {
-        id: `${message.id}-tool-${item.tool.id || index}`,
+        id: item.tool.id ? `tool-${item.tool.id}` : `${message.id}-tool-${index}`,
         type: "tool",
         tool: {
           id: item.tool.id || `${message.id}-${index}`,
@@ -272,8 +273,38 @@ export function timelineItemsFromTrace(trace: MariWorkspaceTraceItem[], message:
     return { id: `${message.id}-${item.type}-${index}`, type: item.type, content: item.content };
   });
 
-  if (!items.some((item) => item.type === "text") && message.content.trim()) {
-    items.push({ id: `${message.id}-text-fallback`, type: "text", content: message.content });
+  const lastTextIndex = items.findLastIndex((item) => item.type === "text");
+  const lastText = items[lastTextIndex];
+  const savedText = message.content.trimEnd();
+  if (lastText?.type !== "text") {
+    if (savedText.trim()) items.push({ id: `${message.id}-text-fallback`, type: "text", content: message.content });
+    return markReplayedNarration(items);
+  }
+
+  const answer = lastText.content.trimEnd();
+  const endsWithAnswer = (text: string) => text === answer || text.endsWith(`\n\n${answer}`);
+  if (endsWithAnswer(savedText)) return markReplayedNarration(items);
+
+  // Terminal notes were also sent as text. Match them against the saved ending to leave retry status hidden.
+  let beforeNotes = savedText;
+  const trailingItems = items.slice(lastTextIndex + 1);
+  for (const item of [...trailingItems].reverse()) {
+    if (item.type !== "status") continue;
+    const prefix = item.content.endsWith("…") ? item.content.slice(0, -1) : item.content;
+    const noteStart = beforeNotes.lastIndexOf(`\n\n${prefix}`);
+    if (noteStart !== -1 && compactMariTraceStatus(beforeNotes.slice(noteStart + 2)) === item.content) {
+      beforeNotes = beforeNotes.slice(0, noteStart);
+    } else if (compactMariTraceStatus(beforeNotes) === item.content) {
+      beforeNotes = "";
+    }
+  }
+  if (beforeNotes !== savedText) {
+    const notes = savedText.slice(beforeNotes.length).trimStart();
+    if (endsWithAnswer(beforeNotes) && !trailingItems.some((item) => item.type === "tool")) {
+      lastText.content = `${answer}\n\n${notes}`;
+    } else {
+      items.push({ id: `${message.id}-terminal-notes`, type: "text", content: notes });
+    }
   }
   return markReplayedNarration(items);
 }

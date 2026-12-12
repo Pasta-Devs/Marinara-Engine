@@ -49,11 +49,23 @@ const ROUTINE_SUMMARY_DEFAULT_MAX_TOKENS = 8192;
 
 export type WeekScheduleDraftMode = "rewrite" | "adjust" | "vary" | "repair";
 
+/** A linked character whose schedule the drafted character's schedule should line up with. */
+export type LinkedSchedulePartner = {
+  name: string;
+  /** `together`: both plan around each other. `follows`: the drafted character fits around this one. */
+  relation: "together" | "follows";
+  notes: string[];
+  routineSummary?: string | null;
+  schedule?: WeekSchedule;
+};
+
 export type WeekScheduleDraftOptions = {
   draftMode?: WeekScheduleDraftMode;
   timeZone?: string;
   debugMode?: boolean;
   signal?: AbortSignal;
+  /** Linked characters to plan around; their schedules are context and never change here. */
+  linkedSchedules?: LinkedSchedulePartner[];
 };
 
 /** Keep failed model output available for manual repair without saving it. */
@@ -97,20 +109,79 @@ const STATUS_KEYWORDS: Record<string, ConversationPresenceStatus> = {
   meal: "idle",
 };
 
-function summarizeWeekForPrompt(schedule: WeekSchedule): string[] {
-  return DAYS.map((day) => {
-    const blocks = schedule.days[day] ?? [];
-    const summary = blocks.map((block) => `${block.time} ${block.status ?? "online"} ${block.activity}`).join("; ");
-    return `${day}: ${summary || "unscheduled"}`;
+function summarizeDayForPrompt(schedule: WeekSchedule, day: string): string {
+  const blocks = schedule.days[day] ?? [];
+  const summary = blocks.map((block) => `${block.time} ${block.status ?? "online"} ${block.activity}`).join("; ");
+  return `${day}: ${summary || "unscheduled"}`;
+}
+
+/** For a block like 22:00-02:00 that ends after midnight, its start and end; one ending at 00:00 stays on its day. */
+function overnightRange(time: string): { start: string; end: string } | null {
+  const match = /^(\d{1,2}:\d{2})\s*-\s*(\d{1,2}:\d{2})$/.exec(time.trim());
+  if (!match) return null;
+  const minutes = (value: string) => Number(value.split(":")[0]) * 60 + Number(value.split(":")[1]);
+  const start = minutes(match[1]!);
+  const end = minutes(match[2]!);
+  return end > 0 && end < start ? { start: match[1]!, end: match[2]! } : null;
+}
+
+/** One day of a linked schedule, with the blocks from the night before that run into it. */
+function summarizeLinkedDayForPrompt(schedule: WeekSchedule, day: string): string[] {
+  const index = DAYS.indexOf(day as (typeof DAYS)[number]);
+  const previousDay = DAYS[(index + DAYS.length - 1) % DAYS.length]!;
+  // Only the part after midnight belongs to this day.
+  const overnight = (schedule.days[previousDay] ?? []).flatMap((block) => {
+    const range = overnightRange(block.time);
+    return range
+      ? [`00:00-${range.end} ${block.status ?? "online"} ${block.activity} (from ${previousDay} ${range.start})`]
+      : [];
   });
+  const lines = [summarizeDayForPrompt(schedule, day)];
+  if (index >= 0 && overnight.length > 0) lines.unshift(`${day} after midnight: ${overnight.join("; ")}`);
+  return lines;
+}
+
+function summarizeWeekForPrompt(schedule: WeekSchedule): string[] {
+  return DAYS.map((day) => summarizeDayForPrompt(schedule, day));
 }
 
 function summarizeScheduleExcept(schedule: WeekSchedule, excludedDay: string): string[] {
-  return DAYS.filter((day) => day !== excludedDay).map((day) => {
-    const blocks = schedule.days[day] ?? [];
-    const summary = blocks.map((block) => `${block.time} ${block.status ?? "online"} ${block.activity}`).join("; ");
-    return `${day}: ${summary || "unscheduled"}`;
-  });
+  return DAYS.filter((day) => day !== excludedDay).map((day) => summarizeDayForPrompt(schedule, day));
+}
+
+/** The prompt lines for linked characters: who they are to the drafted character and their blocks. */
+function buildLinkedSchedulesPrompt(characterName: string, partners: LinkedSchedulePartner[], day?: string): string[] {
+  if (partners.length === 0) return [];
+  const lines = [
+    `Shared time with linked characters:`,
+    `${characterName} shares parts of daily life with the characters below. Only ${characterName}'s schedule is being written; theirs stay exactly as listed.`,
+    `Put the activities they share (meals, shifts, patrols, dates, commutes, evenings in) in the same time ranges on the same days as in their schedules.`,
+    `Never place a shared activity while the other character is offline or busy with something that rules it out. Activities they do not share can differ.`,
+    `Days and times named under "What they share" are fixed plans: keep every one, even when the linked character has no schedule yet, and let them outrank ${characterName}'s usual routine.`,
+    `When a shared activity already sits in a linked character's schedule (team training, a patrol, a meal), use that exact time range, even if it is also shared with someone else.`,
+    `A shared activity that runs past midnight continues from 00:00 on the next day.`,
+  ];
+  for (const partner of partners) {
+    lines.push(
+      ``,
+      partner.relation === "follows"
+        ? `- ${partner.name}: ${characterName} fits around ${partner.name}'s schedule; ${partner.name}'s never changes for ${characterName}.`
+        : `- ${partner.name}: they plan their days together; line up what they share.`,
+    );
+    if (partner.notes.length > 0) lines.push(`What they share: ${partner.notes.join("; ")}`);
+    if (partner.routineSummary?.trim()) lines.push(`Routine: ${partner.routineSummary.trim()}`);
+    if (!partner.schedule) {
+      lines.push(
+        partner.notes.length > 0
+          ? `No schedule yet. Place what they share at the days and times named above.`
+          : `No schedule yet.`,
+      );
+      continue;
+    }
+    if (day) lines.push(...summarizeLinkedDayForPrompt(partner.schedule, day));
+    else lines.push(...summarizeWeekForPrompt(partner.schedule));
+  }
+  return [...lines, ``];
 }
 
 function summarizeBlocks(blocks: DaySchedule): string[] {
@@ -193,6 +264,7 @@ export async function generateCharacterSchedule(
           ``,
         ]
       : []),
+    ...buildLinkedSchedulesPrompt(characterName, options.linkedSchedules ?? []),
     ...(userSchedulePreferences?.trim()
       ? [
           `User preferences:`,
@@ -305,6 +377,7 @@ export async function generateCharacterDaySchedule(
     `Other days are consistency context only. Do not regenerate them:`,
     ...summarizeScheduleExcept(currentSchedule, day),
     ``,
+    ...buildLinkedSchedulesPrompt(characterName, options.linkedSchedules ?? [], day),
     `If there is specific ${day} guidance, prioritize it over the global guidance.`,
     `Return only JSON in this exact shape:`,
     `{ "blocks": [ { "time": "00:00-07:00", "activity": "sleeping", "status": "offline" } ] }`,

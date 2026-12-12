@@ -17,7 +17,7 @@ import {
   type RefObject,
 } from "react";
 import { createPortal } from "react-dom";
-import { Check } from "lucide-react";
+import { Check, ChevronRight } from "lucide-react";
 import { cn } from "../../lib/utils";
 import { useDismiss, type DismissOptions } from "../../hooks/use-dismiss";
 import { placePopover, POPOVER_WINDOW_PADDING } from "../../lib/popover-placement";
@@ -226,6 +226,8 @@ export interface MenuItem {
   checked?: boolean;
   /** An on/off setting: `checked` is its state, not the menu's one choice. */
   toggle?: boolean;
+  /** Opens a dialog for the details (a trailing chevron, as Professor Mari's rows that open a list show). */
+  opensDialog?: boolean;
 }
 
 /**
@@ -301,6 +303,7 @@ export function MenuItems({
           type="button"
           role={item.toggle ? "menuitemcheckbox" : item.checked === undefined ? "menuitem" : "menuitemradio"}
           aria-checked={item.checked}
+          aria-haspopup={item.opensDialog ? "dialog" : undefined}
           disabled={item.disabled}
           onClick={() => {
             if (item.disabled) return;
@@ -309,7 +312,7 @@ export function MenuItems({
           }}
           className={cn(
             "flex w-full items-center gap-2 text-left transition-colors outline-none focus-visible:bg-[var(--accent)]",
-            sheet ? "min-h-12 rounded-lg px-3 text-sm" : "px-3 py-1.5 text-xs",
+            sheet ? "min-h-13 rounded-lg px-3 text-sm" : "px-3 py-1.5 text-xs",
             item.disabled
               ? "cursor-not-allowed text-[var(--muted-foreground)] opacity-50"
               : item.destructive
@@ -331,6 +334,9 @@ export function MenuItems({
             )}
           </span>
           {item.checked && <Check size="0.75rem" className="shrink-0 text-[var(--primary)]" />}
+          {item.opensDialog && (
+            <ChevronRight size="0.875rem" aria-hidden="true" className="shrink-0 text-[var(--muted-foreground)]" />
+          )}
         </button>
       ))}
     </>

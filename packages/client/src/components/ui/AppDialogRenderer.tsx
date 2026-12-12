@@ -172,14 +172,14 @@ export function AppDialogRenderer() {
     // chatFloatingPanel: app dialogs are topmost confirmations — clicking them
     // must never register as an outside click that closes a chat drawer (and
     // unmounts the very modal whose dirty-draft guard opened the dialog).
-    // topLayer: they also open above every overlay, including package screens.
+    // App dialogs also open above the UI Editor and other overlays.
     <Modal
       open={dialog !== null}
       onClose={dismissActiveDialog}
       title={getDialogTitle(shown.kind, localizeUi, shown.title)}
       width={shown.kind === "choice" && shown.layout === "row" ? "max-w-md" : "max-w-sm"}
       chatFloatingPanel
-      topLayer
+      layer="app-dialog"
       confirm
       pullToClose={false}
       closeButtonClassName="max-sm:hidden"

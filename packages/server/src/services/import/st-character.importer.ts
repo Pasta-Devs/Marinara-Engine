@@ -948,6 +948,7 @@ const USER_OWNED_EXTENSION_KEYS = new Set([
   "conversationStatusOverride",
   "conversationSchedule",
   "conversationScheduleAutoRenew",
+  "conversationScheduleLinks",
   "phoneticName",
   "combatIcon",
   "rulesetSheets",

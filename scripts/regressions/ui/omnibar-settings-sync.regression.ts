@@ -51,6 +51,14 @@ try {
   );
 
   const synced = pickSyncedSettings(useUIStore.getState());
+  assert.equal(
+    useUIStore.getState().notificationsWhenFocused,
+    false,
+    "older profiles keep background-only notifications",
+  );
+  useUIStore.getState().setNotificationsWhenFocused(true);
+  assert.equal(pickPersistedUIState(useUIStore.getState()).notificationsWhenFocused, true);
+  assert.equal(pickSyncedSettings(useUIStore.getState()).notificationsWhenFocused, true);
   const persistedKeys = Object.keys(pickPersistedUIState(useUIStore.getState()));
   // Send on Enter is the one device-local exception (#9389): it follows the device's keyboard, not the user.
   const deviceLocalKeys = new Set(["enterToSendProfessorMari"]);
@@ -106,8 +114,14 @@ try {
     roleplayAvatarScale: 0.75,
     roleplaySpriteScale: 1.1,
   });
-  assert.ok(!("roleplayAvatarStyle" in olderAvatarBlob), "a synced roleplayAvatarStyle no longer overrides this device");
-  assert.ok(!("roleplayAvatarScale" in olderAvatarBlob), "a synced roleplayAvatarScale no longer overrides this device");
+  assert.ok(
+    !("roleplayAvatarStyle" in olderAvatarBlob),
+    "a synced roleplayAvatarStyle no longer overrides this device",
+  );
+  assert.ok(
+    !("roleplayAvatarScale" in olderAvatarBlob),
+    "a synced roleplayAvatarScale no longer overrides this device",
+  );
   assert.equal(olderAvatarBlob.roleplaySpriteScale, 1.1, "roleplaySpriteScale still syncs across devices");
 
   // Let the debounced browser-storage write land before the fake storage is removed.

@@ -562,9 +562,9 @@ html[data-marinara-effects-paused="true"] .mari-topbar-status::before {
 }
 
 :root[data-marinara-touch-device="true"] .mari-topbar-status::after {
-    position: absolute;
-    inset: -0.5rem -0.125rem;
-    content: "";
+  position: absolute;
+  inset: -0.5rem -0.125rem;
+  content: "";
 }
 
 /* While she works the pull drop's rim wavers with the edge line. */
@@ -1088,7 +1088,7 @@ html[data-marinara-effects-paused="true"] .mari-pull-overlay[data-mari-edge] .ma
 }
 
 :root[data-marinara-touch-device="true"] .mari-row {
-    min-height: 2.75rem;
+  min-height: 2.75rem;
 }
 
 @keyframes mari-list-in {
@@ -1249,14 +1249,14 @@ html[data-marinara-effects-paused="true"] .mari-pull-overlay[data-mari-edge] .ma
 
 :root[data-marinara-touch-device="true"] .mari-pending-queue__send,
 :root[data-marinara-touch-device="true"] .mari-pending-queue__remove {
-    position: relative;
+  position: relative;
 }
 
 :root[data-marinara-touch-device="true"] .mari-pending-queue__send::after,
 :root[data-marinara-touch-device="true"] .mari-pending-queue__remove::after {
-    position: absolute;
-    inset: -0.5rem -0.25rem;
-    content: "";
+  position: absolute;
+  inset: -0.5rem -0.25rem;
+  content: "";
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1624,9 +1624,9 @@ html[data-marinara-effects-paused="true"] .mari-pull-overlay[data-mari-edge] .ma
 
 :root[data-marinara-touch-device="true"] .mari-btn::after,
 :root[data-marinara-touch-device="true"] .mari-link::after {
-    position: absolute;
-    inset: -0.45rem -0.125rem;
-    content: "";
+  position: absolute;
+  inset: -0.45rem -0.125rem;
+  content: "";
 }
 
 /* R42: a risky prompt. One neutral hairline, a small icon tile, the reason, then a quiet secondary and
@@ -2062,9 +2062,9 @@ html[data-marinara-effects-paused="true"] .mari-pull-overlay[data-mari-edge] .ma
 }
 
 :root[data-marinara-touch-device="true"] .mari-send-failed__text::after {
-    position: absolute;
-    inset: -0.45rem -0.125rem;
-    content: "";
+  position: absolute;
+  inset: -0.45rem -0.125rem;
+  content: "";
 }
 
 .mari-send-failed .mari-link {
@@ -2181,7 +2181,7 @@ html[data-marinara-effects-paused="true"] .mari-pull-overlay[data-mari-edge] .ma
 }
 
 :root[data-marinara-touch-device="true"] .mari-run-error__actions .mari-btn {
-    min-height: 2.75rem;
+  min-height: 2.75rem;
 }
 
 /* An answered failure (a later run, or dismissed): one quiet line where its card was. */
@@ -2851,8 +2851,11 @@ html[data-marinara-effects-paused="true"] .mari-status-shimmer[data-active="true
   padding-inline: 0;
 }
 
-:root[data-marinara-touch-device="true"] .mari-omnibar-header-slot .mari-omnibar-header-destinations button.mari-omnibar-header-new-chat {
-    flex: 0 0 2.75rem;
+:root[data-marinara-touch-device="true"]
+  .mari-omnibar-header-slot
+  .mari-omnibar-header-destinations
+  button.mari-omnibar-header-new-chat {
+  flex: 0 0 2.75rem;
 }
 
 @media (min-width: 30.0625rem) {
@@ -4463,10 +4466,10 @@ details[open] > .mari-disclosure .mari-disclosure__chevron {
 :root[data-marinara-touch-device="true"] .mari-field-review__bar .mari-btn,
 :root[data-marinara-touch-device="true"] .mari-field-review-line .mari-btn,
 :root[data-marinara-touch-device="true"] .mari-field-review__bar .mari-link {
-    min-height: 2.75rem;
+  min-height: 2.75rem;
   padding-left: 0.9rem;
   padding-right: 0.9rem;
-    font-size: 0.875rem;
+  font-size: 0.875rem;
 }
 
 .mari-receipt__entry-name {
@@ -5077,9 +5080,9 @@ details[open] > .mari-disclosure .mari-disclosure__chevron {
 
 /* Drawn at 20px, hit at 44px on touch. */
 :root[data-marinara-touch-device="true"] button.mari-workspace-question-dock__toggle::after {
-    position: absolute;
-    inset: -0.75rem;
-    content: "";
+  position: absolute;
+  inset: -0.75rem;
+  content: "";
 }
 
 .mari-workspace-question-dock[data-collapsed] .mari-workspace-question-dock__prompt {
@@ -5242,8 +5245,19 @@ details[open] > .mari-disclosure .mari-disclosure__chevron {
   white-space: nowrap;
 }
 
-.mari-composer-chip:has(> .mari-composer-chip__thumb) {
+.mari-composer-chip:has(.mari-composer-chip__thumb) {
   padding-inline-start: 0.1875rem;
+}
+
+/* #10545: a picture chip's thumbnail and name are one button that opens the picture viewer. */
+.mari-composer-chip__open {
+  position: relative;
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.3rem;
+  border-radius: 999px;
+  color: inherit;
 }
 
 .mari-composer-chip__thumb {
@@ -5554,7 +5568,8 @@ details[open] > .mari-disclosure .mari-disclosure__chevron {
 .mari-composer-icon:focus-visible,
 .mari-composer-menu__trigger:focus-visible,
 .mari-workspace-composer__send:focus-visible,
-.mari-workspace-composer .mari-workspace-context-chip__remove:focus-visible {
+.mari-workspace-composer .mari-workspace-context-chip__remove:focus-visible,
+.mari-composer-chip__open:focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
 }
@@ -5810,21 +5825,36 @@ html[data-marinara-accent-animation] .mari-message-action {
 /* 44x44 touch target: grows mostly into the chip's own padding (left), only 0.125rem
      (half the 0.25rem chip gap) to the right, so it never reaches the next chip's hit area. */
 :root[data-marinara-touch-device="true"] .mari-workspace-context-chip__remove::after {
-    position: absolute;
-    inset: -0.875rem -0.125rem -0.875rem -1.625rem;
-    content: "";
+  position: absolute;
+  inset: -0.875rem -0.125rem -0.875rem -1.625rem;
+  content: "";
+}
+
+/* The picture chip's viewer button, 44px high like the X; across, only its own width. */
+:root[data-marinara-touch-device="true"] .mari-composer-chip__open::after {
+  position: absolute;
+  inset: -0.875rem 0;
+  content: "";
+}
+
+/* On a picture chip the name opens the viewer, so the X grows left only into the gap before it: a tap at the
+     end of the name opens the picture instead of removing it. */
+:root[data-marinara-touch-device="true"]
+  .mari-composer-chip:has(.mari-composer-chip__open)
+  .mari-workspace-context-chip__remove::after {
+  left: -0.3rem;
 }
 
 /* UX-16: the 22px copy / edit / delete icons under a message, hit 44px high; across, only half the
      0.375rem gap, so neighbours never overlap. */
 :root[data-marinara-touch-device="true"] .mari-message-action {
-    position: relative;
+  position: relative;
 }
 
 :root[data-marinara-touch-device="true"] .mari-message-action::after {
-    position: absolute;
-    inset: -0.6875rem -0.1875rem;
-    content: "";
+  position: absolute;
+  inset: -0.6875rem -0.1875rem;
+  content: "";
 }
 
 /* Drawn at 34px, hit at 44px: the controls grow past their edge, not in size. */
@@ -5832,13 +5862,13 @@ html[data-marinara-accent-animation] .mari-message-action {
 :root[data-marinara-touch-device="true"] .mari-composer-menu__trigger::after,
 :root[data-marinara-touch-device="true"] .mari-workspace-composer__send::after,
 :root[data-marinara-touch-device="true"] .mari-workspace-composer__stop::after {
-    position: absolute;
-    inset: -0.3125rem -0.125rem;
-    content: "";
+  position: absolute;
+  inset: -0.3125rem -0.125rem;
+  content: "";
 }
 
 :root[data-marinara-touch-device="true"] .mari-composer-menu__popover .mari-row {
-    min-height: 2.75rem;
+  min-height: 2.75rem;
 }
 
 [data-component="GlobalOmnibar"]:not([data-pane="mari"]) .mari-workspace-portrait img,

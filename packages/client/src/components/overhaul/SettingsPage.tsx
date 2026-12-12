@@ -326,6 +326,10 @@ function useSettingsSearch(
     };
     const phrase = words.join(" ");
     const namesSection = (id: SettingsSectionId) => sectionLabel(id).toLowerCase() === phrase;
+    const matchesWholeWords = (text: string) => {
+      const tokens = text.toLowerCase().split(/[^\p{L}\p{N}]+/u);
+      return words.every((word) => tokens.includes(word));
+    };
     const sectionMatches = (id: SettingsSectionId) => {
       const meta = SETTINGS_SECTIONS.find((section) => section.id === id);
       return matches(
@@ -344,7 +348,11 @@ function useSettingsSearch(
           item.sections.flatMap((id): SettingsSearchHit[] => {
             // A setting's own name wins over its section's words, so the result names the setting asked for.
             const controls = matchingControls(id);
-            const control = controls.find((candidate) => matches(candidate.label)) ?? controls[0];
+            // Whole words first, so "focused" finds "…is focused" before "…is unfocused".
+            const control =
+              controls.find((candidate) => matchesWholeWords(candidate.label)) ??
+              controls.find((candidate) => matches(candidate.label)) ??
+              controls[0];
             if (control && matches(control.label)) {
               return [{ tab: item, id, control: { id: control.id, label: control.label } }];
             }

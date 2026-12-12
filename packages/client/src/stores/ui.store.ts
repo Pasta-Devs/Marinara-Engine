@@ -233,6 +233,8 @@ export function normalizeRoleplayChatPosition(value: unknown): RoleplayChatPosit
 export function normalizeRoleplayChatWidthPercent(value: unknown): number | null {
   return typeof value === "number" && Number.isFinite(value) ? Math.max(40, Math.min(100, Math.round(value))) : null;
 }
+/** Conversation's bubble and message box widths share Roleplay's 40–100% range; null keeps the default width. */
+export const normalizeConversationWidthPercent = normalizeRoleplayChatWidthPercent;
 export type GameDialogueDisplayMode = "classic" | "stacked";
 /** How much of the chat list shows each chat's background as a row banner. */
 export type ChatListBackgroundMode = "hover" | "always" | "off";
@@ -1343,6 +1345,10 @@ export interface UIState {
   confirmTouchRegenerate: boolean;
   conversationAvatarShape: ConversationAvatarShape;
   phoneChatAvatars: PhoneChatAvatars;
+  /** Widest a Conversation bubble may get on wide screens, as a % of the chat area. Null keeps the 32rem cap. */
+  conversationBubbleWidthPercent: number | null;
+  /** Width of Conversation's message box on wide screens, as a % of the chat area. Null keeps the full width. */
+  conversationMessageBoxWidthPercent: number | null;
   showTimestamps: boolean;
   showModelName: boolean;
   showTokenUsage: boolean;
@@ -1539,6 +1545,7 @@ export interface UIState {
   conversationMobileNotifications: boolean;
   generationBrowserNotifications: boolean;
   generationMobileNotifications: boolean;
+  notificationsWhenFocused: boolean;
 
   // ── Custom Conversation Prompt ──
   /** User's custom default system prompt for new conversations (null = built-in default). */
@@ -1914,6 +1921,8 @@ export interface UIState {
   setConfirmTouchRegenerate: (v: boolean) => void;
   setConversationAvatarShape: (v: ConversationAvatarShape) => void;
   setPhoneChatAvatars: (v: PhoneChatAvatars) => void;
+  setConversationBubbleWidthPercent: (v: number | null) => void;
+  setConversationMessageBoxWidthPercent: (v: number | null) => void;
   setShowTimestamps: (v: boolean) => void;
   setShowModelName: (v: boolean) => void;
   setShowTokenUsage: (v: boolean) => void;
@@ -2026,6 +2035,7 @@ export interface UIState {
   setConversationMobileNotifications: (v: boolean) => void;
   setGenerationBrowserNotifications: (v: boolean) => void;
   setGenerationMobileNotifications: (v: boolean) => void;
+  setNotificationsWhenFocused: (v: boolean) => void;
   setCustomConversationPrompt: (v: string | null) => void;
   setScheduleGenerationPreferences: (v: string) => void;
   setConversationTimeZone: (v: string) => void;
@@ -2407,6 +2417,8 @@ export function pickSyncedSettings(state: UIState) {
     confirmTouchRegenerate: state.confirmTouchRegenerate,
     conversationAvatarShape: state.conversationAvatarShape,
     phoneChatAvatars: state.phoneChatAvatars,
+    conversationBubbleWidthPercent: normalizeConversationWidthPercent(state.conversationBubbleWidthPercent),
+    conversationMessageBoxWidthPercent: normalizeConversationWidthPercent(state.conversationMessageBoxWidthPercent),
     showTimestamps: state.showTimestamps,
     showModelName: state.showModelName,
     showTokenUsage: state.showTokenUsage,
@@ -2537,6 +2549,7 @@ export function pickSyncedSettings(state: UIState) {
     conversationMobileNotifications: state.conversationMobileNotifications,
     generationBrowserNotifications: state.generationBrowserNotifications,
     generationMobileNotifications: state.generationMobileNotifications,
+    notificationsWhenFocused: state.notificationsWhenFocused,
     customConversationPrompt: state.customConversationPrompt,
     scheduleGenerationPreferences: state.scheduleGenerationPreferences,
     conversationTimeZone: state.conversationTimeZone,
@@ -2738,6 +2751,8 @@ export function pickPersistedUIState(state: UIState) {
     confirmTouchRegenerate: state.confirmTouchRegenerate,
     conversationAvatarShape: state.conversationAvatarShape,
     phoneChatAvatars: state.phoneChatAvatars,
+    conversationBubbleWidthPercent: normalizeConversationWidthPercent(state.conversationBubbleWidthPercent),
+    conversationMessageBoxWidthPercent: normalizeConversationWidthPercent(state.conversationMessageBoxWidthPercent),
     showTimestamps: state.showTimestamps,
     showModelName: state.showModelName,
     showTokenUsage: state.showTokenUsage,
@@ -2867,6 +2882,7 @@ export function pickPersistedUIState(state: UIState) {
     conversationMobileNotifications: state.conversationMobileNotifications,
     generationBrowserNotifications: state.generationBrowserNotifications,
     generationMobileNotifications: state.generationMobileNotifications,
+    notificationsWhenFocused: state.notificationsWhenFocused,
     customConversationPrompt: state.customConversationPrompt,
     scheduleGenerationPreferences: state.scheduleGenerationPreferences,
     conversationTimeZone: state.conversationTimeZone,
@@ -3134,6 +3150,8 @@ export const useUIStore = create<UIState>()(
         confirmTouchRegenerate: true,
         conversationAvatarShape: "circle" as ConversationAvatarShape,
         phoneChatAvatars: "mini" as PhoneChatAvatars,
+        conversationBubbleWidthPercent: null,
+        conversationMessageBoxWidthPercent: null,
         showTimestamps: false,
         showModelName: false,
         showTokenUsage: false,
@@ -3238,6 +3256,7 @@ export const useUIStore = create<UIState>()(
         conversationMobileNotifications: false,
         generationBrowserNotifications: false,
         generationMobileNotifications: false,
+        notificationsWhenFocused: false,
         customConversationPrompt: null,
         scheduleGenerationPreferences: "",
         conversationTimeZone: detectConversationTimeZone(),
@@ -4022,6 +4041,10 @@ export const useUIStore = create<UIState>()(
         setConfirmTouchRegenerate: (v) => set({ confirmTouchRegenerate: v }),
         setConversationAvatarShape: (v) => set({ conversationAvatarShape: normalizeConversationAvatarShape(v) }),
         setPhoneChatAvatars: (v) => set({ phoneChatAvatars: normalizePhoneChatAvatars(v) }),
+        setConversationBubbleWidthPercent: (v) =>
+          set({ conversationBubbleWidthPercent: normalizeConversationWidthPercent(v) }),
+        setConversationMessageBoxWidthPercent: (v) =>
+          set({ conversationMessageBoxWidthPercent: normalizeConversationWidthPercent(v) }),
         setShowTimestamps: (v) => set({ showTimestamps: v }),
         setShowModelName: (v) => set({ showModelName: v }),
         setShowTokenUsage: (v) => set({ showTokenUsage: v }),
@@ -4271,6 +4294,8 @@ export const useUIStore = create<UIState>()(
             conversationMessageStyle: "classic" as ConversationMessageStyle,
             conversationAvatarShape: "circle" as ConversationAvatarShape,
             phoneChatAvatars: "mini" as PhoneChatAvatars,
+            conversationBubbleWidthPercent: null,
+            conversationMessageBoxWidthPercent: null,
             chatFontColor: "",
             defaultDialogueColor: "",
             chatChromeTextColor: "",
@@ -4331,6 +4356,7 @@ export const useUIStore = create<UIState>()(
         setConversationMobileNotifications: (v) => set({ conversationMobileNotifications: v }),
         setGenerationBrowserNotifications: (v) => set({ generationBrowserNotifications: v }),
         setGenerationMobileNotifications: (v) => set({ generationMobileNotifications: v }),
+        setNotificationsWhenFocused: (v) => set({ notificationsWhenFocused: v }),
         setCustomConversationPrompt: (v) => set({ customConversationPrompt: v }),
         setScheduleGenerationPreferences: (v) => set({ scheduleGenerationPreferences: v }),
         setConversationTimeZone: (v) => set({ conversationTimeZone: normalizeConversationTimeZone(v) }),
@@ -5261,6 +5287,10 @@ export const useUIStore = create<UIState>()(
           roleplayChatPosition: normalizeRoleplayChatPosition(persisted.roleplayChatPosition),
           sidebarSide: normalizeSidebarSide(persisted.sidebarSide),
           roleplayChatWidthPercent: normalizeRoleplayChatWidthPercent(persisted.roleplayChatWidthPercent),
+          conversationBubbleWidthPercent: normalizeConversationWidthPercent(persisted.conversationBubbleWidthPercent),
+          conversationMessageBoxWidthPercent: normalizeConversationWidthPercent(
+            persisted.conversationMessageBoxWidthPercent,
+          ),
           chatWidgetFont: normalizeChatWidgetFont(persisted.chatWidgetFont),
           chatWidgetShape: normalizeChatWidgetShape(persisted.chatWidgetShape),
           chatWidgetButtonSize: normalizeChatWidgetButtonSize(persisted.chatWidgetButtonSize),

@@ -153,6 +153,8 @@ export function ConversationSoundSetting() {
   const generationBrowserNotifications = useUIStore((s) => s.generationBrowserNotifications);
   const setGenerationBrowserNotifications = useUIStore((s) => s.setGenerationBrowserNotifications);
   const generationMobileNotifications = useUIStore((s) => s.generationMobileNotifications);
+  const notificationsWhenFocused = useUIStore((s) => s.notificationsWhenFocused);
+  const setNotificationsWhenFocused = useUIStore((s) => s.setNotificationsWhenFocused);
   const setGenerationMobileNotifications = useUIStore((s) => s.setGenerationMobileNotifications);
   const [browserPermission, setBrowserPermission] = useState<LocalNotificationPermission>("default");
   const [nativeNotificationsAvailable, setNativeNotificationsAvailable] = useState(hasNativeNotificationBridge);
@@ -385,6 +387,13 @@ export function ConversationSoundSetting() {
             ? localizeUi("ui.panels.conversationsoundsetting.usesNativeAndroidNotificationsFromTheInstalledMarinaraApp")
             : localizeUi("ui.panels.conversationsoundsetting.availableInTheUpdatedMarinaraAndroidApkBrowserAnd")
         }
+      />
+      <ToggleSetting
+        anchorId="settings-control-notifications-when-focused"
+        label={localizeUi("settings.notifications.showWhenFocused")}
+        checked={notificationsWhenFocused}
+        onChange={setNotificationsWhenFocused}
+        help={localizeUi("settings.notifications.showWhenFocused.help")}
       />
     </div>
   );

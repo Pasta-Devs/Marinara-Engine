@@ -70,12 +70,12 @@ import {
 import { cn, copyToClipboard } from "../../lib/utils";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
-  ADMIN_SECRET_STORAGE_KEY,
   ApiError,
   api,
   getPrivilegedActionErrorMessage,
   isRequestTimeoutError,
   requestTimeoutSignal,
+  saveAdminBrowserAccess,
 } from "../../lib/api-client";
 import {
   SERVER_CONSOLE_WINDOW_ID,
@@ -4017,6 +4017,10 @@ function AppearanceSettings({
   const setRoleplayDisplayStyle = useUIStore((s) => s.setRoleplayDisplayStyle);
   const roleplayChatPosition = useUIStore((s) => s.roleplayChatPosition);
   const roleplayChatWidthPercent = useUIStore((s) => s.roleplayChatWidthPercent);
+  const conversationBubbleWidthPercent = useUIStore((s) => s.conversationBubbleWidthPercent);
+  const setConversationBubbleWidthPercent = useUIStore((s) => s.setConversationBubbleWidthPercent);
+  const conversationMessageBoxWidthPercent = useUIStore((s) => s.conversationMessageBoxWidthPercent);
+  const setConversationMessageBoxWidthPercent = useUIStore((s) => s.setConversationMessageBoxWidthPercent);
   const setRoleplayChatWidthPercent = useUIStore((s) => s.setRoleplayChatWidthPercent);
   const setRoleplayChatPosition = useUIStore((s) => s.setRoleplayChatPosition);
   const roleplayVnPortraitScale = useUIStore((s) => s.roleplayVnPortraitScale);
@@ -4137,6 +4141,76 @@ function AppearanceSettings({
   const gameFullBodyPreview = gameFullBodyPreviewSize ?? gameFullBodyPreviewBase;
 
   // Conversation layout preview: rows or bubbles with the picked avatar shape (a picture, kept in both layouts).
+  const conversationWidthControls = (
+    <>
+      <div id={getSettingsControlAnchorId("conversation-bubble-width")} className="grid scroll-mt-3 gap-2">
+        <ToggleSetting
+          label={localizeUi("settings.controls.conversationBubbleWidth.enabled")}
+          help={localizeUi("settings.controls.conversationBubbleWidth.help")}
+          checked={conversationBubbleWidthPercent !== null}
+          onChange={(enabled) => setConversationBubbleWidthPercent(enabled ? 75 : null)}
+        />
+        {conversationBubbleWidthPercent !== null && (
+          <div className="grid gap-1 text-xs">
+            <label htmlFor="conversation-bubble-width-percent">
+              {localizeUi("settings.controls.conversationBubbleWidth.label")}
+            </label>
+            <div className="flex items-center gap-2">
+              <input
+                id="conversation-bubble-width-percent"
+                type="range"
+                min={40}
+                max={100}
+                step={1}
+                value={conversationBubbleWidthPercent}
+                onChange={(event) => setConversationBubbleWidthPercent(Number(event.target.value))}
+                className="min-w-0 flex-1 accent-[var(--primary)]"
+              />
+              <output
+                htmlFor="conversation-bubble-width-percent"
+                className="w-12 text-right tabular-nums text-[var(--muted-foreground)]"
+              >
+                {conversationBubbleWidthPercent}%
+              </output>
+            </div>
+          </div>
+        )}
+      </div>
+      <div id={getSettingsControlAnchorId("conversation-message-box-width")} className="grid scroll-mt-3 gap-2">
+        <ToggleSetting
+          label={localizeUi("settings.controls.conversationMessageBoxWidth.enabled")}
+          help={localizeUi("settings.controls.conversationMessageBoxWidth.help")}
+          checked={conversationMessageBoxWidthPercent !== null}
+          onChange={(enabled) => setConversationMessageBoxWidthPercent(enabled ? 75 : null)}
+        />
+        {conversationMessageBoxWidthPercent !== null && (
+          <div className="grid gap-1 text-xs">
+            <label htmlFor="conversation-message-box-width-percent">
+              {localizeUi("settings.controls.conversationMessageBoxWidth.label")}
+            </label>
+            <div className="flex items-center gap-2">
+              <input
+                id="conversation-message-box-width-percent"
+                type="range"
+                min={40}
+                max={100}
+                step={1}
+                value={conversationMessageBoxWidthPercent}
+                onChange={(event) => setConversationMessageBoxWidthPercent(Number(event.target.value))}
+                className="min-w-0 flex-1 accent-[var(--primary)]"
+              />
+              <output
+                htmlFor="conversation-message-box-width-percent"
+                className="w-12 text-right tabular-nums text-[var(--muted-foreground)]"
+              >
+                {conversationMessageBoxWidthPercent}%
+              </output>
+            </div>
+          </div>
+        )}
+      </div>
+    </>
+  );
   const conversationLayoutPreview = (
     <div className="rounded-lg border border-[var(--border)]/60 bg-[var(--background)]/35 p-2.5 text-[0.6875rem]">
       {conversationMessageStyle === "bubble" ? (
@@ -5318,6 +5392,7 @@ function AppearanceSettings({
                     { value: "square", label: localizeUi("ui.panels.appearancesettings.squareAvatars") },
                   ]}
                 />
+                {conversationWidthControls}
                 <SettingsChoiceRow
                   anchorId={getSettingsControlAnchorId("phone-chat-avatars")}
                   label={localizeUi("ui.panels.appearancesettings.phoneChatAvatars")}
@@ -5408,6 +5483,7 @@ function AppearanceSettings({
                     ))}
                   </div>
                 </div>
+                {conversationWidthControls}
                 <div
                   id={getSettingsControlAnchorId("phone-chat-avatars")}
                   className="flex scroll-mt-3 flex-col gap-2 rounded-lg border border-[var(--border)]/70 bg-[var(--secondary)]/25 p-3"
@@ -8582,7 +8658,8 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
   const [exportingProfile, setExportingProfile] = useState(false);
   const [exportProfileDialogOpen, setExportProfileDialogOpen] = useState(false);
   const [refreshingSpa, setRefreshingSpa] = useState(false);
-  const [adminSecret, setAdminSecret] = useState(() => localStorage.getItem(ADMIN_SECRET_STORAGE_KEY) ?? "");
+  // Admin access is remembered by the server for this browser (a cookie), never kept in local storage.
+  const [adminSecret, setAdminSecret] = useState("");
   const restartServer = useRestartServer();
   const canRestartServer = useCanRestartServer();
   const { data: extensionPolicy, isLoading: extensionPolicyLoading } = usePersonalExtensionPolicy();
@@ -8959,16 +9036,18 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
     },
   });
 
-  const saveAdminSecret = useCallback(() => {
-    const trimmed = adminSecret.trim();
-    if (trimmed) {
-      localStorage.setItem(ADMIN_SECRET_STORAGE_KEY, trimmed);
-      toast.success(localizeUi("ui.panels.advancedsettings.adminSecretSavedForThisBrowser"));
-    } else {
-      localStorage.removeItem(ADMIN_SECRET_STORAGE_KEY);
-      toast.info(localizeUi("ui.panels.advancedsettings.adminSecretCleared"));
-    }
-  }, [adminSecret, localizeUi]);
+  const saveAdminSecret = useMutation({
+    mutationFn: saveAdminBrowserAccess,
+    onSuccess: (_, secret) => {
+      setAdminSecret("");
+      if (secret.trim()) {
+        toast.success(localizeUi("ui.panels.advancedsettings.adminSecretSavedForThisBrowser"));
+      } else {
+        toast.info(localizeUi("ui.panels.advancedsettings.adminSecretCleared"));
+      }
+      void qc.invalidateQueries({ queryKey: ["access-status"] });
+    },
+  });
 
   const handleRestartServer = useCallback(async () => {
     const confirmed = await showConfirmDialog({
@@ -9484,24 +9563,35 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
             <input
               type="password"
               value={adminSecret}
-              onChange={(e) => setAdminSecret(e.target.value)}
+              disabled={saveAdminSecret.isPending}
+              onChange={(e) => {
+                if (saveAdminSecret.isError) saveAdminSecret.reset();
+                setAdminSecret(e.target.value);
+              }}
               placeholder={localizeUi("ui.panels.advancedsettings.adminSecret")}
               className="min-w-0 flex-1 rounded-lg bg-[var(--background)] px-3 py-2 text-xs outline-none ring-1 ring-[var(--border)] placeholder:text-[var(--muted-foreground)]/50 focus:ring-[var(--primary)]"
             />
             <button
               type="button"
-              onClick={saveAdminSecret}
+              onClick={() => saveAdminSecret.mutate(adminSecret)}
+              disabled={saveAdminSecret.isPending}
               className={cn(SETTINGS_PRIMARY_BUTTON_CLASS, "shrink-0 whitespace-nowrap")}
             >
               <Save size="0.8125rem" />
               {localizeUi("ui.noodle.noodlehome.save")}
             </button>
           </div>
+          {saveAdminSecret.isError && (
+            <p role="alert" className="text-[0.625rem] leading-relaxed text-[var(--marinara-chat-chrome-accent)]">
+              {saveAdminSecret.error instanceof ApiError
+                ? saveAdminSecret.error.message
+                : localizeUi("settings.sections.adminAccess.saveFailed")}
+            </p>
+          )}
           <AdminSecretMaker
-            onSaved={(secret) => {
-              setAdminSecret(secret);
-              if (secret) localStorage.setItem(ADMIN_SECRET_STORAGE_KEY, secret);
-              else localStorage.removeItem(ADMIN_SECRET_STORAGE_KEY);
+            onSaved={() => {
+              if (saveAdminSecret.isError) saveAdminSecret.reset();
+              setAdminSecret("");
             }}
           />
           <div className="my-1 border-t border-[var(--border)]" />

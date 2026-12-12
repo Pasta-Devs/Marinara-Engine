@@ -128,6 +128,7 @@ import {
   type GeneratedSceneVideo,
   type SpritePlacement,
   type SpriteCharacterVisualSettings,
+  type ConversationScheduleLink,
   type SpriteSide,
   type WeekSchedule,
 } from "@marinara-engine/shared";
@@ -1965,11 +1966,14 @@ const LocalChatArea = memo(function LocalChatArea({
   // The character owns its schedule; the chat's `characterSchedules` map is only
   // a cache, so write the card and let the server re-resolve the chat copy.
   const handleSaveCharacterSchedule = useCallback(
-    (savedCharacterId: string, updated: WeekSchedule) => {
-      updateCharacter.mutate(
+    (savedCharacterId: string, updated: WeekSchedule, links?: ConversationScheduleLink[]) =>
+      // The editor waits for this and shows a failure itself.
+      updateCharacter.mutateAsync(
         {
           id: savedCharacterId,
-          data: { extensions: { conversationSchedule: updated } },
+          data: {
+            extensions: { conversationSchedule: updated, ...(links ? { conversationScheduleLinks: links } : {}) },
+          },
           skipVersionSnapshot: true,
         },
         {
@@ -1979,16 +1983,9 @@ const LocalChatArea = memo(function LocalChatArea({
             void queryClient.invalidateQueries({ queryKey: characterKeys.detail(savedCharacterId) });
             if (chat?.id) void queryClient.invalidateQueries({ queryKey: chatKeys.detail(chat.id) });
           },
-          onError: (error) =>
-            toast.error(
-              error instanceof Error
-                ? error.message
-                : localizeUi("ui.chat.characterscheduleeditormodal.failedToSaveSchedule"),
-            ),
         },
-      );
-    },
-    [chat?.id, localizeUi, queryClient, updateCharacter],
+      ),
+    [chat?.id, queryClient, updateCharacter],
   );
   const summaryContextSize: number = (chatMeta.summaryContextSize as number) ?? 50;
   const [roleplayVideoReviewItems, setRoleplayVideoReviewItems] = useState<ImagePromptReviewItem[]>([]);

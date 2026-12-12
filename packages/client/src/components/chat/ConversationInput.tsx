@@ -35,12 +35,9 @@ import { characterKeys, ensureCharacterAndPersonaLists } from "../../hooks/use-c
 import {
   matchSlashCommand,
   shouldExecuteQuickPostAsCommand,
-  getSlashCompletions,
-  getSlashCommandDescription,
   getSlashCommandUsage,
   withComposerReplyAndAttachments,
   type ConversationGameSlashContribution,
-  type SlashCommand,
   type SlashCommandContext,
 } from "../../lib/slash-commands";
 import { isPromptPreviewMacro, prepareUserInputMessage } from "../../lib/chat-macros";
@@ -60,7 +57,10 @@ import { requestChatScrollToBottom } from "../../lib/chat-scroll-events";
 import { searchStandardEmojiShortcodes, type StandardEmojiShortcode } from "../../lib/emoji-shortcodes";
 import { TryingModelNote } from "./TryingModelNote";
 import { QuickConnectionSwitcher } from "./QuickConnectionSwitcher";
-import { ComposerAttachButton } from "./composer/ComposerAttachButton";
+import { ComposerMenu } from "./composer/ComposerMenu";
+import { ComposerCommandForm } from "./composer/ComposerCommandForm";
+import { ComposerPictureForm } from "./composer/ComposerPictureForm";
+import { buildComposerMenuSections } from "./composer/composer-menu-commands";
 import { resizeChatInputTextarea } from "./composer/composer-textarea";
 import {
   createUserMessageWithRollback,
@@ -89,7 +89,6 @@ import { useInstalledCapabilityPackages } from "../../hooks/use-capability-packa
 import {
   buildGuidedGenerationInstructionMessage,
   formatTextQuotes,
-  includesTextForMatch,
   MARI_STARTER_CHIPS,
   normalizeTextForMatch,
   PROFESSOR_MARI_ID,
@@ -99,12 +98,16 @@ import {
   type Persona,
   isInstalledCapabilityReady,
 } from "@marinara-engine/shared";
-import type { TFunction } from "i18next";
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
 import { Spinner } from "../ui/Spinner";
 import { useComposerPlaceholderFit, useComposerStack } from "../../hooks/use-composer-stack";
 import type { Attachment } from "./composer/composer-attachments";
 import { SlashCommandPopover } from "./composer/SlashCommandPopover";
+import {
+  buildConversationSlashCompletions,
+  isConversationHiddenSlashCommand,
+  type ConversationSlashCompletion,
+} from "./composer/conversation-slash-completions";
 import { useComposerAttachments } from "./composer/use-composer-attachments";
 import { useIsMobileComposerViewport } from "./composer/use-mobile-composer-viewport";
 import type { ConversationSelfieRequest } from "../../lib/selfie-command-args";
@@ -114,16 +117,6 @@ type EmojiCompletion =
   ({ kind: "custom" } & ConversationCustomEmoji) | ({ kind: "standard"; source: "Standard" } & StandardEmojiShortcode);
 
 type MobilePickerTab = ConversationMediaPickerTabId;
-
-type ConversationSlashCompletion = {
-  key: string;
-  label: string;
-  command?: SlashCommand;
-  description?: string;
-  insertValue: string;
-  cursor: number;
-  kind: "command" | "status" | "character";
-};
 
 type SubmittedConversationInput = {
   replyTo?: import("@marinara-engine/shared").MessageReply;
@@ -135,124 +128,6 @@ type SubmittedConversationInput = {
   mentionQuery: string | null;
   mentionCompletions: string[];
 };
-
-const CONVERSATION_STATUS_COMPLETIONS = [
-  { value: "online", descriptionKey: "ui.chat.slash.statusCompletion.online" },
-  { value: "idle", descriptionKey: "ui.chat.slash.statusCompletion.idle" },
-  { value: "dnd", descriptionKey: "ui.chat.slash.statusCompletion.dnd" },
-  { value: "offline", descriptionKey: "ui.chat.slash.statusCompletion.offline" },
-  { value: "clear", descriptionKey: "ui.chat.slash.statusCompletion.clear" },
-] as const;
-
-function quoteSlashArgument(value: string): string {
-  const trimmed = value.trim();
-  if (!trimmed) return "";
-  if (!/[\s"\\]/u.test(trimmed)) return trimmed;
-  return `"${trimmed.replace(/["\\]/g, "\\$&")}"`;
-}
-
-function buildSlashCommandPrefill(
-  command: SlashCommand,
-  characters?: Array<{ id: string; name: string }>,
-): { value: string; cursor: number } {
-  if (command.name === "status") {
-    const firstCharacter = characters?.[0]?.name;
-    const value = firstCharacter ? `/status online ${quoteSlashArgument(firstCharacter)}` : "/status online ";
-    const cursor = value.length;
-    return { value, cursor };
-  }
-
-  const value = `/${command.name} `;
-  return { value, cursor: value.length };
-}
-
-function stripLeadingQuote(value: string): string {
-  if (value.startsWith('"') || value.startsWith("'") || value.startsWith("\u201c") || value.startsWith("\u2018")) {
-    return value.slice(1);
-  }
-  return value;
-}
-
-function buildConversationSlashCompletions(
-  input: string,
-  characters: Array<{ id: string; name: string }> | undefined,
-  availableCapabilityIds: ReadonlySet<string>,
-  conversationGames: readonly ConversationGameSlashContribution[],
-  translate: TFunction,
-): ConversationSlashCompletion[] {
-  if (!input.startsWith("/")) return [];
-
-  const lowerInput = normalizeTextForMatch(input);
-  if (lowerInput.startsWith("/status")) {
-    const rest = input.slice("/status".length);
-    if (rest.length === 0 || /^\s+$/.test(rest)) {
-      return CONVERSATION_STATUS_COMPLETIONS.map((status) => ({
-        key: `status:${status.value}`,
-        label: status.value,
-        description: translate(status.descriptionKey),
-        insertValue: `/status ${status.value} `,
-        cursor: `/status ${status.value} `.length,
-        kind: "status",
-      }));
-    }
-
-    if (!/^\s/.test(rest)) return [];
-
-    const trimmedRest = rest.trimStart();
-    const firstSpace = trimmedRest.indexOf(" ");
-    const action = normalizeTextForMatch(firstSpace === -1 ? trimmedRest : trimmedRest.slice(0, firstSpace));
-
-    if (firstSpace === -1) {
-      return CONVERSATION_STATUS_COMPLETIONS.filter((status) => status.value.startsWith(action)).map((status) => ({
-        key: `status:${status.value}`,
-        label: status.value,
-        description: translate(status.descriptionKey),
-        insertValue: `/status ${status.value} `,
-        cursor: `/status ${status.value} `.length,
-        kind: "status",
-      }));
-    }
-
-    if (!CONVERSATION_STATUS_COMPLETIONS.some((status) => status.value === action)) return [];
-
-    const rawNameQuery = trimmedRest.slice(firstSpace + 1);
-    const nameQuery = normalizeTextForMatch(stripLeadingQuote(rawNameQuery));
-    return (characters ?? [])
-      .filter((character) => {
-        if (!nameQuery) return true;
-        return startsWithTextForMatch(character.name, nameQuery) || includesTextForMatch(character.name, nameQuery);
-      })
-      .map((character) => {
-        const insertValue = `/status ${action} ${quoteSlashArgument(character.name)}`;
-        return {
-          key: `character:${action}:${character.id}`,
-          label: character.name,
-          description: translate("ui.chat.slash.statusCompletionCharacter", { name: character.name, status: action }),
-          insertValue,
-          cursor: insertValue.length,
-          kind: "character" as const,
-        };
-      });
-  }
-
-  return getSlashCompletions(input, { mode: "conversation", availableCapabilityIds, conversationGames }).map(
-    (command) => {
-      const { value, cursor } = buildSlashCommandPrefill(command, characters);
-      return {
-        key: `command:${command.name}`,
-        label: `/${command.name}`,
-        command,
-        description:
-          command.name === "status"
-            ? [getSlashCommandDescription(command, translate), translate("ui.chat.slash.statusCommandHint")].join(". ")
-            : getSlashCommandDescription(command, translate),
-        insertValue: value,
-        cursor,
-        kind: "command" as const,
-      };
-    },
-  );
-}
 
 interface ConversationInputProps {
   mobileHistoryCollapsed?: boolean;
@@ -356,6 +231,19 @@ export function ConversationInput({
     () => new Set(installedCapabilities.filter((item) => item.status === "active").map((item) => item.id)),
     [installedCapabilities],
   );
+  // The picture form opens where `/photo` can run (the Illustrator capability installed).
+  const canGeneratePicture = matchSlashCommand("/photo", { mode: "conversation", availableCapabilityIds }) !== null;
+  // Generate a picture (the menu's Attach row and /photo): its own form, which attaches the picture it makes.
+  const [pictureForm, setPictureForm] = useState<{ chatId: string; description: string } | null>(null);
+  if (pictureForm && pictureForm.chatId !== activeChatId) setPictureForm(null);
+  const openPictureForm = useCallback(
+    (description = "") => {
+      if (activeChatId) setPictureForm({ chatId: activeChatId, description });
+    },
+    [activeChatId],
+  );
+  const closePictureForm = useCallback(() => setPictureForm(null), []);
+  const attachPicture = useCallback(async (file: File) => (await addFiles([file])) > 0, [addFiles]);
   const availableConversationGames = useMemo(
     () =>
       installedCapabilities.filter(
@@ -550,6 +438,9 @@ export function ConversationInput({
 
   const syncInputState = useCallback(
     (value: string) => {
+      // Any change to the box (typing, sending, an insert) dismisses a command's feedback. A menu row runs its command
+      // without touching the box, so its feedback shows beside your draft.
+      setFeedback((current) => (current === null ? current : null));
       const nextHasInput = value.trim().length > 0;
       setHasInput((current) => (current === nextHasInput ? current : nextHasInput));
       pendingCurrentInputRef.current = value;
@@ -589,6 +480,11 @@ export function ConversationInput({
       el.selectionStart = el.selectionEnd = cursor;
       resizeChatInputTextarea(el);
       syncInputState(nextValue);
+      // A save the last keystroke queued would land after this one and put the old text back.
+      if (draftTimerRef.current) {
+        clearTimeout(draftTimerRef.current);
+        draftTimerRef.current = null;
+      }
       setInputDraft(activeChatId, nextValue);
       el.focus();
     },
@@ -924,22 +820,26 @@ export function ConversationInput({
           ),
         invalidate: () => qc.invalidateQueries({ queryKey: chatKeys.all }),
         invalidateCharacter: (characterId) => qc.invalidateQueries({ queryKey: characterKeys.detail(characterId) }),
+        dismissFeedback: (text) => setFeedback((current) => (current === text ? null : current)),
         characterNames: activeCharacterNames,
         characters: activeChatCharacters?.map((character) => ({ id: character.id, name: character.name })),
         latestAssistantMessageId: latestAssistantMessage?.id ?? null,
         lastMessageRole,
         illustrate: onIllustrate,
         selfie: onGenerateSelfie,
+        picture: openPictureForm,
         persona: personaName ? { name: personaName } : null,
         video: onGenerateVideo,
         availableCapabilityIds,
         conversationGames: conversationGameSlashContributions,
       };
+      // A command that keeps attachments leaves them in place, so a failure has none to put back.
+      const keepsAttachments = matched.command.keepsAttachments === true;
       const submittedInput: SubmittedConversationInput = {
         chatId: activeChatId,
         draft: textareaRef.current?.value ?? "",
         height: textareaRef.current?.style.height ?? "auto",
-        attachments,
+        attachments: keepsAttachments ? [] : attachments,
         completions,
         mentionQuery: _mentionQuery,
         mentionCompletions,
@@ -950,7 +850,7 @@ export function ConversationInput({
       }
       clearInputDraft(activeChatId);
       syncInputState("");
-      replaceAttachments([]);
+      if (!keepsAttachments) replaceAttachments([]);
       setCompletions([]);
       setMentionQuery(null);
       setMentionCompletions([]);
@@ -1056,6 +956,7 @@ export function ConversationInput({
   }, [
     setInputDraft,
     activeChatId,
+    openPictureForm,
     replyDraft,
     setReplyDraft,
     availableConversationGames,
@@ -1092,7 +993,7 @@ export function ConversationInput({
   ]);
 
   const runQuickSlashCommand = useCallback(
-    async (commandLine: string, fallbackError: string) => {
+    async (commandLine: string, fallbackError: string, options?: { keepDraft?: boolean }) => {
       if (!activeChatId) return;
       const submittingChatId = activeChatId;
       const matched = matchSlashCommand(commandLine, {
@@ -1120,17 +1021,29 @@ export function ConversationInput({
           ),
         invalidate: () => qc.invalidateQueries({ queryKey: chatKeys.all }),
         invalidateCharacter: (characterId) => qc.invalidateQueries({ queryKey: characterKeys.detail(characterId) }),
+        dismissFeedback: (text) => setFeedback((current) => (current === text ? null : current)),
         characterNames: activeCharacterNames,
         characters: activeChatCharacters?.map((character) => ({ id: character.id, name: character.name })),
         latestAssistantMessageId: latestAssistantMessage?.id ?? null,
         lastMessageRole,
         illustrate: onIllustrate,
         selfie: onGenerateSelfie,
+        picture: openPictureForm,
         persona: personaName ? { name: personaName } : null,
         video: onGenerateVideo,
         availableCapabilityIds,
         conversationGames: conversationGameSlashContributions,
       };
+      // A menu row runs a command of its own: what you typed stays in the box.
+      if (options?.keepDraft) {
+        try {
+          const result = await matched.command.execute(matched.args, slashCtx);
+          if (result.feedback) setFeedback(result.feedback);
+        } catch (error) {
+          toast.error(error instanceof Error ? error.message : fallbackError);
+        }
+        return;
+      }
 
       const submittedInput: SubmittedConversationInput = {
         chatId: submittingChatId,
@@ -1171,6 +1084,7 @@ export function ConversationInput({
     },
     [
       activeChatId,
+      openPictureForm,
       activeChatCharacters,
       activeCharacterNames,
       lastMessageRole,
@@ -1192,6 +1106,80 @@ export function ConversationInput({
       restoreSubmittedInput,
       syncInputState,
       localizeUi,
+    ],
+  );
+
+  // A menu row that needs details opens its form, which runs the line it builds as a typed command would, with what
+  // you typed left in the box. A chat switch closes it: the form belongs to the chat it was opened in.
+  const [commandForm, setCommandForm] = useState<{ chatId: string; command: string } | null>(null);
+  if (commandForm && commandForm.chatId !== activeChatId) setCommandForm(null);
+  const openCommandForm = useCallback(
+    (command: string) => {
+      if (activeChatId) setCommandForm({ chatId: activeChatId, command });
+    },
+    [activeChatId],
+  );
+  const closeCommandForm = useCallback(() => setCommandForm(null), []);
+  const runCommandFormLine = useCallback(
+    (commandLine: string) =>
+      void runQuickSlashCommand(commandLine, t("chat.input.menu.commandFailed"), { keepDraft: true }),
+    [runQuickSlashCommand, t],
+  );
+
+  // Link with @: types `@` at the caret (after a space when it follows a word) and opens the character list, as
+  // typing it does.
+  const startMention = useCallback(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    const start = el.selectionStart ?? el.value.length;
+    insertTextAtCursor(/[\p{L}\p{N}_]/u.test(el.value[start - 1] ?? "") ? " @" : "@");
+    // A `/` or emoji list opened for the earlier text would otherwise take the Enter after you pick a name.
+    setCompletions([]);
+    setEmojiCompletions([]);
+    setMentionQuery("");
+    setMentionCompletions(activeCharacterNames);
+    setSelectedMention(0);
+    setMentionStartPos(el.selectionStart - 1);
+  }, [activeCharacterNames, insertTextAtCursor]);
+
+  const composerMenuSections = useMemo(
+    () =>
+      buildComposerMenuSections({
+        mode: "conversation",
+        busy: isSendBlocked,
+        canRun: (command) => {
+          const matched = matchSlashCommand(`/${command}`, {
+            mode: "conversation",
+            availableCapabilityIds,
+            conversationGames: conversationGameSlashContributions,
+          });
+          return matched !== null && !isConversationHiddenSlashCommand(matched.command);
+        },
+        t,
+        run: (commandLine) =>
+          void runQuickSlashCommand(commandLine, t("chat.input.menu.commandFailed"), { keepDraft: true }),
+        openForm: openCommandForm,
+        reference:
+          activeCharacterNames.length > 0
+            ? [
+                {
+                  label: t("chat.input.menu.commands.mention.label"),
+                  hint: t("chat.input.menu.commands.mention.hint"),
+                  icon: <AtSign size="1rem" aria-hidden="true" />,
+                  onSelect: startMention,
+                },
+              ]
+            : undefined,
+      }),
+    [
+      activeCharacterNames.length,
+      availableCapabilityIds,
+      conversationGameSlashContributions,
+      isSendBlocked,
+      openCommandForm,
+      runQuickSlashCommand,
+      startMention,
+      t,
     ],
   );
 
@@ -1514,7 +1502,7 @@ export function ConversationInput({
           setSelectedCompletion((p) => (p - 1 + completions.length) % completions.length);
           return;
         }
-        if (e.key === "Tab" || e.key === "Enter") {
+        if (e.key === "Tab" || (e.key === "Enter" && !e.shiftKey)) {
           e.preventDefault();
           const completion = completions[selectedCompletion];
           if (completion && textareaRef.current) {
@@ -1675,10 +1663,6 @@ export function ConversationInput({
       t,
     ],
   );
-
-  useEffect(() => {
-    if (hasInput && feedback) setFeedback(null);
-  }, [hasInput, feedback]);
 
   const handleEmojiSelect = useCallback(
     (emoji: string) => {
@@ -2152,7 +2136,7 @@ export function ConversationInput({
           className: isProfessorMariChat ? "mari-professor-composer" : undefined,
         })}
       >
-        {/* Paperclip + quick switchers share one tight group. The paperclip glyph is
+        {/* Composer menu + quick switchers share one tight group. The plus glyph is
             narrow, so on desktop its button is narrower and tucked in: the empty
             space after it then matches link-to-persona and emoji-to-send. */}
         {phoneToolsFolded ? (
@@ -2176,7 +2160,7 @@ export function ConversationInput({
           </button>
         ) : null}
         <div className={cn("shrink-0 items-center gap-0.5 sm:flex sm:gap-1", phoneToolsFolded ? "hidden" : "flex")}>
-          <ComposerAttachButton
+          <ComposerMenu
             fileInputRef={fileInputRef}
             hasAttachments={attachments.length > 0}
             onFileChange={(e) => {
@@ -2184,6 +2168,8 @@ export function ConversationInput({
               e.target.value = "";
             }}
             className="shrink-0"
+            sections={composerMenuSections}
+            onGeneratePicture={canGeneratePicture ? () => openPictureForm() : undefined}
           />
 
           {/* Quick Switchers — desktop: inline, mobile: chevron */}
@@ -2371,6 +2357,29 @@ export function ConversationInput({
           </button>
         </div>
       </div>
+      {/* Outside the input bar: its pointer and drop handlers would catch the form's events through the portal. */}
+      <ComposerCommandForm
+        command={commandForm?.command ?? null}
+        mode="conversation"
+        chatId={activeChatId}
+        characters={activeChatCharacters}
+        persona={personaName ? { name: personaName } : null}
+        busy={isSendBlocked}
+        onRun={runCommandFormLine}
+        onClose={closeCommandForm}
+        restoreFocusRef={textareaRef}
+      />
+      <ComposerPictureForm
+        open={pictureForm !== null}
+        description={pictureForm?.description}
+        mode="conversation"
+        chatId={activeChatId}
+        characters={activeChatCharacters}
+        persona={personaName ? { name: personaName } : null}
+        onAttach={attachPicture}
+        onClose={closePictureForm}
+        restoreFocusRef={textareaRef}
+      />
 
       {showCharPicker && (
         <TriggerResponseMenu

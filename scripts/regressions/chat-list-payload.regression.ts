@@ -98,3 +98,13 @@ test("large returned chat lists compress over real HTTP and stay plain for inter
   assert.equal(internal.headers["content-encoding"], undefined);
   assert.deepEqual(internal.json()[0].metadata, metadata);
 });
+
+test("the app's list view leaves out heavy metadata and keeps the rest (#10579)", async () => {
+  const response = await app.inject({ url: "/api/chats?view=list" });
+  assert.equal(response.statusCode, 200);
+  const [chat] = response.json();
+  assert.equal(chat.id, "payload-proof");
+  assert.deepEqual(chat.metadata, { tags: metadata.tags }, "the list view drops the summary and keeps other metadata");
+  assert.ok(!Object.hasOwn(chat, "embedding"), "the list view does not transfer the internal embedding either");
+  assert.equal((await app.inject({ url: "/api/chats?view=full" })).statusCode, 400, "an unknown view is refused");
+});

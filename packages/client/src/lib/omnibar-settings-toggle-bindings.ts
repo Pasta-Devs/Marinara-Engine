@@ -78,6 +78,10 @@ export const OMNIBAR_SETTINGS_TOGGLE_BINDINGS: Readonly<Record<string, OmnibarSe
     get: (state) => state.rpNotificationSound,
     set: (value) => useUIStore.getState().setRpNotificationSound(value),
   },
+  "notifications-when-focused": {
+    get: (state) => state.notificationsWhenFocused,
+    set: (value) => useUIStore.getState().setNotificationsWhenFocused(value),
+  },
   "notification-game-sound": {
     get: (state) => state.gameNotificationSound,
     set: (value) => useUIStore.getState().setGameNotificationSound(value),

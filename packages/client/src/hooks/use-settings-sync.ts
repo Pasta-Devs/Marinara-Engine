@@ -54,6 +54,7 @@ import {
   normalizeChatBackgroundOverlays,
   normalizeMariCompanionWidthRem,
   normalizeRoleplayChatWidthPercent,
+  normalizeConversationWidthPercent,
   normalizeSidebarSide,
   normalizeChatListSort,
   normalizeCharacterLibrarySort,
@@ -147,6 +148,9 @@ export function omitLocalOnlySettings(settings: ParsedSettings): ParsedSettings 
   }
   if ("mariWindowWidthRem" in sanitized) {
     sanitized.mariWindowWidthRem = normalizeMariWindowWidthRem(sanitized.mariWindowWidthRem);
+  }
+  for (const key of ["conversationBubbleWidthPercent", "conversationMessageBoxWidthPercent"] as const) {
+    if (key in sanitized) sanitized[key] = normalizeConversationWidthPercent(sanitized[key]);
   }
   if ("mariCompanionWidthRem" in sanitized) {
     sanitized.mariCompanionWidthRem = normalizeMariCompanionWidthRem(sanitized.mariCompanionWidthRem);

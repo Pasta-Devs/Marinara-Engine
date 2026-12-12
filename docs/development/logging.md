@@ -53,6 +53,16 @@ const db = await startup.phase("storage.open", () => getDB());
 
 Phases do not add `stage` to the log context. Services started during a phase keep timers, and those timers would otherwise carry that stage for the life of the process.
 
+## Storage timing
+
+`db/file-backed-store.ts` writes one line each time it loads a chat's files into memory and each time it saves a shard (`logStorageStep`):
+
+- `event: "storage.load"` carries the chat id as `key`, `elapsedMs`, `rows` (misfiled rows read from other chats' files included) and `bytes` (the size on disk of the chat's shard files the store knows of; a file whose size cannot be read counts as 0). A load reads and parses synchronously, so every other request waits for it. At 500 ms or more it logs at warn, which the default `LOG_LEVEL=warn` shows.
+- `event: "storage.save"` carries `table/key`, `elapsedMs` and `chars` (the length of the serialized JSON). With `STORAGE_SKIP_UNCHANGED_WRITES` on, a shard whose content has not changed is not rewritten, and its line still appears. Saves yield between slices while `STORAGE_YIELDING_SERIALIZE` is on, which is the default, so a long save is mostly wall time. Serializing one very large row and joining the finished text still block other requests, about 100 ms on a 16,000-message chat. At 500 ms or more it logs at info.
+- Below 500 ms both are debug lines. Above it, each key logs at most once a minute (`takeRateLimitedSlot`), counted only when the level shows the line.
+
+A user who reports lag with long chats can send the `storage.load` warn lines as they are. For saves, ask for `LOG_LEVEL=info`.
+
 ## One line per failure
 
 A failure should produce exactly one line, written by the code that decides what happens next.

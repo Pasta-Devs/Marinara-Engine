@@ -282,6 +282,8 @@ export function HelpTooltip({
             closeSelf();
             return;
           }
+          // WebKit leaves focus on the panel after a tap. Give its Escape key to the pinned tip.
+          event.currentTarget.focus({ preventScroll: true });
           openSelf();
           setPinned(true);
         }}

@@ -282,7 +282,7 @@ export function ConversationMessageGrouped({
                           </div>
                         )}
                       </div>
-                      <div className="min-w-0 max-w-[min(32rem,calc(100%-2.5rem))]">
+                      <div className="mari-conversation-bubble-cap min-w-0">
                         <div className="mb-0.5 flex items-baseline gap-2">
                           <span className="truncate text-[0.75rem] font-semibold" style={nameColorStyle(segColor)}>
                             {segName}
@@ -316,7 +316,7 @@ export function ConversationMessageGrouped({
                     </div>
                   </div>
                   {segReactionRow && (
-                    <div className="mari-message-reactions-row ml-10 mt-1 max-w-[min(32rem,calc(100%-2.5rem))]">
+                    <div className="mari-message-reactions-row mari-conversation-bubble-cap ml-10 mt-1">
                       {segReactionRow}
                     </div>
                   )}

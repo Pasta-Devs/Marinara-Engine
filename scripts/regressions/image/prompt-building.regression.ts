@@ -1804,7 +1804,8 @@ const cases: RegressionCase[] = [
         "utf8",
       );
       const compilerStart = galleryRouteSource.indexOf("async function compileGalleryImageRequest");
-      const compilerEnd = galleryRouteSource.indexOf("async function collectChatAssetParticipants", compilerStart);
+      // Up to the next function: the composer's picture compiler that follows sends the setting on purpose.
+      const compilerEnd = galleryRouteSource.indexOf("\n  async function ", compilerStart + 1);
       const compilerSource = galleryRouteSource.slice(compilerStart, compilerEnd);
       assert.match(compilerSource, /mapsArtworkContext:/);
       assert.match(compilerSource, /genre: context\.genre/);

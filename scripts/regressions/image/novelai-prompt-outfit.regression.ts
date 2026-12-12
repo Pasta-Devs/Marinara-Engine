@@ -32,6 +32,9 @@ assert.equal(caption("outfit-only", "character&style"), "costume");
 // No role: today's Character & Style with the outfit kept, whatever the connection's type.
 assert.equal(caption(undefined, "character"), "character&style");
 assert.equal(caption(undefined, "character&style", false), "character&style_anyoutfit");
+// No role with the outfit off (the avatar route's likeness pictures, Otome Hearth's people): the connection's type
+// holds, so Character drops the art style (Agents #2719).
+assert.equal(caption(undefined, "character", false), "character");
 // A caller that turns the outfit off (avatar route) turns it off for an outfit picture too; Outfit has no box.
 assert.equal(caption("outfit", "character", false), "character");
 assert.equal(caption("outfit-only", "character", false), "costume");

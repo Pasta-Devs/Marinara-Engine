@@ -9,6 +9,8 @@ import type { QueryClient } from "@tanstack/react-query";
 export const personaCacheKeys = {
   list: ["personas"] as const,
   detail: (id: string) => ["personas", "detail", id] as const,
+  /** Persona-library cards as full rows (Shared time reads their schedule links). */
+  cardRows: ["personas", "card-rows"] as const,
   /** A chat's own persona, which may be filed in the character library (moved, #10015). Under `detail` so its
    *  invalidations reach it. */
   inChat: (id: string) => ["personas", "detail", id, "in-chat"] as const,
@@ -50,6 +52,7 @@ export async function syncCachedPersona(qc: QueryClient, persona: Persona, optio
   // A write that changes the avatar path waits for the card read: the editor holds its write lock until the card
   // shows the new picture, so a crop made meanwhile isn't replaced when the new path arrives.
   const cardRead = qc.invalidateQueries({ queryKey: cardDetailKey(persona.id), exact: true });
+  void qc.invalidateQueries({ queryKey: personaCacheKeys.cardRows, exact: true });
   if (options.awaitCardRead) await cardRead;
   else void cardRead;
 

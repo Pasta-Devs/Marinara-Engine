@@ -2808,6 +2808,11 @@
   align-items: baseline;
   gap: 1rem;
 }
+.ov-sheet__tools {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 0.5rem;
+}
 .ov-sheet__foot span {
   color: var(--ov-dim);
   font-size: 0.8125rem;
@@ -5399,6 +5404,19 @@ input.ov-edhead__title:focus {
 }
 .ov-ed .is-invalid {
   border-color: var(--destructive) !important;
+}
+/* The JSON field draws its text in a highlight layer behind a see-through textarea; the editor
+   field look above would paint the textarea over it and shift the caret off the coloured text. */
+.ov-ed [data-state-json-field] textarea {
+  height: auto;
+  min-height: 0;
+  padding: 0.5rem 0.75rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: transparent;
+  font-size: inherit;
+  line-height: inherit;
 }
 .ov-row__note {
   color: var(--ov-dim);

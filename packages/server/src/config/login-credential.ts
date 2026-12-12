@@ -423,6 +423,12 @@ export function hasStoredAdminSecret(): boolean {
   return adminSecretFile.get() !== null;
 }
 
+/** A browser grant expires when the active admin secret changes. */
+export function getAdminSecretFingerprint(): Buffer | null {
+  const env = getAdminSecret();
+  return env ? hashToken(`env:${env}`) : adminSecretFile.get();
+}
+
 /** Case, spaces and dashes do not matter for the app secret: it is typed off another screen. */
 export function matchesAdminSecret(value: string): boolean {
   const env = getAdminSecret();

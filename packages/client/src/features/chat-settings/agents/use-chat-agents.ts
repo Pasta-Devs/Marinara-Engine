@@ -1,4 +1,5 @@
 import { scrollBehavior } from "../../../lib/reduced-motion";
+import { executeStateNavigation } from "../../../lib/state-navigation";
 import { useState, useRef, useEffect, useMemo, useCallback } from "react";
 import { useQuery, useQueryClient, useQueries } from "@tanstack/react-query";
 import { useTranslation as useUiTranslation } from "react-i18next";
@@ -327,7 +328,6 @@ export function useChatAgents({
   const imageStyleProfiles = useUIStore((s) => s.imageStyleProfiles);
   const openRightPanel = useUIStore((s) => s.openRightPanel);
   const openAgentCatalog = useUIStore((s) => s.openAgentCatalog);
-  const setSettingsTab = useUIStore((s) => s.setSettingsTab);
   const musicPlayerSource = useUIStore((s) => s.musicPlayerSource);
   const setMusicPlayerSource = useUIStore((s) => s.setMusicPlayerSource);
   const debugMode = useUIStore((s) => s.debugMode);
@@ -391,10 +391,9 @@ export function useChatAgents({
       },
     });
   }, [chat.id, conversationCommandToggles, selfieFeatureEnabled, updateMeta]);
-  const openGenerationSettings = useCallback(() => {
-    setSettingsTab("generations");
-    openRightPanel("settings");
-  }, [openRightPanel, setSettingsTab]);
+  const openGenerationSettings = useCallback((sectionId: "image-generation" | "video-generation") => {
+    executeStateNavigation({ kind: "settings", tab: "generations", sectionId });
+  }, []);
   const openDownloadAgents = useCallback(() => {
     closeForSurface();
     // Phones: opening the Agents panel first made it where back lands, so back skipped Chat settings (QC Nov 22).

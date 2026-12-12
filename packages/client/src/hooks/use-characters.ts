@@ -557,8 +557,7 @@ export function useUploadAvatar() {
       avatar: string;
       /** Card fields saved with the picture; an `extensions.avatarCrop` here frames the new picture. */
       data?: Omit<Partial<CharacterData>, "extensions"> & { extensions?: Partial<CharacterData["extensions"]> };
-    }) =>
-      api.post(`/characters/${id}/avatar`, { avatar, ...(data ? { data } : {}) }),
+    }) => api.post(`/characters/${id}/avatar`, { avatar, ...(data ? { data } : {}) }),
     onSuccess: (_data, variables) => {
       qc.invalidateQueries({ queryKey: characterKeys.list() });
       qc.invalidateQueries({ queryKey: characterKeys.summariesRoot() });
@@ -1417,6 +1416,17 @@ const personaListQuery = {
 
 export function usePersonas(enabled = true) {
   return useQuery({ ...personaListQuery, enabled });
+}
+
+/** Persona-library cards as full rows, extensions included (the flat `Persona` drops them). Under the persona list
+ *  key, so its invalidations reach it. */
+export function usePersonaCardRows(enabled = true) {
+  return useQuery({
+    queryKey: personaCacheKeys.cardRows,
+    queryFn: () => fetchAllCharacterPages<Character>({ library: "persona" }),
+    enabled,
+    staleTime: 5 * 60_000,
+  });
 }
 
 /**

@@ -131,6 +131,9 @@ Professor Mari can make a custom chat style for you. Ask her in chat.
 ## Conversation tab
 
 - **Chat Layout** (in **Conversation layout**) changes how Conversation messages look, with a live preview. **Linear** (the default) shows chat-style rows. **Bubbles** shows messenger-style bubbles.
+- **Custom bubble width** (off by default) sets how wide bubbles can grow in the **Bubbles** layout on wide screens. Off, a bubble stops at a reading width of roughly 65 to 75 characters a line. Turn it on to show a **Bubble width** slider from 40% to 100% of the chat area, starting at 75%; at 100% bubbles fill the row beside the avatar. **Linear** rows already use the full width and don't change.
+- **Custom message box width** (off by default) narrows the message box at the bottom of the chat and centers it. Turn it on to show a **Message box width** slider from 40% to 100% of the chat area, starting at 75%.
+- Phones and windows under 768 pixels wide keep the default widths for both settings.
 - **Avatar shape** is **Circular** or **Square**. Avatar size stays the same.
 - **Profile pictures on phones** sets the pictures beside messages on a phone, in every chat mode. **Mini** (the default) puts a small picture by each name, before a character's name and after yours, so messages keep the full width. **Full** keeps the picture column, and **Off** shows no pictures. Tablets and computers always show the full picture.
 - **Conversation Theme** (in **Conversation background**) sets a two-color gradient behind every Conversation chat. The **Dark** and **Light** tabs each keep their own gradient. It is a default for all Conversation chats, not a per-chat setting.

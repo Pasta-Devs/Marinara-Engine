@@ -1010,7 +1010,13 @@ export function JobSettingsWindow({ job, onClose }: { job: "voice" | "stt" | "vi
       width="max-w-xl"
     >
       <div className="flex flex-col gap-3">
-        {job === "voice" ? <VoiceJobSettings /> : job === "stt" ? <DictationSettings /> : <ImageReadingSettings />}
+        {job === "voice" ? (
+          <VoiceJobSettings onChooseModel={() => useUIStore.getState().openModal("job-picker", { job })} />
+        ) : job === "stt" ? (
+          <DictationSettings />
+        ) : (
+          <ImageReadingSettings />
+        )}
       </div>
     </Modal>
   );
