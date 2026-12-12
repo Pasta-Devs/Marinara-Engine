@@ -707,17 +707,31 @@ export async function conversationRoutes(app: FastifyInstance) {
         }
       }
       if (!changed) continue;
-      const restamped: WeekSchedule = { ...schedule, linkStamps: stamps };
       try {
-        await withCharacterUpdateQueue(charId, () => {
+        // Re-read inside the queue: a schedule saved since this run read it is newer, and is left alone.
+        const restamped = await withCharacterUpdateQueue(charId, async () => {
           signal.throwIfAborted();
-          return chars.update(
+          const row = await chars.getById(charId);
+          const current = row ? readCharacterSchedule(JSON.parse(row.data as string) as CharacterData) : undefined;
+          if (
+            !current ||
+            current.weekStart !== schedule.weekStart ||
+            hashScheduleDays(current) !== hashScheduleDays(schedule)
+          ) {
+            return null;
+          }
+          const next: WeekSchedule = { ...current, linkStamps: stamps };
+          await chars.update(
             charId,
-            { extensions: { conversationSchedule: restamped } } as Partial<CharacterData>,
+            { extensions: { conversationSchedule: next } } as Partial<CharacterData>,
             undefined,
-            { skipVersionSnapshot: true },
+            {
+              skipVersionSnapshot: true,
+            },
           );
+          return next;
         });
+        if (!restamped) continue;
         saved.set(charId, restamped);
       } catch (error) {
         if (signal.aborted) break;

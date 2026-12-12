@@ -558,8 +558,17 @@ export async function generateScheduleGroupPlan(
     ``,
     `Characters:`,
   ];
+  // Labels are unique even when two members share a name, so each plan maps back to the right ids.
+  const labelCounts = new Map<string, number>();
+  const labelOf = new Map<string, string>();
   for (const member of members) {
-    lines.push(``, `- ${member.name}`);
+    const key = member.name.trim().toLowerCase();
+    const count = (labelCounts.get(key) ?? 0) + 1;
+    labelCounts.set(key, count);
+    labelOf.set(member.id, count === 1 ? member.name.trim() : `${member.name.trim()} (${count})`);
+  }
+  for (const member of members) {
+    lines.push(``, `- ${labelOf.get(member.id)}`);
     if (member.summary.trim()) lines.push(`About: ${member.summary.trim()}`);
     for (const link of member.links) {
       const relation =
@@ -602,7 +611,7 @@ export async function generateScheduleGroupPlan(
     { model, temperature: 0.7, maxTokens: provider.maxTokensOverrideValue ?? 4096, signal: options.signal },
   );
   const content = result.content ?? "";
-  const idByName = new Map(members.map((member) => [member.name.trim().toLowerCase(), member.id]));
+  const idByName = new Map(members.map((member) => [labelOf.get(member.id)!.toLowerCase(), member.id]));
   try {
     const parsed = parseRepairedJson<{ sharedPlans?: unknown }>(content);
     const plans = Array.isArray(parsed.sharedPlans) ? parsed.sharedPlans : [];

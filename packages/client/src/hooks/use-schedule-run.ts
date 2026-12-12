@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { orderScheduleGeneration } from "@marinara-engine/shared";
 import { api } from "../lib/api-client";
+import { useUIStore } from "../stores/ui.store";
 import { rosterScheduleLinkCards, type ScheduleLinkRosterEntry } from "../lib/character-schedule-links";
 import { characterKeys, useCharacters } from "./use-characters";
 import { chatKeys, conversationStatusKeys } from "./use-chats";
@@ -27,10 +28,11 @@ export function useScheduleRun({ roster, chatId, timeZone }: Options) {
   // Disabled: only its refetch is used, to settle the list the Manager and the editor read.
   const { refetch: refetchCharacters } = useCharacters(false);
   const abortRef = useRef<AbortController | null>(null);
+  const preferences = useUIStore((state) => state.scheduleGenerationPreferences);
   const [states, setStates] = useState<Record<string, ScheduleRunState>>({});
   const [running, setRunning] = useState(false);
-  const latest = useRef({ roster, chatId, timeZone });
-  latest.current = { roster, chatId, timeZone };
+  const latest = useRef({ roster, chatId, timeZone, preferences });
+  latest.current = { roster, chatId, timeZone, preferences };
 
   const stop = useCallback(() => abortRef.current?.abort(), []);
   const reset = useCallback(() => setStates({}), []);
@@ -38,7 +40,14 @@ export function useScheduleRun({ roster, chatId, timeZone }: Options) {
 
   const run = useCallback(
     async (characterIds: readonly string[]): Promise<ScheduleRunResult | null> => {
-      const { roster: currentRoster, chatId: runChatId, timeZone: runTimeZone } = latest.current;
+      const {
+        roster: currentRoster,
+        chatId: runChatId,
+        timeZone: runTimeZone,
+        preferences: runPreferences,
+      } = latest.current;
+      // The app-wide schedule guidance, as Generate in Chat Settings sends it.
+      const guidance = runPreferences?.trim() ? { scheduleGenerationPreferences: runPreferences.trim() } : {};
       // One request per character, so leaders go first and their followers plan around the new schedule.
       const ids = orderScheduleGeneration(characterIds, rosterScheduleLinkCards(currentRoster));
       if (!ids.length || abortRef.current) return null;
@@ -61,6 +70,7 @@ export function useScheduleRun({ roster, chatId, timeZone }: Options) {
                 ...(runChatId ? { chatId: runChatId } : {}),
                 characterIds: ids,
                 timeZone: runTimeZone,
+                ...guidance,
               },
               { signal: controller.signal },
             );
@@ -82,6 +92,7 @@ export function useScheduleRun({ roster, chatId, timeZone }: Options) {
                 characterIds: [id],
                 forceRefresh: !!currentRoster.get(id)?.schedule,
                 timeZone: runTimeZone,
+                ...guidance,
                 ...(sharedPlans ? { sharedPlans } : {}),
               },
               { signal: controller.signal },
