@@ -30,8 +30,8 @@ jobs:
     timeout-minutes: 120
     env:
       # weekly: the schedule, or a manual run that asks for it. It runs the whole suite, which is the only scan
-      # that includes js/prototype-polluting-assignment (it set the wait on pull requests, #10605). Measured
-      # on 2026-12-12 (#10666): PENDING_NUMBERS
+      # that includes js/prototype-polluting-assignment (it set the wait on pull requests, #10605). With the
+      # #10666 fix the whole suite took 32 minutes, 28 of them in that query, and the pull request suite 15.
       CODEQL_SCAN: ${{ (github.event_name == 'schedule' || inputs.scan == 'weekly') && 'weekly' || 'pull-request' }}
       # Build the incremental (overlay) base database on staging pushes, so PRs into staging
       # can analyse only their diff. The action otherwise builds it only on the default branch.
