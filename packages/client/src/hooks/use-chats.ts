@@ -1481,32 +1481,36 @@ export function useRollingSummaryBackfill() {
   const startBackfill = useCallback(
     async (input: RollingSummaryBackfillInput) => {
       const { chatId, batchSize, maxMessagesPerBatch, promptTemplateId } = input;
-      let summaryEntries = input.summaryEntries;
 
       const store = useRollingBackfillStore.getState();
       if (store.status === "running") return;
 
       // Flip to "running" synchronously before any await
       store.startBackfill(chatId);
+      // A stop, and even a new start, can land while this run still loads, before any abort controller exists.
+      // Only the current run may go on or clean up.
+      const runId = useRollingBackfillStore.getState().runId;
+      const isCurrentRun = () => {
+        const state = useRollingBackfillStore.getState();
+        return state.status === "running" && state.runId === runId;
+      };
 
       let allMessages: Array<{ id: string; role: string; extra?: unknown }>;
+      let summaryEntries: ChatSummaryEntry[];
       try {
         allMessages = await api.get(`/chats/${chatId}/messages`);
-        // Until the full chat loads, the panel shows the chat list's copy, which leaves summaries out (#10579).
-        // Count from the full chat then, or every message would look unsummarized and be summarized again.
-        if (!qc.getQueryData<Chat>(chatKeys.detail(chatId))) {
-          const chat = await api.get<Chat>(`/chats/${chatId}`);
-          const stored = (normalizeChatMetadataValue(chat.metadata) as Record<string, unknown>).summaryEntries;
-          // Only message ids are read below, so keeping the panel's entries too can only skip more messages.
-          summaryEntries = [...summaryEntries, ...(Array.isArray(stored) ? (stored as ChatSummaryEntry[]) : [])];
-        }
+        // Until the full chat loads, the panel shows the chat list's copy, which leaves summaries out (#10579). Count
+        // from the full chat too, cached or fetched now. Only message ids are read below, so more entries only skip more.
+        const chat = qc.getQueryData<Chat>(chatKeys.detail(chatId)) ?? (await api.get<Chat>(`/chats/${chatId}`));
+        const stored = (normalizeChatMetadataValue(chat.metadata) as Record<string, unknown>).summaryEntries;
+        summaryEntries = [...input.summaryEntries, ...(Array.isArray(stored) ? (stored as ChatSummaryEntry[]) : [])];
       } catch {
+        if (!isCurrentRun()) return;
         useRollingBackfillStore.getState().stopBackfill();
         toast.error("Could not start backfill: failed to load messages.");
         return;
       }
-      // Stopped while the messages or the chat were loading: no abort controller existed yet to cancel this run.
-      if (useRollingBackfillStore.getState().status !== "running") return;
+      if (!isCurrentRun()) return;
       if (!Array.isArray(allMessages) || allMessages.length === 0) {
         useRollingBackfillStore.getState().stopBackfill();
         return;
