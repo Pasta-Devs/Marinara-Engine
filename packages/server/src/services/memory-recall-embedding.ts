@@ -12,8 +12,12 @@ import { logger } from "../lib/logger.js";
 import { isLocalEmbedderAvailable } from "./local-embedder.js";
 import { getLocalSidecarProvider, LOCAL_SIDECAR_MODEL } from "./llm/local-sidecar.js";
 import { createLLMProvider } from "./llm/provider-registry.js";
-import type { MemoryRecallEmbeddingInputType, MemoryRecallEmbeddingSource } from "./memory-recall.js";
-import { builtinEmbeddingService } from "./sidecar/builtin-embedding.service.js";
+import type {
+  EmbeddingPictureDocument,
+  MemoryRecallEmbeddingInputType,
+  MemoryRecallEmbeddingSource,
+} from "./memory-recall.js";
+import { builtinEmbeddingService, pictureEmbeddingContent } from "./sidecar/builtin-embedding.service.js";
 import { sidecarModelService } from "./sidecar/sidecar-model.service.js";
 import { createAppSettingsStorage } from "./storage/app-settings.storage.js";
 import { createConnectionsStorage } from "./storage/connections.storage.js";
@@ -125,11 +129,26 @@ export function resolveMemoryRecallEmbeddingInputProfile(model: string): MemoryR
       documentPrefix: "title: none | text: ",
     };
   }
+  if (/nemotron[-_.]?3\.5[-_.]?embed/u.test(normalized)) {
+    // NVIDIA's model card: "query:" before a search, "passage:" before a document (text, picture or both).
+    return { id: "nemotron-embed", queryPrefix: "query: ", documentPrefix: "passage: " };
+  }
   if (normalized.includes("nomic-embed-text")) {
     return { id: "nomic-embed-text", queryPrefix: "search_query: ", documentPrefix: "search_document: " };
   }
   return DEFAULT_EMBEDDING_INPUT_PROFILE;
 }
+
+/**
+ * Embedding models known to read pictures through an OpenAI-style /embeddings request whose input items carry
+ * `content` parts (llama.cpp b12503 and later serves them this way). Others are only ever sent text.
+ */
+export function embeddingModelReadsPictures(model: string): boolean {
+  return resolveMemoryRecallEmbeddingInputProfile(model).id === "nemotron-embed";
+}
+
+/** Servers that turned pictures down, by vector space, until the Engine restarts; they get text only. */
+const picturesRefused = new Set<string>();
 
 export function formatMemoryRecallEmbeddingTexts(
   texts: string[],
@@ -227,10 +246,32 @@ function createBuiltinEmbeddingSource(throwErrors = false): MemoryRecallEmbeddin
     return null;
   }
   const label = `Built-in embedding model (${model.label})`;
+  const documentPrefix = resolveMemoryRecallEmbeddingInputProfile(model.label).documentPrefix;
   return {
     spaceId: createMemoryRecallEmbeddingSpaceId("builtin-embedding", model.label, model.repo, model.file),
     label,
     model: model.label,
+    ...(builtinEmbeddingService.readsPictures()
+      ? {
+          async embedPictures(documents: EmbeddingPictureDocument[], signal?: AbortSignal) {
+            try {
+              return await builtinEmbeddingService.embedPictures(
+                documents.map((document) => ({
+                  prefix: documentPrefix,
+                  picture: document.picture,
+                  text: document.text,
+                })),
+                signal,
+                model.id,
+              );
+            } catch (err) {
+              if (signal?.aborted) throw err;
+              logger.warn(err, "[memory-recall] %s could not embed pictures", label);
+              return null;
+            }
+          },
+        }
+      : {}),
     async embed(texts: string[], signal?: AbortSignal, inputType: MemoryRecallEmbeddingInputType = "document") {
       try {
         return await builtinEmbeddingService.embed(
@@ -410,14 +451,16 @@ async function resolveEmbeddingSource(
     embeddingConnection.id,
   );
   const label = `${embeddingConnection.name || embeddingConnection.provider} (${embeddingModel})`;
+  const spaceId = createMemoryRecallEmbeddingSpaceId(
+    "remote",
+    embeddingModel,
+    embeddingConnection.provider,
+    embeddingBaseUrl,
+  );
+  const documentPrefix = resolveMemoryRecallEmbeddingInputProfile(embeddingModel).documentPrefix;
 
   return {
-    spaceId: createMemoryRecallEmbeddingSpaceId(
-      "remote",
-      embeddingModel,
-      embeddingConnection.provider,
-      embeddingBaseUrl,
-    ),
+    spaceId,
     cacheIdentity: createMemoryRecallEmbeddingSpaceId(
       "remote-cache",
       embeddingModel,
@@ -443,6 +486,33 @@ async function resolveEmbeddingSource(
         return null;
       }
     },
+    // A server of the person's own running a model that reads pictures (llama.cpp's llama-server, b12503 or later).
+    // One that turns them down is remembered and gets text from then on.
+    ...(embeddingModelReadsPictures(embeddingModel) && !picturesRefused.has(spaceId)
+      ? {
+          async embedPictures(documents: EmbeddingPictureDocument[], signal?: AbortSignal) {
+            if (picturesRefused.has(spaceId)) return null;
+            try {
+              const vectors: number[][] = [];
+              for (const document of documents) {
+                const [vector] = await provider.embedContent(
+                  [pictureEmbeddingContent(documentPrefix, document.picture, document.text)],
+                  embeddingModel,
+                  signal,
+                );
+                if (!vector) return null;
+                vectors.push(vector);
+              }
+              return vectors;
+            } catch (err) {
+              if (signal?.aborted) throw err;
+              picturesRefused.add(spaceId);
+              logger.warn(err, "[memory-recall] %s did not take pictures; it gets text only from now on", label);
+              return null;
+            }
+          },
+        }
+      : {}),
   };
 }
 

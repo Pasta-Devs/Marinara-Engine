@@ -994,6 +994,29 @@ export abstract class BaseLLMProvider {
     return parseEmbeddingResponse(json);
   }
 
+  /**
+   * Embed documents given as OpenAI-style content parts (text and `image_url`), one vector each, through the same
+   * /embeddings endpoint. Servers that run a model that reads pictures take it (llama.cpp's llama-server); others
+   * refuse it, which the caller handles.
+   */
+  async embedContent(documents: unknown[][], model: string, signal?: AbortSignal): Promise<number[][]> {
+    const timeoutMs = getEmbeddingRequestTimeoutMs();
+    const timeoutSignal = AbortSignal.timeout(timeoutMs);
+    const res = await llmFetch(resolveEmbeddingEndpointUrl(this.baseUrl), {
+      method: "POST",
+      headers: this.embeddingHeaders(),
+      body: JSON.stringify({ input: documents.map((content) => ({ content })), model }),
+      signal: signal ? AbortSignal.any([signal, timeoutSignal]) : timeoutSignal,
+      agentOptions: { bodyTimeout: timeoutMs, headersTimeout: timeoutMs },
+      bufferResponse: true,
+    });
+    if (!res.ok) {
+      const body = await res.text();
+      throw llmHttpErrorFromResponse(`Embedding request failed (${res.status}): ${sanitizeApiError(body)}`, res);
+    }
+    return parseEmbeddingResponse(await res.json());
+  }
+
   protected embeddingHeaders(): Record<string, string> {
     return {
       ...this.customRequestHeaders,

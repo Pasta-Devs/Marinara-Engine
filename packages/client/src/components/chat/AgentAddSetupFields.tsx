@@ -21,7 +21,11 @@ import {
   type MusicDjFolderSource,
   type SpotifySourceType,
 } from "@marinara-engine/shared";
-import { useKnowledgeSources, useUploadKnowledgeSource } from "../../hooks/use-knowledge-sources";
+import {
+  useKnowledgePageStatus,
+  useKnowledgeSources,
+  useUploadKnowledgeSource,
+} from "../../hooks/use-knowledge-sources";
 import { api } from "../../lib/api-client";
 import { showAlertDialog } from "../../lib/app-dialogs";
 import { cn } from "../../lib/utils";
@@ -222,11 +226,15 @@ function normalizeKnowledgeAgentSourceSettings(
         ? normalizeStringArray(override.sourceFileIds)
         : normalizeStringArray(baseSettings.sourceFileIds)
       : [];
+  const searchFilesByPage =
+    typeof override?.searchFilesByPage === "boolean"
+      ? override.searchFilesByPage
+      : baseSettings.searchFilesByPage === true;
 
   return {
     useChatActiveLorebooks,
     sourceLorebookIds,
-    ...(agentType === "knowledge-retrieval" ? { sourceFileIds } : {}),
+    ...(agentType === "knowledge-retrieval" ? { sourceFileIds, searchFilesByPage } : {}),
   };
 }
 
@@ -399,8 +407,10 @@ export function applyAgentAddSetupToAgentSettings(
     next.sourceLorebookIds = setup.knowledgeSources[agentId]?.sourceLorebookIds ?? [];
     if (agentId === "knowledge-retrieval") {
       next.sourceFileIds = setup.knowledgeSources[agentId]?.sourceFileIds ?? [];
+      next.searchFilesByPage = setup.knowledgeSources[agentId]?.searchFilesByPage === true;
     } else {
       delete next.sourceFileIds;
+      delete next.searchFilesByPage;
     }
   }
   if (agentId === "spotify") {
@@ -783,6 +793,9 @@ function KnowledgeSourceFields({
   const sourceLorebookIds = settings.sourceLorebookIds ?? [];
   const sourceFileIds = settings.sourceFileIds ?? [];
   const isRetrieval = agentType === "knowledge-retrieval";
+  const searchByPage = isRetrieval && settings.searchFilesByPage === true;
+  // Asking for the status starts getting the chosen files ready, so they are searchable by the first reply.
+  const pageStatus = useKnowledgePageStatus(sourceFileIds, searchByPage);
 
   return (
     <div className="space-y-2.5 rounded-lg bg-[var(--background)]/65 px-3 py-2.5 ring-1 ring-[var(--border)]">
@@ -924,6 +937,20 @@ function KnowledgeSourceFields({
               </>
             )}
           </button>
+          <SetupToggle
+            label={localizeUi("ui.chat.knowledgeagentsettingscard.searchFilesByPage")}
+            description={[
+              localizeUi("ui.chat.knowledgeagentsettingscard.searchFilesByPageHint"),
+              searchByPage && pageStatus.data?.readsPictures
+                ? localizeUi("ui.chat.knowledgeagentsettingscard.searchFilesByPagePictures")
+                : "",
+            ]
+              .filter(Boolean)
+              .join(" ")}
+            enabled={searchByPage}
+            disabled={disabled}
+            onToggle={() => onChange({ searchFilesByPage: !searchByPage })}
+          />
         </div>
       )}
     </div>

@@ -5,10 +5,12 @@
 // similarity of each asset's category, folders, file name and notes, plus the keyword score. Vectors come from the
 // app-wide embedding default (Connection defaults > Embeddings), else the built-in local embedder, as Lorebook
 // semantic search and Memory Recall use them. They are kept in game-assets/.meaning-vectors.json by the hash of the
-// text they were made from, so a rescan only embeds new or changed assets.
+// text they were made from, so a rescan only embeds new or changed assets. When that embedding model reads pictures
+// (Nemotron-3.5-Embed), a background is embedded as its picture together with that text, so it is found by what it
+// shows even when its name and notes say little.
 // ──────────────────────────────────────────────
 import { createHash } from "node:crypto";
-import { lstatSync, readFileSync } from "node:fs";
+import { lstatSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import {
   ASSET_MEANING_MATCH_SETTINGS_KEY,
@@ -19,6 +21,9 @@ import {
 } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
 import { logger } from "../../lib/logger.js";
+import { realPathInAppFolder } from "../../utils/app-folder.js";
+import { DATA_DIR } from "../../utils/data-dir.js";
+import { embeddingPictureFromFile } from "../embedding-pictures.js";
 import { localEmbed } from "../local-embedder.js";
 import {
   calibrateLorebookSimilarity,
@@ -37,6 +42,7 @@ import { createAppSettingsStorage } from "../storage/app-settings.storage.js";
 import {
   GAME_ASSETS_DIR,
   gameAssetEntry,
+  realGameAssetPath,
   getAssetManifest,
   readGameAssetMeta,
   writeGameAssetFile,
@@ -46,6 +52,8 @@ import {
 } from "./asset-manifest.service.js";
 
 const VECTORS_PATH = join(GAME_ASSETS_DIR, ".meaning-vectors.json");
+const USER_BACKGROUNDS_DIR = join(DATA_DIR, "backgrounds");
+const USER_BACKGROUND_PREFIX = "__user_bg__/";
 const MEANING_CATEGORIES: readonly AssetTagCategory[] = ["sfx", "ambient", "music", "backgrounds"];
 const CATEGORY_WORDS: Record<AssetTagCategory, string> = {
   sfx: "sound effect",
@@ -179,12 +187,41 @@ function assetVectors(
     signal?.throwIfAborted();
     const meta = readGameAssetMeta();
     const kept = loadVectors(embedder.space);
+    const readsPictures = !!embedder.source?.embedPictures;
     const keyed = entries.map((entry) => {
       const text = assetMeaningText(entry, meta);
-      return { tag: entry.tag, text, key: textKey(text) };
+      // A background's picture joins its text; its size and time stamp the key, so a replaced picture is read again.
+      const picture = readsPictures && entry.category === "backgrounds" ? backgroundFile(entry) : null;
+      return {
+        tag: entry.tag,
+        text,
+        picture,
+        key: textKey(picture ? `${text}\npicture:${picture.stamp}` : text),
+      };
     });
-    const missing = [...new Map(keyed.filter((item) => !kept.vectors[item.key]).map((i) => [i.key, i.text]))];
     let changed = false;
+    // Pictures one at a time; a server that turns them down leaves the rest to their text.
+    let picturesTaken = readsPictures;
+    for (const item of keyed) {
+      if (!item.picture || kept.vectors[item.key]) continue;
+      if (!picturesTaken) {
+        item.key = textKey(item.text);
+        continue;
+      }
+      signal?.throwIfAborted();
+      const dataUrl = await embeddingPictureFromFile(item.picture.path);
+      const vectors = dataUrl
+        ? await embedder.source!.embedPictures!([{ picture: dataUrl, text: item.text }], signal)
+        : null;
+      if (vectors?.[0]) {
+        kept.vectors[item.key] = vectors[0].map((value) => Math.round(value * 1e6) / 1e6);
+        changed = true;
+      } else {
+        if (dataUrl) picturesTaken = false;
+        item.key = textKey(item.text);
+      }
+    }
+    const missing = [...new Map(keyed.filter((item) => !kept.vectors[item.key]).map((i) => [i.key, i.text]))];
     if (missing.length > 0) {
       const vectors = await embed(
         missing.map(([, text]) => text),
@@ -217,6 +254,23 @@ function assetVectors(
     }
     return new Map(keyed.flatMap((item) => (kept.vectors[item.key] ? [[item.tag, kept.vectors[item.key]!]] : [])));
   });
+}
+
+/** A background's file and a stamp of its version, or null when it is not there. */
+function backgroundFile(entry: AssetEntry): { path: string; stamp: string } | null {
+  try {
+    // A user background is listed with a marker path; it lives in the app's own backgrounds folder.
+    const path = entry.path.startsWith(USER_BACKGROUND_PREFIX)
+      ? realPathInAppFolder(
+          USER_BACKGROUNDS_DIR,
+          join(USER_BACKGROUNDS_DIR, entry.path.slice(USER_BACKGROUND_PREFIX.length)),
+        )
+      : realGameAssetPath(join(GAME_ASSETS_DIR, entry.path));
+    const info = statSync(path);
+    return info.isFile() ? { path, stamp: `${info.size}:${Math.round(info.mtimeMs)}` } : null;
+  } catch {
+    return null;
+  }
 }
 
 const baselines = new Map<string, number>();

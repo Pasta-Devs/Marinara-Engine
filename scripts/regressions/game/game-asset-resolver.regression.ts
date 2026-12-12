@@ -3,9 +3,10 @@
 // content), the client's prefetch of those matches, and a Roleplay [sound] cue taking a library clip before it
 // generates one.
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { createRequire } from "node:module";
 import { runNamedCases } from "../fixtures/named-cases.js";
 
 const directory = mkdtempSync(join(tmpdir(), "marinara-asset-resolver-"));
@@ -25,6 +26,10 @@ const { resolveRoleplaySoundCue } = await import("../../../packages/server/src/r
 const { AudioGenerationConfigurationError } =
   await import("../../../packages/server/src/services/audio/generative-audio.service.js");
 const client = await import("../../../packages/client/src/lib/asset-fuzzy-match.js");
+
+const sharp = createRequire(new URL("../../../packages/server/package.json", import.meta.url))(
+  "sharp",
+) as typeof import("sharp");
 
 const generatedHash = "0123456789abcdef0bed0123456789abcdef0123456789abcdef0123456789ab";
 const files = [
@@ -191,6 +196,53 @@ try {
         assert.equal(Object.keys(kept.vectors).length, 7, "a vector per asset; the old prompt's is dropped");
         describeGeneratedGameAsset(`sfx/generated/${generatedHash}.mp3`, "Knuckles knocking on wood");
         buildAssetManifest();
+        await setAssetMeaningMatchEnabled(db, false);
+      },
+    },
+    {
+      name: "with a model that reads pictures, a background is embedded as its picture, read again when replaced",
+      run: async () => {
+        await setAssetMeaningMatchEnabled(db, true);
+        const backgroundPath = join(GAME_ASSETS_DIR, "backgrounds/custom/castle-hall.png");
+        const png = (color: { r: number; g: number; b: number }) =>
+          sharp({ create: { width: 64, height: 48, channels: 3, background: color } })
+            .png()
+            .toBuffer();
+        writeFileSync(backgroundPath, await png({ r: 200, g: 40, b: 40 }));
+        const pictureCalls: Array<{ picture: string; text?: string }> = [];
+        let refuse = false;
+        const pictureSource = {
+          ...embeddingSource,
+          spaceId: "fixture:pictures",
+          async embedPictures(documents: Array<{ picture: string; text?: string }>) {
+            pictureCalls.push(...documents);
+            if (refuse) return null;
+            return documents.map(() => [0, 0, 0, 0, 0, 0, 1, ...Array.from({ length: 31 }, () => 0)]);
+          },
+        };
+        embedded.length = 0;
+        await warmAssetMeaningVectors(db, pictureSource);
+        assert.equal(pictureCalls.length, 1, "only the background goes as a picture");
+        assert.match(pictureCalls[0]!.picture, /^data:image\/jpeg;base64,/u);
+        assert.match(pictureCalls[0]!.text ?? "", /castle/u, "its name goes with its picture");
+        assert.ok(!embedded.some((text) => text.includes("castle")), "the background is not also embedded as text");
+        pictureCalls.length = 0;
+        await warmAssetMeaningVectors(db, pictureSource);
+        assert.equal(pictureCalls.length, 0, "an unchanged picture keeps its vector");
+        writeFileSync(backgroundPath, await png({ r: 20, g: 40, b: 220 }));
+        utimesSync(backgroundPath, new Date(), new Date(Date.now() + 5000));
+        await warmAssetMeaningVectors(db, pictureSource);
+        assert.equal(pictureCalls.length, 1, "a replaced picture is read again");
+        pictureCalls.length = 0;
+        embedded.length = 0;
+        refuse = true;
+        utimesSync(backgroundPath, new Date(), new Date(Date.now() + 10000));
+        await warmAssetMeaningVectors(db, pictureSource);
+        assert.equal(pictureCalls.length, 1);
+        assert.ok(
+          embedded.some((text) => text.includes("castle")),
+          "a server that turns pictures down gets the text",
+        );
         await setAssetMeaningMatchEnabled(db, false);
       },
     },

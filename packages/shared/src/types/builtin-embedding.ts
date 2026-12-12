@@ -14,7 +14,20 @@ import type { SidecarDownloadProgress } from "./sidecar.js";
  */
 export const BUILTIN_EMBEDDING_CONNECTION_ID = "__builtin_embedding__";
 
-export type BuiltinEmbeddingModelId = "qwen3-embedding-0.6b" | "embeddinggemma-300m";
+export type BuiltinEmbeddingModelId = "qwen3-embedding-0.6b" | "embeddinggemma-300m" | "nemotron-3.5-embed-1b";
+
+/**
+ * Which llama.cpp build runs a model: the one the built-in chat model installs (`chat`), or the newer build pinned
+ * for decision models (`pinned`, llama.cpp b12503), which Marinara downloads with the model when it is missing.
+ */
+export type BuiltinEmbeddingRuntime = "chat" | "pinned";
+
+/** A second file some models read pictures with (llama.cpp `--mmproj`). */
+export interface BuiltinEmbeddingProjector {
+  file: string;
+  sha256: string;
+  downloadSizeBytes: number;
+}
 
 export interface BuiltinEmbeddingModelInfo {
   id: BuiltinEmbeddingModelId;
@@ -40,6 +53,15 @@ export interface BuiltinEmbeddingModelInfo {
   physicalBatch: number;
   license: string;
   recommended: boolean;
+  /** Which llama.cpp build runs it; the chat model's when unset. */
+  runtime?: BuiltinEmbeddingRuntime;
+  /** Reads pictures as well as text: the vision file downloaded beside the model. */
+  projector?: BuiltinEmbeddingProjector;
+}
+
+/** Everything a model downloads: the model file and, for one that reads pictures, its vision file. */
+export function builtinEmbeddingDownloadBytes(model: BuiltinEmbeddingModelInfo): number {
+  return model.downloadSizeBytes + (model.projector?.downloadSizeBytes ?? 0);
 }
 
 export const BUILTIN_EMBEDDING_MODELS: readonly BuiltinEmbeddingModelInfo[] = [
@@ -74,6 +96,31 @@ export const BUILTIN_EMBEDDING_MODELS: readonly BuiltinEmbeddingModelInfo[] = [
     license: "Gemma",
     recommended: false,
   },
+  {
+    // NVIDIA's text + picture search model (OpenMDW-1.1): finds document pages, pictures and text alike. Bigger and
+    // slower than Qwen3, so it is a choice for searching pictures and file pages, not the default.
+    id: "nemotron-3.5-embed-1b",
+    label: "Nemotron-3.5-Embed-1B",
+    repo: "maternion/Nemotron-3.5-Embed-1B-GGUF",
+    file: "Nemotron-3.5-Embed-1B-Q8_0.gguf",
+    sha256: "604ea36c087b51abd3e76f537fd2f302d3f154d0665332d644a3c06fb1102938",
+    downloadSizeBytes: 1_220_295_616,
+    // Measured on llama.cpp b12503 (CPU): 2.8 GB on long texts, up to 3.9 GB while reading a picture.
+    ramBytes: 3_900_000_000,
+    dimensions: 2048,
+    pooling: "mean",
+    // Reads a whole text (or picture) at once; a page picture is about 1,200 tokens, with room for its text.
+    contextSize: 4096,
+    physicalBatch: 4096,
+    license: "OpenMDW-1.1",
+    recommended: false,
+    runtime: "pinned",
+    projector: {
+      file: "mmproj-Nemotron-3.5-Embed-1B-BF16.gguf",
+      sha256: "fbd41e357248bdd4564228ffa0d661cfdeb913d5fb251e53dc1094c5b7b8cd09",
+      downloadSizeBytes: 837_302_208,
+    },
+  },
 ];
 
 /** Where the model runs: the GPU when the runtime has one (falling back to the CPU), or always the CPU. */
@@ -93,8 +140,10 @@ export interface BuiltinEmbeddingStatus {
   /** The model embeddings use; always an installed one, or null. */
   activeModelId: BuiltinEmbeddingModelId | null;
   device: BuiltinEmbeddingDevice;
-  /** The llama.cpp runtime the built-in model installs; the embedding model borrows it. */
+  /** The llama.cpp runtime the built-in model installs; models on the `chat` runtime borrow it. */
   runtimeInstalled: boolean;
+  /** The active model reads pictures (its vision file is on disk). */
+  readsPictures: boolean;
   running: boolean;
   starting: boolean;
   /** Process id while running, for measured memory. */
