@@ -380,13 +380,13 @@ ADMIN_SECRET=replace-this-with-a-long-random-secret
 
 ### 안정성
 
-모두 기본적으로 꺼져 있어 기존 동작을 유지합니다. `STORAGE_CACHE_WINDOWS_BOOT_ID`, `SHUTDOWN_WINDOWS_CONSOLE_SIGNALS`, `SHUTDOWN_FORCE_EXIT_ON_REPEAT`는 재시작이 필요합니다. 나머지는 `.env`를 바꾸면 적용됩니다. `PROVIDER_RETRY_TRANSIENT_ERRORS`를 설정하면 **Settings → Advanced → Features**의 **Retry failed provider calls**(실패한 프로바이더 호출 재시도) 스위치보다 우선합니다. 설정하지 않으면 스위치가 결정합니다.
+`STORAGE_YIELDING_SERIALIZE`만 기본으로 켜져 있습니다. 나머지는 기본으로 꺼져 있어 기존 동작을 유지합니다. `STORAGE_CACHE_WINDOWS_BOOT_ID`, `SHUTDOWN_WINDOWS_CONSOLE_SIGNALS`, `SHUTDOWN_FORCE_EXIT_ON_REPEAT`는 재시작이 필요합니다. 나머지는 `.env`를 바꾸면 적용됩니다. `PROVIDER_RETRY_TRANSIENT_ERRORS`를 설정하면 **Settings → Advanced → Features**의 **Retry failed provider calls**(실패한 프로바이더 호출 재시도) 스위치보다 우선합니다. 설정하지 않으면 스위치가 결정합니다.
 
 | 변수 | 기본값 | 설명 |
 | --- | --- | --- |
 | `PROVIDER_RETRY_TRANSIENT_ERRORS` | `false` | 거부되거나 도달할 수 없는 연결, 또는 502나 503을 텍스트가 하나도 도착하기 전에만, 최대 5초씩 기다리며 최대 두 번 재시도합니다. 504나 끊긴 연결은 재시도하지 않습니다. 계정에 폴백이 있으면 쓰지 않으며, 폴백을 바로 시도합니다. 실패가 느린 호스트는 오류 표시가 약 20초 늦어질 수 있습니다. |
 | `STORAGE_SKIP_UNCHANGED_WRITES` | `false` | 채팅 파일이나 `manifest.json`의 내용이 이 서버가 마지막으로 쓴 내용과 같고 디스크의 파일도 바뀌지 않았다면, 저장할 때 다시 쓰지 않습니다. 방금 `.bak`에서 복구한 파일은 항상 다시 씁니다. |
-| `STORAGE_YIELDING_SERIALIZE` | `false` | 큰 채팅 파일의 저장 준비를 짧은 조각으로 나눠, 매우 긴 채팅을 저장할 때 다른 요청이 멈추지 않게 합니다. 기록되는 바이트는 같습니다. |
+| `STORAGE_YIELDING_SERIALIZE` | `true` | 큰 채팅 파일을 짧은 조각으로 나눠 준비하고 기록하므로 매우 긴 채팅을 저장해도 다른 요청이 멈추지 않습니다. 기록되는 바이트는 같습니다. `false`로 설정하면 2026년 12월 이전처럼 파일마다 한 번에 저장합니다. |
 | `STORAGE_CACHE_WINDOWS_BOOT_ID` | `false` | Windows 전용입니다. 저장소 잠금이 시작할 때마다 하는 부팅 시간 검사(약 1.5~2초의 PowerShell)를 다음 재부팅까지 `DATA_DIR`의 `.writer-boot-id.json`에 기억합니다. |
 | `SHUTDOWN_WINDOWS_CONSOLE_SIGNALS` | `false` | Windows 전용입니다. <kbd>Ctrl</kbd>+<kbd>Break</kbd>와 콘솔 닫기로도 서버를 정상 종료하고 대기 중인 저장을 기록합니다. 콘솔을 닫을 때는 Windows가 허용하는 약 5초에 맞춰 더 짧은 기한을 씁니다. |
 | `SHUTDOWN_FORCE_EXIT_ON_REPEAT` | `false` | 처음 누른 지 1.5초가 지난 뒤 <kbd>Ctrl</kbd>+<kbd>C</kbd>나 <kbd>Ctrl</kbd>+<kbd>Break</kbd>를 다시 누르면 서버가 즉시 종료됩니다. 아직 기록하지 않은 저장을 잃을 수 있습니다. 이 설정이 없으면 반복 입력을 무시하고 8초 종료 제한을 적용합니다. |
