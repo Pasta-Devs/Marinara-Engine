@@ -1,6 +1,8 @@
 // Generate a picture, in both composers (roleplay ChatInput, Conversation ConversationInput): the plus menu's Attach row
 // and `/photo` open the form; Generate shows the picture; Attach puts it on the next message as a chip and closes the
-// form; a try you don't attach is deleted when the form closes. The image route is stubbed, so no connection is needed.
+// form; a try you don't attach is deleted when the form closes. "Write the prompt for me" is remembered and sent as
+// writePrompt; a writer error and the reference-pictures line come from the stubbed route. The image route is stubbed,
+// so no connection is needed.
 import { expect, test, type Page, type Route } from "@playwright/test";
 import { mkdirSync, readFileSync } from "node:fs";
 import { crc32, deflateSync } from "node:zlib";
@@ -84,15 +86,50 @@ async function mockInstalledIllustrator(page: Page) {
  * Stubs the picture request and the gallery deletes. Each Generate answers with a new picture id; the returned lists
  * hold what the form asked for and what it deleted.
  */
-async function stubPictures(page: Page, chatId: string) {
+async function stubPictures(
+  page: Page,
+  chatId: string,
+  stub: {
+    usesReferences?: boolean;
+    /** What the prompt writer failed with: answered to a request that asks for the prompt to be written. */
+    writerError?: string;
+    /** NovelAI captions the preview comes back with. */
+    captions?: Array<{ name: string; prompt: string }>;
+  } = {},
+) {
   const requests: Array<Record<string, unknown>> = [];
   const deleted: string[] = [];
   await page.route(PICTURE_URL, (route) => route.fulfill({ body: PICTURE, contentType: "image/png" }));
   await page.route(`**/api/gallery/${chatId}/generate-image`, async (route: Route) => {
     const body = route.request().postDataJSON() as Record<string, unknown>;
     requests.push(body);
+    if (stub.writerError && body.writePrompt === true) {
+      await route.fulfill({ status: 400, json: { error: stub.writerError } });
+      return;
+    }
+    if (body.previewOnly === true) {
+      await route.fulfill({
+        json: {
+          items: [
+            {
+              id: "picture-preview",
+              kind: "illustration",
+              title: "Picture",
+              prompt: "a written prompt",
+              negativePrompt: "",
+              width: 256,
+              height: 256,
+              usesReferences: stub.usesReferences === true,
+              ...(stub.captions ? { characterPrompts: stub.captions } : {}),
+            },
+          ],
+        },
+      });
+      return;
+    }
     await route.fulfill({
       json: {
+        usesReferences: stub.usesReferences === true,
         id: `picture-${requests.length}`,
         chatId,
         filePath: `${chatId}/picture-${requests.length}.png`,
@@ -121,7 +158,12 @@ async function stubPictures(page: Page, chatId: string) {
   return { requests, deleted };
 }
 
-async function openChat(page: Page, chatId: string, theme: "dark" | "light" = "dark") {
+async function openChat(
+  page: Page,
+  chatId: string,
+  theme: "dark" | "light" = "dark",
+  ui: Parameters<typeof seedUIState>[1] = {},
+) {
   await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
   await mockInstalledIllustrator(page);
   await seedUIState(page, {
@@ -130,6 +172,7 @@ async function openChat(page: Page, chatId: string, theme: "dark" | "light" = "d
     sidebarOpen: false,
     chatHelpSeenModes: ["conversation", "roleplay", "game"],
     theme,
+    ...ui,
   });
   await page.addInitScript(
     ({ id, appVersion }) => {
@@ -150,6 +193,14 @@ const composer = (page: Page) => page.locator("textarea[data-chat-composer]");
 const form = (page: Page) => page.getByRole("dialog", { name: "Generate a picture", exact: true });
 const description = (page: Page) => form(page).getByLabel("What it shows", { exact: true });
 const generateButton = (page: Page) => form(page).getByRole("button", { name: "Generate", exact: true });
+const writeSwitch = (page: Page) => form(page).getByRole("switch", { name: /^Write the prompt for me/ });
+const referencesHint = (page: Page) =>
+  form(page).getByText("Avatars were sent as reference pictures, as this chat's settings ask.", { exact: true });
+const openForm = async (page: Page) => {
+  await plusButton(page).click();
+  await pictureRow(page).click();
+  await expect(form(page)).toBeVisible();
+};
 const result = (page: Page) => form(page).locator('[data-composer-picture="result"] img');
 
 for (const mode of MODES) {
@@ -254,6 +305,145 @@ for (const mode of MODES) {
       await expect(page.locator("[data-composer-attachment]")).toHaveCount(1);
     });
 
+    test("Write the prompt for me is off by default, is sent when on, and is remembered", async ({ page }) => {
+      const { requests } = await stubPictures(page, chatId);
+      await openChat(page, chatId);
+      await openForm(page);
+      await expect(writeSwitch(page)).not.toBeChecked();
+      await description(page).fill("A cat asleep on a sunny windowsill");
+      await generateButton(page).click();
+      await expect(result(page)).toBeVisible();
+      expect(requests[0]).toMatchObject({ writePrompt: false });
+      await expect(referencesHint(page)).toHaveCount(0);
+      await page.keyboard.press("Escape");
+      await expect(form(page)).toHaveCount(0);
+
+      await openForm(page);
+      await writeSwitch(page).click();
+      await expect(writeSwitch(page)).toBeChecked();
+      await description(page).fill("A cat asleep on a sunny windowsill");
+      await generateButton(page).click();
+      await expect(result(page)).toBeVisible();
+      expect(requests[1]).toMatchObject({ writePrompt: true });
+      await page.keyboard.press("Escape");
+      await expect(form(page)).toHaveCount(0);
+
+      // Each opening starts fresh, but the choice stays.
+      await openForm(page);
+      await expect(writeSwitch(page)).toBeChecked();
+    });
+
+    test("a failed prompt writer shows its message, and no picture is made", async ({ page }) => {
+      const message = "No prompt model to write the picture's prompt: pick one in this chat's settings.";
+      const { requests } = await stubPictures(page, chatId, { writerError: message });
+      await openChat(page, chatId, "dark", { composerPictureWritesPrompt: true });
+      await openForm(page);
+      await expect(writeSwitch(page)).toBeChecked();
+      await description(page).fill("A cat asleep on a sunny windowsill");
+      await generateButton(page).click();
+      await expect(page.getByText(message, { exact: true })).toBeVisible();
+      await expect(result(page)).toHaveCount(0);
+      expect(requests).toHaveLength(1);
+    });
+
+    test("the request carries the debug setting", async ({ page }) => {
+      const { requests } = await stubPictures(page, chatId);
+      await openChat(page, chatId, "dark", { debugMode: true });
+      await openForm(page);
+      await description(page).fill("A cat asleep on a sunny windowsill");
+      await generateButton(page).click();
+      await expect(result(page)).toBeVisible();
+      expect(requests[0]).toMatchObject({ debugMode: true });
+    });
+
+    test("a picture made with reference pictures says so", async ({ page }) => {
+      await stubPictures(page, chatId, { usesReferences: true });
+      await openChat(page, chatId);
+      await openForm(page);
+      await description(page).fill("A cat asleep on a sunny windowsill");
+      await generateButton(page).click();
+      await expect(result(page)).toBeVisible();
+      await expect(referencesHint(page)).toBeVisible();
+    });
+
+    test("with prompt review on, the captions come back with the reviewed prompt", async ({ page }) => {
+      const captions = [{ name: "Picture fixture", prompt: "girl, red hair" }];
+      const { requests } = await stubPictures(page, chatId, { captions });
+      await openChat(page, chatId, "dark", { reviewImagePromptsBeforeSend: true, composerPictureWritesPrompt: true });
+      await openForm(page);
+      await description(page).fill("A cat asleep on a sunny windowsill");
+      await generateButton(page).click();
+      const review = page.getByRole("dialog", { name: /^Review/ });
+      await expect(review).toBeVisible();
+      await expect(review.getByText("girl, red hair")).toBeVisible();
+      expect(requests[0]).toMatchObject({ previewOnly: true, writePrompt: true });
+      await review.getByRole("button", { name: "Generate", exact: true }).click();
+      await expect(result(page)).toBeVisible();
+      expect(requests).toHaveLength(2);
+      expect(requests[1]).toMatchObject({
+        writePrompt: true,
+        promptOverride: "a written prompt",
+        characterPromptsOverride: captions,
+      });
+    });
+
+    test("an attached picture keeps its gallery link in the sent message, and opens with Regenerate", async ({
+      page,
+      request,
+    }) => {
+      await stubPictures(page, chatId);
+      // Sending starts a generation, which carries the attachments; the stub records them and refuses.
+      const sent: Array<{ attachments?: Array<{ galleryId?: string; url?: string }> }> = [];
+      await page.route("**/api/generate", (route) => {
+        sent.push(route.request().postDataJSON());
+        return route.fulfill({ status: 400, json: { error: "stubbed" } });
+      });
+      await openChat(page, chatId);
+      await openForm(page);
+      await description(page).fill("A cat asleep on a sunny windowsill");
+      await generateButton(page).click();
+      await expect(result(page)).toBeVisible();
+      await form(page).getByRole("button", { name: "Attach", exact: true }).click();
+      await expect(form(page)).toHaveCount(0);
+      // Conversation sends the attachments with the generation. Roleplay needs a chat connection to send at all, which
+      // this fixture has none of, so its send step is left to the Conversation run.
+      if (mode === "conversation") {
+        await composer(page).fill("look at this");
+        await composer(page).press("Enter");
+        await expect.poll(() => sent.length).toBe(1);
+        expect(sent[0]!.attachments?.[0]).toMatchObject({ galleryId: "picture-1", url: PICTURE_URL });
+      }
+
+      // A sent message carrying that link opens the picture in the viewer with Regenerate offered.
+      const message = await request.post("/api/chats/" + chatId + "/messages", {
+        data: {
+          chatId,
+          role: "user",
+          content: "sent with a picture",
+          extra: {
+            attachments: [
+              {
+                type: "image/png",
+                data: "",
+                filename: "picture.png",
+                name: "picture.png",
+                galleryId: "picture-1",
+                url: PICTURE_URL,
+                prompt: "A cat asleep on a sunny windowsill",
+              },
+            ],
+          },
+        },
+      });
+      expect(message.ok()).toBeTruthy();
+      await page.reload();
+      await expect(composer(page)).toBeVisible({ timeout: 30_000 });
+      await page.locator('img[src*="composer-picture.png"]').first().click();
+      const viewer = page.getByRole("dialog", { name: "Image preview", exact: true });
+      await expect(viewer).toBeVisible();
+      await expect(viewer.getByRole("button", { name: /Regenerate/ }).first()).toBeVisible();
+    });
+
     for (const theme of ["dark", "light"] as const) {
       test(`screenshots: the form and its picture (${theme})`, async ({ page }, testInfo) => {
         await stubPictures(page, chatId);
@@ -270,6 +460,22 @@ for (const mode of MODES) {
         await expect(result(page)).toBeVisible();
         await page.waitForTimeout(400);
         await page.screenshot({ path: `${SHOTS}/${mode}-result-${testInfo.project.name}-${theme}.png` });
+      });
+    }
+
+    for (const theme of ["dark", "light"] as const) {
+      test(`screenshots: the switch on, and the reference-pictures line (${theme})`, async ({ page }, testInfo) => {
+        await stubPictures(page, chatId, { usesReferences: true });
+        await openChat(page, chatId, theme, { composerPictureWritesPrompt: true });
+        mkdirSync(SHOTS, { recursive: true });
+        await openForm(page);
+        await description(page).fill("A cat asleep on a sunny windowsill");
+        await page.waitForTimeout(400);
+        await page.screenshot({ path: `${SHOTS}/${mode}-writer-${testInfo.project.name}-${theme}.png` });
+        await generateButton(page).click();
+        await expect(referencesHint(page)).toBeVisible();
+        await page.waitForTimeout(400);
+        await page.screenshot({ path: `${SHOTS}/${mode}-references-${testInfo.project.name}-${theme}.png` });
       });
     }
   });

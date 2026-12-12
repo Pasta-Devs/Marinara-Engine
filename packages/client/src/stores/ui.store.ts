@@ -1201,6 +1201,8 @@ export interface UIState {
   queueImageGenerationRequests: boolean;
   /** When true, generated image prompts are shown for review before supported provider calls are sent. */
   reviewImagePromptsBeforeSend: boolean;
+  /** When true, the composer's Generate a picture form has the chat's Prompt Model write the image prompt. */
+  composerPictureWritesPrompt: boolean;
   saveGeneratedImagesAsWebp: boolean;
   generatedImageWebpQuality: number;
   autoSaveGeneratedImagesToGalleries: boolean;
@@ -1783,6 +1785,7 @@ export interface UIState {
   setGameAutoPlayDelay: (v: number) => void;
   setQueueImageGenerationRequests: (v: boolean) => void;
   setReviewImagePromptsBeforeSend: (v: boolean) => void;
+  setComposerPictureWritesPrompt: (v: boolean) => void;
   setSaveGeneratedImagesAsWebp: (v: boolean) => void;
   setGeneratedImageWebpQuality: (v: number) => void;
   setAutoSaveGeneratedImagesToGalleries: (v: boolean) => void;
@@ -2243,6 +2246,7 @@ export function pickSyncedSettings(state: UIState) {
     gameAutoPlayDelay: state.gameAutoPlayDelay,
     queueImageGenerationRequests: state.queueImageGenerationRequests,
     reviewImagePromptsBeforeSend: state.reviewImagePromptsBeforeSend,
+    composerPictureWritesPrompt: state.composerPictureWritesPrompt,
     saveGeneratedImagesAsWebp: state.saveGeneratedImagesAsWebp,
     generatedImageWebpQuality: state.generatedImageWebpQuality,
     autoSaveGeneratedImagesToGalleries: state.autoSaveGeneratedImagesToGalleries,
@@ -2900,6 +2904,7 @@ export function pickPersistedUIState(current: UIState) {
     gameAutoPlayDelay: state.gameAutoPlayDelay,
     queueImageGenerationRequests: state.queueImageGenerationRequests,
     reviewImagePromptsBeforeSend: state.reviewImagePromptsBeforeSend,
+    composerPictureWritesPrompt: state.composerPictureWritesPrompt,
     saveGeneratedImagesAsWebp: state.saveGeneratedImagesAsWebp,
     generatedImageWebpQuality: state.generatedImageWebpQuality,
     autoSaveGeneratedImagesToGalleries: state.autoSaveGeneratedImagesToGalleries,
@@ -3300,6 +3305,7 @@ export const useUIStore = create<UIState>()(
         gameAutoPlayDelay: 3000,
         queueImageGenerationRequests: true,
         reviewImagePromptsBeforeSend: false,
+        composerPictureWritesPrompt: false,
         saveGeneratedImagesAsWebp: false,
         generatedImageWebpQuality: 95,
         autoSaveGeneratedImagesToGalleries: true,
@@ -4226,6 +4232,7 @@ export const useUIStore = create<UIState>()(
         setGameAutoPlayDelay: (v) => set({ gameAutoPlayDelay: Math.max(200, Math.min(10000, Math.round(v))) }),
         setQueueImageGenerationRequests: (v) => set({ queueImageGenerationRequests: v }),
         setReviewImagePromptsBeforeSend: (v) => set({ reviewImagePromptsBeforeSend: v }),
+        setComposerPictureWritesPrompt: (v) => set({ composerPictureWritesPrompt: v }),
         setSaveGeneratedImagesAsWebp: (v) => set({ saveGeneratedImagesAsWebp: v }),
         setGeneratedImageWebpQuality: (v) =>
           set({ generatedImageWebpQuality: Number.isFinite(v) ? Math.max(1, Math.min(100, Math.round(v))) : 95 }),
@@ -5382,6 +5389,7 @@ export const useUIStore = create<UIState>()(
           persisted.showRoleplayThinkingInMessages && persisted.keepRoleplayThinkingExpanded === true;
         persisted.roleplayNarratorAvatarCycling = persisted.roleplayNarratorAvatarCycling !== false;
         persisted.roleplayNarratorAvatarBorders = persisted.roleplayNarratorAvatarBorders === true;
+        persisted.composerPictureWritesPrompt = persisted.composerPictureWritesPrompt === true;
         persisted.gameTextEffectsEnabled = persisted.gameTextEffectsEnabled !== false;
         persisted.defaultDialogueColor =
           typeof persisted.defaultDialogueColor === "string" ? persisted.defaultDialogueColor : "";

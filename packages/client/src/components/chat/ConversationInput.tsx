@@ -90,7 +90,7 @@ import {
 } from "@marinara-engine/shared";
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
 import { Spinner } from "../ui/Spinner";
-import type { Attachment } from "./composer/composer-attachments";
+import type { Attachment, GalleryLink } from "./composer/composer-attachments";
 import { SlashCommandPopover } from "./composer/SlashCommandPopover";
 import {
   buildConversationSlashCompletions,
@@ -222,7 +222,10 @@ export function ConversationInput({
     [activeChatId],
   );
   const closePictureForm = useCallback(() => setPictureForm(null), []);
-  const attachPicture = useCallback(async (file: File) => (await addFiles([file])) > 0, [addFiles]);
+  const attachPicture = useCallback(
+    async (file: File, gallery: GalleryLink) => (await addFiles([file], gallery)) > 0,
+    [addFiles],
+  );
   const availableConversationGames = useMemo(
     () =>
       installedCapabilities.filter(

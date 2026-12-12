@@ -77,6 +77,7 @@ import { ComposerCommandForm } from "./composer/ComposerCommandForm";
 import { ComposerPictureForm } from "./composer/ComposerPictureForm";
 import { buildComposerMenuSections } from "./composer/composer-menu-commands";
 import { resizeChatInputTextarea } from "./composer/composer-textarea";
+import type { GalleryLink } from "./composer/composer-attachments";
 import { createUserMessageWithRollback, toPersistedAttachments } from "./composer/composer-send";
 import { ComposerAttachmentChips } from "./composer/ComposerAttachmentChips";
 import { QuickPersonaSwitcher } from "./QuickPersonaSwitcher";
@@ -267,7 +268,10 @@ export const ChatInput = memo(function ChatInput({
     [activeChatId],
   );
   const closePictureForm = useCallback(() => setPictureForm(null), []);
-  const attachPicture = useCallback(async (file: File) => (await addFiles([file])) > 0, [addFiles]);
+  const attachPicture = useCallback(
+    async (file: File, gallery: GalleryLink) => (await addFiles([file], gallery)) > 0,
+    [addFiles],
+  );
   const inactiveCharacterIds = useMemo(
     () =>
       new Set(

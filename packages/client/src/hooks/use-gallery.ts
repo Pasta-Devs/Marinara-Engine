@@ -165,8 +165,17 @@ export function useGenerateChatPicture(chatId: string) {
       /** What the prompt review came back with. */
       promptOverride?: string;
       negativePromptOverride?: string;
+      /** The NovelAI captions the review came back with, sent with the prompt override. */
+      characterPromptsOverride?: SceneIllustrationCharacterPrompt[];
+      /** Has the chat's Prompt Model write the image prompt (and captions) from the description. */
+      writePrompt?: boolean;
       queueImageGenerationRequests?: boolean;
-    }) => api.post<ChatImage>(`/gallery/${chatId}/generate-image`, { kind: "picture", ...input }),
+      debugMode?: boolean;
+    }) =>
+      api.post<ChatImage & { usesReferences?: boolean }>(`/gallery/${chatId}/generate-image`, {
+        kind: "picture",
+        ...input,
+      }),
     onSettled: () => qc.invalidateQueries({ queryKey: galleryKeys.chat(chatId) }),
   });
 }

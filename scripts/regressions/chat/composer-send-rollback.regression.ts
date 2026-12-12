@@ -85,4 +85,29 @@ assert.deepEqual(
   [{ type: "text/plain", data: "data:text/plain;base64,AA==", filename: "notes.txt", name: "notes.txt" }],
 );
 
+// A picture from the chat's gallery keeps its link, so the sent message can regenerate it.
+assert.deepEqual(
+  toPersistedAttachments([
+    {
+      type: "image/png",
+      data: "data:image/png;base64,AA==",
+      name: "picture.png",
+      galleryId: "g1",
+      url: "/api/gallery/file/c/p.png",
+      prompt: "a cat",
+    },
+  ]),
+  [
+    {
+      type: "image/png",
+      data: "data:image/png;base64,AA==",
+      filename: "picture.png",
+      name: "picture.png",
+      galleryId: "g1",
+      url: "/api/gallery/file/c/p.png",
+      prompt: "a cat",
+    },
+  ],
+);
+
 console.log("composer send rollback: ok");

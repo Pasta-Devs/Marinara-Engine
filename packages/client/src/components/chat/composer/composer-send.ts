@@ -1,10 +1,15 @@
 // ──────────────────────────────────────────────
 // Chat: sending from the composer (shared by ChatInput and ConversationInput)
 // ──────────────────────────────────────────────
-import type { Attachment } from "./composer-attachments";
+import type { Attachment, GalleryLink } from "./composer-attachments";
 
 /** An attachment as a saved message carries it in `extra.attachments`. */
-export type PersistedAttachment = { type: string; data: string; filename: string; name: string };
+export type PersistedAttachment = {
+  type: string;
+  data: string;
+  filename: string;
+  name: string;
+} & Partial<GalleryLink>;
 
 export function toPersistedAttachments(attachments: readonly Attachment[]): PersistedAttachment[] {
   return attachments.map((attachment) => ({
@@ -12,6 +17,10 @@ export function toPersistedAttachments(attachments: readonly Attachment[]): Pers
     data: attachment.data,
     filename: attachment.name,
     name: attachment.name,
+    // A picture made in the chat's gallery keeps its link, so the message can regenerate it.
+    ...(attachment.galleryId
+      ? { galleryId: attachment.galleryId, url: attachment.url, prompt: attachment.prompt }
+      : {}),
   }));
 }
 
