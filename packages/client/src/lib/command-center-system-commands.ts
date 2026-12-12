@@ -232,6 +232,8 @@ export function createResourceCommandDefinitions(source: CommandCenterTitleSourc
       aliases: [
         "aio",
         "kolache's aio",
+        "all-in-one",
+        "all in one",
         "prompt viewer",
         "inspect",
         "prompt inspector",

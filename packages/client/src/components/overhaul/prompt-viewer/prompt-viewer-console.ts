@@ -367,10 +367,10 @@ function buildConsole() {
   overlayEl = document.createElement("div");
   overlayEl.className = "kaio-overlay";
   overlayEl.innerHTML = `
-    <div class="kaio-shell" role="region" aria-label="AIO">
+    <div class="kaio-shell" role="region" aria-label="AIO (All-in-one)">
       <div class="kaio-titlebar">
         <span class="kaio-title-icon" aria-hidden="true">🥞</span>
-        <span class="kaio-title">AIO</span>
+        <span class="kaio-title">AIO <span class="kaio-title-long">(All-in-one)</span></span>
         <span class="kaio-subtitle">Preset, lorebooks, character and persona, in the order they're sent</span>
         <span class="kaio-spacer"></span>
         <button type="button" class="kaio-iconbtn" data-action="inspect" title="Inspect the full prompt as it would be sent to the model">${ico("search")}<span class="kaio-btn-text">Inspect</span></button>

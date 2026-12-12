@@ -2845,6 +2845,12 @@
   font-family: var(--ov-serif, inherit);
   font-size: 1rem;
   font-weight: 600;
+  white-space: nowrap;
+}
+/* The name spelled out after the short one (owner, Dec 11), quieter than it. */
+.ov-prompt-viewer .kaio-title-long {
+  color: var(--ov-muted, var(--muted-foreground));
+  font-weight: 400;
 }
 .ov-prompt-viewer .kaio-subtitle {
   margin-left: 0.5rem;

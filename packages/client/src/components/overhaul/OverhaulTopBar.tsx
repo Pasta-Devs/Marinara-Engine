@@ -36,8 +36,8 @@ import {
   Layers,
   Link,
   Pencil,
+  Plus,
   Regex,
-  Search,
   Settings2,
   Sparkles,
   Users,
@@ -1275,31 +1275,33 @@ export const OverhaulTopBar = memo(function OverhaulTopBar({ tabRowSlot }: { tab
         <Suspense fallback={<nav className="ov-tabs" aria-label={localize("Open tabs")} />}>
           <DesktopTabStrip chats={chats} current={current} currentKey={currentKey} rowSlot={tabRowSlot} />
         </Suspense>
+        {/* +, then AIO, then Docs (owner, Dec 12: no Settings gear here). */}
         <button
           type="button"
           className="ov-icon-btn"
           onClick={() => setOmnibarOpen(true)}
           data-tour="omnibar-button"
           title={t("shortcuts.withKeys", {
-            label: localize("Search or open anything"),
+            label: localize("New tab: search or open anything"),
             keys: buttonShortcut(["Mod", "K"]).label,
           })}
-          aria-label={localize("Search or open anything")}
+          aria-label={localize("New tab: search or open anything")}
           aria-keyshortcuts={buttonShortcut(["Mod", "K"]).aria}
         >
-          <Search size={15} />
+          {/* A "+" like the phone's New tab (owner, Dec 12): Search opens whatever you pick in a tab. */}
+          <Plus size={16} aria-hidden="true" />
         </button>
         <button
           type="button"
-          // Named on screen like Docs, not a bare pancake.
-          className={cn("ov-text-btn", current?.kind === "prompt-viewer" && "is-on")}
+          // Just the pancake (owner, Dec 12); the tooltip and the name read by screen readers spell AIO out.
+          className={cn("ov-icon-btn", current?.kind === "prompt-viewer" && "is-on")}
           aria-pressed={current?.kind === "prompt-viewer"}
           onClick={() => openPromptViewerTab()}
           data-tour="prompt-viewer-button"
-          title={localize("AIO prompt viewer")}
+          title={localize("AIO: All-in-one prompt viewer")}
+          aria-label={localize("AIO: All-in-one prompt viewer")}
         >
-          <PancakeIcon size={15} />
-          <span>{localize("AIO")}</span>
+          <PancakeIcon size={15} aria-hidden="true" />
         </button>
         <div className="ov-topbar__right">
           <MariTopbarStatus state={mariEdgeGlow} />

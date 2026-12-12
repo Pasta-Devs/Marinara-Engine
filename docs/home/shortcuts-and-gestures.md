@@ -118,7 +118,7 @@ Hold a message to open its actions. Each swipe and pull also has a button:
 
 - **Back:** the **‹** button at the top of a page, or **Home**.
 - **Changing tabs:** the tabs button at the top right shows **All Tabs**.
-- **Search:** the magnifier in the top bar.
+- **Search:** the **+** button in the top bar.
 - **Refreshing chats:** **Refresh the list** in the Chats list's **⋯** menu (on a computer, the circular arrow at the top of the Chats list).
 - **Replies:** the **Reply 1 of 3** chip on the newest reply shows its other versions.
 - **Chat row actions:** press and hold the row.
