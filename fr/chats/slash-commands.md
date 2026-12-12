@@ -69,7 +69,7 @@ Mets entre guillemets les noms qui contiennent des espaces. Les anciennes formes
 | `/roll` | Lance des dés et publie le résultat. Alias : `/r`, `/dice`. Format : `/roll [dice (optional)]`. |
 | `/random` | Demande au modèle d'ajouter un événement surprise. Alias : `/rand`, `/event`. |
 | `/scene` | Démarre une scène Roleplay qui crée une branche à partir de la conversation. Alias : `/rp`. Format : `/scene [description (optional)]`. |
-| `/illustrate` | Roleplay uniquement. Génère une image de galerie. Nécessite l'agent Illustrator. Alias : `/ill`. Format : `/illustrate [range=N-M] [template=name] [prompt]`. |
+| `/illustrate` | Roleplay uniquement. Génère une image de galerie. Nécessite l'agent Illustrator. Alias : `/ill`. Format : `/illustrate [range=N-M] [characters="Name, Name"] [template=name] [prompt]`. |
 | `/html` | Roleplay uniquement. Crée un artefact propre à l'univers de l'histoire, comme `a spellbook page`, à la fin de la dernière réponse. Format : `/html [what you want]`. |
 | `/video` | Roleplay uniquement. Crée un court clip de la dernière réponse, ou de ta description, sous cette réponse. Suit le réglage **First frame** (première image) d'Illustrator. Nécessite Illustrator. Format : `/video [description]`. |
 | `/impersonate` | Écrit une réponse avec ton persona. La publie, ou écrit un brouillon dans la zone de message si **Destination du résultat** est réglé sur **Brouillon de message** dans les réglages du chat. Aussi `/imp`. Format : `/impersonate [direction (optional)]`. |
@@ -116,7 +116,7 @@ Avec un nom et sans expression, la commande liste les expressions de ce personna
 
 ### Illustrer et créer des artefacts
 
-`/illustrate range=12` illustre le message 12. `/illustrate range=12-18` envoie les messages 12 à 18 à Illustrator. Utilise les mêmes numéros de message que pour `/goto`, dans l'ordre croissant, avec au plus 200 messages. Les messages masqués restent exclus. L'image est jointe au dernier message visible de la plage. Les messages plus anciens restent disponibles avec Advanced Memory activé. Sans `range=`, la commande porte sur la scène actuelle. Sans `template=`, un prompt que tu tapes est utilisé tel quel.
+`/illustrate range=12` illustre le message 12. `/illustrate range=12-18` envoie les messages 12 à 18 à Illustrator. Utilise les mêmes numéros de message que pour `/goto`, dans l'ordre croissant, avec au plus 200 messages. Les messages masqués restent exclus. L'image est jointe au dernier message visible de la plage. Les messages plus anciens restent disponibles avec Advanced Memory activé. Sans `range=`, la commande porte sur la scène actuelle.
 
 `template=` dessine une seule image dans un autre des styles du sélecteur **Prompt Mode** (mode de prompt) d'Illustrator. Le chat conserve son propre **Prompt Mode**. Tape le nom du style tel que le sélecteur l'affiche, sans distinction de majuscules ni de minuscules. Les espaces, `-` et `_` sont considérés comme identiques, et un nom qui contient des espaces se met entre guillemets. `template=default` correspond à **Illustration**.
 
@@ -126,6 +126,13 @@ Avec un nom et sans expression, la commande liste les expressions de ce personna
 ```
 
 Avec `template=`, le texte que tu tapes, au plus 2 000 caractères, indique au modèle qui rédige le prompt ce qu'il doit montrer, et le style vient toujours du mode. **Attach Card Appearance** (joindre l'apparence de la fiche) et **Send Avatar References** (envoyer les avatars en référence) fonctionnent comme pour le bouton **Illustrate** (illustrer) de la Gallery. Place `range=` et `template=` avant ton texte, dans n'importe quel ordre. Un nom qui ne correspond à aucun style affiche la liste de ceux que tu peux utiliser. Si deux styles portent le même nom, tape l'identifiant que le message indique entre parenthèses.
+
+Avec `characters=`, indique les personnes qui figurent sur l'image, séparées par des virgules. Utilise le nom connu dans le chat, ou seulement le prénom, et `me` pour ton persona. Si un personnage porte le nom de ton persona, `me` est refusé. Nomme le personnage ou retire-le de la liste. Le modèle qui écrit le prompt ne reçoit que l'apparence et les images de référence des personnes choisies, ainsi que leurs descriptions de personnage avec NovelAI. Sans `characters=`, la scène décide qui apparaît. Si tu ajoutes du texte avec `characters=`, jusqu'à 2 000 caractères servent de consigne au modèle qui écrit le prompt. Sans `template=` ni `characters=`, le texte est utilisé tel quel. Tu peux indiquer jusqu'à 12 noms.
+
+```text
+/illustrate characters="Raven, Beast Boy"
+/illustrate range=12-18 characters="Raven, me" The two of them on the rooftop
+```
 
 `/html a terminal readout` ne nécessite aucun agent et fonctionne que **HTML Artifacts** (artefacts HTML) soit activé ou non. Le narrateur peut faire la même demande avec `[html: prompt="..."]` quand **HTML Artifacts** est activé sous **Roleplay Commands** (commandes Roleplay). Voir [Artefacts à la demande](../roleplay/getting-started.md#artifacts-on-demand).
 
@@ -140,7 +147,7 @@ Ces commandes fonctionnent uniquement dans un chat Conversation.
 | Commande | Ce qu'elle fait |
 | --- | --- |
 | `/games` | Ouvre le sélecteur des jeux installés. `/game` et `/play` font la même chose. |
-| `/selfie` | Génère un selfie avec l'agent Illustrator. Ajoute un nom pour choisir un personnage. Format : `/selfie [name (optional)]`. |
+| `/selfie` | Envoie un selfie avec l'agent Illustrator. Indique le personnage qui le prend, ou utilise `me` pour le tien, puis précise ce qu'il doit montrer. Voir [Demander un selfie à la main](../conversation/selfies.md#ask-for-a-selfie-by-hand). Ajoute `with="Name, Name"` pour un selfie de groupe. Format : `/selfie [name or me] [with="Name, Name"] [what it should show]`. |
 | `/video` | Demande à un personnage d'envoyer un court message vidéo, avec les réglages **Video messages** (messages vidéo) du chat. Voir [Messages vidéo](../conversation/selfies.md#video-messages). Format : `/video [name (optional)]`. |
 | `/uno` | Démarre une partie d'UNO avec les personnages du chat. |
 | `/chess` | Démarre une partie d'échecs en tête-à-tête avec un personnage. |

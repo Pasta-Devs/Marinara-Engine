@@ -50,7 +50,8 @@ Dans la section **Attach** (joindre) du menu plus, **Generate a picture** (gén�
 3. Facultatif : active **Write the prompt for me** (écrire le prompt à ma place). Le modèle de prompt du chat transforme ta description et l'apparence des personnes choisies en prompt d'image. Il ne lit que ces éléments, sans le chat. Le réglage est mémorisé pour tous les chats. Si le chat n'a pas de modèle de prompt ou si ce modèle échoue, le formulaire en indique la raison et aucune image n'est créée.
 4. Choisis une **Shape** (forme) : **Square** (carré), **Wide** (large) ou **Tall** (vertical). Ces formats utilisent les dimensions **Portraits**, **Backgrounds** et **Illustrations** des réglages **Image Generation**, adaptées à la forme choisie.
 5. Choisis **Generate** (générer). Une image peut prendre une minute. Si **Expose media prompts before sending** est activé dans Settings, tu vois d'abord le prompt et tu peux le modifier.
-6. Choisis **Attach**. L'image s'affiche sous forme de pastille au-dessus de la saisie, comme un fichier joint, et part avec ton prochain message.
+6. Dans **How it's sent** (mode d'envoi), choisis comment le modèle reçoit l'image. Avec **Sent in the chat** (envoyée dans le chat), il comprend que tu l'as envoyée. Avec **Reference for the narrator** (référence pour le narrateur), il comprend que tu lui fournis une image de référence hors de l'histoire. À chaque ouverture du formulaire, Conversation choisit **Sent in the chat** et Roleplay **Reference for the narrator**. Le modèle lit ta description pour savoir ce que l'image montre.
+7. Choisis **Attach**. L'image s'affiche sous forme de pastille au-dessus de la saisie, comme un fichier joint, et part avec ton prochain message.
 
 Avant de joindre l'image, **Edit** (modifier) l'ouvre dans la visionneuse complète. Tu peux y relancer la génération avec un prompt modifié ou, si ta connexion le permet, retoucher l'image en peignant sur une zone. **Attach** utilise l'image affichée en dernier dans la visionneuse. **Change description** (changer la description) te ramène à la première étape.
 
@@ -79,16 +80,16 @@ En plus de **Attach files or photos** et de **Generate a picture**, le menu plus
 
 - **Games**, **Random event** et **Help** s'exécutent aussitôt, comme si tu avais tapé `/games`, `/random` ou `/help`. Ce que tu avais saisi reste dans la zone de message.
 - Les autres commandes portent une flèche et ouvrent un formulaire : une fenêtre sur ordinateur, un volet qui monte du bas de l'écran sur téléphone. Le formulaire demande les détails et indique sous **Same as typing** (équivaut à taper) la commande à exécuter. Son bouton principal exécute la commande comme si tu l'avais tapée. Ce que tu avais saisi reste dans la zone de message.
-  - **Selfie** et **Video message** te demandent qui doit apparaître. **Selfie** propose aussi **Me** pour ton persona et te demande ce que l'image doit montrer.
+  - **Video message** te demande qui doit apparaître. Dans **Selfie**, choisis autant de personnages du chat que tu veux, ainsi que **Me** pour ton persona. Le premier choix envoie le selfie et les autres y figurent. Le formulaire te demande aussi ce que l'image doit montrer.
   - **Guide the reply** te demande qui doit répondre, avec l'option **Anyone** (n'importe qui), et quelle direction donner à l'histoire.
   - **Status** te demande le statut, et le personnage à choisir si le chat en compte plusieurs.
   - **Roll dice** part de `1d20` et propose des boutons de d4 à d100. Tu peux taper n'importe quelle combinaison de dés, comme `2d6+3`.
   - **Remind me** demande combien de temps attendre, en heures et minutes ou avec un bouton comme **15 min**, et sur quoi porte le rappel.
-  - **Illustrate** peut s'appuyer sur une plage de messages, par exemple de 4 à 9, et te demande ce qu'il faut montrer. Laisse la plage vide pour utiliser les derniers messages.
+  - **Illustrate** peut s'appuyer sur une plage de messages, par exemple de 4 à 9. Précise ce qu'il faut montrer et sélectionne autant de personnages du chat que tu veux, ainsi que **Me** si nécessaire. Pour que la scène décide qui apparaît, ne choisis personne. Laisse la plage vide pour utiliser les derniers messages.
   - Avant d'exécuter la commande, le formulaire indique au niveau du champ ce qui manque, par exemple le texte d'un rappel.
   - Quand tu fermes un formulaire, tes saisies restent mémorisées pour ce chat jusqu'à ce que tu exécutes la commande.
   - Tant qu'une réponse est en cours, le bouton du formulaire attend qu'elle se termine.
-  - Si deux personnages ont le même nom, tu ne peux choisir ni l'un ni l'autre, car la commande ne peut pas les distinguer. Il en va de même quand un nom désigne quelqu'un d'autre pour la commande, par exemple Me dans **Selfie**.
+  - Si deux personnages ont le même nom, tu ne peux choisir ni l'un ni l'autre, car la commande ne peut pas les distinguer. Il en va de même quand un nom désigne quelqu'un d'autre pour la commande, par exemple Me dans **Selfie**. **Illustrate** écrit les personnes sous forme de liste. Tu ne peux donc pas y choisir un nom qui contient une virgule ou un guillemet, ni **Me** si un personnage porte le nom de ton persona. Dans **Selfie**, un personnage dont le nom contient une virgule ou un guillemet peut envoyer le selfie. Il ne peut pas figurer dans la liste des autres personnes. Le formulaire l'indique et te demande de le choisir en premier. **Illustrate** refuse aussi les noms de plus de 100 caractères.
 - **Link with @** tape `@` et ouvre la liste des personnages du chat, comme quand tu tapes `@` toi-même.
 
 Une option ne s'affiche que si le chat peut utiliser sa commande. **Generate a picture**, **Selfie**, **Video message**, **Illustrate** et **Video clip** ont besoin de l'agent Illustrator.

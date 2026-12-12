@@ -39,18 +39,47 @@ Si la fiche ou le persona utilise des **Tags d'image** (l'onglet **Tags d'image*
 
 Un selfie qu'un personnage envoie dans une réponse transmet aussi les images placées dans les **Reference images** (images de référence) des entrées de lorebook actives pour cette réponse, quand le service d'image accepte des images de référence. Aucun réglage ne les active. Stability AI, Arli AI, SD Web UI et Draw Things n'en reçoivent aucune, car ils partiraient de l'image de l'entrée pour créer le selfie. Le bouton **Selfie** de la Gallery n'en envoie aucune.
 
+<a id="ask-for-a-selfie-by-hand"></a>
+
 ## Demander un selfie à la main
+
+Tape `/selfie` dans le champ du message ou clique sur **Selfie** dans la **Gallery** du chat. Chaque selfie utilise **Selfie model** et coûte une requête d'image.
+
+1. Tape `/selfie`, puis indique qui doit apparaître et ce que l'image doit montrer.
+   - `/selfie at the beach` : le premier personnage du chat à la plage.
+   - `/selfie Emma at the beach` : le personnage Emma. Le prénom suffit si un seul personnage le porte. Autrement, tape son nom complet.
+   - `/selfie me in the rain` : ton persona. Tu peux aussi utiliser `myself` ou son nom.
+   - `/selfie Emma with="James, me" at the beach` : un selfie de groupe. Emma le prend, James et toi y figurez. `with=` vient après le nom et accepte jusqu'à 6 personnes. Indique leur nom complet, un prénom porté par un seul personnage ou `me`.
+2. Clique sur **Send** ou appuie sur <kbd>Enter</kbd> si **Send on Enter** est activé pour ton mode de chat.
+3. Si **Expose media prompts before sending** est activé (dans **Settings → Generations → Overall Generations**), relis ou modifie le prompt et clique sur **Generate**. Annuler n'envoie aucune requête.
+
+Le selfie arrive dans un nouveau message de la personne qui le prend et est enregistré dans la Gallery. Ton propre selfie est publié comme ton message, sans demander de réponse. Envoie un message quand tu veux que les personnages répondent. Les réponses suivantes reçoivent une courte note sur l'image, comme pour un selfie envoyé par un personnage.
+
+Le modèle qui écrit le prompt de l'image ajoute une phrase simple qui décrit ce qu'elle montre. Clique sur l'image pour lire cette phrase au-dessus du prompt. Les réponses suivantes reçoivent cette phrase. Si **Image captioning** est activé, elles reçoivent la description du modèle chargé de décrire les images. Sans phrase, elles lisent le début du prompt.
+
+Le modèle qui décrit l'image lit autant de messages récents qu'Illustrator pour une image (**Agent Budget**). Le texte tapé après le nom arrive en dernier et oriente l'image. Demande un selfie de groupe, par exemple `/selfie me group selfie with everyone`, pour inclure tous les personnages. Le tien t'inclut aussi.
+
+L'entrée **Selfie** du menu plus ouvre un formulaire pour la même commande. Dans **Who's in it** (qui apparaît sur l'image), sélectionne autant de personnages que tu veux, ainsi que **Me**. Le premier choix envoie le selfie. Les autres personnes y figurent. Le formulaire montre la ligne qu'il exécute, par exemple `/selfie "Emma" with="James, me"`. Un personnage dont le nom contient une virgule ou un guillemet peut prendre le selfie si tu le choisis en premier. Le formulaire signale qu'il ne peut pas écrire ce nom dans la liste `with="..."`. Répéter le nom de la personne qui envoie le selfie dans `with=` n'ajoute personne.
+
+La personne qui prend le selfie de groupe le publie. Le modèle qui prépare l'image reçoit les noms des autres personnes. Il les dessine d'après leur propre apparence et leur image de référence, selon **Send Avatar References** et **Attach Card Appearance**. Leurs **Negative tags** restent exclus. Les réponses suivantes voient une note comme `[Emma sent a selfie with James and Fel: …]`.
+
+Un mot incomplet ne suffit jamais à reconnaître un nom. Dans `/selfie a cozy morning`, tout le texte décrit l'image. Pour faire reconnaître un nom comme tel, entoure-le de guillemets : `/selfie "Emma Frost" waving`.
+
+Pour passer par la Gallery :
 
 1. Ouvre **Chat Settings** et déploie la section **Gallery**.
 2. Clique sur **Selfie**. Avec plus d'un personnage, choisis celui qui le prend dans la liste à côté du bouton.
-3. Si **Expose media prompts before sending** est activé (dans **Settings → Generations → Overall Generations**), relis ou modifie le prompt et clique sur **Generate**. Annuler n'envoie aucune requête.
-4. Attends pendant que le bouton affiche **Generating...**.
+3. Attends pendant que le bouton affiche **Generating...**.
 
-Tu vois "Selfie generated." et l'image apparaît dans le chat. Une requête manuelle utilise **Selfie model** et coûte une requête d'image.
+Tu vois "Selfie generated." et l'image apparaît dans le chat.
+
+Si ça n'a pas marché : si le selfie est créé mais ne peut pas être publié, il reste dans la Gallery et tu vois "The selfie was saved to the Gallery." Pour utiliser `/selfie me`, choisis un persona dans le chat.
 
 ## Comment les personnages envoient des selfies
 
 Un personnage décide seul quand envoyer un selfie. Tu n'as rien à taper. Marinara génère l'image et la publie, et les réponses suivantes voient une courte note de ce qu'elle montrait.
+
+Dans un chat de groupe, si **Character Exchanges** est activé (**Chat Settings → Autonomous Messaging**), un personnage peut aussi prendre un selfie avec d'autres personnages du chat. Le tag les nomme et ils figurent tous sur l'image. Si **Character Exchanges** est désactivé ou si un nom ne correspond à aucun personnage du chat, le selfie montre seulement le personnage qui l'a envoyé. Il en va de même si un personnage demande lui-même un "group selfie with everyone". Quand tu le demandes à la main, ces mots incluent toujours tout le chat.
 
 Si ça n'a pas marché : quand tu vois le texte littéral `[selfie...]` dans un message, vérifie que le chat est en mode Conversation, que **Commands** et **Selfies** sont activés, que **Generated Selfies** est activé et que **Selfie model** est défini. Si la génération démarre mais échoue, lis l'erreur à propos du compte d'image.
 
@@ -104,6 +133,12 @@ Les personnages demandent un selfie avec un tag dans leur réponse. Tu ne le tap
 ```
 
 `[selfie: "standing beside the river"]` et `[selfie: standing beside the river]` fonctionnent aussi, quelle que soit la casse. Marinara retire le tag et publie l'image.
+
+Si **Character Exchanges** est activé, le tag peut nommer les autres personnes présentes. Place `context` avant ou après.
+
+```text
+[selfie: with="Starfire, Raven" context="the three of us on the rooftop"]
+```
 
 ## Guides associés
 
