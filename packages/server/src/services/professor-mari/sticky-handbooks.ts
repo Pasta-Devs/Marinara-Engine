@@ -4,7 +4,8 @@
 // works out the active set from those records, carries their whole text and re-arms the gate for the rest.
 
 import { normalizeAppDataActionName } from "../mari-db/mari-db.service.js";
-import { escapeXmlAttribute, flattenLine } from "./mari-skills-prompt.js";
+import { escapeXmlAttribute } from "../prompt/xml-escaping.js";
+import { flattenLine } from "./mari-skills-prompt.js";
 import type { WorkspaceCommandCall, WorkspaceCommandResult } from "./workspace-agent.service.js";
 import { handbooksForAction } from "./workspace-commands.js";
 

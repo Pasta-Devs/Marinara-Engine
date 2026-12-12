@@ -9,6 +9,8 @@ import {
 import { rejectGenerationOutput, type GenerationOutput } from "./generate/sse.js";
 import { resolveStoredChatOptions, resolveStoredMaxTokens } from "../services/generation/generation-parameters.js";
 import { withAlwaysOnThinkingHeadroom } from "../services/generation/agent-generation-parameters.js";
+import { clampGenerationMaxOutputTokens } from "../services/generation/output-token-limits.js";
+import { isPartyNpcId } from "../services/generation/game-party-utils.js";
 import {
   resolveGameContentBoundaries,
   resolveGameStoryStyle,
@@ -380,7 +382,6 @@ import {
 } from "../services/game/journal.service.js";
 import { dedupeSessionSummaryLists } from "../services/game/session-summary-normalization.js";
 import {
-  findKnownModel,
   generationParametersSchema,
   VIDEO_GENERATION_SETTINGS_KEY,
   GAME_STORYBOARD_ANIMATION_DURATION_SECONDS_DEFAULT,
@@ -504,6 +505,7 @@ import { resolveTacticalStartPreferences } from "../services/game/tactical-battl
 import {
   mergeCustomParameters,
   parseGameStateRow,
+  parseJsonField,
   resolveBaseUrl,
   resolveVisibleGameStateAnchor,
 } from "./generate/generate-route-utils.js";
@@ -2579,10 +2581,6 @@ function buildPartyNpcId(name: string): string {
   return `npc:${legacySlug || encodedSlug || "unknown"}`;
 }
 
-function isPartyNpcId(id: string): boolean {
-  return id.startsWith("npc:");
-}
-
 function getStoredPartyCharacterIds(
   meta: Record<string, unknown>,
   setupConfig: GameSetupConfig,
@@ -3461,16 +3459,6 @@ function applySessionConclusionPayload(
   };
 }
 
-function parseJsonField<T>(raw: unknown, fallback: T): T {
-  if (raw == null) return fallback;
-  if (typeof raw !== "string") return raw as T;
-  try {
-    return JSON.parse(raw) as T;
-  } catch {
-    return fallback;
-  }
-}
-
 async function updateLatestGameStateWithTrackerLocks(
   gameStateStore: ReturnType<typeof createGameStateStorage>,
   chatId: string,
@@ -3651,30 +3639,6 @@ function resolveGameModelAccessPolicy(args: {
       resolveStoredModelContextLimit(policy, args.parameters),
     ),
   };
-}
-
-function resolveKnownMaxOutputTokens(provider: APIProvider | string | null | undefined, model: string): number | null {
-  const knownModel = provider ? findKnownModel(provider as APIProvider, model.trim()) : undefined;
-  return knownModel?.maxOutput && knownModel.maxOutput > 0 ? Math.floor(knownModel.maxOutput) : null;
-}
-
-function clampGameMaxOutputTokens(args: {
-  provider: APIProvider | string | null | undefined;
-  model: string;
-  maxTokens: number;
-  maxTokensOverride?: number | null;
-}): number {
-  let capped = Math.max(1, Math.floor(args.maxTokens));
-  const knownMaxOutput = resolveKnownMaxOutputTokens(args.provider, args.model);
-  if (knownMaxOutput !== null) capped = Math.min(capped, knownMaxOutput);
-  if (
-    typeof args.maxTokensOverride === "number" &&
-    Number.isFinite(args.maxTokensOverride) &&
-    args.maxTokensOverride > 0
-  ) {
-    capped = Math.min(capped, Math.floor(args.maxTokensOverride));
-  }
-  return capped;
 }
 
 function isLengthFinishReason(finishReason: unknown): boolean {
@@ -7830,7 +7794,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
       debugLog("[game/setup] === END PROMPT ===");
     }
 
-    const setupMaxTokens = clampGameMaxOutputTokens({
+    const setupMaxTokens = clampGenerationMaxOutputTokens({
       provider: conn.provider,
       model: conn.model,
       maxTokens: GAME_SETUP_DEFAULT_OUTPUT_TOKENS,
@@ -10849,7 +10813,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
     ];
     const overrides: Partial<ChatOptions> = {
       temperature: 0.7,
-      maxTokens: clampGameMaxOutputTokens({
+      maxTokens: clampGenerationMaxOutputTokens({
         provider: conn.provider,
         model: conn.model,
         maxTokens: args.maxTokens ?? 8192,
@@ -13368,7 +13332,7 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
           gameGenerationParameters,
           conn.provider,
         );
-        options.maxTokens = clampGameMaxOutputTokens({
+        options.maxTokens = clampGenerationMaxOutputTokens({
           provider: conn.provider,
           model: conn.model ?? "",
           maxTokens: options.maxTokens!,

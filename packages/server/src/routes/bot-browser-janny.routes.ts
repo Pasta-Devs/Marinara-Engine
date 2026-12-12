@@ -4,8 +4,9 @@
 import type { FastifyInstance } from "fastify";
 import { logger } from "../lib/logger.js";
 import { fetchJannyCharacterCard } from "../services/bot-browser/janny-character-card.js";
-import { resolveValidatedImage, safeFetch, type OutboundUrlPolicy } from "../utils/security.js";
+import { safeFetch, type OutboundUrlPolicy } from "../utils/security.js";
 import { notFound } from "../utils/not-found.js";
+import { fetchAvatarImage } from "./bot-browser.routes.js";
 
 const JANNY_SEARCH_URL = "https://search.jannyai.com/multi-search";
 const JANNY_SEARCH_POLICY: OutboundUrlPolicy = {
@@ -20,21 +21,6 @@ const JANNY_FALLBACK_TOKEN = "88a6463b66e04fb07ba87ee3db06af337f492ce511d93df6e2
 
 const BROWSER_UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
-const AVATAR_PROXY_MAX_BYTES = 10 * 1024 * 1024;
-
-async function fetchAvatarImage(url: string, signal: AbortSignal) {
-  const res = await safeFetch(url, {
-    signal,
-    policy: { allowedProtocols: ["https:"] },
-    maxResponseBytes: AVATAR_PROXY_MAX_BYTES,
-  });
-  if (!res.ok) return null;
-  const buf = Buffer.from(await res.arrayBuffer());
-  const image = resolveValidatedImage(buf);
-  if (!image) throw new Error("Unsupported avatar image content");
-  return { buf, mimeType: image.mimeType };
-}
-
 function jannySearchHeaders(token: string): Record<string, string> {
   return {
     Accept: "*/*",

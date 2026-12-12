@@ -84,11 +84,6 @@ export function sanitizeWorkspaceShellEnv(source: NodeJS.ProcessEnv): NodeJS.Pro
   return env;
 }
 
-function findBubblewrap() {
-  const status = getBubblewrapRuntimeStatus();
-  return status.available ? status.executable : undefined;
-}
-
 export function getWorkspaceShellSandboxStatus(): WorkspaceShellSandboxStatus {
   if (process.platform === "darwin" && existsSync(MACOS_SANDBOX_EXEC)) {
     return { available: true, backend: "macos-seatbelt" };
@@ -1086,7 +1081,7 @@ export async function spawnWorkspaceSandboxedProcess(
       );
     } else {
       child = spawn(
-        findBubblewrap()!,
+        getBubblewrapRuntimeStatus().executable!,
         await linuxBubblewrapArgs(
           workspaceRoot,
           env,

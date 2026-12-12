@@ -17,7 +17,13 @@ import type { CombatController, CombatTactics } from "@marinara-engine/shared";
 // ──────────────────────────────────────────────
 
 import { rollDice } from "./dice.service.js";
-import type { CombatItemEffect, CombatMechanic, CombatSkill, WorldElementSet } from "@marinara-engine/shared";
+import type {
+  CombatItemEffect,
+  CombatMechanic,
+  CombatSkill,
+  CombatStatusEffect,
+  WorldElementSet,
+} from "@marinara-engine/shared";
 import type { ElementAura, ReactionResult } from "./element-reactions.service.js";
 import { resolveElementApplication, applyReactionDamage } from "./element-reactions.service.js";
 
@@ -44,7 +50,7 @@ export interface CombatantStats extends CombatAttackTraits {
   speed: number;
   level: number;
   /** Optional status effects currently active */
-  statusEffects?: StatusEffect[];
+  statusEffects?: CombatStatusEffect[];
   /** Optional combat skills available to this combatant */
   skills?: CombatSkill[];
   /** Element the combatant attacks with (if any) */
@@ -53,17 +59,7 @@ export interface CombatantStats extends CombatAttackTraits {
   elementAura?: ElementAura | null;
 }
 
-export interface StatusEffect {
-  name: string;
-  /** Positive = buff, negative = debuff */
-  modifier: number;
-  /** Stat it modifies */
-  stat: "attack" | "defense" | "speed" | "hp";
-  /** Turns remaining */
-  turnsLeft: number;
-}
-
-function toStatusEffect(status: CombatItemEffect["status"] | undefined, fallbackName: string): StatusEffect {
+function toStatusEffect(status: CombatItemEffect["status"] | undefined, fallbackName: string): CombatStatusEffect {
   return {
     name: status?.name?.trim() || fallbackName,
     modifier: typeof status?.modifier === "number" ? status.modifier : -2,
@@ -72,7 +68,7 @@ function toStatusEffect(status: CombatItemEffect["status"] | undefined, fallback
   };
 }
 
-function applyNamedStatus(target: CombatantStats, effect: StatusEffect) {
+function applyNamedStatus(target: CombatantStats, effect: CombatStatusEffect) {
   if (!target.statusEffects) target.statusEffects = [];
   const existing = target.statusEffects.find((candidate) => candidate.name.toLowerCase() === effect.name.toLowerCase());
   if (existing) {
@@ -138,7 +134,7 @@ const TURN_SKIP_STATUS_NAMES = new Set([
   "asleep",
 ]);
 
-function activeStatusEffects(combatant: CombatantStats): StatusEffect[] {
+function activeStatusEffects(combatant: CombatantStats): CombatStatusEffect[] {
   return combatant.statusEffects?.filter((effect) => effect.turnsLeft > 0) ?? [];
 }
 
@@ -581,7 +577,7 @@ export function tickStatusEffects(combatant: CombatantStats): {
   }
 
   const ticks: Array<{ effect: string; expired: boolean }> = [];
-  const remaining: StatusEffect[] = [];
+  const remaining: CombatStatusEffect[] = [];
 
   for (const effect of combatant.statusEffects) {
     // Apply HP effects (poison, regen)
