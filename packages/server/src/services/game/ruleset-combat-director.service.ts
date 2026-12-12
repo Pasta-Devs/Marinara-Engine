@@ -7911,7 +7911,8 @@ function rulesetPickReasons(
     // (laptop playtest 2026-10-25: "solid damage to Blighted Druid").
     if (why === "damage" && actor && targetId === actor.id) return { why: "support", targetId };
     if (why === "damage") {
-      const damage = candidate.damage ?? 0;
+      // Said by the whole blow, not its share per action (1.856).
+      const damage = (candidate.damage ?? 0) * rulesetCandidatePrice(candidate);
       return {
         why,
         ...(targetId ? { targetId } : {}),
@@ -9416,7 +9417,10 @@ function weighRulesetMindFocus(
   const worth = (candidate: CombatAiCandidate<RulesetCandidate>) =>
     ((candidate.damage ?? 0) + (candidate.setup ?? 0)) / rulesetCandidatePrice(candidate);
   const best = Math.max(0, ...candidates.map(worth));
-  const hardest = Math.max(0, ...candidates.map((candidate) => candidate.action.expected ?? 0));
+  // Per action as well (1.856), so a dear blast does not set the bar for a Strike.
+  const perAction = (candidate: CombatAiCandidate<RulesetCandidate>) =>
+    (candidate.action.expected ?? 0) / rulesetCandidatePrice(candidate);
+  const hardest = Math.max(0, ...candidates.map(perAction));
   for (const candidate of candidates) {
     const target = candidate.targetId;
     // Only something done to an opponent: a heal or a help is aimed by need.
@@ -9433,7 +9437,7 @@ function weighRulesetMindFocus(
     // from him (re-test 12). Nor at all for a blow weaker than its hardest (re-test 13): the lean picks
     // between blows that hurt alike, and never lets two daggers worth 94 hundredths of a Multiattack
     // win over it.
-    const expected = candidate.action.expected;
+    const expected = candidate.action.expected === undefined ? undefined : perAction(candidate);
     if (expected !== undefined && hardest > 0 && expected < hardest * RULESET_FOCUS_ALIKE) focus = 0;
     if (focus > 0) candidate.focus = (candidate.focus ?? 0) + focus;
   }
@@ -11363,7 +11367,8 @@ function rulesetSuggestionReason(
       const edge = candidate.action.edge;
       const average = option.forecast?.averageDamage;
       const chance = option.forecast?.hitChance;
-      return `${(candidate.damage ?? 0) >= 0.5 ? "heavy" : (candidate.damage ?? 0) >= 0.2 ? "solid" : "some"} damage${
+      const whole = (candidate.damage ?? 0) * rulesetCandidatePrice(candidate);
+      return `${whole >= 0.5 ? "heavy" : whole >= 0.2 ? "solid" : "some"} damage${
         target ? ` to ${target}` : ""
       }${average !== undefined ? ` (about ${Math.round(average)} damage${chance !== undefined ? `, ${Math.round(chance * 100)}% to hit` : ""})` : ""}${
         edge ? `, ${RULESET_EDGE_SAID[edge.way](edge.damageType, target || "its target")}` : ""

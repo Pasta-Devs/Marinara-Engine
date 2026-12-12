@@ -366,6 +366,48 @@ try {
     };
     assert.notEqual(gift(1), "surge", "one action given cannot buy a blast that costs two");
     assert.equal(gift(2), "surge", "two can");
+
+    // A dear blast does not set the bar the lean is judged against: an instinctive boss with a weak foe
+    // beside it still Strikes, as it does with no lean at all, rather than blasting for the weak one.
+    const leaning = fight(
+      {
+        boss: {
+          side: "enemy",
+          block: block([strike, blast(12, 2)], { mind: "instinct" }),
+          at: { x: 5, y: 5 },
+        },
+        hero: { side: "party", block: block([sword], { health: 60 }), at: { x: 6, y: 5 } },
+        weak: { side: "party", block: block([sword], { health: 20 }), at: { x: 4, y: 5 } },
+      },
+      { hero: "ai", weak: "ai" },
+      [],
+      three,
+    );
+    assert.equal(pickRulesetChoice(three, leaning.state, leaning.encounter, "boss")?.option.id, "strike");
+
+    // A blow is called heavy or solid by the whole of it, not its share per action.
+    const said = (price?: number) => {
+      const made = scene(blast(29, price), { gm: true });
+      assert.ok(commandRulesetCombatDirector(three, made.state, { type: "continue" }).ok);
+      return made.state.window!.options.find((option) => option.optionId === "blast")?.suggested?.reason;
+    };
+    assert.match(said(2) ?? "", /^solid damage/, "a blast taking over a third of its target's health");
+    assert.match(said() ?? "", /^solid damage/, "as it is called with no price");
+
+    // A gift of three actions buys one two-action blow, and three one-action ones.
+    const bought = (count: number, attack: unknown) => {
+      const made = scene(attack);
+      const boss = rulesetCombatant(made.encounter, "boss")!;
+      boss.actions = boss.actions.filter((action) => action.id !== "strike");
+      give(made.encounter, "boss", { ...surge, gives: [{ budget: "action", count }] });
+      boss.budgets.action = 0;
+      return rankRulesetChoices(three, made.state, made.encounter, "boss", 10).find(
+        (ranked) => ranked.candidate.action.option.id === "surge",
+      )?.candidate.damage;
+    };
+    assert.ok(bought(2, blast(29, 2))! > 0);
+    assert.equal(bought(3, blast(29, 2)), bought(2, blast(29, 2)), "three actions buy one blow of two");
+    assert.ok(Math.abs(bought(3, blast(10))! - 3 * bought(1, blast(10))!) < 1e-9, "and three of one");
   }
 
   console.info(
