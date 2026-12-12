@@ -67,6 +67,8 @@ Si tu dispositivo pide reducir el movimiento, ambas animaciones se omiten.
 - **Ancho de las barras laterales en el escritorio** fija el ancho de la barra lateral en una computadora, de 280 a 480 px. **Chats** y los paneles, como **Personajes** y **Configuración**, se abren todos en esta única barra lateral. **Restablecer el ancho** lo restablece a 320 px. También puedes arrastrar el borde interior de la barra lateral. Los teléfonos y las tabletas conservan sus paneles a pantalla completa.
 - **Lado de la barra lateral** coloca la barra lateral a la **Derecha** (la opción predeterminada) o a la **Izquierda** de la ventana. Con **Izquierda**, la barra superior se invierte: **Chats** y los botones de los paneles pasan a la izquierda, e **Inicio** pasa a la derecha. En los teléfonos y las tabletas, la barra superior también se invierte: en un teléfono en vertical, el botón **Más** pasa a la izquierda y su menú se abre desde ahí. Los paneles se siguen abriendo ahí a pantalla completa.
 
+- **Chat Settings in the top bar** (Ajustes del chat en la barra superior) está desactivado de forma predeterminada. En un teléfono o una ventana estrecha (menos de 768 píxeles de ancho), mueve el botón **Chat Settings** a la barra superior, junto a **More**, para que deje de flotar sobre el chat. Funciona en todos los modos de chat. Las ventanas más anchas conservan el botón flotante.
+
 ### Chat widget style
 
 Al final de **App Style**, elige **Default**, **Dottore** o **Prof. Mari** para los botones, las ventanas y las secciones móviles del chat. Puedes cambiar por separado la fuente, la forma y los tres colores principales, y los tres interruptores **Apply preset** (aplicar el preset) llevan el estilo a los mensajes, los campos de entrada y los controles del chat. **Button size (px)** (tamaño del botón en píxeles) cambia el tamaño de los botones móviles del chat y de sus iconos sin cambiar **Display Size** (tamaño de visualización). Introduce un valor de 32 a 96, o deja el campo vacío para usar el predeterminado. Consulta [Temas de CSS personalizado](custom-css-themes.md#ready-made-chat-window-styles) para ver todos los controles.
@@ -120,6 +122,8 @@ La sección **Backgrounds** (fondos) contiene el selector **Chat Background** (f
 - **Conversation Theme** (tema de Conversation) fija un degradado de dos colores detrás de cada chat de Conversation. Las pestañas **Dark** y **Light** conservan cada una su propio degradado. Este es un predeterminado para todo el dispositivo, no una configuración por chat.
 
 ## Botón Roleplay
+
+**World State in the top bar** (Estado del mundo en la barra superior) está en la tarjeta **Tracker Panel** y viene desactivado. En un teléfono o una ventana estrecha (menos de 768 píxeles de ancho), coloca el botón **World State** en la barra superior, centrado donde haya espacio, para que deje de flotar sobre el chat. Tócalo para abrir World State y vuelve a tocarlo para cerrarlo. Las ventanas más anchas siguen igual.
 
 **Tracker Panel** (panel de trackers) da estilo al panel lateral del tracker de Roleplay. Consulta [HUD y trackers de Roleplay](../roleplay/hud-and-trackers.md).
 

@@ -17,7 +17,7 @@ Si no funcionó: sin agentes tracker activados, el HUD no muestra widgets. Compr
 
 ## Dónde aparece el HUD
 
-En un teléfono, los trackers son los botones **World State** y **Player & Tracker**, que puedes mover. Toca uno para abrir su panel y **X** para cerrarlo. Cuando World State tiene detalles, su botón muestra un pequeño banner con la ubicación, el día, la hora, el clima y la temperatura. Arrastra los botones a cualquier lugar. Tu chat recuerda dónde los pusiste. Siguen tu **Chat widget style** (Estilo de widgets del chat) de **Settings → Appearance → App** (Configuración → Apariencia → App).
+En un teléfono, los trackers son los botones móviles **World State** y **Player & Tracker**. Toca uno para abrir su panel y **X** para cerrarlo. Cuando World State tiene detalles, su botón muestra un pequeño banner con la ubicación, el día, la hora, el clima y la temperatura. Puedes arrastrar un botón flotante a cualquier lugar y el chat recuerda dónde lo pusiste. Los botones siguen tu **Chat widget style** (Estilo de widgets del chat) de **Settings → Appearance → App** (Configuración → Apariencia → App). Para dejar libre el chat, activa **World State in the top bar** (Estado del mundo en la barra superior) en la tarjeta **Tracker Panel** de **Settings → Appearance → Roleplay**. Así su botón queda en la barra superior y no se puede arrastrar.
 
 En una computadora, los mismos trackers aparecen en uno de dos lugares:
 
