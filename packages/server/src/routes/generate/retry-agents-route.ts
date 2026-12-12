@@ -159,7 +159,10 @@ import {
   omitCharacterTrackerFieldsFromAgentContext,
   resolveLivePromptPools,
 } from "../../services/agents/agent-tracker-context.js";
-import { buildDirectorSecretPlotAgent } from "../../services/generation/director-secret-plot-runtime.js";
+import {
+  buildDirectorSecretPlotAgent,
+  buildSecretPlotStateFromMemory,
+} from "../../services/generation/director-secret-plot-runtime.js";
 import {
   appendTrackerLorebookBatchContextKey,
   applyTrackerLorebookContextPolicy,
@@ -656,31 +659,6 @@ type ResolvedRetryAgents = {
 
 function parseJsonIfString<T>(value: T | string): T {
   return (typeof value === "string" ? JSON.parse(value) : value) as T;
-}
-
-function normalizeSecretPlotArc(raw: unknown): Record<string, unknown> | null {
-  if (raw == null) return null;
-  if (typeof raw === "string") {
-    const description = raw.trim();
-    return description ? { description, completed: false } : null;
-  }
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
-  const arc = raw as Record<string, unknown>;
-  const description = typeof arc.description === "string" ? arc.description.trim() : "";
-  const protagonistArc = typeof arc.protagonistArc === "string" ? arc.protagonistArc.trim() : "";
-  const characterArc = typeof arc.characterArc === "string" ? arc.characterArc.trim() : "";
-  const normalized: Record<string, unknown> = {
-    ...(description ? { description } : {}),
-    ...(protagonistArc ? { protagonistArc } : {}),
-    ...(characterArc ? { characterArc } : {}),
-    completed: arc.completed === true,
-  };
-  return Object.keys(normalized).length > 1 || normalized.completed === true ? normalized : null;
-}
-
-function buildSecretPlotStateFromMemory(memory: Record<string, unknown>): Record<string, unknown> {
-  const arc = normalizeSecretPlotArc(memory.overarchingArc);
-  return arc ? { overarchingArc: arc } : {};
 }
 
 function normalizeWrapFormat(value: unknown): WrapFormat {

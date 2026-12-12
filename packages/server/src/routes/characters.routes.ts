@@ -189,9 +189,11 @@ import {
 } from "../services/lorebook/character-book-sync.js";
 import { extname } from "node:path";
 import { pipeline } from "node:stream/promises";
+import { crc32Buffer } from "../utils/crc32.js";
 import { newId } from "../utils/id-generator.js";
 import { createReplyFallbackNotifier } from "./generate/fallback-notification.js";
 import { AvatarStorageError, removeAvatarOwner } from "../services/avatars/storage.js";
+import type { AvatarPromptOverride } from "../services/avatars/generation/pngtuber-variants.js";
 import {
   findGalleryRowByFilename,
   galleryFileHasReferences,
@@ -616,12 +618,6 @@ function labelFromUploadedClipFilename(filename: string): string {
     .trim();
 }
 
-type AvatarGenerationPromptOverride = {
-  id: string;
-  prompt: string;
-  negativePrompt?: string;
-};
-
 type AvatarGenerationBody = {
   connectionId?: string;
   name?: string;
@@ -638,7 +634,7 @@ type AvatarGenerationBody = {
   height?: number;
   styleProfileId?: string | null;
   debugMode?: boolean;
-  promptOverrides?: AvatarGenerationPromptOverride[];
+  promptOverrides?: AvatarPromptOverride[];
   /**
    * NovelAI V4+ per-character captions ({ name, prompt, negativePrompt?, position? }), as the Illustrator sends them:
    * native on a NovelAI connection that takes them (see GET /avatar-generation/prompt-writer), else added to the
@@ -4270,7 +4266,7 @@ function buildChunk(type: string, data: Buffer): Buffer {
   length.writeUInt32BE(data.length);
   const crcInput = Buffer.concat([typeBytes, data]);
   const crc = Buffer.alloc(4);
-  crc.writeUInt32BE(crc32(crcInput) >>> 0);
+  crc.writeUInt32BE(crc32Buffer(crcInput));
   return Buffer.concat([length, typeBytes, data, crc]);
 }
 
@@ -4328,16 +4324,4 @@ export function injectTextChunk(png: Buffer, keyword: string, text: string): Buf
   }
 
   return Buffer.concat(parts);
-}
-
-/** CRC-32 as used by PNG (ISO 3309 / ITU-T V.42). */
-function crc32(buf: Buffer): number {
-  let crc = 0xffffffff;
-  for (let i = 0; i < buf.length; i++) {
-    crc ^= buf[i]!;
-    for (let j = 0; j < 8; j++) {
-      crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
-    }
-  }
-  return (crc ^ 0xffffffff) >>> 0;
 }

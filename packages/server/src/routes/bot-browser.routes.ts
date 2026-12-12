@@ -11,7 +11,7 @@ const CHUB_AVATARS = "https://avatars.charhub.io";
 const AVATAR_PROXY_MAX_BYTES = 10 * 1024 * 1024;
 const CARD_DOWNLOAD_MAX_BYTES = 256 * 1024 * 1024;
 
-async function fetchAvatarImage(url: string, signal: AbortSignal) {
+export async function fetchAvatarImage(url: string, signal: AbortSignal) {
   const res = await safeFetch(url, {
     signal,
     policy: { allowedProtocols: ["https:"] },

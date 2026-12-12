@@ -72,7 +72,7 @@ function pathExecutableNames(name: string): string[] {
   return extensions.map((ext) => `${name}${ext.toLowerCase()}`);
 }
 
-function findExecutableOnPath(name: string): string | null {
+export function findExecutableOnPath(name: string): string | null {
   const pathEntries = (process.env.PATH ?? "").split(delimiter).filter(Boolean);
   for (const entry of pathEntries) {
     for (const executableName of pathExecutableNames(name)) {
