@@ -344,6 +344,7 @@ import {
   rulesetKeptMode,
   rulesetRepeatsHeld,
   rulesetReadiedOption,
+  rulesetReadiedTurn,
   rulesetUseIsFree,
   rulesetWithFreeUse,
   rulesetAimCells,
@@ -11055,10 +11056,9 @@ function takeReaction(
   const declared = actor.actions.find((entry) => entry.id === choice.optionId && entry.reaction);
   // Let through after it was paid for, it is no longer on the menu (its budget is spent): it was
   // offered when it was chosen.
-  const offered = cleared
+  const offered: Pick<RulesetCombatOption, "budget" | "price" | "payWith"> | undefined = cleared
     ? {
         budget: declared?.budget,
-        price: declared?.price,
         payWith: choice.payWith !== undefined ? [choice.payWith] : undefined,
       }
     : rulesetWindowOptions(definition, state, actor.id).find((entry) => entry.id === choice.optionId);
@@ -12929,6 +12929,7 @@ function readyAction(
     on: ready.on,
     ...(paid ? { paid: true as const } : {}),
     ...(paid && payWith ? { payWith } : {}),
+    ...(ctx.combat.attackRoll?.multipleAttack ? { attacks: actor.flags.attacks ?? 0 } : {}),
   };
   ctx.events.push({ type: "ready", actorId: actor.id, label: ready.label, on: ready.on, outcome: "readied" });
   return true;
@@ -12976,7 +12977,7 @@ function releaseReadied(
   if (!own) return refusal(state, choice.actorId, "unknown-option", choice.optionId);
   const outer = structuredClone(window);
   outer.waiting.shift();
-  const view = rulesetBorrowedTurn(state, actor.id, own.budget);
+  const view = rulesetReadiedTurn(state, actor, own.budget);
   // A held spell lets go of what held it as it goes off: what it starts it starts afresh.
   if (readied.paid) {
     view.combatants = view.combatants.map((one) => (one.id === actor.id ? { ...one, concentrating: null } : one));
@@ -13002,6 +13003,11 @@ function releaseReadied(
   ctx.state.turn = rulesetTurnAfterCalls(state, ctx.state);
   const working = rulesetCombatant(ctx.state, actor.id)!;
   working.budgets = { ...actor.budgets };
+  // And the attacks that turn made (1.856). One set off on that very turn is one more of them.
+  if (readied.attacks !== undefined) {
+    const made = rulesetOnOwnTurn(ctx.state, working) ? (working.flags.attacks ?? 0) - readied.attacks : 0;
+    working.flags.attacks = (actor.flags.attacks ?? 0) + made;
+  }
   spendBudget(ctx, working, budget);
   delete working.readied;
   if (!ctx.state.window) {
@@ -13039,7 +13045,7 @@ function readiedReaches(ctx: RulesetCombatContext, holder: RulesetCombatant, mov
   if (readied.optionId === RULESET_MOVE_OPTION) return rulesetGap(holder, mover) <= 1;
   const own = holder.actions.find((entry) => entry.id === readied.optionId);
   if (!own) return false;
-  const view = rulesetBorrowedTurn(ctx.state, holder.id, own.budget);
+  const view = rulesetReadiedTurn(ctx.state, holder, own.budget);
   const find = () => rulesetCombatOptions(ctx.definition, view, holder.id).find((one) => one.id === own.id);
   const option = readied.paid ? rulesetWithFreeUse(holder.id, own.id, find) : find();
   if (!option) return false;

@@ -326,6 +326,38 @@ try {
     assert.equal(split.finish, whole.finish, "a priced blast keeps its whole finish");
     assert.ok(Math.abs((split.damage ?? 0) * 2 - (whole.damage ?? 0)) < 1e-9, "and half its damage per action");
 
+    // What the pick's reason compares to the damage is shared with it: the turns a blow takes away, what it
+    // sets up, and what its maker gains.
+    {
+      const parts = (action: Record<string, unknown>, price?: number) => {
+        const made = scene({ ...action, ...(price !== undefined ? { price } : {}) });
+        const candidate = rankRulesetChoices(three, made.state, made.encounter, "boss", 10).find(
+          (ranked) => ranked.candidate.action.option.id === action.id,
+        )!.candidate;
+        const { denies, combo, boosts } = candidate.action;
+        return { damage: candidate.damage, denies, combo, boosts };
+      };
+      const stun = { ...blast(5), applies: [{ condition: "paralyzed", duration: { rounds: 1 } }] };
+      const guard = {
+        id: "guard",
+        name: "Guard",
+        budget: "action",
+        self: true,
+        applies: [{ condition: "parrying", duration: { rounds: 3 } }],
+      };
+      for (const [action, keys] of [
+        [stun, ["damage", "denies", "combo"]],
+        [guard, ["damage", "boosts"]],
+      ] as const) {
+        const whole = parts(action);
+        const shared = parts(action, 2);
+        for (const key of keys) {
+          assert.ok((whole[key] ?? 0) > 0, `${action.id} has ${key}`);
+          assert.ok(Math.abs(shared[key]! * 2 - whole[key]!) < 1e-9, `${action.id}: ${key} is shared by its price`);
+        }
+      }
+    }
+
     // The option shows its price to the screen and to the Game Master, only above one.
     const shown = rulesetMenu(three, weak.encounter, "boss");
     assert.equal(shown.find((option) => option.id === "blast")?.price, 2);

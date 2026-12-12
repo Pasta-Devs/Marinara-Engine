@@ -3349,12 +3349,8 @@ function forecastFor(
       const part = byId.get(step.actionId);
       if (step.skipped || !rulesetSequencePartAvailable(actor, part) || spent.has(part.id)) return sum;
       // Read against one target, a part that cannot reach them lands nothing on them: a captain's
-      // scimitars at somebody across the field. It is still made, at somebody else, so it counts.
-      if (against && rulesetPositionOf(against) && rulesetGap(actor, against) > rulesetActionReach(part)) {
-        if (part.toHit !== undefined && placed !== undefined)
-          placed += step.dice ? rulesetStepAverageTimes(step) : rulesetStepTimes(actor, step);
-        return sum;
-      }
+      // scimitars at somebody across the field.
+      if (against && rulesetPositionOf(against) && rulesetGap(actor, against) > rulesetActionReach(part)) return sum;
       // Rolled for (1.643): what its dice come to on average.
       let strikes = step.dice ? rulesetStepAverageTimes(step) : rulesetStepTimes(actor, step);
       if (part.uses) {
@@ -6252,6 +6248,24 @@ export function rulesetBorrowedTurn(
   };
 }
 
+/** The borrowed turn something readied is taken on: at the attacks its holder had made when they readied
+ *  it (1.856), not those their turn ended with. One saved without that count takes the turn's. */
+export function rulesetReadiedTurn(
+  state: RulesetEncounterState,
+  actor: RulesetCombatant,
+  budget: string,
+): RulesetEncounterState {
+  const view = rulesetBorrowedTurn(state, actor.id, budget);
+  const attacks = actor.readied?.attacks;
+  if (attacks === undefined) return view;
+  return {
+    ...view,
+    combatants: view.combatants.map((one) =>
+      one.id === actor.id ? { ...one, flags: { ...one.flags, attacks } } : one,
+    ),
+  };
+}
+
 /**
  * What the Ready action may ready (1.288): each option on the menu taken with the same budget (an
  * attack, a spell, an item's use), and walking, each waiting for an opponent to come where it can
@@ -6342,7 +6356,7 @@ export function rulesetReadiedOption(
   }
   const own = actor.actions.find((entry) => entry.id === readied.optionId);
   if (!own) return undefined;
-  const view = rulesetBorrowedTurn(state, actor.id, own.budget);
+  const view = rulesetReadiedTurn(state, actor, own.budget);
   const find = () => rulesetCombatOptions(definition, view, actor.id).find((option) => option.id === readied.optionId);
   const option = readied.paid ? rulesetWithFreeUse(actor.id, own.id, find) : find();
   if (!option) return undefined;

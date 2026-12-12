@@ -20017,18 +20017,6 @@ function refineRulesetDefinition(def: RulesetDefinitionBase, ctx: z.RefinementCt
     basicSaveIssues({ ...def, catalogs: undefined }, [], (path, message) => issue(path, message));
   }
 
-  // An attack marked lighter (1.856) takes steps the ruleset has to write. Read wherever an entry is
-  // written in the ruleset; a catalog file's entries are read against it when it is imported.
-  if (!def.combat?.attackRoll?.multipleAttack?.lighter) {
-    eachRulesetActionPrice856(def, (path) => {
-      if (path[path.length - 1] === "lighter")
-        issue(
-          path,
-          '"lighter" marks an attack that takes the lighter steps, so write them in combat.attackRoll.multipleAttack.lighter.steps',
-        );
-    });
-  }
-
   // Combat. Everything the block names has to exist and be the right sort of thing, because a fight
   // runs on these numbers and a dangling name would be a missing attack bonus in the middle of a
   // turn rather than a message an author can act on.
@@ -25468,6 +25456,16 @@ export function rulesetCatalogEntryIssues(
   const issues: RulesetCatalogEntryIssue[] = [];
   const add = (path: (string | number)[], message: string) => issues.push({ path, message });
   if (definition.combat?.attackRoll?.outcomes !== "resolution") basicSaveIssues(entries, [], add);
+  // An attack marked lighter (1.856) takes steps the ruleset has to write. Only entries can carry the mark.
+  if (!definition.combat?.attackRoll?.multipleAttack?.lighter) {
+    eachRulesetActionPrice856({ entries }, (path) => {
+      if (path.at(-1) === "lighter")
+        add(
+          path.slice(1),
+          '"lighter" marks an attack that takes the lighter steps, so write them in combat.attackRoll.multipleAttack.lighter.steps',
+        );
+    });
+  }
   if (catalog.asset)
     builderChoicesIssues(
       {

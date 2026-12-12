@@ -3168,6 +3168,9 @@ export interface RulesetReadied {
   on: RulesetReadyOn;
   paid?: true;
   payWith?: string;
+  /** How many attacks its holder had made that turn when they readied it (1.856): its own attack comes
+   *  after those. Only where the ruleset has `multipleAttack`. */
+  attacks?: number;
 }
 
 export interface RulesetWalkResume {

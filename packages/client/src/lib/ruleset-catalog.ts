@@ -487,8 +487,8 @@ export type CatalogMechanicsLabels = {
   /** Action-economy budget id to the name the ruleset gives it, for the entries that hand a budget
    *  back or buy a standard action with one. Empty for a ruleset that resolves no combat. */
   budgets: Readonly<Record<string, string>>;
-  /** The budget an entry spends when it names none: that of the abilities list the catalog feeds,
-   *  else the ruleset's first. Its label, for the price line (1.856). */
+  /** The budget an entry spends when it names none: that of the abilities lists the catalog feeds,
+   *  else the ruleset's first. Its label, for the price line (1.856). None where those lists differ. */
   defaultBudget?: string;
   /** A sheet value by the ruleset's own name, for an amount that adds one (1.83). */
   value?: (ref: RulesetValueRef) => string;
@@ -522,8 +522,14 @@ export function catalogMechanicsLabels(
   const units = distance?.label
     ? { ...catalog.units, distance: { ...distance, label: text(distance.label) } }
     : catalog.units;
-  const fed = (definition.combat?.abilities ?? []).find((source) => catalog.feeds?.includes(source.list));
-  const defaultBudget = budgets[fed?.budget ?? definition.combat?.economy.budgets[0]?.id ?? ""];
+  // Lists that spend different budgets leave none to name (1.856).
+  const spent = new Set(
+    (definition.combat?.abilities ?? [])
+      .filter((source) => catalog.feeds?.includes(source.list))
+      .map((source) => source.budget),
+  );
+  const defaultBudget =
+    spent.size > 1 ? undefined : budgets[[...spent][0] ?? definition.combat?.economy.budgets[0]?.id ?? ""];
   return { units, saves, pools, budgets, ...(defaultBudget ? { defaultBudget } : {}), value, conditions, text };
 }
 

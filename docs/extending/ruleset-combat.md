@@ -1842,7 +1842,7 @@ Write `multipleAttack` inside `attackRoll`. The first attack of a turn takes no 
 - **What counts as an attack.** Anything that rolls to hit: a weapon, a spell attack, a creature's action, each attack inside a `sequence`, and a contest marked `strike`. A contest's penalty is on the attacker's roll only, never the defender's.
 - **One attack, however many targets.** A single use aimed at several targets, or over an area, is one attack. Every roll in it takes the same penalty.
 - **Only on the attacker's own turn.** An attack made as a reaction during its own turn counts like any other. An attack made off its turn takes no penalty and is not counted, and neither is a lair action or a legendary action.
-- **A readied attack** goes off at the place its user's turn left it: after one attack in the turn it was readied, it is the second attack.
+- **A readied attack** takes the place it had when its user readied it. Readied after one attack, it is the second attack. An attack made after readying does not change that.
 - **An attack held over to a later turn** counts once, when it lands, and not on the turn it was begun.
 - **Lighter attacks.** The attack being made decides which steps it takes. Mark a weapon with a yes-or-no column and name that column in `lighter.column`, or write `lighter: true` on a catalog entry's `mechanics`, a creature's action or an item's `attack`. Writing `lighter` anywhere without `lighter.steps` is refused.
 - **Summed dice only.** A `dice-pool` or `symbol-pool` fight refuses `multipleAttack`.
@@ -1922,7 +1922,7 @@ Two turns on these rules:
 | 2          | A knife strike, the second attack | -4                  |
 | 1          | A sword strike, the third attack  | -10                 |
 
-The sword is not marked `nimble`, so it takes the ordinary step for the third attack, whatever the knife took before it. With a beat taken away by a condition, the turn holds two: Ember Lance is still offered, and nothing after it. Ready costs two beats, so it is offered with two or three left, and it can hold a one-beat attack but not Ember Lance. A sword strike readied after one attack on the character's turn goes off at -5, on somebody else's turn. A lair action, or a legendary cast, is made on a borrowed turn: it is lent enough beats to pay its price, whatever the creature's own turn left, and it takes no penalty, even after three attacks of its own.
+The sword is not marked `nimble`, so it takes the ordinary step for the third attack, whatever the knife took before it. With a beat taken away by a condition, the turn holds two: Ember Lance is still offered, and nothing after it. Ready costs two beats, so it is offered with two or three left, and it can hold a one-beat attack but not Ember Lance. A sword strike readied after one attack on the character's turn goes off at -5, on somebody else's turn. Readied first, with the strike made after it, it goes off at no penalty. A lair action, or a legendary cast, is made on a borrowed turn: it is lent enough beats to pay its price, whatever the creature's own turn left, and it takes no penalty, even after three attacks of its own.
 
 ### Windows: holding the fight open
 
