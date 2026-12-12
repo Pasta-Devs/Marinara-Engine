@@ -96,7 +96,7 @@ import { useTranslation, useTranslation as useUiTranslation } from "react-i18nex
 import { Spinner } from "../ui/Spinner";
 import { SlashCommandPopover } from "./composer/SlashCommandPopover";
 import { useComposerAttachments } from "./composer/use-composer-attachments";
-import { useIsMobileComposerViewport } from "./composer/use-mobile-composer-viewport";
+import { PHONE_LAYOUT_QUERY, useMatchMedia } from "../../hooks/use-match-media";
 
 const EMPTY_RESPONSE_QUEUE: string[] = [];
 
@@ -174,7 +174,7 @@ export const ChatInput = memo(function ChatInput({
   const [feedback, setFeedback] = useState<string | null>(null);
   const [isTranslatingDraft, setIsTranslatingDraft] = useState(false);
   const [emojiOpen, setEmojiOpen] = useState(false);
-  const isMobileComposerViewport = useIsMobileComposerViewport();
+  const isMobileComposerViewport = useMatchMedia(PHONE_LAYOUT_QUERY);
   // Push Story arms for the next response with an explicit mode picked from
   // the selector that opens on click; null means disarmed.
   const [pushStoryMode, setPushStoryMode] = useState<NarrativeDirectorMode | null>(null);
@@ -1769,7 +1769,7 @@ export const ChatInput = memo(function ChatInput({
   );
 
   const ensureInputVisible = useCallback(() => {
-    if (typeof window === "undefined" || !window.matchMedia("(max-width: 767px)").matches) return;
+    if (typeof window === "undefined" || !window.matchMedia(PHONE_LAYOUT_QUERY).matches) return;
     if (isIosWebKitBrowser(navigator.userAgent, navigator.platform, navigator.maxTouchPoints)) return;
     const scroll = () => {
       const inputBar = inputBarRef.current;

@@ -37,6 +37,7 @@ import { useTouchFolderDrag } from "../../../hooks/use-touch-folder-drag";
 import { useUIStore } from "../../../stores/ui.store";
 import { Modal } from "../../ui/Modal";
 import { handleMenuKeyDown, MenuItems, Popover, type MenuItem } from "../../ui/Popover";
+import { NARROW_TOUCH_PHONE_QUERY } from "../../../hooks/use-match-media";
 
 /** A menu row the saved pins can name: `id` is stable (the command), and `children` open in place as a submenu. */
 export interface ComposerMenuItem extends MenuItem {
@@ -74,7 +75,7 @@ interface ComposerMenuProps {
 
 /** A touch phone gets the bottom sheet, as ContextMenu does: rows a thumb can hit, no hunting near the finger. */
 function isTouchPhone(view: Window): boolean {
-  return view.matchMedia("(max-width: 639px) and (pointer: coarse)").matches;
+  return view.matchMedia(NARROW_TOUCH_PHONE_QUERY).matches;
 }
 
 export function ComposerMenu({

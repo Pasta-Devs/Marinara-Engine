@@ -40,6 +40,7 @@ import {
 } from "./composer-command-forms";
 import type { ComposerMenuMode } from "./composer-menu-commands";
 import { CONVERSATION_STATUS_COMPLETIONS, type ConversationStatusChoice } from "./conversation-slash-completions";
+import { NARROW_TOUCH_PHONE_QUERY } from "../../../hooks/use-match-media";
 
 /** What each form held when it closed without running, by chat, mode and command, until the app reloads. */
 const savedForms = new Map<string, ComposerFormValues>();
@@ -160,7 +161,7 @@ function ComposerCommandFormDialog({
   // A multi-line field takes Enter as the message box does, by the chat's Send on Enter setting.
   const enterToSend = useUIStore((state) => (mode === "roleplay" ? state.enterToSendRP : state.enterToSendConvo));
   // A touch phone, as ComposerMenu tells one: closing leaves focus off the message box, so the keyboard stays shut.
-  const [phone] = useState(() => window.matchMedia("(max-width: 639px) and (pointer: coarse)").matches);
+  const [phone] = useState(() => window.matchMedia(NARROW_TOUCH_PHONE_QUERY).matches);
 
   const fields = composerFormFields(spec, context);
   // The pick the picker shows is the one the line names.

@@ -3,7 +3,7 @@ import { useLibraryOrder } from "../../hooks/use-library-order";
 // ──────────────────────────────────────────────
 // Panel: Agents
 // ──────────────────────────────────────────────
-import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type ReactNode } from "react";
+import { useCallback, useMemo, useRef, useState, type ChangeEvent, type ReactNode } from "react";
 import {
   Sparkles,
   Copy,
@@ -178,6 +178,7 @@ import { parseChatMetadata } from "../../lib/chat-display";
 import { Checkbox } from "../ui/Checkbox";
 import { Select } from "../ui/Select";
 import { PanelVirtualList } from "./PanelVirtualList";
+import { COARSE_POINTER_QUERY, PHONE_LAYOUT_QUERY, useMatchMedia } from "../../hooks/use-match-media";
 
 type JsonRecord = Record<string, unknown>;
 type NormalizedAgentImport = NonNullable<ReturnType<typeof normalizeAgentImportEntry>>;
@@ -242,31 +243,6 @@ function serializeAgentConfig(agent: AgentConfigRow): AgentTransferConfig {
     settings,
     ...(resultType ? { resultType } : {}),
   };
-}
-
-function useTouchSafeAgentDragMode() {
-  const readTouchSafeMode = useCallback(() => {
-    if (typeof window === "undefined") return false;
-    return window.matchMedia("(pointer: coarse)").matches || window.matchMedia("(max-width: 767px)").matches;
-  }, []);
-  const [touchSafeMode, setTouchSafeMode] = useState(readTouchSafeMode);
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const coarsePointerQuery = window.matchMedia("(pointer: coarse)");
-    const mobileViewportQuery = window.matchMedia("(max-width: 767px)");
-    const update = () => setTouchSafeMode(readTouchSafeMode());
-
-    update();
-    coarsePointerQuery.addEventListener("change", update);
-    mobileViewportQuery.addEventListener("change", update);
-    return () => {
-      coarsePointerQuery.removeEventListener("change", update);
-      mobileViewportQuery.removeEventListener("change", update);
-    };
-  }, [readTouchSafeMode]);
-
-  return touchSafeMode;
 }
 
 function createBuiltInAgentConfigRow(
@@ -392,7 +368,9 @@ export function AgentsPanel() {
   const [draggedAgentId, setDraggedAgentId] = useState<string | null>(null);
   const suppressAgentClickRef = useRef(false);
   const handleFolderRenameGesture = useFolderRenameGesture();
-  const touchSafeAgentDragMode = useTouchSafeAgentDragMode();
+  const coarsePointer = useMatchMedia(COARSE_POINTER_QUERY);
+  const phoneLayout = useMatchMedia(PHONE_LAYOUT_QUERY);
+  const touchSafeAgentDragMode = coarsePointer || phoneLayout;
   const nativeAgentDragEnabled = !touchSafeAgentDragMode;
   const agentImportsEnabled = agentImportPolicy?.enabled === true;
   const agentImportsDisabledHelp = localizeUi("settings.agentImports.enableFirst");
@@ -2669,7 +2647,7 @@ function renderAgentCard({
             if (!(await confirmEditorLeave(ui, localizeUi("commandCenter.dirtyEditor")))) return;
             ui.closeAllDetails();
             // On phones the panel covers the chat, so close it to show the drawer.
-            if (window.matchMedia("(max-width: 767px)").matches) ui.closeRightPanel();
+            if (window.matchMedia(PHONE_LAYOUT_QUERY).matches) ui.closeRightPanel();
             // Next frame: the chat view has mounted its listener, and the panel's close is done.
             // Custom agents share one menu in Chat Settings.
             requestAnimationFrame(() =>

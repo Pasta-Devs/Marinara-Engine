@@ -28,7 +28,7 @@ import type { RulesetMenuStep } from "../../lib/ruleset-combat-menu";
 import { rulesetFoeFates } from "../../lib/ruleset-combat-log";
 import { useRulesetText } from "../../lib/ruleset-text";
 import { useCombatScreenStore } from "../../stores/combat-screen.store";
-import { useMatchMedia } from "../../hooks/use-match-media";
+import { PHONE_LAYOUT_QUERY, useMatchMedia } from "../../hooks/use-match-media";
 import { Tabs } from "../ui/Tabs";
 import { cn } from "../../lib/utils";
 
@@ -179,7 +179,7 @@ export function RulesetCombatScreen({
   // and it stays there once the step is sent or dropped so the player sees what it did. A new turn
   // or a new question chooses again: a question and the player's own turn go to the options,
   // somebody else's turn goes to the board. Nothing switches while a step is open.
-  const narrow = useMatchMedia("(max-width: 767px)");
+  const narrow = useMatchMedia(PHONE_LAYOUT_QUERY);
   const boardColumnRef = useRef<HTMLDivElement>(null);
   const floatClear = useTopFloatClearance(boardColumnRef, !narrow);
   const [phoneTab, setPhoneTab] = useState<"board" | "pane" | "order" | "log">("pane");

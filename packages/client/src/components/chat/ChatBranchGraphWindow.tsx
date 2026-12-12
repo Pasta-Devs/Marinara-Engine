@@ -22,7 +22,7 @@ import { FloatingWindow, PHONE_FULL_SHEET_CLASS, PHONE_SHEET_CLASS } from "../ui
 import { NEUTRAL_PANEL_SCROLL_AREA, NEUTRAL_SURFACE_VARIABLES } from "../ui/neutral-surface-styles";
 import { useCharacterSummaries } from "../../hooks/use-characters";
 import { chatKeys, useChatBranchGraph, useChatGroup } from "../../hooks/use-chats";
-import { useMatchMedia } from "../../hooks/use-match-media";
+import { PHONE_LAYOUT_QUERY, useMatchMedia } from "../../hooks/use-match-media";
 import { getChatDisplayName } from "../../lib/chat-display";
 import { buildChatBranchRows } from "../../lib/chat-branch-tree";
 import {
@@ -89,7 +89,7 @@ export function ChatBranchGraphButton() {
 
 export function ChatBranchGraphWindow({ chatId, groupId }: { chatId: string; groupId: string | null }) {
   const { t: localizeUi } = useUiTranslation();
-  const phoneLayout = useMatchMedia("(max-width: 767px)");
+  const phoneLayout = useMatchMedia(PHONE_LAYOUT_QUERY);
   const open = useFloatingWindowStore((state) => state.open[CHAT_BRANCH_GRAPH_WINDOW_ID] === true);
   if (!open) return null;
 

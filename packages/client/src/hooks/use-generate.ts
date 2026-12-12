@@ -744,6 +744,7 @@ import {
 import { messageHasPendingPostProcessing, parseMessageExtraRecord } from "../lib/chat-message-extra";
 import { applyMessageTextRewrite } from "../lib/message-rewrite-versions";
 import type { APIConnection, Chat, GameMap, Message } from "@marinara-engine/shared";
+import { REDUCED_MOTION_QUERY } from "./use-match-media";
 
 function sortMessagesByCreatedAt(messages: Message[]): Message[] {
   return [...messages].sort((a, b) => {
@@ -1770,7 +1771,7 @@ export function useGenerate() {
       // Read per tick so slider and reduced-motion changes apply immediately.
       // Values 1–99 are literal visible characters per second; 100 is instant.
       const reducedMotionMedia =
-        typeof window.matchMedia === "function" ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
+        typeof window.matchMedia === "function" ? window.matchMedia(REDUCED_MOTION_QUERY) : null;
       const typewriterPaintIntervalMs = getTypewriterPaintIntervalMs(
         navigator.userAgent,
         navigator.platform,

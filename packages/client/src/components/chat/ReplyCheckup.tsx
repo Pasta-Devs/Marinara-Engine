@@ -12,6 +12,7 @@ import {
   replyLineLead,
 } from "../../lib/reply-checkup";
 import { MariList, MariRow } from "./mari-primitives";
+import { REDUCED_MOTION_QUERY } from "../../hooks/use-match-media";
 
 interface ReplyCheckupProps {
   messageId: string;
@@ -40,7 +41,7 @@ export function ReplyCheckup({
   // F6: nothing scrolled the opened panel into view, so its rows could land under the composer.
   useEffect(() => {
     if (!open) return;
-    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const prefersReducedMotion = window.matchMedia(REDUCED_MOTION_QUERY).matches;
     panelRef.current?.scrollIntoView({ behavior: prefersReducedMotion ? "auto" : "smooth", block: "nearest" });
   }, [open]);
   if (!lead) return null;

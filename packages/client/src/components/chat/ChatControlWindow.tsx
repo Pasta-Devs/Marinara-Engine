@@ -20,7 +20,7 @@ import {
 import { Drawer } from "../ui/Drawer";
 import { useChatControlDockStore } from "../ui/drawer-host";
 import { NEUTRAL_PANEL_SCROLL_AREA, NEUTRAL_SURFACE_VARIABLES } from "../ui/neutral-surface-styles";
-import { useMatchMedia } from "../../hooks/use-match-media";
+import { PHONE_LAYOUT_QUERY, useMatchMedia } from "../../hooks/use-match-media";
 import {
   WINDOW_BUBBLE_SIZE_PX,
   getBubbleRowSlot,
@@ -131,7 +131,7 @@ export function ChatControlWindow({
   children,
 }: ChatControlWindowProps) {
   const { t } = useTranslation();
-  const phoneLayout = useMatchMedia("(max-width: 767px)");
+  const phoneLayout = useMatchMedia(PHONE_LAYOUT_QUERY);
   const savedLayout = useFloatingWindowStore((state) => state.layouts[id]);
   const dockHost = useChatControlDockStore((state) => state.element);
   const sectionOpen = useUIStore((state) => state.chatSettingsExpandedSections[id] !== false);

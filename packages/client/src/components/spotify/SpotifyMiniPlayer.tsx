@@ -39,6 +39,7 @@ import { useUIStore } from "../../stores/ui.store";
 import { MusicSourceButton } from "../music/MusicSourceButton";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Spinner } from "../ui/Spinner";
+import { PHONE_LAYOUT_QUERY, useMatchMedia } from "../../hooks/use-match-media";
 
 type SpotifyRepeatState = "off" | "track" | "context";
 
@@ -1247,26 +1248,9 @@ export function SpotifyMiniPlayer({
 
 export function SpotifyMobileWidget() {
   const enabled = useUIStore((s) => s.musicPlayerEnabled && s.musicPlayerSource === "spotify");
-  const isMobileViewport = useMediaQuery("(max-width: 767px)");
+  const isMobileViewport = useMatchMedia(PHONE_LAYOUT_QUERY);
 
   if (!enabled || !isMobileViewport) return null;
 
   return <SpotifyMiniPlayer mobile />;
-}
-
-function useMediaQuery(query: string) {
-  const [matches, setMatches] = useState(() =>
-    typeof window === "undefined" ? false : window.matchMedia(query).matches,
-  );
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const media = window.matchMedia(query);
-    const update = () => setMatches(media.matches);
-    update();
-    media.addEventListener("change", update);
-    return () => media.removeEventListener("change", update);
-  }, [query]);
-
-  return matches;
 }

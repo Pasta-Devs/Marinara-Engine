@@ -567,7 +567,7 @@ type SpotifyDevicesSnapshot = {
 type GameDirectAddressMode = "party" | "gm";
 
 function isMobileGameViewport(): boolean {
-  return typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches;
+  return typeof window !== "undefined" && window.matchMedia(PHONE_LAYOUT_QUERY).matches;
 }
 
 function isBrowserSpotifyDeviceName(name: string | null | undefined): boolean {
@@ -2209,6 +2209,7 @@ import {
 import { Spinner } from "@/components/ui/Spinner";
 import { CombatNarrationFrame } from "../../lib/combat-narration";
 import { readCombatNarrationMode } from "@marinara-engine/shared";
+import { PHONE_LAYOUT_QUERY } from "../../hooks/use-match-media";
 
 /** Randomly sample up to `max` items from an array (Fisher-Yates shuffle). */
 function sampleTags(tags: string[], max: number): string[] {

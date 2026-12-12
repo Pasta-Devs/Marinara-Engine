@@ -40,6 +40,7 @@ import type { GameNpc, WorldFile, WorldJournal } from "@marinara-engine/shared";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { MarinaraLegacyUpgrade } from "./MarinaraLegacyUpgrade";
 import { Spinner } from "../ui/Spinner";
+import { PHONE_LAYOUT_QUERY } from "../../hooks/use-match-media";
 
 interface JournalEntry {
   timestamp: string;
@@ -119,7 +120,7 @@ const TYPE_ICONS: Record<string, typeof ScrollText> = {
 };
 
 function isMobileGameViewport(): boolean {
-  return typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches;
+  return typeof window !== "undefined" && window.matchMedia(PHONE_LAYOUT_QUERY).matches;
 }
 
 function normalizeNpcName(value: string): string {

@@ -15,6 +15,7 @@ import { APP_VERSION } from "@marinara-engine/shared";
 import { formatRuntimeBuild, runningBuildIsServed } from "./lib/runtime-build";
 import { recordClientReload, registerClientRuntimeDiagnostics } from "./lib/client-runtime-diagnostics";
 import "./styles/globals.css";
+import { TOUCH_ONLY_QUERY } from "./hooks/use-match-media";
 
 // Installed capability clients can outlive the Engine build that produced
 // them. Older Conversation-game bundles contain classic JSX output that reads
@@ -84,7 +85,7 @@ function registerServiceWorker() {
               return;
             }
 
-            const isMobile = window.matchMedia("(hover: none) and (pointer: coarse)").matches;
+            const isMobile = window.matchMedia(TOUCH_ONLY_QUERY).matches;
             const updateIntervalMs = isMobile ? 6 * 60 * 60_000 : 60 * 60_000;
             window.setInterval(() => {
               if (document.visibilityState === "visible") void registration.update();

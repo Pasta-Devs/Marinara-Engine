@@ -14,6 +14,7 @@ import { parseCharacterDisplayData } from "../../lib/character-display";
 import type { CharacterIdentityChoice } from "../../lib/character-identity-groups";
 import { PickerWindow } from "../ui/PickerWindow";
 import { CharacterPickerList, type CharacterPickerListProps, type PickerDefaultChoice } from "./CharacterPickerList";
+import { FINE_POINTER_QUERY } from "../../hooks/use-match-media";
 
 /** A persona pick: a persona, a character played as the persona, or `null` for None. */
 export type PersonaChoice = { persona: string } | { character: string } | null;
@@ -262,7 +263,7 @@ export function CharacterSelect(props: CharacterSelectProps) {
       unavailable={props.unavailable}
       badge={props.badge}
       onCreate={props.onCreate}
-      autoFocusSearch={typeof window !== "undefined" && !!window.matchMedia?.("(pointer: fine)").matches}
+      autoFocusSearch={typeof window !== "undefined" && !!window.matchMedia?.(FINE_POINTER_QUERY).matches}
     />
   );
   const trigger = {

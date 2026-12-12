@@ -55,7 +55,7 @@ import {
 } from "../../lib/ruleset-combat-menu";
 import { cn } from "../../lib/utils";
 import { RulesetBudgetPip, type RulesetBudgetMark } from "./RulesetBudgetPip";
-import { useMatchMedia } from "../../hooks/use-match-media";
+import { COARSE_POINTER_QUERY, useMatchMedia } from "../../hooks/use-match-media";
 
 /** How many ways to use one option it takes before the list can be searched. */
 const RULESET_MODE_SEARCH_FROM = 12;
@@ -229,7 +229,7 @@ export function RulesetCombatMenu({
   const { t } = useTranslation();
   const pane = layout !== "strip";
   // A pointer that cannot hover is a finger: no keyboard hints for it.
-  const touch = useMatchMedia("(pointer: coarse)");
+  const touch = useMatchMedia(COARSE_POINTER_QUERY);
   const ink = pane ? PANE_INK : STRIP_INK;
   const [ownStep, setOwnStep] = useState<RulesetMenuStep | null>(null);
   // The number typed into the amount step (1.251), kept as text so a cleared box is not a zero.

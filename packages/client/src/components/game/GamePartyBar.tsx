@@ -10,7 +10,7 @@ import type { AvatarCrop } from "@marinara-engine/shared";
 import { cn, getAvatarCropStyle } from "../../lib/utils";
 import { NEUTRAL_SURFACE_VARIABLES } from "../ui/neutral-surface-styles";
 import { useReducedAmbientEffects } from "../../hooks/use-reduced-ambient-effects";
-import { useMatchMedia } from "../../hooks/use-match-media";
+import { PHONE_LAYOUT_QUERY, useMatchMedia } from "../../hooks/use-match-media";
 import { useFloatingWindowStore } from "../../stores/floating-window.store";
 import { FloatingWindow, PHONE_SHEET_CLASS } from "../ui/FloatingWindow";
 import { getChatControlDefaultLayout } from "../chat/ChatControlWindow";
@@ -111,7 +111,7 @@ export function GamePartyBar({
   const { t: localizeUi } = useUiTranslation();
   const openCharacterSheet = useGameModeStore((s) => s.openCharacterSheet);
   const reduceAmbientEffects = useReducedAmbientEffects();
-  const phoneLayout = useMatchMedia("(max-width: 767px)");
+  const phoneLayout = useMatchMedia(PHONE_LAYOUT_QUERY);
   const [previewIndex, setPreviewIndex] = useState(0);
 
   const memberVisuals = useMemo(
